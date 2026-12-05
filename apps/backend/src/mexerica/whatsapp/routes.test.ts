@@ -9,7 +9,7 @@ import { createMexericaWhatsappRoutes } from './routes'
 import { DEFAULT_SETTINGS, RISK_NOTICE_VERSION } from './settings'
 
 import type { WhatsappLink } from './routes'
-import type { PairingEvent } from './service'
+import type { PairingEvent } from './service-types'
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
 
 const owner = new ObjectId().toHexString()
@@ -70,7 +70,7 @@ function setup(settings = on, clock = { now: new Date('2026-12-05T12:00:00Z') })
 
       return { unlinked: true }
     },
-    subscribe(_bot, listener) {
+    subscribe(_bot, _generation, listener) {
       listeners.add(listener)
 
       return () => listeners.delete(listener)
@@ -235,8 +235,13 @@ describe('WhatsApp routes', () => {
     expect(response.status).toBe(200)
     await new Promise((resolve) => setTimeout(resolve, 10))
     for (const listener of listeners) {
-      listener({ type: 'qr', qr: 'QR-DATA' })
-      listener({ type: 'state', state: 'connected', maskedNumber: '+55 •• ••••-••50' })
+      listener({ type: 'qr', generation: 0, qr: 'QR-DATA' })
+      listener({
+        type: 'state',
+        generation: 0,
+        state: 'connected',
+        maskedNumber: '+55 •• ••••-••50',
+      })
     }
     const text = await response.text()
 

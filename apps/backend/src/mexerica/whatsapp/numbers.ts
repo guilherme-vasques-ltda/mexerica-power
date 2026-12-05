@@ -26,6 +26,8 @@ export type WhatsappNumber = {
   pairingUntil: Date | null
   settings: Partial<WhatsappSettings>
   risk: { version: number; acceptedAt: Date } | null
+  /** Grows with every pairing and every disconnect; bridge events carry the one they belong to. */
+  generation: number
   updatedAt: Date
 }
 
@@ -37,10 +39,10 @@ export type NumberStore = {
     botId: string,
     patch: Partial<Omit<WhatsappNumber, 'botId' | 'teamId' | 'ownerId'>>,
   ): Promise<WhatsappNumber | null>
-  /** Updates only while the number is in one of `states`; null when it moved on meanwhile. */
+  /** Updates only while the number is in one of `states` and this generation; else null. */
   updateIf(
     botId: string,
-    states: readonly NumberState[],
+    where: { states: readonly NumberState[]; generation: number },
     patch: Partial<Omit<WhatsappNumber, 'botId' | 'teamId' | 'ownerId'>>,
   ): Promise<WhatsappNumber | null>
   remove(botId: string): Promise<void>
@@ -61,13 +63,18 @@ function blank(base: Pick<WhatsappNumber, 'botId' | 'teamId' | 'ownerId'>): What
     pairingUntil: null,
     settings: {},
     risk: null,
+    generation: 0,
     updatedAt: new Date(),
   }
 }
 
 type NumberDoc = Omit<WhatsappNumber, 'botId'> & { _id: string }
 
-const toNumber = ({ _id, ...rest }: NumberDoc): WhatsappNumber => ({ botId: _id, ...rest })
+const toNumber = ({ _id, ...rest }: NumberDoc): WhatsappNumber => ({
+  botId: _id,
+  ...rest,
+  generation: rest.generation ?? 0,
+})
 
 export const whatsappNumberCollection = () =>
   db().collection<NumberDoc>('mexerica_whatsapp_numbers')
@@ -112,9 +119,15 @@ export function mongoNumberStore(): NumberStore {
 
       return doc ? toNumber(doc) : null
     },
-    async updateIf(botId, states, patch) {
+    async updateIf(botId, { states, generation }, patch) {
       const doc = await whatsappNumberCollection().findOneAndUpdate(
-        { _id: botId, state: { $in: [...states] } },
+        {
+          _id: botId,
+          state: { $in: [...states] },
+          ...(generation === 0
+            ? { $or: [{ generation: 0 }, { generation: { $exists: false } }] }
+            : { generation }),
+        },
         { $set: { ...patch, updatedAt: new Date() } },
         { returnDocument: 'after' },
       )
@@ -165,10 +178,12 @@ export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappN
 
       return structuredClone(next)
     },
-    async updateIf(botId, states, patch) {
+    async updateIf(botId, { states, generation }, patch) {
       const existing = rows.get(botId)
 
-      if (!existing || !states.includes(existing.state)) return null
+      if (!existing || !states.includes(existing.state) || existing.generation !== generation) {
+        return null
+      }
       const next = { ...existing, ...patch, updatedAt: new Date() }
 
       rows.set(botId, next)

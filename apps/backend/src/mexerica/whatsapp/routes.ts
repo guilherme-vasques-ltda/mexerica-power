@@ -15,7 +15,7 @@ import { whatsappCapabilities, whatsappReady } from './capabilities'
 import { readSettings, RISK_NOTICE_VERSION, settingsBody } from './settings'
 
 import type { NumberStore, WhatsappNumber } from './numbers'
-import type { PairingEvent } from './service'
+import type { PairingEvent } from './service-types'
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -25,7 +25,7 @@ export type WhatsappLink = {
   startPairing(number: WhatsappNumber): Promise<WhatsappNumber>
   pairingCode(botId: string, phone: string): Promise<string>
   disconnect(number: WhatsappNumber, wipe: boolean): Promise<{ unlinked: boolean }>
-  subscribe(botId: string, listener: (event: PairingEvent) => void): () => void
+  subscribe(botId: string, generation: number, listener: (event: PairingEvent) => void): () => void
 }
 
 export type WhatsappRouteDeps = {
@@ -190,7 +190,7 @@ export function createMexericaWhatsappRoutes(
         wake()
       }, closesIn)
       const queue: PairingEvent[] = []
-      const stop = link.subscribe(botId, (event) => {
+      const stop = link.subscribe(botId, number.generation, (event) => {
         queue.push(event)
         wake()
       })

@@ -1,12 +1,19 @@
-import type { BridgeDial } from './bridge-client'
+import { maskNumber } from './settings'
+
+import type { BridgeDial, BridgeEvents } from './bridge-client'
 import type { NumberStore, WhatsappNumber } from './numbers'
 import type { SessionVault } from './session-vault'
 
 export const PAIRING_WINDOW_MS = 5 * 60_000
 
 export type PairingEvent =
-  | { type: 'qr'; qr: string }
-  | { type: 'state'; state: WhatsappNumber['state']; maskedNumber: string | null }
+  | { type: 'qr'; generation: number; qr: string }
+  | {
+      type: 'state'
+      generation: number
+      state: WhatsappNumber['state']
+      maskedNumber: string | null
+    }
 
 export type ServiceDeps = {
   dial: BridgeDial
@@ -19,19 +26,27 @@ export type ServiceDeps = {
   log?: (event: string, fields?: Record<string, unknown>) => void
 }
 
-/** Live pairing events by bot. A new listener first gets the last QR if under a minute old. */
+/**
+ * Live pairing events by bot, each for one generation: a listener only hears the attempt it
+ * subscribed to, and first gets that attempt's last QR if under a minute old.
+ */
 export class PairingFeed {
   private readonly listeners = new Map<string, Set<(event: PairingEvent) => void>>()
-  private readonly lastQr = new Map<string, { qr: string; at: number }>()
+  private readonly lastQr = new Map<string, { generation: number; qr: string; at: number }>()
 
-  subscribe(botId: string, listener: (event: PairingEvent) => void): () => void {
+  subscribe(botId: string, generation: number, deliver: (event: PairingEvent) => void): () => void {
     const set = this.listeners.get(botId) ?? new Set()
+    const listener = (event: PairingEvent) => {
+      if (event.generation === generation) deliver(event)
+    }
 
     set.add(listener)
     this.listeners.set(botId, set)
     const last = this.lastQr.get(botId)
 
-    if (last && Date.now() - last.at < 60_000) listener({ type: 'qr', qr: last.qr })
+    if (last?.generation === generation && Date.now() - last.at < 60_000) {
+      deliver({ type: 'qr', generation, qr: last.qr })
+    }
 
     return () => {
       set.delete(listener)
@@ -40,11 +55,49 @@ export class PairingFeed {
   }
 
   publish(botId: string, event: PairingEvent): void {
-    if (event.type === 'qr') this.lastQr.set(botId, { qr: event.qr, at: Date.now() })
+    if (event.type === 'qr') {
+      this.lastQr.set(botId, { generation: event.generation, qr: event.qr, at: Date.now() })
+    }
     for (const listener of this.listeners.get(botId) ?? []) listener(event)
   }
 
   forget(botId: string): void {
     this.lastQr.delete(botId)
   }
+}
+
+/**
+ * The record change for a bridge state event of the number's current generation, conditional on
+ * the state it moves from; null when another server copy already applied it or it no longer
+ * applies. A revocation deletes the session only on the copy whose change won.
+ */
+export async function applyBridgeState(
+  deps: Pick<ServiceDeps, 'numbers' | 'vault'>,
+  number: WhatsappNumber,
+  event: BridgeEvents['account.state'],
+  now: Date,
+): Promise<WhatsappNumber | null> {
+  const where = (states: WhatsappNumber['state'][]) => ({ states, generation: number.generation })
+
+  if (event.state === 'open') {
+    return deps.numbers.updateIf(number.botId, where(['pairing', 'connected', 'reconnecting']), {
+      state: 'connected',
+      maskedNumber: maskNumber(event.me) ?? number.maskedNumber,
+      pairedAt: number.pairedAt ?? now,
+      pairingUntil: null,
+    })
+  }
+  // A drop, or a replacement by another connection (440): the session stays, the bridge or the
+  // sweep opens it again.
+  if (event.state === 'connecting' || event.state === 'closed') {
+    return deps.numbers.updateIf(number.botId, where(['connected']), { state: 'reconnecting' })
+  }
+  const next = await deps.numbers.updateIf(number.botId, where(['connected', 'reconnecting']), {
+    state: 'needs-reconnect',
+    pairingUntil: null,
+  })
+
+  if (next) await deps.vault.clear(number.botId)
+
+  return next
 }

@@ -292,8 +292,8 @@ describe('accounts', () => {
       ],
     })
     expect(events).toEqual([
-      ['account.qr', { account: 'bot_1', qr: 'QR-DATA' }],
-      ['account.state', { account: 'bot_1', state: 'open' }],
+      ['account.qr', { account: 'bot_1', generation: 0, qr: 'QR-DATA' }],
+      ['account.state', { account: 'bot_1', generation: 0, state: 'open' }],
       [
         'message.received',
         {
@@ -374,7 +374,7 @@ describe('accounts', () => {
     expect(memory.store.size).toBe(0)
     expect(events.at(-1)).toEqual([
       'account.state',
-      { account: 'bot_1', state: 'logged-out', reason: 401 },
+      { account: 'bot_1', generation: 0, state: 'logged-out', reason: 401 },
     ])
   })
 
@@ -449,6 +449,28 @@ describe('accounts', () => {
     await new Promise((resolve) => setTimeout(resolve, 1100))
     expect(memory.store.has('creds')).toBe(false)
     expect(sockets).toHaveLength(1)
+  })
+
+  test('a stopped attempt never starts again; a newer one replaces an older socket', async () => {
+    const { accounts, sockets, events } = harness()
+
+    await accounts.start('bot_1', 3)
+    await accounts.stop('bot_1', 4)
+    await expect(accounts.start('bot_1', 3)).rejects.toThrow('already stopped')
+    await expect(accounts.start('bot_1', 4)).rejects.toThrow('already stopped')
+    await accounts.start('bot_1', 5)
+    await accounts.start('bot_1', 6)
+    expect(sockets).toHaveLength(3)
+    expect(sockets[1]!.ended).toBe(true)
+    await accounts.start('bot_1', 6)
+    expect(sockets).toHaveLength(3)
+    sockets[2]!.fire('connection.update', { connection: 'open' })
+    expect(events.at(-1)).toEqual([
+      'account.state',
+      { account: 'bot_1', generation: 6, state: 'open' },
+    ])
+    await expect(accounts.start('bot_1', -1)).rejects.toThrow('invalid generation')
+    await accounts.stopAll()
   })
 
   test('writes and clears carry growing sequence numbers', async () => {

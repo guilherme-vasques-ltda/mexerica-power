@@ -33,6 +33,8 @@ const PAIRING_READY_MS = 20_000
 
 type Account = {
   id: string
+  /** The server's attempt this socket belongs to; events carry it so late ones can be ignored. */
+  generation: number
   socket?: SocketLike
   state: AccountState
   stopped: boolean
@@ -41,6 +43,15 @@ type Account = {
   awaitingQr: Array<() => void>
   qrReady: boolean
   registered: boolean
+}
+
+function generationOf(value: unknown): number {
+  if (value === undefined) return 0
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+    throw new ProtocolError('bad_request', 'invalid generation')
+  }
+
+  return value
 }
 
 function statusCode(update: any): number | undefined {
@@ -108,6 +119,8 @@ export function toIncoming(account: string, message: any): IncomingMessage | und
 /** Every WhatsApp number the server asked the bridge to hold, one socket each. */
 export class Accounts {
   private readonly accounts = new Map<string, Account>()
+  /** The last generation the server stopped or unlinked; an older or equal start is refused. */
+  private readonly fences = new Map<string, number>()
   /** Numbers unlinked by the phone whose session the server has not yet confirmed deleted. */
   private readonly pendingClear = new Set<string>()
 
@@ -117,13 +130,24 @@ export class Accounts {
     private readonly emit: Emit,
   ) {}
 
-  async start(id: unknown): Promise<{ state: AccountState }> {
+  async start(id: unknown, generation?: unknown): Promise<{ state: AccountState }> {
     if (!isAccountId(id)) throw new ProtocolError('bad_request', 'invalid account')
+    const gen = generationOf(generation)
+
+    if (gen <= (this.fences.get(id) ?? -1)) {
+      throw new ProtocolError('stale', 'this attempt was already stopped')
+    }
     const existing = this.accounts.get(id)
 
-    if (existing && !existing.stopped) return { state: existing.state }
+    if (existing && !existing.stopped) {
+      if (existing.generation >= gen) return { state: existing.state }
+      this.halt(existing)
+      this.accounts.delete(id)
+      await existing.socket?.end(undefined)
+    }
     const account: Account = {
       id,
+      generation: gen,
       state: 'connecting',
       stopped: false,
       attempts: 0,
@@ -163,8 +187,9 @@ export class Accounts {
     return { code: await socket.requestPairingCode(phone) }
   }
 
-  async stop(id: unknown): Promise<void> {
+  async stop(id: unknown, generation?: unknown): Promise<void> {
     if (!isAccountId(id)) throw new ProtocolError('bad_request', 'invalid account')
+    this.fence(id, generation)
     const account = this.accounts.get(id)
 
     if (!account) return
@@ -180,7 +205,7 @@ export class Accounts {
    * server confirms, and a start of the same number waits for it. `cleared` says whether the
    * server already confirmed; when it did not, the server must delete the session itself.
    */
-  async logout(id: unknown): Promise<{ cleared: boolean }> {
+  async logout(id: unknown, generation?: unknown): Promise<{ cleared: boolean }> {
     const account = this.running(id)
     const socket = account.socket
 
@@ -188,6 +213,7 @@ export class Accounts {
       throw new ProtocolError('not_connected', 'account is not connected')
     }
     await socket.logout()
+    this.fence(account.id, generation)
     this.halt(account)
     this.accounts.delete(account.id)
     account.socket = undefined
@@ -241,6 +267,11 @@ export class Accounts {
     return account
   }
 
+  private fence(id: string, generation: unknown): void {
+    if (generation === undefined) return
+    this.fences.set(id, Math.max(this.fences.get(id) ?? -1, generationOf(generation)))
+  }
+
   private halt(account: Account): void {
     account.stopped = true
     if (account.timer) clearTimeout(account.timer)
@@ -290,7 +321,11 @@ export class Accounts {
     if (account.socket !== socket || account.stopped) return
     if (typeof update?.qr === 'string') {
       account.qrReady = true
-      this.emit('account.qr', { account: account.id, qr: update.qr })
+      this.emit('account.qr', {
+        account: account.id,
+        generation: account.generation,
+        qr: update.qr,
+      })
       for (const resolve of account.awaitingQr.splice(0)) resolve()
     }
     if (update?.connection === 'open') {
@@ -358,6 +393,7 @@ export class Accounts {
     account.state = state
     this.emit('account.state', {
       account: account.id,
+      generation: account.generation,
       state,
       ...(reason === undefined ? {} : { reason }),
       ...(typeof me === 'string' ? { me } : {}),

@@ -23,7 +23,13 @@ describe.skipIf(!mongoEnabled)('WhatsApp numbers with MongoDB', () => {
     const numbers = mongoNumberStore()
     const first = await numbers.ensure({ botId: bot, teamId: 'team', ownerId: 'owner' })
 
-    expect(first).toMatchObject({ botId: bot, state: 'off', settings: {}, risk: null })
+    expect(first).toMatchObject({
+      botId: bot,
+      state: 'off',
+      settings: {},
+      risk: null,
+      generation: 0,
+    })
     await numbers.update(bot, { settings: { wake: 'interval' } })
     expect((await numbers.ensure({ botId: bot, teamId: 'x', ownerId: 'y' })).settings).toEqual({
       wake: 'interval',
@@ -34,8 +40,13 @@ describe.skipIf(!mongoEnabled)('WhatsApp numbers with MongoDB', () => {
 
     expect(live).toContain(bot)
     expect(live).not.toContain(`${bot}_b`)
-    expect(await numbers.updateIf(bot, ['off'], { state: 'pairing' })).toBeNull()
-    expect((await numbers.updateIf(bot, ['connected'], { state: 'off' }))?.state).toBe('off')
+    expect(
+      await numbers.updateIf(bot, { states: ['off'], generation: 0 }, { state: 'pairing' }),
+    ).toBeNull()
+    expect(
+      (await numbers.updateIf(bot, { states: ['connected'], generation: 0 }, { state: 'off' }))
+        ?.state,
+    ).toBe('off')
     await numbers.remove(bot)
     expect(await numbers.get(bot)).toBeNull()
   })

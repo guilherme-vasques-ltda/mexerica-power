@@ -5,11 +5,11 @@ import { describe, expect, test } from 'bun:test'
 import { memoryNumberStore } from './numbers'
 import { WhatsappService } from './service'
 import { sessionSealKeys } from './session-crypto'
-import { memorySealedRows, sealedSessionVault } from './session-vault'
+import { memorySealedRows, sealedSessionVault, sessionSeq } from './session-vault'
 
 import type { BridgeDial } from './bridge-client'
 import type { WhatsappNumber } from './numbers'
-import type { PairingEvent } from './service'
+import type { PairingEvent } from './service-types'
 
 type Sent = { t: string; id?: number; m?: string; p?: any }
 
@@ -114,7 +114,7 @@ describe('WhatsApp service', () => {
     ])
     const seen: PairingEvent[] = []
 
-    service.subscribe('bot_a', (event) => seen.push(event))
+    service.subscribe('bot_a', 0, (event) => seen.push(event))
     bridge.event('account.qr', { account: 'bot_a', qr: 'QR-DATA' })
     await tick()
     bridge.event('account.state', {
@@ -135,7 +135,7 @@ describe('WhatsApp service', () => {
     const { bridge, service } = await setup([{ botId: 'bot_a', state: 'connected' }])
     const seen: PairingEvent[] = []
 
-    service.subscribe('bot_a', (event) => seen.push(event))
+    service.subscribe('bot_a', 0, (event) => seen.push(event))
     bridge.event('account.qr', { account: 'bot_a', qr: 'QR-DATA' })
     await tick()
     expect(seen).toEqual([])
@@ -242,7 +242,10 @@ describe('WhatsApp service', () => {
     bridge.event('account.state', { account: 'bot_a', state: 'open' })
     await tick()
     expect((await numbers.get('bot_a'))?.state).toBe('off')
-    expect(bridge.methods()).toContain('account.stop')
+    expect(bridge.sent.find((f) => f.m === 'account.logout')?.p).toEqual({
+      account: 'bot_a',
+      generation: 1,
+    })
     service.stop()
   })
 
@@ -255,6 +258,60 @@ describe('WhatsApp service', () => {
     await new Promise((resolve) => setTimeout(resolve, 1100))
     expect(bridge.sent.filter((f) => f.m === 'account.start')).toHaveLength(1)
     expect((await numbers.get('bot_a'))?.state).toBe('connected')
+    service.stop()
+  })
+
+  test('a late logout notice of an earlier session never touches the next one', async () => {
+    const { bridge, numbers, vault, service } = await setup([
+      { botId: 'bot_a', state: 'needs-reconnect', generation: 2 },
+    ])
+
+    await service.startPairing((await numbers.get('bot_a'))!)
+    expect(bridge.sent.find((f) => f.m === 'account.start')?.p).toEqual({
+      account: 'bot_a',
+      generation: 3,
+    })
+    bridge.event('account.state', { account: 'bot_a', generation: 3, state: 'open' })
+    await tick()
+    await vault.write('bot_a', { creds: 'new' }, sessionSeq())
+    bridge.event('account.state', { account: 'bot_a', generation: 2, state: 'logged-out' })
+    bridge.event('account.state', { account: 'bot_a', state: 'open' })
+    await tick()
+    expect(await numbers.get('bot_a')).toMatchObject({ state: 'connected', generation: 3 })
+    expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: 'new' })
+    service.stop()
+  })
+
+  test('a disconnect fences the bridge against starts from an older read', async () => {
+    const { bridge, numbers, service } = await setup([
+      { botId: 'bot_a', state: 'connected', generation: 4 },
+    ])
+
+    await service.disconnect((await numbers.get('bot_a'))!, false)
+    expect(bridge.sent.find((f) => f.m === 'account.logout')?.p).toEqual({
+      account: 'bot_a',
+      generation: 5,
+    })
+    expect(await numbers.get('bot_a')).toMatchObject({ state: 'off', generation: 5 })
+    service.stop()
+  })
+
+  test('a pairing stream hears only its own attempt', async () => {
+    const { bridge, numbers, service } = await setup([
+      {
+        botId: 'bot_a',
+        state: 'pairing',
+        generation: 1,
+        pairingUntil: new Date('2026-12-05T12:05:00Z'),
+      },
+    ])
+    const seen: PairingEvent[] = []
+
+    service.subscribe('bot_a', 1, (event) => seen.push(event))
+    await numbers.update('bot_a', { generation: 2 })
+    bridge.event('account.qr', { account: 'bot_a', generation: 2, qr: 'NEXT-ATTEMPT' })
+    await tick()
+    expect(seen).toEqual([])
     service.stop()
   })
 })

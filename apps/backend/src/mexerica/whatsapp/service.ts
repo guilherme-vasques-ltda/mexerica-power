@@ -1,13 +1,11 @@
 import { BridgeClient, BridgeError } from './bridge-client'
-import { PAIRING_WINDOW_MS, PairingFeed } from './service-types'
-import { maskNumber } from './settings'
+import { applyBridgeState, PAIRING_WINDOW_MS, PairingFeed } from './service-types'
+
+import { NUMBER_STATES } from './numbers'
 
 import type { BridgeEvents } from './bridge-client'
 import type { WhatsappNumber } from './numbers'
 import type { PairingEvent, ServiceDeps } from './service-types'
-
-export { PAIRING_WINDOW_MS } from './service-types'
-export type { PairingEvent, ServiceDeps } from './service-types'
 
 const SWEEP_MS = 10 * 60_000
 const MAX_RETRY_MS = 60_000
@@ -54,18 +52,29 @@ export class WhatsappService {
     return Boolean(this.client)
   }
 
-  /** Opens the pairing window: the bridge starts the socket and the QR flows to subscribers. */
+  /**
+   * Opens the pairing window as a new generation: the bridge replaces any older socket of the
+   * number, starts from an empty session, and the QR flows to subscribers of this generation.
+   */
   async startPairing(number: WhatsappNumber): Promise<WhatsappNumber> {
-    const until = new Date(this.now().getTime() + PAIRING_WINDOW_MS)
-    const updated = await this.deps.numbers.update(number.botId, {
-      state: 'pairing',
-      pairingUntil: until,
-    })
+    const client = this.bridge()
+    const generation = number.generation + 1
+    const updated = await this.deps.numbers.updateIf(
+      number.botId,
+      { states: ['off', 'pairing', 'needs-reconnect'], generation: number.generation },
+      {
+        state: 'pairing',
+        pairingUntil: new Date(this.now().getTime() + PAIRING_WINDOW_MS),
+        generation,
+      },
+    )
 
-    await this.bridge().request('account.start', { account: number.botId })
+    if (!updated) throw new BridgeError('changed', 'the number changed meanwhile')
     this.feed.forget(number.botId)
+    await this.deps.vault.clear(number.botId)
+    await client.request('account.start', { account: number.botId, generation })
 
-    return updated ?? number
+    return updated
   }
 
   async pairingCode(botId: string, phone: string): Promise<string> {
@@ -80,47 +89,55 @@ export class WhatsappService {
   }
 
   /**
-   * Unlinks the device when the socket is open, otherwise stops the socket; only once the bridge
-   * confirmed is the sealed session deleted and the number turned off. Without the bridge this
-   * throws and nothing changes, so a socket is never left running behind an "off" number.
-   * `unlinked` says whether WhatsApp was told.
+   * Unlinks the device, or else stops the socket, fencing older generations in the bridge so a
+   * late start from another server copy is refused. Only after the bridge confirmed are the
+   * session deleted and the number off; without the bridge this throws and changes nothing.
    */
   async disconnect(number: WhatsappNumber, wipe: boolean): Promise<{ unlinked: boolean }> {
     const client = this.bridge()
-    let unlinked = false
+    const target = { account: number.botId, generation: number.generation + 1 }
+    const unlinked = await client
+      .request('account.logout', target)
+      .then(() => true)
+      .catch(() => false)
 
-    if (number.state === 'connected') {
-      unlinked = await client
-        .request('account.logout', { account: number.botId })
-        .then(() => true)
-        .catch(() => false)
-    }
-    if (!unlinked) await client.request('account.stop', { account: number.botId })
+    if (!unlinked) await client.request('account.stop', target)
     await this.deps.vault.clear(number.botId)
     this.feed.forget(number.botId)
     if (wipe) await this.deps.numbers.remove(number.botId)
     else {
-      await this.deps.numbers.update(number.botId, {
-        state: 'off',
-        maskedNumber: null,
-        pairedAt: null,
-        pairingUntil: null,
-      })
+      await this.deps.numbers.updateIf(
+        number.botId,
+        { states: NUMBER_STATES, generation: number.generation },
+        {
+          state: 'off',
+          maskedNumber: null,
+          pairedAt: null,
+          pairingUntil: null,
+          generation: target.generation,
+        },
+      )
     }
-    this.feed.publish(number.botId, { type: 'state', state: 'off', maskedNumber: null })
+    this.feed.publish(number.botId, {
+      type: 'state',
+      generation: number.generation,
+      state: 'off',
+      maskedNumber: null,
+    })
 
     return { unlinked }
   }
 
   /** Live pairing events for one bot; the last QR (under a minute old) is replayed first. */
-  subscribe(botId: string, listener: (event: PairingEvent) => void): () => void {
-    return this.feed.subscribe(botId, listener)
+  subscribe(
+    botId: string,
+    generation: number,
+    listener: (event: PairingEvent) => void,
+  ): () => void {
+    return this.feed.subscribe(botId, generation, listener)
   }
 
-  /**
-   * Closes expired pairing windows, removes numbers of deleted bots or departed owners, and asks
-   * the bridge to hold every linked number again (a no-op for those it holds).
-   */
+  /** Closes expired pairings, drops numbers of gone bots or owners, re-holds linked numbers. */
   async sweep(): Promise<void> {
     for await (const number of this.deps.numbers.all()) {
       try {
@@ -135,7 +152,10 @@ export class WhatsappService {
         if (number.state === 'pairing' && this.pairingExpired(number)) {
           await this.disconnect(number, false)
         } else if (number.state === 'connected' || number.state === 'reconnecting') {
-          await this.client?.request('account.start', { account: number.botId })
+          await this.client?.request('account.start', {
+            account: number.botId,
+            generation: number.generation,
+          })
         }
       } catch {
         this.log('whatsapp.sweep_number_failed')
@@ -216,7 +236,12 @@ export class WhatsappService {
       try {
         if (number.state === 'pairing' && this.pairingExpired(number)) {
           await this.disconnect(number, false)
-        } else await client.request('account.start', { account: number.botId })
+        } else {
+          await client.request('account.start', {
+            account: number.botId,
+            generation: number.generation,
+          })
+        }
       } catch {
         done = false
       }
@@ -225,28 +250,27 @@ export class WhatsappService {
     return done
   }
 
-  private async onQr({ account, qr }: BridgeEvents['account.qr']): Promise<void> {
+  private async onQr({ account, generation = 0, qr }: BridgeEvents['account.qr']): Promise<void> {
     const number = await this.deps.numbers.get(account)
 
-    if (number?.state !== 'pairing') return
+    if (number?.state !== 'pairing' || number.generation !== generation) return
     if (this.pairingExpired(number)) {
       await this.disconnect(number, false)
 
       return
     }
-    this.feed.publish(account, { type: 'qr', qr })
+    this.feed.publish(account, { type: 'qr', generation, qr })
   }
 
   /**
-   * Every server copy gets every event, so each change is conditional on the state it moves from:
-   * a late or repeated event never brings back a number that was turned off, and only the copy
-   * whose change won deletes the session.
+   * Every server copy gets every event: one of an earlier generation is ignored, and the change
+   * itself is conditional (see `applyBridgeState`).
    */
   private async onState(event: BridgeEvents['account.state']): Promise<void> {
     const number = await this.deps.numbers.get(event.account)
+    const generation = event.generation ?? 0
 
-    if (!number || number.state === 'off') return
-    let next: WhatsappNumber | null = null
+    if (!number || number.state === 'off' || number.generation !== generation) return
 
     if (event.state === 'open') {
       if (number.state === 'pairing' && this.pairingExpired(number)) {
@@ -255,32 +279,13 @@ export class WhatsappService {
         return
       }
       this.feed.forget(event.account)
-      next = await this.deps.numbers.updateIf(
-        event.account,
-        ['pairing', 'connected', 'reconnecting'],
-        {
-          state: 'connected',
-          maskedNumber: maskNumber(event.me) ?? number.maskedNumber,
-          pairedAt: number.pairedAt ?? this.now(),
-          pairingUntil: null,
-        },
-      )
-    } else if (event.state === 'connecting' || event.state === 'closed') {
-      // A drop, or a replacement by another connection (440): the session stays, the bridge or
-      // the sweep opens it again.
-      next = await this.deps.numbers.updateIf(event.account, ['connected'], {
-        state: 'reconnecting',
-      })
-    } else if (event.state === 'logged-out') {
-      next = await this.deps.numbers.updateIf(event.account, ['connected', 'reconnecting'], {
-        state: 'needs-reconnect',
-        pairingUntil: null,
-      })
-      if (next) await this.deps.vault.clear(event.account)
     }
+    const next = await applyBridgeState(this.deps, number, event, this.now())
+
     if (next) {
       this.feed.publish(event.account, {
         type: 'state',
+        generation,
         state: next.state,
         maskedNumber: next.maskedNumber,
       })

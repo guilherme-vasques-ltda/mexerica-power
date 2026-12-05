@@ -137,11 +137,14 @@ export class Bridge {
       params && typeof params === 'object' ? (params as Record<string, unknown>)[name] : undefined
 
     return {
-      'account.start': (p: unknown) => this.accounts.start(field(p, 'account')),
+      'account.start': (p: unknown) =>
+        this.accounts.start(field(p, 'account'), field(p, 'generation')),
       'account.pairingCode': (p: unknown) =>
         this.accounts.pairingCode(field(p, 'account'), field(p, 'phone')),
-      'account.stop': (p: unknown) => this.accounts.stop(field(p, 'account')),
-      'account.logout': (p: unknown) => this.accounts.logout(field(p, 'account')),
+      'account.stop': (p: unknown) =>
+        this.accounts.stop(field(p, 'account'), field(p, 'generation')),
+      'account.logout': (p: unknown) =>
+        this.accounts.logout(field(p, 'account'), field(p, 'generation')),
       'message.send': (p: unknown) => this.accounts.send(p),
       stats: () => ({
         rss: process.memoryUsage().rss,
