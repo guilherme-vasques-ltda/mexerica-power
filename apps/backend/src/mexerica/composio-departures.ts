@@ -21,6 +21,7 @@ import {
   teamMembers,
   unboundRows,
 } from './composio-departure-marks'
+import { queueOrphanedCopies, retireOrigins } from './composio-google-migrated'
 import { departureRevoker, revocations, sweepStep } from './composio-revocation-queue'
 import { notErased } from './live-teams'
 
@@ -78,7 +79,7 @@ export async function departPair(
       .find(rows.connections, {
         session,
         collation: ANY_CASE,
-        projection: { composioAccountId: 1 },
+        projection: { composioAccountId: 1, migratedFrom: 1 },
       })
       .toArray()
 
@@ -108,6 +109,7 @@ export async function departPair(
         { upsert: true, session },
       )
     }
+    await retireOrigins(connections, session)
     await composioConnections().deleteMany(rows.connections, { session, collation: ANY_CASE })
     if (departed.attempts.length) {
       await pendingConnections().updateMany(
@@ -167,7 +169,6 @@ export async function departTeam(teamId: string) {
 export async function reconcileDepartures(): Promise<number> {
   await departureIndexes()
   const pairs = new Map<string, { teamId: string; userId: string }>()
-
   const group = {
     $group: { _id: { teamId: { $toLower: '$teamId' }, userId: { $toLower: '$userId' } } },
   }
@@ -255,12 +256,12 @@ export function createComposioDepartures(
     memberLeft: (teamId: string, userId: string, via: 'team_leave' | 'team_removal') =>
       settle(via, () => departPair(teamId, userId, via)),
     teamDeleted: (teamId: string) => settle('team_deleted', () => departTeam(teamId)),
-    // Each part fails alone and says so: a failed reconcile never holds back the queue. A
-    // sweep that finished every part says so too, even with nothing to do.
+    // Each part fails alone and says so; reconcile also queues orphaned moved copies.
     sweep: async () => {
       let pairs = 0
       const reconciled = await sweepStep('reconcile', async () => {
         pairs = await reconcileDepartures()
+        await queueOrphanedCopies()
       })
       const revoking = available()
       const revoked =

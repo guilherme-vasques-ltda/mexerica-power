@@ -304,6 +304,7 @@
   "POST /mexerica-voice/keys/:provider/test": "user",
   "DELETE /mexerica-voice/keys/:provider": "user",
   "POST /mexerica-voice/speech": "user",
+  "POST /mexerica-voice/transcription": "user",
   "GET /mexerica-settings/capabilities": "user",
   "GET /mexerica-settings/proposals/:id": "user",
   "POST /mexerica-settings/proposals/:id/approve": "user",

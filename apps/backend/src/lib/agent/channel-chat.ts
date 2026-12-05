@@ -23,7 +23,14 @@ import { listPendingUserMessages } from './pending-queue'
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
 
-type Post = { id: string; text: string; metadata: MessageMetadata; files?: object[] }
+type Post = {
+  id: string
+  text: string
+  metadata: MessageMetadata
+  files?: object[]
+  /** Typed in the app by a signed-in person, not sent with a CLI or agent-run token. */
+  signedIn?: boolean
+}
 
 /**
  * Records a message, with its `files` parts. A person's post wakes the channel's

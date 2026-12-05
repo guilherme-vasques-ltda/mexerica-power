@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">语音转文字</string>
+    <string name="mexerica_voice_stt_server">标准听写</string>
+    <string name="mexerica_voice_stt_help">由消息框中的麦克风使用。服务商费用计入你的密钥，录音经由此服务器转交，服务器不保留任何内容。</string>
+    <string name="mexerica_voice_stt_needs_key">请在“账号 &gt; 语音”中添加语音密钥以使用麦克风。</string>
+    <string name="mexerica_voice_stt_key_broken">你的语音密钥已失效。请在“账号 &gt; 语音”中检查。</string>
+    <string name="mexerica_voice_stt_key_lost">你选择的语音密钥无法使用。请在“账号 &gt; 语音”中更换。</string>
+    <string name="mexerica_voice_stt_limited">语音转文字请求过多。请稍后再试。</string>
+    <string name="mexerica_voice_stt_audio_invalid">不支持此录音格式。</string>
+    <string name="mexerica_voice_stt_too_large">录音太长，无法转写。</string>
+    <string name="mexerica_voice_stt_refused">此密钥无法在其服务商处将语音转为文字。请在“账号 &gt; 语音”中选择其他密钥。</string>
+    <string name="mexerica_voice_stt_dictation_note">当听写使用“账号 &gt; 语音”中的语音密钥时，录音会经由此服务器发送给该密钥的服务商，服务器不保留任何内容。</string>
+</resources>
