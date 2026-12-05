@@ -38,6 +38,11 @@ describe('public email domains', () => {
     expect(isPublicEmailDomain('msn.acme.com.br')).toBe(false)
   })
 
+  test.each(['tuta.com', 'tutamail.com', 'mailbox.org', 'sapo.pt'])(
+    'blocks the privacy or regional provider %s',
+    (domain) => expect(isPublicEmailDomain(domain)).toBe(true),
+  )
+
   test('blocks when an earlier label is also a brand word', () => {
     expect(isPublicEmailDomain('mail.live.yahoo.com.au')).toBe(true)
     expect(isPublicEmailDomain('msn.gmx.de')).toBe(true)
