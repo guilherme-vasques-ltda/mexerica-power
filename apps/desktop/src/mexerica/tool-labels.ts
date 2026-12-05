@@ -92,28 +92,31 @@ export function stepTitle(title: string): string {
   return title === 'Naming this task' ? t('Naming this task') : brandText(title)
 }
 
-/** Any `mcp__` name inside a tool's own text, named as the app names that tool instead. */
-function withoutMcpNames(text: string): string {
-  return text
-    .split(/(\s+)/u)
-    .map((word) => {
-      const at = word.indexOf('mcp__')
+const NAME_CHAR = /[\w-]/u
 
-      if (at === -1) return word
-      let end = at
+/**
+ * A tool's own text with every `mcp__` name, and the failing tool's own name as a whole word,
+ * named as the app names that tool; the rest of the text, its cause and codes, stays.
+ */
+export function toolOwnText(toolName: string, text: string): string {
+  let out = ''
+  let at = 0
 
-      while (end < word.length && /[\w-]/u.test(word.charAt(end))) end += 1
+  for (let start = text.indexOf('mcp__'); start !== -1; start = text.indexOf('mcp__', at)) {
+    let end = start
 
-      return word.slice(0, at) + mexericaToolNoun(word.slice(at, end)) + word.slice(end)
-    })
-    .join('')
+    while (end < text.length && NAME_CHAR.test(text.charAt(end))) end += 1
+    out += text.slice(at, start) + mexericaToolNoun(text.slice(start, end))
+    at = end
+  }
+  out += text.slice(at)
+
+  return brandText(toolName === '' ? out : replaceWord(out, toolName, mexericaToolNoun(toolName)))
 }
 
 /** The error a call shows: the tool's own text, or for an internal tool its label and "failed". */
 export function toolErrorText(toolName: string, errorText: string, label: string): string {
-  return INTERNAL.test(toolName)
-    ? t('{label} failed', { label })
-    : brandText(withoutMcpNames(errorText))
+  return INTERNAL.test(toolName) ? t('{label} failed', { label }) : toolOwnText(toolName, errorText)
 }
 
 const READ = new Set(['read', 'read_file', 'view', 'notebookread'])
@@ -159,9 +162,7 @@ export function mexericaToolLabel(toolName: string): string {
   if (internal) {
     const label = known(internal) ?? groupLabel(internal.toLowerCase())
 
-    if (label) return label
-
-    return /[_-]/u.test(internal) ? plain(internal) : t('Using a tool|tool')
+    return label ?? t('Using a tool|tool')
   }
   if (lower.startsWith('mcp__'))
     return lower.includes('composio')
@@ -209,6 +210,25 @@ export function mexericaToolNoun(toolName: string): string {
 const IDENTIFIER = /^[\w.-]+$/u
 const WORD_CHAR = /\w/u
 
+function replaceWord(text: string, word: string, by: string): string {
+  let out = ''
+  let at = 0
+
+  for (let found = text.indexOf(word); found !== -1; found = text.indexOf(word, found + 1)) {
+    const whole =
+      found >= at &&
+      !WORD_CHAR.test(text.charAt(found - 1)) &&
+      !WORD_CHAR.test(text.charAt(found + word.length))
+
+    if (whole) {
+      out += text.slice(at, found) + by
+      at = found + word.length
+    }
+  }
+
+  return out + text.slice(at)
+}
+
 function containsWord(text: string, word: string): boolean {
   for (let at = text.indexOf(word); at !== -1; at = text.indexOf(word, at + 1)) {
     const before = text.charAt(at - 1)
@@ -240,7 +260,13 @@ export function shownToolLabel(label: string | null | undefined, toolName: unkno
     (IDENTIFIER.test(text) && text.includes('_'))
 
   if (isName) return mexericaToolLabel(text)
-  if (lower.includes('mcp__') || (name !== '' && containsWord(lower, name)))
+  const short = name.includes('__') ? name.slice(name.lastIndexOf('__') + 2) : name
+
+  if (
+    lower.includes('mcp__') ||
+    (name !== '' && containsWord(lower, name)) ||
+    (short !== '' && containsWord(lower, short))
+  )
     return mexericaToolLabel(tool)
 
   return stepTitle(label)

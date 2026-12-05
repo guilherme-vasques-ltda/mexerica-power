@@ -7,6 +7,7 @@ import {
   mexericaToolNoun,
   shownToolLabel,
   stepTitle,
+  toolOwnText,
   toolDisplayName,
   toolErrorText,
 } from './tool-labels.ts'
@@ -172,5 +173,12 @@ test('a plain label is shown as a step title, and an internal tool never shows a
   assert.equal(shownToolLabel('Search via Composio', 'x'), 'Search via Mexerica Plugins')
   assert.equal(mexericaToolLabel('mcp__nuphos-tools__WebFetch'), 'Opening a web page')
   assert.equal(mexericaToolLabel('mcp__nuphos-tools__SomethingNew'), 'Using a tool')
-  assert.equal(mexericaToolLabel('mcp__nuphos-tools__nuphos_do_thing'), 'Do thing')
+  assert.equal(mexericaToolLabel('mcp__nuphos-tools__list_credentials'), 'Using a tool')
+})
+
+test("every mcp__ name and the failing tool's own name leave a tool's text, its cause stays", () => {
+  assert.equal(toolOwnText('x', 'mcp__one__a,mcp__two__b'), 'Connected app,Connected app')
+  assert.equal(toolOwnText('WebFetch', 'Unknown tool: WebFetch'), 'Unknown tool: Web page')
+  assert.equal(toolOwnText('bash', 'bashrc missing'), 'bashrc missing')
+  assert.equal(shownToolLabel('Using WebFetch', 'mcp__other__WebFetch'), 'Using a connected app')
 })
