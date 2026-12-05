@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_add">从目录添加</string>
+    <string name="mexerica_catalog_empty">用你自己的账号连接其他服务。在 Bot 详情中逐个允许 Bot。</string>
+    <string name="mexerica_catalog_each_starts_empty">每个连接开始时不允许任何 Bot。请在 Bot 详情中按 Bot 允许。</string>
+    <string name="mexerica_catalog_reconnect_required">需要重新连接</string>
+    <string name="mexerica_catalog_reconnect">重新连接</string>
+    <string name="mexerica_catalog_rename">重命名</string>
+    <string name="mexerica_catalog_remove">移除</string>
+    <string name="mexerica_catalog_save">保存</string>
+    <string name="mexerica_catalog_only_me">仅自己</string>
+    <string name="mexerica_catalog_project_confirmed">项目已确认</string>
+    <string name="mexerica_catalog_remove_title">移除此连接？</string>
+    <string name="mexerica_catalog_remove_body">Bot 会立即失去对 %1$s 的访问，账号也会在服务端断开。</string>
+    <string name="mexerica_catalog_remove_failed">无法移除连接</string>
+    <string name="mexerica_catalog_rename_title">重命名连接</string>
+    <string name="mexerica_catalog_rename_hint">留空则使用带编号的自动名称。</string>
+    <string name="mexerica_catalog_rename_taken">此名称已被使用。</string>
+    <string name="mexerica_catalog_rename_invalid">请使用 1 到 64 个字符的名称。</string>
+    <string name="mexerica_catalog_rename_stale">此连接在此期间已更改。请重试。</string>
+    <string name="mexerica_catalog_connected">已连接 %1$s</string>
+    <string name="mexerica_catalog_cancelled">连接已取消。</string>
+    <string name="mexerica_catalog_search">搜索服务</string>
+    <string name="mexerica_catalog_sign_in_note">你在服务页面登录；Mexerica 永远看不到你的密码。新连接开始时不允许任何 Bot。</string>
+    <string name="mexerica_catalog_connect">连接</string>
+    <string name="mexerica_catalog_show_more">显示更多</string>
+    <string name="mexerica_catalog_none_found">没有与此搜索匹配的服务。</string>
+    <string name="mexerica_catalog_needs_preparation">需要你自己的密钥，或需要本服务器管理者一次性设置的服务，暂时还不能连接。</string>
+    <string name="mexerica_catalog_auth_sign_in">通过登录连接</string>
+    <string name="mexerica_catalog_auth_key">使用你的密钥连接</string>
+    <string name="mexerica_catalog_auth_setup">需要设置</string>
+    <string name="mexerica_catalog_other_account_body">返回的账号不是你正在重新连接的那个。要作为新连接添加吗？</string>
+    <string name="mexerica_catalog_my_connections">我的目录连接</string>
+    <string name="mexerica_catalog_rename_failed">无法重命名连接</string>
+    <string name="mexerica_catalog_waiting">请在服务页面完成登录。完成后此页面会继续。</string>
+    <string name="mexerica_catalog_load_failed">无法加载目录。</string>
+</resources>

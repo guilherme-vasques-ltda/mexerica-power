@@ -73,12 +73,14 @@ export function AllowedEmailDomainCard({
             {rowHint({ enabled, isAdmin, publicDomain, domain: userDomain })}
           </div>
         </div>
-        <Switch
-          checked={enabled}
-          disabled={!isAdmin || saving || publicDomain}
-          label={enabled ? t('Disable domain discovery') : t('Enable domain discovery')}
-          onChange={(next) => void toggle(next)}
-        />
+        {!publicDomain && (
+          <Switch
+            checked={enabled}
+            disabled={!isAdmin || saving}
+            label={enabled ? t('Disable domain discovery') : t('Enable domain discovery')}
+            onChange={(next) => void toggle(next)}
+          />
+        )}
       </div>
       {!isAdmin && <AdminOnlyHint teamId={team.id} />}
     </div>
