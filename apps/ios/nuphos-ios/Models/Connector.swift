@@ -13,15 +13,15 @@ struct Connector: Identifiable, Hashable, Sendable {
         /// Mirrors the desktop's `CONNECTOR_CATEGORIES` labels and order.
         var title: String {
             switch self {
-            case .infrastructure: "Infrastructure"
-            case .observability: "Observability"
-            case .networking: "Networking"
-            case .compliance: "Compliance"
-            case .sourceControl: "Source control"
-            case .projectManagement: "Project management"
-            case .document: "Document"
+            case .infrastructure: String(localized: "Infrastructure")
+            case .observability: String(localized: "Observability")
+            case .networking: String(localized: "Networking")
+            case .compliance: String(localized: "Compliance")
+            case .sourceControl: String(localized: "Source control")
+            case .projectManagement: String(localized: "Project management")
+            case .document: String(localized: "Document")
             case .design: String(localized: "Design")
-            case .email: "Email"
+            case .email: String(localized: "Email")
             }
         }
     }

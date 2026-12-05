@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.connectors
 
 import android.net.Uri
@@ -123,7 +124,11 @@ fun ConnectorsPage() {
                                     ConnectorLogo(row.provider, logoLoader)
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(row.label, fontSize = 15.sp, lineHeight = 20.sp)
-                                        Text(row.detail ?: ConnectorCatalog.named(row.provider)?.title ?: row.provider,
+                                        Text(when (row.detail.takeIf { row.provider == "github" }) {
+                                            "Organization" -> stringResource(R.string.mexerica_github_account_organization)
+                                            "User" -> stringResource(R.string.mexerica_github_account_user)
+                                            else -> row.detail
+                                        } ?: ConnectorCatalog.named(row.provider)?.title ?: row.provider,
                                             fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                                     }

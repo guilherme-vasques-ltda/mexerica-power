@@ -7,4 +7,6 @@
     <string name="mexerica_mfa_confirm_title">Confirme que é você</string>
     <string name="mexerica_mfa_confirm_body">Digite um código do seu app autenticador para continuar.</string>
     <string name="mexerica_mfa_continue">Continuar</string>
+    <string name="mexerica_github_account_organization">Organização</string>
+    <string name="mexerica_github_account_user">Usuário</string>
 </resources>
