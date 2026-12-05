@@ -4,7 +4,7 @@ import { users } from '@/lib/identity/shared'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { sealerOf } from '@/lib/personal-credentials/seal'
 import { teamWebhooks } from '@/lib/webhooks/store'
-import { voiceKeyCollection } from '@/mexerica/voice/key-store'
+import { transcriptionKeyCollection, voiceKeyCollection } from '@/mexerica/voice/key-store'
 import { personalCredentials, teamByosBindings } from '@/models'
 
 import type { EncryptedSecret, SealerName } from '@/lib/byos/secrets'
@@ -136,6 +136,9 @@ async function rewrapCollection(
   return total
 }
 
+/** The saved transcription key and a candidate waiting to replace it share the same sealer. */
+export const transcriptionKeySealer = sealerForFields('linear', ['secret', 'candidate'])
+
 function sealerForFields(name: SealerName, fields: readonly string[]) {
   return () => (field: string) => (fields.includes(field) ? name : undefined)
 }
@@ -180,6 +183,11 @@ export async function rewrapByokSecrets(options: {
     mexerica_voice_keys: await rewrapCollection(
       voiceKeyCollection() as unknown as Collection,
       sealerForFields('linear', ['secret']),
+      options.dryRun,
+    ),
+    mexerica_transcription_keys: await rewrapCollection(
+      transcriptionKeyCollection() as unknown as Collection,
+      transcriptionKeySealer,
       options.dryRun,
     ),
   }

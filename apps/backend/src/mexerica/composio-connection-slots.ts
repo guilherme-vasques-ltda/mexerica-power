@@ -21,7 +21,10 @@ const removed = () => new AppError(404, 'composio_connection_not_found', 'No con
  * rows it writes cannot interleave with another request's or with the user's removal.
  * A removed user gets nothing new.
  */
-async function withMemberLock(userId: string, body: (session: ClientSession) => Promise<void>) {
+export async function withMemberLock(
+  userId: string,
+  body: (session: ClientSession) => Promise<void>,
+) {
   await members().updateOne({ _id: userId }, { $setOnInsert: { revision: 0 } }, { upsert: true })
   await withTransaction(async (session) => {
     const row = await members().findOneAndUpdate(

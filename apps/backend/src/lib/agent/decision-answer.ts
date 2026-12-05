@@ -134,7 +134,7 @@ export async function answerDecision(args: {
     (request.category === 'integration' &&
       (Boolean(request.providers?.length) || Boolean(request.credentials?.length))) ||
     (request.category === 'credential' && !credentialChoice(request, args.answer)) ||
-    chatConnect.chatConnectAnswerRefused(request, args.answer, args.verifiedChatConnect)
+    (await chatConnect.chatConnectAnswerRefused(request, args.answer, args.verifiedChatConnect))
   )
     throw new AppError(400, 'decision_not_answerable', 'Answer this question in its own card')
   const asked = await placed(conversation, request)
@@ -178,7 +178,7 @@ export async function dismissDecision(args: {
   const { conversation, requestId, actor, teamId, reason } = args
   const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
 
-  if (request?.status !== 'open')
+  if (request?.status !== 'open' || !(await chatConnect.releaseSettingsCard(request)))
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
   const asked = await placed(conversation, request)
 

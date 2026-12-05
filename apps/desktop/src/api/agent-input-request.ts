@@ -32,6 +32,8 @@ export type AgentInputRequest = {
   desktop?: ComputerDesktop
   /** A Mexerica Plugins card (`preference`): the service it connects, absent for an MCP server. */
   mexericaConnect?: { service?: string }
+  /** A settings authorization card (`preference`): the change a Bot proposed. */
+  mexericaSettings?: { proposalId: string }
   askedAt: string
   /** Set aside by its owner: out of the Inbox until then (ISO), still answerable in its chat. */
   snoozedUntil?: string
