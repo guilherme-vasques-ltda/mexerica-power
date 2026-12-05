@@ -35,7 +35,7 @@ export const skillPackChannels = {
     _e: unknown,
     teamId: string,
     id: string,
-    input: { commitSha: string; names: string[] },
+    input: { commitSha: string; names: string[]; reviewId: string },
     scope?: SkillPackScope,
   ) =>
     call('POST', route(teamId, `${pack(id)}/install`, scope), input, {
@@ -48,7 +48,12 @@ export const skillPackChannels = {
     _e: unknown,
     teamId: string,
     id: string,
-    input: { names: string[]; overwriteEdited: string[]; commits: Record<string, string> },
+    input: {
+      names: string[]
+      overwriteEdited: string[]
+      commits: Record<string, string>
+      reviewId: string
+    },
     scope?: SkillPackScope,
   ) =>
     call('POST', route(teamId, `${pack(id)}/update`, scope), input, {

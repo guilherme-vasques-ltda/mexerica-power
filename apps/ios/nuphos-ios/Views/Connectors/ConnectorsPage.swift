@@ -9,6 +9,7 @@ struct ConnectorsPage: View {
     @Environment(ConnectorsStore.self) private var connectors
 
     @State private var adding = false
+    @State private var catalog = MexericaCatalogModel()
 
     private var team: Team? { store.selectedTeam }
     private var canConnect: Bool { team?.isAdministrator == true }
@@ -35,8 +36,13 @@ struct ConnectorsPage: View {
             .task(id: team?.id) {
                 if let id = team?.id { await connectors.load(teamId: id) }
             }
+            .task(id: team?.id) {
+                if let id = team?.id { await catalog.load(token: store.token, teamId: id) }
+            }
+            .mexericaCatalogPrompts(catalog, teamId: team?.id ?? "")
             .refreshable {
                 if let id = team?.id { await connectors.load(teamId: id, force: true) }
+                await catalog.reload()
             }
     }
 
@@ -68,25 +74,19 @@ struct ConnectorsPage: View {
 
     @ViewBuilder
     private var list: some View {
-        if sections.isEmpty {
+        if sections.isEmpty && catalog.overview == nil {
             // A scroll view, so the empty state can be pulled to refresh.
             ScrollView {
-                ContentUnavailableView {
-                    Label("No connectors yet", image: "lucide-blocks")
-                } description: {
-                    Text(canConnect
-                         ? "Connect a cloud account or an integration so Bots and tasks can work in it."
-                         : "A team administrator can connect cloud accounts and integrations.")
-                } actions: {
-                    if canConnect {
-                        Button("Add connector") { adding = true }
-                            .prominentButton()
-                    }
-                }
-                .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
+                emptyState
+                    .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
             }
         } else {
             List {
+                if sections.isEmpty {
+                    Section { emptyState }
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
                 ForEach(sections, id: \.category) { section in
                     Section(section.category.title) {
                         ForEach(section.connectors) { connector in
@@ -110,8 +110,25 @@ struct ConnectorsPage: View {
                     }
                     .listRowBackground(Theme.surface)
                 }
+
+                MexericaCatalogSections(model: catalog)
             }
             .scrollContentBackground(.hidden)
+        }
+    }
+
+    private var emptyState: some View {
+        ContentUnavailableView {
+            Label("No connectors yet", image: "lucide-blocks")
+        } description: {
+            Text(canConnect
+                 ? "Connect a cloud account or an integration so Bots and tasks can work in it."
+                 : "A team administrator can connect cloud accounts and integrations.")
+        } actions: {
+            if canConnect {
+                Button("Add connector") { adding = true }
+                    .prominentButton()
+            }
         }
     }
 }

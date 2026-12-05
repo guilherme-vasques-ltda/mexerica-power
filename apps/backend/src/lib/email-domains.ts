@@ -2,6 +2,8 @@
 // "acme.com"); users signing in with a verified email on one of those domains
 // are offered membership. Public mailbox providers are rejected — anyone can
 // register an address there, so matching on them would let strangers join.
+import { isMexericaPublicEmailDomain } from '@/mexerica/public-email-domains'
+
 const PUBLIC_EMAIL_DOMAINS = new Set([
   'gmail.com',
   'googlemail.com',
@@ -67,7 +69,7 @@ export function extractEmailDomain(email: string): string | null {
 }
 
 export function isPublicEmailDomain(domain: string): boolean {
-  return PUBLIC_EMAIL_DOMAINS.has(domain)
+  return isMexericaPublicEmailDomain(domain, PUBLIC_EMAIL_DOMAINS)
 }
 
 /** Whether the address is on a public provider, so its domain can't open a workspace to discovery. */

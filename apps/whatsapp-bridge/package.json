@@ -1,0 +1,21 @@
+{
+  "name": "mexerica-whatsapp-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mexerica WhatsApp bridge: holds WhatsApp Web sockets for the Mexerica server over a local socket.",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "baileys": "7.0.0-rc14",
+    "pino": "^9.6.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.7.2"
+  }
+}

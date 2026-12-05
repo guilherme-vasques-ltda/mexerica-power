@@ -71,7 +71,6 @@ import { teamConnectorsRoutes } from '@/routes/team-connectors'
 import { registerTeamRemoteEndpointRoutes } from '@/routes/team-remote-endpoints'
 import { teamSkillsRoutes } from '@/routes/team-skills'
 import { registerAgentRuntimeRoutes } from '@/routes/teams/agent-runtimes'
-import { registerBindingShareRoutes } from '@/routes/teams/binding-share'
 import {
   registerClaudeCodeRuntimeRoutes,
   registerExternalRuntimeRoute,
@@ -81,9 +80,10 @@ import {
   requireUserOrConversationAuth,
 } from '@/routes/teams/conversation-auth'
 import { registerTeamInvitationRoutes } from '@/routes/teams/invitations'
+import { registerBindingShareRoutes } from '@/routes/teams/binding-share'
 import { registerTeamManagementRoutes } from '@/routes/teams/management'
-import { registerTeamMigrationRoutes } from '@/routes/teams/migration'
 import { registerTeamImportRoutes } from '@/routes/teams/migration-import'
+import { registerTeamMigrationRoutes } from '@/routes/teams/migration'
 import { registerTeamsRootRoutes } from '@/routes/teams/root'
 import { registerTokenConnectorRoutes } from '@/routes/teams/token-connector-routes'
 import { tencentAccountsRoutes } from '@/routes/tencent-accounts'

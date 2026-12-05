@@ -4,12 +4,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-test('the Desktop package has no update publisher', () => {
+test('the Desktop package publishes updates only to the Mexerica download site', () => {
   const manifest: { build: { publish: unknown } } = JSON.parse(
     readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
   )
 
-  assert.equal(manifest.build.publish, null)
+  assert.deepEqual(manifest.build.publish, {
+    provider: 'generic',
+    url: 'https://download.mexerica.app/desktop/stable',
+  })
 })
 
 test('a clean Desktop launch uses the Mexerica server', async (context) => {
