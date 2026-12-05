@@ -248,7 +248,7 @@ export async function dropLateBytes(provider: BotStorageProvider, file: StorageF
   try {
     await provider.remove(file.objectKey)
   } catch {
-    const { reserved: _held, ...rest } = file
+    const { reserved: _held, sending: _sent, ...rest } = file
 
     await storageFiles().insertOne({
       ...rest,
@@ -258,4 +258,9 @@ export async function dropLateBytes(provider: BotStorageProvider, file: StorageF
       updatedAt: new Date(0),
     })
   }
+  // Its writer saw the bytes land, so nothing of it can land later: what is left is known.
+  await storageFiles().updateOne(
+    { _id: file._id, state: 'discarding' },
+    { $unset: { sending: '' } },
+  )
 }

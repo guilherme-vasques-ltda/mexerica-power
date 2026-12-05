@@ -593,7 +593,8 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       write: async (...args: Parameters<LocalDiskProvider['write']>) => {
         entered()
         await gate
-        const written = await disk.write(...args)
+        // A server that already took the whole body stores it late, past the writer's own checks.
+        const written = await disk.write(args[0], new Blob(['tardio']).stream(), args[2])
 
         landed = true
 
@@ -816,7 +817,8 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
         entered()
         await gate
 
-        return await disk.write(...args)
+        // A server that already took the whole body stores it late, past the writer's own checks.
+        return await disk.write(args[0], new Blob(['lento']).stream(), args[2])
       },
     })
     const ctx = { ...deps().context, provider: slow }
@@ -870,6 +872,49 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     await dropStaleUploads(at(7))
     expect(await disk.read(file.objectKey)).toBeNull()
     expect(await storageFiles().findOne({ _id: file._id })).toBeNull()
+  })
+
+  test('a server that got the whole body and may still store it keeps the record and the receipt', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const disk = new LocalDiskProvider(root)
+    // Reads the whole body, as a server that took it all, and never answers: its writer dies.
+    const swallowed = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      write: async (_key: string, body: ReadableStream<Uint8Array>) => {
+        await new Response(body).arrayBuffer()
+        await new Promise(() => {})
+      },
+    })
+    const file = await createPendingFile(deps().context, space!, {
+      folder: 'gerados',
+      name: 'engolido.txt',
+      size: 8,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+    const at = (hours: number) => ({
+      ...deps().context,
+      now: () => new Date(file.createdAt.getTime() + hours * 3_600_000),
+    })
+
+    void receiveFile(
+      { ...deps().context, provider: swallowed },
+      file._id,
+      new Blob(['engolido']).stream(),
+    )
+    await Bun.sleep(50)
+    expect(await storageFiles().findOne({ _id: file._id })).toMatchObject({ sending: true })
+    await storageFiles().updateOne({ _id: file._id }, { $set: { updatedAt: file.createdAt } })
+    for (const hours of [2, 7, 30]) {
+      await dropStaleUploads(at(hours))
+      expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
+    }
+    // The server stores it at last: the next pass still takes the bytes, and the record stays.
+    await disk.write(file.objectKey, new Blob(['engolido']).stream(), 8)
+    await dropStaleUploads(at(32))
+    expect(await disk.read(file.objectKey)).toBeNull()
+    expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
+    await storageFiles().deleteOne({ _id: file._id })
   })
 
   test('a writer past its deadline publishes nothing, even when its process wakes late', async () => {

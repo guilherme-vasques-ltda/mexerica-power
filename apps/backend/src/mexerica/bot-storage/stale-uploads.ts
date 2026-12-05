@@ -37,8 +37,12 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
     try {
       await (await providerFor(ctx, claimed.location)).remove(claimed.objectKey)
       // A writer that was running may still publish until its deadline: the record, and with it
-      // the receipt, waits for one more removal past it.
-      if (file.state !== 'pending' && at.getTime() < writerDeadline(claimed)) continue
+      // the receipt, waits for one more removal past it. One that let its last bytes go may have
+      // handed a server the whole body, which can still land: that record stays, removed each pass.
+      if (file.state !== 'pending' && (claimed.sending || at.getTime() < writerDeadline(claimed))) {
+        if (claimed.sending) logEvent('warn', 'mexerica.bot_storage.upload_outcome_unknown', {})
+        continue
+      }
       if (await discardUpload(claimed, { state: 'discarding', updatedAt: at })) dropped++
     } catch {
       logEvent('warn', 'mexerica.bot_storage.stale_upload_kept', {})

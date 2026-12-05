@@ -65,8 +65,17 @@ export function keepAlive(
 
             inTime()
 
-            if (done) controller.close()
-            else controller.enqueue(value)
+            if (!done) return controller.enqueue(value)
+            // The provider holds the last bytes until the body ends here: before they go, the
+            // record says so, and a clean-up that finds it can never know whether they landed.
+            const marked = await storageFiles().updateOne(
+              { _id: file._id, state: 'uploading' },
+              { $set: { sending: true } },
+            )
+
+            if (marked.matchedCount !== 1) throw new Error('The upload lost its record')
+            inTime()
+            controller.close()
           } catch (error) {
             await reader.cancel().catch(() => {})
             controller.error(error)
