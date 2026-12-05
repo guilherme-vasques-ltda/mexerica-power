@@ -69,18 +69,10 @@ function VoiceKeyRow({
     event.preventDefault()
     if (!value || change.isPending) return
     setDraft('')
-    let held = value
-
     change.mutate({
       kind: 'save',
       provider,
-      take: () => {
-        const key = held
-
-        held = ''
-
-        return key
-      },
+      sent: window.api.mexericaSaveVoiceKey(provider, value),
     })
   }
 

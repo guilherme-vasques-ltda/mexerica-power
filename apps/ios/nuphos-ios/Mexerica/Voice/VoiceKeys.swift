@@ -23,8 +23,8 @@ struct VoiceKey: Equatable, Sendable, Identifiable {
         guard let entries = root?["keys"] as? [Any] else { return nil }
         var keys: [VoiceKey] = []
         for entry in entries {
-            guard let provider = (entry as? [String: Any])?["provider"] as? String,
-                  VoiceCapabilities.providers.contains(provider) else { continue }
+            guard let provider = (entry as? [String: Any])?["provider"] as? String, !provider.isEmpty else { return nil }
+            guard VoiceCapabilities.providers.contains(provider) else { continue }
             guard let key = parse(entry) else { return nil }
             keys.append(key)
         }

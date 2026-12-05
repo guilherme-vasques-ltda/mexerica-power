@@ -82,6 +82,8 @@ test('saved keys show only what the server shows, and an unknown provider is lef
   )
   assert.throws(() => parseVoiceKeys({ keys: [key, { ...key, last4: 'sk-whole-key' }] }))
   assert.throws(() => parseVoiceKeys({ keys: [{ ...key, checkedAt: undefined }] }))
+  for (const broken of [null, {}, 7, { ...key, provider: '' }, { ...key, provider: 1 }])
+    assert.throws(() => parseVoiceKeys({ keys: [broken] }))
   assert.throws(() => parseVoiceKeys({}))
   assert.deepEqual(parseVoiceKey({ key }), key)
   assert.throws(() => parseVoiceKey({ key: { ...key, status: 'unknown' } }))

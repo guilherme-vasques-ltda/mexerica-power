@@ -23,9 +23,11 @@ data class VoiceKey(val provider: String, val last4: String, val working: Boolea
          */
         fun parseList(body: String): List<VoiceKey>? {
             val entries = root(body)?.get("keys") as? JsonArray ?: return null
-            return entries
-                .filter { entry -> ((entry as? JsonObject)?.get("provider") as? JsonPrimitive)?.content in VoiceCapabilities.PROVIDERS }
-                .map { parse(it) ?: return null }
+            return entries.mapNotNull { entry ->
+                val provider = ((entry as? JsonObject)?.get("provider") as? JsonPrimitive)
+                    ?.takeIf { it.isString && it.content.isNotEmpty() }?.content ?: return null
+                if (provider !in VoiceCapabilities.PROVIDERS) null else parse(entry) ?: return null
+            }
         }
 
         fun parseOne(body: String): VoiceKey? = root(body)?.get("key")?.let(::parse)
