@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { tool } from 'ai'
 import { z } from 'zod'
 
+import { heldSelfEdit } from '@/mexerica/chat-settings/self-edit'
 import { inheritConnectionPolicies } from '@/mexerica/connection-policy-store'
 
 import { getSessionBypass } from './auto-mode/store'
@@ -215,6 +216,9 @@ export function createSessionTools(
         }
 
         if (Object.keys(update).length === 0) return { error: 'Pass at least one field to change.' }
+        const held = await heldSelfEdit(conversationId, { name, avatar, instructions })
+
+        if (held) return { error: held }
         if (!(await updateBotSelf(conversationId, userId, teamId, update))) {
           return {
             error:

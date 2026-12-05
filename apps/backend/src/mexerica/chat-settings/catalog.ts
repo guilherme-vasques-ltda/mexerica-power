@@ -1,5 +1,6 @@
 import { config } from '@/config'
 import { credentialSource, getConversation } from '@/lib/agent/db'
+import { mexeriquinhaRole } from '@/lib/agent/mexeriquinhas'
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { conversationSessionConfig } from '@/lib/claude-code-preview/session-config'
 
@@ -130,6 +131,43 @@ const botName: Editable = {
   displayOf: (next) => next,
 }
 
+const faceName = (id: string) => clean(mexeriquinhaRole(id)?.name ?? id, 100)
+
+const botAvatar: Editable = {
+  id: 'bot.avatar',
+  kind: 'propose',
+  label: { en: 'Bot face', pt: 'Rosto do Bot', es: 'Cara del Bot' },
+  about: "This Bot's face, by role id: the same ids listed for create_bot's avatar.",
+  async read(scope) {
+    const current = await botAvatar.resolve(scope)
+
+    return typeof current === 'string' ? current : { current: current.value }
+  },
+  async resolve(scope) {
+    const bot = await ownBot(scope)
+
+    if (typeof bot === 'string') return bot
+    const avatar = bot.avatar ?? ''
+
+    return {
+      targetName: clean(bot.title ?? '', 120) || 'Bot',
+      value: avatar,
+      display: faceName(avatar),
+      botId: bot.sessionId,
+    }
+  },
+  canonical: (next) => (mexeriquinhaRole(next.trim()) ? next.trim() : null),
+  check: (next, current) => (next === current.value ? 'That is already its face.' : null),
+  request(scope, current, next) {
+    return {
+      method: 'PATCH',
+      path: `/agent/conversations/${encodeURIComponent(current.botId)}/avatar?teamId=${encodeURIComponent(scope.teamId)}`,
+      body: { avatar: next },
+    }
+  },
+  displayOf: (next) => faceName(next),
+}
+
 function pickOf(option: SessionConfigOption, value: string): string {
   return clean(option.options.find((entry) => entry.value === value)?.name ?? value, 100)
 }
@@ -205,7 +243,9 @@ const screen = (id: string, where: string): ScreenOnly => ({ id, kind: 'screen',
 /** Every setting the chat knows about. Anything not listed is screen-only too. */
 export const SETTINGS: readonly SettingDefinition[] = [
   botName,
+  botAvatar,
   modelConfig,
+  screen('bot.instructions', "Bot details: the Bot's standing instructions"),
   screen(
     'account.security',
     'Settings > Account: email, password, two-factor, passkeys and sessions',

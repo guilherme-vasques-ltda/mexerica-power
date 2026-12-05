@@ -45,6 +45,7 @@ function setup(overrides: Partial<ChatSettingsRouteDeps> = {}) {
     editable: (id) => (id === 'bot.name' ? fakeName(state) : undefined),
     now: () => now,
     available: () => true,
+    member: () => Promise.resolve(true),
     conversation: (session, userId) =>
       Promise.resolve(
         session === sessionId && userId === owner.id
@@ -353,4 +354,31 @@ test('a card closed while the proposal is taken runs nothing', async () => {
   expect(res.status).toBe(409)
   expect(dispatched).toHaveLength(0)
   expect(store.rows.get(id)).toMatchObject({ status: 'failed', result: { code: 'card_closed' } })
+})
+
+test('a person who left the team cannot apply a proposal they had', async () => {
+  const call = setup({
+    member: (userId, team) => Promise.resolve(userId !== owner.id || team !== teamId),
+  })
+  const id = await proposal()
+  const res = await call(`/proposals/${id}/approve`, decide)
+
+  expect(res.status).toBe(403)
+  expect(dispatched).toHaveLength(0)
+  expect(state.value).toBe('Old name')
+  expect(store.rows.get(id)).toMatchObject({
+    status: 'failed',
+    result: { status: 403, code: 'not_team_member' },
+  })
+  expect(answers).toHaveLength(0)
+})
+
+test('when membership cannot be read, nothing is applied', async () => {
+  const call = setup({ member: () => Promise.reject(new Error('down')) })
+  const id = await proposal()
+  const res = await call(`/proposals/${id}/approve`, decide)
+
+  expect(res.status).toBe(403)
+  expect(dispatched).toHaveLength(0)
+  expect(store.rows.get(id)?.status).toBe('failed')
 })

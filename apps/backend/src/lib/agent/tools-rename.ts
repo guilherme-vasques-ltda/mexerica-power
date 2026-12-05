@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { tool } from 'ai'
 import { z } from 'zod'
+
+import { heldRename } from '@/mexerica/chat-settings/self-edit'
 
 import { getConversationBySessionId, renameConversation, updateConversationTitle } from './db'
 import { isUnnamedTask } from './title-fallback'
@@ -33,6 +36,9 @@ export function renameConversationTool(userId: string, conversationId: string, t
       description: RENAME_DESCRIPTION,
       inputSchema: z.object(renameShape),
       execute: async ({ title, session_id, only_if_unnamed }) => {
+        const held = await heldRename(session_id ?? conversationId, userId)
+
+        if (held) return { error: held }
         // Naming a task: never over a name a person gave it, and it stays open to theirs.
         if (only_if_unnamed) {
           const current = await getConversationBySessionId(conversationId)

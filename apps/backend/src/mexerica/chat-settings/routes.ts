@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { getConversation } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity/teams'
 import { logEvent } from '@/lib/observability'
 import { zv } from '@/lib/validate'
 import { requireAuth } from '@/middleware/auth/core'
@@ -26,6 +27,8 @@ export type ChatSettingsRouteDeps = {
   now: () => Date
   available: () => boolean
   conversation(sessionId: string, userId: string, teamId: string): Promise<AgentConversation | null>
+  /** Whether the person is still in the team when the change runs. */
+  member(userId: string, teamId: string): Promise<boolean>
   /** Answers the card with the server's text and wakes the Bot; refused once it closed. */
   publish(args: {
     conversation: AgentConversation
@@ -42,6 +45,7 @@ export const defaultChatSettingsRouteDeps: ChatSettingsRouteDeps = {
   now: () => new Date(),
   available: () => chatSettingsAvailable(),
   conversation: (sessionId, userId, teamId) => getConversation(sessionId, userId, teamId),
+  member: async (userId, teamId) => (await getTeamMembership(userId, teamId)) !== null,
   publish: publishSettingsAnswer,
 }
 
@@ -220,6 +224,10 @@ export function createChatSettingsRoutes(
       )
     if (!claimed)
       throw new AppError(409, 'chat_settings_decided', 'This proposal was already decided')
+    if (!(await deps.member(userId, claimed.teamId).catch(() => false))) {
+      await settle(id, 'failed', { status: 403, code: 'not_team_member' })
+      throw new AppError(403, 'chat_settings_not_member', 'You are no longer in this team')
+    }
     // The card is read again once the proposal is held: one closed meanwhile runs nothing.
     const stillOpen = await openCard(claimed, userId, body).catch(() => null)
 
