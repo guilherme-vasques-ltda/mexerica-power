@@ -19,8 +19,12 @@ private final class FakeServer: MexericaChatConnect.Server {
     var renamed: [(String, String, Int)] = []
     var written: [(String, [String], Int)] = []
     var answers: [Connect.Answer] = []
+    var asked = 0
 
-    func policies(teamId: String, botId: String) async throws -> [Connect.PolicyEntry]? { policies[botId] }
+    func policies(teamId: String, botId: String) async throws -> [Connect.PolicyEntry]? {
+        asked += 1
+        return policies[botId]
+    }
     func names(service: String) async throws -> [Connect.NamedConnection]? { names }
     func rename(service: String, id: String, name: String, revision: Int) async throws { renamed.append((id, name, revision)) }
     func writePolicy(teamId: String, botId: String, connection: String, effects: [String], revision: Int) async throws {
@@ -200,6 +204,42 @@ enum MexericaChatConnectTests {
 
         server = FakeServer()
         check(await run(server, bots: []) == .answered(.init(connection: key, bots: [], forThisBot: false)), "no Bots still answers")
+
+        // More Bots than one answer names: refused before anything is read or enabled.
+        let many = (1...21).map { "bot-\($0)" }
+        server = FakeServer()
+        server.policies = Dictionary(uniqueKeysWithValues: many.map { ($0, entry(["read"])) })
+        check(await run(server, bots: many) == .tooManyBots, "21 Bots are refused")
+        check(server.written.isEmpty && server.answers.isEmpty && server.asked == 0, "21 Bots enable nothing")
+        server = FakeServer()
+        server.policies = Dictionary(uniqueKeysWithValues: many.map { ($0, entry(["read"])) })
+        check(await run(server, bots: Array(many.prefix(20)))
+              == .answered(.init(connection: key, bots: Array(many.prefix(20)), forThisBot: false)), "20 Bots are fine")
+        check(Connect.toggle("bot-21", in: Array(many.prefix(20))).count == 20, "a 21st Bot stays unchecked")
+        check(Connect.toggle("bot-1", in: Array(many.prefix(20))).count == 19, "a Bot still unchecks at the limit")
+        check(Connect.toggle("bot-x", in: ["bot-a"]) == ["bot-a", "bot-x"], "a Bot checks under the limit")
+
+        // A revision outside Int is refused, not a crash.
+        check(Connect.parsePolicies(json(#"{"version":1,"connections":[{"connection":"composio:x","applicableEffects":["read"],"policy":{"revision":1e300}}]}"#)) == nil,
+              "a huge policy revision is refused")
+        check(Connect.parsePolicies(json(#"{"version":1,"connections":[{"connection":"composio:x","applicableEffects":["read"],"policy":{"revision":1.5}}]}"#)) == nil,
+              "a fractional policy revision is refused")
+        check(Connect.parseNames(json(#"{"version":1,"connections":[{"id":"a","displayName":"A","revision":1e300,"editable":true},{"id":"b","displayName":"B","revision":2,"editable":true}]}"#))
+              == [.init(id: "b", displayName: "B", revision: 2, editable: true)], "a huge name revision drops its row")
+
+        // While the app asks the server, a card it may draw waits; the plain answers never show first.
+        let notionService = Connect.Service(slug: "notion", name: "Notion", authState: "composio_managed")
+        let asks = Connect.Card(service: "notion")
+        check(Connect.display(asks, sameTeam: true, decision: .pending) == .loading, "a card waits while the server is asked")
+        check(Connect.display(asks, sameTeam: true, decision: .plain) == .plain, "a refused card is the plain question")
+        check(Connect.display(asks, sameTeam: true, decision: .card(notionService)) == .card(notionService), "the card")
+        check(Connect.display(asks, sameTeam: false, decision: .pending) == .plain, "another team's question does not wait")
+        check(Connect.display(nil, sameTeam: true, decision: .pending) == .plain, "a plain question does not wait")
+        check(Connect.display(Connect.Card(), sameTeam: true, decision: .pending) == .plain, "a card naming nothing does not wait")
+
+        // The Inbox draws the same question through its own view: it takes the same hook.
+        let inboxView = (try? String(contentsOfFile: "nuphos-ios/Views/Home/InboxQuestionView.swift", encoding: .utf8)) ?? ""
+        check(inboxView.contains(".mexericaChatConnect(inbox: inbox, question: question)"), "the Inbox question goes through the card")
 
         print("MexericaChatConnectTests passed")
     }

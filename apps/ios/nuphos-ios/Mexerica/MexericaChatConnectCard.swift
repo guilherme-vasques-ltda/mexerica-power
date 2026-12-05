@@ -2,17 +2,20 @@ import SwiftUI
 
 /// Draws the Mexerica Plugins card (MEP-159) in place of an open question that asks for it, when the
 /// server answers it (version 2), the service connects by a plain sign-in and is in the catalog, and the
-/// question is this team's. Any other case, and until the server says so, shows `fallback`: the plain
-/// question an older app draws, with the options the server sent.
+/// question is this team's. Any other case shows `fallback`: the plain question an older app draws, with
+/// the options the server sent. While it asks the server, a card it may draw shows a spinner instead, so
+/// the plain answers never stand in for the card. In the Inbox (`page`) the card takes the whole page.
 struct MexericaChatConnectOr<Fallback: View>: View {
     @Environment(AgentStore.self) private var store
     let question: BotQuestion
     let teamId: String
     let questions: OpenQuestions
     let onDismiss: () -> Void
+    var page = false
     @ViewBuilder let fallback: () -> Fallback
 
-    @State private var service: MexericaChatConnect.Service?
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var decision = MexericaChatConnect.Decision.pending
 
     private var card: MexericaChatConnect.Card? {
         MexericaChatConnect.parseCard(category: question.request.category, mexericaConnect: question.request.mexericaConnect)
@@ -20,26 +23,52 @@ struct MexericaChatConnectOr<Fallback: View>: View {
 
     var body: some View {
         Group {
-            if let service {
-                MexericaChatConnectCard(question: question, teamId: teamId, service: service, onDismiss: onDismiss)
-                    .id(question.id)
-            } else {
-                fallback()
+            switch MexericaChatConnect.display(card, sameTeam: questions.teamId == teamId, decision: decision) {
+            case .plain: fallback()
+            case .loading: onPage(ProgressView().frame(maxWidth: .infinity).accessibilityIdentifier("mexericaConnect.loading"))
+            case .card(let service):
+                onPage(MexericaChatConnectCard(question: question, teamId: teamId, service: service, onDismiss: onDismiss).id(question.id))
             }
         }
         .task(id: question.id) { await load() }
     }
 
+    /// In the Inbox the card stands where the question's page was, on the same canvas and margins.
+    @ViewBuilder private func onPage(_ content: some View) -> some View {
+        if page {
+            ScrollView {
+                content
+                    .padding(.horizontal, sizeClass == .regular ? 56 : 20)
+                    .padding(.vertical, sizeClass == .regular ? 25 : 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .background(Theme.canvas.ignoresSafeArea())
+        } else {
+            content
+        }
+    }
+
     private func load() async {
-        service = nil
-        guard let slug = card?.service, questions.teamId == teamId else { return }
+        decision = .pending
+        guard let slug = card?.service, questions.teamId == teamId else { decision = .plain; return }
         let api = MexericaChatConnectAPI(token: store.token)
         let capabilities = await api.capabilities()
-        guard MexericaChatConnect.ready(capabilities), MexericaChatConnect.startRoute(slug, capabilities) == "start" else { return }
+        guard MexericaChatConnect.ready(capabilities), MexericaChatConnect.startRoute(slug, capabilities) == "start" else {
+            decision = .plain
+            return
+        }
         let found = await api.service(slug)
         guard !Task.isCancelled else { return }
-        service = MexericaChatConnect.cardService(card, capabilities: capabilities, services: found.map { [$0] } ?? [],
-                                                  sameTeam: questions.teamId == teamId)
+        decision = MexericaChatConnect.cardService(card, capabilities: capabilities, services: found.map { [$0] } ?? [],
+                                                   sameTeam: questions.teamId == teamId).map { .card($0) } ?? .plain
+    }
+}
+
+extension View {
+    /// The Inbox's hook: its question page, or the Mexerica Plugins card in its place.
+    func mexericaChatConnect(inbox: OpenQuestions, question: BotQuestion) -> some View {
+        MexericaChatConnectOr(question: question, teamId: inbox.teamId, questions: inbox,
+                              onDismiss: { Task { await inbox.dismiss(question) } }, page: true) { self }
     }
 }
 
@@ -181,6 +210,9 @@ struct MexericaChatConnectCard: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("Which Bots use it?").font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                if botIds.count >= MexericaChatConnect.maxBots {
+                    Text("You can choose up to \(MexericaChatConnect.maxBots) Bots.").font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                }
                 if offered.bots.isEmpty {
                     Text("You have no Bots to enable.").font(Theme.Text.caption).foregroundStyle(Theme.muted)
                 }
@@ -188,7 +220,7 @@ struct MexericaChatConnectCard: View {
                     ForEach(offered.bots) { bot in
                         QuestionPill(title: bot.id == offered.thisBot ? String(localized: "\(bot.title) (this chat)") : bot.title,
                                      checked: botIds.contains(bot.id)) {
-                            chosen = botIds.contains(bot.id) ? botIds.filter { $0 != bot.id } : botIds + [bot.id]
+                            chosen = MexericaChatConnect.toggle(bot.id, in: botIds)
                         }
                     }
                 }
@@ -208,7 +240,7 @@ struct MexericaChatConnectCard: View {
             HStack(spacing: 8) {
                 QuestionPill(title: String(localized: "Back")) { step = .choose; notice = nil }
                 QuestionPill(title: String(localized: "Done")) { Task { await finish(connection) } }
-                    .disabled(busy || (!botIds.isEmpty && effects.isEmpty))
+                    .disabled(busy || (!botIds.isEmpty && effects.isEmpty) || botIds.count > MexericaChatConnect.maxBots)
                     .accessibilityIdentifier("mexericaConnect.finish")
             }
         }
@@ -300,6 +332,7 @@ struct MexericaChatConnectCard: View {
             switch result {
             case .answered(let answered): step = .done(answered)
             case .refused: notice = (title, String(localized: "This Bot cannot use what you chose."))
+            case .tooManyBots: notice = (title, String(localized: "You can choose up to \(MexericaChatConnect.maxBots) Bots."))
             case .saved(let count):
                 notice = (title, String(localized: "It was enabled for \(count) of the Bots before it failed. Check them in Bot details."))
             }
