@@ -11,6 +11,7 @@ import {
   setNextWake,
   settleWakes,
   unreserveWakes,
+  wakeStates,
 } from './wake-queue'
 
 import type { NumberStore, WhatsappNumber } from './numbers'
@@ -90,6 +91,12 @@ async function batchOf(
   }
 }
 
+/** Lets the lease go; a number retired meanwhile had its wake record erased, so none is left behind. */
+async function letGo(deps: WakeDeps, botId: string, leaseId: string) {
+  if (await deps.numbers.get(botId).then(Boolean, () => true)) await releaseWake(botId, leaseId)
+  else await wakeStates().deleteOne({ _id: botId, 'lease.id': leaseId })
+}
+
 /** One look at one bot: the wake it records, or null. Each message is decided once. */
 export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<WakeBatch | null> {
   const clock = deps.now ?? (() => new Date())
@@ -153,13 +160,13 @@ export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<W
       void deps
         .runTurn(recorded, claim.leaseId)
         .catch(() => deps.log?.('whatsapp.turn_failed'))
-        .finally(() => releaseWake(number.botId, claim.leaseId).catch(() => {}))
+        .finally(() => letGo(deps, number.botId, claim.leaseId).catch(() => {}))
     }
 
     return recorded
   } finally {
     if (reserved.length) await unreserveWakes(reserved, claim.leaseId).catch(() => {})
-    if (!handedOff) await releaseWake(number.botId, claim.leaseId)
+    if (!handedOff) await letGo(deps, number.botId, claim.leaseId)
   }
 }
 

@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { db } from '@/lib/db'
 
 import type { ReplyLimits } from './reply-limits'
@@ -9,6 +11,8 @@ import type { ReplyLimits } from './reply-limits'
 type PaceDoc = {
   _id: string
   v: number
+  /** The reservation that wrote it last. */
+  by?: string
   /** Replies of the last minute. */
   recent: Date[]
   lastAt: Date | null
@@ -20,7 +24,8 @@ const pace = () => db().collection<PaceDoc>('mexerica_whatsapp_pace')
 
 const MINUTE = 60_000
 
-export type PaceAnswer = { ok: true } | { ok: false; waitMs: number }
+/** `by` names the reservation this reply wrote. */
+export type PaceAnswer = { ok: true; by?: string } | { ok: false; waitMs: number }
 
 /** When the limits let the next reply to `chatId` out; `lastIn` is the contact's last message. */
 export function nextReplyAt(
@@ -66,7 +71,8 @@ export async function reserveReply(
       ),
     )
     const recent = (doc?.recent ?? []).filter((last) => last.getTime() > at.getTime() - MINUTE)
-    const set = { recent: [...recent, at], lastAt: at, chats: { ...chats, [chatId]: at } }
+    const by = randomUUID()
+    const set = { recent: [...recent, at], lastAt: at, chats: { ...chats, [chatId]: at }, by }
 
     if (!doc) {
       const inserted = await pace()
@@ -77,18 +83,21 @@ export async function reserveReply(
           throw error
         })
 
-      if (inserted) return { ok: true }
+      if (inserted) return { ok: true, by }
       continue
     }
-    const won = await pace().updateOne({ _id: botId, v: doc.v }, { $set: { ...set, v: doc.v + 1 } })
+    const won = await pace().updateOne(
+      { _id: botId, v: doc.v, by: doc.by ?? { $exists: false } },
+      { $set: { ...set, v: doc.v + 1 } },
+    )
 
-    if (won.modifiedCount === 1) return { ok: true }
+    if (won.modifiedCount === 1) return { ok: true, by }
   }
 
   return { ok: false, waitMs: 1000 }
 }
 
-/** Forgets the bot's pace, with its number. */
-export async function forgetPace(botId: string): Promise<void> {
-  await pace().deleteOne({ _id: botId })
+/** Forgets the bot's pace, with its number; with `by`, only while no later reservation wrote it. */
+export async function forgetPace(botId: string, by?: string): Promise<void> {
+  await pace().deleteOne({ _id: botId, ...(by === undefined ? {} : { by }) })
 }

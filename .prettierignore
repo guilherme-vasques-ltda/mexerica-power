@@ -51,3 +51,6 @@ apps/ios/**
 apps/android/**
 
 # Preserve upstream logo animation assets verbatim.
+
+# Mexerica: protected path, kept byte-for-byte.
+brand/LICENCA-DA-ARTE.md

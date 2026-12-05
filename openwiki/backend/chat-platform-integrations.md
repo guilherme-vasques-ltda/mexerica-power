@@ -39,7 +39,7 @@ All three share one idea: **the model never posts to the platform directly.**
 Its visible text is the reply. The backend subscribes to the agent run's frames
 (the same frames the app streams over SSE, see
 [Conversations, messages and turns](conversations-and-turns.md)) and renders them
-through a platform-specific *stream sink*.
+through a platform-specific _stream sink_.
 
 ## Slack
 
@@ -56,7 +56,7 @@ through a platform-specific *stream sink*.
    60 seconds, and marks the event `failed` with the error if it throws.
 
 Dispatch by event type: `app_home_opened` renders the Home tab; messages and
-mentions in a channel linked as an *external chat* go there first;
+mentions in a channel linked as an _external chat_ go there first;
 `app_mention` starts or continues a thread conversation; assistant-thread
 lifecycle events handle Slack's AI-assistant pane; `message` in a DM
 (`channel_type: im`) is an assistant message, otherwise a thread reply.

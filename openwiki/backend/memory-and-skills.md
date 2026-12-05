@@ -34,11 +34,11 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 
 Three kinds of standing context reach an agent session:
 
-| Kind | Who writes it | Where it lives | How the agent gets it |
-| --- | --- | --- | --- |
-| **Memory** | agents (`save_memory`) | MongoDB, native memory provider | prompt index + `memory_get` / search tools |
-| **Skills** | built in, team admins, members, GitHub installs | S3 (`ATLAS_SKILLS_*`) + local cache | bundle synced into the runtime's skills directory |
-| **Instructions** | team, each member, the Bot itself | MongoDB (`lib/instructions/`) | system context block in the prompt |
+| Kind             | Who writes it                                   | Where it lives                      | How the agent gets it                             |
+| ---------------- | ----------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
+| **Memory**       | agents (`save_memory`)                          | MongoDB, native memory provider     | prompt index + `memory_get` / search tools        |
+| **Skills**       | built in, team admins, members, GitHub installs | S3 (`ATLAS_SKILLS_*`) + local cache | bundle synced into the runtime's skills directory |
+| **Instructions** | team, each member, the Bot itself               | MongoDB (`lib/instructions/`)       | system context block in the prompt                |
 
 ## Memory
 

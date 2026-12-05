@@ -17,7 +17,7 @@ import { mongoReplyList } from './reply-list'
 import { createTurnMcpRoutes } from './turn-mcp'
 import { startWakeWorker } from './wake-worker'
 import { runWakeTurn, turnTransportOk } from './wake-turn'
-import { reserveReply } from './reply-pace'
+import { forgetPace, reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
 
@@ -153,6 +153,7 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
     inbox: () => whatsappInbox(settings),
     target: (botId, contactId, inReplyTo) => replyTarget(keys(), botId, contactId, inReplyTo),
     reserve: reserveReply,
+    forget: forgetPace,
     send: async (params) => {
       const link = whatsappService(settings)
 

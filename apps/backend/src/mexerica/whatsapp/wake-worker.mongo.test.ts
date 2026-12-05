@@ -351,6 +351,33 @@ describe.skipIf(!hasMongo)('WhatsApp wakes with MongoDB', () => {
     expect(await look(31)).not.toBeNull()
   })
 
+  test('a number retired during the look leaves no wake record behind', async () => {
+    const maria = await contact()
+
+    await message(maria, at(1))
+    expect(await look(30, { numbers: { ...deps().numbers, get: async () => null } })).toBeNull()
+    expect(await wakeStates().findOne({ _id: bot })).toBeNull()
+    expect(await look(31)).not.toBeNull()
+    expect(await wakeStates().findOne({ _id: bot })).not.toBeNull()
+  })
+
+  test('a look on a retired number never deletes a record another look holds', async () => {
+    const maria = await contact()
+
+    await message(maria, at(1))
+    const taken = {
+      ...deps().numbers,
+      get: async () => {
+        await wakeStates().updateOne({ _id: bot }, { $set: { 'lease.id': 'other' } })
+
+        return null
+      },
+    }
+
+    expect(await look(30, { numbers: taken })).toBeNull()
+    expect((await wakeStates().findOne({ _id: bot }))?.lease?.id).toBe('other')
+  })
+
   test('a turn gets the wake and its lease, and the lease is freed only when the turn ends', async () => {
     const maria = await contact()
     let finish = () => {}
