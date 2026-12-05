@@ -74,7 +74,7 @@ enum VoiceAPI {
 }
 
 /// Voice requests carry the person's key or session: a redirect is refused, never followed.
-private final class NoRedirect: NSObject, URLSessionTaskDelegate, Sendable {
+private final class NoRedirect: NSObject, URLSessionTaskDelegate {
     static let shared = NoRedirect()
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
