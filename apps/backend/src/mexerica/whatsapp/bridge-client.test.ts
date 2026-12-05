@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 
 import { describe, expect, test } from 'bun:test'
 
-import { bridgeAddress, BridgeClient } from './bridge-client'
+import { bridgeAddress, BridgeClient, handshakeProof } from './bridge-client'
 import { sessionSealKeys } from './session-crypto'
 import { memorySealedRows, sealedSessionVault } from './session-vault'
 
@@ -41,7 +41,17 @@ function fakeBridge(answer: (frame: Sent) => unknown) {
 }
 
 const ok = (frame: Sent, r: unknown = {}) => ({ t: 'res', id: frame.id, ok: true, r })
-const hello = (frame: Sent) => ok(frame, { protocol: 2, bridge: '0.1.0' })
+const TOKEN = 't'.repeat(40)
+const SERVER_NONCE = 'b'.repeat(64)
+const hello = (frame: Sent) =>
+  frame.m === 'hello'
+    ? ok(frame, {
+        protocol: 2,
+        bridge: '0.1.0',
+        server: SERVER_NONCE,
+        proof: handshakeProof(TOKEN, 'bridge', frame.p.client, SERVER_NONCE),
+      })
+    : ok(frame)
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
 
 function client(dial: BridgeDial) {
@@ -49,20 +59,50 @@ function client(dial: BridgeDial) {
   const keys = sessionSealKeys(randomBytes(32).toString('hex'))
   const vault = sealedSessionVault(rows, () => keys)
 
-  return { rows, client: new BridgeClient({ dial, token: 't'.repeat(40), vault, timeoutMs: 200 }) }
+  return { rows, client: new BridgeClient({ dial, token: TOKEN, vault, timeoutMs: 200 }) }
 }
 
 describe('bridge client', () => {
-  test('sends the token first and refuses another protocol version', async () => {
+  test('both sides prove the token without sending it; another protocol version is refused', async () => {
     const good = fakeBridge(hello)
 
     await client(good.dial).client.connect()
-    expect(good.sent[0]).toMatchObject({ m: 'hello', p: { token: 't'.repeat(40), protocol: 2 } })
+    const client0 = good.sent[0]?.p.client as string
+
+    expect(good.sent[0]).toMatchObject({ m: 'hello', p: { protocol: 2 } })
+    expect(client0).toMatch(/^[0-9a-f]{64}$/)
+    expect(good.sent[1]).toMatchObject({
+      m: 'auth',
+      p: { proof: handshakeProof(TOKEN, 'server', SERVER_NONCE, client0) },
+    })
+    expect(JSON.stringify(good.sent)).not.toContain(TOKEN)
 
     const bad = fakeBridge((frame) => ok(frame, { protocol: 1 }))
 
     await expect(client(bad.dial).client.connect()).rejects.toThrow('protocol')
     expect(bad.sent.map((frame) => frame.m)).toEqual(['hello'])
+  })
+
+  test('a bridge that cannot prove the token gets no proof and no session', async () => {
+    const impostor = fakeBridge((frame) => {
+      impostor.send({ t: 'req', id: 9, m: 'auth.read', p: { account: 'bot_1', keys: ['creds'] } })
+
+      return ok(frame, {
+        protocol: 2,
+        bridge: '0.1.0',
+        server: SERVER_NONCE,
+        proof: 'f'.repeat(64),
+      })
+    })
+    const { client: c, rows } = client(impostor.dial)
+    const connecting = c.connect()
+
+    await expect(connecting).rejects.toThrow('prove')
+    expect(impostor.sent.map((frame) => frame.m ?? frame.e?.code)).toEqual([
+      'hello',
+      'unauthorized',
+    ])
+    expect(rows.rows.size).toBe(0)
   })
 
   test('answers session requests from the sealed vault', async () => {
@@ -110,7 +150,7 @@ describe('bridge client', () => {
   })
 
   test('delivers events and fails pending requests when the bridge goes away', async () => {
-    const bridge = fakeBridge((frame) => (frame.m === 'hello' ? hello(frame) : undefined))
+    const bridge = fakeBridge((frame) => (frame.m === 'stats' ? undefined : hello(frame)))
     const { client: c } = client(bridge.dial)
     const qrs: string[] = []
     let closed = 0
@@ -128,12 +168,9 @@ describe('bridge client', () => {
     await expect(c.request('stats')).rejects.toThrow('not connected')
   })
 
-  test('addresses: absolute unix paths or tcp with a port', () => {
+  test('addresses: only absolute unix paths, never tcp', () => {
     expect(bridgeAddress('unix:/run/a.sock')).toEqual({ unix: '/run/a.sock' })
-    expect(bridgeAddress('tcp://whatsapp-bridge:7471')).toEqual({
-      hostname: 'whatsapp-bridge',
-      port: 7471,
-    })
+    expect(() => bridgeAddress('tcp://whatsapp-bridge:7471')).toThrow()
     expect(() => bridgeAddress('unix:a.sock')).toThrow()
     expect(() => bridgeAddress('http://x:1')).toThrow()
   })

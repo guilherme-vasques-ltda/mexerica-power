@@ -4,10 +4,10 @@
 import { describe, expect, test } from 'bun:test'
 
 import { Accounts, toIncoming, type SocketLike } from './accounts'
-import { parseListen } from './index'
+import { parseListen, whatsappEnabled } from './index'
 import { Peer } from './peer'
 import { encodeFrame, FrameReader, MAX_FRAME_BYTES, type Frame } from './protocol'
-import { Bridge, type Connection } from './server'
+import { Bridge, handshakeProof, type Connection } from './server'
 import { SessionKeys } from './session'
 import { silenceConsole } from './quiet'
 import { codec } from './whatsapp'
@@ -205,38 +205,70 @@ describe('hello', () => {
     return { feed: bridge.open(connection), out, state, connection }
   }
 
-  test('a wrong token is refused and the socket closed', () => {
-    const bridge = new Bridge(TOKEN, async () => new FakeSocket(), codec)
+  const CLIENT = 'c'.repeat(64)
+  const helloFrame = (protocol = 2) =>
+    bytes(encodeFrame({ t: 'req', id: 1, m: 'hello', p: { client: CLIENT, protocol } }))
+  const authFrame = (proof: string) =>
+    bytes(encodeFrame({ t: 'req', id: 2, m: 'auth', p: { proof } }))
+  const join = (bridge: Bridge) => {
     const client = connect(bridge)
 
-    client.feed(
-      bytes(
-        encodeFrame({ t: 'req', id: 1, m: 'hello', p: { token: 'y'.repeat(40), protocol: 1 } }),
-      ),
-    )
-    expect(JSON.parse(client.out[0]!).ok).toBe(false)
+    client.feed(helloFrame())
+    const { server } = JSON.parse(client.out[0]!).r
+
+    client.feed(authFrame(handshakeProof(TOKEN, 'server', server, CLIENT)))
+
+    return client
+  }
+
+  test('the bridge proves the token on hello without sending it', () => {
+    const client = connect(new Bridge(TOKEN, async () => new FakeSocket(), codec))
+
+    client.feed(helloFrame())
+    const r = JSON.parse(client.out[0]!).r
+
+    expect(r).toMatchObject({ protocol: 2, bridge: '0.1.0' })
+    expect(r.server).toMatch(/^[0-9a-f]{64}$/)
+    expect(r.proof).toBe(handshakeProof(TOKEN, 'bridge', CLIENT, r.server))
+    expect(client.out[0]).not.toContain(TOKEN)
+    expect(client.state.closed).toBe(false)
+  })
+
+  test('a server proof made with another token is refused and the socket closed', () => {
+    const client = connect(new Bridge(TOKEN, async () => new FakeSocket(), codec))
+
+    client.feed(helloFrame())
+    const { server } = JSON.parse(client.out[0]!).r
+
+    client.feed(authFrame(handshakeProof('y'.repeat(40), 'server', server, CLIENT)))
+    expect(JSON.parse(client.out[1]!).e.code).toBe('unauthorized')
     expect(client.state.closed).toBe(true)
   })
 
   test('a server of protocol 1, which ignores attempts, is refused before any command', () => {
     const client = connect(new Bridge(TOKEN, async () => new FakeSocket(), codec))
 
-    client.feed(
-      bytes(encodeFrame({ t: 'req', id: 1, m: 'hello', p: { token: TOKEN, protocol: 1 } })),
-    )
+    client.feed(helloFrame(1))
     expect(JSON.parse(client.out[0]!).e.code).toBe('protocol_mismatch')
     expect(client.state.closed).toBe(true)
   })
 
-  test('anything before hello closes the socket', () => {
-    const client = connect(new Bridge(TOKEN, async () => new FakeSocket(), codec))
+  test('anything before hello, or a command before auth, closes the socket', () => {
+    const early = connect(new Bridge(TOKEN, async () => new FakeSocket(), codec))
 
-    client.feed(bytes(encodeFrame({ t: 'req', id: 1, m: 'stats' })))
-    expect(client.out).toEqual([])
-    expect(client.state.closed).toBe(true)
+    early.feed(bytes(encodeFrame({ t: 'req', id: 1, m: 'stats' })))
+    expect(early.out).toEqual([])
+    expect(early.state.closed).toBe(true)
+
+    const unproven = connect(new Bridge(TOKEN, async () => new FakeSocket(), codec))
+
+    unproven.feed(helloFrame())
+    unproven.feed(bytes(encodeFrame({ t: 'req', id: 2, m: 'account.start', p: { account: 'b' } })))
+    expect(unproven.out).toHaveLength(1)
+    expect(unproven.state.closed).toBe(true)
   })
 
-  test('the right token is served, and every server copy is served side by side', async () => {
+  test('a server that proved the token is served, and every server copy side by side', async () => {
     const sockets: FakeSocket[] = []
     const bridge = new Bridge(
       TOKEN,
@@ -247,21 +279,18 @@ describe('hello', () => {
       },
       codec,
     )
-    const first = connect(bridge)
-    const hello = encodeFrame({ t: 'req', id: 1, m: 'hello', p: { token: TOKEN, protocol: 2 } })
+    const first = join(bridge)
 
-    first.feed(bytes(hello))
-    expect(JSON.parse(first.out[0]!).r).toEqual({ protocol: 2, bridge: '0.1.0' })
-    first.feed(bytes(encodeFrame({ t: 'req', id: 2, m: 'stats' })))
+    expect(JSON.parse(first.out[1]!).ok).toBe(true)
+    first.feed(bytes(encodeFrame({ t: 'req', id: 3, m: 'stats' })))
     await tick()
-    expect(JSON.parse(first.out[1]!).r.accounts).toEqual([])
+    expect(JSON.parse(first.out[2]!).r.accounts).toEqual([])
 
-    const second = connect(bridge)
+    const second = join(bridge)
 
-    second.feed(bytes(hello))
     expect(first.state.closed).toBe(false)
     expect(second.state.closed).toBe(false)
-    first.feed(bytes(encodeFrame({ t: 'req', id: 3, m: 'account.start', p: { account: 'bot_1' } })))
+    first.feed(bytes(encodeFrame({ t: 'req', id: 4, m: 'account.start', p: { account: 'bot_1' } })))
     await tick()
     const states = (out: string[]) =>
       out.map((line) => JSON.parse(line)).filter((frame) => frame.e === 'account.state')
@@ -673,14 +702,15 @@ describe('session', () => {
 })
 
 describe('listen address', () => {
-  test('unix sockets need an absolute path; tcp stays on loopback unless allowed', () => {
-    expect(parseListen('unix:/run/x.sock', false)).toEqual({ unix: '/run/x.sock' })
-    expect(() => parseListen('unix:x.sock', false)).toThrow()
-    expect(parseListen('tcp://127.0.0.1:7471', false)).toEqual({
-      hostname: '127.0.0.1',
-      port: 7471,
-    })
-    expect(() => parseListen('tcp://0.0.0.0:7471', false)).toThrow()
-    expect(parseListen('tcp://bridge:7471', true)).toEqual({ hostname: 'bridge', port: 7471 })
+  test('only an absolute unix socket path; never tcp', () => {
+    expect(parseListen('unix:/run/x.sock')).toEqual({ unix: '/run/x.sock' })
+    expect(() => parseListen('unix:x.sock')).toThrow()
+    expect(() => parseListen('tcp://127.0.0.1:7471')).toThrow()
+  })
+
+  test('starts only with MEXERICA_WHATSAPP=true', () => {
+    expect(whatsappEnabled({ MEXERICA_WHATSAPP: 'true' })).toBe(true)
+    expect(whatsappEnabled({ MEXERICA_WHATSAPP: 'false' })).toBe(false)
+    expect(whatsappEnabled({})).toBe(false)
   })
 })

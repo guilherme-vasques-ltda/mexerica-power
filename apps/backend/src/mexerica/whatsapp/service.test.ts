@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 
 import { describe, expect, test } from 'bun:test'
 
+import { handshakeProof } from './bridge-client'
 import { memoryNumberStore } from './numbers'
 import { WhatsappService } from './service'
 import { sessionSealKeys } from './session-crypto'
@@ -27,7 +28,16 @@ function fakeBridge() {
 
           sent.push(frame)
           if (frame.t !== 'req') continue
-          const r = frame.m === 'hello' ? { protocol: 2, bridge: '0.1.0' } : {}
+          const server = 'b'.repeat(64)
+          const r =
+            frame.m === 'hello'
+              ? {
+                  protocol: 2,
+                  bridge: '0.1.0',
+                  server,
+                  proof: handshakeProof('t'.repeat(40), 'bridge', frame.p.client, server),
+                }
+              : {}
 
           queueMicrotask(() => send({ t: 'res', id: frame.id, ok: true, r }))
         }

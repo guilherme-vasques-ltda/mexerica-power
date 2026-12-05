@@ -47,3 +47,6 @@ process.env.NUPHOS_PUBLIC_BACKEND_URL ??= 'https://unit-test.invalid'
 // A Box installs only the configured Mexerica CLI installer, and none is
 // offered without it; the Box suites need one for the same reason.
 process.env.MEXERICA_CLI_INSTALL_URL ??= 'https://unit-test.mexerica.app/install'
+// The Nuphos reaction suites run with reactions on, as upstream ships them; the
+// Mexerica gate and the off state are tested with their own flags.
+process.env.MEXERICA_REACTIONS ??= 'true'

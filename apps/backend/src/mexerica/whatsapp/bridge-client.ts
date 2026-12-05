@@ -1,3 +1,5 @@
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+
 import { sessionRequest } from './bridge-session'
 import { BridgeError, MAX_FRAME_BYTES, parseFrame } from './bridge-wire'
 
@@ -9,9 +11,10 @@ export type { BridgeDial, BridgeTransport } from './bridge-wire'
 
 /**
  * The server's side of the local socket to the WhatsApp bridge (apps/whatsapp-bridge, a separate
- * GPL-3.0 program). This file only speaks the wire: one JSON object per line, `hello` with the
- * shared token first, requests both ways. The bridge reads and writes the session through
- * `auth.*` requests answered from the sealed vault here.
+ * GPL-3.0 program). This file only speaks the wire: one JSON object per line, requests both ways.
+ * Both sides prove the shared token first (`hello`, then `auth`), without sending it. The bridge
+ * reads and writes the session through `auth.*` requests answered from the sealed vault here, and
+ * only once it proved the token.
  */
 /** 2: sockets, `stop`, `logout` and `auth.*` are bound to one pairing attempt (`generation`). */
 export const BRIDGE_PROTOCOL_VERSION = 2
@@ -44,6 +47,19 @@ export type BridgeEvents = {
 
 type Listener<K extends keyof BridgeEvents> = (payload: BridgeEvents[K]) => void
 
+/** Same construction as the bridge's: HMAC of the token over the role and both nonces. */
+export function handshakeProof(token: string, role: 'bridge' | 'server', a: string, b: string) {
+  return createHmac('sha256', token).update(`mexerica-whatsapp\n${role}\n${a}\n${b}`).digest('hex')
+}
+
+function sameProof(expected: string, given: unknown): boolean {
+  return (
+    typeof given === 'string' &&
+    given.length === expected.length &&
+    timingSafeEqual(Buffer.from(expected), Buffer.from(given))
+  )
+}
+
 /**
  * One authenticated connection to the bridge. `connect` resolves after the bridge accepted the
  * token; a closed connection rejects every pending request and calls `onClose` once.
@@ -60,6 +76,7 @@ export class BridgeClient {
   private readonly listeners = new Map<string, Set<(payload: never) => void>>()
   private readonly queues = new Map<string, Promise<unknown>>()
   private closed = false
+  private authenticated = false
   onClose?: () => void
 
   constructor(
@@ -80,15 +97,35 @@ export class BridgeClient {
         this.shutdown()
       },
     })
+    const client = randomBytes(32).toString('hex')
     const hello = (await this.request('hello', {
-      token: this.options.token,
+      client,
       protocol: BRIDGE_PROTOCOL_VERSION,
-    })) as { protocol?: unknown; bridge?: unknown }
+    }).catch((error: unknown) => {
+      this.close()
+      throw error
+    })) as { protocol?: unknown; bridge?: unknown; server?: unknown; proof?: unknown }
 
     if (hello?.protocol !== BRIDGE_PROTOCOL_VERSION) {
       this.close()
       throw new BridgeError('protocol_mismatch', 'bridge speaks another protocol version')
     }
+    const server = typeof hello.server === 'string' ? hello.server : ''
+
+    if (
+      !/^[0-9a-f]{64}$/.test(server) ||
+      !sameProof(handshakeProof(this.options.token, 'bridge', client, server), hello.proof)
+    ) {
+      this.close()
+      throw new BridgeError('unauthorized', 'the bridge did not prove the shared token')
+    }
+    await this.request('auth', {
+      proof: handshakeProof(this.options.token, 'server', server, client),
+    }).catch((error: unknown) => {
+      this.close()
+      throw error
+    })
+    this.authenticated = true
 
     return { bridge: typeof hello.bridge === 'string' ? hello.bridge : '' }
   }
@@ -182,6 +219,15 @@ export class BridgeClient {
         const message = typeof frame.e?.message === 'string' ? frame.e.message : 'bridge error'
 
         waiting.reject(new BridgeError(code, message))
+      }
+
+      return
+    }
+    if (!this.authenticated) {
+      if (frame.t === 'req') {
+        this.transport?.write(
+          `${JSON.stringify({ t: 'res', id: frame.id, ok: false, e: { code: 'unauthorized', message: 'unauthorized' } })}\n`,
+        )
       }
 
       return
