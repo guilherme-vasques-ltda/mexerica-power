@@ -1,5 +1,6 @@
 // Follow-ups to request_user_decision: the agent lists, corrects or withdraws
 // the questions it asked while they are still open in the user's Inbox.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationBySessionId } from '@/lib/agent/db'
 import {
   listOpenInputRequests,
