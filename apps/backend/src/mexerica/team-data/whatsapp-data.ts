@@ -7,7 +7,6 @@ import { whatsappSessionCollection } from '../whatsapp/session-rows'
 import { escape, sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
-import type { Filter } from 'mongodb'
 
 type NumberFilter = { teamId: RegExp } | { ownerId: string }
 
@@ -18,7 +17,7 @@ type NumberFilter = { teamId: RegExp } | { ownerId: string }
  */
 async function signedOut(filter: NumberFilter) {
   const live = await whatsappNumberCollection().findOne(
-    { ...filter, retired: { $ne: true } } as Filter<never>,
+    { ...filter, retired: { $ne: true } },
     { projection: { _id: 1 } },
   )
 
@@ -30,7 +29,7 @@ async function eraseTeamSessions(teamId: string) {
   await signedOut({ teamId: sameTeam(teamId) })
   const bots = (
     await agentConversations()
-      .find({ teamId: sameTeam(teamId) } as Filter<never>, { projection: { sessionId: 1 } })
+      .find({ teamId: sameTeam(teamId) }, { projection: { sessionId: 1 } })
       .toArray()
   ).map((row) => row.sessionId)
 
