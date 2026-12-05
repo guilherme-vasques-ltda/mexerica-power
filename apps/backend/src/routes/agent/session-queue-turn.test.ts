@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { afterEach, beforeEach, expect, test } from 'bun:test'
@@ -49,6 +50,8 @@ const stamped: string[] = []
 
 const installAgentDb = useAgentDb({
   getReadableConversation: async () => conversation,
+  // The open card a queued reply answers, read back when the queue is listed.
+  getConversationBySessionId: async () => asked('open'),
   stampConversationRuntimeInstance: async (_sessionId, runtimeId) => {
     stamped.push(runtimeId)
   },

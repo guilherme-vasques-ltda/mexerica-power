@@ -11,6 +11,7 @@ import type {
   ConnectionRenameChange,
   NamedConnection,
 } from './connection-names'
+import type { QueueCapabilities } from './queue/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
@@ -40,4 +41,10 @@ export type MexericaWindowApi = {
   mexericaStopSpeaking(requestId: string): Promise<void>
   mexericaReadingStarted(): Promise<void>
   onMexericaStopReading(cb: () => void): () => void
+  mexericaQueueCapabilities(): Promise<QueueCapabilities>
+  mexericaReorderQueue(
+    sessionId: string,
+    ids: string[],
+    teamId?: string,
+  ): Promise<{ ok: boolean; ids: string[] }>
 }

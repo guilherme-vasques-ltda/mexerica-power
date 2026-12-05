@@ -7,6 +7,7 @@ import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import { pluginsBrandText } from './brand'
+import { chatConnectAvailable, connectsBy } from './chat-connect'
 import {
   actionSlug,
   boundedResult,
@@ -24,6 +25,7 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 type Flags = {
   mexericaComposioCatalog: boolean
   mexericaConnectionNames: boolean
+  mexericaChatConnect?: boolean
   composio: { apiKey?: string }
 }
 type Variables = TeamAuthVariables & { catalogBot: CatalogBot; conversationAgent?: unknown }
@@ -32,6 +34,7 @@ const connectionId = z.string().min(1).max(64)
 const searchBody = z
   .object({ connection: connectionId.optional(), query: z.string().trim().min(1).max(200) })
   .strict()
+const servicesQuery = z.object({ q: z.string().trim().min(1).max(120) }).strict()
 const executeBody = z
   .object({
     connection: connectionId.optional(),
@@ -40,17 +43,41 @@ const executeBody = z
   })
   .strict()
 
+/**
+ * The services a person asked to connect from the chat, with the connections of each this bot
+ * may already use: only slugs, names and how each connects, never a config.
+ */
+function chatConnectServices(
+  found: { slug: string; name: string; authState: string }[],
+  granted: { id: string; name: string; toolkit: string }[],
+) {
+  return {
+    version: 1 as const,
+    services: found.slice(0, 10).map((service) => ({
+      slug: service.slug,
+      name: service.name,
+      connects: connectsBy(service.authState),
+      connections: granted
+        .filter((connection) => connection.toolkit === service.slug)
+        .map(({ id, name }) => ({ id, name })),
+    })),
+  }
+}
+
 export function createComposioActionRoutes(
   flags: Flags = config.byos,
   deps: {
     resolveBot?: (authorization: string) => Promise<CatalogBot>
     actions?: ReturnType<typeof createCatalogActions>
     catalog?: Pick<ReturnType<typeof createComposioCatalog>, 'listActions'>
+    services?: Pick<ReturnType<typeof createComposioCatalog>, 'listServices'>
   } = {},
 ) {
   const resolveBot = deps.resolveBot ?? resolveCatalogBot
   const actions = deps.actions ?? createCatalogActions()
-  const catalog = deps.catalog ?? createComposioCatalog()
+  let shared: ReturnType<typeof createComposioCatalog> | undefined
+  const catalog = deps.catalog ?? (shared ??= createComposioCatalog())
+  const services = deps.services ?? (shared ??= createComposioCatalog())
   const app = new Hono<{ Variables: Variables }>()
 
   app.use(
@@ -65,6 +92,13 @@ export function createComposioActionRoutes(
       }
       if (!c.get('conversationAgent')) {
         throw new AppError(403, 'forbidden', 'Only an agent conversation can run catalog actions')
+      }
+      if (c.req.path.endsWith('/services') && !chatConnectAvailable(flags)) {
+        throw new AppError(
+          404,
+          'chat_connect_disabled',
+          'Connecting from the chat is not available',
+        )
       }
       const bot = await resolveBot(c.req.header('Authorization') ?? '')
 
@@ -109,6 +143,19 @@ export function createComposioActionRoutes(
       version: 1 as const,
       connections: await describe(bot, await actions.granted(bot)),
     })
+  })
+
+  app.get('/services', zv('query', servicesQuery), async (c) => {
+    const bot = c.get('catalogBot')
+
+    await actions.rateLimit(bot)
+
+    return c.json(
+      chatConnectServices(
+        (await services.listServices({ q: c.req.valid('query').q })).items,
+        await describe(bot, await actions.granted(bot)),
+      ),
+    )
   })
 
   app.post('/search', zv('json', searchBody), async (c) => {

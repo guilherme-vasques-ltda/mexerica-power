@@ -56,5 +56,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
         ipcRenderer.removeListener('mexerica:stopReading', handler)
       }
     },
+    mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
+    mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
+      ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
   }
 }
