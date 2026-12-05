@@ -343,6 +343,29 @@ describe('WhatsApp service', () => {
     service.stop()
   })
 
+  test('a record whose bot id the bridge refused retires without it, leaving the real bot alone', async () => {
+    const { bridge, numbers, vault, alive, service } = await setup([
+      { botId: 'bot_c', state: 'connected', generation: 1 },
+      {
+        botId: 'bot_c#1',
+        state: 'pairing',
+        pairingUntil: new Date('2026-12-05T12:05:00Z'),
+        pendingStop: 0,
+      },
+    ])
+
+    await vault.write('bot_c#1', { creds: 'C' }, 1)
+    alive.delete('bot_c#1')
+    await service.sweep()
+    expect(await numbers.get('bot_c#1')).toBeNull()
+    expect(
+      bridge.sent.filter((f) => f.p?.account === 'bot_c#1' && f.m === 'account.logout'),
+    ).toEqual([])
+    expect(await vault.read('bot_c#1', ['creds'])).toEqual({ creds: 'C' })
+    expect((await numbers.get('bot_c'))?.state).toBe('connected')
+    service.stop()
+  })
+
   test('replaced by another connection (440): the session stays and the number waits to reconnect', async () => {
     const { bridge, numbers, vault, service } = await setup([
       { botId: 'bot_a', state: 'connected' },

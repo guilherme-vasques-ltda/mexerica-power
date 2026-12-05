@@ -9,6 +9,8 @@ import {
   turnOff,
 } from './service-types'
 
+import { vaultBot } from './session-vault'
+
 import type { BridgeEvents } from './bridge-client'
 import type { WhatsappNumber } from './numbers'
 import type { PairingEvent, ServiceDeps } from './service-types'
@@ -141,9 +143,12 @@ export class WhatsappService {
     for await (const number of this.deps.numbers.all()) {
       try {
         if (!(await this.deps.botAlive(number))) {
+          // The bridge refuses a bot id it never accepted, so such a record had no socket to stop.
+          const socketless = !vaultBot(number.botId)
+
           // A socket stopped without the bridge is stopped there before the number retires.
-          if (number.pendingStop != null) continue
-          if (number.state === 'off' || number.state === 'needs-reconnect') {
+          if (number.pendingStop != null && !socketless) continue
+          if (socketless || number.state === 'off' || number.state === 'needs-reconnect') {
             await turnOff(this.deps, number, true)
           } else await this.disconnect(number, true)
           this.log('whatsapp.number_removed_with_bot')
