@@ -4488,60 +4488,60 @@
         }
       }
     },
-    "A skill changed or was left half written. Check for updates again; if this keeps happening, remove the pack and install it again." : {
+    "A skill changed or was left half written. Check for updates again; if it keeps failing, delete only that skill on the Skills page and install it again." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una skill cambió o quedó a medio escribir. Vuelve a buscar actualizaciones; si sigue pasando, quita el paquete e instálalo de nuevo."
+            "value" : "Una skill cambió o quedó a medio escribir. Vuelve a buscar actualizaciones; si sigue fallando, elimina solo esa skill en la página Skills e instálala de nuevo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une skill a changé ou est restée à moitié écrite. Recherchez à nouveau les mises à jour ; si cela se reproduit, retirez le pack et réinstallez-le."
+            "value" : "Une skill a changé ou est restée à moitié écrite. Recherchez à nouveau les mises à jour ; si l'échec persiste, supprimez uniquement cette skill dans la page Skills et réinstallez-la."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sebuah skill berubah atau tertulis setengah. Periksa pembaruan lagi; jika terus terjadi, hapus paket lalu pasang lagi."
+            "value" : "Sebuah skill berubah atau tertulis setengah. Periksa pembaruan lagi; jika tetap gagal, hapus hanya skill itu di halaman Skills lalu pasang lagi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スキルが変更されたか、書き込みが途中で止まりました。もう一度アップデートを確認してください。繰り返す場合は、パックを削除して再インストールしてください。"
+            "value" : "スキルが変更されたか、書き込みが途中で止まりました。もう一度アップデートを確認してください。失敗が続く場合は、スキルのページでそのスキルだけを削除して再インストールしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "스킬이 변경되었거나 일부만 기록되었습니다. 업데이트를 다시 확인하세요. 계속 발생하면 팩을 제거한 뒤 다시 설치하세요."
+            "value" : "스킬이 변경되었거나 일부만 기록되었습니다. 업데이트를 다시 확인하세요. 계속 실패하면 스킬 페이지에서 해당 스킬만 삭제한 뒤 다시 설치하세요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uma skill mudou ou ficou gravada pela metade. Procure atualizações de novo; se continuar, remova o pacote e instale de novo."
+            "value" : "Uma skill mudou ou ficou gravada pela metade. Procure atualizações de novo; se continuar falhando, apague só essa skill na página Skills e instale de novo."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สกิลมีการเปลี่ยนแปลงหรือเขียนไว้ไม่ครบ ตรวจหาอัปเดตอีกครั้ง หากยังเกิดขึ้นอีก ให้นำชุดสกิลออกแล้วติดตั้งใหม่"
+            "value" : "สกิลมีการเปลี่ยนแปลงหรือเขียนไว้ไม่ครบ ตรวจหาอัปเดตอีกครั้ง หากยังล้มเหลว ให้ลบเฉพาะสกิลนั้นในหน้าสกิลแล้วติดตั้งใหม่"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "某个技能已更改或只写入了一半。请重新检查更新；如果问题持续，请移除技能包后重新安装。"
+            "value" : "某个技能已更改或只写入了一半。请重新检查更新；如果仍然失败，请在技能页面仅删除该技能后重新安装。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "某個技能已變更或只寫入了一半。請重新檢查更新；如果問題持續，請移除技能包後重新安裝。"
+            "value" : "某個技能已變更或只寫入了一半。請重新檢查更新；如果仍然失敗，請在技能頁面僅刪除該技能後重新安裝。"
           }
         }
       }
