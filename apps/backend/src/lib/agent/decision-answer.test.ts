@@ -359,6 +359,40 @@ test('an answered question, or one that lost the race, is refused and wakes no o
   expect(turns).toEqual([])
 })
 
+test('what runs once the question closes runs only for the answer that closed it, and is what the agent is told', async () => {
+  const ran: string[] = []
+  const whenClosed = () => {
+    ran.push('closed')
+
+    return Promise.resolve({ text: 'written once closed' })
+  }
+
+  matchedCount = 0
+  await expect(
+    answerDecision({
+      conversation: ask(),
+      requestId: 'q1',
+      answer: {},
+      actor,
+      teamId: 't1',
+      verifiedChatConnect: whenClosed,
+    }),
+  ).rejects.toThrow('no longer open')
+  expect(ran).toEqual([])
+  expect(turns).toEqual([])
+  matchedCount = 1
+  await answerDecision({
+    conversation: ask(),
+    requestId: 'q1',
+    answer: {},
+    actor,
+    teamId: 't1',
+    verifiedChatConnect: whenClosed,
+  })
+  expect(ran).toEqual(['closed'])
+  expect(turns[0]!.text).toContain('written once closed')
+})
+
 test('a dismissal closes the question and wakes the asking agent to carry on without it', async () => {
   await dismissDecision({ conversation: ask(), requestId: 'q1', actor: teammate, teamId: 't1' })
 
@@ -581,7 +615,7 @@ test('a Mexerica Plugins card takes words only from the server that checked them
     answer: said,
     actor,
     teamId: 't1',
-    verifiedChatConnect: true,
+    verifiedChatConnect: () => Promise.resolve(said),
   })
 
   expect(turns.map((turn) => turn.text.includes(said.text))).toEqual([false, true])
@@ -594,7 +628,8 @@ test('a checked Mexerica Plugins answer is not passed on to the conversations th
     answer: { text: 'The person connected their own MCP server' },
     actor,
     teamId: 't1',
-    verifiedChatConnect: true,
+    verifiedChatConnect: () =>
+      Promise.resolve({ text: 'The person connected their own MCP server' }),
   })
 
   expect(turns.map((turn) => turn.session)).toEqual(['bot'])

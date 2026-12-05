@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'bun:test'
 import { Hono } from 'hono'
 
-import { errorHandler, notFoundHandler } from '@/lib/errors'
+import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
@@ -114,13 +114,16 @@ function setup(
     /** Bots whose selection already has the MCP server, and Bots gone before it is written. */
     hasServer?: string[]
     gone?: string[]
-    /** The answer fails after the selection is written. */
-    publishFails?: boolean
+    /** Waking the bot fails once the card closed. */
+    wakeFails?: boolean
+    /** The card closes on its first answer, as the real one does; others reuse it. */
+    closesOnce?: boolean
   } = {},
 ) {
   const answered: { text: string; requestId: string }[] = []
   const selected: string[] = []
-  const undone: string[] = []
+  const events: string[] = []
+  let closed = false
   const policies = opts.policies ?? {
     [`${thisBot}|${notion}`]: 'all',
     [`${thisBot}|${mcp}`]: 'all',
@@ -163,21 +166,20 @@ function setup(
           if (userId !== owner.id || team !== teamId) return Promise.reject(new Error('wrong'))
           if (opts.gone?.includes(botId)) return Promise.resolve(false)
           selected.push(`${botId}|${serverId}`)
+          events.push(`select ${botId}`)
 
-          return Promise.resolve(opts.hasServer?.includes(botId) ? 'present' : 'added')
-        },
-        unselectMcpServer: ({ botId, serverId }) => {
-          undone.push(`${botId}|${serverId}`)
-
-          return Promise.resolve()
+          return Promise.resolve(true)
         },
         mcpServerSelected: ({ botId }) => Promise.resolve(opts.hasServer?.includes(botId) ?? false),
-        publish: ({ requestId, text, userId, teamId: team }) => {
-          if (userId !== owner.id || team !== teamId) return Promise.reject(new Error('wrong'))
-          if (opts.publishFails) return Promise.reject(new Error('the card closed meanwhile'))
-          answered.push({ text, requestId })
+        publish: async ({ requestId, answer, userId, teamId: team }) => {
+          if (userId !== owner.id || team !== teamId) throw new Error('wrong')
+          if (closed) throw new AppError(409, 'decision_already_answered', 'No longer open')
+          closed = opts.closesOnce ?? false
+          events.push('closed')
+          const text = await answer()
 
-          return Promise.resolve()
+          if (opts.wakeFails) throw new Error('the bot could not be woken')
+          answered.push({ text, requestId })
         },
       },
     }),
@@ -198,7 +200,7 @@ function setup(
     return response
   }
 
-  return { post, answered, read, selected, undone }
+  return { post, answered, read, selected, events }
 }
 
 test('the server answers the card itself with what it read: the connection, its name and the Bots enabled', async () => {
@@ -340,7 +342,7 @@ test('without the answer route loaded the server answers nothing, and it answers
   const args = {
     conversation: conversation({ service: 'notion' }),
     requestId: 'req-1',
-    text: 'x',
+    answer: () => Promise.resolve('x'),
     userId: owner.id,
     teamId,
   }
@@ -375,7 +377,7 @@ test('an MCP server is added only to the Bots the person named; one left out is 
   expect(using.selected).toEqual([`${otherBot}|64b5f1c2e4b0a1d2c3e4f5c3`])
 })
 
-test('a Bot gone before its selection is written is not confirmed, and the card stays open', async () => {
+test('a Bot gone before its selection is written is not confirmed to the bot', async () => {
   const { post, answered } = setup({
     conv: conversation({}),
     policies: { [`${otherBot}|${mcp}`]: 'all' },
@@ -383,41 +385,35 @@ test('a Bot gone before its selection is written is not confirmed, and the card 
   })
   const response = await post({ connection: mcp, botIds: [otherBot] })
 
-  expect(response.status).toBe(400)
-  expect(await response.json()).toMatchObject({ error: { code: 'chat_connect_bot_not_enabled' } })
-  expect(answered).toHaveLength(0)
+  expect(await response.json()).toEqual({ connection: mcp, bots: [], forThisBot: false })
+  expect(answered.at(-1)!.text).toContain('Bots verified as enabled: 0.')
 })
 
-test('an answer that fails after the selection takes back only the servers it added', async () => {
+test('the selection is written only by the answer that closed the card; a later one writes nothing', async () => {
   const policies = { [`${thisBot}|${mcp}`]: 'all', [`${otherBot}|${mcp}`]: 'all' } as const
-  const failed = setup({
+  const { post, answered, selected, events } = setup({
     conv: conversation({}),
     policies,
-    hasServer: [thisBot],
-    publishFails: true,
+    closesOnce: true,
   })
-  const response = await failed.post({ connection: mcp, botIds: [thisBot, otherBot] })
-
-  expect(response.status).toBe(500)
-  expect(failed.answered).toHaveLength(0)
-  expect(failed.selected).toEqual([
-    `${thisBot}|64b5f1c2e4b0a1d2c3e4f5c3`,
-    `${otherBot}|64b5f1c2e4b0a1d2c3e4f5c3`,
+  const [first, second] = await Promise.all([
+    post({ connection: mcp, botIds: [thisBot] }),
+    post({ connection: mcp, botIds: [otherBot] }),
   ])
-  // This chat's Bot already used the server before the card: it keeps it.
-  expect(failed.undone).toEqual([`${otherBot}|64b5f1c2e4b0a1d2c3e4f5c3`])
+
+  expect([first.status, second.status].toSorted((a, b) => a - b)).toEqual([200, 409])
+  expect(answered).toHaveLength(1)
+  expect(selected).toHaveLength(1)
+  expect(events[0]).toBe('closed')
+  expect(answered[0]!.text).toContain('Bots verified as enabled: 1.')
 })
 
-test('a selection refused part way takes back the Bots already written', async () => {
-  const { post, answered, undone } = setup({
-    conv: conversation({}),
-    policies: { [`${thisBot}|${mcp}`]: 'all', [`${otherBot}|${mcp}`]: 'all' },
-    gone: [otherBot],
-  })
+test('a failure once the card closed keeps the selection the bot is told about', async () => {
+  const policies = { [`${thisBot}|${mcp}`]: 'all', [`${otherBot}|${mcp}`]: 'all' } as const
+  const { post, events } = setup({ conv: conversation({}), policies, wakeFails: true })
 
-  expect((await post({ connection: mcp, botIds: [thisBot, otherBot] })).status).toBe(400)
-  expect(answered).toHaveLength(0)
-  expect(undone).toEqual([`${thisBot}|64b5f1c2e4b0a1d2c3e4f5c3`])
+  expect((await post({ connection: mcp, botIds: [thisBot, otherBot] })).status).toBe(500)
+  expect(events).toEqual(['closed', `select ${thisBot}`, `select ${otherBot}`])
 })
 
 test('a refused MCP answer, or a Plugins connection, selects no MCP server', async () => {

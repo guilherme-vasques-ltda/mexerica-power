@@ -24,7 +24,7 @@ export function chatConnectPublisher(): Publish | null {
 export function chatConnectAnswerRefused(
   request: { mexericaConnect?: unknown; options?: string[] },
   answer: DecisionAnswer,
-  verified?: true,
+  verified?: unknown,
 ): boolean {
   if (request.mexericaConnect === undefined || verified) return false
   const picked = answer.choices ?? []

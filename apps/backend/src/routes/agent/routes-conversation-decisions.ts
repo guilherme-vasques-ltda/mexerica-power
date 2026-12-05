@@ -156,9 +156,9 @@ setChatConnectPublisher(async (args) => {
   await answerDecision({
     conversation: args.conversation,
     requestId: args.requestId,
-    answer: { text: args.text },
+    answer: {},
     actor: { id: args.userId, displayName: sender.displayName, avatarURL: sender.avatarURL },
     teamId: args.teamId,
-    verifiedChatConnect: true,
+    verifiedChatConnect: async () => ({ text: await args.answer() }),
   })
 })

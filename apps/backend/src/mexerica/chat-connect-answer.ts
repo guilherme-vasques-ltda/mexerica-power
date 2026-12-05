@@ -6,11 +6,7 @@ import { AppError } from '@/lib/errors'
 
 import { PLUGINS_BRAND_NAME } from './brand'
 import { chatConnectOf } from './chat-connect'
-import {
-  mcpServerSelectedForBot,
-  selectMcpServerForBot,
-  unselectMcpServerForBot,
-} from './chat-connect-mcp-select'
+import { mcpServerSelectedForBot, selectMcpServerForBot } from './chat-connect-mcp-select'
 import { policyGrantsAny } from './connection-policy'
 
 import type { ManagedConnection } from './connection-policy-routes'
@@ -42,14 +38,7 @@ export type ChatAnswerDeps = {
     serverId: string
     userId: string
     teamId: string
-  }): Promise<'added' | 'present' | false>
-  /** Takes the server back out of a selection this answer added it to, when the answer fails. */
-  unselectMcpServer(args: {
-    botId: string
-    serverId: string
-    userId: string
-    teamId: string
-  }): Promise<void>
+  }): Promise<boolean>
   /** Whether a Bot's selection already has this team MCP server. */
   mcpServerSelected(args: {
     botId: string
@@ -57,11 +46,14 @@ export type ChatAnswerDeps = {
     userId: string
     teamId: string
   }): Promise<boolean>
-  /** Answers the card with the verified text and wakes the bot that asked; refused once it closed. */
+  /**
+   * Closes the card, then runs `answer` for the verified text, then wakes the bot that asked with
+   * it. Refused once the card closed: `answer` then never runs.
+   */
   publish(args: {
     conversation: AgentConversation
     requestId: string
-    text: string
+    answer: () => Promise<string>
     userId: string
     teamId: string
   }): Promise<void>
@@ -142,37 +134,31 @@ export async function answerChatConnect(
     (await enabled(thisBot)) &&
     (serverId === null ||
       (await deps.mcpServerSelected({ botId: thisBot, serverId, userId, teamId })))
-  const forThisBot = named.includes(thisBot) || (await usesAlready())
-  const bots = forThisBot && !named.includes(thisBot) ? [...named, thisBot] : named
+  let forThisBot = named.includes(thisBot) || (await usesAlready())
+  let bots = forThisBot && !named.includes(thisBot) ? [...named, thisBot] : named
 
-  // The selection counts only with the answer: what this call added is taken back if it fails.
-  const added: string[] = []
-
-  try {
+  // Only the answer that closed the card writes a selection, so one that fails or loses the race
+  // grants nothing and nothing is ever taken back. A Bot whose selection cannot be written is
+  // left out of what the bot is told.
+  const answer = async () => {
     if (serverId !== null) {
-      for (const botId of named) {
-        const selected = await deps.selectMcpServer({ botId, serverId, userId, teamId })
+      const missed: string[] = []
 
-        if (!selected)
-          throw new AppError(400, 'chat_connect_bot_not_enabled', 'Enable it for this Bot first', {
-            botId,
-          })
-        if (selected === 'added') added.push(botId)
+      for (const botId of named) {
+        const selected = await deps
+          .selectMcpServer({ botId, serverId, userId, teamId })
+          .catch(() => false)
+
+        if (!selected) missed.push(botId)
       }
+      bots = bots.filter((botId) => !missed.includes(botId))
+      forThisBot = bots.includes(thisBot)
     }
-    await deps.publish({
-      conversation,
-      requestId: input.requestId,
-      text: chatAnswerText({ connection, bots: bots.length, forThisBot }),
-      userId,
-      teamId,
-    })
-  } catch (error) {
-    await Promise.allSettled(
-      added.map((botId) => deps.unselectMcpServer({ botId, serverId: serverId!, userId, teamId })),
-    )
-    throw error
+
+    return chatAnswerText({ connection, bots: bots.length, forThisBot })
   }
+
+  await deps.publish({ conversation, requestId: input.requestId, answer, userId, teamId })
 
   return { connection: connection.connection, bots, forThisBot }
 }
@@ -184,6 +170,5 @@ export const defaultChatAnswerDeps: Omit<ChatAnswerRouteDeps, 'publish'> = {
   conversation: (sessionId, userId, teamId) => getConversation(sessionId, userId, teamId),
   botOf: async (conversation) => (await credentialSource(conversation)).sessionId,
   selectMcpServer: selectMcpServerForBot,
-  unselectMcpServer: unselectMcpServerForBot,
   mcpServerSelected: mcpServerSelectedForBot,
 }

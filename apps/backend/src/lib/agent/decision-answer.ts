@@ -120,8 +120,8 @@ export async function answerDecision(args: {
   answer: DecisionAnswer
   actor: Actor
   teamId: string
-  /** Given only by the server once it checked what a Mexerica Plugins card's answer says. */
-  verifiedChatConnect?: true
+  /** Given only by the server once it checked a Mexerica Plugins card: the answer, once closed. */
+  verifiedChatConnect?: () => Promise<DecisionAnswer>
 }): Promise<void> {
   const { conversation, requestId, actor, teamId } = args
   const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
@@ -142,7 +142,7 @@ export async function answerDecision(args: {
   if (!(await resolveInputRequest(conversation.sessionId, conversation.userId, requestId)))
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
   const who = { displayName: actor.displayName, owner: actor.id === conversation.userId }
-  const answer = withHandBack(request, args.answer)
+  const answer = withHandBack(request, (await args.verifiedChatConnect?.()) ?? args.answer)
 
   await wakeAsker(conversation, asked, teamId, answerNotice(asked, answer, who))
   if (asked.channelId) await recordInChannel(conversation, asked, answer, actor, teamId)
