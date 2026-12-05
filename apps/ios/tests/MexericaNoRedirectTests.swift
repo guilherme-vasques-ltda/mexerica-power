@@ -116,19 +116,25 @@ struct MexericaNoRedirectTests {
         let state = "STATE-MARK-41c2", code = "CODE-MARK-9e07"
         let secret = #"{"state":"\#(state)","code":"\#(code)"}"#
 
-        for status in [301, 302, 303, 307, 308] {
-            let path = "/redirect/\(status)/teams/t/composio-connections/complete"
-            let before = server.seen.count
-            let request = MexericaNoRedirect.request("POST", server.base.appending(path: path), token: "tok", headers: [:],
-                                                     body: Data(secret.utf8))
-            var refused: Error?
-            do { _ = try await MexericaNoRedirect.data(for: request) } catch { refused = error }
-            try? await Task.sleep(nanoseconds: 200_000_000)
-            let after = Array(server.seen.dropFirst(before))
-            check(refused as? MexericaNoRedirect.Redirected == .init(status: status), "a \(status) to the sign-in's completion fails")
-            check(after.map(\.path) == [path], "after a \(status), the redirect's target receives nothing")
-            check(after.filter { $0.body.contains(state) || $0.body.contains(code) }.count == 1,
-                  "after a \(status), the code and state are sent once, to the server alone")
+        let marker = "MARKER-7f3a9c-secret-value"
+        let mcp = #"{"name":"Homelab","url":"https://mcp.example.com/mcp","headers":[{"name":"Authorization","value":"Bearer \#(marker)"}]}"#
+        let calls = [("the sign-in's completion", "teams/t/composio-connections/complete", secret, [state, code]),
+                     ("an MCP server's create call", "teams/t/mcp-servers", mcp, [marker])]
+        for (call, route, body, secrets) in calls {
+            for status in [301, 302, 303, 307, 308] {
+                let path = "/redirect/\(status)/\(route)"
+                let before = server.seen.count
+                let request = MexericaNoRedirect.request("POST", server.base.appending(path: path), token: "tok", headers: [:],
+                                                         body: Data(body.utf8))
+                var refused: Error?
+                do { _ = try await MexericaNoRedirect.data(for: request) } catch { refused = error }
+                try? await Task.sleep(nanoseconds: 200_000_000)
+                let after = Array(server.seen.dropFirst(before))
+                check(refused as? MexericaNoRedirect.Redirected == .init(status: status), "a \(status) to \(call) fails")
+                check(after.map(\.path) == [path], "after a \(status) to \(call), the redirect's target receives nothing")
+                check(after.filter { seen in secrets.contains { seen.body.contains($0) } }.count == 1,
+                      "after a \(status) to \(call), its secret is sent once, to the server alone")
+            }
         }
 
         let before = server.seen.count
@@ -138,6 +144,9 @@ struct MexericaNoRedirectTests {
         check(answered?.1.statusCode == 201 && answered.map { String(decoding: $0.0, as: UTF8.self) } == #"{"ok":true}"#,
               "the plain call still answers")
         check(server.seen.dropFirst(before).map(\.body) == [secret], "the plain call sends its body once")
+        let created = try? await MexericaNoRedirect.data(for: MexericaNoRedirect.request(
+            "POST", server.base.appending(path: "/teams/t/mcp-servers"), token: "tok", headers: [:], body: Data(mcp.utf8)))
+        check(created?.1.statusCode == 201 && server.seen.last?.body == mcp, "a server is still created")
         check(request.value(forHTTPHeaderField: "authorization") == "Bearer tok"
               && request.value(forHTTPHeaderField: "x-atlas-client") == "test"
               && request.value(forHTTPHeaderField: "content-type") == "application/json", "the call's headers")
