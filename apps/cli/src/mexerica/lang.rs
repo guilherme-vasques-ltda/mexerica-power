@@ -5,7 +5,7 @@
 const LANGS: [&str; 9] = ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW"];
 
 #[rustfmt::skip]
-const TEXTS: [(&str, [&str; 9]); 7] = [
+const TEXTS: [(&str, [&str; 9]); 20] = [
     ("{percent}% used · {used} of {limit} · {free} free", [
         "{percent}% usado · {used} de {limit} · {free} livres",
         "{percent}% usado · {used} de {limit} · {free} libres",
@@ -83,6 +83,149 @@ const TEXTS: [(&str, [&str; 9]); 7] = [
         "回收站是空的。",
         "垃圾桶是空的。",
     ]),
+    ("Received", [
+        "Recebidos",
+        "Recibidos",
+        "Reçus",
+        "Diterima",
+        "受信済み",
+        "받은 파일",
+        "ได้รับ",
+        "已接收",
+        "已接收",
+    ]),
+    ("Generated", [
+        "Gerados",
+        "Generados",
+        "Générés",
+        "Dibuat",
+        "生成済み",
+        "생성됨",
+        "สร้างแล้ว",
+        "已生成",
+        "已產生",
+    ]),
+    ("Conversations", [
+        "Conversas",
+        "Conversaciones",
+        "Conversations",
+        "Percakapan",
+        "会話",
+        "대화",
+        "การสนทนา",
+        "对话",
+        "對話",
+    ]),
+    ("Backups", [
+        "Backups",
+        "Copias de seguridad",
+        "Sauvegardes",
+        "Cadangan",
+        "バックアップ",
+        "백업",
+        "ข้อมูลสำรอง",
+        "备份",
+        "備份",
+    ]),
+    ("Exports", [
+        "Exportações",
+        "Exportaciones",
+        "Exports",
+        "Ekspor",
+        "エクスポート",
+        "내보내기",
+        "การส่งออก",
+        "导出",
+        "匯出",
+    ]),
+    ("Trash", [
+        "Lixeira",
+        "Papelera",
+        "Corbeille",
+        "Tempat sampah",
+        "ゴミ箱",
+        "휴지통",
+        "ถังขยะ",
+        "回收站",
+        "垃圾桶",
+    ]),
+    ("Not available", [
+        "Indisponível",
+        "No disponible",
+        "Indisponible",
+        "Tidak tersedia",
+        "利用できません",
+        "사용할 수 없음",
+        "ไม่พร้อมใช้งาน",
+        "不可用",
+        "無法使用",
+    ]),
+    ("Deleted for good on {date}", [
+        "Será apagado de vez em {date}",
+        "Se borrará para siempre el {date}",
+        "Supprimé définitivement le {date}",
+        "Dihapus permanen pada {date}",
+        "{date} に完全に削除されます",
+        "{date}에 영구 삭제됨",
+        "จะถูกลบถาวรในวันที่ {date}",
+        "将于 {date} 永久删除",
+        "將於 {date} 永久刪除",
+    ]),
+    ("{count} files", [
+        "{count} arquivos",
+        "{count} archivos",
+        "{count} fichiers",
+        "{count} file",
+        "{count} ファイル",
+        "파일 {count}개",
+        "{count} ไฟล์",
+        "{count} 个文件",
+        "{count} 個檔案",
+    ]),
+    ("1 file", [
+        "1 arquivo",
+        "1 archivo",
+        "1 fichier",
+        "1 file",
+        "ファイル 1 個",
+        "파일 1개",
+        "1 ไฟล์",
+        "1 个文件",
+        "1 個檔案",
+    ]),
+    ("Nothing in this folder.", [
+        "Nada nesta pasta.",
+        "No hay nada en esta carpeta.",
+        "Rien dans ce dossier.",
+        "Tidak ada apa pun di folder ini.",
+        "このフォルダには何もありません。",
+        "이 폴더에 아무것도 없습니다.",
+        "ไม่มีอะไรในโฟลเดอร์นี้",
+        "此文件夹中没有内容。",
+        "此資料夾中沒有內容。",
+    ]),
+    ("Bot files: {size}", [
+        "Arquivos do Bot: {size}",
+        "Archivos del Bot: {size}",
+        "Fichiers du Bot : {size}",
+        "File Bot: {size}",
+        "Bot のファイル: {size}",
+        "Bot 파일: {size}",
+        "ไฟล์ของ Bot: {size}",
+        "Bot 文件：{size}",
+        "Bot 檔案：{size}",
+    ]),
+    ("Bot files are not available on this server.", [
+        "Os arquivos do Bot não estão disponíveis neste servidor.",
+        "Los archivos del Bot no están disponibles en este servidor.",
+        "Les fichiers du Bot ne sont pas disponibles sur ce serveur.",
+        "File Bot tidak tersedia di server ini.",
+        "このサーバーでは Bot のファイルを利用できません。",
+        "이 서버에서는 Bot 파일을 사용할 수 없습니다.",
+        "เซิร์ฟเวอร์นี้ไม่มีไฟล์ของ Bot",
+        "此服务器不提供 Bot 文件。",
+        "此伺服器不提供 Bot 檔案。",
+    ]),
 ];
 
 /// The app's language for a locale such as `pt_BR.UTF-8` or `zh_TW`; None for English or unknown.
@@ -147,7 +290,7 @@ mod tests {
         for (english, row) in TEXTS {
             for (lang, text) in LANGS.iter().zip(row) {
                 assert!(!text.is_empty(), "{lang}: {english}");
-                for name in ["{percent}", "{used}", "{limit}", "{free}", "{name}"] {
+                for name in ["{percent}", "{used}", "{limit}", "{free}", "{name}", "{date}", "{count}", "{size}"] {
                     assert_eq!(english.contains(name), text.contains(name), "{lang} {name}: {english}");
                 }
             }

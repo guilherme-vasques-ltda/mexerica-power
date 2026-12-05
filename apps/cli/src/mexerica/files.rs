@@ -131,18 +131,29 @@ pub fn iso_day(raw: &str) -> Option<&str> {
     time_ok.then(|| &raw[..10])
 }
 
-fn folder_label(folder: &str) -> String {
+fn folder_label(folder: &str, language: Option<&str>) -> String {
     let (root, rest) = folder.split_once('/').unwrap_or((folder, ""));
-    let label = BOT_FOLDERS.iter().find(|(id, _)| *id == root).map_or(root, |(_, label)| label);
+    let label = BOT_FOLDERS
+        .iter()
+        .find(|(id, _)| *id == root)
+        .map_or_else(|| root.to_string(), |(_, label)| lang::tr_in(language, label, &[]));
     if rest.is_empty() {
-        clean(label)
+        clean(&label)
     } else {
         clean(&format!("{label}/{rest}"))
     }
 }
 
-/// One file as a line: name, size, date and the id other commands take.
-pub fn file_line(file: &Value) -> Option<String> {
+fn file_count(count: u64, language: Option<&str>) -> String {
+    if count == 1 {
+        lang::tr_in(language, "1 file", &[])
+    } else {
+        lang::tr_in(language, "{count} files", &[("count", &count.to_string())])
+    }
+}
+
+/// One file as a line in `language`: name, size, date and the id other commands take.
+pub fn file_line(file: &Value, language: Option<&str>) -> Option<String> {
     let name = file["name"].as_str()?;
     let id = file["id"].as_str()?;
     let size = format_size(file["size"].as_f64()?);
@@ -150,33 +161,32 @@ pub fn file_line(file: &Value) -> Option<String> {
     let mut line = format!("{}  {size}  {date}  {}", clean(name), clean(id));
     if let Some(purge) = file["purgeAfter"].as_str().and_then(iso_day) {
         line.push_str(&format!(
-            "  (from {}, deleted for good on {purge})",
-            folder_label(file["folder"].as_str().unwrap_or(""))
+            "  ({} · {})",
+            folder_label(file["folder"].as_str().unwrap_or(""), language),
+            lang::tr_in(language, "Deleted for good on {date}", &[("date", purge)])
         ));
     }
     if file["state"].as_str().is_some_and(|s| s != "ready") {
-        line.push_str("  (not available)");
+        line.push_str(&format!("  ({})", lang::tr_in(language, "Not available", &[])));
     }
     Some(line)
 }
 
-/// What a Bot's space holds, by folder and trash.
-pub fn usage_lines(usage: &Value) -> Vec<String> {
-    let mut lines = vec![format!("Bot files: {}", format_size(usage["bytes"].as_f64().unwrap_or(0.0)))];
+/// What a Bot's space holds, by folder and trash, in `language`.
+pub fn usage_lines(usage: &Value, language: Option<&str>) -> Vec<String> {
+    let total = format_size(usage["bytes"].as_f64().unwrap_or(0.0));
+    let mut lines = vec![lang::tr_in(language, "Bot files: {size}", &[("size", &total)])];
+    let count = |value: &Value| {
+        format!(
+            "{} ({})",
+            format_size(value["bytes"].as_f64().unwrap_or(0.0)),
+            file_count(value["files"].as_u64().unwrap_or(0), language)
+        )
+    };
     for (id, label) in BOT_FOLDERS {
-        let folder = &usage["folders"][id];
-        lines.push(format!(
-            "  {label}: {} ({} files)",
-            format_size(folder["bytes"].as_f64().unwrap_or(0.0)),
-            folder["files"].as_u64().unwrap_or(0)
-        ));
+        lines.push(format!("  {}: {}", lang::tr_in(language, label, &[]), count(&usage["folders"][id])));
     }
-    let trash = &usage["trash"];
-    lines.push(format!(
-        "  Trash: {} ({} files)",
-        format_size(trash["bytes"].as_f64().unwrap_or(0.0)),
-        trash["files"].as_u64().unwrap_or(0)
-    ));
+    lines.push(format!("  {}: {}", lang::tr_in(language, "Trash", &[]), count(&usage["trash"])));
     lines
 }
 
@@ -200,43 +210,6 @@ pub fn saved_name(name: &str) -> String {
     }
 }
 
-fn private_v4(ip: std::net::Ipv4Addr) -> bool {
-    let [a, b, ..] = ip.octets();
-    ip.is_private()
-        || ip.is_loopback()
-        || ip.is_link_local()
-        || ip.is_unspecified()
-        || ip.is_broadcast()
-        || ip.is_multicast()
-        || a == 0
-        || a >= 240
-        || (a == 100 && (64..=127).contains(&b))
-}
-
-/// A host that is this machine, its network or a name only a local network resolves.
-pub fn private_host(host: &url::Host<&str>) -> bool {
-    match host {
-        url::Host::Ipv4(ip) => private_v4(*ip),
-        url::Host::Ipv6(ip) => {
-            if let Some(v4) = ip.to_ipv4_mapped() {
-                return private_v4(v4);
-            }
-            let first = ip.segments()[0];
-            ip.is_loopback()
-                || ip.is_unspecified()
-                || first & 0xfe00 == 0xfc00
-                || first & 0xffc0 == 0xfe80
-                || first >= 0xff00
-        }
-        url::Host::Domain(name) => {
-            let name = name.trim_end_matches('.').to_ascii_lowercase();
-            !name.contains('.')
-                || name == "localhost"
-                || [".localhost", ".local", ".internal", ".lan", ".home.arpa"].iter().any(|end| name.ends_with(end))
-        }
-    }
-}
-
 fn on_server(url: &url::Url, server: &url::Url) -> bool {
     let prefix = server.path().trim_end_matches('/');
     let Some(rest) = url.path().strip_prefix(prefix).and_then(|r| r.strip_prefix("/mexerica-storage/objects/")) else {
@@ -247,8 +220,9 @@ fn on_server(url: &url::Url, server: &url::Url) -> bool {
         && rest.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
 }
 
-/// Where a download may come from: the app's server at /mexerica-storage/objects/<ticket>, or a
-/// signed https link on a public host. Anything else in the answer is never fetched.
+/// Where a download may come from: the server hands every download out through its own ticket
+/// route, so only the app's server (origin and path prefix) at /mexerica-storage/objects/<ticket>,
+/// without a query, fragment or credentials, is fetched. Anything else in the answer is refused.
 pub fn download_url(answer: &Value, server: &str) -> Result<url::Url> {
     let refused = || anyhow!("the server answered without a download link");
     let url = answer["url"].as_str().and_then(|u| url::Url::parse(u).ok()).ok_or_else(refused)?;
@@ -256,12 +230,10 @@ pub fn download_url(answer: &Value, server: &str) -> Result<url::Url> {
     if !url.username().is_empty() || url.password().is_some() || url.fragment().is_some() {
         return Err(refused());
     }
-    if url.origin() == server.origin() {
-        return if on_server(&url, &server) { Ok(url) } else { Err(refused()) };
-    }
-    match url.host() {
-        Some(host) if url.scheme() == "https" && !private_host(&host) => Ok(url),
-        _ => Err(refused()),
+    if url.origin() == server.origin() && on_server(&url, &server) {
+        Ok(url)
+    } else {
+        Err(refused())
     }
 }
 
@@ -300,7 +272,8 @@ impl Space<'_> {
         for folder in folders.iter().filter_map(Value::as_str) {
             println!("{}/", clean(folder));
         }
-        let lines: Vec<String> = files.iter().filter_map(file_line).collect();
+        let language = lang::current();
+        let lines: Vec<String> = files.iter().filter_map(|file| file_line(file, language)).collect();
         if lines.is_empty() && folders.is_empty() {
             println!("{empty}");
         }
@@ -337,7 +310,7 @@ impl Space<'_> {
             Op::List { folder } => {
                 let folder = folder.unwrap_or_else(|| "recebidos".into());
                 let answer = self.call(Method::GET, "files", &[("folder", &folder)], None).await?;
-                self.print_files(&answer, "Nothing in this folder.");
+                self.print_files(&answer, &lang::tr("Nothing in this folder.", &[]));
             }
             Op::Usage => {
                 let usage = self.call(Method::GET, "usage", &[], None).await?;
@@ -352,7 +325,7 @@ impl Space<'_> {
                     for line in quota.as_ref().and_then(|q| quota_lines(q, lang::current())).into_iter().flatten() {
                         println!("{line}");
                     }
-                    for line in usage_lines(&usage) {
+                    for line in usage_lines(&usage, lang::current()) {
                         println!("{line}");
                     }
                 }
@@ -404,7 +377,7 @@ pub async fn command(ctx: &crate::cli::Ctx, bot: &str, op: Op) -> Result<i32> {
         if ctx.json {
             println!("{}", json!({ "available": false }));
         } else {
-            eprintln!("mexerica: {NOT_AVAILABLE}");
+            eprintln!("mexerica: {}", lang::tr(NOT_AVAILABLE, &[]));
         }
         return Ok(1);
     }
@@ -579,18 +552,21 @@ mod tests {
         assert_eq!(saved_name(".hidden"), "hidden");
         let server = "https://app.example";
         assert!(download_url(&json!({ "url": "file:///etc/passwd" }), server).is_err());
-        assert!(download_url(&json!({ "url": "https://files.example/o/abc" }), server).is_ok());
+        assert!(download_url(&json!({ "url": "https://files.example/o/abc" }), server).is_err());
+        assert!(download_url(&json!({ "url": "https://app.example/mexerica-storage/objects/abc" }), server).is_ok());
     }
 
     #[test]
-    fn downloads_come_only_from_the_server_ticket_or_a_public_https_bucket() {
+    fn downloads_come_only_from_the_server_ticket_route() {
         let server = "http://127.0.0.1:4000/api/";
         let link = |url: &str| download_url(&json!({ "url": url }), server).ok().map(String::from);
         let ticket = "http://127.0.0.1:4000/api/mexerica-storage/objects/eyJv.c2ln_-";
         assert_eq!(link(ticket).as_deref(), Some(ticket));
-        let bucket = "https://bucket.example/space/f1?X-Amz-Signature=abc";
-        assert_eq!(link(bucket).as_deref(), Some(bucket));
         for refused in [
+            "https://bucket.example/space/f1?X-Amz-Signature=abc",
+            "https://files.example/mexerica-storage/objects/abc",
+            "http://127.0.0.1:4000/api/mexerica-storage/objects/abc#x",
+            "http://127.0.0.1:4000/api/mexerica-storage/objects/",
             "http://127.0.0.1:4000/api/agent/bots",
             "http://127.0.0.1:4000/mexerica-storage/objects/abc",
             "http://127.0.0.1:4000/api/mexerica-storage/objects/abc?x=1",
@@ -649,7 +625,7 @@ mod tests {
             assert_eq!(iso_day(bad), None, "{bad:?}");
         }
         let file = json!({ "id": "f1", "name": "a.pdf", "size": 1, "createdAt": "\u{1b}[31m2026-12-01", "purgeAfter": "x\u{7}" });
-        let line = file_line(&file).unwrap();
+        let line = file_line(&file, None).unwrap();
         assert!(!line.contains('\u{1b}') && !line.contains("deleted for good"), "{line:?}");
     }
 
@@ -697,5 +673,35 @@ mod tests {
         assert_eq!(zero[0], "Sem espaço para arquivos nesta conta. O Bot não consegue guardar arquivos novos.");
         assert_eq!(lang::tr_in(pt, "Moved {name} to the trash.", &[("name", "a.pdf")]), "a.pdf foi para a lixeira.");
         assert_eq!(lang::tr_in(Some("es"), "The trash is empty.", &[]), "La papelera está vacía.");
+    }
+
+    #[test]
+    fn trash_folders_usage_and_no_server_follow_the_terminal_language() {
+        let pt = Some("pt-BR");
+        let usage = json!({
+            "bytes": 3000,
+            "folders": { "recebidos": { "bytes": 2000, "files": 1 }, "gerados": { "bytes": 0, "files": 0 } },
+            "trash": { "bytes": 1000, "files": 2 }
+        });
+        let lines = usage_lines(&usage, pt);
+        assert_eq!(lines[0], "Arquivos do Bot: 3 KB");
+        assert_eq!(lines[1], "  Recebidos: 2 KB (1 arquivo)");
+        assert_eq!(lines[2], "  Gerados: 0 B (0 arquivos)");
+        assert_eq!(lines.last().unwrap(), "  Lixeira: 1 KB (2 arquivos)");
+        assert_eq!(usage_lines(&usage, None)[1], "  Received: 2 KB (1 file)");
+        let trashed = json!({
+            "id": "f2", "name": "velho.zip", "size": 1000, "folder": "backups/2026", "state": "pending",
+            "createdAt": "2026-12-01T10:00:00.000Z", "purgeAfter": "2026-12-31T10:00:00.000Z"
+        });
+        assert_eq!(
+            file_line(&trashed, pt).unwrap(),
+            "velho.zip  1 KB  2026-12-01  f2  (Backups/2026 · Será apagado de vez em 2026-12-31)  (Indisponível)"
+        );
+        assert_eq!(
+            file_line(&trashed, Some("es")).unwrap(),
+            "velho.zip  1 KB  2026-12-01  f2  (Copias de seguridad/2026 · Se borrará para siempre el 2026-12-31)  (No disponible)"
+        );
+        assert_eq!(lang::tr_in(pt, NOT_AVAILABLE, &[]), "Os arquivos do Bot não estão disponíveis neste servidor.");
+        assert_eq!(lang::tr_in(Some("ja"), "Nothing in this folder.", &[]), "このフォルダには何もありません。");
     }
 }
