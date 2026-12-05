@@ -300,4 +300,3 @@ install "$home" NUPHOS_VERSION=0.0.3 NUPHOS_ARCHIVE="$work/join.tar.gz" NUPHOS_J
 grep -q "joined t0k" "$work/out" || fail "the join did not run: $(cat "$work/out")"
 [ ! -e "$bin/.mexerica-install.lock" ] || fail "a join left the install lock behind"
 echo "ok: a CLI failing after its version replaces nothing, and a join leaves no lock"
-
