@@ -4,7 +4,7 @@ import { allowBridgeMedia, bridgeUploadsMedia, uploadThroughBridge } from './bri
 
 const HOSTS = ['uploads.example.test']
 const SIGNED = new URL(
-  'https://uploads.example.test/in/abc?X-Amz-Algorithm=A&X-Amz-Credential=c&X-Amz-Date=d&X-Amz-Expires=1&X-Amz-Signature=s',
+  'https://uploads.example.test/in/abc?X-Amz-Algorithm=A&X-Amz-Credential=c&X-Amz-Date=d&X-Amz-Expires=1&X-Amz-SignedHeaders=host&X-Amz-Signature=s',
 )
 
 function bridge(features: string[], bytes: unknown = 2048) {

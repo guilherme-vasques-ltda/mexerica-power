@@ -18,10 +18,28 @@ const TRANSCRIPT_ID = /^[A-Za-z0-9-]{1,64}$/
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 const PENDING = new Set(['queued', 'processing'])
 const FAILED = new Set(['error', 'failed'])
-/** The pre-signed formats accepted: S3 Signature V4 and Google Cloud Storage V4. */
+/**
+ * The shape of the pre-signed formats accepted, S3 Signature V4 and Google Cloud Storage V4. It is
+ * not proof of a valid signature: the link must also come from the provider's authenticated answer
+ * and point to an allowed host.
+ */
 const SIGNATURES = [
-  ['X-Amz-Algorithm', 'X-Amz-Credential', 'X-Amz-Date', 'X-Amz-Expires', 'X-Amz-Signature'],
-  ['X-Goog-Algorithm', 'X-Goog-Credential', 'X-Goog-Date', 'X-Goog-Expires', 'X-Goog-Signature'],
+  [
+    'X-Amz-Algorithm',
+    'X-Amz-Credential',
+    'X-Amz-Date',
+    'X-Amz-Expires',
+    'X-Amz-SignedHeaders',
+    'X-Amz-Signature',
+  ],
+  [
+    'X-Goog-Algorithm',
+    'X-Goog-Credential',
+    'X-Goog-Date',
+    'X-Goog-Expires',
+    'X-Goog-SignedHeaders',
+    'X-Goog-Signature',
+  ],
 ] as const
 
 const signed = (url: URL) =>
