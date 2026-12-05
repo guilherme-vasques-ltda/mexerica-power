@@ -71,6 +71,10 @@ enum LiveCallModelTests {
             check(!(LiveCallRefusal(code: code).errorDescription ?? "").isEmpty, "\(code) has its own text")
         }
         check(LiveCallRefusal.parse(Data("<html>".utf8), status: 502).code == nil, "a page that is not JSON has no code")
+        let deleting = LiveCallRefusal.parse(Data(#"{"error":{"code":"account_deletion_pending","message":"This account is being deleted"}}"#.utf8), status: 409)
+        check(deleting.status == 409 && deleting.code == "account_deletion_pending", "a 409 for an account being deleted is read by its code")
+        check(deleting.errorDescription == "Voice cannot be used while this account is being deleted.",
+              "an account being deleted is told voice cannot be used, never to try again")
         print("live-call-model-tests: ok")
     }
 }

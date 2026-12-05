@@ -125,6 +125,7 @@ object ReadAloud {
         // Nothing to hear leaves whatever is playing alone.
         if (parts.isEmpty()) return
         stop()
+        LivePreviewTurn.stopPlaying()
         val voice = preview?.first ?: ReadAloudText.voice(chosen(context, userId), VoiceOffer.capabilities, VoiceOffer.keys)
         val app = context.applicationContext
         readingId = id

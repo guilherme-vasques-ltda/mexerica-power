@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -116,11 +117,13 @@ internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: S
             val picked = voice
             val pickedModel = model
             previewing = scope.launch {
+                val mine = coroutineContext.job
+                LivePreviewTurn.start(mine)
                 try {
                     playFromMemory(api.livePreview(provider, pickedModel, picked, language))
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
                     previewProblem = LiveCallProblem.of(e)
-                } finally { previewing = null }
+                } finally { previewing = null; LivePreviewTurn.ended(mine) }
             }
         }) { Text(stringResource(if (playing) R.string.mexerica_live_preview_stop else R.string.mexerica_live_preview)) }
     }

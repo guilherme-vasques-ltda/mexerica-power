@@ -131,13 +131,16 @@ async function askProvider(
   }
 }
 
-/** The conversational live families, with their dated snapshots and numbered versions; translate,
- * transcribe and other realtime models speak another protocol and are never offered for calls. */
+/** The conversational live families, with their numbered versions (and their mini) and dated
+ * snapshots; translate, transcribe and other realtime models speak another protocol and are never
+ * offered for calls. */
 const OPENAI_CALL_MODEL =
-  /^(?:gpt-realtime(?:-mini)?|gpt-4o(?:-mini)?-realtime-preview)(?:-\d+(?:\.\d+)*)?(?:-\d{4}-\d{2}-\d{2})?$/u
+  /^(?:gpt-realtime(?:-mini)?|gpt-4o(?:-mini)?-realtime-preview)(?:-\d+(?:\.\d+)*(?:-mini)?)?$/u
+const OPENAI_SNAPSHOT = /-\d{4}-\d{2}-\d{2}$/u
 
 /** Whether an OpenAI model id is a live (speech to speech) model a call can use. */
-export const isOpenAIRealtimeModel = (id: string) => OPENAI_CALL_MODEL.test(id)
+export const isOpenAIRealtimeModel = (id: string) =>
+  OPENAI_CALL_MODEL.test(id.replace(OPENAI_SNAPSHOT, ''))
 
 /** The live models of the account, newest first. */
 export async function listRealtimeModels(

@@ -52,6 +52,10 @@ export function previewPlayer(media: PreviewMedia = browserMedia) {
         throw error
       }
     },
+    /** Stops the preview playing now; a later one still plays. */
+    stop() {
+      release(current)
+    },
     /** Stops and lets go of the preview; a preview that arrives later is not played. */
     close() {
       closed = true

@@ -93,6 +93,7 @@ nonisolated struct LiveCallRefusal: LocalizedError, Equatable {
         case "voice_no_realtime_model": String(localized: "Your provider account has no model for live calls.")
         case "not_found": String(localized: "Live calls are not available on this server.")
         case "ai_consent_required": String(localized: "Accept AI sharing in Settings to use voice.")
+        case "account_deletion_pending": String(localized: "Voice cannot be used while this account is being deleted.")
         case "voice_insecure_server": String(localized: "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.")
         case "voice_preview_too_large": String(localized: "Could not play the voice preview.")
         default: String(localized: "Could not reach the voice provider. Try again.")

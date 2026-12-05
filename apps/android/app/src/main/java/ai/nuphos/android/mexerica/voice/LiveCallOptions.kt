@@ -47,7 +47,7 @@ data class LiveCallOptions(
 /** Why live options or a preview could not be had, as the app says it; never what a provider said. */
 enum class LiveCallProblem {
     KeyMissing, KeyInvalid, ModelUnavailable, VoiceUnavailable, CallsLimited, ProviderLimited,
-    ProviderUnreachable, NoRealtimeModel, NotAvailable, ConsentRequired, PreviewNotPlayed, Failed;
+    ProviderUnreachable, NoRealtimeModel, NotAvailable, ConsentRequired, AccountDeletionPending, PreviewNotPlayed, Failed;
 
     companion object {
         fun of(code: String?): LiveCallProblem = when (code) {
@@ -61,6 +61,7 @@ enum class LiveCallProblem {
             "voice_no_realtime_model" -> NoRealtimeModel
             "not_found", "voice_insecure_server" -> NotAvailable
             "ai_consent_required" -> ConsentRequired
+            "account_deletion_pending" -> AccountDeletionPending
             else -> Failed
         }
 
@@ -84,6 +85,7 @@ internal fun problemText(problem: LiveCallProblem): Int = when (problem) {
     LiveCallProblem.NoRealtimeModel -> R.string.mexerica_live_error_no_model
     LiveCallProblem.NotAvailable -> R.string.mexerica_live_error_not_available
     LiveCallProblem.ConsentRequired -> R.string.mexerica_live_error_consent
+    LiveCallProblem.AccountDeletionPending -> R.string.mexerica_live_error_deleting
     LiveCallProblem.PreviewNotPlayed -> R.string.mexerica_live_error_preview
     LiveCallProblem.Failed -> R.string.mexerica_live_error_failed
 }

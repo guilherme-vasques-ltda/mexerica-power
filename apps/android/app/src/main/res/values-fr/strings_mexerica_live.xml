@@ -10,6 +10,7 @@
     <string name="mexerica_live_error_no_model">Votre compte n’a aucun modèle pour les appels en direct.</string>
     <string name="mexerica_live_error_not_available">Les appels en direct ne sont pas disponibles sur ce serveur.</string>
     <string name="mexerica_live_error_consent">Autorisez le partage avec l’IA dans Réglages pour appeler.</string>
+    <string name="mexerica_live_error_deleting">La voix ne peut pas être utilisée pendant la suppression de ce compte.</string>
     <string name="mexerica_live_error_preview">Impossible de lire l’aperçu de la voix.</string>
     <string name="mexerica_live_error_failed">Impossible de lancer l’appel. Réessayez.</string>
     <string name="mexerica_live_title">En direct</string>

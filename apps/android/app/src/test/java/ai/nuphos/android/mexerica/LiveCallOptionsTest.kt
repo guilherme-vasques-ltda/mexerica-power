@@ -50,6 +50,7 @@ class LiveCallOptionsTest {
             "voice_calls_limited" to LiveCallProblem.CallsLimited, "voice_provider_limited" to LiveCallProblem.ProviderLimited,
             "voice_provider_unreachable" to LiveCallProblem.ProviderUnreachable, "voice_no_realtime_model" to LiveCallProblem.NoRealtimeModel,
             "not_found" to LiveCallProblem.NotAvailable, "ai_consent_required" to LiveCallProblem.ConsentRequired,
+            "account_deletion_pending" to LiveCallProblem.AccountDeletionPending,
             "something new" to LiveCallProblem.Failed, null to LiveCallProblem.Failed,
         ).forEach { (code, problem) -> assertEquals(code.toString(), problem, LiveCallProblem.of(code)) }
         assertEquals(LiveCallProblem.CallsLimited, LiveCallProblem.of(VoiceApi.Refused("voice_calls_limited", 429)))
@@ -111,6 +112,28 @@ class LiveCallOptionsTest {
             assertThrows(VoiceApi.Refused::class.java) { runBlocking { api.livePreview("google", null, "v1", "en") } }
             assertEquals(before, seen.size)
         } finally { server.stop(0) }
+    }
+
+    @Test fun anAccountBeingDeletedIsToldVoiceCannotBeUsedNotToTryAgain() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/mexerica-voice/") { exchange ->
+                val answer = """{"error":{"code":"account_deletion_pending","message":"This account is being deleted"}}""".toByteArray()
+                exchange.responseHeaders.add("Content-Type", "application/json")
+                exchange.sendResponseHeaders(409, answer.size.toLong())
+                exchange.responseBody.use { it.write(answer) }
+            }
+            start()
+        }
+        try {
+            val api = VoiceApi("token", OkHttpClient(), "http://127.0.0.1:${server.address.port}")
+            listOf<suspend () -> Unit>({ api.liveOptions("openai") }, { api.livePreview("openai", "m1", "v1", "pt-BR") }).forEach { call ->
+                val refused = assertThrows(VoiceApi.Refused::class.java) { runBlocking { call() } }
+                assertEquals(LiveCallProblem.AccountDeletionPending, LiveCallProblem.of(refused))
+                assertEquals(R.string.mexerica_live_error_deleting, problemText(LiveCallProblem.of(refused)))
+            }
+        } finally {
+            server.stop(0)
+        }
     }
 
     @Test fun liveSettingsShowOnlyWithLiveCallsOfferedAndAWorkingKey() {

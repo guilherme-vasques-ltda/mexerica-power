@@ -1,3 +1,4 @@
+import { bodyLimit } from 'hono/body-limit'
 import { createMiddleware } from 'hono/factory'
 
 import { AppError } from '@/lib/errors'
@@ -24,6 +25,17 @@ import type { Hono } from 'hono'
 /** Reads of a provider's live models, and voice previews, one person may ask for per hour. */
 export const VOICE_REALTIME_READS_PER_HOUR = 60
 const HOUR_MS = 60 * 60 * 1000
+
+/** The most a preview request may carry: a model, a voice and a language tag fit in far less. */
+export const PREVIEW_REQUEST_MAX_BYTES = 4 * 1024
+
+/** Counts the bytes that arrive, with or without a Content-Length, and stops at the cap before parsing. */
+const previewBodyLimit = bodyLimit({
+  maxSize: PREVIEW_REQUEST_MAX_BYTES,
+  onError: () => {
+    throw new AppError(413, 'payload_too_large', 'The preview request is too large')
+  },
+})
 
 /**
  * The request's choices. Only a body with nothing in it means the defaults; anything that is not
@@ -70,6 +82,18 @@ export function mountRealtimeRoutes(
     await next()
   })
 
+  const liveOn = (provider: VoiceProvider) => {
+    if (!settings.realtime || !VOICE_LIVE_PROVIDERS.includes(provider)) {
+      throw new AppError(404, 'not_found', 'Live calls are not available')
+    }
+  }
+
+  /** Live calls switched off or a provider without them refuse a preview before its body is read. */
+  const requireLive = createMiddleware(async (c, next) => {
+    liveOn(providerOf(c.req.param('provider') ?? ''))
+    await next()
+  })
+
   /** The live provider's key, only where live calls with it are on; every use is budgeted. */
   const realtimeKey = async (
     userId: string,
@@ -79,9 +103,7 @@ export function mountRealtimeRoutes(
   ) => {
     const provider = providerOf(providerName)
 
-    if (!settings.realtime || !VOICE_LIVE_PROVIDERS.includes(provider)) {
-      throw new AppError(404, 'not_found', 'Live calls are not available')
-    }
+    liveOn(provider)
     const stored = await deps.store.get(userId, provider)
 
     if (stored?.status !== 'ok') {
@@ -118,51 +140,57 @@ export function mountRealtimeRoutes(
    * A short sample of a live voice, billed to the person's key and never kept. With a model it is
    * spoken by that live model, as on a call; an app that sends none gets the speech model's sample.
    */
-  app.post('/realtime/:provider/preview', requireEnabled, async (c) => {
-    const body = await choices(c.req)
-    const providerName = c.req.param('provider')
-    const model = realtimeModelText(body.model)
-    const voice = realtimeVoiceText(providerOf(providerName), body.voice)
-    const language = callLanguage(body.language)
-    const { provider, key, markInvalid } = await realtimeKey(
-      c.get('userId'),
-      providerName,
-      'realtime-read',
-      VOICE_REALTIME_READS_PER_HOUR,
-    )
-
-    if (model && provider === 'openai') {
-      const audio = await speakWithLiveModel(
-        deps.openProviderSocket,
-        key,
-        { model, voice, sentence: previewSentence(language) },
-        PREVIEW_MAX_BYTES,
-        c.req.raw.signal,
-      ).catch((error: unknown) =>
-        // A socket failure is not a 401: the key changes state only if the provider's HTTP API,
-        // asked now, answers 401 for it. Anything else leaves the key as it is.
-        settleKeyDoubt(error, () =>
-          realtimeOptions(provider, key, deps.upstream).catch(markInvalid),
-        ),
+  app.post(
+    '/realtime/:provider/preview',
+    requireEnabled,
+    requireLive,
+    previewBodyLimit,
+    async (c) => {
+      const body = await choices(c.req)
+      const providerName = c.req.param('provider')
+      const model = realtimeModelText(body.model)
+      const voice = realtimeVoiceText(providerOf(providerName), body.voice)
+      const language = callLanguage(body.language)
+      const { provider, key, markInvalid } = await realtimeKey(
+        c.get('userId'),
+        providerName,
+        'realtime-read',
+        VOICE_REALTIME_READS_PER_HOUR,
       )
 
+      if (model && provider === 'openai') {
+        const audio = await speakWithLiveModel(
+          deps.openProviderSocket,
+          key,
+          { model, voice, sentence: previewSentence(language) },
+          PREVIEW_MAX_BYTES,
+          c.req.raw.signal,
+        ).catch((error: unknown) =>
+          // A socket failure is not a 401: the key changes state only if the provider's HTTP API,
+          // asked now, answers 401 for it. Anything else leaves the key as it is.
+          settleKeyDoubt(error, () =>
+            realtimeOptions(provider, key, deps.upstream).catch(markInvalid),
+          ),
+        )
+
+        return c.body(Uint8Array.from(audio), 200, {
+          'Content-Type': 'audio/wav',
+          'Cache-Control': 'no-store',
+        })
+      }
+      const audio = await previewVoice(
+        provider,
+        key,
+        voice,
+        language,
+        deps.upstream,
+        c.req.raw.signal,
+      ).catch(markInvalid)
+
       return c.body(Uint8Array.from(audio), 200, {
-        'Content-Type': 'audio/wav',
+        'Content-Type': 'audio/mpeg',
         'Cache-Control': 'no-store',
       })
-    }
-    const audio = await previewVoice(
-      provider,
-      key,
-      voice,
-      language,
-      deps.upstream,
-      c.req.raw.signal,
-    ).catch(markInvalid)
-
-    return c.body(Uint8Array.from(audio), 200, {
-      'Content-Type': 'audio/mpeg',
-      'Cache-Control': 'no-store',
-    })
-  })
+    },
+  )
 }

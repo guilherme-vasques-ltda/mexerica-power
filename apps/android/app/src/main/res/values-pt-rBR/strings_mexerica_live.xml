@@ -10,6 +10,7 @@
     <string name="mexerica_live_error_no_model">A sua conta não tem modelo para ligação ao vivo.</string>
     <string name="mexerica_live_error_not_available">Ligação ao vivo não está disponível neste servidor.</string>
     <string name="mexerica_live_error_consent">Permita o compartilhamento com IA nas Configurações para ligar.</string>
+    <string name="mexerica_live_error_deleting">Não dá para usar a voz enquanto esta conta está sendo excluída.</string>
     <string name="mexerica_live_error_preview">Não foi possível tocar a prévia da voz.</string>
     <string name="mexerica_live_error_failed">Não foi possível iniciar a ligação. Tente de novo.</string>
     <string name="mexerica_live_title">Ao vivo</string>

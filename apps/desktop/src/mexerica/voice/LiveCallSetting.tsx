@@ -10,6 +10,7 @@ import { SubHeader } from '../../views/settings/shared'
 
 import { liveCallErrorText } from './live-call-errors'
 import { previewPlayer } from './preview-player'
+import { exclusivePreview } from './preview-turn'
 import { VOICE_PROVIDER_INFO } from './providers'
 import {
   liveCallKeyRevision,
@@ -39,19 +40,30 @@ export function LiveCallSetting({
   const [previewing, setPreviewing] = useState(false)
   const player = useRef<ReturnType<typeof previewPlayer> | null>(null)
   const request = useRef<string | null>(null)
+  const turn = useRef<ReturnType<typeof exclusivePreview> | null>(null)
   const providers = liveCallProviders(voice, keys)
   const provider = pickedProvider(providers, picks)
 
   useEffect(() => {
     const current = previewPlayer()
-
-    player.current = current
-
-    return () => {
-      current.close()
-      player.current = null
+    const stopRequest = () => {
       if (request.current) void window.api.mexericaStopLiveCallPreview(request.current)
       request.current = null
+    }
+    const exclusive = exclusivePreview(() => {
+      current.stop()
+      stopRequest()
+    })
+
+    player.current = current
+    turn.current = exclusive
+
+    return () => {
+      exclusive.close()
+      current.close()
+      player.current = null
+      turn.current = null
+      stopRequest()
     }
   }, [])
   const options = useQuery(
@@ -77,6 +89,7 @@ export function LiveCallSetting({
     if (!provider || !choice.voice || previewing) return
     const requestId = crypto.randomUUID()
 
+    turn.current?.start()
     request.current = requestId
     setPreviewing(true)
     try {
@@ -88,6 +101,7 @@ export function LiveCallSetting({
         choice.model,
       )
 
+      if (request.current !== requestId) return
       await player.current?.play(audio, type)
     } catch (error) {
       // Leaving the screen stops the preview; that is not a failure to show.

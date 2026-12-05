@@ -10,6 +10,7 @@
     <string name="mexerica_live_error_no_model">Akun Anda tidak punya model untuk panggilan langsung.</string>
     <string name="mexerica_live_error_not_available">Panggilan langsung tidak tersedia di server ini.</string>
     <string name="mexerica_live_error_consent">Izinkan berbagi dengan AI di Pengaturan untuk menelepon.</string>
+    <string name="mexerica_live_error_deleting">Suara tidak dapat digunakan selama akun ini sedang dihapus.</string>
     <string name="mexerica_live_error_preview">Tidak dapat memutar pratinjau suara.</string>
     <string name="mexerica_live_error_failed">Panggilan tidak dapat dimulai. Coba lagi.</string>
     <string name="mexerica_live_title">Langsung</string>

@@ -95,3 +95,16 @@ test('leaving the screen lets go of the preview, and a late one is never played'
   player.close()
   assert.equal(revoked.length, 1)
 })
+
+test('stopping the preview lets go of it, and the next one still plays', async () => {
+  const { media, made, revoked, players } = fakeMedia()
+  const player = previewPlayer(media)
+
+  await player.play(SOUND, 'audio/wav')
+  player.stop()
+  assert.equal(players[0]?.paused, true)
+  assert.deepEqual(revoked, made)
+  await player.play(SOUND, 'audio/wav')
+  assert.equal(players.length, 2)
+  assert.equal(players[1]?.paused, false)
+})

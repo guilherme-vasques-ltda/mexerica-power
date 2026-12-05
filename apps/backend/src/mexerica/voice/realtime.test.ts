@@ -77,7 +77,7 @@ function harness(
       body,
     })
 
-  return { calls, deps, send, raw }
+  return { app, calls, deps, send, raw }
 }
 
 test('the offer never lists live calls, with the live switch on or off', async () => {
@@ -691,4 +691,73 @@ test('a sample sent as octet-stream plays only when it starts like an MP3', asyn
 
   await send('PUT', '/keys/openai', { key: KEY })
   expect((await send('POST', '/realtime/openai/preview', { voice: 'coral' })).status).toBe(503)
+})
+
+test('a numbered live mini model and its snapshots are offered, even as the only one', async () => {
+  for (const id of ['gpt-realtime-2.1-mini', 'gpt-realtime-2.1-mini-2026-03-01']) {
+    expect(isOpenAIRealtimeModel(id)).toBe(true)
+  }
+  expect(isOpenAIRealtimeModel('gpt-realtime-2.1-translate')).toBe(false)
+  const { send, deps } = harness()
+
+  await send('PUT', '/keys/openai', { key: KEY })
+  deps.upstream = () =>
+    Promise.resolve(Response.json({ data: [{ id: 'gpt-realtime-2.1-mini', created: 1 }] }))
+  const res = await send('GET', '/realtime/openai/options')
+
+  expect(res.status).toBe(200)
+  const { options } = (await res.json()) as { options: Record<string, unknown> }
+
+  expect(options).toMatchObject({
+    models: ['gpt-realtime-2.1-mini'],
+    defaultModel: 'gpt-realtime-2.1-mini',
+  })
+})
+
+test('a preview body over the cap is refused with 413 before the key, the quota or the provider', async () => {
+  const { app, send, raw, calls, deps } = harness()
+
+  await send('PUT', '/keys/openai', { key: KEY })
+  const before = calls.length
+  const reserved: string[] = []
+  const reserve = deps.store.reserve.bind(deps.store)
+
+  deps.store.reserve = (bucket, limit, windowMs) => {
+    reserved.push(bucket)
+
+    return reserve(bucket, limit, windowMs)
+  }
+  const big = JSON.stringify({ voice: 'cedar', pad: 'x'.repeat(5000) })
+  const sized = await raw('POST', '/realtime/openai/preview', big)
+
+  expect(sized.status).toBe(413)
+  const chunks = new TextEncoder().encode(big)
+  const streamed = await app.request('/realtime/openai/preview', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer fixture-person', 'Content-Type': 'application/json' },
+    body: new ReadableStream({
+      start(controller) {
+        for (let at = 0; at < chunks.length; at += 1000) {
+          controller.enqueue(chunks.subarray(at, at + 1000))
+        }
+        controller.close()
+      },
+    }),
+    duplex: 'half',
+  } as RequestInit)
+
+  expect(streamed.status).toBe(413)
+  expect(await streamed.text()).toContain('payload_too_large')
+  expect(reserved).toEqual([])
+  expect(calls).toHaveLength(before)
+  const small = await raw('POST', '/realtime/openai/preview', JSON.stringify({ voice: 'cedar' }))
+
+  expect(small.status).toBe(200)
+})
+
+test('a preview with live calls off is refused before its body is read', async () => {
+  const { raw } = harness(undefined, { ...on, realtime: false })
+
+  expect((await raw('POST', '/realtime/openai/preview', 'not json')).status).toBe(404)
+  expect((await raw('POST', '/realtime/openai/preview', 'x'.repeat(5000))).status).toBe(404)
 })

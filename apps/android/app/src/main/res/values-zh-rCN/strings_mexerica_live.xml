@@ -10,6 +10,7 @@
     <string name="mexerica_live_error_no_model">你的账户没有可用于实时通话的模型。</string>
     <string name="mexerica_live_error_not_available">此服务器不支持实时通话。</string>
     <string name="mexerica_live_error_consent">请在设置中允许与 AI 共享后再通话。</string>
+    <string name="mexerica_live_error_deleting">正在删除此账户，期间无法使用语音。</string>
     <string name="mexerica_live_error_preview">无法播放声音试听。</string>
     <string name="mexerica_live_error_failed">无法开始通话。请重试。</string>
     <string name="mexerica_live_title">实时</string>
