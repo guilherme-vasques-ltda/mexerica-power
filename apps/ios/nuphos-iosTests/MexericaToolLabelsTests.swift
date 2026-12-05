@@ -16,6 +16,7 @@ import Testing
 
     @Test func aNameThatIsNotAnInternalToolIsLeftAlone() {
         #expect(MexericaToolLabels.tools("bash") == nil)
+        #expect(MexericaToolLabels.text("select:Read,mcp__nuphos-tools__rename_conversation") == "Read, Rename conversation")
         #expect(MexericaToolLabels.text("select:something") == "select:something")
     }
 

@@ -5,21 +5,26 @@ import Foundation
 enum MexericaToolLabels {
     static func text(_ raw: String) -> String {
         if raw == "Naming this task" { return String(localized: "Naming this task") }
-        guard let tools = tools(raw) else { return PluginsCopy.errorMessage(raw) }
-        return tools.map { known($0) ?? plain($0) }.joined(separator: ", ")
+        let parts = parts(raw)
+        guard parts.contains(where: { $0.tool != nil }) else { return PluginsCopy.errorMessage(raw) }
+        return parts.map { $0.tool.map { known($0) ?? plain($0) } ?? PluginsCopy.errorMessage($0.raw) }.joined(separator: ", ")
     }
 
     static func tools(_ raw: String) -> [String]? {
+        let parts = parts(raw)
+        return parts.isEmpty || parts.contains(where: { $0.tool == nil }) ? nil : parts.compactMap { $0.tool }
+    }
+
+    private static func parts(_ raw: String) -> [(raw: String, tool: String?)] {
         let names = raw.hasPrefix("select:") ? String(raw.dropFirst("select:".count)) : raw
-        let parts = names.split(separator: ",", omittingEmptySubsequences: false).map { part -> String? in
+        return names.split(separator: ",", omittingEmptySubsequences: false).map { part in
             let name = part.trimmingCharacters(in: .whitespaces)
             if name.hasPrefix("nuphos-"), let range = name.range(of: ": ") {
-                return String(name[range.upperBound...])
+                return (name, String(name[range.upperBound...]))
             }
-            guard name.hasPrefix("mcp__"), let range = name.range(of: "__", range: name.index(name.startIndex, offsetBy: 5)..<name.endIndex) else { return nil }
-            return String(name[range.upperBound...])
+            guard name.hasPrefix("mcp__"), let range = name.range(of: "__", range: name.index(name.startIndex, offsetBy: 5)..<name.endIndex) else { return (name, nil) }
+            return (name, String(name[range.upperBound...]))
         }
-        return parts.isEmpty || parts.contains(where: { $0 == nil }) ? nil : parts.compactMap { $0 }
     }
 
     static func isInternal(_ name: String) -> Bool {

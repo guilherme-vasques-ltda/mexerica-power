@@ -26,13 +26,15 @@ pub fn tool_label(name: &str) -> String {
             }
         })
         .collect();
-    if tools.iter().any(Option::is_none) {
+    if tools.iter().all(Option::is_none) {
         return name.to_string();
     }
+    let raw: Vec<&str> = name.trim_start_matches("select:").split(',').map(str::trim).collect();
     tools
         .into_iter()
-        .flatten()
-        .map(|tool| {
+        .zip(raw)
+        .map(|(tool, raw)| {
+            let Some(tool) = tool else { return raw.to_string() };
             let words = tool.replace("nuphos", "").replace(['_', '-'], " ");
             let words = words.trim();
             let mut chars = words.chars();
@@ -348,6 +350,7 @@ mod tests {
         assert_eq!(tool_label("mcp__nuphos-tools__nuphos_do_thing"), "Do thing");
         assert_eq!(tool_label("nuphos-credentials: list_credentials"), "List credentials");
         assert_eq!(tool_label("bash"), "bash");
+        assert_eq!(tool_label("select:Read,mcp__nuphos-tools__rename_conversation"), "Read, Rename conversation");
     }
 
     #[test]

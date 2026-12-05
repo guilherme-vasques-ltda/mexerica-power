@@ -36,14 +36,20 @@ function plain(tool: string): string {
 
 /** A tool name as people read it. Anything that is not an internal tool name is returned as is. */
 export function toolDisplayName(name: string): string {
-  const tools = name
+  const parts = name
     .replace(/^select:/u, '')
     .split(',')
-    .map((part) => MCP_TOOL.exec(part.trim())?.[1] ?? null)
+    .map((part) => part.trim())
+  const tools = parts.map((part) => MCP_TOOL.exec(part)?.[1] ?? null)
 
-  if (tools.length === 0 || tools.some((tool) => tool === null)) return name
+  if (tools.every((tool) => tool === null)) return name
 
-  return (tools as string[]).map((tool) => known(tool) ?? plain(tool)).join(', ')
+  return parts
+    .map((part, i) => {
+      const tool = tools[i]
+      return tool === null ? part : (known(tool) ?? plain(tool))
+    })
+    .join(', ')
 }
 
 /** Step titles the agent writes in English for its own tools, shown in the person's language. */

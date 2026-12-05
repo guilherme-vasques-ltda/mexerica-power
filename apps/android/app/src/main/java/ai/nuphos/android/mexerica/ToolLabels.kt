@@ -23,9 +23,12 @@ internal object ToolLabels {
     @StringRes
     fun stepResource(title: String): Int? = if (title == "Naming this task") R.string.mx_step_naming_this_task else null
 
+    fun parts(name: String): List<Pair<String, String?>> =
+        name.removePrefix("select:").split(",").map { it.trim() to mcpTool.find(it.trim())?.groupValues?.get(1) }
+
     fun tools(name: String): List<String>? {
-        val parts = name.removePrefix("select:").split(",").map { mcpTool.find(it.trim())?.groupValues?.get(1) }
-        return if (parts.isEmpty() || parts.any { it == null }) null else parts.filterNotNull()
+        val parts = parts(name)
+        return if (parts.isEmpty() || parts.any { it.second == null }) null else parts.mapNotNull { it.second }
     }
 
     fun plain(tool: String): String {
@@ -35,7 +38,10 @@ internal object ToolLabels {
 
     fun isInternal(name: String): Boolean = internal.containsMatchIn(name)
 
-    fun resources(name: String): List<Pair<Int?, String>>? = tools(name)?.map { resource(it) to plain(it) }
+    fun resources(name: String): List<Pair<Int?, String>>? =
+        parts(name).takeIf { list -> list.any { it.second != null } }?.map { (raw, tool) ->
+            if (tool != null) resource(tool) to plain(tool) else null to PluginsCopy.errorMessage(raw)
+        }
 }
 
 @Composable

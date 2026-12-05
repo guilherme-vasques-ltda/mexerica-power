@@ -22,6 +22,7 @@ class ToolLabelsTest {
     fun aNameThatIsNotAnInternalToolIsLeftAlone() {
         assertNull(ToolLabels.tools("bash"))
         assertNull(ToolLabels.tools("select:something"))
+        assertEquals(listOf("Read", "Rename conversation"), ToolLabels.resources("select:Read,mcp__nuphos-tools__rename_conversation")?.map { it.second })
     }
 
     @Test
