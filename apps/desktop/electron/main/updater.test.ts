@@ -27,6 +27,7 @@ class FakeUpdater extends EventEmitter {
   allowDowngrade = false
   published = '0.113.1'
   checkFails = false
+  checkFailure = 'net::ERR_INTERNET_DISCONNECTED'
   stagingFails = false
   log: string[] = []
 
@@ -35,7 +36,7 @@ class FakeUpdater extends EventEmitter {
     this.emit('checking-for-update')
     await new Promise((resolve) => setImmediate(resolve))
     if (this.checkFails) {
-      const error = new Error('net::ERR_INTERNET_DISCONNECTED')
+      const error = new Error(this.checkFailure)
 
       this.emit('error', error)
       throw error
@@ -108,7 +109,13 @@ before(() => {
       },
     },
   })
-  mock.module('../api-endpoint.ts', { namedExports: { isNuphosCloud: () => cloud } })
+  mock.module('../mexerica/default-server.ts', { namedExports: { onDefaultServer: () => cloud } })
+  mock.module('../mexerica/signed-update-feed.ts', {
+    namedExports: {
+      readSignedUpdateFeed: mock.fn(),
+      unsignedFeed: (err: Error) => err.message.includes('not signed'),
+    },
+  })
   // A build that has a release feed; the shipped switch is covered in mexerica/release-channel.test.ts.
   mock.module('../mexerica/release-channel.ts', { namedExports: { UPDATES_ENABLED: true } })
   mock.module('../analytics.ts', {
@@ -188,6 +195,30 @@ test('a failed check while an update is ready leaves it on offer', async () => {
   await settle()
 
   assert.equal(updater.getUpdaterState().kind, 'ready')
+})
+
+test('a feed without a valid signature updates nothing and points to the site', async () => {
+  running = '0.113.1'
+  await launch()
+  fake.checkFails = true
+  updater.checkForUpdates()
+  await settle()
+
+  assert.deepEqual(updater.getUpdaterState(), { kind: 'error', installerUrl: null })
+
+  fake.checkFailure = 'The update feed /desktop/stable/latest-mac.yml is not signed'
+  fake.log = []
+  updater.checkForUpdates()
+  await settle()
+
+  assert.deepEqual(updater.getUpdaterState(), {
+    kind: 'error',
+    installerUrl: 'https://www.mexerica.app',
+  })
+  assert.equal(
+    fake.log.some((line) => line.startsWith('download')),
+    false,
+  )
 })
 
 test('a newer release downloads in the background, and the restart installs it', async () => {

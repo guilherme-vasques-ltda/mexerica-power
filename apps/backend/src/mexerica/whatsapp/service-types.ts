@@ -1,0 +1,162 @@
+import { NUMBER_STATES } from './numbers'
+import { retireSession } from './session-vault'
+import { maskNumber } from './settings'
+
+import type { BridgeClient, BridgeDial, BridgeEvents } from './bridge-client'
+import type { NumberStore, WhatsappNumber } from './numbers'
+import type { SessionVault } from './session-vault'
+
+export const PAIRING_WINDOW_MS = 5 * 60_000
+
+export type PairingEvent =
+  | { type: 'qr'; generation: number; qr: string }
+  | {
+      type: 'state'
+      generation: number
+      state: WhatsappNumber['state']
+      maskedNumber: string | null
+    }
+
+export type ServiceDeps = {
+  dial: BridgeDial
+  token: string
+  vault: SessionVault
+  numbers: NumberStore
+  /** Whether the bot still exists and its owner is still in the team. */
+  botAlive(number: WhatsappNumber): Promise<boolean>
+  now?: () => Date
+  log?: (event: string, fields?: Record<string, unknown>) => void
+}
+
+/**
+ * Live pairing events by bot, each for one generation: a listener only hears the attempt it
+ * subscribed to, and first gets that attempt's last QR if under a minute old.
+ */
+export class PairingFeed {
+  private readonly listeners = new Map<string, Set<(event: PairingEvent) => void>>()
+  private readonly lastQr = new Map<string, { generation: number; qr: string; at: number }>()
+
+  subscribe(botId: string, generation: number, deliver: (event: PairingEvent) => void): () => void {
+    const set = this.listeners.get(botId) ?? new Set()
+    const listener = (event: PairingEvent) => {
+      if (event.generation === generation) deliver(event)
+    }
+
+    set.add(listener)
+    this.listeners.set(botId, set)
+    const last = this.lastQr.get(botId)
+
+    if (last?.generation === generation && Date.now() - last.at < 60_000) {
+      deliver({ type: 'qr', generation, qr: last.qr })
+    }
+
+    return () => {
+      set.delete(listener)
+      if (!set.size) this.listeners.delete(botId)
+    }
+  }
+
+  publish(botId: string, event: PairingEvent): void {
+    if (event.type === 'qr') {
+      this.lastQr.set(botId, { generation: event.generation, qr: event.qr, at: Date.now() })
+    }
+    for (const listener of this.listeners.get(botId) ?? []) listener(event)
+  }
+
+  forget(botId: string): void {
+    this.lastQr.delete(botId)
+  }
+}
+
+/**
+ * The record change for a bridge state event of the number's current generation, conditional on
+ * the state it moves from; null when another server copy already applied it or it no longer
+ * applies. A revocation deletes the session only on the copy whose change won.
+ */
+export async function applyBridgeState(
+  deps: Pick<ServiceDeps, 'numbers' | 'vault'>,
+  number: WhatsappNumber,
+  event: BridgeEvents['account.state'],
+  now: Date,
+): Promise<WhatsappNumber | null> {
+  const where = (states: WhatsappNumber['state'][]) => ({ states, generation: number.generation })
+
+  if (event.state === 'open') {
+    return deps.numbers.updateIf(number.botId, where(['pairing', 'connected', 'reconnecting']), {
+      state: 'connected',
+      maskedNumber: maskNumber(event.me) ?? number.maskedNumber,
+      pairedAt: number.pairedAt ?? now,
+      pairingUntil: null,
+    })
+  }
+  // A drop, or a replacement by another connection (440): the session stays, the bridge or the
+  // sweep opens it again.
+  if (event.state === 'connecting' || event.state === 'closed') {
+    return deps.numbers.updateIf(number.botId, where(['connected']), { state: 'reconnecting' })
+  }
+  const next = await deps.numbers.updateIf(number.botId, where(['connected', 'reconnecting']), {
+    state: 'needs-reconnect',
+    pairingUntil: null,
+  })
+
+  if (next) await retireSession(deps.vault, number.botId, number.generation)
+
+  return next
+}
+
+/**
+ * Deletes this generation's session and turns the number off on the next generation, or removes
+ * it (`wipe`); a record already past this generation is left alone.
+ */
+export async function turnOff(
+  deps: Pick<ServiceDeps, 'numbers' | 'vault'>,
+  number: WhatsappNumber,
+  wipe: boolean,
+  bridgeAway = false,
+): Promise<void> {
+  await retireSession(deps.vault, number.botId, number.generation)
+  if (wipe) return deps.numbers.remove(number.botId, number.generation)
+  await deps.numbers.updateIf(
+    number.botId,
+    { states: NUMBER_STATES, generation: number.generation },
+    {
+      state: 'off',
+      maskedNumber: null,
+      pairedAt: null,
+      pairingUntil: null,
+      generation: number.generation + 1,
+      ...(bridgeAway ? { pendingStop: number.generation } : {}),
+    },
+  )
+}
+
+/** Stops the sockets of generations turned off while the bridge was away; false if one failed. */
+export async function stopPending(
+  numbers: NumberStore,
+  client: Pick<BridgeClient, 'request'>,
+): Promise<boolean> {
+  let done = true
+
+  for await (const number of numbers.all()) {
+    if (number.pendingStop == null) continue
+    const target = { account: number.botId, generation: number.pendingStop }
+
+    try {
+      await client.request('account.stop', target)
+      await numbers.clearPendingStop(number.botId, target.generation)
+    } catch {
+      done = false
+    }
+  }
+
+  return done
+}
+
+/** A session is read or written only for the number's current attempt, while it is not off. */
+export const liveAttempt =
+  (numbers: NumberStore) =>
+  async (bot: string, generation: number): Promise<boolean> => {
+    const number = await numbers.get(bot)
+
+    return number?.generation === generation && number.state !== 'off'
+  }
