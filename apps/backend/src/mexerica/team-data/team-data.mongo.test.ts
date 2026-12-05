@@ -1343,4 +1343,63 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       payerUserId: 'someone',
     })
   })
+
+  test('the sweep never deletes a wake schedule written while it looked', async () => {
+    const botId = `bot${new ObjectId().toHexString()}`
+    const read = Object.getOwnPropertyDescriptor(Collection.prototype, 'findOne')?.value as (
+      ...args: never[]
+    ) => Promise<unknown>
+
+    await named('mexerica_whatsapp_numbers').insertOne({ _id: botId, retired: true, generation: 1 })
+    await named('mexerica_whatsapp_wakes').insertOne({
+      _id: botId,
+      nextWakeAt: null,
+      lease: null,
+      updatedAt: new Date(0),
+    })
+    Collection.prototype.findOne = async function (this: Collection, ...args: never[]) {
+      const found = await read.apply(this, args)
+
+      if (
+        this.collectionName === 'mexerica_whatsapp_numbers' &&
+        (args[0] as { _id?: unknown } | undefined)?._id === botId
+      )
+        await named('mexerica_whatsapp_wakes').updateOne(
+          { _id: botId },
+          { $set: { nextWakeAt: new Date(), updatedAt: new Date() } },
+        )
+
+      return found
+    } as never
+    try {
+      await eraseDueMexericaData(new Date(), entries)
+    } finally {
+      Collection.prototype.findOne = read as never
+    }
+    expect(await count('mexerica_whatsapp_wakes', { _id: botId })).toBe(1)
+    await eraseDueMexericaData(new Date(), entries)
+    expect(await count('mexerica_whatsapp_wakes', { _id: botId })).toBe(0)
+  })
+
+  test('a failing look at old receipts still lets the sweeps run', async () => {
+    const botId = `bot${new ObjectId().toHexString()}`
+    const find = Object.getOwnPropertyDescriptor(Collection.prototype, 'find')?.value as (
+      ...args: never[]
+    ) => unknown
+
+    await named('mexerica_whatsapp_numbers').insertOne({ _id: botId, retired: true, generation: 1 })
+    await named('mexerica_whatsapp_pace').insertOne({ _id: botId, v: 1, by: 'late', recent: [] })
+    Collection.prototype.find = function (this: Collection, ...args: never[]) {
+      if (this.collectionName === 'mexerica_data_erasures' && 'covered' in (args[0] ?? {}))
+        throw new Error('receipts unreadable')
+
+      return find.apply(this, args)
+    } as never
+    const { failed } = await eraseDueMexericaData(new Date(), entries).finally(() => {
+      Collection.prototype.find = find as never
+    })
+
+    expect(failed).toBe(2)
+    expect(await count('mexerica_whatsapp_pace', { _id: botId })).toBe(0)
+  })
 })

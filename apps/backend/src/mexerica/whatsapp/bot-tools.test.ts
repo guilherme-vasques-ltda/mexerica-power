@@ -335,6 +335,12 @@ describe('the bot’s WhatsApp tools', () => {
     expect((await retired.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
     expect(retired.sent).toEqual([])
     expect(retired.forgot).toEqual([[number().botId, 'r7']])
+    const failing = setup({ later: null })
+
+    failing.deps.forget = async () => {
+      throw new Error('database down')
+    }
+    expect((await failing.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
     const kept = setup()
 
     await kept.call('whatsapp_reply', reply)

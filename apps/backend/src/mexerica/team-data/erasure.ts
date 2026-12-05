@@ -221,8 +221,13 @@ export async function eraseDueMexericaData(
       logError('mexerica.data_erasure.account_failed', error)
     }
   }
-  erased.failed += await coverOldReceipts('team', entries, now)
-  erased.failed += await coverOldReceipts('account', entries, now)
+  for (const kind of ['team', 'account'] as const) {
+    erased.failed += await coverOldReceipts(kind, entries, now).catch((error: unknown) => {
+      logError(`mexerica.data_erasure.${kind}_cover_failed`, error)
+
+      return 1
+    })
+  }
   for (const sweep of new Set(entries.flatMap((entry) => entry.sweep ?? []))) {
     await sweep(new Date(now.getTime() - TEAM_RETENTION_MS)).catch((error: unknown) => {
       erased.failed++

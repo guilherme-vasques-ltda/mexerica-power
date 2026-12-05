@@ -104,13 +104,15 @@ const LATE_WRITES =
 async function eraseMarks(filter: { _id?: { $in: string[] } }) {
   let found = 0
 
-  for (const [name, mark] of [
-    ['mexerica_whatsapp_pace', 'by'],
-    ['mexerica_whatsapp_wakes', 'lease'],
+  // A wake record changes its lease for a look and its next wake for a schedule; both must match.
+  for (const [name, marks] of [
+    ['mexerica_whatsapp_pace', ['by']],
+    ['mexerica_whatsapp_wakes', ['lease', 'nextWakeAt', 'updatedAt']],
   ] as const) {
     const rows = db().collection<{ _id: string } & Record<string, unknown>>(name)
+    const projection = Object.fromEntries([['_id', 1], ...marks.map((mark) => [mark, 1])])
 
-    for await (const row of rows.find(filter, { projection: { _id: 1, [mark]: 1 } })) {
+    for await (const row of rows.find(filter, { projection })) {
       const live = await whatsappNumberCollection().findOne(
         { _id: row._id, retired: { $ne: true } },
         { projection: { _id: 1 } },
@@ -118,7 +120,10 @@ async function eraseMarks(filter: { _id?: { $in: string[] } }) {
 
       if (live) continue
       found++
-      await rows.deleteOne({ _id: row._id, [mark]: row[mark] ?? null })
+      await rows.deleteOne({
+        _id: row._id,
+        ...Object.fromEntries(marks.map((mark) => [mark, row[mark] ?? null])),
+      })
     }
   }
 
