@@ -4,16 +4,16 @@ import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
 import { requestOwner } from '@/lib/claude-code-preview/preview-tools/decision-requests'
+import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
 
 import { approveDeviceAppCall, DEVICE_APP_TOOL } from './approval'
 import { deviceAppHosts } from './devices'
 import { mongoDeviceAppGrantStore } from './grants'
-import { personTypedLastMessage } from './live-turn'
+import { authorizedTurn } from './live-turn'
 import { decideAccess, operationKind } from './policy'
 import { READY_DEVICE_APPS } from './routes'
-import { isRuntimeCall } from './runtime-caller'
 import { unavailableTransport } from './transport'
 
 import type { DeviceAppCard } from './approval'
@@ -33,8 +33,10 @@ export type DeviceAppToolDeps = {
   ready: readonly DeviceAppOffer[]
   hosts: (userId: string) => Promise<DeviceAppHost[]>
   grants: DeviceAppGrantStore
-  /** Whether the runtime of the person's own app turn calls, and that turn is the newest one. */
+  /** Whether the runtime token of the person's own turn calls, and that turn is still live. */
   liveTurn: (ctx: PreviewToolContext) => Promise<boolean>
+  /** Whether the person still belongs to the conversation's team. */
+  member: (ctx: PreviewToolContext) => Promise<boolean>
   approve: (
     ctx: PreviewToolContext,
     target: { deviceId: string },
@@ -48,8 +50,8 @@ const defaults = (): DeviceAppToolDeps => ({
   ready: READY_DEVICE_APPS,
   hosts: (userId) => deviceAppHosts(userId),
   grants: mongoDeviceAppGrantStore(),
-  liveTurn: async (ctx) =>
-    (await isRuntimeCall(ctx)) && (await personTypedLastMessage(ctx.sessionId, ctx.userId)),
+  liveTurn: (ctx) => authorizedTurn(ctx),
+  member: async (ctx) => Boolean(await getTeamMembership(ctx.userId, ctx.teamId)),
   approve: (ctx, target, card) => approveDeviceAppCall(ctx, target, card),
   transport: unavailableTransport,
 })
@@ -152,7 +154,11 @@ export async function runDeviceApp(
 
     if (!(await deps.approve(ctx, { deviceId: host.deviceId }, card)))
       return toolError('The person did not approve this. Nothing was changed.')
-    // The person may have taken the grant away while the card was open.
+    // The card took a while: the turn, the device, the team or the grant may be gone by now.
+    const still = (await deps.hosts(ctx.userId)).some((h) => h.deviceId === host.deviceId)
+
+    if (!still || !(await deps.liveTurn(ctx)) || !(await deps.member(ctx)))
+      return toolError('This turn or this device is no longer valid. Nothing was changed.')
     if (decideAccess(kind, await deps.grants.access(key)).decision === 'deny')
       return toolError('The grant was taken away meanwhile. Nothing was changed.')
   }

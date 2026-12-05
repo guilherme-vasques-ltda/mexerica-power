@@ -34,6 +34,7 @@ function setup(over: Partial<DeviceAppToolDeps> = {}, approve = true) {
     hosts: () => Promise.resolve([MAC]),
     grants,
     liveTurn: () => Promise.resolve(true),
+    member: () => Promise.resolve(true),
     approve: (_ctx, _target, card) => {
       cards.push(card)
 
@@ -280,5 +281,36 @@ describe('the device_app tool', () => {
 
     expect(result.isError).toBe(true)
     expect(calls).toEqual([])
+  })
+
+  test('after the card, a turn, team or device that is gone stops the change', async () => {
+    const key = {
+      userId: ANA,
+      teamId: 'team-1',
+      botId: BOT,
+      deviceId: MAC.deviceId,
+      app: 'calendar' as const,
+    }
+
+    for (const lost of ['turn', 'team', 'device'] as const) {
+      const state = { carded: false }
+      const { deps, calls, grants } = setup({
+        approve: () => {
+          state.carded = true
+
+          return Promise.resolve(true)
+        },
+        liveTurn: () => Promise.resolve(!(lost === 'turn' && state.carded)),
+        member: () => Promise.resolve(!(lost === 'team' && state.carded)),
+        hosts: () => Promise.resolve(lost === 'device' && state.carded ? [] : [MAC]),
+      })
+
+      await grants.set(key, 'readWrite')
+      const result = await runDeviceApp(ctx, { app: 'calendar', operation: 'delete_event' }, deps)
+
+      expect(result.isError).toBe(true)
+      expect(state.carded).toBe(true)
+      expect(calls).toEqual([])
+    }
   })
 })

@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
-import { humanTurnRecorder, sentMessageId } from './human-turn'
+import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
+
+import { bindHumanTurn, humanTurnRecorder, sentMessageId } from './human-turn'
 import { isHumanTurn } from './live-turn'
 
 import type { HumanTurnStore } from './human-turn'
@@ -10,17 +12,31 @@ import type { AuthVariables } from '@/middleware/auth'
 const chat = { id: 'bot-1', messages: [{ id: 'm1', role: 'user', parts: [] }] }
 const typed = { source: 'nuphos', sender: { type: 'user', id: 'user-ana' } }
 
-function memory(): HumanTurnStore & { rows: Map<string, string> } {
+function memory(): HumanTurnStore & {
+  rows: Map<string, string>
+  binds: { messageId: string; turnKey: string; jti: string }[]
+} {
   const rows = new Map<string, string>()
+  const binds: { messageId: string; turnKey: string; jti: string }[] = []
 
   return {
     rows,
+    binds,
     record: (sessionId, userId, messageId) => {
       rows.set(`${sessionId}:${userId}`, messageId)
 
       return Promise.resolve()
     },
-    messageId: (sessionId, userId) => Promise.resolve(rows.get(`${sessionId}:${userId}`) ?? null),
+    bind: (_sessionId, _userId, messageId, turnKey, jti) => {
+      binds.push({ messageId, turnKey, jti })
+
+      return Promise.resolve()
+    },
+    turn: (sessionId, userId) => {
+      const messageId = rows.get(`${sessionId}:${userId}`)
+
+      return Promise.resolve(messageId ? { messageId } : null)
+    },
   }
 }
 
@@ -104,5 +120,92 @@ describe('device apps answer only the person’s own newest message', () => {
         'user-ana',
       ),
     ).toBe(false)
+  })
+})
+
+describe('the turn that answers the person’s message', () => {
+  const tools = (token: string) => [
+    { name: 'nuphos-credentials', headers: [{ name: 'Authorization', value: 'Bearer other' }] },
+    { name: 'nuphos-tools', headers: [{ name: 'Authorization', value: `Bearer ${token}` }] },
+  ]
+  const mint = (humanTurn = true, userId = 'user-ana') =>
+    mintPreviewMcpToken({
+      userId,
+      sessionId: 'bot-1',
+      teamId: 'team-1',
+      apiOrigin: 'http://localhost',
+      humanTurn,
+    })
+  const turn = {
+    sessionId: 'bot-1',
+    userId: 'user-ana',
+    humanTurn: true,
+    messages: [{ id: 'm1', role: 'user' }],
+  }
+  const jtiOf = (token: string) =>
+    (JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString()) as { jti: string })
+      .jti
+
+  test('is tied to the message and to the token its runtime calls with', async () => {
+    const store = memory()
+    const token = await mint()
+
+    await bindHumanTurn(
+      turn,
+      'turn-1',
+      tools(token),
+      () => true,
+      () => store,
+    )
+    expect(store.binds).toEqual([{ messageId: 'm1', turnKey: 'turn-1', jti: jtiOf(token) }])
+  })
+
+  test('is not tied for another kind of turn, a missing key, someone else’s token or the flag off', async () => {
+    const store = memory()
+    const token = await mint()
+
+    await bindHumanTurn(
+      { ...turn, humanTurn: false },
+      'turn-1',
+      tools(token),
+      () => true,
+      () => store,
+    )
+    await bindHumanTurn(
+      turn,
+      undefined,
+      tools(token),
+      () => true,
+      () => store,
+    )
+    await bindHumanTurn(
+      turn,
+      'turn-1',
+      tools(await mint(false)),
+      () => true,
+      () => store,
+    )
+    await bindHumanTurn(
+      turn,
+      'turn-1',
+      tools(await mint(true, 'user-bia')),
+      () => true,
+      () => store,
+    )
+    await bindHumanTurn(
+      { ...turn, messages: [{ id: 'a1', role: 'assistant' }] },
+      'turn-1',
+      tools(token),
+      () => true,
+      () => store,
+    )
+    await bindHumanTurn(
+      turn,
+      'turn-1',
+      tools(token),
+      () => false,
+      () => store,
+    )
+    expect(store.binds).toEqual([])
   })
 })

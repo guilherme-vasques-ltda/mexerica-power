@@ -3,15 +3,20 @@ import { Hono } from 'hono'
 
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 
+import { turnAuthorized } from './live-turn'
 import {
-  isRuntimeCall,
+  currentRuntimeCaller,
   mintedSinceMove,
   runtimeCallerOf,
   runtimeCallerScope,
 } from './runtime-caller'
 
+import type { TurnFacts } from './live-turn'
+import type { RuntimeCaller } from './runtime-caller'
+
 const path = '/agent-sessions/bot-1/teams/team-1/mcp-tools'
-const ctx = { userId: 'user-ana', teamId: 'team-1', sessionId: 'bot-1', locale: 'pt-BR' }
+const ctx = { userId: 'user-ana', teamId: 'team-1', sessionId: 'bot-1', turnKey: 'turn-2' }
+const typed = { source: 'nuphos', sender: { type: 'user', id: 'user-ana' } }
 
 const mint = (extra: Partial<Parameters<typeof mintPreviewMcpToken>[0]> = {}) =>
   mintPreviewMcpToken({
@@ -22,28 +27,6 @@ const mint = (extra: Partial<Parameters<typeof mintPreviewMcpToken>[0]> = {}) =>
     humanTurn: true,
     ...extra,
   }).then((token) => `Bearer ${token}`)
-
-/** Each tool call the runtime makes with the token, against when the conversation last moved. */
-async function calls(authorization: string, movedAt: () => Date | undefined, times = 1) {
-  const app = new Hono()
-  const seen: boolean[] = []
-
-  app.use('/agent-sessions/*', runtimeCallerScope)
-  app.post('/agent-sessions/:sid/teams/:tid/mcp-tools', async (c) => {
-    const moved = () => Promise.resolve(movedAt())
-
-    seen.push(
-      await isRuntimeCall(ctx, moved),
-      await isRuntimeCall({ ...ctx, userId: 'user-bia' }, moved),
-    )
-
-    return c.json({})
-  })
-  for (let i = 0; i < times; i++)
-    await app.request(path, { method: 'POST', headers: { Authorization: authorization } })
-
-  return seen
-}
 
 describe('the runtime calling the bot tools', () => {
   test('is the turn token the app chat minted for the person', async () => {
@@ -67,22 +50,74 @@ describe('the runtime calling the bot tools', () => {
     expect(runtimeCallerOf('/agent-sessions/bot-1/teams/team-1/mcp', await mint())).toBeNull()
   })
 
-  test('reaches the tool only inside that request, for the same person and conversation', async () => {
-    expect(await calls(await mint(), () => undefined)).toEqual([true, false])
-    expect(await calls('Bearer cli-token', () => undefined)).toEqual([false, false])
-    expect(await isRuntimeCall(ctx, () => Promise.resolve(undefined))).toBe(false)
+  test('is known only inside that request', async () => {
+    const app = new Hono()
+    const seen: (string | null)[] = []
+
+    app.use('/agent-sessions/*', runtimeCallerScope)
+    app.post('/agent-sessions/:sid/teams/:tid/mcp-tools', (c) => {
+      seen.push(currentRuntimeCaller()?.userId ?? null)
+
+      return c.json({})
+    })
+    await app.request(path, { method: 'POST', headers: { Authorization: await mint() } })
+    await app.request(path, { method: 'POST', headers: { Authorization: 'Bearer cli-token' } })
+
+    expect(seen).toEqual(['user-ana', null])
+    expect(currentRuntimeCaller()).toBeNull()
   })
 
-  test('keeps working turn after turn on the same runtime, and stops once it moved away', async () => {
-    const token = await mint()
-    const before = new Date(Date.now() - 60_000)
-    const after = new Date(Date.now() + 60_000)
-
-    expect(await calls(token, () => before, 2)).toEqual([true, false, true, false])
-    expect(await calls(token, () => after)).toEqual([false, false])
+  test('refuses a token from the second of a move or before it', () => {
     expect(mintedSinceMove(101, new Date(100_999))).toBe(true)
     expect(mintedSinceMove(100, new Date(100_000))).toBe(false)
     expect(mintedSinceMove(100, new Date(100_999))).toBe(false)
     expect(mintedSinceMove(99, new Date(100_000))).toBe(false)
+    expect(mintedSinceMove(99, undefined)).toBe(true)
+  })
+})
+
+describe('the turn a runtime token may act in', () => {
+  const caller: RuntimeCaller = {
+    userId: 'user-ana',
+    sessionId: 'bot-1',
+    teamId: 'team-1',
+    jti: 'token-2',
+    mintedAt: 1_000,
+  }
+  const facts: TurnFacts = {
+    caller,
+    conversation: { activeTurnKey: 'turn-2' },
+    mark: { messageId: 'm2', turnKey: 'turn-2', jti: 'token-2' },
+    last: { messageId: 'm2', metadata: typed },
+  }
+
+  test('is the turn its token was minted for, while it answers the person’s newest message', () => {
+    expect(turnAuthorized(ctx, facts)).toBe(true)
+  })
+
+  test('an earlier turn’s token never rides a later message of the person', () => {
+    expect(turnAuthorized(ctx, { ...facts, caller: { ...caller, jti: 'token-1' } })).toBe(false)
+    expect(turnAuthorized({ ...ctx, turnKey: 'turn-1' }, facts)).toBe(false)
+  })
+
+  test('a new message not yet tied to a turn, or a turn no longer active, is refused', () => {
+    expect(turnAuthorized(ctx, { ...facts, mark: { messageId: 'm3' } })).toBe(false)
+    expect(turnAuthorized(ctx, { ...facts, last: { messageId: 'm3', metadata: typed } })).toBe(
+      false,
+    )
+    expect(turnAuthorized(ctx, { ...facts, conversation: { activeTurnKey: 'turn-3' } })).toBe(false)
+    expect(turnAuthorized(ctx, { ...facts, conversation: {} })).toBe(false)
+    expect(turnAuthorized(ctx, { ...facts, conversation: null })).toBe(false)
+  })
+
+  test('a runtime the conversation moved away from, or someone else, is refused', () => {
+    expect(
+      turnAuthorized(ctx, {
+        ...facts,
+        conversation: { activeTurnKey: 'turn-2', movedAt: new Date(1_000_000) },
+      }),
+    ).toBe(false)
+    expect(turnAuthorized(ctx, { ...facts, caller: { ...caller, userId: 'user-bia' } })).toBe(false)
+    expect(turnAuthorized(ctx, { ...facts, caller: null })).toBe(false)
   })
 })
