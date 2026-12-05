@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { beforeEach, expect, test } from 'bun:test'
@@ -20,13 +21,17 @@ const teamId = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const userId = 'bbbbbbbbbbbbbbbbbbbbbbbb'
 const conversation = { sessionId: 'steer-1', userId, teamId, title: 'Chat' }
 let waiting: Record<string, unknown>[] = []
+let asked: Record<string, unknown>[] = []
 const pulled: unknown[] = []
 
 useIdentity({
   authenticateToken: async () => ({ user: { id: userId } }),
   getTeamMembership: async () => ({ role: 'MEMBER' }),
 })
-useAgentDb({ getReadableConversation: async () => conversation })
+useAgentDb({
+  getReadableConversation: async () => conversation,
+  getConversationBySessionId: async () => ({ ...conversation, inputRequests: asked }) as never,
+})
 useConversationComputer({ canReplyIn: async () => true })
 useAgentRunStore({ getActiveAgentRunForSession: async () => null })
 useSessionExecutionState({
@@ -57,6 +62,7 @@ const steer = (body: Record<string, unknown>) =>
 
 beforeEach(() => {
   waiting = []
+  asked = []
   pulled.length = 0
 })
 
@@ -83,4 +89,21 @@ test('a steer typed straight in, not taken from the queue, resolves no request',
 
   expect(res.status).toBe(200)
   expect(pulled).toEqual([])
+})
+
+test('a Mexerica Plugins card steered a free reply stays open; one of its options closes it', async () => {
+  asked = [{ id: 'decision-1', options: ['Not now'], mexericaConnect: {} }]
+  const answer = {
+    id: 'q1',
+    source: 'app',
+    actorUserId: userId,
+    chat: { decisionReplyTo: 'decision-1' },
+  }
+
+  waiting = [answer]
+  expect((await steer({ text: 'I connected it', queuedId: 'q1' })).status).toBe(200)
+  expect(pulled).toEqual([])
+  waiting = [answer]
+  expect((await steer({ text: 'Not now', queuedId: 'q1' })).status).toBe(200)
+  expect(pulled).toEqual([{ id: 'decision-1' }])
 })

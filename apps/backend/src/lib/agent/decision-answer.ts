@@ -146,7 +146,7 @@ export async function answerDecision(args: {
 
   await wakeAsker(conversation, asked, teamId, answerNotice(asked, answer, who))
   if (asked.channelId) await recordInChannel(conversation, asked, answer, actor, teamId)
-  await tellAbout(conversation, asked, answer, who, teamId)
+  if (!args.verifiedChatConnect) await tellAbout(conversation, asked, answer, who, teamId)
 }
 
 /**

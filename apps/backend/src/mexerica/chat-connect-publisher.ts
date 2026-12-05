@@ -32,7 +32,7 @@ export function chatConnectAnswerRefused(
   return (
     answer.text !== undefined ||
     answer.questions !== undefined ||
-    picked.length === 0 ||
-    !picked.every((choice) => request.options?.includes(choice))
+    picked.length !== 1 ||
+    !request.options?.includes(picked[0]!)
   )
 }

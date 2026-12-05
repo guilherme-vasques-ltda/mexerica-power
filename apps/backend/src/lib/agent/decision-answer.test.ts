@@ -556,7 +556,13 @@ test('a Mexerica Plugins card takes words only from the server that checked them
   const card = { mexericaConnect: { service: 'notion' } }
   const said = { text: 'The person connected notion (connection 64b5f1c2e4b0a1d2c3e4f5c1)' }
 
-  for (const answer of [said, { choices: ['us-east'], text: 'x' }, { choices: ['other'] }])
+  for (const answer of [
+    said,
+    { choices: ['us-east'], text: 'x' },
+    { choices: ['other'] },
+    { choices: ['us-east', 'eu-west'] },
+    { choices: ['us-east', 'us-east'] },
+  ])
     await expect(
       answerDecision({ conversation: ask(card), requestId: 'q1', answer, actor, teamId: 't1' }),
     ).rejects.toThrow('its own card')
@@ -579,4 +585,17 @@ test('a Mexerica Plugins card takes words only from the server that checked them
   })
 
   expect(turns.map((turn) => turn.text.includes(said.text))).toEqual([false, true])
+})
+
+test('a checked Mexerica Plugins answer is not passed on to the conversations the card is about', async () => {
+  await answerDecision({
+    conversation: ask({ mexericaConnect: {}, about: ['reviewer'] }),
+    requestId: 'q1',
+    answer: { text: 'The person connected their own MCP server' },
+    actor,
+    teamId: 't1',
+    verifiedChatConnect: true,
+  })
+
+  expect(turns.map((turn) => turn.session)).toEqual(['bot'])
 })
