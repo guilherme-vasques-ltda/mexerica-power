@@ -100,9 +100,9 @@ function withoutMcpNames(text: string): string {
       const at = word.indexOf('mcp__')
 
       if (at === -1) return word
-      let end = word.length
+      let end = at
 
-      while (end > at && !/[\w-]/u.test(word.charAt(end - 1))) end -= 1
+      while (end < word.length && /[\w-]/u.test(word.charAt(end))) end += 1
 
       return word.slice(0, at) + mexericaToolNoun(word.slice(at, end)) + word.slice(end)
     })
@@ -156,11 +156,23 @@ export function mexericaToolLabel(toolName: string): string {
   const lower = name.toLowerCase()
   const internal = INTERNAL.test(name) ? mcpTool(name) : null
 
-  if (internal) return known(internal) ?? plain(internal)
+  if (internal) {
+    const label = known(internal) ?? groupLabel(internal.toLowerCase())
+
+    if (label) return label
+
+    return /[_-]/u.test(internal) ? plain(internal) : t('Using a tool|tool')
+  }
   if (lower.startsWith('mcp__'))
     return lower.includes('composio')
       ? t('Using Mexerica Plugins|tool')
       : t('Using a connected app|tool')
+
+  return groupLabel(lower) ?? t('Using a tool|tool')
+}
+
+/** What a runtime's own tool does, by its lowercased name; null for any other. */
+function groupLabel(lower: string): string | null {
   if (READ.has(lower)) return t('Reading a file|tool')
   if (EDIT.has(lower)) return t('Editing a file|tool')
   if (RUN.has(lower)) return t('Running a command|tool')
@@ -170,7 +182,7 @@ export function mexericaToolLabel(toolName: string): string {
   if (SUBTASK.has(lower)) return t('Running a subtask|tool')
   if (TODOS.has(lower)) return t('Updating the to-do list|tool')
 
-  return t('Using a tool|tool')
+  return null
 }
 
 /** The same tool named as a thing, for sentences such as "{toolName} call" in the audit timeline. */
@@ -211,7 +223,7 @@ function containsWord(text: string, word: string): boolean {
 /**
  * A label the call brought with it, unless it shows an identifier (the tool's own name, an
  * `mcp__` name, a word joined by underscores, or the tool's name as a whole word in a sentence):
- * then the app's own label for the tool.
+ * then the app's own label for the tool. Any other label is shown as a step title.
  */
 export function shownToolLabel(label: string, toolName: string): string
 export function shownToolLabel(label: string | null | undefined, toolName: unknown): string | null
@@ -231,5 +243,5 @@ export function shownToolLabel(label: string | null | undefined, toolName: unkno
   if (lower.includes('mcp__') || (name !== '' && containsWord(lower, name)))
     return mexericaToolLabel(tool)
 
-  return label
+  return stepTitle(label)
 }

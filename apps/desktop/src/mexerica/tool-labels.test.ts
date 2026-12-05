@@ -160,3 +160,17 @@ test("a tool's own error never shows an mcp__ name", () => {
   )
   assert.equal(toolErrorText('WebFetch', 'Timed out', 'x'), 'Timed out')
 })
+
+test('an error keeps its code and cause around the tool it names', () => {
+  assert.equal(
+    toolErrorText('x', 'mcp__linear__create_issue:403:permission_denied', 'x'),
+    'Connected app:403:permission_denied',
+  )
+})
+
+test('a plain label is shown as a step title, and an internal tool never shows a raw name', () => {
+  assert.equal(shownToolLabel('Search via Composio', 'x'), 'Search via Mexerica Plugins')
+  assert.equal(mexericaToolLabel('mcp__nuphos-tools__WebFetch'), 'Opening a web page')
+  assert.equal(mexericaToolLabel('mcp__nuphos-tools__SomethingNew'), 'Using a tool')
+  assert.equal(mexericaToolLabel('mcp__nuphos-tools__nuphos_do_thing'), 'Do thing')
+})
