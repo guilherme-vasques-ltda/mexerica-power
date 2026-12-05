@@ -97,15 +97,17 @@ test("the Antigravity dispatcher answers a tool's schema branded", async () => {
 test('addresses and field values keep the word as it is', () => {
   const lines = [
     '- integrationId=1; label=Nuphos QA; baseUrl=https://sonar.example.com/Nuphos/api',
-    '- roleArn=arn:aws:iam::123456789012:role/Nuphos; accountLabel=prod',
-    'Use the Nuphos-bound account at https://Nuphos.example.com.',
+    '- roleArn=arn:aws:iam::123456789012:role/Build+Nuphos-Read; accountLabel=prod',
+    'Open https://example.com/~Nuphos or Nuphos.example.com, then role/Nuphos.',
+    'Use the Nuphos-bound account (Nuphos) as in Nuphos: done.',
   ].join('\n')
 
   expect(brandForModel(lines)).toBe(
     [
       '- integrationId=1; label=Nuphos QA; baseUrl=https://sonar.example.com/Nuphos/api',
-      '- roleArn=arn:aws:iam::123456789012:role/Nuphos; accountLabel=prod',
-      `Use the ${BRAND_NAME}-bound account at https://Nuphos.example.com.`,
+      '- roleArn=arn:aws:iam::123456789012:role/Build+Nuphos-Read; accountLabel=prod',
+      'Open https://example.com/~Nuphos or Nuphos.example.com, then role/Nuphos.',
+      `Use the ${BRAND_NAME}-bound account (${BRAND_NAME}) as in ${BRAND_NAME}: done.`,
     ].join('\n'),
   )
 })

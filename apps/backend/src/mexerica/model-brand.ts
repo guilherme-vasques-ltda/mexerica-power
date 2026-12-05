@@ -5,9 +5,10 @@
 // (team, personal and Bot instructions) is passed through untouched.
 import { BRAND_NAME } from './brand'
 
-// Not inside an address, a path or a field's value (a URL, an ARN, `label=…`): those reach
-// the model as data and must stay as they are.
-const PRODUCT_NAME = /(?<![\w/:.@=-])Nuphos\b(?![_/])/gu
+// Data reaches the model as it is: any token with an address, a path or a field in it (a URL,
+// an ARN, a host name, `baseUrl=…`).
+const DATA = String.raw`\S*?(?:[/\\@=]|:(?=\S)|\w\.\w)\S*`
+const PRODUCT_NAME = new RegExp(`(${DATA})|\\bNuphos\\b(?!_)`, 'gu')
 const PEOPLES_TEXT =
   /(<nuphos_instructions>[\s\S]*?<\/nuphos_instructions>|<nuphos_bot_identity>[\s\S]*?<\/nuphos_bot_identity>)/u
 const INSTRUCTIONS_LEAD = 'standing instructions in Nuphos.'
@@ -20,7 +21,7 @@ export function brandForModel<T extends string | undefined>(text: T): T {
     .map((part, index) =>
       index % 2 === 1
         ? part.replace(INSTRUCTIONS_LEAD, `standing instructions in ${BRAND_NAME}.`)
-        : part.replace(PRODUCT_NAME, BRAND_NAME),
+        : part.replace(PRODUCT_NAME, (match, data?: string) => data ?? BRAND_NAME),
     )
     .join('') as T
 }
