@@ -66,4 +66,14 @@
     <string name="onboarding_notifications_later">Mais tarde</string>
     <string name="onboarding_notifications_open_settings">Abrir Configurações</string>
     <string name="onboarding_notifications_turn_on">Ativar</string>
+    <string name="onboarding_try_prompt_gmail">O Gmail está conectado. Resuma meus três e-mails mais recentes sem enviar nada.</string>
+    <string name="onboarding_try_prompt_google_drive">O Google Drive está conectado. Liste até três arquivos que editei recentemente sem alterar nada.</string>
+    <string name="onboarding_try_prompt_google_calendar">O Google Agenda está conectado. Liste meus próximos três eventos sem alterar nada.</string>
+    <string name="onboarding_try_prompt_linear">O Linear está conectado. Liste até três das minhas issues abertas.</string>
+    <string name="onboarding_try_prompt_jira">O Jira está conectado. Liste até três tickets atribuídos a mim.</string>
+    <string name="onboarding_try_prompt_asana">O Asana está conectado. Liste até três das minhas tarefas abertas.</string>
+    <string name="onboarding_try_prompt_trello">O Trello está conectado. Resuma até três cartões dos meus quadros.</string>
+    <string name="onboarding_try_prompt_plaud">O Plaud está conectado. Resuma minha gravação mais recente.</string>
+    <string name="onboarding_try_prompt_github">O GitHub está conectado. Liste até três pull requests ou issues recentes que precisam da minha atenção.</string>
+    <string name="onboarding_try_prompt_sentry">O Sentry está conectado. Liste até três erros recentes ainda não resolvidos.</string>
 </resources>

@@ -938,6 +938,58 @@ Modified paths for the phone file citations, sign-in text and passkey change:
 - apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
 - apps/ios/tests/MarkdownImagesTests.swift
 
+Modified paths for the Nuphos v0.153.1 update (brand, the mexerica:// return of
+the phone sign-in to the member's own account, translations and moved tests):
+
+- apps/android/app/src/androidTest/java/ai/nuphos/android/OnboardingPersonalConnectFixtureDeviceTest.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/OnboardingPersonalConnectLiveDeviceTest.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/OwnCredentialCardFixtureDeviceTest.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/OnboardingConnectors.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/ConnectorsStore.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/PersonalCredentialFlow.kt
+- apps/android/app/src/main/res/values-es/strings_widget.xml
+- apps/android/app/src/main/res/values-fr/strings.xml
+- apps/android/app/src/main/res/values-fr/strings_agent.xml
+- apps/android/app/src/main/res/values-fr/strings_box.xml
+- apps/android/app/src/main/res/values-fr/strings_box_delete.xml
+- apps/android/app/src/main/res/values-fr/strings_chat.xml
+- apps/android/app/src/main/res/values-fr/strings_composer.xml
+- apps/android/app/src/main/res/values-fr/strings_connectors.xml
+- apps/android/app/src/main/res/values-fr/strings_conversation_text.xml
+- apps/android/app/src/main/res/values-fr/strings_onboarding.xml
+- apps/android/app/src/main/res/values-fr/strings_profile.xml
+- apps/android/app/src/main/res/values-fr/strings_shell.xml
+- apps/android/app/src/main/res/values-fr/strings_store_text.xml
+- apps/android/app/src/main/res/values-fr/strings_widget.xml
+- apps/android/app/src/main/res/values-in/strings_widget.xml
+- apps/android/app/src/main/res/values-ja/strings_widget.xml
+- apps/android/app/src/main/res/values-ko/strings_widget.xml
+- apps/android/app/src/main/res/values-th/strings_widget.xml
+- apps/android/app/src/main/res/values-zh-rCN/strings_widget.xml
+- apps/android/app/src/main/res/values-zh-rTW/strings_widget.xml
+- apps/android/app/src/main/res/values/strings_widget.xml
+- apps/android/app/src/test/java/ai/nuphos/android/NubieOnboardingImportTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/connectors/PersonalCredentialSignInTest.kt
+- apps/backend/src/lib/agent/channel-chat.ts
+- apps/desktop/src/i18n/locales/fr.json
+- apps/ios/nuphos-iosTests/AppLinkTests.swift
+- apps/ios/nuphos-iosTests/BotQuestionsTests.swift
+- apps/ios/nuphos-iosTests/MarkdownImagesTests.swift
+- apps/ios/nuphos-iosTests/MobileOnboardingGateTests.swift
+- apps/ios/nuphos-iosTests/PastedFileTests.swift
+- apps/ios/nuphos-iosTests/PreviewIsolationTests.swift
+- apps/ios/nuphos-iosTests/SessionLinkTests.swift
+- apps/ios/nuphos-iosTests/SessionMentionTests.swift
+- apps/ios/nuphos-iosTests/SignInSessionsTests.swift
+- apps/ios/nuphos-iosTests/TransferFilesTests.swift
+- scripts/e2e/delete-team-step-up-scenario.ts
+- apps/android/app/src/test/java/ai/nuphos/android/OnboardingConnectorsTest.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/BotWidgetFixtureDeviceTest.kt
+- apps/desktop/src/components/channels/useBotCredentials.ts
+- apps/desktop/src/components/channels/useBotCredentials.test.ts
+- apps/ios/nuphos-iosTests/BotAvatarTests.swift
+- apps/ios/tests/StringCatalogTests.swift
+
 Inherited files modified to show the Mexerica Plugins brand in connector copy:
 
 - apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt

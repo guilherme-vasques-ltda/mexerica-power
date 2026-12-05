@@ -68,7 +68,7 @@ export function ChatModelPicker({
           side="top"
           sideOffset={8}
           collisionPadding={12}
-          className="z-[1000]"
+          className="z-floating"
         >
           <Popover.Popup
             ref={menuRef}
