@@ -5941,6 +5941,7 @@
   "Visualization": "การแสดงผลข้อมูล",
   "Voice": "เสียง",
   "Voice call": "การโทรด้วยเสียง",
+  "Voice cannot be used while this account is being deleted.": "ไม่สามารถใช้เสียงได้ขณะที่กำลังลบบัญชีนี้",
   "Voice input": "การป้อนด้วยเสียง",
   "Voice input could not start": "ไม่สามารถเริ่มการป้อนด้วยเสียงได้",
   "Voice input failed": "การป้อนด้วยเสียงล้มเหลว",

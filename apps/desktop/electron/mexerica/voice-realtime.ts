@@ -50,6 +50,7 @@ export async function previewLiveVoice(
   voice: unknown,
   language: unknown,
   model?: unknown,
+  stop?: AbortSignal,
 ) {
   const provider = providerOf(providerName)
   const account = await signedIn()
@@ -74,7 +75,9 @@ export async function previewLiveVoice(
       }),
       redirect: 'error',
       cache: 'no-store',
-      signal: accountSignal(account, 45_000),
+      signal: stop
+        ? AbortSignal.any([accountSignal(account, 45_000), stop])
+        : accountSignal(account, 45_000),
     })
   } catch {
     stillCurrent(account)
@@ -92,16 +95,41 @@ export async function previewLiveVoice(
   return { type, audio: await readUpTo(res, PREVIEW_MAX_BYTES) }
 }
 
+/** Previews still waiting for audio, so leaving the screen stops the request in this process too. */
+const previewing = new Map<string, AbortController>()
+
+async function previewFor(
+  requestId: unknown,
+  provider: unknown,
+  voice: unknown,
+  language: unknown,
+  model?: unknown,
+) {
+  const stop = new AbortController()
+  const id = typeof requestId === 'string' && requestId.length <= 100 ? requestId : undefined
+
+  if (id) previewing.set(id, stop)
+  try {
+    return await previewLiveVoice(provider, voice, language, model, stop.signal)
+  } finally {
+    if (id && previewing.get(id) === stop) previewing.delete(id)
+  }
+}
+
 export const liveCallChannels = {
   'mexerica:liveCallOptions': async (_e: unknown, provider: unknown) =>
     parseRealtimeOptions(await voiceRequest('GET', realtimePath(providerOf(provider), 'options'))),
   'mexerica:liveCallPreview': (
     _e: unknown,
+    requestId: unknown,
     provider: unknown,
     voice: unknown,
     language: unknown,
     model?: unknown,
-  ) => previewLiveVoice(provider, voice, language, model),
+  ) => previewFor(requestId, provider, voice, language, model),
+  'mexerica:stopLiveCallPreview': (_e: unknown, requestId: unknown) => {
+    if (typeof requestId === 'string') previewing.get(requestId)?.abort()
+  },
 }
 
 /** Every voice call the window makes: keys, read aloud and live voice options and previews. */

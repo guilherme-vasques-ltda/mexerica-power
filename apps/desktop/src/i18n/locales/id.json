@@ -5941,6 +5941,7 @@
   "Visualization": "Visualisasi",
   "Voice": "Suara",
   "Voice call": "Panggilan suara",
+  "Voice cannot be used while this account is being deleted.": "Suara tidak dapat digunakan selama akun ini sedang dihapus.",
   "Voice input": "Input suara",
   "Voice input could not start": "Input suara tidak dapat dimulai",
   "Voice input failed": "Input suara gagal",

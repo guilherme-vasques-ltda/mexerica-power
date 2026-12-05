@@ -65,6 +65,13 @@ class LiveCallOptionsTest {
             LiveCallChoice.optionsLoad("openai", listOf(old, VoiceKey("google", "CCCC", true))))
     }
 
+    @Test fun theSameKeySavedAgainOrAnotherWithTheSameLastFourReadsTheModelsAgain() {
+        val first = VoiceKey.parseOne("{\"key\":{\"provider\":\"openai\",\"last4\":\"WXYZ\",\"status\":\"ok\",\"checkedAt\":\"2026-12-05T12:00:00.000Z\"}}")!!
+        val again = VoiceKey.parseOne("{\"key\":{\"provider\":\"openai\",\"last4\":\"WXYZ\",\"status\":\"ok\",\"checkedAt\":\"2026-12-05T12:05:00.000Z\"}}")!!
+        assertNotEquals(LiveCallChoice.optionsLoad("openai", listOf(first)), LiveCallChoice.optionsLoad("openai", listOf(again)))
+        assertEquals(LiveCallChoice.optionsLoad("openai", listOf(again)), LiveCallChoice.optionsLoad("openai", listOf(again.copy())))
+    }
+
     @Test fun aSampleThePhoneCannotPlayIsAFailureWithItsOwnText() {
         assertEquals(LiveCallProblem.PreviewNotPlayed, LiveCallProblem.of(PreviewPlaybackFailed()))
         assertEquals(R.string.mexerica_live_error_preview, problemText(LiveCallProblem.PreviewNotPlayed))

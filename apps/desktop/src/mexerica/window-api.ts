@@ -98,12 +98,15 @@ export type MexericaWindowApi = {
   mexericaStopSpeaking(requestId: string): Promise<void>
   mexericaReadingStarted(): Promise<void>
   mexericaLiveCallOptions(provider: VoiceProvider): Promise<RealtimeOptions>
+  /** `requestId` lets the window stop the preview with `mexericaStopLiveCallPreview`. */
   mexericaLiveCallPreview(
+    requestId: string,
     provider: VoiceProvider,
     voice: string,
     language: string,
     model?: string,
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
+  mexericaStopLiveCallPreview(requestId: string): Promise<void>
   onMexericaStopReading(cb: () => void): () => void
   mexericaStorageCapabilities(): Promise<StorageCapabilities>
   mexericaStorageQuota(): Promise<StorageQuota | null>

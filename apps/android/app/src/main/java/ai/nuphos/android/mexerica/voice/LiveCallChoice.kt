@@ -18,7 +18,7 @@ object LiveCallChoice {
         return offer.realtime.filter { provider -> provider in SUPPORTED && keys.any { it.provider == provider && it.working } }
     }
 
-    /** What the options are read for: the provider's saved key, so saving or removing one reads them again. */
+    /** What the options are read for: the provider's saved key and when it was saved or checked, so saving one again reads them again. */
     fun optionsLoad(provider: String, keys: List<VoiceKey>): VoiceKey? = keys.firstOrNull { it.provider == provider }
 
     fun provider(saved: String?, usable: List<String>): String? = saved?.takeIf(usable::contains) ?: usable.firstOrNull()

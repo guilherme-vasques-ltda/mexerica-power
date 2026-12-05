@@ -5,6 +5,7 @@ import { QueryClient } from '@tanstack/react-query'
 
 import {
   LIVE_CALL_PROVIDERS,
+  liveCallKeyRevision,
   liveCallOptionsKey,
   liveCallOptionsRoot,
   liveCallProviders,
@@ -108,5 +109,33 @@ test('a key saved or removed reads the live call models again, even for the same
   assert.deepEqual(await read(), ['gpt-realtime-old-key'])
   await client.invalidateQueries({ queryKey: liveCallOptionsRoot(root) })
   assert.deepEqual(await read(), ['gpt-realtime-new-key'])
+  client.clear()
+})
+
+test('a key saved again while the first read is still out reads the list of the new key', async () => {
+  const client = new QueryClient()
+  const root = ['user', 'u1', 'mexerica-voice'] as const
+  const first = { ...key('openai', 'ok'), checkedAt: '2026-12-05T12:00:00.000Z' }
+  const again = { ...first, checkedAt: '2026-12-05T12:05:00.000Z' }
+  const firstAnswer = Promise.withResolvers<string[]>()
+  const read = (keys: VoiceKey[], queryFn: () => Promise<string[]>) =>
+    client.fetchQuery({
+      queryKey: liveCallOptionsKey(root, 'openai', liveCallKeyRevision(keys, 'openai')),
+      queryFn,
+      staleTime: 24 * 60 * 60 * 1000,
+    })
+
+  const pending = read([first], () => firstAnswer.promise)
+
+  await client.invalidateQueries({ queryKey: liveCallOptionsRoot(root) })
+  const fresh = read([again], () => Promise.resolve(['gpt-realtime-new-key']))
+
+  firstAnswer.resolve(['gpt-realtime-old-key'])
+  assert.deepEqual(await pending, ['gpt-realtime-old-key'])
+  assert.deepEqual(await fresh, ['gpt-realtime-new-key'])
+  assert.deepEqual(await read([again], () => Promise.resolve(['never-read'])), [
+    'gpt-realtime-new-key',
+  ])
+  assert.equal(liveCallKeyRevision([{ ...again, status: 'invalid' }], 'openai'), undefined)
   client.clear()
 })

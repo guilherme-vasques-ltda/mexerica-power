@@ -5941,6 +5941,7 @@
   "Visualization": "Visualización",
   "Voice": "Voz",
   "Voice call": "Llamada de voz",
+  "Voice cannot be used while this account is being deleted.": "La voz no se puede usar mientras se elimina esta cuenta.",
   "Voice input": "Entrada de voz",
   "Voice input could not start": "No se pudo iniciar la entrada de voz",
   "Voice input failed": "Error en la entrada de voz",

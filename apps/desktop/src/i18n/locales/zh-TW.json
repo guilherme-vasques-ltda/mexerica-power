@@ -5941,6 +5941,7 @@
   "Visualization": "視覺化",
   "Voice": "語音",
   "Voice call": "語音通話",
+  "Voice cannot be used while this account is being deleted.": "正在刪除此帳號，期間無法使用語音。",
   "Voice input": "語音輸入",
   "Voice input could not start": "無法開始語音輸入",
   "Voice input failed": "語音輸入失敗",

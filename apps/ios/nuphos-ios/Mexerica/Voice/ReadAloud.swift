@@ -46,6 +46,7 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
         // Nothing to hear leaves whatever is playing alone.
         guard !parts.isEmpty else { return }
         stop()
+        LivePreviewPlayer.stopPlaying()
         let token = session.token
         let userID = session.user?.id
         let offer = VoiceOffer.shared

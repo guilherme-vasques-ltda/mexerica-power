@@ -131,9 +131,13 @@ async function askProvider(
   }
 }
 
-/** Whether an OpenAI model id is a live (speech to speech) model. */
-export const isOpenAIRealtimeModel = (id: string) =>
-  id.includes('realtime') && !/transcri|tts|search|whisper/u.test(id)
+/** The conversational live families, with their dated snapshots and numbered versions; translate,
+ * transcribe and other realtime models speak another protocol and are never offered for calls. */
+const OPENAI_CALL_MODEL =
+  /^(?:gpt-realtime(?:-mini)?|gpt-4o(?:-mini)?-realtime-preview)(?:-\d+(?:\.\d+)*)?(?:-\d{4}-\d{2}-\d{2})?$/u
+
+/** Whether an OpenAI model id is a live (speech to speech) model a call can use. */
+export const isOpenAIRealtimeModel = (id: string) => OPENAI_CALL_MODEL.test(id)
 
 /** The live models of the account, newest first. */
 export async function listRealtimeModels(
@@ -190,6 +194,11 @@ export async function realtimeOptions(
 /** The most audio a preview may carry: a short sentence is far below it. */
 export const PREVIEW_MAX_BYTES = 2 * 1024 * 1024
 
+/** An ID3 tag or an MPEG audio frame sync: what an MP3 answer sent without an audio type starts with. */
+const looksLikeMp3 = (audio: Uint8Array) =>
+  (audio[0] === 0x49 && audio[1] === 0x44 && audio[2] === 0x33) ||
+  (audio[0] === 0xff && ((audio[1] ?? 0) & 0xe0) === 0xe0)
+
 /**
  * A short sample of a live voice, made with the person's key and handed straight back. The
  * provider's speech model reads it with the same voice; nothing is kept.
@@ -229,13 +238,16 @@ export async function previewVoice(
       ? unreachable()
       : refusal(response.status)
   }
-  if (!response.headers.get('content-type')?.toLowerCase().startsWith('audio/')) {
+  const type = response.headers.get('content-type')?.toLowerCase() ?? ''
+  const untyped = type.startsWith('application/octet-stream')
+
+  if (!type.startsWith('audio/') && !untyped) {
     await response.body?.cancel().catch(() => undefined)
     throw unreachable()
   }
   const audio = await readCapped(response, PREVIEW_MAX_BYTES)
 
-  if (audio.byteLength === 0) throw unreachable()
+  if (audio.byteLength === 0 || (untyped && !looksLikeMp3(audio))) throw unreachable()
 
   return audio
 }

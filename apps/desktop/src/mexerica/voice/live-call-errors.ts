@@ -12,7 +12,22 @@ export const LIVE_CALL_ERROR_CODES = [
   'not_found',
   'ai_consent_required',
   'voice_insecure_server',
+  'account_deletion_pending',
 ] as const
+
+/** The English text this app's main process gives a voice request refused during account deletion. */
+export const VOICE_WHILE_DELETING = 'Voice cannot be used while this account is being deleted.'
+
+/** The voice refusal a server error toast reads in the language of the app, or undefined for another error. */
+export function voiceErrorText(code: string | undefined, message: string): string | undefined {
+  if (code === 'account_deletion_pending') {
+    return message === VOICE_WHILE_DELETING ? liveCallErrorText(code) : undefined
+  }
+
+  return code?.startsWith('voice_') && (LIVE_CALL_ERROR_CODES as readonly string[]).includes(code)
+    ? liveCallErrorText(code)
+    : undefined
+}
 
 /** A live voice refusal in the language of the app, by its code only. */
 export function liveCallErrorText(code: string | undefined): string {
@@ -39,6 +54,8 @@ export function liveCallErrorText(code: string | undefined): string {
       return t(
         'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.',
       )
+    case 'account_deletion_pending':
+      return t('Voice cannot be used while this account is being deleted.')
     case undefined:
     default:
       return t('Could not reach the voice provider. Try again.')

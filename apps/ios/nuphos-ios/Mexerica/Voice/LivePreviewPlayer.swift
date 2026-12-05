@@ -8,6 +8,8 @@ final class LivePreviewPlayer: NSObject, AVAudioPlayerDelegate {
     private var continuation: CheckedContinuation<Bool, Never>?
     /// Only a session this player turned on is turned off again.
     private var activated = false
+    /// The sample playing now, so read aloud starting stops it and the two never share the audio session.
+    private static weak var playing: LivePreviewPlayer?
     nonisolated(unsafe) private var interruptions: NSObjectProtocol?
 
     override init() {
@@ -24,13 +26,19 @@ final class LivePreviewPlayer: NSObject, AVAudioPlayerDelegate {
         if let interruptions { NotificationCenter.default.removeObserver(interruptions) }
     }
 
+    /// Stops the sample playing anywhere in the app, handing the audio session back first.
+    static func stopPlaying() { playing?.stop() }
+
     /// Plays `audio` to the end; false when it could not be decoded, was interrupted or was stopped.
+    /// A reply being read aloud stops first, so only one of them holds the audio session.
     func play(_ audio: Data) async throws -> Bool {
         stop()
+        ReadAloud.shared.stop()
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playback, mode: .spokenAudio)
         try session.setActive(true)
         activated = true
+        Self.playing = self
         let player: AVAudioPlayer
         do {
             player = try AVAudioPlayer(data: audio)
@@ -66,6 +74,7 @@ final class LivePreviewPlayer: NSObject, AVAudioPlayerDelegate {
     }
 
     private func deactivate() {
+        if Self.playing === self { Self.playing = nil }
         guard activated else { return }
         activated = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

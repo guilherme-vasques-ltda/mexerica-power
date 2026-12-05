@@ -634,3 +634,61 @@ test('a person who stops a speech preview aborts the request to the provider', a
   expect(seen?.aborted).toBe(true)
   expect(deps.keys.values().next().value?.status).toBe('ok')
 })
+
+test('only the conversational live families and their snapshots are offered for calls', () => {
+  for (const id of [
+    'gpt-realtime',
+    'gpt-realtime-mini',
+    'gpt-realtime-2025-08-28',
+    'gpt-realtime-mini-2025-10-06',
+    'gpt-realtime-2.1',
+    'gpt-4o-realtime-preview',
+    'gpt-4o-realtime-preview-2024-12-17',
+    'gpt-4o-mini-realtime-preview-2024-12-17',
+  ]) {
+    expect(isOpenAIRealtimeModel(id)).toBe(true)
+  }
+  for (const id of [
+    'gpt-realtime-translate',
+    'gpt-realtime-translate-2025-12-01',
+    'gpt-realtime-transcribe',
+    'gpt-4o-transcribe',
+    'gpt-realtime-whisper',
+    'whisper-1',
+    'gpt-4o-mini-tts',
+    'gpt-realtime-mini-search',
+    'my-gpt-realtime',
+  ]) {
+    expect(isOpenAIRealtimeModel(id)).toBe(false)
+  }
+})
+
+test('a sample sent as octet-stream plays only when it starts like an MP3', async () => {
+  for (const [body, status] of [
+    [new Uint8Array([0x49, 0x44, 0x33, 4]), 200],
+    [new Uint8Array([0xff, 0xf3, 1]), 200],
+    [new TextEncoder().encode('{"error":"x"}'), 503],
+    [new TextEncoder().encode('<html></html>'), 503],
+    [new Uint8Array([0xff, 0x1f, 1]), 503],
+  ] as const) {
+    const { send } = harness(
+      () => new Response(body, { headers: { 'Content-Type': 'application/octet-stream' } }),
+    )
+
+    await send('PUT', '/keys/openai', { key: KEY })
+    const res = await send('POST', '/realtime/openai/preview', { voice: 'coral' })
+
+    expect(res.status).toBe(status)
+    if (status === 200) {
+      expect([...new Uint8Array(await res.arrayBuffer())]).toEqual([...body])
+    } else {
+      expect(await res.text()).toContain('voice_provider_unreachable')
+    }
+  }
+  const { send } = harness(
+    () => new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } }),
+  )
+
+  await send('PUT', '/keys/openai', { key: KEY })
+  expect((await send('POST', '/realtime/openai/preview', { voice: 'coral' })).status).toBe(503)
+})

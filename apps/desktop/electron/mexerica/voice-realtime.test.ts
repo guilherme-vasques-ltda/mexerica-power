@@ -99,3 +99,27 @@ test('a provider this app cannot use is refused before the server is asked', asy
   assert.equal(requests.length, before)
   assert.equal(seen.length, 0)
 })
+
+test('leaving the screen stops a preview still waiting for the server', async () => {
+  let seenSignal: AbortSignal | undefined
+
+  globalThis.fetch = (_input: string | URL | Request, init?: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => {
+      seenSignal = init?.signal ?? undefined
+      seenSignal?.addEventListener('abort', () => reject(new Error('aborted')))
+    })
+  const asked = liveCallChannels['mexerica:liveCallPreview'](
+    undefined,
+    'preview-1',
+    'openai',
+    'cedar',
+    'en',
+  )
+
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  liveCallChannels['mexerica:stopLiveCallPreview'](undefined, 'other-preview')
+  assert.equal(seenSignal?.aborted, false)
+  liveCallChannels['mexerica:stopLiveCallPreview'](undefined, 'preview-1')
+  assert.equal(seenSignal?.aborted, true)
+  await assert.rejects(asked, /voice_offline/u)
+})

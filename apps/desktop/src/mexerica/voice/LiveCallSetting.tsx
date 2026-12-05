@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
-import { parseAtlasError } from '../../api/errors'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
@@ -13,6 +12,7 @@ import { liveCallErrorText } from './live-call-errors'
 import { previewPlayer } from './preview-player'
 import { VOICE_PROVIDER_INFO } from './providers'
 import {
+  liveCallKeyRevision,
   liveCallOptionsKey,
   liveCallProviders,
   pickedChoice,
@@ -38,6 +38,7 @@ export function LiveCallSetting({
   const [picks, setPicks] = useState<LiveCallPicks>(() => savedLiveCallPicks(userId))
   const [previewing, setPreviewing] = useState(false)
   const player = useRef<ReturnType<typeof previewPlayer> | null>(null)
+  const request = useRef<string | null>(null)
   const providers = liveCallProviders(voice, keys)
   const provider = pickedProvider(providers, picks)
 
@@ -46,11 +47,16 @@ export function LiveCallSetting({
 
     player.current = current
 
-    return () => current.close()
+    return () => {
+      current.close()
+      player.current = null
+      if (request.current) void window.api.mexericaStopLiveCallPreview(request.current)
+      request.current = null
+    }
   }, [])
   const options = useQuery(
     {
-      queryKey: liveCallOptionsKey(voiceKey(userId), provider),
+      queryKey: liveCallOptionsKey(voiceKey(userId), provider, liveCallKeyRevision(keys, provider)),
       queryFn: () => (provider ? window.api.mexericaLiveCallOptions(provider) : undefined),
       enabled: Boolean(provider),
       staleTime: 24 * 60 * 60 * 1000,
@@ -69,9 +75,13 @@ export function LiveCallSetting({
   }
   const preview = async () => {
     if (!provider || !choice.voice || previewing) return
+    const requestId = crypto.randomUUID()
+
+    request.current = requestId
     setPreviewing(true)
     try {
       const { type, audio } = await window.api.mexericaLiveCallPreview(
+        requestId,
         provider,
         choice.voice,
         locale,
@@ -80,10 +90,13 @@ export function LiveCallSetting({
 
       await player.current?.play(audio, type)
     } catch (error) {
-      const { code } = parseAtlasError(error)
-
-      toast.error(t('Could not play the preview'), code ? liveCallErrorText(code) : undefined)
+      // Leaving the screen stops the preview; that is not a failure to show.
+      if (request.current !== requestId) return
+      toast.apiError(t('Could not play the preview'), error, {
+        fallback: liveCallErrorText(undefined),
+      })
     } finally {
+      if (request.current === requestId) request.current = null
       setPreviewing(false)
     }
   }

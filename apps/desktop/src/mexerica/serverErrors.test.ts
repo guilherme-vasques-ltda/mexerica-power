@@ -16,3 +16,10 @@ test('any other backend error keeps the backend text', () => {
   )
   assert.equal(localizedServerError(undefined, 'HTTP 500'), 'HTTP 500')
 })
+
+test('a voice refusal reads by its code, never by the text that came with it', () => {
+  assert.equal(
+    localizedServerError('voice_key_invalid', 'The provider did not accept this key'),
+    'The provider did not accept this key.',
+  )
+})

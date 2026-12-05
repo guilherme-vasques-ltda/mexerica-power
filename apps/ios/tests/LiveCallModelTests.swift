@@ -49,6 +49,12 @@ enum LiveCallModelTests {
               "a removed key reads the options again")
         check(LiveCallModel.optionsLoad(provider: "openai", keys: [oldKey, VoiceKey(provider: "google", last4: "CCCC", working: true)])
               == LiveCallModel.optionsLoad(provider: "openai", keys: [oldKey]), "another provider's key changes nothing")
+        let saved = #"{"key":{"provider":"openai","last4":"WXYZ","status":"ok","checkedAt":"2026-12-05T12:00:00.000Z"}}"#
+        let first = VoiceKey.parseOne(Data(saved.utf8))
+        let again = VoiceKey.parseOne(Data(saved.replacingOccurrences(of: "12:00:00", with: "12:05:00").utf8))
+        check(first != nil && again != nil
+              && LiveCallModel.optionsLoad(provider: "openai", keys: [first!]) != LiveCallModel.optionsLoad(provider: "openai", keys: [again!]),
+              "the same key saved again, or another with the same last four, reads the options again")
 
         // Request bodies.
         check(LiveCallModel.previewBody(model: "gpt-realtime-2", voice: "cedar", language: "pt-BR")

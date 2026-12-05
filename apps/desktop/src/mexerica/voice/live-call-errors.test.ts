@@ -23,3 +23,22 @@ test('every known live voice refusal has its own translated text', () => {
 
   assert.equal(new Set([...texts, failed]).size, LIVE_CALL_ERROR_CODES.length + 1)
 })
+
+test('an error toast reads the voice refusals in the language of the app, and only those', async () => {
+  const { voiceErrorText, VOICE_WHILE_DELETING } = await import('./live-call-errors.ts')
+
+  assert.equal(
+    voiceErrorText('account_deletion_pending', VOICE_WHILE_DELETING),
+    'Não dá para usar a voz enquanto esta conta está sendo excluída.',
+  )
+  assert.equal(
+    voiceErrorText('account_deletion_pending', 'This account is being deleted'),
+    undefined,
+  )
+  assert.equal(
+    voiceErrorText('voice_calls_limited', 'Too many calls in the last hour; try again later'),
+    'Muitas prévias em pouco tempo. Tente de novo mais tarde.',
+  )
+  assert.equal(voiceErrorText('not_found', 'Conversation not found'), undefined)
+  assert.equal(voiceErrorText('voice_something_new', 'New'), undefined)
+})

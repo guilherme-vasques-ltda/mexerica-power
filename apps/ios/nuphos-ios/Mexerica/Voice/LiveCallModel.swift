@@ -18,7 +18,7 @@ nonisolated enum LiveCallModel {
     /// What the options are read for: the provider and its saved key, so saving or removing a key reads them again.
     static func optionsLoad(provider: String?, keys: [VoiceKey]) -> LiveCallOptionsLoad {
         let key = keys.first { $0.provider == provider }
-        return LiveCallOptionsLoad(provider: provider, last4: key?.last4, working: key?.working)
+        return LiveCallOptionsLoad(provider: provider, last4: key?.last4, working: key?.working, checkedAt: key?.checkedAt)
     }
 
     /// The saved choice while it is still offered, else the provider's default.
@@ -40,6 +40,7 @@ nonisolated struct LiveCallOptionsLoad: Equatable, Sendable {
     let provider: String?
     let last4: String?
     let working: Bool?
+    let checkedAt: String?
 }
 
 /// `GET /mexerica-voice/realtime/:provider/options`.

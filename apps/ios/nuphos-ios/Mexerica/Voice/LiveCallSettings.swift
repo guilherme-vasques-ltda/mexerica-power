@@ -13,6 +13,8 @@ struct LiveCallSettingsSection: View {
     @State private var chosenVoice: String?
     @State private var failure: String?
     @State private var loading = false
+    /// The read whose answer may still be shown: a read the key or provider replaced writes nothing.
+    @State private var loadGeneration = 0
     @State private var previewing = false
     @State private var player = LivePreviewPlayer()
     @State private var previewTask: Task<Void, Never>?
@@ -72,18 +74,23 @@ struct LiveCallSettingsSection: View {
 
     private func load(_ provider: String?) async {
         guard let provider, let token = session.token else { return }
+        loadGeneration += 1
+        let generation = loadGeneration
+        let current = { generation == loadGeneration && !Task.isCancelled }
         loading = true
         failure = nil
         options = nil
-        defer { loading = false }
+        defer { if generation == loadGeneration { loading = false } }
         do {
             let fresh = try await LiveCallAPI.options(provider: provider, token: token)
-            guard provider == (self.provider ?? LiveCallChoice.provider(for: userID, offered: LiveCallModel.providers(offer: voice, keys: keys))) else { return }
+            guard current(),
+                  provider == (self.provider ?? LiveCallChoice.provider(for: userID, offered: LiveCallModel.providers(offer: voice, keys: keys))) else { return }
             let saved = LiveCallChoice(userID: userID, provider: provider)
             options = fresh
             model = fresh.model(saved: saved.model)
             chosenVoice = fresh.voice(saved: saved.voice)
         } catch {
+            guard current() else { return }
             options = nil
             failure = (error as? LiveCallRefusal)?.errorDescription ?? String(localized: "Could not load the models of your account.")
         }

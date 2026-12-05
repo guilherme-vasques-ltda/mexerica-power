@@ -107,5 +107,14 @@ export function pickedChoice(options: RealtimeOptions | undefined, picks: LiveCa
 export const liveCallOptionsRoot = (voiceRoot: readonly unknown[]) =>
   [...voiceRoot, 'live-call-options'] as const
 
-export const liveCallOptionsKey = (voiceRoot: readonly unknown[], provider?: VoiceProvider) =>
-  [...liveCallOptionsRoot(voiceRoot), provider] as const
+/** One provider's options for the key saved now: a key saved again, even while an earlier read is
+ * still out, is checked at another time and reads its own list. */
+export const liveCallOptionsKey = (
+  voiceRoot: readonly unknown[],
+  provider?: VoiceProvider,
+  keyCheckedAt?: string,
+) => [...liveCallOptionsRoot(voiceRoot), provider, keyCheckedAt] as const
+
+/** When the person's working key for this provider was last saved or checked. */
+export const liveCallKeyRevision = (keys: VoiceKey[] | undefined, provider?: VoiceProvider) =>
+  keys?.find((key) => key.provider === provider && key.status === 'ok')?.checkedAt

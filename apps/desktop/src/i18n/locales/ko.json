@@ -5941,6 +5941,7 @@
   "Visualization": "시각화",
   "Voice": "음성",
   "Voice call": "음성 통화",
+  "Voice cannot be used while this account is being deleted.": "이 계정을 삭제하는 동안에는 음성을 사용할 수 없습니다.",
   "Voice input": "음성 입력",
   "Voice input could not start": "음성 입력을 시작할 수 없음",
   "Voice input failed": "음성 입력 실패",

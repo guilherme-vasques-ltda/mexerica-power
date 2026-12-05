@@ -5941,6 +5941,7 @@
   "Visualization": "ビジュアライゼーション",
   "Voice": "音声",
   "Voice call": "音声通話",
+  "Voice cannot be used while this account is being deleted.": "このアカウントの削除中は音声を使用できません。",
   "Voice input": "音声入力",
   "Voice input could not start": "音声入力を開始できません",
   "Voice input failed": "音声入力に失敗しました",
