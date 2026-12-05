@@ -206,3 +206,37 @@ test('the offer and macOS are read again after the question, before the helper',
   assert.deepEqual(confirmed, ['calendar', 'contacts'])
   assert.deepEqual(asked, [])
 })
+
+for (const lost of ['offered', 'readAccess'] as const)
+  test(`focus lost while ${lost} is read again after the question: no prompt`, async () => {
+    let front = true
+    let reads = 0
+    const blur = () => {
+      reads += 1
+      if (reads === 2) front = false
+    }
+    const { channels, asked } = world({
+      inFront: () => front,
+      offered: async () => {
+        if (lost === 'offered') blur()
+
+        return ['calendar']
+      },
+      readAccess: async () => {
+        if (lost === 'readAccess') blur()
+
+        return {
+          calendar: 'not_determined',
+          notes: 'denied',
+          contacts: 'denied',
+          reminders: 'denied',
+        }
+      },
+    })
+
+    assert.equal(
+      await channels['agent:mexericaDeviceAppsRequestAccess']({ sender: {} }, 'calendar'),
+      'not_in_front',
+    )
+    assert.deepEqual(asked, [])
+  })

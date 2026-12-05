@@ -119,10 +119,12 @@ export function deviceAppsLocalChannels(deps: LocalDeps = liveDeps) {
 
       if (before) return before
       if (!(await deps.confirm(event?.sender, app))) return 'cancelled'
-      if (!deps.inFront(event?.sender)) return 'not_in_front'
       const after = await notAskable(root, app)
 
-      return after ?? (await deps.requestAccess(root, app))
+      if (after) return after
+      if (!deps.inFront(event?.sender)) return 'not_in_front'
+
+      return await deps.requestAccess(root, app)
     },
     'agent:mexericaDeviceAppsOpenSettings': async (_e: unknown, app: unknown) => {
       if (deps.platform() !== 'darwin' || !askable(app)) return false
