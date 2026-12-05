@@ -10,8 +10,6 @@ import { savedVoiceToText, voiceToTextFailure, voiceToTextProvider } from './voi
 
 import type { VoiceCapabilities, VoiceKey } from './contract'
 
-const INSECURE = `__ATLAS_API_ERROR__${JSON.stringify({ message: 'Voice needs HTTPS', code: 'voice_insecure_server' })}`
-
 type Recording = { filename: string; bytes: Uint8Array; contentType?: string }
 
 /** The offer and the keys, from the cache while fresh; a failed read leaves the server's dictation. */
@@ -55,7 +53,7 @@ export function useDictationTranscriber() {
   const user = useCurrentUser()
   const userId = useRef(user?.id)
   // The account this window was opened for, `<user>@<server>`: a take is sent under it or not at all.
-  const account = useRef<Promise<string | null> | null>(null)
+  const account = useRef<Promise<{ account: string; safe: boolean } | null> | null>(null)
 
   useEffect(() => {
     userId.current = user?.id
@@ -64,10 +62,13 @@ export function useDictationTranscriber() {
 
   return useCallback(async (teamId: string, file: Recording, prompt?: string) => {
     const at = userId.current
-    const as = await account.current
+    const signed = await account.current
 
-    if (!at) return api.voiceTranscribe(teamId, file, prompt)
-    if (!as) throw new Error('Not signed in')
+    // Decided by the server's address alone, before any voice request: on plain HTTP nothing of
+    // voice is asked or sent, and dictation stays the Nuphos request exactly as it was.
+    if (!at || signed?.safe === false) return api.voiceTranscribe(teamId, file, prompt)
+    if (!signed) throw new Error('Not signed in')
+    const as = signed.account
     const { voice, keys } = await voiceOffer(at)
 
     if (at !== userId.current) throw new Error('The account changed while the take was sent')
@@ -77,15 +78,9 @@ export function useDictationTranscriber() {
       // The server's dictation goes out like the person's own: same account, AI sharing notice,
       // no redirect, so a withdrawn consent or a switched account sends nothing.
       if (provider) return await window.api.mexericaTranscribe(as, provider, file, prompt)
-      if (voice?.insecureServer) throw new Error(INSECURE)
 
       return await window.api.mexericaTranscribeOnServer(as, teamId, file, prompt)
     } catch (err) {
-      // A plain-HTTP server that offers no voice keeps the Nuphos request exactly as it was; one
-      // that offers voice never gets a recording in the clear.
-      if (!voice && parseAtlasError(err).code === 'voice_insecure_server')
-        return api.voiceTranscribe(teamId, file, prompt)
-
       throw explained(err, voice)
     }
   }, [])

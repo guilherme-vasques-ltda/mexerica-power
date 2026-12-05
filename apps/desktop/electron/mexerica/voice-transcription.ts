@@ -117,7 +117,13 @@ async function dictate(
   return transcript
 }
 
-/** The account a take is recorded under, `<user>@<server>`, checked again when it is sent. */
-export async function dictationAccount(): Promise<string | null> {
-  return accountOf(await signedIn())
+/**
+ * The account a take is recorded under, `<user>@<server>`, checked again when it is sent, and
+ * whether its server is safe for voice: on plain HTTP dictation stays the Nuphos request as it was.
+ */
+export async function dictationAccount(): Promise<{ account: string; safe: boolean } | null> {
+  const current = await signedIn()
+  const account = accountOf(current)
+
+  return account ? { account, safe: voiceOriginIsSafe(current.api) } : null
 }

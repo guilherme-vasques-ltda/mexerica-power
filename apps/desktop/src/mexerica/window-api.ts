@@ -56,7 +56,7 @@ export type MexericaWindowApi = {
     prompt?: string,
   ): Promise<{ text: string; language: string | null }>
   /** `<user>@<server>` of the signed-in account, which a take is sent under. */
-  mexericaDictationAccount(): Promise<string | null>
+  mexericaDictationAccount(): Promise<{ account: string; safe: boolean } | null>
   mexericaStopSpeaking(requestId: string): Promise<void>
   mexericaReadingStarted(): Promise<void>
   onMexericaStopReading(cb: () => void): () => void
