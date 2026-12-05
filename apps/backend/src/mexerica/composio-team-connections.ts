@@ -134,7 +134,13 @@ export async function composioTeamNameSource(
       .find(
         { teamId: team, space: 'team', toolkit },
         {
-          projection: { serviceName: 1, identity: 1, createdAt: 1, memberAllowList: 1 },
+          projection: {
+            serviceName: 1,
+            identity: 1,
+            createdAt: 1,
+            memberAllowList: 1,
+            authorizedBy: 1,
+          },
           sort: { createdAt: 1 },
         },
       )
@@ -143,13 +149,26 @@ export async function composioTeamNameSource(
 
   return {
     label,
-    load: async () =>
-      (await load()).map(({ _id, identity, createdAt, memberAllowList }) => ({
-        id: _id.toHexString(),
-        createdAt,
-        fallback: (admin ? identity : null) ?? label,
-        visible: admin || (memberAllowList ?? []).includes(user),
-        editable: admin,
-      })),
+    load: async () => {
+      const rows = await load()
+      // Someone leaving sees no name, and no member sees one whose administrator is leaving.
+      const leaving = await leavingAmong([
+        user,
+        ...rows.flatMap((row) => (row.authorizedBy ? [row.authorizedBy] : [])),
+      ])
+      const seen = (row: (typeof rows)[number]) =>
+        !leaving.has(user) &&
+        (admin ||
+          ((row.memberAllowList ?? []).includes(user) &&
+            !leaving.has(normalizeId(row.authorizedBy ?? ''))))
+
+      return rows.map((row) => ({
+        id: row._id.toHexString(),
+        createdAt: row.createdAt,
+        fallback: (admin ? row.identity : null) ?? label,
+        visible: seen(row),
+        editable: admin && !leaving.has(user),
+      }))
+    },
   }
 }

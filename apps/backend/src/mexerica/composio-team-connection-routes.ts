@@ -13,7 +13,7 @@ import { composioConnections } from './composio-connections'
 import { membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
 import { queueRevocation } from './composio-revocation-queue'
 import { leavingAmong, listedTeamConnections, teamConnectionsOn } from './composio-team-connections'
-import { pullNames } from './team-data/sign-in-erasure'
+import { moveTeamNames, pullNames } from './team-data/sign-in-erasure'
 
 import type { ComposioConnection } from './composio-connections'
 import type { TeamFlags } from './composio-team-connections'
@@ -198,6 +198,7 @@ export function createTeamConnectionRoutes(deps: {
       )
       await composioConnections().deleteOne({ _id: row._id }, { session })
       await pullNames([row._id.toHexString()], session)
+      await moveTeamNames(row.teamId, row.toolkit, session)
     })
     if (!accountId) throw notFound()
     await store.revokeQueued([accountId]).catch(() => undefined)

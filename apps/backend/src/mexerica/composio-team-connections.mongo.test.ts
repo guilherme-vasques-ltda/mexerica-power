@@ -15,8 +15,13 @@ import { MAX_CONNECTIONS_PER_TEAM, composioConnections } from './composio-connec
 import { departPair, reconcileDepartures } from './composio-departures'
 import { assertCurrentConnection } from './composio-google-migrated'
 import { revocations } from './composio-revocation-queue'
-import { listedTeamConnections, teamRowUsable } from './composio-team-connections'
+import {
+  composioTeamNameSource,
+  listedTeamConnections,
+  teamRowUsable,
+} from './composio-team-connections'
 import { teamConnectionNameRoutes } from './connection-name-routes'
+import { connectionNames } from './connection-names'
 import { managedConnections } from './connection-policy-routes'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
 import { MEXERICA_TEAM_DATA } from './team-data/registry'
@@ -213,6 +218,28 @@ const botOf = (owner: string): CatalogBot => ({
   botId: `bot-${owner}`,
   stillAllowed: () => Promise.resolve(true),
 })
+
+function namesApp(userId: string, role: 'ADMINISTRATOR' | 'EDITOR') {
+  const app = new Hono<{ Variables: TeamAuthVariables }>()
+
+  app.onError(errorHandler)
+  app.use('*', async (c, next) => {
+    c.set('userId', userId)
+    c.set('teamId', team)
+    c.set('teamRole', role)
+    await next()
+  })
+  app.route('/n', teamConnectionNameRoutes)
+
+  return app
+}
+
+const namedIds = async (userId: string, role: 'ADMINISTRATOR' | 'EDITOR' = 'EDITOR') =>
+  (
+    (await (await namesApp(userId, role).request('/n/composio-notion')).json()) as {
+      connections: { id: string }[]
+    }
+  ).connections.map((each) => each.id)
 
 async function nameIt(id: string, name: string) {
   const named = new Hono<{ Variables: TeamAuthVariables }>()
@@ -896,6 +923,84 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     expect(executed).toEqual([])
   })
 
+  test('between a deletion request and its cleanup, the names show nothing to who leaves or through them', async () => {
+    config.byos.mexericaConnectionNames = true
+    const { id } = await teamConnection()
+    const requests = db().collection('account_deletion_requests')
+
+    await listMembers(id, [member])
+    await nameIt(id, 'Ops')
+    expect(await namedIds(member)).toEqual([id])
+    for (const leaving of [admin, member]) {
+      await requests.insertOne({ _id: leaving, status: 'requested' } as never)
+      try {
+        expect(await namedIds(member)).toEqual([])
+      } finally {
+        await requests.deleteOne({ _id: leaving } as never)
+      }
+    }
+    expect(await namedIds(member)).toEqual([id])
+    await requests.insertOne({ _id: admin, status: 'requested' } as never)
+    try {
+      expect(await namedIds(admin, 'ADMINISTRATOR')).toEqual([])
+    } finally {
+      await requests.deleteOne({ _id: admin } as never)
+    }
+  })
+
+  test('race: a first rename in flight while the connection is removed writes no name', async () => {
+    config.byos.mexericaConnectionNames = true
+
+    for (const [named, byErasure] of [
+      [false, false],
+      [true, false],
+      [false, true],
+      [true, true],
+    ]) {
+      const { id } = await teamConnection()
+      const names = db().collection('mexerica_connection_names')
+
+      if (named) await nameIt((await teamConnection()).id, 'Other')
+      const source = (await composioTeamNameSource(
+        'composio-notion',
+        team,
+        admin,
+        'ADMINISTRATOR',
+      ))!
+      let removed = false
+      const load = async () => {
+        const rows = await source.load()
+
+        if (!removed) {
+          removed = true
+          if (byErasure) await store.removeAll(admin)
+          else
+            expect(
+              (await teamApp(admin).request(`/c/team/${id}`, { method: 'DELETE' })).status,
+            ).toBe(204)
+        }
+
+        return rows
+      }
+
+      expect(
+        await errorCode(
+          connectionNames(`team:${team}:shared:composio-notion`, source.label, load, {
+            id,
+            name: 'Ops',
+            revision: 0,
+          }),
+        ),
+      ).toBe('connection_not_found')
+      expect(await names.countDocuments({ 'entries.id': id })).toBe(0)
+      await names.deleteMany({ _id: `team:${team}:shared:composio-notion` } as never)
+      await composioConnections().deleteMany({ teamId: team })
+      await db()
+        .collection('mexerica_composio_members')
+        .updateOne({ _id: admin } as never, { $unset: { removedAt: '' } })
+    }
+  })
+
   test('a name leaves in the same step as its row, or neither does', async () => {
     config.byos.mexericaConnectionNames = true
     const { id } = await teamConnection()
@@ -908,7 +1013,9 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
       )
       await db().command({
         collMod: 'mexerica_connection_names',
-        validator: on ? { frozen: { $exists: false } } : {},
+        validator: on
+          ? { $or: [{ frozen: { $exists: false } }, { 'entries.id': { $all: [id, other.id] } }] }
+          : {},
       })
     }
 

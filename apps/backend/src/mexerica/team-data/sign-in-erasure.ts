@@ -6,7 +6,11 @@ import { teams, users } from '@/lib/identity/shared'
 
 import { PLUGINS_BRAND_NAME } from '../brand'
 import { markMemberRemoved, withMemberRow } from '../composio-connection-slots'
-import { composioConnections, pendingConnections } from '../composio-connections'
+import {
+  COMPOSIO_NAME_PREFIX,
+  composioConnections,
+  pendingConnections,
+} from '../composio-connections'
 import { normalizeId } from '../composio-departure-marks'
 import { queueRevocation } from '../composio-revocation-queue'
 
@@ -44,6 +48,21 @@ export async function pullNames(ids: RegExp | string[], session?: ClientSession)
       { entries: { $elemMatch: entry } },
       { $pull: { entries: entry }, $inc: { revision: 1 } },
       { session },
+    )
+}
+
+/**
+ * Moves the revision of the team's names for one service, created empty when there is none, in
+ * the transaction that removes one of its connections: a rename that read the space before the
+ * removal, even the first one there, can then no longer write a name for it.
+ */
+export async function moveTeamNames(teamId: string, toolkit: string, session: ClientSession) {
+  await db()
+    .collection<NameLists & { nextNumber: number }>('mexerica_connection_names')
+    .updateOne(
+      { _id: `team:${normalizeId(teamId)}:shared:${COMPOSIO_NAME_PREFIX}${toolkit}` },
+      { $inc: { revision: 1 }, $setOnInsert: { entries: [], nextNumber: 1 } },
+      { upsert: true, session },
     )
 }
 
@@ -237,7 +256,7 @@ export async function closeAuthorizedBy(userId: string) {
 
     queued.length = 0
     for (const row of await composioConnections()
-      .find(authorized, { session, projection: { teamId: 1, composioAccountId: 1 } })
+      .find(authorized, { session, projection: { teamId: 1, toolkit: 1, composioAccountId: 1 } })
       .toArray()) {
       await queueRevocation(
         row.composioAccountId,
@@ -246,6 +265,7 @@ export async function closeAuthorizedBy(userId: string) {
         session,
       )
       await composioConnections().deleteOne({ _id: row._id }, { session })
+      await moveTeamNames(row.teamId, row.toolkit, session)
       queued.push(row.composioAccountId)
       closed.push(row._id.toHexString())
     }
