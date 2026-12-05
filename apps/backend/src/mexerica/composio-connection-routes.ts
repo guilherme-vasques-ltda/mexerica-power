@@ -19,6 +19,7 @@ import {
   composioNameSource,
   ready,
 } from './composio-connections'
+import { normalizeId } from './composio-departure-marks'
 import { genericKeysEnabled } from './composio-generic-keys'
 import { bindComposioProject, composioProject } from './composio-project-tools'
 import { createSetupRequestRoutes } from './composio-setup-requests'
@@ -128,6 +129,9 @@ export function createComposioConnectionRoutes(
     if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun')) {
       throw new AppError(403, 'session_required', 'Only signed-in members can manage connections')
     }
+    // One form for every lookup and write, so an id in another case finds the same rows.
+    c.set('teamId', normalizeId(c.get('teamId')))
+    c.set('userId', normalizeId(c.get('userId')))
     c.header('Cache-Control', 'no-store')
     await next()
   })

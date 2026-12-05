@@ -21,15 +21,15 @@ Duas situações deixam uma configuração de autenticação sem uso no forneced
 
 O fluxo de chave própria sempre pede o esquema `API_KEY`. Com a flag ligada, o catálogo só anuncia como `personal_key` (conectável) o serviço cujo esquema inclui `API_KEY`; o que oferece só `BEARER_TOKEN` é anunciado como `needs_setup` (o app oferece "Pedir preparo") e a rota de início recusa com 409 `composio_service_needs_setup`. Com a flag desligada nada muda. Os serviços com fluxo próprio (posthog, brave_search, sentry e semelhantes) não mudam.
 
-## Lacuna conhecida: saída da equipe
+## Saída da equipe
 
-Sair da equipe, excluir a equipe ou excluir a pessoa pelo administrador **NÃO revoga as contas do catálogo no fornecedor**. Isso vale para todos os serviços do catálogo; a exclusão global da pessoa pelo próprio fluxo normal revoga. Com chave própria isso importa mais, porque a conta guarda a chave da pessoa no fornecedor. Por isso a flag `MEXERICA_COMPOSIO_GENERIC_KEYS` só deve ser ligada em produção depois da frente de revogação na saída da equipe.
+Quando a pessoa sai da equipe, é removida dela pelo administrador ou quando a equipe é excluída (pelo dono ou pelo operador), o servidor apaga as conexões e as tentativas do catálogo do Mexerica Plugins daquele par pessoa-equipe e revoga as contas no fornecedor. Vale para todos os serviços do catálogo, com ou sem chave própria, e não depende da flag. A exclusão global da pessoa continua pelo fluxo que já existia. As conexões da mesma pessoa em outras equipes não mudam. Os pedidos de preparo ficam guardados.
 
-O desenho dessa frente precisa cumprir três condições:
+1. **Revogação durável com nova tentativa.** Numa única transação: a saída é marcada (`mexerica_composio_departures`), cada conta conectada do par entra na fila `mexerica_composio_revocations` (o id da conta é a chave única, então repetir a saída não duplica nada nem zera as tentativas), as conexões do par são apagadas e as tentativas em andamento são paradas. Depois o servidor tenta apagar cada conta no fornecedor; a linha só sai da fila quando o fornecedor confirma (404 conta como já apagada). Uma falha espera mais a cada vez (1 minuto, dobrando até 6 horas) e, depois de 12 tentativas, a linha recebe `failedAt` e o log `composio.departure.revoke_failed` traz só o motivo da saída, o número de tentativas e o status HTTP, sem id de conta nem texto do fornecedor. Para tentar de novo, remova `failedAt` e ponha `nextAttemptAt` no passado. As tentativas paradas seguem o caminho de revogação que já existia (elas mesmas são o registro durável, com a conferência do alias antes de apagar) e somem quando o fornecedor confirma.
+2. **Mesmo lock das gravações.** A transação da saída segura a mesma linha (`mexerica_composio_members`) que toda gravação de conexão segura. Uma gravação que já tem o lock termina antes e é apagada pela saída; a que vem depois lê a marca de saída sob o lock e é recusada com 403 `composio_team_membership_ended`. Assim, uma conexão começada antes da saída e concluída depois falha (e a conta é revogada), e um início em andamento revoga a conta que recebe de volta. Voltar à equipe libera de novo: a marca só vale enquanto a entrada atual na equipe for anterior a ela.
+3. **Ids normalizados.** As rotas de conexão passam o id da equipe e o da pessoa para minúsculas antes de ler ou gravar, as linhas antigas são convertidas ao subir, e a saída procura as linhas do par sem diferenciar caixa.
 
-1. **Revogação durável com nova tentativa:** uma falha do fornecedor não pode perder a conta; a revogação fica registrada e é repetida até o fornecedor confirmar.
-2. **Sincronia com gravações já autorizadas pelo vínculo pessoa-equipe:** uma conexão ou pedido em andamento, autorizado antes da saída, não pode gravar depois dela.
-3. **Ids normalizados:** o id da pessoa e o da equipe têm de ser comparados na mesma forma (caixa e formato) em todos os pontos, para a remoção achar tudo.
+Se o servidor cair entre a mudança na equipe e a revogação, ou se a saída for feita por uma réplica anterior a esta versão, a varredura periódica (a cada 5 minutos, com o catálogo ligado) encontra conexões de um par que a equipe mostra como fora (ou de uma equipe excluída) e faz a mesma saída (`via: reconcile`). Uma equipe que não existe no banco não é tocada. A fila só chama o fornecedor com o catálogo configurado; desligado, os pedidos esperam na fila.
 
 ## Pedido de preparo
 
@@ -48,7 +48,7 @@ Uma réplica de versão anterior não adota uma tentativa de chave própria dest
 
 ## Para reverter
 
-Desligue a flag. As conexões `genericKey` deixam de ser usadas e de ser concluídas por esta versão; os pedidos ficam guardados. Para voltar a uma versão anterior, revogue antes as conexões (ver acima). Apague as configurações criadas no fornecedor só depois de revogar as contas.
+Desligue a flag. As conexões `genericKey` deixam de ser usadas e de ser concluídas por esta versão; os pedidos ficam guardados. Para voltar a uma versão anterior, se a chave própria já foi usada, revogue antes as contas e limpe as conexões e tentativas `genericKey` (passo a passo em `deploy/mexerica/README.md`). Uma versão anterior não revoga na saída da equipe; antes de voltar, espere a fila `mexerica_composio_revocations` esvaziar (ou resolva à mão as linhas com `failedAt`). Apague as configurações criadas no fornecedor só depois de revogar as contas.
 
 ## Pergunta em aberto (não provada)
 

@@ -1,0 +1,256 @@
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { composioRequest } from '@/lib/composio'
+import { db } from '@/lib/db'
+import { teams } from '@/lib/identity/shared'
+import { logEvent } from '@/lib/observability'
+
+import { composioRevoker } from './composio-connection-revoke'
+import { withMemberRow } from './composio-connection-slots'
+import {
+  composioConnections,
+  deleteComposioAccountWith,
+  pendingConnections,
+  ready,
+} from './composio-connections'
+import { ANY_CASE, markDeparted, normalizeId } from './composio-departure-marks'
+import { departureRevoker, revocations } from './composio-revocation-queue'
+
+import type { Request } from './composio-connections'
+import type { DepartureVia } from './composio-departure-marks'
+
+let indexes: Promise<unknown> | undefined
+
+/** The queue exists before any transaction writes to it, and earlier rows are stored in one case. */
+export function departureIndexes() {
+  indexes ??= Promise.all([
+    ready(),
+    revocations().createIndex({ failedAt: 1, nextAttemptAt: 1 }),
+    db().collection('mexerica_composio_departures').createIndex({ departedAt: 1 }),
+  ])
+    .then(normalizeStoredIds)
+    .catch((error: unknown) => {
+      indexes = undefined
+      throw error
+    })
+
+  return indexes
+}
+
+const UPPER = /[A-Z]/u
+const lowerIds = [{ $set: { teamId: { $toLower: '$teamId' }, userId: { $toLower: '$userId' } } }]
+
+async function normalizeStoredIds() {
+  const filter = { $or: [{ teamId: UPPER }, { userId: UPPER }] }
+
+  await composioConnections().updateMany(filter, lowerIds)
+  await pendingConnections().updateMany(filter, lowerIds)
+}
+
+type Departed = { accounts: string[]; attempts: string[] }
+
+/**
+ * Ends a member's catalog connections in one team. Under the member's lock, in one
+ * transaction: the departure is marked, every connected account of the pair is queued
+ * for revocation and its connection deleted, and every attempt is stopped. A write that
+ * already holds the lock finishes first and is removed here; one that comes later sees
+ * the mark and is refused. A stopped attempt can no longer become a connection; it stays
+ * as its own revocation record until Composio confirms, as it always has.
+ */
+export async function departPair(
+  teamId: string,
+  userId: string,
+  via: DepartureVia,
+): Promise<Departed> {
+  await departureIndexes()
+  const team = normalizeId(teamId)
+  const user = normalizeId(userId)
+  const pair = { teamId: team, userId: user }
+  const departed: Departed = { accounts: [], attempts: [] }
+
+  await withMemberRow(user, async (session) => {
+    await markDeparted(team, user, via, session)
+    const rows = await composioConnections()
+      .find(pair, { session, collation: ANY_CASE, projection: { composioAccountId: 1 } })
+      .toArray()
+
+    departed.accounts = [...new Set(rows.map((row) => row.composioAccountId).filter(Boolean))]
+    departed.attempts = (
+      await pendingConnections()
+        .find(pair, { session, collation: ANY_CASE, projection: { _id: 1 } })
+        .toArray()
+    ).map((row) => row._id)
+    const now = new Date()
+
+    for (const accountId of departed.accounts) {
+      await revocations().updateOne(
+        { _id: accountId },
+        {
+          $setOnInsert: {
+            teamId: team,
+            userId: user,
+            via,
+            attempts: 0,
+            nextAttemptAt: now,
+            createdAt: now,
+          },
+        },
+        { upsert: true, session },
+      )
+    }
+    await composioConnections().deleteMany(pair, { session, collation: ANY_CASE })
+    await pendingConnections().updateMany(
+      pair,
+      { $set: { cancelled: true, expiresAt: new Date(0) } },
+      { session, collation: ANY_CASE },
+    )
+  })
+
+  return departed
+}
+
+/** Every member the team had and everyone with a catalog row in it, each removed as a departure. */
+export async function departTeam(teamId: string) {
+  await departureIndexes()
+  const team = normalizeId(teamId)
+  const doc = ObjectId.isValid(team)
+    ? await teams().findOne({ _id: new ObjectId(team) }, { projection: { members: 1 } })
+    : null
+  const users = new Set((doc?.members ?? []).map((member) => member.userId.toHexString()))
+
+  for (const collection of [composioConnections(), pendingConnections()]) {
+    for (const userId of await collection.distinct(
+      'userId',
+      { teamId: team },
+      { collation: ANY_CASE },
+    )) {
+      users.add(normalizeId(String(userId)))
+    }
+  }
+  const departed: Departed = { accounts: [], attempts: [] }
+
+  for (const userId of users) {
+    const one = await departPair(team, userId, 'team_deleted')
+
+    departed.accounts.push(...one.accounts)
+    departed.attempts.push(...one.attempts)
+  }
+
+  return departed
+}
+
+/**
+ * Finds pairs a departure did not reach, such as one handled by an earlier build or a
+ * server stopped between the membership change and its hook. Only a team that exists
+ * and shows the member gone (or is itself deleted) counts; a missing team is left alone.
+ */
+export async function reconcileDepartures() {
+  await departureIndexes()
+  const pairs = new Map<string, { teamId: string; userId: string }>()
+
+  const group = {
+    $group: { _id: { teamId: { $toLower: '$teamId' }, userId: { $toLower: '$userId' } } },
+  }
+  const groups = [
+    ...(await composioConnections()
+      .aggregate<{ _id: { teamId: string; userId: string } }>([group])
+      .toArray()),
+    // A stopped attempt is already on its way out; only one that could still finish counts.
+    ...(await pendingConnections()
+      .aggregate<{ _id: { teamId: string; userId: string } }>([
+        { $match: { cancelled: { $ne: true } } },
+        group,
+      ])
+      .toArray()),
+  ]
+
+  for (const { _id } of groups) pairs.set(`${_id.teamId}:${_id.userId}`, _id)
+  const teamIds = [...new Set([...pairs.values()].map((pair) => pair.teamId))].filter((id) =>
+    ObjectId.isValid(id),
+  )
+  const docs = teamIds.length
+    ? await teams()
+        .find(
+          { _id: { $in: teamIds.map((id) => new ObjectId(id)) } },
+          { projection: { members: 1, deletedAt: 1 } },
+        )
+        .toArray()
+    : []
+  const byId = new Map(docs.map((doc) => [doc._id.toHexString(), doc]))
+  let departed = 0
+
+  for (const { teamId, userId } of pairs.values()) {
+    const doc = byId.get(teamId)
+
+    if (!doc) continue
+    const active =
+      !doc.deletedAt &&
+      doc.members.some((member) => !member.deletedAt && member.userId.toHexString() === userId)
+
+    if (active) continue
+    await departPair(teamId, userId, 'reconcile')
+    departed++
+  }
+  if (departed > 0) logEvent('warn', 'composio.departure.reconciled', { pairs: departed })
+}
+
+const composioReady = () => Boolean(config.byos.composio.apiKey?.trim())
+
+/**
+ * The hooks the team routes call after a membership ends. The membership change is already
+ * done, so these never fail the request: what they could not finish, the sweep finishes.
+ */
+export function createComposioDepartures(
+  deps: { request?: Request; available?: () => boolean } = {},
+) {
+  const request = deps.request ?? composioRequest
+  const available = deps.available ?? composioReady
+  const deleteAccount = (accountId: string) => deleteComposioAccountWith(request, accountId)
+  const { processRevocations } = departureRevoker(deleteAccount)
+  const { revokePending } = composioRevoker(deleteAccount, request)
+
+  async function settle(via: DepartureVia, run: () => Promise<Departed>) {
+    try {
+      const { accounts, attempts } = await run()
+
+      if (!available()) return
+      if (accounts.length) await processRevocations(accounts, accounts.length)
+      if (attempts.length) await revokePending({ _id: { $in: attempts } })
+    } catch (error) {
+      logEvent('warn', 'composio.departure.deferred', {
+        via,
+        errorName: error instanceof Error ? error.name : 'unknown',
+      })
+    }
+  }
+
+  return {
+    memberLeft: (teamId: string, userId: string, via: 'team_leave' | 'team_removal') =>
+      settle(via, () => departPair(teamId, userId, via)),
+    teamDeleted: (teamId: string) => settle('team_deleted', () => departTeam(teamId)),
+    sweep: async () => {
+      await reconcileDepartures()
+      await processRevocations()
+    },
+  }
+}
+
+let defaultDepartures: ReturnType<typeof createComposioDepartures> | undefined
+
+function departuresStore() {
+  defaultDepartures ??= createComposioDepartures()
+
+  return defaultDepartures
+}
+
+/** Called after a member leaves or is removed from a team. Never throws. */
+export const revokeComposioOnDeparture = (
+  teamId: string,
+  userId: string,
+  via: 'team_leave' | 'team_removal',
+) => departuresStore().memberLeft(teamId, userId, via)
+
+/** Called after a team is deleted, by its owner or by an operator. Never throws. */
+export const revokeComposioOnTeamDeletion = (teamId: string) =>
+  departuresStore().teamDeleted(teamId)
