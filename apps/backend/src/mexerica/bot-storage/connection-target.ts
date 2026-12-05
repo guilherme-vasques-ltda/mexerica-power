@@ -93,6 +93,7 @@ export function connectionTarget(
     })
 
     if (!allowed || privateHostReason(url)) invalid('This server does not allow that address')
+    if (url.protocol !== 'https:') invalid('The address must use https')
 
     // The operator frees the address, never a private network: where it resolves is checked too.
     return { endpoint: url.origin, region: input.region ?? 'us-east-1' }
