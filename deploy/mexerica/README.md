@@ -219,20 +219,23 @@ docker compose logs --since 10m backend | grep -E 'composio.departure.sweep_(don
 
 Conta só o `sweep_done` com hora depois da última subida do backend.
 
+**Só o backend.** Nos passos abaixo, suba ou recrie só o serviço `backend` (`docker compose up -d backend`). Nunca use o `docker compose up -d` geral da seção 5: ele sobe todos os serviços e reabre o túnel antes da varredura. O Compose fornecido não repassa `MEXERICA_COMPOSIO_GENERIC_KEYS` ao contêiner. Se você a pôs no `environment` do serviço `backend` no override, mudar o valor pede recriar o contêiner (`docker compose up -d --force-recreate backend`); `docker compose restart backend` mantém o valor antigo.
+
 Os passos:
 
 1. **Atualizar para esta versão.**
    1. Feche o tráfego: `docker compose stop cloudflared`.
-   2. Pare o backend antigo e suba o novo; nunca os dois ao mesmo tempo.
+   2. Pare o backend antigo e suba o novo só com `docker compose up -d backend`; nunca os dois ao mesmo tempo.
    3. Espere a varredura confirmada (acima). Com `revoking: true`, os pedidos ao fornecedor também rodaram.
    4. Reabra o tráfego: `docker compose up -d cloudflared`. Só então ligue a flag, se for o caso.
 2. **Voltar para uma versão anterior**, com esta versão ainda no ar:
-   1. Desligue a flag e reinicie o backend.
-   2. Revogue as conexões por chave: peça a cada pessoa que as remova no app, ou apague as contas no painel do fornecedor e, no Mongo, os documentos de `mexerica_composio_connections` com `genericKey: true` e de `mexerica_composio_connection_pending` com `genericKey: true`.
-   3. Feche o tráfego (`docker compose stop cloudflared`), para nenhuma saída nova acontecer depois da varredura final.
-   4. Reinicie o backend (`docker compose restart backend`) e espere a varredura confirmada. A fila vazia sozinha não prova nada: é a varredura que acha o que uma saída deixou para trás.
-   5. Confira que `mexerica_composio_revocations` está vazia: a versão antiga não processa essa fila. Uma linha com `failedAt` precisa ser revogada à mão no painel do fornecedor antes de ser apagada. Se ainda há linhas sem `failedAt`, espere a próxima varredura confirmada.
-   6. Pare esta versão, suba a anterior e só então reabra o tráfego (`docker compose up -d cloudflared`).
+   1. Desligue a flag e recrie o backend: `docker compose up -d --force-recreate backend`. Um `restart` não basta, porque mantém o valor antigo.
+   2. Revogue as conexões por chave: peça a cada pessoa que as remova no app, ou apague as contas no painel do fornecedor e, no Mongo, os documentos de `mexerica_composio_connections` com `genericKey: true`.
+   3. Revogue as tentativas por chave. Remover no app só alcança conexões concluídas, e as tentativas não entram na fila do passo 6. Confira no Mongo os documentos de `mexerica_composio_connection_pending` com `genericKey: true`; para cada um, apague a conta correspondente no painel do fornecedor e só então apague o documento.
+   4. Feche o tráfego (`docker compose stop cloudflared`), para nenhuma saída nova acontecer depois da varredura final.
+   5. Reinicie só o backend (`docker compose restart backend`) e espere a varredura confirmada. A fila vazia sozinha não prova nada: é a varredura que acha o que uma saída deixou para trás.
+   6. Confira que `mexerica_composio_revocations` está vazia: a versão antiga não processa essa fila. Uma linha com `failedAt` precisa ser revogada à mão no painel do fornecedor antes de ser apagada. Se ainda há linhas sem `failedAt`, espere a próxima varredura confirmada.
+   7. Pare esta versão, suba só o backend anterior (`docker compose up -d backend`, com a imagem anterior) e só então reabra o tráfego (`docker compose up -d cloudflared`).
 3. **Voltar a esta versão** depois de uma volta: o mesmo do passo 1. A anterior não revoga na saída da equipe; a varredura confirmada desta versão faz as saídas que ficaram para trás antes de o tráfego voltar.
 4. Desligar a flag sozinha basta para esta versão parar de usar as conexões por chave, mas não protege uma versão antiga.
 5. A conversão dos ids para minúsculas, feita na subida, não é desfeita na volta. A versão anterior acha as linhas quando recebe os ids em minúsculas, a forma que o app usa.

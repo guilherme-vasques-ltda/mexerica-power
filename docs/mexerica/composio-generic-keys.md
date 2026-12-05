@@ -4,7 +4,7 @@ Esta etapa estende o [fluxo de chave pessoal](composio-personal-key.md) aos dema
 
 ## Flag
 
-`MEXERICA_COMPOSIO_GENERIC_KEYS` vem **desligada**. Sem ela, o servidor não anuncia o recurso, as rotas de pedido respondem 404 (`composio_setup_requests_disabled`), nenhuma conexão por chave é concluída nem usada, e o app não mostra nada novo. Ela só tem efeito junto com o catálogo e as conexões do catálogo ligados.
+`MEXERICA_COMPOSIO_GENERIC_KEYS` vem **desligada**. Sem ela, o servidor não anuncia o recurso, as rotas de pedido respondem 404 (`composio_setup_requests_disabled`), nenhuma conexão por chave é concluída nem usada, e o app não mostra nada novo. Ela só tem efeito junto com o catálogo e as conexões do catálogo ligados. O Compose fornecido não a repassa ao contêiner: quem a configura no `environment` do serviço `backend` precisa recriar o contêiner (`docker compose up -d --force-recreate backend`) para mudar o valor; reiniciar mantém o antigo.
 
 ## Fluxo da chave
 
@@ -66,7 +66,7 @@ Uma réplica de versão anterior não adota uma tentativa de chave própria dest
 
 ## Para reverter
 
-Desligue a flag. As conexões `genericKey` deixam de ser usadas e de ser concluídas por esta versão; os pedidos ficam guardados. Para voltar a uma versão anterior, se a chave própria já foi usada, revogue antes as contas e limpe as conexões e tentativas `genericKey` (passo a passo em `deploy/mexerica/README.md`). Uma versão anterior não revoga na saída da equipe e não confere a entrada da conexão: se a pessoa saiu e voltou e a limpeza ainda não passou, ela usa a conexão da entrada encerrada, com a flag ligada ou desligada. Por isso, antes de voltar, feche o tráfego, espere uma varredura confirmada por `composio.departure.sweep_done` nesta versão e confira a fila (passo a passo em `deploy/mexerica/README.md`); a fila vazia sozinha não prova que a limpeza passou. A conversão dos ids para minúsculas não é desfeita: uma versão anterior acha as linhas quando recebe os ids em minúsculas, a forma usada pelo app. Apague as configurações criadas no fornecedor só depois de revogar as contas.
+Desligue a flag e recrie o contêiner do backend. As conexões `genericKey` deixam de ser usadas e de ser concluídas por esta versão; os pedidos ficam guardados. Para voltar a uma versão anterior, se a chave própria já foi usada, revogue antes as contas e limpe as conexões e tentativas `genericKey` (passo a passo em `deploy/mexerica/README.md`). Remover pelo app só alcança conexões concluídas: confira no Mongo as tentativas (`mexerica_composio_connection_pending` com `genericKey: true`) e revogue no fornecedor as contas delas antes da volta, porque elas não entram na fila de revogação. Nas trocas, suba ou recrie só o serviço `backend`; o `docker compose up -d` geral reabre o túnel. Uma versão anterior não revoga na saída da equipe e não confere a entrada da conexão: se a pessoa saiu e voltou e a limpeza ainda não passou, ela usa a conexão da entrada encerrada, com a flag ligada ou desligada. Por isso, antes de voltar, feche o tráfego, espere uma varredura confirmada por `composio.departure.sweep_done` nesta versão e confira a fila (passo a passo em `deploy/mexerica/README.md`); a fila vazia sozinha não prova que a limpeza passou. A conversão dos ids para minúsculas não é desfeita: uma versão anterior acha as linhas quando recebe os ids em minúsculas, a forma usada pelo app. Apague as configurações criadas no fornecedor só depois de revogar as contas.
 
 ## Pergunta em aberto (não provada)
 
