@@ -22,6 +22,8 @@ export type ComposioConnection = {
   composioAccountId: string
   authConfigId: string
   projectCandidate?: true
+  /** Connected with the member's own key on the hosted page, through the generic key flow. */
+  genericKey?: true
   projectBinding?: { revision: string; project: ComposioProject }
   identity: string | null
   status: 'active' | 'needs_reconnect'

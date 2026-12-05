@@ -98,13 +98,39 @@ export function showConnectError(reason: Exclude<CatalogConnectError, 'other_acc
 export function useStartCatalogConnection(teamId: string) {
   return useMutation(
     {
-      mutationFn: ({ toolkit, reconnect }: { toolkit: string; reconnect?: string }) =>
-        api.atlasStartCatalogConnection(teamId, toolkit, reconnect),
+      mutationFn: ({
+        toolkit,
+        reconnect,
+        key,
+      }: {
+        toolkit: string
+        reconnect?: string
+        key?: true
+      }) =>
+        key
+          ? api.atlasStartCatalogKeyConnection(teamId, toolkit, reconnect)
+          : api.atlasStartCatalogConnection(teamId, toolkit, reconnect),
       onError: (err) => {
         const reason = catalogConnectError(parseAtlasError(err).code)
 
         showConnectError(reason === 'other_account' ? 'failed' : reason)
       },
+    },
+    queryClient,
+  )
+}
+
+export function useRequestCatalogSetup(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({ toolkit }: { toolkit: string; name: string }) =>
+        api.atlasRequestCatalogSetup(teamId, toolkit),
+      onSuccess: (_result, { name }) => {
+        toast.success(t('Setup requested for {name}', { name }))
+
+        return refreshCatalog(teamId)
+      },
+      onError: (err) => toast.apiError(t('Could not send the request'), err),
     },
     queryClient,
   )

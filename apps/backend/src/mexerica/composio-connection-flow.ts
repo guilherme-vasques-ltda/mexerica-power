@@ -28,6 +28,14 @@ import {
   verifiedComposioAccount,
 } from './composio-connections'
 import {
+  canCompleteGenericKey,
+  genericKeyConfigFor,
+  genericKeyToolkit,
+  genericKeysEnabled,
+  isGenericKeyPending,
+} from './composio-generic-keys'
+import { deleteSetupRequestsOf } from './composio-setup-requests'
+import {
   canCompletePersonalKey,
   definitivePersonalKeyRefusal,
   personalKeyNeedsSetup,
@@ -51,12 +59,14 @@ export function createComposioConnectionStore(
     catalog?: Catalog
     authConfigId?: typeof composioAuthConfigId
     personalKeyConfigs?: PersonalKeyConfigs
+    genericKeys?: boolean
   } = {},
 ) {
   const request: Request = deps.request ?? composioRequest
   const catalog = deps.catalog ?? createComposioCatalog()
   const authConfig = deps.authConfigId ?? composioAuthConfigId
   const keyConfigs = deps.personalKeyConfigs ?? config.byos.mexericaComposioPersonalKeyConfigs
+  const genericKeys = () => deps.genericKeys ?? genericKeysEnabled()
 
   const deleteAccount = (accountId: string) =>
     deleteComposioAccountWith(request, accountId).catch((error: unknown) => {
@@ -86,7 +96,8 @@ export function createComposioConnectionStore(
       )
     }
     const { teamId, userId, toolkit, personalKey, projectCandidate } = args
-    const prepared = personalKey && requirePersonalKeyConfig(keyConfigs, toolkit)
+    const genericKey = Boolean(personalKey) && genericKeys() && genericKeyToolkit(toolkit)
+    const prepared = personalKey && !genericKey && requirePersonalKeyConfig(keyConfigs, toolkit)
 
     if (!prepared && !projectCandidate && isRestrictedCatalogToolkit(toolkit)) {
       throw personalKeyNeedsSetup()
@@ -101,9 +112,15 @@ export function createComposioConnectionStore(
     if (service.authState !== (personalKey ? 'personal_key' : 'composio_managed')) {
       throw personalKeyNeedsSetup()
     }
-    const authConfigId = prepared
-      ? await preparedPersonalKeyConfig(request, prepared.toolkit, prepared.id)
-      : await authConfig(toolkit)
+    const authConfigId = genericKey
+      ? await preparedPersonalKeyConfig(
+          request,
+          toolkit,
+          await genericKeyConfigFor(request, toolkit),
+        )
+      : prepared
+        ? await preparedPersonalKeyConfig(request, prepared.toolkit, prepared.id)
+        : await authConfig(toolkit)
     const state = randomBytes(32).toString('base64url')
     const openedAt = new Date()
     const expiresAt = new Date(openedAt.getTime() + PENDING_TTL_MS)
@@ -203,6 +220,10 @@ export function createComposioConnectionStore(
       await retire(pending)
       throw personalKeyNeedsSetup()
     }
+    if (!(await canCompleteGenericKey(pending, genericKeys()))) {
+      await retire(pending)
+      throw personalKeyNeedsSetup()
+    }
     const verified = await verifiedComposioAccount(request, pending).catch(
       async (error: unknown) => {
         await releaseSlot(pending)
@@ -247,7 +268,11 @@ export function createComposioConnectionStore(
       composioUserId: composioUserIdFor(pending.teamId, pending.userId),
       composioAccountId: pending.composioAccountId,
       authConfigId: pending.authConfigId,
-      ...(pending.projectCandidate || pending.personalKey ? { projectCandidate: true } : {}),
+      ...(isGenericKeyPending(pending)
+        ? { genericKey: true as const }
+        : pending.projectCandidate || pending.personalKey
+          ? { projectCandidate: true as const }
+          : {}),
       identity: verified.identity,
       status: 'active',
       createdAt: now,
@@ -282,7 +307,20 @@ export function createComposioConnectionStore(
     await revokePending({}, EXPIRED_SWEEP_BATCH)
   }
 
-  return { start, callback: mintCompletionCode, complete, remove, removeAll, sweep }
+  async function removeEverythingOf(userId: string) {
+    await removeAll(userId)
+    await deleteSetupRequestsOf(userId)
+  }
+
+  return {
+    start,
+    callback: mintCompletionCode,
+    complete,
+    remove,
+    removeAll: removeEverythingOf,
+    sweep,
+    catalog,
+  }
 }
 
 let defaultStore: ReturnType<typeof createComposioConnectionStore> | undefined

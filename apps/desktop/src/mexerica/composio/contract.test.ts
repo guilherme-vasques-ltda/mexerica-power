@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   catalogConnectError,
   catalogNameService,
+  catalogStartRoute,
   catalogUnavailable,
   isComposioConnectLink,
   parseCatalogCapabilities,
@@ -153,4 +154,79 @@ test('connection errors from the server become hand-written messages', () => {
   assert.equal(catalogConnectError('composio_service_needs_setup'), 'needs_setup')
   assert.equal(catalogConnectError('something_new'), 'failed')
   assert.equal(catalogConnectError(undefined), 'failed')
+})
+
+test('key services and setup requests need the capability: absent, or without connections, it stays off', () => {
+  const base = { composioCatalog: true, composioConnections: true }
+
+  assert.equal(parseCatalogCapabilities(base).genericKeys, undefined)
+  assert.equal(
+    parseCatalogCapabilities({ ...base, composioGenericKeys: 'yes' }).genericKeys,
+    undefined,
+  )
+  assert.equal(
+    parseCatalogCapabilities({ composioCatalog: true, composioGenericKeys: true }).genericKeys,
+    undefined,
+  )
+  assert.equal(parseCatalogCapabilities({ ...base, composioGenericKeys: true }).genericKeys, true)
+})
+
+test('a key service starts only on a server that announced key services', () => {
+  const announced = parseCatalogCapabilities({
+    composioCatalog: true,
+    composioConnections: true,
+    composioGenericKeys: true,
+  })
+  const old = parseCatalogCapabilities({ composioCatalog: true, composioConnections: true })
+
+  assert.equal(
+    catalogStartRoute('tavily', announced, undefined, 'personal_key'),
+    'start-personal-key',
+  )
+  assert.equal(catalogStartRoute('tavily', old, undefined, 'personal_key'), null)
+  assert.equal(catalogStartRoute('tavily', announced, undefined, 'composio_managed'), 'start')
+  assert.equal(catalogStartRoute('tavily', announced), 'start')
+  assert.equal(catalogStartRoute('posthog', announced, undefined, 'personal_key'), null)
+  assert.equal(catalogStartRoute('../x', announced, undefined, 'personal_key'), null)
+})
+
+test('only a true "already requested" mark is kept on a service', () => {
+  const row = (extra: object) => ({
+    slug: 'zoho',
+    name: 'Zoho',
+    description: '',
+    logoUrl: null,
+    authState: 'needs_setup',
+    ...extra,
+  })
+  const page = parseCatalogPage({
+    items: [row({ setupRequested: true }), row({ setupRequested: 'yes' }), row({})],
+  })
+
+  assert.deepEqual(
+    page.items.map((item) => item.setupRequested),
+    [true, undefined, undefined],
+  )
+})
+
+test('a connection made with the own key is marked so it reconnects through the key flow', () => {
+  const row = (extra: object) => ({
+    id: 'c1',
+    toolkit: 'tavily',
+    serviceName: 'Tavily',
+    status: 'needs_reconnect',
+    displayName: 'Tavily 1',
+    name: null,
+    number: 1,
+    ...extra,
+  })
+  const parsed = parseCatalogConnections({
+    version: 1,
+    connections: [row({ key: true }), row({ key: 'yes' }), row({})],
+  })
+
+  assert.deepEqual(
+    parsed?.map((connection) => connection.key),
+    [true, undefined, undefined],
+  )
 })

@@ -1,0 +1,39 @@
+# Chave própria e pedido de preparo no catálogo
+
+Esta etapa estende o [fluxo de chave pessoal](composio-personal-key.md) aos demais serviços do catálogo do Mexerica Plugins que pedem a chave da própria pessoa (`personal_key`) e registra pedidos de preparo para os serviços que ainda não estão prontos (`needs_setup`). PostHog, Brave Search, Sentry e PostHog MCP mantêm o fluxo e o despacho restrito que já tinham; nada muda para eles.
+
+## Flag
+
+`MEXERICA_COMPOSIO_GENERIC_KEYS` vem **desligada**. Sem ela, o servidor não anuncia o recurso, as rotas de pedido respondem 404 (`composio_setup_requests_disabled`), nenhuma conexão por chave é concluída nem usada, e o app não mostra nada novo. Ela só tem efeito junto com o catálogo e as conexões do catálogo ligados.
+
+## Fluxo da chave
+
+1. A pessoa escolhe um serviço `personal_key` e toca em Conectar. O servidor usa **uma** configuração de autenticação por serviço (coleção `mexerica_composio_generic_key_configs`), criada na primeira vez. Se duas criações disputarem, a perdedora apaga a própria cópia e usa a vencedora.
+2. A chave é digitada somente na página HTTPS do Mexerica Plugins. O servidor e o app nunca a recebem.
+3. Antes de ler a conta, o servidor exige que o projeto mascare chaves e confere que a configuração da conta ainda é a armazenada. Ao concluir, recusa se a flag foi desligada ou se a configuração mudou. A conexão fica marcada `genericKey` e a lista a devolve com `key: true`, para o app reconectar pelo mesmo fluxo.
+4. Para usar a conta, o servidor repete essas conferências e esconde do bot qualquer texto de erro vindo do serviço.
+
+## Pedido de preparo
+
+`POST /composio-connections/setup-requests` (qualquer membro logado, só para serviço `needs_setup`) registra o pedido; há no máximo 20 por pessoa, um por serviço. `GET` da mesma rota exige administrador da equipe e lista só os pedidos da própria equipe. Remover todas as conexões da pessoa também apaga os pedidos dela. O catálogo devolve `setupRequested: true` nos serviços já pedidos.
+
+## Contrato app e servidor
+
+- O servidor anuncia `composioGenericKeys: true` em `GET /composio-catalog/capabilities`, só com a flag ligada e as conexões do catálogo ativas.
+- App novo, servidor antigo ou flag desligada: sem a capacidade o app mantém o aviso antigo e não oferece Conectar por chave nem Pedir preparo; o `/start` existente nunca abre conexão por chave.
+- App antigo, servidor novo: o app antigo não conhece os campos novos (`key`, `setupRequested`) e os ignora; não abre o fluxo de chave.
+- Dado criado pelo servidor novo (conexão `genericKey`) não é adotado pelo fluxo antigo.
+
+## Para reverter
+
+Desligue a flag. As conexões `genericKey` deixam de ser usadas e de ser concluídas; os pedidos ficam guardados. Apague as configurações criadas no fornecedor só depois de revogar as contas.
+
+## Pergunta em aberto (não provada)
+
+O corpo de `POST /auth_configs` está em uma única função, `genericKeyAuthConfigBody`. A referência pública mostra `authScheme` no exemplo HTTP e `auth_scheme` no exemplo do SDK. Ninguém testou contra a conta real. O servidor valida a resposta campo a campo e confere a configuração devolvida na criação (serviço pedido, esquema de chave e não gerenciada pelo fornecedor) antes de abrir qualquer link; um formato errado recusa a conexão, não a enfraquece.
+
+Perguntas para confirmar na conta real, antes de ligar a flag:
+
+1. O corpo aceito usa `authScheme` ou `auth_scheme`?
+2. A resposta de `POST /auth_configs` e o `GET /auth_configs/{id}` trazem `auth_scheme`, `is_composio_managed` e `toolkit.slug` com esses nomes?
+3. O projeto mascara as chaves para toda configuração criada pela API?

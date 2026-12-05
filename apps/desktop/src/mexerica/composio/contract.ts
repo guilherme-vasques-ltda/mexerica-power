@@ -9,6 +9,8 @@ export type CatalogService = {
   description: string
   logoUrl: string | null
   authState: CatalogAuthState
+  /** The server says this member already asked for the service to be set up. */
+  setupRequested?: true
 }
 
 export type CatalogPage = { items: CatalogService[]; nextCursor: string | null }
@@ -22,6 +24,8 @@ export type CatalogConnection = {
   name: string | null
   number: number | null
   project?: 'pending' | 'bound'
+  /** Connected with the member's own key: it reconnects through the key flow. */
+  key?: true
 }
 
 export type CatalogCapabilities = {
@@ -30,6 +34,8 @@ export type CatalogCapabilities = {
   /** The chat connect card's version; absent on a server that has none, which gets plain questions. */
   chatConnect?: number
   projectConnectors?: true
+  /** Services that take the member's own key connect here, and setup can be requested. */
+  genericKeys?: true
   personalKeys?: ('posthog' | 'brave_search')[]
   braveQuery?: true
   mcpQueryProfiles?: ('context7' | 'firecrawl')[]
@@ -96,6 +102,7 @@ export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
     catalog,
     connections,
     ...(connections && body?.composioProjectConnectors === true ? { projectConnectors: true } : {}),
+    ...(connections && body?.composioGenericKeys === true ? { genericKeys: true } : {}),
     ...(personalKeys.length ? { personalKeys } : {}),
     ...(personalKeys.includes('brave_search') && body?.composioBraveQuery === true
       ? { braveQuery: true }
@@ -110,7 +117,14 @@ export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
   }
 }
 
-export function catalogStartRoute(toolkit: string, caps?: CatalogCapabilities, reconnect?: string) {
+export const catalogSlug = (toolkit: string) => SLUG.test(toolkit)
+
+export function catalogStartRoute(
+  toolkit: string,
+  caps?: CatalogCapabilities,
+  reconnect?: string,
+  authState?: CatalogAuthState,
+) {
   if (!SLUG.test(toolkit) || queryMcpSlugs.has(toolkit)) return null
   if (toolkit === 'sentry') return caps?.projectConnectors && !reconnect ? 'start-project' : null
   if (toolkit === 'posthog')
@@ -118,6 +132,7 @@ export function catalogStartRoute(toolkit: string, caps?: CatalogCapabilities, r
       ? 'start-personal-key'
       : null
   if (toolkit === 'brave_search') return caps?.braveQuery ? 'start-personal-key' : null
+  if (authState === 'personal_key') return caps?.genericKeys ? 'start-personal-key' : null
 
   return 'start'
 }
@@ -162,6 +177,7 @@ function catalogService(value: unknown): CatalogService | null {
     description: pluginsBrandText(row.description),
     logoUrl: logo?.protocol === 'https:' ? logo.href : null,
     authState: row.authState as CatalogAuthState,
+    ...(row.setupRequested === true ? { setupRequested: true as const } : {}),
   }
 }
 
@@ -216,6 +232,7 @@ function catalogConnection(value: unknown): CatalogConnection | null {
     name,
     number,
     ...(row.project === 'pending' || row.project === 'bound' ? { project: row.project } : {}),
+    ...(row.key === true ? { key: true as const } : {}),
   }
 }
 

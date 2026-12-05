@@ -19,7 +19,9 @@ import {
   composioNameSource,
   ready,
 } from './composio-connections'
+import { genericKeysEnabled } from './composio-generic-keys'
 import { bindComposioProject, composioProject } from './composio-project-tools'
+import { createSetupRequestRoutes } from './composio-setup-requests'
 import { connectionNames } from './connection-names'
 
 import type { ComposioConnection } from './composio-connections'
@@ -29,6 +31,7 @@ type Flags = {
   mexericaComposioCatalog: boolean
   mexericaConnectionNames: boolean
   mexericaComposioProjectConnectors?: boolean
+  mexericaComposioGenericKeys?: boolean
   composio: { apiKey?: string }
 }
 
@@ -104,6 +107,7 @@ export async function namedViews(userId: string, rows: ComposioConnection[], nam
       ...((row.toolkit === 'sentry' || row.toolkit === 'posthog') && row.projectCandidate
         ? { project: row.projectBinding ? ('bound' as const) : ('pending' as const) }
         : {}),
+      ...(row.genericKey ? { key: true as const } : {}),
       ...views.get(id)!,
     }
   })
@@ -157,6 +161,14 @@ export function createComposioConnectionRoutes(
       }),
     )
   })
+
+  team.route(
+    '/setup-requests',
+    createSetupRequestRoutes({
+      catalog: store.catalog,
+      enabled: () => genericKeysEnabled(flags),
+    }),
+  )
 
   team.post('/start-personal-key', zv('json', startBody), async (c) => {
     const { toolkit, reconnect } = c.req.valid('json')

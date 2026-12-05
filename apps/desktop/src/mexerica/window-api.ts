@@ -23,6 +23,8 @@ export type MexericaWindowApi = {
   atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
   atlasStartCatalogConnection(teamId: string, toolkit: string, again?: string): Promise<void>
   atlasConnectCatalogInWindow(teamId: string, toolkit: string): Promise<CatalogConnectionResult>
+  atlasStartCatalogKeyConnection(teamId: string, toolkit: string, again?: string): Promise<void>
+  atlasRequestCatalogSetup(teamId: string, toolkit: string): Promise<void>
   atlasChatConnectAnswer(teamId: string, answer: ChatConnectAnswer): Promise<ChatConnectAnswered>
   atlasBindCatalogProject(teamId: string, id: string, project: CatalogProject): Promise<void>
   atlasCatalogConnectionAsNew(state: string): Promise<CatalogConnectionResult>

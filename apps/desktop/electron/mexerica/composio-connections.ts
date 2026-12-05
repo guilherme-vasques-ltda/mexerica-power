@@ -2,6 +2,7 @@ import { publicProtocol } from '../../../backend/src/mexerica/app-link.ts'
 import {
   catalogUnavailable,
   catalogProject,
+  catalogSlug,
   catalogStartRoute,
   isComposioConnectLink,
   parseCatalogCapabilities,
@@ -96,12 +97,25 @@ export function listCatalogConnections(teamId: string) {
   )
 }
 
-export async function beginCatalogConnection(teamId: string, toolkit: string, reconnect?: string) {
+/** `by: 'key'` is the member's own key on the hosted page; only a server that announced it takes it. */
+export async function beginCatalogConnection(
+  teamId: string,
+  toolkit: string,
+  reconnect?: string,
+  by?: 'key',
+) {
   const account = await signedIn()
   const route =
-    catalogStartRoute(toolkit) === 'start'
-      ? 'start'
-      : catalogStartRoute(toolkit, await readCatalogCapabilities(account), reconnect)
+    by === 'key'
+      ? catalogStartRoute(
+          toolkit,
+          await readCatalogCapabilities(account),
+          reconnect,
+          'personal_key',
+        )
+      : catalogStartRoute(toolkit) === 'start'
+        ? 'start'
+        : catalogStartRoute(toolkit, await readCatalogCapabilities(account), reconnect)
 
   if (!route) throw new Error('This service is not prepared on the server.')
   const started = await call<{ state?: unknown; authorizeUrl?: unknown }>(
@@ -161,9 +175,25 @@ export async function bindCatalogProject(
   })
 }
 
+/** Asks whoever runs the server to prepare a service that needs it; the server answers once per person. */
+export async function requestCatalogSetup(teamId: string, toolkit: string): Promise<void> {
+  if (!catalogSlug(toolkit)) throw new Error('This service cannot be requested.')
+  await call(
+    'POST',
+    `${teamPath(teamId)}/setup-requests`,
+    { toolkit },
+    {
+      retry: false,
+      noRedirect: true,
+    },
+  )
+}
+
 export const catalogProjectChannels = {
   'atlas:bindCatalogProject': (_event: unknown, ...input: Parameters<typeof bindCatalogProject>) =>
     bindCatalogProject(...input),
+  'atlas:requestCatalogSetup': (_event: unknown, teamId: string, toolkit: string) =>
+    requestCatalogSetup(teamId, toolkit),
 }
 
 export function removeCatalogConnection(teamId: string, id: string): Promise<void> {

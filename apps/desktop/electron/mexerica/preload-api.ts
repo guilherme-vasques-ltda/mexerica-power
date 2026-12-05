@@ -21,6 +21,10 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again),
     atlasConnectCatalogInWindow: (teamId: string, toolkit: string) =>
       ipcRenderer.invoke('atlas:connectCatalogInWindow', teamId, toolkit),
+    atlasStartCatalogKeyConnection: (teamId: string, toolkit: string, again?: string) =>
+      ipcRenderer.invoke('atlas:startCatalogKeyConnection', teamId, toolkit, again),
+    atlasRequestCatalogSetup: (teamId: string, toolkit: string) =>
+      ipcRenderer.invoke('atlas:requestCatalogSetup', teamId, toolkit),
     atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>
       ipcRenderer.invoke('atlas:chatConnectAnswer', teamId, answer),
     atlasBindCatalogProject: (teamId: string, id: string, project: CatalogProject) =>
