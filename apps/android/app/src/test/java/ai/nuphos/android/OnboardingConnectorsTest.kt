@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import ai.nuphos.android.R
@@ -68,7 +69,7 @@ class OnboardingConnectorsTest {
     @Test fun everyToolHasItsOwnTryPromptInEveryLanguage() {
         val values = File(System.getProperty("nuphos.strings")!!)
         val locales = values.parentFile!!.listFiles { dir -> dir.name.startsWith("values") && File(dir, "strings_onboarding.xml").exists() }!!
-        assertEquals(9, locales.size)
+        assertEquals(10, locales.size)
         val names = R.string::class.java.fields.associate { it.getInt(null) to it.name }
         for (tool in OnboardingConnectors.tools) {
             assertTrue(tool.key, Words(tool.tryPrompt).startsWith("${tool.title} is connected. Please "))
