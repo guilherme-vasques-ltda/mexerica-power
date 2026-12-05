@@ -40,14 +40,14 @@ that release's tag**, so what runs is what shipped with it. `install.test.sh` an
 
 ## Source map
 
-| File | Role |
-| --- | --- |
-| `main.rs`, `cli.rs` | argument parsing and command dispatch |
-| `app.rs`, `render.rs`, `transcript.rs` | the full-screen TUI and conversation rendering |
-| `api.rs` | REST calls and the chat event stream |
-| `login.rs`, `config.rs`, `secret.rs`, `accounts.rs` | sign-in, config file, OS keychain storage, team switching |
-| `agent.rs`, `service.rs` | `nuphos agent` (local runtimes) and the systemd/launchd service |
-| `bots.rs`, `triggers.rs`, `vault.rs`, `shared.rs` | Bots, Triggers, the vault, shared helpers |
+| File                                                | Role                                                            |
+| --------------------------------------------------- | --------------------------------------------------------------- |
+| `main.rs`, `cli.rs`                                 | argument parsing and command dispatch                           |
+| `app.rs`, `render.rs`, `transcript.rs`              | the full-screen TUI and conversation rendering                  |
+| `api.rs`                                            | REST calls and the chat event stream                            |
+| `login.rs`, `config.rs`, `secret.rs`, `accounts.rs` | sign-in, config file, OS keychain storage, team switching       |
+| `agent.rs`, `service.rs`                            | `nuphos agent` (local runtimes) and the systemd/launchd service |
+| `bots.rs`, `triggers.rs`, `vault.rs`, `shared.rs`   | Bots, Triggers, the vault, shared helpers                       |
 
 ## Interactive and scripted use
 

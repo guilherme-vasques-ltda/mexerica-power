@@ -24,15 +24,15 @@ away from the desk.
 
 ## Targets
 
-| Target / folder | Purpose |
-| --- | --- |
-| `nuphos-ios/` | the app: `NuphosApp.swift`, `Models/`, `Services/`, `Views/` |
-| `NuphosNotifications/` | notification service extension: draws a Bot's face or a Task's runtime mark using only identity the server supplies |
-| `NuphosShare/` | share extension for sending content into a conversation |
-| `NuphosWidgets/` | widgets and the turn Live Activity |
-| `Shared/` | code and strings shared across targets (`SessionLink`, `TurnActivityAttributes`, `Localizable.xcstrings`) |
-| `BotAvatars/`, `ShareSupport/` | assets and helpers |
-| `tests/`, `UITests/` | unit tests (~80 files) and UI tests (~70 files) |
+| Target / folder                | Purpose                                                                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `nuphos-ios/`                  | the app: `NuphosApp.swift`, `Models/`, `Services/`, `Views/`                                                        |
+| `NuphosNotifications/`         | notification service extension: draws a Bot's face or a Task's runtime mark using only identity the server supplies |
+| `NuphosShare/`                 | share extension for sending content into a conversation                                                             |
+| `NuphosWidgets/`               | widgets and the turn Live Activity                                                                                  |
+| `Shared/`                      | code and strings shared across targets (`SessionLink`, `TurnActivityAttributes`, `Localizable.xcstrings`)           |
+| `BotAvatars/`, `ShareSupport/` | assets and helpers                                                                                                  |
+| `tests/`, `UITests/`           | unit tests (~80 files) and UI tests (~70 files)                                                                     |
 
 ## Services
 
@@ -95,7 +95,7 @@ or backend URLs are recorded.
 - UI tests (`nuphos-iosUITests`) take about an hour serially, so they run nightly
   on `main` and on demand (`.github/workflows/ios-ui.yml`), not on every PR. A
   failed nightly opens or updates an issue.
-- `tests/ui-evidence.sh` runs a new UI test against a *before* and *after*
+- `tests/ui-evidence.sh` runs a new UI test against a _before_ and _after_
   checkout and fails unless it fails before the fix and passes after, with a
   control test proving the build launched.
 

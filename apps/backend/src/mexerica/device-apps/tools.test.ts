@@ -4,6 +4,7 @@ import { memoryGrantStore } from './test-doubles'
 import { deviceAppsToolModule, runDeviceApp } from './tools'
 
 import type { DeviceAppCard } from './approval'
+import type { LiveTurn } from './live-turn'
 import type { DeviceAppToolDeps } from './tools'
 import type { DeviceAppCall } from './transport'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -19,6 +20,16 @@ const ctx: PreviewToolContext = {
   turnOrigin: 'user',
   locale: 'pt-BR',
 }
+const TURN: LiveTurn = {
+  userId: ANA,
+  teamId: 'team-1',
+  sessionId: BOT,
+  turnKey: 'turn-1',
+  jti: 'token-1',
+  mintedAt: 1_000,
+  messageId: 'm1',
+}
+const liveIf = (live: boolean) => Promise.resolve(live ? TURN : null)
 
 function setup(over: Partial<DeviceAppToolDeps> = {}, approve = true) {
   const calls: DeviceAppCall[] = []
@@ -33,7 +44,7 @@ function setup(over: Partial<DeviceAppToolDeps> = {}, approve = true) {
     ],
     hosts: () => Promise.resolve([MAC]),
     grants,
-    liveTurn: () => Promise.resolve(true),
+    liveTurn: () => liveIf(true),
     member: () => Promise.resolve(true),
     approve: (_ctx, _target, card) => {
       cards.push(card)
@@ -234,7 +245,7 @@ describe('the device_app tool', () => {
   })
 
   test('only a message the person typed: not another agent, a bridge or a token', async () => {
-    const { deps, calls, grants } = setup({ liveTurn: () => Promise.resolve(false) })
+    const { deps, calls, grants } = setup({ liveTurn: () => liveIf(false) })
 
     await grants.set(
       { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: MAC.deviceId, app: 'calendar' },
@@ -300,7 +311,7 @@ describe('the device_app tool', () => {
 
           return Promise.resolve(true)
         },
-        liveTurn: () => Promise.resolve(!(lost === 'turn' && state.carded)),
+        liveTurn: () => liveIf(!(lost === 'turn' && state.carded)),
         member: () => Promise.resolve(!(lost === 'team' && state.carded)),
         hosts: () => Promise.resolve(lost === 'device' && state.carded ? [] : [MAC]),
       })
@@ -312,5 +323,44 @@ describe('the device_app tool', () => {
       expect(state.carded).toBe(true)
       expect(calls).toEqual([])
     }
+  })
+
+  test('the device hears the team, the turn’s identity and a check that fails once the grant, team or turn ends', async () => {
+    let live = true
+    let member = true
+    const seen: { teamId?: string; turn?: LiveTurn; checks: boolean[] } = { checks: [] }
+    const { deps, grants } = setup({
+      liveTurn: () => liveIf(live),
+      member: () => Promise.resolve(member),
+      transport: {
+        call: async (target, _call, still) => {
+          seen.teamId = target.teamId
+          seen.turn = target.turn
+          seen.checks.push((await still?.()) ?? false)
+          await grants.set(key, null)
+          seen.checks.push((await still?.()) ?? true)
+          await grants.set(key, 'read')
+          member = false
+          seen.checks.push((await still?.()) ?? true)
+          member = true
+          live = false
+          seen.checks.push((await still?.()) ?? true)
+
+          return { ok: true, data: null }
+        },
+      },
+    })
+    const key = {
+      userId: ANA,
+      teamId: 'team-1',
+      botId: BOT,
+      deviceId: MAC.deviceId,
+      app: 'calendar' as const,
+    }
+
+    await grants.set(key, 'read')
+    await runDeviceApp(ctx, { app: 'calendar', operation: 'list_events' }, deps)
+
+    expect(seen).toEqual({ teamId: 'team-1', turn: TURN, checks: [true, false, false, false] })
   })
 })

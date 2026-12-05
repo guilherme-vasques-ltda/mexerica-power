@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { Collection } from 'mongodb'
 
 import { closeDb, connectDb, db } from '@/lib/db'
 
 import { DEFAULT_REPLY_LIMITS } from './reply-limits'
-import { nextReplyAt, reserveReply } from './reply-pace'
+import { forgetPace, nextReplyAt, reserveReply } from './reply-pace'
 
 const hasMongo = Boolean(process.env.TEST_MONGODB_URI)
 const bot = 'bot_pace'
@@ -68,9 +69,15 @@ describe.skipIf(!hasMongo)('reply pace with MongoDB', () => {
   test('a reply taken counts for the gaps; one refused leaves no trace', async () => {
     const clock = () => t0
 
-    expect(await reserveReply(bot, 'a', limits, null, clock)).toEqual({ ok: true })
+    expect(await reserveReply(bot, 'a', limits, null, clock)).toEqual({
+      ok: true,
+      by: expect.any(String),
+    })
     expect(await reserveReply(bot, 'b', limits, null, clock)).toEqual({ ok: false, waitMs: 10_000 })
-    expect(await reserveReply(bot, 'b', limits, null, () => at(10))).toEqual({ ok: true })
+    expect(await reserveReply(bot, 'b', limits, null, () => at(10))).toEqual({
+      ok: true,
+      by: expect.any(String),
+    })
     expect(await reserveReply(bot, 'a', limits, null, () => at(20))).toEqual({
       ok: false,
       waitMs: 10_000,
@@ -78,5 +85,57 @@ describe.skipIf(!hasMongo)('reply pace with MongoDB', () => {
     const doc = await pace().findOne({ _id: bot } as never)
 
     expect(doc?.recent).toHaveLength(2)
+  })
+
+  test('a reply forgets only the pace it wrote, never a later one, even after a fresh start', async () => {
+    const first = await reserveReply(bot, 'a', limits, null, () => t0)
+    const second = await reserveReply(bot, 'b', limits, null, () => at(10))
+
+    await forgetPace(bot, first.ok ? first.by : undefined)
+    expect(await pace().findOne({ _id: bot } as never)).not.toBeNull()
+    await forgetPace(bot)
+    const fresh = await reserveReply(bot, 'c', limits, null, () => at(20))
+
+    await forgetPace(bot, second.ok ? second.by : undefined)
+    await forgetPace(bot, first.ok ? first.by : undefined)
+    expect(await pace().findOne({ _id: bot } as never)).not.toBeNull()
+    await forgetPace(bot, fresh.ok ? fresh.by : undefined)
+    expect(await pace().findOne({ _id: bot } as never)).toBeNull()
+  })
+
+  test('a reply that read a pace since deleted and started again never writes over the new one', async () => {
+    await reserveReply(bot, 'a', limits, null, () => t0)
+    const read = Object.getOwnPropertyDescriptor(Collection.prototype, 'findOne')?.value as (
+      ...args: never[]
+    ) => Promise<unknown>
+    let raced = false
+
+    Collection.prototype.findOne = async function (this: Collection, ...args: never[]) {
+      const doc = await read.apply(this, args)
+
+      if (!raced && this.collectionName === 'mexerica_whatsapp_pace') {
+        raced = true
+        await pace().deleteOne({ _id: bot } as never)
+        await pace().insertOne({
+          _id: bot,
+          v: 1,
+          by: 'new',
+          recent: [],
+          lastAt: null,
+          chats: {},
+        } as never)
+      }
+
+      return doc
+    } as never
+    try {
+      await reserveReply(bot, 'b', limits, null, () => at(25))
+    } finally {
+      Collection.prototype.findOne = read as never
+    }
+    const doc = await pace().findOne({ _id: bot } as never)
+
+    expect(raced).toBe(true)
+    expect(Object.keys(doc?.chats ?? {})).not.toContain('a')
   })
 })

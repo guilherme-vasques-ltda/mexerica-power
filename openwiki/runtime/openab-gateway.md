@@ -44,12 +44,12 @@ cargo build --release --locked --features unified
 
 `Cargo.toml` defines a workspace and the root `openab` binary:
 
-| Crate | Role |
-| --- | --- |
-| `crates/openab-core` | agent session pool and ACP client side (`acp/`: connection, pool, protocol, session state, session credentials, steering), configuration, chat adapters (Discord, Slack), cron and reminders, secrets, redaction, file store |
-| `crates/openab-gateway` | HTTP/WebSocket server (axum) with adapters: the **ACP server** and the runtime operator surfaces (console, pairing, credentials, login, jobs, terminals, usage, session operations and snapshots), plus other chat gateways |
-| `crates/openab-mcp` | shared MCP runtime: outbound connections to downstream MCP servers and the inbound agent-facing MCP facade |
-| root `src/` | `main.rs`, the unified adapter glue, `ctl.rs`, and the MCP-over-ACP tunnel bridge that is the only place depending on both core and gateway |
+| Crate                   | Role                                                                                                                                                                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crates/openab-core`    | agent session pool and ACP client side (`acp/`: connection, pool, protocol, session state, session credentials, steering), configuration, chat adapters (Discord, Slack), cron and reminders, secrets, redaction, file store |
+| `crates/openab-gateway` | HTTP/WebSocket server (axum) with adapters: the **ACP server** and the runtime operator surfaces (console, pairing, credentials, login, jobs, terminals, usage, session operations and snapshots), plus other chat gateways  |
+| `crates/openab-mcp`     | shared MCP runtime: outbound connections to downstream MCP servers and the inbound agent-facing MCP facade                                                                                                                   |
+| root `src/`             | `main.rs`, the unified adapter glue, `ctl.rs`, and the MCP-over-ACP tunnel bridge that is the only place depending on both core and gateway                                                                                  |
 
 The `unified` feature compiles every gateway adapter, including `acp`, into the
 single binary.
