@@ -1291,6 +1291,44 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     }
   })
 
+  test('a deletion whose first pass stopped before the mark: nothing personal starts, completes or moves, and the sweep closes the rest', async () => {
+    const requests = db().collection('account_deletion_requests')
+    const app = teamApp(member, 'EDITOR')
+    const authorized = await teamConnection({ by: member })
+    const started = await app.request('/c/start', json({ toolkit: 'notion' }))
+
+    expect(started.status).toBe(200)
+    const { state, authorizeUrl } = (await started.json()) as {
+      state: string
+      authorizeUrl: string
+    }
+    const accountId = authorizeUrl.split('/').pop()!
+
+    accounts.get(accountId)!.status = 'ACTIVE'
+    const page = await (await app.request(`/public/callback?state=${state}&status=success`)).text()
+    const code = /code=([A-Za-z0-9_-]+)/u.exec(page)?.[1]
+
+    // The request is saved; the first pass stopped before it marked anyone.
+    await requests.insertOne({ _id: member, status: 'requested' } as never)
+    try {
+      expect((await app.request('/c/start', json({ toolkit: 'notion' }))).status).toBe(403)
+      expect((await app.request('/c/complete', json({ state, code }))).status).toBe(403)
+      expect(await composioConnections().countDocuments({ teamId: team, userId: member })).toBe(0)
+      expect(deleted).toContain(accountId)
+      const entry = MEXERICA_TEAM_DATA.find((e) => e.collection === 'mexerica_composio_connections')
+
+      await entry!.sweep!(new Date(0))
+      expect(await composioConnections().countDocuments({ _id: new ObjectId(authorized.id) })).toBe(
+        0,
+      )
+      expect(await revocations().findOne({ _id: authorized.accountId } as never)).toEqual(
+        expect.objectContaining({ via: 'account_deleted' }),
+      )
+    } finally {
+      await requests.deleteOne({ _id: member } as never)
+    }
+  })
+
   test("the removal mark alone stops the rows, and a leaving member's own bots stop too", async () => {
     const { id } = await teamConnection()
     const requests = db().collection('account_deletion_requests')

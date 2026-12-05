@@ -503,6 +503,23 @@ describe.skipIf(!mongoEnabled)(
       expect(await personalCredentials().countDocuments({ _id: drive._id })).toBe(1)
     })
 
+    test('a member whose deletion is asked for is not moved, even before any mark', async () => {
+      const drive = await credential('google-drive')
+      const app = appFor()
+      const requests = db().collection('account_deletion_requests')
+
+      switches('mexericaComposioCatalogGoogledrive')
+      await requests.insertOne({ _id: alice, status: 'requested' } as never)
+      try {
+        await app.screen()
+        expect(await app.catalogList()).toEqual([])
+        expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+        expect(await personalCredentials().countDocuments({ _id: drive._id })).toBe(1)
+      } finally {
+        await requests.deleteOne({ _id: alice } as never)
+      }
+    })
+
     test('disconnecting on the older route drops the copy and queues a revocation that outlives a provider failure', async () => {
       const drive = await credential('google-drive')
       const calendar = await credential('google-calendar')

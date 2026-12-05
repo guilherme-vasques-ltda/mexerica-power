@@ -17,6 +17,7 @@ import {
 import { pairMembership } from './composio-departure-marks'
 import { canonicalPair } from './composio-id-case'
 import { inUseCatalogRows } from './composio-google-live'
+import { leavingAmong } from './composio-team-connections'
 import {
   countedCatalogRows,
   migratedGoogleServices,
@@ -181,7 +182,8 @@ export async function migrateGooglePersonal(
 
   try {
     await withMemberRow(owner.userId, async (session, member) => {
-      if (member?.removedAt) return
+      // A deletion asked for moves nothing, even when its first pass stopped before the mark.
+      if (member?.removedAt || (await leavingAmong([owner.userId], session)).size) return
       const membership = await pairMembership(owner.teamId, owner.userId, session)
 
       if (membership.state !== 'active' || membership.entries !== 1) return

@@ -287,8 +287,8 @@ export async function closeAuthorizedBy(userId: string) {
 
 /**
  * Account deletions still open: what their first pass may not have closed is closed again.
- * It sets no removal mark: the request itself already keeps the account out of every team
- * write, and an account with nothing left gets no row written for it.
+ * It sets no removal mark: the request itself already refuses every new attempt, completion
+ * and Google move, personal or team, and an account with nothing left gets no row written.
  */
 export async function closeRequestedDeletions() {
   for await (const { _id } of db()

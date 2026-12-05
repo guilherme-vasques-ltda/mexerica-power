@@ -137,11 +137,9 @@ export async function reserveSlot(slot: PendingConnection) {
   await ensureTeamRow(slot)
 
   return withMemberLock(userId, async (session) => {
-    if (slot.space === 'team') {
-      await holdTeamRow(teamId, session)
-      // A deletion asked for while the provider answered still stops it here.
-      if ((await leavingAmong([userId], session)).size) throw deleting()
-    }
+    if (slot.space === 'team') await holdTeamRow(teamId, session)
+    // A deletion asked for, even one whose first pass stopped before the mark, stops it here.
+    if ((await leavingAmong([userId], session)).size) throw deleting()
     const current = await membershipFor(teamId, userId, session)
 
     if (current) slot.membership = current.generation
@@ -186,13 +184,11 @@ export async function adoptSlot(pending: PendingConnection, connection: Composio
   await ensureTeamRow(pending)
   await withMemberLock(pending.userId, async (session) => {
     refused = undefined
-    if (pending.space === 'team') {
-      await holdTeamRow(pending.teamId, session)
-      if ((await leavingAmong([pending.userId], session)).size) {
-        refused = deleting()
+    if (pending.space === 'team') await holdTeamRow(pending.teamId, session)
+    if ((await leavingAmong([pending.userId], session)).size) {
+      refused = deleting()
 
-        return
-      }
+      return
     }
     const claimed = await pendingConnections().findOne(
       {
