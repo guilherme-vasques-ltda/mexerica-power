@@ -220,7 +220,7 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
     const { ctx, space: own } = await space(c)
     const file = await fileInSpace(own, c.req.param('fileId')).catch(failed)
 
-    return c.json({ file: publicFile(await restoreFile(ctx, file)) })
+    return c.json({ file: publicFile(await restoreFile(ctx, file).catch(failed)) })
   })
 
   app.delete('/bots/:sessionId/mexerica-storage/files/:fileId', async (c) => {

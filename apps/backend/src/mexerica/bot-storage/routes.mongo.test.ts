@@ -210,6 +210,22 @@ describe.skipIf(!mongoEnabled)('a bot’s private storage on disk', () => {
     expect((await storageUsage().findOne({ _id: OWNER }))?.bytes).toBe(before)
   })
 
+  test('a file being deleted for good can no longer be restored', async () => {
+    const { id } = await upload('corrida.txt', 'abc')
+
+    await call(`${BOT}/mexerica-storage/files/${id}/trash`, 'POST')
+    await storageFiles().updateOne({ _id: id }, { $set: { purgingAt: new Date() } })
+    expect((await call(`${BOT}/mexerica-storage/files/${id}/restore`, 'POST')).status).toBe(409)
+    expect((await call(`${BOT}/mexerica-storage/files/${id}`, 'DELETE')).status).toBe(409)
+    expect((await storageFiles().findOne({ _id: id }))?.trashedAt).toBeDate()
+    await storageFiles().updateOne(
+      { _id: id },
+      { $set: { purgingAt: new Date(Date.now() - 11 * 60_000) } },
+    )
+    expect((await call(`${BOT}/mexerica-storage/files/${id}`, 'DELETE')).status).toBe(200)
+    expect(await storageFiles().findOne({ _id: id })).toBeNull()
+  })
+
   test('expired trash is deleted for good, and only that', async () => {
     const { id } = await upload('velho.txt', 'x')
     const kept = await upload('novo.txt', 'y')
