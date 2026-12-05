@@ -54399,6 +54399,64 @@
         }
       }
     },
+    "The voice key you chose is not working. Change it in Account > Voice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave de voz que elegiste no funciona. Cámbiala en Cuenta > Voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé vocale choisie ne fonctionne pas. Changez-la dans Compte > Voix."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunci suara yang Anda pilih tidak berfungsi. Ganti di Akun > Suara."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ音声キーが使えません。アカウント > 音声 で変更してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 음성 키가 작동하지 않습니다. 계정 > 음성에서 바꾸세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave de voz escolhida não está funcionando. Troque em Conta > Voz."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คีย์เสียงที่คุณเลือกใช้งานไม่ได้ เปลี่ยนได้ใน บัญชี > เสียง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你选择的语音密钥无法使用。请在“账号 > 语音”中更换。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你選擇的語音金鑰無法使用。請在「帳號 > 語音」中更換。"
+          }
+        }
+      }
+    },
     "The voice provider is busy. Try again later." : {
       "localizations" : {
         "es" : {

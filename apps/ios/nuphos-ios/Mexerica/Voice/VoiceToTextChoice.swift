@@ -7,12 +7,24 @@ enum VoiceToTextChoice {
 
     /// A provider only while the server transcribes with it and the person's key for it works. Until the
     /// person picks (nil), a saved key that works is used, since the server's own dictation needs a key
-    /// the server may not have; "Standard dictation" picked keeps the server's.
+    /// the server may not have; "Standard dictation" picked keeps the server's. A provider the person
+    /// picked is never swapped for another key or the server's dictation.
     static func provider(chosen: String?, offered: VoiceCapabilities?, keys: [VoiceKey]) -> String? {
         guard chosen != server, let offered else { return nil }
-        let usable = offered.stt.filter { provider in keys.contains { $0.provider == provider && $0.working } }
-        if let chosen, usable.contains(chosen) { return chosen }
+        let usable = usable(offered, keys)
+        if let chosen { return usable.contains(chosen) ? chosen : nil }
         return usable.first
+    }
+
+    /// A provider the person picked that cannot be used now, its key broken or gone or the server no longer
+    /// transcribing with it: dictation is refused until they pick again, never sent elsewhere.
+    static func lost(chosen: String?, offered: VoiceCapabilities?, keys: [VoiceKey]) -> Bool {
+        guard let chosen, chosen != server, let offered, !offered.stt.isEmpty else { return false }
+        return !usable(offered, keys).contains(chosen)
+    }
+
+    private static func usable(_ offered: VoiceCapabilities, _ keys: [VoiceKey]) -> [String] {
+        offered.stt.filter { provider in keys.contains { $0.provider == provider && $0.working } }
     }
 
     /// The server's text, trimmed. Anything without it, like a proxy page, is nil.

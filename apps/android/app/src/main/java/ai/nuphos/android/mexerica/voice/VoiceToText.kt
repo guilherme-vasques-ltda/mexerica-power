@@ -31,6 +31,7 @@ object VoiceToText {
     const val SERVER = "server"
     /** No answer from this server at all. */
     const val OFFLINE = "voice_offline"
+    const val LOST = "voice_key_lost"
     private const val PREFS = "mexerica_voice"
     private const val CHOSEN = "voiceToText"
 
@@ -48,18 +49,30 @@ object VoiceToText {
      * The provider actually used, only while the server transcribes with it and the person's key for
      * it works. Until the person picks, a saved key that works is used, since the server's own
      * dictation needs a key the server may not have; "Standard dictation" picked keeps the server's.
+     * A provider the person picked is never swapped for another key or the server's dictation.
      */
     fun provider(chosen: String?, offered: VoiceCapabilities?, keys: List<VoiceKey>): String? {
         if (chosen == SERVER || offered == null) return null
-        val usable = offered.stt.filter { provider -> keys.any { it.provider == provider && it.working } }
-        return chosen?.takeIf { it in usable } ?: usable.firstOrNull()
+        val usable = usable(offered, keys)
+        return if (chosen != null) chosen.takeIf { it in usable } else usable.firstOrNull()
     }
+
+    /**
+     * A provider the person picked that cannot be used now, its key broken or gone or the server no
+     * longer transcribing with it: dictation is refused until they pick again, never sent elsewhere.
+     */
+    fun lost(chosen: String?, offered: VoiceCapabilities?, keys: List<VoiceKey>): Boolean =
+        chosen != null && chosen != SERVER && offered != null && offered.stt.isNotEmpty() && chosen !in usable(offered, keys)
+
+    private fun usable(offered: VoiceCapabilities, keys: List<VoiceKey>) =
+        offered.stt.filter { provider -> keys.any { it.provider == provider && it.working } }
 
     /** What the person reads when dictation fails, by the error code only. Null keeps the original failure. */
     fun failure(context: Context, code: String?, offered: VoiceCapabilities?): String? = when (code) {
         "voice_unavailable" -> if (offered?.stt.isNullOrEmpty()) null else context.getString(R.string.mexerica_voice_stt_needs_key)
         "voice_key_missing" -> context.getString(R.string.mexerica_voice_stt_needs_key)
         "voice_key_invalid" -> context.getString(R.string.mexerica_voice_stt_key_broken)
+        LOST -> context.getString(R.string.mexerica_voice_stt_key_lost)
         "voice_provider_refused" -> context.getString(R.string.mexerica_voice_stt_refused)
         "voice_provider_limited" -> context.getString(R.string.mexerica_voice_provider_limited)
         "voice_provider_unreachable", OFFLINE -> context.getString(R.string.mexerica_voice_key_unreachable)
@@ -101,6 +114,9 @@ class ChosenVoiceTransport(
         val choice = chosen()
         val (offered, keys) = offer(token)
         val provider = VoiceToText.provider(choice, offered, keys)
+        if (VoiceToText.lost(choice, offered, keys)) {
+            throw explain(VoiceToText.LOST, offered)?.let(::VoiceToTextFailure) ?: VoiceFailure(409, VoiceToText.LOST)
+        }
         if (provider == null) {
             return try {
                 server.transcribe(file, token, teamId, prompt)

@@ -117,6 +117,14 @@ private fun VoiceToTextPicker(offer: VoiceCapabilities, userId: String?) {
             }
         }
     }
+    if (VoiceToText.lost(chosen, offer, VoiceOffer.keys)) {
+        Text(
+            stringResource(R.string.mexerica_voice_stt_key_lost),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("mexerica-voice-to-text-lost"),
+        )
+    }
     Text(stringResource(R.string.mexerica_voice_stt_help), style = MaterialTheme.typography.bodySmall)
 }
 

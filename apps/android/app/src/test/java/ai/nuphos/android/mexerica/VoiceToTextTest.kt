@@ -33,8 +33,19 @@ class VoiceToTextTest {
 
     @Test fun untilThePersonPicksAWorkingSavedKeyIsUsedInTheOfferOrder() {
         assertEquals("openai", VoiceToText.provider(null, offer, keys))
-        assertEquals("openai", VoiceToText.provider("google", offer, keys))
-        assertEquals("openai", VoiceToText.provider("xai", offer, keys + VoiceKey("xai", "WXYZ", true)))
+    }
+
+    @Test fun aProviderThePersonPickedIsNeverSwappedDictationIsRefusedUntilTheyPickAgain() {
+        assertNull(VoiceToText.provider("google", offer, keys))
+        assertTrue(VoiceToText.lost("google", offer, keys))
+        assertNull(VoiceToText.provider("xai", offer, keys + VoiceKey("xai", "WXYZ", true)))
+        assertTrue(VoiceToText.lost("xai", offer, keys + VoiceKey("xai", "WXYZ", true)))
+        assertTrue(VoiceToText.lost("openai", offer, emptyList()))
+        assertEquals(false, VoiceToText.lost("openai", offer, keys))
+        assertEquals(false, VoiceToText.lost(null, offer, emptyList()))
+        assertEquals(false, VoiceToText.lost(VoiceToText.SERVER, offer, emptyList()))
+        assertEquals(false, VoiceToText.lost("openai", null, emptyList()))
+        assertEquals(false, VoiceToText.lost("openai", offer.forOrigin("http://api.example.test"), emptyList()))
     }
 
     @Test fun standardDictationPickedOrNoUsableKeyKeepsTheServersDictation() {
@@ -111,6 +122,14 @@ class VoiceToTextTest {
             val explained = assertThrows(VoiceToTextFailure::class.java) { runBlocking { transport.transcribe(recording(), "token", "team", "") } }
             assertEquals("explained", explained.message)
             assertEquals(3, posts.get())
+
+            chosen = "google"
+            val refused = assertThrows(VoiceToTextFailure::class.java) {
+                runBlocking { ChosenVoiceTransport(fallback, { chosen }, { offer to keys }, { VoiceApi(it, OkHttpClient(), origin) }, explain = { code, _ -> code }).transcribe(recording(), "token", "team", "") }
+            }
+            assertEquals(VoiceToText.LOST, refused.message)
+            assertEquals(3, posts.get())
+            assertEquals(2, fallback.used)
 
             val plain = ChosenVoiceTransport(fallback, { "openai" }, { offer to keys }, { VoiceApi(it, OkHttpClient(), "http://api.example.test") })
             assertThrows(VoiceFailure::class.java) { runBlocking { plain.transcribe(recording(), "token", "team", "") } }

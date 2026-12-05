@@ -5330,6 +5330,7 @@
   "The value is written to a file on the runtime and never appears in this conversation.": "此值會寫入執行環境中的檔案，絕不會出現在此對話中。",
   "The values are written to files on the runtime and entered on {site} without passing through this conversation.": "這些值會寫入執行環境中的檔案，並填入 {site}，填入過程不經過此對話。",
   "The visualization wants to send this as your next message. You can edit it first.": "這個視覺化想把下面的內容當成你的下一則訊息送出。送出前可以先修改。",
+  "The voice key you chose is not working. Change it in Settings > Voice.": "你選擇的語音金鑰無法使用。請在「設定 > 語音」中更換。",
   "The whole team": "整個團隊",
   "Their creators are no longer in the team. You can open them, move them to Team, or delete them.": "建立者已不在團隊中。你可以開啟、移到團隊或刪除它們。",
   "Theme": "主題",

@@ -5,6 +5,7 @@
     <string name="mexerica_voice_stt_help">Utilisé par le micro de la zone de message. Un fournisseur est facturé sur votre clé et reçoit l’enregistrement via ce serveur, qui ne conserve rien.</string>
     <string name="mexerica_voice_stt_needs_key">Ajoutez une clé vocale dans Compte &gt; Voix pour utiliser le micro.</string>
     <string name="mexerica_voice_stt_key_broken">Votre clé vocale ne fonctionne plus. Vérifiez-la dans Compte &gt; Voix.</string>
+    <string name="mexerica_voice_stt_key_lost">La clé vocale choisie ne fonctionne pas. Changez-la dans Compte &gt; Voix.</string>
     <string name="mexerica_voice_stt_limited">Trop de demandes de voix en texte. Réessayez plus tard.</string>
     <string name="mexerica_voice_stt_audio_invalid">Ce format d’enregistrement n’est pas pris en charge.</string>
     <string name="mexerica_voice_stt_too_large">L’enregistrement est trop long pour être transcrit.</string>

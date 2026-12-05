@@ -5330,6 +5330,7 @@
   "The value is written to a file on the runtime and never appears in this conversation.": "値はランタイム上のファイルに書き込まれ、この会話には表示されません。",
   "The values are written to files on the runtime and entered on {site} without passing through this conversation.": "値はランタイム上のファイルに書き込まれ、この会話を経由せずに {site} に入力されます。",
   "The visualization wants to send this as your next message. You can edit it first.": "このビジュアライゼーションが、次のメッセージとしてこの内容を送信しようとしています。送信前に編集できます。",
+  "The voice key you chose is not working. Change it in Settings > Voice.": "選んだ音声キーが使えません。設定 > 音声 で変更してください。",
   "The whole team": "チーム全体",
   "Their creators are no longer in the team. You can open them, move them to Team, or delete them.": "作成者はチームにもういません。開く、チームに移動する、または削除できます。",
   "Theme": "テーマ",

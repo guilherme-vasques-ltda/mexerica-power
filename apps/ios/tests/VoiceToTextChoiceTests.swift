@@ -14,13 +14,25 @@ enum VoiceToTextChoiceTests {
         let google = VoiceKey(provider: "google", last4: "ABCD", working: true)
         check(VoiceToTextChoice.provider(chosen: "google", offered: offered, keys: [openai, google]) == "google", "the pick wins among working keys")
         check(VoiceToTextChoice.provider(chosen: nil, offered: offered, keys: [google, openai]) == "openai", "until picked, the first working key in the offer")
-        check(VoiceToTextChoice.provider(chosen: "xai", offered: offered, keys: [VoiceKey(provider: "xai", last4: "ABCD", working: true), google]) == "google",
-              "a provider the server does not transcribe with gives way to a working key")
+        check(VoiceToTextChoice.provider(chosen: "xai", offered: offered, keys: [VoiceKey(provider: "xai", last4: "ABCD", working: true), google]) == nil,
+              "a picked provider the server does not transcribe with is never swapped for another key")
+        check(VoiceToTextChoice.lost(chosen: "xai", offered: offered, keys: [VoiceKey(provider: "xai", last4: "ABCD", working: true), google]),
+              "a picked provider the server dropped refuses dictation")
+        check(VoiceToTextChoice.lost(chosen: "openai", offered: offered, keys: [VoiceKey(provider: "openai", last4: "WXYZ", working: false), google]),
+              "a picked provider whose key broke refuses dictation")
+        check(VoiceToTextChoice.provider(chosen: "openai", offered: offered, keys: [VoiceKey(provider: "openai", last4: "WXYZ", working: false), google]) == nil,
+              "a picked provider whose key broke is never swapped for another key")
+        check(!VoiceToTextChoice.lost(chosen: "openai", offered: offered, keys: [openai]), "a working pick is not lost")
+        check(!VoiceToTextChoice.lost(chosen: nil, offered: offered, keys: []), "no pick is never lost")
+        check(!VoiceToTextChoice.lost(chosen: VoiceToTextChoice.server, offered: offered, keys: []), "the server's dictation is never lost")
+        check(!VoiceToTextChoice.lost(chosen: "openai", offered: nil, keys: []), "no voice on the server, nothing to refuse")
+        check(!VoiceToTextChoice.lost(chosen: "openai", offered: offered.forOrigin(URL(string: "http://api.example.test")!), keys: []),
+              "a plain-HTTP server keeps the standard dictation")
         check(VoiceToTextChoice.provider(chosen: VoiceToTextChoice.server, offered: offered, keys: [openai]) == nil, "the server's dictation stays when chosen")
         check(VoiceToTextChoice.provider(chosen: nil, offered: offered, keys: [VoiceKey(provider: "xai", last4: "ABCD", working: true)]) == nil,
               "no key the server transcribes with keeps the server's dictation")
         check(VoiceToTextChoice.provider(chosen: "google", offered: offered, keys: [VoiceKey(provider: "google", last4: "ABCD", working: false)]) == nil,
-              "a key that stopped working falls back to the server")
+              "a picked key that stopped working is not used")
         check(VoiceToTextChoice.provider(chosen: "openai", offered: nil, keys: [openai]) == nil, "no voice on the server, no provider")
         check(VoiceToTextChoice.provider(chosen: "openai", offered: offered.forOrigin(URL(string: "http://api.example.test")!), keys: [openai]) == nil,
               "a plain-HTTP server never gets a recording for a provider")

@@ -5,7 +5,12 @@ import { t } from '../../i18n'
 import { SubHeader } from '../../views/settings/shared'
 
 import { VOICE_PROVIDER_INFO } from './providers'
-import { saveVoiceToText, savedVoiceToText, voiceToTextProvider } from './voice-to-text'
+import {
+  saveVoiceToText,
+  savedVoiceToText,
+  voiceToTextLost,
+  voiceToTextProvider,
+} from './voice-to-text'
 
 import type { VoiceCapabilities, VoiceKey } from './contract'
 import type { VoiceToText } from './voice-to-text'
@@ -42,6 +47,11 @@ export function VoiceToTextSetting({
         }}
         ariaLabel={t('Voice to text')}
       />
+      {voiceToTextLost(chosen, voice, keys) && (
+        <p role="status" className="text-[12px] text-error">
+          {t('The voice key you chose is not working. Change it in Settings > Voice.')}
+        </p>
+      )}
       <p className="text-[12px] text-tertiary">
         {t(
           'Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.',

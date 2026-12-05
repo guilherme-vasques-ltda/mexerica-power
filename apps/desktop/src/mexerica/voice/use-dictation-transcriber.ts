@@ -6,7 +6,12 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 
 import { voiceKey } from './use-voice'
-import { savedVoiceToText, voiceToTextFailure, voiceToTextProvider } from './voice-to-text'
+import {
+  savedVoiceToText,
+  voiceToTextFailure,
+  voiceToTextLost,
+  voiceToTextProvider,
+} from './voice-to-text'
 
 import type { VoiceCapabilities, VoiceKey } from './contract'
 
@@ -72,7 +77,14 @@ export function useDictationTranscriber() {
     const { voice, keys } = await voiceOffer(at)
 
     if (at !== userId.current) throw new Error('The account changed while the take was sent')
-    const provider = voiceToTextProvider(savedVoiceToText(at), voice, keys)
+    const chosen = savedVoiceToText(at)
+    const provider = voiceToTextProvider(chosen, voice, keys)
+
+    if (voiceToTextLost(chosen, voice, keys))
+      throw explained(
+        new Error(`__ATLAS_API_ERROR__${JSON.stringify({ message: '', code: 'voice_key_lost' })}`),
+        voice,
+      )
 
     try {
       // The server's dictation goes out like the person's own: same account, AI sharing notice,
@@ -108,6 +120,9 @@ export function useOwnKeyDictation() {
     if (signed?.safe !== true || id !== userId.current) return false
     const { voice, keys } = await voiceOffer(id)
 
-    return voiceToTextProvider(savedVoiceToText(id), voice, keys) !== null
+    const chosen = savedVoiceToText(id)
+
+    // A lost pick still opens the microphone, so the take says what to change instead of the plan.
+    return voiceToTextProvider(chosen, voice, keys) !== null || voiceToTextLost(chosen, voice, keys)
   }, [])
 }

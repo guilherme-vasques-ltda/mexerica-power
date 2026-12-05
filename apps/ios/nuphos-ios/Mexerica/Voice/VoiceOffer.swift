@@ -68,10 +68,15 @@ final class VoiceOffer {
 
     /// The provider that turns this sign-in's dictation into text, or nil for the server's own dictation.
     /// Waits for a read already on its way, so a take right after opening the app uses the saved key.
-    func dictationProvider(for token: String) async -> String? {
+    /// A provider the person picked that cannot be used now is refused, never swapped.
+    func dictationProvider(for token: String) async throws -> String? {
         if session == token, let loading { await loading.value }
         guard session == token, let account, account.token == token else { return nil }
-        return VoiceToTextChoice.provider(chosen: VoiceToText.chosen(for: account.userID), offered: capabilities, keys: keys)
+        let chosen = VoiceToText.chosen(for: account.userID)
+        if VoiceToTextChoice.lost(chosen: chosen, offered: capabilities, keys: keys) {
+            throw Whisper.Failure(errorDescription: String(localized: "The voice key you chose is not working. Change it in Account > Voice."))
+        }
+        return VoiceToTextChoice.provider(chosen: chosen, offered: capabilities, keys: keys)
     }
 
     /// Whether this sign-in's server turns dictation into text with the person's own key.

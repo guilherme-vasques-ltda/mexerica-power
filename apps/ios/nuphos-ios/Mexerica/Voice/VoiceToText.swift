@@ -18,7 +18,7 @@ enum VoiceToText {
     /// The text from the chosen provider, or nil to keep the server's own dictation.
     /// The recording is sent once and never kept.
     static func transcribe(_ file: URL, token: String, prompt: String) async throws -> String? {
-        guard let provider = await VoiceOffer.shared.dictationProvider(for: token) else { return nil }
+        guard let provider = try await VoiceOffer.shared.dictationProvider(for: token) else { return nil }
         return try await VoiceAPI.transcribe(try Data(contentsOf: file), provider: provider, prompt: prompt, token: token)
     }
 
@@ -51,6 +51,9 @@ struct VoiceToTextPicker: View {
                 }
             }
         } footer: {
+            if VoiceToTextChoice.lost(chosen: saved ?? VoiceToText.chosen(for: userID), offered: voice, keys: keys) {
+                Text("The voice key you chose is not working. Change it in Account > Voice.").foregroundStyle(.red)
+            }
             Text("Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.")
         }
     }

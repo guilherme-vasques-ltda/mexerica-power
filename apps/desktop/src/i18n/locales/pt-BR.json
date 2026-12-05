@@ -5330,6 +5330,7 @@
   "The value is written to a file on the runtime and never appears in this conversation.": "O valor é gravado em um arquivo no runtime e nunca aparece nesta conversa.",
   "The values are written to files on the runtime and entered on {site} without passing through this conversation.": "Os valores são gravados em arquivos no runtime e digitados em {site} sem passar por esta conversa.",
   "The visualization wants to send this as your next message. You can edit it first.": "A visualização quer enviar este texto como sua próxima mensagem. Você pode editá-lo antes.",
+  "The voice key you chose is not working. Change it in Settings > Voice.": "A chave de voz escolhida não está funcionando. Troque em Configurações > Voz.",
   "The whole team": "A equipe toda",
   "Their creators are no longer in the team. You can open them, move them to Team, or delete them.": "Os criadores deles não estão mais na equipe. Você pode abri-los, movê-los para a Equipe ou excluí-los.",
   "Theme": "Tema",

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { voiceToTextFailure, voiceToTextProvider } from './voice-to-text.ts'
+import { voiceToTextFailure, voiceToTextLost, voiceToTextProvider } from './voice-to-text.ts'
 
 import type { VoiceCapabilities, VoiceKey } from './contract.ts'
 
@@ -32,11 +32,26 @@ test('until the person picks, a saved key that works is used, in the offer order
     voiceToTextProvider(null, voice, [key('openai', 'invalid'), key('google')]),
     'google',
   )
+})
+
+test('a provider the person picked is never swapped: dictation is refused until they pick again', () => {
   assert.equal(
     voiceToTextProvider('openai', voice, [key('openai', 'invalid'), key('google')]),
-    'google',
+    null,
   )
-  assert.equal(voiceToTextProvider('xai', voice, [key('xai'), key('google')]), 'google')
+  assert.equal(voiceToTextLost('openai', voice, [key('openai', 'invalid'), key('google')]), true)
+  assert.equal(voiceToTextProvider('xai', voice, [key('xai'), key('google')]), null)
+  assert.equal(voiceToTextLost('xai', voice, [key('xai'), key('google')]), true)
+  assert.equal(voiceToTextLost('openai', voice, undefined), true)
+  assert.equal(voiceToTextLost('openai', voice, [key('openai')]), false)
+  assert.equal(voiceToTextLost(null, voice, [key('openai', 'invalid')]), false)
+  assert.equal(voiceToTextLost('server', voice, []), false)
+  assert.equal(voiceToTextLost('openai', null, []), false)
+  assert.equal(voiceToTextLost('openai', { ...voice, stt: [] }, []), false)
+  assert.equal(
+    voiceToTextFailure('voice_key_lost', voice),
+    'The voice key you chose is not working. Change it in Settings > Voice.',
+  )
 })
 
 test('standard dictation picked, or no usable key, keeps the server’s own dictation', () => {

@@ -5,6 +5,7 @@
     <string name="mexerica_voice_stt_help">由消息框中的麦克风使用。服务商费用计入你的密钥，录音经由此服务器转交，服务器不保留任何内容。</string>
     <string name="mexerica_voice_stt_needs_key">请在“账号 &gt; 语音”中添加语音密钥以使用麦克风。</string>
     <string name="mexerica_voice_stt_key_broken">你的语音密钥已失效。请在“账号 &gt; 语音”中检查。</string>
+    <string name="mexerica_voice_stt_key_lost">你选择的语音密钥无法使用。请在“账号 &gt; 语音”中更换。</string>
     <string name="mexerica_voice_stt_limited">语音转文字请求过多。请稍后再试。</string>
     <string name="mexerica_voice_stt_audio_invalid">不支持此录音格式。</string>
     <string name="mexerica_voice_stt_too_large">录音太长，无法转写。</string>

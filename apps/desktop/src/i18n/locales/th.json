@@ -5330,6 +5330,7 @@
   "The value is written to a file on the runtime and never appears in this conversation.": "ค่านี้จะถูกเขียนลงไฟล์บนรันไทม์ และจะไม่ปรากฏในบทสนทนานี้",
   "The values are written to files on the runtime and entered on {site} without passing through this conversation.": "ค่าเหล่านี้จะถูกเขียนลงไฟล์บนรันไทม์ และกรอกใน {site} โดยไม่ผ่านบทสนทนานี้",
   "The visualization wants to send this as your next message. You can edit it first.": "การแสดงผลนี้ต้องการส่งข้อความนี้เป็นข้อความถัดไปของคุณ คุณแก้ไขก่อนส่งได้",
+  "The voice key you chose is not working. Change it in Settings > Voice.": "คีย์เสียงที่คุณเลือกใช้งานไม่ได้ เปลี่ยนได้ใน การตั้งค่า > เสียง",
   "The whole team": "ทั้งทีม",
   "Their creators are no longer in the team. You can open them, move them to Team, or delete them.": "ผู้สร้างไม่ได้อยู่ในทีมแล้ว คุณเปิด ย้ายไปที่ทีม หรือลบได้",
   "Theme": "ธีม",

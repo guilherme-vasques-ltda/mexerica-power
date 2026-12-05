@@ -21,10 +21,16 @@ export function saveVoiceToText(userId: string, choice: VoiceToText) {
   if (userId) localStorage.setItem(`${KEY}.${userId}`, choice)
 }
 
+const usableFor = (voice: VoiceCapabilities, keys: VoiceKey[] | undefined) =>
+  voice.stt.filter((provider) =>
+    keys?.some((key) => key.provider === provider && key.status === 'ok'),
+  )
+
 /**
  * The provider actually used, only while the server transcribes with it and the person's key for it
  * works. Until the person picks, a saved key that works is used, since the server's own dictation
- * needs a key the server may not have; "Standard dictation" picked keeps the server's.
+ * needs a key the server may not have; "Standard dictation" picked keeps the server's. A provider
+ * the person picked is never swapped for another key or the server's dictation.
  */
 export function voiceToTextProvider(
   chosen: VoiceToText | null,
@@ -32,11 +38,25 @@ export function voiceToTextProvider(
   keys: VoiceKey[] | undefined,
 ): VoiceProvider | null {
   if (chosen === 'server' || !voice) return null
-  const usable = voice.stt.filter((provider) =>
-    keys?.some((key) => key.provider === provider && key.status === 'ok'),
-  )
+  const usable = usableFor(voice, keys)
 
-  return chosen && usable.includes(chosen) ? chosen : (usable[0] ?? null)
+  if (chosen) return usable.includes(chosen) ? chosen : null
+
+  return usable[0] ?? null
+}
+
+/**
+ * A provider the person picked that cannot be used now, its key broken or gone or the server no
+ * longer transcribing with it: dictation is refused until they pick again, never sent elsewhere.
+ */
+export function voiceToTextLost(
+  chosen: VoiceToText | null,
+  voice: VoiceCapabilities | null | undefined,
+  keys: VoiceKey[] | undefined,
+): boolean {
+  if (!chosen || chosen === 'server' || !voice?.stt.length) return false
+
+  return !usableFor(voice, keys).includes(chosen)
 }
 
 /**
@@ -51,6 +71,7 @@ export function voiceToTextFailure(
   const text: Record<string, string> = {
     voice_key_missing: needsKey,
     voice_key_invalid: t('Your voice key stopped working. Check it in Settings > Voice.'),
+    voice_key_lost: t('The voice key you chose is not working. Change it in Settings > Voice.'),
     voice_provider_refused: t(
       'This key cannot turn voice into text at its provider. Pick another in Settings > Voice.',
     ),
