@@ -181,7 +181,7 @@ class ChatSettingsTest {
         val saved = api.decide(id, true, "s1", "r1") as ChatSettingsDecided.Saved
         assertEquals(R.string.mexerica_chat_settings_failed, ChatSettingsContract.view(saved.proposal, now).outcome)
         val invalid = ChatSettingsApi { _, _, _ -> """{"status":"done"}""" }.decide(id, true, "s1", "r1")
-        assertEquals(ChatSettingsDecided.Refused(ChatSettingsDecisionError.Failed), invalid)
+        assertEquals(ChatSettingsDecided.Unknown, invalid)
     }
 
     @Test fun everyRefusalIsTold() = runTest {
@@ -196,7 +196,6 @@ class ChatSettingsTest {
             Triple("chat_settings_changed", 409, ChatSettingsDecisionError.Changed),
             Triple("chat_settings_expired", 410, ChatSettingsDecisionError.Expired),
             Triple("validation_error", 400, ChatSettingsDecisionError.Failed),
-            Triple(null, 500, ChatSettingsDecisionError.Failed),
         )
         for ((code, status, error) in cases) {
             val api = ChatSettingsApi { _, _, _ -> throw AgentChatApi.Conflict.Other(code, "raw server text", status) }
@@ -205,9 +204,191 @@ class ChatSettingsTest {
         }
         assertEquals(ChatSettingsDecided.Refused(ChatSettingsDecisionError.NotAllowed),
             ChatSettingsApi { _, _, _ -> throw NuphosApi.Failure.Unauthorized }.decide(id, true, "s1", "r1"))
-        assertEquals(ChatSettingsDecided.Refused(ChatSettingsDecisionError.Failed),
+        assertEquals(ChatSettingsDecided.Unknown,
             ChatSettingsApi { _, _, _ -> throw java.io.IOException("offline") }.decide(id, true, "s1", "r1"))
+        assertEquals(ChatSettingsDecided.Unknown,
+            ChatSettingsApi { _, _, _ -> throw AgentChatApi.Conflict.Other(null, "", 500) }.decide(id, true, "s1", "r1"))
         assertEquals(R.string.mexerica_chat_settings_expired, ChatSettingsContract.errorText(ChatSettingsDecisionError.Expired))
+    }
+
+    // Review 1: only HTTP 200 is an answer; a 202 or any other 2xx is no "done".
+    @Test fun onlyA200IsAnAnswer() = runTest {
+        assertEquals("x", ChatSettingsApi.accept(200, "x"))
+        for (status in listOf(201, 202, 204, 299)) {
+            val thrown = assertThrows("$status", ChatSettingsApi.NotConfirmed::class.java) { ChatSettingsApi.accept(status, proposalJson("done")) }
+            assertEquals(status, thrown.status)
+        }
+        assertThrows(NuphosApi.Failure.Unauthorized::class.java) { ChatSettingsApi.accept(401, "") }
+        assertThrows(AgentChatApi.Conflict::class.java) { ChatSettingsApi.accept(409, """{"error":{"code":"chat_settings_busy"}}""") }
+        val accepted = ChatSettingsApi { _, _, _ -> ChatSettingsApi.accept(202, proposalJson("done")) }
+        assertEquals(ChatSettingsDecided.Unknown, accepted.decide(id, true, "s1", "r1"))
+        assertEquals(ChatSettingsLoad.Failed, loadSettingProposal(accepted, id, "s1"))
+    }
+
+    private fun identity(token: String = "t1", team: String? = "team1", consent: Long = 1, proposal: String = id) =
+        ChatSettingsIdentity(token, team, consent, proposal, "s1:r1", "s1", "r1")
+
+    /** A server that answers reads with [reads], in turn (the last repeats), and decisions with [decision]. */
+    private class Server(var reads: List<() -> String>, var decision: () -> String = { error("no decision") }) {
+        val sent = mutableListOf<String>()
+        private var read = 0
+        val api = ChatSettingsApi { method, path, _ ->
+            sent += "$method ${path.substringAfterLast('/')}"
+            if (method == "GET") reads[minOf(read++, reads.lastIndex)]() else decision()
+        }
+        val decisions get() = sent.count { it.startsWith("POST") }
+    }
+
+    private fun flow(server: Server, at: Instant = now, allowed: () -> Boolean = { true }, identity: ChatSettingsIdentity = identity()) =
+        ChatSettingsFlow(identity, server.api, allowed, clock = { at }, pause = {})
+
+    // Review 2: the card decides only for the team, consent and account it opened with, as ChannelScreen checks.
+    @Test fun aDecisionNeedsTheSameTeamConsentAndAccount() = runTest {
+        val opened = identity()
+        assertTrue(opened.current("t1", "team1", 1, aiAllowed = true))
+        assertFalse(opened.current("t1", "team2", 1, aiAllowed = true))
+        assertFalse(opened.current("t1", null, 1, aiAllowed = true))
+        assertFalse(opened.current("t1", "team1", 2, aiAllowed = true))
+        assertFalse(opened.current("t2", "team1", 1, aiAllowed = true))
+        assertFalse(opened.current(null, "team1", 1, aiAllowed = true))
+        assertFalse(opened.current("t1", "team1", 1, aiAllowed = false))
+        var team = "team2"
+        val server = Server(listOf({ proposalJson() }), decision = { proposalJson("done") })
+        val card = flow(server, allowed = { opened.current("t1", team, 1, true) })
+        card.open()
+        card.decide(true)
+        assertEquals(0, server.decisions)
+        assertEquals(ProposalStatus.Open, card.proposal?.status)
+        team = "team1"
+        card.decide(true)
+        assertEquals(1, server.decisions)
+        assertEquals(ProposalStatus.Done, card.proposal?.status)
+    }
+
+    // Review 3: another account or proposal is another card, starting from nothing.
+    @Test fun anotherAccountOrProposalIsAnotherCard() = runTest {
+        val first = identity()
+        assertNotEquals(first, identity(token = "t2"))
+        assertNotEquals(first, identity(proposal = "fedcba9876543210fedcba98"))
+        assertNotEquals(first, identity(team = "team2"))
+        assertNotEquals(first, identity(consent = 2))
+        assertEquals(first, identity())
+        val server = Server(listOf({ proposalJson("done") }))
+        val old = flow(server, identity = first)
+        old.open()
+        val next = flow(server, identity = identity(token = "t2"))
+        assertEquals(ChatSettingsLoad.Loading, next.load)
+        assertNull(next.problem)
+        assertFalse(next.stalled)
+    }
+
+    // Review 5: the deadline is checked at the tap; an expired proposal sends nothing.
+    @Test fun anExpiredProposalCannotBeDecided() = runTest {
+        val server = Server(listOf({ proposalJson(expiresAt = "2026-12-05T12:10:00.000Z") }), decision = { proposalJson("done") })
+        val before = flow(server, at = Instant.parse("2026-12-05T12:09:59Z"))
+        before.open()
+        assertTrue(before.decidable())
+        assertFalse(before.decidable(Instant.parse("2026-12-05T12:10:00Z")))
+        val after = flow(server, at = Instant.parse("2026-12-05T12:10:00Z"))
+        after.open()
+        assertFalse(after.decidable())
+        after.decide(true)
+        after.decide(false)
+        assertEquals(0, server.decisions)
+    }
+
+    // Review 6: "Making the change…" never waits forever: a failed read or a minute without an end offers to check again.
+    @Test fun aRunningChangeThatStopsAnsweringOffersToCheckAgain() = runTest {
+        var online = true
+        val server = Server(listOf({ proposalJson("executing") }, { if (online) proposalJson("executing") else throw java.io.IOException("offline") }))
+        val lost = flow(server)
+        online = false
+        lost.open()
+        assertTrue(lost.stalled)
+        assertEquals(R.string.mexerica_chat_settings_unknown, lost.problem)
+        assertFalse(lost.decidable())
+        online = true
+        server.reads = listOf({ proposalJson("done") })
+        lost.checkAgain()
+        assertFalse(lost.stalled)
+        assertNull(lost.problem)
+        assertEquals(ProposalStatus.Done, lost.proposal?.status)
+
+        val slow = Server(listOf({ proposalJson("executing") }))
+        val waiting = flow(slow)
+        waiting.open()
+        assertTrue(waiting.stalled)
+        assertEquals(1 + ChatSettingsFlow.FOLLOW_READS, slow.sent.size)
+
+        val failed = Server(listOf({ throw java.io.IOException("offline") }))
+        val unread = flow(failed)
+        unread.open()
+        assertEquals(ChatSettingsLoad.Failed, unread.load)
+        failed.reads = listOf({ proposalJson() })
+        unread.checkAgain()
+        assertEquals(ProposalStatus.Open, unread.proposal?.status)
+    }
+
+    // Review 7: a refused decision and an unknown result are told apart; a decided proposal shows only its result.
+    @Test fun anUnknownResultIsReadAgainAndADoneOneIsOnlyDone() = runTest {
+        val server = Server(listOf({ proposalJson() }, { proposalJson("done") }), decision = { throw java.io.IOException("timeout") })
+        val done = flow(server)
+        done.open()
+        done.decide(true)
+        assertEquals(ProposalStatus.Done, done.proposal?.status)
+        assertNull(done.problem)
+        assertFalse(done.stalled)
+
+        val decided = Server(listOf({ proposalJson() }, { proposalJson("done") }),
+            decision = { throw AgentChatApi.Conflict.Other("chat_settings_decided", "", 409) })
+        val other = flow(decided)
+        other.open()
+        other.decide(true)
+        assertEquals(ProposalStatus.Done, other.proposal?.status)
+        assertNull(other.problem)
+
+        val busy = Server(listOf({ proposalJson() }), decision = { throw AgentChatApi.Conflict.Other("chat_settings_busy", "", 409) })
+        val refused = flow(busy)
+        refused.open()
+        refused.decide(true)
+        assertEquals(R.string.mexerica_chat_settings_error_busy, refused.problem)
+        assertTrue(refused.decidable())
+
+        val notSaved = Server(listOf({ proposalJson() }), decision = { ChatSettingsApi.accept(202, "") })
+        val open = flow(notSaved)
+        open.open()
+        open.decide(true)
+        assertEquals(R.string.mexerica_chat_settings_error_failed, open.problem)
+
+        var reachable = true
+        val lost = Server(listOf({ if (reachable) proposalJson() else throw java.io.IOException("offline") }),
+            decision = { reachable = false; throw AgentChatApi.Conflict.Other("chat_settings_changed", "", 409) })
+        val keeps = flow(lost)
+        keeps.open()
+        keeps.decide(true)
+        assertEquals(R.string.mexerica_chat_settings_error_changed, keeps.problem)
+        assertEquals(ProposalStatus.Open, keeps.proposal?.status)
+        assertTrue(keeps.stalled)
+
+        reachable = true
+        val gone = Server(listOf({ if (reachable) proposalJson() else throw java.io.IOException("offline") }),
+            decision = { reachable = false; throw java.io.IOException("timeout") })
+        val unknown = flow(gone)
+        unknown.open()
+        unknown.decide(true)
+        assertEquals(R.string.mexerica_chat_settings_unknown, unknown.problem)
+        assertTrue(unknown.stalled)
+    }
+
+    // Review 8: a deadline a date cannot hold fails the card's parse, never the app.
+    @Test fun aDeadlineADateCannotHoldIsNoProposal() {
+        for (expiresAt in listOf("+999999999-12-31T23:59:59Z", "+10000-01-01T00:00:00Z", "-000001-01-01T00:00:00Z", "1969-12-31T23:59:59Z")) {
+            assertThrows(expiresAt, ChatSettingsContract.InvalidProposal::class.java) {
+                ChatSettingsContract.parseProposal(json(proposalJson(expiresAt = expiresAt)))
+            }
+        }
+        val latest = ChatSettingsContract.parseProposal(json(proposalJson(expiresAt = "9999-12-31T23:59:59Z")))
+        java.util.Date.from(latest.expiresAt)
     }
 
     // Every text the card shows exists in every language the app has.

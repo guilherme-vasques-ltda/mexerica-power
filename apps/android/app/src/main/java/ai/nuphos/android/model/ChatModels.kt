@@ -204,11 +204,11 @@ sealed class ChatPart {
         val displayLabel: String
             get() {
                 ai.nuphos.android.mexerica.ChatSettingsContract.toolLabel(toolName)?.let { return Words(it) }
-                title?.takeIf { it.isNotEmpty() && !ai.nuphos.android.mexerica.MexericaToolLabels.isRawName(it, toolName) }?.let { return it }
+                title?.let { ai.nuphos.android.mexerica.MexericaToolLabels.shown(it, toolName) }?.let { return it }
                 val keys = listOf("label", "title", "description", "name", "query", "url", "path", "filePath", "file_path", "pattern", "command")
                 for (key in keys) {
                     val v = input?.get(key)?.stringValue
-                    if (!v.isNullOrEmpty()) return v
+                    if (!v.isNullOrEmpty()) ai.nuphos.android.mexerica.MexericaToolLabels.shown(v, toolName)?.let { return it }
                 }
                 return ai.nuphos.android.mexerica.MexericaToolLabels.label(toolName)
             }

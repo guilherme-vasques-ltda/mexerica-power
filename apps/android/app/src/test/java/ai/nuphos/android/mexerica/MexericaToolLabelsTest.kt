@@ -45,6 +45,21 @@ class MexericaToolLabelsTest {
         assertEquals("/a.txt", tool("Read", input = JsonValue.obj("file_path" to JsonValue.Str("/a.txt"))).displayLabel)
     }
 
+    // Desktop's shownToolLabel: a vendor's name or an identifier the call brought never passes before the app's label.
+    @Test fun aTitleOrLabelThatIsAnIdentifierFallsToTheAppsLabel() {
+        assertEquals("Using Mexerica Plugins", tool("mcp__composio__x", title = "Using Composio").displayLabel)
+        assertEquals("Using Mexerica Plugins", tool("mcp__composio__x", title = "using COMPOSIO tools").displayLabel)
+        assertEquals("Using a connected app", tool("mcp__linear__create_issue", input = JsonValue.obj("label" to JsonValue.Str("MCP__linear__create_issue"))).displayLabel)
+        assertEquals("Using a connected app", tool("mcp__linear__create_issue", title = "create_issue").displayLabel)
+        assertEquals("Using a connected app", tool("mcp__linear__create_issue", title = "Calling Create_Issue now").displayLabel)
+        assertEquals("Using a tool", tool("some_tool", title = "SOME_TOOL").displayLabel)
+        assertEquals("Using a tool", tool("Deploy", title = "run deploy").displayLabel)
+        assertEquals("Using a tool", tool("Deploy", title = "   ").displayLabel)
+        assertEquals("Deployment notes", tool("Deploy", title = "Deployment notes").displayLabel)
+        assertEquals(null, MexericaToolLabels.shown("Using Composio", "anything"))
+        assertEquals("Open the page", MexericaToolLabels.shown("Open the page", "web_fetch"))
+    }
+
     @Test fun everyTextIsTranslated() {
         val res = java.io.File(System.getProperty("nuphos.strings")!!).parentFile
         val names = Regex("""<string name="(\w+)"""")

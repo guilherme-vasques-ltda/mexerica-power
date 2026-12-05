@@ -85,11 +85,14 @@ object ChatSettingsContract {
 
     class InvalidProposal(field: String) : IllegalArgumentException("Invalid settings proposal: $field")
 
+    /** A deadline the app can show: one a date cannot hold (beyond year 9999, before 1970) is no proposal. */
     private fun instant(value: String): Instant? = try {
         Instant.parse(value)
     } catch (_: DateTimeParseException) {
         try { OffsetDateTime.parse(value).toInstant() } catch (_: DateTimeParseException) { null }
-    }
+    }?.takeIf { !it.isBefore(Instant.EPOCH) && it.isBefore(LATEST) }
+
+    private val LATEST = java.time.LocalDate.of(10000, 1, 1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant()
 
     /** An open proposal past its deadline is expired, whatever the server last said. */
     fun view(proposal: SettingProposal, now: Instant): ChatSettingsView {

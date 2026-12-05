@@ -38,6 +38,20 @@ object MexericaToolLabels {
 
     fun label(toolName: String): String = Words(labelRes(toolName))
 
-    /** A title that is only the tool's raw name tells the person nothing: the label takes its place. */
-    fun isRawName(title: String, toolName: String): Boolean = title == toolName || title.lowercase().startsWith("mcp__")
+    private val IDENTIFIER = Regex("""^[\w.-]+$""")
+
+    /**
+     * A text a call brought with it (its title, its `label`), unless it is an identifier or a vendor's name:
+     * empty, holding `mcp__` or "Composio", the tool's name as a whole word, or a word joined by underscores.
+     * Then null, and the chat goes on to the app's own label. Desktop's `shownToolLabel`, compared without case.
+     */
+    fun shown(text: String, toolName: String): String? {
+        val trimmed = text.trim()
+        val lower = trimmed.lowercase()
+        val names = listOf(toolName, toolName.substringAfterLast("__")).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val raw = trimmed.isEmpty() || "mcp__" in lower || "composio" in lower ||
+            (IDENTIFIER.matches(trimmed) && '_' in trimmed) ||
+            names.any { name -> Regex("""(?<!\w)${Regex.escape(name)}(?!\w)""", RegexOption.IGNORE_CASE).containsMatchIn(trimmed) }
+        return if (raw) null else text
+    }
 }

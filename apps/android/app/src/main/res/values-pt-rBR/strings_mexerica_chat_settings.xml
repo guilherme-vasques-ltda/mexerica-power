@@ -25,4 +25,6 @@
     <string name="mexerica_chat_settings_error_failed">Sua decisão não foi salva. Tente de novo em instantes.</string>
     <string name="mexerica_chat_settings_tool_read">Lendo configurações</string>
     <string name="mexerica_chat_settings_tool_propose">Propondo mudança de configuração</string>
+    <string name="mexerica_chat_settings_unknown">Não deu para confirmar o que aconteceu com esta mudança.</string>
+    <string name="mexerica_chat_settings_check_again">Consultar de novo</string>
 </resources>

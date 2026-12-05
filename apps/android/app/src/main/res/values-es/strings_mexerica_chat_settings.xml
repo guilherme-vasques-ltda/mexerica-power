@@ -25,4 +25,6 @@
     <string name="mexerica_chat_settings_error_failed">No se guardó tu decisión. Inténtalo de nuevo en un momento.</string>
     <string name="mexerica_chat_settings_tool_read">Leyendo ajustes</string>
     <string name="mexerica_chat_settings_tool_propose">Proponiendo un cambio de ajustes</string>
+    <string name="mexerica_chat_settings_unknown">No pudimos confirmar qué pasó con este cambio.</string>
+    <string name="mexerica_chat_settings_check_again">Consultar de nuevo</string>
 </resources>

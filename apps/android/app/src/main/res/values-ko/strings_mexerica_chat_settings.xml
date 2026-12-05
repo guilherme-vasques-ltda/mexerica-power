@@ -25,4 +25,6 @@
     <string name="mexerica_chat_settings_error_failed">결정이 저장되지 않았습니다. 잠시 후 다시 시도하세요.</string>
     <string name="mexerica_chat_settings_tool_read">설정 읽는 중</string>
     <string name="mexerica_chat_settings_tool_propose">설정 변경 제안 중</string>
+    <string name="mexerica_chat_settings_unknown">이 변경이 어떻게 되었는지 확인하지 못했습니다.</string>
+    <string name="mexerica_chat_settings_check_again">다시 확인</string>
 </resources>

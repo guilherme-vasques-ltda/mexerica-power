@@ -25,4 +25,6 @@
     <string name="mexerica_chat_settings_error_failed">未保存你的决定。请稍后再试。</string>
     <string name="mexerica_chat_settings_tool_read">正在读取设置</string>
     <string name="mexerica_chat_settings_tool_propose">正在提议设置更改</string>
+    <string name="mexerica_chat_settings_unknown">无法确认此更改的结果。</string>
+    <string name="mexerica_chat_settings_check_again">再次检查</string>
 </resources>

@@ -12,10 +12,14 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.Locale
 
-/** How a decision ended: the proposal the server answered with, or why it was not saved. */
+/**
+ * How a decision ended: the proposal the server answered with, why the server refused it, or no answer
+ * that tells (offline, a timeout, a server error, any answer but 200 with a proposal): then it must be read again.
+ */
 sealed class ChatSettingsDecided {
     data class Saved(val proposal: SettingProposal) : ChatSettingsDecided()
     data class Refused(val error: ChatSettingsDecisionError) : ChatSettingsDecided()
+    data object Unknown : ChatSettingsDecided()
 }
 
 /**
@@ -44,11 +48,12 @@ class ChatSettingsApi(
         val path = "mexerica-settings/proposals/${segment(id)}/${if (approve) "approve" else "refuse"}"
         ChatSettingsDecided.Saved(ChatSettingsContract.parseProposal(json("POST", path, body)))
     } catch (e: CancellationException) { throw e } catch (e: AgentChatApi.Conflict.Other) {
-        ChatSettingsDecided.Refused(ChatSettingsContract.decisionError(e.code, e.status))
+        if ((e.status ?: 500) >= 500) ChatSettingsDecided.Unknown
+        else ChatSettingsDecided.Refused(ChatSettingsContract.decisionError(e.code, e.status))
     } catch (e: NuphosApi.Failure.Unauthorized) {
         ChatSettingsDecided.Refused(ChatSettingsDecisionError.NotAllowed)
     } catch (e: Exception) {
-        ChatSettingsDecided.Refused(ChatSettingsDecisionError.Failed)
+        ChatSettingsDecided.Unknown
     }
 
     private fun segment(value: String): String {
@@ -56,8 +61,19 @@ class ChatSettingsApi(
         return value
     }
 
-    private companion object {
-        suspend fun send(token: String, method: String, path: String, body: JsonValue?): String = withContext(Dispatchers.IO) {
+    /** An answer other than 200, even another 2xx such as 202, is no proposal: the change is not known to be done. */
+    class NotConfirmed(val status: Int) : java.io.IOException("Settings answer $status")
+
+    companion object {
+        /** The body of a 200; any other answer throws, a refusal with the server's code. */
+        fun accept(status: Int, text: String): String = when {
+            status == 200 -> text
+            status == 401 -> throw NuphosApi.Failure.Unauthorized
+            status in 200..299 -> throw NotConfirmed(status)
+            else -> throw AgentChatApi.conflict(status, text)
+        }
+
+        private suspend fun send(token: String, method: String, path: String, body: JsonValue?): String = withContext(Dispatchers.IO) {
             val url = NuphosApi.baseUrl(token).toHttpUrl().newBuilder().addPathSegments(path).build()
             val payload = body?.let { Http.json.encodeToString(JsonValue.serializer(), it).toRequestBody(Http.jsonMedia) }
             val request = Request.Builder().url(url)
@@ -67,14 +83,7 @@ class ChatSettingsApi(
                 .header("x-atlas-locale", Locale.getDefault().toLanguageTag())
                 .method(method, if (method == "GET") null else (payload ?: "".toRequestBody(null)))
                 .build()
-            Http.client.newCall(request).execute().use { response ->
-                val text = response.body.string()
-                when {
-                    response.isSuccessful -> text
-                    response.code == 401 -> throw NuphosApi.Failure.Unauthorized
-                    else -> throw AgentChatApi.conflict(response.code, text)
-                }
-            }
+            Http.client.newCall(request).execute().use { response -> accept(response.code, response.body.string()) }
         }
     }
 }
