@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The Nuphos layer for agents that ship their own ACP server (Grok Build, Google
 // Antigravity, OpenCode, Hermes Agent, DeepSeek Harness, Cursor, CodeBuddy), and for Pi behind the pi-acp
 // adapter. Claude Code and Codex get this layer by patching their Node adapters;
@@ -26,6 +27,7 @@ import {
   openCodeCompatibleSession,
   openCodeEndpoint,
   openCodeRefusal,
+  openCodeSessionConfig,
   readOpenCodeConfig,
   reportOpenCodeStderr,
 } from './opencode-session.mjs'
@@ -93,7 +95,7 @@ export const PROVIDERS = {
   opencode: {
     name: 'OpenCode',
     command: ['opencode', 'acp'],
-    home: () => ({ OPENCODE_DISABLE_AUTOUPDATE: '1' }),
+    home: (_, __, env) => ({ OPENCODE_DISABLE_AUTOUPDATE: '1', ...openCodeSessionConfig(env) }),
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
     // and provider settings such as Bedrock's region in XDG_CONFIG_HOME/opencode. Only
     // those directories are shared with the runtime home; the rest of the XDG
