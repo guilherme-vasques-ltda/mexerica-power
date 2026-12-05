@@ -4,6 +4,7 @@ import { createMiddleware } from 'hono/factory'
 import { config } from '@/config'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
+import { AI_CONSENT_VERSION, readAIConsent, shownConsentVersion } from '@/lib/identity/ai-consent'
 import { requireAuth } from '@/middleware/auth/core'
 
 import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
@@ -25,12 +26,33 @@ export const requireVoicePerson = createMiddleware<{ Variables: AuthVariables }>
   },
 )
 
+/** Whether the person agreed to the AI data sharing notice their client shows, or the first one. */
+export type VoiceConsent = (userId: string, sent: string | undefined) => Promise<boolean>
+
+const savedConsent: VoiceConsent = async (userId, sent) =>
+  (await readAIConsent(userId, shownConsentVersion(sent) ?? AI_CONSENT_VERSION)).accepted
+
+/** Voice sends what people say and read to AI providers, so it needs the AI sharing consent
+ * on every request, even from a client that does not send the notice it shows. */
+const requireVoiceConsent = (consented: VoiceConsent) =>
+  createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+    if (!(await consented(c.get('userId'), c.req.header('x-nuphos-ai-consent-version')))) {
+      throw new AppError(
+        403,
+        'ai_consent_required',
+        'Confirm your AI sharing choice before using voice',
+      )
+    }
+    await next()
+  })
+
 export type VoiceRouteDeps = {
   store: VoiceKeyStore
   /** The same sealer and key as the personal Google and Linear credentials. */
   sealer: VoiceKeySealer
   upstream: Upstream
   now: () => Date
+  consented: VoiceConsent
 }
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
@@ -42,6 +64,7 @@ const defaultDeps = (): VoiceRouteDeps => ({
   sealer: { seal: encryptLinearSecret, open: decryptLinearSecret },
   upstream: fetch,
   now: () => new Date(),
+  consented: savedConsent,
 })
 
 export function createMexericaVoiceRoutes(
@@ -70,7 +93,7 @@ export function createMexericaVoiceRoutes(
     c.header('Cache-Control', 'no-store')
     await next()
   })
-  app.use('*', requireAuth, requireVoicePerson)
+  app.use('*', requireAuth, requireVoicePerson, requireVoiceConsent(deps.consented))
 
   app.get('/capabilities', (c) => {
     const voice = voiceCapabilities(

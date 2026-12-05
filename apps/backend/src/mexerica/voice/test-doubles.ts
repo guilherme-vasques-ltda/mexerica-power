@@ -50,6 +50,7 @@ export function memoryDeps(overrides: Partial<VoiceRouteDeps> = {}): VoiceRouteD
     },
     upstream: () => Promise.resolve(new Response('{}', { status: 200 })),
     now: () => new Date('2026-12-05T12:00:00Z'),
+    consented: () => Promise.resolve(true),
     ...overrides,
   }
 }
