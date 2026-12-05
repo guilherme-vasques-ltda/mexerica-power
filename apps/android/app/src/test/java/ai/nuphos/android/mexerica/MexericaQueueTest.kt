@@ -101,4 +101,42 @@ class MexericaQueueTest {
         assertTrue(chat.sendQueues)
         assertTrue(chat.canSubmit)
     }
+
+    @Test fun reorderSendsTheNewOrderAndKeepsTheServersAnswer() = runTest {
+        val q = server("""{"queueReorder":true}""") { """{"ok":true,"ids":["a","b"]}""" }
+        q.ensureCapabilities()
+        assertEquals(listOf("a", "b"), q.reorder(listOf("b", "a")))
+        assertEquals(Triple("POST", "agent/conversations/chat/mexerica-queue/order", """{"ids":["b","a"]}"""), calls.last())
+        assertNull(q.notice)
+    }
+
+    @Test fun aRefusedReorderGivesNullAndSaysSo() = runTest {
+        for (answer in listOf<() -> String>({ throw AgentChatApi.conflict(503, "{}") }, { """{"ok":true}""" }, { "not json" })) {
+            val q = server("""{"queueReorder":true}""", answer)
+            q.ensureCapabilities()
+            assertNull(q.reorder(listOf("b", "a")))
+            assertEquals(R.string.mexerica_queue_reorder_failed, q.notice)
+            assertFalse(q.busy)
+        }
+    }
+
+    @Test fun reorderIsInertWithoutQueueReorder() = runTest {
+        val q = server("""{"queueFirst":true}""") { """{"ok":true,"ids":[]}""" }
+        q.ensureCapabilities()
+        assertNull(q.reorder(listOf("b", "a")))
+        assertTrue(calls.none { it.second.contains("order") })
+    }
+
+    @Test fun arrangedFollowsTheLocalOrderAndKeepsUnknownItemsAfter() {
+        val a = AgentChatApi.QueuedMessage("a", true, "1"); val b = a.copy(id = "b"); val c = a.copy(id = "c")
+        assertEquals(listOf(a, b, c), MexericaQueue.arranged(listOf(a, b, c), null))
+        assertEquals(listOf(c, a, b), MexericaQueue.arranged(listOf(a, b, c), listOf("c", "a")))
+        assertEquals(listOf(b, a), MexericaQueue.arranged(listOf(a, b), listOf("gone", "b", "a")))
+    }
+
+    @Test fun movedShiftsOneId() {
+        assertEquals(listOf("b", "a", "c"), MexericaQueue.moved(listOf("a", "b", "c"), 0, 1))
+        assertEquals(listOf("c", "a", "b"), MexericaQueue.moved(listOf("a", "b", "c"), 2, 0))
+        assertEquals(listOf("a", "b"), MexericaQueue.moved(listOf("a", "b"), 0, 5))
+    }
 }
