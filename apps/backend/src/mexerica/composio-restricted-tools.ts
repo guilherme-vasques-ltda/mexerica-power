@@ -1,6 +1,7 @@
 import { config } from '@/config'
 
 import { activeComposioAccount } from './composio-connections'
+import { canDispatchGenericKey, verifyGenericKeyAccount } from './composio-generic-keys'
 import {
   canDispatchCatalogConnection,
   projectAction,
@@ -23,11 +24,14 @@ export const reachableCatalogConnection = (
   connection: ComposioConnection,
   projectConnectors = config.byos.mexericaComposioProjectConnectors,
   braveQuery = config.byos.mexericaComposioBraveQuery,
+  genericKeys = config.byos.mexericaComposioGenericKeys,
 ) =>
-  connection.toolkit === 'brave_search'
-    ? canDispatchBrave(connection, braveQuery)
-    : !isMcpOnlyCatalogToolkit(connection.toolkit) &&
-      canDispatchCatalogConnection(connection, projectConnectors)
+  connection.genericKey
+    ? canDispatchGenericKey(connection, genericKeys)
+    : connection.toolkit === 'brave_search'
+      ? canDispatchBrave(connection, braveQuery)
+      : !isMcpOnlyCatalogToolkit(connection.toolkit) &&
+        canDispatchCatalogConnection(connection, projectConnectors)
 
 export function restrictedCatalogTool(connection: ComposioConnection) {
   const project = trustedProject(connection)
@@ -58,6 +62,7 @@ export function restrictedCatalogAction(
 }
 
 export function verifyCatalogAccount(request: Request, connection: ComposioConnection) {
+  if (connection.genericKey) return verifyGenericKeyAccount(request, connection)
   const project = trustedProject(connection)
 
   if (project) return verifyProjectAccount(request, connection, project)

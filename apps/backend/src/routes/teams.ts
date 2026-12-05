@@ -17,6 +17,7 @@ import {
   mcpConnectionNameRoutes,
   teamConnectionNameRoutes,
 } from '@/mexerica/connection-name-routes'
+import { createSkillPackRoutes } from '@/mexerica/skill-packs/routes'
 import { requireTeamMember } from '@/middleware/auth'
 import { agentRemindersRoutes } from '@/routes/agent-reminders'
 import { agentTriggersRoutes } from '@/routes/agent-triggers'
@@ -284,5 +285,6 @@ teamScoped.route('/connector-oauth', connectorOAuthRoutes)
 teamScoped.route('/monitoring', monitoringRoutes)
 teamScoped.route('/file-transfers', fileTransfersRoutes)
 teamScoped.route('/skills', teamSkillsRoutes)
+teamScoped.route('/mexerica-skill-packs', createSkillPackRoutes())
 teamScoped.route('/database-connections', databaseConnectionsRoutes)
 teamsRoutes.route('/:teamId', teamScoped)

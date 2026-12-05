@@ -73,6 +73,12 @@ test('the logos and the app icon are copied under logo/', () => {
     assert.ok(existsSync(path.join(output, 'logo', file)), file)
 })
 
+test('the sign-in illustration is copied under login/', () => {
+  copyBrandAssets(BRAND, output)
+
+  assert.ok(existsSync(path.join(output, 'login', 'ilustracao-entrada.png')))
+})
+
 test('every mexeriquinha set is copied with its three sizes of frames', () => {
   copyBrandAssets(BRAND, output)
   const root = path.join(output, 'mexeriquinhas')
@@ -249,6 +255,7 @@ test('files outside the list are not copied', () => {
   assert.ok(!existsSync(path.join(output, 'logo', 'LEIA-ME.txt')))
   assert.ok(!existsSync(path.join(output, 'LEIA-ME.txt')))
   assert.ok(!existsSync(path.join(output, 'mexeriquinhas/base/referencia.png')))
-  assert.deepEqual(readdirSync(output).sort(), ['logo', 'mexeriquinhas'])
+  assert.deepEqual(readdirSync(output).sort(), ['login', 'logo', 'mexeriquinhas'])
   assert.equal(readdirSync(path.join(output, 'logo')).length, 4)
+  assert.deepEqual(readdirSync(path.join(output, 'login')), ['ilustracao-entrada.png'])
 })

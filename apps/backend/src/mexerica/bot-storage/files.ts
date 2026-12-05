@@ -40,11 +40,7 @@ export async function providerFor(
 ): Promise<BotStorageProvider> {
   if (location.provider === 'local') return ctx.provider
   if (!ctx.providers)
-    throw new BotStorageError(
-      503,
-      'storage_provider_unavailable',
-      'This storage is not available right now',
-    )
+    throw new BotStorageError(503, 'storage_provider_unavailable', 'This storage is not available')
 
   return ctx.providers(location)
 }
@@ -208,11 +204,7 @@ export async function createPendingFile(
     updatedAt: at,
   }
 
-  await insertPending(
-    file,
-    space.payerUserId,
-    file.reserved ? ((await ctx.limit?.(space.payerUserId)) ?? null) : null,
-  )
+  await insertPending(file, async (payer) => (await ctx.limit?.(payer)) ?? null)
 
   return file
 }
@@ -237,7 +229,7 @@ export async function receiveFile(
     if (!space) throw new BotStorageError(404, 'not_found', 'File not found')
     const provider = await providerFor(ctx, claimed.location)
     const { sha256 } = await provider.write(claimed.objectKey, body, claimed.size)
-    const ready = await finishUpload(fileId, space.payerUserId, sha256, now(ctx))
+    const ready = await finishUpload(fileId, sha256, now(ctx))
 
     if (!ready) {
       await dropLateBytes(provider, claimed)

@@ -178,7 +178,10 @@
       "category": "Development",
       "icon": "build/icon.png"
     },
-    "publish": null,
+    "publish": {
+      "provider": "generic",
+      "url": "https://download.mexerica.app/desktop/stable"
+    },
     "extraResources": [
       {
         "from": "build/local-runtime/${platform}-${arch}",

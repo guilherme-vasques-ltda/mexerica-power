@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { reactedInChannel } from '@/mexerica/reactions/social-channel'
 
 import { agentMessages, appendConversationMessages, getConversationBySessionId } from './db'
 import { channelNotice } from './db/channel-notes'
@@ -66,7 +67,8 @@ export async function postChannelMessage(
       { sessionId: authorSessionId },
       { $addToSet: { channelWakes: channel.sessionId } },
     )
-  } else await wakeChannelAgents({ ...channel, teamId }, undefined)
+  } else if (!(await reactedInChannel({ ...channel, teamId }, post)))
+    await wakeChannelAgents({ ...channel, teamId }, undefined)
 
   return true
 }

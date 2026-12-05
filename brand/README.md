@@ -8,4 +8,4 @@ Logo, mascote, símbolo, ícone do app e os personagens 3D (Mexeriquinhas) da Me
 - **Personagens 3D:** `assets/mexeriquinhas/<conjunto>/<tamanho>/<quadro>.webp`, com 22 conjuntos, tamanhos 64, 128 e 256 px e 9 quadros por conjunto (`livre-1`, `livre-2`, `piscar`, `trabalhando-1`, `trabalhando-2`, `precisa-resposta`, `dormindo-1`, `dormindo-2`, `erro`).
 - **Procedência de cada arquivo:** [ARTE-HASHES.tsv](ARTE-HASHES.tsv).
 
-Esta pasta só guarda os arquivos. Os apps ainda não os usam.
+Esta pasta só guarda os arquivos. O Desktop usa a ilustração de `assets/login/` e o instalador usa as imagens de `assets/instalador/` (ver [LICENCA-DA-ARTE.md](LICENCA-DA-ARTE.md)).

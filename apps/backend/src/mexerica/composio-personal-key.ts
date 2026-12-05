@@ -25,7 +25,7 @@ export const configuredPersonalKeyToolkits = (configs: PersonalKeyConfigs = {}) 
 export const personalKeyNeedsSetup = () =>
   new AppError(409, 'composio_service_needs_setup', 'This service needs setup before connecting')
 
-const upstreamStatusOf = (error: unknown) =>
+export const upstreamStatusOf = (error: unknown) =>
   error instanceof AppError
     ? (error.details as { upstreamStatus?: number } | undefined)?.upstreamStatus
     : undefined
@@ -45,7 +45,7 @@ export function redactPersonalKeyError(error: unknown) {
   return new AppError(
     upstreamStatus === 429 ? 429 : 502,
     upstreamStatus === 429 ? 'composio_rate_limited' : 'composio_request_failed',
-    'Could not complete the request to Composio',
+    'Could not complete the request to Mexerica Plugins',
     typeof upstreamStatus === 'number' ? { upstreamStatus } : undefined,
   )
 }
@@ -151,11 +151,7 @@ export async function permitsAttemptRevocation(
   )
 }
 
-export async function preparedPersonalKeyConfig(
-  request: Request,
-  toolkit: PersonalKeyToolkit,
-  id: string,
-) {
+export async function preparedPersonalKeyConfig(request: Request, toolkit: string, id: string) {
   await requirePersonalKeyMasking(request)
   const result = await request<{
     id?: string

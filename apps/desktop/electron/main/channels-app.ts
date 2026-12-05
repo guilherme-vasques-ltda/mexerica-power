@@ -59,7 +59,7 @@ export const appChannels = {
   'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>
     writeGmailAccount(teamId, change),
   'atlas:catalogCapabilities': () => catalog.readCatalogCapabilities(),
-  'atlas:catalogServices': (_e: unknown, query: { q?: string; cursor?: string }) =>
+  'atlas:catalogServices': (_e: unknown, query: { q?: string; cursor?: string; team?: string }) =>
     catalog.listCatalogServices(query),
   'atlas:catalogConnections': (_e: unknown, teamId: string) =>
     catalog.listCatalogConnections(teamId),
