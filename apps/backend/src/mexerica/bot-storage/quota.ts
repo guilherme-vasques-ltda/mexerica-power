@@ -85,13 +85,13 @@ async function settle(
 }
 
 /**
- * Who pays for a space right now, read inside the caller's transaction. The space is written too,
- * so a payer change running at the same time waits for the caller or sees what it did.
+ * Who pays for a space right now, read inside the caller's transaction. The space's revision is
+ * bumped too, so a payer change running at the same time waits for the caller or sees what it did.
  */
-async function payerOf(spaceId: string, at: Date, session: ClientSession) {
+async function payerOf(spaceId: string, session: ClientSession) {
   const space = await storageSpaces().findOneAndUpdate(
     { _id: spaceId },
-    { $set: { updatedAt: at } },
+    { $inc: { revision: 1 } },
     { returnDocument: 'after', session },
   )
 
@@ -104,7 +104,7 @@ export async function insertPending(
   limitOf: (payer: string) => Promise<number | null>,
 ) {
   await withTransaction(async (session) => {
-    const payer = await payerOf(file.spaceId, file.createdAt, session)
+    const payer = await payerOf(file.spaceId, session)
 
     if (!payer) throw new BotStorageError(404, 'not_found', 'Space not found')
     if (file.reserved)
@@ -123,7 +123,7 @@ export async function finishUpload(fileId: string, sha256: string, at: Date) {
       { $set: { state: 'ready', sha256, updatedAt: at } },
       { returnDocument: 'after', session },
     )
-    const payer = ready && (await payerOf(ready.spaceId, at, session))
+    const payer = ready && (await payerOf(ready.spaceId, session))
 
     if (ready && payer) await settle(payer, ready, true, at, session)
   })
@@ -139,7 +139,7 @@ export async function discardUpload(file: StorageFile, filter: Filter<StorageFil
     const at = new Date()
 
     gone = (await storageFiles().deleteOne({ ...filter, _id: file._id }, { session })).deletedCount
-    const payer = gone ? await payerOf(file.spaceId, at, session) : null
+    const payer = gone ? await payerOf(file.spaceId, session) : null
 
     if (payer) await settle(payer, file, false, at, session)
   })
@@ -156,7 +156,7 @@ export async function removeTrashed(fileId: string, at: Date) {
     )
 
     if (removed?.state !== 'ready' || !counts(removed.location)) return
-    const payer = await payerOf(removed.spaceId, at, session)
+    const payer = await payerOf(removed.spaceId, session)
 
     if (payer) await addUsage(payer, -removed.size, at, session)
   })
@@ -173,7 +173,7 @@ export async function movePayer(space: StorageSpace, payerUserId: string, at: Da
   await withTransaction(async (session) => {
     moved = await storageSpaces().findOneAndUpdate(
       { _id: space._id, payerUserId: space.payerUserId },
-      { $set: { payerUserId, updatedAt: at } },
+      { $set: { payerUserId, updatedAt: at }, $inc: { revision: 1 } },
       { returnDocument: 'after', session },
     )
     if (!moved) return
