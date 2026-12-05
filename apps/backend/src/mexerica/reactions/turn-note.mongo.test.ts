@@ -12,6 +12,9 @@ const OWNER = new ObjectId().toHexString()
 const BOT = new ObjectId().toHexString()
 const OTHER = new ObjectId().toHexString()
 const ROOM = new ObjectId().toHexString()
+const ELSEWHERE = new ObjectId().toHexString()
+const TEAM = new ObjectId().toHexString()
+const OTHER_TEAM = new ObjectId().toHexString()
 const ANA = { type: 'user' as const, id: new ObjectId().toHexString(), name: 'Ana' }
 const OTHER_BOT = { type: 'agent' as const, id: OTHER, name: 'Outro bot' }
 const at = (minute: number) => new Date(Date.UTC(2026, 11, 5, 12, minute))
@@ -35,8 +38,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the reactions note on MongoDB', 
     }))
 
     await agentMessages().insertMany(replies)
-    const post = (messageId: string, sender: string, words: string, index: number) => ({
-      sessionId: ROOM,
+    const post = (
+      messageId: string,
+      sender: string,
+      words: string,
+      index: number,
+      room = ROOM,
+    ) => ({
+      sessionId: room,
       userId: OWNER,
       messageId,
       index,
@@ -62,10 +71,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the reactions note on MongoDB', 
         ...post('p2', OTHER, 'Another bot post', 1),
         reactions: [{ emoji: '❤️', by: ANA, at: at(31) }],
       },
+      {
+        ...post('p3', BOT, 'Posted in another team', 0, ELSEWHERE),
+        reactions: [{ emoji: '🔥', by: ANA, at: at(31) }],
+      },
     ] as never)
-    await agentConversations().insertOne({
-      sessionId: ROOM,
+    const channel = (sessionId: string, teamId: string) => ({
+      sessionId,
       userId: OWNER,
+      teamId,
       kind: 'channel',
       agentSessionIds: [BOT, OTHER],
       title: 'Room',
@@ -73,17 +87,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the reactions note on MongoDB', 
       messageCount: 2,
       createdAt: at(0),
       lastActiveAt: at(0),
-    } as never)
+    })
+
+    // A link to a channel of another team, however it got there, is never read.
+    await agentConversations().insertMany([
+      channel(ROOM, TEAM),
+      channel(ELSEWHERE, OTHER_TEAM),
+    ] as never)
   })
 
   afterAll(async () => {
-    await agentMessages().deleteMany({ sessionId: { $in: [BOT, ROOM] } })
-    await agentConversations().deleteMany({ sessionId: ROOM })
+    await agentMessages().deleteMany({ sessionId: { $in: [BOT, ROOM, ELSEWHERE] } })
+    await agentConversations().deleteMany({ sessionId: { $in: [ROOM, ELSEWHERE] } })
     await closeDb()
   })
 
-  test('people’s fresh reactions on any reply of the bot, and on its posts in its channels', async () => {
-    const found = await reactedReplies(BOT, OWNER)
+  test('people’s fresh reactions on any reply of the bot, and on its posts in its team’s channels', async () => {
+    const found = await reactedReplies(BOT, OWNER, TEAM)
 
     expect(found.since).toEqual(at(24))
     expect(newReactionLines(found)).toEqual([
@@ -92,8 +112,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the reactions note on MongoDB', 
     ])
   })
 
+  test('the other team’s channel only for that team, and no channel without a team', async () => {
+    expect(newReactionLines(await reactedReplies(BOT, OWNER, OTHER_TEAM))).toEqual([
+      '{"message":"reply 0","reactions":[{"emoji":"🎉","by":"Ana"}]}',
+      '{"message":"Posted in another team","reactions":[{"emoji":"🔥","by":"Ana"}]}',
+    ])
+    expect(newReactionLines(await reactedReplies(BOT, OWNER, undefined))).toEqual([
+      '{"message":"reply 0","reactions":[{"emoji":"🎉","by":"Ana"}]}',
+    ])
+  })
+
   test('no reply yet, nothing to say', async () => {
-    expect(await reactedReplies(new ObjectId().toHexString(), OWNER)).toEqual({
+    expect(await reactedReplies(new ObjectId().toHexString(), OWNER, TEAM)).toEqual({
       since: null,
       replies: [],
     })
