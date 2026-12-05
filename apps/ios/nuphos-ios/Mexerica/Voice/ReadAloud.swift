@@ -69,7 +69,8 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
                 }
             } catch is CancellationError {
             } catch {
-                onError(error.localizedDescription)
+                // Stop during synthesis cancels the request, which URLSession reports as its own error.
+                if !Task.isCancelled { onError(error.localizedDescription) }
             }
         }
     }

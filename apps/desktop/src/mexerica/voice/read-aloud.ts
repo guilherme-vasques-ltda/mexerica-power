@@ -202,6 +202,8 @@ export async function readAloud(id: string, text: string, voice: ReadAloudVoice)
           // Only the end moves on: a pause from outside never asks for, and pays for, the next part.
           audio.onended = () => resolve()
           audio.onpause = () => {
+            // A part that finishes pauses first, then ends; only a pause from outside stops.
+            if (audio.ended) return
             if (!state.stopped) playback.stop()
             resolve()
           }

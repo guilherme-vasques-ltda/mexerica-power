@@ -85,6 +85,7 @@ class FakeAudio {
   onpause: (() => void) | null = null
   onerror: (() => void) | null = null
   paused = false
+  ended = false
 
   constructor() {
     // eslint-disable-next-line @typescript-eslint/no-this-alias -- the test pauses the audio the reader made
@@ -99,6 +100,12 @@ class FakeAudio {
     if (this.paused) return
     this.paused = true
     this.onpause?.()
+  }
+
+  finish() {
+    this.ended = true
+    this.pause()
+    this.onended?.()
   }
 }
 
@@ -134,7 +141,7 @@ function fakeWindow() {
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
 const long = Array.from(
-  { length: 40 },
+  { length: 100 },
   () => 'This sentence is about one hundred characters long, more or less, give or take.',
 ).join(' ')
 
@@ -159,4 +166,19 @@ test('stop while the audio is being made cancels that request', async () => {
   await reading
   assert.deepEqual(fake.stopped, fake.asked)
   assert.equal(fake.asked.length, 1)
+})
+
+test('a part that plays to its end moves on to the next one', async () => {
+  const fake = fakeWindow()
+  const reading = readAloud('reply', long, 'openai')
+
+  assert.ok(speechChunks(speakableText(long)).length >= 2)
+  await tick()
+  fake.answer()
+  await tick()
+  lastAudio?.finish()
+  await tick()
+  assert.equal(fake.asked.length, 2)
+  stopReading()
+  await reading
 })
