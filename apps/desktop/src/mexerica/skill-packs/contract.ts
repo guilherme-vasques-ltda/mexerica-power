@@ -24,6 +24,8 @@ export type SkillPack = {
   installed: InstalledPackSkill[]
   /** Found by the server's background check; absent on a server without it. */
   update?: { latestCommit: string; names: string[]; checkedAt: string } | null
+  /** False when this person may not delete these skills; Remove is then hidden. */
+  canRemove?: boolean
 }
 
 export type SkillPackNotice = {
@@ -31,6 +33,7 @@ export type SkillPackNotice = {
   teamId: string
   packId: string
   title: string
+  latestCommit: string
   count: number
 }
 
@@ -86,6 +89,7 @@ export function parseSkillPackNotices(value: unknown): SkillPackNotice[] {
       typeof entry?.id === 'string' &&
       typeof entry.teamId === 'string' &&
       typeof entry.title === 'string' &&
+      typeof entry.latestCommit === 'string' &&
       typeof entry.count === 'number'
     )
   })

@@ -9,6 +9,7 @@ import { deleteSkillByName, skillPackageExists } from '@/lib/agent/skill-store/s
 import { AppError } from '@/lib/errors'
 
 import { executablesAmong, executablesIn } from './executables'
+import { onDefaultBranch } from './github'
 import { stillBehind } from './notices'
 import { packRepo, SKILL_PACK_SOURCES, skillPackSource } from './sources'
 import { scopeUpdateId, scopeUpdates } from './watch'
@@ -32,6 +33,8 @@ export type SkillPackDeps = {
   checkUpdates: typeof checkGithubSkillUpdates
   update: typeof updateGithubSkills
   remove: (scope: string, name: string, context: SkillMutationContext) => Promise<unknown>
+  /** Whether a commit is on the source's default branch, not only reachable under its name. */
+  onDefaultBranch: (pack: SkillPackSource, sha: string) => Promise<boolean>
   /** What the last background check found for this pack in this scope. */
   pendingUpdate: (scope: string, packId: string) => Promise<ScopeUpdate | null>
 }
@@ -53,6 +56,7 @@ export const defaultSkillPackDeps: SkillPackDeps = {
   checkUpdates: checkGithubSkillUpdates,
   update: updateGithubSkills,
   remove: deleteSkillByName,
+  onDefaultBranch,
   pendingUpdate: (scope, packId) => scopeUpdates().findOne({ _id: scopeUpdateId(scope, packId) }),
 }
 
@@ -97,10 +101,16 @@ function packSummary(pack: SkillPackSource) {
  */
 function packDownload(pack: SkillPackSource, deps: SkillPackDeps, seen?: (a: Archive) => void) {
   return async (...args: Parameters<Download>): Promise<Archive> => {
-    const [source] = args
+    const [source, ref] = args
 
     if (!sameRepo(`${source.owner}/${source.repo}`, packRepo(pack)))
       throw new AppError(404, 'source_not_found', 'Not part of this skill pack')
+    if (ref !== null && !(await deps.onDefaultBranch(pack, ref)))
+      throw new AppError(
+        409,
+        'skill_pack_unknown_commit',
+        'This version is not on the official source, review the pack again',
+      )
     const archive = await deps.download(...args)
     const bytes = [...archive.files.values()].reduce((sum, data) => sum + data.byteLength, 0)
 

@@ -136,6 +136,7 @@ function deps(overrides: Partial<SkillPackDeps> = {}): SkillPackDeps & { downloa
     },
     update: async () => [],
     remove: async () => ({}),
+    onDefaultBranch: async () => true,
     pendingUpdate: async (scope, packId) => ({
       _id: `${scope}|${packId}`,
       scope,
@@ -210,6 +211,15 @@ describe('skill packs', () => {
     expect(updates[0]?.executables).toEqual(['helper', 'scripts/run.sh'])
   })
 
+  test('a commit off the official default branch is refused before downloading', async () => {
+    const d = deps({ onDefaultBranch: async () => false })
+
+    await expect(
+      installSkillPack('scope', 'test-pack', { commitSha: SHA, names: ['tdd'] }, context, d),
+    ).rejects.toMatchObject({ code: 'skill_pack_unknown_commit' })
+    expect(d.downloads).toEqual([])
+  })
+
   test('update and remove refuse skills the pack did not install', async () => {
     const input = { names: ['other'], overwriteEdited: [], commits: { other: SHA } }
 
@@ -280,6 +290,19 @@ describe('skill pack routes', () => {
     expect(
       (await app.request('/packs/test-pack/preview?scope=personal', { method: 'POST' })).status,
     ).toBe(200)
+  })
+
+  test('the list tells who may remove: administrators, or anyone in personal skills', async () => {
+    const canRemove = async (role: string, query = '') =>
+      (
+        (await (await server(true, role).request(`/packs${query}`)).json()) as {
+          packs: { canRemove: boolean }[]
+        }
+      ).packs[0]?.canRemove
+
+    expect(await canRemove('ADMINISTRATOR')).toBe(true)
+    expect(await canRemove('EDITOR')).toBe(false)
+    expect(await canRemove('EDITOR', '?scope=personal')).toBe(true)
   })
 
   test('removing team skills is for administrators', async () => {

@@ -46,13 +46,13 @@ export async function announceSkillPackUpdates(): Promise<void> {
     // Signed out, an old server, or packs off: nothing to tell.
     return
   }
-  const shown = notices.filter(show).map((notice) => notice.id)
+  const shown = notices.filter(show).map(({ id, latestCommit }) => ({ id, latestCommit }))
 
   if (shown.length > 0)
     await call(
       'POST',
       '/mexerica-skill-packs/notices/seen',
-      { ids: shown },
+      { notices: shown },
       { retry: false },
     ).catch(() => {})
 }

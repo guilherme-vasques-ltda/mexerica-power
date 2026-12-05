@@ -232,18 +232,20 @@ export function PackRow({
             <Button size="sm" variant="secondary" disabled={busy || disabled} onClick={onUpdates}>
               {t('Check for updates')}
             </Button>
-            <Button
-              size="sm"
-              variant={confirming ? 'destructive' : 'ghost'}
-              disabled={busy || disabled}
-              onClick={() => {
-                if (!confirming) return setConfirming(true)
-                setConfirming(false)
-                onRemove()
-              }}
-            >
-              {confirming ? t('Confirm removal') : t('Remove')}
-            </Button>
+            {pack.canRemove !== false && (
+              <Button
+                size="sm"
+                variant={confirming ? 'destructive' : 'ghost'}
+                disabled={busy || disabled}
+                onClick={() => {
+                  if (!confirming) return setConfirming(true)
+                  setConfirming(false)
+                  onRemove()
+                }}
+              >
+                {confirming ? t('Confirm removal') : t('Remove')}
+              </Button>
+            )}
           </>
         )}
       </div>

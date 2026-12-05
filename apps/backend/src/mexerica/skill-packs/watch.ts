@@ -1,20 +1,21 @@
 // Watches each skill pack's official source for a new commit. One server checks
 // a pack at a time (a lease in MongoDB), every six hours: one request to the
-// GitHub API, with the last ETag so an unchanged repository costs nothing, and a
-// download of the archive only while someone has skills from an older commit.
+// GitHub API, with the last ETag so an unchanged repository costs nothing, and at
+// most one download of the archive per commit, only while someone is behind it.
 // It never updates a skill: it records which skills have an update and tells
 // the people who installed them, who update with one click after reviewing it.
 import { discoverSkills } from '@/lib/agent/skill-store/github/discover'
 import { fetchRepoArchive } from '@/lib/agent/skill-store/github/install'
-import { SKILL_ORIGINS_COLLECTION, skillContentHash } from '@/lib/agent/skill-store/github/origin'
+import { skillContentHash } from '@/lib/agent/skill-store/github/origin'
 import { parseGithubSource } from '@/lib/agent/skill-store/github/source'
-import { skillPackageExists } from '@/lib/agent/skill-store/service'
 import { db } from '@/lib/db'
-import { pinnedFetch } from '@/lib/net/safe-outbound'
+import { getTeamMembership } from '@/lib/identity/teams'
 import { logError, logEvent } from '@/lib/observability'
 
+import { latestCommit } from './github'
 import { pushSkillPackUpdate } from './push'
 import { packRepo, SKILL_PACK_SOURCES } from './sources'
+import { storedOrigins } from './stored-origins'
 
 import type { SkillPackSource } from './sources'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
@@ -22,11 +23,13 @@ import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 export const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
 const FIRST_CHECK_MS = 2 * 60 * 1000
 
-type PackCheck = {
+export type PackCheck = {
   _id: string
   etag: string | null
   latestCommit: string | null
   checkedAt: Date
+  /** Content hash of each skill folder at `commit`, so a later round compares without downloading. */
+  hashes?: { commit: string; byPath: Record<string, string> } | null
 }
 
 /** Skills of one pack in one scope that have an update, and who hears about it. */
@@ -51,36 +54,6 @@ export const scopeUpdates = () => db().collection<ScopeUpdate>('mexerica_skill_p
 
 export const scopeUpdateId = (scope: string, packId: string) => `${scope}|${packId}`
 
-export type LatestCommit =
-  | { status: 'same' }
-  | { status: 'new'; sha: string; etag: string | null }
-  | { status: 'unavailable' }
-
-/** The default branch's head, from the GitHub API, sending the last ETag. */
-export async function latestCommit(
-  pack: SkillPackSource,
-  etag: string | null,
-): Promise<LatestCommit> {
-  const url = `https://api.github.com/repos/${encodeURIComponent(pack.owner)}/${encodeURIComponent(pack.repo)}/commits/HEAD`
-  const response = await pinnedFetch(url, {
-    headers: {
-      accept: 'application/vnd.github.sha',
-      'user-agent': 'mexerica-skill-packs',
-      ...(etag ? { 'if-none-match': etag } : {}),
-    },
-    signal: AbortSignal.timeout(20_000),
-  })
-
-  if (response.status === 304) return { status: 'same' }
-  // Rate limited, or GitHub is down: try again on the next round.
-  if (!response.ok) return { status: 'unavailable' }
-  const sha = (await response.text()).trim()
-
-  if (!/^[0-9a-f]{40}$/.test(sha)) return { status: 'unavailable' }
-
-  return { status: 'new', sha, etag: response.headers.get('etag') }
-}
-
 const teamOf = (scope: string) => /^teams\/([0-9a-f]{24})(?:\/|$)/.exec(scope)?.[1] ?? null
 const personalOwner = (scope: string) =>
   /^teams\/[0-9a-f]{24}\/users\/([0-9a-f]{24})$/.exec(scope)?.[1] ?? null
@@ -90,7 +63,7 @@ export type WatchDeps = {
   now: () => Date
   /** Takes the pack for this round; false when another server checked it recently. */
   lease: (packId: string, now: Date) => Promise<PackCheck | null>
-  save: (packId: string, check: Omit<PackCheck, '_id'>) => Promise<void>
+  save: (packId: string, check: Partial<Omit<PackCheck, '_id'>>) => Promise<void>
   latest: typeof latestCommit
   download: typeof fetchRepoArchive
   /** Origins of skills from this repository that are still stored, across every scope. */
@@ -99,16 +72,8 @@ export type WatchDeps = {
   write: (update: ScopeUpdate) => Promise<void>
   drop: (ids: string[]) => Promise<void>
   push: typeof pushSkillPackUpdate
-}
-
-async function storedOrigins(repo: string): Promise<SkillOrigin[]> {
-  const origins = await db()
-    .collection<SkillOrigin>(SKILL_ORIGINS_COLLECTION)
-    .find({ repo })
-    .toArray()
-  const stored = await Promise.all(origins.map((o) => skillPackageExists(o.scope, o.name)))
-
-  return origins.filter((_, i) => stored[i])
+  /** Whether the person is still in the team; nobody else hears about its skills. */
+  member: (userId: string, teamId: string) => Promise<boolean>
 }
 
 export const defaultWatchDeps: WatchDeps = {
@@ -123,9 +88,11 @@ export const defaultWatchDeps: WatchDeps = {
 
     if (previous) return previous
     try {
-      await checks().insertOne({ _id: packId, etag: null, latestCommit: null, checkedAt: now })
+      const first = { _id: packId, etag: null, latestCommit: null, checkedAt: now, hashes: null }
 
-      return { _id: packId, etag: null, latestCommit: null, checkedAt: now }
+      await checks().insertOne(first)
+
+      return first
     } catch {
       return null
     }
@@ -137,13 +104,61 @@ export const defaultWatchDeps: WatchDeps = {
   download: fetchRepoArchive,
   origins: storedOrigins,
   existing: (packId) => scopeUpdates().find({ packId }).toArray(),
-  write: async (update) => {
-    await scopeUpdates().replaceOne({ _id: update._id }, update, { upsert: true })
+  // One atomic write: `seenBy` is kept for the same commit, so a notice marked seen
+  // while the round ran is not shown again, and emptied for a newer one.
+  write: async ({ seenBy: _seenBy, ...update }) => {
+    await scopeUpdates().updateOne(
+      { _id: update._id },
+      [
+        {
+          $set: {
+            ...update,
+            seenBy: {
+              $cond: [
+                { $eq: ['$latestCommit', update.latestCommit] },
+                { $ifNull: ['$seenBy', []] },
+                [],
+              ],
+            },
+          },
+        },
+      ],
+      { upsert: true },
+    )
   },
   drop: async (ids) => {
     if (ids.length) await scopeUpdates().deleteMany({ _id: { $in: ids } })
   },
   push: pushSkillPackUpdate,
+  member: async (userId, teamId) => (await getTeamMembership(userId, teamId)) !== null,
+}
+
+/** Content hash of each skill folder at `sha`; the archive is downloaded once per commit. */
+async function packHashes(
+  pack: SkillPackSource,
+  sha: string,
+  paths: string[],
+  cached: PackCheck['hashes'],
+  deps: WatchDeps,
+) {
+  const known = cached?.commit === sha ? cached.byPath : {}
+
+  if (paths.every((path) => path in known)) return known
+  const archive = await deps.download(parseGithubSource(packRepo(pack)), sha)
+  const bytes = [...archive.files.values()].reduce((sum, data) => sum + data.byteLength, 0)
+
+  if (bytes > pack.maxBytes) return null
+  const byPath: Record<string, string> = { ...known }
+
+  for (const path of paths) {
+    const found = discoverSkills(archive.files, path || null).find((skill) => skill.path === path)
+
+    // An empty hash records a folder that is no longer a skill, so it is not fetched again.
+    byPath[path] = found ? skillContentHash(found.files) : ''
+  }
+  await deps.save(pack.id, { hashes: { commit: sha, byPath } })
+
+  return byPath
 }
 
 /** Which stored origins changed upstream at `sha`, by content, not by commit alone. */
@@ -151,22 +166,21 @@ async function changedOrigins(
   pack: SkillPackSource,
   sha: string,
   origins: SkillOrigin[],
+  cached: PackCheck['hashes'],
   deps: WatchDeps,
 ) {
   const behind = origins.filter((origin) => origin.commitSha !== sha)
 
   if (behind.length === 0) return []
-  const archive = await deps.download(parseGithubSource(packRepo(pack)), sha)
-  const bytes = [...archive.files.values()].reduce((sum, data) => sum + data.byteLength, 0)
+  const paths = [...new Set(behind.map((origin) => origin.path))]
+  const byPath = await packHashes(pack, sha, paths, cached, deps)
 
-  if (bytes > pack.maxBytes) return []
+  if (!byPath) return []
 
   return behind.filter((origin) => {
-    const found = discoverSkills(archive.files, origin.path || null).find(
-      (skill) => skill.path === origin.path,
-    )
+    const hash = byPath[origin.path]
 
-    return found !== undefined && skillContentHash(found.files) !== origin.contentHash
+    return Boolean(hash) && hash !== origin.contentHash
   })
 }
 
@@ -182,9 +196,11 @@ async function recordScope(
 
   if (!teamId) return
   const owner = personalOwner(scope)
-  const userIds = owner
+  const people = owner
     ? [owner]
     : [...new Set(origins.flatMap((o) => (o.installedByUserId ? [o.installedByUserId] : [])))]
+  const still = await Promise.all(people.map((userId) => deps.member(userId, teamId)))
+  const userIds = people.filter((_, i) => still[i])
   const update: ScopeUpdate = {
     _id: scopeUpdateId(scope, pack.id),
     scope,
@@ -224,7 +240,8 @@ export async function checkPack(pack: SkillPackSource, deps: WatchDeps = default
     latestCommit: sha,
     checkedAt: now,
   })
-  const changed = await changedOrigins(pack, sha, await deps.origins(packRepo(pack)), deps)
+  const origins = await deps.origins(packRepo(pack))
+  const changed = await changedOrigins(pack, sha, origins, previous.hashes ?? null, deps)
   const byScope = Map.groupBy(changed, (origin) => origin.scope)
   const before = new Map((await deps.existing(pack.id)).map((u) => [u._id, u]))
 

@@ -7,7 +7,7 @@ import { createSkillPackPush, skillPackAlert } from './push'
 import { SKILL_PACK_SOURCES } from './sources'
 import { checkPack, scopeUpdateId } from './watch'
 
-import type { ScopeUpdate, WatchDeps } from './watch'
+import type { PackCheck, ScopeUpdate, WatchDeps } from './watch'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 
 const TEAM = '64b5f1c2e4b0a1d2c3e4f501'
@@ -42,13 +42,16 @@ function harness(origins: SkillOrigin[], upstream: string) {
   const pushes: string[] = []
   let downloads = 0
   let leased = true
+  let check: Omit<PackCheck, '_id'> = { etag: null, latestCommit: OLD, checkedAt: new Date(0) }
+  const members = new Set([ALICE, BOB])
   let latest: Awaited<ReturnType<WatchDeps['latest']>> = { status: 'new', sha: NEW, etag: '"e1"' }
   const deps: WatchDeps = {
     sources: [pack],
     now: () => new Date('2026-12-05T12:00:00Z'),
-    lease: async (packId) =>
-      leased ? { _id: packId, etag: null, latestCommit: OLD, checkedAt: new Date(0) } : null,
-    save: async () => {},
+    lease: async (packId) => (leased ? { _id: packId, ...check } : null),
+    save: async (_packId, next) => {
+      check = { ...check, ...next }
+    },
     latest: async () => latest,
     download: async () => {
       downloads++
@@ -70,6 +73,7 @@ function harness(origins: SkillOrigin[], upstream: string) {
     push: async (userId) => {
       pushes.push(userId)
     },
+    member: async (userId) => members.has(userId),
   }
 
   return {
@@ -77,6 +81,7 @@ function harness(origins: SkillOrigin[], upstream: string) {
     store,
     pushes,
     downloads: () => downloads,
+    members,
     stopLease: () => {
       leased = false
     },
@@ -114,6 +119,25 @@ describe('skill pack watch', () => {
 
     await checkPack(pack, h.deps)
     expect(h.downloads()).toBe(0)
+  })
+
+  test('the archive is downloaded once per commit, not on every round', async () => {
+    const h = harness([origin('tdd', 'old')], 'new')
+
+    await checkPack(pack, h.deps)
+    h.setLatest({ status: 'same' })
+    await checkPack(pack, h.deps)
+    await checkPack(pack, h.deps)
+    expect(h.downloads()).toBe(1)
+  })
+
+  test('someone who left the team is not told', async () => {
+    const h = harness([origin('tdd', 'old')], 'new')
+
+    h.members.delete(ALICE)
+    expect(await checkPack(pack, h.deps)).toBe(1)
+    expect(h.pushes).toEqual([])
+    expect(h.store.get(scopeUpdateId(`teams/${TEAM}`, pack.id))?.userIds).toEqual([])
   })
 
   test('another server holding the lease, or GitHub unavailable, skips the round', async () => {

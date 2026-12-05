@@ -103,7 +103,14 @@ test('an update found by the server is counted; an old server sends none', () =>
 })
 
 test('notices are read, and anything unreadable is dropped', () => {
-  const notice = { id: 'u1', teamId: 't', packId: 'p', title: 'Pack', count: 2 }
+  const notice = {
+    id: 'u1',
+    teamId: 't',
+    packId: 'p',
+    title: 'Pack',
+    latestCommit: 'b'.repeat(40),
+    count: 2,
+  }
 
   assert.deepEqual(parseSkillPackNotices({ notices: [notice, { id: 'x' }] }), [notice])
   assert.deepEqual(parseSkillPackNotices(undefined), [])

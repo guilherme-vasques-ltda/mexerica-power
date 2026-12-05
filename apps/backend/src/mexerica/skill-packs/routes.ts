@@ -90,7 +90,13 @@ export function createSkillPackRoutes(
     await next()
   })
 
-  app.get('/', async (c) => c.json({ packs: await listSkillPacks(scopeOf(c), deps) }))
+  app.get('/', async (c) => {
+    // Deleting team skills is for administrators, as on the Skills page.
+    const canRemove = isPersonal(c) || c.get('teamRole') === 'ADMINISTRATOR'
+    const packs = await listSkillPacks(scopeOf(c), deps)
+
+    return c.json({ packs: packs.map((pack) => ({ ...pack, canRemove })) })
+  })
 
   /** Downloads the pack at its latest commit; gated like a write, as GitHub previews are. */
   app.post('/:id/preview', requireRole('ADMINISTRATOR', 'EDITOR'), async (c) =>

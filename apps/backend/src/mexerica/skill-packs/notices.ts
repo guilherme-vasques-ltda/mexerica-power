@@ -18,11 +18,14 @@ import type { ScopeUpdate } from './watch'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 import type { AuthVariables } from '@/middleware/auth'
 
+/** A notice is seen for one commit: a newer commit is news again. */
+export type SeenNotice = { id: string; latestCommit: string }
+
 export type NoticeDeps = {
   pending: (userId: string) => Promise<ScopeUpdate[]>
   member: (userId: string, teamId: string) => Promise<boolean>
   origins: (scope: string) => Promise<SkillOrigin[]>
-  markSeen: (userId: string, ids: string[]) => Promise<void>
+  markSeen: (userId: string, seen: SeenNotice[]) => Promise<void>
 }
 
 const defaults: NoticeDeps = {
@@ -33,10 +36,14 @@ const defaults: NoticeDeps = {
       .toArray(),
   member: async (userId, teamId) => (await getTeamMembership(userId, teamId)) !== null,
   origins: listSkillOrigins,
-  markSeen: async (userId, ids) => {
-    await scopeUpdates().updateMany(
-      { _id: { $in: ids }, userIds: userId },
-      { $addToSet: { seenBy: userId } },
+  markSeen: async (userId, seen) => {
+    await scopeUpdates().bulkWrite(
+      seen.map(({ id, latestCommit }) => ({
+        updateOne: {
+          filter: { _id: id, userIds: userId, latestCommit },
+          update: { $addToSet: { seenBy: userId } },
+        },
+      })),
     )
   },
 }
@@ -92,9 +99,22 @@ export function createSkillPackNoticeRoutes(
 
   app.post(
     '/notices/seen',
-    zv('json', z.object({ ids: z.array(z.string().min(1).max(300)).min(1).max(100) })),
+    zv(
+      'json',
+      z.object({
+        notices: z
+          .array(
+            z.object({
+              id: z.string().min(1).max(300),
+              latestCommit: z.string().regex(/^[0-9a-f]{40}$/),
+            }),
+          )
+          .min(1)
+          .max(100),
+      }),
+    ),
     async (c) => {
-      await deps.markSeen(c.get('userId'), c.req.valid('json').ids)
+      await deps.markSeen(c.get('userId'), c.req.valid('json').notices)
 
       return c.body(null, 204)
     },
