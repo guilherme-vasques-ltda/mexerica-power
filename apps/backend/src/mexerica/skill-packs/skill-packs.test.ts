@@ -689,7 +689,7 @@ describe('skill packs', () => {
     expect(d.locks.held.size).toBe(0)
   })
 
-  test('a pack write left half way is offered for repair, and only its own files are replaced', async () => {
+  test('a pack write left half way, then edited by the agent, shows as edited and is never written over', async () => {
     const d = deps()
     const tdd = { ...origin('tdd'), packId: undefined }
     const id = installId(tdd.scope, 'tdd')
@@ -716,7 +716,8 @@ describe('skill packs', () => {
       [tdd],
     )
     d.provenance.applied.add('m-u:tdd:put')
-    d.files.set('tdd', { 'skills/tdd/SKILL.md': 'from-the-pack' })
+    // The agent's skill tool writes without the lock.
+    d.files.set('tdd', { 'skills/tdd/SKILL.md': 'from-the-pack', 'skills/tdd/notes.md': 'agent' })
     d.checkUpdates = async (...args) =>
       (await check(...args)).map((r) => (r.name === 'tdd' ? { ...r, edited: true } : r))
     d.update = async (_scope, input) => {
@@ -734,15 +735,17 @@ describe('skill packs', () => {
     ).rejects.toMatchObject({ code: 'skill_pack_busy' })
     const { updates, reviewId } = await checkSkillPackUpdates(tdd.scope, 'test-pack', USER, d)
 
-    expect(updates.find((u) => u.name === 'tdd')).toMatchObject({ edited: false })
+    expect(updates.find((u) => u.name === 'tdd')).toMatchObject({ edited: true })
     await updateSkillPack(
       tdd.scope,
       'test-pack',
-      { names: ['tdd'], overwriteEdited: [], commits: { tdd: SHA }, reviewId },
+      { names: ['tdd'], overwriteEdited: ['tdd'], commits: { tdd: SHA }, reviewId },
       context,
       d,
     )
-    expect(asked).toEqual([['tdd']])
+    expect(asked).toEqual([[]])
+    await removeSkillPack(tdd.scope, 'test-pack', { names: ['tdd'] }, context, d)
+    expect(d.provenance.installs.has(id)).toBe(false)
   })
 
   test('deleting the skill on the Skills page clears a pack write abandoned half way', async () => {

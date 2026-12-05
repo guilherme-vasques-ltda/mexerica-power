@@ -19,9 +19,7 @@ export async function checkSkillPackUpdates(
   deps = defaultSkillPackDeps,
 ): Promise<{ updates: SkillPackUpdate[]; reviewId: string }> {
   const pack = skillPackSource(id, deps.sources)
-  const origins = await packOrigins(scope, pack, deps)
-  const own = new Set(origins.map((origin) => origin.name))
-  const pending = new Set(origins.filter((o) => o.pending).map((o) => o.name))
+  const own = new Set((await packOrigins(scope, pack, deps)).map((origin) => origin.name))
   const archives = new Map<string, Archive>()
   const reports = await deps.checkUpdates(
     scope,
@@ -36,8 +34,6 @@ export async function checkSkillPackUpdates(
 
       return {
         ...report,
-        // A write the pack left half way changed the files, not the person: the update repairs it.
-        edited: report.edited && !pending.has(report.name),
         executables: archive ? executablesAmong(archive.files, report.path, touched) : [],
       }
     })
@@ -106,12 +102,12 @@ export async function updateSkillPack(
     pack.id,
     commits,
     deps,
-    // A skill edited here is local content: the pack never replaces it, whatever the client
-    // asks. Only files its own write left half way, taken over under the lock, are replaced.
-    (mutationId, repairs) =>
+    // A skill whose files changed since its install, by an edit or by a pack write left
+    // half way, is never replaced, whatever the client asks: it is deleted and installed again.
+    (mutationId) =>
       deps.update(
         scope,
-        { names: input.names, commits: input.commits, overwriteEdited: repairs },
+        { names: input.names, commits: input.commits, overwriteEdited: [] },
         { ...context, mutationId },
         packDownload(pack, deps),
       ),

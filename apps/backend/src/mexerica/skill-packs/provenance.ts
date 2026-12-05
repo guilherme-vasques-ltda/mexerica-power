@@ -115,8 +115,8 @@ export function storedAsInstalled(
 
 /**
  * Drops the pack from each origin whose files changed since its install, by
- * `etags`. A skill the pack is still writing keeps it: its new files are the
- * pack's own, and only the pack can repair or remove that write.
+ * `etags`. A skill with a pack write not settled keeps it, so the pack still
+ * lists it, as edited, and can remove it; the pack never writes over it.
  */
 export async function withoutLocalEdits(
   origins: PackOrigin[],

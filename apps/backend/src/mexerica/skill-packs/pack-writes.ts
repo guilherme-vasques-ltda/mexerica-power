@@ -12,7 +12,7 @@ import { packInstallOf, storedAsInstalled } from './provenance'
 
 import type { Locks } from './locks'
 
-import type { PackInstall, PackOrigin, Provenance } from './provenance'
+import type { PackOrigin, Provenance } from './provenance'
 
 export type LockTiming = { leaseMs: number; renewMs: number }
 
@@ -91,7 +91,7 @@ async function settleOthers(
   now: Date,
   takeOver = false,
   abandon = false,
-): Promise<PackInstall[]> {
+): Promise<string[]> {
   const unsettled = await deps.provenance.unsettled(scope, names)
 
   if (unsettled.some(({ write }) => write!.until.getTime() + STALE_WRITE_MS > now.getTime()))
@@ -101,14 +101,15 @@ async function settleOthers(
 
   for (const { name, write } of unsettled)
     await deps.provenance.finish(scope, write!.opId, [name], origins)
-  const taken: PackInstall[] = []
+  const taken: string[] = []
 
   for (const install of await deps.provenance.unsettled(scope, names)) {
     const origin = origins.find((o) => o.name === install.name)
 
     if (!(await deps.skillExists(scope, install.name)))
       await deps.provenance.forget(scope, [install.name])
-    else if (takeOver && packInstallOf({ ...install, write: null }, origin)) taken.push(install)
+    else if (takeOver && packInstallOf({ ...install, write: null }, origin))
+      taken.push(install.write!.opId)
     else if (!abandon) throw skillsBusy()
   }
 
@@ -143,8 +144,7 @@ export async function writeAsPack<T>(
   packId: string,
   commits: Record<string, string>,
   deps: WriteDeps,
-  /** Gets the skills whose half-done pack write it replaces: their files are the pack's own. */
-  write: (mutationId: string, repairs: string[]) => Promise<T>,
+  write: (mutationId: string) => Promise<T>,
   requestMutationId?: string,
 ): Promise<T> {
   const names = Object.keys(commits)
@@ -165,13 +165,10 @@ export async function writeAsPack<T>(
     { opId, mutationId, since, until: new Date(since.getTime() + leaseMs) },
     commits,
     await deps.origins(scope),
-    taken.map((install) => install.write!.opId),
+    taken,
   )
   try {
-    return await write(
-      mutationId,
-      taken.map((install) => install.name),
-    )
+    return await write(mutationId)
   } finally {
     await deps.provenance.finish(scope, opId, names, await deps.origins(scope))
   }
