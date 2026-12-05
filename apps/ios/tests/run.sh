@@ -13,6 +13,10 @@ swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swif
 "$test_dir/onboarding-connectors-tests" Shared/Localizable.xcstrings
 swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift tests/OriginHostGuardTests.swift -o "$test_dir/origin-host-guard-tests"
 "$test_dir/origin-host-guard-tests"
+# The Mexerica Plugins card's logic, apart from its SwiftUI view (MEP-159).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+  nuphos-ios/Mexerica/MexericaChatConnect.swift tests/support/LinuxLocalized.swift tests/MexericaChatConnectTests.swift -o "$test_dir/mexerica-chat-connect-tests"
+"$test_dir/mexerica-chat-connect-tests"
 swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"
 "$test_dir/string-catalog-tests" Shared/Localizable.xcstrings
 "$test_dir/string-catalog-tests" nuphos-ios/InfoPlist.xcstrings
