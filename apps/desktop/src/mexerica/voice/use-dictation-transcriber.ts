@@ -102,6 +102,10 @@ export function useOwnKeyDictation() {
     const id = userId.current
 
     if (!id) return false
+    // On plain HTTP nothing of voice is asked: the team's plan decides, as in Nuphos.
+    const signed = await window.api.mexericaDictationAccount().catch(() => null)
+
+    if (signed?.safe !== true || id !== userId.current) return false
     const { voice, keys } = await voiceOffer(id)
 
     return voiceToTextProvider(savedVoiceToText(id), voice, keys) !== null
