@@ -29,6 +29,8 @@ import type { FileTransferGroup, FileTransferItem } from '@/models'
 const HOUR_MS = 60 * 60 * 1000
 const WINDOW_MS = 24 * HOUR_MS
 const LAGGING_MS = 6 * HOUR_MS
+// A batch whose copy failed waits this long, doubling up to an hour, before it is tried again.
+const RETRY_MS = 2 * 60 * 1000
 // Past the link's life, and long enough for a slow upload that is still arriving.
 const STALE_UPLOAD_MS = Math.max(TICKET_TTL_MS, HOUR_MS)
 
@@ -143,13 +145,28 @@ async function sweepGroup(
       else complete = false
     }
   }
+  const id = group._id.toHexString()
+  const expiresAt = new Date(at.getTime() + 2 * WINDOW_MS)
+
   if (complete) {
     await storageTransferSweeps().updateOne(
-      { _id: group._id.toHexString() },
-      { $setOnInsert: { at, expiresAt: new Date(at.getTime() + 2 * WINDOW_MS) } },
+      { _id: id },
+      { $set: { at }, $unset: { retryAfter: '', attempts: '' }, $setOnInsert: { expiresAt } },
       { upsert: true },
     )
   } else {
+    const previous = await storageTransferSweeps().findOne({ _id: id })
+    const attempts = (previous?.attempts ?? 0) + 1
+    const wait = Math.min(RETRY_MS * 2 ** (attempts - 1), HOUR_MS)
+
+    await storageTransferSweeps().updateOne(
+      { _id: id },
+      {
+        $set: { at, retryAfter: new Date(at.getTime() + wait), attempts },
+        $setOnInsert: { expiresAt },
+      },
+      { upsert: true },
+    )
     result.retry++
     if (at.getTime() - group.createdAt.getTime() > LAGGING_MS) result.lagging++
   }
@@ -177,7 +194,10 @@ export async function sweepTransfers(deps: SweepDeps, limit = 200) {
       (
         await storageTransferSweeps()
           .find(
-            { _id: { $in: page.map((group) => group._id.toHexString()) } },
+            {
+              _id: { $in: page.map((group) => group._id.toHexString()) },
+              $or: [{ retryAfter: { $exists: false } }, { retryAfter: { $gt: at } }],
+            },
             { projection: { _id: 1 } },
           )
           .toArray()

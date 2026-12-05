@@ -58,18 +58,13 @@ const moveBody = z
   .object({ folder: z.string().max(1024).optional(), name: z.string().max(1024).optional() })
   .refine((body) => body.folder !== undefined || body.name !== undefined)
 
-async function json(c: Context): Promise<unknown> {
-  try {
-    return (await c.req.json()) as unknown
-  } catch {
-    throw new AppError(400, 'invalid_request', 'Invalid request')
-  }
-}
+const invalid = () => new AppError(400, 'invalid_request', 'Invalid request')
+const json = (c: Context): Promise<unknown> => c.req.json().catch(() => Promise.reject(invalid()))
 
 function parsed<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value)
 
-  if (!result.success) throw new AppError(400, 'invalid_request', 'Invalid request')
+  if (!result.success) throw invalid()
 
   return result.data
 }

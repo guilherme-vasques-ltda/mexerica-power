@@ -14,9 +14,18 @@ export const storageConnections = () =>
   db().collection<StorageConnection>('mexerica_storage_connections')
 export const storageUsage = () => db().collection<StorageUsage>('mexerica_storage_usage')
 export const storageQuotas = () => db().collection<StorageQuota>('mexerica_storage_quotas')
-/** The transfer batches already copied into a bot's space, kept past the batches' own life. */
+/**
+ * The transfer batches already copied into a bot's space, kept past the batches' own life; one
+ * whose copy failed waits until `retryAfter`, so it never holds back the batches behind it.
+ */
 export const storageTransferSweeps = () =>
-  db().collection<{ _id: string; at: Date; expiresAt: Date }>('mexerica_storage_transfer_sweeps')
+  db().collection<{
+    _id: string
+    at: Date
+    expiresAt: Date
+    retryAfter?: Date
+    attempts?: number
+  }>('mexerica_storage_transfer_sweeps')
 
 let indexes: Promise<unknown> | undefined
 
