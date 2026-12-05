@@ -7,30 +7,28 @@ import { serve, type Listen } from './listen'
 import { codec, connectWhatsApp } from './whatsapp'
 
 const MIN_TOKEN_LENGTH = 32
-const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost'])
 
-export function parseListen(value: string, allowNetwork: boolean): Listen {
-  if (value.startsWith('unix:')) {
-    const path = value.slice('unix:'.length)
+/** Only an owner-only unix socket: the bridge never listens on a network port. */
+export function parseListen(value: string): Listen {
+  if (!value.startsWith('unix:')) throw new Error('use unix:/absolute/path')
+  const path = value.slice('unix:'.length)
 
-    if (!path.startsWith('/')) throw new Error('the unix socket path must be absolute')
+  if (!path.startsWith('/')) throw new Error('the unix socket path must be absolute')
 
-    return { unix: path }
-  }
-  const url = new URL(value)
+  return { unix: path }
+}
 
-  if (url.protocol !== 'tcp:' || !url.port) throw new Error('use unix:/path or tcp://host:port')
-  const hostname = url.hostname.replace(/^\[|\]$/g, '')
-
-  if (!LOOPBACK.has(hostname) && !allowNetwork) {
-    throw new Error('a non-loopback address needs MEXERICA_WHATSAPP_BRIDGE_ALLOW_NETWORK=true')
-  }
-
-  return { hostname, port: Number(url.port) }
+/** The bridge runs only where the server's WhatsApp area is on (`MEXERICA_WHATSAPP=true`). */
+export function whatsappEnabled(env: Record<string, string | undefined>): boolean {
+  return env.MEXERICA_WHATSAPP === 'true'
 }
 
 function main(): void {
   silenceConsole()
+  if (!whatsappEnabled(process.env)) {
+    say('MEXERICA_WHATSAPP is not true; not starting')
+    process.exit(0)
+  }
   const token = process.env.MEXERICA_WHATSAPP_BRIDGE_TOKEN ?? ''
 
   if (token.length < MIN_TOKEN_LENGTH) {
@@ -40,11 +38,10 @@ function main(): void {
   }
   const listen = parseListen(
     process.env.MEXERICA_WHATSAPP_BRIDGE_LISTEN ?? 'unix:/run/mexerica-whatsapp/bridge.sock',
-    process.env.MEXERICA_WHATSAPP_BRIDGE_ALLOW_NETWORK === 'true',
   )
   const bridge = new Bridge(token, connectWhatsApp, codec)
   serve(bridge, listen)
-  say(`listening (${'unix' in listen ? 'unix socket' : 'tcp'})`)
+  say('listening (unix socket)')
 
   const shutdown = () => {
     void bridge.accounts.stopAll().finally(() => process.exit(0))

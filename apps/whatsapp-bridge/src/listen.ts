@@ -8,7 +8,7 @@ import type { SocketHandler } from 'bun'
 
 import type { Bridge, Connection } from './server'
 
-export type Listen = { unix: string } | { hostname: string; port: number }
+export type Listen = { unix: string }
 
 /** Listens for the server. A unix socket is created owner-only, with no window before chmod. */
 export function serve(bridge: Bridge, listen: Listen): { stop(): void } {
@@ -16,10 +16,8 @@ export function serve(bridge: Bridge, listen: Listen): { stop(): void } {
   const connections = new WeakMap<object, Connection>()
   const drains = new WeakMap<object, () => void>()
 
-  if ('unix' in listen) {
-    mkdirSync(dirname(listen.unix), { recursive: true, mode: 0o700 })
-    if (existsSync(listen.unix)) rmSync(listen.unix)
-  }
+  mkdirSync(dirname(listen.unix), { recursive: true, mode: 0o700 })
+  if (existsSync(listen.unix)) rmSync(listen.unix)
   const socket = {
     open(socket) {
       let pending = Buffer.alloc(0)
@@ -58,8 +56,6 @@ export function serve(bridge: Bridge, listen: Listen): { stop(): void } {
     },
   } satisfies SocketHandler
 
-  if (!('unix' in listen))
-    return Bun.listen({ hostname: listen.hostname, port: listen.port, socket })
   const umask = process.umask(0o077)
 
   try {

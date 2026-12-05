@@ -28,9 +28,13 @@ One JSON object per line over a stream socket:
   `{"t":"res","id":1,"ok":true,"r":{...}}` or `{"t":"res","id":1,"ok":false,"e":{"code":"…","message":"…"}}`
 - event `{"t":"evt","e":"message.received","p":{...}}`
 
-The server connects and must send `hello` with `{token, protocol: 1}` first;
-anything else, or a wrong token, closes the socket. A newer authenticated
-connection replaces the older one.
+The server connects and sends `hello` with `{client: nonce, protocol: 1}`. The
+bridge answers with its own nonce and an HMAC-SHA256 of the shared token over
+both nonces; the server checks it, then sends `auth` with its own HMAC. The
+token never crosses the socket, and neither side serves the other before both
+proofs check out (the server answers no `auth.*` request before that). Anything
+else, a wrong proof or another protocol version closes the socket. A newer
+authenticated connection replaces the older one.
 
 | Direction       | Method / event                                    | Purpose                                                 |
 | --------------- | ------------------------------------------------- | ------------------------------------------------------- |
@@ -50,11 +54,11 @@ MEXERICA_WHATSAPP_BRIDGE_TOKEN=… bun run start   # at least 32 characters
 bun test && bun run typecheck
 ```
 
-| Variable                                 | Default                                   | Meaning                                                           |
-| ---------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------- |
-| `MEXERICA_WHATSAPP_BRIDGE_TOKEN`         | —                                         | shared secret, same value as the server's                         |
-| `MEXERICA_WHATSAPP_BRIDGE_LISTEN`        | `unix:/run/mexerica-whatsapp/bridge.sock` | `unix:/abs/path` (created `0600`) or `tcp://127.0.0.1:port`       |
-| `MEXERICA_WHATSAPP_BRIDGE_ALLOW_NETWORK` | `false`                                   | allow a non-loopback TCP address (private container network only) |
+| Variable                          | Default                                   | Meaning                                                        |
+| --------------------------------- | ----------------------------------------- | -------------------------------------------------------------- |
+| `MEXERICA_WHATSAPP_BRIDGE_TOKEN`  | —                                         | shared secret, same value as the server's                      |
+| `MEXERICA_WHATSAPP`               | —                                         | must be `true`, or the bridge exits without listening          |
+| `MEXERICA_WHATSAPP_BRIDGE_LISTEN` | `unix:/run/mexerica-whatsapp/bridge.sock` | `unix:/abs/path`, created `0600`; there is no network listener |
 
 The image (`Dockerfile`) runs the bridge as its own process. Share the socket
 folder with the server container as a volume; both run as the same user.

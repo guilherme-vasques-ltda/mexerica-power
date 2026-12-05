@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
 
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 import { Accounts, type Connect } from './accounts'
 import { Peer } from './peer'
@@ -13,17 +13,30 @@ const HELLO_TIMEOUT_MS = 5_000
 
 export type Connection = { write(data: string): void; close(): void }
 
-function sameToken(expected: string, given: unknown): boolean {
-  if (typeof given !== 'string') return false
-  const digest = (value: string) => createHash('sha256').update(value).digest()
+const NONCE = /^[0-9a-f]{64}$/
 
-  return timingSafeEqual(digest(expected), digest(given))
+/**
+ * Proof that one side holds the shared token, bound to both nonces and to the side's role; the
+ * token itself never crosses the socket.
+ */
+export function handshakeProof(token: string, role: 'bridge' | 'server', a: string, b: string) {
+  return createHmac('sha256', token).update(`mexerica-whatsapp\n${role}\n${a}\n${b}`).digest('hex')
+}
+
+function sameProof(expected: string, given: unknown): boolean {
+  return (
+    typeof given === 'string' &&
+    given.length === expected.length &&
+    timingSafeEqual(Buffer.from(expected), Buffer.from(given))
+  )
 }
 
 /**
- * Accepts the server's connection. Only a client that sends `hello` with the shared token first
- * is served; a newer authenticated client replaces the older one. When the server goes away the
- * bridge drops every WhatsApp socket, so nothing runs without the server watching.
+ * Accepts the server's connection. Both sides prove the shared token before anything else:
+ * `hello` carries the server's nonce and is answered with the bridge's nonce and proof; `auth`
+ * carries the server's proof. Only then is the server served; a newer authenticated client
+ * replaces the older one. When the server goes away the bridge drops every WhatsApp socket, so
+ * nothing runs without the server watching.
  */
 export class Bridge {
   private active?: { connection: Connection; peer: Peer }
@@ -54,21 +67,40 @@ export class Bridge {
     }
     const helloTimer = setTimeout(close, HELLO_TIMEOUT_MS)
 
+    let challenge: { client: string; server: string } | undefined
+    const refuse = (id: number, code: string) => {
+      connection.write(encodeFrame({ t: 'res', id, ok: false, e: { code, message: code } }))
+      close()
+    }
     const hello = (frame: Frame) => {
       if (frame.t !== 'req' || frame.m !== 'hello') return close()
-      const params = (frame.p ?? {}) as { token?: unknown; protocol?: unknown }
+      const params = (frame.p ?? {}) as { client?: unknown; protocol?: unknown }
 
-      if (!sameToken(this.token, params.token) || params.protocol !== PROTOCOL_VERSION) {
-        connection.write(
-          encodeFrame({
-            t: 'res',
-            id: frame.id,
-            ok: false,
-            e: { code: 'unauthorized', message: 'unauthorized' },
-          }),
-        )
+      if (params.protocol !== PROTOCOL_VERSION) return refuse(frame.id, 'protocol_mismatch')
+      if (typeof params.client !== 'string' || !NONCE.test(params.client)) {
+        return refuse(frame.id, 'unauthorized')
+      }
+      challenge = { client: params.client, server: randomBytes(32).toString('hex') }
+      connection.write(
+        encodeFrame({
+          t: 'res',
+          id: frame.id,
+          ok: true,
+          r: {
+            protocol: PROTOCOL_VERSION,
+            bridge: BRIDGE_VERSION,
+            server: challenge.server,
+            proof: handshakeProof(this.token, 'bridge', challenge.client, challenge.server),
+          },
+        }),
+      )
+    }
+    const auth = (frame: Frame, { client, server }: { client: string; server: string }) => {
+      if (frame.t !== 'req' || frame.m !== 'auth') return close()
+      const proof = (frame.p as { proof?: unknown } | undefined)?.proof
 
-        return close()
+      if (!sameProof(handshakeProof(this.token, 'server', server, client), proof)) {
+        return refuse(frame.id, 'unauthorized')
       }
       clearTimeout(helloTimer)
       peer = new Peer((data) => connection.write(data), this.handlers())
@@ -79,14 +111,7 @@ export class Bridge {
         previous.peer.close()
         previous.connection.close()
       }
-      connection.write(
-        encodeFrame({
-          t: 'res',
-          id: frame.id,
-          ok: true,
-          r: { protocol: PROTOCOL_VERSION, bridge: BRIDGE_VERSION },
-        }),
-      )
+      connection.write(encodeFrame({ t: 'res', id: frame.id, ok: true, r: {} }))
     }
 
     return (chunk) => {
@@ -100,8 +125,9 @@ export class Bridge {
       }
       for (const frame of frames) {
         if (closed) return
-        if (!peer) hello(frame)
-        else void peer.receive(frame)
+        if (peer) void peer.receive(frame)
+        else if (challenge) auth(frame, challenge)
+        else hello(frame)
       }
     }
   }

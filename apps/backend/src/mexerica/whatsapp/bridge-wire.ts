@@ -41,22 +41,14 @@ export function parseFrame(line: string): Frame | undefined {
   return undefined
 }
 
-/** Parses a dial address: `unix:/abs/path` or `tcp://host:port`. */
-export function bridgeAddress(url: string): { unix: string } | { hostname: string; port: number } {
-  if (url.startsWith('unix:')) {
-    const path = url.slice('unix:'.length)
+/** Parses a dial address: only `unix:/abs/path`; the bridge never listens on the network. */
+export function bridgeAddress(url: string): { unix: string } {
+  if (!url.startsWith('unix:')) throw new BridgeError('bad_address', 'use unix:/absolute/path')
+  const path = url.slice('unix:'.length)
 
-    if (!path.startsWith('/')) throw new BridgeError('bad_address', 'unix path must be absolute')
+  if (!path.startsWith('/')) throw new BridgeError('bad_address', 'unix path must be absolute')
 
-    return { unix: path }
-  }
-  const parsed = new URL(url)
-
-  if (parsed.protocol !== 'tcp:' || !parsed.port) {
-    throw new BridgeError('bad_address', 'use unix:/path or tcp://host:port')
-  }
-
-  return { hostname: parsed.hostname.replace(/^\[|\]$/g, ''), port: Number(parsed.port) }
+  return { unix: path }
 }
 
 /** Dials the bridge with Bun's socket API. */
@@ -85,10 +77,7 @@ export function dialBridge(url: string): BridgeDial {
       },
     }
 
-    const socket =
-      'unix' in address
-        ? await Bun.connect({ unix: address.unix, socket: callbacks })
-        : await Bun.connect({ hostname: address.hostname, port: address.port, socket: callbacks })
+    const socket = await Bun.connect({ unix: address.unix, socket: callbacks })
 
     holder.socket = socket
 

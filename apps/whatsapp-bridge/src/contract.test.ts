@@ -85,7 +85,7 @@ describe('server client and bridge', () => {
       vault: sealedSessionVault(memorySealedRows(), () => sealKeys),
     })
 
-    await expect(client.connect()).rejects.toThrow('unauthorized')
+    await expect(client.connect()).rejects.toThrow('prove')
   })
 
   test('pairing, a message in, a reply out, and the session sealed on the server', async () => {
