@@ -636,10 +636,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     const bot = `bot-${teamId}`
     const near = `${bot}x`
 
-    await named('agent_conversations').insertMany([
-      { sessionId: bot, teamId, userId: owner },
-      { sessionId: near, teamId: other.teamId, userId: other.owner },
-    ])
+    await db()
+      .collection('agent_conversations')
+      .insertMany([
+        { sessionId: bot, teamId, userId: owner },
+        { sessionId: near, teamId: other.teamId, userId: other.owner },
+      ])
     await named('mexerica_whatsapp_numbers').insertMany([
       { _id: bot, teamId: teamId.toUpperCase(), ownerId: owner, state: 'connected', generation: 2 },
       { _id: near, teamId: other.teamId, ownerId: other.owner, state: 'connected', generation: 1 },
