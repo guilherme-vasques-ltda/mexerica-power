@@ -487,6 +487,26 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     )
   })
 
+  test('deleting a trashed upload that never finished gives its room back', async () => {
+    const payer = `pendente-${crypto.randomUUID()}`
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `pendente-${crypto.randomUUID()}` }
+    const space = await ensureSpace({ ...key, payerUserId: payer })
+    const file = await createPendingFile(deps().context, space, {
+      folder: 'gerados',
+      name: 'pendente.txt',
+      size: 5,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: payer },
+    })
+
+    expect((await storageUsage().findOne({ _id: payer }))?.reserved).toBe(5)
+    await storageFiles().updateOne({ _id: file._id }, { $set: { trashedAt: new Date() } })
+    await removeTrashed(file._id, new Date())
+    expect(await storageFiles().countDocuments({ _id: file._id })).toBe(0)
+    expect(await storageUsage().findOne({ _id: payer })).toMatchObject({ bytes: 0, reserved: 0 })
+  })
+
   test('bytes that land after their upload was dropped and will not go leave a record to retry', async () => {
     const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
     const disk = new LocalDiskProvider(root)

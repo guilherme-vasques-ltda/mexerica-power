@@ -158,7 +158,10 @@ export async function discardUpload(file: StorageFile, filter: Filter<StorageFil
   return gone > 0
 }
 
-/** Deletes a trashed file's record and takes its bytes off its payer's count, in one go. */
+/**
+ * Deletes a trashed file's record and, in one go, takes its bytes off its payer's count, or gives
+ * back the room it held when its upload never finished.
+ */
 export async function removeTrashed(fileId: string, at: Date) {
   await withTransaction(async (session) => {
     const removed = await storageFiles().findOneAndDelete(
@@ -166,10 +169,15 @@ export async function removeTrashed(fileId: string, at: Date) {
       { session },
     )
 
-    if (removed?.state !== 'ready' || !counts(removed.location)) return
+    if (!removed) return
+    const ready = removed.state === 'ready'
+
+    if (ready ? !counts(removed.location) : !removed.reserved) return
     const payer = await payerOf(removed.spaceId, session)
 
-    if (payer) await addUsage(payer, -removed.size, at, session)
+    if (!payer) return
+    if (ready) await addUsage(payer, -removed.size, at, session)
+    else await settle(payer, removed, false, at, session)
   })
 }
 
