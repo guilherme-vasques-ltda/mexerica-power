@@ -1,4 +1,6 @@
 // Erasing the sign-ins of Mexerica Plugins and the names people gave them (MEP-183).
+import { ObjectId } from 'mongodb'
+
 import { db } from '@/lib/db'
 
 import { composioConnections, pendingConnections } from '../composio-connections'
@@ -45,6 +47,31 @@ async function connectionNameIds(teamId: string) {
   return ids
 }
 
+/**
+ * Names of sign-ins that no longer exist, such as one a member disconnected before a fix took the
+ * name with it: the sign-in is gone, so nothing says whose team it was.
+ */
+export async function pullOrphanNames() {
+  const lists = db().collection<NameLists>('mexerica_connection_names')
+
+  for await (const { entries } of lists.find(
+    { _id: /^personal:[^:]+:composio-/ },
+    { projection: { entries: 1 } },
+  )) {
+    const ids = entries.map(({ id }) => id).filter((id) => ObjectId.isValid(id))
+    const live = new Set(
+      (
+        await composioConnections()
+          .find({ _id: { $in: ids.map((id) => new ObjectId(id)) } }, { projection: { _id: 1 } })
+          .toArray()
+      ).map(({ _id }) => _id.toHexString()),
+    )
+    const gone = ids.filter((id) => !live.has(id))
+
+    if (gone.length) await pullNames(gone)
+  }
+}
+
 async function pullConnectionNames(ids: string[]) {
   for (let at = 0; at < ids.length; at += 1000) await pullNames(ids.slice(at, at + 1000))
 }
@@ -70,6 +97,7 @@ export const signInErasers = (
       await removeTeam(id)
       await pullConnectionNames(ids)
     }
+    await pullOrphanNames()
     await revoked({ teamId: same })
   },
   eraseAccount: async (userId: string) => {

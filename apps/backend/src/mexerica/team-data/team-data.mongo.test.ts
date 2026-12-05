@@ -3,10 +3,12 @@ import { readFileSync } from 'node:fs'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { strFromU8, unzipSync } from 'fflate'
+import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
 import { createTeamForUser } from '@/lib/identity'
 import { users } from '@/lib/identity/shared'
 import { deleteTeam } from '@/lib/identity/team-removal'
@@ -15,6 +17,7 @@ import { importTeam } from '@/lib/team-migration/import'
 import { validateTeamArchive } from '@/lib/team-migration/validate'
 
 import { composioRevoker } from '../composio-connection-revoke'
+import { createComposioConnectionRoutes } from '../composio-connection-routes'
 import { composioNameSource } from '../composio-name-source'
 import { connectionNames } from '../connection-names'
 
@@ -22,6 +25,7 @@ import { TEAM_RETENTION_MS, eraseDueMexericaData } from './erasure'
 import { MEXERICA_TEAM_DATA, signInErasers } from './registry'
 
 import type { Exclusion } from '@/lib/team-migration/report'
+import type { TeamAuthVariables } from '@/middleware/auth'
 
 const DAY = 24 * 60 * 60 * 1000
 const revoked: string[] = []
@@ -491,5 +495,94 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await accountRows(owner)).toEqual([0, 0, 0, 0, 0, 0, 0])
     expect(await named('mexerica_reaction_preferences').countDocuments({ _id: owner })).toBe(0)
     expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
+  })
+
+  test('a name goes with its sign-in, and an older name left without one goes with the team', async () => {
+    const { owner, teamId } = await ownedTeam()
+    const other = await ownedTeam()
+    const scope = `personal:${owner}:composio-notion`
+    const signIn = (team: string) =>
+      db()
+        .collection('mexerica_composio_connections')
+        .insertOne({
+          teamId: team,
+          userId: owner,
+          toolkit: 'notion',
+          identity: team,
+          createdAt: new Date(),
+        })
+        .then(({ insertedId }) => insertedId.toHexString())
+    const [disconnected, older, kept] = [
+      await signIn(teamId),
+      await signIn(teamId),
+      await signIn(other.teamId),
+    ]
+    const nameAll = async () => {
+      const source = await composioNameSource('composio-notion', owner)
+
+      await connectionNames(scope, source!.label, source!.load)
+      for (const id of [disconnected, older, kept]) {
+        const list = await named('mexerica_connection_names').findOne({ _id: scope })
+        const entry = (list?.entries as { id: string; revision: number }[]).find(
+          (row) => row.id === id,
+        )
+
+        await connectionNames(scope, source!.label, source!.load, {
+          id,
+          name: `Nome ${id}`,
+          revision: entry!.revision,
+        })
+      }
+    }
+    const scopeIds = async () =>
+      (
+        ((await named('mexerica_connection_names').findOne({ _id: scope }))?.entries ?? []) as {
+          id: string
+        }[]
+      ).map((entry) => entry.id)
+
+    await nameAll()
+    // The member disconnects one through the route.
+    const routes = createComposioConnectionRoutes(
+      {
+        mexericaComposioCatalog: true,
+        mexericaConnectionNames: true,
+        composio: { apiKey: 'fixture' },
+      },
+      {
+        remove: (_team: string, _user: string, id: string) =>
+          db()
+            .collection('mexerica_composio_connections')
+            .deleteOne({ _id: new ObjectId(id) }),
+      } as never,
+    )
+    const app = new Hono<{ Variables: TeamAuthVariables }>()
+
+    app.onError(errorHandler)
+    app.use('*', async (c, next) => {
+      c.set('teamId', teamId)
+      c.set('userId', owner)
+      c.set('sessionId', 'fixture-session')
+      await next()
+    })
+    app.route('/connections', routes.team)
+    expect((await app.request(`/connections/${disconnected}`, { method: 'DELETE' })).status).toBe(
+      204,
+    )
+    expect(await scopeIds()).not.toContain(disconnected)
+    // One gone before names went with their sign-ins leaves its name behind.
+    await db()
+      .collection('mexerica_composio_connections')
+      .deleteOne({ _id: new ObjectId(older) })
+    expect(await scopeIds()).toContain(older)
+
+    expect(await deleteTeam(teamId, owner)).toBe('deleted')
+    const erased = await eraseDueMexericaData(
+      new Date(Date.now() + TEAM_RETENTION_MS + DAY),
+      entries,
+    )
+
+    expect(erased.failed).toBe(0)
+    expect(await scopeIds()).toEqual([kept])
   })
 })

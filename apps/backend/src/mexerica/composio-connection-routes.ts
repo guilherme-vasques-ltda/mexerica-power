@@ -21,6 +21,7 @@ import {
 import { composioNameSource } from './composio-name-source'
 import { bindComposioProject, composioProject } from './composio-project-tools'
 import { connectionNames } from './connection-names'
+import { pullNames } from './team-data/sign-in-erasure'
 
 import type { ComposioConnection } from './composio-connections'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -218,6 +219,8 @@ export function createComposioConnectionRoutes(
 
   team.delete('/:id', async (c) => {
     await store.remove(c.get('teamId'), c.get('userId'), c.req.param('id'))
+    // Its name goes with it: once the sign-in is gone, nothing says which team it was in.
+    await pullNames([c.req.param('id')])
 
     return c.body(null, 204)
   })
