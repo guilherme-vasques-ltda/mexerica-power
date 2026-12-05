@@ -17,10 +17,16 @@ function sources(dir: string): string[] {
 test('the iOS app and its extensions keep shared data only in the Mexerica app group', () => {
   const groups = new Map<string, string[]>()
   for (const file of sources(ios)) {
-    for (const [, group] of readFileSync(file, 'utf8').matchAll(/[">]\s*(group\.[A-Za-z0-9-]+\.[A-Za-z0-9.-]+)\s*["<]/g)) {
+    for (const [, group] of readFileSync(file, 'utf8').matchAll(
+      /[">]\s*(group\.[A-Za-z0-9-]+\.[A-Za-z0-9.-]+)\s*["<]/g,
+    )) {
       groups.set(group, [...(groups.get(group) ?? []), file.slice(ios.length)])
     }
   }
-  assert.deepEqual([...groups.keys()], [appGroup], JSON.stringify(Object.fromEntries(groups), null, 2))
+  assert.deepEqual(
+    [...groups.keys()],
+    [appGroup],
+    JSON.stringify(Object.fromEntries(groups), null, 2),
+  )
   assert.ok(groups.get(appGroup)?.includes('nuphos-ios/Services/BotShareSuggestions.swift'))
 })
