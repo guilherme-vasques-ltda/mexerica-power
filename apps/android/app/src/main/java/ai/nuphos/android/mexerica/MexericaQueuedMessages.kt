@@ -33,13 +33,11 @@ internal fun MexericaQueuedMessages(
     onRecall: (AgentChatApi.QueueRecall) -> Boolean,
 ) {
     val scope = rememberCoroutineScope()
-    var order by remember(queue) { mutableStateOf<List<String>?>(null) }
-    var draggingId by remember(queue) { mutableStateOf<String?>(null) }
-    var dragOffset by remember(queue) { mutableFloatStateOf(0f) }
+    val drag = remember(queue) { MexericaQueueDrag() }
     val heights = remember(queue) { mutableMapOf<String, Float>() }
     val serverOrder = queue.items.map { it.id }
     LaunchedEffect(serverOrder) {
-        if (draggingId == null) order = null
+        if (drag.draggingId == null) drag.order = null
     }
     if (!queue.shown) return
     val capabilities = mexerica.capabilities
@@ -70,37 +68,26 @@ internal fun MexericaQueuedMessages(
                 TextButton(onClick = { queue.restoreRecovered(onRecall) }) { Text(stringResource(R.string.composer_restore_draft)) }
             }
             val canReorder = capabilities.queueReorder && writable && queue.busy.isEmpty() && !mexerica.busy && queue.items.size > 1
-            val shown = MexericaQueue.arranged(queue.items, order)
-            shown.forEachIndexed { index, item ->
-                val dragging = draggingId == item.id
+            val shown = MexericaQueue.arranged(queue.items, drag.order)
+            shown.forEachIndexed { index, item -> key(item.id) {
+                val dragging = drag.draggingId == item.id
                 Column(Modifier.testTag("server-queued:${item.id}")
                     .onGloballyPositioned { heights[item.id] = it.size.height.toFloat() }
                     .zIndex(if (dragging) 1f else 0f)
-                    .graphicsLayer { translationY = if (dragging) dragOffset else 0f }) {
+                    .graphicsLayer { translationY = if (dragging) drag.offset else 0f }) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.then(
                         if (canReorder && item.mine) Modifier.pointerInput(item.id) {
                             detectDragGesturesAfterLongPress(
-                                onDragStart = { draggingId = item.id; dragOffset = 0f; order = MexericaQueue.arranged(queue.items, order).map { it.id } },
-                                onDrag = { change, amount ->
-                                    change.consume()
-                                    dragOffset += amount.y
-                                    val ids = order ?: return@detectDragGesturesAfterLongPress
-                                    val at = ids.indexOf(item.id)
-                                    val next = ids.getOrNull(at + 1)?.let { heights[it] }
-                                    val previous = ids.getOrNull(at - 1)?.let { heights[it] }
-                                    if (next != null && dragOffset > next / 2) { order = MexericaQueue.moved(ids, at, at + 1); dragOffset -= next }
-                                    else if (previous != null && dragOffset < -previous / 2) { order = MexericaQueue.moved(ids, at, at - 1); dragOffset += previous }
-                                },
+                                onDragStart = { drag.start(item.id, queue.items) },
+                                onDrag = { change, amount -> change.consume(); drag.drag(amount.y, heights) },
                                 onDragEnd = {
-                                    draggingId = null; dragOffset = 0f
-                                    val ids = order
-                                    if (ids == null || ids == queue.items.map { it.id }) { order = null; return@detectDragGesturesAfterLongPress }
+                                    val ids = drag.end(queue.items.map { it.id }) ?: return@detectDragGesturesAfterLongPress
                                     scope.launch {
-                                        order = mexerica.reorder(ids)
+                                        drag.order = mexerica.reorder(ids)
                                         queue.refresh()
                                     }
                                 },
-                                onDragCancel = { draggingId = null; dragOffset = 0f; order = null },
+                                onDragCancel = { drag.cancel() },
                             )
                         } else Modifier)) {
                         Text("${index + 1}. ${item.text}", maxLines = 3, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
@@ -108,7 +95,7 @@ internal fun MexericaQueuedMessages(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(4.dp))
                     }
                     Row {
-                        val available = writable && queue.busy.isEmpty() && !mexerica.busy && draggingId == null
+                        val available = writable && queue.busy.isEmpty() && !mexerica.busy && drag.draggingId == null
                         TextButton(enabled = available && queue.recoveredText == null, onClick = { scope.launch { queue.take(item.id, onRecall) } }) { Text(stringResource(R.string.composer_edit)) }
                         TextButton(enabled = available, onClick = { scope.launch { queue.take(item.id) } }) { Text(stringResource(R.string.composer_remove)) }
                         if (mexerica.canSendNow(item)) TextButton(enabled = available && canSteer, onClick = { scope.launch { queue.sendIntoTurn(item.id) } },
@@ -117,7 +104,7 @@ internal fun MexericaQueuedMessages(
                         }
                     }
                 }
-            }
+            } }
         }
     }
 }
