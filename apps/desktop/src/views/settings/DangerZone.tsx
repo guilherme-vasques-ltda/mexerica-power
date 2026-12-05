@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
 import { api } from '../../api'
@@ -52,7 +53,7 @@ export function DangerZone({
           <div className="mt-0.5 text-[12.5px] leading-relaxed text-tertiary">
             {canDelete
               ? t(
-                  'Deletes this team for every member. Data is kept for 30 days, then permanently destroyed.',
+                  'Deletes this team for every member. Its WhatsApp history and Mexerica Plugins sign-ins go right away; the rest of its data is kept for 30 days, then permanently destroyed.',
                 )
               : t("You'll lose access until someone invites you back.")}
           </div>
@@ -73,7 +74,7 @@ export function DangerZone({
         description={
           canDelete
             ? t(
-                'Delete {name}? The team is removed for every member. Its data is kept for 30 days, then permanently destroyed — within that window you can contact support to recover or export it.',
+                'Delete {name}? The team is removed for every member. Its WhatsApp history and Mexerica Plugins sign-ins go right away; the rest of its data is kept for 30 days, then permanently destroyed — within that window you can contact support to recover or export it.',
                 { name: teamName },
               )
             : t(
