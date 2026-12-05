@@ -33,9 +33,17 @@ const fromDoc = ({
 /** The sealed voice keys; the key rotation re-seals them with the personal credentials' key. */
 export const voiceKeyCollection = () => db().collection<KeyDoc>('mexerica_voice_keys')
 
-/** Every voice key of a person, on account deletion. */
+/**
+ * The sealed transcription keys, apart from the voice keys so a server that predates them never
+ * lists one as a voice key; the same sealer, rotation and deletion apply.
+ */
+export const transcriptionKeyCollection = () =>
+  db().collection<KeyDoc>('mexerica_transcription_keys')
+
+/** Every voice and transcription key of a person, on account deletion. */
 export async function deleteAllVoiceKeys(userId: string): Promise<void> {
   await voiceKeyCollection().deleteMany({ userId: new ObjectId(userId) })
+  await transcriptionKeyCollection().deleteMany({ userId: new ObjectId(userId) })
 }
 
 /** Whether the person asked to delete the account; their keys must not outlive the request. */

@@ -1,0 +1,623 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
+
+import {
+  isAccountId,
+  isJid,
+  MAX_TEXT_LENGTH,
+  ProtocolError,
+  type AccountState,
+  type IncomingMessage,
+} from './protocol'
+import {
+  downloadableOf,
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOADS,
+  MediaCache,
+  mediaOf,
+  mediaTypesOf,
+  putMedia,
+  UPLOAD_DEADLINE_MS,
+  UPLOAD_MEMORY_BYTES,
+  uploadUrlOf,
+  type Put,
+} from './media'
+import type { MediaType } from './protocol'
+import type { SessionKeys } from './session'
+
+/** The part of a WhatsApp Web socket the bridge drives; the real one comes from `whatsapp.ts`. */
+export type SocketLike = {
+  ev: { on(event: string, listener: (payload: any) => void): void }
+  requestPairingCode(phone: string): Promise<string>
+  logout(): Promise<void>
+  end(error: Error | undefined): void | Promise<void>
+  sendMessage(jid: string, content: { text: string }, options?: { quoted?: unknown }): Promise<any>
+  /** Downloads and decrypts a received media in memory, refusing more than \`maxBytes\`. */
+  downloadMedia?(message: unknown, maxBytes: number, signal: AbortSignal): Promise<Uint8Array>
+  user?: { id?: string }
+}
+
+export type Connect = (account: string, keys: SessionKeys) => Promise<SocketLike>
+
+export type Emit = (event: string, payload: unknown) => void
+
+const LOGGED_OUT = 401
+const REPLACED = 440
+const RESTART_REQUIRED = 515
+const MAX_BACKOFF_MS = 60_000
+const PAIRING_READY_MS = 20_000
+
+type Upload = {
+  account: Account
+  type: MediaType
+  bytes: number
+  controller: AbortController
+}
+
+type Account = {
+  id: string
+  /** The server's attempt this socket belongs to; events carry it so late ones can be ignored. */
+  generation: number
+  socket?: SocketLike
+  state: AccountState
+  stopped: boolean
+  attempts: number
+  timer?: ReturnType<typeof setTimeout>
+  awaitingQr: Array<() => void>
+  qrReady: boolean
+  registered: boolean
+}
+
+function generationOf(value: unknown): number {
+  if (value === undefined) return 0
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+    throw new ProtocolError('bad_request', 'invalid generation')
+  }
+
+  return value
+}
+
+function statusCode(update: any): number | undefined {
+  const code = update?.lastDisconnect?.error?.output?.statusCode
+
+  return typeof code === 'number' ? code : undefined
+}
+
+function toSeconds(value: unknown): number {
+  if (typeof value === 'number') return value
+  if (value && typeof (value as { toNumber?: unknown }).toNumber === 'function') {
+    return (value as { toNumber(): number }).toNumber()
+  }
+
+  return Math.floor(Date.now() / 1000)
+}
+
+function unwrap(message: any): any {
+  let content = message
+
+  for (let depth = 0; depth < 4 && content; depth++) {
+    const inner =
+      content.ephemeralMessage?.message ??
+      content.viewOnceMessage?.message ??
+      content.viewOnceMessageV2?.message ??
+      content.documentWithCaptionMessage?.message ??
+      content.editedMessage?.message
+
+    if (!inner) break
+    content = inner
+  }
+
+  return content
+}
+
+/** Maps a WhatsApp Web message to what the server needs; status updates are dropped. */
+export function toIncoming(account: string, message: any): IncomingMessage | undefined {
+  const key = message?.key
+  const chat = key?.remoteJid
+
+  if (typeof chat !== 'string' || typeof key?.id !== 'string') return undefined
+  if (chat === 'status@broadcast' || chat.endsWith('@broadcast') || chat.endsWith('@newsletter')) {
+    return undefined
+  }
+  const content = unwrap(message.message)
+
+  if (!content || content.protocolMessage || content.reactionMessage) return undefined
+  const text: unknown = content.conversation ?? content.extendedTextMessage?.text
+  const media = mediaOf(content)
+  const group = chat.endsWith('@g.us')
+  const sender = group ? key.participant : chat
+
+  return {
+    account,
+    id: key.id,
+    chat,
+    sender: typeof sender === 'string' ? sender : chat,
+    fromMe: key.fromMe === true,
+    group,
+    ...(typeof message.pushName === 'string' ? { pushName: message.pushName } : {}),
+    ...(typeof text === 'string' ? { kind: 'text' as const, text } : { kind: 'other' as const }),
+    ...(media ? { media } : {}),
+    timestamp: toSeconds(message.messageTimestamp),
+  }
+}
+
+/** Every WhatsApp number the server asked the bridge to hold, one socket each. */
+export class Accounts {
+  private readonly accounts = new Map<string, Account>()
+  /** The last generation the server stopped or unlinked; an older or equal start is refused. */
+  private readonly fences = new Map<string, number>()
+  /** Unlinked numbers (by generation) whose session the server has not yet confirmed deleted. */
+  private readonly pendingClear = new Map<string, number>()
+  /** Start, stop and logout of one number run one at a time, in the order they arrived. */
+  private readonly queues = new Map<string, Promise<unknown>>()
+  /** The media types the server lets each running number keep for transcription; none by default. */
+  private readonly mediaTypes = new Map<string, Set<MediaType>>()
+  /** Downloads and PUTs in flight; revoking a type or stopping the number cancels them. */
+  private readonly uploads = new Set<Upload>()
+
+  constructor(
+    private readonly connect: Connect,
+    private readonly keysFor: (account: string, generation: number) => SessionKeys,
+    private readonly emit: Emit,
+    private readonly mediaCache = new MediaCache(),
+    private readonly put: Put = fetch,
+  ) {}
+
+  private serial<T>(id: string, run: () => Promise<T>): Promise<T> {
+    const previous = this.queues.get(id) ?? Promise.resolve()
+    const next = previous.catch(() => undefined).then(run)
+    const settled = next.catch(() => undefined)
+
+    this.queues.set(id, settled)
+    void settled.then(() => {
+      if (this.queues.get(id) === settled) this.queues.delete(id)
+    })
+
+    return next
+  }
+
+  async start(id: unknown, generation?: unknown): Promise<{ state: AccountState }> {
+    if (!isAccountId(id)) throw new ProtocolError('bad_request', 'invalid account')
+    const gen = generationOf(generation)
+
+    return this.serial(id, () => this.startNow(id, gen))
+  }
+
+  private async startNow(id: string, gen: number): Promise<{ state: AccountState }> {
+    if (gen <= (this.fences.get(id) ?? -1)) {
+      throw new ProtocolError('stale', 'this attempt was already stopped')
+    }
+    const existing = this.accounts.get(id)
+
+    if (existing && !existing.stopped) {
+      if (existing.generation >= gen) return { state: existing.state }
+      this.halt(existing)
+      this.accounts.delete(id)
+      await existing.socket?.end(undefined)
+    }
+    const account: Account = {
+      id,
+      generation: gen,
+      state: 'connecting',
+      stopped: false,
+      attempts: 0,
+      awaitingQr: [],
+      qrReady: false,
+      registered: false,
+    }
+
+    this.accounts.set(id, account)
+    try {
+      const pending = this.pendingClear.get(id)
+
+      if (pending !== undefined) {
+        await this.keysFor(id, pending).clear()
+        this.pendingClear.delete(id)
+      }
+      await this.open(account)
+    } catch (error) {
+      this.halt(account)
+      if (this.accounts.get(id) === account) this.accounts.delete(id)
+      throw error
+    }
+
+    return { state: account.state }
+  }
+
+  async pairingCode(id: unknown, phone: unknown, generation?: unknown): Promise<{ code: string }> {
+    const account = this.running(id, generation)
+
+    if (typeof phone !== 'string' || !/^\d{8,15}$/.test(phone)) {
+      throw new ProtocolError('bad_request', 'invalid phone number')
+    }
+    if (account.registered) throw new ProtocolError('already_paired', 'account is already paired')
+    await this.waitForQr(account)
+    const socket = account.socket
+
+    if (!socket || account.stopped || this.accounts.get(account.id) !== account) {
+      throw new ProtocolError('not_connected', 'account is not connected')
+    }
+
+    return { code: await socket.requestPairingCode(phone) }
+  }
+
+  /** Stops the socket of this generation or an older one; a newer socket is left alone. */
+  async stop(id: unknown, generation?: unknown): Promise<void> {
+    if (!isAccountId(id)) throw new ProtocolError('bad_request', 'invalid account')
+    const gen = generation === undefined ? undefined : generationOf(generation)
+
+    return this.serial(id, async () => {
+      if (gen !== undefined) this.fence(id, gen)
+      const account = this.accounts.get(id)
+
+      if (!account || (gen !== undefined && account.generation > gen)) return
+      this.halt(account)
+      this.accounts.delete(id)
+      await account.socket?.end(undefined)
+    })
+  }
+
+  /**
+   * Unlinks the device from the phone, then forgets the session on the server. Only an open
+   * connection can ask WhatsApp to unlink; otherwise the session stays and the caller may retry.
+   * Once unlinked, the session is forgotten the same way as a revoked one: retried until the
+   * server confirms, and a start of the same number waits for it. `cleared` says whether the
+   * server already confirmed; when it did not, the server must delete the session itself.
+   */
+  async logout(id: unknown, generation?: unknown): Promise<{ cleared: boolean }> {
+    if (!isAccountId(id)) throw new ProtocolError('bad_request', 'invalid account')
+
+    return this.serial(id, () => this.logoutNow(id, generation))
+  }
+
+  private async logoutNow(id: string, generation: unknown): Promise<{ cleared: boolean }> {
+    const account = this.running(id, generation)
+    const socket = account.socket
+
+    if (account.state !== 'open' || !socket) {
+      throw new ProtocolError('not_connected', 'account is not connected')
+    }
+    if (generation !== undefined) this.fence(account.id, account.generation)
+    await socket.logout()
+    this.halt(account)
+    this.accounts.delete(account.id)
+    account.socket = undefined
+    this.pendingClear.set(account.id, account.generation)
+    await socket.end(undefined)
+    const cleared = await this.clearRevoked(account.id)
+
+    this.setState(account, 'logged-out')
+
+    return { cleared }
+  }
+
+  async send(params: unknown): Promise<{ id: string }> {
+    const { account: id, to, text, quote } = (params ?? {}) as Record<string, unknown>
+    const account = this.running(id)
+
+    if (!isJid(to)) throw new ProtocolError('bad_request', 'invalid recipient')
+    if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT_LENGTH) {
+      throw new ProtocolError('bad_request', 'invalid text')
+    }
+    if (account.state !== 'open' || !account.socket) {
+      throw new ProtocolError('not_connected', 'account is not connected')
+    }
+    const quoted = quoteOf(to, quote)
+    const sent = await account.socket.sendMessage(to, { text }, quoted ? { quoted } : undefined)
+    const sentId = sent?.key?.id
+
+    if (typeof sentId !== 'string') throw new ProtocolError('send_unconfirmed', 'no message id')
+
+    return { id: sentId }
+  }
+
+  /**
+   * Which received media of this number the server may later ask for. Until it says so, and after
+   * the number stops, no media reference is kept and nothing can be downloaded.
+   */
+  media(id: unknown, generation: unknown, types: unknown): { types: MediaType[] } {
+    const account = this.running(id, generation)
+    const allowed = mediaTypesOf(types)
+
+    if (allowed.size) this.mediaTypes.set(account.id, allowed)
+    else this.mediaTypes.delete(account.id)
+    this.mediaCache.forget(account.id, (media) => allowed.has(media.type))
+    this.cancelUploads(account, (upload) => !allowed.has(upload.type))
+
+    return { types: [...allowed] }
+  }
+
+  /**
+   * Downloads one received audio or video and PUTs it to the one-time address the server got from
+   * its provider. The bytes live only in memory; each media goes out at most once.
+   */
+  async uploadMedia(params: unknown): Promise<{ bytes: number }> {
+    const {
+      account: id,
+      generation,
+      chat,
+      id: messageId,
+      uploadUrl,
+      maxBytes,
+    } = (params ?? {}) as Record<string, unknown>
+    const account = this.running(id, generation)
+
+    if (typeof messageId !== 'string' || !/^[0-9A-Za-z_-]{1,128}$/.test(messageId)) {
+      throw new ProtocolError('bad_request', 'invalid message id')
+    }
+    if (!isJid(chat)) throw new ProtocolError('bad_request', 'invalid chat')
+    if (
+      typeof maxBytes !== 'number' ||
+      !Number.isSafeInteger(maxBytes) ||
+      maxBytes < 1 ||
+      maxBytes > MAX_UPLOAD_BYTES
+    ) {
+      throw new ProtocolError('bad_request', 'invalid size limit')
+    }
+    const url = uploadUrlOf(uploadUrl)
+    let reserved = 0
+
+    for (const upload of this.uploads) reserved += upload.bytes
+    if (this.uploads.size >= MAX_UPLOADS || reserved + maxBytes * 2 > UPLOAD_MEMORY_BYTES) {
+      throw new ProtocolError('busy', 'too many media transfers')
+    }
+    const entry = this.mediaCache.take(account.id, chat, messageId)
+
+    if (!entry || entry.generation !== account.generation) {
+      throw new ProtocolError('media_gone', 'media is no longer available')
+    }
+    if (!this.mediaTypes.get(account.id)?.has(entry.media.type)) {
+      throw new ProtocolError('media_not_allowed', 'media type is not allowed')
+    }
+    if (entry.media.bytes > maxBytes) throw new ProtocolError('media_too_large', 'media too large')
+    const socket = account.socket
+
+    if (account.state !== 'open' || !socket?.downloadMedia) {
+      throw new ProtocolError('not_connected', 'account is not connected')
+    }
+    const upload: Upload = {
+      account,
+      type: entry.media.type,
+      bytes: maxBytes * 2,
+      controller: new AbortController(),
+    }
+    const signal = AbortSignal.any([
+      upload.controller.signal,
+      AbortSignal.timeout(UPLOAD_DEADLINE_MS),
+    ])
+
+    this.uploads.add(upload)
+    try {
+      let bytes: Uint8Array
+
+      try {
+        bytes = await socket.downloadMedia(entry.message, maxBytes, signal)
+      } catch (error) {
+        this.stillAllowed(upload, entry.generation, signal)
+        if (error instanceof ProtocolError) throw error
+        throw new ProtocolError('download_failed', 'media download failed')
+      }
+      this.stillAllowed(upload, entry.generation, signal)
+      await putMedia(url, bytes, entry.media.mimetype, this.put, signal)
+      this.stillAllowed(upload, entry.generation, signal)
+
+      return { bytes: bytes.length }
+    } finally {
+      this.uploads.delete(upload)
+    }
+  }
+
+  /** Right before and after the PUT: the number, its attempt and its permission still hold. */
+  private stillAllowed(upload: Upload, generation: number, signal: AbortSignal): void {
+    const { account } = upload
+
+    if (
+      upload.controller.signal.aborted ||
+      account.stopped ||
+      this.accounts.get(account.id) !== account ||
+      account.generation !== generation ||
+      !this.mediaTypes.get(account.id)?.has(upload.type)
+    ) {
+      throw new ProtocolError('cancelled', 'media transfer cancelled')
+    }
+    if (signal.aborted) throw new ProtocolError('timeout', 'media transfer took too long')
+  }
+
+  private cancelUploads(account: Account, which: (upload: Upload) => boolean = () => true): void {
+    for (const upload of this.uploads) {
+      if (upload.account === account && which(upload)) upload.controller.abort()
+    }
+  }
+
+  list(): Array<{ account: string; state: AccountState }> {
+    return [...this.accounts.values()].map((account) => ({
+      account: account.id,
+      state: account.state,
+    }))
+  }
+
+  /** The server went away: drop every socket without unlinking any device. */
+  async stopAll(): Promise<void> {
+    await Promise.all([...this.accounts.keys()].map((id) => this.stop(id)))
+  }
+
+  /** The running account; with a generation, only when its socket is that generation. */
+  private running(id: unknown, generation?: unknown): Account {
+    if (!isAccountId(id)) throw new ProtocolError('bad_request', 'invalid account')
+    const account = this.accounts.get(id)
+
+    if (!account || account.stopped) throw new ProtocolError('not_started', 'account not started')
+    if (generation !== undefined && account.generation !== generationOf(generation)) {
+      throw new ProtocolError('stale', 'another attempt holds this number')
+    }
+
+    return account
+  }
+
+  private fence(id: string, generation: number): void {
+    this.fences.set(id, Math.max(this.fences.get(id) ?? -1, generation))
+  }
+
+  private halt(account: Account): void {
+    account.stopped = true
+    if (this.accounts.get(account.id) === account || !this.accounts.has(account.id)) {
+      this.mediaTypes.delete(account.id)
+      this.mediaCache.forget(account.id)
+    }
+    this.cancelUploads(account)
+    if (account.timer) clearTimeout(account.timer)
+    for (const resolve of account.awaitingQr.splice(0)) resolve()
+  }
+
+  private waitForQr(account: Account): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        account.awaitingQr = account.awaitingQr.filter((entry) => entry !== done)
+        reject(new ProtocolError('not_ready', 'connection not ready for pairing'))
+      }, PAIRING_READY_MS)
+      const done = () => {
+        clearTimeout(timer)
+        resolve()
+      }
+
+      if (account.qrReady && account.socket) done()
+      else account.awaitingQr.push(done)
+    })
+  }
+
+  private async open(account: Account): Promise<void> {
+    const keys = this.keysFor(account.id, account.generation)
+    const socket = await this.connect(account.id, keys)
+
+    if (account.stopped) {
+      await socket.end(undefined)
+
+      return
+    }
+    account.socket = socket
+    account.qrReady = false
+    account.registered = keys.registered()
+    socket.ev.on('connection.update', (update) => this.onConnection(account, socket, update))
+    socket.ev.on('messages.upsert', (upsert) => {
+      if (account.socket !== socket || upsert?.type !== 'notify') return
+      for (const message of upsert.messages ?? []) {
+        const incoming = toIncoming(account.id, message)
+
+        if (!incoming) continue
+        if (incoming.media && this.mediaTypes.get(account.id)?.has(incoming.media.type)) {
+          this.mediaCache.put({
+            account: account.id,
+            chat: incoming.chat,
+            generation: account.generation,
+            id: incoming.id,
+            message: downloadableOf(message, unwrap(message.message)),
+            media: incoming.media,
+          })
+        }
+        this.emit('message.received', { ...incoming, generation: account.generation })
+      }
+    })
+  }
+
+  private onConnection(account: Account, socket: SocketLike, update: any): void {
+    if (account.socket !== socket || account.stopped) return
+    if (typeof update?.qr === 'string') {
+      account.qrReady = true
+      this.emit('account.qr', {
+        account: account.id,
+        generation: account.generation,
+        qr: update.qr,
+      })
+      for (const resolve of account.awaitingQr.splice(0)) resolve()
+    }
+    if (update?.connection === 'open') {
+      account.attempts = 0
+      account.registered = true
+      this.setState(account, 'open', undefined, socket.user?.id)
+    }
+    if (update?.connection !== 'close') return
+    const code = statusCode(update)
+
+    account.socket = undefined
+    if (code === LOGGED_OUT) {
+      this.halt(account)
+      this.accounts.delete(account.id)
+      this.pendingClear.set(account.id, account.generation)
+      void this.clearRevoked(account.id)
+      this.setState(account, 'logged-out', code)
+
+      return
+    }
+    if (code === REPLACED) {
+      this.halt(account)
+      this.accounts.delete(account.id)
+      this.setState(account, 'closed', code)
+
+      return
+    }
+    this.setState(account, 'connecting', code)
+    this.reconnect(account, code === RESTART_REQUIRED)
+  }
+
+  /** Deletes a revoked session, retrying until the server confirms; a start waits for it. */
+  private async clearRevoked(id: string, attempt = 0): Promise<boolean> {
+    const pending = this.pendingClear.get(id)
+
+    if (pending === undefined) return true
+    try {
+      await this.keysFor(id, pending).clear()
+      if (this.pendingClear.get(id) === pending) this.pendingClear.delete(id)
+
+      return true
+    } catch {
+      const delay = Math.min(MAX_BACKOFF_MS, 1000 * 2 ** attempt)
+
+      setTimeout(() => void this.clearRevoked(id, attempt + 1), delay)
+
+      return false
+    }
+  }
+
+  /** Reopens with a growing wait; a failed reopen (the server's vault, the network) waits longer. */
+  private reconnect(account: Account, now: boolean): void {
+    const attempt = account.attempts + 1
+    const delay = now ? 0 : Math.min(MAX_BACKOFF_MS, 1000 * 2 ** (attempt - 1))
+
+    account.attempts = attempt
+    account.timer = setTimeout(() => {
+      account.timer = undefined
+      if (account.stopped) return
+      this.open(account).catch(() => {
+        if (!account.stopped) this.reconnect(account, false)
+      })
+    }, delay)
+  }
+
+  private setState(account: Account, state: AccountState, reason?: number, me?: string): void {
+    account.state = state
+    this.emit('account.state', {
+      account: account.id,
+      generation: account.generation,
+      state,
+      ...(reason === undefined ? {} : { reason }),
+      ...(typeof me === 'string' ? { me } : {}),
+    })
+  }
+}
+
+function quoteOf(to: string, quote: unknown): unknown {
+  if (!quote || typeof quote !== 'object') return undefined
+  const { id, fromMe, participant, text } = quote as Record<string, unknown>
+
+  if (typeof id !== 'string' || !/^[A-Za-z0-9]{1,64}$/.test(id)) {
+    throw new ProtocolError('bad_request', 'invalid quote')
+  }
+  if (participant !== undefined && !isJid(participant)) {
+    throw new ProtocolError('bad_request', 'invalid quote')
+  }
+
+  return {
+    key: { remoteJid: to, id, fromMe: fromMe === true, ...(participant ? { participant } : {}) },
+    message: { conversation: typeof text === 'string' ? text.slice(0, MAX_TEXT_LENGTH) : '' },
+  }
+}

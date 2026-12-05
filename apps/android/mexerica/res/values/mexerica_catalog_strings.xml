@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_add">Add from the catalog</string>
+    <string name="mexerica_catalog_empty">Connect other services with your own account. Allow each Bot in Bot details.</string>
+    <string name="mexerica_catalog_each_starts_empty">Each connection starts with no Bot allowed. Allow it per Bot in Bot details.</string>
+    <string name="mexerica_catalog_reconnect_required">Reconnect required</string>
+    <string name="mexerica_catalog_reconnect">Reconnect</string>
+    <string name="mexerica_catalog_rename">Rename</string>
+    <string name="mexerica_catalog_remove">Remove</string>
+    <string name="mexerica_catalog_save">Save</string>
+    <string name="mexerica_catalog_only_me">Only me</string>
+    <string name="mexerica_catalog_project_confirmed">Project confirmed</string>
+    <string name="mexerica_catalog_remove_title">Remove this connection?</string>
+    <string name="mexerica_catalog_remove_body">Bots lose access to %1$s right away, and the account is disconnected at the service.</string>
+    <string name="mexerica_catalog_remove_failed">Could not remove the connection</string>
+    <string name="mexerica_catalog_rename_title">Rename connection</string>
+    <string name="mexerica_catalog_rename_hint">Leave it empty to use the automatic name with a number.</string>
+    <string name="mexerica_catalog_rename_taken">This name is already in use.</string>
+    <string name="mexerica_catalog_rename_invalid">Use a name of 1 to 64 characters.</string>
+    <string name="mexerica_catalog_rename_stale">This connection changed in the meantime. Try again.</string>
+    <string name="mexerica_catalog_connected">%1$s connected</string>
+    <string name="mexerica_catalog_cancelled">The connection was cancelled.</string>
+    <string name="mexerica_catalog_search">Search services</string>
+    <string name="mexerica_catalog_sign_in_note">You sign in on the service page; Mexerica never sees your password. New connections start with no Bot allowed.</string>
+    <string name="mexerica_catalog_connect">Connect</string>
+    <string name="mexerica_catalog_show_more">Show more</string>
+    <string name="mexerica_catalog_none_found">No services match this search.</string>
+    <string name="mexerica_catalog_needs_preparation">Services that need your own key or a one-time setup by whoever runs this server cannot be connected yet.</string>
+    <string name="mexerica_catalog_auth_sign_in">Connects with sign-in</string>
+    <string name="mexerica_catalog_auth_key">Connects with your key</string>
+    <string name="mexerica_catalog_auth_setup">Needs setup</string>
+    <string name="mexerica_catalog_other_account_body">The account that came back is not the one you were reconnecting. Add it as a new connection?</string>
+    <string name="mexerica_catalog_my_connections">My catalog connections</string>
+    <string name="mexerica_catalog_rename_failed">Could not rename the connection</string>
+    <string name="mexerica_catalog_waiting">Finish signing in on the service page. This screen continues when you are done.</string>
+    <string name="mexerica_catalog_load_failed">Could not load the catalog.</string>
+</resources>
