@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -105,5 +106,8 @@ test('a turn parked on an approval gate says what it is waiting for', async () =
     wait: noWait,
   })
 
-  assert.equal(notification.body, 'Waiting for your approval: bash\nI will restart the deployment.')
+  assert.equal(
+    notification.body,
+    'Waiting for your approval: Running a command\nI will restart the deployment.',
+  )
 })

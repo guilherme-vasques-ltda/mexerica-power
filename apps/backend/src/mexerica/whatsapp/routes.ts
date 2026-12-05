@@ -1,5 +1,4 @@
 import { Hono } from 'hono'
-import { createMiddleware } from 'hono/factory'
 import { streamSSE } from 'hono/streaming'
 import { z } from 'zod'
 
@@ -8,14 +7,18 @@ import { getConversation } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
-import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 
 import { BridgeError } from './bridge-client'
-import { whatsappCapabilities, whatsappReady } from './capabilities'
-import { readSettings, RISK_NOTICE_VERSION, settingsBody } from './settings'
+import { whatsappCapabilities } from './capabilities'
+import { addInboxRoutes } from './inbox-routes'
+import { replyLimitsOf } from './reply-limits'
+import { guardWhatsappRoutes, ownedBy } from './route-guards'
+import { readSettings, retentionOf, RISK_NOTICE_VERSION, settingsBody } from './settings'
 import { stillAllowedOf } from './stream-access'
 
+import type { InboxRoutesStore } from './inbox-routes'
 import type { NumberStore, WhatsappNumber } from './numbers'
+import type { ReplyList } from './reply-list'
 import type { PairingEvent } from './service-types'
 import type { StreamAccess } from './stream-access'
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
@@ -34,6 +37,8 @@ export type WhatsappLink = {
 export type WhatsappRouteDeps = {
   numbers: NumberStore
   link: () => WhatsappLink
+  inbox?: InboxRoutesStore
+  replyList?: ReplyList
   ownBot: (userId: string, teamId: string, botId: string) => Promise<boolean>
   /** Rechecked while a pairing stream is open: the same app session, still a member, still owner. */
   stillAllowed?: (access: StreamAccess) => Promise<boolean>
@@ -56,7 +61,11 @@ export function numberView(number: WhatsappNumber | null) {
     state: number?.state ?? 'off',
     maskedNumber: number?.maskedNumber ?? null,
     pairedAt: number?.pairedAt?.toISOString() ?? null,
-    settings: readSettings(number?.settings),
+    settings: {
+      ...readSettings(number?.settings),
+      retentionDays: retentionOf(number),
+      replyLimits: replyLimitsOf(number),
+    },
     riskAccepted: number?.risk?.version === RISK_NOTICE_VERSION,
   }
 }
@@ -75,27 +84,7 @@ export function createMexericaWhatsappRoutes(
 ) {
   const app = new Hono<{ Variables: AuthVariables }>()
   const now = deps.now ?? (() => new Date())
-  const requireReady = createMiddleware(async (_c, next) => {
-    if (!whatsappReady(settings)) throw new AppError(404, 'not_found', 'Not found')
-    await next()
-  })
-  const requireSession = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
-    if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun')) {
-      throw new AppError(403, 'session_required', 'Open the app to manage WhatsApp')
-    }
-    await next()
-  })
-  const owned = async (c: { get(key: 'userId'): string; req: { param(name: string): string } }) => {
-    const teamId = c.req.param('teamId')
-    const botId = c.req.param('botId')
-    const userId = c.get('userId')
-
-    if (!(await deps.ownBot(userId, teamId, botId))) {
-      throw new AppError(404, 'not_found', 'Bot not found')
-    }
-
-    return { teamId, botId, userId }
-  }
+  const owned = ownedBy(deps.ownBot)
   const linked = () => {
     const link = deps.link()
 
@@ -128,13 +117,9 @@ export function createMexericaWhatsappRoutes(
     return number
   }
 
-  app.use('*', async (c, next) => {
-    c.header('Cache-Control', 'no-store')
-    await next()
+  guardWhatsappRoutes(app, settings, (open) => {
+    open.get('/capabilities', (c) => c.json(whatsappCapabilities(settings)))
   })
-  app.use('*', requireAuth, requireReady)
-  app.get('/capabilities', (c) => c.json(whatsappCapabilities(settings)))
-  app.use('/:teamId/*', requireSession, requireTeamMember())
 
   app.get('/:teamId/bots/:botId', async (c) => {
     const { botId } = await owned(c)
@@ -158,10 +143,10 @@ export function createMexericaWhatsappRoutes(
 
   app.patch('/:teamId/bots/:botId/settings', zv('json', settingsBody), async (c) => {
     const { teamId, botId, userId } = await owned(c)
-    const current = await deps.numbers.ensure({ botId, teamId, ownerId: userId })
-    const number = await deps.numbers.update(botId, {
-      settings: { ...readSettings(current.settings), ...c.req.valid('json') },
-    })
+
+    await deps.numbers.ensure({ botId, teamId, ownerId: userId })
+    const { retentionDays, replyLimits, ...settings } = c.req.valid('json')
+    const number = await deps.numbers.setChoices(botId, { settings, replyLimits, retentionDays })
 
     return c.json(numberView(number))
   })
@@ -272,6 +257,7 @@ export function createMexericaWhatsappRoutes(
 
     return answer(unlinked ? 'unlinked' : 'stopped')
   })
+  addInboxRoutes(app, { inbox: deps.inbox, owned, replyList: deps.replyList })
 
   return app
 }

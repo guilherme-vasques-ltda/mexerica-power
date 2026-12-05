@@ -132,7 +132,11 @@ export function createMexericaVoiceRoutes(
   app.get('/keys', requireAuth, requireKeyOwner, async (c) => {
     if (await deps.deletionPending(c.get('userId'))) await refuseDeleted(c.get('userId'))
 
-    return c.json({ keys: (await deps.store.list(c.get('userId'))).map(voiceKeyView) })
+    const keys = await deps.store.list(c.get('userId'))
+
+    return c.json({
+      keys: keys.filter((entry) => voiceProvider(entry.provider)).map(voiceKeyView),
+    })
   })
   app.delete('/keys/:provider', requireAuth, requireKeyOwner, async (c) => {
     await deps.store.remove(c.get('userId'), providerOf(c.req.param('provider')))

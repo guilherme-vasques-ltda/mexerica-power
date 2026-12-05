@@ -1,6 +1,8 @@
 import { BridgeClient, BridgeError } from './bridge-client'
+import { intakeOf, sweepInbox } from './inbox-intake'
 import {
   applyBridgeState,
+  leave,
   liveAttempt,
   PAIRING_WINDOW_MS,
   PairingFeed,
@@ -138,12 +140,11 @@ export class WhatsappService {
   /** Closes expired pairings, drops numbers of gone bots or owners, re-holds linked numbers. */
   async sweep(): Promise<void> {
     if (this.client) await stopPending(this.deps.numbers, this.client)
+    await sweepInbox(this.deps, this.now())
     for await (const number of this.deps.numbers.all()) {
       try {
         if (!(await this.deps.botAlive(number))) {
-          if (number.state === 'off' || number.state === 'needs-reconnect') {
-            await turnOff(this.deps, number, true)
-          } else await this.disconnect(number, true)
+          if (!(await leave(this.deps, number, () => this.disconnect(number, true)))) continue
           this.log('whatsapp.number_removed_with_bot')
           continue
         }
@@ -165,7 +166,7 @@ export class WhatsappService {
     return !number.pairingUntil || number.pairingUntil.getTime() <= this.now().getTime()
   }
 
-  private bridge(): BridgeClient {
+  bridge(): BridgeClient {
     if (!this.client) throw new BridgeError('bridge_unavailable', 'WhatsApp bridge not connected')
 
     return this.client
@@ -182,6 +183,7 @@ export class WhatsappService {
 
     client.on('account.qr', (event) => void this.onQr(event))
     client.on('account.state', (event) => void this.onState(event).catch(() => {}))
+    client.on('message.received', intakeOf(this.deps))
     client.onClose = () => {
       if (this.client !== client) return
       this.client = undefined

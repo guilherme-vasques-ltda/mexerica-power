@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_tool_using_plugins">กำลังใช้ Mexerica Plugins</string>
+    <string name="mexerica_tool_using_connected_app">กำลังใช้แอปที่เชื่อมต่อ</string>
+    <string name="mexerica_tool_reading_file">กำลังอ่านไฟล์</string>
+    <string name="mexerica_tool_editing_file">กำลังแก้ไขไฟล์</string>
+    <string name="mexerica_tool_running_command">กำลังเรียกใช้คำสั่ง</string>
+    <string name="mexerica_tool_searching_files">กำลังค้นหาในไฟล์</string>
+    <string name="mexerica_tool_opening_page">กำลังเปิดหน้าเว็บ</string>
+    <string name="mexerica_tool_searching_web">กำลังค้นหาบนเว็บ</string>
+    <string name="mexerica_tool_running_subtask">กำลังเรียกใช้งานย่อย</string>
+    <string name="mexerica_tool_updating_todos">กำลังอัปเดตรายการสิ่งที่ต้องทำ</string>
+    <string name="mexerica_tool_using_tool">กำลังใช้เครื่องมือ</string>
+</resources>

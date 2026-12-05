@@ -1,10 +1,11 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
+import { teams } from '@/lib/identity/shared'
 
 import { createComposioActionRoutes } from './composio-action-routes'
 import {
@@ -13,6 +14,8 @@ import {
   createCatalogActions,
 } from './composio-actions'
 import { composioConnections } from './composio-connections'
+import * as marks from './composio-departure-marks'
+import { forgetCanonicalIds } from './composio-id-case'
 import { bindComposioProject } from './composio-project-tools'
 import { managedConnections } from './connection-policy-routes'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
@@ -195,6 +198,26 @@ async function grant(
 const code = async (response: Response) =>
   ((await response.json()) as { error: { code: string; details?: unknown } }).error
 
+/** The team's own record: each of a member's joins is an entry, one that ended has deletedAt. */
+async function seedMembers(entries: { userId: string; ended?: boolean }[]) {
+  await teams().deleteOne({ _id: new ObjectId(team) })
+  await teams().insertOne({
+    _id: new ObjectId(team),
+    name: 'Team',
+    avatarUrl: '',
+    ownerID: new ObjectId(),
+    contactEmails: [],
+    members: entries.map((entry) => ({
+      userId: new ObjectId(entry.userId),
+      role: 'MEMBER' as const,
+      joinedAt: new Date(0),
+      ...(entry.ended ? { deletedAt: new Date() } : {}),
+    })),
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  } as never)
+}
+
 describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
   beforeAll(async () => {
     await connectDb()
@@ -221,6 +244,7 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     result = { successful: true, data: { ok: true }, error: null }
     resolved = bot
     clock += 120_000
+    await seedMembers([{ userId: alice }, { userId: bob }])
     await composioConnections().deleteMany({ teamId: team })
     await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
     await db().collection('mexerica_composio_action_log').deleteMany({ teamId: team })
@@ -230,6 +254,7 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
   })
 
   afterAll(async () => {
+    await teams().deleteOne({ _id: new ObjectId(team) })
     await composioConnections().deleteMany({ teamId: team })
     await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
     await db().collection('mexerica_composio_action_log').deleteMany({ teamId: team })
@@ -880,5 +905,275 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     expect(
       await db().collection('mexerica_composio_action_log').find({ teamId: team }).toArray(),
     ).toMatchObject([{ outcome: 'started' }, { outcome: 'started' }])
+  })
+
+  test('left, joined again, and the Bot reaches for the old connection before any cleanup: refused', async () => {
+    await seedMembers([{ userId: alice, ended: true }, { userId: alice }, { userId: bob }])
+    const old = await connection(alice, 'notion', { membership: 0 })
+    const ambiguous = await connection(alice, 'notion')
+    const fresh = await connection(alice, 'notion', { membership: 1 })
+    const stayed = await connection(bob, 'notion')
+    const bobs: CatalogBot = { ...bot, ownerUserId: bob }
+
+    for (const row of [old, ambiguous, fresh]) await grant(row, 'all')
+    await grant(stayed, 'all', [], bobs.botId)
+    const run = (as: CatalogBot, row: ComposioConnection) =>
+      actions
+        .execute(as, { connection: row._id.toHexString(), action: 'NOTION_SEARCH', arguments: {} })
+        .catch((error: unknown) => error)
+
+    expect(await run(bot, old)).toMatchObject({ status: 403, code: 'connection_policy_denied' })
+    expect(await run(bot, ambiguous)).toMatchObject({
+      status: 403,
+      code: 'connection_policy_denied',
+    })
+    expect(executed).toHaveLength(0)
+    expect((await actions.granted(bot)).map((row) => row._id)).toEqual([fresh._id])
+
+    expect(await run(bot, fresh)).toMatchObject({ result: { successful: true } })
+    expect(await run(bobs, stayed)).toMatchObject({ result: { successful: true } })
+    expect(executed).toHaveLength(2)
+  })
+
+  test('a departure and a new join saved after the action was recorded stop the call before it is sent', async () => {
+    await seedMembers([{ userId: alice }])
+    const row = await connection(alice, 'notion', { membership: 0 })
+
+    await grant(row, 'all')
+    const rejoining: CatalogBot = {
+      ...bot,
+      stillAllowed: async () => {
+        await seedMembers([{ userId: alice, ended: true }, { userId: alice }])
+
+        return true
+      },
+    }
+    const refused = await actions
+      .execute(rejoining, {
+        connection: row._id.toHexString(),
+        action: 'NOTION_SEARCH',
+        arguments: {},
+      })
+      .catch((error: unknown) => error)
+
+    expect(refused).toMatchObject({ status: 403, code: 'forbidden' })
+    expect(executed).toHaveLength(0)
+    const log = db().collection('mexerica_composio_action_log')
+
+    expect(await log.find({ teamId: team }).toArray()).toMatchObject([{ outcome: 'denied' }])
+  })
+
+  test('the permission is read after the membership, last before the call', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    const closing: CatalogBot = {
+      ...bot,
+      stillAllowed: async () => {
+        await grant(row, 'none')
+
+        return true
+      },
+    }
+    const refused = await actions
+      .execute(closing, {
+        connection: row._id.toHexString(),
+        action: 'NOTION_SEARCH',
+        arguments: {},
+      })
+      .catch((error: unknown) => error)
+
+    expect(refused).toMatchObject({ status: 403, code: 'connection_policy_denied' })
+    expect(executed).toHaveLength(0)
+  })
+
+  test('an allowed call reads the permission, then the membership again, then sends, with nothing between', async () => {
+    const row = await connection(alice, 'notion')
+    const trace: string[] = []
+    const original = marks.currentMembership
+    const spy = spyOn(marks, 'currentMembership').mockImplementation((teamId, userId) => {
+      trace.push('membership')
+
+      return original(teamId, userId)
+    })
+    const traced = createCatalogActions({
+      request: <T>(method: string, path: string, body?: unknown) => {
+        if (path.startsWith('/tools/execute/')) trace.push('send')
+
+        return request<T>(method, path, body)
+      },
+      store: {
+        ...store,
+        read: (pair) => {
+          trace.push('permission')
+
+          return store.read(pair)
+        },
+      },
+      now: () => clock,
+    })
+    const checking: CatalogBot = {
+      ...bot,
+      stillAllowed: () => {
+        trace.push('token')
+
+        return Promise.resolve(true)
+      },
+    }
+
+    try {
+      await grant(row, 'all')
+      expect(
+        await traced.execute(checking, {
+          connection: row._id.toHexString(),
+          action: 'NOTION_SEARCH',
+          arguments: {},
+        }),
+      ).toMatchObject({ result: { successful: true } })
+    } finally {
+      spy.mockRestore()
+    }
+    expect(trace.slice(trace.lastIndexOf('token'))).toEqual([
+      'token',
+      'membership',
+      'permission',
+      'membership',
+      'send',
+    ])
+  })
+
+  test('a departure saved between the membership check and the permission read sends nothing', async () => {
+    await seedMembers([{ userId: alice }])
+    const row = await connection(alice, 'notion', { membership: 0 })
+    let checked = false
+    const leaving = createCatalogActions({
+      request,
+      store: {
+        ...store,
+        read: async (pair) => {
+          if (checked) await seedMembers([{ userId: alice, ended: true }])
+
+          return store.read(pair)
+        },
+      },
+      now: () => clock,
+    })
+    const checking: CatalogBot = {
+      ...bot,
+      stillAllowed: () => {
+        checked = true
+
+        return Promise.resolve(true)
+      },
+    }
+
+    await grant(row, 'all')
+    const refused = await leaving
+      .execute(checking, {
+        connection: row._id.toHexString(),
+        action: 'NOTION_SEARCH',
+        arguments: {},
+      })
+      .catch((error: unknown) => error)
+
+    expect(refused).toMatchObject({ status: 403, code: 'forbidden' })
+    expect(executed).toHaveLength(0)
+    const log = db().collection('mexerica_composio_action_log')
+
+    expect(await log.find({ teamId: team }).toArray()).toMatchObject([{ outcome: 'denied' }])
+  })
+
+  test('a departure while the project account is being checked sends no project query', async () => {
+    const row = await connection(alice, 'posthog', { projectCandidate: true })
+    const configs = config.byos.mexericaComposioPersonalKeyConfigs
+    const originalConfig = configs.posthog
+
+    accounts.get(row.composioAccountId)!.state = { val: { region: 'eu' } }
+    configs.posthog = row.authConfigId
+    try {
+      const leaving = <T>(method: string, path: string, body?: unknown) => {
+        if (method === 'GET' && path.startsWith('/connected_accounts/')) {
+          return seedMembers([{ userId: alice, ended: true }]).then(() =>
+            request<T>(method, path, body),
+          )
+        }
+
+        return request<T>(method, path, body)
+      }
+
+      await expect(
+        bindComposioProject(leaving, {
+          teamId: team,
+          userId: alice,
+          id: row._id.toHexString(),
+          project: { toolkit: 'posthog', region: 'eu', projectId: '2' },
+        }),
+      ).rejects.toMatchObject({ code: 'connection_policy_denied' })
+      expect(executed).toHaveLength(0)
+    } finally {
+      configs.posthog = originalConfig
+    }
+  })
+
+  test('a connection of an ended entry reaches no provider request when a project is bound', async () => {
+    await seedMembers([{ userId: alice, ended: true }, { userId: alice }])
+    const row = await connection(alice, 'posthog', { projectCandidate: true, membership: 0 })
+    const configs = config.byos.mexericaComposioPersonalKeyConfigs
+    const originalConfig = configs.posthog
+    const sent: string[] = []
+
+    accounts.get(row.composioAccountId)!.state = { val: { region: 'eu' } }
+    configs.posthog = row.authConfigId
+    try {
+      const recording = <T>(method: string, path: string, body?: unknown) => {
+        sent.push(`${method} ${path}`)
+
+        return request<T>(method, path, body)
+      }
+
+      await expect(
+        bindComposioProject(recording, {
+          teamId: team,
+          userId: alice,
+          id: row._id.toHexString(),
+          project: { toolkit: 'posthog', region: 'eu', projectId: '2' },
+        }),
+      ).rejects.toMatchObject({ code: 'connection_policy_denied' })
+    } finally {
+      configs.posthog = originalConfig
+    }
+    expect(sent).toEqual([])
+  })
+
+  test('the Bot finds rows an earlier build stored in another case, before any other read moved them', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    await composioConnections().updateOne(
+      { _id: row._id },
+      { $set: { teamId: team.toUpperCase(), userId: alice.toUpperCase() } },
+    )
+    forgetCanonicalIds()
+    expect((await actions.granted(bot)).map((each) => each._id)).toEqual([row._id])
+
+    const shouting: CatalogBot = { ...bot, ownerUserId: alice.toUpperCase() }
+
+    expect((await actions.granted(shouting)).map((each) => each._id)).toEqual([row._id])
+    expect(
+      await actions.execute(shouting, {
+        connection: row._id.toHexString(),
+        action: 'NOTION_SEARCH',
+        arguments: {},
+      }),
+    ).toMatchObject({ result: { successful: true } })
+  })
+
+  test('the Bot sees no catalog connection of a team this server has no record of', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    expect((await actions.granted(bot)).map((each) => each._id)).toEqual([row._id])
+    await teams().deleteOne({ _id: new ObjectId(team) })
+    expect(await actions.granted(bot)).toEqual([])
   })
 })

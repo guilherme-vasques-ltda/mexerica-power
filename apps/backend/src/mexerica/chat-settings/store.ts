@@ -73,6 +73,10 @@ export type ProposalStore = {
    * proposal down first; false while an authorized change runs, which then keeps the card.
    */
   release(id: string, now: Date): Promise<boolean>
+  /** A decision its decider may no longer make, or an expiry not told, goes back to open. */
+  reopen(id: string): Promise<void>
+  /** Closes an open proposal past its time, once; false when it was decided meanwhile. */
+  expire(id: string, now: Date): Promise<boolean>
   finish(
     id: string,
     status: 'done' | 'failed',
@@ -228,6 +232,43 @@ export const mongoProposalStore: ProposalStore = {
     )
 
     return !held(await collection().findOne({ _id }), now)
+  },
+  async reopen(id) {
+    const _id = objectId(id)
+
+    if (!_id) return
+    await collection().updateOne(
+      {
+        _id,
+        $or: [
+          { status: { $in: ['executing', 'refused'] }, decidedBy: { $exists: true } },
+          { status: 'failed', 'result.code': 'expired' },
+        ],
+      },
+      {
+        $set: { status: 'open' },
+        $unset: {
+          running: '',
+          requestId: '',
+          decidedBy: '',
+          decidedAt: '',
+          client: '',
+          finishedAt: '',
+          result: '',
+        },
+      },
+    )
+  },
+  async expire(id, now) {
+    const _id = objectId(id)
+
+    if (!_id) return false
+    const closed = await collection().updateOne(
+      { _id, status: 'open', expiresAt: { $lte: now } },
+      { $set: { status: 'failed', result: { status: 410, code: 'expired' }, finishedAt: now } },
+    )
+
+    return closed.modifiedCount === 1
   },
   async finish(id, status, result, now) {
     const _id = objectId(id)

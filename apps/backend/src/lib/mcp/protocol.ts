@@ -107,10 +107,10 @@ export async function handleMcpHttpPayload(
 const DEFAULT_SURFACE: McpSurface = {
   serverName: MCP_SERVER_NAME,
   instructions:
-    'Talk to the Nuphos Agent. Call nuphos_list_teams first — nuphos_ask ' +
+    'Talk to the Mexerica Agent. Call nuphos_list_teams first — nuphos_ask ' +
     'requires a team_id from it. If a request times out, reconnect with ' +
     'nuphos_check using the same session_id. Call nuphos_capabilities to ' +
-    'learn what Nuphos can do.',
+    'learn what Mexerica can do.',
   toolDefinitions: TOOL_DEFINITIONS,
 }
 

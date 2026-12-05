@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reactions_chip">回應 %1$s：%2$s</string>
+    <string name="mexerica_reactions_mine">包含你的回應</string>
+    <string name="mexerica_reactions_add">加入回應</string>
+    <string name="mexerica_reactions_add_other">加入</string>
+    <string name="mexerica_reactions_other">其他表情</string>
+    <string name="mexerica_reactions_someone">某人</string>
+    <string name="mexerica_reactions_too_many">這則訊息的回應太多了。</string>
+    <string name="mexerica_reactions_failed">無法儲存你的回應。</string>
+    <string name="mexerica_reactions_bot_setting">Bot 的回應和表情</string>
+    <string name="mexerica_reactions_bot_setting_help">Bot 會用表情回應你的訊息，在回覆中使用表情，並能看到你對它們訊息的回應。關閉後回覆只有文字，Bot 也不再回應。你仍然可以回應訊息。</string>
+    <string name="mexerica_reactions_setting_failed">無法儲存此設定。</string>
+</resources>

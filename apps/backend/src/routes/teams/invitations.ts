@@ -12,6 +12,7 @@ import {
 } from '@/lib/team-invitations'
 import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
+import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { teamInvitations } from '@/models'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -52,6 +53,7 @@ export function registerTeamInvitationRoutes(teamScoped: Hono<{ Variables: TeamA
       const { inviteeEmail, role } = c.req.valid('json')
       const teamId = parseObjectId(c.get('teamId'), 'teamId')
 
+      assertEmailNotDisposable(inviteeEmail)
       const existing = await teamInvitations().findOne({
         teamId,
         inviteeEmail,

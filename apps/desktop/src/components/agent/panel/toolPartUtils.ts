@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
+import { mexericaToolLabel, shownToolLabel, toolErrorText } from '../../../mexerica/tool-labels.ts'
 
 import { getToolInputDescription } from './model'
 
@@ -7,7 +9,7 @@ import type { ToolPart } from './parts'
 export function getToolLabel(part: ToolPart): string {
   const description = getToolInputDescription(part.input)
 
-  if (description) return description
+  if (description) return shownToolLabel(description, part.toolName)
   if (part.state === 'input-streaming') {
     if (part.toolName === 'bash' || part.toolName === 'local_exec') {
       return t('Preparing command…')
@@ -16,7 +18,7 @@ export function getToolLabel(part: ToolPart): string {
     return t('Preparing tool…')
   }
 
-  return part.toolName
+  return mexericaToolLabel(part.toolName)
 }
 
 export function getCommandFromInput(input: unknown): string | null {
@@ -76,4 +78,9 @@ export function extractCommandOutput(output: unknown): CommandOutput {
   }
 
   return { stdout: '', stderr: '', exitCode: null }
+}
+
+/** The error a call shows: the tool's own text, or for an internal tool the translated label and "failed". */
+export function getToolErrorText(part: ToolPart): string {
+  return toolErrorText(part.toolName, part.errorText ?? '', getToolLabel(part))
 }

@@ -1,5 +1,6 @@
 import { db } from '@/lib/db'
 
+import type { StorageDeletion } from './deletions'
 import type {
   StorageConnection,
   StorageFile,
@@ -14,6 +15,20 @@ export const storageConnections = () =>
   db().collection<StorageConnection>('mexerica_storage_connections')
 export const storageUsage = () => db().collection<StorageUsage>('mexerica_storage_usage')
 export const storageQuotas = () => db().collection<StorageQuota>('mexerica_storage_quotas')
+/** A bot's requests to delete files for good, open until the person answers or a day passes. */
+export const storageDeletions = () => db().collection<StorageDeletion>('mexerica_storage_deletions')
+/**
+ * The transfer batches already copied into a bot's space, kept past the batches' own life; one
+ * whose copy failed waits until `retryAfter`, so it never holds back the batches behind it.
+ */
+export const storageTransferSweeps = () =>
+  db().collection<{
+    _id: string
+    at: Date
+    expiresAt: Date
+    retryAfter?: Date
+    attempts?: number
+  }>('mexerica_storage_transfer_sweeps')
 
 let indexes: Promise<unknown> | undefined
 
@@ -33,6 +48,10 @@ export function ensureBotStorageIndexes(): Promise<unknown> {
       { unique: true, partialFilterExpression: { 'origin.kind': 'transfer' } },
     ),
     storageConnections().createIndex({ teamId: 1, userId: 1 }),
+    storageFiles().createIndex({ state: 1, updatedAt: 1 }),
+    storageTransferSweeps().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    storageDeletions().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    storageDeletions().createIndex({ spaceId: 1, createdAt: -1 }),
   ]).catch((error: unknown) => {
     indexes = undefined
     throw error

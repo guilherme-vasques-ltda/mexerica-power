@@ -14,6 +14,7 @@ import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.data.AccountApi
 import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.data.NuphosWeb
+import ai.nuphos.android.data.DisposableEmailException
 import ai.nuphos.android.data.NativeLogin
 import ai.nuphos.android.data.SavedAccount
 import ai.nuphos.android.data.SavedAccounts
@@ -473,6 +474,8 @@ class AuthSession(
                 throw e
             } catch (_: ActivityNotFoundException) {
                 if (generation == expected) state = State.SignedOut(app.getString(R.string.shell_auth_window_failed))
+            } catch (_: DisposableEmailException) {
+                if (generation == expected) state = State.SignedOut(app.getString(R.string.shell_email_disposable))
             } catch (e: NuphosApi.Failure.MfaRequired) {
                 if (generation == expected) askForMfa(e.challenge)
             } catch (_: Exception) {
@@ -508,6 +511,10 @@ class AuthSession(
             if (password) AccountApi("").passwordSignIn(email, credential)
             else AccountApi("").emailSignIn(email, credential)
         }
+
+    /** What a refused sign-in says: the app's own words for a temporary email, the server's for the rest. */
+    private fun refusedText(e: NuphosApi.Failure.Http): String =
+        if (e.errorCode == NuphosWeb.DISPOSABLE_EMAIL_ERROR) app.getString(R.string.shell_email_disposable) else e.message
 
     private fun askForMfa(challenge: String) {
         mfaChallenge = challenge
@@ -546,7 +553,7 @@ class AuthSession(
                     return@launch
                 } catch (e: NuphosApi.Failure.Http) {
                     if (onRefused == null) throw e
-                    if (generation == expected) { state = State.SignedOut(null); onRefused(e.message) }
+                    if (generation == expected) { state = State.SignedOut(null); onRefused(refusedText(e)) }
                     return@launch
                 } catch (_: NuphosApi.Failure.Unauthorized) {
                     if (generation == expected) state = State.SignedOut(if (password) app.getString(R.string.shell_auth_wrong_password) else app.getString(R.string.shell_auth_code_expired))
@@ -566,8 +573,8 @@ class AuthSession(
                 if (generation == expected) state = State.SignedOut(NuphosApi.Failure.Unauthorized.message)
                 onRefused?.invoke(NuphosApi.Failure.Unauthorized.message)
             } catch (e: NuphosApi.Failure.Http) {
-                onRefused?.invoke(e.message)
-                if (generation == expected) state = State.SignedOut(if (password) e.message else when (e.code) {
+                onRefused?.invoke(refusedText(e))
+                if (generation == expected) state = State.SignedOut(if (e.errorCode == NuphosWeb.DISPOSABLE_EMAIL_ERROR) refusedText(e) else if (password) e.message else when (e.code) {
                     400 -> app.getString(R.string.shell_auth_code_rejected)
                     429 -> app.getString(R.string.shell_auth_too_many_attempts)
                     else -> app.getString(R.string.shell_auth_email_incomplete)

@@ -1119,6 +1119,12 @@ apps/desktop/electron/mexerica/. Inherited files modified for them:
 - apps/desktop/src/views/SettingsPage.tsx
 - apps/desktop/src/views/settings/SettingsSectionBody.tsx
 
+Modified paths for Mexerica's own data in the team ZIP checklist and in team
+and account deletion:
+
+- apps/backend/src/lib/team-migration/export.ts
+- apps/desktop/src/views/settings/ImportTeamButton.tsx
+
 Inherited files modified for WhatsApp by bot (off unless MEXERICA_WHATSAPP is
 true; the backend package files cannot carry a notice):
 
@@ -1143,6 +1149,36 @@ where Desktop updates and CLI releases are published:
 
 - apps/backend/src/routes/cli.ts
 - apps/cli/tests/update_backend.rs
+
+Modified paths for skill packs from official sources:
+
+- apps/desktop/src/views/skills/GithubSkillActions.tsx
+- apps/backend/src/routes/team-skills.ts
+- apps/backend/src/lib/agent/skill-store/github/updates.test.ts
+- apps/backend/src/lib/agent/skill-store/github/updates.ts
+- apps/backend/src/lib/agent/skill-store/service/delete.ts
+- apps/backend/src/lib/agent/skill-store/skills-s3.ts
+- apps/backend/src/lib/agent/tools-team-skills.e2e.test.ts
+- apps/backend/src/lib/agent/tools-team-skills.ts
+
+Inherited files modified for emoji reactions on the phones:
+
+- apps/android/app/src/main/java/ai/nuphos/android/model/Channel.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/ChatModels.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/ChannelSession.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/ChatSession.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ConversationScreen.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chats/ChannelScreen.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/profile/ProfileSheet.kt
+- apps/ios/Shared/Localizable.xcstrings
+- apps/ios/nuphos-ios/Models/Channel.swift
+- apps/ios/nuphos-ios/Services/Chat/ChannelSession.swift
+- apps/ios/nuphos-ios/Services/Chat/ChatModels.swift
+- apps/ios/nuphos-ios/Services/Chat/ChatSession.swift
+- apps/ios/nuphos-ios/Views/Chat/ChannelView.swift
+- apps/ios/nuphos-ios/Views/Chat/ConversationView.swift
+- apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift
+- apps/ios/tests/run.sh
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

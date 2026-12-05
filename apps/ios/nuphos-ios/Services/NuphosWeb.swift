@@ -60,6 +60,7 @@ enum NuphosWeb {
         guard url.scheme == callbackScheme, url.host == callbackHost,
               let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
               items.first(where: { $0.name == "state" })?.value == expectedState else { return nil }
+        if items.first(where: { $0.name == "error" })?.value == "disposable_email_not_allowed" { return .failure(String(localized: "Temporary email addresses are not accepted. Use another email address.")) }
         if items.contains(where: { $0.name == "error" }) { return .failure("Sign-in did not complete. Please try again.") }
         if let code = items.first(where: { $0.name == "code" })?.value, !code.isEmpty { return .code(code) }
         return nil

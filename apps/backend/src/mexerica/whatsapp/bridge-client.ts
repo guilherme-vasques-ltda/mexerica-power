@@ -33,6 +33,8 @@ export type BridgeEvents = {
   }
   'message.received': {
     account: string
+    /** Absent from a bridge before protocol 2's message events; then the number's state decides. */
+    generation?: number
     id: string
     chat: string
     sender: string

@@ -101,3 +101,18 @@ test('a well-formed address is sent a code', async () => {
   expect((await requestCode('first.last+tag@example.co.uk')).status).toBe(200)
   expect(fetchSpy).toHaveBeenCalledTimes(1)
 })
+
+test('a personal address is sent a code, a temporary one is refused without asking the provider', async () => {
+  resend = () => Response.json({ id: 'email_1' })
+
+  for (const address of ['ana@gmail.com', 'ana@outlook.com', 'ana@hotmail.com.br'])
+    expect((await requestCode(address)).status).toBe(200)
+  expect(fetchSpy).toHaveBeenCalledTimes(3)
+  fetchSpy.mockClear()
+
+  expect(await requestCode('Ana@Mailinator.com')).toMatchObject({
+    status: 400,
+    error: { code: 'disposable_email_not_allowed' },
+  })
+  expect(fetchSpy).not.toHaveBeenCalled()
+})

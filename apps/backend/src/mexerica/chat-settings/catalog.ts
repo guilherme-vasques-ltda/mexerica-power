@@ -1,172 +1,21 @@
-import { config } from '@/config'
-import { credentialSource, getConversation } from '@/lib/agent/db'
-import { mexeriquinhaRole } from '@/lib/agent/mexeriquinhas'
-import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { conversationSessionConfig } from '@/lib/claude-code-preview/session-config'
 
-import type { AgentConversation } from '@/lib/agent/db'
+import { clean, ownConversation } from './catalog-base'
+import { botAvatar, botInstructionsSetting, botName } from './catalog-bot'
+import { automationEnabled, teamInstruction, teamName } from './catalog-team'
+import { say } from './words'
+
+import type { Editable, ScreenOnly, SettingDefinition } from './catalog-base'
 import type { SessionConfigOption } from '@/lib/claude-code-preview/session-config-options'
 
-type Flags = { mexericaChatSettings?: boolean }
-
-/** Whether a Bot may read settings and propose changes from the chat. */
-export function chatSettingsAvailable(flags: Flags = config.byos): boolean {
-  return flags.mexericaChatSettings === true
-}
-
-/** Who reads and changes: the person in their own conversation, in one team. */
-export type SettingScope = { userId: string; teamId: string; sessionId: string }
-
-/** A setting resolved for one scope: what it is called, its value and the screen route that writes it. */
-export type ResolvedSetting = {
-  /** What the change is about, e.g. the Bot's name; shown in the card. */
-  targetName: string
-  /** The value as stored. */
-  value: string
-  /** The value as a person reads it. */
-  display: string
-  /** Allowed values for a pick, with their names. */
-  choices?: { value: string; name: string }[]
-  /** The Bot the change applies to. */
-  botId: string
-}
-
-export type ScreenRequest = { method: 'PATCH' | 'PUT'; path: string; body: Record<string, unknown> }
-
-export type Editable = {
-  id: string
-  kind: 'propose'
-  label: { en: string; pt: string; es: string }
-  /** What the model is told the setting is and which values it takes. */
-  about: string
-  /** Extra target the model passes, e.g. which model option. */
-  key?: { name: 'configId'; about: string }
-  /** What the read tool tells the model about it now. */
-  read(scope: SettingScope): Promise<Record<string, unknown> | string>
-  resolve(scope: SettingScope, key?: string): Promise<ResolvedSetting | string>
-  /** The one form of a new value that is checked, shown and written; null when it has none. */
-  canonical(next: string): string | null
-  /** Why a new value is refused, or null. */
-  check(next: string, current: ResolvedSetting): string | null
-  /** The same request the app's settings screen sends. */
-  request(scope: SettingScope, current: ResolvedSetting, next: string, key?: string): ScreenRequest
-  displayOf(next: string, current: ResolvedSetting): string
-}
-
-type ScreenOnly = {
-  id: string
-  kind: 'screen'
-  /** Where the person changes it, in English for the model to translate. */
-  where: string
-}
-
-export type SettingDefinition = Editable | ScreenOnly
-
-export const PROPOSAL_TTL_MS = 10 * 60 * 1000
-
-const clean = (value: string, max = 200) =>
-  stripPromptControlChars(value).replace(/\s+/gu, ' ').trim().slice(0, max)
-
-async function ownConversation(scope: SettingScope): Promise<AgentConversation | string> {
-  const conversation = await getConversation(scope.sessionId, scope.userId, scope.teamId)
-
-  return conversation && conversation.userId === scope.userId
-    ? conversation
-    : 'Only the person who owns this conversation can change its settings from the chat.'
-}
-
-async function ownBot(scope: SettingScope): Promise<AgentConversation | string> {
-  const conversation = await ownConversation(scope)
-
-  if (typeof conversation === 'string') return conversation
-  const botId = (await credentialSource(conversation)).sessionId
-  const bot =
-    botId === conversation.sessionId
-      ? conversation
-      : await getConversation(botId, scope.userId, scope.teamId)
-
-  return bot ?? 'This conversation has no Bot of yours to change.'
-}
-
-const botName: Editable = {
-  id: 'bot.name',
-  kind: 'propose',
-  label: { en: 'Bot name', pt: 'Nome do Bot', es: 'Nombre del Bot' },
-  about: "This Bot's name, 1 to 120 characters.",
-  async read(scope) {
-    const current = await botName.resolve(scope)
-
-    return typeof current === 'string' ? current : { current: current.display }
-  },
-  async resolve(scope) {
-    const bot = await ownBot(scope)
-
-    if (typeof bot === 'string') return bot
-    const title = clean(bot.title ?? '', 120)
-
-    return {
-      targetName: title || 'Bot',
-      value: bot.title ?? '',
-      display: title,
-      botId: bot.sessionId,
-    }
-  },
-  canonical(next) {
-    const name = stripPromptControlChars(next).replace(/\s+/gu, ' ').trim()
-
-    return name && name.length <= 120 ? name : null
-  },
-  check(next, current) {
-    if (next === current.value.trim()) return 'That is already its name.'
-
-    return null
-  },
-  request(scope, current, next) {
-    return {
-      method: 'PATCH',
-      path: `/agent/conversations/${encodeURIComponent(current.botId)}/title?teamId=${encodeURIComponent(scope.teamId)}`,
-      body: { title: next },
-    }
-  },
-  displayOf: (next) => next,
-}
-
-const faceName = (id: string) => clean(mexeriquinhaRole(id)?.name ?? id, 100)
-
-const botAvatar: Editable = {
-  id: 'bot.avatar',
-  kind: 'propose',
-  label: { en: 'Bot face', pt: 'Rosto do Bot', es: 'Cara del Bot' },
-  about: "This Bot's face, by role id: the same ids listed for create_bot's avatar.",
-  async read(scope) {
-    const current = await botAvatar.resolve(scope)
-
-    return typeof current === 'string' ? current : { current: current.value }
-  },
-  async resolve(scope) {
-    const bot = await ownBot(scope)
-
-    if (typeof bot === 'string') return bot
-    const avatar = bot.avatar ?? ''
-
-    return {
-      targetName: clean(bot.title ?? '', 120) || 'Bot',
-      value: avatar,
-      display: faceName(avatar),
-      botId: bot.sessionId,
-    }
-  },
-  canonical: (next) => (mexeriquinhaRole(next.trim()) ? next.trim() : null),
-  check: (next, current) => (next === current.value ? 'That is already its face.' : null),
-  request(scope, current, next) {
-    return {
-      method: 'PATCH',
-      path: `/agent/conversations/${encodeURIComponent(current.botId)}/avatar?teamId=${encodeURIComponent(scope.teamId)}`,
-      body: { avatar: next },
-    }
-  },
-  displayOf: (next) => faceName(next),
-}
+export { chatSettingsAvailable, PROPOSAL_TTL_MS } from './catalog-base'
+export type {
+  Editable,
+  ResolvedSetting,
+  ScreenRequest,
+  SettingDefinition,
+  SettingScope,
+} from './catalog-base'
 
 function pickOf(option: SessionConfigOption, value: string): string {
   return clean(option.options.find((entry) => entry.value === value)?.name ?? value, 100)
@@ -175,7 +24,18 @@ function pickOf(option: SessionConfigOption, value: string): string {
 const modelConfig: Editable = {
   id: 'bot.model_config',
   kind: 'propose',
-  label: { en: 'Model settings', pt: 'Configuração do modelo', es: 'Configuración del modelo' },
+  label: {
+    en: 'Model settings',
+    pt: 'Configuração do modelo',
+    es: 'Configuración del modelo',
+    fr: 'Réglages du modèle',
+    id: 'Pengaturan model',
+    ja: 'モデル設定',
+    ko: '모델 설정',
+    th: 'การตั้งค่าโมเดล',
+    zhCN: '模型设置',
+    zhTW: '模型設定',
+  },
   about:
     "This conversation's model, effort or fast mode. Read it first: pass `key` with the option's `configId` and `value` with one of its `choices`.",
   key: { name: 'configId', about: 'The model option to change, as `configId` from the read.' },
@@ -245,7 +105,10 @@ export const SETTINGS: readonly SettingDefinition[] = [
   botName,
   botAvatar,
   modelConfig,
-  screen('bot.instructions', "Bot details: the Bot's standing instructions"),
+  botInstructionsSetting,
+  teamName,
+  teamInstruction,
+  automationEnabled,
   screen(
     'account.security',
     'Settings > Account: email, password, two-factor, passkeys and sessions',
@@ -279,11 +142,6 @@ export function labelOf(id: string, locale: string | undefined): string {
   const setting = editableById(id)
 
   if (!setting) return id
-  const lang = (locale ?? '').toLowerCase()
 
-  return lang.startsWith('pt')
-    ? setting.label.pt
-    : lang.startsWith('es')
-      ? setting.label.es
-      : setting.label.en
+  return say(setting.label, locale)
 }

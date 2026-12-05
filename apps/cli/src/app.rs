@@ -1278,7 +1278,8 @@ impl App {
                 return;
             }
             "error" => {
-                self.notice = Some(frame["errorText"].as_str().unwrap_or("The agent hit an error.").to_string());
+                self.notice =
+                    Some(crate::render::branded(frame["errorText"].as_str().unwrap_or("The agent hit an error.")));
                 return;
             }
             k if k.starts_with("atlas-")

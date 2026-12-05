@@ -1,8 +1,9 @@
 import { ObjectId } from 'mongodb'
 
-import type { Editable, ResolvedSetting } from './catalog'
+import { botName } from './catalog-bot'
 import { held } from './store'
 
+import type { Editable, ResolvedSetting } from './catalog'
 import type { ProposalStore, SettingProposal } from './store'
 
 /** An in-memory proposal store with the Mongo store's single-use rules. */
@@ -79,6 +80,42 @@ export function memoryProposalStore(): ProposalStore & { rows: Map<string, Setti
 
       return Promise.resolve(!held(row ?? null, now))
     },
+    reopen: (id) => {
+      const row = rows.get(id)
+
+      if (
+        ((row?.status === 'executing' || row?.status === 'refused') && row.decidedBy) ||
+        (row?.status === 'failed' && row.result?.code === 'expired')
+      ) {
+        const {
+          running: _running,
+          requestId: _requestId,
+          decidedBy: _decidedBy,
+          decidedAt: _decidedAt,
+          client: _client,
+          finishedAt: _finishedAt,
+          result: _result,
+          ...rest
+        } = row
+
+        rows.set(id, { ...rest, status: 'open' })
+      }
+
+      return Promise.resolve()
+    },
+    expire: (id, now) => {
+      const row = rows.get(id)
+
+      if (row?.status !== 'open' || row.expiresAt > now) return Promise.resolve(false)
+      rows.set(id, {
+        ...row,
+        status: 'failed',
+        result: { status: 410, code: 'expired' },
+        finishedAt: now,
+      })
+
+      return Promise.resolve(true)
+    },
     finish: (id, status, result, now) => {
       const row = rows.get(id)
 
@@ -105,7 +142,7 @@ export function fakeName(state: { value: string; botId?: string }): Editable {
   return {
     id: 'bot.name',
     kind: 'propose',
-    label: { en: 'Bot name', pt: 'Nome do Bot', es: 'Nombre del Bot' },
+    label: botName.label,
     about: 'name',
     read: () => Promise.resolve({ current: state.value }),
     resolve: () => Promise.resolve(current()),

@@ -352,6 +352,7 @@ describe('accounts', () => {
         'message.received',
         {
           account: 'bot_1',
+          generation: 0,
           id: 'M1',
           chat: '5511888880000@s.whatsapp.net',
           sender: '5511888880000@s.whatsapp.net',
@@ -390,6 +391,26 @@ describe('accounts', () => {
         quote: { id: 'M1', text: 'oi' },
       }),
     ).toEqual({ id: 'SENT1' })
+    await expect(
+      accounts.send({
+        account: 'bot_1',
+        to: '5511888880000@s.whatsapp.net',
+        text: 'resposta',
+        generation: 999,
+      }),
+    ).rejects.toThrow('another pairing attempt')
+    await expect(
+      accounts.reply({ account: 'bot_1', to: '5511888880000@s.whatsapp.net', text: 'resposta' }),
+    ).rejects.toThrow('generation required')
+    await expect(
+      accounts.reply({
+        account: 'bot_1',
+        to: '5511888880000@s.whatsapp.net',
+        text: 'resposta',
+        generation: 999,
+      }),
+    ).rejects.toThrow('another pairing attempt')
+    expect(sockets[0]!.sent).toHaveLength(1)
     expect(sockets[0]!.sent[0]).toMatchObject({
       text: 'resposta',
       quoted: { key: { id: 'M1', fromMe: false, remoteJid: '5511888880000@s.whatsapp.net' } },

@@ -25,12 +25,32 @@ export type WhatsappNumber = {
   pairedAt: Date | null
   pairingUntil: Date | null
   settings: Partial<WhatsappSettings>
+  /** Days the inbox keeps messages (7, 30 or 90); read through `retentionOf`. */
+  retentionDays?: number | null
+  /** The reply pace the person set; read through `replyLimitsOf`. */
+  replyLimits?: Partial<Record<string, number>> | null
   risk: { version: number; acceptedAt: Date } | null
   /** Grows with every pairing and every disconnect; bridge events carry the one they belong to. */
   generation: number
   /** A generation turned off here without the bridge: its socket is stopped on the next link. */
   pendingStop?: number | null
+  /** Rises with every change of where and how the bot may reply: choices and marked contacts. */
+  policyRev?: number
+  /** Contacts the bot may answer on its own (`reply-list.ts`); none while it is missing. */
+  replyTo?: string[]
   updatedAt: Date
+}
+
+/** `settings.power`, `replyLimits.perMinute`…: one path per value sent. */
+function choicePaths(choices: { settings?: object; replyLimits?: object; retentionDays?: number }) {
+  const paths: Record<string, unknown> = {}
+
+  for (const group of ['settings', 'replyLimits'] as const)
+    for (const [name, value] of Object.entries(choices[group] ?? {}))
+      if (value !== undefined) paths[`${group}.${name}`] = value
+  if (choices.retentionDays) paths.retentionDays = choices.retentionDays
+
+  return paths
 }
 
 export type NumberStore = {
@@ -40,6 +60,14 @@ export type NumberStore = {
   update(
     botId: string,
     patch: Partial<Omit<WhatsappNumber, 'botId' | 'teamId' | 'ownerId'>>,
+  ): Promise<WhatsappNumber | null>
+  /**
+   * Sets only the named choices, each on its own path, so two people changing different ones at
+   * once never write back each other's old value; with none, only raises `policyRev`.
+   */
+  setChoices(
+    botId: string,
+    choices: { settings?: object; replyLimits?: object; retentionDays?: number },
   ): Promise<WhatsappNumber | null>
   /** Updates only while the number is in one of `states` and this generation; else null. */
   updateIf(
@@ -51,7 +79,7 @@ export type NumberStore = {
    * Deletes the record of this generation, keeping only its next generation, so a restored bot
    * never reuses one; a late call for an older generation changes nothing.
    */
-  remove(botId: string, generation: number): Promise<void>
+  remove(botId: string, generation: number): Promise<boolean>
   /** Clears the pending stop only while it is still this generation's. */
   clearPendingStop(botId: string, generation: number): Promise<void>
   /** Numbers the bridge should hold after a restart, or whose pairing must be closed. */
@@ -143,6 +171,15 @@ export function mongoNumberStore(): NumberStore {
 
       return doc ? toNumber(doc) : null
     },
+    async setChoices(botId, choices) {
+      const doc = await whatsappNumberCollection().findOneAndUpdate(
+        { _id: botId, ...ACTIVE },
+        { $set: { ...choicePaths(choices), updatedAt: new Date() }, $inc: { policyRev: 1 } },
+        { returnDocument: 'after' },
+      )
+
+      return doc ? toNumber(doc) : null
+    },
     async updateIf(botId, { states, generation }, patch) {
       const doc = await whatsappNumberCollection().findOneAndUpdate(
         {
@@ -158,10 +195,12 @@ export function mongoNumberStore(): NumberStore {
       return doc ? toNumber(doc) : null
     },
     async remove(botId, generation) {
-      await whatsappNumberCollection().replaceOne(
+      const { matchedCount } = await whatsappNumberCollection().replaceOne(
         { _id: botId, ...ACTIVE, ...atGeneration(generation) },
         { retired: true, generation: generation + 1 } as unknown as NumberDoc,
       )
+
+      return matchedCount > 0
     },
     async clearPendingStop(botId, generation) {
       await whatsappNumberCollection().updateOne(
@@ -211,6 +250,20 @@ export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappN
 
       return structuredClone(next)
     },
+    async setChoices(botId, { settings, replyLimits, retentionDays }) {
+      const existing = rows.get(botId)
+
+      if (!existing) return null
+      Object.assign(existing, {
+        settings: { ...existing.settings, ...settings },
+        ...(replyLimits ? { replyLimits: { ...existing.replyLimits, ...replyLimits } } : {}),
+        ...(retentionDays ? { retentionDays } : {}),
+        policyRev: (existing.policyRev ?? 0) + 1,
+        updatedAt: new Date(),
+      })
+
+      return structuredClone(existing)
+    },
     async updateIf(botId, { states, generation }, patch) {
       const existing = rows.get(botId)
 
@@ -224,9 +277,11 @@ export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappN
       return structuredClone(next)
     },
     async remove(botId, generation) {
-      if (rows.get(botId)?.generation !== generation) return
+      if (rows.get(botId)?.generation !== generation) return false
       floors.set(botId, generation + 1)
       rows.delete(botId)
+
+      return true
     },
     async clearPendingStop(botId, generation) {
       const existing = rows.get(botId)

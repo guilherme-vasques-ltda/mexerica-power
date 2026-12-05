@@ -96,6 +96,8 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
   { method: 'PUT', path: /^\/agent\/conversations\/[^/]+\/avatar\/image$/ },
   { method: 'PUT', path: /^\/auth\/(?:agent-profile|cli-tokens\/[^/]+|me)\/avatar$/ },
   { method: 'PUT', path: /^\/teams\/[^/]+\/avatar$/ },
+  // Per-bot storage checks the exact declared size of each file itself.
+  { method: 'PUT', path: /^\/mexerica-storage\/objects\/[^/]+$/ },
 ]
 
 function matchesConversationDispatch(method: string, path: string): boolean {

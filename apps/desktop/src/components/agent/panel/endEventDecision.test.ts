@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { before, mock, test } from 'node:test'
 
@@ -73,7 +74,7 @@ test('approval completion tells the user what it is waiting for', () => {
 
   assert.deepEqual(notification, {
     title: 'Review',
-    body: 'Waiting for your approval: delete_file',
+    body: 'Waiting for your approval: Using a tool',
     sessionId: 'session',
   })
 })

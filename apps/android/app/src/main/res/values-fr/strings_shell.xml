@@ -38,6 +38,7 @@
     <string name="shell_sign_in_expired">Cette connexion a expiré. Reconnectez-vous.</string>
     <string name="shell_back_to_sign_in">Retour à la connexion</string>
     <string name="shell_email_invalid">Saisissez une adresse e-mail valide.</string>
+    <string name="shell_email_disposable">Les adresses e-mail temporaires ne sont pas acceptées. Utilisez une autre adresse e-mail.</string>
     <string name="shell_email_too_many_codes">Trop de codes demandés. Patientez et réessayez plus tard.</string>
     <string name="shell_email_send_failed">Impossible d’envoyer le code. Vérifiez votre connexion et réessayez.</string>
     <string name="shell_email_delivery_unconfirmed">Impossible de confirmer l’envoi. Patientez avant de réessayer.</string>

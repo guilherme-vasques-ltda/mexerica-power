@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { skillRecords, serializeSkillMetadata } from '@/lib/agent/skill-store/metadata'
 import { skillObjectKey } from '@/lib/agent/skill-store/scope'
 import {
@@ -9,6 +10,7 @@ import {
 import { requireSkillsStore } from '@/lib/agent/skill-store/service/shared'
 import { mongo } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { writeMexericaReconnect } from '@/mexerica/team-data/registry'
 
 import packageJson from '../../../package.json'
 
@@ -121,6 +123,7 @@ export async function exportTeam(teamId: string) {
       : null
 
     await writeDatabase(archive, teamId, session, exclusions)
+    await writeMexericaReconnect(teamId, session, exclusions)
     await writeSkills(archive, teamId, exclusions, initialSkills, session)
     const report = archive.part('not-migrated.json')
 

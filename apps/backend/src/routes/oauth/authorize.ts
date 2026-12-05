@@ -9,6 +9,7 @@ import { clientIp, signInSource } from '@/lib/request-origin'
 import { getClient, issueAuthCode } from '@/lib/oauth/store'
 import { signConsentToken, verifyConsentToken } from '@/lib/oauth/tokens'
 import { browserCopy } from '@/mexerica/browser-brand'
+import { DISPOSABLE_EMAIL_CODE, isMexericaDisposableEmail } from '@/mexerica/disposable-email'
 import { redirectBackWithError, validateAuthorize } from '@/routes/oauth/authorize-validate'
 import { consentPage, invalidConsentPage, oneClickConsentPage } from '@/routes/oauth/consent-pages'
 import { CONSENT_TOKEN_TTL_SEC, consentPageHeaders } from '@/routes/oauth/shared'
@@ -77,6 +78,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
     const email = typeof body?.email === 'string' ? body.email : ''
 
     if (!email) return c.json({ error: 'invalid_request' }, 400)
+    if (isMexericaDisposableEmail(email)) return c.json({ error: DISPOSABLE_EMAIL_CODE }, 400)
     try {
       await requestEmailOtp(
         email,
