@@ -10,11 +10,16 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
-import { stopConversationTurn } from '@/routes/agent/run-cancel'
+import { cancelSessionRun, stopConversationTurn } from '@/routes/agent/run-cancel'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
-import { clearQueuePause, pauseQueue } from './message-queue-pause'
-import { editOwnQueued, MAX_EDITED_TEXT_CHARS, reorderOwnQueued } from './message-queue-store'
+import { clearQueuePause, pauseQueue, releaseQueuedLaunch } from './message-queue-pause'
+import {
+  editOwnQueued,
+  MAX_EDITED_TEXT_CHARS,
+  readOwnQueued,
+  reorderOwnQueued,
+} from './message-queue-store'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
@@ -31,7 +36,7 @@ export function messageQueueCapabilities(flags: MessageQueueFlags) {
 }
 
 const orderBody = z.object({ ids: z.array(z.string().min(1).max(128)).max(500) })
-const resumeBody = z.object({ first: z.string().min(1).max(128).optional() }).nullable()
+const resumeBody = z.object({ first: z.string().min(1).max(128).optional() }).optional()
 const editBody = z.object({
   text: z.string().max(MAX_EDITED_TEXT_CHARS),
   expectedText: z.string().max(MAX_EDITED_TEXT_CHARS),
@@ -42,7 +47,12 @@ const EDIT_REFUSALS = {
   not_sender: [403, 'not_sender', 'Only the person who sent a message can edit it'],
   changed: [409, 'queue_message_changed', 'This message changed; read it again'],
   empty: [400, 'invalid_request', 'A message needs text or an attachment'],
+  started: [409, 'queue_message_started', 'This message is already being sent'],
 } as const
+
+// A turn the starter was handing over when Stop came may take a moment to become stoppable.
+const LAUNCH_STOP_TRIES = 10
+const LAUNCH_STOP_DELAY_MS = 300
 
 function unavailable(): never {
   throw new AppError(404, 'mexerica_queue_disabled', 'This server does not support this')
@@ -52,12 +62,22 @@ function unreadable(): never {
   throw new AppError(503, 'message_queue_unavailable', 'The queue could not be read. Try again.')
 }
 
-async function json(c: Context) {
+/** The JSON body; an empty body is undefined, and a body that is not JSON a 400. */
+async function json(c: Context): Promise<unknown> {
+  const text = await c.req.text()
+
+  if (!text.trim()) return undefined
   try {
-    return (await c.req.json()) as unknown
+    return JSON.parse(text) as unknown
   } catch {
-    return null
+    throw new AppError(400, 'invalid_request', 'Invalid request')
   }
+}
+
+function refuse(reason: keyof typeof EDIT_REFUSALS): never {
+  const [status, code, message] = EDIT_REFUSALS[reason]
+
+  throw new AppError(status, code, message)
 }
 
 function parsed<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -93,8 +113,17 @@ export function createMessageQueueRoutes(
     if (!flags().queueFirst) unavailable()
     const { userId, teamId, conversation } = await sendableConversation(c)
     const queue = { userId: conversation.userId, sessionId: conversation.sessionId }
-    const paused = await pauseQueue(queue)
+    const { paused, launching } = await pauseQueue(queue)
     const status = await stopConversationTurn(conversation)
+
+    // A paused message already being handed to the agent: its turn is the one stopped.
+    if (launching) {
+      for (let tries = 0; tries < LAUNCH_STOP_TRIES; tries++) {
+        if (await cancelSessionRun(queue.userId, queue.sessionId)) break
+        await new Promise((resolve) => setTimeout(resolve, LAUNCH_STOP_DELAY_MS))
+      }
+      await releaseQueuedLaunch(queue, launching)
+    }
 
     logEvent('info', 'mexerica.queue.stopped', {
       trace_id: c.get('requestId'),
@@ -150,13 +179,24 @@ export function createMessageQueueRoutes(
     )
 
     if (!result) unreadable()
-    if (!result.ok) {
-      const [status, code, message] = EDIT_REFUSALS[result.reason]
-
-      throw new AppError(status, code, message)
-    }
+    if (!result.ok) refuse(result.reason)
 
     return c.json({ ok: true, text: result.text })
+  })
+
+  // The full text to edit: the queue lists only the start of a long message.
+  app.get('/conversations/:sessionId/mexerica-queue/:messageId', async (c) => {
+    if (!flags().edit) unavailable()
+    const { userId, conversation } = await sendableConversation(c)
+    const result = await readOwnQueued(
+      { userId: conversation.userId, sessionId: conversation.sessionId },
+      userId,
+      c.req.param('messageId'),
+    )
+
+    if (!result.ok) refuse(result.reason)
+
+    return c.json({ id: c.req.param('messageId'), text: result.text })
   })
 
   return app

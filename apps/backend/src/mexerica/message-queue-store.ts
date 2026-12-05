@@ -3,11 +3,12 @@
 import { config } from '@/config'
 import { TRANSCRIPT_SOURCES } from '@/lib/agent/pending-message-types'
 import { localQueues, pendingKey } from '@/lib/agent/pending-messages'
-import { withRedis } from '@/lib/redis'
 
+import { launchKey, localLaunch, parse, readQueueStrict, tryRedis } from './message-queue-redis'
+
+import type { QueueOwner } from './message-queue-redis'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { UIMessage } from 'ai'
-import type { Redis } from 'ioredis'
 
 /** Sources a person sends themselves: theirs to reorder, and what resumes a paused queue. */
 export const PERSON_SOURCES = new Set(['app', 'mcp'])
@@ -17,26 +18,6 @@ export const MAX_EDITED_TEXT_CHARS = 100_000
 const REWRITE_TRIES = 5
 
 type Entry = { raw: string; message: PendingUserMessage | null; changed?: boolean }
-
-export type QueueOwner = { userId: string; sessionId: string }
-
-export async function tryRedis<T>(op: (client: Redis) => Promise<T>): Promise<T | null> {
-  try {
-    return await withRedis(op)
-  } catch {
-    return null
-  }
-}
-
-function parse(raw: string): PendingUserMessage | null {
-  try {
-    const parsed = JSON.parse(raw) as PendingUserMessage
-
-    return typeof parsed?.renderedText === 'string' ? parsed : null
-  } catch {
-    return null
-  }
-}
 
 export const inTranscript = (message: PendingUserMessage | null): message is PendingUserMessage =>
   Boolean(message && (TRANSCRIPT_SOURCES as readonly string[]).includes(message.source))
@@ -95,8 +76,12 @@ export function withText(message: UIMessage, text: string): UIMessage {
   return { ...message, parts: [...others.slice(0, before), ...replaced, ...others.slice(before)] }
 }
 
-export type EditRefusal = 'not_found' | 'not_sender' | 'changed' | 'empty'
+export type EditRefusal = 'not_found' | 'not_sender' | 'changed' | 'empty' | 'started'
 export type EditResult = { ok: true; text: string } | { ok: false; reason: EditRefusal }
+
+/** Whether `userId` sent this app message and so may read and edit its text. */
+const editableBy = (message: PendingUserMessage, owner: string, userId: string) =>
+  Boolean(message.chat) && message.source === 'app' && (message.actorUserId ?? owner) === userId
 
 /** The waiting app message edited, when it is still the text its sender saw. */
 export function editEntry(
@@ -106,7 +91,7 @@ export function editEntry(
   text: string,
   expectedText: string,
 ): { ok: true; message: PendingUserMessage; text: string } | { ok: false; reason: EditRefusal } {
-  if (!message.chat || message.source !== 'app' || (message.actorUserId ?? owner) !== userId)
+  if (!message.chat || !editableBy(message, owner, userId))
     return { ok: false, reason: 'not_sender' }
   if (chatText(message.chat.message) !== expectedText) return { ok: false, reason: 'changed' }
   const edited = withText(message.chat.message, text.trim() ? text : '')
@@ -128,18 +113,23 @@ type Rewrite<R> = { entries: Entry[]; result: R } | { result: R }
 
 /**
  * Rewrites a session's queue in one step. On Redis the new list is written only
- * while the queue is still the one read, so a message that started or arrived in
- * between is never lost or run twice; the rewrite is then tried again on the new list.
+ * while the queue, and the message being handed to the agent, are still the ones
+ * read, so a message that started or arrived in between is never lost, run
+ * twice or run as it was before an edit; the rewrite is then tried again.
  */
 async function rewriteQueue<R>(
   queue: QueueOwner,
-  rewrite: (entries: Entry[]) => Rewrite<R>,
+  rewrite: (entries: Entry[], launching: string | null) => Rewrite<R>,
 ): Promise<R | null> {
   const key = pendingKey(queue.userId, queue.sessionId)
+  const launch = launchKey(queue)
 
   if (!config.redis.enabled) {
     const local = localQueues.get(key) ?? []
-    const outcome = rewrite(local.map((message) => ({ raw: '', message })))
+    const outcome = rewrite(
+      local.map((message) => ({ raw: '', message })),
+      localLaunch.get(launch),
+    )
 
     if ('entries' in outcome)
       localQueues.set(
@@ -150,10 +140,22 @@ async function rewriteQueue<R>(
     return outcome.result
   }
   for (let attempt = 0; attempt < REWRITE_TRIES; attempt++) {
-    const raw = await tryRedis((c) => c.lrange(key, 0, -1))
+    const read = await tryRedis(
+      (c) =>
+        c.eval(
+          `return { redis.call('LRANGE', KEYS[1], 0, -1), redis.call('GET', KEYS[2]) or '' }`,
+          2,
+          key,
+          launch,
+        ) as Promise<[string[], string]>,
+    )
 
-    if (!Array.isArray(raw)) return null
-    const outcome = rewrite(raw.map((value) => ({ raw: value, message: parse(value) })))
+    if (!Array.isArray(read) || !Array.isArray(read[0])) return null
+    const [raw, launching] = read
+    const outcome = rewrite(
+      raw.map((value) => ({ raw: value, message: parse(value) })),
+      launching || null,
+    )
 
     if (!('entries' in outcome)) return outcome.result
     const next = outcome.entries.map((entry) =>
@@ -162,20 +164,23 @@ async function rewriteQueue<R>(
     const written = await tryRedis((c) =>
       c.eval(
         `
+          if (redis.call('GET', KEYS[2]) or '') ~= ARGV[1] then return 0 end
           local current = redis.call('LRANGE', KEYS[1], 0, -1)
-          local count = tonumber(ARGV[1])
+          local count = tonumber(ARGV[2])
           if #current ~= count then return 0 end
           for i = 1, count do
-            if current[i] ~= ARGV[i + 1] then return 0 end
+            if current[i] ~= ARGV[i + 2] then return 0 end
           end
           redis.call('DEL', KEYS[1])
-          for i = count + 2, #ARGV do
+          for i = count + 3, #ARGV do
             redis.call('RPUSH', KEYS[1], ARGV[i])
           end
           return 1
         `,
-        1,
+        2,
         key,
+        launch,
+        launching,
         String(raw.length),
         ...raw,
         ...next,
@@ -197,8 +202,11 @@ export async function reorderOwnQueued(
 ): Promise<string[] | null> {
   const mine = sentBy(queue.userId, userId)
 
-  return await rewriteQueue(queue, (entries) => {
-    const next = reorderEntries(entries, mine, ids)
+  return await rewriteQueue(queue, (entries, launching) => {
+    // The message being handed to the agent runs now, wherever it is put: it keeps its place.
+    const movable = (message: PendingUserMessage | null): message is PendingUserMessage =>
+      mine(message) && message.id !== launching
+    const next = reorderEntries(entries, movable, ids)
     const order = next.flatMap((entry) => (mine(entry.message) ? [entry.message.id] : []))
 
     return next.every((entry, index) => entry === entries[index])
@@ -215,13 +223,14 @@ export async function editOwnQueued(
   text: string,
   expectedText: string,
 ): Promise<EditResult | null> {
-  return await rewriteQueue<EditResult>(queue, (entries) => {
+  return await rewriteQueue<EditResult>(queue, (entries, launching) => {
     const index = entries.findIndex(
       (entry) => entry.message?.id === messageId && inTranscript(entry.message),
     )
     const found = entries[index]?.message
 
     if (!found) return { result: { ok: false, reason: 'not_found' } }
+    if (found.id === launching) return { result: { ok: false, reason: 'started' } }
     const edited = editEntry(found, queue.userId, userId, text, expectedText)
 
     if (!edited.ok) return { result: edited }
@@ -232,3 +241,23 @@ export async function editOwnQueued(
     return { entries: next, result: { ok: true, text: edited.text } }
   })
 }
+
+/** The full text of the sender's own waiting app message, which the queue lists only in part. */
+export async function readOwnQueued(
+  queue: QueueOwner,
+  userId: string,
+  messageId: string,
+): Promise<EditResult> {
+  const found = (await readQueueStrict(queue)).find(
+    (message) => message.id === messageId && inTranscript(message),
+  )
+
+  if (!found) return { ok: false, reason: 'not_found' }
+  if (!found.chat || !editableBy(found, queue.userId, userId))
+    return { ok: false, reason: 'not_sender' }
+
+  return { ok: true, text: chatText(found.chat.message) }
+}
+
+export type { QueueOwner } from './message-queue-redis'
+export { tryRedis } from './message-queue-redis'

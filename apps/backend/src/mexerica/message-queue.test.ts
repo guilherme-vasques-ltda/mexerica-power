@@ -19,7 +19,13 @@ import { requireAuth } from '@/middleware/auth'
 import { agent } from '@/routes/agent/router'
 
 import { createMessageQueueRoutes, messageQueueCapabilities } from './message-queue-routes'
-import { clearQueuePause, pauseHolds, queueHeldByPause } from './message-queue-pause'
+import {
+  clearQueuePause,
+  pauseHolds,
+  queueHeldByPause,
+  releaseQueuedLaunch,
+  reserveQueuedLaunch,
+} from './message-queue-pause'
 import { editEntry, reorderEntries, sentBy, withText } from './message-queue-store'
 
 import type { MessageQueueFlags } from './message-queue-routes'
@@ -35,6 +41,8 @@ const queue = { userId: OWNER, sessionId: SESSION }
 let caller = OWNER
 let flags: MessageQueueFlags = { queueFirst: true, reorder: true, edit: true }
 const stopped: string[] = []
+let cancelAnswers: boolean[] = []
+const cancels: string[] = []
 
 useIdentity({ authenticateToken: async () => ({ user: { id: caller } }) })
 useAgentDb({ getReadableConversation: async () => conversation })
@@ -44,6 +52,11 @@ useRunCancel({
     stopped.push(target.sessionId)
 
     return 'requested' as const
+  },
+  cancelSessionRun: async (_userId, sessionId) => {
+    cancels.push(sessionId)
+
+    return cancelAnswers.shift() ?? true
   },
 })
 
@@ -87,9 +100,12 @@ beforeEach(async () => {
   caller = OWNER
   flags = { queueFirst: true, reorder: true, edit: true }
   stopped.length = 0
+  cancels.length = 0
+  cancelAnswers = []
   config.mexericaMessageQueue.queueFirst = true
   await clearPendingUserMessages(OWNER, SESSION)
   await clearQueuePause(queue)
+  for (const id of ['a', 'b', 'c']) await releaseQueuedLaunch(queue, id)
 })
 
 afterEach(() => {
@@ -217,19 +233,122 @@ test('Stop pauses what waits without dropping it; resume and a new send let it r
 
 test('a pause lets go once a person sends again or its messages are gone', () => {
   const at = '2026-12-05T00:00:00.000Z'
-  const before = { ...chat('a', 'one'), receivedAt: '2026-12-04T23:00:00.000Z' }
-  const later = { ...chat('n', 'new'), receivedAt: '2026-12-05T00:01:00.000Z' }
-  const wake = {
-    ...buildPendingUserMessage({ renderedText: 'PR merged', source: 'agent.resource' }),
-    receivedAt: '2026-12-05T00:02:00.000Z',
-  }
+  const before = chat('a', 'one')
+  const later = { ...chat('n', 'new'), receivedAt: at }
+  const putBack = { ...chat('s', 'steered'), receivedAt: at }
+  const wake = buildPendingUserMessage({ renderedText: 'PR merged', source: 'agent.resource' })
   const pause = { at, ids: ['a'] }
 
   expect(pauseHolds(pause, [before])).toBe(true)
   expect(pauseHolds(pause, [before, wake])).toBe(true)
+  // A message a stopped turn put back goes to the front: it is not a new send, whatever its clock.
+  expect(pauseHolds(pause, [putBack, before])).toBe(true)
+  // A send after the pause joins the end, even in the same millisecond or from a slow clock.
   expect(pauseHolds(pause, [before, later])).toBe(false)
   expect(pauseHolds(pause, [wake])).toBe(false)
   expect(pauseHolds(null, [before])).toBe(false)
+})
+
+test('the starter hands over a message as it waits now, and lets go when paused or changed', async () => {
+  await park(chat('a', 'one'), chat('b', 'two'))
+  const [head] = await listPendingUserMessages(OWNER, SESSION)
+
+  if (!head) throw new Error('nothing queued')
+  const path = `/conversations/${SESSION}/mexerica-queue/a`
+
+  // An edit that lands before the hand-over is what the agent gets.
+  await call(path, 'PATCH', { text: 'edited', expectedText: 'one' })
+  const sent = await reserveQueuedLaunch(OWNER, SESSION, head)
+
+  expect(sent?.renderedText).toBe('edited')
+
+  // Once handed over, it can no longer be edited or moved: it runs as it was sent.
+  const late = await call(path, 'PATCH', { text: 'too late', expectedText: 'edited' })
+
+  expect(late.status).toBe(409)
+  expect(((await late.json()) as { error?: { code?: string } }).error?.code ?? '').toContain(
+    'started',
+  )
+  const order = await call(`/conversations/${SESSION}/mexerica-queue/order`, 'POST', {
+    ids: ['b', 'a'],
+  })
+
+  expect(await order.json()).toEqual({ ok: true, ids: ['a', 'b'] })
+  await releaseQueuedLaunch(queue, 'a')
+
+  // A head moved meanwhile, or a paused queue, lets the session go to look again.
+  await call(`/conversations/${SESSION}/mexerica-queue/order`, 'POST', { ids: ['b', 'a'] })
+  expect(await reserveQueuedLaunch(OWNER, SESSION, head)).toBeNull()
+  await call(`/conversations/${SESSION}/mexerica-queue/stop`, 'POST')
+  const [b] = await listPendingUserMessages(OWNER, SESSION)
+
+  if (!b) throw new Error('nothing queued')
+
+  expect(await reserveQueuedLaunch(OWNER, SESSION, b)).toBeNull()
+
+  // Every flag off leaves the starter as it was.
+  config.mexericaMessageQueue.queueFirst = false
+  const previous = { ...config.mexericaMessageQueue }
+
+  Object.assign(config.mexericaMessageQueue, { reorder: false, edit: false })
+  expect(await reserveQueuedLaunch(OWNER, SESSION, b)).toBe(b)
+  Object.assign(config.mexericaMessageQueue, previous)
+})
+
+test('Stop ends the turn of a paused message already being handed over', async () => {
+  await park(chat('a', 'one'), chat('b', 'two'))
+  const [head] = await listPendingUserMessages(OWNER, SESSION)
+
+  if (!head) throw new Error('nothing queued')
+
+  await reserveQueuedLaunch(OWNER, SESSION, head)
+  cancelAnswers = [false, false, true]
+  const stop = await call(`/conversations/${SESSION}/mexerica-queue/stop`, 'POST')
+
+  expect(await stop.json()).toEqual({ ok: true, status: 'requested', paused: true })
+  expect(cancels).toHaveLength(3)
+  // Its turn stopped, the message waits paused and can be edited again.
+  const edit = await call(`/conversations/${SESSION}/mexerica-queue/a`, 'PATCH', {
+    text: 'later',
+    expectedText: 'one',
+  })
+
+  expect(edit.status).toBe(200)
+})
+
+test('a long message is edited from its full text, and a body that is not JSON changes nothing', async () => {
+  const long = 'x'.repeat(5_000)
+
+  await park(chat('a', long))
+  const listed = (await (
+    await call(`/conversations/${SESSION}/queue`, 'GET', undefined, real)
+  ).json()) as { messages: { renderedText?: string; text?: string }[] }
+
+  expect(JSON.stringify(listed).includes(long)).toBe(false)
+  const full = await call(`/conversations/${SESSION}/mexerica-queue/a`)
+
+  expect(await full.json()).toEqual({ id: 'a', text: long })
+  caller = TEAMMATE
+  expect((await call(`/conversations/${SESSION}/mexerica-queue/a`)).status).toBe(403)
+  caller = OWNER
+  expect(
+    (
+      await call(`/conversations/${SESSION}/mexerica-queue/a`, 'PATCH', {
+        text: 'short',
+        expectedText: long,
+      })
+    ).status,
+  ).toBe(200)
+
+  await call(`/conversations/${SESSION}/mexerica-queue/stop`, 'POST')
+  const bad = await routes.request(`/agent/conversations/${SESSION}/mexerica-queue/resume`, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer test-token', 'content-type': 'application/json' },
+    body: '{"first":',
+  })
+
+  expect(bad.status).toBe(400)
+  expect(await queueHeldByPause(OWNER, SESSION)).toBe(true)
 })
 
 test('Stop with nothing waiting stores no pause', async () => {

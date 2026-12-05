@@ -936,6 +936,7 @@ that pauses what waits):
 - apps/backend/.env.example
 - apps/backend/src/config.ts
 - apps/backend/src/lib/agent/session-released.ts
+- apps/backend/src/lib/agent/turn-runner.ts
 - apps/backend/src/routes/agent.ts
 - apps/backend/src/routes/agent/routes-conversation-queue.ts
 - apps/backend/src/routes/route-access.json
