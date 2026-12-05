@@ -56,23 +56,22 @@ export function voiceToTextHeld(
   keys: VoiceKey[] | undefined,
   unknown: boolean,
 ): 'voice_key_lost' | 'voice_provider_unreachable' | null {
-  if (voiceToTextLost(chosen, voice, keys)) return 'voice_key_lost'
+  if (!voiceToTextLost(chosen, voice, keys)) return null
 
-  return unknown && chosen && chosen !== 'server' ? 'voice_provider_unreachable' : null
+  return unknown ? 'voice_provider_unreachable' : 'voice_key_lost'
 }
 
 /**
- * A provider the person picked that cannot be used now, its key broken or gone or the server no
- * longer transcribing with it: dictation is refused until they pick again, never sent elsewhere.
+ * A provider the person picked that cannot be used now: no valid offer with it, or no working key
+ * for it. Dictation is refused until they pick again, never sent elsewhere, not even to the
+ * server's own dictation.
  */
 export function voiceToTextLost(
   chosen: VoiceToText | null,
   voice: VoiceCapabilities | null | undefined,
   keys: VoiceKey[] | undefined,
 ): boolean {
-  if (!chosen || chosen === 'server' || !voice?.stt.length) return false
-
-  return !usableFor(voice, keys).includes(chosen)
+  return !!chosen && chosen !== 'server' && voiceToTextProvider(chosen, voice, keys) === null
 }
 
 /**

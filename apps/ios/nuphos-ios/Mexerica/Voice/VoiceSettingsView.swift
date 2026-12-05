@@ -14,9 +14,16 @@ struct VoiceSettingsLink: View {
                 Label { Text("Voice") } icon: { Image(systemName: "waveform") }
             }
         } else if !VoiceKey.onlyToRemove(offer: nil, saved: VoiceOffer.shared.savedKeys(for: session.token)).isEmpty
-                    || VoiceOffer.shared.savedKeysOffline(for: session.token) {
+                    || VoiceOffer.shared.savedKeysOffline(for: session.token) || VoiceToText.pickedProvider(for: session.user?.id) {
             NavigationLink {
-                List { SavedVoiceKeysSection() }
+                List {
+                    // A provider picked earlier keeps the choice reachable, so the person can go back to
+                    // standard dictation even where the server no longer offers voice to text.
+                    if VoiceToText.pickedProvider(for: session.user?.id) {
+                        VoiceToTextPicker(voice: nil, keys: [], userID: session.user?.id).listRowBackground(Theme.surface)
+                    }
+                    SavedVoiceKeysSection()
+                }
                     .scrollContentBackground(.hidden)
                     .background(Theme.canvas)
                     .navigationTitle("Voice")
@@ -58,7 +65,7 @@ struct VoiceSettingsView: View {
                     .listRowBackground(Theme.surface)
             }
 
-            if !voice.stt.isEmpty {
+            if !voice.stt.isEmpty || VoiceToText.pickedProvider(for: session.user?.id) {
                 VoiceToTextPicker(voice: voice, keys: keys ?? [], userID: session.user?.id)
                     .listRowBackground(Theme.surface)
             }

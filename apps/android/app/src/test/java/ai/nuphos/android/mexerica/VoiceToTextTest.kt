@@ -44,8 +44,9 @@ class VoiceToTextTest {
         assertEquals(false, VoiceToText.lost("openai", offer, keys))
         assertEquals(false, VoiceToText.lost(null, offer, emptyList()))
         assertEquals(false, VoiceToText.lost(VoiceToText.SERVER, offer, emptyList()))
-        assertEquals(false, VoiceToText.lost("openai", null, emptyList()))
-        assertEquals(false, VoiceToText.lost("openai", offer.forOrigin("http://api.example.test"), emptyList()))
+        assertTrue(VoiceToText.lost("openai", null, keys))
+        assertTrue(VoiceToText.lost("openai", offer.copy(stt = emptyList()), keys))
+        assertTrue(VoiceToText.lost("openai", offer.forOrigin("http://api.example.test"), keys))
     }
 
     @Test fun standardDictationPickedOrNoUsableKeyKeepsTheServersDictation() {
@@ -139,6 +140,15 @@ class VoiceToTextTest {
             assertEquals(2, fallback.used)
             chosen = null
             assertEquals("server", runBlocking { unknown.transcribe(recording(), "token", "team", "") }.text)
+            assertEquals(3, fallback.used)
+
+            // {}, 403 and 404 read as no offer (VoiceApiTest); an offer without stt has none to send to.
+            for (read in listOf<Pair<VoiceCapabilities?, List<VoiceKey>>>(null to keys, offer.copy(stt = emptyList()) to keys)) {
+                val none = ChosenVoiceTransport(fallback, { "openai" }, { read }, { VoiceApi(it, OkHttpClient(), origin) }, explain = { code, _ -> code })
+                val held = assertThrows(VoiceToTextFailure::class.java) { runBlocking { none.transcribe(recording(), "token", "team", "") } }
+                assertEquals(VoiceToText.LOST, held.message)
+            }
+            assertEquals(3, posts.get())
             assertEquals(3, fallback.used)
 
             val plain = ChosenVoiceTransport(fallback, { "openai" }, { offer to keys }, { VoiceApi(it, OkHttpClient(), "http://api.example.test") })

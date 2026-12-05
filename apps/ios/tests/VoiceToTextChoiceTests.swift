@@ -25,9 +25,14 @@ enum VoiceToTextChoiceTests {
         check(!VoiceToTextChoice.lost(chosen: "openai", offered: offered, keys: [openai]), "a working pick is not lost")
         check(!VoiceToTextChoice.lost(chosen: nil, offered: offered, keys: []), "no pick is never lost")
         check(!VoiceToTextChoice.lost(chosen: VoiceToTextChoice.server, offered: offered, keys: []), "the server's dictation is never lost")
-        check(!VoiceToTextChoice.lost(chosen: "openai", offered: nil, keys: []), "no voice on the server, nothing to refuse")
-        check(!VoiceToTextChoice.lost(chosen: "openai", offered: offered.forOrigin(URL(string: "http://api.example.test")!), keys: []),
-              "a plain-HTTP server keeps the standard dictation")
+        // {}, 403 and 404 read as no offer (VoiceCapabilitiesTests); an offer without stt has none to send to.
+        check(VoiceToTextChoice.lost(chosen: "openai", offered: nil, keys: [openai]), "no offer: a picked provider refuses, never the server's dictation")
+        let bare = VoiceCapabilities(call: [], keys: ["openai", "google", "xai"], realtime: [], tts: [], stt: [],
+                                     maxCallSeconds: 1800, silenceSeconds: 60)
+        check(VoiceToTextChoice.lost(chosen: "openai", offered: bare, keys: [openai]), "an offer without stt: a picked provider refuses")
+        check(VoiceToTextChoice.lost(chosen: "openai", offered: offered.forOrigin(URL(string: "http://api.example.test")!), keys: [openai]),
+              "a plain-HTTP server: a picked provider refuses")
+        check(!VoiceToTextChoice.lost(chosen: nil, offered: nil, keys: []), "no pick keeps the standard dictation")
         check(VoiceToTextChoice.provider(chosen: VoiceToTextChoice.server, offered: offered, keys: [openai]) == nil, "the server's dictation stays when chosen")
         check(VoiceToTextChoice.provider(chosen: nil, offered: offered, keys: [VoiceKey(provider: "xai", last4: "ABCD", working: true)]) == nil,
               "no key the server transcribes with keeps the server's dictation")

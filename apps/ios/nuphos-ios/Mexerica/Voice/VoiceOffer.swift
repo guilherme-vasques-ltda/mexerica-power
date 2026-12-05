@@ -71,12 +71,13 @@ final class VoiceOffer {
     /// A provider the person picked that cannot be used now is refused, never swapped.
     func dictationProvider(for token: String) async throws -> String? {
         if session == token, let loading { await loading.value }
-        guard session == token, let account, account.token == token else { return nil }
+        guard let account, account.token == token else { return nil }
         let chosen = VoiceToText.chosen(for: account.userID)
         // A picked provider is never swapped for the server's dictation on an offer that could not be read.
-        if !loaded, let chosen, chosen != VoiceToTextChoice.server {
+        if session != token || !loaded, let chosen, chosen != VoiceToTextChoice.server {
             throw Whisper.Failure(errorDescription: String(localized: "Could not reach the voice provider. Try again."))
         }
+        guard session == token else { return nil }
         if VoiceToTextChoice.lost(chosen: chosen, offered: capabilities, keys: keys) {
             throw Whisper.Failure(errorDescription: String(localized: "The voice key you chose is not working. Change it in Account > Voice."))
         }

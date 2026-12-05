@@ -5,6 +5,7 @@ import { keysOnlyToRemove } from './contract'
 import { ReadAloudSetting } from './ReadAloudSetting'
 import { useSavedVoiceKeys, useVoiceCapabilities, useVoiceKeys } from './use-voice'
 import { SavedVoiceKeys, VoiceKeys } from './VoiceKeys'
+import { savedVoiceToText } from './voice-to-text'
 import { VoiceToTextSetting } from './VoiceToTextSetting'
 
 const minutes = (seconds: number) => Math.max(1, Math.floor(seconds / 60))
@@ -22,7 +23,20 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
     />
   )
 
-  if (!voice) return removable
+  const picked = savedVoiceToText(userId)
+  // A provider picked earlier keeps the choice reachable, so the person can go back to standard
+  // dictation even where the server no longer offers voice to text.
+  const pickedProvider = !!picked && picked !== 'server'
+
+  if (!voice)
+    return pickedProvider ? (
+      <div>
+        <VoiceToTextSetting userId={userId} voice={null} keys={undefined} />
+        {removable}
+      </div>
+    ) : (
+      removable
+    )
 
   return (
     <div>
@@ -46,7 +60,9 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
         </p>
       )}
       <ReadAloudSetting userId={userId} providers={voice.tts} keys={keys} />
-      {voice.stt.length > 0 && <VoiceToTextSetting userId={userId} voice={voice} keys={keys} />}
+      {(voice.stt.length > 0 || pickedProvider) && (
+        <VoiceToTextSetting userId={userId} voice={voice} keys={keys} />
+      )}
       <VoiceKeys userId={userId} providers={voice.keys} />
       {removable}
     </div>

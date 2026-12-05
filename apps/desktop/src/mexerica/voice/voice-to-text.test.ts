@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { capabilitiesFromResponse } from './contract.ts'
 import {
   voiceToTextFailure,
   voiceToTextHeld,
@@ -51,8 +52,8 @@ test('a provider the person picked is never swapped: dictation is refused until 
   assert.equal(voiceToTextLost('openai', voice, [key('openai')]), false)
   assert.equal(voiceToTextLost(null, voice, [key('openai', 'invalid')]), false)
   assert.equal(voiceToTextLost('server', voice, []), false)
-  assert.equal(voiceToTextLost('openai', null, []), false)
-  assert.equal(voiceToTextLost('openai', { ...voice, stt: [] }, []), false)
+  assert.equal(voiceToTextLost('openai', null, []), true)
+  assert.equal(voiceToTextLost('openai', { ...voice, stt: [] }, [key('openai')]), true)
   assert.equal(
     voiceToTextFailure('voice_key_lost', voice),
     'The voice key you chose is not working. Change it in Settings > Voice.',
@@ -94,7 +95,26 @@ test('a take is held, with nothing sent, while a picked provider cannot be confi
     'voice_key_lost',
   )
   assert.equal(voiceToTextHeld('openai', voice, [key('openai')], false), null)
-  assert.equal(voiceToTextHeld('openai', null, undefined, false), null)
+  assert.equal(voiceToTextHeld('openai', null, undefined, false), 'voice_key_lost')
   assert.equal(voiceToTextHeld(null, null, undefined, true), null)
   assert.equal(voiceToTextHeld('server', null, undefined, true), null)
+})
+
+test('a picked provider sends nothing without a valid offer for it: {}, empty stt, 403 or 404', () => {
+  const limits = '"limits":{"maxCallSeconds":1800,"silenceSeconds":60}'
+  const answers: [number, string][] = [
+    [200, '{}'],
+    [200, `{"voice":{"version":1,"stt":[],${limits}}}`],
+    [403, '{"error":{"code":"session_required"}}'],
+    [404, '<html>Not Found</html>'],
+  ]
+
+  for (const [status, body] of answers) {
+    const offer = capabilitiesFromResponse(status, body)
+
+    assert.equal(voiceToTextProvider('google', offer, [key('google')]), null)
+    assert.equal(voiceToTextHeld('google', offer, [key('google')], false), 'voice_key_lost')
+    assert.equal(voiceToTextHeld(null, offer, [key('google')], false), null)
+    assert.equal(voiceToTextHeld('server', offer, [key('google')], false), null)
+  }
 })

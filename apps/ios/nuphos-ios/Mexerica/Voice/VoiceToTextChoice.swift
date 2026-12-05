@@ -16,11 +16,11 @@ enum VoiceToTextChoice {
         return usable.first
     }
 
-    /// A provider the person picked that cannot be used now, its key broken or gone or the server no longer
-    /// transcribing with it: dictation is refused until they pick again, never sent elsewhere.
+    /// A provider the person picked that cannot be used now: no valid offer with it, or no working key for it.
+    /// Dictation is refused until they pick again, never sent elsewhere, not even to the server's own dictation.
     static func lost(chosen: String?, offered: VoiceCapabilities?, keys: [VoiceKey]) -> Bool {
-        guard let chosen, chosen != server, let offered, !offered.stt.isEmpty else { return false }
-        return !usable(offered, keys).contains(chosen)
+        guard let chosen, chosen != server else { return false }
+        return provider(chosen: chosen, offered: offered, keys: keys) == nil
     }
 
     private static func usable(_ offered: VoiceCapabilities, _ keys: [VoiceKey]) -> [String] {

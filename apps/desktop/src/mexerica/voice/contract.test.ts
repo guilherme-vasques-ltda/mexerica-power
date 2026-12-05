@@ -80,6 +80,7 @@ test('an old server or a refused sign-in leaves voice hidden, whatever the body'
   )
   assert.throws(() => capabilitiesFromResponse(200, '{"error":{"code":"x"}}'), /Unreadable/)
   const limits = '"limits":{"maxCallSeconds":1800,"silenceSeconds":60}'
+
   assert.throws(
     () => capabilitiesFromResponse(200, `{"voice":{"version":1,"stt":"google",${limits}}}`),
     /Unreadable/,

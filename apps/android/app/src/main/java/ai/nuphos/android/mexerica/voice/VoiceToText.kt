@@ -58,11 +58,12 @@ object VoiceToText {
     }
 
     /**
-     * A provider the person picked that cannot be used now, its key broken or gone or the server no
-     * longer transcribing with it: dictation is refused until they pick again, never sent elsewhere.
+     * A provider the person picked that cannot be used now: no valid offer with it, or no working key
+     * for it. Dictation is refused until they pick again, never sent elsewhere, not even to the
+     * server's own dictation.
      */
     fun lost(chosen: String?, offered: VoiceCapabilities?, keys: List<VoiceKey>): Boolean =
-        chosen != null && chosen != SERVER && offered != null && offered.stt.isNotEmpty() && chosen !in usable(offered, keys)
+        chosen != null && chosen != SERVER && provider(chosen, offered, keys) == null
 
     private fun usable(offered: VoiceCapabilities, keys: List<VoiceKey>) =
         offered.stt.filter { provider -> keys.any { it.provider == provider && it.working } }

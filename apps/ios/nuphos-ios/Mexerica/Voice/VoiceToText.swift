@@ -10,6 +10,12 @@ enum VoiceToText {
         return UserDefaults.standard.string(forKey: "\(savedKey).\(userID)")
     }
 
+    /// Whether the person picked a provider, not standard dictation.
+    static func pickedProvider(for userID: String?) -> Bool {
+        guard let chosen = chosen(for: userID) else { return false }
+        return chosen != VoiceToTextChoice.server
+    }
+
     static func choose(_ provider: String, for userID: String?) {
         guard let userID, !userID.isEmpty else { return }
         UserDefaults.standard.set(provider, forKey: "\(savedKey).\(userID)")
@@ -31,7 +37,7 @@ enum VoiceToText {
 }
 
 struct VoiceToTextPicker: View {
-    let voice: VoiceCapabilities
+    let voice: VoiceCapabilities?
     let keys: [VoiceKey]
     let userID: String?
     @State private var saved: String?
@@ -39,7 +45,7 @@ struct VoiceToTextPicker: View {
     var body: some View {
         let chosen = saved ?? VoiceToText.chosen(for: userID)
         let lost = VoiceToTextChoice.lost(chosen: chosen, offered: voice, keys: keys)
-        let usable = voice.stt.filter { provider in keys.contains { $0.provider == provider && $0.working } }
+        let usable = (voice?.stt ?? []).filter { provider in keys.contains { $0.provider == provider && $0.working } }
         // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
         let listed = lost ? usable + [chosen].compactMap { $0 } : usable
         let shown = (lost ? chosen : VoiceToTextChoice.provider(chosen: chosen, offered: voice, keys: keys)) ?? VoiceToTextChoice.server

@@ -80,7 +80,21 @@ export function useDictationTranscriber() {
 
     // Decided by the server's address alone, before any voice request: on plain HTTP nothing of
     // voice is asked or sent, and dictation stays the Nuphos request exactly as it was.
-    if (!at || signed?.safe === false) return api.voiceTranscribe(teamId, file, prompt)
+    if (!at) return api.voiceTranscribe(teamId, file, prompt)
+    const picked = savedVoiceToText(at)
+
+    if (signed?.safe === false) {
+      // A provider the person picked never becomes the server's dictation, here neither.
+      if (picked && picked !== 'server')
+        throw explained(
+          new Error(
+            `__ATLAS_API_ERROR__${JSON.stringify({ message: '', code: 'voice_insecure_server' })}`,
+          ),
+          null,
+        )
+
+      return api.voiceTranscribe(teamId, file, prompt)
+    }
     if (!signed) throw new Error('Not signed in')
     const as = signed.account
     const { voice, keys, unknown } = await voiceOffer(at)
@@ -128,10 +142,12 @@ export function useOwnKeyDictation() {
     // On plain HTTP nothing of voice is asked: the team's plan decides, as in Nuphos.
     const signed = await window.api.mexericaDictationAccount().catch(() => null)
 
-    if (signed?.safe !== true || id !== userId.current) return false
-    const { voice, keys } = await voiceOffer(id)
-
     const chosen = savedVoiceToText(id)
+
+    // A pick opens the microphone, so the take says what to change instead of the plan.
+    if (signed?.safe === false) return !!chosen && chosen !== 'server'
+    if (!signed || id !== userId.current) return false
+    const { voice, keys } = await voiceOffer(id)
 
     // A lost pick still opens the microphone, so the take says what to change instead of the plan.
     return voiceToTextProvider(chosen, voice, keys) !== null || voiceToTextLost(chosen, voice, keys)

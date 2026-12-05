@@ -22,14 +22,14 @@ export function VoiceToTextSetting({
   keys,
 }: {
   userId: string
-  voice: VoiceCapabilities
+  voice: VoiceCapabilities | null
   keys: VoiceKey[] | undefined
 }) {
   const [chosen, setChosen] = useState<VoiceToText | null>(() => savedVoiceToText(userId))
   const lost = voiceToTextLost(chosen, voice, keys)
   // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
   const shown = lost && chosen ? chosen : (voiceToTextProvider(chosen, voice, keys) ?? 'server')
-  const usable = voice.stt.filter((provider) =>
+  const usable = (voice?.stt ?? []).filter((provider) =>
     keys?.some((key) => key.provider === provider && key.status === 'ok'),
   )
   const listed = lost && chosen && chosen !== 'server' ? [...usable, chosen] : usable

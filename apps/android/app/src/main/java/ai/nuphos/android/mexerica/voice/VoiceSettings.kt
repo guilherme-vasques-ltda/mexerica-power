@@ -46,7 +46,12 @@ fun MexericaVoiceSettings() {
     }
     val api = remember(token) { token?.let(::VoiceApi) }
     val offer = voice
+    val userId = LocalAuthSession.current.user?.id
+    // A provider picked earlier keeps the choice reachable, so the person can go back to standard
+    // dictation even where the server no longer offers voice to text.
+    val picked = VoiceToText.chosen(LocalContext.current, userId).let { it != null && it != VoiceToText.SERVER }
     if (offer == null) {
+        if (picked) VoiceToTextPicker(null, userId)
         if (api != null) SavedVoiceKeys(api, null)
         return
     }
@@ -57,7 +62,7 @@ fun MexericaVoiceSettings() {
         style = MaterialTheme.typography.bodySmall)
     if (offer.insecureServer) Text(stringResource(R.string.mexerica_voice_insecure_server), style = MaterialTheme.typography.bodySmall)
     if (offer.tts.isNotEmpty()) ReadAloudPicker(offer, LocalAuthSession.current.user?.id)
-    if (offer.stt.isNotEmpty()) VoiceToTextPicker(offer, LocalAuthSession.current.user?.id)
+    if (offer.stt.isNotEmpty() || picked) VoiceToTextPicker(offer, userId)
     if (api != null) { if (offer.keys.isNotEmpty()) VoiceKeys(api, offer.keys) { VoiceOffer.refresh(token, force = true) } else SavedVoiceKeys(api, offer) }
 }
 
@@ -92,10 +97,10 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?) {
 
 /** Who turns dictation into text: the server's dictation, or a provider the person has a working key for. */
 @Composable
-private fun VoiceToTextPicker(offer: VoiceCapabilities, userId: String?) {
+private fun VoiceToTextPicker(offer: VoiceCapabilities?, userId: String?) {
     val context = LocalContext.current
     var chosen by remember(userId) { mutableStateOf(VoiceToText.chosen(context, userId)) }
-    val usable = offer.stt.filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
+    val usable = offer?.stt.orEmpty().filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
     val lost = VoiceToText.lost(chosen, offer, VoiceOffer.keys)
     // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
     val options = listOf(VoiceToText.SERVER) + usable + listOfNotNull(chosen?.takeIf { lost })
