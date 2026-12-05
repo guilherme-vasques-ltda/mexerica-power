@@ -6,7 +6,6 @@ import { inboxContacts, inboxes, inboxMessages } from '../whatsapp/inbox-docs'
 import { whatsappNumberCollection } from '../whatsapp/numbers'
 import { whatsappSessionCollection } from '../whatsapp/session-rows'
 import { sessionAccount, vaultBot } from '../whatsapp/session-vault'
-import { wakeStates } from '../whatsapp/wake-queue'
 
 import { sameTeam } from './sign-in-erasure'
 
@@ -76,6 +75,7 @@ async function eraseSessionsOf(owner: Owner) {
  */
 async function eraseInboxesOf(owner: Owner) {
   const bots = await botsOf(owner)
+  let found = 0
 
   for (let at = 0; at < bots.length; at += 100) {
     const botId = { $in: bots.slice(at, at + 100) }
@@ -87,20 +87,21 @@ async function eraseInboxesOf(owner: Owner) {
     await inboxContacts().deleteMany({ botId })
     await inboxes().deleteMany({ botId })
     // The bot's reply pace names the chats it answered; its wake record goes with it.
-    await db().collection<{ _id: string }>('mexerica_whatsapp_pace').deleteMany({ _id: botId })
-    await wakeStates().deleteMany({ _id: botId })
+    found += await eraseMarks({ _id: botId })
   }
+
+  return found
 }
 
 const LATE_WRITES =
-  'A WhatsApp reply or wake was written after its number retired; next pass checks again'
+  "A bot's WhatsApp reply or wake was still there; the next pass checks that none came back"
 
 /**
- * Pace and wake records of a bot whose number is retired or gone: a writer stopped between its
- * write and its own check can leave one. Each goes only as it was read, so a number paired again
- * keeps what it wrote since. Returns how many it found, even one that changed while read.
+ * Pace and wake records of these bots whose number is retired or gone. Each goes only as it was
+ * read, so a number paired again keeps what it wrote since. Returns how many it found, even one
+ * that changed while read.
  */
-export async function eraseLateWrites() {
+async function eraseMarks(filter: { _id?: { $in: string[] } }) {
   let found = 0
 
   for (const [name, mark] of [
@@ -109,7 +110,7 @@ export async function eraseLateWrites() {
   ] as const) {
     const rows = db().collection<{ _id: string } & Record<string, unknown>>(name)
 
-    for await (const row of rows.find({}, { projection: { _id: 1, [mark]: 1 } })) {
+    for await (const row of rows.find(filter, { projection: { _id: 1, [mark]: 1 } })) {
       const live = await whatsappNumberCollection().findOne(
         { _id: row._id, retired: { $ne: true } },
         { projection: { _id: 1 } },
@@ -124,10 +125,12 @@ export async function eraseLateWrites() {
   return found
 }
 
-/** The inboxes go, and the erasure holds until a pass finds no late reply or wake left anywhere. */
+/** Any bot's, on every pass: a writer stopped between its write and its own check can leave one. */
+const eraseLateWrites = () => eraseMarks({})
+
+/** The inboxes go, and the erasure holds until a pass finds no reply or wake of these bots left. */
 async function inboxesAndLateWrites(owner: Owner) {
-  await eraseInboxesOf(owner)
-  if (await eraseLateWrites()) throw new Error(LATE_WRITES)
+  if (await eraseInboxesOf(owner)) throw new Error(LATE_WRITES)
 }
 
 const eraseTeamSessions = async (teamId: string) => {

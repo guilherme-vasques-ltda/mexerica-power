@@ -1091,7 +1091,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       { retired: true, generation: 2 },
     )
     await named('mexerica_storage_files').deleteOne({ _id: `${teamId}-f` })
-    expect((await eraseDueMexericaData(new Date(due.getTime() + 30 * DAY), entries)).failed).toBe(0)
+    // The bots' pace and wake records were still there: one more pass must find none.
+    expect((await eraseDueMexericaData(new Date(due.getTime() + 30 * DAY), entries)).failed).toBe(1)
+    expect(await receipt(`team:${teamId}`)).not.toMatchObject({ erasedAt: expect.anything() })
+    expect((await eraseDueMexericaData(new Date(due.getTime() + 31 * DAY), entries)).failed).toBe(0)
     expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
     for (const name of ['inboxes', 'contacts', 'messages']) {
       expect(await count(`mexerica_whatsapp_${name}`, { botId: bot })).toBe(0)
@@ -1267,35 +1270,40 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_device_app_cards', { teamId: team })).toBe(1)
   })
 
-  test('a reply or wake written after its number retired holds the receipt until a pass finds none', async () => {
+  test("a team bot's reply or wake holds the receipt until a pass finds none; another's never does", async () => {
     const { owner, teamId } = await ownedTeam()
-    const stray = `bot${new ObjectId().toHexString()}`
+    const mine = `bot${new ObjectId().toHexString()}`
+    const foreign = `bot${new ObjectId().toHexString()}`
     const live = `bot${new ObjectId().toHexString()}`
+    const pace = (botId: string, by: string) => ({ _id: botId, v: 1, by, recent: [], chats: {} })
 
+    await db()
+      .collection('agent_conversations')
+      .insertOne({ sessionId: mine, teamId, userId: owner })
     await named('mexerica_whatsapp_numbers').insertMany([
-      { _id: stray, retired: true, generation: 1 },
+      { _id: mine, retired: true, generation: 1 },
+      { _id: foreign, retired: true, generation: 1 },
       { _id: live, teamId: 'elsewhere', ownerId: 'someone', state: 'connected', generation: 0 },
     ])
-    await named('mexerica_whatsapp_pace').insertMany([
-      { _id: stray, v: 1, by: 'late', recent: [], chats: { c: new Date() } },
-      { _id: live, v: 1, by: 'kept', recent: [], chats: {} },
-    ])
-    await named('mexerica_whatsapp_wakes').insertOne({ _id: stray, nextWakeAt: null, lease: null })
+    await named('mexerica_whatsapp_pace').insertMany([pace(mine, 'late'), pace(live, 'kept')])
+    await named('mexerica_whatsapp_wakes').insertOne({ _id: mine, nextWakeAt: null, lease: null })
     expect(await deleteTeam(teamId, owner)).toBe('deleted')
     const due = new Date(Date.now() + TEAM_RETENTION_MS + DAY)
 
     expect((await eraseDueMexericaData(due, entries)).failed).toBeGreaterThan(0)
     expect(await receipt(`team:${teamId}`)).not.toMatchObject({ erasedAt: expect.anything() })
-    expect(await count('mexerica_whatsapp_pace', { _id: stray })).toBe(0)
-    expect(await count('mexerica_whatsapp_wakes', { _id: stray })).toBe(0)
-    expect(await count('mexerica_whatsapp_pace', { _id: live })).toBe(1)
+    expect(await count('mexerica_whatsapp_pace', { _id: mine })).toBe(0)
+    expect(await count('mexerica_whatsapp_wakes', { _id: mine })).toBe(0)
 
+    // Another bot's leftover goes with the sweep, but does not hold this team's receipt.
+    await named('mexerica_whatsapp_pace').insertOne(pace(foreign, 'other'))
     expect((await eraseDueMexericaData(new Date(due.getTime() + 30 * DAY), entries)).failed).toBe(0)
     expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    expect(await count('mexerica_whatsapp_pace', { _id: foreign })).toBe(0)
     // One left after the receipt by a writer that stopped goes on the next pass.
-    await named('mexerica_whatsapp_pace').insertOne({ _id: stray, v: 1, by: 'later', recent: [] })
+    await named('mexerica_whatsapp_pace').insertOne(pace(mine, 'later'))
     await eraseDueMexericaData(new Date(due.getTime() + 31 * DAY), entries)
-    expect(await count('mexerica_whatsapp_pace', { _id: stray })).toBe(0)
+    expect(await count('mexerica_whatsapp_pace', { _id: mine })).toBe(0)
     expect(await count('mexerica_whatsapp_pace', { _id: live })).toBe(1)
   })
 
