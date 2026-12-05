@@ -15,13 +15,23 @@ export type ChatConnectAnswer = {
 export type ChatConnectAnswered = { connection: string; bots: string[]; forThisBot: boolean }
 
 const SLUG = /^[a-z0-9_-]{1,100}$/u
-const KEY = /^(?:composio|mcp):[0-9a-f]{24}$/u
+const KEY = /^(?:composio:[0-9a-f]{24}|mcp:[0-9a-f]{24}(?::[0-9a-f]{64})?)$/u
+
+/** The most Bots one answer names, as the server accepts it. */
+export const MAX_CARD_BOTS = 20
 
 /** The first card version the app answers itself: the server checks and publishes the answer. */
 export const CHAT_CONNECT_VERSION = 2
 
 export function chatConnectReady(capabilities: CatalogCapabilities | undefined): boolean {
   return (capabilities?.chatConnect ?? 0) >= CHAT_CONNECT_VERSION
+}
+
+/** The first version whose answer also selects a team MCP server for the Bots enabled. */
+export const CHAT_CONNECT_MCP_VERSION = 3
+
+export function chatConnectMcpReady(capabilities: CatalogCapabilities | undefined): boolean {
+  return (capabilities?.chatConnect ?? 0) >= CHAT_CONNECT_MCP_VERSION
 }
 
 /**
@@ -46,6 +56,10 @@ export function parseChatConnectCard(input: unknown): ChatConnectCard | null {
 /** The connection a catalog connection is, as the Bot permissions and the card's answer name it. */
 export const catalogConnectionKey = (id: string) => `composio:${id}`
 
+/** Whether a permission row is this team MCP server: by its id, or its query profile's version. */
+export const isMcpConnectionOf = (id: string, key: string) =>
+  key === `mcp:${id}` || key.startsWith(`mcp:${id}:`)
+
 export function parseChatConnectAnswered(value: unknown): ChatConnectAnswered {
   const body = value && typeof value === 'object' ? (value as Record<string, unknown>) : null
 
@@ -59,7 +73,7 @@ export function parseChatConnectAnswered(value: unknown): ChatConnectAnswered {
     throw new Error('Invalid connect card answer')
   }
 
-  return { connection: body.connection, bots: body.bots as string[], forThisBot: body.forThisBot }
+  return { connection: body.connection, bots: body.bots, forThisBot: body.forThisBot }
 }
 
 type BotRow = {

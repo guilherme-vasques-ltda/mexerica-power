@@ -8,6 +8,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import type * as dbActual from '@/lib/db'
+import type { VerifiedChatConnect } from '@/mexerica/chat-connect-publisher'
 
 // Whether the open question is still open when the answer resolves it.
 let matchedCount = 1
@@ -32,6 +33,18 @@ const others: Record<string, Record<string, unknown>> = {
 // The conversations whose turn cannot start.
 const unreachable = new Set<string>()
 let reopened = 0
+// The lists each write pushed to: a reopened question, or an answer kept for the next turn.
+const pushed: string[] = []
+// The answers concluded Mexerica Plugins cards left for their bot.
+const left: Record<string, unknown>[] = []
+// A server's conclusion of a card: it leaves the answer for the bot, or finds the card closed.
+const concluded =
+  (said: { text: string } | null): VerifiedChatConnect =>
+  (pending) => {
+    if (said) left.push(pending(said.text))
+
+    return Promise.resolve(said)
+  }
 // The owner's private chats with the Bot, as find returns them.
 let ownerChats: Record<string, unknown>[] = [{ sessionId: 'chan-1', userId: 'owner' }]
 
@@ -40,9 +53,16 @@ useDb({
     collection: () => ({
       updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
         if (JSON.stringify(filter).includes('"answered"')) reopened++
-        if ('$pull' in update) resolved++
+        if ('$pull' in update && 'inputRequests' in (update.$pull as object)) resolved++
+        if ('$push' in update) pushed.push(...Object.keys(update.$push as object))
 
         return { matchedCount }
+      },
+      // A concluded card's answer, as its conclusion left it.
+      findOneAndUpdate: async () => {
+        const message = left.shift()
+
+        return message ? { waitingAnswers: [{ message }] } : null
       },
       find: () => ({
         toArray: async () => {
@@ -115,6 +135,8 @@ beforeEach(() => {
   channelRecords.length = 0
   unreachable.clear()
   reopened = 0
+  pushed.length = 0
+  left.length = 0
   ownerChats = [{ sessionId: 'chan-1', userId: 'owner' }]
 })
 
@@ -359,6 +381,47 @@ test('an answered question, or one that lost the race, is refused and wakes no o
   expect(turns).toEqual([])
 })
 
+test('a checked Mexerica Plugins card is closed by its own conclusion, and one found closed wakes no one', async () => {
+  const card = ask({ mexericaConnect: {} })
+  const answer = { text: 'concluded with what it grants' }
+  const args = { conversation: card, requestId: 'q1', answer: {}, actor, teamId: 't1' }
+
+  await expect(answerDecision({ ...args, verifiedChatConnect: concluded(null) })).rejects.toThrow(
+    'no longer open',
+  )
+  expect(turns).toEqual([])
+  await answerDecision({ ...args, verifiedChatConnect: concluded(answer) })
+  expect(turns[0]!.text).toContain('concluded with what it grants')
+  // Its conclusion closed it: the plain close never ran.
+  expect(resolved).toBe(0)
+})
+
+test('a Mexerica Plugins card whose bot cannot be woken never opens again: the answer waits', async () => {
+  unreachable.add('bot')
+  await answerDecision({
+    conversation: ask({ mexericaConnect: {} }),
+    requestId: 'q1',
+    answer: {},
+    actor,
+    teamId: 't1',
+    verifiedChatConnect: concluded({ text: 'concluded' }),
+  })
+
+  expect(pushed).toEqual(['waitingAnswers'])
+  pushed.length = 0
+  await expect(
+    answerDecision({
+      conversation: ask(),
+      requestId: 'q1',
+      answer: { choices: ['us-east'] },
+      actor,
+      teamId: 't1',
+    }),
+  ).rejects.toThrow('runtime offline')
+  // Any other question opens again, as before.
+  expect(pushed).toEqual(['inputRequests'])
+})
+
 test('a dismissal closes the question and wakes the asking agent to carry on without it', async () => {
   await dismissDecision({ conversation: ask(), requestId: 'q1', actor: teammate, teamId: 't1' })
 
@@ -581,7 +644,7 @@ test('a Mexerica Plugins card takes words only from the server that checked them
     answer: said,
     actor,
     teamId: 't1',
-    verifiedChatConnect: true,
+    verifiedChatConnect: concluded(said),
   })
 
   expect(turns.map((turn) => turn.text.includes(said.text))).toEqual([false, true])
@@ -594,7 +657,7 @@ test('a checked Mexerica Plugins answer is not passed on to the conversations th
     answer: { text: 'The person connected their own MCP server' },
     actor,
     teamId: 't1',
-    verifiedChatConnect: true,
+    verifiedChatConnect: concluded({ text: 'The person connected their own MCP server' }),
   })
 
   expect(turns.map((turn) => turn.session)).toEqual(['bot'])

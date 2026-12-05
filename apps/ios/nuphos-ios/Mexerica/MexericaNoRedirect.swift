@@ -1,0 +1,54 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+/// Sends a call that carries a secret (a sign-in's code and state, or an MCP server's header values)
+/// without following redirects (MEP-159): a 3xx answer is an error, so the body never reaches another
+/// address. Uses its own ephemeral session, with the completion-handler form of the task.
+nonisolated enum MexericaNoRedirect {
+    struct Redirected: Error, Equatable {
+        let status: Int
+    }
+
+    final class Refuser: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+            completionHandler(nil)
+        }
+    }
+
+    static let session = URLSession(configuration: .ephemeral, delegate: Refuser(), delegateQueue: nil)
+
+    static func request(_ method: String, _ url: URL, token: String, headers: [String: String], body: Data,
+                        timeout: TimeInterval = 30) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
+        request.setValue("application/json", forHTTPHeaderField: "accept")
+        for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
+        request.setValue("application/json", forHTTPHeaderField: "content-type")
+        request.timeoutInterval = timeout
+        request.httpBody = body
+        return request
+    }
+
+    /// The answer to `request`; a redirect throws `Redirected` and is never followed.
+    static func data(for request: URLRequest, session: URLSession = session) async throws -> (Data, HTTPURLResponse) {
+        try await withCheckedThrowingContinuation { continuation in
+            session.dataTask(with: request) { data, response, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if let http = response as? HTTPURLResponse {
+                    if (300..<400).contains(http.statusCode) {
+                        continuation.resume(throwing: Redirected(status: http.statusCode))
+                    } else {
+                        continuation.resume(returning: (data ?? Data(), http))
+                    }
+                } else {
+                    continuation.resume(throwing: URLError(.badServerResponse))
+                }
+            }.resume()
+        }
+    }
+}

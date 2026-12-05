@@ -13,6 +13,7 @@ import type {
   NamedConnection,
 } from './connection-names'
 import type { QueueCapabilities } from './queue/contract'
+import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
@@ -50,4 +51,7 @@ export type MexericaWindowApi = {
     ids: string[],
     teamId?: string,
   ): Promise<{ ok: boolean; ids: string[] }>
+  mexericaReactionCapabilities(): Promise<ReactionCapabilities>
+  mexericaBotReactions(): Promise<BotReactionsPreference>
+  mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
 }
