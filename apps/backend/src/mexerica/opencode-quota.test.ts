@@ -35,6 +35,12 @@ const GO = {
   weekly: { percent: 10, limited: false, resetsAt: '2026-12-08T00:00:00.000Z' },
   monthly: { percent: 97, limited: true, resetsAt: Date.parse('2027-01-01T00:00:00.000Z') },
 }
+// The same meters as the probe passes them on: only these fields, each date as ISO.
+const GO_OUT = {
+  rolling: { percent: 42.04, limited: false, resetsAt: '2026-12-05T14:00:00.000Z' },
+  weekly: { percent: 10, limited: false, resetsAt: '2026-12-08T00:00:00.000Z' },
+  monthly: { percent: 97, limited: true, resetsAt: '2027-01-01T00:00:00.000Z' },
+}
 const LIMITS = {
   location: { directory: '/home/node' },
   data: {
@@ -149,7 +155,7 @@ function probe(
   // Bun preloads the stand-in for OpenCode Go before the probe runs.
   writeFileSync(
     join(dir, 'fake-fetch.mjs'),
-    `globalThis.fetch = async (url, init) => { (await import('node:fs')).appendFileSync(process.env.HOME + '/calls', 'fetch ' + url + ' ' + init.headers.authorization + '\\n'); return new Response(${JSON.stringify(JSON.stringify(go?.body ?? {}))}, { status: ${String(go?.status ?? 500)} }) }`,
+    `globalThis.fetch = async (url, init) => { (await import('node:fs')).appendFileSync(process.env.HOME + '/calls', 'fetch ' + url + ' ' + init.headers.authorization + ' redirect=' + init.redirect + '\\n'); return new Response(${JSON.stringify(JSON.stringify(go?.body ?? {}))}, { status: ${String(go?.status ?? 500)} }) }`,
   )
   const run = spawnSync(
     process.execPath,
@@ -168,7 +174,7 @@ test('the probe asks OpenCode 2 for its limits and names the allowance by a hash
   const { reading, calls } = probe('2.4.5', { body: LIMITS })
 
   expect(calls).toContain('api --standalone GET /api/experimental/usage/limits')
-  expect(reading).toMatchObject({ usage: { go: GO }, plan: 'go' })
+  expect(reading).toMatchObject({ usage: { go: GO_OUT }, plan: 'go' })
   expect('accountKey' in reading && reading.accountKey).toMatch(/^[0-9a-f]{20}$/u)
   expect(JSON.stringify(reading)).not.toContain('wrk_fixture')
 })
@@ -213,7 +219,7 @@ test('an OpenCode Go key, as OpenCode 1.x keeps it, asks OpenCode Go and never e
   const key = 'sk-fixture-opencode-go'
   const { reading, calls } = probe('1.18.35', {}, { key, status: 200, body: GO_KEY_USAGE })
 
-  expect(calls).toContain(`fetch https://opencode.ai/zen/go/v1/usage Bearer ${key}`)
+  expect(calls).toContain(`fetch https://opencode.ai/zen/go/v1/usage Bearer ${key} redirect=error`)
   expect(calls).not.toContain('api')
   expect(reading).toEqual({
     usage: {
@@ -300,4 +306,42 @@ test('a spent OpenCode Go allowance neither passes over an agent a turn would mo
   expect(lowOnUsage(quotaSpentByTurn(spent), Date.parse(fetchedAt))).toBe(false)
   // A Bot on it stays online, and no Go reset is offered as when another provider is back.
   expect(usedUp(spent)).toBeUndefined()
+})
+
+test('only the three meters leave the agent, each rebuilt from the fields it should hold', () => {
+  const noisy = {
+    data: {
+      workspace: { id: 'w', name: 'A private workspace name' },
+      budgets: [{ id: 'b' }],
+      go: {
+        rolling: { ...GO.rolling, note: 'kept inside', limited: 'yes' },
+        weekly: { percent: '10', resetsAt: GO.weekly.resetsAt },
+        monthly: { percent: 97, limited: true, resetsAt: { at: 1 } },
+        extra: { percent: 1 },
+      },
+    },
+  }
+  const { reading } = probe('2.4.5', { body: noisy })
+
+  expect(reading).toMatchObject({
+    usage: {
+      go: {
+        rolling: { percent: 42.04, limited: false, resetsAt: '2026-12-05T14:00:00.000Z' },
+        monthly: { percent: 97, limited: true },
+      },
+    },
+  })
+  expect('usage' in reading && JSON.stringify(reading.usage)).toBe(
+    JSON.stringify({
+      go: {
+        rolling: { percent: 42.04, limited: false, resetsAt: '2026-12-05T14:00:00.000Z' },
+        monthly: { percent: 97, limited: true },
+      },
+    }),
+  )
+  expect(probe('2.4.5', { body: { data: { go: { rolling: { percent: 'x' } } } } }).reading).toEqual(
+    {
+      error: 'OpenCode reported unreadable usage',
+    },
+  )
 })

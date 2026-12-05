@@ -19,14 +19,30 @@ async function opencodeUsage(command) {
   const { readFile } = await import('node:fs/promises');
   const { homedir } = await import('node:os');
   const { join } = await import('node:path');
-  // Node starts a Windows .cmd only through cmd.exe, which needs the path quoted.
-  const shell = /\.(cmd|bat)$/i.test(command);
-  const quote = value => (shell ? '"' + value + '"' : value);
+  // A Windows .cmd or .bat starts only through cmd.exe, which would read the line itself, so
+  // that CLI is never run here and only a key is read.
+  const shim = /\.(cmd|bat)$/i.test(command);
   const run = (args, timeout) => new Promise(resolve =>
-    execFile(quote(command), args.map(quote), { timeout, shell, windowsHide: true, maxBuffer: 1024 * 1024 },
+    execFile(command, args, { timeout, shell: false, windowsHide: true, maxBuffer: 1024 * 1024 },
       (error, stdout) => resolve({ error, stdout: String(stdout || '') })));
+  // Only the three meters leave the agent, each rebuilt from what it should hold.
+  const meters = (source, limitedOf) => {
+    const go = {};
+    for (const name of ['rolling', 'weekly', 'monthly']) {
+      const meter = source && source[name];
+      if (!meter || typeof meter.percent !== 'number' || !Number.isFinite(meter.percent)) continue;
+      const at = meter.resetsAt;
+      const reset = typeof at === 'number' || typeof at === 'string' ? new Date(at) : null;
+      go[name] = {
+        percent: meter.percent,
+        limited: limitedOf(meter) === true,
+        ...(reset && Number.isFinite(reset.getTime()) ? { resetsAt: reset.toISOString() } : {}),
+      };
+    }
+    return Object.keys(go).length ? go : null;
+  };
   // OpenCode 1.x has no api command and would read the word as a project to open.
-  const version = await run(['--version'], 3000);
+  const version = shim ? { error: true } : await run(['--version'], 3000);
   const v2 = !version.error && parseInt(version.stdout.trim().replace(/^v/, ''), 10) >= 2;
   if (v2) {
     const answer = await run(['api', '--standalone', 'GET', '${OPENCODE_USAGE_PATH}'], 9000);
@@ -37,11 +53,13 @@ async function opencodeUsage(command) {
     const data = body && body.data;
     if (!data || typeof data !== 'object') return { error: 'OpenCode reports usage only for OpenCode Go, signed in to OpenCode Console', asked: true };
     if (!data.go) return { error: 'No OpenCode Go subscription in this OpenCode Console workspace', asked: true };
+    const go = meters(data.go, meter => meter.limited);
+    if (!go) return { error: 'OpenCode reported unreadable usage' };
     // The workspace names the allowance; only its hash leaves the agent.
     const workspace = data.workspace && typeof data.workspace.id === 'string' ? data.workspace.id : '';
     const { createHash } = await import('node:crypto');
     const accountKey = workspace && createHash('sha256').update('opencode:' + workspace).digest('hex').slice(0, 20);
-    return { usage: { go: data.go }, plan: 'go', ...(accountKey ? { accountKey } : {}) };
+    return { usage: { go }, plan: 'go', ...(accountKey ? { accountKey } : {}) };
   }
   // The agent runs with HOME as its own home and no XDG override, on every platform.
   // A parse error quotes the file, so neither error leaves this reader.
@@ -54,6 +72,8 @@ async function opencodeUsage(command) {
   try {
     response = await fetch('${OPENCODE_GO_USAGE_URL}', {
       headers: { authorization: 'Bearer ' + key, accept: 'application/json' },
+      // The key goes to this address only: a redirect is refused, never followed.
+      redirect: 'error',
       signal: AbortSignal.timeout(8000),
     });
   } catch {
@@ -66,12 +86,8 @@ async function opencodeUsage(command) {
   const body = await response.json().catch(() => null);
   const usage = body && body.usage;
   if (!usage || typeof usage !== 'object') return { error: 'OpenCode reported unreadable usage', asked: true };
-  const go = {};
-  for (const name of ['rolling', 'weekly', 'monthly']) {
-    const meter = usage[name];
-    if (meter && typeof meter.percent === 'number')
-      go[name] = { percent: meter.percent, limited: meter.status === 'rate-limited', resetsAt: meter.resetsAt };
-  }
+  const go = meters(usage, meter => meter.status === 'rate-limited');
+  if (!go) return { error: 'OpenCode reported unreadable usage', asked: true };
   return { usage: { go }, plan: 'go' };
 }
 `
