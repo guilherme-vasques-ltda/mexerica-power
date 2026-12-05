@@ -52,12 +52,10 @@ export async function runQueryMcp(args: {
   ])
   const headers = new Headers(args.headers)
   const session = headers.get('mcp-session-id')
+  const authorization = headers.get('authorization') ?? ''
 
   headers.delete('last-event-id')
-  if (
-    boundary.profile === 'context7' &&
-    !/^Bearer [A-Za-z0-9._~+/-]+=*$/u.test(headers.get('authorization') ?? '')
-  ) {
+  if (boundary.profile === 'context7' && !/^Bearer [A-Za-z0-9._~+/-]+=*$/u.test(authorization)) {
     throw denied()
   }
   headers.set('content-type', 'application/json')
@@ -99,7 +97,8 @@ export async function runQueryMcp(args: {
       expected: rpc.replies,
       batch: rpc.batch,
       protectedValues: [
-        headers.get('authorization')?.slice(7) ?? '',
+        authorization,
+        authorization.slice(7),
         headers.get('mcp-session-id') ?? '',
         upstreamSession ?? '',
       ],

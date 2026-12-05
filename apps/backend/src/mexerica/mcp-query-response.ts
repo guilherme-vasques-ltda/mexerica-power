@@ -75,7 +75,10 @@ function isSafeQueryText(profile: McpQueryProfile, text: string, hidden: string[
   let current = text
 
   for (let i = 0; i <= 3; i++) {
-    if (hidden.some((secret) => current.includes(secret))) return false
+    const unwrapped = current.replace(/\s/gu, '')
+
+    if (hidden.some((secret) => current.includes(secret) || unwrapped.includes(secret)))
+      return false
     if (profile === 'context7' && containsAuthOutput(current)) return false
     const next = normalizeReflectedText(current)
 
@@ -153,9 +156,9 @@ function replyCollector(
     values() {
       const ids = [...expected.keys()]
       const results = ids.map((id) => replies.get(id) ?? rpcError(id))
-      const blocks = results.flatMap(({ result }) =>
-        result && 'content' in result && result.content
-          ? result.content.map(({ text }) => text)
+      const blocks = results.flatMap((reply) =>
+        'result' in reply && 'content' in reply.result && reply.result.content
+          ? reply.result.content.map(({ text }) => text)
           : [],
       )
 
@@ -214,6 +217,26 @@ async function readReplyBody(response: Response, collect: ReturnType<typeof repl
   }
 }
 
+function secretEncodings(secret: string) {
+  const bytes = Buffer.from(secret)
+
+  if (bytes.length < 8) return [secret]
+
+  return [
+    secret,
+    ...[0, 1, 2].flatMap((offset) => {
+      const groupStart = Math.ceil((offset * 8) / 6)
+      const groupEnd = Math.floor(((offset + bytes.length) * 8) / 6)
+      const value = Buffer.concat([Buffer.alloc(offset), bytes])
+
+      return [
+        value.toString('base64').slice(groupStart, groupEnd),
+        value.toString('base64url').slice(groupStart, groupEnd),
+      ]
+    }),
+  ]
+}
+
 export async function queryMcpResponse(args: {
   response: Response
   profile: McpQueryProfile
@@ -231,19 +254,7 @@ export async function queryMcpResponse(args: {
 
     return new Response(null, { status: 202, headers })
   }
-  const protectedValues = args.protectedValues.filter(Boolean)
-  const hidden = protectedValues.flatMap((secret) =>
-    secret.length >= 8
-      ? [
-          secret,
-          Buffer.from(secret).toString('base64'),
-          Buffer.from(secret)
-            .toString('base64')
-            .replace(/={1,2}$/u, ''),
-          Buffer.from(secret).toString('base64url'),
-        ]
-      : [secret],
-  )
+  const hidden = [...new Set(args.protectedValues.filter(Boolean).flatMap(secretEncodings))]
   const collect = replyCollector(args.profile, expected, hidden)
 
   await readReplyBody(response, collect)

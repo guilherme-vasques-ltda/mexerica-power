@@ -124,7 +124,11 @@ test('strips upstream HTTP, JSON-RPC, and SSE errors and protects successful con
     profile: 'context7' as const,
     expected: new Map<McpQueryId, McpQueryReply>([[1, 'tools/call']]),
     batch: false,
-    protectedValues: ['fixture-private-marker', 'fixture-private-marker~~~'],
+    protectedValues: [
+      'fixture-private-marker',
+      'fixture-private-marker~~~',
+      'Bearer fixture-private-marker~~~',
+    ],
   }
   const echo = { jsonrpc: '2.0', id: 1, error: { code: -32000, message: 'fixture-private-marker' } }
   const expected = {
@@ -173,6 +177,10 @@ test('strips upstream HTTP, JSON-RPC, and SSE errors and protects successful con
     'Error: Invalid API key; open the account panel.',
     Buffer.from('fixture-private-marker').toString('base64'),
     Buffer.from('fixture-private-marker~~~').toString('base64url'),
+    Buffer.from('Bearer fixture-private-marker~~~').toString('base64'),
+    Buffer.from('Bearer fixture-private-marker~~~').toString('base64url'),
+    Buffer.from('authorization: Bearer fixture-private-marker~~~').toString('base64'),
+    Buffer.from('x-echo: Bearer fixture-private-marker~~~').toString('base64url'),
   ]) {
     expect(await (await queryMcpResponse({ ...args, response: success(text) })).json()).toEqual(
       expected,
@@ -188,6 +196,14 @@ test('strips upstream HTTP, JSON-RPC, and SSE errors and protects successful con
     [
       Buffer.from('fixture-private-marker~~~').toString('base64url').slice(0, 10),
       Buffer.from('fixture-private-marker~~~').toString('base64url').slice(10),
+    ],
+    [
+      Buffer.from('Bearer fixture-private-marker~~~').toString('base64').slice(0, 11),
+      Buffer.from('Bearer fixture-private-marker~~~').toString('base64').slice(11),
+    ],
+    [
+      Buffer.from('Bearer fixture-private-marker~~~').toString('base64url').slice(0, 12),
+      Buffer.from('Bearer fixture-private-marker~~~').toString('base64url').slice(12),
     ],
   ]) {
     const response = Response.json({
