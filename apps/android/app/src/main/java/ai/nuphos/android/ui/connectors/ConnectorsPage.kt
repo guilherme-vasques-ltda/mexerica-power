@@ -124,7 +124,7 @@ fun ConnectorsPage() {
                                     ConnectorLogo(row.provider, logoLoader)
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(row.label, fontSize = 15.sp, lineHeight = 20.sp)
-                                        Text(when (row.detail) {
+                                        Text(when (row.detail.takeIf { row.provider == "github" }) {
                                             "Organization" -> stringResource(R.string.mexerica_github_account_organization)
                                             "User" -> stringResource(R.string.mexerica_github_account_user)
                                             else -> row.detail

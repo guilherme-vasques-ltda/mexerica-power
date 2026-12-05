@@ -127,7 +127,7 @@ private struct BindingRow: View {
                 Text(binding.label)
                     .font(.system(size: 15))
                     .foregroundStyle(Theme.heading)
-                Text(binding.detail.map(Self.accountType) ?? connector.title)
+                Text(binding.detail.map { connector.key == "github" ? Self.accountType($0) : $0 } ?? connector.title)
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.muted)
                     .lineLimit(1)
