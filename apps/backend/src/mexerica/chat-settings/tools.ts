@@ -104,6 +104,7 @@ async function propose(
     )
   }
   if (value === undefined || value.length > 500) return toolError('Pass `value` as a string.')
+  if (key !== undefined && !setting.key) return toolError('This setting takes no `key`.')
   if ((await deps.store.openCount(scope.sessionId, deps.now())) >= MAX_OPEN_PROPOSALS)
     return toolError(
       'Too many open proposals here: wait for the person to answer the cards already shown.',
@@ -125,7 +126,8 @@ async function propose(
       setting: setting.id,
       ...(key ? { key } : {}),
       botId: current.botId,
-      lock: [scope.teamId, setting.id, current.botId, key ?? ''].join('|'),
+      // The whole setting is written at once, whatever option `key` names: one lock for it.
+      lock: [scope.teamId, setting.id, current.botId].join('|'),
       targetName: current.targetName,
       before: current.value,
       beforeDisplay: current.display,

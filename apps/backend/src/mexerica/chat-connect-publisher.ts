@@ -1,3 +1,5 @@
+import { releaseSettingsCard } from './chat-settings/release'
+
 import type { ChatAnswerDeps } from './chat-connect-answer'
 import type { DecisionAnswer } from '@/lib/agent/decision-channel-reply'
 
@@ -19,13 +21,14 @@ export function chatConnectPublisher(): Publish | null {
 
 /**
  * A Mexerica Plugins card takes words only from the server, once it checked them; an older app
- * still answers it by picking one of its options.
+ * still answers it by picking one of its options. A settings card so answered first takes its
+ * proposal down, and is refused while an authorized change runs.
  */
-export function chatConnectAnswerRefused(
+export async function chatConnectAnswerRefused(
   request: { mexericaConnect?: unknown; mexericaSettings?: unknown; options?: string[] },
   answer: DecisionAnswer,
   verified?: true,
-): boolean {
+): Promise<boolean> {
   if ((request.mexericaConnect === undefined && request.mexericaSettings === undefined) || verified)
     return false
   const picked = answer.choices ?? []
@@ -34,6 +37,7 @@ export function chatConnectAnswerRefused(
     answer.text !== undefined ||
     answer.questions !== undefined ||
     picked.length !== 1 ||
-    !request.options?.includes(picked[0]!)
+    !request.options?.includes(picked[0]!) ||
+    !(await releaseSettingsCard(request))
   )
 }

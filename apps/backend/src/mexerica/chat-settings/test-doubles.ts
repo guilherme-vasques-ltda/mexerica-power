@@ -64,6 +64,19 @@ export function memoryProposalStore(): ProposalStore & { rows: Map<string, Setti
 
       return Promise.resolve(next)
     },
+    release: (id, now) => {
+      const row = rows.get(id)
+
+      if (row?.status === 'open')
+        rows.set(id, {
+          ...row,
+          status: 'refused',
+          result: { status: 0, code: 'answered_without_card' },
+          finishedAt: now,
+        })
+
+      return Promise.resolve(row?.status !== 'executing')
+    },
     finish: (id, status, result, now) => {
       const row = rows.get(id)
 

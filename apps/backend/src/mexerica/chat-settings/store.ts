@@ -66,6 +66,11 @@ export type ProposalStore = {
     to: 'executing' | 'refused',
     now: Date,
   ): Promise<SettingProposal | null | 'busy'>
+  /**
+   * A card closed without its own decision (an older app's answer, a chat reply) takes its open
+   * proposal down first; false while an authorized change runs, which then keeps the card.
+   */
+  release(id: string, now: Date): Promise<boolean>
   finish(
     id: string,
     status: 'done' | 'failed',
@@ -178,6 +183,25 @@ export const mongoProposalStore: ProposalStore = {
       if (error instanceof MongoServerError && error.code === 11000) return 'busy'
       throw error
     }
+  },
+  async release(id, now) {
+    const _id = objectId(id)
+
+    if (!_id) return true
+    const closed = await collection().updateOne(
+      { _id, status: 'open' },
+      {
+        $set: {
+          status: 'refused',
+          result: { status: 0, code: 'answered_without_card' },
+          finishedAt: now,
+        },
+      },
+    )
+
+    if (closed.modifiedCount === 1) return true
+
+    return (await collection().findOne({ _id }))?.status !== 'executing'
   },
   async finish(id, status, result, now) {
     const _id = objectId(id)

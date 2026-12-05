@@ -5,6 +5,7 @@ import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb, db } from '@/lib/db'
 
+import { releaseSettingsCard } from './release'
 import { mongoProposalStore as store } from './store'
 
 import type { NuphosTeam } from '@/lib/identity'
@@ -169,5 +170,19 @@ describe.skipIf(!mongoEnabled)('settings changed from the chat, through the real
     expect(statuses).toEqual([200, 409])
     expect(done).toBe(1)
     expect(['Name A', 'Name B']).toContain((await title()) ?? '')
+  })
+
+  test('an answer that closes the card first takes the proposal down; one while it runs is refused', async () => {
+    const first = await propose('Name C', 'card-6')
+
+    expect(await releaseSettingsCard({ mexericaSettings: { proposalId: first } })).toBe(true)
+    expect((await approve(first, alice, 'card-6')).status).toBe(409)
+    expect(await title()).not.toBe('Name C')
+
+    const second = await propose('Name D', 'card-7')
+
+    await store.claim(second, { userId: alice, requestId: 'card-7' }, 'executing', new Date())
+    expect(await releaseSettingsCard({ mexericaSettings: { proposalId: second } })).toBe(false)
+    await store.finish(second, 'failed', { status: 0 }, new Date())
   })
 })

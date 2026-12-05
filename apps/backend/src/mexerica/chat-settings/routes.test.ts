@@ -297,12 +297,12 @@ test('the proposal view is localized for the card', async () => {
   })
 })
 
-test('an older app answering the plain question never authorizes', () => {
+test('an older app answering the plain question never authorizes', async () => {
   const card = { mexericaSettings: { proposalId: 'x' }, options: ['Autorizar', 'Manter'] }
 
-  expect(chatConnectAnswerRefused(card, { text: 'Autorizar' })).toBe(true)
-  expect(chatConnectAnswerRefused(card, { choices: ['Autorizar'] })).toBe(false)
-  expect(chatConnectAnswerRefused(card, { text: 'done' }, true)).toBe(false)
+  expect(await chatConnectAnswerRefused(card, { text: 'Autorizar' })).toBe(true)
+  expect(await chatConnectAnswerRefused(card, { choices: ['Autorizar'] })).toBe(false)
+  expect(await chatConnectAnswerRefused(card, { text: 'done' }, true)).toBe(false)
 })
 
 test('the Bot is told what happened in words the server wrote', async () => {

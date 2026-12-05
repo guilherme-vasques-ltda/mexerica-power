@@ -1,6 +1,7 @@
 import { getConversationBySessionId, resolveInputRequest } from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { markCarried } from '@/lib/agent/retract-marks'
+import { releaseSettingsCard } from '@/mexerica/chat-settings/release'
 import { logEvent } from '@/lib/observability'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -71,6 +72,7 @@ export async function resolveByReply(
   if (!card || !repliesTo(card, text)) return false
   if (only && only !== (guarded(card) ? 'connect' : 'plain')) return false
   if (!guarded(card)) return resolveInputRequest(sessionId, userId, id)
+  if (!(await releaseSettingsCard(card))) return false
   const result = await agentConversations().updateOne(
     {
       sessionId,

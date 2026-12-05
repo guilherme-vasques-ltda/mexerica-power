@@ -188,3 +188,17 @@ test('a name is checked, shown and written in one canonical form', () => {
   expect(name.canonical(' \n ')).toBeNull()
   expect(name.canonical('x'.repeat(121))).toBeNull()
 })
+
+test('a setting written whole takes one lock, and the name takes no `key`', async () => {
+  const withKey = await handlers()[PROPOSE_TOOL]!({
+    setting: 'bot.name',
+    value: 'New name',
+    key: 'other',
+  })
+  const result = payload(
+    await handlers()[PROPOSE_TOOL]!({ setting: 'bot.name', value: 'New name' }),
+  )
+
+  expect(JSON.stringify(withKey)).toContain('takes no `key`')
+  expect(deps.store.rows.get(result.proposalId as string)?.lock.split('|')).toHaveLength(3)
+})

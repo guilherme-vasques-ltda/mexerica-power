@@ -10,7 +10,7 @@ import { requireAuth } from '@/middleware/auth/core'
 
 import { chatConnectPublisher } from '../chat-connect-publisher'
 
-import { chatSettingsOf } from './card'
+import { chatSettingsOf } from './request'
 import { chatSettingsAvailable, editableById } from './catalog'
 import { decisionText, runOnScreen, view } from './outcome'
 import { mongoProposalStore } from './store'
