@@ -231,6 +231,26 @@ test('the skill finds a service to connect and stops plainly where chatting to c
   expect(off.exitCode).toBe(3)
   expect(off.stderr.toString()).toContain('Mexerica Plugins')
   expect(off.stderr.toString().toLowerCase()).not.toContain('composio')
+  const down = script(
+    503,
+    '{"error":{"code":"composio_catalog_unavailable","message":"Could not read the Composio catalog"}}',
+    [team, 'services', 'notion'],
+  )
+
+  expect(down.exitCode).toBe(1)
+  expect(down.stdout.toString()).toBe('')
+  expect(down.stderr.toString()).toContain('Mexerica Plugins could not be searched')
+  expect(down.stderr.toString().toLowerCase()).not.toContain('composio')
+  const disabled = script(404, '{"error":{"code":"composio_catalog_disabled"}}', [
+    team,
+    'services',
+    'x',
+  ])
+
+  expect(disabled.exitCode).toBe(3)
+  expect(`${disabled.stdout.toString()}${disabled.stderr.toString()}`.toLowerCase()).not.toContain(
+    'composio',
+  )
   expect(script(200, '{}', [team, 'services', '']).exitCode).toBe(2)
   expect(script(200, '{}', [team, 'services']).exitCode).toBe(2)
 })

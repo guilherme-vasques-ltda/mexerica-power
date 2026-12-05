@@ -6,7 +6,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
-import { chatConnectAvailable } from './chat-connect'
+import { chatConnectAvailable, connectsBy } from './chat-connect'
 import {
   actionSlug,
   boundedResult,
@@ -55,7 +55,7 @@ function chatConnectServices(
     services: found.slice(0, 10).map((service) => ({
       slug: service.slug,
       name: service.name,
-      connects: service.authState,
+      connects: connectsBy(service.authState),
       connections: granted
         .filter((connection) => connection.toolkit === service.slug)
         .map(({ id, name }) => ({ id, name })),
@@ -91,6 +91,13 @@ export function createComposioActionRoutes(
       }
       if (!c.get('conversationAgent')) {
         throw new AppError(403, 'forbidden', 'Only an agent conversation can run catalog actions')
+      }
+      if (c.req.path.endsWith('/services') && !chatConnectAvailable(flags)) {
+        throw new AppError(
+          404,
+          'chat_connect_disabled',
+          'Connecting from the chat is not available',
+        )
       }
       const bot = await resolveBot(c.req.header('Authorization') ?? '')
 
@@ -138,9 +145,6 @@ export function createComposioActionRoutes(
   })
 
   app.get('/services', zv('query', servicesQuery), async (c) => {
-    if (!chatConnectAvailable(flags)) {
-      throw new AppError(404, 'chat_connect_disabled', 'Connecting from the chat is not available')
-    }
     const bot = c.get('catalogBot')
 
     await actions.rateLimit(bot)

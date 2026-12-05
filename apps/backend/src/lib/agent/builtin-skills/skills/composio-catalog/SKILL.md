@@ -1,6 +1,6 @@
 ---
 name: composio-catalog
-description: "Use any service connected from Mexerica Plugins: list connections, find and run actions, and find a service to connect."
+description: "Use services connected from Mexerica Plugins: list, find and run actions; find one to connect."
 ---
 
 # composio-catalog
@@ -27,6 +27,8 @@ bash skills/composio-catalog/scripts/catalog.sh TEAM_ID services "notion"
    connects and the connections of it you may already use. Then ask with the
    Mexerica Plugins card, as your opening text says. It exits 3 when connecting
    from the chat is off; then point them to Mexerica Plugins in the app.
+   `connects` is `sign_in`, `key` or `needs_setup` (an administrator must set
+   it up first).
 
 Rules:
 

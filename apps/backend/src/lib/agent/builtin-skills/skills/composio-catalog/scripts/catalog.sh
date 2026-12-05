@@ -37,10 +37,14 @@ call() {
     echo 'This server does not offer catalog connections. Stop and tell the person; do not try another way.' >&2
     exit 3
   fi
-  if [[ "$command" == services && "$status" == 404 ]] && grep -q '"chat_connect_disabled"' "$out"; then
+  if [[ "$command" == services && ! "$status" =~ ^2 ]]; then
     rm -f "$out"
-    echo 'Connecting from the chat is not available here. Tell the person to connect it in Mexerica Plugins in the Mexerica app; never ask for a key in the chat.' >&2
-    exit 3
+    if [[ "$status" == 404 ]]; then
+      echo 'Connecting from the chat is not available here. Tell the person to connect it in Mexerica Plugins in the Mexerica app; never ask for a key in the chat.' >&2
+      exit 3
+    fi
+    echo 'Mexerica Plugins could not be searched right now. Tell the person and try again later; never ask for a key in the chat.' >&2
+    exit 1
   fi
   cat "$out"
   printf '\n'

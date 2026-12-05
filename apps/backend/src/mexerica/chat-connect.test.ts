@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, expect, mock, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { config } from '@/config'
@@ -17,6 +17,7 @@ import {
   withChatConnect,
 } from './chat-connect'
 import { createComposioActionRoutes } from './composio-action-routes'
+import { conversationTeamApiRoute } from '@/routes/teams/conversation-api-routes'
 
 import type { CatalogBot } from './composio-actions'
 import type { ComposioConnection } from './composio-connections'
@@ -38,6 +39,14 @@ const ask = {
 }
 
 const saved = { ...config.byos }
+const publicUrl = config.agent.publicBackendUrl
+
+beforeAll(() => {
+  config.agent.publicBackendUrl = 'https://api.example.test'
+})
+afterAll(() => {
+  config.agent.publicBackendUrl = publicUrl
+})
 
 afterEach(() => {
   Object.assign(config.byos, saved)
@@ -180,6 +189,7 @@ function servicesApp(flags: typeof on | (typeof offs)[number]) {
   const granted = mock(() =>
     Promise.resolve([connection('1'.repeat(24), 'notion'), connection('2'.repeat(24), 'linear')]),
   )
+  const resolveBot = mock(() => Promise.resolve(bot))
   const app = new Hono()
 
   app.onError(errorHandler)
@@ -193,7 +203,7 @@ function servicesApp(flags: typeof on | (typeof offs)[number]) {
     createComposioActionRoutes(
       { ...flags, mexericaConnectionNames: false },
       {
-        resolveBot: () => Promise.resolve(bot),
+        resolveBot,
         actions: { rateLimit, granted } as never,
         catalog: { listActions: () => Promise.reject(new Error('unused')) },
         services: { listServices },
@@ -201,18 +211,21 @@ function servicesApp(flags: typeof on | (typeof offs)[number]) {
     ),
   )
 
-  return { app, listServices, rateLimit, granted }
+  return { app, listServices, rateLimit, granted, resolveBot }
 }
 
 test.each(offs.filter((flags) => flags.mexericaComposioCatalog && flags.composio.apiKey.trim()))(
   'searching services is refused before the catalog is read while chat connect is off: %p',
   async (flags) => {
-    const { app, listServices } = servicesApp(flags)
+    const { app, listServices, resolveBot } = servicesApp(flags)
     const response = await app.request(`/teams/${team}/a/services?q=notion`)
 
     expect(response.status).toBe(404)
     expect(await response.json()).toMatchObject({ error: { code: 'chat_connect_disabled' } })
+    expect(resolveBot).not.toHaveBeenCalled()
     expect(listServices).not.toHaveBeenCalled()
+    expect((await app.request(`/teams/${team}/a/connections`)).status).not.toBe(404)
+    expect(resolveBot).toHaveBeenCalledTimes(1)
   },
 )
 
@@ -231,13 +244,17 @@ test('searching services returns at most ten, how each connects and only connect
   expect(body.services[0]).toEqual({
     slug: 'notion',
     name: 'Notion',
-    connects: 'composio_managed',
+    connects: 'sign_in',
     connections: [{ id: '1'.repeat(24), name: 'notion-workspace' }],
   })
+  expect(body.services.map((service) => service.connects)).toEqual([
+    'sign_in',
+    ...Array.from({ length: 9 }, () => 'key'),
+  ])
   expect(body.services[1]!.connections).toEqual([])
   const text = JSON.stringify(body)
 
-  for (const hidden of ['ac_', 'ca_', 'authConfig', 'identity', 'description', 'logo'])
+  for (const hidden of ['ac_', 'ca_', 'authConfig', 'identity', 'description', 'logo', 'composio'])
     expect(text).not.toContain(hidden)
 })
 
@@ -247,4 +264,23 @@ test('a search needs a name', async () => {
   for (const query of ['', '?q=', `?q=${'x'.repeat(121)}`, '?q=a&extra=1'])
     expect((await app.request(`/teams/${team}/a/services${query}`)).status).toBe(400)
   expect(listServices).not.toHaveBeenCalled()
+})
+
+test('without an https return address chat connect stays off, as the capabilities say', () => {
+  config.agent.publicBackendUrl = 'http://api.example.test'
+  try {
+    expect(chatConnectAvailable(on)).toBe(false)
+    expect(chatConnectSchema(on)).toEqual({} as never)
+    expect(renderChatConnectPrompt(team, on)).toBe('')
+    expect(chatConnectProblem(ask, on)).toContain('cannot be connected')
+  } finally {
+    config.agent.publicBackendUrl = 'https://api.example.test'
+  }
+})
+
+test('a conversation token reaches the service search through the real team dispatcher', () => {
+  expect(conversationTeamApiRoute('GET', '/composio-catalog-actions/services')).toBe('canonical')
+  expect(conversationTeamApiRoute('POST', '/composio-catalog-actions/services')).toBeNull()
+  expect(conversationTeamApiRoute('GET', '/composio-catalog-actions/services/x')).toBeNull()
+  expect(conversationTeamApiRoute('GET', '/composio-connections')).toBeNull()
 })

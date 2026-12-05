@@ -27,9 +27,12 @@ useDb({
 useIdentity({ getTeamMembership: async () => ({ role: 'member' }) as never })
 
 const saved = { ...config.byos }
+const publicUrl = config.agent.publicBackendUrl
 
+config.agent.publicBackendUrl = 'https://api.example.test'
 afterAll(() => {
   Object.assign(config.byos, saved)
+  config.agent.publicBackendUrl = publicUrl
 })
 
 const { decisionToolModule } = await import('@/lib/claude-code-preview/preview-tools/decisions')

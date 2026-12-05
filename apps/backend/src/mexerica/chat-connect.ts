@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 import { config } from '@/config'
 
+import { composioConnectionCallbackUrl } from './composio-connections'
+
 type Flags = {
   mexericaChatConnect?: boolean
   mexericaComposioCatalog: boolean
@@ -11,13 +13,21 @@ type Flags = {
 /** What the person sees: the catalog is always "Mexerica Plugins", never the provider's name. */
 export const PLUGINS_NAME = 'Mexerica Plugins'
 
-/** Whether the chat may ask to connect a service: the catalog has to be on as well. */
+/** Whether the chat may ask to connect a service: the catalog and its sign-in return must work too. */
 export function chatConnectAvailable(flags: Flags = config.byos): boolean {
   return (
     flags.mexericaChatConnect === true &&
     flags.mexericaComposioCatalog &&
-    Boolean(flags.composio.apiKey?.trim())
+    Boolean(flags.composio.apiKey?.trim()) &&
+    composioConnectionCallbackUrl() !== null
   )
+}
+
+const CONNECTS = { composio_managed: 'sign_in', personal_key: 'key' } as const
+
+/** How a service connects, in words that never name the provider. */
+export function connectsBy(authState: string): 'sign_in' | 'key' | 'needs_setup' {
+  return CONNECTS[authState as keyof typeof CONNECTS] ?? 'needs_setup'
 }
 
 export const chatConnectRequest = z
