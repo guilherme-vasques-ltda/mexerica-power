@@ -1126,6 +1126,8 @@
   "POST /teams/:teamId/composio-connections/:id/project": "member",
   "POST /teams/:teamId/composio-connections/complete": "member",
   "DELETE /teams/:teamId/composio-connections/:id": "member",
+  "GET /teams/:teamId/composio-connections/setup-requests": "admin",
+  "POST /teams/:teamId/composio-connections/setup-requests": "member",
   "GET /teams/:teamId/composio-catalog-actions/connections": "member",
   "GET /teams/:teamId/composio-catalog-actions/actions/:action": "member",
   "GET /teams/:teamId/composio-catalog-actions/services": "member",
