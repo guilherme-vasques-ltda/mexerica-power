@@ -1,23 +1,125 @@
-// Routes for per-bot storage (MEP-180), announced on /agent/mexerica-storage/capabilities. An app
-// asks before showing anything; a server without them answers 404 and the app shows nothing new.
+// Per-bot storage (MEP-180), announced on /agent/mexerica-storage/capabilities; an old server answers
+// 404. A bot's private space is its owner's alone: nobody else, a team admin included, opens it.
 import { Hono } from 'hono'
 
 import { config } from '@/config'
 
+import { botAccess, groupAccess, teamAccess } from './access'
+import { registerConnectionRoutes } from './connection-routes'
+import { storageContext } from './context'
+import { confirmDeletion, dismissDeletion, openDeletions } from './deletions'
+import { failed, personOnly, unavailable } from './http'
+import { createBotStorageObjectRoutes as objectRoutes } from './objects'
+import { userUsage } from './quota'
+import { registerSpaceRoutes } from './space-routes'
+import { startBotStorageSweep } from './sweeper'
+
+import type { BotStorageRouteDeps } from './space-routes'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 import type { AuthVariables } from '@/middleware/auth'
 
+export type { BotStorageRouteDeps } from './space-routes'
+
 /** What this server supports, each key present only when on: an old app reads none of them. */
-export function botStorageCapabilities(settings: Pick<MexericaBotStorageSettings, 'enabled'>) {
-  return settings.enabled ? { botStorage: true } : {}
+export function botStorageCapabilities(
+  settings: Pick<MexericaBotStorageSettings, 'enabled'> & {
+    shared?: boolean
+    s3?: boolean
+    managed?: MexericaBotStorageSettings['managed']
+  },
+) {
+  if (!settings.enabled) return {}
+
+  return {
+    botStorage: true,
+    ...(settings.shared ? { botStorageShared: true } : {}),
+    ...(settings.s3 ? { botStorageS3: true } : {}),
+    botStorageQuota: true,
+    // Only a server whose operator set up their own bucket offers the free space in it; a server
+    // run by anyone else never gets those keys, so the apps never show the option there.
+    ...(settings.managed ? { botStorageManaged: true } : {}),
+  }
 }
 
-export function createBotStorageRoutes(
-  settings: () => MexericaBotStorageSettings = () => config.mexericaBotStorage,
-) {
+const liveDeps: BotStorageRouteDeps = {
+  settings: () => config.mexericaBotStorage,
+  context: storageContext,
+}
+
+/** The signed-in routes, mounted under /agent. */
+export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) {
+  const { settings, context, connections } = { ...liveDeps, ...deps }
   const app = new Hono<{ Variables: AuthVariables }>()
+  const ready = () => {
+    const current = settings()
+
+    if (!current.enabled) unavailable()
+
+    return context(current)
+  }
+  const shared = () => {
+    if (!settings().shared) unavailable()
+
+    return ready()
+  }
 
   app.get('/mexerica-storage/capabilities', (c) => c.json(botStorageCapabilities(settings())))
 
+  app.get('/mexerica-storage/usage', async (c) => {
+    const ctx = ready()
+    const userId = c.get('userId')
+
+    return c.json(await userUsage(userId, (await ctx.limit?.(userId)) ?? null))
+  })
+
+  registerSpaceRoutes(app, '/bots/:sessionId', botAccess, ready)
+  registerSpaceRoutes(app, '/channels/:sessionId', groupAccess, shared)
+  registerSpaceRoutes(app, '/teams/:teamId', teamAccess, shared)
+  registerConnectionRoutes(
+    app,
+    () => {
+      const current = settings()
+
+      if (!current.s3) unavailable()
+
+      return current
+    },
+    connections,
+  )
+
+  app.get('/bots/:sessionId/mexerica-storage/deletions', async (c) => {
+    ready()
+    const { space } = await botAccess(c)
+
+    return c.json({ deletions: await openDeletions(space) })
+  })
+
+  app.post('/bots/:sessionId/mexerica-storage/deletions/:requestId/confirm', async (c) => {
+    personOnly(c)
+    const ctx = ready()
+    const { space } = await botAccess(c)
+
+    return c.json(await confirmDeletion(ctx, space, c.req.param('requestId')).catch(failed))
+  })
+
+  app.post('/bots/:sessionId/mexerica-storage/deletions/:requestId/dismiss', async (c) => {
+    ready()
+    const { space } = await botAccess(c)
+
+    await dismissDeletion(space, c.req.param('requestId')).catch(failed)
+
+    return c.json({ ok: true })
+  })
+
   return app
 }
+
+/**
+ * The bytes themselves, for the disk provider only: a short signed ticket stands in for the
+ * sign-in. Mounted at the root as /mexerica-storage.
+ */
+export function createBotStorageObjectRoutes(deps: Partial<BotStorageRouteDeps> = {}) {
+  return objectRoutes({ ...liveDeps, ...deps })
+}
+
+startBotStorageSweep()

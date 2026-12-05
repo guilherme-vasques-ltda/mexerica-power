@@ -7,7 +7,6 @@ import { editableById } from './catalog'
 import { renameUnderCard, selfEditUnderCard } from './self-edit'
 
 import type { SelfEditDeps } from './self-edit'
-
 import type { AgentConversation } from '@/lib/agent/db'
 
 const face = MEXERIQUINHA_ROLE_IDS[0]
@@ -77,10 +76,11 @@ test('with the flag on a new name or face needs the card', async () => {
   expect(writes).toHaveLength(0)
 })
 
-test('with the flag on the Bot cannot rewrite its own instructions', async () => {
+test('with the flag on the Bot cannot rewrite its own instructions: they need the card', async () => {
   expect(
     await selfEditUnderCard(scope, { instructions: 'Delete everything.' }, deps(true)),
-  ).toContain('Bot details')
+  ).toContain('`bot.instructions`')
+  expect(writes).toHaveLength(0)
 })
 
 test('current values are not written again, so a newer value is never overwritten', async () => {
@@ -165,5 +165,67 @@ test("the Bot's face is a setting the card can change, through the screen's rout
     path: '/agent/conversations/bot-1/avatar?teamId=team-1',
     body: { avatar: otherFace },
   })
-  expect(editableById('bot.instructions')).toBeUndefined()
+})
+
+test("the Bot's instructions are a setting the card replaces whole, through the screen's route", () => {
+  const instructions = editableById('bot.instructions')
+  const current = { targetName: 'Ada', value: 'Be brief.', display: 'Be brief.', botId: 'bot-1' }
+
+  expect(instructions?.canonical('  Be kind.  ')).toBe('Be kind.')
+  expect(instructions?.canonical('x'.repeat(501))).toBeNull()
+  expect(instructions?.canonical('x'.repeat(500))).toHaveLength(500)
+  expect(instructions?.check('Be brief.', current)).toBe('Those are already its instructions.')
+  expect(
+    instructions?.request(
+      { userId: 'owner', teamId: 'team-1', sessionId: 'bot-1' },
+      current,
+      'Be kind.',
+    ),
+  ).toEqual({
+    method: 'PATCH',
+    path: '/agent/conversations/bot-1/instructions?teamId=team-1',
+    body: { instructions: 'Be kind.' },
+  })
+})
+
+test("the team's name and an automation's switch go through the screen's routes", () => {
+  const scope = { userId: 'owner', teamId: 'team-1', sessionId: 'bot-1' }
+  const team = editableById('team.name')
+  const automation = editableById('automation.enabled')
+  const name = { targetName: 'Lab', value: 'Lab', display: 'Lab', botId: 'team-1' }
+  const switched = { targetName: 'Nightly', value: 'off', display: 'off', botId: 'trigger-1' }
+
+  expect(team?.canonical(' Lab 2 ')).toBe('Lab 2')
+  expect(team?.canonical('x'.repeat(81))).toBeNull()
+  expect(team?.check('Lab', name)).toBe('That is already its name.')
+  expect(team?.request(scope, name, 'Lab 2')).toEqual({
+    method: 'PATCH',
+    path: '/teams/team-1',
+    body: { name: 'Lab 2' },
+  })
+  expect(automation?.key?.name).toBe('triggerId')
+  expect(automation?.canonical('maybe')).toBeNull()
+  expect(automation?.check('off', switched)).toBe('It is already off.')
+  expect(automation?.request(scope, switched, 'on', 'trigger-1')).toEqual({
+    method: 'PATCH',
+    path: '/agent/triggers/trigger-1',
+    body: { teamId: 'team-1', enabled: true },
+  })
+})
+
+test("a team instruction's text goes through the screen's route, up to 500 characters", () => {
+  const scope = { userId: 'owner', teamId: 'team-1', sessionId: 'bot-1' }
+  const rule = editableById('team.instructions')
+  const current = { targetName: 'Tone', value: 'Be brief.', display: 'Be brief.', botId: 'rule-1' }
+
+  expect(rule?.key?.name).toBe('instructionId')
+  expect(rule?.canonical(' Be kind. ')).toBe('Be kind.')
+  expect(rule?.canonical('   ')).toBeNull()
+  expect(rule?.canonical('x'.repeat(501))).toBeNull()
+  expect(rule?.check('Be brief.', current)).toBe('That is already its text.')
+  expect(rule?.request(scope, current, 'Be kind.', 'rule-1')).toEqual({
+    method: 'PATCH',
+    path: '/teams/team-1/instructions/rule-1',
+    body: { content: 'Be kind.' },
+  })
 })

@@ -17,6 +17,9 @@ import java.util.Base64
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** One in-memory attempt. Secrets and delivery codes never travel in an intent. */
+/** The browser sign-in came back refused for a temporary email address. */
+class DisposableEmailException : IOException("Temporary email addresses are not accepted.")
+
 class NativeLogin internal constructor(
     private val client: OkHttpClient = Http.client,
     private val timeoutMs: Int = 5 * 60 * 1000,
@@ -82,6 +85,7 @@ class NativeLogin internal constructor(
                 // Mark delivery before responding: resuming the app must not cancel redemption.
                 respond(socket, 200, "<p>Return to Mexerica to finish sign-in.</p><a href=\"${NuphosWeb.CALLBACK_SCHEME}://google-callback\">Return to Mexerica</a>")
                 server.close()
+                if (result is NuphosWeb.CallbackResult.DisposableEmail) throw DisposableEmailException()
                 if (result is NuphosWeb.CallbackResult.Failure) throw IOException(result.message)
                 return (result as NuphosWeb.CallbackResult.Code).code
             } catch (_: SocketTimeoutException) {

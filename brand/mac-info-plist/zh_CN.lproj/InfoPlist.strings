@@ -1,0 +1,4 @@
+"NSCalendarsFullAccessUsageDescription" = "Mexerica 仅为你允许在此 Mac 上使用“日历”的机器人读取和更改你的日历事件。";
+"NSRemindersFullAccessUsageDescription" = "Mexerica 仅为你允许在此 Mac 上使用“提醒事项”的机器人读取和更改你的提醒事项。";
+"NSContactsUsageDescription" = "Mexerica 仅为你允许在此 Mac 上使用“通讯录”的机器人查找联系人，并且只包含你允许的字段。";
+"NSAppleEventsUsageDescription" = "Mexerica 使用自动化在智能体回合结束时通知 Computer Use，并在你允许机器人使用“备忘录”时，在此 Mac 上的“备忘录”中搜索和编辑备忘录。";

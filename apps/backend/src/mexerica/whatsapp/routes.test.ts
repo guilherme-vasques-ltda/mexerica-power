@@ -5,6 +5,7 @@ import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { memoryNumberStore } from './numbers'
+import { DEFAULT_REPLY_LIMITS } from './reply-limits'
 import { createMexericaWhatsappRoutes, stillAllowedOf } from './routes'
 import { DEFAULT_SETTINGS, RISK_NOTICE_VERSION } from './settings'
 
@@ -86,7 +87,7 @@ function setup(settings = on, clock = { now: new Date('2026-12-05T12:00:00Z') })
     },
   }
   const ownBot = async (userId: string, teamId: string, botId: string) =>
-    bridge.owns && userId === owner && teamId === team && botId === bot
+    bridge.owns && userId === owner && teamId === team && (botId === bot || botId === `${bot}#1`)
   const app = createMexericaWhatsappRoutes(settings, {
     numbers,
     link: () => link,
@@ -132,6 +133,7 @@ describe('WhatsApp routes', () => {
       official: false,
       riskNoticeVersion: RISK_NOTICE_VERSION,
       defaults: DEFAULT_SETTINGS,
+      botTools: { replyLimits: { perMinute: { min: 1, max: 20, default: 3 } } },
     })
   })
 
@@ -146,9 +148,19 @@ describe('WhatsApp routes', () => {
       state: 'off',
       maskedNumber: null,
       pairedAt: null,
-      settings: { ...DEFAULT_SETTINGS, retentionDays: 30 },
+      settings: { ...DEFAULT_SETTINGS, retentionDays: 30, replyLimits: DEFAULT_REPLY_LIMITS },
       riskAccepted: false,
     })
+  })
+
+  test("a bot whose id has '#' never gets a number, since it would spell another bot's attempt", async () => {
+    const { call, numbers } = setup()
+    const craftedId = `${bot}#1`
+    const crafted = `/${team}/bots/${encodeURIComponent(craftedId)}`
+
+    expect((await call('GET', crafted)).status).toBe(404)
+    expect((await call('POST', `${crafted}/pair`)).status).toBe(404)
+    expect(await numbers.get(`${bot}#1`)).toBeNull()
   })
 
   test('an owner who left the team loses the bot at once', async () => {
@@ -212,7 +224,13 @@ describe('WhatsApp routes', () => {
     expect(
       (await call('PATCH', `${base}/settings`, 'owner', { wake: 'interval', intervalMinutes: 30 }))
         .body.settings,
-    ).toEqual({ ...DEFAULT_SETTINGS, wake: 'interval', intervalMinutes: 30, retentionDays: 30 })
+    ).toEqual({
+      ...DEFAULT_SETTINGS,
+      wake: 'interval',
+      intervalMinutes: 30,
+      retentionDays: 30,
+      replyLimits: DEFAULT_REPLY_LIMITS,
+    })
     expect((await call('PATCH', `${base}/settings`, 'owner', { power: 'everything' })).status).toBe(
       400,
     )
@@ -221,6 +239,22 @@ describe('WhatsApp routes', () => {
     )
     expect((await call('PATCH', `${base}/settings`, 'owner', { extra: 1 })).status).toBe(400)
     expect((await call('GET', base)).body.settings.wake).toBe('interval')
+  })
+
+  test('reply limits live beside the settings, merge field by field and refuse out-of-range values', async () => {
+    const { call, numbers } = setup()
+
+    expect(
+      (await call('PATCH', `${base}/settings`, 'owner', { replyLimits: { perMinute: 5 } })).body
+        .settings.replyLimits,
+    ).toEqual({ ...DEFAULT_REPLY_LIMITS, perMinute: 5 })
+    expect(
+      (await call('PATCH', `${base}/settings`, 'owner', { replyLimits: { delaySeconds: 0 } })).body
+        .settings.replyLimits,
+    ).toEqual({ ...DEFAULT_REPLY_LIMITS, perMinute: 5, delaySeconds: 0 })
+    for (const replyLimits of [{ perMinute: 0 }, { anyGapSeconds: 601 }, { other: 1 }])
+      expect((await call('PATCH', `${base}/settings`, 'owner', { replyLimits })).status).toBe(400)
+    expect((await numbers.get(bot))?.settings).toEqual({})
   })
 
   test('the retention lives beside the settings, so a server from before the inbox keeps both', async () => {
@@ -235,7 +269,8 @@ describe('WhatsApp routes', () => {
     )
     const stored = await numbers.get(bot)
 
-    expect(stored?.settings).toEqual({ ...DEFAULT_SETTINGS, power: 'reply-direct' })
+    // Only what was sent is stored; a server of any version reads the rest as its default.
+    expect(stored?.settings).toEqual({ power: 'reply-direct' })
     expect(stored?.retentionDays).toBe(7)
     // What the previous server wrote back on its own PATCH: the settings object only.
     await numbers.update(bot, { settings: { ...DEFAULT_SETTINGS, wake: 'interval' } })

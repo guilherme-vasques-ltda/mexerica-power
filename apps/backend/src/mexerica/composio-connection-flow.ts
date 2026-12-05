@@ -27,6 +27,7 @@ import {
   validComposioAccountId,
   verifiedComposioAccount,
 } from './composio-connections'
+import { normalizeId } from './composio-departure-marks'
 import {
   canCompleteGenericKey,
   genericKeyConfigFor,
@@ -77,7 +78,7 @@ export function createComposioConnectionStore(
       throw redactPersonalKeyError(error)
     })
 
-  const { revokePending, retire, recordAccount, removeAll } = composioRevoker(
+  const { revokePending, retire, recordAccount, removeAll, removeTeam } = composioRevoker(
     deleteAccount,
     request,
   )
@@ -200,11 +201,11 @@ export function createComposioConnectionStore(
     await revokePending({}, EXPIRED_SWEEP_BATCH)
     // Claimed, not removed: the account stays referenced until it is a connection or revoked.
     const hash = sha256(args.code)
+    const owner = `${normalizeId(args.teamId)}:${normalizeId(args.userId)}`
     const pending = await pendingConnections().findOneAndUpdate(
       {
         _id: args.state,
-        teamId: args.teamId,
-        userId: args.userId,
+        $expr: { $eq: [{ $toLower: { $concat: ['$teamId', ':', '$userId'] } }, owner] },
         $or: [
           { personalKey: { $ne: true }, codeHash: hash },
           { personalKey: true, genericKey: { $ne: true }, personalKeyCodeHash: hash },
@@ -246,8 +247,8 @@ export function createComposioConnectionStore(
       pending.reconnectOf && !args.asNew
         ? await composioConnections().findOne({
             _id: pending.reconnectOf,
-            teamId: pending.teamId,
-            userId: pending.userId,
+            teamId: normalizeId(pending.teamId),
+            userId: normalizeId(pending.userId),
           })
         : null
 
@@ -267,8 +268,8 @@ export function createComposioConnectionStore(
     const now = new Date()
     const connection: ComposioConnection = {
       _id: new ObjectId(),
-      teamId: pending.teamId,
-      userId: pending.userId,
+      teamId: normalizeId(pending.teamId),
+      userId: normalizeId(pending.userId),
       space: 'personal',
       toolkit: pending.toolkit,
       serviceName: pending.serviceName,
@@ -325,6 +326,7 @@ export function createComposioConnectionStore(
     complete,
     remove,
     removeAll: removeEverythingOf,
+    removeTeam,
     sweep,
     catalog,
   }
@@ -336,4 +338,10 @@ export function deleteAllComposioConnections(userId: string) {
   defaultStore ??= createComposioConnectionStore()
 
   return defaultStore.removeAll(userId)
+}
+
+export function deleteTeamComposioConnections(teamId: string) {
+  defaultStore ??= createComposioConnectionStore()
+
+  return defaultStore.removeTeam(teamId)
 }

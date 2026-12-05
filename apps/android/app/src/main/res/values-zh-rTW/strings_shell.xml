@@ -38,6 +38,7 @@
     <string name="shell_sign_in_expired">此次登入已過期。請重新登入。</string>
     <string name="shell_back_to_sign_in">返回登入</string>
     <string name="shell_email_invalid">請輸入有效的電子郵件地址。</string>
+    <string name="shell_email_disposable">不接受臨時電子郵件地址。請使用其他電子郵件地址。</string>
     <string name="shell_email_too_many_codes">要求驗證碼的次數過多。請稍後再試。</string>
     <string name="shell_email_send_failed">無法傳送驗證碼。請檢查網路連線後再試一次。</string>
     <string name="shell_email_delivery_unconfirmed">無法確認是否已送達。請稍候再試。</string>

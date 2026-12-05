@@ -124,6 +124,7 @@ internal fun AuthSession.signedInId() = (state as? AuthSession.State.SignedIn)?.
 @Composable
 internal fun mexericaChatConnectCard(question: BotQuestion): Boolean {
     if (question.request.category != "preference") return false
+    if (mexericaChatSettingsCard(question)) return true
     val auth = LocalAuthSession.current
     ChatConnectSession.watch(auth)
     val token = auth.token ?: return false

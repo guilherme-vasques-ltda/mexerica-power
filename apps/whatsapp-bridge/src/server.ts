@@ -5,7 +5,14 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 import { Accounts, type Connect } from './accounts'
 import { Peer } from './peer'
-import { FrameReader, PROTOCOL_VERSION, ProtocolError, encodeFrame, type Frame } from './protocol'
+import {
+  FEATURES,
+  FrameReader,
+  PROTOCOL_VERSION,
+  ProtocolError,
+  encodeFrame,
+  type Frame,
+} from './protocol'
 import { SessionKeys, type Codec } from './session'
 
 export const BRIDGE_VERSION = '0.1.0'
@@ -94,6 +101,7 @@ export class Bridge {
           r: {
             protocol: PROTOCOL_VERSION,
             bridge: BRIDGE_VERSION,
+            features: FEATURES,
             server: challenge.server,
             proof: handshakeProof(this.token, 'bridge', challenge.client, challenge.server),
           },
@@ -173,6 +181,10 @@ export class Bridge {
       'account.logout': (p: unknown) =>
         this.accounts.logout(field(p, 'account'), field(p, 'generation')),
       'message.send': (p: unknown) => this.accounts.send(p),
+      'message.reply': (p: unknown) => this.accounts.reply(p),
+      'account.media': (p: unknown) =>
+        this.accounts.media(field(p, 'account'), field(p, 'generation'), field(p, 'types')),
+      'media.upload': (p: unknown) => this.accounts.uploadMedia(p),
       stats: () => ({
         rss: process.memoryUsage().rss,
         heapUsed: process.memoryUsage().heapUsed,

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Nama Bot</string>
+    <string name="mexerica_chat_settings_bot_avatar">Foto Bot</string>
+    <string name="mexerica_chat_settings_bot_model_config">Pengaturan model</string>
+    <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
+    <string name="mexerica_chat_settings_before">Sebelum</string>
+    <string name="mexerica_chat_settings_after">Sesudah</string>
+    <string name="mexerica_chat_settings_empty">(kosong)</string>
+    <string name="mexerica_chat_settings_expires">Berlaku sampai %1$s</string>
+    <string name="mexerica_chat_settings_authorize">Izinkan</string>
+    <string name="mexerica_chat_settings_keep">Biarkan seperti ini</string>
+    <string name="mexerica_chat_settings_executing">Sedang membuat perubahan…</string>
+    <string name="mexerica_chat_settings_done">Selesai. Pengaturan sudah diubah.</string>
+    <string name="mexerica_chat_settings_failed">Perubahan tidak dibuat. Tidak ada yang berubah.</string>
+    <string name="mexerica_chat_settings_refused">Dibiarkan seperti semula. Tidak ada yang berubah.</string>
+    <string name="mexerica_chat_settings_expired">Usulan ini sudah kedaluwarsa. Tidak ada yang berubah.</string>
+    <string name="mexerica_chat_settings_load_failed">Tidak dapat memuat perubahan pengaturan ini.</string>
+    <string name="mexerica_chat_settings_error_not_allowed">Keputusan Anda tidak disimpan: hanya Anda, yang masuk ke aplikasi, yang dapat memutuskan perubahan ini.</string>
+    <string name="mexerica_chat_settings_error_not_found">Keputusan Anda tidak disimpan: usulan ini sudah tidak ada.</string>
+    <string name="mexerica_chat_settings_error_decided">Keputusan Anda tidak disimpan: usulan ini sudah diputuskan.</string>
+    <string name="mexerica_chat_settings_error_busy">Keputusan Anda tidak disimpan: perubahan lain pada pengaturan ini sedang berjalan. Coba lagi sebentar lagi.</string>
+    <string name="mexerica_chat_settings_error_not_open">Keputusan Anda tidak disimpan: kartu ini sudah tidak terbuka.</string>
+    <string name="mexerica_chat_settings_error_changed">Keputusan Anda tidak disimpan: pengaturan berubah sejak diusulkan. Tidak ada yang berubah.</string>
+    <string name="mexerica_chat_settings_error_failed">Keputusan Anda tidak disimpan. Coba lagi sebentar lagi.</string>
+    <string name="mexerica_chat_settings_tool_read">Membaca pengaturan</string>
+    <string name="mexerica_chat_settings_tool_propose">Mengusulkan perubahan pengaturan</string>
+    <string name="mexerica_chat_settings_unknown">Kami tidak dapat memastikan apa yang terjadi pada perubahan ini.</string>
+    <string name="mexerica_chat_settings_other_team">Buka tim percakapan ini untuk melihat perubahan ini.</string>
+    <string name="mexerica_chat_settings_detail_read">Pengaturan dibaca.</string>
+    <string name="mexerica_chat_settings_detail_proposed">Perubahan diusulkan. Lihat kartu untuk mengizinkannya.</string>
+    <string name="mexerica_chat_settings_detail_read_failed">Tidak dapat membaca pengaturan.</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">Tidak dapat mengusulkan perubahan.</string>
+    <string name="mexerica_chat_settings_check_again">Periksa lagi</string>
+</resources>

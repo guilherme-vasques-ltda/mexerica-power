@@ -6,6 +6,7 @@ import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { canonicalIds } from './composio-id-case'
 import { requirePersonalKeyMasking } from './composio-personal-key'
 
 import type { createComposioCatalog } from './composio-catalog'
@@ -25,6 +26,7 @@ export type ComposioConnection = {
   /** Connected with the member's own key on the hosted page, through the generic key flow. */
   genericKey?: true
   projectBinding?: { revision: string; project: ComposioProject }
+  membership?: number // Its team entry (see `membershipIn`); absent on earlier rows.
   identity: string | null
   /** `active_key`: a key connection, a value earlier builds do not treat as active. */
   status: 'active' | 'active_key' | 'needs_reconnect'
@@ -52,6 +54,7 @@ export type PendingConnection = {
   expiresAt: Date
   /** Absent on attempts saved by an earlier build. */
   openedAt?: Date
+  membership?: number // The team entry it was opened in; absent on earlier attempts.
   /** A completion is turning it into a connection right now. */
   processing?: boolean
   /** Its member was deleted while Composio opened the link. */
@@ -148,6 +151,7 @@ export function ready() {
     migratePendingIndexes(),
     pendingConnections().createIndex({ teamId: 1, userId: 1 }),
     pendingConnections().createIndex({ nextAttemptAt: 1, expiresAt: 1 }),
+    canonicalIds(),
   ]).catch((error: unknown) => {
     indexes = undefined
     throw error
@@ -253,33 +257,6 @@ export async function mintCompletionCode(state: string) {
 }
 
 export const COMPOSIO_NAME_PREFIX = 'composio-'
-
-/** Names and numbers (MEP-74) of a member's catalog connections of one service, in their private space. */
-export async function composioNameSource(service: string, userId: string) {
-  if (!service.startsWith(COMPOSIO_NAME_PREFIX)) return
-  const toolkit = service.slice(COMPOSIO_NAME_PREFIX.length)
-  const load = () =>
-    composioConnections()
-      .find(
-        { userId, toolkit },
-        { projection: { serviceName: 1, identity: 1, createdAt: 1 }, sort: { createdAt: 1 } },
-      )
-      .toArray()
-  const rows = await load()
-  const label = rows[0]?.serviceName ?? toolkit
-
-  return {
-    label,
-    load: async () =>
-      (await load()).map(({ _id, identity, createdAt }) => ({
-        id: _id.toHexString(),
-        createdAt,
-        fallback: identity ?? label,
-        visible: true,
-        editable: true,
-      })),
-  }
-}
 
 /** The account Composio holds for this attempt, when it is active and exactly the one asked for. */
 export async function verifiedComposioAccount(request: Request, pending: PendingConnection) {

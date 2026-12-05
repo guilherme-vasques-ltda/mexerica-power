@@ -247,3 +247,23 @@ describe('DELETE /', () => {
     expect(deletedTeams).toEqual([])
   })
 })
+
+describe('PUT /allowed-email-domains', () => {
+  const enable = (email: string) =>
+    createApp('team-1', email).request('/allowed-email-domains', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ enabled: true }),
+    })
+
+  test('refuses a personal or temporary email domain for automatic recognition', async () => {
+    for (const email of ['bryan@gmail.com', 'bryan@outlook.com', 'bryan@mailinator.com']) {
+      const response = await enable(email)
+
+      expect(response.status).toBe(400)
+      expect(await response.json()).toMatchObject({
+        error: { code: 'public_domain_not_allowed' },
+      })
+    }
+  })
+})

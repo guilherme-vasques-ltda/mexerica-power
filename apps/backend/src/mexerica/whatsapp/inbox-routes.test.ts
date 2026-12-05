@@ -94,8 +94,20 @@ function setup(settings = on, withInbox = true) {
       calls.push('wipe')
     },
   }
+  const numbers = memoryNumberStore()
   const app = createMexericaWhatsappRoutes(settings, {
-    numbers: memoryNumberStore(),
+    numbers,
+    replyList: {
+      add: async (botId, id) => {
+        calls.push(`list:add:${botId === bot && id === contactId}`)
+      },
+      remove: async (botId, id) => {
+        calls.push(`list:remove:${botId === bot && id === contactId}`)
+      },
+      clear: async (botId) => {
+        calls.push(`list:clear:${botId === bot}`)
+      },
+    },
     link: () => ({ connected: () => false }) as unknown as WhatsappLink,
     ownBot: async (userId, teamId, botId) => userId === owner && teamId === team && botId === bot,
     ...(withInbox ? { inbox } : {}),
@@ -114,7 +126,7 @@ function setup(settings = on, withInbox = true) {
     return { status: response.status, body: text ? JSON.parse(text) : null }
   }
 
-  return { call, calls }
+  return { call, calls, numbers }
 }
 
 describe('WhatsApp inbox routes', () => {
@@ -152,7 +164,9 @@ describe('WhatsApp inbox routes', () => {
   })
 
   test('marks, reads and deletes a conversation, and deletes the whole inbox', async () => {
-    const { call, calls } = setup()
+    const { call, calls, numbers } = setup()
+
+    await numbers.ensure({ botId: bot, teamId: team, ownerId: owner })
 
     expect(
       (await call('PATCH', `${base}/contacts/${contactId}`, 'owner', { marked: true })).body.marked,
@@ -173,12 +187,23 @@ describe('WhatsApp inbox routes', () => {
       404,
     )
     expect((await call('DELETE', `${base}/inbox`)).body).toEqual({ deleted: true })
+    // Marking, deleting a conversation and deleting the inbox each change who the bot may answer.
+    // The number's reply list changes first; the inbox mark follows it.
+    expect(
+      (await call('PATCH', `${base}/contacts/${contactId}`, 'owner', { marked: false })).status,
+    ).toBe(200)
     expect(calls).toEqual([
+      'list:add:true',
       'update:{"marked":true}',
       'update:{"read":true}',
+      'list:remove:true',
       'forget',
+      'list:remove:false',
       'forget',
+      'list:clear:true',
       'wipe',
+      'list:remove:true',
+      'update:{"marked":false}',
     ])
   })
 

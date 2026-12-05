@@ -26,6 +26,8 @@ export type StorageLocation =
       connectionId?: string
       bucket: string
       region: string
+      /** The operator's endpoint, for a managed file: the bucket name alone is not its place. */
+      endpoint?: string
     }
 
 export type StorageSpace = {
@@ -37,6 +39,8 @@ export type StorageSpace = {
   /** Whose quota the space counts against. */
   payerUserId: string
   location: StorageLocation
+  /** Bumped by every write that settles bytes against the payer, so those writes never overlap. */
+  revision?: number
   createdAt: Date
   updatedAt: Date
 }
@@ -49,7 +53,8 @@ export type StorageFileOrigin =
   | { kind: 'export' }
   | { kind: 'backup' }
 
-export type StorageFileState = 'pending' | 'ready' | 'unavailable'
+/** 'discarding' is an upload that never arrived, claimed by the clean-up before its bytes go. */
+export type StorageFileState = 'pending' | 'uploading' | 'discarding' | 'ready' | 'unavailable'
 
 export type StorageFile = {
   _id: string
@@ -69,11 +74,15 @@ export type StorageFile = {
   /** Set while the file is in the trash; it still counts against the quota. */
   trashedAt?: Date
   purgeAfter?: Date
+  /** Set while the file is being deleted for good; it can no longer be restored. */
+  purgingAt?: Date
+  /** Room held against the payer's limit until the bytes are in or the upload is dropped. */
+  reserved?: true
   createdAt: Date
   updatedAt: Date
 }
 
-export type StorageConnectionService = 'r2' | 'aws' | 'b2' | 'bunny' | 's3'
+export type StorageConnectionService = 'r2' | 'aws' | 'b2' | 'bunny' | 'mamute' | 's3'
 
 /** A person's or team's own bucket. The secret is sealed and never leaves the server. */
 export type StorageConnection = {
@@ -87,13 +96,30 @@ export type StorageConnection = {
   /** The last characters of the access key id, the only part an API ever shows. */
   accessKeyIdTail: string
   secret: EncryptedEnvelope
-  state: 'ok' | 'reconnect'
+  /** 'retired' once disconnected or replaced: no new file goes there, its files still open. */
+  state: 'ok' | 'reconnect' | 'retired'
+  /** Bumped by every new file placed in it, so a disconnect running at the same time waits. */
+  revision?: number
+  /**
+   * Set on every save and when it stops taking new files. A day later, its keys go if no pointer
+   * and no file use it, so keys a lost race saved never stay behind.
+   */
+  idleSince?: Date
   createdAt: Date
   updatedAt: Date
 }
 
+/** Which connection a person's new files go to in a team; the one place that switches. */
+export type StorageConnectionHead = {
+  _id: string
+  teamId: string
+  userId: string
+  connectionId: string
+  updatedAt: Date
+}
+
 /** Bytes a user pays for, across every space whose payer they are, trash included. */
-export type StorageUsage = { _id: string; bytes: number; updatedAt: Date }
+export type StorageUsage = { _id: string; bytes: number; reserved?: number; updatedAt: Date }
 
 /** A user's limit, written only by an admin route or the commercial server. None means no limit. */
 export type StorageQuota = {

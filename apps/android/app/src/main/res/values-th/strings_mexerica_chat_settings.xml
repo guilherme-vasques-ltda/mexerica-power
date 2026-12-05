@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">ชื่อ Bot</string>
+    <string name="mexerica_chat_settings_bot_avatar">รูปของ Bot</string>
+    <string name="mexerica_chat_settings_bot_model_config">การตั้งค่าโมเดล</string>
+    <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
+    <string name="mexerica_chat_settings_before">ก่อน</string>
+    <string name="mexerica_chat_settings_after">หลัง</string>
+    <string name="mexerica_chat_settings_empty">(ว่าง)</string>
+    <string name="mexerica_chat_settings_expires">ใช้ได้ถึง %1$s</string>
+    <string name="mexerica_chat_settings_authorize">อนุญาต</string>
+    <string name="mexerica_chat_settings_keep">คงไว้ตามเดิม</string>
+    <string name="mexerica_chat_settings_executing">กำลังเปลี่ยน…</string>
+    <string name="mexerica_chat_settings_done">เรียบร้อย เปลี่ยนการตั้งค่าแล้ว</string>
+    <string name="mexerica_chat_settings_failed">ไม่ได้เปลี่ยน ไม่มีอะไรเปลี่ยนแปลง</string>
+    <string name="mexerica_chat_settings_refused">คงไว้ตามเดิม ไม่มีอะไรเปลี่ยนแปลง</string>
+    <string name="mexerica_chat_settings_expired">ข้อเสนอนี้หมดอายุแล้ว ไม่มีอะไรเปลี่ยนแปลง</string>
+    <string name="mexerica_chat_settings_load_failed">โหลดการเปลี่ยนการตั้งค่านี้ไม่ได้</string>
+    <string name="mexerica_chat_settings_error_not_allowed">ไม่ได้บันทึกการตัดสินใจ: เฉพาะคุณที่ลงชื่อเข้าใช้แอปเท่านั้นที่ตัดสินใจเรื่องนี้ได้</string>
+    <string name="mexerica_chat_settings_error_not_found">ไม่ได้บันทึกการตัดสินใจ: ไม่มีข้อเสนอนี้แล้ว</string>
+    <string name="mexerica_chat_settings_error_decided">ไม่ได้บันทึกการตัดสินใจ: ข้อเสนอนี้ถูกตัดสินใจไปแล้ว</string>
+    <string name="mexerica_chat_settings_error_busy">ไม่ได้บันทึกการตัดสินใจ: มีการเปลี่ยนการตั้งค่านี้อีกรายการกำลังทำอยู่ ลองอีกครั้งในอีกสักครู่</string>
+    <string name="mexerica_chat_settings_error_not_open">ไม่ได้บันทึกการตัดสินใจ: การ์ดนี้ไม่ได้เปิดอยู่แล้ว</string>
+    <string name="mexerica_chat_settings_error_changed">ไม่ได้บันทึกการตัดสินใจ: การตั้งค่าเปลี่ยนไปหลังจากเสนอ ไม่มีอะไรเปลี่ยนแปลง</string>
+    <string name="mexerica_chat_settings_error_failed">ไม่ได้บันทึกการตัดสินใจ ลองอีกครั้งในอีกสักครู่</string>
+    <string name="mexerica_chat_settings_tool_read">กำลังอ่านการตั้งค่า</string>
+    <string name="mexerica_chat_settings_tool_propose">กำลังเสนอการเปลี่ยนการตั้งค่า</string>
+    <string name="mexerica_chat_settings_unknown">ไม่สามารถยืนยันได้ว่าการเปลี่ยนแปลงนี้เป็นอย่างไร</string>
+    <string name="mexerica_chat_settings_other_team">เปิดทีมของการสนทนานี้เพื่อดูการเปลี่ยนแปลงนี้</string>
+    <string name="mexerica_chat_settings_detail_read">อ่านการตั้งค่าแล้ว</string>
+    <string name="mexerica_chat_settings_detail_proposed">เสนอการเปลี่ยนแปลงแล้ว ดูการ์ดเพื่ออนุญาต</string>
+    <string name="mexerica_chat_settings_detail_read_failed">อ่านการตั้งค่าไม่ได้</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">เสนอการเปลี่ยนแปลงไม่ได้</string>
+    <string name="mexerica_chat_settings_check_again">ตรวจสอบอีกครั้ง</string>
+</resources>

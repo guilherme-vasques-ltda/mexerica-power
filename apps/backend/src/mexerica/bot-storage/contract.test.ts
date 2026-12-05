@@ -23,7 +23,22 @@ const routes = new Hono()
   .use('*', requireAuth)
   .route(
     '/agent',
-    createBotStorageRoutes(() => ({ enabled, dir: '' })),
+    createBotStorageRoutes({
+      settings: () => ({
+        enabled,
+        shared: false,
+        dir: '',
+        maxFileBytes: 1,
+        trashDays: 1,
+        concurrentUploads: 1,
+        s3: false,
+        s3Endpoints: [],
+        encryptionKeyId: 'v1',
+        managed: null,
+        freeBytes: 0,
+        alertBytes: null,
+      }),
+    }),
   )
   .onError(errorHandler)
 const real = new Hono().route('/agent', agent).onError(errorHandler)
@@ -44,7 +59,7 @@ test('capabilities are absent while the flag is off, so an app shows nothing new
 
 test('capabilities announce bot storage once the operator turns it on', async () => {
   enabled = true
-  expect(await (await capabilities()).json()).toEqual({ botStorage: true })
+  expect(await (await capabilities()).json()).toEqual({ botStorage: true, botStorageQuota: true })
 })
 
 test('capabilities need a signed-in caller', async () => {
@@ -93,4 +108,26 @@ test('the disk root never reaches Nuphos’s folder through a link', () => {
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
+})
+
+test('only a server whose operator set up their own bucket offers its free space', () => {
+  const managed = {
+    endpoint: 'https://bucket.example.test',
+    bucket: 'arquivos',
+    region: 'auto',
+    accessKeyId: 'id',
+    secretAccessKey: 'segredo',
+  }
+
+  expect(botStorageCapabilities({ enabled: true, managed: null })).not.toHaveProperty(
+    'botStorageManaged',
+  )
+  expect(botStorageCapabilities({ enabled: true })).not.toHaveProperty('botStorageManaged')
+  expect(botStorageCapabilities({ enabled: false, managed })).toEqual({})
+  expect(botStorageCapabilities({ enabled: true, managed })).toMatchObject({
+    botStorageManaged: true,
+  })
+  expect(JSON.stringify(botStorageCapabilities({ enabled: true, managed }))).not.toContain(
+    'bucket.example.test',
+  )
 })

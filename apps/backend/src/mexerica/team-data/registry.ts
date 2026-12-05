@@ -1,0 +1,298 @@
+// What Mexerica keeps in its own collections, and what happens to each piece when a team is
+// exported to a ZIP, imported from one, deleted, or when its person deletes the account (MEP-183).
+// Every collection Mexerica creates is listed here; registry.test.ts fails on one that is not.
+import { ObjectId } from 'mongodb'
+
+import { db } from '@/lib/db'
+import { users } from '@/lib/identity/shared'
+
+import { PLUGINS_BRAND_NAME } from '../brand'
+import {
+  deleteAllComposioConnections,
+  deleteTeamComposioConnections,
+} from '../composio-connection-flow'
+import { composioConnections } from '../composio-connections'
+import { deleteAllVoiceKeys } from '../voice/key-store'
+
+import { FEATURE_TEAM_DATA } from './feature-data'
+import {
+  eraseDepartureMarks,
+  escape,
+  noRevocationLeft,
+  prefix,
+  pullNames,
+  sameTeam,
+  signInErasers,
+  sweepErasedAccounts,
+  teamPrefix,
+} from './sign-in-erasure'
+import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
+
+import type { Exclusion } from '@/lib/team-migration/report'
+import type { ClientSession } from 'mongodb'
+
+export type TeamDataEntry = {
+  collection: string
+  holds: string
+  /**
+   * Nothing of Mexerica's travels in the team ZIP yet: the ZIP's parts are fixed, and an extra
+   * part would make the ZIP unreadable to a server one version behind. Data that should travel
+   * needs that part designed first.
+   */
+  exported: false
+  why: string
+  /** Lines added to the ZIP's reconnect checklist, for what the person must set up again. */
+  reconnect?: (teamId: string, session: ClientSession) => Promise<Exclusion[]>
+  /** Erases the team's rows once a deleted team's 30 days are over. */
+  eraseTeam?: (teamId: string) => Promise<unknown>
+  /** Erases the person's rows once their account deletion is due. */
+  eraseAccount?: (userId: string) => Promise<unknown>
+  /** Rows a Mongo TTL index removes on its own, within this time. */
+  expiresWithin?: string
+  /** Why rows stay after a deletion, when they must. */
+  keptBecause?: string
+  /**
+   * Runs on every pass, for rows a stopped writer may leave after a receipt; teams deleted before
+   * `deletedBefore` are past their 30 days.
+   */
+  sweep?: (deletedBefore: Date) => Promise<unknown>
+}
+
+const collection = (name: string) =>
+  db().collection<{ _id: string } & Record<string, unknown>>(name)
+
+export { signInErasers }
+
+const signIns = signInErasers(deleteTeamComposioConnections, deleteAllComposioConnections)
+
+/** The account itself was erased, so nothing can write for it again. */
+export const identityGone = async (userId: string) =>
+  ObjectId.isValid(userId) &&
+  !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
+
+export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: 'mexerica_connection_names',
+    holds: 'The names people give their connections',
+    exported: false,
+    why: 'Each name belongs to a connection, and connections are not migrated',
+    eraseTeam: async (teamId) => {
+      await collection('mexerica_connection_names').deleteMany({
+        _id: { $in: [teamPrefix(`team:${teamId}:`), new RegExp(`^mcp:${escape(teamId)}$`, 'i')] },
+      })
+      // A person's own names list holds the names of their connections in every team.
+      await pullNames(teamPrefix(`team:${teamId}:`))
+    },
+    eraseAccount: (userId) =>
+      collection('mexerica_connection_names').deleteMany({
+        _id: prefix(`personal:${userId}:`),
+      }),
+  },
+  {
+    collection: 'mexerica_composio_connections',
+    holds: `Each person's ${PLUGINS_BRAND_NAME} sign-ins in a team`,
+    exported: false,
+    why: 'A sign-in to another service is a credential',
+    // One line for the whole team: the exporter does not see which services each member connected.
+    reconnect: async (teamId, session) =>
+      (await composioConnections().findOne(
+        { teamId: sameTeam(teamId) },
+        { session, projection: { _id: 1 } },
+      ))
+        ? [
+            {
+              category: 'mexerica:plugins-connection',
+              reason: `${PLUGINS_BRAND_NAME} sign-ins are personal credentials and are not migrated`,
+              nextAction: `Each member connects their services again through ${PLUGINS_BRAND_NAME}, names them and chooses again which Bots may use them`,
+            },
+          ]
+        : [],
+    ...signIns,
+  },
+  {
+    collection: 'mexerica_composio_connection_pending',
+    holds: 'Sign-ins started and not finished, and revocations still to confirm',
+    exported: false,
+    why: 'Work in progress against another service',
+    ...signIns,
+  },
+  {
+    collection: 'mexerica_composio_revocations',
+    holds: `Accounts still to delete at ${PLUGINS_BRAND_NAME} after someone left a team`,
+    exported: false,
+    why: 'Work in progress against another service',
+    // A revocation the provider has not confirmed holds the receipt, failed ones included.
+    eraseTeam: (teamId) => noRevocationLeft({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => noRevocationLeft({ userId: sameTeam(userId) }),
+  },
+  {
+    collection: 'mexerica_composio_departures',
+    holds: 'When each person left each team, so a late sign-in is refused',
+    exported: false,
+    why: 'Internal guard',
+    eraseTeam: eraseDepartureMarks,
+    sweep: sweepErasedAccounts,
+    eraseAccount: async (userId) => {
+      if (await identityGone(userId))
+        await collection('mexerica_composio_departures').deleteMany({ userId: sameTeam(userId) })
+    },
+  },
+  {
+    collection: 'mexerica_composio_members',
+    holds: 'A counter per person that serializes their sign-ins',
+    exported: false,
+    why: 'Internal lock',
+    // Its removal mark blocks new sign-ins, so it stays while the account can still sign in.
+    eraseAccount: async (userId) => {
+      if (await identityGone(userId))
+        await collection('mexerica_composio_members').deleteOne({ _id: userId })
+    },
+  },
+  {
+    collection: 'mexerica_composio_action_log',
+    holds: `What each Bot did through a ${PLUGINS_BRAND_NAME} connection`,
+    exported: false,
+    why: 'Audit record of the source server',
+    eraseTeam: (teamId) =>
+      collection('mexerica_composio_action_log').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) =>
+      collection('mexerica_composio_action_log').deleteMany({ ownerUserId: userId }),
+    expiresWithin: '180 days',
+  },
+  {
+    collection: 'mexerica_composio_action_rate',
+    holds: 'Per-minute counters of Bot actions',
+    exported: false,
+    why: 'Rate limit state',
+    expiresWithin: '2 minutes',
+  },
+  {
+    collection: 'mexerica_connection_policies',
+    holds: 'Which Bot may use which connection, and for what',
+    exported: false,
+    why: 'Each rule names a connection, and connections are not migrated',
+    reconnect: async (teamId, session) =>
+      (await collection('mexerica_connection_policies').findOne(
+        { teamId: sameTeam(teamId) },
+        { session },
+      ))
+        ? [
+            {
+              category: 'mexerica:connection-permissions',
+              reason:
+                'What each Bot may do with each connection belongs to connections that are not migrated',
+              nextAction:
+                'After reconnecting, choose again in each Bot which connections it may use',
+            },
+          ]
+        : [],
+    eraseTeam: (teamId) =>
+      collection('mexerica_connection_policies').deleteMany({ teamId: sameTeam(teamId) }),
+  },
+  {
+    collection: 'mexerica_gmail_account_owners',
+    holds: "A person's Gmail account list version, and which account each team used before",
+    exported: false,
+    why: 'Belongs to personal credentials',
+    eraseTeam: (teamId) =>
+      db()
+        .collection<{ _id: string; legacy?: { teamId: string }[] }>('mexerica_gmail_account_owners')
+        .updateMany(
+          { 'legacy.teamId': sameTeam(teamId) },
+          { $pull: { legacy: { teamId: sameTeam(teamId) } } },
+        ),
+    eraseAccount: (userId) =>
+      collection('mexerica_gmail_account_owners').deleteOne({ _id: userId }),
+  },
+  {
+    collection: 'mexerica_gmail_policy_migrations',
+    holds: 'Marks that a Bot’s Gmail rules were moved to the general rules',
+    exported: false,
+    why: 'Internal upgrade marker',
+    eraseTeam: (teamId) =>
+      collection('mexerica_gmail_policy_migrations').deleteMany({
+        _id: teamPrefix(`${teamId}:`),
+      }),
+  },
+  {
+    collection: 'mexerica_ai_gateway_usage',
+    holds: 'Usage of the included AI models, per person and team',
+    exported: false,
+    why: 'Usage record of the source server',
+    eraseTeam: (teamId) =>
+      collection('mexerica_ai_gateway_usage').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => collection('mexerica_ai_gateway_usage').deleteMany({ userId }),
+  },
+  {
+    collection: 'mexerica_ai_gateway_counters',
+    holds: 'Daily counters of the included AI models',
+    exported: false,
+    why: 'Rate limit state',
+    expiresWithin: '2 days',
+  },
+  {
+    collection: 'mexerica_voice_keys',
+    holds: "Each person's sealed voice keys",
+    exported: false,
+    why: 'A key is a secret, and it belongs to the person, not the team',
+    reconnect: () =>
+      Promise.resolve([
+        {
+          category: 'mexerica:voice-keys',
+          reason: 'Voice keys are personal secrets and stay with each account on the source server',
+          nextAction: 'On another server, each member adds their voice keys again in Settings',
+        },
+      ]),
+    eraseAccount: deleteAllVoiceKeys,
+  },
+  {
+    collection: 'mexerica_voice_counters',
+    holds: 'Per-person voice usage counters',
+    exported: false,
+    why: 'Rate limit state',
+    expiresWithin: 'two of its counting windows',
+  },
+  {
+    collection: 'mexerica_reaction_preferences',
+    holds: "Each person's choice for the bot's reactions and emoji",
+    exported: false,
+    why: 'A preference of the account, not of the team',
+    eraseAccount: (userId) =>
+      collection('mexerica_reaction_preferences').deleteOne({ _id: userId }),
+  },
+  {
+    collection: 'mexerica_composio_setup_requests',
+    holds: `Which ${PLUGINS_BRAND_NAME} services a member asked an admin to set up`,
+    exported: false,
+    why: 'A request for this server, about services set up on it',
+    eraseTeam: (teamId) =>
+      collection('mexerica_composio_setup_requests').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => collection('mexerica_composio_setup_requests').deleteMany({ userId }),
+  },
+  {
+    collection: 'mexerica_composio_generic_key_configs',
+    holds: `Which ${PLUGINS_BRAND_NAME} key setup this server uses for each service`,
+    exported: false,
+    why: 'A setting of this server, not of a team',
+    keptBecause: "It holds only a service name and the server's own setup id",
+  },
+  ...WHATSAPP_TEAM_DATA,
+  ...FEATURE_TEAM_DATA,
+  {
+    collection: 'mexerica_data_erasures',
+    holds: 'Which deleted team or account already had this data erased, and when',
+    exported: false,
+    why: 'Record of the source server',
+    keptBecause: 'It is the proof of the erasure, and holds only an internal id and a date',
+  },
+]
+
+/** The checklist lines Mexerica adds to a team ZIP, after the ones the ZIP already has. */
+export async function writeMexericaReconnect(
+  teamId: string,
+  session: ClientSession,
+  exclusions: Exclusion[],
+) {
+  for (const entry of MEXERICA_TEAM_DATA)
+    if (entry.reconnect) exclusions.push(...(await entry.reconnect(teamId, session)))
+}

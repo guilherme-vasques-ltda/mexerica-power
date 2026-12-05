@@ -9,6 +9,7 @@ import { mintPreviewMcpToken, verifyPreviewMcpToken } from '@/lib/claude-code-pr
 import { inheritRevocation, isTokenRevoked } from '@/lib/internal-token/revocation'
 import { logEvent } from '@/lib/observability'
 import { redisEnabled, withRedis } from '@/lib/redis'
+import { hasDisposableAccount } from '@/mexerica/disposable-account'
 import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
@@ -207,7 +208,8 @@ export async function exchangeConversationToken(
   }
   const ref = await verifyAgentForActor(claims.sub, claims.own, claims.sid)
 
-  if (!ref) return fail('invalid_grant', 'The subject token’s conversation is no longer available')
+  if (!ref || (await hasDisposableAccount(claims.sub)))
+    return fail('invalid_grant', 'The subject token’s conversation is no longer available')
   const agent: AgentRef = claims.lim ? { ...ref, credentialLimit: claims.lim } : ref
   const narrowed = refs.length ? await limitFor(agent, claims.tid, refs) : null
 

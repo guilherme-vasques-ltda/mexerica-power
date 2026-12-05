@@ -64,6 +64,9 @@ export type SettingProposal = {
   expiresAt: string
 }
 
+/** A Bot's instructions are proposed whole, up to the server's own limit for them. */
+const VALUE_MAX = 8000
+
 const text = (value: unknown, max = 500) =>
   typeof value === 'string' && value.length <= max ? value : null
 
@@ -75,8 +78,8 @@ export function parseSettingProposal(value: unknown): SettingProposal {
     setting: text(body.setting, 100),
     label: text(body.label, 200),
     target: text(body.target, 200),
-    before: text(body.before),
-    after: text(body.after),
+    before: text(body.before, VALUE_MAX),
+    after: text(body.after, VALUE_MAX),
     expiresAt: text(body.expiresAt, 40),
   }
   const status = PROPOSAL_STATUSES.find((entry) => entry === body.status)
