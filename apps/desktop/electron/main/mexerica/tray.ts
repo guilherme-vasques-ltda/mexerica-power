@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
-import { app, Menu, nativeImage, Tray } from 'electron'
+import { app, BrowserWindow, Menu, nativeImage, Tray } from 'electron'
 
 import { BRAND_NAME } from '../../../src/mexerica/brand.ts'
 import { onMainLocaleChange } from '../i18n-electron.ts'
@@ -13,26 +13,60 @@ import type { AppIconId } from '../../../src/mexerica/appIcons.ts'
 
 let tray: Tray | null = null
 let installing = false
+let probing: Promise<boolean> | null = null
+let hasHost: () => Promise<boolean> = () => Promise.resolve(true)
+let hidOnClose = false
 
 /**
  * Whether closing the last window hides the app instead of quitting it. A Mac app always
  * outlives its windows; on Windows and Linux only while its icon sits in the tray, where
- * the person can open it again or quit it.
+ * the person can open it again or quit it. On Linux the tray can be gone, or not known yet
+ * at launch: the window hides, and the app quits if no tray turns out to show the icon.
  */
 export function closeHidesLastWindow(): boolean {
-  return process.platform === 'darwin' || tray !== null
+  if (process.platform === 'darwin') return true
+  if (process.platform !== 'linux') return tray !== null
+  if (!tray && !probing) return false
+  hidOnClose = true
+  if (!probing) void probeTrayHost()
+
+  return true
+}
+
+/** Asks for the tray once at a time; with none, the icon goes and a hidden app quits. */
+async function probeTrayHost(): Promise<boolean> {
+  probing ??= hasHost().finally(() => {
+    probing = null
+  })
+  const found = await probing
+
+  if (!found) dropTray()
+
+  return found
+}
+
+function dropTray() {
+  tray?.destroy()
+  tray = null
+  console.warn('[tray] no tray on this desktop; closing the last window quits the app')
+  const visible = BrowserWindow.getAllWindows().some((w) => !w.isDestroyed() && w.isVisible())
+
+  if (hidOnClose && !visible) app.quit()
 }
 
 const run = async (file: string, args: string[]) =>
   (await promisify(execFile)(file, args, { timeout: 2000 })).stdout
 
 /**
- * Electron shows a Linux tray icon through the StatusNotifierItem host. GNOME without the
- * AppIndicator extension has none, and the icon would never appear: the app would then
- * vanish on close with no way to quit it, so there it keeps quitting as before.
+ * Electron shows a Linux tray icon through StatusNotifierItem, and a panel shows it only when
+ * it registered as a host with the watcher. GNOME without the AppIndicator extension has
+ * neither, and the icon would never appear: the app would then vanish on close with no way
+ * to quit it, so there it keeps quitting as before.
  */
 export async function linuxHasTrayHost(): Promise<boolean> {
   const watcher = 'org.kde.StatusNotifierWatcher'
+  const path = '/StatusNotifierWatcher'
+  const property = 'IsStatusNotifierHostRegistered'
   const probes: [string, string[]][] = [
     [
       'gdbus',
@@ -40,12 +74,13 @@ export async function linuxHasTrayHost(): Promise<boolean> {
         'call',
         '--session',
         '--dest',
-        'org.freedesktop.DBus',
-        '--object-path',
-        '/org/freedesktop/DBus',
-        '--method',
-        'org.freedesktop.DBus.NameHasOwner',
         watcher,
+        '--object-path',
+        path,
+        '--method',
+        'org.freedesktop.DBus.Properties.Get',
+        watcher,
+        property,
       ],
     ],
     [
@@ -53,10 +88,11 @@ export async function linuxHasTrayHost(): Promise<boolean> {
       [
         '--session',
         '--print-reply',
-        '--dest=org.freedesktop.DBus',
-        '/org/freedesktop/DBus',
-        'org.freedesktop.DBus.NameHasOwner',
+        `--dest=${watcher}`,
+        path,
+        'org.freedesktop.DBus.Properties.Get',
         `string:${watcher}`,
+        `string:${property}`,
       ],
     ],
   ]
@@ -106,11 +142,13 @@ export async function installTray(
 ): Promise<void> {
   if (installing || (process.platform !== 'win32' && process.platform !== 'linux')) return
   installing = true
-  if (process.platform === 'linux' && !(await hasTrayHost())) {
-    installing = false
-    console.warn('[tray] no tray on this desktop; closing the last window quits the app')
+  if (process.platform === 'linux') {
+    hasHost = hasTrayHost
+    if (!(await probeTrayHost())) {
+      installing = false
 
-    return
+      return
+    }
   }
   const created = new Tray(trayImage(readAppIcon()))
 
