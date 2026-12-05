@@ -298,6 +298,13 @@ test('a preview the server refuses fails instead of playing another voice', asyn
   const heard: string[] = []
 
   Object.assign(globalThis, {
+    SpeechSynthesisUtterance: class {
+      onend: (() => void) | null = null
+      text: string
+      constructor(text: string) {
+        this.text = text
+      }
+    },
     window: {
       api: {
         mexericaSpeak: () =>
@@ -308,14 +315,18 @@ test('a preview the server refuses fails instead of playing another voice', asyn
         onMexericaStopReading: () => () => undefined,
       },
       speechSynthesis: {
-        getVoices: () => [],
-        speak: (u: { text: string }) => heard.push(u.text),
+        getVoices: () => [{ lang: 'en-US', localService: true, default: true }],
+        speak: (utterance: { text: string; onend: (() => void) | null }) => {
+          heard.push(utterance.text)
+          setTimeout(() => utterance.onend?.(), 0)
+        },
         cancel: () => undefined,
       },
     },
   })
   await assert.rejects(
     readAloud('preview', 'Oi', 'openai', { model: 'gpt-4o-mini-tts', voice: 'cedar' }),
+    /"code":"not_found"/,
   )
   assert.deepEqual(heard, [])
 })
