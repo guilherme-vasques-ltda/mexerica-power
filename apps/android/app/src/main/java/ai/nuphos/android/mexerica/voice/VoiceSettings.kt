@@ -50,6 +50,7 @@ fun MexericaVoiceSettings() {
     Text(stringResource(R.string.mexerica_voice_privacy))
     Text(stringResource(R.string.mexerica_voice_limits, maxOf(1, offer.maxCallSeconds / 60), offer.silenceSeconds),
         style = MaterialTheme.typography.bodySmall)
+    if (offer.insecureServer) Text(stringResource(R.string.mexerica_voice_insecure_server), style = MaterialTheme.typography.bodySmall)
     if (offer.tts.isNotEmpty()) ReadAloudPicker(offer, LocalAuthSession.current.user?.id)
     val api = remember(token) { token?.let(::VoiceApi) }
     if (api != null && offer.keys.isNotEmpty()) VoiceKeys(api, offer.keys) { VoiceOffer.refresh(token, force = true) }

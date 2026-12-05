@@ -2,8 +2,10 @@ import { BrowserWindow } from 'electron'
 
 import {
   capabilitiesFromResponse,
+  offerForOrigin,
   parseVoiceKey,
   parseVoiceKeys,
+  voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
@@ -36,10 +38,13 @@ export async function readVoiceCapabilities() {
 
   stillCurrent(account)
 
-  return capabilitiesFromResponse(res.status, text)
+  return offerForOrigin(account.api, capabilitiesFromResponse(res.status, text))
 }
 
 const keyPath = (provider: VoiceProvider) => `/mexerica-voice/keys/${encodeURIComponent(provider)}`
+
+const INSECURE_SERVER =
+  'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.'
 
 /** The only answers passed to the window; anything else from the server or a proxy is dropped,
  * since a body that echoed the request would carry the key. */
@@ -69,6 +74,8 @@ async function voiceRequest(
   const account = await signedIn()
   let res: Response
 
+  if (body !== undefined && !voiceOriginIsSafe(account.api))
+    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
   try {
     res = await fetch(`${account.api}${path}`, {
       method,

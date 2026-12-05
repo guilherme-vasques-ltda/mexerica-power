@@ -107,6 +107,12 @@ export function createMexericaVoiceRoutes(
     c.header('Cache-Control', 'no-store')
     await next()
   })
+  // Removing a saved key only needs the person's own session: it works with voice off or consent withdrawn.
+  app.delete('/keys/:provider', requireAuth, requireVoicePerson, async (c) => {
+    await deps.store.remove(c.get('userId'), providerOf(c.req.param('provider')))
+
+    return c.body(null, 204)
+  })
   app.use('*', requireAuth, requireVoicePerson, requireVoiceConsent(deps.consented))
   app.use('/keys/*', async (c, next) => {
     if (await deps.deletionPending(c.get('userId'))) await refuseDeleted(c.get('userId'))
@@ -212,12 +218,6 @@ export function createMexericaVoiceRoutes(
     })
 
     return c.body(audio.body, 200, { 'Content-Type': audio.type, 'Cache-Control': 'no-store' })
-  })
-
-  app.delete('/keys/:provider', requireEnabled, async (c) => {
-    await deps.store.remove(c.get('userId'), providerOf(c.req.param('provider')))
-
-    return c.body(null, 204)
   })
 
   return app

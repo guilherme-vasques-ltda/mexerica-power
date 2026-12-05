@@ -10,6 +10,7 @@ enum VoiceAPI {
             case "voice_key_malformed": String(localized: "This does not look like an API key.")
             case "voice_key_checks_limited": String(localized: "Too many key checks. Try again later.")
             case "voice_key_missing": String(localized: "Add a working key for this voice in Settings > Voice.")
+            case "voice_insecure_server": String(localized: "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.")
             case "voice_provider_limited": String(localized: "The provider is limiting requests. Wait a few minutes and try again.")
             case "voice_speech_limited": String(localized: "The voice provider is busy. Try again later.")
             default: String(localized: "Could not reach the voice provider. Try again.")
@@ -22,7 +23,7 @@ enum VoiceAPI {
         let (data, status) = try await send("GET", "mexerica-voice/capabilities", token: token)
         if status == 404 || status == 403 { return nil }
         guard (200..<300).contains(status) else { throw NuphosAPI.Failure.http(status, message: nil) }
-        return VoiceCapabilities.parse(data)
+        return VoiceCapabilities.parse(data)?.forOrigin(NuphosAPI.baseURL(for: token))
     }
 
     static func keys(token: String) async throws -> [VoiceKey] {
@@ -71,7 +72,9 @@ enum VoiceAPI {
     }
 
     static func send(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30) async throws -> (Data, Int) {
-        var request = URLRequest(url: NuphosAPI.baseURL(for: token).appending(path: path))
+        let origin = NuphosAPI.baseURL(for: token)
+        if body != nil, !VoiceCapabilities.originIsSafe(origin) { throw Refused(code: "voice_insecure_server") }
+        var request = URLRequest(url: origin.appending(path: path))
         request.httpMethod = method
         request.timeoutInterval = timeout
         request.cachePolicy = .reloadIgnoringLocalCacheData

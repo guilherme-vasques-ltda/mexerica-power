@@ -175,6 +175,26 @@ test('with voice off the key routes do not exist', async () => {
   expect((await send('PUT', '/keys/openai', { key: KEY })).status).toBe(404)
 })
 
+test('a saved key can be removed with voice off or consent withdrawn, by its owner only', async () => {
+  const { deps, send } = harness()
+
+  await send('PUT', '/keys/openai', { key: KEY })
+  const off = createMexericaVoiceRoutes(
+    { ...on, enabled: false },
+    { ...deps, consented: () => Promise.resolve(false) },
+  ).onError(errorHandler)
+  const remove = (token: string) =>
+    off.request('/keys/openai', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
+
+  expect((await remove('nobody')).status).toBe(401)
+  expect(deps.keys.has(`${person}:openai`)).toBe(true)
+  expect((await remove('fixture-person')).status).toBe(204)
+  expect(deps.keys.has(`${person}:openai`)).toBe(false)
+  expect(
+    (await off.request('/keys', { headers: { Authorization: 'Bearer fixture-person' } })).status,
+  ).toBe(403)
+})
+
 test('a provider that is limiting requests saves nothing and keeps the old key as it was', async () => {
   const { deps, send } = harness()
 

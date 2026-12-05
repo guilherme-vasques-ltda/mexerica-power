@@ -13,6 +13,17 @@ enum VoiceCapabilitiesTests {
         let offer = parse(#"{"voice":{"version":1,"call":[],"keys":[],"realtime":[],"tts":[],"stt":[],"# + limits + "}}")
         check(offer == VoiceCapabilities(call: [], keys: [], realtime: [], tts: [], stt: [], maxCallSeconds: 1800, silenceSeconds: 60),
               "reads the version 1 offer")
+        for safe in ["https://api.example.test", "http://localhost:3000", "http://127.0.0.1:8787", "http://[::1]:3000"] {
+            check(VoiceCapabilities.originIsSafe(URL(string: safe)!), "voice may go to \(safe)")
+        }
+        for unsafe in ["http://api.example.test", "http://192.168.1.20:3000", "http://localhost.example.test", "http://127.0.0.2", "ftp://localhost"] {
+            check(!VoiceCapabilities.originIsSafe(URL(string: unsafe)!), "voice never goes to \(unsafe)")
+        }
+        let full = VoiceCapabilities(call: ["speech"], keys: ["openai"], realtime: [], tts: ["openai"], stt: ["openai"], maxCallSeconds: 1800, silenceSeconds: 60)
+        check(full.forOrigin(URL(string: "https://api.example.test")!) == full, "an HTTPS server keeps its offer")
+        check(full.forOrigin(URL(string: "http://api.example.test")!)
+              == VoiceCapabilities(call: [], keys: [], realtime: [], tts: [], stt: [], maxCallSeconds: 1800, silenceSeconds: 60, insecureServer: true),
+              "a plain HTTP server only says why voice is off")
         check(parse("{}") == nil, "a server with voice off leaves it hidden")
         check(parse("not json") == nil, "a broken answer leaves it hidden")
         check(parse(#"{"voice":{"version":2,"# + limits + "}}") == nil, "an unknown version is refused")

@@ -32,7 +32,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             when {
                 response.code == 404 || response.code == 403 -> null
                 !response.isSuccessful -> throw IOException("voice capabilities: HTTP ${response.code}")
-                else -> VoiceCapabilities.parse(response.body.string())
+                else -> VoiceCapabilities.parse(response.body.string())?.forOrigin(origin)
             }
         }
     }
@@ -101,6 +101,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
     }
 
     private suspend fun send(method: String, path: String, body: String? = null, expect: Int? = null): String = withContext(Dispatchers.IO) {
+        if (!body.isNullOrEmpty() && !VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
         val request = Request.Builder()
             .url("$origin/mexerica-voice/$path")
             .method(method, body?.let(::oneShot))

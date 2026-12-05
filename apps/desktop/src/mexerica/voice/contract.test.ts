@@ -3,9 +3,11 @@ import { test } from 'node:test'
 
 import {
   capabilitiesFromResponse,
+  offerForOrigin,
   parseVoiceCapabilities,
   parseVoiceKey,
   parseVoiceKeys,
+  voiceOriginIsSafe,
 } from './contract.ts'
 
 const offer = {
@@ -87,4 +89,36 @@ test('saved keys show only what the server shows, and an unknown provider is lef
   assert.throws(() => parseVoiceKeys({}))
   assert.deepEqual(parseVoiceKey({ key }), key)
   assert.throws(() => parseVoiceKey({ key: { ...key, status: 'unknown' } }))
+})
+
+test('voice keys and text go only to an HTTPS server or to this computer', () => {
+  for (const safe of [
+    'https://api.example.test',
+    'http://localhost:3000',
+    'http://127.0.0.1:8787',
+    'http://[::1]:3000',
+  ])
+    assert.equal(voiceOriginIsSafe(safe), true, safe)
+  for (const unsafe of [
+    'http://api.example.test',
+    'http://192.168.1.20:3000',
+    'http://localhost.example.test',
+    'http://127.0.0.2',
+    'ws://localhost',
+    'not a url',
+  ])
+    assert.equal(voiceOriginIsSafe(unsafe), false, unsafe)
+})
+
+test('on a plain HTTP server the offer only says why voice is off, with nothing to use', () => {
+  const full = parseVoiceCapabilities({
+    voice: { ...offer, call: ['speech'], keys: ['openai'], tts: ['openai'], stt: ['openai'] },
+  })
+
+  assert.deepEqual(offerForOrigin('https://api.example.test', full), full)
+  assert.deepEqual(offerForOrigin('http://api.example.test', full), {
+    ...offer,
+    insecureServer: true,
+  })
+  assert.equal(offerForOrigin('http://api.example.test', null), null)
 })

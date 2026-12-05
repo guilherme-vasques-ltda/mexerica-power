@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_insecure_server">Suara memerlukan server dengan HTTPS. Server ini memakai HTTP tanpa enkripsi, jadi suara dimatikan di sini agar kunci dan pesan Anda tetap pribadi.</string>
+</resources>
