@@ -92,7 +92,7 @@ describe('the Nuphos reaction routes follow the flag', () => {
     expect((await app(true).request(path, { method: 'PUT' })).status).toBe(200)
   })
 
-  test('a bot’s agent token reacts only while its owner has the bot’s reactions on', async () => {
+  test('a bot’s agent token or run reacts only while its owner has the bot’s reactions on', async () => {
     const quiet = memoryStore({ [ANA]: false })
 
     expect(
@@ -107,6 +107,13 @@ describe('the Nuphos reaction routes follow the flag', () => {
         .status,
     ).toBe(200)
     expect((await app(true, quiet).request(path, { method: 'PUT' })).status).toBe(200)
+    expect(
+      (await app(true, quiet, ANA, { agentRun: true }).request(path, { method: 'PUT' })).status,
+    ).toBe(403)
+    expect(
+      (await app(true, memoryStore(), ANA, { agentRun: true }).request(path, { method: 'PUT' }))
+        .status,
+    ).toBe(200)
   })
 })
 
