@@ -520,6 +520,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
         attempts: 1,
         nextAttemptAt: new Date(now + 400 * DAY),
       } as never)
+    // Its own bucket goes on this failing pass: the receipt's note must outlive the retry.
+    await named('mexerica_storage_connections').insertOne({
+      _id: `${failing.teamId}-c`,
+      teamId: failing.teamId,
+      userId: failing.owner,
+    })
     for (const team of [failing, next]) await deleteTeam(team.teamId, team.owner)
     const due = new Date(now + TEAM_RETENTION_MS + DAY)
 
@@ -540,7 +546,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       .collection('mexerica_composio_connection_pending')
       .deleteOne({ _id: `state-${failing.teamId}` } as never)
     await eraseDueMexericaData(new Date(due.getTime() + 2 * DAY), entries)
-    expect(await receipt(`team:${failing.teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    expect(await receipt(`team:${failing.teamId}`)).toMatchObject({
+      erasedAt: expect.any(Date),
+      notes: ['own_buckets_kept_by_owner'],
+    })
+    expect(await receipt(`team:${next.teamId}`)).not.toHaveProperty('notes')
   })
 
   test('an account that goes during a run gets one more full pass before it is final', async () => {
@@ -1018,13 +1028,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     ])
     await named('mexerica_storage_spaces').insertOne({ _id: `${teamId}-s`, teamId })
     await named('mexerica_storage_files').insertOne({ _id: `${teamId}-f`, teamId })
-    await named('mexerica_storage_connection_heads').insertMany([
-      { _id: `${teamId}:${other.owner}`, teamId, userId: other.owner },
-      { _id: `${other.teamId}:${other.owner}`, teamId: other.teamId, userId: other.owner },
-    ])
     await named('mexerica_storage_connections').insertMany([
       { _id: `${teamId}-c`, teamId, userId: other.owner },
       { _id: `${other.teamId}-c`, teamId: other.teamId, userId: other.owner },
+    ])
+    await named('mexerica_storage_connection_heads').insertMany([
+      { _id: `${teamId}:${other.owner}`, teamId, userId: other.owner, connectionId: `${teamId}-c` },
+      {
+        _id: `${other.teamId}:${other.owner}`,
+        teamId: other.teamId,
+        userId: other.owner,
+        connectionId: `${other.teamId}-c`,
+      },
     ])
     await named('mexerica_transcription_usage').insertMany([
       { _id: `${owner}:2026-12`, userId: owner },
@@ -1070,6 +1085,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_whatsapp_messages', { botId: bot })).toBe(1)
     expect(await count('mexerica_storage_spaces', { teamId })).toBe(1)
     expect(await count('mexerica_storage_connections', { teamId })).toBe(1)
+    expect(await count('mexerica_storage_connection_heads', { teamId })).toBe(1)
     expect(await count('mexerica_chat_setting_proposals', { teamId })).toBe(0)
     // A pack round begun before the deletion writes nothing for the deleted team.
     await defaultWatchDeps.write({
@@ -1091,11 +1107,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       { retired: true, generation: 2 },
     )
     await named('mexerica_storage_files').deleteOne({ _id: `${teamId}-f` })
+    // The bucket's row may go before the next pass (a retired one is cleaned up): the note stays.
+    await named('mexerica_storage_connection_heads').deleteOne({ _id: `${teamId}:${other.owner}` })
+    await named('mexerica_storage_connections').deleteOne({ _id: `${teamId}-c` })
     // The bots' pace and wake records were still there: one more pass must find none.
     expect((await eraseDueMexericaData(new Date(due.getTime() + 30 * DAY), entries)).failed).toBe(1)
     expect(await receipt(`team:${teamId}`)).not.toMatchObject({ erasedAt: expect.anything() })
     expect((await eraseDueMexericaData(new Date(due.getTime() + 31 * DAY), entries)).failed).toBe(0)
-    expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    // The team kept files in a bucket of its own: what is left there stays with its owner.
+    expect(await receipt(`team:${teamId}`)).toMatchObject({
+      erasedAt: expect.any(Date),
+      notes: ['own_buckets_kept_by_owner'],
+    })
     for (const name of ['inboxes', 'contacts', 'messages']) {
       expect(await count(`mexerica_whatsapp_${name}`, { botId: bot })).toBe(0)
       expect(await count(`mexerica_whatsapp_${name}`, { botId: otherBot })).toBe(1)
@@ -1107,6 +1130,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_storage_deletions', { spaceId: `${teamId}-s` })).toBe(0)
     expect(await count('mexerica_storage_deletions', { spaceId: `${other.teamId}-s` })).toBe(1)
     expect(await count('mexerica_storage_deletions', { reason: 'r' })).toBe(3)
+    // A first use that ran past the receipt leaves a space and a bot's request: the next pass takes
+    // the request before the space that finds it.
+    await named('mexerica_storage_spaces').insertOne({ _id: `${teamId}-late-s`, teamId })
+    await named('mexerica_storage_deletions').insertOne({
+      _id: `${teamId}-late-d`,
+      spaceId: `${teamId}-late-s`,
+      reason: 'tarde',
+    })
+    await eraseDueMexericaData(new Date(due.getTime() + 32 * DAY), entries)
+    expect(await count('mexerica_storage_spaces', { _id: `${teamId}-late-s` })).toBe(0)
+    expect(await count('mexerica_storage_deletions', { _id: `${teamId}-late-d` })).toBe(0)
     for (const app of ['cards', 'grants']) {
       expect(await count(`mexerica_device_app_${app}`, { teamId })).toBe(0)
       expect(await count(`mexerica_device_app_${app}`, { teamId: other.teamId })).toBe(1)
@@ -1115,6 +1149,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_storage_connections', { teamId })).toBe(0)
     expect(await count('mexerica_storage_connections', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_storage_connection_heads', { teamId })).toBe(0)
+    expect(await count('mexerica_storage_connection_heads', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_storage_connection_heads', { teamId: other.teamId })).toBe(1)
     expect(await count('mexerica_skill_pack_installs', { _id: { $regex: `^${ours}` } })).toBe(0)
     expect(await count('mexerica_skill_pack_updates', { teamId })).toBe(0)
@@ -1135,17 +1170,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       $push: { members: { userId: new ObjectId(owner), role: 'member', joinedAt: new Date() } },
     } as never)
     await users().deleteOne({ _id: new ObjectId(owner) })
-    await named('mexerica_storage_connection_heads').insertOne({
-      _id: `${other.teamId}:${owner}`,
-      teamId: other.teamId,
-      userId: owner,
-    })
     // A team's storage that still names the person, or needs their bucket: the account waits.
     await named('mexerica_storage_connections').insertOne({
       _id: `${owner}-c`,
       teamId: other.teamId,
       userId: owner,
     })
+    await named('mexerica_storage_connection_heads').insertOne({
+      _id: `${other.teamId}:${owner}`,
+      teamId: other.teamId,
+      userId: owner,
+      connectionId: `${owner}-c`,
+    })
+    await named('mexerica_storage_usage').insertMany([
+      { _id: owner, bytes: 5, reserved: 0 },
+      { _id: other.owner, bytes: 7, reserved: 0 },
+    ])
     const rows: [string, { _id: string } & Record<string, unknown>][] = [
       ['files', { _id: `${other.teamId}-f`, teamId: other.teamId, createdBy: { userId: owner } }],
       [
@@ -1157,6 +1197,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
           location: { provider: 's3', connectionId: `${owner}-c` },
         },
       ],
+      [
+        'connection_heads',
+        {
+          _id: `${other.teamId}:${other.owner}-x`,
+          teamId: other.teamId,
+          userId: other.owner,
+          connectionId: `${owner}-c`,
+        },
+      ],
     ]
 
     for (const [at, [name, row]] of rows.entries()) {
@@ -1164,6 +1213,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + (1 + at * 9) * DAY), entries)
       expect(await receipt(`account:${owner}`)).not.toMatchObject({ erasedAt: expect.anything() })
       expect(await count('mexerica_storage_connections', { userId: owner })).toBe(1)
+      expect(await count('mexerica_storage_connection_heads', { userId: owner })).toBe(1)
+      // Still counted for the person: a space they pay for would write it back.
+      expect(await count('mexerica_storage_usage', { _id: owner })).toBe(1)
       await named(`mexerica_storage_${name}`).deleteOne({ _id: row._id })
     }
     // A bot's reason in a space on the person's bucket is blanked; another space's stays.
@@ -1181,6 +1233,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + 30 * DAY), entries)
     expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
     expect(await count('mexerica_storage_connections', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_connection_heads', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_usage', { _id: owner })).toBe(0)
+    expect(await count('mexerica_storage_usage', { _id: other.owner })).toBe(1)
+    // A storage write already running when the receipt was given leaves rows; the next pass takes them.
+    await named('mexerica_storage_connections').insertOne({
+      _id: `${owner}-late`,
+      teamId: other.teamId,
+      userId: owner,
+    })
+    await named('mexerica_storage_connection_heads').insertOne({
+      _id: `${other.teamId}:${owner}`,
+      teamId: other.teamId,
+      userId: owner,
+      connectionId: `${owner}-late`,
+    })
+    await named('mexerica_storage_spaces').insertOne({
+      _id: `${owner}-late-s`,
+      teamId: other.teamId,
+      payerUserId: owner,
+    })
+    await named('mexerica_storage_usage').insertOne({ _id: owner, bytes: 0, reserved: 3 })
+    await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + 31 * DAY), entries)
+    expect(await count('mexerica_storage_connections', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_connection_heads', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_spaces', { payerUserId: owner })).toBe(0)
+    expect(await count('mexerica_storage_usage', { _id: owner })).toBe(0)
+    expect(await count('mexerica_storage_connections', { userId: other.owner })).toBe(1)
     // A pack round begun before writes neither the person's notice nor their id in a shared one.
     const late = {
       packId: 'late',
@@ -1237,7 +1316,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_device_app_human_turns', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_device_app_grants', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_transcription_usage', { userId: other.owner })).toBe(1)
-  })
+  }, 30_000)
 
   test('a receipt from before an entry joined the registry gets that eraser once, and no one else is touched', async () => {
     const team = new ObjectId().toHexString()

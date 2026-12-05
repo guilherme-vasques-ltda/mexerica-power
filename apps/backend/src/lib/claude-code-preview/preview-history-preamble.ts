@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The history preamble: what an existing conversation looked like before this
 // turn, rendered as plain text for the first prompt of a freshly created inner
 // session. Split out of preview-transcript.ts, which sits at the max-lines
 // limit.
 import { renderAttributedMessage } from '@/lib/agent/message-metadata'
+import { MODEL_CONTEXT_PART, modelContextText } from '@/mexerica/model-context'
 
 import { backgroundWorkNotice } from './background-work'
 import { steeringHistoryText } from './steering-receipt'
@@ -27,6 +29,7 @@ function partText(part: unknown): string | null {
   const value = part as Record<string, unknown>
 
   if (value.type === 'text' && typeof value.text === 'string') return value.text
+  if (value.type === MODEL_CONTEXT_PART) return modelContextText(value)
   if (value.type === 'data-steering' && value.data && typeof value.data === 'object')
     return steeringHistoryText(value.data as Record<string, unknown>)
   if (typeof value.type === 'string' && value.type.startsWith('tool-')) {
