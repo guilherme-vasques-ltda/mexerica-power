@@ -1,0 +1,94 @@
+// How one call reaches a device and its single answer comes back (protocol v1, see the plan's
+// protocolo.md). The Mac answers through its tunnel, in the change that brings it; until then it
+// answers `unsupported`. The iPhone answers through pending calls (iphone-transport.ts).
+import type { LiveTurn } from './live-turn'
+import type { DeviceAppId, DeviceAppPlatform } from './types'
+
+export type DeviceAppCall = {
+  id: string
+  session: string
+  turn: string
+  app: DeviceAppId
+  op: string
+  args: Record<string, unknown>
+}
+
+export type DeviceAppErrorCode =
+  | 'invalid'
+  | 'unsupported'
+  | 'not_authorized'
+  | 'not_found'
+  | 'conflict'
+  | 'read_only'
+  | 'busy'
+  | 'failed'
+  | 'device_offline'
+  | 'timeout'
+
+export type DeviceAppResult =
+  { ok: true; data: unknown } | { ok: false; error: { code: DeviceAppErrorCode; message: string } }
+
+export type DeviceAppTarget = {
+  userId: string
+  teamId: string
+  deviceId: string
+  platform: DeviceAppPlatform
+  /** The person's turn the call is sent from. */
+  turn: LiveTurn
+}
+
+/** Whether the turn, the person's team and the grant still hold; asked again while waiting. */
+export type DeviceAppStillValid = () => Promise<boolean>
+
+export type DeviceAppsTransport = {
+  call: (
+    target: DeviceAppTarget,
+    call: DeviceAppCall,
+    still?: DeviceAppStillValid,
+  ) => Promise<DeviceAppResult>
+}
+
+export const unavailableTransport: DeviceAppsTransport = {
+  call: () =>
+    Promise.resolve({
+      ok: false,
+      error: { code: 'unsupported', message: 'This device does not answer device apps yet.' },
+    }),
+}
+
+/** Each call goes the way its device's platform answers; a platform without one is unsupported. */
+export function platformTransport(
+  by: Partial<Record<DeviceAppPlatform, DeviceAppsTransport>>,
+): DeviceAppsTransport {
+  return {
+    call: (target, call, still) =>
+      (by[target.platform] ?? unavailableTransport).call(target, call, still),
+  }
+}
+
+const CODES: readonly DeviceAppErrorCode[] = [
+  'invalid',
+  'unsupported',
+  'not_authorized',
+  'not_found',
+  'conflict',
+  'read_only',
+  'busy',
+  'failed',
+]
+
+/** Reads a device's result frame for one call; anything else is a failure, never data. */
+export function parseDeviceAppResult(frame: unknown, id: string): DeviceAppResult {
+  const body = frame && typeof frame === 'object' ? (frame as Record<string, unknown>) : {}
+
+  if (body.t !== 'result' || body.v !== 1 || body.id !== id)
+    return { ok: false, error: { code: 'failed', message: 'The device answered something else.' } }
+  if (body.ok === true) return { ok: true, data: body.data ?? null }
+  const error =
+    body.error && typeof body.error === 'object' ? (body.error as Record<string, unknown>) : {}
+  const code = CODES.find((known) => known === error.code) ?? 'failed'
+  const message =
+    typeof error.message === 'string' ? error.message.slice(0, 300) : 'The device refused.'
+
+  return { ok: false, error: { code, message } }
+}

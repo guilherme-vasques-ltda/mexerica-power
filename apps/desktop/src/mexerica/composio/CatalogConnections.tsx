@@ -117,7 +117,7 @@ export function CatalogConnections({ teamId }: { teamId: string }) {
   return (
     <section className="mt-6">
       <div className="mb-1.5 flex items-baseline justify-between gap-3 border-b border-line-control/55 pb-2.5">
-        <h2 className="text-[13px] font-medium text-main">{t('Service catalog')}</h2>
+        <h2 className="text-[13px] font-medium text-main">{t('Mexerica Plugins')}</h2>
         {showConnections && (
           <Button type="button" size="sm" variant="secondary" onClick={() => setPicking(true)}>
             {t('Add from the catalog')}

@@ -38,11 +38,11 @@ A conversation always runs on one **runtime**: an OpenAB gateway hosting one
 agent provider (see [ACP bridge](acp-runtime-bridge.md)). The backend knows
 three sources of runtimes:
 
-| Kind | How it is reached | Stored in | Code |
-| --- | --- | --- | --- |
-| **Registered runtime** (managed pod or self-hosted server) | direct `wss://` (or cluster-internal `ws://*.svc`) | team runtime registry, keys envelope-encrypted | `lib/claude-code-preview/runtime-registry.ts` |
-| **Local device** (a person's computer running Desktop or the CLI) | reverse tunnel the device holds to the backend | `agent_devices` | `lib/agent/devices/` |
-| **Box** (cloud machine Nuphos orders) | joins as a device, then same tunnel | `agent_devices` with a `box` field | `lib/agent/devices/box-*.ts` |
+| Kind                                                              | How it is reached                                  | Stored in                                      | Code                                          |
+| ----------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------- | --------------------------------------------- |
+| **Registered runtime** (managed pod or self-hosted server)        | direct `wss://` (or cluster-internal `ws://*.svc`) | team runtime registry, keys envelope-encrypted | `lib/claude-code-preview/runtime-registry.ts` |
+| **Local device** (a person's computer running Desktop or the CLI) | reverse tunnel the device holds to the backend     | `agent_devices`                                | `lib/agent/devices/`                          |
+| **Box** (cloud machine Nuphos orders)                             | joins as a device, then same tunnel                | `agent_devices` with a `box` field             | `lib/agent/devices/box-*.ts`                  |
 
 A team also has a default agent provider for new conversations
 (`lib/identity/agent-runtime.ts`), `claude-code` unless changed.

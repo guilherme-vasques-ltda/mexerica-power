@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Bug, FileSearch, Shield, Terminal } from 'lucide-react'
 
 import { isNetworkError } from '../../../api.ts'
 import { t } from '../../../i18n/index.ts'
 import { reportFrontendError } from '../../../lib/frontendErrorReporter.ts'
 import { markOwnedAgentStream } from '../../../lib/ownedAgentStreams.ts'
+import { mexericaToolNoun } from '../../../mexerica/tool-labels.ts'
 
 import { SANDBOX_EXPIRED_MESSAGE } from './constants.ts'
 
@@ -162,7 +164,7 @@ export const secs = (ms: number | undefined): string =>
 // root cause. Design principle: the customer must never see a bare "interrupted"
 // — the UI may collapse this, but the cause must always be reachable.
 export function describeStallCause(reason: string, detail?: StallDetail): string {
-  const tool = detail?.toolName ? `\`${detail.toolName}\`` : 'a tool'
+  const tool = detail?.toolName ? `\`${mexericaToolNoun(detail.toolName)}\`` : 'a tool'
 
   switch (reason) {
     case 'model-silence': {
@@ -211,7 +213,7 @@ export function stallContextLine(
     `context=streamId=${detail?.streamId ?? streamId ?? 'unknown'} sessionId=${sessionId} ` +
     `reason=${detail?.reason ?? 'unknown'} stallPhase=${detail?.stallPhase ?? 'unknown'} ` +
     `noFrameMs=${String(detail?.noFrameMs ?? '?')} stallTimeoutMs=${String(detail?.stallTimeoutMs ?? '?')} ` +
-    `lastFrameType=${detail?.lastFrameType ?? '?'} toolName=${detail?.toolName ?? '?'} ` +
+    `lastFrameType=${detail?.lastFrameType ?? '?'} toolName=${detail?.toolName ? mexericaToolNoun(detail.toolName) : '?'} ` +
     `elapsedMs=${String(detail?.elapsedMs ?? '?')}`
   )
 }

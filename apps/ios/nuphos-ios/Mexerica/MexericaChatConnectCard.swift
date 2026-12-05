@@ -26,7 +26,7 @@ struct MexericaChatConnectOr<Fallback: View>: View {
     var body: some View {
         Group {
             switch MexericaChatConnect.display(card, sameTeam: questions.teamId == teamId, decision: decision) {
-            case .plain: fallback()
+            case .plain: MexericaChatSettingsOr(question: question, teamId: teamId, sameTeam: questions.teamId == teamId, page: page, fallback: fallback)
             case .loading: onPage(ProgressView().frame(maxWidth: .infinity).accessibilityIdentifier("mexericaConnect.loading"))
             case .card(let mode):
                 onPage(MexericaChatConnectCard(question: question, teamId: teamId, mode: mode, onDismiss: onDismiss).id(question.id))

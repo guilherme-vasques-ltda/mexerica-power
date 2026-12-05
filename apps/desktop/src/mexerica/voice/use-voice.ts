@@ -8,6 +8,7 @@ import { parseAtlasError } from '../../api/errors'
 
 import { keysOnlyToRemove, savedKeysAfterRead } from './contract'
 import { withVoiceSettings } from './settings-nav'
+import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from './voice-to-text'
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
 import type { SettingsNavGroup } from '../../views/settings/settingsNav'
@@ -26,6 +27,11 @@ export function useVoiceCapabilities(userId: string): VoiceCapabilities | null {
       queryClient,
     ).data ?? null
   )
+}
+
+/** Fetches the offer again, as when the server stopped reading with a provider. */
+export function refreshVoiceCapabilities(userId: string) {
+  void queryClient.invalidateQueries({ queryKey: [...voiceKey(userId), 'capabilities'] })
 }
 
 export function useVoiceKeys(userId: string, enabled: boolean): VoiceKey[] | undefined {
@@ -64,7 +70,10 @@ export function useSavedVoiceKeys(userId: string, enabled: boolean) {
   return { ...savedKeysAfterRead(query.data ?? [], read), retry: () => void query.refetch() }
 }
 
-/** Settings with Voice listed where the server offers it, or while a saved key remains. */
+/**
+ * Settings with Voice listed where the server offers it, while a saved key remains, or while a
+ * picked provider does, so the pick can always be changed.
+ */
 export function useVoiceSettingsNav(groups: SettingsNavGroup[], userId: string) {
   const voice = useVoiceCapabilities(userId)
   const saved = useSavedVoiceKeys(userId, !voice?.keys.length)
@@ -72,7 +81,9 @@ export function useVoiceSettingsNav(groups: SettingsNavGroup[], userId: string) 
   return withVoiceSettings(
     groups,
     voice,
-    keysOnlyToRemove(voice, saved.keys).length > 0 || (!voice && saved.offline),
+    keysOnlyToRemove(voice, saved.keys).length > 0 ||
+      (!voice && saved.offline) ||
+      pickedVoiceProvider(savedVoiceToText(currentVoiceToTextAccount(userId))),
   )
 }
 
@@ -96,11 +107,14 @@ export function useVoiceKeyChange(userId: string) {
       },
       // Never held back offline: the request fails at once instead of waiting in the cache.
       networkMode: 'always',
-      // A broken answer still tells the person it failed, without its body.
-      onError: (err) =>
+      // A broken answer still tells the person it failed, without its body. A test shows its own
+      // outcome next to the key.
+      onError: (err, change) => {
+        if (change.kind === 'test') return
         toast.apiError(t('Could not update the voice key'), err, {
           fallback: t('Something went wrong'),
-        }),
+        })
+      },
       // The confirmed answer shows at once, even if reading the list again fails.
       onSuccess: (key, change) =>
         queryClient.setQueryData<VoiceKey[]>([...voiceKey(userId), 'keys'], (keys) =>

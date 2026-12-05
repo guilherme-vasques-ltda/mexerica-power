@@ -3,9 +3,13 @@ import { composioRequest } from '@/lib/composio'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
-import { catalogConnectionKey, classifyTool, toolSchema } from './composio-action-parts'
+import { catalogConnectionKey, classifyTool, recheck, toolSchema } from './composio-action-parts'
 import { composioConnections, ownedComposioConnection } from './composio-connections'
-import { isLiveConnection, liveStatusOf, redactGenericKeyResult } from './composio-generic-keys'
+import { isLiveConnection, redactGenericKeyResult } from './composio-generic-keys'
+import { liveCatalogRow, liveCatalogRows } from './composio-google-live'
+import { assertCurrentConnection } from './composio-google-migrated'
+import { allowedCatalogAction } from './composio-google-toolkits'
+import { catalogOwner } from './composio-id-case'
 import { redactPersonalKeyError } from './composio-personal-key'
 import { executeProjectAction } from './composio-project-tools'
 import {
@@ -71,14 +75,16 @@ export function createCatalogActions(
     projectConnectors?: boolean
     braveQuery?: boolean
     genericKeys?: boolean
+    migrated?: readonly string[]
   } = {},
 ) {
   const request: Request = deps.request ?? composioRequest
   const store = deps.store ?? mongoConnectionPolicyStore
   const now = deps.now ?? Date.now
   const projectConnectors = deps.projectConnectors ?? config.byos.mexericaComposioProjectConnectors
+  const { braveQuery, genericKeys, migrated } = deps
   const reachableToolkit = (row: ComposioConnection) =>
-    reachableCatalogConnection(row, projectConnectors, deps.braveQuery, deps.genericKeys)
+    reachableCatalogConnection(row, projectConnectors, braveQuery, genericKeys, migrated)
 
   /**
    * Every attempt takes a slot first, refused ones too, in one atomic counter that every
@@ -105,9 +111,10 @@ export function createCatalogActions(
 
   /** The member's own connection, when this bot holds a choice for it other than none. */
   async function reachable(bot: CatalogBot, id: string): Promise<ComposioConnection> {
-    const connection = await ownedComposioConnection(bot.teamId, bot.ownerUserId, id)
+    const { teamId, userId, owns } = await catalogOwner(bot.teamId, bot.ownerUserId)
+    const connection = await liveCatalogRow(await ownedComposioConnection(teamId, userId, id))
     const policy =
-      connection && reachableToolkit(connection)
+      connection && owns(connection) && reachableToolkit(connection)
         ? await store.read({
             teamId: bot.teamId,
             botId: bot.botId,
@@ -128,16 +135,14 @@ export function createCatalogActions(
 
   /** Every connection this bot may use now, optionally of one service. */
   async function granted(bot: Omit<CatalogBot, 'stillAllowed'>, toolkit?: string) {
+    const { teamId, userId, owns } = await catalogOwner(bot.teamId, bot.ownerUserId)
     const rows = await composioConnections()
-      .find({
-        teamId: bot.teamId,
-        userId: bot.ownerUserId,
-        ...(toolkit ? { toolkit } : {}),
-      })
+      .find({ teamId, userId, ...(toolkit ? { toolkit } : {}) })
       .sort({ createdAt: 1, _id: 1 })
       .toArray()
+    const usable = (row: ComposioConnection) => owns(row) && reachableToolkit(row)
     const open = await Promise.all(
-      rows.filter(reachableToolkit).map(async (row) => {
+      (await liveCatalogRows(rows.filter(usable))).map(async (row) => {
         const policy = await store.read({
           teamId: bot.teamId,
           botId: bot.botId,
@@ -168,7 +173,7 @@ export function createCatalogActions(
     args: { connection: string; action: string; arguments: Record<string, unknown> },
   ) {
     await rateLimit(bot)
-    const connection = await reachable(bot, args.connection)
+    const connection = allowedCatalogAction(await reachable(bot, args.connection), args.action)
     const restricted = restrictedCatalogAction(connection, args.action, args.arguments)
     const action: CatalogTool = restricted
       ? {
@@ -221,36 +226,16 @@ export function createCatalogActions(
     })
     let outcome: ActionLog['outcome'] = 'denied'
 
-    // Everything is read again after the record is saved, right before the call: a
-    // revoked token, a lost membership, a replaced account or a changed permission
-    // saved while the record was being written always wins.
     try {
-      if (!(await bot.stillAllowed())) {
-        throw new AppError(403, 'forbidden', 'This conversation can no longer run catalog actions')
-      }
-      const current = await composioConnections().countDocuments({
-        _id: connection._id,
-        teamId: bot.teamId,
-        userId: bot.ownerUserId,
-        composioAccountId: connection.composioAccountId,
-        status: liveStatusOf(connection),
-        ...(connection.projectBinding
-          ? { 'projectBinding.revision': connection.projectBinding.revision }
-          : {}),
-      })
-
-      if (!current) {
-        throw new AppError(
-          409,
-          'composio_reconnect_required',
-          'This connection must be reconnected by its owner',
-        )
-      }
+      await recheck(bot, connection)
+      await assertCurrentConnection(connection)
 
       return await authorizeConnectionDispatch(
         { teamId: bot.teamId, botId: bot.botId, connection: catalogConnectionKey(connection._id) },
         classified,
         async () => {
+          await recheck(bot, connection, true)
+          await assertCurrentConnection(connection)
           // Until Composio answers, whether the action ran is unknown.
           outcome = 'started'
           const call = () =>

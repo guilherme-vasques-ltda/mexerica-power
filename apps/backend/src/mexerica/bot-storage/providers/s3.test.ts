@@ -1,4 +1,10 @@
-import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3'
+import {
+  CreateBucketCommand,
+  ListObjectVersionsCommand,
+  PutBucketVersioningCommand,
+  S3Client,
+  S3ServiceException,
+} from '@aws-sdk/client-s3'
 import { beforeAll, describe, expect, test } from 'bun:test'
 
 import { connectionTarget } from '../connection-target'
@@ -62,6 +68,103 @@ describe.skipIf(!endpoint)('a bucket on an S3-compatible server', () => {
       StorageSizeError,
     )
     expect(await bucketProvider.read(other)).toBeNull()
+  })
+
+  test('a body longer than declared never hands the server all the declared bytes', async () => {
+    const other = `mexerica/v1/team/bot/space/${crypto.randomUUID()}`
+    const noRemove = Object.assign(new S3BucketProvider(options), { remove: async () => {} })
+    const parts = ['abc', 'd']
+    const chunks = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        const part = parts.shift()
+
+        if (part === undefined) return controller.close()
+        if (part === 'd') await Bun.sleep(300)
+        controller.enqueue(new TextEncoder().encode(part))
+      },
+    })
+
+    await expect(noRemove.write(other, chunks, 3)).rejects.toBeInstanceOf(StorageSizeError)
+    expect(await bucketProvider.read(other)).toBeNull()
+  })
+
+  test('in a versioned bucket every version of the key goes, and only of that key', async () => {
+    const admin = new S3Client({
+      region: 'us-east-1',
+      endpoint,
+      forcePathStyle: true,
+      credentials: { accessKeyId, secretAccessKey },
+    })
+    const versioned = `${bucket}-v`
+    const provider = new S3BucketProvider({ ...options, bucket: versioned })
+    const mine = `mexerica/v1/team/bot/space/${crypto.randomUUID()}`
+    const neighbour = `${mine}x`
+    const left = async (Prefix: string) => {
+      const page = await admin.send(new ListObjectVersionsCommand({ Bucket: versioned, Prefix }))
+
+      return [...(page.Versions ?? []), ...(page.DeleteMarkers ?? [])].map((entry) => entry.Key)
+    }
+
+    await admin.send(new CreateBucketCommand({ Bucket: versioned }))
+    await admin.send(
+      new PutBucketVersioningCommand({
+        Bucket: versioned,
+        VersioningConfiguration: { Status: 'Enabled' },
+      }),
+    )
+    await provider.write(mine, stream('um'), 2)
+    await provider.write(mine, stream('dois'), 4)
+    await provider.write(neighbour, stream('vizinho'), 7)
+    await provider.remove(mine)
+    expect(await left(mine)).toEqual([neighbour])
+    expect(await provider.read(mine)).toBeNull()
+  })
+
+  test('where versions cannot be listed, a person’s bucket and R2 take a seen-gone delete, another operator bucket does not', async () => {
+    const mine = `mexerica/v1/team/bot/space/${crypto.randomUUID()}`
+    const noVersions = (kind: 's3' | 'managed', at = endpoint) => {
+      const client = new S3Client({
+        region: 'us-east-1',
+        endpoint,
+        forcePathStyle: true,
+        credentials: { accessKeyId, secretAccessKey },
+      })
+      const send = client.send.bind(client) as (command: unknown) => Promise<unknown>
+
+      Object.assign(client, {
+        send: (command: unknown) =>
+          command instanceof ListObjectVersionsCommand
+            ? Promise.reject(
+                new S3ServiceException({
+                  name: 'NotImplemented',
+                  $fault: 'server',
+                  $metadata: { httpStatusCode: 501 },
+                }),
+              )
+            : send(command),
+      })
+
+      return new S3BucketProvider({ ...options, kind, endpoint: at }, client)
+    }
+
+    await bucketProvider.write(mine, stream('fica'), 4)
+    await expect(noVersions('managed').remove(mine)).rejects.toThrow('cannot list object versions')
+    expect(await bucketProvider.read(mine)).not.toBeNull()
+    for (const remover of [
+      noVersions('s3'),
+      noVersions('managed', 'https://conta.r2.cloudflarestorage.com'),
+    ]) {
+      await bucketProvider.write(mine, stream('fica'), 4)
+      await remover.remove(mine)
+      expect(await bucketProvider.read(mine)).toBeNull()
+    }
+  })
+
+  test('a person’s bucket its owner deleted holds nothing of ours, the operator’s still holds the record', async () => {
+    const gone = { ...options, bucket: `mexerica-gone-${crypto.randomUUID().slice(0, 8)}` }
+
+    await new S3BucketProvider(gone).remove(key)
+    await expect(new S3BucketProvider({ ...gone, kind: 'managed' }).remove(key)).rejects.toThrow()
   })
 
   test('refuses any key that is not made of ids', async () => {

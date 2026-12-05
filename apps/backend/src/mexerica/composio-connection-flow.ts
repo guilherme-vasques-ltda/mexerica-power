@@ -3,8 +3,11 @@ import { randomBytes } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { pauseComposioTriggersForAccount } from '@/lib/agent/trigger-service/composio'
 import { composioAuthConfigId, composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
+import { logError } from '@/lib/observability'
+import { personalCredentials } from '@/models'
 
 import { createComposioCatalog } from './composio-catalog'
 import { composioRevoker } from './composio-connection-revoke'
@@ -27,6 +30,7 @@ import {
   validComposioAccountId,
   verifiedComposioAccount,
 } from './composio-connections'
+import { normalizeId } from './composio-departure-marks'
 import {
   canCompleteGenericKey,
   genericKeyConfigFor,
@@ -34,6 +38,7 @@ import {
   genericKeysEnabled,
   isGenericKeyPending,
 } from './composio-generic-keys'
+import { googleToolkitOpen } from './composio-google-toolkits'
 import { deleteSetupRequestsOf } from './composio-setup-requests'
 import {
   canCompletePersonalKey,
@@ -77,7 +82,7 @@ export function createComposioConnectionStore(
       throw redactPersonalKeyError(error)
     })
 
-  const { revokePending, retire, recordAccount, removeAll } = composioRevoker(
+  const { revokePending, retire, recordAccount, removeAll, removeTeam } = composioRevoker(
     deleteAccount,
     request,
   )
@@ -200,11 +205,11 @@ export function createComposioConnectionStore(
     await revokePending({}, EXPIRED_SWEEP_BATCH)
     // Claimed, not removed: the account stays referenced until it is a connection or revoked.
     const hash = sha256(args.code)
+    const owner = `${normalizeId(args.teamId)}:${normalizeId(args.userId)}`
     const pending = await pendingConnections().findOneAndUpdate(
       {
         _id: args.state,
-        teamId: args.teamId,
-        userId: args.userId,
+        $expr: { $eq: [{ $toLower: { $concat: ['$teamId', ':', '$userId'] } }, owner] },
         $or: [
           { personalKey: { $ne: true }, codeHash: hash },
           { personalKey: true, genericKey: { $ne: true }, personalKeyCodeHash: hash },
@@ -246,8 +251,8 @@ export function createComposioConnectionStore(
       pending.reconnectOf && !args.asNew
         ? await composioConnections().findOne({
             _id: pending.reconnectOf,
-            teamId: pending.teamId,
-            userId: pending.userId,
+            teamId: normalizeId(pending.teamId),
+            userId: normalizeId(pending.userId),
           })
         : null
 
@@ -267,8 +272,8 @@ export function createComposioConnectionStore(
     const now = new Date()
     const connection: ComposioConnection = {
       _id: new ObjectId(),
-      teamId: pending.teamId,
-      userId: pending.userId,
+      teamId: normalizeId(pending.teamId),
+      userId: normalizeId(pending.userId),
       space: 'personal',
       toolkit: pending.toolkit,
       serviceName: pending.serviceName,
@@ -302,10 +307,28 @@ export function createComposioConnectionStore(
   async function remove(teamId: string, userId: string, id: string) {
     const connection = await ownedComposioConnection(teamId, userId, id)
 
-    if (!connection) {
+    // A moved Google row whose switch is off stays out of reach, so it is not removed here.
+    if (!connection || (connection.migratedFrom && !googleToolkitOpen(connection.toolkit))) {
       throw new AppError(404, 'composio_connection_not_found', 'Connection not found')
     }
+    if (connection.migratedFrom) {
+      // The older record watched the same account for triggers: they pause before it goes.
+      await pauseComposioTriggersForAccount(
+        connection.composioAccountId,
+        'The account this Trigger watched was disconnected. The Trigger was paused.',
+      ).catch((error: unknown) => {
+        logError('composio_trigger.pause_on_disconnect_failed', error, {
+          provider: connection.toolkit,
+        })
+      })
+    }
     await deleteAccount(connection.composioAccountId)
+    if (connection.migratedFrom) {
+      await personalCredentials().deleteOne({
+        _id: connection.migratedFrom.id,
+        composioAccountId: connection.composioAccountId,
+      })
+    }
     await composioConnections().deleteOne({ _id: connection._id })
   }
 
@@ -325,6 +348,7 @@ export function createComposioConnectionStore(
     complete,
     remove,
     removeAll: removeEverythingOf,
+    removeTeam,
     sweep,
     catalog,
   }
@@ -336,4 +360,10 @@ export function deleteAllComposioConnections(userId: string) {
   defaultStore ??= createComposioConnectionStore()
 
   return defaultStore.removeAll(userId)
+}
+
+export function deleteTeamComposioConnections(teamId: string) {
+  defaultStore ??= createComposioConnectionStore()
+
+  return defaultStore.removeTeam(teamId)
 }

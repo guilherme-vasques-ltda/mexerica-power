@@ -69,7 +69,7 @@ final class VoiceDictation {
         stopRecording()
         phase = .transcribing
         defer { try? FileManager.default.removeItem(at: file) }
-        return try await Whisper.transcribe(file, token: token, teamId: teamId)
+        do { return try await Whisper.transcribe(file, token: token, teamId: teamId) } catch { throw await VoiceToText.explain(error, token: token) }
     }
 
     func cancel() {
@@ -114,6 +114,7 @@ enum Whisper {
 
         var body = Data()
         let prompt = (UserDefaults.standard.string(forKey: promptKey) ?? defaultPrompt).trimmingCharacters(in: .whitespacesAndNewlines)
+        if let words = try await VoiceToText.transcribe(file, token: token, prompt: prompt) { return words }
         if !prompt.isEmpty {
             body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\(prompt)\r\n".utf8))
         }

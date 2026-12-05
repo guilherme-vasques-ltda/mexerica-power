@@ -145,9 +145,9 @@ export function BotFilesView({
         open={deleting !== null}
         destructive
         title={t('Delete “{name}” for good?', { name: deleting?.name ?? '' })}
-        description={t(
+        description={`${t(
           'This cannot be undone. The file is deleted for good and cannot be recovered.',
-        )}
+        )} ${t('If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.')}`}
         confirmLabel={t('Delete for good')}
         onConfirm={async () => {
           if (deleting) await change.mutateAsync({ kind: 'delete', fileId: deleting.id })
@@ -158,13 +158,13 @@ export function BotFilesView({
         open={confirming !== null}
         destructive
         title={t('Delete these files for good?')}
-        description={t(
+        description={`${t(
           'This cannot be undone. {files} ({size}) will be deleted for good and cannot be recovered.',
           {
             files: fileCount(confirming?.fileIds.length ?? 0),
             size: size(confirming?.bytes ?? 0),
           },
-        )}
+        )} ${t('If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.')}`}
         confirmLabel={t('Delete for good')}
         onConfirm={async () => {
           if (confirming)

@@ -5,6 +5,7 @@ import { pauseComposioTriggersForAccount } from '@/lib/agent/trigger-service/com
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { deleteAllComposioConnections } from '@/mexerica/composio-connection-flow'
+import { forgetMigratedConnection } from '@/mexerica/composio-google-migrated'
 import { deleteAllVoiceKeys } from '@/mexerica/voice/key-store'
 import { legacyGmailAccount, removeGmailAccountMetadata } from '@/mexerica/gmail-accounts'
 import { personalCredentials } from '@/models'
@@ -20,6 +21,7 @@ const LINEAR_REVOKE_URL = 'https://api.linear.app/oauth/revoke'
 
 async function revokeAtProvider(doc: PersonalCredential): Promise<void> {
   if (doc.composioAccountId) {
+    await forgetMigratedConnection(doc)
     // Pausing is best effort: the connection is deleted either way, and an
     // event for a deleted account no longer matches its credential.
     await pauseComposioTriggersForAccount(

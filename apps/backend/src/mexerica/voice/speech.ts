@@ -1,7 +1,10 @@
 import { AppError } from '@/lib/errors'
 
+import { defaultSpeechChoice } from './speech-voices'
+
 import type { VoiceProvider } from './capabilities'
 import type { Upstream } from './keys'
+import type { SpeechChoice } from './speech-voices'
 
 /** How long the provider gets to make the audio: the apps wait 90 s for the answer. */
 export const SPEECH_TIMEOUT_MS = 85_000
@@ -17,28 +20,24 @@ export const SPEECH_MAX_CHARS = 4000
 export const SPEECH_MAX_AUDIO_BYTES = 32 * 1024 * 1024
 
 /**
- * Each provider's text-to-speech call. Models and voices are the providers' current defaults and
- * are checked again in the listening test; a fourth provider (ElevenLabs) fits as another entry.
+ * Each provider's text-to-speech call, with the model and voice the person chose from the offered
+ * ones; a fourth provider (ElevenLabs) fits as another entry.
  */
 export const SPEECH: Record<
   VoiceProvider,
   {
-    model?: string
-    voice: string
-    request: (key: string, text: string) => { url: string; init: RequestInit }
+    request: (key: string, text: string, choice: SpeechChoice) => { url: string; init: RequestInit }
   }
 > = {
   openai: {
-    model: 'gpt-4o-mini-tts',
-    voice: 'marin',
-    request: (key, text) => ({
+    request: (key, text, choice) => ({
       url: 'https://api.openai.com/v1/audio/speech',
       init: {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: SPEECH.openai.model,
-          voice: SPEECH.openai.voice,
+          model: choice.model,
+          voice: choice.voice,
           input: text,
           response_format: 'mp3',
         }),
@@ -46,33 +45,30 @@ export const SPEECH: Record<
     }),
   },
   google: {
-    model: 'gemini-3.8-flash-tts',
-    voice: 'Kore',
-    request: (key, text) => ({
+    request: (key, text, choice) => ({
       url: 'https://generativelanguage.googleapis.com/v1beta/interactions',
       init: {
         method: 'POST',
         headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: SPEECH.google.model,
+          model: choice.model,
           store: false,
           input: [{ type: 'user_input', content: [{ type: 'text', text }] }],
           response_format: { type: 'audio' },
-          generation_config: { speech_config: [{ voice: SPEECH.google.voice }] },
+          generation_config: { speech_config: [{ voice: choice.voice }] },
         }),
       },
     }),
   },
   xai: {
-    voice: 'eve',
-    request: (key, text) => ({
+    request: (key, text, choice) => ({
       url: 'https://api.x.ai/v1/tts',
       init: {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           text,
-          voice_id: SPEECH.xai.voice,
+          voice_id: choice.voice,
           language: 'auto',
           output_format: { codec: 'mp3' },
         }),
@@ -184,11 +180,12 @@ export async function synthesize(
   upstream: Upstream,
   signal?: AbortSignal,
   maxBytes = SPEECH_MAX_AUDIO_BYTES,
+  choice = defaultSpeechChoice(provider),
 ): Promise<{
   body: ReadableStream<Uint8Array<ArrayBuffer>> | Uint8Array<ArrayBuffer>
   type: string
 }> {
-  const { url, init } = SPEECH[provider].request(key, text)
+  const { url, init } = SPEECH[provider].request(key, text, choice)
   let response: Response
 
   try {

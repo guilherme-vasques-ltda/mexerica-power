@@ -1,6 +1,8 @@
+import { parseAtlasError } from '../../api/errors.ts'
 import { locale } from '../../i18n/index.ts'
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
+import type { SpeechChoice } from './speech-voices'
 
 /** Who reads replies aloud on this computer: its own voice, or a provider with the person's key. */
 export type ReadAloudVoice = 'device' | VoiceProvider
@@ -149,9 +151,21 @@ export function stopReading() {
   changed()
 }
 
-/** Reads text aloud, stopping whatever was being read. Resolves when it ends or is stopped. */
-export async function readAloud(id: string, text: string, voice: ReadAloudVoice): Promise<void> {
+/**
+ * Reads text aloud, stopping whatever was being read. Resolves when it ends or is stopped. A
+ * choice reads with that model and voice instead of the saved one, as the preview does. A reply
+ * whose provider the server stopped reading with, as OpenAI from 6 January 2027, goes on with this
+ * computer's voice from the part it refused, and `withdrawn` lets the caller fetch the new offer.
+ */
+export async function readAloud(
+  id: string,
+  text: string,
+  voice: ReadAloudVoice,
+  choice?: SpeechChoice,
+  withdrawn?: () => void,
+): Promise<void> {
   const speakable = speakableText(text)
+  let reader = voice
 
   // Nothing to hear leaves whatever is playing alone.
   if (!speakable) return
@@ -167,7 +181,7 @@ export async function readAloud(id: string, text: string, voice: ReadAloudVoice)
       state.stopped = true
       if (state.request) void window.api.mexericaStopSpeaking(state.request).catch(() => undefined)
       state.audio?.pause()
-      if (voice === 'device') window.speechSynthesis.cancel()
+      if (reader === 'device') window.speechSynthesis.cancel()
     },
   }
 
@@ -176,9 +190,13 @@ export async function readAloud(id: string, text: string, voice: ReadAloudVoice)
   listenForOtherWindows()
   void window.api.mexericaReadingStarted().catch(() => undefined)
   try {
-    for (const chunk of speechChunks(speakable)) {
+    const chunks = speechChunks(speakable)
+
+    for (let part = 0; part < chunks.length; part++) {
+      const chunk = chunks[part]
+
       if (state.stopped) return
-      if (voice === 'device') {
+      if (reader === 'device') {
         const lang = locale === 'en' ? 'en-US' : locale
         const own = localVoice(await installedVoices(), lang)
 
@@ -208,10 +226,14 @@ export async function readAloud(id: string, text: string, voice: ReadAloudVoice)
       let spoken: Awaited<ReturnType<typeof window.api.mexericaSpeak>>
 
       try {
-        spoken = await window.api.mexericaSpeak(request, voice, chunk)
+        spoken = await window.api.mexericaSpeak(request, reader, chunk, choice)
       } catch (error) {
         if (state.stopped) return
-        throw error
+        if (choice || parseAtlasError(error).code !== 'not_found') throw error
+        reader = 'device'
+        withdrawn?.()
+        part--
+        continue
       } finally {
         state.request = null
       }

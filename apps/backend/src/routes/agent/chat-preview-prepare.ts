@@ -4,6 +4,7 @@
 // any messages queued while no turn was running (they ride the first prompt).
 
 import { wakeAfterTurn } from '@/lib/agent/channel-chat'
+import { modelContextText } from '@/mexerica/model-context'
 import {
   clearConversationPreviewLocalTools,
   clearConversationPreviewTurn,
@@ -45,10 +46,12 @@ import type { UIMessage } from 'ai'
 type ResumeReason = NonNullable<AgentChatBody['resumeReason']>
 
 function userText(message: UIMessage): string {
-  return message.parts
-    .filter((p): p is { type: 'text'; text: string } => p.type === 'text' && Boolean(p.text))
-    .map((p) => p.text)
-    .join('\n\n')
+  return [
+    ...message.parts
+      .filter((p): p is { type: 'text'; text: string } => p.type === 'text' && Boolean(p.text))
+      .map((p) => p.text),
+    ...message.parts.map(modelContextText).filter((text) => text !== null),
+  ].join('\n\n')
 }
 
 export function lastUserMessageText(messages: UIMessage[]): string {

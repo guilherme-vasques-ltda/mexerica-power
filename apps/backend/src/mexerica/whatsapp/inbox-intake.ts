@@ -29,6 +29,8 @@ export type IntakeDeps = {
   numbers: { get(botId: string): Promise<WhatsappNumber | null> }
   inbox: Pick<Inbox, 'receive'>
   now?: () => Date
+  /** Queues a stored audio or video to be transcribed when its owner turned that on. */
+  transcribe?: (number: WhatsappNumber, event: BridgeEvents['message.received']) => Promise<void>
 }
 
 /** Stores one received message when admitted; true only on the copy that stored it first. */
@@ -41,11 +43,20 @@ export async function receiveMessage(
   if (!admitsMessage(number, event)) return false
 
   const stillLive = async () => admitsMessage(await deps.numbers.get(event.account), event)
+  const { wake: mode, power } = readSettings(number.settings)
+  const wakes = mode !== 'on-demand' && power !== 'view'
 
-  return deps.inbox.receive(number.botId, event, (deps.now ?? (() => new Date()))(), {
+  const stored = await deps.inbox.receive(number.botId, event, (deps.now ?? (() => new Date()))(), {
     stillLive,
     generation: number.generation,
+    ...(wakes
+      ? { wake: { generation: number.generation, mode, replyTo: number.replyTo ?? [] } }
+      : {}),
   })
+
+  if (stored && event.media && !event.fromMe) await deps.transcribe?.(number, event).catch(() => {})
+
+  return stored
 }
 
 /** The bridge listener that feeds the inbox; it drops everything when there is no inbox. */

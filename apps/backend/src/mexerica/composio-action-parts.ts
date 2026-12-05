@@ -7,6 +7,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
 
 import { pluginsBrandText } from './brand'
+import { currentMembership } from './composio-departure-marks'
 
 import type { ConnectionEffect } from './connection-policy'
 import type { ObjectId } from 'mongodb'
@@ -129,5 +130,25 @@ export function boundedResult(result: { successful?: boolean; data?: unknown; er
     data: null,
     truncated: true,
     dataText: text.slice(0, MAX_RESULT_CHARS),
+  }
+}
+
+/**
+ * Read after the action's record is saved, before the connection and the permission are
+ * read. Checks that the token, the membership and the connection's own entry in the team
+ * still hold, so a change made meanwhile wins. A connection of an entry that ended is
+ * refused even before a departure or the sweep removes it. With `membershipOnly`, it runs
+ * after the permission, right before the connection's own last read (assertCurrentConnection).
+ */
+export async function recheck(
+  bot: CatalogBot,
+  connection: { membership?: number },
+  membershipOnly = false,
+) {
+  if (
+    (!membershipOnly && !(await bot.stillAllowed())) ||
+    !(await currentMembership(bot.teamId, bot.ownerUserId))(connection)
+  ) {
+    throw new AppError(403, 'forbidden', 'This conversation can no longer run catalog actions')
   }
 }

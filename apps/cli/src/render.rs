@@ -8,6 +8,85 @@ use unicode_width::UnicodeWidthChar;
 
 use crate::transcript::{tool_name, tool_state};
 
+/// Server text shown with the product name people know.
+pub fn branded(text: &str) -> String {
+    crate::api::plugins_copy::error_message(text)
+}
+
+/// A tool name as people read it: no `select:`, server prefix or product word.
+pub fn tool_label(name: &str) -> String {
+    let tools: Vec<Option<&str>> = name
+        .trim_start_matches("select:")
+        .split(',')
+        .map(|part| {
+            let part = part.trim();
+            match part.strip_prefix("nuphos-").and_then(|rest| rest.split_once(": ")) {
+                Some((_, tool)) => Some(tool),
+                None => part.strip_prefix("mcp__").and_then(|rest| rest.split_once("__")).map(|(_, tool)| tool),
+            }
+        })
+        .collect();
+    if tools.iter().all(Option::is_none) {
+        return name.to_string();
+    }
+    let raw: Vec<&str> = name.trim_start_matches("select:").split(',').map(str::trim).collect();
+    tools
+        .into_iter()
+        .zip(raw)
+        .map(|(tool, raw)| {
+            let Some(tool) = tool else { return raw.to_string() };
+            let words = tool.replace("nuphos", "").replace(['_', '-'], " ");
+            let words = words.trim();
+            let mut chars = words.chars();
+            chars.next().map(|c| c.to_uppercase().collect::<String>() + chars.as_str()).unwrap_or_default()
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Prose with the product name people know; code between matching backtick runs stays as written.
+pub fn branded_prose(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    let mut open: Option<usize> = None;
+    let mut code = String::new();
+    while let Some(start) = rest.find('`') {
+        let (before, after) = rest.split_at(start);
+        let run = after.len() - after.trim_start_matches('`').len();
+        match open {
+            None => {
+                out.push_str(&branded(before));
+                out.push_str(&after[..run]);
+                open = Some(run);
+            }
+            Some(n) if n == run => {
+                out.push_str(&code);
+                out.push_str(before);
+                out.push_str(&after[..run]);
+                code.clear();
+                open = None;
+            }
+            Some(_) => {
+                code.push_str(before);
+                code.push_str(&after[..run]);
+            }
+        }
+        rest = &after[run..];
+    }
+    if open.is_some() {
+        out.push_str(&branded(&(code + rest)));
+    } else {
+        out.push_str(&branded(rest));
+    }
+    out
+}
+
+/// Whether a call is one of our own tools, whose error text is ours to word.
+pub fn is_internal_tool(name: &str) -> bool {
+    let name = name.trim_start_matches("select:");
+    name.starts_with("mcp__nuphos-") || (name.starts_with("nuphos-") && name.contains(": "))
+}
+
 pub fn dim() -> Style {
     Style::default().fg(Color::DarkGray)
 }
@@ -15,19 +94,31 @@ pub fn dim() -> Style {
 /// Line-by-line markdown. Fenced code needs state across lines.
 #[derive(Default, Clone)]
 pub struct Markdown {
-    in_code: bool,
+    /// The fence that opened the code block: its character and length.
+    fence: Option<(char, usize)>,
 }
 
 impl Markdown {
     pub fn line(&mut self, raw: &str) -> Option<Line<'static>> {
         let trimmed = raw.trim_start();
-        if trimmed.starts_with("```") {
-            self.in_code = !self.in_code;
+        let mark = trimmed.chars().next().filter(|c| matches!(c, '`' | '~'));
+        let run = mark.map_or(0, |c| trimmed.chars().take_while(|&x| x == c).count());
+        if let Some(c) = mark.filter(|_| run >= 3) {
+            match self.fence {
+                None => self.fence = Some((c, run)),
+                Some((open, n)) if open == c && run >= n && trimmed.trim_start_matches(c).trim().is_empty() => {
+                    self.fence = None
+                }
+                Some(_) => return Some(Line::from(Span::styled(format!("  {raw}"), Style::default().fg(Color::Cyan)))),
+            }
             return None;
         }
-        if self.in_code {
+        if self.fence.is_some() {
             return Some(Line::from(Span::styled(format!("  {raw}"), Style::default().fg(Color::Cyan))));
         }
+        let branded_line = branded_prose(raw);
+        let raw = branded_line.as_str();
+        let trimmed = raw.trim_start();
         let indent = &raw[..raw.len() - trimmed.len()];
         if let Some(rest) = trimmed.strip_prefix('#') {
             let text = rest.trim_start_matches('#').trim();
@@ -99,9 +190,11 @@ pub fn user(text: &str) -> Vec<Line<'static>> {
 /// What the call does in one line: its command when it has one.
 fn tool_summary(part: &Value) -> String {
     let input = &part["input"];
-    let detail =
-        ["command", "description", "query", "path", "url"].iter().find_map(|k| input[*k].as_str()).map(String::from);
-    let title = part["title"].as_str().unwrap_or_else(|| tool_name(part));
+    let detail = ["command", "description", "query", "path", "url"]
+        .iter()
+        .find_map(|k| input[*k].as_str().map(|v| if *k == "description" { branded(v) } else { v.to_string() }));
+    let label = branded(&tool_label(part["title"].as_str().unwrap_or_else(|| tool_name(part))));
+    let title = label.as_str();
     match detail {
         Some(d) if d != title => format!("{title}  {}", d.lines().next().unwrap_or_default()),
         _ => title.to_string(),
@@ -125,7 +218,7 @@ fn output_text(output: &Value) -> String {
 /// nothing is approved unseen.
 pub fn approval(part: &Value) -> Vec<Line<'static>> {
     let input = &part["input"];
-    let title = part["title"].as_str().unwrap_or_else(|| tool_name(part)).to_string();
+    let title = branded(&tool_label(part["title"].as_str().unwrap_or_else(|| tool_name(part))));
     let body = input["command"]
         .as_str()
         .map(String::from)
@@ -153,7 +246,10 @@ pub fn tool(part: &Value) -> Vec<Line<'static>> {
         Span::styled(tool_summary(part), Style::default().add_modifier(Modifier::BOLD)),
     ])];
     let detail = match state {
-        "output-error" => part["errorText"].as_str().unwrap_or("failed").to_string(),
+        "output-error" => {
+            let error = part["errorText"].as_str().unwrap_or("failed");
+            if is_internal_tool(tool_name(part)) { branded(error) } else { error.to_string() }
+        }
         "output-denied" => "denied".to_string(),
         _ => output_text(&part["output"]),
     };
@@ -237,6 +333,42 @@ mod tests {
         assert_eq!(text(&md.line("ls -la").unwrap()), "  ls -la");
         assert!(md.line("```").is_none());
         assert_eq!(text(&md.line("- **a** `b`").unwrap()), "• a b");
+    }
+
+    #[test]
+    fn server_text_shows_the_plugins_name() {
+        let mut md = Markdown::default();
+        assert_eq!(text(&md.line("Connect through Composio").unwrap()), "Connect through Mexerica Plugins");
+        let part = serde_json::json!({ "type": "dynamic-tool", "toolName": "mcp__nuphos-tools__search", "state": "output-error", "errorText": "Composio is unavailable", "title": "Composio search" });
+        let lines = tool(&part);
+        assert!(lines.iter().all(|l| !text(l).contains("Composio")));
+    }
+
+    #[test]
+    fn an_internal_tool_shows_a_plain_label() {
+        assert_eq!(tool_label("select:mcp__nuphos-tools__rename_conversation"), "Rename conversation");
+        assert_eq!(tool_label("mcp__nuphos-tools__nuphos_do_thing"), "Do thing");
+        assert_eq!(tool_label("nuphos-credentials: list_credentials"), "List credentials");
+        assert_eq!(tool_label("bash"), "bash");
+        assert_eq!(tool_label("select:Read,mcp__nuphos-tools__rename_conversation"), "Read, Rename conversation");
+    }
+
+    #[test]
+    fn code_between_backticks_keeps_its_words() {
+        assert_eq!(branded_prose("Run `pip show Composio` or ask Composio"), "Run `pip show Composio` or ask Mexerica Plugins");
+        assert_eq!(branded_prose("Run ``pip show Composio`` or Composio"), "Run ``pip show Composio`` or Mexerica Plugins");
+        assert_eq!(branded_prose("Run ``a ` Composio`` then Composio"), "Run ``a ` Composio`` then Mexerica Plugins");
+        let mut md = Markdown::default();
+        assert!(md.line("```bash").is_none());
+        assert!(md.line("~~~").is_some());
+        assert_eq!(text(&md.line("pip show Composio").unwrap()), "  pip show Composio");
+        assert!(md.line("```").is_none());
+        assert_eq!(text(&md.line("ask Composio").unwrap()), "ask Mexerica Plugins");
+        assert_eq!(branded_prose("Use ` to open. Connect via Composio."), "Use ` to open. Connect via Mexerica Plugins.");
+        let part = serde_json::json!({ "title": "Search", "input": { "description": "Search via Composio" } });
+        assert_eq!(tool_summary(&part), "Search  Search via Mexerica Plugins");
+        assert!(is_internal_tool("mcp__nuphos-tools__x"));
+        assert!(!is_internal_tool("mcp__github__x"));
     }
 
     #[test]

@@ -37,7 +37,10 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
         UserDefaults.standard.set(voice, forKey: "\(savedKey).\(userID)")
     }
 
-    func toggle(id: String, text: String, session: AuthSession, onError: @escaping (String) -> Void) {
+    /// Reads `text` aloud, or stops it when it is the one reading. A `preview` reads with that provider,
+    /// model and voice instead of the saved ones, without saving them.
+    func toggle(id: String, text: String, session: AuthSession, preview: (provider: String, choice: SpeechChoice)? = nil,
+                onError: @escaping (String) -> Void) {
         if readingID == id { stop(); return }
         let parts = ReadAloudText.chunks(ReadAloudText.speakable(text))
         // Nothing to hear leaves whatever is playing alone.
@@ -47,7 +50,7 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
         let userID = session.user?.id
         let offer = VoiceOffer.shared
         let consent = session.aiConsentAccepted
-        let voice = ReadAloudText.voice(chosen: Self.chosen(for: userID), offered: offer.capabilities(for: token, consent: consent),
+        let voice = preview?.provider ?? ReadAloudText.voice(chosen: Self.chosen(for: userID), offered: offer.capabilities(for: token, consent: consent),
                                         keys: offer.keys(for: token, consent: consent))
         readingID = id
         watch(session, token: token, userID: userID, id: id)
@@ -56,17 +59,29 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
             do {
                 try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
                 try AVAudioSession.sharedInstance().setActive(true)
-                for part in parts {
+                var reader = voice
+                var index = 0
+                while index < parts.count {
+                    let part = parts[index]
                     try Task.checkCancellation()
                     guard session.token == token else { throw CancellationError() }
-                    if voice == ReadAloudText.device {
+                    if reader == ReadAloudText.device {
                         await speak(part)
                     } else {
                         guard let token else { throw CancellationError() }
-                        let audio = try await VoiceAPI.speech(text: part, provider: voice, token: token)
+                        let audio: Data
+                        do {
+                            audio = try await VoiceAPI.speech(text: part, provider: reader, token: token, choice: preview?.choice)
+                        } catch let refused as VoiceAPI.Refused where ReadAloudText.goesOnWithDevice(code: refused.code, preview: preview != nil) {
+                            // The server stopped reading with this provider: the reply goes on with the phone from this part.
+                            reader = ReadAloudText.device
+                            Task { await offer.refresh(token: token, consent: consent, force: true) }
+                            continue
+                        }
                         try Task.checkCancellation()
                         try await play(audio)
                     }
+                    index += 1
                 }
             } catch is CancellationError {
             } catch {
@@ -208,6 +223,10 @@ struct ReadAloudPicker: View {
                 ForEach(usable, id: \.self) { provider in
                     Text(VoiceKey.names[provider] ?? provider).tag(provider)
                 }
+            }
+            if shown != ReadAloudText.device, voice.speechVoices.contains(shown) {
+                // One picker per provider, so an answer for the previous one never shows under the next.
+                SpeechVoicePicker(provider: shown).id(shown)
             }
         } footer: {
             Text("Used by the listen button under each reply. A provider voice is billed to your key; the phone’s voice is free and stays on this phone.")

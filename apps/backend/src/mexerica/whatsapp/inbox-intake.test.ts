@@ -56,6 +56,32 @@ describe('WhatsApp inbox intake', () => {
     ).toBe(false)
   })
 
+  test('only a stored audio or video from someone else is offered to transcription', async () => {
+    const offered: string[] = []
+    const media = { type: 'audio', seconds: 3, bytes: 10, mimetype: 'audio/ogg' }
+    const intake = (stored: boolean) => ({
+      numbers: { get: () => Promise.resolve(number()) },
+      inbox: { receive: () => Promise.resolve(stored) },
+      transcribe: (_number: WhatsappNumber, received: BridgeEvents['message.received']) => {
+        offered.push(received.id)
+
+        return Promise.reject(new Error('a failure here never loses the message'))
+      },
+    })
+
+    expect(await receiveMessage(intake(true), event({ id: 'A1', kind: 'other', media }))).toBe(true)
+    expect(await receiveMessage(intake(false), event({ id: 'A2', kind: 'other', media }))).toBe(
+      false,
+    )
+    await receiveMessage(intake(true), event({ id: 'A3' }))
+    await receiveMessage(intake(true), event({ id: 'A4', fromMe: true, media }))
+    await receiveMessage(
+      { ...intake(true), numbers: { get: () => Promise.resolve(number({ generation: 4 })) } },
+      event({ id: 'A5', media }),
+    )
+    expect(offered).toEqual(['A1'])
+  })
+
   test('malformed addresses and ids are dropped', () => {
     expect(admitsMessage(number(), event({ chat: 'status@broadcast' }))).toBe(false)
     expect(admitsMessage(number(), event({ chat: 'x@evil.example' }))).toBe(false)
@@ -105,6 +131,32 @@ describe('WhatsApp inbox intake', () => {
     intakeOf(deps)(event())
     await new Promise((resolve) => setTimeout(resolve, 5))
     expect(received).toEqual(['bot1', 'bot1'])
+  })
+
+  test('a message asks to wake the bot as it arrives, with the attempt and mode of that moment', async () => {
+    const asked: unknown[] = []
+    const deps = (settings: WhatsappNumber['settings']) => ({
+      numbers: { get: async () => number({ settings, replyTo: ['c1'] }) },
+      inbox: {
+        receive: async (_bot: string, _m: unknown, _now: Date, options?: { wake?: unknown }) => {
+          asked.push(options?.wake ?? null)
+
+          return true
+        },
+      },
+    })
+
+    await receiveMessage(deps({ power: 'reply-direct' }), event())
+    await receiveMessage(deps({ wake: 'each-message' }), event())
+    await receiveMessage(deps({ wake: 'each-message', power: 'reply-direct' }), event())
+    await receiveMessage(deps({ wake: 'interval', power: 'reply-direct' }), event())
+    // On demand or view only: nothing asks. Whether the contact counts is decided as it is stored.
+    expect(asked).toEqual([
+      null,
+      null,
+      { generation: 3, mode: 'each-message', replyTo: ['c1'] },
+      { generation: 3, mode: 'interval', replyTo: ['c1'] },
+    ])
   })
 
   test('the sweep cleans retired inboxes even with no number, then applies each retention', async () => {

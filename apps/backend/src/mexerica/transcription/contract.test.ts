@@ -26,6 +26,7 @@ const off: MexericaTranscriptionSettings = {
   maxFileBytes: 1024,
   alertMinutes: null,
   apiUrl: 'http://127.0.0.1:9',
+  uploadHosts: [],
 }
 let current = off
 const routes = new Hono()

@@ -91,12 +91,14 @@ export type Stored = Pick<AgentMessage, 'role' | 'parts' | 'metadata'>
 export type Place = { sessionId: string; ownerUserId: string }
 type Bot = { sessionId: string; ownerUserId: string; name: string }
 type Note = { id: string; text: string; actorUserId: string }
+export type ReactArgs = Parameters<typeof setMessageReaction>[0]
 
 export type SocialDeps = ReactionSettingsDeps & {
   conversation?: (sessionId: string) => Promise<AgentConversation | null>
   previous?: (place: Place, noteId: string) => Promise<Stored | null>
   caughtUp?: (channel: AgentConversation, botId: string, noteId: string) => Promise<number | null>
-  markRead?: (channelId: string, botId: string, index: number) => Promise<void>
+  /** In a chat: the reaction and the bot's read places up to `index`, together or not at all. */
+  readAndReact?: (index: number, args: ReactArgs) => ReturnType<typeof setMessageReaction>
   greetedSince?: (place: Place, bot: Bot, actorUserId: string, since: Date) => Promise<boolean>
   onTeam?: (userId: string, teamId: string) => Promise<boolean>
   react?: typeof setMessageReaction
@@ -169,6 +171,8 @@ export async function reactToNote(
   note: Note,
   isBots: (message: Stored) => boolean,
   given?: SocialDeps,
+  /** How the reaction is written, when not as the bot's own conversation writes it. */
+  write?: typeof setMessageReaction,
 ): Promise<boolean> {
   const social = socialReaction(note.text)
   const emoji = social ? normalizeReactionEmoji(social.emoji) : null
@@ -183,7 +187,7 @@ export async function reactToNote(
 
   if (social.kind === 'greeting' && (await deps.greetedSince(place, bot, note.actorUserId, since)))
     return false
-  const result = await deps.react({
+  const result = await (write ?? deps.react)({
     sessionId: place.sessionId,
     ownerUserId: place.ownerUserId,
     messageId: note.id,

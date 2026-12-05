@@ -1,5 +1,5 @@
 import { NUMBER_STATES } from './numbers'
-import { retireSession } from './session-vault'
+import { retireSession, vaultBot } from './session-vault'
 import { maskNumber } from './settings'
 
 import type { BridgeClient, BridgeDial, BridgeEvents } from './bridge-client'
@@ -29,6 +29,10 @@ export type ServiceDeps = {
   botAlive(number: WhatsappNumber): Promise<boolean>
   now?: () => Date
   log?: (event: string, fields?: Record<string, unknown>) => void
+  /** Queues a stored audio or video to be transcribed when its owner turned that on. */
+  transcribe?: (number: WhatsappNumber, event: BridgeEvents['message.received']) => Promise<void>
+  /** Hears each number's socket state, with the bridge that sent it; it never throws. */
+  onAccountState?: (bridge: BridgeClient, event: BridgeEvents['account.state']) => void
 }
 
 /**
@@ -102,9 +106,38 @@ export async function applyBridgeState(
     pairingUntil: null,
   })
 
-  if (next) await retireSession(deps.vault, number.botId, number.generation)
+  if (next) await retireOwnSession(deps, number.botId, number.generation)
 
   return next
+}
+
+/**
+ * Retires the number of a gone bot or owner; false while it waits. A socket stopped without the
+ * bridge waits for the bridge to confirm it; one that is off, or whose id the bridge refused,
+ * needs no bridge.
+ */
+export async function leave(
+  deps: Parameters<typeof turnOff>[0],
+  number: WhatsappNumber,
+  disconnect: () => Promise<unknown>,
+): Promise<boolean> {
+  const socketless = !vaultBot(number.botId)
+
+  if (number.pendingStop != null && !socketless) return false
+  if (socketless || number.state === 'off' || number.state === 'needs-reconnect') {
+    await turnOff(deps, number, true)
+  } else await disconnect()
+
+  return true
+}
+
+/** Retires one attempt's session; a bot id the bridge refuses never had one, so its key is left. */
+export async function retireOwnSession(
+  deps: Pick<ServiceDeps, 'vault'>,
+  botId: string,
+  generation: number,
+): Promise<void> {
+  if (vaultBot(botId)) await retireSession(deps.vault, botId, generation)
 }
 
 /**
@@ -117,8 +150,12 @@ export async function turnOff(
   wipe: boolean,
   bridgeAway = false,
 ): Promise<void> {
-  await retireSession(deps.vault, number.botId, number.generation)
+  await retireOwnSession(deps, number.botId, number.generation)
   if (wipe) {
+    // An interrupted pairing can leave an older attempt's rows; the record is kept until all go.
+    for (let older = 0; older < number.generation; older++) {
+      await retireOwnSession(deps, number.botId, older)
+    }
     // The inbox is retired first, in one write; a bot linked again later starts a new one.
     await deps.inbox?.wipe(number.botId, number.generation)
     await deps.numbers.remove(number.botId, number.generation)

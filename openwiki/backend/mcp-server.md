@@ -39,7 +39,7 @@ The backend speaks MCP (JSON-RPC 2.0) in three roles:
 
 The protocol layer (`apps/backend/src/lib/mcp/protocol.ts`, `protocol-rpc.ts`)
 is deliberately dependency-free — no config, DB or agent imports — so it can be
-unit-tested without environment setup. A tool *surface* (`McpSurface`) is a
+unit-tested without environment setup. A tool _surface_ (`McpSurface`) is a
 server name, instructions and tool definitions; endpoints inject their own
 handlers.
 

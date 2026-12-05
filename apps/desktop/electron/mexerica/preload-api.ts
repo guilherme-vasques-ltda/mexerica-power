@@ -31,12 +31,14 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>
       ipcRenderer.invoke('atlas:chatConnectAnswer', teamId, answer),
     mexericaChatSettingsCapabilities: () => ipcRenderer.invoke('mexerica:chatSettingsCapabilities'),
-    mexericaSettingProposal: (id: string) => ipcRenderer.invoke('mexerica:settingProposal', id),
+    mexericaSettingProposal: (id: string, locale?: string) =>
+      ipcRenderer.invoke('mexerica:settingProposal', id, locale),
     mexericaDecideSettingProposal: (
       id: string,
       decision: 'approve' | 'refuse',
       card: ChatSettingsDecision,
-    ) => ipcRenderer.invoke('mexerica:decideSettingProposal', id, decision, card),
+      locale?: string,
+    ) => ipcRenderer.invoke('mexerica:decideSettingProposal', id, decision, card, locale),
     atlasBindCatalogProject: (teamId: string, id: string, project: CatalogProject) =>
       ipcRenderer.invoke('atlas:bindCatalogProject', teamId, id, project),
     atlasCatalogConnectionAsNew: (state: string) =>
@@ -61,8 +63,34 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:testVoiceKey', provider),
     mexericaRemoveVoiceKey: (provider: string) =>
       ipcRenderer.invoke('mexerica:removeVoiceKey', provider),
-    mexericaSpeak: (requestId: string, provider: string, text: string) =>
-      ipcRenderer.invoke('mexerica:speak', requestId, provider, text),
+    mexericaSpeak: (
+      requestId: string,
+      provider: string,
+      text: string,
+      choice?: { model: string | null; voice: string },
+    ) => ipcRenderer.invoke('mexerica:speak', requestId, provider, text, choice),
+    mexericaSpeechVoices: () => ipcRenderer.invoke('mexerica:speechVoices'),
+    mexericaSaveSpeechVoice: (provider: string, choice: { model: string | null; voice: string }) =>
+      ipcRenderer.invoke('mexerica:saveSpeechVoice', provider, choice),
+    mexericaTranscribe: (
+      account: string,
+      provider: string,
+      file: { filename: string; bytes: Uint8Array; contentType?: string },
+      prompt?: string,
+    ) => ipcRenderer.invoke('mexerica:transcribe', account, provider, file, prompt),
+    mexericaTranscribeOnServer: (
+      account: string,
+      teamId: string,
+      file: { filename: string; bytes: Uint8Array; contentType?: string },
+      prompt?: string,
+    ) => ipcRenderer.invoke('mexerica:transcribeOnServer', account, teamId, file, prompt),
+    mexericaTranscribeAsNuphos: (
+      account: string,
+      teamId: string,
+      file: { filename: string; bytes: Uint8Array; contentType?: string },
+      prompt?: string,
+    ) => ipcRenderer.invoke('mexerica:transcribeAsNuphos', account, teamId, file, prompt),
+    mexericaDictationAccount: () => ipcRenderer.invoke('mexerica:dictationAccount'),
     mexericaStopSpeaking: (requestId: string) =>
       ipcRenderer.invoke('mexerica:stopSpeaking', requestId),
     mexericaReadingStarted: () => ipcRenderer.invoke('mexerica:readingStarted'),
@@ -119,5 +147,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaBotReactions: () => ipcRenderer.invoke('agent:mexericaBotReactions'),
     mexericaSetBotReactions: (on: boolean) =>
       ipcRenderer.invoke('agent:mexericaSetBotReactions', on),
+    mexericaDeviceAppsCapabilities: () =>
+      ipcRenderer.invoke('agent:mexericaDeviceAppsCapabilities'),
   }
 }

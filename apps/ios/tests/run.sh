@@ -13,13 +13,21 @@ swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swif
 "$test_dir/onboarding-connectors-tests" Shared/Localizable.xcstrings
 swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift tests/OriginHostGuardTests.swift -o "$test_dir/origin-host-guard-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift tests/VoiceCapabilitiesTests.swift -o "$test_dir/voice-capabilities-tests"
+swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/SpeechVoices.swift tests/SpeechVoicesTests.swift -o "$test_dir/speech-voices-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/ReadAloudText.swift tests/ReadAloudTextTests.swift -o "$test_dir/read-aloud-text-tests"
+swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/VoiceToTextChoice.swift tests/VoiceToTextChoiceTests.swift -o "$test_dir/voice-to-text-choice-tests"
 "$test_dir/read-aloud-text-tests"
+"$test_dir/voice-to-text-choice-tests"
 "$test_dir/voice-capabilities-tests"
+"$test_dir/speech-voices-tests"
 "$test_dir/origin-host-guard-tests"
 # The Mexerica Plugins card's logic, apart from its SwiftUI view (MEP-159).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Mexerica/MexericaChatConnect.swift tests/support/LinuxLocalized.swift tests/MexericaChatConnectTests.swift -o "$test_dir/mexerica-chat-connect-tests"
+# The settings card's logic, apart from its SwiftUI view (MEP-141).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+  nuphos-ios/Mexerica/MexericaChatSettings.swift nuphos-ios/Mexerica/MexericaToolLabels.swift tests/support/LinuxLocalized.swift tests/MexericaChatSettingsTests.swift -o "$test_dir/mexerica-chat-settings-tests"
+"$test_dir/mexerica-chat-settings-tests"
 # The Connectors page's catalog: connections with their names, the services to add, the sign-in (MEP-79).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift tests/support/LinuxLocalized.swift \
@@ -34,6 +42,10 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Mexeri
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift nuphos-ios/Mexerica/BotFiles/BotStorage.swift \
   nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift tests/BotStorageTests.swift -o "$test_dir/bot-storage-tests"
 "$test_dir/bot-storage-tests" nuphos-ios/Mexerica/BotFiles/*.swift
+# The iPhone's side of the device apps contract, both ways (MEP-194).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsWire.swift \
+  tests/MexericaDeviceAppsTests.swift -o "$test_dir/mexerica-device-apps-tests"
+"$test_dir/mexerica-device-apps-tests"
 swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"
 "$test_dir/string-catalog-tests" Shared/Localizable.xcstrings
 "$test_dir/string-catalog-tests" nuphos-ios/InfoPlist.xcstrings
@@ -48,6 +60,8 @@ chat_sources=(
   nuphos-ios/Services/Chat/RuntimeObservation.swift \
   nuphos-ios/Services/Chat/ConversationUnread.swift \
   nuphos-ios/Services/Chat/ChatModels.swift \
+  nuphos-ios/Mexerica/MexericaChatSettings.swift \
+  nuphos-ios/Mexerica/MexericaToolLabels.swift \
   nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Services/Chat/ToolRuns.swift \
   Shared/SessionLink.swift \
@@ -82,13 +96,16 @@ chat_sources=(
   nuphos-ios/Services/Passkeys.swift \
   nuphos-ios/Mexerica/MexericaPasskeys.swift \
   nuphos-ios/Mexerica/MexericaQueueAPI.swift \
+  nuphos-ios/Mexerica/Reactions/MessageReactions.swift \
+  nuphos-ios/Mexerica/Reactions/ReactionsAPI.swift \
+  nuphos-ios/Mexerica/Reactions/ReactionZWJ.swift \
   nuphos-ios/Services/Chat/SSEClient.swift \
   ShareSupport/SubmissionAdmission.swift \
   ShareSupport/SharedShareSession.swift \
   nuphos-ios/Services/BotShareSuggestions.swift \
   nuphos-ios/Services/Chat/ChannelSession.swift)
 # A Bot the share sheet suggests, and a chat the share extension posts to (#5732).
-for chat_test in BotShareSuggestionTests CancelledLoadTests ChannelOpenTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests QueueHoldTests StaleLinksTests UploadProgressTests; do
+for chat_test in BotShareSuggestionTests CancelledLoadTests ChannelOpenTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests StaleLinksTests UploadProgressTests; do
   swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
     -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
     "${chat_sources[@]}" "tests/$chat_test.swift" -o "$test_dir/$chat_test"

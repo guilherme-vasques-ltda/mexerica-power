@@ -10,9 +10,14 @@
     <string name="mexerica_voice_key_save">保存</string>
     <string name="mexerica_voice_key_test">テスト</string>
     <string name="mexerica_voice_key_remove">削除</string>
-    <string name="mexerica_voice_key_get">%1$s のキーを取得</string>
     <string name="mexerica_voice_key_invalid">プロバイダーがこのキーを受け付けませんでした。</string>
     <string name="mexerica_voice_key_malformed">API キーではないようです。</string>
     <string name="mexerica_voice_key_limited">キーの確認が多すぎます。しばらくしてからもう一度お試しください。</string>
     <string name="mexerica_voice_key_unreachable">音声プロバイダーに接続できませんでした。もう一度お試しください。</string>
+    <string name="mexerica_voice_key_testing">テスト中…</string>
+    <string name="mexerica_voice_key_works">このキーは使えます。</string>
+    <string name="mexerica_voice_key_test_failed">キーをテストできませんでした。もう一度お試しください。</string>
+    <string name="mexerica_voice_key_get_openai">OpenAI のキーを取得</string>
+    <string name="mexerica_voice_key_get_google">Google のキーを取得</string>
+    <string name="mexerica_voice_key_get_xai">Grok (xAI) のキーを取得</string>
 </resources>

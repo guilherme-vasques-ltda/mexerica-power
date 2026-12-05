@@ -1,3 +1,5 @@
+import { timingSafeEqual } from 'node:crypto'
+
 /** The line format shared with the bridge, and how the server dials it. */
 export const MAX_FRAME_BYTES = 16 * 1024 * 1024
 
@@ -91,4 +93,24 @@ export function dialBridge(url: string): BridgeDial {
       },
     }
   }
+}
+
+export type BridgeMedia = { type: string; seconds: number; bytes: number; mimetype: string }
+
+/** What a bridge announced in its \`hello\`; an older bridge announces nothing. */
+export function featuresOf(value: unknown): ReadonlySet<string> {
+  return new Set(
+    Array.isArray(value)
+      ? value.filter((name): name is string => typeof name === 'string').slice(0, 32)
+      : [],
+  )
+}
+
+/** Whether a peer's proof matches, compared in constant time. */
+export function sameProof(expected: string, given: unknown): boolean {
+  return (
+    typeof given === 'string' &&
+    /^[0-9a-f]{64}$/.test(given) &&
+    timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(given, 'hex'))
+  )
 }

@@ -503,3 +503,106 @@ test.each([
     expect(page.items[0]).not.toHaveProperty('schemes')
   },
 )
+
+const google = ['gmail', 'googledrive', 'googlecalendar']
+
+test('a Google service joins the catalog only while its own switch is on (MEP-99)', async () => {
+  const request = mock((_method: string, path: string): Promise<unknown> =>
+    Promise.resolve(
+      path.startsWith('/tools')
+        ? {
+            ...headers,
+            items: [
+              tool('GMAIL_MOVE_TO_TRASH', 'gmail'),
+              tool('GMAIL_DELETE_MESSAGE', 'gmail'),
+              tool('GMAIL_DELETE_THREAD', 'gmail'),
+              tool('GMAIL_BATCH_DELETE_MESSAGES', 'gmail'),
+            ],
+          }
+        : { ...headers, items: [...legacy.map((slug) => toolkit(slug)), toolkit('notion')] },
+    ),
+  )
+  const listed = async (migrated: string[]) => {
+    const app = new Hono()
+
+    app.route(
+      base,
+      createComposioCatalogRoutes(
+        { mexericaComposioCatalog: true, composio: { apiKey: 'fixture-configured' } },
+        createComposioCatalog(request, { migrated: () => migrated }),
+      ),
+    )
+    app.onError(errorHandler)
+    const services = (await (await app.request(`${base}/services`, auth)).json()) as {
+      items: { slug: string }[]
+    }
+
+    return { app, slugs: services.items.map(({ slug }) => slug) }
+  }
+
+  // Off: the services stay hidden and cannot be looked up, as before.
+  const off = await listed([])
+
+  expect(off.slugs).toEqual(['notion'])
+  for (const slug of google) {
+    expect((await off.app.request(`${base}/services/${slug}/actions`, auth)).status).toBe(404)
+  }
+
+  const drive = await listed(['googledrive'])
+
+  expect(drive.slugs).toEqual(['googledrive', 'notion'])
+
+  const all = await listed(google)
+
+  expect(all.slugs).toEqual([...google, 'notion'])
+  for (const slug of ['trello', 'figma', 'supabase', 'vercel']) {
+    expect(all.slugs).not.toContain(slug)
+  }
+  const actions = (await (
+    await all.app.request(`${base}/services/gmail/actions`, auth)
+  ).json()) as {
+    items: { slug: string }[]
+  }
+
+  expect(actions.items.map(({ slug }) => slug)).toEqual(['GMAIL_MOVE_TO_TRASH'])
+})
+
+test('the server announces the moved Google services only with their switch and connections on', async () => {
+  const original = config.agent.publicBackendUrl
+  const flags = {
+    mexericaComposioCatalog: true,
+    mexericaComposioCatalogGoogledrive: true,
+    mexericaComposioCatalogGmail: false,
+    mexericaComposioCatalogGooglecalendar: true,
+    composio: { apiKey: 'fixture-configured' },
+  }
+  const capabilities = async (each: Parameters<typeof createComposioCatalogRoutes>[0]) => {
+    const { app } = setup(undefined, each)
+
+    return (await (await app.request(`${base}/capabilities`, auth)).json()) as Record<
+      string,
+      unknown
+    >
+  }
+
+  try {
+    config.agent.publicBackendUrl = 'https://api.example.test'
+    expect((await capabilities(flags)).composioCatalogMigrated).toEqual([
+      'googledrive',
+      'googlecalendar',
+    ])
+    // An older server, or this one with the switches off, says nothing: the app keeps its older screens.
+    expect(
+      await capabilities({
+        ...flags,
+        mexericaComposioCatalogGoogledrive: false,
+        mexericaComposioCatalogGooglecalendar: false,
+      }),
+    ).not.toHaveProperty('composioCatalogMigrated')
+    expect(await capabilities({ ...flags, mexericaComposioCatalog: false })).toEqual({})
+    config.agent.publicBackendUrl = 'http://api.example.test'
+    expect(await capabilities(flags)).not.toHaveProperty('composioCatalogMigrated')
+  } finally {
+    config.agent.publicBackendUrl = original
+  }
+})

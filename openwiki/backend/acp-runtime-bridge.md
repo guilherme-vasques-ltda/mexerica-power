@@ -54,14 +54,14 @@ computer.
 
 Default time limits:
 
-| Window | Default | Purpose |
-| --- | --- | --- |
-| connect | 15 s | runtime did not accept the socket |
-| call | 30 s | any non-prompt JSON-RPC call |
-| prompt idle | 180 s | re-armed by every `session/update`, heartbeats included |
-| prompt progress | 32 min | re-armed only by real progress; sits just above OpenAB's own 30-minute hard timeout plus grace so OpenAB cancels first |
-| first output | 15 min | no text, reasoning or tool call yet |
-| retire grace | 30 s | before a suspect shared socket is closed |
+| Window          | Default | Purpose                                                                                                                |
+| --------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| connect         | 15 s    | runtime did not accept the socket                                                                                      |
+| call            | 30 s    | any non-prompt JSON-RPC call                                                                                           |
+| prompt idle     | 180 s   | re-armed by every `session/update`, heartbeats included                                                                |
+| prompt progress | 32 min  | re-armed only by real progress; sits just above OpenAB's own 30-minute hard timeout plus grace so OpenAB cancels first |
+| first output    | 15 min  | no text, reasoning or tool call yet                                                                                    |
+| retire grace    | 30 s    | before a suspect shared socket is closed                                                                               |
 
 ## The client
 
@@ -87,7 +87,7 @@ that an agent or terminal echoes never reach logs or clients. Dispatch:
 - other replies settle the pending JSON-RPC call by id.
 
 When a call times out, the client cancels that session; if the socket was also
-silent it *retires* the transport (no new work, closed after the grace period)
+silent it _retires_ the transport (no new work, closed after the grace period)
 rather than killing other conversations sharing it. `runClaudeCodePreviewPrompt`
 (`agent-chat-runtime.ts`) reuses a shared team connection, reattaches with
 `session/load` after a transport loss and keeps one active turn per conversation.
@@ -110,7 +110,7 @@ agent's tool-permission request is answered:
 5. If the conversation owner sends a new message while an approval is pending,
    pending approvals are superseded and the tool is not run.
 
-A *reject* answer lets the turn continue with the refusal; a *cancel* ends it.
+A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
 
 ## Nuphos tools exposed to the agent
 

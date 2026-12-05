@@ -12,6 +12,8 @@ import { db } from '@/lib/db'
 import { getTeamMembership } from '@/lib/identity/teams'
 import { logError, logEvent } from '@/lib/observability'
 
+import { onlyLiveSkillNotices } from '../live-teams'
+
 import { latestCommit } from './github'
 import { pushSkillPackUpdate } from './push'
 import { fromPack, packRepo, SKILL_PACK_SOURCES } from './sources'
@@ -106,7 +108,7 @@ export const defaultWatchDeps: WatchDeps = {
   existing: (packId) => scopeUpdates().find({ packId }).toArray(),
   // One atomic write: `seenBy` is kept for the same commit, so a notice marked seen
   // while the round ran is not shown again, and emptied for a newer one.
-  write: async ({ seenBy: _seenBy, ...update }) => {
+  write: onlyLiveSkillNotices(async ({ seenBy: _seenBy, ...update }) => {
     await scopeUpdates().updateOne(
       { _id: update._id },
       [
@@ -125,7 +127,7 @@ export const defaultWatchDeps: WatchDeps = {
       ],
       { upsert: true },
     )
-  },
+  }),
   drop: async (ids) => {
     if (ids.length) await scopeUpdates().deleteMany({ _id: { $in: ids } })
   },

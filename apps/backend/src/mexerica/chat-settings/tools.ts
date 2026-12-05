@@ -190,7 +190,8 @@ const definitions = [
         },
         key: {
           type: 'string',
-          description: "For bot.model_config: the option's configId from the read.",
+          description:
+            "The item from the read: bot.model_config's configId, automation.enabled's triggerId or team.instructions' instructionId.",
         },
         value: { type: 'string', description: 'The new value.' },
       },

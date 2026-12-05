@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { revokeTeamMemberAccess } from '@/lib/agent/devices/local-share-revoke'
 import { bindingOwner, isPrivateAccess } from '@/lib/byos/access'
 import { logEvent } from '@/lib/observability'
+import { revokeComposioOnDeparture } from '@/mexerica/composio-departures'
 import { teamByosBindings } from '@/models'
 
 import type { BindingAccess } from '@/models'
@@ -14,6 +16,7 @@ type Departure = { actorUserId: string; via: 'team_removal' | 'team_leave' }
 export async function revokeDepartedMember(teamId: string, userId: string, by: Departure) {
   await revokeTeamMemberAccess(teamId, userId, by)
   await disconnectDepartedMemberBindings(new ObjectId(teamId), userId, by)
+  await revokeComposioOnDeparture(teamId, userId, by.via)
 }
 
 /**

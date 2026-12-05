@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_tool_rename_conversation">대화 이름 변경</string>
+    <string name="mx_tool_list_recent_conversations">최근 대화 목록 보기</string>
+    <string name="mx_tool_read_conversation">대화 읽기</string>
+    <string name="mx_tool_update_self">이 Bot 업데이트</string>
+    <string name="mx_tool_create_bot">Bot 만들기</string>
+    <string name="mx_step_naming_this_task">이 작업 이름 짓는 중</string>
+    <string name="mx_tool_failed">%1$s 실패</string>
+</resources>

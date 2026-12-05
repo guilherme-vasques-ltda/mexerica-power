@@ -39,6 +39,12 @@ test('each known service may only call its own host, over https', () => {
       endpoint: 'https://s3.us-west-004.backblazeb2.com',
     }),
   ).toEqual({ endpoint: 'https://s3.us-west-004.backblazeb2.com', region: 'us-west-004' })
+  expect(
+    connectionTarget(settings, {
+      service: 'mamute',
+      endpoint: 'https://s3-us-east-1.mamutecloud.com',
+    }),
+  ).toEqual({ endpoint: 'https://s3-us-east-1.mamutecloud.com', region: 'us-east-1' })
   expect(connectionTarget(settings, { service: 'aws', region: 'sa-east-1' })).toEqual({
     region: 'sa-east-1',
   })
@@ -56,10 +62,22 @@ test('each known service may only call its own host, over https', () => {
     { service: 'r2' },
     { service: 'b2', endpoint: 'https://127.0.0.1' },
     { service: 'bunny', endpoint: 'https://storage.bunnycdn.com.evil.test' },
+    { service: 'mamute', endpoint: 'https://s3-us-east-1.mamutecloud.com.evil.test' },
+    { service: 'mamute', endpoint: 'http://s3-us-east-1.mamutecloud.com' },
+    { service: 'mamute', endpoint: 'https://api.mamutecloud.com' },
+    { service: 'mamute', endpoint: 'https://s3-us-east-1.mamutecloud.com:8443' },
+    { service: 'mamute', endpoint: 'https://127.0.0.1' },
+    { service: 'mamute' },
     { service: 'aws', region: 'sa-east-1', endpoint: 'https://s3.amazonaws.com' },
     { service: 'aws', region: '../x' },
   ] as const)
     expect(refused(bad)).toBe('storage_connection_invalid')
+  expect(
+    refused({
+      service: 'storj',
+      endpoint: 'https://gateway.storjshare.io',
+    } as unknown as Parameters<typeof connectionTarget>[1]),
+  ).toBe('storage_connection_invalid')
 })
 
 test('another S3 server only when the operator listed it, over https, never on a private address', () => {

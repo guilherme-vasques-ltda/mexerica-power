@@ -34,6 +34,7 @@ export type TunnelClientDeps = {
   /** A phone watching one of a conversation's dock browser tabs (`browser-view.ts`). */
   connectBrowserView?: () => SocketLike
   connectVnc?: () => SocketLike
+  connectDeviceApps?: () => SocketLike
   activity?: RuntimeTaskActivity
   sampleMetrics?: () => Promise<DeviceMetrics | null>
   status: () => LocalRuntimeTunnelStatus
@@ -64,6 +65,7 @@ export function connectLocalStream(
     browser: deps.connectBrowser,
     browserView: deps.connectBrowserView,
     vnc: deps.connectVnc,
+    deviceApps: deps.connectDeviceApps,
   }
 
   return connectors[purpose]?.(instanceId)

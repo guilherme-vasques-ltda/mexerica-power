@@ -7,6 +7,9 @@ import {
   composioConnections,
   pendingConnections,
 } from './composio-connections'
+import { inMembership, normalizeId, pairMembership } from './composio-departure-marks'
+import { countedCatalogRows } from './composio-google-toolkits'
+import { canonicalIds } from './composio-id-case'
 
 import type { ComposioConnection, PendingConnection } from './composio-connections'
 import type { ClientSession } from 'mongodb'
@@ -15,6 +18,28 @@ const members = () =>
   db().collection<{ _id: string; revision: number; removedAt?: Date }>('mexerica_composio_members')
 
 const removed = () => new AppError(404, 'composio_connection_not_found', 'No connection is waiting')
+const departed = () =>
+  new AppError(403, 'composio_team_membership_ended', 'You are no longer a member of this team')
+
+/** Holds the user's row for the transaction, the lock every catalog connection write takes. */
+export async function withMemberRow(
+  userId: string,
+  body: (session: ClientSession, row: { removedAt?: Date } | null) => Promise<void>,
+) {
+  const id = normalizeId(userId)
+
+  await canonicalIds()
+  await members().updateOne({ _id: id }, { $setOnInsert: { revision: 0 } }, { upsert: true })
+  await withTransaction(async (session) => {
+    const row = await members().findOneAndUpdate(
+      { _id: id },
+      { $inc: { revision: 1 } },
+      { session, returnDocument: 'after' },
+    )
+
+    await body(session, row)
+  })
+}
 
 /**
  * Runs body in a transaction that holds the user's row, so the counts it reads and the
@@ -25,14 +50,7 @@ export async function withMemberLock(
   userId: string,
   body: (session: ClientSession) => Promise<void>,
 ) {
-  await members().updateOne({ _id: userId }, { $setOnInsert: { revision: 0 } }, { upsert: true })
-  await withTransaction(async (session) => {
-    const row = await members().findOneAndUpdate(
-      { _id: userId },
-      { $inc: { revision: 1 } },
-      { session, returnDocument: 'after' },
-    )
-
+  await withMemberRow(userId, async (session, row) => {
     if (row?.removedAt) throw removed()
     await body(session)
   })
@@ -41,10 +59,19 @@ export async function withMemberLock(
 /** Recorded before the user's connections are removed; no slot is taken or adopted after. */
 export async function markMemberRemoved(userId: string) {
   await members().updateOne(
-    { _id: userId },
+    { _id: normalizeId(userId) },
     { $set: { removedAt: new Date() }, $setOnInsert: { revision: 0 } },
     { upsert: true },
   )
+}
+
+/** The membership a write belongs to, read under the lock; a membership that is over refuses. */
+async function membershipFor(teamId: string, userId: string, session: ClientSession) {
+  const membership = await pairMembership(teamId, userId, session)
+
+  if (membership.state === 'ended') throw departed()
+
+  return membership.state === 'active' ? membership : undefined
 }
 
 /** Takes an attempt slot, counted under the member's lock, before Composio creates anything. */
@@ -52,10 +79,15 @@ export function reserveSlot(slot: PendingConnection) {
   const { teamId, userId } = slot
 
   return withMemberLock(userId, async (session) => {
+    const current = await membershipFor(teamId, userId, session)
+
+    if (current) slot.membership = current.generation
     if (
       !slot.reconnectOf &&
-      (await composioConnections().countDocuments({ teamId, userId }, { session })) >=
-        MAX_CONNECTIONS_PER_MEMBER
+      (await composioConnections().countDocuments(
+        { teamId, userId, ...countedCatalogRows() },
+        { session },
+      )) >= MAX_CONNECTIONS_PER_MEMBER
     ) {
       throw new AppError(409, 'composio_connection_limit', 'Too many catalog connections')
     }
@@ -109,9 +141,25 @@ export async function adoptSlot(pending: PendingConnection, connection: Composio
 
       return
     }
+    const current = await membershipFor(pending.teamId, pending.userId, session).catch(
+      (error: unknown) => {
+        refused = error as AppError
+      },
+    )
+
+    if (refused) return
+    // An attempt of another entry, or of an unknown one once there were several, never adopts.
+    if (current && !inMembership(claimed, current)) {
+      refused = departed()
+
+      return
+    }
+    const membership = current?.generation ?? claimed.membership
+
+    if (membership !== undefined) connection.membership = membership
     if (
       (await composioConnections().countDocuments(
-        { teamId: pending.teamId, userId: pending.userId },
+        { teamId: connection.teamId, userId: connection.userId, ...countedCatalogRows() },
         { session },
       )) >= MAX_CONNECTIONS_PER_MEMBER
     ) {

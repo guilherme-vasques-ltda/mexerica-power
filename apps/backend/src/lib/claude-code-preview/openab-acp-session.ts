@@ -89,6 +89,7 @@ export type OpenAbPermissionRequest = {
   toolCall: {
     toolCallId: string
     title: string
+    name?: string
     rawInput?: unknown
   }
   options: OpenAbPermissionOption[]
