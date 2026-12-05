@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { readLimited } from './github'
-import { installId, packInstallOf, withPackIds, writtenKeys } from './provenance'
+import { installId, packInstallOf, withoutLocalEdits, withPackIds, writtenKeys } from './provenance'
 
 import type { PackInstall } from './provenance'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
@@ -93,5 +93,30 @@ describe('skill pack poll', () => {
     expect(await readLimited(new Response(`${SHA}\n`), 256)).toBe(`${SHA}\n`)
     expect(await readLimited(new Response('a'.repeat(257)), 256)).toBe('')
     expect(await readLimited(new Response(null), 256)).toBe('')
+  })
+})
+
+describe('local edits', () => {
+  test("a pack skill whose files changed since its install is no longer the pack's", async () => {
+    const installedEtags = { 'skills/tdd/SKILL.md': 'e1' }
+    const tdd = { ...origin('tdd'), installedEtags, packId: 'p' }
+    const plain = { ...origin('plain'), installedEtags }
+
+    expect(await withoutLocalEdits([tdd, plain], () => Promise.resolve(installedEtags))).toEqual([
+      tdd,
+      plain,
+    ])
+    const edits: Record<string, string>[] = [
+      { 'skills/tdd/SKILL.md': 'e2' },
+      { ...installedEtags, 'skills/tdd/new.sh': 'e3' },
+      {},
+    ]
+
+    for (const edited of edits) {
+      const [local] = await withoutLocalEdits([tdd], () => Promise.resolve(edited))
+
+      expect(local).not.toHaveProperty('packId')
+      expect(local).toMatchObject({ name: 'tdd', commitSha: SHA })
+    }
   })
 })

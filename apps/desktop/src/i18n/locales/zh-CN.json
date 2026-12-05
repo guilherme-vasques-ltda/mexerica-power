@@ -1899,7 +1899,7 @@
   "Edit value": "编辑值",
   "Edit webhook": "编辑 Webhook",
   "Edit your trigger “{name}”: ": "修改触发器“{name}”：",
-  "Edited here; updating replaces the edits": "已在此处编辑；更新会替换这些编辑",
+  "Edited here; the pack no longer updates it": "已在此处编辑；技能包不再更新它",
   "Edited in Nuphos": "已在 Nuphos 中修改",
   "Edited {time}": "{time} 已编辑",
   "Editor": "编辑者",

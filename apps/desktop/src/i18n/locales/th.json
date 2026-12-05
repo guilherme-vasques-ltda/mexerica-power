@@ -1899,7 +1899,7 @@
   "Edit value": "แก้ไขค่า",
   "Edit webhook": "แก้ไข Webhook",
   "Edit your trigger “{name}”: ": "แก้ไขทริกเกอร์ “{name}”: ",
-  "Edited here; updating replaces the edits": "แก้ไขที่นี่แล้ว การอัปเดตจะแทนที่การแก้ไข",
+  "Edited here; the pack no longer updates it": "แก้ไขที่นี่แล้ว แพ็กสกิลจะไม่อัปเดตอีกต่อไป",
   "Edited in Nuphos": "แก้ไขใน Nuphos แล้ว",
   "Edited {time}": "แก้ไขเมื่อ {time}",
   "Editor": "ผู้แก้ไข",

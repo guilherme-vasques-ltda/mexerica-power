@@ -95,7 +95,8 @@ export async function updateSkillPack(
 
   if (input.names.some((name) => reviewed[name] !== input.commits[name])) throw reviewAgain()
   await assertPackSkills(scope, pack, input.names, deps)
-  const { reviewId: _reviewId, ...update } = input
+  // A skill edited here is local content: the pack never replaces it, whatever the client asks.
+  const update = { names: input.names, commits: input.commits, overwriteEdited: [] }
   const commits = Object.fromEntries(input.names.map((n) => [n, input.commits[n] ?? '']))
 
   return writeAsPack(

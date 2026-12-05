@@ -23,7 +23,7 @@ import { skillUploadBodyLimit } from '@/lib/agent/skill-store/upload-body-limit'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
-import { holdSkillPackSkills } from '@/mexerica/skill-packs/stored-origins'
+import { holdLocalSkillEdit, holdSkillPackSkills } from '@/mexerica/skill-packs/stored-origins'
 import { requireTeamRole } from '@/middleware/auth'
 
 import type { NuphosTeamRole } from '@/lib/identity'
@@ -165,6 +165,7 @@ teamSkillsRoutes.post(
       )
     }
 
+    await using _skillPackHold = await holdLocalSkillEdit(resolveScope(c), { key: keyField })
     const bytes = Buffer.from(await fileField.arrayBuffer())
     const saved = await putSkillObject(
       resolveScope(c),
@@ -185,6 +186,7 @@ teamSkillsRoutes.delete(
   async (c) => {
     const { key } = c.req.valid('query')
 
+    await using _skillPackHold = await holdLocalSkillEdit(resolveScope(c), { key })
     await deleteSkillObject(resolveScope(c), key, mutationContext(c))
 
     return c.body(null, 204)
@@ -197,6 +199,8 @@ teamSkillsRoutes.delete(
   zv('query', skillNameQuerySchema),
   async (c) => {
     const { name } = c.req.valid('query')
+
+    await using _skillPackHold = await holdLocalSkillEdit(resolveScope(c), { name })
     const result = await deleteSkillByName(resolveScope(c), name, mutationContext(c))
 
     return c.json(result)

@@ -1,11 +1,13 @@
-// Which skills a skill pack installed. Only pack operations write it, holding
-// the skill's lock (pack-writes.ts): before writing, the record takes the
+// Which skills a skill pack installed. Pack operations write it, and a local
+// edit on the Skills page forgets it, holding the skill's lock (pack-writes.ts):
+// before writing, the record takes the
 // operation, its mutation id and the commit it writes; after, it is settled from
 // what was stored. A write counts only by its own identity: the skill store
 // records, under the operation's mutation id, the files it wrote. A record with a
 // write not settled yet keeps every other writer off the skill. A skill is the
-// pack's while its stored origin is the install the pack recorded; deleting it
-// and adding it again on the Skills page is another install.
+// pack's while its stored origin is the install the pack recorded and its files
+// are still the ones that install stored; deleting it and adding it again on the
+// Skills page is another install, and a file edited anywhere makes it local.
 import { skillMetadataRepository } from '@/lib/agent/skill-store/metadata'
 import { normalizeSkillScope } from '@/lib/agent/skill-store/scope'
 import { db } from '@/lib/db'
@@ -90,6 +92,35 @@ export function withPackIds(
       ? { ...origin, packId: install.packId }
       : origin
   })
+}
+
+/** Whether a skill's files are still the ones its install stored: an edit makes it local. */
+export function storedAsInstalled(
+  installed: Record<string, string>,
+  current: Record<string, string>,
+) {
+  const keys = Object.keys(installed)
+
+  return (
+    keys.length === Object.keys(current).length &&
+    keys.every((key) => installed[key] === current[key])
+  )
+}
+
+/** Drops the pack from each origin whose files changed since its install, by `etags`. */
+export async function withoutLocalEdits(
+  origins: PackOrigin[],
+  etags: (origin: SkillOrigin) => Promise<Record<string, string>>,
+): Promise<PackOrigin[]> {
+  return Promise.all(
+    origins.map(async (origin) => {
+      if (!origin.packId || storedAsInstalled(origin.installedEtags, await etags(origin)))
+        return origin
+      const { packId: _local, ...local } = origin
+
+      return local
+    }),
+  )
 }
 
 export type Provenance = {

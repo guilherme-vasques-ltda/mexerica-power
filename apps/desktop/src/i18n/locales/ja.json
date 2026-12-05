@@ -1899,7 +1899,7 @@
   "Edit value": "値を編集",
   "Edit webhook": "Webhook を編集",
   "Edit your trigger “{name}”: ": "トリガー「{name}」を変更：",
-  "Edited here; updating replaces the edits": "ここで編集済み。更新すると編集内容は置き換えられます",
+  "Edited here; the pack no longer updates it": "ここで編集済み。スキルパックでは更新されなくなります",
   "Edited in Nuphos": "Nuphos で編集済み",
   "Edited {time}": "{time} に編集",
   "Editor": "編集者",

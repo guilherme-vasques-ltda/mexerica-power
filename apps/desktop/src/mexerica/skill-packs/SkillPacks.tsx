@@ -117,19 +117,19 @@ export function SkillPacks({
         scope,
       )
 
-      setSelected(updates.filter((u) => updatable(u) && !u.edited).map((u) => u.name))
+      setSelected(updates.filter(updatable).map((u) => u.name))
       setStep({ kind: 'updates', pack, updates, reviewId })
     })
 
   const update = (pack: SkillPack, updates: SkillPackUpdate[], reviewId: string) =>
     run(t('Could not update the skills'), async () => {
-      const chosen = updates.filter((u) => selected.includes(u.name) && u.latestCommit)
+      const chosen = updates.filter((u) => selected.includes(u.name) && updatable(u))
       const { updated } = await window.api.mexericaSkillPackUpdate(
         teamId,
         pack.id,
         {
           names: chosen.map((u) => u.name),
-          overwriteEdited: chosen.filter((u) => u.edited).map((u) => u.name),
+          overwriteEdited: [],
           commits: Object.fromEntries(chosen.map((u) => [u.name, u.latestCommit ?? ''])),
           reviewId,
         },

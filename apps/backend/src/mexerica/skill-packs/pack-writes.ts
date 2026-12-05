@@ -171,6 +171,9 @@ export async function writeAsPack<T>(
  * For the plain GitHub install and update on the Skills page: holds the skills
  * for the whole write, and refuses a pack's skill, so none moves to a commit the
  * pack did not offer and review, and none is written while a pack writes it.
+ * A `local` write (a file edited or deleted on the Skills page) takes the pack's
+ * skill instead: its content is no longer the commit the pack reviewed, so the
+ * skill stops being the pack's before any byte changes.
  */
 export async function holdPlainSkills(
   scope: string,
@@ -178,12 +181,18 @@ export async function holdPlainSkills(
   deps: Pick<WriteDeps, 'origins' | 'locks' | 'timing' | 'provenance' | 'skillExists'>,
   enabled: () => boolean,
   now: () => Date = () => new Date(),
+  local = false,
 ): Promise<AsyncDisposable> {
   if (!enabled() || names.length === 0) return { [Symbol.asyncDispose]: async () => {} }
   const held = await holdSkills(scope, names, deps)
 
   try {
     await settleOthers(scope, names, deps, now())
+    if (local) {
+      await deps.provenance.forget(scope, names)
+
+      return held
+    }
     const managed = (await deps.origins(scope)).find((o) => o.packId && names.includes(o.name))
 
     if (managed)

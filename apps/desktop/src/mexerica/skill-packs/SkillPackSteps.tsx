@@ -166,7 +166,7 @@ export function UpdatesStep({
               )}
               {update.edited && (
                 <span className="text-status-warning">
-                  {t('Edited here; updating replaces the edits')}
+                  {t('Edited here; the pack no longer updates it')}
                 </span>
               )}
               {update.problem && (

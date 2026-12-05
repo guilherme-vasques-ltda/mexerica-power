@@ -602,6 +602,43 @@ describe('skill packs', () => {
     await holdPlainSkills('scope', ['fresh'], d, () => true).then((h) => h[Symbol.asyncDispose]())
   })
 
+  test('a file edited on the Skills page waits for a pack write, then makes the skill local', async () => {
+    const d = deps()
+    const tdd = { ...origin('tdd'), packId: undefined }
+    const id = installId(tdd.scope, 'tdd')
+
+    d.stored.set('tdd', tdd)
+    d.provenance.installs.set(id, {
+      _id: id,
+      scope: tdd.scope,
+      name: 'tdd',
+      packId: 'test-pack',
+      commitSha: SHA,
+      installedAt: tdd.installedAt,
+      write: null,
+      recordedAt: tdd.installedAt,
+    })
+    const local = () => holdPlainSkills(tdd.scope, ['tdd'], d, () => true, undefined, true)
+    const pack = await d.locks.acquire(tdd.scope, ['tdd'], 'pack-op', 60_000)
+
+    expect(pack).toBe(true)
+    await expect(local()).rejects.toMatchObject({ code: 'skill_pack_busy' })
+    await d.locks.release(tdd.scope, ['tdd'], 'pack-op')
+    expect((await d.origins(tdd.scope)).find((o) => o.name === 'tdd')?.packId).toBe('test-pack')
+
+    const edit = await local()
+
+    expect(d.locks.held.size).toBe(1)
+    expect(d.provenance.installs.has(id)).toBe(false)
+    expect((await d.origins(tdd.scope)).find((o) => o.name === 'tdd')?.packId).toBeUndefined()
+    await edit[Symbol.asyncDispose]()
+    expect(d.locks.held.size).toBe(0)
+    await expect(checkSkillPackUpdates(tdd.scope, 'test-pack', USER, d)).resolves.toMatchObject({
+      updates: [],
+    })
+    await holdPlainSkills(tdd.scope, ['tdd'], d, () => true).then((h) => h[Symbol.asyncDispose]())
+  })
+
   test('a plain write whose check fails lets the skill go at once', async () => {
     const d = deps()
     const failing = {
@@ -882,6 +919,27 @@ describe('skill packs', () => {
       code: 'skill_pack_review_required',
     })
     await update(SHA)
+  })
+
+  test('an update never replaces local edits, even when the client asks to', async () => {
+    const d = deps()
+    const asked: string[][] = []
+
+    d.update = async (_scope, input) => {
+      asked.push(input.overwriteEdited)
+
+      return []
+    }
+    const { reviewId } = await checkSkillPackUpdates('scope', 'test-pack', USER, d)
+
+    await updateSkillPack(
+      'scope',
+      'test-pack',
+      { names: ['tdd'], overwriteEdited: ['tdd'], commits: { tdd: SHA }, reviewId },
+      context,
+      d,
+    )
+    expect(asked).toEqual([[]])
   })
 
   test('update and remove refuse skills the pack did not install', async () => {
