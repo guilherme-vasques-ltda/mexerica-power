@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Intents
 
@@ -33,7 +34,7 @@ enum BotShareSuggestions {
     }
 
     /// The app group the app and its share extension, which both post, keep the suggested Bots in.
-    nonisolated(unsafe) static var defaults = UserDefaults(suiteName: "group.ai.nuphos.ios") ?? .standard
+    nonisolated(unsafe) static var defaults = UserDefaults(suiteName: "group.computer.mexerica.appios") ?? .standard
     /// Removes the suggestions of these Bots. A seam for the tests.
     nonisolated(unsafe) static var delete: ([String]) -> Void = { ids in
         for id in ids { INInteraction.delete(with: id, completion: nil) }
