@@ -4,7 +4,7 @@ import ai.nuphos.android.R
 import ai.nuphos.android.session.ChatSession
 import ai.nuphos.android.ui.LocalAuthSession
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
