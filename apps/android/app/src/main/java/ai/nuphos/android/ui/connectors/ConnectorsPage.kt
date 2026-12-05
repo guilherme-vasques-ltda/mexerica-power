@@ -149,6 +149,7 @@ fun ConnectorsPage() {
                     }
                 }
             }
+            item { ai.nuphos.android.mexerica.MexericaCatalogSection(store.team?.id) }
             item { Spacer(Modifier.height(24.dp)) }
         }
     }

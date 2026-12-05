@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 import { mkdtempSync, promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -103,7 +104,10 @@ const fakeS3Client = {
 
     return etag
   },
-  async deleteObject(key: string): Promise<void> {
+  async deleteObject(key: string, condition?: { ifMatch: string }): Promise<void> {
+    // As with a conditional write: 412, or 404 once the object is gone.
+    if (condition && s3Store.get(key)?.etag !== condition.ifMatch)
+      throw new PreconditionFailedError(key)
     s3Store.delete(key)
   },
   async presignDownload(key: string): Promise<string> {
@@ -165,7 +169,7 @@ useSkillStoreSync({
 })
 
 const { createTeamSkillTools } = await import('./tools-team-skills')
-const { deleteSkillByName, getSkillManifest, putSkillObject, putSkillObjects } =
+const { deleteSkillByName, deleteSkillObject, getSkillManifest, putSkillObject, putSkillObjects } =
   await import('./skill-store/service')
 const { materializeMergedSkillsDir, resolveSkillsDirectory } = await import('./skill-store/merge')
 const { getScopeCacheDir } = await import('./skill-store/sync')
@@ -787,6 +791,37 @@ describe('putSkillObjects with expected ETags', () => {
       },
     )
     expect(read('SKILL.md')).toBe('v2')
+  })
+})
+
+describe('deleteSkillObject with an expected ETag', () => {
+  const team = `teams/${TEAM_ID}`
+  const key = 'skills/racy/old.py'
+  const ctx = (mutationId: string) => ({
+    mutationId,
+    actor: { userId: null, source: 'import' as const },
+  })
+  const read = () => s3Store.get(`${team}/${key}`)?.body.toString()
+
+  test('a save that lands after the read is kept, and the delete fails', async () => {
+    const first = await putSkillObject(team, key, Buffer.from('v1'), null, ctx('seed'))
+
+    // Another member saves after the caller read `first` but before it deletes.
+    await putSkillObject(team, key, Buffer.from('their edit'), null, ctx('theirs'))
+    const attempt = deleteSkillObject(team, key, ctx('cleanup'), { expectedEtag: first.etag })
+
+    await expect(attempt).rejects.toMatchObject({ status: 409, code: 'skill_edited' })
+    expect(read()).toBe('their edit')
+  })
+
+  test('deletes when nothing changed since the read, and without an ETag as before', async () => {
+    const first = await putSkillObject(team, key, Buffer.from('v1'), null, ctx('seed'))
+
+    await deleteSkillObject(team, key, ctx('cleanup'), { expectedEtag: first.etag })
+    expect(read()).toBeUndefined()
+    await putSkillObject(team, key, Buffer.from('v2'), null, ctx('again'))
+    await deleteSkillObject(team, key, ctx('plain'))
+    expect(read()).toBeUndefined()
   })
 })
 

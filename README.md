@@ -67,6 +67,9 @@ conversation: everyone sees the same tool calls and steers the Bot together.
 | `apps/android` | Jetpack Compose client                                                  |
 | `apps/cli`     | Terminal client                                                         |
 
+`apps/whatsapp-bridge` holds the WhatsApp Web link for WhatsApp by bot. It is a
+separate process under **GPL-3.0**, not Apache-2.0 (see [License](#license)).
+
 Build and test instructions live in each app's README:
 [`apps/desktop`](apps/desktop/README.md), [`apps/ios`](apps/ios/README.md),
 [`apps/android`](apps/android/README.md), [`apps/cli`](apps/cli/README.md) and
@@ -330,5 +333,8 @@ documented. `src/config.env-sync.test.ts` enforces the rules below in CI.
 
 ## License
 
-[Apache-2.0](LICENSE). Attribution and third-party notices are in [NOTICE](NOTICE);
+[Apache-2.0](LICENSE), except `apps/whatsapp-bridge`, which is a separate program
+under [GPL-3.0](apps/whatsapp-bridge/LICENSE) because the WhatsApp library it uses
+depends on GPL code. The server only talks to it over a local socket and never
+imports it. Attribution and third-party notices are in [NOTICE](NOTICE);
 the name, logo and mascots are covered by [TRADEMARK.md](TRADEMARK.md).

@@ -51,6 +51,9 @@ export function questionPart(question: ReplyQuestion): ToolPart {
       ...(question.mexericaConnect
         ? { category: 'preference', mexericaConnect: question.mexericaConnect }
         : {}),
+      ...(question.mexericaSettings
+        ? { category: 'preference', mexericaSettings: question.mexericaSettings }
+        : {}),
     },
     // A computer card's desktop is in its result, as the tool returned it.
     ...(question.desktop

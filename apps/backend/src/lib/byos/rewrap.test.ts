@@ -3,8 +3,9 @@ import { createCipheriv, randomBytes } from 'node:crypto'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { BINDING_SEALERS, findEnvelopes, planRewrap } from './rewrap'
+import { BINDING_SEALERS, findEnvelopes, planRewrap, transcriptionKeySealer } from './rewrap'
 import {
+  decryptLinearSecret,
   decryptCustomMcpSecret,
   decryptGrafanaSecret,
   encryptCustomMcpSecret,
@@ -34,6 +35,8 @@ afterEach(() => {
   delete process.env.GRAFANA_BYOK_ENCRYPTION_KEY_PREVIOUS
   delete process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY
   delete process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY_PREVIOUS
+  delete process.env.LINEAR_TOKEN_ENCRYPTION_KEY
+  delete process.env.LINEAR_TOKEN_ENCRYPTION_KEY_PREVIOUS
 })
 
 describe('findEnvelopes', () => {
@@ -107,4 +110,29 @@ describe('planRewrap', () => {
     delete process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY_PREVIOUS
     expect(decryptCustomMcpSecret(updates[0]!.to)).toBe('Bearer old-mcp-secret')
   })
+})
+
+test('a transcription key and the candidate waiting to replace it are both rewrapped', () => {
+  process.env.LINEAR_TOKEN_ENCRYPTION_KEY = 'aa'.repeat(32)
+  process.env.LINEAR_TOKEN_ENCRYPTION_KEY_PREVIOUS = OLD
+  const doc = {
+    _id: new ObjectId(),
+    userId: new ObjectId(),
+    provider: 'mamute',
+    secret: sealWith(OLD, 'saved-key'),
+    revision: 'r1',
+    candidate: { secret: sealWith(OLD, 'candidate-key'), revision: 'r2', expiresAt: new Date() },
+  }
+
+  const { updates } = planRewrap(doc, transcriptionKeySealer())
+
+  expect(updates.map((u) => u.path).sort((a, b) => a.localeCompare(b))).toEqual([
+    'candidate.secret',
+    'secret',
+  ])
+  delete process.env.LINEAR_TOKEN_ENCRYPTION_KEY_PREVIOUS
+  expect(updates.map((u) => decryptLinearSecret(u.to)).sort((a, b) => a.localeCompare(b))).toEqual([
+    'candidate-key',
+    'saved-key',
+  ])
 })
