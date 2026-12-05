@@ -188,6 +188,14 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     expiresWithin: 'two of its counting windows',
   },
   {
+    collection: 'mexerica_reaction_preferences',
+    holds: "Each person's choice for the bot's reactions and emoji",
+    exported: false,
+    why: 'A preference of the account, not of the team',
+    eraseAccount: (userId) =>
+      collection('mexerica_reaction_preferences').deleteOne({ _id: userId }),
+  },
+  {
     collection: 'mexerica_data_erasures',
     holds: 'Which deleted team or account already had this data erased, and when',
     exported: false,
