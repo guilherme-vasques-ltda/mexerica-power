@@ -92,6 +92,7 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
   { method: 'POST', path: /^\/teams\/migration\/(?:preview|import)$/ },
   { method: 'POST', path: /^\/admin\/skills\/object$/ },
   { method: 'POST', path: /^\/teams\/[^/]+\/(?:skills\/object|voice-transcriptions)$/ },
+  { method: 'POST', path: /^\/mexerica-voice\/transcription$/ },
   { method: 'POST', path: /^\/desktop\/crash-reports$/ },
   { method: 'PUT', path: /^\/agent\/conversations\/[^/]+\/avatar\/image$/ },
   { method: 'PUT', path: /^\/auth\/(?:agent-profile|cli-tokens\/[^/]+|me)\/avatar$/ },

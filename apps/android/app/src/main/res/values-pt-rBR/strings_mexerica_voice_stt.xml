@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">Voz para texto</string>
+    <string name="mexerica_voice_stt_server">Ditado padrão</string>
+    <string name="mexerica_voice_stt_help">Usado pelo microfone da caixa de mensagem. Um provedor é cobrado na sua chave e recebe a gravação por este servidor, que não guarda nada.</string>
+    <string name="mexerica_voice_stt_needs_key">Coloque uma chave de voz em Conta &gt; Voz para usar o microfone.</string>
+    <string name="mexerica_voice_stt_key_broken">Sua chave de voz parou de funcionar. Confira em Conta &gt; Voz.</string>
+    <string name="mexerica_voice_stt_key_lost">A chave de voz escolhida não está funcionando. Troque em Conta &gt; Voz.</string>
+    <string name="mexerica_voice_stt_limited">Pedidos demais de voz para texto. Tente de novo mais tarde.</string>
+    <string name="mexerica_voice_stt_audio_invalid">Este formato de gravação não é aceito.</string>
+    <string name="mexerica_voice_stt_too_large">A gravação é longa demais para transcrever.</string>
+    <string name="mexerica_voice_stt_refused">Esta chave não pode transformar voz em texto no provedor dela. Escolha outra em Conta &gt; Voz.</string>
+    <string name="mexerica_voice_stt_dictation_note">Quando o ditado usa uma chave de voz de Conta &gt; Voz, as gravações vão para o provedor dessa chave, por este servidor, que não guarda nada.</string>
+</resources>

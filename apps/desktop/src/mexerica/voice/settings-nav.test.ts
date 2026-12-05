@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { settingsNavGroups } from '../../views/settings/settingsNav.ts'
 
 import { VOICE_SETTINGS_SECTION, withVoiceSettings } from './settings-nav.ts'
+import { pickedVoiceProvider } from './voice-to-text.ts'
 
 const offer = {
   version: 1 as const,
@@ -36,4 +37,13 @@ test('Voice joins the account settings once, when the server offers it', () => {
   assert.equal(user.filter((key) => key === VOICE_SETTINGS_SECTION).length, 1)
   assert.equal(user.indexOf(VOICE_SETTINGS_SECTION), user.indexOf('account.vault') + 1)
   assert.equal(team.includes(VOICE_SETTINGS_SECTION), false)
+})
+
+test('Voice stays in Settings while a provider is picked, even with no offer and no key', () => {
+  const picked = pickedVoiceProvider('google')
+  const user = keys(withVoiceSettings(settingsNavGroups('user'), null, picked))
+
+  assert.equal(user.filter((key) => key === VOICE_SETTINGS_SECTION).length, 1)
+  assert.equal(pickedVoiceProvider('server'), false)
+  assert.equal(pickedVoiceProvider(null), false)
 })

@@ -319,11 +319,12 @@ enum ChatPart: Equatable, Sendable {
         var displayLabel: String { MexericaToolLabels.text(rawDisplayLabel) }
 
         private var rawDisplayLabel: String {
-            if let t = title, !t.isEmpty { return t }
+            if let label = MexericaChatSettings.toolLabel(toolName) { return label }
+            if let t = title, !t.isEmpty, let shown = MexericaToolLabels.shown(t, toolName: toolName) { return shown }
             for key in ["label", "title", "description", "name", "query", "url", "path", "filePath", "file_path", "pattern", "command"] {
-                if let v = input?[key]?.stringValue, !v.isEmpty { return v }
+                if let v = input?[key]?.stringValue, !v.isEmpty, let shown = MexericaToolLabels.shownInput(key, v, toolName: toolName) { return shown }
             }
-            return toolName
+            return MexericaToolLabels.label(toolName)
         }
 
         /// What the call actually is, inferred from the input shape — the
@@ -450,7 +451,7 @@ enum ChatPart: Equatable, Sendable {
             case .skill: String(localized: "Skill")
             case .memory: String(localized: "Memory")
             case .chart: String(localized: "Chart")
-            case .generic: toolName.count > 40 ? String(localized: "Tool") : toolName
+            case .generic: toolName.count > 40 ? String(localized: "Tool") : MexericaToolLabels.label(toolName)
             }
         }
 
@@ -476,7 +477,7 @@ enum ChatPart: Equatable, Sendable {
         /// Shell-style tools (`bash`, `local_exec`, the Claude Code runtime's
         /// `Terminal`) — anything carrying a `command` string.
         var isCommandTool: Bool { input?["command"]?.stringValue != nil }
-        var command: String? { input?["command"]?.stringValue }
+        var command: String? { input?["command"]?.stringValue.flatMap { MexericaToolLabels.shownInput("command", $0, toolName: toolName) } }
 
         var isFinished: Bool {
             switch state {

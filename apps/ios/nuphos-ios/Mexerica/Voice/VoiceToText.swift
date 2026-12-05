@@ -1,0 +1,82 @@
+import SwiftUI
+
+/// The person's pick for dictation, saved per account so a paid provider one person picked is never used for another.
+enum VoiceToText {
+    /// The account `token` signs in to, `<user>@<server>`.
+    static func account(_ userID: String?, token: String?) -> String? {
+        guard let token else { return nil }
+        return VoiceToTextChoice.account(userID: userID, server: NuphosAPI.baseURL(for: token))
+    }
+
+    /// Nil until the person picks.
+    static func chosen(for account: String?) -> String? {
+        VoiceToTextChoice.chosen(for: account, in: .standard)
+    }
+
+    /// Whether the person picked a provider, not standard dictation.
+    static func pickedProvider(for account: String?) -> Bool {
+        guard let chosen = chosen(for: account) else { return false }
+        return chosen != VoiceToTextChoice.server
+    }
+
+    static func choose(_ provider: String, for account: String?) {
+        VoiceToTextChoice.choose(provider, for: account, in: .standard)
+    }
+
+    /// The text from the chosen provider, or nil to keep the server's own dictation.
+    /// The recording is sent once and never kept.
+    static func transcribe(_ file: URL, token: String, prompt: String) async throws -> String? {
+        guard let provider = try await VoiceOffer.shared.dictationProvider(for: token) else { return nil }
+        return try await VoiceAPI.transcribe(try Data(contentsOf: file), provider: provider, prompt: prompt, token: token)
+    }
+
+    /// The server's dictation without its own key, where the person could add one: says what to do.
+    static func explain(_ error: Error, token: String) async -> Error {
+        guard let failure = error as? Whisper.Failure, failure.errorDescription == "Voice input is not available on this server.",
+              await VoiceOffer.shared.offersDictation(for: token) else { return error }
+        return Whisper.Failure(errorDescription: String(localized: "Add a voice key in Account > Voice to use the microphone."))
+    }
+}
+
+struct VoiceToTextPicker: View {
+    let voice: VoiceCapabilities?
+    let keys: [VoiceKey]
+    let account: String?
+    @State private var saved: String?
+
+    var body: some View {
+        let chosen = saved ?? VoiceToText.chosen(for: account)
+        let lost = VoiceToTextChoice.lost(chosen: chosen, offered: voice, keys: keys)
+        let usable = (voice?.stt ?? []).filter { provider in keys.contains { $0.provider == provider && $0.working } }
+        // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
+        let listed = lost ? usable + [chosen].compactMap { $0 } : usable
+        let shown = (lost ? chosen : VoiceToTextChoice.provider(chosen: chosen, offered: voice, keys: keys)) ?? VoiceToTextChoice.server
+        Section {
+            Picker("Voice to text", selection: Binding(get: { shown }, set: { value in
+                VoiceToText.choose(value, for: account)
+                saved = value
+            })) {
+                Text("Standard dictation").tag(VoiceToTextChoice.server)
+                ForEach(listed, id: \.self) { provider in
+                    Text(VoiceKey.names[provider] ?? provider).tag(provider)
+                }
+            }
+        } footer: {
+            if lost {
+                Text("The voice key you chose is not working. Change it in Account > Voice.").foregroundStyle(.red)
+            }
+            Text("Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.")
+        }
+    }
+}
+
+/// Next to the dictation notice: where the server transcribes with the person's key, recordings go to that provider instead.
+struct DictationProviderNote: View {
+    @Environment(AuthSession.self) private var session
+
+    var body: some View {
+        if VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)?.stt.isEmpty == false {
+            Text("When dictation uses a voice key from Account > Voice, recordings go to that key's provider, through this server, which keeps nothing.")
+        }
+    }
+}

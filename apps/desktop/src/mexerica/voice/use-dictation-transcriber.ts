@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useRef } from 'react'
+
+import { api } from '../../api'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { queryClient } from '../../lib/query/client'
+
+import { sendTake } from './dictation-take'
+import { voiceKey } from './use-voice'
+import {
+  currentVoiceToTextAccount,
+  pickedVoiceProvider,
+  savedVoiceToText,
+  voiceToTextLost,
+  voiceToTextProvider,
+} from './voice-to-text'
+
+import type { VoiceCapabilities, VoiceKey } from './contract'
+import type { Recording } from './dictation-take'
+
+/**
+ * The offer and the keys, from the cache while fresh. `voice` is null when the server confirmed it
+ * has no voice; `unknown` when it could not be asked, which only a person with no pick passes.
+ */
+async function voiceOffer(
+  userId: string,
+): Promise<{ voice: VoiceCapabilities | null; keys: VoiceKey[] | undefined; unknown: boolean }> {
+  let unknown = false
+  const [voice, keys] = await Promise.all([
+    queryClient
+      .fetchQuery({
+        queryKey: [...voiceKey(userId), 'capabilities'],
+        queryFn: () => window.api.mexericaVoiceCapabilities(),
+        staleTime: 5 * 60 * 1000,
+      })
+      .catch(() => {
+        unknown = true
+
+        return null
+      }),
+    queryClient
+      .fetchQuery({
+        queryKey: [...voiceKey(userId), 'keys'],
+        queryFn: () => window.api.mexericaVoiceKeys(),
+        staleTime: 60 * 1000,
+      })
+      .catch(() => undefined),
+  ])
+
+  return { voice, keys, unknown }
+}
+
+/**
+ * Dictation's transcriber: the provider the person picked in Settings > Voice, read when each take
+ * ends, or the server's own dictation. `discarded` is asked right before anything is sent.
+ */
+export function useDictationTranscriber() {
+  const user = useCurrentUser()
+  const userId = useRef(user?.id)
+  // The account this window was opened for, `<user>@<server>`: a take is sent under it or not at all.
+  const account = useRef<Promise<{ account: string; safe: boolean } | null> | null>(null)
+
+  useEffect(() => {
+    userId.current = user?.id
+    account.current = user?.id ? window.api.mexericaDictationAccount().catch(() => null) : null
+  }, [user?.id])
+
+  return useCallback(
+    (teamId: string, file: Recording, prompt: string | undefined, discarded: () => boolean) =>
+      sendTake(
+        {
+          userId: () => userId.current,
+          account: currentVoiceToTextAccount,
+          signed: account.current,
+          offer: voiceOffer,
+          nuphos: (team, take, words) => api.voiceTranscribe(team, take, words),
+          nuphosAs: (as, team, take, words) =>
+            window.api.mexericaTranscribeAsNuphos(as, team, take, words),
+          provider: (as, provider, take, words) =>
+            window.api.mexericaTranscribe(as, provider, take, words),
+          server: (as, team, take, words) =>
+            window.api.mexericaTranscribeOnServer(as, team, take, words),
+        },
+        teamId,
+        file,
+        prompt,
+        discarded,
+      ),
+    [],
+  )
+}
+
+/**
+ * Whether the person's own key turns dictation into text here, so the team's voice plan does not
+ * stand in the way.
+ */
+export function useOwnKeyDictation() {
+  const user = useCurrentUser()
+  const userId = useRef(user?.id)
+
+  useEffect(() => {
+    userId.current = user?.id
+  }, [user?.id])
+
+  return useCallback(async () => {
+    const id = userId.current
+
+    if (!id) return false
+    // On plain HTTP nothing of voice is asked: the team's plan decides, as in Nuphos.
+    const signed = await window.api.mexericaDictationAccount().catch(() => null)
+
+    // Read by the account dictation is sent under, and only while this window is that account.
+    if (!signed || signed.account !== currentVoiceToTextAccount(id) || id !== userId.current)
+      return false
+    const chosen = savedVoiceToText(signed.account)
+
+    // A pick opens the microphone, so the take says what to change instead of the plan.
+    if (!signed.safe) return pickedVoiceProvider(chosen)
+    const { voice, keys } = await voiceOffer(id)
+
+    // A lost pick still opens the microphone, so the take says what to change instead of the plan.
+    return voiceToTextProvider(chosen, voice, keys) !== null || voiceToTextLost(chosen, voice, keys)
+  }, [])
+}

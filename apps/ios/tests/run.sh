@@ -14,12 +14,18 @@ swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swif
 swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift tests/OriginHostGuardTests.swift -o "$test_dir/origin-host-guard-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift tests/VoiceCapabilitiesTests.swift -o "$test_dir/voice-capabilities-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/ReadAloudText.swift tests/ReadAloudTextTests.swift -o "$test_dir/read-aloud-text-tests"
+swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/VoiceToTextChoice.swift tests/VoiceToTextChoiceTests.swift -o "$test_dir/voice-to-text-choice-tests"
 "$test_dir/read-aloud-text-tests"
+"$test_dir/voice-to-text-choice-tests"
 "$test_dir/voice-capabilities-tests"
 "$test_dir/origin-host-guard-tests"
 # The Mexerica Plugins card's logic, apart from its SwiftUI view (MEP-159).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Mexerica/MexericaChatConnect.swift tests/support/LinuxLocalized.swift tests/MexericaChatConnectTests.swift -o "$test_dir/mexerica-chat-connect-tests"
+# The settings card's logic, apart from its SwiftUI view (MEP-141).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+  nuphos-ios/Mexerica/MexericaChatSettings.swift nuphos-ios/Mexerica/MexericaToolLabels.swift tests/support/LinuxLocalized.swift tests/MexericaChatSettingsTests.swift -o "$test_dir/mexerica-chat-settings-tests"
+"$test_dir/mexerica-chat-settings-tests"
 # The Connectors page's catalog: connections with their names, the services to add, the sign-in (MEP-79).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift tests/support/LinuxLocalized.swift \
@@ -44,6 +50,8 @@ chat_sources=(
   nuphos-ios/Services/Chat/RuntimeObservation.swift \
   nuphos-ios/Services/Chat/ConversationUnread.swift \
   nuphos-ios/Services/Chat/ChatModels.swift \
+  nuphos-ios/Mexerica/MexericaChatSettings.swift \
+  nuphos-ios/Mexerica/MexericaToolLabels.swift \
   nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Services/Chat/ToolRuns.swift \
   Shared/SessionLink.swift \

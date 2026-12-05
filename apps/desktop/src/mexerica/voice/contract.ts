@@ -185,6 +185,15 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
   }
 }
 
+/** Each list the offer carries, when present, is a list of names: a malformed one confirms nothing. */
+function listsAreWhole(body: unknown): boolean {
+  const voice = (body as { voice?: Record<string, unknown> } | null)?.voice
+  const whole = (list: unknown) =>
+    list === undefined || (Array.isArray(list) && list.every((name) => typeof name === 'string'))
+
+  return ['call', 'keys', 'realtime', 'tts', 'stt'].every((field) => whole(voice?.[field]))
+}
+
 /**
  * The capabilities answer read by its HTTP status first: 404 is a server that predates voice and
  * 403 a sign-in that cannot use it from here, whatever the body says (a proxy may send HTML).
@@ -198,10 +207,18 @@ export function capabilitiesFromResponse(status: number, text: string): VoiceCap
   try {
     body = JSON.parse(text)
   } catch {
-    return null
+    body = null
   }
 
-  return parseVoiceCapabilities(body)
+  // Only two answers decide: `{}`, a server with voice off, or a valid offer. Anything else, a
+  // page, a cut body, an error or an offer outside the contract, leaves it unknown.
+  if (body && typeof body === 'object' && !Array.isArray(body) && Object.keys(body).length === 0)
+    return null
+  const offer = listsAreWhole(body) ? parseVoiceCapabilities(body) : null
+
+  if (!offer) throw new Error('Unreadable voice offer')
+
+  return offer
 }
 
 export type VoiceKey = {
@@ -265,4 +282,16 @@ export function parseVoiceKey(value: unknown): VoiceKey {
   if (!key) throw new Error('Unexpected voice key answer')
 
   return key
+}
+
+/** The text of a recording as the server gives it; anything else is not its answer. */
+export function parseTranscript(value: unknown): { text: string; language: string | null } | null {
+  const answer = value as { text?: unknown; language?: unknown } | null
+
+  if (typeof answer?.text !== 'string') return null
+
+  return {
+    text: answer.text,
+    language: typeof answer.language === 'string' && answer.language ? answer.language : null,
+  }
 }
