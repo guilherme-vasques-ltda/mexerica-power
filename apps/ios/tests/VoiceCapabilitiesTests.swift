@@ -54,6 +54,8 @@ enum VoiceCapabilitiesTests {
         check(reads("{}"), "a server with voice off is a confirmed answer")
         check(!reads("<html>Sign in</html>"), "a page is no answer: reading it fails")
         check(!reads(#"{"voice":{"vers"#), "a cut answer is no answer: reading it fails")
+        check(!reads(#"{"voice":{"version":1,"stt":["google"]}}"#), "an offer outside the contract is no answer")
+        check(!reads(#"{"error":{"code":"x"}}"#), "an error is no answer")
         check(parse(#"{"voice":{"version":2,"# + limits + "}}") == nil, "an unknown version is refused")
         for version in ["true", "1.5", #""1""#] {
             check(parse(#"{"voice":{"version":"# + version + "," + limits + "}}") == nil, "version \(version) is not 1")

@@ -201,11 +201,15 @@ export function capabilitiesFromResponse(status: number, text: string): VoiceCap
     body = null
   }
 
-  // Only an answer the server clearly gave decides: a page, a cut or broken body leaves it unknown.
-  if (!body || typeof body !== 'object' || Array.isArray(body))
-    throw new Error('Unreadable voice offer')
+  // Only two answers decide: `{}`, a server with voice off, or a valid offer. Anything else, a
+  // page, a cut body, an error or an offer outside the contract, leaves it unknown.
+  if (body && typeof body === 'object' && !Array.isArray(body) && Object.keys(body).length === 0)
+    return null
+  const offer = parseVoiceCapabilities(body)
 
-  return parseVoiceCapabilities(body)
+  if (!offer) throw new Error('Unreadable voice offer')
+
+  return offer
 }
 
 export type VoiceKey = {

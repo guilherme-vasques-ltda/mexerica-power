@@ -158,6 +158,10 @@ class VoiceApiTest {
             assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
             page = "{\"voice\":{\"vers"
             assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
+            page = "{\"voice\":{\"version\":1,\"stt\":[\"google\"]}}"
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
+            page = "{\"error\":{\"code\":\"x\"}}"
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
             page = "{}"
             assertEquals(null, runBlocking { api.capabilities() })
         } finally {

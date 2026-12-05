@@ -74,6 +74,11 @@ test('an old server or a refused sign-in leaves voice hidden, whatever the body'
   assert.equal(capabilitiesFromResponse(404, ''), null)
   assert.equal(capabilitiesFromResponse(403, '{"error":{"code":"session_required"}}'), null)
   assert.equal(capabilitiesFromResponse(200, '{}'), null)
+  assert.throws(
+    () => capabilitiesFromResponse(200, '{"voice":{"version":1,"stt":["google"]}}'),
+    /Unreadable/,
+  )
+  assert.throws(() => capabilitiesFromResponse(200, '{"error":{"code":"x"}}'), /Unreadable/)
   assert.throws(() => capabilitiesFromResponse(200, 'not json'), /Unreadable/)
   assert.throws(() => capabilitiesFromResponse(200, '<html>Sign in</html>'), /Unreadable/)
   assert.throws(() => capabilitiesFromResponse(200, '{"voice":{"vers'), /Unreadable/)

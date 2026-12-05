@@ -46,10 +46,14 @@ data class VoiceCapabilities(
          * Version 1 only. Values this app does not know are dropped, so a newer server stays
          * usable; an offer without its limits is refused, never guessed.
          */
-        /** Like [parse], but a body that is not a JSON object (a page, a cut answer) is a failure, not an absent offer. */
+        /**
+         * Only two answers decide: `{}`, a server with voice off, or a valid offer. Anything else (a page,
+         * a cut body, an error, an offer outside the contract) is a failure, not an absent offer.
+         */
         fun read(body: String): VoiceCapabilities? {
-            if (runCatching { Json.parseToJsonElement(body) }.getOrNull() !is JsonObject) throw java.io.IOException("voice capabilities: unreadable answer")
-            return parse(body)
+            val root = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject
+            if (root != null && root.isEmpty()) return null
+            return parse(body) ?: throw java.io.IOException("voice capabilities: unreadable answer")
         }
 
         fun parse(body: String): VoiceCapabilities? {
