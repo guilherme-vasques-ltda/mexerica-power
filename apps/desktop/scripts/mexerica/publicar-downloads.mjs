@@ -118,9 +118,11 @@ export function desktopPlan(dir) {
         files.set(`${name}.blockmap`, readFileSync(`${path}.blockmap`))
     }
   }
-  for (const name of readdirSync(dir))
-    if (/\.dmg$/u.test(name) && name.includes(`-${version}-`))
-      files.set(name, readFileSync(join(dir, name)))
+  // The DMG goes up with the Mac feed only, so it is always checked with the Mac app.
+  if (feeds.includes('latest-mac.yml'))
+    for (const name of readdirSync(dir))
+      if (/\.dmg$/u.test(name) && name.includes(`-${version}-`) && !files.has(name))
+        files.set(name, readFileSync(join(dir, name)))
 
   return {
     version,
@@ -461,7 +463,11 @@ async function main([kind, dir, version]) {
 
   if (kind === 'desktop' && dir) {
     plan = desktopPlan(dir)
-    if (plan.feeds.some((feed) => feed.key.endsWith('/latest-mac.yml'))) checkMacSignature(plan)
+    if (
+      plan.feeds.some((feed) => feed.key.endsWith('/latest-mac.yml')) ||
+      plan.files.some((item) => item.key.endsWith('.dmg'))
+    )
+      checkMacSignature(plan)
   } else if (kind === 'cli' && dir) {
     plan = cliPlan(dir, version, join(here, '../../../cli/install.sh'))
   } else {

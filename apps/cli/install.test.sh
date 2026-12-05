@@ -220,3 +220,39 @@ install "$(mktemp -d "$work/home.XXXXXX")" NUPHOS_VERSION=0.0.0 \
   fail "install.sh read a release over plain HTTP"
 grep -q "could not download" "$work/out" || fail "unexpected answer: $(cat "$work/out")"
 echo "ok: plain HTTP is refused"
+
+# An older announcement, authentically signed, never steps a newer CLI back.
+home=$(mktemp -d "$work/home.XXXXXX")
+install "$home" NUPHOS_VERSION=0.0.1 NUPHOS_ARCHIVE="$work/release-mexerica/$asset" ||
+  fail "install.sh did not install a local archive: $(cat "$work/out")"
+printf '0.0.0\n' >"$latest"
+sign "$latest" cli/latest
+release_old="$work/release-old"
+mkdir -p "$release_old" "$work/src-old"
+printf '#!/bin/sh\necho "mexerica 0.0.0"\n' >"$work/src-old/mexerica"
+chmod 755 "$work/src-old/mexerica"
+tar -czf "$release_old/$asset" -C "$work/src-old" mexerica
+checksum "$release_old" 0.0.0
+install "$home" NUPHOS_LATEST_URL="file://$latest" NUPHOS_DOWNLOAD_URL="file://$release_old" ||
+  fail "install.sh failed on an older announcement: $(cat "$work/out")"
+[ "$("$home/.local/share/mexerica/bin/mexerica")" = "mexerica 0.0.1" ] ||
+  fail "an older announcement stepped the CLI back"
+grep -q "newer than the published 0.0.0" "$work/out" || fail "unexpected answer: $(cat "$work/out")"
+install "$home" NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$release_old" ||
+  fail "install.sh refused a version asked for: $(cat "$work/out")"
+[ "$("$home/.local/share/mexerica/bin/mexerica")" = "mexerica 0.0.0" ] ||
+  fail "NUPHOS_VERSION did not install the version asked for"
+echo "ok: an older announcement leaves a newer CLI; NUPHOS_VERSION still installs any"
+
+# A CLI that does not run here replaces nothing.
+home=$(mktemp -d "$work/home.XXXXXX")
+install "$home" NUPHOS_VERSION=0.0.1 NUPHOS_ARCHIVE="$work/release-mexerica/$asset" ||
+  fail "install.sh did not install a local archive: $(cat "$work/out")"
+printf '#!/bin/sh\nexit 3\n' >"$work/src-old/mexerica"
+tar -czf "$work/broken.tar.gz" -C "$work/src-old" mexerica
+install "$home" NUPHOS_VERSION=0.0.2 NUPHOS_ARCHIVE="$work/broken.tar.gz" &&
+  fail "install.sh installed a CLI that does not run"
+[ "$("$home/.local/share/mexerica/bin/mexerica")" = "mexerica 0.0.1" ] ||
+  fail "a CLI that does not run replaced the working one"
+[ -z "$(find "$home/.local/share/mexerica/bin" -name '.*' -type f)" ] || fail "a staged file was left behind"
+echo "ok: a CLI that does not run replaces nothing"

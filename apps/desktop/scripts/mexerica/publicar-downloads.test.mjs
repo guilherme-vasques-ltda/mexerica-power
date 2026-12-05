@@ -63,6 +63,23 @@ test('a Desktop release uploads its files first and its feed last', () => {
   )
 })
 
+test('a DMG goes up only with the Mac feed, where its app is checked', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'publicar-win-'))
+  const exe = Buffer.from('exe')
+
+  writeFileSync(join(dir, 'Mexerica-1.2.3-x64.exe'), exe)
+  writeFileSync(join(dir, 'Mexerica-1.2.3-arm64.dmg'), 'dmg')
+  writeFileSync(
+    join(dir, 'latest.yml'),
+    `version: 1.2.3\nfiles:\n  - url: Mexerica-1.2.3-x64.exe\n    sha512: ${sha512(exe)}\n    size: ${exe.length}\n`,
+  )
+
+  assert.deepEqual(
+    desktopPlan(dir).files.map((f) => f.key),
+    ['desktop/stable/Mexerica-1.2.3-x64.exe'],
+  )
+})
+
 test('a Desktop release whose file differs from its feed is refused', () => {
   const dir = release(goodFeed, { 'Mexerica-1.2.3-arm64.zip': 'other bytes' })
 

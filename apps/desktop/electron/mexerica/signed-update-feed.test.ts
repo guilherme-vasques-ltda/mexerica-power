@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { generateKeyPairSync, sign } from 'node:crypto'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -111,6 +111,9 @@ test('a signed feed older than one seen before is refused', async () => {
   await read('1.10.0')
   await assert.rejects(read('1.9.9'), /names 1\.9\.9, older than 1\.10\.0/u)
   assert.equal(highestVersionFile(state).read(), '1.10.0')
+  writeFileSync(state, '{"version": "1.10')
+  assert.throws(() => highestVersionFile(state).read(), SyntaxError)
+  assert.equal(highestVersionFile(`${state}.missing`).read(), null)
 })
 
 test('the signature sits beside the feed file', () => {

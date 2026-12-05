@@ -25,7 +25,8 @@ export const RELEASE_KEY: ReleaseKey = {
 
 /**
  * Shell commands, joined with `; ` to run under `set -e`, that stop unless the
- * installer downloaded to `file` from `url` carries the release signature made
+ * installer downloaded to `file` (in a private directory, where the check writes
+ * its files beside it) from `url` carries the release signature made
  * for cli/install.sh. Run before the installer is, so a script written to the
  * download site without the release key never runs.
  */
@@ -86,10 +87,11 @@ export function installAndJoinCommand(
 
   return [
     `(set -e; unset NUPHOS_DOWNLOAD_URL NUPHOS_LATEST_URL NUPHOS_VERSION ${pathOverrides}`,
-    'tmp=$(mktemp); trap \'rm -f "$tmp" "$tmp".*\' EXIT',
-    `status=$(curl -q -fsS --globoff --proto '=https' -o "$tmp" -w '%{http_code}' -- ${shellValue(url)})`,
+    // A private directory (mktemp -d is 0700) holds the script and every file its check reads.
+    'tmp=$(mktemp -d); trap \'rm -rf "$tmp"\' EXIT',
+    `status=$(curl -q -fsS --globoff --proto '=https' -o "$tmp/install.sh" -w '%{http_code}' -- ${shellValue(url)})`,
     'test "$status" = 200',
-    installerSignatureCheck('"$tmp"', shellValue(url), releaseKey),
-    `${api}NUPHOS_INSTALL_DIR="$HOME/.local/share/mexerica/bin" NUPHOS_JOIN_TOKEN=${shellValue(token)} sh "$tmp")`,
+    installerSignatureCheck('"$tmp/install.sh"', shellValue(url), releaseKey),
+    `${api}NUPHOS_INSTALL_DIR="$HOME/.local/share/mexerica/bin" NUPHOS_JOIN_TOKEN=${shellValue(token)} sh "$tmp/install.sh")`,
   ].join('; ')
 }

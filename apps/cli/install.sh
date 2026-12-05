@@ -30,6 +30,7 @@ umask 077
 
 DIR=${NUPHOS_INSTALL_DIR:-$HOME/.local/share/mexerica/bin}
 VERSION=${NUPHOS_VERSION:-}
+from_latest=
 JOIN=${NUPHOS_JOIN_TOKEN:-}
 
 fail() {
@@ -55,6 +56,15 @@ stable_version() {
     '' | *[!0-9.]* | .* | *. | *..*) return 1 ;;
   esac
   [ "$(printf '%s' "$1" | tr -cd . | wc -c | tr -d ' ')" = 2 ]
+}
+
+# newer A B: whether version A is newer than version B.
+newer() {
+  awk -v a="$1" -v b="$2" 'BEGIN {
+    split(a, x, "."); split(b, y, ".")
+    for (i = 1; i <= 3; i++) if (x[i] + 0 != y[i] + 0) exit !(x[i] + 0 > y[i] + 0)
+    exit 1
+  }'
 }
 
 # verified FILE URL NAME: whether FILE, read from URL, carries the release
@@ -117,6 +127,7 @@ else
 Set NUPHOS_VERSION=X.Y.Z to install a known version."
     verified "$tmp/latest" "$latest" cli/latest || fail "the newest version at $latest is not signed by Mexerica"
     VERSION=$(tr -d '\n' <"$tmp/latest")
+    from_latest=1
   fi
   stable_version "$VERSION" || fail "unexpected version: $VERSION"
   base=${NUPHOS_DOWNLOAD_URL:-$downloads/v$VERSION}
@@ -166,22 +177,35 @@ if [ "$private" = 1 ] || [ "${MEXERICA_INSTALL_ALIAS:-}" = 1 ] || [ ! -e "$DIR/n
   { [ -f "$DIR/mexerica" ] && cmp -s "$DIR/mexerica" "$DIR/nuphos"; }; then
   alias=1
 fi
-staged=$(mktemp "$DIR/.mexerica.XXXXXX")
-# Moved into place rather than overwritten, so a running CLI keeps working.
-cat "$cli" >"$staged"
-chmod 700 "$staged"
-mv -f "$staged" "$DIR/mexerica"
-if [ -n "$alias" ]; then
-  staged=$(mktemp "$DIR/.nuphos.XXXXXX")
+# The newest version announced never replaces a newer CLI already here: an older
+# announcement served again must not step it back. NUPHOS_VERSION asks for one.
+current=
+if [ -n "$from_latest" ] && [ -f "$DIR/mexerica" ]; then
+  current=$("$DIR/mexerica" --version 2>/dev/null | awk '{ print $NF }') || current=
+fi
+if [ -n "$current" ] && stable_version "$current" && newer "$current" "$VERSION"; then
+  echo "Left mexerica $current as it was: it is newer than the published $VERSION."
+else
+  staged=$(mktemp "$DIR/.mexerica.XXXXXX")
+  # Moved into place rather than overwritten, so a running CLI keeps working, and
+  # only once it runs here.
   cat "$cli" >"$staged"
   chmod 700 "$staged"
-  mv -f "$staged" "$DIR/nuphos"
-else
-  echo "Left $DIR/nuphos as it was: it is not a copy of this CLI. Run mexerica instead." >&2
+  "$staged" --version >/dev/null 2>&1 || fail "the downloaded CLI does not run on this computer"
+  mv -f "$staged" "$DIR/mexerica"
+  if [ -n "$alias" ]; then
+    staged=$(mktemp "$DIR/.nuphos.XXXXXX")
+    cat "$cli" >"$staged"
+    chmod 700 "$staged"
+    mv -f "$staged" "$DIR/nuphos"
+  else
+    echo "Left $DIR/nuphos as it was: it is not a copy of this CLI. Run mexerica instead." >&2
+  fi
+  staged=
 fi
-staged=
 
-echo "Installed $("$DIR/mexerica" --version)"
+installed=$("$DIR/mexerica" --version) || fail "the installed CLI does not run"
+echo "Installed $installed"
 if [ -n "$JOIN" ]; then
   rm -rf "$tmp"
   NUPHOS_JOIN_TOKEN=$JOIN exec "$DIR/mexerica" agent

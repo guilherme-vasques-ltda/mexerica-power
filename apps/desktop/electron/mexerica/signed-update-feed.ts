@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 import { signedByRelease } from './release-signing.ts'
@@ -34,15 +34,29 @@ export type HighestVersion = { read: () => string | null; write: (version: strin
 
 export function highestVersionFile(path: string): HighestVersion {
   return {
+    // Only a missing file means no feed was read yet; anything else fails the
+    // check rather than forgetting the newest version seen.
     read: () => {
+      let text: string
+
       try {
-        return (JSON.parse(readFileSync(path, 'utf8')) as { version?: string }).version ?? null
-      } catch {
-        return null
+        text = readFileSync(path, 'utf8')
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null
+        throw err
       }
+      const { version } = JSON.parse(text) as { version?: unknown }
+
+      if (typeof version !== 'string') throw new Error(`${path} names no version`)
+
+      return version
     },
+    // Written beside it and renamed over it, so a crash never leaves it half written.
     write: (version) => {
-      writeFileSync(path, JSON.stringify({ version }))
+      const next = `${path}.${process.pid}.tmp`
+
+      writeFileSync(next, JSON.stringify({ version }))
+      renameSync(next, path)
     },
   }
 }
