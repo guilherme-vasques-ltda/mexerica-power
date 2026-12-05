@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_read_aloud">Bacakan</string>
+    <string name="mexerica_voice_read_stop">Berhenti membaca</string>
+    <string name="mexerica_voice_read_failed">Tidak dapat membacakan balasan</string>
+    <string name="mexerica_voice_read_device">Suara ponsel ini (gratis)</string>
+    <string name="mexerica_voice_read_help">Dipakai tombol dengarkan di bawah setiap balasan. Suara penyedia ditagihkan ke kunci Anda; suara ponsel gratis dan tetap di ponsel ini.</string>
+    <string name="mexerica_voice_read_key_missing">Tambahkan kunci yang berfungsi untuk suara ini di Pengaturan > Suara.</string>
+    <string name="mexerica_voice_read_busy">Penyedia suara sedang sibuk. Coba lagi nanti.</string>
+</resources>

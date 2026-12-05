@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_loading">保存済みのキーを読み込み中…</string>
+    <string name="mexerica_voice_provider_limited">プロバイダーがリクエストを制限しています。数分待ってからもう一度お試しください。</string>
+    <string name="mexerica_voice_keys_failed">保存済みのキーを読み込めませんでした。</string>
+</resources>

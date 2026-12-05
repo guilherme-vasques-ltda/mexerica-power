@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_mcp_title">你自己的 MCP 伺服器</string>
+    <string name="mexerica_chat_connect_mcp_admin_only">團隊管理員可在設定中新增 MCP 伺服器。</string>
+    <string name="mexerica_chat_connect_mcp_add">新增 MCP 伺服器</string>
+    <string name="mexerica_chat_connect_mcp_blocked">無法在聊天中為 Bot 啟用此伺服器。</string>
+    <string name="mexerica_chat_connect_mcp_all_actions">此伺服器的所有操作，包括新增的操作</string>
+    <string name="mexerica_chat_connect_mcp_new">新增 MCP server</string>
+    <string name="mexerica_chat_connect_mcp_name">名稱</string>
+    <string name="mexerica_chat_connect_mcp_url">URL</string>
+    <string name="mexerica_chat_connect_mcp_headers">標頭</string>
+    <string name="mexerica_chat_connect_mcp_headers_hint">隨每個請求傳送，例如 Authorization: Bearer &lt;key&gt;。值會加密儲存，之後不再顯示。</string>
+    <string name="mexerica_chat_connect_mcp_header_name">標頭名稱</string>
+    <string name="mexerica_chat_connect_mcp_header_value">標頭值</string>
+    <string name="mexerica_chat_connect_mcp_add_header">新增標頭</string>
+    <string name="mexerica_chat_connect_mcp_remove_header">移除標頭</string>
+    <string name="mexerica_chat_connect_mcp_save">儲存</string>
+    <string name="mexerica_chat_connect_mcp_missing">請輸入 MCP server 名稱與有效的 URL。</string>
+    <string name="mexerica_chat_connect_mcp_save_failed">無法儲存 MCP server</string>
+</resources>

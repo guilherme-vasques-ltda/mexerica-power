@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_read_aloud">朗读</string>
+    <string name="mexerica_voice_read_stop">停止朗读</string>
+    <string name="mexerica_voice_read_failed">无法朗读回复</string>
+    <string name="mexerica_voice_read_device">此手机的语音（免费）</string>
+    <string name="mexerica_voice_read_help">用于每条回复下方的收听按钮。服务商语音按你的密钥计费；手机语音免费，且不会离开这部手机。</string>
+    <string name="mexerica_voice_read_key_missing">请在 设置 > 语音 中为此语音添加可用的密钥。</string>
+    <string name="mexerica_voice_read_busy">语音服务商繁忙，请稍后再试。</string>
+</resources>

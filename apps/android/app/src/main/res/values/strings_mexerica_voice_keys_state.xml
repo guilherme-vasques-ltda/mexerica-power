@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_loading">Loading your saved keys…</string>
+    <string name="mexerica_voice_provider_limited">The provider is limiting requests. Wait a few minutes and try again.</string>
+    <string name="mexerica_voice_keys_failed">Could not load your saved keys.</string>
+</resources>

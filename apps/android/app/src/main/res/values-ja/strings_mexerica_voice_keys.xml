@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">音声用のキー</string>
+    <string name="mexerica_voice_keys_help">ライブ通話とプロバイダーの音声にはあなた自身のキーを使い、料金はプロバイダーからあなたに請求されます。キーは確認後にサーバーで暗号化して保存され、再表示されることはなく、Bot やチャットに渡ることもありません。</string>
+    <string name="mexerica_voice_key_none">キーなし</string>
+    <string name="mexerica_voice_key_ending">末尾が %1$s のキー</string>
+    <string name="mexerica_voice_key_broken">末尾が %1$s のキーは使えなくなりました</string>
+    <string name="mexerica_voice_key_paste">キーを貼り付け</string>
+    <string name="mexerica_voice_key_replace">キーを置き換える</string>
+    <string name="mexerica_voice_key_save">保存</string>
+    <string name="mexerica_voice_key_test">テスト</string>
+    <string name="mexerica_voice_key_remove">削除</string>
+    <string name="mexerica_voice_key_get">%1$s のキーを取得</string>
+    <string name="mexerica_voice_key_invalid">プロバイダーがこのキーを受け付けませんでした。</string>
+    <string name="mexerica_voice_key_malformed">API キーではないようです。</string>
+    <string name="mexerica_voice_key_limited">キーの確認が多すぎます。しばらくしてからもう一度お試しください。</string>
+    <string name="mexerica_voice_key_unreachable">音声プロバイダーに接続できませんでした。もう一度お試しください。</string>
+</resources>

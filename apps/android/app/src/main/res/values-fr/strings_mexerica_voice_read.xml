@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_read_aloud">Lire à voix haute</string>
+    <string name="mexerica_voice_read_stop">Arrêter la lecture</string>
+    <string name="mexerica_voice_read_failed">Impossible de lire la réponse à voix haute</string>
+    <string name="mexerica_voice_read_device">Voix de ce téléphone (gratuite)</string>
+    <string name="mexerica_voice_read_help">Utilisée par le bouton d’écoute sous chaque réponse. Une voix de fournisseur est facturée sur votre clé ; la voix du téléphone est gratuite et reste sur ce téléphone.</string>
+    <string name="mexerica_voice_read_key_missing">Ajoutez une clé valide pour cette voix dans Réglages > Voix.</string>
+    <string name="mexerica_voice_read_busy">Le fournisseur de voix est occupé. Réessayez plus tard.</string>
+</resources>

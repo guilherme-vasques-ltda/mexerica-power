@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">Kunci suara Anda</string>
+    <string name="mexerica_voice_keys_help">Panggilan langsung dan suara penyedia memakai kunci Anda sendiri, ditagih oleh penyedia kepada Anda. Kunci diperiksa lalu disimpan terenkripsi di server; tidak pernah ditampilkan lagi dan tidak pernah sampai ke Bot atau chat Anda.</string>
+    <string name="mexerica_voice_key_none">Tidak ada kunci</string>
+    <string name="mexerica_voice_key_ending">Kunci berakhiran %1$s</string>
+    <string name="mexerica_voice_key_broken">Kunci berakhiran %1$s tidak berfungsi lagi</string>
+    <string name="mexerica_voice_key_paste">Tempel kunci</string>
+    <string name="mexerica_voice_key_replace">Ganti kunci</string>
+    <string name="mexerica_voice_key_save">Simpan</string>
+    <string name="mexerica_voice_key_test">Uji</string>
+    <string name="mexerica_voice_key_remove">Hapus</string>
+    <string name="mexerica_voice_key_get">Dapatkan kunci %1$s</string>
+    <string name="mexerica_voice_key_invalid">Penyedia tidak menerima kunci ini.</string>
+    <string name="mexerica_voice_key_malformed">Ini tidak terlihat seperti kunci API.</string>
+    <string name="mexerica_voice_key_limited">Terlalu banyak pemeriksaan kunci. Coba lagi nanti.</string>
+    <string name="mexerica_voice_key_unreachable">Tidak dapat menghubungi penyedia suara. Coba lagi.</string>
+</resources>

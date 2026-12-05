@@ -5,6 +5,7 @@ import { pauseComposioTriggersForAccount } from '@/lib/agent/trigger-service/com
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { deleteAllComposioConnections } from '@/mexerica/composio-connection-flow'
+import { deleteAllVoiceKeys } from '@/mexerica/voice/key-store'
 import { legacyGmailAccount, removeGmailAccountMetadata } from '@/mexerica/gmail-accounts'
 import { personalCredentials } from '@/models'
 
@@ -117,6 +118,8 @@ export async function deletePersonalCredential(
 }
 
 export async function deleteAllPersonalCredentials(userId: string): Promise<void> {
+  // First: it needs no provider, so a provider that fails below cannot leave voice keys behind.
+  await deleteAllVoiceKeys(userId)
   const docs = await personalCredentials()
     .find({ userId }, { projection: { provider: 1, teamId: 1 } })
     .toArray()

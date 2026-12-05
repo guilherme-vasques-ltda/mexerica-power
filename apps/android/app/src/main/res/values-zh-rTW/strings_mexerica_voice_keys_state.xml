@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_loading">正在載入已儲存的金鑰…</string>
+    <string name="mexerica_voice_provider_limited">服務商正在限制請求。請稍候幾分鐘再試。</string>
+    <string name="mexerica_voice_keys_failed">無法載入已儲存的金鑰。</string>
+</resources>

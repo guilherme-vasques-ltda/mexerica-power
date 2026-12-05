@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
 import { t } from '../../i18n'
 import { BRAND_APP_ICON } from '../../mexerica/brandAssets'
+import { SavedVoiceKeyMenuItems } from '../../mexerica/voice/SavedVoiceKeyMenuItems'
 
 const PRIVACY = 'https://www.mexerica.app/privacy'
 
@@ -86,6 +87,7 @@ export function AIConsentStep({
             <MenuItem onClick={() => requestAddAccount({ switching: true })}>
               {t('Switch account')}
             </MenuItem>
+            <SavedVoiceKeyMenuItems />
             {onLogout && <MenuItem onClick={onLogout}>{t('Log out')}</MenuItem>}
           </MenuContent>
         </Menu>
