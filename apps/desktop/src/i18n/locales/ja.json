@@ -5762,6 +5762,7 @@
   "Voice input could not start": "音声入力を開始できません",
   "Voice input failed": "音声入力に失敗しました",
   "Voice input needs a subscription": "音声入力にはサブスクリプションが必要です",
+  "Voice is off for you right now. You can still remove the keys you saved.": "現在、音声はオフになっています。保存したキーは引き続き削除できます。",
   "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.": "音声には HTTPS のサーバーが必要です。このサーバーは暗号化されていない HTTP を使っているため、キーとメッセージを守るためにここでは音声をオフにしています。",
   "Volcengine account": "Volcengine アカウント",
   "Volcengine binding": "Volcengine の紐付け",

@@ -27,6 +27,25 @@ final class VoiceOffer {
         if loading == task { loading = nil }
     }
 
+    /// Keys saved on this sign-in, read with the session alone so they can be removed even where voice
+    /// is off or AI sharing was withdrawn. A server without voice answers with an error, read as none.
+    private var saved: [VoiceKey] = []
+    private var savedSession: String?
+
+    func refreshSaved(token: String?) async {
+        guard let token else { saved = []; savedSession = nil; return }
+        if savedSession != token { saved = [] }
+        savedSession = token
+        let fresh = (try? await VoiceAPI.keys(token: token)) ?? []
+        guard savedSession == token else { return }
+        saved = fresh
+    }
+
+    func savedKeys(for token: String?) -> [VoiceKey] {
+        guard let token, savedSession == token else { return [] }
+        return saved
+    }
+
     /// The offer for this sign-in only; another account's offer is never shown while this one loads.
     func capabilities(for token: String?, consent: Bool) -> VoiceCapabilities? {
         guard let token, consent, session == token else { return nil }
@@ -57,6 +76,8 @@ private struct VoiceOfferLoader: ViewModifier {
     func body(content: Content) -> some View {
         content.task(id: "\(session.token ?? "")|\(session.aiConsentAccepted)") {
             await VoiceOffer.shared.refresh(token: session.token, consent: session.aiConsentAccepted)
+            let offer = VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)
+            if offer?.keys.isEmpty != false { await VoiceOffer.shared.refreshSaved(token: session.token) }
         }
     }
 }

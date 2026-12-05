@@ -6,9 +6,19 @@ struct VoiceSettingsLink: View {
     @Environment(AuthSession.self) private var session
 
     var body: some View {
-        if let voice = VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted) {
+        let offer = VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)
+        if let voice = offer {
             NavigationLink {
                 VoiceSettingsView(voice: voice)
+            } label: {
+                Label { Text("Voice") } icon: { Image(systemName: "waveform") }
+            }
+        } else if !VoiceKey.onlyToRemove(offer: nil, saved: VoiceOffer.shared.savedKeys(for: session.token)).isEmpty {
+            NavigationLink {
+                List { SavedVoiceKeysSection() }
+                    .scrollContentBackground(.hidden)
+                    .background(Theme.canvas)
+                    .navigationTitle("Voice")
             } label: {
                 Label { Text("Voice") } icon: { Image(systemName: "waveform") }
             }
@@ -40,6 +50,10 @@ struct VoiceSettingsView: View {
                 Text("Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.")
                     .foregroundStyle(.secondary)
                     .listRowBackground(Theme.surface)
+            }
+
+            if voice.keys.isEmpty {
+                SavedVoiceKeysSection()
             }
 
             if !voice.keys.isEmpty {
@@ -135,6 +149,52 @@ struct VoiceSettingsView: View {
             keysFailed = false
         } else {
             keysFailed = true
+        }
+    }
+}
+
+/// Keys saved while voice was on, shown where the offer has none to manage: they can only be removed.
+struct SavedVoiceKeysSection: View {
+    @Environment(AuthSession.self) private var session
+    @State private var busy = false
+    @State private var failure: String?
+
+    var body: some View {
+        let keys = VoiceKey.onlyToRemove(offer: VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted),
+                                         saved: VoiceOffer.shared.savedKeys(for: session.token))
+        if !keys.isEmpty {
+            Section {
+                ForEach(keys) { saved in
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(VoiceKey.names[saved.provider] ?? saved.provider)
+                            Text(saved.working ? "Key ending in \(saved.last4)" : "Key ending in \(saved.last4) stopped working")
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Remove", role: .destructive) { remove(saved.provider) }
+                            .buttonStyle(.borderless)
+                            .disabled(busy)
+                    }
+                }
+                if let failure { Text(failure).foregroundStyle(Theme.attention) }
+            } header: {
+                Text("Your voice keys")
+            } footer: {
+                Text("Voice is off for you right now. You can still remove the keys you saved.")
+            }
+            .listRowBackground(Theme.surface)
+        }
+    }
+
+    private func remove(_ provider: String) {
+        guard let token = session.token, !busy else { return }
+        busy = true
+        failure = nil
+        Task {
+            defer { busy = false }
+            do { try await VoiceAPI.removeKey(provider: provider, token: token) } catch { failure = error.localizedDescription }
+            await VoiceOffer.shared.refreshSaved(token: token)
         }
     }
 }

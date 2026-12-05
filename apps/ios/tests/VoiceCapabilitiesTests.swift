@@ -24,6 +24,11 @@ enum VoiceCapabilitiesTests {
         check(full.forOrigin(URL(string: "http://api.example.test")!)
               == VoiceCapabilities(call: [], keys: [], realtime: [], tts: [], stt: [], maxCallSeconds: 1800, silenceSeconds: 60, insecureServer: true),
               "a plain HTTP server only says why voice is off")
+        let savedKey = VoiceKey(provider: "openai", last4: "WXYZ", working: true)
+        check(VoiceKey.onlyToRemove(offer: nil, saved: [savedKey]) == [savedKey], "with voice off or AI sharing withdrawn, a saved key can still be removed")
+        check(VoiceKey.onlyToRemove(offer: full.forOrigin(URL(string: "http://api.example.test")!), saved: [savedKey]) == [savedKey],
+              "on a plain HTTP server, a saved key can still be removed")
+        check(VoiceKey.onlyToRemove(offer: full, saved: [savedKey]).isEmpty, "where keys are managed, they are not listed twice")
         check(parse("{}") == nil, "a server with voice off leaves it hidden")
         check(parse("not json") == nil, "a broken answer leaves it hidden")
         check(parse(#"{"voice":{"version":2,"# + limits + "}}") == nil, "an unknown version is refused")

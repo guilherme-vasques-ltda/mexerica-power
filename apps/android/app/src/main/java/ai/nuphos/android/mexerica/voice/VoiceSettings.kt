@@ -36,15 +36,58 @@ fun MexericaVoiceSettings() {
     LaunchedEffect(token) {
         voice = token?.let { runCatching { VoiceApi(it).capabilities() }.getOrNull() }
     }
-    val offer = voice ?: return
+    val api = remember(token) { token?.let(::VoiceApi) }
+    val offer = voice
+    if (offer == null) {
+        if (api != null) SavedVoiceKeys(api, null)
+        return
+    }
     Text(stringResource(R.string.mexerica_voice_title), style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.testTag("mexerica-voice-settings"))
     Text(stringResource(R.string.mexerica_voice_privacy))
     Text(stringResource(R.string.mexerica_voice_limits, maxOf(1, offer.maxCallSeconds / 60), offer.silenceSeconds),
         style = MaterialTheme.typography.bodySmall)
     if (offer.insecureServer) Text(stringResource(R.string.mexerica_voice_insecure_server), style = MaterialTheme.typography.bodySmall)
-    val api = remember(token) { token?.let(::VoiceApi) }
-    if (api != null && offer.keys.isNotEmpty()) VoiceKeys(api, offer.keys)
+    if (api != null) { if (offer.keys.isNotEmpty()) VoiceKeys(api, offer.keys) else SavedVoiceKeys(api, offer) }
+}
+
+/**
+ * Keys saved while voice was on, shown where it is now off or the server offers no keys: they can
+ * only be removed. A server without voice answers with an error, read as none.
+ */
+@Composable
+private fun SavedVoiceKeys(api: VoiceApi, offer: VoiceCapabilities?) {
+    val scope = rememberCoroutineScope()
+    var keys by remember(api) { mutableStateOf<List<VoiceKey>>(emptyList()) }
+    var busy by remember(api) { mutableStateOf(false) }
+    var failed by remember(api) { mutableStateOf(false) }
+    LaunchedEffect(api) { keys = runCatching { api.keys() }.getOrDefault(emptyList()) }
+    val shown = VoiceKey.onlyToRemove(offer, keys)
+    if (shown.isEmpty()) return
+    Text(stringResource(R.string.mexerica_voice_keys_title), style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.testTag("mexerica-voice-saved-keys"))
+    Text(stringResource(R.string.mexerica_voice_keys_off), style = MaterialTheme.typography.bodySmall)
+    shown.forEach { saved ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(VoiceKey.NAMES[saved.provider] ?: saved.provider, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(if (saved.working) R.string.mexerica_voice_key_ending else R.string.mexerica_voice_key_broken, saved.last4),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            TextButton(enabled = !busy, onClick = {
+                busy = true
+                failed = false
+                scope.launch {
+                    failed = runCatching { api.removeKey(saved.provider) }.isFailure
+                    keys = runCatching { api.keys() }.getOrNull() ?: keys.filter { failed || it.provider != saved.provider }
+                    busy = false
+                }
+            }) { Text(stringResource(R.string.mexerica_voice_key_remove)) }
+        }
+    }
+    if (failed) Text(stringResource(R.string.mexerica_voice_key_unreachable), color = MaterialTheme.colorScheme.error)
 }
 
 @Composable

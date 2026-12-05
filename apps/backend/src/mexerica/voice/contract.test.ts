@@ -136,3 +136,23 @@ test('voice needs the AI sharing consent, even when the client sends no notice v
     consented.add(fixture.user.id)
   }
 })
+
+test('saved keys are seen and removed by the person or their own CLI token, never by a Bot or a task', async () => {
+  const app = createMexericaVoiceRoutes(off, {
+    ...memoryDeps(),
+    consented: () => Promise.resolve(false),
+  }).onError(errorHandler)
+  const call = (method: string, path: string, token: string) =>
+    app.request(path, { method, headers: { Authorization: `Bearer ${token}` } })
+
+  for (const token of ['fixture-session', 'fixture-cli-personal']) {
+    expect(await (await call('GET', '/keys', token)).json()).toEqual({ keys: [] })
+    expect((await call('DELETE', '/keys/openai', token)).status).toBe(204)
+  }
+  for (const token of ['fixture-no-session', 'fixture-cli-agent', 'fixture-agent-run']) {
+    expect((await call('GET', '/keys', token)).status).toBe(403)
+    expect((await call('DELETE', '/keys/openai', token)).status).toBe(403)
+  }
+  expect((await call('GET', '/keys', 'nobody')).status).toBe(401)
+  expect((await call('PUT', '/keys/openai', 'fixture-cli-personal')).status).toBe(403)
+})

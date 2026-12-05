@@ -58170,6 +58170,64 @@
         }
       }
     },
+    "Voice is off for you right now. You can still remove the keys you saved." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La voz está desactivada para ti en este momento. Aún puedes eliminar las claves que guardaste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La voix est désactivée pour vous pour le moment. Vous pouvez toujours supprimer les clés que vous avez enregistrées."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suara sedang nonaktif untuk Anda. Anda tetap dapat menghapus kunci yang Anda simpan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、音声はオフになっています。保存したキーは引き続き削除できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 음성이 꺼져 있습니다. 저장한 키는 계속 삭제할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A voz está desligada para você agora. Você ainda pode remover as chaves que salvou."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขณะนี้เสียงปิดอยู่สำหรับคุณ คุณยังลบคีย์ที่บันทึกไว้ได้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音目前对你处于关闭状态。你仍然可以删除已保存的密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音目前對你處於關閉狀態。你仍然可以刪除已儲存的金鑰。"
+          }
+        }
+      }
+    },
     "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private." : {
       "localizations" : {
         "es" : {

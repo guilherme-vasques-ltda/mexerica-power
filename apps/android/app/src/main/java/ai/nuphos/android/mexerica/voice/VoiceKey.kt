@@ -9,6 +9,13 @@ import kotlinx.serialization.json.JsonPrimitive
 /** A saved voice key as the server shows it: never the key, only its last four characters. */
 data class VoiceKey(val provider: String, val last4: String, val working: Boolean) {
     companion object {
+        /**
+         * The saved keys shown only to be removed: where the offer has no keys to manage, because voice
+         * is off, AI sharing was withdrawn or the server is on plain HTTP.
+         */
+        fun onlyToRemove(offer: VoiceCapabilities?, saved: List<VoiceKey>): List<VoiceKey> =
+            if (offer?.keys?.isNotEmpty() == true) emptyList() else saved
+
         /** How each provider is named and where a person gets a key. ElevenLabs fits as a fourth. */
         val NAMES = mapOf("openai" to "OpenAI", "google" to "Google", "xai" to "Grok (xAI)")
         val KEY_PAGES = mapOf(

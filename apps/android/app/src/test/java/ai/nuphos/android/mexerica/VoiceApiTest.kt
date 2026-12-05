@@ -2,6 +2,7 @@ package ai.nuphos.android.mexerica
 
 import ai.nuphos.android.mexerica.voice.VoiceApi
 import ai.nuphos.android.mexerica.voice.VoiceCapabilities
+import ai.nuphos.android.mexerica.voice.VoiceKey
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -30,6 +31,47 @@ class VoiceApiTest {
         val off = offer.forOrigin("http://api.example.test")
         assertTrue(off.insecureServer)
         assertEquals(emptyList<String>(), off.keys + off.tts + off.stt + off.call + off.realtime)
+    }
+
+    @Test fun savedKeysCanBeListedAndRemovedWithVoiceOffOrOnAPlainHttpServer() {
+        val removed = AtomicInteger()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/mexerica-voice/") { exchange ->
+                exchange.requestBody.readBytes()
+                val path = exchange.requestURI.path
+                when {
+                    path.endsWith("/capabilities") -> exchange.sendResponseHeaders(403, -1)
+                    exchange.requestMethod == "DELETE" -> { removed.incrementAndGet(); exchange.sendResponseHeaders(204, -1) }
+                    else -> {
+                        val page = (if (removed.get() == 0) "{\"keys\":[{\"provider\":\"openai\",\"last4\":\"WXYZ\",\"status\":\"ok\",\"checkedAt\":\"2026-12-05T12:00:00.000Z\"}]}" else "{\"keys\":[]}").toByteArray()
+                        exchange.sendResponseHeaders(200, page.size.toLong())
+                        exchange.responseBody.use { it.write(page) }
+                    }
+                }
+                exchange.close()
+            }
+            start()
+        }
+        // A server reached by name over plain HTTP: not safe for a key, but fine for seeing and removing one.
+        val client = OkHttpClient.Builder().dns { listOf(java.net.InetAddress.getLoopbackAddress()) }.build()
+        try {
+            val api = VoiceApi("token", client, "http://voice.example.test:${server.address.port}")
+            runBlocking {
+                assertEquals(null, api.capabilities())
+                assertEquals(listOf("openai"), api.keys().map { it.provider })
+                api.removeKey("openai")
+                assertEquals(emptyList<String>(), api.keys().map { it.provider })
+            }
+            assertEquals(1, removed.get())
+            assertThrows(VoiceApi.Refused::class.java) { runBlocking { api.saveKey("openai", "sk-test") } }
+            val saved = listOf(VoiceKey("openai", "WXYZ", true))
+            val managed = VoiceCapabilities(emptyList(), listOf("openai"), emptyList(), emptyList(), emptyList(), 1800, 60)
+            assertEquals(saved, VoiceKey.onlyToRemove(null, saved))
+            assertEquals(saved, VoiceKey.onlyToRemove(managed.forOrigin("http://voice.example.test"), saved))
+            assertEquals(emptyList<VoiceKey>(), VoiceKey.onlyToRemove(managed, saved))
+        } finally {
+            server.stop(0)
+        }
     }
 
     @Test fun aKeyIsSentOnceEvenWhenTheServerAsksToRetry() {

@@ -5762,6 +5762,7 @@
   "Voice input could not start": "無法開始語音輸入",
   "Voice input failed": "語音輸入失敗",
   "Voice input needs a subscription": "語音輸入需要訂閱",
+  "Voice is off for you right now. You can still remove the keys you saved.": "語音目前對你處於關閉狀態。你仍然可以刪除已儲存的金鑰。",
   "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.": "語音需要使用 HTTPS 的伺服器。此伺服器使用未加密的 HTTP,因此這裡關閉了語音,以保護你的金鑰和訊息。",
   "Volcengine account": "Volcengine 帳號",
   "Volcengine binding": "火山引擎綁定",

@@ -4,7 +4,11 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
+import { keysOnlyToRemove } from './contract'
+import { withVoiceSettings } from './settings-nav'
+
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
+import type { SettingsNavGroup } from '../../views/settings/settingsNav'
 
 export const voiceKey = (userId: string) => ['user', userId, 'mexerica-voice'] as const
 
@@ -36,6 +40,32 @@ export function useVoiceKeysQuery(userId: string, enabled: boolean) {
     },
     queryClient,
   )
+}
+
+/**
+ * The saved keys where voice is off or offers no keys: only to remove them. A server without voice
+ * answers with an error, read as none, and is not asked again.
+ */
+export function useSavedVoiceKeys(userId: string, enabled: boolean): VoiceKey[] {
+  return (
+    useQuery(
+      {
+        queryKey: [...voiceKey(userId), 'keys'],
+        queryFn: () => window.api.mexericaVoiceKeys(),
+        enabled,
+        retry: false,
+      },
+      queryClient,
+    ).data ?? []
+  )
+}
+
+/** Settings with Voice listed where the server offers it, or while a saved key remains. */
+export function useVoiceSettingsNav(groups: SettingsNavGroup[], userId: string) {
+  const voice = useVoiceCapabilities(userId)
+  const saved = keysOnlyToRemove(voice, useSavedVoiceKeys(userId, !voice?.keys.length))
+
+  return withVoiceSettings(groups, voice, saved.length > 0)
 }
 
 /**

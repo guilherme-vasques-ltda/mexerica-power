@@ -23,6 +23,12 @@ test('Voice stays out of Settings on a server without voice', () => {
   assert.equal(withVoiceSettings(groups, null), groups)
 })
 
+test('Voice stays in Settings while a saved key remains, so it can be removed', () => {
+  const user = keys(withVoiceSettings(settingsNavGroups('user'), null, true))
+
+  assert.equal(user.filter((key) => key === VOICE_SETTINGS_SECTION).length, 1)
+})
+
 test('Voice joins the account settings once, when the server offers it', () => {
   const user = keys(withVoiceSettings(settingsNavGroups('user'), offer))
   const team = keys(withVoiceSettings(settingsNavGroups('team'), offer))

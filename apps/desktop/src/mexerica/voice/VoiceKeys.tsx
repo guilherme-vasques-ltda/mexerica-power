@@ -51,6 +51,45 @@ export function VoiceKeys({ userId, providers }: { userId: string; providers: Vo
   )
 }
 
+/** Keys saved while voice was on, shown where it is now off: they can only be removed. */
+export function SavedVoiceKeys({ userId, keys }: { userId: string; keys: VoiceKey[] }) {
+  const change = useVoiceKeyChange(userId)
+
+  if (keys.length === 0) return null
+
+  return (
+    <div className="mt-8 space-y-4">
+      <SubHeader title={t('Your voice keys')} />
+      <p className="text-[12px] text-tertiary">
+        {t('Voice is off for you right now. You can still remove the keys you saved.')}
+      </p>
+      {keys.map((saved) => (
+        <div
+          key={saved.provider}
+          className="flex items-center justify-between gap-3 rounded-lg border border-main p-3"
+        >
+          <div>
+            <div className="text-[13px] font-medium text-main">
+              {VOICE_PROVIDER_INFO[saved.provider].name}
+            </div>
+            <div className="text-[12px] text-tertiary">
+              {voiceKeyStatusText(saved.status, saved.last4)}
+            </div>
+          </div>
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={change.isPending}
+            onClick={() => change.mutate({ kind: 'remove', provider: saved.provider })}
+          >
+            {t('Remove')}
+          </Button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function VoiceKeyRow({
   userId,
   provider,

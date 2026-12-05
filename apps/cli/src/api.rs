@@ -252,6 +252,15 @@ impl Api {
         Ok(self.call(Method::POST, &path, &[], None).await?["device"].take())
     }
 
+    /// Your saved voice keys: only the provider, last four characters and state, never the key.
+    pub async fn voice_keys(&self) -> Result<Value, ApiError> {
+        self.call(Method::GET, "/mexerica-voice/keys", &[], None).await
+    }
+
+    pub async fn voice_remove_key(&self, provider: &str) -> Result<(), ApiError> {
+        self.call(Method::DELETE, &format!("/mexerica-voice/keys/{}", provider), &[], None).await.map(|_| ())
+    }
+
     pub async fn vault_remove_device(&self, id: &str) -> Result<(), ApiError> {
         self.call(Method::DELETE, &format!("/vault/devices/{}", id), &[], None).await.map(|_| ())
     }

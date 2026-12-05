@@ -28,6 +28,20 @@ export const requireVoicePerson = createMiddleware<{ Variables: AuthVariables }>
   },
 )
 
+/**
+ * The person themself: an app session or their own personal CLI token. A Bot, a Bot's token or a
+ * task cannot, so only the person sees or removes their saved keys.
+ */
+export const requireKeyOwner = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+  const cli = c.get('cliToken')
+  const own = cli
+    ? cli.kind === 'personal' && !cli.botSessionId && !c.get('agentRun')
+    : Boolean(c.get('sessionId')) && !c.get('agentRun')
+
+  if (!own) throw new AppError(403, 'session_required', 'Open the app to use voice')
+  await next()
+})
+
 /** Whether the person agreed to the AI data sharing notice their client shows, or the first one. */
 export type VoiceConsent = (userId: string, sent: string | undefined) => Promise<boolean>
 
@@ -104,8 +118,14 @@ export function createMexericaVoiceRoutes(
     c.header('Cache-Control', 'no-store')
     await next()
   })
-  // Removing a saved key only needs the person's own session: it works with voice off or consent withdrawn.
-  app.delete('/keys/:provider', requireAuth, requireVoicePerson, async (c) => {
+  // Seeing and removing saved keys only needs the person's own sign-in, so a key can always be
+  // removed, from the apps or the CLI, with voice off or consent withdrawn. No provider is called.
+  app.get('/keys', requireAuth, requireKeyOwner, async (c) => {
+    if (await deps.deletionPending(c.get('userId'))) await refuseDeleted(c.get('userId'))
+
+    return c.json({ keys: (await deps.store.list(c.get('userId'))).map(voiceKeyView) })
+  })
+  app.delete('/keys/:provider', requireAuth, requireKeyOwner, async (c) => {
     await deps.store.remove(c.get('userId'), providerOf(c.req.param('provider')))
 
     return c.body(null, 204)
@@ -124,10 +144,6 @@ export function createMexericaVoiceRoutes(
 
     return c.json(voice ? { voice } : {})
   })
-
-  app.get('/keys', requireEnabled, async (c) =>
-    c.json({ keys: (await deps.store.list(c.get('userId'))).map(voiceKeyView) }),
-  )
 
   app.put('/keys/:provider', requireEnabled, async (c) => {
     const userId = c.get('userId')
