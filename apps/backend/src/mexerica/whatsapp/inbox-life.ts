@@ -46,7 +46,8 @@ async function belowFloor(inbox: InboxDoc): Promise<boolean> {
 /**
  * The bot's live inbox, created on first use when `create`; null when none or its key is lost.
  * An inbox of a generation a removal already passed is never used, and never created: one that
- * a delivery created while the removal ran is retired here, after it was written.
+ * a delivery created while the removal ran is retired here, after it was written. A writer from a
+ * generation older than the inbox, or below the floor, is refused before it writes anything.
  */
 export async function liveInbox(
   keys: SessionSealKeys,
@@ -54,10 +55,15 @@ export async function liveInbox(
   create: false | { generation: number },
 ): Promise<LiveInbox | null> {
   await readyInbox()
+  // A writer of an older generation than the inbox, or one a removal passed, gets nothing.
+  const tooOld = async (doc: InboxDoc) =>
+    create !== false &&
+    (create.generation < doc.generation || create.generation < (await floorOf(botId)))
   const opened = async (doc: InboxDoc | null) => {
-    const key = doc && !(await belowFloor(doc)) && openInboxKey(keys, doc)
+    if (!doc || (await belowFloor(doc)) || (await tooOld(doc))) return null
+    const key = openInboxKey(keys, doc)
 
-    return doc && key ? { id: doc._id, key } : null
+    return key ? { id: doc._id, key } : null
   }
   const found = await inboxes().findOne({ botId, retired: false })
 

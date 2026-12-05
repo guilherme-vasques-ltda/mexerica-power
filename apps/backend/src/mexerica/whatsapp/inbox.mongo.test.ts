@@ -264,6 +264,26 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
     ])
     expect(await inboxes().countDocuments({ botId: bot, retired: false })).toBe(1)
     expect((await inboxes().findOne({ botId: bot, retired: false }))?.generation).toBe(6)
+    // A delivery of generation 5 that arrives only now, with the new inbox in place.
+    const writes = async () =>
+      (await inboxMessages().countDocuments({ botId: bot })) +
+      (await inboxContacts().countDocuments({ botId: bot }))
+    const before = await writes()
+
+    expect(
+      await inbox.receive(
+        bot,
+        message({ text: 'atrasada', chat: '5511900004444@s.whatsapp.net' }),
+        now,
+        {
+          generation: 5,
+          stillLive: async () => {
+            throw new Error('never reached: nothing was written')
+          },
+        },
+      ),
+    ).toBe(false)
+    expect(await writes()).toBe(before)
   })
 
   test('a retired inbox left with data after a day is cleaned before its record goes', async () => {
