@@ -222,3 +222,45 @@ nonisolated struct TrashSnapshot: Equatable, Sendable {
     let fileIds: [String]
     let bytes: Int64
 }
+
+/// A deletion for good the person is asked to confirm.
+enum BotFilesAsk: Identifiable {
+    case file(StoredFile)
+    case deletion(DeletionRequest)
+    case trash(TrashSnapshot)
+
+    var id: String {
+        switch self {
+        case .file(let file): "file-\(file.id)"
+        case .deletion(let request): "deletion-\(request.id)"
+        case .trash: "trash"
+        }
+    }
+
+    static var bucketNote: String {
+        String(localized: "If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.")
+    }
+
+    /// Every confirmation that deletes for good ends with what stays in a bucket of the person's own.
+    func words(count: (Int) -> String, size: (Int64) -> String) -> (title: String, message: String) {
+        let title: String
+        let body: String
+        switch self {
+        case .file(let file):
+            title = String(localized: "Delete “\(file.name)” for good?")
+            body = String(localized: "This cannot be undone. The file is deleted for good and cannot be recovered.")
+        case .deletion(let request):
+            title = String(localized: "Delete these files for good?")
+            body = String(localized: "This cannot be undone. \(count(request.fileIds.count)) (\(size(request.bytes))) will be deleted for good and cannot be recovered.")
+        case .trash(let snapshot):
+            title = String(localized: "Empty the trash?")
+            body = String(localized: "This cannot be undone. \(count(snapshot.fileIds.count)) (\(size(snapshot.bytes))) will be deleted for good and cannot be recovered.")
+        }
+        return (title, body + "\n\n" + Self.bucketNote)
+    }
+
+    /// What a Bot's deletion request loses, and what stays in a bucket of the person's own.
+    static func deletionCard(_ request: DeletionRequest, count: (Int) -> String, size: (Int64) -> String) -> (lost: String, note: String) {
+        (String(localized: "What will be lost: \(count(request.fileIds.count)), \(size(request.bytes)). This cannot be undone."), bucketNote)
+    }
+}

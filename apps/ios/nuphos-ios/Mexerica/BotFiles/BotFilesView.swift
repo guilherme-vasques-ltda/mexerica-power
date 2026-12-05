@@ -87,20 +87,6 @@ enum BotFilesFormat {
     }
 }
 
-private enum Ask: Identifiable {
-    case file(StoredFile)
-    case deletion(DeletionRequest)
-    case trash(TrashSnapshot)
-
-    var id: String {
-        switch self {
-        case .file(let file): "file-\(file.id)"
-        case .deletion(let request): "deletion-\(request.id)"
-        case .trash: "trash"
-        }
-    }
-}
-
 /// The whole "Files" screen of one Bot: usage, the Bot's requests, what takes the most, folders, files and trash.
 struct MexericaBotFilesView: View {
     let api: BotStorageAPI
@@ -117,7 +103,7 @@ struct MexericaBotFilesView: View {
     @State private var failure: String?
     @State private var busy = false
     @State private var version = 0
-    @State private var ask: Ask?
+    @State private var ask: BotFilesAsk?
     @State private var running: [BotExport] = []
     @State private var ready: [BotExport] = []
 
@@ -316,13 +302,14 @@ struct MexericaBotFilesView: View {
     private func deletionCard(_ request: DeletionRequest) -> some View {
         let (found, unknown) = request.files(in: known)
         let more = max(0, found.count - 10) + unknown
+        let card = BotFilesAsk.deletionCard(request, count: BotFilesFormat.count, size: BotFilesFormat.size)
         return VStack(alignment: .leading, spacing: 8) {
             Label { Text("The Bot asks to delete files for good").font(.headline) } icon: { Image(systemName: "exclamationmark.triangle") }
                 .foregroundStyle(.orange)
                 .accessibilityIdentifier("mexerica-files-deletion")
             if !request.reason.isEmpty { Text("“\(request.reason)”").font(.caption) }
-            Text("What will be lost: \(BotFilesFormat.count(request.fileIds.count)), \(BotFilesFormat.size(request.bytes)). This cannot be undone.")
-            Text("If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.").font(.caption)
+            Text(card.lost)
+            Text(card.note).font(.caption)
             ForEach(found.prefix(10)) { file in
                 Text("• \(file.name) · \(BotFilesFormat.size(file.size))").font(.caption).lineLimit(1)
             }
@@ -341,25 +328,13 @@ struct MexericaBotFilesView: View {
         }
     }
 
-    private func alert(_ asked: Ask) -> Alert {
-        let title: String
-        let message: String
+    private func alert(_ asked: BotFilesAsk) -> Alert {
+        let (title, message) = asked.words(count: BotFilesFormat.count, size: BotFilesFormat.size)
         let action: () async throws -> Void
         switch asked {
-        case .file(let file):
-            title = String(localized: "Delete “\(file.name)” for good?")
-            message = String(localized: "This cannot be undone. The file is deleted for good and cannot be recovered.") + "\n\n"
-                + String(localized: "If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.")
-            action = { try await api.delete(file.id) }
-        case .deletion(let request):
-            title = String(localized: "Delete these files for good?")
-            message = String(localized: "This cannot be undone. \(BotFilesFormat.count(request.fileIds.count)) (\(BotFilesFormat.size(request.bytes))) will be deleted for good and cannot be recovered.")
-                + "\n\n" + String(localized: "If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.")
-            action = { try await api.confirmDeletion(request.id) }
-        case .trash(let snapshot):
-            title = String(localized: "Empty the trash?")
-            message = String(localized: "This cannot be undone. \(BotFilesFormat.count(snapshot.fileIds.count)) (\(BotFilesFormat.size(snapshot.bytes))) will be deleted for good and cannot be recovered.")
-            action = { try await api.emptyTrash(snapshot) }
+        case .file(let file): action = { try await api.delete(file.id) }
+        case .deletion(let request): action = { try await api.confirmDeletion(request.id) }
+        case .trash(let snapshot): action = { try await api.emptyTrash(snapshot) }
         }
         return Alert(title: Text(title), message: Text(message),
                      primaryButton: .destructive(Text("Delete for good")) { change(action) },

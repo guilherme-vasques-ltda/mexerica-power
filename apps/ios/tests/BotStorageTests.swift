@@ -105,10 +105,21 @@ enum BotStorageTests {
         }
         check(sources.count == 3, "the screen's three files are checked")
 
-        // A bucket of the person's own: the three places that delete for good say what stays with its owner, in every language.
+        // A bucket of the person's own: every confirmation and card that deletes for good says what stays with its owner.
         let note = "If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket."
-        let screen = sources.first { $0.hasSuffix("BotFilesView.swift") }.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? ""
-        check(screen.components(separatedBy: "\"" + note + "\"").count - 1 == 3, "the bucket note is in the file, request and card deletions")
+        let count = { (n: Int) in "\(n) files" }, size = { (n: Int64) in "\(n) B" }
+        let asked = DeletionRequest(id: "d1", fileIds: ["f1", "f2"], bytes: 3, reason: "", confirmed: false)
+        let one = BotFilesAsk.file(StoredFile(id: "f1", folder: "gerados", name: "a.txt", size: 5, ready: true,
+                                              createdAt: "2026-12-01", purgeAfter: nil)).words(count: count, size: size)
+        check(one.message == "This cannot be undone. The file is deleted for good and cannot be recovered.\n\n" + note, "deleting one file for good shows the bucket note")
+        let request = BotFilesAsk.deletion(asked).words(count: count, size: size)
+        check(request.message == "This cannot be undone. 2 files (3 B) will be deleted for good and cannot be recovered.\n\n" + note,
+              "confirming the Bot's deletion shows the bucket note")
+        let trash = BotFilesAsk.trash(TrashSnapshot(fileIds: ["f1"], bytes: 5)).words(count: count, size: size)
+        check(trash.message == "This cannot be undone. 1 files (5 B) will be deleted for good and cannot be recovered.\n\n" + note,
+              "emptying the trash shows the bucket note")
+        let card = BotFilesAsk.deletionCard(asked, count: count, size: size)
+        check(card.lost == "What will be lost: 2 files, 3 B. This cannot be undone." && card.note == note, "the Bot's deletion card shows the bucket note")
         let catalog = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "Shared/Localizable.xcstrings")))) as? [String: Any]
         let noted = ((catalog?["strings"] as? [String: Any])?[note] as? [String: Any])?["localizations"] as? [String: [String: [String: String]]]
         check(Set(noted?.keys.map { $0 } ?? []) == ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-Hans", "zh-Hant"], "the bucket note in every language")
