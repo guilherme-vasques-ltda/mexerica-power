@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { beforeEach, describe, expect, test } from 'bun:test'
@@ -22,13 +23,14 @@ const TEAMMATE = '222222222222222222222222'
 const OUTSIDER = '333333333333333333333333'
 const NAMES: Record<string, string> = { [OWNER]: 'Olive', [TEAMMATE]: 'Tom' }
 let viewer = OWNER
+let agentRun = false
 let memory = portabilityDb()
 let conversation: AgentConversation
 // Everything that would make an agent run or a message land: none of it may happen.
 let effects: string[] = []
 
 useIdentity({
-  authenticateToken: async () => ({ user: { id: viewer } }),
+  authenticateToken: async () => ({ user: { id: viewer }, ...(agentRun ? { agentRun } : {}) }),
   getTeamMembership: async (userId) =>
     userId === OWNER || userId === TEAMMATE ? ({ role: 'MEMBER' } as never) : null,
   getNuphosUserById: async (id) => (NAMES[id] ? ({ id, name: NAMES[id] } as never) : null),
@@ -84,6 +86,7 @@ function message(messageId: string, extra: Partial<AgentMessage> = {}): AgentMes
 
 beforeEach(() => {
   viewer = OWNER
+  agentRun = false
   effects = []
   memory = portabilityDb()
   conversation = {
@@ -185,6 +188,22 @@ describe('a person reacts', () => {
 
   test('on a message that exists', async () => {
     expect((await react('missing', '👍')).status).toBe(404)
+  })
+
+  test('never an agent run in their name', async () => {
+    agentRun = true
+
+    expect((await react('m-person', '👍')).status).toBe(403)
+    agentRun = false
+    expect((await react('m-person', '👍')).status).toBe(200)
+    agentRun = true
+    expect((await react('m-person', '👍', 'DELETE')).status).toBe(403)
+    expect(stored('m-person').reactions).toEqual([
+      expect.objectContaining({
+        emoji: '👍',
+        by: expect.objectContaining({ type: 'user', id: OWNER }),
+      }),
+    ])
   })
 })
 

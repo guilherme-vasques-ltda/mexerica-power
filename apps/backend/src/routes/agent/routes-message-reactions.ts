@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { recordAgentEvent } from '@/lib/agent/db'
 import { normalizeReactionEmoji, setMessageReaction } from '@/lib/agent/db/message-reactions'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
@@ -25,6 +26,9 @@ async function react(c: Context<{ Variables: AuthVariables }>, action: 'add' | '
   const emoji = normalizeReactionEmoji(c.req.param('emoji'))
 
   if (!emoji) throw new AppError(400, 'invalid_request', 'emoji must be a single emoji')
+  // A run has no verified Bot identity here: it reacts with message_react, never as its person.
+  if (c.get('agentRun'))
+    throw new AppError(403, 'forbidden', 'An agent run reacts with message_react')
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
   const conversation = await assertConversationSendable(sessionId, userId, teamId)

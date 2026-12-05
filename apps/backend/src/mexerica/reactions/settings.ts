@@ -28,3 +28,16 @@ export async function botReactionMode(
 
   return on ? 'on' : 'quiet'
 }
+
+/** A turn's mode: the bot's owner turns it off for every turn, the person driving it for theirs. */
+export async function turnReactionMode(
+  ownerUserId: string,
+  actorUserId: string,
+  deps?: ReactionSettingsDeps,
+): Promise<BotReactionMode> {
+  const owner = await botReactionMode(ownerUserId, deps)
+
+  if (owner !== 'on' || actorUserId === ownerUserId) return owner
+
+  return botReactionMode(actorUserId, deps)
+}
