@@ -7,8 +7,10 @@ import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useIdentity } from '@/lib/test/doubles/identity'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
+import { createPendingFile, ensureSpace, receiveFile } from './files'
 import { LocalDiskProvider } from './providers/local'
 import {
   ensureBotStorageIndexes,
@@ -37,6 +39,7 @@ const GROUP = `group-${crypto.randomUUID()}`
 const MEMBER = `member-${crypto.randomUUID()}`
 const READER = `reader-${crypto.randomUUID()}`
 const READONLY = `readonly-${crypto.randomUUID()}`
+const LEFT = `left-${crypto.randomUUID()}`
 const conversations: Record<string, AgentConversation> = {
   [BOT]: { sessionId: BOT, userId: OWNER, teamId: TEAM, avatar: 'a' } as AgentConversation,
   [CHAT]: {
@@ -55,7 +58,7 @@ const conversations: Record<string, AgentConversation> = {
     kind: 'channel',
     title: 'Equipe',
     agentSessionIds: [BOT],
-    participantIds: [OWNER, MEMBER],
+    participantIds: [OWNER, MEMBER, LEFT],
   } as AgentConversation,
   [READONLY]: {
     sessionId: READONLY,
@@ -73,6 +76,10 @@ let root = ''
 
 useAgentDb({
   getConversationBySessionId: (id: string) => Promise.resolve(conversations[id] ?? null),
+})
+useIdentity({
+  getTeamMembership: (userId: string, teamId: string) =>
+    Promise.resolve(teamId === TEAM && userId !== LEFT ? ({ role: 'member' } as never) : null),
 })
 
 const source = {
@@ -315,6 +322,10 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       { userId: MEMBER },
     ])
     expect(await copies(stranger)).toHaveLength(0)
+    const gone = await batch(GROUP, 'upload', { 'saiu.txt': 's' }, LEFT)
+
+    await sweepTransfers({ ...deps(), shared: true })
+    expect(await copies(gone)).toHaveLength(0)
     const read = await batch(READONLY, 'upload', { 'r.txt': 'r' }, READER)
 
     await sweepTransfers({ ...deps(), shared: true })
@@ -343,6 +354,49 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     })
     expect(await dropStaleUploads(deps().context)).toBe(1)
     expect(await storageFiles().countDocuments({ teamId: TEAM, state: 'pending' })).toBe(0)
+  })
+
+  test('a file that lands while its space changes hands counts for the new payer', async () => {
+    const before = `antes-${crypto.randomUUID()}`
+    const after = `depois-${crypto.randomUUID()}`
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `troca-${crypto.randomUUID()}` }
+    const space = await ensureSpace({ ...key, payerUserId: before })
+    const disk = new LocalDiskProvider(root)
+    let open = () => {}
+    let entered = () => {}
+    const gate = new Promise<void>((resolve) => {
+      open = resolve
+    })
+    const writing = new Promise<void>((resolve) => {
+      entered = resolve
+    })
+    const slow = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      write: async (...args: Parameters<LocalDiskProvider['write']>) => {
+        entered()
+        await gate
+
+        return await disk.write(...args)
+      },
+    })
+    const ctx = { ...deps().context, provider: slow }
+    const file = await createPendingFile(ctx, space, {
+      folder: 'gerados',
+      name: 'troca.txt',
+      size: 5,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: before },
+    })
+    const upload = receiveFile(ctx, file._id, new Blob(['troca']).stream())
+
+    await writing
+    await ensureSpace({ ...key, payerUserId: after })
+    open()
+    await upload
+    const bytes = async (userId: string) => (await storageUsage().findOne({ _id: userId }))?.bytes
+
+    expect(await bytes(after)).toBe(5)
+    expect((await bytes(before)) ?? 0).toBe(0)
   })
 
   test('an upload whose bytes would not go stays claimed and is retried', async () => {
