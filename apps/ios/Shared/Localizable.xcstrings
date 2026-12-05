@@ -30360,60 +30360,60 @@
     "Mexerica %@" : {
       "shouldTranslate" : false
     },
-    "Mexerica Bots working together along a long stone table" : {
+    "Mexerica Bots working together along a long wooden table" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots de Mexerica trabajando juntos a lo largo de una mesa de piedra"
+            "value" : "Bots de Mexerica trabajando juntos a lo largo de una mesa de madera"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Des Bots Mexerica travaillant ensemble autour d’une longue table en pierre"
+            "value" : "Des Bots Mexerica travaillant ensemble autour d’une longue table en bois"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot Mexerica bekerja bersama di sepanjang meja batu yang panjang"
+            "value" : "Bot Mexerica bekerja bersama di sepanjang meja kayu yang panjang"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "長い石のテーブルで一緒に働く Mexerica のボット"
+            "value" : "長い木のテーブルで一緒に働く Mexerica のボット"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "긴 돌 테이블을 따라 함께 일하는 Mexerica 봇"
+            "value" : "긴 나무 테이블을 따라 함께 일하는 Mexerica 봇"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots do Mexerica trabalhando juntos ao longo de uma mesa de pedra"
+            "value" : "Bots do Mexerica trabalhando juntos ao longo de uma mesa de madeira"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "บอท Mexerica ทำงานร่วมกันตามโต๊ะหินยาว"
+            "value" : "บอท Mexerica ทำงานร่วมกันตามโต๊ะไม้ยาว"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica 的 Bot 沿着一张长石桌一起工作"
+            "value" : "Mexerica 的 Bot 沿着一张长木桌一起工作"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica 的 Bot 沿著一張長石桌一起工作"
+            "value" : "Mexerica 的 Bot 沿著一張長木桌一起工作"
           }
         }
       }

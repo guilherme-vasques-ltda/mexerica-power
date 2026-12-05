@@ -37,9 +37,24 @@ Grupo coberto pela regra B:
 
 Os textos que descrevem os arquivos dentro dessa pasta (`LEIA-ME.txt`) seguem a mesma regra. Eles vêm do pacote de origem e citam pastas que não foram copiadas para cá, como `pdf/` e `png-grande-2400px/`.
 
+## Arte das boas-vindas do iPhone (cena de feltro)
+
+Esta arte **não** está em `brand/`: ela vive dentro do app, em `apps/ios/nuphos-ios/Assets.xcassets/`, e é registrada aqui para ficar junto das outras regras de arte.
+
+| Item | Detalhe |
+| --- | --- |
+| O que é | A cena de boas-vindas em feltro 3D (céu, pomar, colunas, mesa e seis Mexeriquinhas sentadas), em versão clara e escura |
+| Arquivos | 13 conjuntos de imagem: `OnboardingSharedWork`, `LongTableSky`, `LongTableSea`, `LongTableFace`, `RingStone`, `LongTableColumnLeft`, `LongTableColumnRight` e `RingBot-1-pair` a `RingBot-6-duo` |
+| Origem | Arte gerada pelo Google Antigravity (gerador de imagens) para a Mexerica, em 05/12/2026 |
+| Conteúdo de terceiros | Nenhum texto, logo ou marca de terceiros dentro das imagens |
+| Personagens | São variações do mascote da Mexerica, com direitos reservados como o logo. Não ficam sob a Regra A, mesmo parecendo as Mexeriquinhas do acervo; a composição da cena é nova |
+| Regra de uso | **Regra B**: direitos reservados, uso só dentro da Mexerica como distribuída. É a mesma regra da arte de feltro do instalador e da entrada do Desktop (seção abaixo) |
+
+O `OnboardingSharedWork` está só em 1x (2172 x 724 px): a origem entregou o 3x com o mesmo tamanho do 1x, e o app não usa essa imagem em nenhuma tela hoje.
+
 ## Origem
 
-- Tudo veio do repositório `mexerica-agents`, revisão `17e4b493` de 20/11/2026: a logo de `brand/assets/logo/` e as Mexeriquinhas de `apps/desktop/src/renderer/lib/mexeriquinhas/assets/`.
+- A logo (`brand/assets/logo/`) e as Mexeriquinhas do acervo (`brand/assets/mexeriquinhas/`) vieram do repositório `mexerica-agents`, revisão `17e4b493` de 20/11/2026: a logo de `brand/assets/logo/` e as Mexeriquinhas de `apps/desktop/src/renderer/lib/mexeriquinhas/assets/`. A arte de feltro gerada depois pelo Antigravity tem a procedência descrita nas seções acima.
 - As duas regras repetem as regras A e B do `LICENCA-DA-ARTE.md` daquele repositório, definidas pelo dono em 19/11/2026: as Mexeriquinhas ficam livres para reuso, e logo, mascote, símbolo e ícone do app ficam reservados como marca.
 - Não vieram para cá: os arquivos de impressão em PDF, os PNG de 2400 px, os fundos de chat, os dez personagens por papel em PNG, as variantes do ícone e o código que desenha as Mexeriquinhas no app.
 
