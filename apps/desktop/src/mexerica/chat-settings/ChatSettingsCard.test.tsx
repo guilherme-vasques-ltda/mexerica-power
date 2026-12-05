@@ -129,6 +129,7 @@ test('shows exactly what changes, and only Authorize runs it, for this card', as
     ID,
     'approve',
     { sessionId: 'chat', requestId: 'req-1' },
+    'en',
   ])
   assert.match(card.text(), /Done\. The setting was changed\./)
   assert.doesNotMatch(card.text(), /Authorize/)
