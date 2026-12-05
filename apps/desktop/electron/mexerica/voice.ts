@@ -5,6 +5,7 @@ import {
 } from '../../src/mexerica/voice/contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
+import { atlasErrorInfo, buildAtlasError } from '../atlas/error.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
@@ -38,22 +39,53 @@ export async function readVoiceCapabilities() {
 
 const keyPath = (provider: VoiceProvider) => `/mexerica-voice/keys/${encodeURIComponent(provider)}`
 
+/** The only answers passed to the window; anything else from the server or a proxy is dropped,
+ * since a body that echoed the request would carry the key. */
+const VOICE_ERRORS: Record<string, string> = {
+  ai_consent_required: 'Confirm your AI sharing choice before using voice',
+  account_deletion_pending: 'This account is being deleted',
+  not_found: 'Voice is not available on this server',
+  voice_key_missing: 'No key saved for this provider',
+  voice_key_invalid: 'The provider did not accept this key',
+  voice_key_malformed: 'This does not look like an API key',
+  voice_key_checks_limited: 'Too many key checks; try again later',
+  voice_provider_limited: 'The provider is limiting requests; wait a few minutes and try again',
+  voice_provider_unreachable: 'Could not reach the voice provider',
+}
+
+async function guarded<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work()
+  } catch (error) {
+    const { code } = atlasErrorInfo(error)
+    const known = code === undefined ? undefined : VOICE_ERRORS[code]
+
+    throw known ? buildAtlasError(known, code) : new Error('Could not reach the server; try again')
+  }
+}
+
 /** The key goes to the server once, to be checked and sealed there; it never comes back. */
 export const voiceKeys = {
-  list: async () => parseVoiceKeys(await call('GET', '/mexerica-voice/keys')),
+  list: async () => parseVoiceKeys(await guarded(() => call('GET', '/mexerica-voice/keys'))),
   save: async (provider: VoiceProvider, key: string) =>
     parseVoiceKey(
-      await call('PUT', keyPath(provider), { key }, { retry: false, noRedirect: true }),
+      await guarded(() =>
+        call('PUT', keyPath(provider), { key }, { retry: false, noRedirect: true }),
+      ),
     ),
   test: async (provider: VoiceProvider) =>
     parseVoiceKey(
-      await call('POST', `${keyPath(provider)}/test`, undefined, {
-        retry: false,
-        noRedirect: true,
-      }),
+      await guarded(() =>
+        call('POST', `${keyPath(provider)}/test`, undefined, {
+          retry: false,
+          noRedirect: true,
+        }),
+      ),
     ),
   remove: async (provider: VoiceProvider) => {
-    await call('DELETE', keyPath(provider), undefined, { retry: false, noRedirect: true })
+    await guarded(() =>
+      call('DELETE', keyPath(provider), undefined, { retry: false, noRedirect: true }),
+    )
   },
 }
 

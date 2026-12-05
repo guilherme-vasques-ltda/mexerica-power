@@ -194,6 +194,7 @@ test('a check of a key replaced meanwhile does not mark the new key', async () =
       deps.keys.set(`${person}:google`, {
         ...replaced,
         secret: deps.sealer.seal(`${KEY}-new`),
+        revision: 'replaced',
         last4: '-new',
       })
     }
@@ -240,4 +241,36 @@ test('without the sealing key, keys are not offered and none is sent to a provid
 
   expect(saved.status).toBeGreaterThanOrEqual(500)
   expect(called).toBe(false)
+})
+
+test('a key is not kept for an account being deleted, even one saved during the request', async () => {
+  let pending = false
+  const removed: string[] = []
+  const deps = memoryDeps({
+    deletionPending: () => Promise.resolve(pending),
+    removeAll: (userId) => {
+      removed.push(userId)
+      for (const id of [...deps.keys.keys()]) if (id.startsWith(`${userId}:`)) deps.keys.delete(id)
+
+      return Promise.resolve()
+    },
+    upstream: () => {
+      pending = true
+
+      return Promise.resolve(new Response('{}', { status: 200 }))
+    },
+  })
+  const app = createMexericaVoiceRoutes(on, deps).onError(errorHandler)
+  const saved = await app.request('/keys/openai', {
+    method: 'PUT',
+    headers: { Authorization: 'Bearer fixture-person', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key: KEY }),
+  })
+
+  expect(saved.status).toBe(409)
+  expect(deps.keys.size).toBe(0)
+  const listed = await app.request('/keys', { headers: { Authorization: 'Bearer fixture-person' } })
+
+  expect(listed.status).toBe(409)
+  expect(removed.length).toBeGreaterThan(0)
 })

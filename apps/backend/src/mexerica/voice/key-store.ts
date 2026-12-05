@@ -14,6 +14,7 @@ const fromDoc = ({
   userId,
   provider,
   secret,
+  revision,
   last4,
   status,
   checkedAt,
@@ -22,6 +23,7 @@ const fromDoc = ({
   userId: userId.toHexString(),
   provider,
   secret,
+  revision,
   last4,
   status,
   checkedAt,
@@ -34,6 +36,15 @@ export const voiceKeyCollection = () => db().collection<KeyDoc>('mexerica_voice_
 /** Every voice key of a person, on account deletion. */
 export async function deleteAllVoiceKeys(userId: string): Promise<void> {
   await voiceKeyCollection().deleteMany({ userId: new ObjectId(userId) })
+}
+
+/** Whether the person asked to delete the account; their keys must not outlive the request. */
+export async function accountDeletionPending(userId: string): Promise<boolean> {
+  const request = await db()
+    .collection<{ _id: string; status: string }>('account_deletion_requests')
+    .findOne({ _id: userId, status: { $ne: 'completed' } })
+
+  return request !== null
 }
 
 /** One sealed key per person and provider, in a collection of Mexerica's own. */
@@ -79,6 +90,7 @@ export function mongoVoiceKeyStore(): VoiceKeyStore {
         {
           $set: {
             secret: entry.secret,
+            revision: entry.revision,
             last4: entry.last4,
             status: entry.status,
             checkedAt: entry.checkedAt,
@@ -89,10 +101,10 @@ export function mongoVoiceKeyStore(): VoiceKeyStore {
         { upsert: true },
       )
     },
-    async mark(userId, provider, secret, status: VoiceKeyStatus, at) {
+    async mark(userId, provider, revision, status: VoiceKeyStatus, at) {
       await ready()
       const res = await keys().updateOne(
-        { ...owner(userId, provider), 'secret.ciphertext': secret.ciphertext },
+        { ...owner(userId, provider), revision },
         { $set: { status, checkedAt: at } },
       )
 

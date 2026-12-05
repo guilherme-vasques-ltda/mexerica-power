@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 
@@ -8,7 +10,7 @@ import { AI_CONSENT_VERSION, readAIConsent, shownConsentVersion } from '@/lib/id
 import { requireAuth } from '@/middleware/auth/core'
 
 import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
-import { mongoVoiceKeyStore } from './key-store'
+import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
 
 import type { VoiceProvider } from './capabilities'
@@ -53,6 +55,9 @@ export type VoiceRouteDeps = {
   upstream: Upstream
   now: () => Date
   consented: VoiceConsent
+  /** An account being deleted keeps no voice key, even one saved while the request was made. */
+  deletionPending: (userId: string) => Promise<boolean>
+  removeAll: (userId: string) => Promise<void>
 }
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
@@ -65,6 +70,8 @@ const defaultDeps = (): VoiceRouteDeps => ({
   upstream: fetch,
   now: () => new Date(),
   consented: savedConsent,
+  deletionPending: accountDeletionPending,
+  removeAll: deleteAllVoiceKeys,
 })
 
 export function createMexericaVoiceRoutes(
@@ -81,6 +88,10 @@ export function createMexericaVoiceRoutes(
 
     return value
   }
+  const refuseDeleted = async (userId: string): Promise<never> => {
+    await deps.removeAll(userId)
+    throw new AppError(409, 'account_deletion_pending', 'This account is being deleted')
+  }
   const check = async (userId: string, provider: VoiceProvider, key: string) => {
     if (!(await deps.store.reserve(`key-check:${userId}`, VOICE_KEY_CHECKS_PER_HOUR, HOUR_MS))) {
       throw new AppError(429, 'voice_key_checks_limited', 'Too many key checks; try again later')
@@ -94,6 +105,10 @@ export function createMexericaVoiceRoutes(
     await next()
   })
   app.use('*', requireAuth, requireVoicePerson, requireVoiceConsent(deps.consented))
+  app.use('/keys/*', async (c, next) => {
+    if (await deps.deletionPending(c.get('userId'))) await refuseDeleted(c.get('userId'))
+    await next()
+  })
 
   app.get('/capabilities', (c) => {
     const voice = voiceCapabilities(
@@ -123,13 +138,17 @@ export function createMexericaVoiceRoutes(
       userId,
       provider,
       secret,
+      revision: randomUUID(),
       last4: key.slice(-4),
       status: 'ok' as const,
       checkedAt: now,
       updatedAt: now,
     }
 
+    if (await deps.deletionPending(userId)) await refuseDeleted(userId)
     await deps.store.put(entry)
+    // The deletion request may have landed while the provider checked the key.
+    if (await deps.deletionPending(userId)) await refuseDeleted(userId)
 
     return c.json({ key: voiceKeyView(entry) })
   })
@@ -143,7 +162,7 @@ export function createMexericaVoiceRoutes(
     const status = await check(userId, provider, deps.sealer.open(stored.secret))
     const checkedAt = deps.now()
 
-    if (!(await deps.store.mark(userId, provider, stored.secret, status, checkedAt))) {
+    if (!(await deps.store.mark(userId, provider, stored.revision, status, checkedAt))) {
       const current = await deps.store.get(userId, provider)
 
       if (!current) throw new AppError(404, 'voice_key_missing', 'No key saved for this provider')

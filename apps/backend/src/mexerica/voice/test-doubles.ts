@@ -20,10 +20,10 @@ export function memoryDeps(overrides: Partial<VoiceRouteDeps> = {}): VoiceRouteD
 
         return Promise.resolve()
       },
-      mark: (userId, provider, secret, status, at) => {
+      mark: (userId, provider, revision, status, at) => {
         const entry = keys.get(id(userId, provider))
 
-        if (entry?.secret.ciphertext !== secret.ciphertext) return Promise.resolve(false)
+        if (entry?.revision !== revision) return Promise.resolve(false)
         keys.set(id(userId, provider), { ...entry, status, checkedAt: at })
 
         return Promise.resolve(true)
@@ -51,6 +51,8 @@ export function memoryDeps(overrides: Partial<VoiceRouteDeps> = {}): VoiceRouteD
     upstream: () => Promise.resolve(new Response('{}', { status: 200 })),
     now: () => new Date('2026-12-05T12:00:00Z'),
     consented: () => Promise.resolve(true),
+    deletionPending: () => Promise.resolve(false),
+    removeAll: () => Promise.resolve(),
     ...overrides,
   }
 }

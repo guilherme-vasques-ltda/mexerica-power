@@ -49,7 +49,7 @@ fun MexericaVoiceSettings() {
 @Composable
 private fun VoiceKeys(api: VoiceApi, providers: List<String>) {
     val scope = rememberCoroutineScope()
-    var keys by remember(api) { mutableStateOf<List<VoiceKey>>(emptyList()) }
+    var keys by remember(api) { mutableStateOf<List<VoiceKey>?>(null) }
     val drafts = remember(api) { mutableStateMapOf<String, String>() }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -57,24 +57,27 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>) {
         "voice_key_invalid" to stringResource(R.string.mexerica_voice_key_invalid),
         "voice_key_malformed" to stringResource(R.string.mexerica_voice_key_malformed),
         "voice_key_checks_limited" to stringResource(R.string.mexerica_voice_key_limited),
+        "voice_provider_limited" to stringResource(R.string.mexerica_voice_provider_limited),
     )
     val unreachable = stringResource(R.string.mexerica_voice_key_unreachable)
-    LaunchedEffect(api) { keys = runCatching { api.keys() }.getOrDefault(emptyList()) }
+    LaunchedEffect(api) { keys = runCatching { api.keys() }.getOrNull() }
     fun run(action: suspend () -> Unit) {
         if (busy) return
         busy = true
         error = null
         scope.launch {
             runCatching { action() }.onFailure { error = refusals[(it as? VoiceApi.Refused)?.code] ?: unreachable }
-            keys = runCatching { api.keys() }.getOrDefault(keys)
+            keys = runCatching { api.keys() }.getOrNull() ?: keys
             busy = false
         }
     }
     val uri = LocalUriHandler.current
     Text(stringResource(R.string.mexerica_voice_keys_title), style = MaterialTheme.typography.titleSmall)
     Text(stringResource(R.string.mexerica_voice_keys_help), style = MaterialTheme.typography.bodySmall)
-    providers.forEach { provider ->
-        val saved = keys.firstOrNull { it.provider == provider }
+    val loaded = keys
+    if (loaded == null) Text(stringResource(R.string.mexerica_voice_keys_loading), style = MaterialTheme.typography.bodySmall)
+    if (loaded != null) providers.forEach { provider ->
+        val saved = loaded.firstOrNull { it.provider == provider }
         val name = VoiceKey.NAMES[provider] ?: provider
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(name, style = MaterialTheme.typography.bodyLarge)
