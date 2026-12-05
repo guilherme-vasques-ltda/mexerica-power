@@ -25,9 +25,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -87,7 +88,7 @@ fun BotFilesEntry(token: String, teamId: String, bot: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BotFilesSheet(api: BotStorageApi, token: String, capabilities: StorageCapabilities, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)
             .testTag("mexerica-files")) {
             BotFilesView(api, token, capabilities)
@@ -255,7 +256,7 @@ private fun UsageBar(context: Context, quota: StorageQuota?, usage: SpaceUsage) 
     Column(Modifier.testTag("mexerica-files-usage"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         when {
             quota?.limitBytes == 0L -> Text(stringResource(R.string.mexerica_files_usage_zero), color = MaterialTheme.colorScheme.error)
-            meter == null || quota == null -> Text(stringResource(R.string.mexerica_files_takes_up, size(context, usage.bytes)))
+            meter == null -> Text(stringResource(R.string.mexerica_files_takes_up, size(context, usage.bytes)))
             else -> {
                 Text(stringResource(R.string.mexerica_files_usage, meter.first, size(context, quota.bytes),
                     size(context, quota.limitBytes ?: 0), size(context, quota.freeBytes ?: 0)))
