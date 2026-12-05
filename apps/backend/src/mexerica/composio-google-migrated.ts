@@ -9,7 +9,6 @@ import { composioConnections } from './composio-connections'
 import { currentMembership } from './composio-departure-marks'
 import { liveStatusOf } from './composio-generic-keys'
 import { liveCatalogRow } from './composio-google-live'
-import { migratedGoogleServices } from './composio-google-toolkits'
 import { revocations } from './composio-revocation-queue'
 import {
   closeConnectionPolicy,
@@ -117,14 +116,13 @@ export async function retireOrigins(
 }
 
 /**
- * The older route's last read before its call. A record with a moved row is read again, with
- * or without its switch, and runs only in the team entry it was moved in, so a departure the
- * sweep has not cleared yet stops it even after the person joins again. Otherwise, with the
- * switch on, the record still names the account, so a disconnect made meanwhile stops it.
+ * The older route's last read before its call, with or without a switch: the record still
+ * names the account, so a disconnect or a departure made meanwhile stops it. A record with a
+ * moved row also runs only in the team entry it was moved in, so a departure the sweep has
+ * not cleared yet stops it even after the person joins again.
  */
 export async function assertOlderRecordCurrent(credential: {
   _id: ObjectId
-  provider: string
   composioAccountId?: string
 }) {
   const { _id, composioAccountId } = credential
@@ -133,9 +131,6 @@ export async function assertOlderRecordCurrent(credential: {
     { projection: { teamId: 1, userId: 1, membership: 1 } },
   )
 
-  if (!copy && !migratedGoogleServices().some(({ provider }) => provider === credential.provider)) {
-    return
-  }
   if (
     (copy && !(await currentMembership(copy.teamId, copy.userId))(copy)) ||
     !(await personalCredentials().countDocuments({ _id, composioAccountId }))

@@ -7,6 +7,7 @@ import { config } from '@/config'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { agentConversations } from '@/lib/agent/db/shared'
 import * as composioClient from '@/lib/composio'
+import * as dbModule from '@/lib/db'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
@@ -783,58 +784,121 @@ describe.skipIf(!mongoEnabled)(
       const drive = await credential('google-drive')
       const app = appFor()
       const lookup = connectionsModule.composioConnections
-      let moved = false
-      let moving: Promise<void> | undefined
+      const transaction = dbModule.withTransaction
+      const storeIn = policyStore.connectionPolicyStoreIn
+      const seen = { lock: undefined as unknown, twin: [] as unknown[], store: [] as unknown[] }
+      let transactions = 0
+      let blocked: (() => void) | undefined
+      const waiting = new Promise<'blocked'>((resolve) => {
+        blocked = () => resolve('blocked')
+      })
+      let moving: Promise<'finished'> | undefined
       let barrier: (() => Promise<void>) | undefined = async () => {
         switches('mexericaComposioCatalogGoogledrive')
-        moving = app.screen().then(() => {
-          moved = true
-        })
-
-        await Bun.sleep(500)
-        expect(moved).toBe(false)
+        moving = app.screen().then(() => 'finished' as const)
+        // The move reports its own try at the member's lock: no clock decides the order.
+        expect(await Promise.race([waiting, moving])).toBe('blocked')
         expect(await lookup().countDocuments({ 'migratedFrom.id': drive._id })).toBe(0)
       }
-      const spy = spyOn(connectionsModule, 'composioConnections').mockImplementation(() => {
-        const collection = lookup()
-
-        return new Proxy(collection, {
-          get(target, key) {
-            const value = Reflect.get(target, key, target) as unknown
-
-            if (typeof value !== 'function') return value
-            if (key !== 'findOne') return value.bind(target)
-
-            return async (...args: unknown[]) => {
-              const result = await (value as (...a: unknown[]) => Promise<unknown>).apply(
-                target,
-                args,
-              )
-              const filter = args[0] as Record<string, unknown>
-              const run = 'migratedFrom.id' in filter && barrier
-
-              if (run) {
-                barrier = undefined
-                await run()
-              }
-
-              return result
-            }
-          },
-        })
-      })
 
       expect((await app.choose(olderKey(drive), 'all')).status).toBe(200)
+      const spies = [
+        spyOn(dbModule, 'withTransaction').mockImplementation((body) => {
+          const first = transactions++ === 0
+
+          return transaction(async (session) => {
+            if (first) seen.lock = session
+            try {
+              await body(session)
+            } catch (error) {
+              const label = error as { hasErrorLabel?: (name: string) => boolean }
+
+              if (!first && label.hasErrorLabel?.('TransientTransactionError')) blocked?.()
+              throw error
+            }
+          })
+        }),
+        spyOn(policyStore, 'connectionPolicyStoreIn').mockImplementation((session) => {
+          seen.store.push(session)
+
+          return storeIn(session)
+        }),
+        spyOn(connectionsModule, 'composioConnections').mockImplementation(() => {
+          const collection = lookup()
+
+          return new Proxy(collection, {
+            get(target, key) {
+              const value = Reflect.get(target, key, target) as unknown
+
+              if (typeof value !== 'function') return value
+              if (key !== 'findOne') return value.bind(target)
+
+              return async (...args: unknown[]) => {
+                const result = await (value as (...a: unknown[]) => Promise<unknown>).apply(
+                  target,
+                  args,
+                )
+                const run = 'migratedFrom.id' in (args[0] as object) && barrier
+
+                if (run) {
+                  seen.twin.push((args[1] as { session?: unknown } | undefined)?.session)
+                  barrier = undefined
+                  await run()
+                }
+
+                return result
+              }
+            },
+          })
+        }),
+      ]
+
       try {
         expect((await app.choose(olderKey(drive), 'none')).status).toBe(200)
       } finally {
-        spy.mockRestore()
+        for (const spy of spies) spy.mockRestore()
       }
       expect(barrier).toBeUndefined()
-      await moving
-      expect(moved).toBe(true)
+      // The twin read and the save ran in the session that took the lock.
+      expect(seen.lock).toBeDefined()
+      expect(seen.twin).toEqual([seen.lock])
+      expect(seen.store).toEqual([seen.lock])
+      expect(await moving).toBe('finished')
       expect(await migratedRow(drive._id)).not.toBeNull()
       expect(await modes(drive)).toEqual({ older: 'none', catalog: 'unset' })
+    })
+
+    test('with its switch off, a departure landing after the policy read stops the older call', async () => {
+      const drive = await credential('google-drive')
+      const app = appFor()
+
+      switches('mexericaComposioCatalogGoogledrive')
+      await app.screen()
+      expect(await migratedRow(drive._id)).not.toBeNull()
+      switches()
+      const enforce = policyStore.enforcePersonalConnectionPolicy
+      const spy = spyOn(policyStore, 'enforcePersonalConnectionPolicy').mockImplementation(
+        async (...args) => {
+          const configured = await enforce(...args)
+
+          await seatAlice([{ deletedAt: new Date() }])
+          await createComposioDepartures({ request, available: () => true }).memberLeft(
+            team,
+            alice,
+            'team_leave',
+          )
+
+          return configured
+        },
+      )
+
+      try {
+        expect((await app.legacyExecute(drive, 'GOOGLEDRIVE_LIST_FILES')).status).toBe(404)
+      } finally {
+        spy.mockRestore()
+      }
+      expect(await migratedRow(drive._id)).toBeNull()
+      expect(executed).toEqual([])
     })
 
     test('a record moved in an earlier team entry stops on the older route, switch on or off', async () => {
