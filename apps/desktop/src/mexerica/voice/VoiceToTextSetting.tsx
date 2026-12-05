@@ -5,23 +5,24 @@ import { t } from '../../i18n'
 import { SubHeader } from '../../views/settings/shared'
 
 import { VOICE_PROVIDER_INFO } from './providers'
-import { saveVoiceToText, savedVoiceToText } from './voice-to-text'
+import { saveVoiceToText, savedVoiceToText, voiceToTextProvider } from './voice-to-text'
 
-import type { VoiceKey, VoiceProvider } from './contract'
+import type { VoiceCapabilities, VoiceKey } from './contract'
 import type { VoiceToText } from './voice-to-text'
 
 /** Who turns dictation into text: the server's dictation, or a provider the person has a key for. */
 export function VoiceToTextSetting({
   userId,
-  providers,
+  voice,
   keys,
 }: {
   userId: string
-  providers: VoiceProvider[]
+  voice: VoiceCapabilities
   keys: VoiceKey[] | undefined
 }) {
-  const [chosen, setChosen] = useState<VoiceToText>(() => savedVoiceToText(userId))
-  const usable = providers.filter((provider) =>
+  const [chosen, setChosen] = useState<VoiceToText | null>(() => savedVoiceToText(userId))
+  const shown = voiceToTextProvider(chosen, voice, keys) ?? 'server'
+  const usable = voice.stt.filter((provider) =>
     keys?.some((key) => key.provider === provider && key.status === 'ok'),
   )
   const options = [
@@ -33,7 +34,7 @@ export function VoiceToTextSetting({
     <div className="mt-8 space-y-2">
       <SubHeader title={t('Voice to text')} />
       <AppSelect
-        value={options.some((option) => option.value === chosen) ? chosen : 'server'}
+        value={shown}
         options={options}
         onValueChange={(value) => {
           saveVoiceToText(userId, value as VoiceToText)

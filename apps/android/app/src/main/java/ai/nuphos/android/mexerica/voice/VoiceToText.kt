@@ -1,5 +1,8 @@
 package ai.nuphos.android.mexerica.voice
 
+import ai.nuphos.android.NuphosApplication
+import ai.nuphos.android.R
+import ai.nuphos.android.voice.NuphosWhisperTransport
 import ai.nuphos.android.voice.Transcript
 import ai.nuphos.android.voice.VoiceFailure
 import ai.nuphos.android.voice.WhisperTransport
@@ -29,11 +32,10 @@ object VoiceToText {
     private const val PREFS = "mexerica_voice"
     private const val CHOSEN = "voiceToText"
 
-    /** Saved per account, so a paid provider one person picked is never used for another. */
-    fun chosen(context: Context, userId: String?): String =
+    /** Saved per account, so a paid provider one person picked is never used for another. Null: never picked. */
+    fun chosen(context: Context, userId: String?): String? =
         userId?.takeIf { it.isNotEmpty() }
             ?.let { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("$CHOSEN.$it", null) }
-            ?: SERVER
 
     fun choose(context: Context, userId: String?, choice: String) {
         if (userId.isNullOrEmpty()) return
@@ -41,11 +43,41 @@ object VoiceToText {
     }
 
     /**
-     * The provider actually used: only while the server transcribes with it and the person's key for
-     * it works. Otherwise the server's own dictation, as before, never a paid provider nobody picked.
+     * The provider actually used, only while the server transcribes with it and the person's key for
+     * it works. Until the person picks, a saved key that works is used, since the server's own
+     * dictation needs a key the server may not have; "Standard dictation" picked keeps the server's.
      */
-    fun provider(chosen: String, offered: VoiceCapabilities?, keys: List<VoiceKey>): String? =
-        chosen.takeIf { it != SERVER && offered != null && it in offered.stt && keys.any { key -> key.provider == it && key.working } }
+    fun provider(chosen: String?, offered: VoiceCapabilities?, keys: List<VoiceKey>): String? {
+        if (chosen == SERVER || offered == null) return null
+        val usable = offered.stt.filter { provider -> keys.any { it.provider == provider && it.working } }
+        return chosen?.takeIf { it in usable } ?: usable.firstOrNull()
+    }
+
+    /** What the person reads when dictation fails, by the error code only. Null keeps the original failure. */
+    fun failure(context: Context, code: String?, offered: VoiceCapabilities?): String? = when (code) {
+        "voice_unavailable" -> if (offered?.stt.isNullOrEmpty()) null else context.getString(R.string.mexerica_voice_stt_needs_key)
+        "voice_key_missing" -> context.getString(R.string.mexerica_voice_stt_needs_key)
+        "voice_key_invalid" -> context.getString(R.string.mexerica_voice_stt_key_broken)
+        "voice_provider_limited" -> context.getString(R.string.mexerica_voice_provider_limited)
+        "voice_provider_unreachable" -> context.getString(R.string.mexerica_voice_key_unreachable)
+        "voice_transcription_limited" -> context.getString(R.string.mexerica_voice_stt_limited)
+        "voice_audio_invalid" -> context.getString(R.string.mexerica_voice_stt_audio_invalid)
+        "recording_too_large" -> context.getString(R.string.mexerica_voice_stt_too_large)
+        else -> null
+    }
+}
+
+/** A dictation failure the person can act on, already in their language. */
+class VoiceToTextFailure(message: String) : IOException(message)
+
+/** Dictation for this app: the person's pick, read from their account, with messages from its resources. */
+fun chosenVoiceTransport(context: Context): WhisperTransport {
+    val app = context.applicationContext
+    return ChosenVoiceTransport(
+        NuphosWhisperTransport(),
+        { VoiceToText.chosen(app, (app as? NuphosApplication)?.authSession?.user?.id) },
+        explain = { code, offered -> VoiceToText.failure(app, code, offered) },
+    )
 }
 
 /**
@@ -54,23 +86,30 @@ object VoiceToText {
  */
 class ChosenVoiceTransport(
     private val server: WhisperTransport,
-    private val chosen: () -> String,
+    private val chosen: () -> String?,
     private val offer: suspend (String) -> Pair<VoiceCapabilities?, List<VoiceKey>> = { token ->
         VoiceOffer.refresh(token)
         VoiceOffer.capabilities to VoiceOffer.keys
     },
     private val api: (String) -> VoiceApi = { VoiceApi(it) },
+    private val explain: (String?, VoiceCapabilities?) -> String? = { _, _ -> null },
 ) : WhisperTransport {
     override suspend fun transcribe(file: File, token: String, teamId: String, prompt: String): Transcript {
         val choice = chosen()
-        if (choice == VoiceToText.SERVER) return server.transcribe(file, token, teamId, prompt)
-        val (offered, keys) = offer(token)
-        val provider = VoiceToText.provider(choice, offered, keys) ?: return server.transcribe(file, token, teamId, prompt)
-        require(file.length() in 1..ai.nuphos.android.voice.NuphosWhisperTransport.MAX_AUDIO_BYTES) { "The recording is empty or too large. Record a shorter message." }
+        val (offered, keys) = if (choice == VoiceToText.SERVER) null to emptyList() else offer(token)
+        val provider = VoiceToText.provider(choice, offered, keys)
+        if (provider == null) {
+            return try {
+                server.transcribe(file, token, teamId, prompt)
+            } catch (e: VoiceFailure) {
+                throw explain(e.code, offered)?.let(::VoiceToTextFailure) ?: e
+            }
+        }
+        require(file.length() in 1..NuphosWhisperTransport.MAX_AUDIO_BYTES) { "The recording is empty or too large. Record a shorter message." }
         val reply = try {
             api(token).transcribe(provider, file, prompt)
         } catch (e: CancellationException) { throw e }
-        catch (e: VoiceApi.Refused) { throw failure(e) }
+        catch (e: VoiceApi.Refused) { throw explain(e.code, offered)?.let(::VoiceToTextFailure) ?: failure(e) }
         catch (e: IOException) { throw VoiceFailure(0) }
         return Transcript(reply.text.trim(), reply.language)
     }

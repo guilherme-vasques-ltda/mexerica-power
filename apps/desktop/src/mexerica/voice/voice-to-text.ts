@@ -1,3 +1,5 @@
+import { t } from '../../i18n/index.ts'
+
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
 
 /** Who turns dictation into text: the server's own dictation, or a provider with the person's key. */
@@ -5,12 +7,14 @@ export type VoiceToText = 'server' | VoiceProvider
 
 const KEY = 'mexerica.voice.voiceToText'
 
-/** Saved per account, so a paid provider one person picked is never used for another. */
-export function savedVoiceToText(userId: string | undefined): VoiceToText {
+/** Saved per account, so a paid provider one person picked is never used for another. Null: never picked. */
+export function savedVoiceToText(userId: string | undefined): VoiceToText | null {
   const saved =
     typeof localStorage === 'undefined' || !userId ? null : localStorage.getItem(`${KEY}.${userId}`)
 
-  return saved === 'openai' || saved === 'google' || saved === 'xai' ? saved : 'server'
+  return saved === 'server' || saved === 'openai' || saved === 'google' || saved === 'xai'
+    ? saved
+    : null
 }
 
 export function saveVoiceToText(userId: string, choice: VoiceToText) {
@@ -18,15 +22,45 @@ export function saveVoiceToText(userId: string, choice: VoiceToText) {
 }
 
 /**
- * The provider actually used: only while the server transcribes with it and the person's key for
- * it works. Otherwise the server's own dictation, as before, never a paid provider nobody picked.
+ * The provider actually used, only while the server transcribes with it and the person's key for it
+ * works. Until the person picks, a saved key that works is used, since the server's own dictation
+ * needs a key the server may not have; "Standard dictation" picked keeps the server's.
  */
 export function voiceToTextProvider(
-  chosen: VoiceToText,
+  chosen: VoiceToText | null,
   voice: VoiceCapabilities | null | undefined,
   keys: VoiceKey[] | undefined,
 ): VoiceProvider | null {
-  if (chosen === 'server' || !voice?.stt.includes(chosen)) return null
+  if (chosen === 'server' || !voice) return null
+  const usable = voice.stt.filter((provider) =>
+    keys?.some((key) => key.provider === provider && key.status === 'ok'),
+  )
 
-  return keys?.some((key) => key.provider === chosen && key.status === 'ok') ? chosen : null
+  return chosen && usable.includes(chosen) ? chosen : (usable[0] ?? null)
+}
+
+/**
+ * What the person reads when dictation fails, by the error code only: what happened and what to do.
+ * Null keeps the original error.
+ */
+export function voiceToTextFailure(
+  code: string | undefined,
+  voice: VoiceCapabilities | null | undefined,
+): string | null {
+  const needsKey = t('Add a voice key in Settings > Voice to use the microphone.')
+  const text: Record<string, string> = {
+    voice_key_missing: needsKey,
+    voice_key_invalid: t('Your voice key stopped working. Check it in Settings > Voice.'),
+    voice_provider_limited: t(
+      'The provider is limiting requests. Wait a few minutes and try again.',
+    ),
+    voice_provider_unreachable: t('Could not reach the voice provider. Try again.'),
+    voice_transcription_limited: t('Too many voice-to-text requests. Try again later.'),
+    voice_audio_invalid: t('This recording format is not supported.'),
+    recording_too_large: t('The recording is too long to transcribe.'),
+  }
+
+  if (code === 'voice_unavailable') return voice?.stt.length ? needsKey : null
+
+  return (code && text[code]) || null
 }

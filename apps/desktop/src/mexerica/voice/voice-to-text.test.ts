@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { voiceToTextProvider } from './voice-to-text.ts'
+import { voiceToTextFailure, voiceToTextProvider } from './voice-to-text.ts'
 
 import type { VoiceCapabilities, VoiceKey } from './contract.ts'
 
@@ -21,17 +21,48 @@ const key = (provider: VoiceKey['provider'], status: VoiceKey['status'] = 'ok'):
   checkedAt: '2026-12-05T12:00:00.000Z',
 })
 
-test('dictation goes to the chosen provider only while the server offers it and the key works', () => {
+test('dictation goes to the chosen provider while the server offers it and the key works', () => {
   assert.equal(voiceToTextProvider('openai', voice, [key('openai')]), 'openai')
   assert.equal(voiceToTextProvider('google', voice, [key('openai'), key('google')]), 'google')
 })
 
-test('otherwise the server’s own dictation, never a provider nobody picked', () => {
+test('until the person picks, a saved key that works is used, in the offer order', () => {
+  assert.equal(voiceToTextProvider(null, voice, [key('google'), key('openai')]), 'openai')
+  assert.equal(
+    voiceToTextProvider(null, voice, [key('openai', 'invalid'), key('google')]),
+    'google',
+  )
+  assert.equal(
+    voiceToTextProvider('openai', voice, [key('openai', 'invalid'), key('google')]),
+    'google',
+  )
+  assert.equal(voiceToTextProvider('xai', voice, [key('xai'), key('google')]), 'google')
+})
+
+test('standard dictation picked, or no usable key, keeps the server’s own dictation', () => {
   assert.equal(voiceToTextProvider('server', voice, [key('openai')]), null)
-  assert.equal(voiceToTextProvider('xai', voice, [key('xai')]), null)
-  assert.equal(voiceToTextProvider('openai', voice, [key('openai', 'invalid')]), null)
-  assert.equal(voiceToTextProvider('openai', voice, [key('google')]), null)
+  assert.equal(voiceToTextProvider(null, voice, [key('xai')]), null)
+  assert.equal(voiceToTextProvider(null, voice, [key('openai', 'invalid')]), null)
   assert.equal(voiceToTextProvider('openai', voice, undefined), null)
   assert.equal(voiceToTextProvider('openai', null, [key('openai')]), null)
-  assert.equal(voiceToTextProvider('openai', { ...voice, stt: [] }, [key('openai')]), null)
+  assert.equal(voiceToTextProvider(null, { ...voice, stt: [] }, [key('openai')]), null)
+})
+
+test('a failed take says what to do, by its code only', () => {
+  assert.equal(
+    voiceToTextFailure('voice_unavailable', voice),
+    'Add a voice key in Settings > Voice to use the microphone.',
+  )
+  assert.equal(voiceToTextFailure('voice_unavailable', null), null)
+  assert.equal(voiceToTextFailure('voice_unavailable', { ...voice, stt: [] }), null)
+  assert.equal(
+    voiceToTextFailure('voice_key_invalid', voice),
+    'Your voice key stopped working. Check it in Settings > Voice.',
+  )
+  assert.equal(
+    voiceToTextFailure('recording_too_large', null),
+    'The recording is too long to transcribe.',
+  )
+  assert.equal(voiceToTextFailure('voice_offline', voice), null)
+  assert.equal(voiceToTextFailure(undefined, voice), null)
 })

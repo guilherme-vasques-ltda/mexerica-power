@@ -97,7 +97,7 @@ private fun VoiceToTextPicker(offer: VoiceCapabilities, userId: String?) {
     var chosen by remember(userId) { mutableStateOf(VoiceToText.chosen(context, userId)) }
     val usable = offer.stt.filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
     val options = listOf(VoiceToText.SERVER) + usable
-    val selected = chosen.takeIf { it in options } ?: VoiceToText.SERVER
+    val selected = VoiceToText.provider(chosen, offer, VoiceOffer.keys) ?: VoiceToText.SERVER
     Text(stringResource(R.string.mexerica_voice_stt_title), style = MaterialTheme.typography.titleSmall)
     Column(Modifier.selectableGroup()) {
         options.forEach { option ->

@@ -69,7 +69,7 @@ final class VoiceDictation {
         stopRecording()
         phase = .transcribing
         defer { try? FileManager.default.removeItem(at: file) }
-        return try await Whisper.transcribe(file, token: token, teamId: teamId)
+        do { return try await Whisper.transcribe(file, token: token, teamId: teamId) } catch { throw await VoiceToText.explain(error, token: token) }
     }
 
     func cancel() {

@@ -4,9 +4,10 @@ import SwiftUI
 enum VoiceToText {
     private static let savedKey = "mexerica.voice.voiceToText"
 
-    static func chosen(for userID: String?) -> String {
-        guard let userID, !userID.isEmpty else { return VoiceToTextChoice.server }
-        return UserDefaults.standard.string(forKey: "\(savedKey).\(userID)") ?? VoiceToTextChoice.server
+    /// Nil until the person picks.
+    static func chosen(for userID: String?) -> String? {
+        guard let userID, !userID.isEmpty else { return nil }
+        return UserDefaults.standard.string(forKey: "\(savedKey).\(userID)")
     }
 
     static func choose(_ provider: String, for userID: String?) {
@@ -20,6 +21,13 @@ enum VoiceToText {
         guard let provider = await VoiceOffer.shared.dictationProvider(for: token) else { return nil }
         return try await VoiceAPI.transcribe(try Data(contentsOf: file), provider: provider, prompt: prompt, token: token)
     }
+
+    /// The server's dictation without its own key, where the person could add one: says what to do.
+    static func explain(_ error: Error, token: String) async -> Error {
+        guard let failure = error as? Whisper.Failure, failure.errorDescription == "Voice input is not available on this server.",
+              await VoiceOffer.shared.offersDictation(for: token) else { return error }
+        return Whisper.Failure(errorDescription: String(localized: "Add a voice key in Account > Voice to use the microphone."))
+    }
 }
 
 struct VoiceToTextPicker: View {
@@ -30,8 +38,8 @@ struct VoiceToTextPicker: View {
 
     var body: some View {
         let usable = voice.stt.filter { provider in keys.contains { $0.provider == provider && $0.working } }
-        let current = saved ?? VoiceToText.chosen(for: userID)
-        let shown = usable.contains(current) ? current : VoiceToTextChoice.server
+        let shown = VoiceToTextChoice.provider(chosen: saved ?? VoiceToText.chosen(for: userID), offered: voice, keys: keys)
+            ?? VoiceToTextChoice.server
         Section {
             Picker("Voice to text", selection: Binding(get: { shown }, set: { value in
                 VoiceToText.choose(value, for: userID)

@@ -3,4 +3,9 @@
     <string name="mexerica_voice_stt_title">Voz para texto</string>
     <string name="mexerica_voice_stt_server">Ditado padrão</string>
     <string name="mexerica_voice_stt_help">Usado pelo microfone da caixa de mensagem. Um provedor é cobrado na sua chave e recebe a gravação por este servidor, que não guarda nada.</string>
+    <string name="mexerica_voice_stt_needs_key">Coloque uma chave de voz em Configurações &gt; Voz para usar o microfone.</string>
+    <string name="mexerica_voice_stt_key_broken">Sua chave de voz parou de funcionar. Confira em Configurações &gt; Voz.</string>
+    <string name="mexerica_voice_stt_limited">Pedidos demais de voz para texto. Tente de novo mais tarde.</string>
+    <string name="mexerica_voice_stt_audio_invalid">Este formato de gravação não é aceito.</string>
+    <string name="mexerica_voice_stt_too_large">A gravação é longa demais para transcrever.</string>
 </resources>

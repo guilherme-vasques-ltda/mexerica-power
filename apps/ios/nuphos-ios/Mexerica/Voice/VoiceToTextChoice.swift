@@ -5,12 +5,14 @@ import Foundation
 enum VoiceToTextChoice {
     static let server = "server"
 
-    /// A provider only while the server transcribes with it and the person's key for it works.
-    /// Otherwise the server's own dictation, never a paid provider nobody picked.
-    static func provider(chosen: String, offered: VoiceCapabilities?, keys: [VoiceKey]) -> String? {
-        guard chosen != server, let offered, offered.stt.contains(chosen),
-              keys.contains(where: { $0.provider == chosen && $0.working }) else { return nil }
-        return chosen
+    /// A provider only while the server transcribes with it and the person's key for it works. Until the
+    /// person picks (nil), a saved key that works is used, since the server's own dictation needs a key
+    /// the server may not have; "Standard dictation" picked keeps the server's.
+    static func provider(chosen: String?, offered: VoiceCapabilities?, keys: [VoiceKey]) -> String? {
+        guard chosen != server, let offered else { return nil }
+        let usable = offered.stt.filter { provider in keys.contains { $0.provider == provider && $0.working } }
+        if let chosen, usable.contains(chosen) { return chosen }
+        return usable.first
     }
 
     /// The server's text, trimmed. Anything without it, like a proxy page, is nil.

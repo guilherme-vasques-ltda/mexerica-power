@@ -11,9 +11,14 @@ enum VoiceToTextChoiceTests {
                                         maxCallSeconds: 1800, silenceSeconds: 60)
         let openai = VoiceKey(provider: "openai", last4: "WXYZ", working: true)
         check(VoiceToTextChoice.provider(chosen: "openai", offered: offered, keys: [openai]) == "openai", "a chosen provider with a working key transcribes")
+        let google = VoiceKey(provider: "google", last4: "ABCD", working: true)
+        check(VoiceToTextChoice.provider(chosen: "google", offered: offered, keys: [openai, google]) == "google", "the pick wins among working keys")
+        check(VoiceToTextChoice.provider(chosen: nil, offered: offered, keys: [google, openai]) == "openai", "until picked, the first working key in the offer")
+        check(VoiceToTextChoice.provider(chosen: "xai", offered: offered, keys: [VoiceKey(provider: "xai", last4: "ABCD", working: true), google]) == "google",
+              "a provider the server does not transcribe with gives way to a working key")
         check(VoiceToTextChoice.provider(chosen: VoiceToTextChoice.server, offered: offered, keys: [openai]) == nil, "the server's dictation stays when chosen")
-        check(VoiceToTextChoice.provider(chosen: "xai", offered: offered, keys: [VoiceKey(provider: "xai", last4: "ABCD", working: true)]) == nil,
-              "a provider the server does not transcribe with falls back to the server")
+        check(VoiceToTextChoice.provider(chosen: nil, offered: offered, keys: [VoiceKey(provider: "xai", last4: "ABCD", working: true)]) == nil,
+              "no key the server transcribes with keeps the server's dictation")
         check(VoiceToTextChoice.provider(chosen: "google", offered: offered, keys: [VoiceKey(provider: "google", last4: "ABCD", working: false)]) == nil,
               "a key that stopped working falls back to the server")
         check(VoiceToTextChoice.provider(chosen: "openai", offered: nil, keys: [openai]) == nil, "no voice on the server, no provider")

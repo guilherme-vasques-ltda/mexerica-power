@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useRef } from 'react'
 
 import { api } from '../../api'
+import { parseAtlasError } from '../../api/errors'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 
 import { voiceKey } from './use-voice'
-import { savedVoiceToText, voiceToTextProvider } from './voice-to-text'
+import { savedVoiceToText, voiceToTextFailure, voiceToTextProvider } from './voice-to-text'
 
-import type { VoiceProvider } from './contract'
+import type { VoiceCapabilities, VoiceKey } from './contract'
 
 type Recording = { filename: string; bytes: Uint8Array; contentType?: string }
 
 /** The offer and the keys, from the cache while fresh; a failed read leaves the server's dictation. */
-async function chosenProvider(userId: string): Promise<VoiceProvider | null> {
-  const chosen = savedVoiceToText(userId)
-
-  if (chosen === 'server') return null
+async function voiceOffer(
+  userId: string,
+): Promise<{ voice: VoiceCapabilities | null; keys: VoiceKey[] | undefined }> {
   const [voice, keys] = await Promise.all([
     queryClient
       .fetchQuery({
@@ -33,7 +33,16 @@ async function chosenProvider(userId: string): Promise<VoiceProvider | null> {
       .catch(() => undefined),
   ])
 
-  return voiceToTextProvider(chosen, voice, keys)
+  return { voice, keys }
+}
+
+/** A failure the person can act on, in their language, shown like a server error. */
+function explained(err: unknown, voice: VoiceCapabilities | null): unknown {
+  const text = voiceToTextFailure(parseAtlasError(err).code, voice)
+
+  return text
+    ? new Error(`__ATLAS_API_ERROR__${JSON.stringify({ message: text, code: 'voice_to_text' })}`)
+    : err
 }
 
 /**
@@ -49,10 +58,17 @@ export function useDictationTranscriber() {
   }, [user?.id])
 
   return useCallback(async (teamId: string, file: Recording, prompt?: string) => {
-    const provider = userId.current ? await chosenProvider(userId.current) : null
+    const { voice, keys } = userId.current
+      ? await voiceOffer(userId.current)
+      : { voice: null, keys: undefined }
+    const provider = voiceToTextProvider(savedVoiceToText(userId.current), voice, keys)
 
-    return provider
-      ? window.api.mexericaTranscribe(provider, file, prompt)
-      : api.voiceTranscribe(teamId, file, prompt)
+    try {
+      return await (provider
+        ? window.api.mexericaTranscribe(provider, file, prompt)
+        : api.voiceTranscribe(teamId, file, prompt))
+    } catch (err) {
+      throw explained(err, voice)
+    }
   }, [])
 }

@@ -4174,6 +4174,64 @@
         }
       }
     },
+    "Add a voice key in Account > Voice to use the microphone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade una clave de voz en Cuenta > Voz para usar el micrófono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez une clé vocale dans Compte > Voix pour utiliser le micro."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahkan kunci suara di Akun > Suara untuk memakai mikrofon."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクを使うには、アカウント > 音声 で音声キーを追加してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마이크를 사용하려면 계정 > 음성에서 음성 키를 추가하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coloque uma chave de voz em Conta > Voz para usar o microfone."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มคีย์เสียงใน บัญชี > เสียง เพื่อใช้ไมโครโฟน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“账号 > 语音”中添加语音密钥以使用麦克风。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「帳號 > 語音」中加入語音金鑰以使用麥克風。"
+          }
+        }
+      }
+    },
     "Add a working key for this voice in Settings > Voice." : {
       "localizations" : {
         "es" : {

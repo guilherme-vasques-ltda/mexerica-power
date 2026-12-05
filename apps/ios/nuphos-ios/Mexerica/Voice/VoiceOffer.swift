@@ -72,6 +72,11 @@ final class VoiceOffer {
         return VoiceToTextChoice.provider(chosen: VoiceToText.chosen(for: account.userID), offered: capabilities, keys: keys)
     }
 
+    /// Whether this sign-in's server turns dictation into text with the person's own key.
+    func offersDictation(for token: String) -> Bool {
+        session == token && capabilities?.stt.isEmpty == false
+    }
+
     func signedIn(_ userID: String?, token: String?) {
         if let userID, let token, !userID.isEmpty { account = (token, userID) } else { account = nil }
     }
