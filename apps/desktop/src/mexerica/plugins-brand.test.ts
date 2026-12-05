@@ -62,9 +62,13 @@ test('the Desktop brands default connection labels but not a name or account cho
     serviceName: PLUGINS_BRAND_NAME,
     displayName: `${PLUGINS_BRAND_NAME} 2`,
   })
+  assert.equal(
+    parseCatalogConnection({ ...old, serviceName: 'Current service name' })?.displayName,
+    `${PLUGINS_BRAND_NAME} 2`,
+  )
   assert.equal(parseCatalogConnection({ ...old, name: 'Composio 2' })?.displayName, 'Composio 2')
   assert.equal(
-    parseCatalogConnection({ ...old, identity: 'Composio 2' })?.displayName,
+    parseCatalogConnection({ ...old, number: null, identity: 'Composio 2' })?.displayName,
     'Composio 2',
   )
   assert.equal(

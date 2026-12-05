@@ -114,9 +114,9 @@ function catalogConnection(value: unknown): CatalogConnection | null {
   const name = typeof row.name === 'string' ? row.name : null
   const number = typeof row.number === 'number' ? row.number : null
   const serviceName = pluginsBrandText(row.serviceName)
-  const defaultName = number === null ? row.serviceName : `${row.serviceName} ${String(number)}`
   const isGenerated =
-    name === null && row.displayName === defaultName && row.displayName !== row.identity
+    name === null &&
+    (number !== null || (row.displayName === row.serviceName && row.displayName !== row.identity))
 
   return {
     id: row.id,
