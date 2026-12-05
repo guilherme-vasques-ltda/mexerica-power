@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { api } from '../../api'
@@ -38,11 +38,30 @@ export function useCatalogConnections(teamId: string, enabled: boolean) {
   ).data
 }
 
-export function useCatalogServices(teamId: string, q: string, cursor: string | undefined) {
+export function useCatalogServices(
+  teamId: string,
+  q: string,
+  cursor: string | undefined,
+  enabled = true,
+) {
   return useQuery(
     {
+      enabled,
       queryKey: [...catalogKey(teamId), 'services', q, cursor ?? ''],
       queryFn: () => api.atlasCatalogServices({ q, cursor }),
+      staleTime: 60 * 1000,
+    },
+    queryClient,
+  )
+}
+
+export function useCatalogServicePages(teamId: string, q: string) {
+  return useInfiniteQuery(
+    {
+      queryKey: [...catalogKey(teamId), 'service-pages', q],
+      queryFn: ({ pageParam }) => api.atlasCatalogServices({ q, cursor: pageParam }),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (last) => last.nextCursor ?? undefined,
       staleTime: 60 * 1000,
     },
     queryClient,
