@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { spawnSync } from 'node:child_process'
 
 import {
   announcementState,
@@ -15,8 +16,9 @@ import {
   signedRequest,
   withSignatures,
 } from './publicar-downloads.mjs'
-import { publicKeyOf, RELEASE_PUBLIC_KEY } from './release-signature.mjs'
+import { publicKeyOf, RELEASE_PUBLIC_KEY, signedMessage } from './release-signature.mjs'
 
+const sshKeygen = spawnSync('ssh-keygen', ['-Y', 'verify']).status !== null
 const sha512 = (bytes) => createHash('sha512').update(bytes).digest('base64')
 
 function release(feed, files) {
@@ -140,10 +142,49 @@ test('every file that announces a release goes up with its signatures', () => {
     const sig = [...plan.files, ...plan.feeds].find((f) => f.key === `${key}.sig`)
 
     assert.ok(keys.includes(`${key}.sshsig`), key)
+    const message = signedMessage(key, file.bytes)
+
     assert.ok(
-      verify(null, file.bytes, publicKeyOf(raw), Buffer.from(String(sig.bytes), 'base64')),
+      verify(null, message, publicKeyOf(raw), Buffer.from(String(sig.bytes), 'base64')),
       key,
     )
+    assert.ok(
+      !verify(null, file.bytes, publicKeyOf(raw), Buffer.from(String(sig.bytes), 'base64')),
+      `${key}: the signature must name the file it is for`,
+    )
+    if (sshKeygen) {
+      const ssh = [...plan.files, ...plan.feeds].find((f) => f.key === `${key}.sshsig`)
+      const work = mkdtempSync(join(tmpdir(), 'publicar-ssh-'))
+      const blob = Buffer.concat(
+        [Buffer.from('ssh-ed25519'), Buffer.from(raw, 'base64')].map((part) =>
+          Buffer.concat([Buffer.from([0, 0, 0, part.length]), part]),
+        ),
+      )
+
+      writeFileSync(
+        join(work, 'allowed'),
+        `mexerica-release ssh-ed25519 ${blob.toString('base64')}\n`,
+      )
+      writeFileSync(join(work, 'sshsig'), ssh.bytes)
+      const checked = spawnSync(
+        'ssh-keygen',
+        [
+          '-Y',
+          'verify',
+          '-f',
+          join(work, 'allowed'),
+          '-I',
+          'mexerica-release',
+          '-n',
+          'mexerica-release',
+          '-s',
+          join(work, 'sshsig'),
+        ],
+        { input: message },
+      )
+
+      assert.equal(checked.status, 0, `${key}: ${checked.stderr}`)
+    }
   }
   assert.ok(!keys.includes('cli/v0.36.3/nuphos-aarch64-apple-darwin.tar.gz.sig'))
   assert.deepEqual(
@@ -250,6 +291,22 @@ test('an announcement is written only over the version checked, never an older o
   assert.equal(
     (await announcementState({ ...plan, version: '1.3.0' }, site.send)).get('cli/latest'),
     '"other"',
+  )
+})
+
+test('a publish that stopped halfway may finish with the same announcement', async () => {
+  Object.assign(process.env, env)
+  const bytes = Buffer.from('1.1.0\n')
+  const site = bucket({ 'cli/latest': { body: bytes, etag: '"half"' } })
+  const plan = { version: '1.1.0', feeds: [{ key: 'cli/latest', bytes }] }
+
+  assert.equal((await announcementState(plan, site.send)).get('cli/latest'), '"half"')
+  await assert.rejects(
+    announcementState(
+      { ...plan, feeds: [{ key: 'cli/latest', bytes: Buffer.from('1.1.0 \n') }] },
+      site.send,
+    ),
+    /not newer/u,
   )
 })
 

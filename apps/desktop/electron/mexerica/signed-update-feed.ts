@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 import { signedByRelease } from './release-signing.ts'
@@ -7,6 +8,8 @@ import type { GenericProvider } from 'electron-updater/out/providers/GenericProv
 
 /** Where this product's Desktop updates are announced; package.json `publish` names the same. */
 export const UPDATE_FEED_URL = 'https://download.mexerica.app/desktop/stable'
+/** The feed's place on the download site, as the release key signs it. */
+const FEED_PATH = 'desktop/stable'
 
 type Request = GenericProvider['httpRequest']
 
@@ -26,25 +29,77 @@ export function signatureUrl(feed: URL): URL {
   return url
 }
 
+/** The newest version a signed feed has named on this computer, kept across launches. */
+export type HighestVersion = { read: () => string | null; write: (version: string) => void }
+
+export function highestVersionFile(path: string): HighestVersion {
+  return {
+    read: () => {
+      try {
+        return (JSON.parse(readFileSync(path, 'utf8')) as { version?: string }).version ?? null
+      } catch {
+        return null
+      }
+    },
+    write: (version) => {
+      writeFileSync(path, JSON.stringify({ version }))
+    },
+  }
+}
+
+const parts = (version: string) => version.split(/[.+-]/u).slice(0, 3).map(Number)
+
+/** Whether `a` is older than `b` by major, minor and patch. */
+function older(a: string, b: string): boolean {
+  const [x, y] = [parts(a), parts(b)]
+
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return (x[i] ?? 0) < (y[i] ?? 0)
+
+  return false
+}
+
+/** A missing file reads as null, so a feed without its signature is refused as unsigned. */
+async function orMissing(read: Promise<string | null>): Promise<string | null> {
+  try {
+    return await read
+  } catch (err) {
+    if ((err as { statusCode?: number }).statusCode === 404) return null
+    throw err
+  }
+}
+
 /**
  * Reads a feed file and its signature, and returns the file only when the
- * signature is valid. electron-updater trusts the sha512 in latest*.yml, so the
- * feed must prove it was published with the release key before anything it
- * names is downloaded.
+ * signature is valid for this very file and the version it names is not older
+ * than one a signed feed named before. electron-updater trusts the sha512 in
+ * latest*.yml, so the feed must prove it was published with the release key
+ * before anything it names is downloaded, and an older signed feed served again
+ * cannot take the place of a newer one.
  */
 export async function verifiedFeed(
   request: (url: URL) => Promise<string | null>,
   url: URL,
-  publicKey?: string,
+  options: { publicKey?: string; highest?: HighestVersion } = {},
 ): Promise<string> {
-  const [text, signature] = await Promise.all([request(url), request(signatureUrl(url))])
+  const name = `${FEED_PATH}/${url.pathname.split('/').pop() ?? ''}`
+  const [text, signature] = await Promise.all([
+    orMissing(request(url)),
+    orMissing(request(signatureUrl(url))),
+  ])
 
   if (
     text == null ||
     signature == null ||
-    !signedByRelease(Buffer.from(text, 'utf8'), signature, publicKey)
+    !signedByRelease(name, Buffer.from(text, 'utf8'), signature, options.publicKey)
   )
     throw new Error(`The update feed ${url.pathname} ${UNSIGNED}`)
+  const version = /^version:\s*['"]?([^'"\s]+)/mu.exec(text)?.[1]
+  const highest = options.highest?.read()
+
+  if (!version) throw new Error(`The update feed ${url.pathname} names no version`)
+  if (highest && older(version, highest))
+    throw new Error(`The update feed ${url.pathname} names ${version}, older than ${highest}`)
+  if (!highest || older(highest, version)) options.highest?.write(version)
 
   return text
 }
@@ -52,9 +107,11 @@ export async function verifiedFeed(
 /**
  * Points the updater at the download site through a provider that accepts a
  * latest*.yml only with a valid release signature. Anything else fails the
- * check, so no update is downloaded and the app stays as it is.
+ * check, so no update is downloaded and the app stays as it is. `stateFile`
+ * keeps the newest version a signed feed named.
  */
-export function readSignedUpdateFeed(updater: AppUpdater): void {
+export function readSignedUpdateFeed(updater: AppUpdater, stateFile: string): void {
+  const highest = highestVersionFile(stateFile)
   // Loaded at run time: electron-updater stays outside the bundle.
   const { GenericProvider: Generic } = createRequire(import.meta.url)(
     'electron-updater/out/providers/GenericProvider',
@@ -66,7 +123,9 @@ export function readSignedUpdateFeed(updater: AppUpdater): void {
 
       if (!url.pathname.endsWith('.yml')) return super.httpRequest(...args)
 
-      return verifiedFeed((target) => super.httpRequest(target, headers, cancellation), url)
+      return verifiedFeed((target) => super.httpRequest(target, headers, cancellation), url, {
+        highest,
+      })
     }
   }
 

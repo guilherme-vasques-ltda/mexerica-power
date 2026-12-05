@@ -23,16 +23,25 @@ fn latest_url() -> String {
     format!("{DOWNLOADS}/latest")
 }
 
-/// Whether `signature` (base64) is the release key's signature of `bytes`.
-fn signed_by(public_key: &[u8], bytes: &[u8], signature: &[u8]) -> bool {
-    let Ok(text) = std::str::from_utf8(signature) else { return false };
-    let Ok(signature) = base64::engine::general_purpose::STANDARD.decode(text.trim()) else { return false };
-    ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, public_key).verify(bytes, &signature).is_ok()
+/// What the release key signs for a file: its place on the download site, then
+/// its bytes. A signature is valid only for the file it was made for, so an older
+/// release's checksum cannot be served in a newer one's place.
+fn signed_message(name: &str, bytes: &[u8]) -> Vec<u8> {
+    [format!("mexerica-release:{name}\n").as_bytes(), bytes].concat()
 }
 
-fn signed_by_release(bytes: &[u8], signature: &[u8]) -> bool {
+/// Whether `signature` (base64) is the key's signature of `bytes` as the file `name`.
+fn signed_by(public_key: &[u8], name: &str, bytes: &[u8], signature: &[u8]) -> bool {
+    let Ok(text) = std::str::from_utf8(signature) else { return false };
+    let Ok(signature) = base64::engine::general_purpose::STANDARD.decode(text.trim()) else { return false };
+    ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, public_key)
+        .verify(&signed_message(name, bytes), &signature)
+        .is_ok()
+}
+
+fn signed_by_release(name: &str, bytes: &[u8], signature: &[u8]) -> bool {
     let key = base64::engine::general_purpose::STANDARD.decode(RELEASE_PUBLIC_KEY).unwrap_or_default();
-    signed_by(&key, bytes, signature)
+    signed_by(&key, name, bytes, signature)
 }
 
 /// HTTPS only and no redirects: every file is read from exactly the address named.
@@ -49,19 +58,21 @@ async fn fetch(client: &reqwest::Client, url: &str, timeout: Duration) -> Result
     Ok(response.bytes().await?.to_vec())
 }
 
-/// A file from the download site, only when its signature beside it is valid.
-async fn signed(client: &reqwest::Client, url: &str) -> Result<Vec<u8>> {
+/// The file `name` (its place under the download site) only when its signature
+/// beside it is valid for it.
+async fn signed(client: &reqwest::Client, name: &str) -> Result<Vec<u8>> {
+    let url = &format!("{DOWNLOADS}/{name}");
     let timeout = Duration::from_secs(5);
     let signature_url = format!("{url}.sig");
     let (bytes, signature) = tokio::try_join!(fetch(client, url, timeout), fetch(client, &signature_url, timeout))?;
-    if !signed_by_release(&bytes, &signature) {
+    if !signed_by_release(&format!("cli/{name}"), &bytes, &signature) {
         bail!("{url} is not signed with the Mexerica release key");
     }
     Ok(bytes)
 }
 
 async fn latest_release(client: &reqwest::Client) -> Result<String> {
-    let text = String::from_utf8(signed(client, &latest_url()).await?)?;
+    let text = String::from_utf8(signed(client, "latest").await?)?;
     let version = text.trim();
     parse(version).ok_or_else(|| anyhow!("unexpected version {version:?}"))?;
     Ok(version.to_string())
@@ -142,7 +153,7 @@ pub async fn update() -> Result<i32> {
     println!("Updating mexerica {current} → {latest}");
     let asset = format!("nuphos-{target}.tar.gz");
     let url = format!("{DOWNLOADS}/v{latest}/{asset}");
-    let expected = named_checksum(&signed(&client, &format!("{url}.sha256")).await?)
+    let expected = named_checksum(&signed(&client, &format!("v{latest}/{asset}.sha256")).await?)
         .with_context(|| format!("could not read the checksum of {asset}"))?;
     let archive =
         fetch(&client, &url, Duration::from_secs(600)).await.with_context(|| format!("could not download {url}"))?;
@@ -222,12 +233,17 @@ mod tests {
         let encode = |sig: &[u8]| format!("{}\n", base64::engine::general_purpose::STANDARD.encode(sig)).into_bytes();
         let key = pair.public_key().as_ref();
         let body = b"0.36.4\n";
-        assert!(signed_by(key, body, &encode(pair.sign(body).as_ref())));
-        assert!(!signed_by(key, b"0.36.5\n", &encode(pair.sign(body).as_ref())));
-        assert!(!signed_by(key, body, &encode(other.sign(body).as_ref())));
-        assert!(!signed_by(key, body, b"not base64"));
-        assert!(!signed_by(key, body, b""));
-        assert!(!signed_by_release(body, &encode(pair.sign(body).as_ref())));
+        let message = signed_message("cli/latest", body);
+        assert_eq!(message, b"mexerica-release:cli/latest\n0.36.4\n");
+        assert!(signed_by(key, "cli/latest", body, &encode(pair.sign(&message).as_ref())));
+        assert!(!signed_by(key, "cli/latest", b"0.36.5\n", &encode(pair.sign(&message).as_ref())));
+        assert!(!signed_by(key, "cli/latest", body, &encode(pair.sign(body).as_ref())));
+        let old = signed_message("cli/v0.36.3/nuphos-x.tar.gz.sha256", body);
+        assert!(!signed_by(key, "cli/v0.36.4/nuphos-x.tar.gz.sha256", body, &encode(pair.sign(&old).as_ref())));
+        assert!(!signed_by(key, "cli/latest", body, &encode(other.sign(&message).as_ref())));
+        assert!(!signed_by(key, "cli/latest", body, b"not base64"));
+        assert!(!signed_by(key, "cli/latest", body, b""));
+        assert!(!signed_by_release("cli/latest", body, &encode(pair.sign(&message).as_ref())));
     }
 
     #[test]

@@ -48,12 +48,21 @@ function sshSigned(bytes) {
 }
 
 /**
- * The two signatures published beside a file: `.sig`, the raw ed25519 signature
+ * What the key signs for a file: its place on the download site, then its bytes,
+ * so a signature is valid only for the file it was made for.
+ */
+export function signedMessage(name, bytes) {
+  return Buffer.concat([Buffer.from(`mexerica-release:${name}\n`), bytes])
+}
+
+/**
+ * The two signatures published beside the file at `name`: `.sig`, the raw ed25519 signature
  * in base64 that the app and the CLI check, and `.sshsig`, the same key's SSH
  * signature that the install script checks with ssh-keygen where openssl lacks
  * ed25519 (macOS). Each is checked against the built-in public key before use.
  */
-export function signatures(bytes, privateKey, publicKey = RELEASE_PUBLIC_KEY) {
+export function signatures(name, file, privateKey, publicKey = RELEASE_PUBLIC_KEY) {
+  const bytes = signedMessage(name, file)
   const raw = sign(null, bytes, privateKey)
   const ssh = sign(null, sshSigned(bytes), privateKey)
   const key = publicKeyOf(publicKey)

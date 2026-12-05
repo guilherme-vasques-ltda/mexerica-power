@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import { generateKeyPairSync, sign } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { onDefaultServer } from './default-server.ts'
-import { RELEASE_SIGNING_PUBLIC_KEY, signedByRelease } from './release-signing.ts'
+import { RELEASE_SIGNING_PUBLIC_KEY, signedByRelease, signedMessage } from './release-signing.ts'
 import {
+  highestVersionFile,
   signatureUrl,
   UPDATE_FEED_URL,
   readSignedUpdateFeed,
@@ -17,7 +20,9 @@ import type { AppUpdater } from 'electron-updater'
 const { privateKey, publicKey } = generateKeyPairSync('ed25519')
 const testKey = publicKey.export({ type: 'spki', format: 'der' }).subarray(12).toString('base64')
 const feed = 'version: 9.9.9\nfiles:\n  - url: Mexerica-9.9.9-arm64.zip\n'
-const signature = sign(null, Buffer.from(feed), privateKey).toString('base64')
+const signed = (text: string, key = privateKey, name = 'desktop/stable/latest-mac.yml') =>
+  sign(null, signedMessage(name, Buffer.from(text)), key).toString('base64')
+const signature = signed(feed)
 const feedUrl = new URL(`${UPDATE_FEED_URL}/latest-mac.yml?noCache=1`)
 
 function site(files: Record<string, string>) {
@@ -31,7 +36,7 @@ test('a feed signed with the release key is read', async () => {
       '/desktop/stable/latest-mac.yml.sig': `${signature}\n`,
     }),
     feedUrl,
-    testKey,
+    { publicKey: testKey },
   )
 
   assert.equal(text, feed)
@@ -43,7 +48,12 @@ test('a feed that is unsigned, signed by another key or changed is refused', asy
     { '/desktop/stable/latest-mac.yml': feed },
     {
       '/desktop/stable/latest-mac.yml': feed,
-      '/desktop/stable/latest-mac.yml.sig': sign(null, Buffer.from(feed), other).toString('base64'),
+      '/desktop/stable/latest-mac.yml.sig': signed(feed, other),
+    },
+    {
+      // Signed for another feed file: valid only where it was published.
+      '/desktop/stable/latest-mac.yml': feed,
+      '/desktop/stable/latest-mac.yml.sig': signed(feed, privateKey, 'desktop/stable/latest.yml'),
     },
     {
       '/desktop/stable/latest-mac.yml': feed.replace('9.9.9', '9.9.8'),
@@ -53,12 +63,54 @@ test('a feed that is unsigned, signed by another key or changed is refused', asy
   ]
 
   for (const files of cases)
-    await assert.rejects(verifiedFeed(site(files), feedUrl, testKey), /not signed/u)
+    await assert.rejects(verifiedFeed(site(files), feedUrl, { publicKey: testKey }), /not signed/u)
 })
 
 test('the shipped key refuses a feed signed by any other key', () => {
   assert.equal(Buffer.from(RELEASE_SIGNING_PUBLIC_KEY, 'base64').length, 32)
-  assert.equal(signedByRelease(Buffer.from(feed), signature), false)
+  assert.equal(
+    signedByRelease('desktop/stable/latest-mac.yml', Buffer.from(feed), signature),
+    false,
+  )
+})
+
+test('a missing signature is refused as unsigned, and other failures pass through', async () => {
+  const missing = Object.assign(new Error('HTTP 404'), { statusCode: 404 })
+  const offline = Object.assign(new Error('net::ERR_INTERNET_DISCONNECTED'), {})
+  const answer = (sig: Error) => (url: URL) =>
+    url.pathname.endsWith('.sig') ? Promise.reject(sig) : Promise.resolve(feed)
+
+  await assert.rejects(
+    verifiedFeed(answer(missing), feedUrl, { publicKey: testKey }),
+    /not signed with the release key/u,
+  )
+  await assert.rejects(
+    verifiedFeed(answer(offline), feedUrl, { publicKey: testKey }),
+    /ERR_INTERNET_DISCONNECTED/u,
+  )
+})
+
+test('a signed feed older than one seen before is refused', async () => {
+  const state = join(mkdtempSync(join(tmpdir(), 'feed-')), 'highest.json')
+  const highest = highestVersionFile(state)
+  const read = (version: string) => {
+    const text = feed.replace('9.9.9', version)
+
+    return verifiedFeed(
+      site({
+        '/desktop/stable/latest-mac.yml': text,
+        '/desktop/stable/latest-mac.yml.sig': signed(text),
+      }),
+      feedUrl,
+      { publicKey: testKey, highest },
+    )
+  }
+
+  await read('1.2.0')
+  await read('1.10.0')
+  await read('1.10.0')
+  await assert.rejects(read('1.9.9'), /names 1\.9\.9, older than 1\.10\.0/u)
+  assert.equal(highestVersionFile(state).read(), '1.10.0')
 })
 
 test('the signature sits beside the feed file', () => {
@@ -76,7 +128,7 @@ test('the updater reads the download site through the signed provider', async ()
     },
   } as unknown as AppUpdater
 
-  readSignedUpdateFeed(updater)
+  readSignedUpdateFeed(updater, join(mkdtempSync(join(tmpdir(), 'feed-')), 'highest.json'))
   assert.equal(options?.provider, 'custom')
   assert.equal(options?.url, UPDATE_FEED_URL)
 

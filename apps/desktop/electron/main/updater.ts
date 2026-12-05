@@ -191,7 +191,7 @@ export function initAutoUpdaterEvents() {
     })
   }
   configureStableUpdateChannel(autoUpdater)
-  readSignedUpdateFeed(autoUpdater)
+  readSignedUpdateFeed(autoUpdater, join(app.getPath('userData'), 'mexerica-update-feed.json'))
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = true
   autoUpdater.on('download-progress', (p) => {

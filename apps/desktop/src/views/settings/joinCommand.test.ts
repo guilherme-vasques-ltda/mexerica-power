@@ -92,20 +92,32 @@ test('missing or unauthorized installer metadata never generates an install comm
 
 /** Whether this machine's OpenSSL checks ed25519, as install.sh does with the release key. */
 const opensslEd25519 = /^OpenSSL (1\.1\.1|[3-9])/u.test(
-  spawnSync('openssl', ['version'], { encoding: 'utf8' }).stdout ?? '',
+  spawnSync('/bin/sh', ['-c', 'openssl version'], { encoding: 'utf8' }).stdout ?? '',
 )
 
-/** The installer with a test key in place of the release key, and that key's signature of `bytes`. */
-function signedWithTestKey(installer: string, bytes: Buffer) {
+/**
+ * A test key in place of the release key: the installer that trusts it, the key
+ * the join command checks the installer with, and its signature of a file.
+ */
+function testReleaseKey(installer: string) {
   const { privateKey, publicKey } = generateKeyPairSync('ed25519')
-  const spki = publicKey.export({ type: 'spki', format: 'der' })
+  const spki = publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
   const releaseSpki = /^MCowBQYDK2VwAyEA[A-Za-z0-9+/=]+$/mu
 
   assert.match(installer, releaseSpki)
+  const trusting = installer.replace(releaseSpki, spki)
 
   return {
-    installer: installer.replace(releaseSpki, spki.toString('base64')),
-    signature: `${sign(null, bytes, privateKey).toString('base64')}\n`,
+    installer: trusting,
+    key: {
+      pem: ['-----BEGIN PUBLIC KEY-----', spki, '-----END PUBLIC KEY-----'],
+      ssh: 'ssh-ed25519 unused',
+    },
+    sign: (name: string, bytes: Buffer | string) => {
+      const message = Buffer.concat([Buffer.from(`mexerica-release:${name}\n`), Buffer.from(bytes)])
+
+      return `${sign(null, message, privateKey).toString('base64')}\n`
+    },
   }
 }
 
@@ -139,14 +151,17 @@ test(
 
       assert.equal(tar.status, 0, tar.stderr.toString())
       const checksum = Buffer.from(hash('sha256', readFileSync(asset)))
-      const signed = signedWithTestKey(readFileSync(sourcePath, 'utf8'), checksum)
+      const release = testReleaseKey(readFileSync(sourcePath, 'utf8'))
+      const target = `${process.arch === 'arm64' ? 'aarch64' : 'x86_64'}-unknown-linux-musl`
+      const installer = `test -z "\${NUPHOS_CLI_CONFIG+x}\${NUPHOS_AGENT_HOME+x}\${NUPHOS_LOCAL_RUNTIME_DIR+x}" || exit 98\nexport NUPHOS_DOWNLOAD_URL=https://mexerica.app/assets NUPHOS_VERSION=0.0.1\n${release.installer}`
 
       writeFileSync(path.join(home, 'checksum'), checksum)
-      writeFileSync(path.join(home, 'checksum.sig'), signed.signature)
       writeFileSync(
-        path.join(home, 'installer'),
-        `test -z "\${NUPHOS_CLI_CONFIG+x}\${NUPHOS_AGENT_HOME+x}\${NUPHOS_LOCAL_RUNTIME_DIR+x}" || exit 98\nexport NUPHOS_DOWNLOAD_URL=https://mexerica.app/assets NUPHOS_VERSION=0.0.1\n${signed.installer}`,
+        path.join(home, 'checksum.sig'),
+        release.sign(`cli/v0.0.1/nuphos-${target}.tar.gz.sha256`, checksum),
       )
+      writeFileSync(path.join(home, 'installer'), installer)
+      writeFileSync(path.join(home, 'installer.sig'), release.sign('cli/install.sh', installer))
       writeFileSync(
         path.join(bin, 'curl'),
         [
@@ -161,6 +176,7 @@ test(
           'done',
           'case "$url" in',
           '  */install) test -z "$follows" || exit 7; cp "$HOME/installer" "$output"; printf "%s" "$STATUS"; exit "$TRANSFER";;',
+          '  */install.sig) cp "$HOME/installer.sig" "$output";;',
           '  */assets/*.sha256) cp "$HOME/checksum" "$output";;',
           '  */assets/*.sha256.sig) cp "$HOME/checksum.sig" "$output";;',
           '  */assets/*.tar.gz) cp "$HOME/asset" "$output";;',
@@ -174,6 +190,7 @@ test(
         "test'token",
         'https://example.test',
         'https://mexerica.app/install',
+        release.key,
       )
 
       assert.ok(command)
@@ -196,6 +213,11 @@ test(
       assert.notEqual(run('302', '0').status, 0)
       assert.notEqual(run('200', '18').status, 0)
       assert.equal(existsSync(installed), false)
+      // An installer the release key did not sign for cli/install.sh never runs.
+      writeFileSync(path.join(home, 'installer.sig'), release.sign('cli/latest', installer))
+      assert.notEqual(run('200', '0').status, 0)
+      assert.equal(existsSync(installed), false)
+      writeFileSync(path.join(home, 'installer.sig'), release.sign('cli/install.sh', installer))
       const success = run('200', '0')
 
       assert.equal(success.status, 0, success.stderr)

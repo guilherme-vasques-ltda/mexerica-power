@@ -11,8 +11,18 @@ export const RELEASE_SIGNING_PUBLIC_KEY = 'iN5D/AbC+Naup838PgMN0bnkoY038wXjff6fi
 
 const SPKI_ED25519_PREFIX = Buffer.from('302a300506032b6570032100', 'hex')
 
-/** Whether `signature` (base64, as published beside the file) signs exactly `bytes`. */
+/**
+ * What the release key signs for a file: its place on the download site, then
+ * its bytes. A signature is valid only for the file it was made for, so an
+ * older file cannot be served in a newer one's place with its own signature.
+ */
+export function signedMessage(name: string, bytes: Uint8Array): Buffer {
+  return Buffer.concat([Buffer.from(`mexerica-release:${name}\n`), bytes])
+}
+
+/** Whether `signature` (base64, as published beside the file) signs exactly `bytes` as `name`. */
 export function signedByRelease(
+  name: string,
   bytes: Uint8Array,
   signature: string,
   publicKey = RELEASE_SIGNING_PUBLIC_KEY,
@@ -26,5 +36,5 @@ export function signedByRelease(
     type: 'spki',
   })
 
-  return verify(null, bytes, key, raw)
+  return verify(null, signedMessage(name, bytes), key, raw)
 }

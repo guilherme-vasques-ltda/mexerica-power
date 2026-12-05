@@ -7,7 +7,7 @@ import { InstaboxAuthError, InstaboxError, InstaboxQuotaError } from '@insforge/
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
-import { publishedCliInstaller } from '@/mexerica/join-command'
+import { installerSignatureCheck, publishedCliInstaller } from '@/mexerica/join-command'
 
 import { killMachine, listMachines, machineState } from './instabox-machines'
 
@@ -74,9 +74,11 @@ export const BOX_INSTALL_COMMAND = [
     'cli_installer="$(mktemp)"',
     'cli_status="$(curl -q -fsSL --max-redirs 0 --proto \'=https\' -w \'%{http_code}\' -o "$cli_installer" -- "$MEXERICA_CLI_INSTALL_URL")"',
     '[ "$cli_status" = 200 ]',
+    // Runs only with the release signature made for cli/install.sh.
+    installerSignatureCheck('"$cli_installer"', '"$MEXERICA_CLI_INSTALL_URL"'),
     // The Box's ~/.local/bin is the CLI's own, so the old name the host starts by is updated too.
     'NUPHOS_INSTALL_DIR="$HOME/.local/bin" MEXERICA_INSTALL_ALIAS=1 sh "$cli_installer"',
-    'rm -f "$cli_installer"',
+    'rm -f "$cli_installer" "$cli_installer".*',
     // So `nuphos` also works in the Box\'s own terminal, not only in the commands run here.
     'grep -q .local/bin "$HOME/.profile" 2>/dev/null || echo \'export PATH="$HOME/.local/bin:$PATH"\' >> "$HOME/.profile"',
     'wait $agents',

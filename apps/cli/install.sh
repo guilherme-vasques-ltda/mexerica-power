@@ -16,9 +16,11 @@
 # installer does not modify PATH.
 #
 # Wherever the files come from, the newest version and each archive's checksum
-# must carry a valid signature by the Mexerica release key built in below
-# (`<file>.sig`, checked with OpenSSL 1.1.1 or later, or `<file>.sshsig`, checked
-# with ssh-keygen where OpenSSL lacks ed25519). Nothing unsigned is installed.
+# must carry a valid signature by the Mexerica release key built in below, made
+# for that very file (its place on the download site, such as
+# cli/v1.2.3/nuphos-<target>.tar.gz.sha256, is part of what is signed): `<file>.sig`,
+# checked with OpenSSL 3, or `<file>.sshsig`, checked with ssh-keygen where
+# OpenSSL is older or LibreSSL (macOS). Nothing unsigned is installed.
 # NUPHOS_ARCHIVE installs a local release archive the caller has already checked,
 # as `mexerica update` does after checking it the same way.
 # `nuphos`, the command's old name, is installed beside it as the same file
@@ -55,22 +57,24 @@ stable_version() {
   [ "$(printf '%s' "$1" | tr -cd . | wc -c | tr -d ' ')" = 2 ]
 }
 
-# verified FILE URL: whether FILE, read from URL, carries the release signature.
+# verified FILE URL NAME: whether FILE, read from URL, carries the release
+# signature made for NAME, its place on the download site.
 verified() {
-  if openssl version 2>/dev/null | grep -Eq '^OpenSSL (1\.1\.1|[3-9])'; then
+  { printf 'mexerica-release:%s\n' "$3" && cat "$1"; } >"$1.signed"
+  if openssl version 2>/dev/null | grep -Eq '^OpenSSL [3-9]'; then
     fetch "$2.sig" -o "$1.sig" 2>/dev/null || return 1
     printf '%s\n' "$RELEASE_KEY_PEM" >"$tmp/release.pem"
     openssl base64 -d -A -in "$1.sig" -out "$1.sig.bin" 2>/dev/null &&
-      openssl pkeyutl -verify -pubin -inkey "$tmp/release.pem" -rawin -in "$1" \
+      openssl pkeyutl -verify -pubin -inkey "$tmp/release.pem" -rawin -in "$1.signed" \
         -sigfile "$1.sig.bin" >/dev/null 2>&1
   elif command -v ssh-keygen >/dev/null 2>&1 &&
     ! ssh-keygen -Y verify 2>&1 | grep -Eqi 'illegal|unknown|invalid'; then
     fetch "$2.sshsig" -o "$1.sshsig" 2>/dev/null || return 1
     printf 'mexerica-release %s\n' "$RELEASE_KEY_SSH" >"$tmp/release.allowed"
     ssh-keygen -Y verify -f "$tmp/release.allowed" -I mexerica-release -n mexerica-release \
-      -s "$1.sshsig" <"$1" >/dev/null 2>&1
+      -s "$1.sshsig" <"$1.signed" >/dev/null 2>&1
   else
-    fail "checking the release signature needs OpenSSL 1.1.1 or later, or OpenSSH 8.1 or later"
+    fail "checking the release signature needs OpenSSL 3 or OpenSSH 8.1 or later"
   fi
 }
 
@@ -111,14 +115,14 @@ else
     fetch "$latest" -o "$tmp/latest" 2>"$tmp/latest.err" ||
       fail "could not look up the newest version at $latest: $(cat "$tmp/latest.err")
 Set NUPHOS_VERSION=X.Y.Z to install a known version."
-    verified "$tmp/latest" "$latest" || fail "the newest version at $latest is not signed by Mexerica"
+    verified "$tmp/latest" "$latest" cli/latest || fail "the newest version at $latest is not signed by Mexerica"
     VERSION=$(tr -d '\n' <"$tmp/latest")
   fi
   stable_version "$VERSION" || fail "unexpected version: $VERSION"
   base=${NUPHOS_DOWNLOAD_URL:-$downloads/v$VERSION}
   echo "Downloading mexerica $VERSION ($target)"
   fetch "$base/$asset.sha256" -o "$tmp/$asset.sha256" || fail "could not download the checksum"
-  verified "$tmp/$asset.sha256" "$base/$asset.sha256" ||
+  verified "$tmp/$asset.sha256" "$base/$asset.sha256" "cli/v$VERSION/$asset.sha256" ||
     fail "the checksum of $asset is not signed by Mexerica"
   fetch "$base/$asset" -o "$tmp/$asset" || fail "could not download $base/$asset"
   expected=$(cut -d ' ' -f 1 "$tmp/$asset.sha256")

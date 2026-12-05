@@ -18,7 +18,15 @@
 // step the site back to an older version.
 import { createHash, createHmac } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -80,11 +88,13 @@ export function desktopPlan(dir) {
   const feeds = readdirSync(dir).filter((name) => /^latest(-[a-z0-9-]+)?\.yml$/u.test(name))
 
   if (!feeds.length) fail(`no latest*.yml in ${dir}: build with the generic publish entry`)
+  // Each file is read once: what is checked is what is signed and sent.
+  const feedBytes = new Map(feeds.map((name) => [name, readFileSync(join(dir, name))]))
   const files = new Map()
   let version = null
 
   for (const feed of feeds) {
-    const info = yaml.load(readFileSync(join(dir, feed), 'utf8'), { schema: yaml.FAILSAFE_SCHEMA })
+    const info = yaml.load(feedBytes.get(feed).toString('utf8'), { schema: yaml.FAILSAFE_SCHEMA })
 
     if (!STABLE.test(info?.version ?? '')) fail(`${feed}: version must be X.Y.Z`)
     if (version && info.version !== version) fail(`${feed} names ${info.version}, not ${version}`)
@@ -103,19 +113,21 @@ export function desktopPlan(dir) {
       if (String(bytes.length) !== String(entry.size)) fail(`${name}: size differs from ${feed}`)
       if (digest('sha512', bytes, 'base64') !== entry.sha512)
         fail(`${name}: sha512 differs from ${feed}`)
-      files.set(name, path)
-      if (existsSync(`${path}.blockmap`)) files.set(`${name}.blockmap`, `${path}.blockmap`)
+      files.set(name, bytes)
+      if (existsSync(`${path}.blockmap`))
+        files.set(`${name}.blockmap`, readFileSync(`${path}.blockmap`))
     }
   }
   for (const name of readdirSync(dir))
-    if (/\.dmg$/u.test(name) && name.includes(`-${version}-`)) files.set(name, join(dir, name))
+    if (/\.dmg$/u.test(name) && name.includes(`-${version}-`))
+      files.set(name, readFileSync(join(dir, name)))
 
   return {
     version,
-    files: [...files].map(([name, path]) => ({ key: `${DESKTOP_PREFIX}/${name}`, path })),
+    files: [...files].map(([name, bytes]) => ({ key: `${DESKTOP_PREFIX}/${name}`, bytes })),
     feeds: feeds.map((name) => ({
       key: `${DESKTOP_PREFIX}/${name}`,
-      path: join(dir, name),
+      bytes: feedBytes.get(name),
       signed: true,
     })),
   }
@@ -133,24 +145,28 @@ export function cliPlan(dir, version, installScript) {
 
   for (const name of archives) {
     const path = join(dir, name)
-    const sum = `${path}.sha256`
 
-    if (!existsSync(sum)) fail(`${name} has no .sha256 beside it`)
-    if (readFileSync(sum, 'utf8').split(/\s/u)[0] !== digest('sha256', readFileSync(path), 'hex'))
+    if (!existsSync(`${path}.sha256`)) fail(`${name} has no .sha256 beside it`)
+    const archive = readFileSync(path)
+    const sum = readFileSync(`${path}.sha256`)
+
+    if (sum.toString('utf8').split(/\s/u)[0] !== digest('sha256', archive, 'hex'))
       fail(`${name}: checksum file does not match`)
     files.push(
-      { key: `${CLI_PREFIX}/v${version}/${name}`, path },
-      { key: `${CLI_PREFIX}/v${version}/${name}.sha256`, path: sum, signed: true },
+      { key: `${CLI_PREFIX}/v${version}/${name}`, bytes: archive },
+      { key: `${CLI_PREFIX}/v${version}/${name}.sha256`, bytes: sum, signed: true },
     )
   }
-  files.push({ key: `${CLI_PREFIX}/v${version}/install.sh`, path: installScript, signed: true })
+  const script = readFileSync(installScript)
+
+  files.push({ key: `${CLI_PREFIX}/v${version}/install.sh`, bytes: script, signed: true })
 
   return {
     version,
     files,
     feeds: [
       { key: `${CLI_PREFIX}/latest`, bytes: Buffer.from(`${version}\n`), signed: true },
-      { key: `${CLI_PREFIX}/install.sh`, path: installScript, signed: true },
+      { key: `${CLI_PREFIX}/install.sh`, bytes: script, signed: true },
     ],
   }
 }
@@ -163,11 +179,11 @@ export function withSignatures(plan, privateKey, publicKey) {
   const add = (items, ssh) =>
     items.flatMap((item) => {
       if (!item.signed) return [item]
-      const bytes = item.bytes ?? readFileSync(item.path)
-      const { sig, sshsig } = signatures(bytes, privateKey, publicKey)
+      const { bytes } = item
+      const { sig, sshsig } = signatures(item.key, bytes, privateKey, publicKey)
 
       return [
-        { ...item, bytes },
+        item,
         { key: `${item.key}.sig`, bytes: sig },
         ...(ssh ? [{ key: `${item.key}.sshsig`, bytes: sshsig }] : []),
       ]
@@ -190,8 +206,7 @@ function checkApp(app) {
     fail(`${basename(app)} is not signed with a Developer ID`)
   if (!/^Authority=Developer ID Application: /mu.test(info))
     fail(`${basename(app)} is not signed with a Developer ID`)
-  if (process.env.APPLE_TEAM_ID && team !== process.env.APPLE_TEAM_ID)
-    fail(`${basename(app)} is signed by team ${team}`)
+  if (team !== process.env.APPLE_TEAM_ID) fail(`${basename(app)} is signed by team ${team}`)
 }
 
 function appsIn(folder) {
@@ -209,13 +224,18 @@ export function checkMacSignature(plan) {
   const delivered = plan.files.filter((item) => /\.(zip|dmg)$/u.test(item.key))
 
   if (!delivered.length) fail('latest-mac.yml is here but no ZIP or DMG of the app is')
+  if (!/^[A-Z0-9]{10}$/u.test(process.env.APPLE_TEAM_ID ?? ''))
+    fail('set APPLE_TEAM_ID to the team whose Developer ID signs the app')
   for (const item of delivered) {
+    // A private copy of the very bytes that go up, so the check covers what is sent.
     const work = mkdtempSync(join(tmpdir(), 'publicar-mac-'))
     const mounted = join(work, 'mnt')
+    const copy = join(work, basename(item.key))
 
+    writeFileSync(copy, item.bytes, { mode: 0o600 })
     try {
       if (item.key.endsWith('.zip')) {
-        execFileSync('ditto', ['-x', '-k', item.path, mounted])
+        execFileSync('ditto', ['-x', '-k', copy, mounted])
       } else {
         mkdirSync(mounted)
         execFileSync('hdiutil', [
@@ -225,14 +245,14 @@ export function checkMacSignature(plan) {
           '-noautoopen',
           '-mountpoint',
           mounted,
-          item.path,
+          copy,
         ])
       }
       const apps = appsIn(mounted)
 
-      if (apps.length !== 1) fail(`${basename(item.path)} holds ${apps.length} apps, not one`)
+      if (apps.length !== 1) fail(`${basename(copy)} holds ${apps.length} apps, not one`)
       checkApp(apps[0])
-      console.log(`signed by the expected Developer ID: the app in ${basename(item.path)}`)
+      console.log(`signed by the expected Developer ID: the app in ${basename(copy)}`)
     } finally {
       if (item.key.endsWith('.dmg'))
         try {
@@ -339,7 +359,7 @@ export async function current(key, send = fetch) {
  * upload whose first answer was lost.
  */
 export async function put(item, cacheControl, expected, send = fetch) {
-  const bytes = item.bytes ?? readFileSync(item.path)
+  const { bytes } = item
   const name = item.key.split('/').pop()
   const sha512 = digest('sha512', bytes, 'base64')
   const request = signedRequest({
@@ -400,7 +420,10 @@ export async function announcementState(plan, send = fetch) {
     if (!now || !(item.key.endsWith('.yml') || item.key === `${CLI_PREFIX}/latest`)) continue
     const live = announcedVersion(item.key, now.bytes)
 
-    if (STABLE.test(live ?? '') && !newer(plan.version, live))
+    // The same announcement already up is a publish that stopped halfway: it may finish.
+    const resumed = live === plan.version && now.bytes.equals(item.bytes)
+
+    if (STABLE.test(live ?? '') && !newer(plan.version, live) && !resumed)
       fail(`${live} is already published at ${item.key}; ${plan.version} is not newer`)
   }
 
@@ -409,7 +432,7 @@ export async function announcementState(plan, send = fetch) {
 
 /** Reads a published file back from the public site and compares it byte for byte. */
 async function readBack(item) {
-  const bytes = item.bytes ?? readFileSync(item.path)
+  const { bytes } = item
   const response = await fetch(`${PUBLIC_URL}/${item.key}`, {
     cache: 'no-store',
     redirect: 'error',
