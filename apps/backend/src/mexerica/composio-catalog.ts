@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 
+import { pluginsBrandText } from './brand'
 import { PAUSED_CONNECTOR_PROVIDERS } from './connector-availability'
 import { isMcpOnlyCatalogToolkit } from './connector-query-tools'
 
@@ -96,8 +97,8 @@ function service(row: z.infer<typeof toolkitSchema>) {
   return [
     {
       slug: row.slug,
-      name: row.name,
-      description: row.meta.description,
+      name: pluginsBrandText(row.name),
+      description: pluginsBrandText(row.meta.description),
       logoUrl: logo?.protocol === 'https:' && !logo.username && !logo.password ? logo.href : null,
       authState,
     },
@@ -216,8 +217,8 @@ export function createComposioCatalog(request = composioRequest<unknown>) {
             .filter((row) => row.toolkit.slug === slug && !row.no_auth)
             .map((row) => ({
               slug: row.slug,
-              name: row.name,
-              description: row.description,
+              name: pluginsBrandText(row.name),
+              description: pluginsBrandText(row.description),
               inputSchema: row.input_parameters,
             })),
           nextCursor,

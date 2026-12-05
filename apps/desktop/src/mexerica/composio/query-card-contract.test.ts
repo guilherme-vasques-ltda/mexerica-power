@@ -82,4 +82,14 @@ test('validates project fields and reads the additive status without requiring i
       ?.project,
     'pending',
   )
+  const fixture = {
+    ...row,
+    displayName: 'Composio 2',
+    number: 2,
+    project: 'bound',
+  }
+
+  assert.deepEqual(parseCatalogConnections({ version: 1, connections: [fixture] }), [
+    { ...fixture, displayName: 'Mexerica Plugins 2', name: null },
+  ])
 })
