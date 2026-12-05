@@ -18,7 +18,7 @@ class ChatConnectMcpTest {
     @After fun clean() = ChatConnectReturns.clear()
 
     /** Records every request the card makes, whole: method, path, query and body. */
-    private class Server(val effects: String = "[]", val row: Boolean = true, val failAdd: Boolean = false, val connection: String) {
+    private class Server(val effects: String = "[]", val row: Boolean = true, val failAdd: Boolean = false, val connection: String, var failReads: Int = 0) {
         val calls = mutableListOf<String>()
         val api = ChatConnectApi { method, path, query, body ->
             calls += "$method $path ${query.joinToString("&") { "${it.first}=${it.second}" }} ${body?.compact.orEmpty()}"
@@ -28,6 +28,8 @@ class ChatConnectMcpTest {
                 method == "POST" && path == "teams/t1/mcp-servers" ->
                     if (failAdd) throw AgentChatApi.Conflict.Other("validation_error", "Invalid header name", 400)
                     else """{"mcpServer":{"id":"${connection.split(':')[1]}","name":"homelab","url":"https://mcp.example.test/mcp","headers":["Authorization"]}}"""
+                method == "GET" && path.startsWith("connection-policies/") && failReads > 0 ->
+                    { failReads--; throw AgentChatApi.Conflict.Other("internal", "Internal error", 500) }
                 method == "GET" && path.startsWith("connection-policies/") -> """{"version":1,"connections":[""" +
                     (if (row) """{"connection":"$connection","source":"mcp","applicableEffects":$effects,"policy":{"mode":"unset","effects":[],"revision":5}}""" else "") + "]}"
                 method == "PUT" -> ""
@@ -88,8 +90,8 @@ class ChatConnectMcpTest {
         val progress = ChatConnectReturns.progress("t1|s1:r1")
         val typed = draft()
         assertFalse(typed.toString().contains(marker))
-        val choice = ChatConnectMcp.add(fake.api, "t1", typed, "b1")
-        progress.mcp = (choice as ChatConnectMcp.Choice.Chosen).chosen
+        val created = ChatConnectMcp.add(fake.api, "t1", typed)
+        progress.mcp = (ChatConnectMcp.choose(fake.api, "t1", created, "b1") as ChatConnectMcp.Choice.Chosen).chosen
         val result = ChatConnectFinish.enableAndAnswer(fake.api, "t1", "s1", "r1", progress.mcp!!.key, listOf("b1"), progress.effects)
         progress.told(result)
 
@@ -111,7 +113,7 @@ class ChatConnectMcpTest {
     @Test fun aFailedAddStillClearsTheValue() = runTest {
         val fake = Server(failAdd = true, connection = "mcp:$id")
         val typed = draft()
-        assertThrows(AgentChatApi.Conflict.Other::class.java) { kotlinx.coroutines.runBlocking { ChatConnectMcp.add(fake.api, "t1", typed, "b1") } }
+        assertThrows(AgentChatApi.Conflict.Other::class.java) { kotlinx.coroutines.runBlocking { ChatConnectMcp.add(fake.api, "t1", typed) } }
         assertEquals("", typed.headers.single().value)
         assertEquals(1, fake.calls.size)
     }
@@ -151,9 +153,25 @@ class ChatConnectMcpTest {
         assertEquals(ChatConnectMcp.Choice.Blocked, ChatConnectMcp.choose(fake.api, "t1", server, null))
         assertTrue(fake.calls.isEmpty())
         val typed = draft()
-        assertEquals(ChatConnectMcp.Choice.Blocked, ChatConnectMcp.add(fake.api, "t1", typed, null))
+        assertEquals(ChatConnectMcp.Choice.Blocked, ChatConnectMcp.choose(fake.api, "t1", ChatConnectMcp.add(fake.api, "t1", typed), null))
         assertEquals(listOf("POST teams/t1/mcp-servers"), fake.calls.map { it.substringBefore("  ").trim() })
         assertEquals("", typed.headers.single().value)
+    }
+
+    // The add succeeds and the permission read after it fails: the server is kept and listed, and only the read is retried.
+    @Test fun aFailedReadAfterTheAddRetriesOnlyTheRead() = runTest {
+        val fake = Server(effects = """["read"]""", connection = "mcp:$id", failReads = 1)
+        val typed = draft()
+        val created = ChatConnectMcp.add(fake.api, "t1", typed)
+        assertEquals(server, created)
+        assertEquals(listOf("POST teams/t1/mcp-servers"), fake.calls.map { it.substringBefore("  ").trim() })
+        assertEquals("", typed.headers.single().value)
+        assertThrows(AgentChatApi.Conflict.Other::class.java) { kotlinx.coroutines.runBlocking { ChatConnectMcp.choose(fake.api, "t1", created, "b1") } }
+        assertEquals(listOf(server), ChatConnectMcp.listed(emptyList(), listOf(created)))
+        assertEquals(listOf(server), ChatConnectMcp.listed(listOf(server), listOf(created)))
+        assertEquals(ChatConnectMcp.Choice.Chosen(McpChosen(server, "mcp:$id", false)), ChatConnectMcp.choose(fake.api, "t1", created, "b1"))
+        assertEquals(1, fake.calls.count { it.startsWith("POST teams/t1/mcp-servers") })
+        assertEquals(2, fake.calls.count { it.startsWith("GET connection-policies/t1/bots/b1/connections") })
     }
 
     @Test fun moreThanTwentyBotsWriteNothing() = runTest {

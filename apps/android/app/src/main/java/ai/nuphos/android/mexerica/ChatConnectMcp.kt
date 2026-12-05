@@ -61,13 +61,17 @@ object ChatConnectMcp {
         return Choice.Chosen(McpChosen(server, entry.connection, unclassified = entry.applicableEffects.isEmpty()))
     }
 
-    /** Adds the typed server, whose header values go only in this request and are cleared once it is sent. */
-    suspend fun add(api: ChatConnectApi, teamId: String, draft: McpServerDraft, reader: String?): Choice {
-        val server = try {
-            api.addMcpServer(teamId, draft.name.trim(), draft.url.trim(), draft.rows())
-        } finally {
-            draft.clearValues()
-        }
-        return choose(api, teamId, server, reader)
+    /**
+     * Adds the typed server, whose header values go only in this request and are cleared once it is sent.
+     * Only the add: the card lists the server and reads the permissions next, so a failed read is retried
+     * from the list without adding it again.
+     */
+    suspend fun add(api: ChatConnectApi, teamId: String, draft: McpServerDraft): McpServer = try {
+        api.addMcpServer(teamId, draft.name.trim(), draft.url.trim(), draft.rows())
+    } finally {
+        draft.clearValues()
     }
+
+    /** The servers the card lists: the team's as last read, then any added here that the read does not have yet. */
+    fun listed(read: List<McpServer>, added: List<McpServer>): List<McpServer> = (read + added).distinctBy { it.id }
 }

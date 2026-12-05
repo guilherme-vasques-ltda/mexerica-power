@@ -22,6 +22,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -54,9 +56,12 @@ internal fun ChatConnectMcpCard(question: BotQuestion, gate: ChatConnectGate, ap
     val botIds = progress.chosen ?: listOfNotNull(thisBot)
     val reader = thisBot ?: bots.firstOrNull()?.id
     var draft by remember { mutableStateOf<McpServerDraft?>(null) }
-    val servers by produceState<List<McpServer>>(emptyList(), teamId, isAdmin) {
-        value = runCatching { ChatConnectMcp.servers(api, teamId, isAdmin) }.getOrDefault(emptyList())
+    var reads by remember { mutableIntStateOf(0) }
+    val added = remember { mutableStateListOf<McpServer>() }
+    val read by produceState<List<McpServer>>(emptyList(), teamId, isAdmin, reads) {
+        value = runCatching { ChatConnectMcp.servers(api, teamId, isAdmin) }.getOrDefault(value)
     }
+    val servers = ChatConnectMcp.listed(read, added)
 
     fun take(choice: ChatConnectMcp.Choice) {
         when (choice) {
@@ -80,9 +85,15 @@ internal fun ChatConnectMcpCard(question: BotQuestion, gate: ChatConnectGate, ap
         take(ChatConnectMcp.choose(api, teamId, server, reader))
     }
     fun add(typed: McpServerDraft) = run(R.string.mexerica_chat_connect_mcp_save_failed) {
-        val choice = ChatConnectMcp.add(api, teamId, typed, reader)
+        val created = ChatConnectMcp.add(api, teamId, typed)
         draft = null
-        take(choice)
+        added += created
+        reads++
+        try {
+            take(ChatConnectMcp.choose(api, teamId, created, reader))
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            progress.problem = ChatConnectProblem(R.string.mexerica_chat_connect_finish_failed, text = (e as? AgentChatApi.Conflict.Other)?.message)
+        }
     }
     fun submit() {
         val chosen = progress.mcp ?: return
