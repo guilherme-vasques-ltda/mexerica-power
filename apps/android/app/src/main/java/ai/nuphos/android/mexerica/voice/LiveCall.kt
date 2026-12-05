@@ -21,6 +21,7 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * One live call with the Bot of a conversation. The provider's socket gets only the call's short
@@ -44,8 +45,9 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
     private val app = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     /** Events read but not yet handled. Bounded: past it, voice is dropped and anything else ends the call. */
-    private val events = Channel<Any>(MAX_PENDING_EVENTS)
-    @Volatile private var overflowed = false
+    private val events = Channel<LiveCallEvent>(MAX_PENDING_EVENTS)
+    /** How the socket ended, kept apart from the bounded events so it is never lost; set once. */
+    private val lost = AtomicReference<SocketLost?>(null)
     private var socket: WebSocket? = null
     private var audio: LiveCallAudio? = null
 
@@ -81,18 +83,17 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
         socket = PROVIDER.newWebSocket(request, object : WebSocketListener() {
             override fun onMessage(webSocket: WebSocket, text: String) {
                 // A frame far larger than any real event ends the call instead of being held in memory.
-                if (text.length > LiveCallEvent.MAX_FRAME_CHARS) { events.trySend(SocketLost(null)); webSocket.cancel(); return }
+                if (text.length > LiveCallEvent.MAX_FRAME_CHARS) { lose(null); webSocket.cancel(); return }
                 val event = LiveCallEvent.parse(text)
                 if (events.trySend(event).isSuccess || event is LiveCallEvent.Audio) return
-                overflowed = true
+                lose(null)
                 webSocket.cancel()
-                events.close()
             }
-            override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) { events.trySend(SocketLost(null)); webSocket.cancel() }
-            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { events.trySend(SocketLost(null)); webSocket.close(1000, null) }
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { events.trySend(SocketLost(null)) }
+            override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) { lose(null); webSocket.cancel() }
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { lose(null); webSocket.close(1000, null) }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { lose(null) }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                events.trySend(SocketLost(response?.code))
+                lose(response?.code)
                 response?.close()
             }
         })
@@ -111,20 +112,20 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
             }
         }
         for (event in events) {
-            if (phase == Phase.Ended) break
-            when (event) {
-                is SocketLost -> { fail(if (phase == Phase.Live) LiveCallProblem.ConnectionLost else LiveCallProblem.ofSocket(event.status)); break }
-                is LiveCallEvent -> {
-                    if (event == LiveCallEvent.Ready && phase == Phase.Connecting) {
-                        if (!sound.start()) { fail(LiveCallProblem.Microphone); break }
-                        phase = Phase.Live
-                    }
-                    operator.handle(event)
-                    if (operator.endRequested) { scope.launch { hangUpAfterVoice(sound) }; }
-                }
+            if (phase == Phase.Ended || lost.get() != null) break
+            if (event == LiveCallEvent.Ready && phase == Phase.Connecting) {
+                if (!sound.start()) { fail(LiveCallProblem.Microphone); break }
+                phase = Phase.Live
             }
+            operator.handle(event)
+            if (operator.endRequested) { scope.launch { hangUpAfterVoice(sound) }; }
         }
-        if (overflowed) fail(LiveCallProblem.ConnectionLost)
+        lost.get()?.let { fail(if (phase == Phase.Live) LiveCallProblem.ConnectionLost else LiveCallProblem.ofSocket(it.status)) }
+    }
+
+    /** The socket ended: noted once, and the event wait (connecting or live) stops without needing room in the queue. */
+    private fun lose(status: Int?) {
+        if (lost.compareAndSet(null, SocketLost(status))) events.close()
     }
 
     /** "End the call" waits for the goodbye to be heard, three seconds at most. */

@@ -398,6 +398,49 @@ class LiveCallTest {
         assertTrue(h.chat.allowed.isEmpty())
     }
 
+    @Test fun aCardThatLeavesAndComesBackBetweenSpeechStartAndCommitIsNotAllowed() {
+        val h = Harness()
+        val a = LiveCallApproval("card1", "read a file", true)
+        h.operator.handle(LiveCallEvent.Ready)
+        h.chat.approvals = listOf(a)
+        h.operator.cardsChanged(listOf("card1"))
+        h.operator.handle(LiveCallEvent.SpeechStarted)
+        h.chat.approvals = listOf(a, LiveCallApproval("card2", "read a file", true))
+        h.operator.cardsChanged(listOf("card1", "card2"))
+        h.chat.approvals = listOf(a)
+        h.operator.cardsChanged(listOf("card1"))
+        h.operator.handle(LiveCallEvent.Committed)
+        h.operator.handle(LiveCallEvent.ResponseCreated("r"))
+        assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
+        assertTrue(h.chat.allowed.isEmpty())
+    }
+
+    @Test fun aCardThatLeavesAndComesBackAfterTheCommitIsNotAllowed() {
+        val h = Harness()
+        val a = LiveCallApproval("card1", "read a file", true)
+        h.operator.handle(LiveCallEvent.Ready)
+        h.chat.approvals = listOf(a)
+        h.operator.cardsChanged(listOf("card1"))
+        h.speak()
+        h.chat.approvals = listOf(a, LiveCallApproval("card2", "read a file", true))
+        h.operator.cardsChanged(listOf("card1", "card2"))
+        h.chat.approvals = listOf(a)
+        h.operator.cardsChanged(listOf("card1"))
+        assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
+        assertTrue(h.chat.allowed.isEmpty())
+    }
+
+    @Test fun aNewUtteranceCancelsTheTurnHeardBefore() {
+        val h = Harness()
+        h.operator.handle(LiveCallEvent.Ready)
+        h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
+        h.operator.cardsChanged(listOf("card1"))
+        h.speak()
+        h.operator.handle(LiveCallEvent.SpeechStarted)
+        assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
+        assertTrue(h.chat.allowed.isEmpty())
+    }
+
     @Test fun aBotUpdateClearsWhatWasHeard() {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)

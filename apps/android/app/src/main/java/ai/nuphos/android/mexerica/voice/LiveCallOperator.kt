@@ -45,11 +45,14 @@ class LiveCallOperator(
     var lastActivity = now()
         private set
 
-    /** The single card waiting when the person began to speak, while the waiting cards stay the same. */
+    /** Moves on every change seen in the waiting cards, from the Bot's updates or from a live read. */
+    private var revision = 0L
+    private var seenCards: List<String>? = null
+    /** The single card waiting when the person began to speak, and the revision it was seen at. */
     private var captured: String? = null
-    /** The card the person's last spoken turn was heard with, while it is still the one waiting. */
+    private var capturedAt = -1L
+    /** The card the person's last spoken turn was heard with; good only while the revision stays [capturedAt]. */
     private var heard: String? = null
-    private var watchedCards: List<String> = emptyList()
     private var awaitingResponse = false
     private var activeResponse: String? = null
     private val cancelled = mutableSetOf<String>()
@@ -63,9 +66,8 @@ class LiveCallOperator(
             LiveCallEvent.Ready -> { ready = true; flush() }
             LiveCallEvent.SpeechStarted -> {
                 personSpeaking = true
-                val waiting = chat.approvals.map { it.card }
-                watchedCards = waiting
-                captured = waiting.singleOrNull()
+                captured = liveApprovals().singleOrNull()?.card
+                capturedAt = revision
                 heard = null
                 lastActivity = now()
                 silence()
@@ -74,7 +76,8 @@ class LiveCallOperator(
             LiveCallEvent.SpeechStopped -> { personSpeaking = false; lastActivity = now() }
             LiveCallEvent.Committed -> {
                 personSpeaking = false
-                heard = captured?.takeIf { chat.approvals.map { it.card } == listOf(it) }
+                liveApprovals()
+                heard = captured?.takeIf { revision == capturedAt }
                 captured = null
                 awaitingResponse = true
                 lastActivity = now()
@@ -102,11 +105,13 @@ class LiveCallOperator(
 
     /** The cards waiting changed (a new one, or none): what the person said before no longer answers them. */
     fun cardsChanged(cards: List<String>) {
-        if (cards == watchedCards) return
-        watchedCards = cards
-        captured = null
-        heard = null
+        if (cards == seenCards) return
+        seenCards = cards
+        revision++
     }
+
+    /** The cards waiting now, read from the live conversation; a change seen here moves the revision too. */
+    private fun liveApprovals(): List<LiveCallApproval> = chat.approvals.also { approvals -> cardsChanged(approvals.map { it.card }) }
 
     /** The Bot's news, sent as data once nobody is talking and no answer is being made. */
     fun botUpdate(text: String) { updates.addLast(text); flush() }
@@ -132,7 +137,7 @@ class LiveCallOperator(
                 buildJsonObject { if (refused == null) put("sent", true) else put("error", refused) }
             }
             "bot_status" -> buildJsonObject {
-                val waiting = chat.approvals
+                val waiting = liveApprovals()
                 val approval = waiting.lastOrNull()
                 put("state", if (approval != null) "waiting_approval" else if (chat.working) "working" else "idle")
                 if (approval != null) putJsonObject("approval") {
@@ -150,8 +155,10 @@ class LiveCallOperator(
             }
             "answer_approval" -> {
                 val card = text("card").orEmpty()
-                val answer = LiveCallApproval.answer(card, chat.approvals, heard)
+                val waiting = liveApprovals()
+                val stillHeard = heard?.takeIf { revision == capturedAt }
                 heard = null
+                val answer = LiveCallApproval.answer(card, waiting, stillHeard)
                 when (answer) {
                     LiveCallApproval.Answer.Allow ->
                         buildJsonObject { if (chat.allowOnce(card)) put("allowed", true) else put("error", "no_such_card") }
