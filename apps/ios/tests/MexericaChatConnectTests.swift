@@ -1,0 +1,246 @@
+import Foundation
+
+private func check(_ condition: Bool, _ message: String) {
+    if !condition { print("FAIL: \(message)"); exit(1) }
+}
+
+private func json(_ text: String) -> JSONValue? { JSONValue.parse(text) }
+
+private typealias Connect = MexericaChatConnect
+
+private struct Failed: Error {}
+
+/// A server that records what the card did, and fails where a test asks it to.
+private final class FakeServer: MexericaChatConnect.Server {
+    var policies: [String: [Connect.PolicyEntry]] = [:]
+    var names: [Connect.NamedConnection]? = []
+    var failWriteAfter: Int?
+    var failAnswer = false
+    var renamed: [(String, String, Int)] = []
+    var written: [(String, [String], Int)] = []
+    var answers: [Connect.Answer] = []
+    var asked = 0
+
+    func policies(teamId: String, botId: String) async throws -> [Connect.PolicyEntry]? {
+        asked += 1
+        return policies[botId]
+    }
+    func names(service: String) async throws -> [Connect.NamedConnection]? { names }
+    func rename(service: String, id: String, name: String, revision: Int) async throws { renamed.append((id, name, revision)) }
+    func writePolicy(teamId: String, botId: String, connection: String, effects: [String], revision: Int) async throws {
+        if let limit = failWriteAfter, written.count >= limit { throw Failed() }
+        written.append((botId, effects, revision))
+    }
+    func answer(teamId: String, _ answer: Connect.Answer) async throws -> Connect.Answered {
+        if failAnswer { throw Failed() }
+        answers.append(answer)
+        return Connect.Answered(connection: answer.connection, bots: answer.botIds, forThisBot: answer.botIds.contains("bot-a"))
+    }
+}
+
+@main
+enum MexericaChatConnectTests {
+    static func main() async {
+        // The card: only a preference question whose field holds nothing but a valid service.
+        check(Connect.parseCard(category: "preference", mexericaConnect: json(#"{"service":"notion"}"#)) == .init(service: "notion"), "a service card")
+        check(Connect.parseCard(category: "preference", mexericaConnect: json("{}")) == .init(), "an empty card")
+        check(Connect.parseCard(category: "preference", mexericaConnect: json(#"{"service":"a_b-9"}"#)) != nil, "slug with _ and -")
+        check(Connect.parseCard(category: "integration", mexericaConnect: json(#"{"service":"notion"}"#)) == nil, "another category is plain")
+        check(Connect.parseCard(category: nil, mexericaConnect: json("{}")) == nil, "no category is plain")
+        check(Connect.parseCard(category: "preference", mexericaConnect: nil) == nil, "no field is plain")
+        check(Connect.parseCard(category: "preference", mexericaConnect: json("[]")) == nil, "an array is plain")
+        check(Connect.parseCard(category: "preference", mexericaConnect: json(#""notion""#)) == nil, "a string is plain")
+        check(Connect.parseCard(category: "preference", mexericaConnect: json(#"{"service":"notion","x":1}"#)) == nil, "another key is plain")
+        check(Connect.parseCard(category: "preference", mexericaConnect: json(#"{"service":"Notion"}"#)) == nil, "upper case is plain")
+        check(Connect.parseCard(category: "preference", mexericaConnect: json(#"{"service":""}"#)) == nil, "an empty slug is plain")
+        check(Connect.parseCard(category: "preference", mexericaConnect: json(#"{"service":"a/b"}"#)) == nil, "a slash is plain")
+        check(Connect.parseCard(category: "preference", mexericaConnect: json(#"{"service":3}"#)) == nil, "a number is plain")
+        check(Connect.parseCard(category: "preference", mexericaConnect: json(#"{"service":"\#(String(repeating: "a", count: 101))"}"#)) == nil, "101 chars is plain")
+        check(Connect.parseCard(category: "preference", mexericaConnect: json(#"{"service":"\#(String(repeating: "a", count: 100))"}"#)) != nil, "100 chars is a card")
+
+        // Capabilities: an old server (none, 404, version 1) keeps the plain question.
+        let notion = [Connect.Service(slug: "notion", name: "Notion", authState: "composio_managed")]
+        let card = Connect.Card(service: "notion")
+        let current = Connect.parseCapabilities(json(#"{"composioCatalog":true,"composioConnections":true,"chatConnect":2}"#))
+        check(Connect.ready(current), "version 2 draws the card")
+        check(Connect.cardService(card, capabilities: current, services: notion, sameTeam: true) == notion[0], "the card draws for a catalog service")
+        let old = [
+            Connect.parseCapabilities(nil),
+            Connect.parseCapabilities(json("{}")),
+            Connect.parseCapabilities(json(#"{"composioCatalog":true,"composioConnections":true}"#)),
+            Connect.parseCapabilities(json(#"{"composioCatalog":true,"composioConnections":true,"chatConnect":1}"#)),
+            Connect.parseCapabilities(json(#"{"composioCatalog":true,"chatConnect":2}"#)),
+            Connect.parseCapabilities(json(#"{"composioCatalog":true,"composioConnections":true,"chatConnect":"2"}"#)),
+            Connect.parseCapabilities(json(#"{"composioCatalog":true,"composioConnections":true,"chatConnect":2.5}"#)),
+        ]
+        for (index, caps) in old.enumerated() {
+            check(!Connect.ready(caps), "old capabilities \(index) are not ready")
+            check(Connect.cardService(card, capabilities: caps, services: notion, sameTeam: true) == nil, "old capabilities \(index) keep the plain question")
+        }
+        check(Connect.cardService(card, capabilities: nil, services: notion, sameTeam: true) == nil, "unread capabilities keep the plain question")
+        check(Connect.cardService(Connect.Card(), capabilities: current, services: notion, sameTeam: true) == nil, "no service keeps the plain question")
+        check(Connect.cardService(card, capabilities: current, services: [], sameTeam: true) == nil, "a service not in the catalog keeps the plain question")
+        check(Connect.cardService(card, capabilities: current, services: notion, sameTeam: false) == nil, "another team keeps the plain question")
+        check(Connect.cardService(card, capabilities: current, services: [.init(slug: "notion", name: "Notion", authState: "needs_setup")], sameTeam: true) == nil,
+              "needs_setup keeps the plain question")
+        check(Connect.cardService(card, capabilities: current, services: [.init(slug: "notion", name: "Notion", authState: "personal_key")], sameTeam: true) != nil,
+              "a key service still connects on the hosted page")
+        for slug in ["sentry", "posthog", "brave_search", "context7"] {
+            check(Connect.cardService(.init(service: slug), capabilities: current, services: [.init(slug: slug, name: slug, authState: "composio_managed")], sameTeam: true) == nil,
+                  "\(slug) keeps its own steps")
+        }
+
+        // Catalog rows and the provider's word.
+        check(Connect.pluginsText("Composio managed sign-in") == "Mexerica Plugins managed sign-in", "the provider is never named")
+        check(Connect.pluginsText("connect.composio.dev") == "connect.composio.dev", "a host stays")
+        let services = Connect.parseServices(json(#"{"items":[{"slug":"notion","name":"Notion","description":"d","authState":"composio_managed"},{"slug":"BAD","name":"x","description":"d","authState":"composio_managed"},{"slug":"x","name":"x","description":"d","authState":"other"}]}"#))
+        check(services == notion, "only valid services are read")
+        let connections = Connect.parseConnections(json(#"{"version":1,"connections":[{"id":"c1","toolkit":"notion","serviceName":"Notion","status":"active","displayName":"Work","name":"Work","number":null},{"id":"c2","toolkit":"notion","serviceName":"Notion","status":"weird","displayName":"x"}]}"#))
+        check(connections?.map(\.id) == ["c1"], "only valid connections are read")
+        check(Connect.parseConnections(json(#"{"version":2,"connections":[]}"#)) == nil, "another list version is none")
+
+        // The sign-in link: https on the provider's page only.
+        check(Connect.isConnectLink(URL(string: "https://connect.composio.dev/link/abc")!), "the provider's page opens")
+        check(!Connect.isConnectLink(URL(string: "http://connect.composio.dev/link/abc")!), "http does not open")
+        check(!Connect.isConnectLink(URL(string: "https://evil.example/link")!), "another host does not open")
+        check(!Connect.isConnectLink(URL(string: "https://u:p@connect.composio.dev/x")!), "credentials in the link do not open")
+        check(!Connect.isConnectLink(URL(string: "https://connect.composio.dev:8443/x")!), "a port does not open")
+        check(!Connect.isConnectLink(URL(string: "mexerica://composio-connection?state=s")!), "an app link does not open")
+
+        // The return: routed by state, so another flow's return never finishes this card.
+        check(Connect.route(URL(string: "mexerica://composio-connection?state=s1&code=c1")!, state: "s1") == .code("c1"), "this flow's code")
+        check(Connect.route(URL(string: "mexerica://composio-connection?state=s2&code=c2")!, state: "s1") == .foreign, "another flow's code is not this card's")
+        check(Connect.route(URL(string: "mexerica://composio-connection?code=c1")!, state: "s1") == .foreign, "no state is not this card's")
+        check(Connect.route(URL(string: "mexerica://composio-connection?error=composio_connection_not_found")!, state: "s1") == .foreign, "a stateless error is not this card's")
+        check(Connect.route(URL(string: "mexerica://other-callback?state=s1&code=c1")!, state: "s1") == .foreign, "another host is not this card's")
+        check(Connect.route(URL(string: "nuphos://composio-connection?state=s1&code=c1")!, state: "s1") == .foreign, "another scheme is not this card's")
+        check(Connect.route(URL(string: "mexerica://composio-connection?state=s1&error=access_denied")!, state: "s1") == .error("access_denied"), "this flow's error")
+        check(Connect.route(URL(string: "mexerica://composio-connection?state=s1")!, state: "s1") == .error("missing_code"), "no code is an error")
+        check(Connect.route(URL(string: "mexerica://composio-connection?state=&code=c")!, state: "") == .foreign, "an empty state matches nothing")
+        check(Connect.connectError("composio_identity_mismatch") == .otherAccount, "another account")
+        check(Connect.connectError("access_denied") == .cancelled, "cancelled")
+        check(Connect.connectError("anything") == .failed && Connect.connectError(nil) == .failed, "anything else failed")
+
+        // Bots: only the person's own, the chat's Bot first and alone chosen.
+        let rows = [
+            Connect.BotRow(sessionId: "bot-b", title: "B"),
+            Connect.BotRow(sessionId: "shared", title: "Shared", isOwner: false),
+            Connect.BotRow(sessionId: "task", title: "Task", isBot: false),
+            Connect.BotRow(sessionId: "sub", title: "Sub", parentSessionId: "bot-b"),
+            Connect.BotRow(sessionId: "follows", title: "Follows", credentialSource: "bot-a"),
+            Connect.BotRow(sessionId: "run", title: "Run", triggerRun: true),
+            Connect.BotRow(sessionId: "bot-a", title: "A"),
+        ]
+        let chosen = Connect.bots(rows, sessionId: "bot-a")
+        check(chosen.bots.map(\.id) == ["bot-a", "bot-b"], "only own Bots, this chat's first: \(chosen.bots.map(\.id))")
+        check(chosen.thisBot == "bot-a", "this chat's Bot is chosen")
+        check(Connect.bots(rows, sessionId: "follows").thisBot == "bot-a", "a Task under a Bot chooses that Bot")
+        check(Connect.bots(rows, sessionId: "shared").thisBot == nil, "someone else's Bot is never chosen")
+        check(Connect.bots(rows, sessionId: "shared").bots.map(\.id) == ["bot-b", "bot-a"], "the list stays without a chat Bot")
+
+        // Policies and the answer read as the server writes them.
+        check(Connect.parsePolicies(json(#"{"version":1,"connections":[{"connection":"composio:x","applicableEffects":["read","bogus"],"policy":{"revision":1}}]}"#)) == nil,
+              "an unknown effect refuses the permissions")
+        let answered = Connect.parseAnswered(json(#"{"connection":"composio:0123456789abcdef01234567","bots":["bot-a"],"forThisBot":true}"#))
+        check(answered == .init(connection: "composio:0123456789abcdef01234567", bots: ["bot-a"], forThisBot: true), "the server's answer")
+        check(Connect.parseAnswered(json(#"{"connection":"composio:xyz","bots":[],"forThisBot":true}"#)) == nil, "a bad key is refused")
+        check(Connect.parseAnswered(json(#"{"connection":"composio:0123456789abcdef01234567","bots":[1],"forThisBot":true}"#)) == nil, "bad bots are refused")
+
+        // Finishing.
+        let connection = Connect.Connection(id: "0123456789abcdef01234567", toolkit: "notion", serviceName: "Notion", status: "active",
+                                            displayName: "Notion 1", name: nil)
+        let key = Connect.connectionKey(connection.id)
+        func entry(_ effects: [String], _ revision: Int = 3) -> [Connect.PolicyEntry] {
+            [.init(connection: key, applicableEffects: effects, revision: revision)]
+        }
+        func run(_ server: FakeServer, bots: [String], name: String = "Notion 1", effects: [String] = ["read", "create", "edit"]) async -> Connect.FinishResult? {
+            try? await Connect.finish(server: server, teamId: "t", sessionId: "s", requestId: "r", connection: connection,
+                                      name: name, botIds: bots, effects: effects)
+        }
+
+        var server = FakeServer()
+        server.policies = ["bot-a": entry(["read", "create", "edit", "delete"]), "bot-b": []]
+        check(await run(server, bots: ["bot-a", "bot-b"]) == .refused, "a Bot without the connection refuses")
+        check(server.written.isEmpty && server.answers.isEmpty && server.renamed.isEmpty, "a refusal writes nothing")
+
+        server = FakeServer()
+        server.policies = ["bot-a": entry(["read", "create", "edit", "delete"]), "bot-b": entry(["delete"])]
+        check(await run(server, bots: ["bot-a", "bot-b"]) == .refused, "a Bot that may do none of the chosen refuses")
+        check(server.written.isEmpty, "nothing enabled")
+
+        server = FakeServer()
+        server.policies = ["bot-a": entry(["read", "create", "edit", "delete"], 3), "bot-b": entry(["read"], 7)]
+        server.names = [.init(id: connection.id, displayName: "Notion 1", revision: 2, editable: true)]
+        let result = await run(server, bots: ["bot-a", "bot-b"], name: "  Work  ")
+        check(result == .answered(.init(connection: key, bots: ["bot-a", "bot-b"], forThisBot: true)), "it answers what the server confirmed")
+        check(server.renamed.count == 1 && server.renamed[0] == (connection.id, "Work", 2), "renamed, trimmed, at its revision")
+        check(server.written.count == 2 && server.written[0] == ("bot-a", ["read", "create", "edit"], 3)
+              && server.written[1] == ("bot-b", ["read"], 7), "each Bot gets only what it can do, at its revision")
+        check(server.answers == [.init(sessionId: "s", requestId: "r", connection: key, botIds: ["bot-a", "bot-b"])], "the answer names the request")
+
+        server = FakeServer()
+        server.policies = ["bot-a": entry(["read"])]
+        server.names = [.init(id: connection.id, displayName: "Notion 1", revision: 2, editable: false)]
+        _ = await run(server, bots: ["bot-a"], name: "Work")
+        check(server.renamed.isEmpty, "a name that is not editable stays")
+        server = FakeServer()
+        server.policies = ["bot-a": entry(["read"])]
+        server.names = [.init(id: connection.id, displayName: "Notion 1", revision: 2, editable: true)]
+        _ = await run(server, bots: ["bot-a"], name: "Notion 1")
+        check(server.renamed.isEmpty, "the suggested name is not renamed")
+
+        server = FakeServer()
+        server.policies = ["bot-a": entry(["read"]), "bot-b": entry(["read"])]
+        server.failWriteAfter = 1
+        check(await run(server, bots: ["bot-a", "bot-b"]) == .saved(1), "a failure after one Bot counts it")
+        server = FakeServer()
+        server.policies = ["bot-a": entry(["read"]), "bot-b": entry(["read"])]
+        server.failAnswer = true
+        check(await run(server, bots: ["bot-a", "bot-b"]) == .saved(2), "a failed answer counts both Bots")
+        server = FakeServer()
+        server.policies = ["bot-a": entry(["read"])]
+        server.failWriteAfter = 0
+        check(await run(server, bots: ["bot-a"]) == nil, "a failure before any Bot throws")
+
+        server = FakeServer()
+        check(await run(server, bots: []) == .answered(.init(connection: key, bots: [], forThisBot: false)), "no Bots still answers")
+
+        // More Bots than one answer names: refused before anything is read or enabled.
+        let many = (1...21).map { "bot-\($0)" }
+        server = FakeServer()
+        server.policies = Dictionary(uniqueKeysWithValues: many.map { ($0, entry(["read"])) })
+        check(await run(server, bots: many) == .tooManyBots, "21 Bots are refused")
+        check(server.written.isEmpty && server.answers.isEmpty && server.asked == 0, "21 Bots enable nothing")
+        server = FakeServer()
+        server.policies = Dictionary(uniqueKeysWithValues: many.map { ($0, entry(["read"])) })
+        check(await run(server, bots: Array(many.prefix(20)))
+              == .answered(.init(connection: key, bots: Array(many.prefix(20)), forThisBot: false)), "20 Bots are fine")
+        check(Connect.toggle("bot-21", in: Array(many.prefix(20))).count == 20, "a 21st Bot stays unchecked")
+        check(Connect.toggle("bot-1", in: Array(many.prefix(20))).count == 19, "a Bot still unchecks at the limit")
+        check(Connect.toggle("bot-x", in: ["bot-a"]) == ["bot-a", "bot-x"], "a Bot checks under the limit")
+
+        // A revision outside Int is refused, not a crash.
+        check(Connect.parsePolicies(json(#"{"version":1,"connections":[{"connection":"composio:x","applicableEffects":["read"],"policy":{"revision":1e300}}]}"#)) == nil,
+              "a huge policy revision is refused")
+        check(Connect.parsePolicies(json(#"{"version":1,"connections":[{"connection":"composio:x","applicableEffects":["read"],"policy":{"revision":1.5}}]}"#)) == nil,
+              "a fractional policy revision is refused")
+        check(Connect.parseNames(json(#"{"version":1,"connections":[{"id":"a","displayName":"A","revision":1e300,"editable":true},{"id":"b","displayName":"B","revision":2,"editable":true}]}"#))
+              == [.init(id: "b", displayName: "B", revision: 2, editable: true)], "a huge name revision drops its row")
+
+        // While the app asks the server, a card it may draw waits; the plain answers never show first.
+        let notionService = Connect.Service(slug: "notion", name: "Notion", authState: "composio_managed")
+        let asks = Connect.Card(service: "notion")
+        check(Connect.display(asks, sameTeam: true, decision: .pending) == .loading, "a card waits while the server is asked")
+        check(Connect.display(asks, sameTeam: true, decision: .plain) == .plain, "a refused card is the plain question")
+        check(Connect.display(asks, sameTeam: true, decision: .card(notionService)) == .card(notionService), "the card")
+        check(Connect.display(asks, sameTeam: false, decision: .pending) == .plain, "another team's question does not wait")
+        check(Connect.display(nil, sameTeam: true, decision: .pending) == .plain, "a plain question does not wait")
+        check(Connect.display(Connect.Card(), sameTeam: true, decision: .pending) == .plain, "a card naming nothing does not wait")
+
+        // The Inbox draws the same question through its own view: it takes the same hook.
+        let inboxView = (try? String(contentsOfFile: "nuphos-ios/Views/Home/InboxQuestionView.swift", encoding: .utf8)) ?? ""
+        check(inboxView.contains(".mexericaChatConnect(inbox: inbox, question: question)"), "the Inbox question goes through the card")
+
+        print("MexericaChatConnectTests passed")
+    }
+}
