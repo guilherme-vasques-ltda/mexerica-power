@@ -1,11 +1,11 @@
 ---
 name: composio-catalog
-description: "Use any service connected from the Composio catalog: list connections, find and run actions."
+description: "Use any service connected from Mexerica Plugins: list connections, find and run actions, and find a service to connect."
 ---
 
 # composio-catalog
 
-Every catalog connection enabled for this bot works through one script. The
+Every Mexerica Plugins connection enabled for this bot works through one script. The
 server keeps the account; no token reaches you. It checks the connection, its
 owner, this bot's permission and the account on every call.
 
@@ -14,6 +14,7 @@ bash skills/composio-catalog/scripts/catalog.sh TEAM_ID list
 bash skills/composio-catalog/scripts/catalog.sh TEAM_ID search CONNECTION_ID "what you need"
 bash skills/composio-catalog/scripts/catalog.sh TEAM_ID detail CONNECTION_ID ACTION
 printf '%s' '{"key":"value"}' | bash skills/composio-catalog/scripts/catalog.sh TEAM_ID execute CONNECTION_ID ACTION
+bash skills/composio-catalog/scripts/catalog.sh TEAM_ID services "notion"
 ```
 
 1. `list` shows the connections you may use now: id, name, service and account.
@@ -22,6 +23,10 @@ printf '%s' '{"key":"value"}' | bash skills/composio-catalog/scripts/catalog.sh 
 4. `execute` runs the action through that connection. Arguments are JSON on stdin.
    It exits 0 only when the service reports `successful: true`; otherwise read
    `error` in the output.
+5. `services` finds a service the person asked to connect: slug, name, how it
+   connects and the connections of it you may already use. Then ask with the
+   Mexerica Plugins card, as your opening text says. It exits 3 when connecting
+   from the chat is off; then point them to Mexerica Plugins in the app.
 
 Rules:
 
@@ -35,6 +40,8 @@ Rules:
 - `connection_policy_denied` means the owner has not enabled that action for
   this bot; say so instead of looking for another way.
 - `composio_reconnect_required` means the owner must reconnect it in Connectors.
+- Call the catalog "Mexerica Plugins" with the person, never by the provider's
+  name, and never ask for a key, token or password in the chat.
 - `composio_outcome_unknown` means the action may have run. Do not run it again;
   tell the person and let them check.
 - A result marked `truncated` was cut; save it to a file and read it in parts,

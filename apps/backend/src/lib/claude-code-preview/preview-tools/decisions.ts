@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Decision tools for the Claude Code runtime. request_user_decision asks and
 // returns at once; its card is the agent's own call. Client-side local tools
 // park the turn as BLOCKING MCP calls: each publishes its card frames,
@@ -18,6 +19,12 @@ import { secretFieldsOf, withoutSecretCard } from '@/lib/agent/tools-skilled/dec
 import { createLocalTools } from '@/lib/agent/tools-skilled/local-tools'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logError, logEvent } from '@/lib/observability'
+import {
+  chatConnectOf,
+  chatConnectProblem,
+  chatConnectReply,
+  withChatConnect,
+} from '@/mexerica/chat-connect'
 
 import { computerDesktop } from '../computer-desktop'
 import { registerPreviewWait } from '../decision-waiter'
@@ -51,7 +58,9 @@ type ClassicTools = Record<string, unknown>
 const REQUEST = 'request_user_decision'
 
 function classicDecisionTools(): ClassicTools {
-  return createUserDecisionTools({ agentOrigin: 'user', onExplicitUserDecision: () => {} })
+  return withChatConnect(
+    createUserDecisionTools({ agentOrigin: 'user', onExplicitUserDecision: () => {} }),
+  )
 }
 
 function isToolLike(value: unknown): value is AiSdkToolLike {
@@ -148,7 +157,7 @@ function requestHandler(
     const { providers: _providers, credentials: _credentials, ...phone } = args
     const shown =
       ctx.localTools === true ? args : ctx.secretCard === true ? phone : withoutSecretCard(phone)
-    const target = cardProblem(args)
+    const target = cardProblem(args) ?? chatConnectProblem(args)
 
     if (target) return toolError(target)
     const about = await aboutRefs(ctx, args.about)
@@ -191,6 +200,7 @@ function requestHandler(
         ...(category === 'integration' && Array.isArray(args.credentials)
           ? { credentials: args.credentials as PersonalCredentialRef[] }
           : {}),
+        ...chatConnectOf(args),
         ...(about.length ? { about } : {}),
         ...(desktop ? { desktop } : {}),
         askedAt: new Date(),
@@ -199,7 +209,12 @@ function requestHandler(
         logError('agent.pending_decision.persist_failed', err, { session_id: ctx.sessionId })
       })
 
-      return { ...output, ...(desktop ? { desktop } : {}), requestId: toolCallId }
+      return {
+        ...output,
+        ...(desktop ? { desktop } : {}),
+        ...chatConnectReply(args),
+        requestId: toolCallId,
+      }
     })
   }
 

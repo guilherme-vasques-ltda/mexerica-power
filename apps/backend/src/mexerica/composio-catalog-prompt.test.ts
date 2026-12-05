@@ -212,3 +212,36 @@ test('the skill is listed only when a catalog connection is enabled', () => {
     'composio-catalog',
   )
 })
+
+test('the skill finds a service to connect and stops plainly where chatting to connect is off', () => {
+  const found = script(200, '{"version":1,"services":[]}', [team, 'services', 'notion'])
+
+  expect(found.exitCode).toBe(0)
+  const argv = readFileSync(join(stub, 'argv'), 'utf8').split('\n')
+
+  expect(argv).toContain('--get')
+  expect(argv).toContain('q=notion')
+  expect(argv).toContain(`https://api.example.test/teams/${team}/composio-catalog-actions/services`)
+  const off = script(404, '{"error":{"code":"chat_connect_disabled"}}', [
+    team,
+    'services',
+    'notion',
+  ])
+
+  expect(off.exitCode).toBe(3)
+  expect(off.stderr.toString()).toContain('Mexerica Plugins')
+  expect(off.stderr.toString().toLowerCase()).not.toContain('composio')
+  expect(script(200, '{}', [team, 'services', '']).exitCode).toBe(2)
+  expect(script(200, '{}', [team, 'services']).exitCode).toBe(2)
+})
+
+test('the skill names the catalog Mexerica Plugins to the bot', () => {
+  const skill = readFileSync(
+    join(import.meta.dir, '../lib/agent/builtin-skills/skills/composio-catalog/SKILL.md'),
+    'utf8',
+  )
+  const description = /^description: (.*)$/mu.exec(skill)?.[1] ?? ''
+
+  expect(description).toContain('Mexerica Plugins')
+  expect(description.toLowerCase()).not.toContain('composio')
+})

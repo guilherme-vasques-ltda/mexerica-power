@@ -2,6 +2,7 @@ import { config } from '@/config'
 import { credentialSource, getConversationBySessionId } from '@/lib/agent/db'
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 
+import { renderChatConnectPrompt } from './chat-connect'
 import { createCatalogActions } from './composio-actions'
 import { namedViews } from './composio-connection-routes'
 
@@ -93,10 +94,15 @@ type CatalogAgent = Parameters<typeof catalogConnectionsForAgent>[0]
 
 /** The opening-text section for this conversation's catalog connections, or ''. */
 export async function catalogPromptSection(agent: CatalogAgent, teamId: string) {
-  return renderCatalogPrompt(
+  const connections = renderCatalogPrompt(
     await catalogConnectionsForAgent(agent, teamId).catch(() => []),
     teamId,
   )
+  const owner = agent.conversationOwnerUserId ?? agent.userId
+  const connect =
+    !agent.credentialLimit && owner === agent.userId ? renderChatConnectPrompt(teamId) : ''
+
+  return [connections, connect].filter(Boolean).join('\n\n')
 }
 
 /** Adds the catalog connections to the selected list_credentials entries. */

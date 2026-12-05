@@ -13,6 +13,7 @@ export function byosIntegrationsConfig() {
     mexericaComposioCatalog: bool('MEXERICA_COMPOSIO_CATALOG', false),
     mexericaComposioProjectConnectors: bool('MEXERICA_COMPOSIO_PROJECT_CONNECTORS', false),
     mexericaComposioBraveQuery: bool('MEXERICA_COMPOSIO_BRAVE_QUERY', false),
+    mexericaChatConnect: bool('MEXERICA_CHAT_CONNECT', false),
     mexericaComposioPersonalKeyConfigs: {
       posthog: optional('MEXERICA_COMPOSIO_POSTHOG_AUTH_CONFIG_ID'),
       brave_search: optional('MEXERICA_COMPOSIO_BRAVE_SEARCH_AUTH_CONFIG_ID'),
