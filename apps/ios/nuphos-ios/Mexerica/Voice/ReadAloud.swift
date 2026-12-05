@@ -213,7 +213,8 @@ struct ReadAloudPicker: View {
                 }
             }
             if shown != ReadAloudText.device, voice.speechVoices.contains(shown) {
-                SpeechVoicePicker(provider: shown)
+                // One picker per provider, so an answer for the previous one never shows under the next.
+                SpeechVoicePicker(provider: shown).id(shown)
             }
         } footer: {
             Text("Used by the listen button under each reply. A provider voice is billed to your key; the phone’s voice is free and stays on this phone.")

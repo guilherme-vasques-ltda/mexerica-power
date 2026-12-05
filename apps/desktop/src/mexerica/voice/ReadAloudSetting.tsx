@@ -48,7 +48,7 @@ export function ReadAloudSetting({
         ariaLabel={t('Read aloud')}
       />
       {shown !== 'device' && choices.includes(shown) && (
-        <SpeechVoicePicker userId={userId} provider={shown} />
+        <SpeechVoicePicker key={shown} userId={userId} provider={shown} />
       )}
       <p className="text-[12px] text-tertiary">
         {t(

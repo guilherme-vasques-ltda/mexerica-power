@@ -37,15 +37,17 @@ export function SpeechVoicePicker({
   )
   const save = useMutation(
     {
-      mutationFn: (choice: SpeechChoice) => window.api.mexericaSaveSpeechVoice(provider, choice),
+      // Bound to the provider it was made for, so switching provider meanwhile never mixes them.
+      mutationFn: (change: { provider: VoiceProvider; choice: SpeechChoice }) =>
+        window.api.mexericaSaveSpeechVoice(change.provider, change.choice),
       networkMode: 'always',
       onError: (err) =>
         toast.apiError(t('Could not save the voice'), err, { fallback: t('Something went wrong') }),
-      onSuccess: (chosen) =>
+      onSuccess: (chosen, change) =>
         queryClient.setQueryData<Offers>(queryKey, (offers) => {
-          const offer = offers?.[provider]
+          const offer = offers?.[change.provider]
 
-          return offer ? { ...offers, [provider]: { ...offer, chosen } } : offers
+          return offer ? { ...offers, [change.provider]: { ...offer, chosen } } : offers
         }),
     },
     queryClient,
@@ -63,10 +65,11 @@ export function SpeechVoicePicker({
       </div>
     )
   if (!offer) return null
-  const shown = (save.isPending ? save.variables : undefined) ?? offer.chosen
+  const pending = save.isPending && save.variables.provider === provider
+  const shown = (pending ? save.variables.choice : undefined) ?? offer.chosen
   const pick = (change: Partial<SpeechChoice>) => {
     stopReading()
-    save.mutate({ ...shown, ...change })
+    save.mutate({ provider, choice: { ...shown, ...change } })
   }
   const preview = () => {
     if (previewing) {
@@ -90,7 +93,7 @@ export function SpeechVoicePicker({
           options={offer.models.map((model) => ({ value: model, label: model }))}
           onValueChange={(model) => pick({ model })}
           ariaLabel={t('Model')}
-          disabled={save.isPending}
+          disabled={pending}
         />
       )}
       <div className="flex items-center gap-2">
@@ -100,7 +103,7 @@ export function SpeechVoicePicker({
           options={offer.voices.map((voice) => ({ value: voice, label: voiceLabel(voice) }))}
           onValueChange={(voice) => pick({ voice })}
           ariaLabel={t('Voice')}
-          disabled={save.isPending}
+          disabled={pending}
         />
         <Button size="sm" variant="secondary" onClick={preview} aria-pressed={previewing}>
           {previewing ? (

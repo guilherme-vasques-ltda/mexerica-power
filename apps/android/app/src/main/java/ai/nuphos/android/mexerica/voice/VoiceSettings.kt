@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,7 +95,8 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: Voic
         }
     }
     val shown = chosen.takeIf { it in options } ?: ReadAloudText.DEVICE
-    if (api != null && shown != ReadAloudText.DEVICE && shown in offer.speechVoices) SpeechVoicePicker(api, shown)
+    // One picker per provider, so a save still on its way for the previous one never shows under the next.
+    if (api != null && shown != ReadAloudText.DEVICE && shown in offer.speechVoices) key(shown) { SpeechVoicePicker(api, shown) }
     Text(stringResource(R.string.mexerica_voice_read_help), style = MaterialTheme.typography.bodySmall)
 }
 
