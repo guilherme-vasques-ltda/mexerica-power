@@ -101,6 +101,18 @@ enum MexericaDeviceAppsWire {
         return Enrolled(id: id, credential: credential)
     }
 
+    /// What the server answers on a wait or an answer once this install's secret is past its deadline.
+    static let credentialExpiredCode = "device_credential_expired"
+
+    /// True when the secret is past its deadline: registering again with it gets a new one.
+    static func credentialExpired(status: Int, _ data: Data) -> Bool {
+        guard status == 401,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let error = json["error"] as? [String: Any]
+        else { return false }
+        return error["code"] as? String == credentialExpiredCode
+    }
+
     struct Call {
         let id: String
         let app: String

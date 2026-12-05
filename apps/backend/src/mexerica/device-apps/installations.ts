@@ -21,6 +21,8 @@ export type DeviceAppInstallation = {
   operations: string[]
   /** SHA-256 of the install's secret; the secret itself lives only in the iPhone's Keychain. */
   credentialHash: string
+  /** When the secret stops working; an install made before it had none gets one on its next call. */
+  credentialExpiresAt?: Date
   /** One of MAX_INSTALLATIONS places, unique per person, so the limit holds under any race. */
   slot: number
   createdAt: Date
@@ -42,6 +44,15 @@ export type DeviceAppInstallationStore = {
     now: Date,
   ) => Promise<RegisteredInstallation | null>
   touch: (userId: string, id: string, now: Date) => Promise<void>
+  /** A new secret in place of the one hashed as `oldHash`, which stops working; null if it changed. */
+  rotate: (
+    userId: string,
+    id: string,
+    oldHash: string,
+    now: Date,
+  ) => Promise<RegisteredInstallation | null>
+  /** Gives an install that has no deadline yet one, keeping its secret. */
+  setExpiry: (userId: string, id: string, oldHash: string, expiresAt: Date) => Promise<void>
   /** True when it was there and is gone now. */
   revoke: (userId: string, id: string) => Promise<boolean>
 }
@@ -65,6 +76,66 @@ export function iphoneOperations(announced: Record<string, unknown>): string[] {
       .filter((op) => ops.includes(op))
       .map((op) => `${app}.${op}`)
   })
+}
+
+/** How long an install's secret works; the open app gets a new one before then. */
+export const CREDENTIAL_TTL_MS = 30 * 86_400_000
+/** From this close to the deadline, the app's next registration hands it a new secret. */
+export const CREDENTIAL_RENEW_MS = 7 * 86_400_000
+
+export const credentialDeadline = (now: Date) => new Date(now.getTime() + CREDENTIAL_TTL_MS)
+
+/** `unset` for an install made before secrets had a deadline. */
+export function credentialState(
+  install: Pick<DeviceAppInstallation, 'credentialExpiresAt'>,
+  now: Date,
+): 'valid' | 'renew' | 'expired' | 'unset' {
+  if (!install.credentialExpiresAt) return 'unset'
+  const left = install.credentialExpiresAt.getTime() - now.getTime()
+
+  if (left <= 0) return 'expired'
+
+  return left <= CREDENTIAL_RENEW_MS ? 'renew' : 'valid'
+}
+
+/** False past the deadline; an install made before deadlines gets one now and keeps working. */
+export async function credentialInTime(
+  store: DeviceAppInstallationStore,
+  install: DeviceAppInstallation,
+  now: Date,
+): Promise<boolean> {
+  const state = credentialState(install, now)
+
+  if (state === 'unset')
+    await store.setExpiry(
+      install.userId,
+      install._id,
+      install.credentialHash,
+      credentialDeadline(now),
+    )
+
+  return state !== 'expired'
+}
+
+/**
+ * For an install registering again with its own secret: near or past the deadline it gets a new
+ * one and the old one stops working; `lost` when another registration changed it first. Null keeps
+ * the secret, giving it a deadline if it had none.
+ */
+export async function renewCredential(
+  store: DeviceAppInstallationStore,
+  install: DeviceAppInstallation,
+  now: Date,
+): Promise<RegisteredInstallation | 'lost' | null> {
+  const state = credentialState(install, now)
+
+  if (state === 'unset' || state === 'valid') {
+    await credentialInTime(store, install, now)
+
+    return null
+  }
+
+  return (await store.rotate(install.userId, install._id, install.credentialHash, now)) ?? 'lost'
 }
 
 export const newInstallationId = () => `ios_${randomUUID().replaceAll('-', '')}`
@@ -151,6 +222,7 @@ export function mongoDeviceAppInstallationStore(): DeviceAppInstallationStore {
         platform: 'ios' as const,
         ...fields,
         credentialHash: hashInstallationCredential(credential),
+        credentialExpiresAt: credentialDeadline(now),
         createdAt: now,
         lastSeenAt: now,
       }
@@ -179,6 +251,27 @@ export function mongoDeviceAppInstallationStore(): DeviceAppInstallationStore {
       await installations().updateOne(
         { _id: id, userId, lastSeenAt: { $lt: new Date(now.getTime() - 30_000) } },
         { $set: { lastSeenAt: now } },
+      )
+    },
+    rotate: async (userId, id, oldHash, now) => {
+      const credential = newInstallationCredential()
+      const install = await installations().findOneAndUpdate(
+        { _id: id, userId, credentialHash: oldHash },
+        {
+          $set: {
+            credentialHash: hashInstallationCredential(credential),
+            credentialExpiresAt: credentialDeadline(now),
+          },
+        },
+        { returnDocument: 'after' },
+      )
+
+      return install ? { install, credential } : null
+    },
+    setExpiry: async (userId, id, oldHash, expiresAt) => {
+      await installations().updateOne(
+        { _id: id, userId, credentialHash: oldHash, credentialExpiresAt: { $exists: false } },
+        { $set: { credentialExpiresAt: expiresAt } },
       )
     },
     revoke: async (userId, id) =>

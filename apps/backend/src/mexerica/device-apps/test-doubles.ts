@@ -1,4 +1,5 @@
 import {
+  credentialDeadline,
   credentialMatches,
   hashInstallationCredential,
   newInstallationCredential,
@@ -119,6 +120,7 @@ export function memoryInstallationStore(
         platform: 'ios' as const,
         ...fields,
         credentialHash: hashInstallationCredential(credential),
+        credentialExpiresAt: credentialDeadline(now),
         createdAt: now,
         lastSeenAt: now,
       }
@@ -146,6 +148,25 @@ export function memoryInstallationStore(
       const row = find(userId, id)
 
       if (row) row.lastSeenAt = now
+
+      return Promise.resolve()
+    },
+    rotate: (userId, id, oldHash, now) => {
+      const row = find(userId, id)
+
+      if (row?.credentialHash !== oldHash) return Promise.resolve(null)
+      const credential = newInstallationCredential()
+
+      row.credentialHash = hashInstallationCredential(credential)
+      row.credentialExpiresAt = credentialDeadline(now)
+
+      return Promise.resolve({ install: row, credential })
+    },
+    setExpiry: (userId, id, oldHash, expiresAt) => {
+      const row = find(userId, id)
+
+      if (row?.credentialHash === oldHash && !row.credentialExpiresAt)
+        row.credentialExpiresAt = expiresAt
 
       return Promise.resolve()
     },

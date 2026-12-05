@@ -5,19 +5,29 @@
 // the iPhone. Before a call is handed out and again before its answer is taken, the grant, the
 // person's team, the turn it was sent from and the waiting tool are checked; a call that fails any
 // of them is closed. Its arguments and its answer go to and from the replica whose tool sent it.
+// Past the secret's deadline waiting and answering get 401; registering again rotates it.
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
-import { credentialMatches, iphoneOperations } from './installations'
+import {
+  credentialInTime,
+  credentialMatches,
+  iphoneOperations,
+  renewCredential,
+} from './installations'
 import { LEASE_MS } from './iphone-transport'
 import { decideAccess, operationKind } from './policy'
 import { parseDeviceAppResult } from './transport'
 
 import type { DeviceAppBodyRelay } from './bodies'
 import type { DeviceAppGrantStore } from './grants'
-import type { DeviceAppInstallation, DeviceAppInstallationStore } from './installations'
+import type {
+  DeviceAppInstallation,
+  DeviceAppInstallationStore,
+  RegisteredInstallation,
+} from './installations'
 import type { LiveTurn } from './live-turn'
 import type { PendingCallStore, PendingDeviceAppCall } from './pending'
 import type { AuthVariables } from '@/middleware/auth'
@@ -83,6 +93,19 @@ async function stillTaken(
   return (await allowed(doc)) ? doc : null
 }
 
+/** A kept install near or past its deadline comes back with a new secret; the old one stops. */
+async function renewedIfDue(deps: InstallationRouteDeps, found: RegisteredInstallation) {
+  if (found.credential) return { registered: found, outcome: 'created' }
+  const renewed = await renewCredential(deps.installations(), found.install, deps.now())
+
+  if (renewed === 'lost')
+    throw new AppError(403, 'device_credential_invalid', 'Register this iPhone again')
+
+  return renewed
+    ? { registered: renewed, outcome: 'renewed' }
+    : { registered: found, outcome: 'kept' }
+}
+
 export function mountInstallationRoutes(
   app: Hono<{ Variables: AuthVariables }>,
   guard: MiddlewareHandler<{ Variables: AuthVariables }>,
@@ -96,12 +119,14 @@ export function mountInstallationRoutes(
 
     return install
   }
-  /** The person's install, and the request carries its secret. */
+  /** The person's install, and the request carries its secret, still within its deadline. */
   const proven = async (userId: string, id: string, credential: string | undefined) => {
     const install = await own(userId, id)
 
     if (!credentialMatches(install, credential))
       throw new AppError(403, 'device_credential_invalid', 'Register this iPhone again')
+    if (!(await credentialInTime(deps.installations(), install, deps.now())))
+      throw new AppError(401, 'device_credential_expired', 'Register this iPhone again')
 
     return install
   }
@@ -142,7 +167,7 @@ export function mountInstallationRoutes(
 
     if (!body.success) throw new AppError(400, 'invalid_request', 'Invalid request')
     const { installationId, credential, label, operations } = body.data
-    const registered = await deps
+    const found = await deps
       .installations()
       .register(
         c.get('userId'),
@@ -151,12 +176,12 @@ export function mountInstallationRoutes(
         deps.now(),
       )
 
-    if (!registered)
-      throw new AppError(409, 'device_app_installation_limit', 'Remove an iPhone first')
+    if (!found) throw new AppError(409, 'device_app_installation_limit', 'Remove an iPhone first')
+    const { registered, outcome } = await renewedIfDue(deps, found)
     const { install } = registered
 
     logEvent('info', 'mexerica.device_app.installation', {
-      outcome: registered.credential ? 'created' : 'kept',
+      outcome,
       operations: install.operations.length,
     })
     c.header('Cache-Control', 'no-store')

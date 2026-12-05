@@ -7,7 +7,12 @@ import { errorHandler } from '@/lib/errors'
 import { busBodyRelay, FETCH_MS } from './bodies'
 import { deviceAppHosts } from './devices'
 import { CREDENTIAL_HEADER } from './installation-routes'
-import { hashInstallationCredential, MAX_INSTALLATIONS } from './installations'
+import {
+  CREDENTIAL_RENEW_MS,
+  CREDENTIAL_TTL_MS,
+  hashInstallationCredential,
+  MAX_INSTALLATIONS,
+} from './installations'
 import {
   ALIVE_MS,
   CLAIM_WINDOW_MS,
@@ -374,6 +379,96 @@ describe('each install proves itself with its own secret', () => {
     expect(again.body.installationId).not.toBe(first.body.installationId)
     expect(String(again.body.credential)).toMatch(/^idc_/)
     expect(w.installations.rows).toHaveLength(2)
+  })
+})
+
+const code = async (res: Response) =>
+  ((await res.json()) as { error?: { code?: string } }).error?.code
+
+describe("an install's secret has a deadline and the open app renews it", () => {
+  test('a new secret works for CREDENTIAL_TTL_MS and then gets 401, waiting and answering', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    const [row] = w.installations.rows
+
+    expect(row?.credentialExpiresAt?.getTime()).toBe(w.now().getTime() + CREDENTIAL_TTL_MS)
+    expect((await next(root, phone)).status).toBe(204)
+    w.advance(CREDENTIAL_TTL_MS)
+    const waited = await next(root, phone)
+    const answered = await answer(root, phone, 'call-x')
+
+    expect([waited.status, answered.status]).toEqual([401, 401])
+    expect(await code(waited)).toBe('device_credential_expired')
+    expect(await code(answered)).toBe('device_credential_expired')
+  })
+
+  test('registering with the expired secret keeps the install and rotates the secret', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    const oldHash = w.installations.rows[0]?.credentialHash
+
+    w.advance(CREDENTIAL_TTL_MS + 1)
+    const renewed = await register(root, { installationId: phone.id, credential: phone.credential })
+    const fresh = { id: phone.id, credential: String(renewed.body.credential) }
+    const [row] = w.installations.rows
+
+    expect(renewed.status).toBe(200)
+    expect(renewed.body.installationId).toBe(phone.id)
+    expect(fresh.credential).toMatch(/^idc_[\w-]{43}$/)
+    expect(fresh.credential).not.toBe(phone.credential)
+    expect(w.installations.rows).toHaveLength(1)
+    expect(row?.credentialHash).not.toBe(oldHash)
+    expect(row?.credentialHash).toBe(hashInstallationCredential(fresh.credential))
+    expect(row?.credentialExpiresAt?.getTime()).toBe(w.now().getTime() + CREDENTIAL_TTL_MS)
+    expect((await next(root, phone)).status).toBe(403)
+    expect((await next(root, fresh)).status).toBe(204)
+    expect(
+      (await register(root, { installationId: phone.id, credential: phone.credential })).body
+        .installationId,
+    ).not.toBe(phone.id)
+  })
+
+  test('near the deadline the open app gets a new secret; before that it keeps its own', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    const again = { installationId: phone.id, credential: phone.credential }
+
+    w.advance(CREDENTIAL_TTL_MS - CREDENTIAL_RENEW_MS - 1)
+    expect((await register(root, again)).body.credential).toBeUndefined()
+    w.advance(2)
+    const renewed = await register(root, again)
+
+    expect(renewed.body.installationId).toBe(phone.id)
+    expect(String(renewed.body.credential)).toMatch(/^idc_/)
+    expect((await next(root, phone)).status).toBe(403)
+    expect(
+      (await next(root, { id: phone.id, credential: String(renewed.body.credential) })).status,
+    ).toBe(204)
+  })
+
+  test('an install made before deadlines keeps working and gets one on its next call', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    const row = w.installations.rows[0]
+    const forget = () => row && Reflect.deleteProperty(row, 'credentialExpiresAt')
+    const deadline = () => w.installations.rows[0]?.credentialExpiresAt?.getTime()
+
+    forget()
+    w.advance(CREDENTIAL_TTL_MS * 3)
+    expect((await next(root, phone)).status).toBe(204)
+    expect(deadline()).toBe(w.now().getTime() + CREDENTIAL_TTL_MS)
+    expect(row?.credentialHash).toBe(hashInstallationCredential(phone.credential))
+
+    forget()
+    const kept = await register(root, { installationId: phone.id, credential: phone.credential })
+
+    expect(kept.body.installationId).toBe(phone.id)
+    expect(kept.body.credential).toBeUndefined()
+    expect(deadline()).toBe(w.now().getTime() + CREDENTIAL_TTL_MS)
   })
 })
 

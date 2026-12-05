@@ -52,6 +52,17 @@ struct MexericaDeviceAppsTests {
         check(Wire.enrolled(Data(#"{"credential":"idc_s"}"#.utf8)) == nil, "no id, no install")
         check(Wire.credentialHeader == "x-mexerica-device-credential", "the header the server reads")
 
+        // Past its deadline the server answers 401 with its own code; registering again renews it.
+        let lapsed = Data(#"{"error":{"code":"device_credential_expired","message":"Register this iPhone again"}}"#.utf8)
+        check(Wire.credentialExpired(status: 401, lapsed), "an expired secret is renewed")
+        check(!Wire.credentialExpired(status: 403, Data(#"{"error":{"code":"device_credential_invalid"}}"#.utf8)), "a wrong secret is not renewed")
+        check(!Wire.credentialExpired(status: 401, Data(#"{"error":{"code":"unauthorized"}}"#.utf8)), "an ended session is not renewed")
+        check(!Wire.credentialExpired(status: 401, Data()), "a bare 401 is not renewed")
+        check(!Wire.credentialExpired(status: 200, lapsed), "only a 401")
+        let rotated = json(try! encoder.encode(Wire.Registration(installationId: "ios_abc", credential: "idc_old", label: "iPhone")))
+        check(rotated["credential"] as? String == "idc_old", "the renewal sends the expired secret with its id")
+        check(Wire.enrolled(Data(#"{"installationId":"ios_abc","credential":"idc_new"}"#.utf8)) == .init(id: "ios_abc", credential: "idc_new"), "the same install with a new secret")
+
         // The id and secret are kept per server and account; a secret goes back only where it came from.
         let cloud = URL(string: "https://api.mexerica.app")!
         let own = URL(string: "https://mexerica.example.org:8443/api")!
