@@ -30,6 +30,14 @@ export type ChatAnswerDeps = {
   store: Pick<ConnectionPolicyStore, 'read'>
   /** The Bot whose permissions this conversation runs with. */
   botOf(conversation: AgentConversation): Promise<string>
+  /** Answers the card with the verified text and wakes the bot that asked; refused once it closed. */
+  publish(args: {
+    conversation: AgentConversation
+    requestId: string
+    text: string
+    userId: string
+    teamId: string
+  }): Promise<void>
 }
 
 const field = (value: string) => stripPromptControlChars(value).replace(/\s+/gu, ' ').slice(0, 64)
@@ -59,13 +67,14 @@ export function chatAnswerText(args: {
 /**
  * The answer to a Mexerica Plugins card once the person connected, named and enabled it in the
  * app. The server reads every fact it tells the bot: the open card, the connection the person
- * manages and each Bot's saved permission; a Bot named without one is refused, not reported. The
- * app sends the text through the usual answer route, as the person's own answer.
+ * manages and each Bot's saved permission; a Bot named without one is refused, not reported. Only
+ * then is the card answered, here, with the text the server wrote: no other route can close it with
+ * words.
  */
 export async function answerChatConnect(
   input: ChatAnswer & { userId: string; teamId: string; role: string },
   deps: ChatAnswerDeps,
-): Promise<{ connection: string; bots: string[]; forThisBot: boolean; answer: { text: string } }> {
+): Promise<{ connection: string; bots: string[]; forThisBot: boolean }> {
   const { userId, teamId } = input
   const conversation = await deps.conversation(input.sessionId, userId, teamId)
 
@@ -103,12 +112,15 @@ export async function answerChatConnect(
   const forThisBot = named.includes(thisBot) || (await enabled(thisBot))
   const bots = forThisBot && !named.includes(thisBot) ? [...named, thisBot] : named
 
-  return {
-    connection: connection.connection,
-    bots,
-    forThisBot,
-    answer: { text: chatAnswerText({ connection, bots: bots.length, forThisBot }) },
-  }
+  await deps.publish({
+    conversation,
+    requestId: input.requestId,
+    text: chatAnswerText({ connection, bots: bots.length, forThisBot }),
+    userId,
+    teamId,
+  })
+
+  return { connection: connection.connection, bots, forThisBot }
 }
 
 export const defaultChatAnswerDeps: Pick<ChatAnswerDeps, 'conversation' | 'botOf'> = {

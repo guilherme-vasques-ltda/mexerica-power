@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { agent } from './router'
@@ -10,6 +11,7 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { setChatConnectPublisher } from '@/mexerica/chat-connect-publisher'
 
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -144,4 +146,18 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
   })
 
   return c.json({ ok: true })
+})
+
+// A Mexerica Plugins card is answered here too, once the server checked what the answer says.
+setChatConnectPublisher(async ({ conversation, requestId, text, userId, teamId }) => {
+  const { sender } = await createMessageMetadata(userId, 'nuphos')
+
+  await answerDecision({
+    conversation,
+    requestId,
+    answer: { text },
+    actor: { id: userId, displayName: sender.displayName, avatarURL: sender.avatarURL },
+    teamId,
+    verifiedChatConnect: true,
+  })
 })

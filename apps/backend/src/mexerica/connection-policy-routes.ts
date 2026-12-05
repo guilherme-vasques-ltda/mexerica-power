@@ -14,6 +14,7 @@ import { personalCredentials } from '@/models'
 
 import { chatConnectAvailable } from './chat-connect'
 import { answerChatConnect, chatAnswerBody, defaultChatAnswerDeps } from './chat-connect-answer'
+import { chatConnectPublisher } from './chat-connect-publisher'
 import { catalogConnectionKey } from './composio-action-parts'
 import { namedViews } from './composio-connection-routes'
 import { composioConnections } from './composio-connections'
@@ -58,8 +59,8 @@ export type ConnectionPolicyDeps = {
   managedConnections(userId: string, teamId: string, role: string): Promise<ManagedConnection[]>
   /** Brings older per bot choices over before this bot's permissions are read or saved. */
   prepareBot?(userId: string, teamId: string, botId: string): Promise<void>
-  /** How a Mexerica Plugins card's answer reads the conversation; the defaults read the database. */
-  chatAnswer?: Pick<ChatAnswerDeps, 'conversation' | 'botOf'>
+  /** How a Mexerica Plugins card's answer reads the conversation and answers it; none, no answers. */
+  chatAnswer?: Pick<ChatAnswerDeps, 'conversation' | 'botOf' | 'publish'>
   chatConnect?: () => boolean
 }
 
@@ -141,6 +142,20 @@ export const defaultConnectionPolicyDeps: ConnectionPolicyDeps = {
     isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId),
   managedConnections,
   prepareBot: migrateGmailBotOf,
+  chatAnswer: {
+    ...defaultChatAnswerDeps,
+    publish: async (args) => {
+      const publish = chatConnectPublisher()
+
+      if (!publish)
+        throw new AppError(
+          404,
+          'chat_connect_disabled',
+          'Connecting from the chat is not available',
+        )
+      await publish(args)
+    },
+  },
 }
 
 type PolicyView = {
@@ -175,7 +190,9 @@ export function createConnectionPolicyRoutes(
 
   // The answer the app sends to a Mexerica Plugins card once it connected, named and enabled it.
   app.post('/:teamId/chat-answer', zv('json', chatAnswerBody), async (c) => {
-    if (!(deps.chatConnect ?? chatConnectAvailable)()) {
+    const chatAnswer = deps.chatAnswer
+
+    if (!chatAnswer || !(deps.chatConnect ?? chatConnectAvailable)()) {
       throw new AppError(404, 'chat_connect_disabled', 'Connecting from the chat is not available')
     }
     const teamId = c.req.param('teamId')
@@ -188,7 +205,7 @@ export function createConnectionPolicyRoutes(
       await answerChatConnect(
         { ...c.req.valid('json'), userId, teamId, role },
         {
-          ...(deps.chatAnswer ?? defaultChatAnswerDeps),
+          ...chatAnswer,
           managedConnections: (user, team, teamRole) =>
             deps.managedConnections(user, team, teamRole),
           ownBot: (user, team, bot) => deps.ownBot(user, team, bot),

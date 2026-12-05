@@ -119,6 +119,8 @@ export async function answerDecision(args: {
   answer: DecisionAnswer
   actor: Actor
   teamId: string
+  /** Given only by the server once it checked what a Mexerica Plugins card's answer says. */
+  verifiedChatConnect?: true
 }): Promise<void> {
   const { conversation, requestId, actor, teamId } = args
   const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
@@ -130,7 +132,8 @@ export async function answerDecision(args: {
   if (
     (request.category === 'integration' &&
       (Boolean(request.providers?.length) || Boolean(request.credentials?.length))) ||
-    (request.category === 'credential' && !credentialChoice(request, args.answer))
+    (request.category === 'credential' && !credentialChoice(request, args.answer)) ||
+    (isChatConnectCard(request) && !args.verifiedChatConnect && !optionChoice(request, args.answer))
   )
     throw new AppError(400, 'decision_not_answerable', 'Answer this question in its own card')
   const asked = await placed(conversation, request)
@@ -285,6 +288,22 @@ async function tellAbout(
  * A credential question with options is a choice like any other: one of them, or words, as with
  * Other… (#4029). A secret card, or one with no options, asks for a value, which never enters here.
  */
+/** A Mexerica Plugins card: only the server's verified answer, or a plain option for an older app. */
+function isChatConnectCard(request: InputRequest): boolean {
+  return (request as { mexericaConnect?: unknown }).mexericaConnect !== undefined
+}
+
+function optionChoice(request: InputRequest, answer: DecisionAnswer): boolean {
+  const picked = answer.choices ?? []
+
+  return (
+    answer.text === undefined &&
+    answer.questions === undefined &&
+    picked.length > 0 &&
+    picked.every((choice) => request.options?.includes(choice))
+  )
+}
+
 function credentialChoice(request: InputRequest, answer: DecisionAnswer): boolean {
   if (request.secretName || request.questions?.length || !request.options?.length) return false
   if (answer.questions !== undefined) return false

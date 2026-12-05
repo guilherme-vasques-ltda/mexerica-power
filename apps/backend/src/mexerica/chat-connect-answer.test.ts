@@ -6,7 +6,11 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { chatAnswerText } from './chat-connect-answer'
-import { createConnectionPolicyRoutes } from './connection-policy-routes'
+import { setChatConnectPublisher } from './chat-connect-publisher'
+import {
+  createConnectionPolicyRoutes,
+  defaultConnectionPolicyDeps,
+} from './connection-policy-routes'
 
 import type { ConnectionPolicy } from './connection-policy'
 import type { ManagedConnection } from './connection-policy-routes'
@@ -131,6 +135,12 @@ function setup(
               : null,
           ),
         botOf: () => Promise.resolve(thisBot),
+        publish: ({ requestId, text, userId, teamId: team }) => {
+          if (userId !== owner.id || team !== teamId) return Promise.reject(new Error('wrong'))
+          answered.push({ text, requestId })
+
+          return Promise.resolve()
+        },
       },
     }),
   )
@@ -147,22 +157,13 @@ function setup(
       }),
     })
 
-    if (response.status === 200) {
-      const json = (await response.clone().json()) as { answer: { text: string } }
-
-      answered.push({
-        text: json.answer.text,
-        requestId: typeof body.requestId === 'string' ? body.requestId : 'req-1',
-      })
-    }
-
     return response
   }
 
   return { post, answered, read }
 }
 
-test('the answer says what the server read: the connection, its name and the Bots enabled', async () => {
+test('the server answers the card itself with what it read: the connection, its name and the Bots enabled', async () => {
   const { post, answered } = setup()
   const response = await post({})
 
@@ -171,7 +172,6 @@ test('the answer says what the server read: the connection, its name and the Bot
     connection: notion,
     bots: [thisBot],
     forThisBot: true,
-    answer: { text: expect.any(String) },
   })
   expect(answered).toHaveLength(1)
   expect(answered[0]!.requestId).toBe('req-1')
@@ -274,4 +274,24 @@ test('a Bot already enabled but left out of the list is still reported, never de
   expect(await response.json()).toMatchObject({ bots: [thisBot], forThisBot: true })
   expect(answered.at(-1)!.text).toContain('It is enabled for you')
   expect(answered.at(-1)!.text).toContain('Bots verified as enabled: 1.')
+})
+
+test('without the answer route loaded the server answers nothing, and it answers once set', async () => {
+  const publish = defaultConnectionPolicyDeps.chatAnswer!.publish
+  const args = {
+    conversation: conversation({ service: 'notion' }),
+    requestId: 'req-1',
+    text: 'x',
+    userId: owner.id,
+    teamId,
+  }
+
+  setChatConnectPublisher(null)
+  await expect(publish(args)).rejects.toThrow('not available')
+  const seen = mock(() => Promise.resolve())
+
+  setChatConnectPublisher(seen)
+  await publish(args)
+  expect(seen).toHaveBeenCalledWith(args)
+  setChatConnectPublisher(null)
 })
