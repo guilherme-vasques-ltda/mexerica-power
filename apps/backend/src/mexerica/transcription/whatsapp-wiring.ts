@@ -10,7 +10,7 @@ import { transcriptJustAsked } from './jobs'
 import { mongoTranscriptionKeyStore } from './key-store'
 import { TRANSCRIPTION_KEY_PROVIDER } from './keys'
 import { mediaOnOpen, resyncBridgeMedia, transcriptionIntake } from './media-sync'
-import { mongoJobQueue, startTranscriptionWorker } from './worker'
+import { mongoJobQueue, mongoMinuteBook, startTranscriptionWorker } from './worker'
 
 import type { MediaSyncDeps } from './media-sync'
 import type { OwnerKey } from './worker'
@@ -98,6 +98,7 @@ export function startWhatsappTranscription(wiring: Wiring): void {
     write: (target, media, transcript, options) =>
       writeTranscript(wiring.keys(), target, media, transcript, new Date(), options),
     queue: mongoJobQueue,
+    usage: mongoMinuteBook,
     log: wiring.log,
   })
 

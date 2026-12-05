@@ -43,6 +43,20 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
       collection('mexerica_transcription_quotas').deleteOne({ _id: userId }),
   },
   {
+    collection: 'mexerica_transcription_ledger',
+    holds: 'Managed transcription minutes each person used past the free ones, per month',
+    exported: false,
+    why: PERSONAL,
+    eraseAccount: (userId) => collection('mexerica_transcription_ledger').deleteMany({ userId }),
+  },
+  {
+    collection: 'mexerica_transcription_alerts',
+    holds: 'When the operator was last warned about managed transcription minutes',
+    exported: false,
+    why: 'A record of this server, not of a team',
+    keptBecause: 'It holds only one date',
+  },
+  {
     collection: 'mexerica_transcription_jobs',
     holds: 'Audio and video waiting to be transcribed, with the chat sealed',
     exported: false,

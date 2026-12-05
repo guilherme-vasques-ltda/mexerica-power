@@ -5,6 +5,7 @@
 import { fileByteLimit, uploadThroughBridge } from './bridge-media'
 import { openJob, openJobResult, sealJobResult } from './jobs'
 import { createTranscript, readTranscript, requestUpload } from './mamute'
+import { MANAGED_REVISION } from './usage'
 import { allowed } from './worker-deps'
 
 import type { JobResult, TranscriptionJob } from './jobs'
@@ -12,7 +13,7 @@ import type { TranscriptState as ProviderState } from './mamute'
 import type { JobQueue, WorkerDeps } from './worker-deps'
 import type { MessageMedia, TranscriptState } from '@/mexerica/whatsapp/inbox-transcript'
 
-export { mongoJobQueue } from './worker-deps'
+export { mongoJobQueue, mongoMinuteBook } from './worker-deps'
 export type { JobQueue, OwnerKey, WorkerDeps } from './worker-deps'
 
 /** A transcript not ready by then is given up. */
@@ -23,6 +24,8 @@ const MAX_ATTEMPTS = 5
 /** The bridge sends at most two media at once. */
 const PARALLEL = 2
 const TICK_MS = 2_000
+/** How often holds left by a stopped server are looked for, in ticks. */
+const SWEEP_TICKS = 150
 /** Before the PUT: nothing reached the provider, so another try is safe. */
 const TRANSIENT = new Set([
   'transcription_provider_unreachable',
@@ -51,14 +54,25 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
     return
   }
   const fence = job.claims ?? 0
+  // Whether this record holds managed minutes, given back or used once it ends.
+  let held = job.keyRevision === MANAGED_REVISION
   // The result is saved on the record first, under the lease, so a worker that lost the record
   // writes nothing and a crash before the message write is repaired by the next run.
-  const write = async (result: JobResult) => {
+  const write = async (result: JobResult, billedSeconds: number | null = null) => {
     try {
       await deps.write(target, media, result, { fence })
       // A text whose kind was turned off meanwhile stays only until the next run writes off.
       if (!(await deps.queue.finish(job, now(), result.state))) {
         await deps.queue.release(job, {}, now(), now())
+
+        return
+      }
+      if (held) {
+        const billed = result.state === 'done' ? (billedSeconds ?? job.seconds) : null
+
+        await deps.usage
+          .settle(job, billed, settings, now())
+          .catch(() => deps.log?.('transcription.usage_not_settled'))
       }
     } catch {
       deps.log?.('transcription.result_not_written')
@@ -87,7 +101,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
 
       return
     }
-    await write(result)
+    await write(result, done?.seconds ?? null)
   }
   const retry = async (change: Parameters<JobQueue['release']>[1] = {}) => {
     if (job.attempts + 1 >= MAX_ATTEMPTS) return end('failed')
@@ -145,6 +159,10 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
       const bridge = deps.bridge()
 
       if (!bridge) return await retry()
+      if (first.key.revision === MANAGED_REVISION) {
+        if (!(await deps.usage.reserve(job, settings, now()))) return await end('quota')
+        held = true
+      }
       const upload = await requestUpload(
         settings.apiUrl,
         first.key.key,
@@ -216,7 +234,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
 
 /** Polls the queue every few seconds, at most two records at once; returns its stop. */
 export function startTranscriptionWorker(deps: WorkerDeps): () => void {
-  const state = { running: 0, stopped: false }
+  const state = { running: 0, stopped: false, ticks: 0 }
   const tick = async (onlyCancelled: boolean) => {
     while (!state.stopped && state.running < PARALLEL) {
       const job = await deps.queue
@@ -241,6 +259,11 @@ export function startTranscriptionWorker(deps: WorkerDeps): () => void {
 
     // Without upload hosts nothing can be sent: records wait, and only cancelled ones end.
     if (settings.enabled) void tick(settings.uploadHosts.length === 0)
+    if (settings.enabled && state.ticks++ % SWEEP_TICKS === 0) {
+      void deps.usage
+        .releaseStale((deps.now ?? (() => new Date()))())
+        .catch(() => deps.log?.('transcription.usage_sweep_failed'))
+    }
   }, TICK_MS)
 
   timer.unref?.()
