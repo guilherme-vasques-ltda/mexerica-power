@@ -49,7 +49,7 @@ const defaults = (): DeviceAppToolDeps => ({
   hosts: (userId) => deviceAppHosts(userId),
   grants: mongoDeviceAppGrantStore(),
   liveTurn: async (ctx) =>
-    isRuntimeCall(ctx) && (await personTypedLastMessage(ctx.sessionId, ctx.userId)),
+    (await isRuntimeCall(ctx)) && (await personTypedLastMessage(ctx.sessionId, ctx.userId)),
   approve: (ctx, target, card) => approveDeviceAppCall(ctx, target, card),
   transport: unavailableTransport,
 })

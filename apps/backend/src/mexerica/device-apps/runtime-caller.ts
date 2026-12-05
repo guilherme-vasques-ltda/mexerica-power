@@ -1,16 +1,19 @@
 // Which runtime is calling the bot's tools (MEP-194). The conversation's MCP server accepts the
 // runtime's own token and also the person's other tokens (session, CLI); only the token the app's
-// chat minted for a turn the person sent there may reach their device apps. Set ahead of the Nuphos
-// /agent-sessions routes and read back by the device_app tool inside the same request.
+// chat minted for a turn the person sent there may reach their device apps, and only one minted
+// after the conversation last moved to another runtime, so the runtime it left behind cannot.
+// Set ahead of the Nuphos /agent-sessions routes and read back by the device_app tool inside the
+// same request.
 import { AsyncLocalStorage } from 'node:async_hooks'
 
 import { createMiddleware } from 'hono/factory'
 
+import { agentConversations } from '@/lib/agent/db/shared'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
-type RuntimeCaller = { userId: string; sessionId: string; teamId: string }
+type RuntimeCaller = { userId: string; sessionId: string; teamId: string; mintedAt: number }
 
 const callers = new AsyncLocalStorage<RuntimeCaller>()
 
@@ -27,8 +30,9 @@ export function runtimeCallerOf(
 
   if (!match || claims?.hum !== true || claims.act || claims.lim) return null
   if (claims.sid !== match[1] || claims.tid !== match[2]) return null
+  if (typeof claims.iat !== 'number') return null
 
-  return { userId: claims.sub, sessionId: claims.sid, teamId: claims.tid }
+  return { userId: claims.sub, sessionId: claims.sid, teamId: claims.tid, mintedAt: claims.iat }
 }
 
 export const runtimeCallerScope = createMiddleware(async (c, next) => {
@@ -38,18 +42,34 @@ export const runtimeCallerScope = createMiddleware(async (c, next) => {
   await callers.run(caller, next)
 })
 
-/** Whether this tool call comes from the runtime of the person's own turn in this conversation. */
-export function isRuntimeCall(ctx: PreviewToolContext): boolean {
-  const caller = callers.getStore()
-
-  return (
-    caller?.userId === ctx.userId &&
-    caller.sessionId === ctx.sessionId &&
-    caller.teamId === ctx.teamId
+/** When the conversation last moved to another runtime, if it ever did. */
+export async function runtimeMovedAt(sessionId: string): Promise<Date | undefined> {
+  const conversation = await agentConversations().findOne(
+    { sessionId },
+    { projection: { runtimeMigration: 1 } },
   )
+
+  return conversation?.runtimeMigration?.movedAt
 }
 
-/** Runs fn as if called by that runtime; for tests. */
-export function asRuntimeCall<T>(caller: RuntimeCaller, fn: () => T): T {
-  return callers.run(caller, fn)
+/** A token minted before the move belongs to the runtime the conversation left. */
+export function mintedSinceMove(mintedAt: number, movedAt: Date | undefined): boolean {
+  return !movedAt || mintedAt >= Math.floor(movedAt.getTime() / 1000)
+}
+
+/** Whether this tool call comes from the conversation's current runtime, on the person's turn. */
+export async function isRuntimeCall(
+  ctx: PreviewToolContext,
+  movedAt: (sessionId: string) => Promise<Date | undefined> = runtimeMovedAt,
+): Promise<boolean> {
+  const caller = callers.getStore()
+
+  if (
+    caller?.userId !== ctx.userId ||
+    caller.sessionId !== ctx.sessionId ||
+    caller.teamId !== ctx.teamId
+  )
+    return false
+
+  return mintedSinceMove(caller.mintedAt, await movedAt(ctx.sessionId))
 }

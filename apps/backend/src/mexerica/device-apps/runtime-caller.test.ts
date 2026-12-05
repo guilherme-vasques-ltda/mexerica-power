@@ -3,7 +3,12 @@ import { Hono } from 'hono'
 
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 
-import { isRuntimeCall, runtimeCallerOf, runtimeCallerScope } from './runtime-caller'
+import {
+  isRuntimeCall,
+  mintedSinceMove,
+  runtimeCallerOf,
+  runtimeCallerScope,
+} from './runtime-caller'
 
 const path = '/agent-sessions/bot-1/teams/team-1/mcp-tools'
 const ctx = { userId: 'user-ana', teamId: 'team-1', sessionId: 'bot-1', locale: 'pt-BR' }
@@ -18,9 +23,31 @@ const mint = (extra: Partial<Parameters<typeof mintPreviewMcpToken>[0]> = {}) =>
     ...extra,
   }).then((token) => `Bearer ${token}`)
 
+/** Each tool call the runtime makes with the token, against when the conversation last moved. */
+async function calls(authorization: string, movedAt: () => Date | undefined, times = 1) {
+  const app = new Hono()
+  const seen: boolean[] = []
+
+  app.use('/agent-sessions/*', runtimeCallerScope)
+  app.post('/agent-sessions/:sid/teams/:tid/mcp-tools', async (c) => {
+    const moved = () => Promise.resolve(movedAt())
+
+    seen.push(
+      await isRuntimeCall(ctx, moved),
+      await isRuntimeCall({ ...ctx, userId: 'user-bia' }, moved),
+    )
+
+    return c.json({})
+  })
+  for (let i = 0; i < times; i++)
+    await app.request(path, { method: 'POST', headers: { Authorization: authorization } })
+
+  return seen
+}
+
 describe('the runtime calling the bot tools', () => {
   test('is the turn token the app chat minted for the person', async () => {
-    expect(runtimeCallerOf(path, await mint())).toEqual({
+    expect(runtimeCallerOf(path, await mint())).toMatchObject({
       userId: 'user-ana',
       sessionId: 'bot-1',
       teamId: 'team-1',
@@ -41,19 +68,19 @@ describe('the runtime calling the bot tools', () => {
   })
 
   test('reaches the tool only inside that request, for the same person and conversation', async () => {
-    const app = new Hono()
-    const seen: boolean[] = []
+    expect(await calls(await mint(), () => undefined)).toEqual([true, false])
+    expect(await calls('Bearer cli-token', () => undefined)).toEqual([false, false])
+    expect(await isRuntimeCall(ctx, () => Promise.resolve(undefined))).toBe(false)
+  })
 
-    app.use('/agent-sessions/*', runtimeCallerScope)
-    app.post('/agent-sessions/:sid/teams/:tid/mcp-tools', (c) => {
-      seen.push(isRuntimeCall(ctx), isRuntimeCall({ ...ctx, userId: 'user-bia' }))
+  test('keeps working turn after turn on the same runtime, and stops once it moved away', async () => {
+    const token = await mint()
+    const before = new Date(Date.now() - 60_000)
+    const after = new Date(Date.now() + 60_000)
 
-      return c.json({})
-    })
-    await app.request(path, { method: 'POST', headers: { Authorization: await mint() } })
-    await app.request(path, { method: 'POST', headers: { Authorization: 'Bearer cli-token' } })
-
-    expect(seen).toEqual([true, false, false, false])
-    expect(isRuntimeCall(ctx)).toBe(false)
+    expect(await calls(token, () => before, 2)).toEqual([true, false, true, false])
+    expect(await calls(token, () => after)).toEqual([false, false])
+    expect(mintedSinceMove(100, new Date(100_000))).toBe(true)
+    expect(mintedSinceMove(99, new Date(100_000))).toBe(false)
   })
 })
