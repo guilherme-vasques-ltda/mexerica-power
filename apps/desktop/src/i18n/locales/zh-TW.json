@@ -1059,6 +1059,7 @@
   "Connect another account": "再連接一個帳號",
   "Connect apps to continue": "連接應用程式以繼續",
   "Connect compatible AI": "連接相容的 AI",
+  "Connect my {provider} account to {brand}.": "我想把我的 {provider} 帳號連接到 {brand}。",
   "Connect or enable a runtime in Settings → Computers.": "請前往「設定 → 電腦」連接或啟用執行環境。",
   "Connect other services with your own account. Allow each Bot in Bot details.": "用你自己的帳號連線其他服務。在 Bot 詳細資料中逐一允許 Bot。",
   "Connect runtime": "連接執行環境",

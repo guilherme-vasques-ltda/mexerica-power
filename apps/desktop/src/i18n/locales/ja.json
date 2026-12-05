@@ -1059,6 +1059,7 @@
   "Connect another account": "別のアカウントを接続",
   "Connect apps to continue": "続行するにはアプリを接続してください",
   "Connect compatible AI": "互換 AI を接続",
+  "Connect my {provider} account to {brand}.": "{provider} アカウントを {brand} に接続したいです。",
   "Connect or enable a runtime in Settings → Computers.": "［設定］→［コンピュータ］でランタイムを接続するか有効にしてください。",
   "Connect other services with your own account. Allow each Bot in Bot details.": "ほかのサービスを自分のアカウントで接続します。各 Bot の許可は Bot の詳細で行います。",
   "Connect runtime": "ランタイムを接続",
