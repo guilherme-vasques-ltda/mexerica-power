@@ -291,9 +291,25 @@ export class Accounts {
     return { cleared }
   }
 
+  /**
+   * `message.send` bound to one pairing attempt: refused without the generation it was meant for,
+   * so a reply never leaves by a number paired after it was written.
+   */
+  async reply(params: unknown): Promise<{ id: string }> {
+    if (typeof (params as { generation?: unknown } | null)?.generation !== 'number') {
+      throw new ProtocolError('bad_request', 'generation required')
+    }
+
+    return this.send(params)
+  }
+
   async send(params: unknown): Promise<{ id: string }> {
-    const { account: id, to, text, quote } = (params ?? {}) as Record<string, unknown>
+    const { account: id, to, text, quote, generation } = (params ?? {}) as Record<string, unknown>
     const account = this.running(id)
+
+    if (generation !== undefined && generation !== account.generation) {
+      throw new ProtocolError('stale_generation', 'another pairing attempt')
+    }
 
     if (!isJid(to)) throw new ProtocolError('bad_request', 'invalid recipient')
     if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT_LENGTH) {

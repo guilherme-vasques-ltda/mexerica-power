@@ -5,17 +5,22 @@ import { getTeamMembership } from '@/lib/identity'
 
 import { dialBridge } from './bridge-client'
 import { whatsappReady } from './capabilities'
+import { whatsappToolModule } from './bot-tools'
 import { mongoInbox } from './inbox'
+import { replyTarget } from './inbox-reply'
 import { mongoNumberStore } from './numbers'
 import { createMexericaWhatsappRoutes, ownBotOf } from './routes'
 import { WhatsappService } from './service'
 import { sessionSealKeys } from './session-crypto'
+import { mongoReplyList } from './reply-list'
+import { reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
 
 import type { Inbox } from './inbox'
 import type { WhatsappLink } from './routes'
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
+import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 let service: WhatsappService | undefined
 let inbox: Inbox | undefined
@@ -77,6 +82,30 @@ export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
     numbers: mongoNumberStore(),
     link: () => whatsappService(settings) ?? offline,
     inbox: whatsappInbox(settings),
+    replyList: mongoReplyList(),
     ownBot: ownBotOf,
   })
+}
+
+/** The bot's tools for its own WhatsApp; none while the area is off or the bot has no number. */
+export function whatsappBotTools(ctx: PreviewToolContext, settings = config.mexericaWhatsapp) {
+  const keys = () => sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
+
+  return whatsappToolModule(
+    {
+      ready: () => whatsappReady(settings),
+      numbers: mongoNumberStore(),
+      inbox: () => whatsappInbox(settings),
+      target: (botId, contactId, inReplyTo) => replyTarget(keys(), botId, contactId, inReplyTo),
+      reserve: reserveReply,
+      send: async (params) => {
+        const link = whatsappService(settings)
+
+        if (!link) throw Object.assign(new Error('WhatsApp is off'), { code: 'bridge_unavailable' })
+
+        return link.bridge().request('message.reply', params)
+      },
+    },
+    ctx,
+  )
 }
