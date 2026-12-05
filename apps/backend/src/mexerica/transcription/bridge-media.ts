@@ -1,7 +1,8 @@
 import { AppError } from '@/lib/errors'
 
-import { signedUploadUrl } from './mamute'
+import { issuedUploadUrl } from './mamute'
 
+import type { SignedUpload } from './mamute'
 import type { TranscriptionMedia } from './settings'
 import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
 
@@ -28,19 +29,19 @@ export async function allowBridgeMedia(
 }
 
 /**
- * Has the bridge send one received media to the provider. The link is checked again here, right
- * before it leaves, against the operator's hosts: only a link the provider signed goes out.
+ * Has the bridge send one received media to the provider. The link only comes from an upload the
+ * provider's authenticated answer created, checked again here against the operator's hosts.
  */
 export async function uploadThroughBridge(
   bridge: Bridge,
-  upload: {
+  media: {
     account: string
     generation: number
     chat: string
     id: string
-    uploadUrl: URL
     maxBytes: number
   },
+  upload: SignedUpload,
   hosts: readonly string[],
 ): Promise<number> {
   if (!bridgeUploadsMedia(bridge)) {
@@ -50,16 +51,16 @@ export async function uploadThroughBridge(
       'The WhatsApp bridge cannot send media',
     )
   }
-  const uploadUrl = signedUploadUrl(upload.uploadUrl.toString(), hosts)
+  const uploadUrl = issuedUploadUrl(upload, hosts)
   const answer = (await bridge.request(
     'media.upload',
     {
-      account: upload.account,
-      generation: upload.generation,
-      chat: upload.chat,
-      id: upload.id,
+      account: media.account,
+      generation: media.generation,
+      chat: media.chat,
+      id: media.id,
       uploadUrl: uploadUrl.toString(),
-      maxBytes: upload.maxBytes,
+      maxBytes: media.maxBytes,
     },
     UPLOAD_TIMEOUT_MS,
   )) as { bytes?: unknown } | null
@@ -70,7 +71,7 @@ export async function uploadThroughBridge(
     typeof bytes !== 'number' ||
     !Number.isSafeInteger(bytes) ||
     bytes < 1 ||
-    bytes > upload.maxBytes
+    bytes > media.maxBytes
   ) {
     throw new AppError(502, 'transcription_upload_failed', 'The media did not reach the provider')
   }

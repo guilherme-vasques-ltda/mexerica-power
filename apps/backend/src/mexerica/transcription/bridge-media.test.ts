@@ -1,11 +1,30 @@
 import { describe, expect, test } from 'bun:test'
 
 import { allowBridgeMedia, bridgeUploadsMedia, uploadThroughBridge } from './bridge-media'
+import { requestUpload } from './mamute'
+
+import type { SignedUpload } from './mamute'
 
 const HOSTS = ['uploads.example.test']
-const SIGNED = new URL(
-  'https://uploads.example.test/in/abc?X-Amz-Algorithm=A&X-Amz-Credential=c&X-Amz-Date=d&X-Amz-Expires=1&X-Amz-SignedHeaders=host&X-Amz-Signature=s',
-)
+const SIGNED =
+  'https://uploads.example.test/in/abc?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIDEXAMPLE000000%2F20261205%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261205T000000Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Signature=' +
+  'a'.repeat(64)
+const MEDIA = {
+  account: 'bot_1',
+  generation: 3,
+  chat: '5511@s.whatsapp.net',
+  id: 'A1',
+  maxBytes: 100_000,
+}
+
+/** An upload made the only way the code allows: from the provider's answer. */
+function providerUpload(hosts: readonly string[] = HOSTS): Promise<SignedUpload> {
+  return requestUpload('https://api.example.test', 'k', hosts, () =>
+    Promise.resolve(
+      new Response(JSON.stringify({ data: { uploadUrl: SIGNED, uploadKey: 'in/abc' } })),
+    ),
+  )
+}
 
 function bridge(features: string[], bytes: unknown = 2048) {
   const calls: { method: string; params: unknown; timeoutMs?: number }[] = []
@@ -28,37 +47,19 @@ describe('the bridge media calls', () => {
     expect(bridgeUploadsMedia(old)).toBe(false)
     await allowBridgeMedia(old, 'bot_1', 3, ['audio'])
     await expect(
-      uploadThroughBridge(
-        old,
-        {
-          account: 'bot_1',
-          generation: 3,
-          chat: '5511@s.whatsapp.net',
-          id: 'A1',
-          uploadUrl: SIGNED,
-          maxBytes: 100_000,
-        },
-        HOSTS,
-      ),
-    ).rejects.toMatchObject({ code: 'transcription_bridge_outdated' })
+      uploadThroughBridge(old, MEDIA, await providerUpload(), HOSTS),
+    ).rejects.toMatchObject({
+      code: 'transcription_bridge_outdated',
+    })
     expect(old.calls).toEqual([])
   })
 
   test('an answer without a plausible size is a failed upload, not a success', async () => {
+    const upload = await providerUpload()
+
     for (const bytes of [null, 0, -1, 1.5, 'x', 100_001]) {
       await expect(
-        uploadThroughBridge(
-          bridge(['media.upload'], bytes),
-          {
-            account: 'bot_1',
-            generation: 3,
-            chat: '5511@s.whatsapp.net',
-            id: 'A1',
-            uploadUrl: SIGNED,
-            maxBytes: 100_000,
-          },
-          HOSTS,
-        ),
+        uploadThroughBridge(bridge(['media.upload'], bytes), MEDIA, upload, HOSTS),
       ).rejects.toMatchObject({ code: 'transcription_upload_failed' })
     }
   })
@@ -67,18 +68,7 @@ describe('the bridge media calls', () => {
     const current = bridge(['media.upload'])
 
     await allowBridgeMedia(current, 'bot_1', 3, ['audio'])
-    const bytes = await uploadThroughBridge(
-      current,
-      {
-        account: 'bot_1',
-        generation: 3,
-        chat: '5511@s.whatsapp.net',
-        id: 'A1',
-        uploadUrl: SIGNED,
-        maxBytes: 100_000,
-      },
-      HOSTS,
-    )
+    const bytes = await uploadThroughBridge(current, MEDIA, await providerUpload(), HOSTS)
 
     expect(bytes).toBe(2048)
     expect(current.calls[0]).toEqual({
@@ -88,34 +78,31 @@ describe('the bridge media calls', () => {
     })
     expect(current.calls[1]).toMatchObject({
       method: 'media.upload',
-      params: { generation: 3, chat: '5511@s.whatsapp.net', uploadUrl: SIGNED.toString() },
+      params: { generation: 3, chat: '5511@s.whatsapp.net', uploadUrl: SIGNED },
     })
     expect(current.calls[1]!.timeoutMs).toBeGreaterThan(5 * 60_000)
   })
 
-  test('a link outside the operator hosts never reaches the bridge', async () => {
+  test('only an upload the provider answer created reaches the bridge, never a loose link', async () => {
     const current = bridge(['media.upload'])
-    const upload = {
-      account: 'bot_1',
-      generation: 3,
-      chat: '5511@s.whatsapp.net',
-      id: 'A1',
-      maxBytes: 100,
-    }
+    const issued = await providerUpload()
 
-    for (const url of [
-      'https://evil.test/in?sig=1',
-      'https://uploads.example.test:8443/in?sig=1',
-      'https://uploads.example.test/in',
-      'https://uploads.example.test/in?anything=1',
+    for (const loose of [
+      { uploadUrl: SIGNED, uploadKey: 'in/abc' },
+      { ...issued },
+      Object.freeze({ uploadUrl: SIGNED, uploadKey: 'in/abc' }),
     ]) {
-      await expect(
-        uploadThroughBridge(current, { ...upload, uploadUrl: new URL(url) }, HOSTS),
-      ).rejects.toMatchObject({ code: 'transcription_upload_refused' })
+      await expect(uploadThroughBridge(current, MEDIA, loose, HOSTS)).rejects.toMatchObject({
+        code: 'transcription_upload_refused',
+      })
     }
-    await expect(
-      uploadThroughBridge(current, { ...upload, uploadUrl: SIGNED }, []),
-    ).rejects.toMatchObject({ code: 'transcription_upload_refused' })
+    expect(() => {
+      ;(issued as { uploadUrl: string }).uploadUrl = 'https://uploads.example.test/other'
+    }).toThrow()
+    expect(issued.uploadUrl).toBe(SIGNED)
+    await expect(uploadThroughBridge(current, MEDIA, issued, [])).rejects.toMatchObject({
+      code: 'transcription_upload_refused',
+    })
     expect(current.calls).toEqual([])
   })
 })

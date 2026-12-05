@@ -2,8 +2,11 @@ import { AppError } from '@/lib/errors'
 
 import type { Upstream } from '@/mexerica/voice/keys'
 
-/** A link the provider signed for one upload: checked here before the bridge may PUT to it. */
-export type SignedUpload = { uploadUrl: URL; uploadKey: string }
+/**
+ * A link the provider signed for one upload. Only `requestUpload` makes one, from the provider's
+ * authenticated answer, and it cannot be changed afterwards.
+ */
+export type SignedUpload = Readonly<{ uploadUrl: string; uploadKey: string }>
 
 export type TranscriptState =
   | { status: 'pending'; id: string }
@@ -19,31 +22,55 @@ const MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 const PENDING = new Set(['queued', 'processing'])
 const FAILED = new Set(['error', 'failed'])
 /**
- * The shape of the pre-signed formats accepted, S3 Signature V4 and Google Cloud Storage V4. It is
- * not proof of a valid signature: the link must also come from the provider's authenticated answer
- * and point to an allowed host.
+ * The structure of the pre-signed formats accepted, S3 Signature V4 and Google Cloud Storage V4. It
+ * is not proof of a valid signature: the link must also come from the provider's authenticated
+ * answer and point to an allowed host.
  */
-const SIGNATURES = [
-  [
-    'X-Amz-Algorithm',
-    'X-Amz-Credential',
-    'X-Amz-Date',
-    'X-Amz-Expires',
-    'X-Amz-SignedHeaders',
-    'X-Amz-Signature',
-  ],
-  [
-    'X-Goog-Algorithm',
-    'X-Goog-Credential',
-    'X-Goog-Date',
-    'X-Goog-Expires',
-    'X-Goog-SignedHeaders',
-    'X-Goog-Signature',
-  ],
+const FORMATS = [
+  {
+    prefix: 'X-Amz-',
+    algorithm: 'AWS4-HMAC-SHA256',
+    credential: /^[A-Za-z0-9]{16,128}\/(\d{8})\/[a-z0-9-]{1,32}\/s3\/aws4_request$/,
+    signature: /^[0-9a-f]{64}$/,
+  },
+  {
+    prefix: 'X-Goog-',
+    algorithm: 'GOOG4-RSA-SHA256',
+    credential: /^[^/\s]{1,256}\/(\d{8})\/[a-z0-9-]{1,32}\/storage\/goog4_request$/,
+    signature: /^(?:[0-9a-f]{2}){128,512}$/,
+  },
 ] as const
+const SIGNED_AT = /^(\d{8})T\d{6}Z$/
+const EXPIRES = /^[1-9]\d{0,5}$/
+const MAX_EXPIRES_SECONDS = 604_800
+const SIGNED_HEADERS = /^[a-z0-9-]+(?:;[a-z0-9-]+)*$/
+const issued = new WeakSet<SignedUpload>()
 
-const signed = (url: URL) =>
-  SIGNATURES.some((fields) => fields.every((field) => Boolean(url.searchParams.get(field)?.trim())))
+function signed(url: URL): boolean {
+  return FORMATS.some(({ prefix, algorithm, credential, signature }) => {
+    const field = (name: string) => {
+      const values = url.searchParams.getAll(prefix + name)
+
+      return values.length === 1 ? values[0]! : null
+    }
+    const date = SIGNED_AT.exec(field('Date') ?? '')
+    const scope = credential.exec(field('Credential') ?? '')
+    const expires = field('Expires') ?? ''
+    const headers = field('SignedHeaders') ?? ''
+
+    return (
+      field('Algorithm') === algorithm &&
+      date !== null &&
+      scope !== null &&
+      scope[1] === date[1] &&
+      EXPIRES.test(expires) &&
+      Number(expires) <= MAX_EXPIRES_SECONDS &&
+      SIGNED_HEADERS.test(headers) &&
+      headers.split(';').includes('host') &&
+      signature.test(field('Signature') ?? '')
+    )
+  })
+}
 
 const unavailable = () =>
   new AppError(
@@ -158,6 +185,22 @@ async function call(
   return { status: response.status, data }
 }
 
+/**
+ * The checked link of an upload `requestUpload` made, checked once more against the operator's
+ * hosts. Any other object, even one with the same fields, is refused.
+ */
+export function issuedUploadUrl(upload: SignedUpload, hosts: readonly string[]): URL {
+  if (!issued.has(upload)) {
+    throw new AppError(
+      502,
+      'transcription_upload_refused',
+      'The provider gave an unexpected upload link',
+    )
+  }
+
+  return signedUploadUrl(upload.uploadUrl, hosts)
+}
+
 /** Asks the provider for a one-time upload link and checks it against the operator's hosts. */
 export async function requestUpload(
   apiUrl: string,
@@ -170,7 +213,14 @@ export async function requestUpload(
 
   if (typeof uploadKey !== 'string' || !UPLOAD_KEY.test(uploadKey)) throw unavailable()
 
-  return { uploadUrl: signedUploadUrl(data?.uploadUrl, hosts), uploadKey }
+  const upload: SignedUpload = Object.freeze({
+    uploadUrl: signedUploadUrl(data?.uploadUrl, hosts).toString(),
+    uploadKey,
+  })
+
+  issued.add(upload)
+
+  return upload
 }
 
 /**

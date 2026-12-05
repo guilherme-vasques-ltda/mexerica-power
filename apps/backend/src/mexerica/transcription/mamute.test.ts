@@ -4,8 +4,9 @@ import { createTranscript, readTranscript, requestUpload, signedUploadUrl } from
 
 const API = 'https://api.example.test'
 const HOSTS = ['uploads.example.test']
-const SIGNED =
-  'https://uploads.example.test/in/uploads/abc?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=c&X-Amz-Date=20261205T000000Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Signature=abc'
+const AMZ_SIG = 'a'.repeat(64)
+const SIGNED = `https://uploads.example.test/in/uploads/abc?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIDEXAMPLE000000%2F20261205%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261205T000000Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Signature=${AMZ_SIG}`
+const GOOG = `https://uploads.example.test/x?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Credential=svc%40project.iam.gserviceaccount.com%2F20261205%2Fauto%2Fstorage%2Fgoog4_request&X-Goog-Date=20261205T000000Z&X-Goog-Expires=900&X-Goog-SignedHeaders=content-type%3Bhost&X-Goog-Signature=${'0f'.repeat(256)}`
 
 function provider(answers: [number, unknown][]) {
   const seen: { url: string; init: RequestInit }[] = []
@@ -32,21 +33,38 @@ describe('signed upload links', () => {
       `${SIGNED}#x`,
       'https://uploads.example.test.evil.test/in?sig=1',
       'https://uploads.example.test/in?anything=1',
-      SIGNED.replace('X-Amz-Signature=abc', 'X-Amz-Signature='),
-      SIGNED.replace('&X-Amz-Credential=c', ''),
+      SIGNED.replace(`X-Amz-Signature=${AMZ_SIG}`, 'X-Amz-Signature='),
+      SIGNED.replace(AMZ_SIG, 'A'.repeat(64)),
+      SIGNED.replace(AMZ_SIG, 'a'.repeat(63)),
+      SIGNED.replace('AWS4-HMAC-SHA256', 'AWS4-HMAC-SHA1'),
+      SIGNED.replace('AWS4-HMAC-SHA256', 'GOOG4-RSA-SHA256'),
+      SIGNED.replace('%2Fs3%2F', '%2Fiam%2F'),
+      SIGNED.replace('aws4_request', 'aws5_request'),
+      SIGNED.replace(
+        'X-Amz-Credential=AKIDEXAMPLE000000%2F20261205',
+        'X-Amz-Credential=AKIDEXAMPLE000000%2F20261204',
+      ),
+      SIGNED.replace('X-Amz-Date=20261205T000000Z', 'X-Amz-Date=2026-12-05'),
+      SIGNED.replace('X-Amz-Expires=3600', 'X-Amz-Expires=0'),
+      SIGNED.replace('X-Amz-Expires=3600', 'X-Amz-Expires=604801'),
+      SIGNED.replace('X-Amz-Expires=3600', 'X-Amz-Expires=1e3'),
+      SIGNED.replace('X-Amz-SignedHeaders=host', 'X-Amz-SignedHeaders=content-type'),
+      SIGNED.replace('X-Amz-SignedHeaders=host', 'X-Amz-SignedHeaders=Host'),
+      `${SIGNED}&X-Amz-Signature=${AMZ_SIG}`,
+      SIGNED.replace('&X-Amz-Credential=', '&X-Amz-Nope='),
       SIGNED.replace('&X-Amz-SignedHeaders=host', ''),
+      GOOG.replace('GOOG4-RSA-SHA256', 'GOOG4-HMAC-SHA256'),
+      GOOG.replace('0f'.repeat(256), '0f'.repeat(127)),
+      GOOG.replace('0f'.repeat(256), 'zz'.repeat(256)),
+      GOOG.replace('%2Fstorage%2F', '%2Fs3%2F'),
+      SIGNED.replace(/X-Amz-/g, 'X-Goog-'),
       'nope',
       7,
     ]) {
       expect(() => signedUploadUrl(bad, HOSTS)).toThrow('unexpected upload link')
     }
     expect(() => signedUploadUrl(SIGNED, [])).toThrow('unexpected upload link')
-    expect(
-      signedUploadUrl(
-        'https://uploads.example.test/x?X-Goog-Algorithm=a&X-Goog-Credential=c&X-Goog-Date=d&X-Goog-Expires=1&X-Goog-SignedHeaders=host&X-Goog-Signature=s',
-        HOSTS,
-      ).hostname,
-    ).toBe('uploads.example.test')
+    expect(signedUploadUrl(GOOG, HOSTS).hostname).toBe('uploads.example.test')
   })
 })
 
@@ -58,7 +76,8 @@ describe('the provider client', () => {
     const upload = await requestUpload(API, 'mamute-key', HOSTS, upstream)
 
     expect(upload.uploadKey).toBe('in/uploads/abc')
-    expect(upload.uploadUrl.toString()).toBe(SIGNED)
+    expect(upload.uploadUrl).toBe(SIGNED)
+    expect(Object.isFrozen(upload)).toBe(true)
     expect(seen[0]!.url).toBe(`${API}/v1/transcripts/upload`)
     expect(seen[0]!.init.method).toBe('POST')
     expect(new Headers(seen[0]!.init.headers).get('Authorization')).toBe('mamute-key')
