@@ -38,6 +38,9 @@ const OFF: MexericaBotStorageSettings = {
   maxFileBytes: 100 * MiB,
   trashDays: 30,
   concurrentUploads: 4,
+  s3: false,
+  s3Endpoints: [],
+  encryptionKeyId: 'v1',
 }
 
 export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
@@ -55,7 +58,6 @@ export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
     }),
     // Without the key that seals a person's bucket keys, the option is not offered at all.
     s3:
-      enabled &&
       bool('MEXERICA_BOT_STORAGE_S3', false) &&
       Boolean(optional('MEXERICA_BOT_STORAGE_ENCRYPTION_KEY')),
     s3Endpoints: optionalList('MEXERICA_BOT_STORAGE_S3_ENDPOINTS'),

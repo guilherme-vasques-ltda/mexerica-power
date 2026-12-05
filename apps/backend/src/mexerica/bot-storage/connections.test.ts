@@ -6,7 +6,11 @@ import { BotStorageError } from './files'
 
 import type { StorageConnection } from './types'
 
-const settings = { s3: true, s3Endpoints: ['http://minio.internal:9000'], encryptionKeyId: 'v1' }
+const settings = {
+  s3: true,
+  s3Endpoints: ['http://minio.internal:9000', 'http://10.0.0.5:9000', 'http://localhost:9000'],
+  encryptionKeyId: 'v1',
+}
 const R2 = 'https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com'
 
 function refused(input: Parameters<typeof connectionTarget>[1]) {
@@ -53,7 +57,7 @@ test('each known service may only call its own host, over https', () => {
     expect(refused(bad)).toBe('storage_connection_invalid')
 })
 
-test('another S3 server only when the operator listed it, and then on any network', () => {
+test('another S3 server only when the operator listed it, and never on a private address', () => {
   expect(
     connectionTarget(settings, { service: 's3', endpoint: 'http://minio.internal:9000/' }),
   ).toEqual({ endpoint: 'http://minio.internal:9000', region: 'us-east-1' })
@@ -61,6 +65,12 @@ test('another S3 server only when the operator listed it, and then on any networ
     'storage_connection_invalid',
   )
   expect(refused({ service: 's3', endpoint: 'https://s3.example.test' })).toBe(
+    'storage_connection_invalid',
+  )
+  expect(refused({ service: 's3', endpoint: 'http://10.0.0.5:9000' })).toBe(
+    'storage_connection_invalid',
+  )
+  expect(refused({ service: 's3', endpoint: 'http://localhost:9000' })).toBe(
     'storage_connection_invalid',
   )
 })

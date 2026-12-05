@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { privateHostReason } from '@/lib/net/safe-outbound'
+
 import { BotStorageError } from './files'
 
 import type { S3BucketOptions } from './providers/s3'
@@ -90,7 +92,7 @@ export function connectionTarget(
       }
     })
 
-    if (!allowed) invalid('This server does not allow that address')
+    if (!allowed || privateHostReason(url)) invalid('This server does not allow that address')
 
     // The operator frees the address, never a private network: where it resolves is checked too.
     return { endpoint: url.origin, region: input.region ?? 'us-east-1' }

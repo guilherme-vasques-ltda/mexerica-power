@@ -69,14 +69,13 @@ describe.skipIf(!endpoint)('a bucket on an S3-compatible server', () => {
       await expect(bucketProvider.write(bad, stream('x'), 1)).rejects.toThrow('invalid storage key')
   })
 
-  test('a server the operator listed is still refused when it resolves to a private address', async () => {
-    const listed = connectionTarget(
-      { s3: true, s3Endpoints: [endpoint!], encryptionKeyId: 'v1' },
-      { service: 's3', endpoint: endpoint! },
-    )
-    const guarded = new S3BucketProvider({ ...options, ...listed, lookup: listed.lookup })
-
-    await expect(guarded.read(key)).rejects.toThrow('not allowed')
+  test('a server the operator listed is still refused when it is a private address', () => {
+    expect(() =>
+      connectionTarget(
+        { s3: true, s3Endpoints: [endpoint!], encryptionKeyId: 'v1' },
+        { service: 's3', endpoint: endpoint! },
+      ),
+    ).toThrow('does not allow')
   })
 
   test('without the operator listing it, a name that resolves to a private address is refused', async () => {
