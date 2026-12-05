@@ -43,7 +43,7 @@ export function toUiMessages(messages: Message[]): unknown[] {
           ]
         }
         if (p.type === 'cloud-setup-handoff')
-          return [{ type: 'text', text: cloudSetupInstruction(p) }]
+          return [{ type: 'data-model-context', data: { text: cloudSetupInstruction(p) } }]
         if (p.type === 'transfer-upload') {
           // Only ready uploads with a real group id are pullable. Skip optimistic
           // (uploading) or failed parts — otherwise the agent would be told to

@@ -1189,6 +1189,8 @@ Inherited files modified so the cloud-account setup shortcut shows a short line 
 the chat and hands the bot its full instruction in a part the chat never draws
 (additions only):
 
+- apps/backend/src/lib/claude-code-preview/preview-history-preamble.ts
+- apps/backend/src/routes/agent/chat-preview-prepare.ts
 - apps/desktop/src/app/workspace/useWorkspaceScopeActions.tsx
 - apps/desktop/src/components/agent/panel/attachments.ts
 - apps/desktop/src/components/agent/panel/composerMentionChips.ts

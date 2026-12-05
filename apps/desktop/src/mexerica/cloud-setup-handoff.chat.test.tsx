@@ -34,15 +34,17 @@ const HIDDEN = [
   'Nuphos',
 ]
 
-test('the model gets the visible line plus the whole instruction in one more text part', () => {
-  const [sent] = toUiMessages([message]) as { parts: { type: string; text: string }[] }[]
+test('the request carries the visible line and the instruction as a data part, never as text', () => {
+  const [sent] = toUiMessages([message]) as {
+    parts: { type: string; text?: string; data?: unknown }[]
+  }[]
 
   assert.deepEqual(
     sent!.parts.map((part) => part.type),
-    ['text', 'text'],
+    ['text', 'data-model-context'],
   )
   assert.equal(sent!.parts[0]!.text, visible)
-  assert.equal(sent!.parts[1]!.text, cloudSetupInstruction(handoff))
+  assert.deepEqual(sent!.parts[1]!.data, { text: cloudSetupInstruction(handoff) })
 })
 
 test('the part survives a save and reload, and an unknown or damaged one is dropped', () => {
