@@ -322,6 +322,7 @@ struct MexericaBotFilesView: View {
                 .accessibilityIdentifier("mexerica-files-deletion")
             if !request.reason.isEmpty { Text("“\(request.reason)”").font(.caption) }
             Text("What will be lost: \(BotFilesFormat.count(request.fileIds.count)), \(BotFilesFormat.size(request.bytes)). This cannot be undone.")
+            Text("If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.").font(.caption)
             ForEach(found.prefix(10)) { file in
                 Text("• \(file.name) · \(BotFilesFormat.size(file.size))").font(.caption).lineLimit(1)
             }
@@ -347,11 +348,13 @@ struct MexericaBotFilesView: View {
         switch asked {
         case .file(let file):
             title = String(localized: "Delete “\(file.name)” for good?")
-            message = String(localized: "This cannot be undone. The file is deleted for good and cannot be recovered.")
+            message = String(localized: "This cannot be undone. The file is deleted for good and cannot be recovered.") + "\n\n"
+                + String(localized: "If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.")
             action = { try await api.delete(file.id) }
         case .deletion(let request):
             title = String(localized: "Delete these files for good?")
             message = String(localized: "This cannot be undone. \(BotFilesFormat.count(request.fileIds.count)) (\(BotFilesFormat.size(request.bytes))) will be deleted for good and cannot be recovered.")
+                + "\n\n" + String(localized: "If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.")
             action = { try await api.confirmDeletion(request.id) }
         case .trash(let snapshot):
             title = String(localized: "Empty the trash?")

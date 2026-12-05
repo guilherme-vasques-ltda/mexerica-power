@@ -105,6 +105,16 @@ enum BotStorageTests {
         }
         check(sources.count == 3, "the screen's three files are checked")
 
+        // A bucket of the person's own: the three places that delete for good say what stays with its owner, in every language.
+        let note = "If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket."
+        let screen = sources.first { $0.hasSuffix("BotFilesView.swift") }.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? ""
+        check(screen.components(separatedBy: "\"" + note + "\"").count - 1 == 3, "the bucket note is in the file, request and card deletions")
+        let catalog = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "Shared/Localizable.xcstrings")))) as? [String: Any]
+        let noted = ((catalog?["strings"] as? [String: Any])?[note] as? [String: Any])?["localizations"] as? [String: [String: [String: String]]]
+        check(Set(noted?.keys.map { $0 } ?? []) == ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-Hans", "zh-Hant"], "the bucket note in every language")
+        check(noted?["pt-BR"]?["stringUnit"]?["value"] == "Se os arquivos estão num bucket próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono do bucket.",
+              "the bucket note in Portuguese")
+
         // Listings, usage, requests.
         let file = #"{"id":"f1","folder":"gerados","name":"a.pdf","size":2048,"state":"ready","origin":"bot","createdAt":"2026-12-01T10:00:00.000Z","updatedAt":"2026-12-01T10:00:00.000Z"}"#
         let listing = FileListing.parse(data(#"{"files":["# + file + #",{"id":3}],"folders":["rel",4],"canWrite":true}"#))

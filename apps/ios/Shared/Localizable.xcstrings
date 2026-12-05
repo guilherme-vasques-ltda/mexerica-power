@@ -28422,6 +28422,64 @@
         }
       }
     },
+    "If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si los archivos están en un bucket propio, las versiones antiguas y las copias que queden allí siguen a cargo de quien sea dueño del bucket."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si ces fichiers sont dans votre propre bucket, les anciennes versions et les copies qui y restent demeurent sous la responsabilité du propriétaire du bucket."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jika file ini ada di bucket milik sendiri, versi lama dan salinan yang tersisa di sana tetap berada di tangan pemilik bucket tersebut."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらのファイルが独自のバケットにある場合、そこに残る古いバージョンやコピーはバケットの所有者のもとに残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일이 자체 버킷에 있다면, 그곳에 남은 이전 버전과 복사본은 버킷 소유자의 몫으로 남습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se os arquivos estão num bucket próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono do bucket."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากไฟล์เหล่านี้อยู่ในบักเก็ตของคุณเอง เวอร์ชันเก่าและสำเนาที่เหลืออยู่ในนั้นจะยังอยู่ในความดูแลของเจ้าของบักเก็ต"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果这些文件存放在你自己的存储桶中，其中留下的旧版本和副本仍由该存储桶的所有者掌管。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果這些檔案存放在你自己的儲存貯體中，其中留下的舊版本和副本仍由該儲存貯體的擁有者掌管。"
+          }
+        }
+      }
+    },
     "If you lose your authenticator, each code signs you in once. They are shown only now." : {
       "localizations" : {
         "es" : {
