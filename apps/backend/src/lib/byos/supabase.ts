@@ -200,7 +200,7 @@ export async function executeSupabaseTool(
       502,
       'supabase_tool_failed',
       // The upstream error text can echo request URLs, so only Composio's log id goes out.
-      `Supabase denied or could not complete this read (Composio log ${typeof result.log_id === 'string' ? result.log_id : 'unavailable'}).`,
+      `Supabase denied or could not complete this read (Mexerica Plugins log ${typeof result.log_id === 'string' ? result.log_id : 'unavailable'}).`,
     )
 
   return { successful: true, data: result.data }

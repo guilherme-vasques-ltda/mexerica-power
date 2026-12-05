@@ -100,7 +100,7 @@ export async function answerToolAuthorization(
     status: 'running',
     session_id: sessionId,
     progress: {
-      message: `The tool call was ${decision === 'approved' ? 'approved' : 'denied'} and the Nuphos Agent carries on. Poll nuphos_check.`,
+      message: `The tool call was ${decision === 'approved' ? 'approved' : 'denied'} and the Mexerica Agent carries on. Poll nuphos_check.`,
     },
   })
 }

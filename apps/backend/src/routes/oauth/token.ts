@@ -5,6 +5,7 @@ import {
   TOKEN_EXCHANGE_GRANT,
 } from '@/lib/oauth/token-exchange'
 import { signAccessToken, verifyPkceS256 } from '@/lib/oauth/tokens'
+import { hasDisposableAccount } from '@/mexerica/disposable-account'
 import { ACCESS_TOKEN_TTL_SEC, baseUrl } from '@/routes/oauth/shared'
 
 import type { Context, Hono } from 'hono'
@@ -81,6 +82,8 @@ export function registerOauthTokenRoute(oauthRoutes: Hono) {
       if (!verifyPkceS256(codeVerifier, record.codeChallenge)) {
         return tokenError(c, 'invalid_grant', 'PKCE verification failed')
       }
+      if (await hasDisposableAccount(record.userId))
+        return tokenError(c, 'invalid_grant', 'This account is not allowed')
 
       const accessToken = signAccessToken({
         userId: record.userId,
@@ -117,6 +120,8 @@ export function registerOauthTokenRoute(oauthRoutes: Hono) {
 
       if (!record) return tokenError(c, 'invalid_grant', 'Refresh token is invalid or expired')
       if (record.clientId !== clientId) return tokenError(c, 'invalid_grant', 'client_id mismatch')
+      if (await hasDisposableAccount(record.userId))
+        return tokenError(c, 'invalid_grant', 'This account is not allowed')
 
       const accessToken = signAccessToken({
         userId: record.userId,

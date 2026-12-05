@@ -233,3 +233,26 @@ test('an unknown role is refused', async () => {
   expect((await create({ inviteeEmail: 'leo@acme.dev', role: 'OWNER' })).status).toBe(400)
   expect(rows).toEqual([])
 })
+
+test('an invitation to a personal email is accepted, since the personal-domain rule is only for domain recognition', async () => {
+  for (const inviteeEmail of ['ana@gmail.com', 'ana@outlook.com', 'ana@hotmail.com.br']) {
+    rows = []
+    sent = []
+    const response = await create({ inviteeEmail })
+
+    expect(response.status).toBe(201)
+    expect(rows).toHaveLength(1)
+    expect(sent).toEqual([inviteeEmail])
+  }
+})
+
+test('an invitation to a temporary email is refused, stored nowhere and mailed to nobody', async () => {
+  rows = []
+  sent = []
+  const response = await create({ inviteeEmail: 'ana@mailinator.com' })
+
+  expect(response.status).toBe(400)
+  expect(await response.json()).toMatchObject({ error: { code: 'disposable_email_not_allowed' } })
+  expect(rows).toEqual([])
+  expect(sent).toEqual([])
+})

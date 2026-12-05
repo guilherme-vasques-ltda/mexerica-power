@@ -1,9 +1,10 @@
+import clsx from 'clsx'
 import { useContext, useState } from 'react'
 
 import { CardConversationContext } from '../../components/agent/panel/connectCardContext'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { chatSettingsReady } from './contract'
@@ -15,8 +16,15 @@ import type { ReactNode } from 'react'
 const settingLabel = (proposal: SettingProposal) =>
   ({
     'bot.name': t('Bot name|chat settings'),
+    'bot.avatar': t('Bot face|chat settings'),
     'bot.model_config': t('Model settings|chat settings'),
+    'bot.instructions': t('Bot instructions|chat settings'),
+    'team.name': t('Team name|chat settings'),
+    'automation.enabled': t('Automation on or off|chat settings'),
   })[proposal.setting] ?? proposal.label
+
+/** A Bot's instructions can be long: they keep their lines and scroll inside the card. */
+const VALUE = 'max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-main'
 
 /**
  * Draws the settings card where the open request asks for one and the server announces it. Any
@@ -91,10 +99,12 @@ export function ChatSettingsCard({
   const decide = async (decision: 'approve' | 'refuse') => {
     setBusy(true)
     try {
-      const next = await window.api.mexericaDecideSettingProposal(proposal.id, decision, {
-        sessionId,
-        requestId,
-      })
+      const next = await window.api.mexericaDecideSettingProposal(
+        proposal.id,
+        decision,
+        { sessionId, requestId },
+        locale,
+      )
 
       queryClient.setQueryData(proposalKey(next.id), next)
     } catch (err) {
@@ -118,9 +128,9 @@ export function ChatSettingsCard({
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]">
         <dt className="text-secondary">{t('Before|chat settings')}</dt>
-        <dd className="break-words text-main">{proposal.before || '—'}</dd>
+        <dd className={VALUE}>{proposal.before || '—'}</dd>
         <dt className="text-secondary">{t('After|chat settings')}</dt>
-        <dd className="break-words font-medium text-main">{proposal.after || '—'}</dd>
+        <dd className={clsx(VALUE, 'font-medium')}>{proposal.after || '—'}</dd>
       </dl>
       {settled ? (
         <p className="text-[13px] text-main">{settled}</p>

@@ -13,6 +13,7 @@ import {
 } from '@/lib/test/doubles/agent-sessions-shared'
 import { useAgentsIdentity } from '@/lib/test/doubles/agents-identity'
 import { real as realOptions, useCredentialOptions } from '@/lib/test/doubles/credential-options'
+import { useIdentity } from '@/lib/test/doubles/identity'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 import { registerOauthTokenRoute } from '@/routes/oauth/token'
 
@@ -20,6 +21,7 @@ import { EXCHANGED_TOKEN_MAX_TTL_SEC, TOKEN_EXCHANGE_GRANT } from './token-excha
 
 import type { AgentRef } from '@/lib/agents/identity'
 
+useIdentity({ getNuphosUserById: async () => null })
 // Revocation has its own suite; these tokens are never revoked.
 useTokenRevocation({ isTokenRevoked: async () => false, inheritRevocation: async () => false })
 
