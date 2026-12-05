@@ -22,6 +22,11 @@ swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voi
 # The Mexerica Plugins card's logic, apart from its SwiftUI view (MEP-159).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Mexerica/MexericaChatConnect.swift tests/support/LinuxLocalized.swift tests/MexericaChatConnectTests.swift -o "$test_dir/mexerica-chat-connect-tests"
+# The Connectors page's catalog: connections with their names, the services to add, the sign-in (MEP-79).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+  nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift tests/support/LinuxLocalized.swift \
+  tests/MexericaCatalogTests.swift -o "$test_dir/mexerica-catalog-tests"
+"$test_dir/mexerica-catalog-tests"
 "$test_dir/mexerica-chat-connect-tests"
 # Calls that carry a secret refuse redirects, against a local server (MEP-159).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift tests/MexericaNoRedirectTests.swift \
