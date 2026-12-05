@@ -95,7 +95,10 @@ export const PROVIDERS = {
   opencode: {
     name: 'OpenCode',
     command: ['opencode', 'acp'],
-    home: (_, __, env) => ({ OPENCODE_DISABLE_AUTOUPDATE: '1', ...openCodeSessionConfig(env) }),
+    home: (_, __, env, session) => ({
+      OPENCODE_DISABLE_AUTOUPDATE: '1',
+      ...openCodeSessionConfig(env, session?.NUPHOS_HIDDEN_SKILLS),
+    }),
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
     // and provider settings such as Bedrock's region in XDG_CONFIG_HOME/opencode. Only
     // those directories are shared with the runtime home; the rest of the XDG
@@ -205,7 +208,12 @@ export function agentEnv(provider, context, runtimeEnv = process.env) {
     ...runtimeEnv,
     ...env,
     ...sessionHome,
-    ...PROVIDERS[provider].home(runtimeHome, sessionHome.NUPHOS_SESSION_HOME, runtimeEnv),
+    ...PROVIDERS[provider].home(
+      runtimeHome,
+      sessionHome.NUPHOS_SESSION_HOME,
+      runtimeEnv,
+      context?.env,
+    ),
   }
 }
 

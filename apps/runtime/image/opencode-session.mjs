@@ -25,7 +25,10 @@ export function openCodeStatusRefusal(status, sessionId) {
 
 // Mexerica names each task itself and never reads the title OpenCode generates, which costs
 // one more model call carrying the whole first prompt, the session's instructions included.
-export function openCodeSessionConfig(env) {
+// The provider skills the backend names as unselected for this conversation
+// (NUPHOS_HIDDEN_SKILLS) are denied, which also leaves them out of OpenCode's skill list,
+// as the Claude Code session already does.
+export function openCodeSessionConfig(env, hiddenSkills = '') {
   let config = {}
   try {
     config = JSON.parse(env.OPENCODE_CONFIG_CONTENT || '{}')
@@ -33,11 +36,23 @@ export function openCodeSessionConfig(env) {
     return {}
   }
   const agent = config.agent ?? {}
+  const hidden = String(hiddenSkills).split(',').filter(Boolean)
+  const permission =
+    typeof config.permission === 'string' ? { '*': config.permission } : (config.permission ?? {})
+  const skill = typeof permission.skill === 'string' ? { '*': permission.skill } : permission.skill
 
   return {
     OPENCODE_CONFIG_CONTENT: JSON.stringify({
       ...config,
       agent: { ...agent, title: { ...agent.title, disable: true } },
+      ...(hidden.length
+        ? {
+            permission: {
+              ...permission,
+              skill: { ...skill, ...Object.fromEntries(hidden.map((name) => [name, 'deny'])) },
+            },
+          }
+        : {}),
     }),
   }
 }
