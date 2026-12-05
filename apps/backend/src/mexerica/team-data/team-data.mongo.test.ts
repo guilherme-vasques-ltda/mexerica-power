@@ -575,6 +575,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       .collection('mexerica_composio_connections')
       .deleteOne({ _id: new ObjectId(older) })
     expect(await scopeIds()).toContain(older)
+    // Someone who was never in the team keeps even a name with no sign-in left.
+    const stranger = await person()
+    const strangerScope = `personal:${stranger}:composio-notion`
+    const strangerOrphan = new ObjectId().toHexString()
+
+    await named('mexerica_connection_names').insertOne({
+      _id: strangerScope,
+      revision: 1,
+      nextNumber: 2,
+      entries: [{ id: strangerOrphan, number: 1, name: 'Dele', revision: 1 }],
+    })
 
     expect(await deleteTeam(teamId, owner)).toBe('deleted')
     const erased = await eraseDueMexericaData(
@@ -584,5 +595,101 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
 
     expect(erased.failed).toBe(0)
     expect(await scopeIds()).toEqual([kept])
+    expect(
+      (await named('mexerica_connection_names').findOne({ _id: strangerScope }))?.entries,
+    ).toMatchObject([{ id: strangerOrphan }])
+  })
+
+  test('a sign-in written while the team is erased keeps the receipt back until it is gone', async () => {
+    const { owner, teamId } = await ownedTeam()
+
+    expect(await deleteTeam(teamId, owner)).toBe('deleted')
+    const due = new Date(Date.now() + TEAM_RETENTION_MS + DAY)
+
+    // A completion that passed its checks before the team was deleted writes during the erasure.
+    whileRevoking = async () => {
+      whileRevoking = undefined
+      await db().collection('mexerica_composio_connections').insertOne({
+        teamId,
+        userId: owner,
+        toolkit: 'slack',
+        composioAccountId: 'acct-LATE',
+      })
+    }
+    const first = await eraseDueMexericaData(due, entries)
+
+    whileRevoking = undefined
+    expect(first.failed).toBe(1)
+    expect(await receipt(`team:${teamId}`)).not.toMatchObject({ erasedAt: expect.anything() })
+
+    const second = await eraseDueMexericaData(new Date(due.getTime() + 30 * DAY), entries)
+
+    expect(second.failed).toBe(0)
+    expect(revoked).toContain('acct-LATE')
+    expect(await count('mexerica_composio_connections', { teamId })).toBe(0)
+    expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+  })
+
+  test("a team's WhatsApp numbers and setup requests go with it, and a person's with the account", async () => {
+    const { owner, teamId } = await ownedTeam()
+    const other = await ownedTeam()
+    const number = (bot: string, team: string, ownerId: string) => ({
+      _id: bot,
+      teamId: team,
+      ownerId,
+      state: 'paired',
+      maskedNumber: '+55 •••• 0000',
+    })
+    const bots = [`bot-${teamId}`, `bot-${other.teamId}`, `own-${other.owner}`]
+
+    await named('mexerica_whatsapp_numbers').insertMany([
+      number(bots[0]!, teamId.toUpperCase(), owner),
+      number(bots[1]!, other.teamId, owner),
+      number(bots[2]!, other.teamId, other.owner),
+    ])
+    for (const bot of bots) {
+      await named('mexerica_whatsapp_sessions').insertOne({
+        _id: `${bot}-creds`,
+        account: bot,
+        key: 'creds',
+      })
+      await named('mexerica_whatsapp_session_clears').insertOne({ _id: bot, seq: 1 })
+    }
+    await named('mexerica_composio_setup_requests').insertMany([
+      { _id: `${teamId}-req`, teamId, userId: other.owner, toolkit: 'notion' },
+      { _id: `${other.teamId}-req`, teamId: other.teamId, userId: other.owner, toolkit: 'notion' },
+    ])
+    const left = async (name: string, field: string) =>
+      (
+        await named(name)
+          .find({}, { projection: { [field]: 1 } })
+          .toArray()
+      )
+        .map((row) => String(row[field]))
+        .filter((id) => bots.includes(id) || id.endsWith('-req'))
+        .sort((a, b) => a.localeCompare(b))
+
+    expect(await deleteTeam(teamId, owner)).toBe('deleted')
+    await eraseDueMexericaData(new Date(Date.now() + TEAM_RETENTION_MS + DAY), entries)
+    expect(await left('mexerica_whatsapp_numbers', '_id')).toEqual(bots.slice(1))
+    expect(await left('mexerica_whatsapp_sessions', 'account')).toEqual(bots.slice(1))
+    expect(await left('mexerica_whatsapp_session_clears', '_id')).toEqual(bots.slice(1))
+    expect(await left('mexerica_composio_setup_requests', '_id')).toEqual([`${other.teamId}-req`])
+
+    // The number the other person paired goes with their account; the team keeps the rest.
+    const due = new Date(Date.now() + DAY)
+
+    await named('account_deletion_requests').insertOne({
+      _id: other.owner,
+      email: '',
+      requestedAt: new Date(),
+      dueAt: due,
+      status: 'requested',
+      updatedAt: new Date(),
+    })
+    await eraseDueMexericaData(new Date(due.getTime() + DAY), entries)
+    expect(await left('mexerica_whatsapp_numbers', '_id')).toEqual(bots.slice(1, 2))
+    expect(await left('mexerica_whatsapp_sessions', 'account')).toEqual(bots.slice(1, 2))
+    expect(await left('mexerica_composio_setup_requests', '_id')).toEqual([])
   })
 })

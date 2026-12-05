@@ -15,6 +15,7 @@ import { composioConnections } from '../composio-connections'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
 import { escape, prefix, pullNames, sameTeam, signInErasers, teamPrefix } from './sign-in-erasure'
+import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
 
 import type { Exclusion } from '@/lib/team-migration/report'
 import type { ClientSession } from 'mongodb'
@@ -222,6 +223,23 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     eraseAccount: (userId) =>
       collection('mexerica_reaction_preferences').deleteOne({ _id: userId }),
   },
+  {
+    collection: 'mexerica_composio_setup_requests',
+    holds: `Which ${PLUGINS_BRAND_NAME} services a member asked an admin to set up`,
+    exported: false,
+    why: 'A request for this server, about services set up on it',
+    eraseTeam: (teamId) =>
+      collection('mexerica_composio_setup_requests').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => collection('mexerica_composio_setup_requests').deleteMany({ userId }),
+  },
+  {
+    collection: 'mexerica_composio_generic_key_configs',
+    holds: `Which ${PLUGINS_BRAND_NAME} key setup this server uses for each service`,
+    exported: false,
+    why: 'A setting of this server, not of a team',
+    keptBecause: "It holds only a service name and the server's own setup id",
+  },
+  ...WHATSAPP_TEAM_DATA,
   {
     collection: 'mexerica_data_erasures',
     holds: 'Which deleted team or account already had this data erased, and when',

@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { teams } from '@/lib/identity/shared'
 
 import { composioConnections, pendingConnections } from '../composio-connections'
 
@@ -11,10 +12,15 @@ export const prefix = (value: string) => new RegExp(`^${escape(value)}`)
 export const sameTeam = (teamId: string) => new RegExp(`^${escape(teamId)}$`, 'i')
 export const teamPrefix = (value: string) => new RegExp(`^${escape(value)}`, 'i')
 
-/** Done only once the provider confirmed every revocation: a deferred one is tried on a later run. */
+/**
+ * Done only once no sign-in is left and the provider confirmed every revocation. One a completion
+ * under way wrote late, or a deferred revocation, keeps the erasure pending for a later run.
+ */
 async function revoked(filter: { teamId: RegExp } | { userId: string }) {
   if (await pendingConnections().findOne(filter, { projection: { _id: 1 } }))
     throw new Error('Sign-in revocations are still pending at the provider')
+  if (await composioConnections().findOne(filter, { projection: { _id: 1 } }))
+    throw new Error('A sign-in was written while it was being erased')
 }
 
 type NameLists = { _id: string; revision: number; entries: { id: string }[] }
@@ -47,15 +53,34 @@ async function connectionNameIds(teamId: string) {
   return ids
 }
 
+/** Everyone who was ever a member of the team, as the names lists spell them. */
+async function memberIds(teamId: string) {
+  if (!ObjectId.isValid(teamId)) return []
+  const team = await teams().findOne(
+    { _id: new ObjectId(teamId) },
+    { projection: { members: 1, ownerID: 1 } },
+  )
+
+  return [
+    ...new Set([
+      ...(team?.members ?? []).map((member) => member.userId.toHexString()),
+      ...(team ? [team.ownerID.toHexString()] : []),
+    ]),
+  ]
+}
+
 /**
  * Names of sign-ins that no longer exist, such as one a member disconnected before a fix took the
- * name with it: the sign-in is gone, so nothing says whose team it was.
+ * name with it. Only in the lists of the team's own members: a sign-in that is gone is in no
+ * team's 30 days, and no one else's list is read.
  */
-export async function pullOrphanNames() {
+async function pullOrphanNames(userIds: string[]) {
+  if (!userIds.length) return
   const lists = db().collection<NameLists>('mexerica_connection_names')
+  const owners = userIds.map((userId) => escape(userId)).join('|')
 
   for await (const { entries } of lists.find(
-    { _id: /^personal:[^:]+:composio-/ },
+    { _id: new RegExp(`^personal:(${owners}):composio-`) },
     { projection: { entries: 1 } },
   )) {
     const ids = entries.map(({ id }) => id).filter((id) => ObjectId.isValid(id))
@@ -97,7 +122,7 @@ export const signInErasers = (
       await removeTeam(id)
       await pullConnectionNames(ids)
     }
-    await pullOrphanNames()
+    await pullOrphanNames(await memberIds(teamId))
     await revoked({ teamId: same })
   },
   eraseAccount: async (userId: string) => {
