@@ -18,9 +18,7 @@ export function CommandTerminalView({ part }: { part: ToolPart }) {
   const output = extractCommandOutput(done ? part.output : (part.liveOutput ?? part.output))
   const stdout = trimDisplayBlock(output.stdout)
   const stderr = trimDisplayBlock(output.stderr)
-  const errorText = part.errorText
-    ? trimDisplayBlock(toolOwnText('', part.errorText))
-    : ''
+  const errorText = part.errorText ? trimDisplayBlock(toolOwnText('', part.errorText)) : ''
   const { exitCode } = output
   const labelTool =
     part.toolName === 'local_exec' ? t('This computer|terminal') : t('Terminal|terminal')
