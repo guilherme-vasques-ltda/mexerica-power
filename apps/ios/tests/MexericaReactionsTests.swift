@@ -10,6 +10,7 @@ private final class ReactionsBackend: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var body = ""
     nonisolated(unsafe) static var offline = false
     nonisolated(unsafe) static var requests: [String] = []
+    nonisolated(unsafe) static var deleteDelay: Double = 0
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
@@ -19,10 +20,18 @@ private final class ReactionsBackend: URLProtocol, @unchecked Sendable {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
             return
         }
-        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: Self.status, httpVersion: "HTTP/1.1", headerFields: nil)!,
-                            cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Data(Self.body.utf8))
-        client?.urlProtocolDidFinishLoading(self)
+        let (status, body) = (Self.status, Self.body)
+        let answer = { [self] in
+            client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)!,
+                                cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(body.utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        }
+        if request.httpMethod == "DELETE", Self.deleteDelay > 0 {
+            DispatchQueue.global().asyncAfter(deadline: .now() + Self.deleteDelay) { answer() }
+        } else {
+            answer()
+        }
     }
     override func stopLoading() {}
 }
@@ -60,6 +69,7 @@ enum MexericaReactionsTests {
         await aReadAfterTheServerAnswersShowsOnlyTheServer()
         await aConfirmedChangeStaysUntilTheSessionReads()
         await aReadStartedBeforeTheChangeKeepsIt()
+        await aReadAfterTheFirstTapLeavesTheSecondOnItsWay()
         await anEmojiTheServerRefusesGoesAwayQuietly()
         await aPreferenceTheServerDoesNotGiveIsNoSwitch()
         reactionsGoUnderTheLastText()
@@ -171,15 +181,15 @@ enum MexericaReactionsTests {
         check(sending.reactions("m", server: server, read: 9) == mine, "while on its way, reads do not take it away")
         check(sending.reactions("other", server: nil, read: 3) == nil, "other messages show the server's")
         var confirmed = sending
-        confirmed.confirm("m", read: 3)
+        confirmed.confirm("m", id: 0, read: 3)
         check(!confirmed.sending("m"), "a confirmed change is no longer on its way")
         var dropped = confirmed
-        dropped.drop("m")
-        check(dropped == confirmed, "and taking back what is on its way leaves it")
+        dropped.drop("m", id: 7)
+        check(dropped == confirmed, "and taking back another change leaves it")
         check(confirmed.reactions("m", server: server, read: 3) == mine && confirmed.reactions("m", server: mine, read: 3) == mine,
               "it stays over the server's reactions until the session reads them again")
         check(confirmed.reactions("m", server: server, read: 4) == server, "then only the server counts")
-        sending.drop("m")
+        sending.drop("m", id: 0)
         check(sending == PendingReactions(), "a change taken back is gone")
     }
 
@@ -297,6 +307,27 @@ enum MexericaReactionsTests {
         ReactionsBackend.requests = []
         await store.toggle("👍", messageId: "m", server: nil, me: ana, token: "token", teamId: "team", sessionId: "s", reload: {})
         check(ReactionsBackend.requests.first?.hasPrefix("DELETE ") == true, "and a tap takes it back: \(ReactionsBackend.requests)")
+    }
+
+    /// The first tap is saved and its read is still on its way; the second tap's DELETE outlives that read.
+    @MainActor
+    private static func aReadAfterTheFirstTapLeavesTheSecondOnItsWay() async {
+        let store = MexericaReactions(reads: ReactionReads())
+        ReactionsBackend.offline = false
+        ReactionsBackend.status = 200
+        ReactionsBackend.body = #"{"ok":true}"#
+        ReactionsBackend.requests = []
+        ReactionsBackend.deleteDelay = 0.6
+        defer { ReactionsBackend.deleteDelay = 0 }
+        var second: Task<Void, Never>?
+        await store.toggle("👍", messageId: "m", server: nil, me: ana, token: "token", teamId: "team", sessionId: "s", reload: {
+            second = Task { await store.toggle("👍", messageId: "m", server: nil, me: ana, token: "token", teamId: "team", sessionId: "s") }
+            try? await Task.sleep(for: .milliseconds(150))
+            check(ReactionsBackend.requests.last?.hasPrefix("DELETE ") == true && store.pending.sending("m"), "the second tap's DELETE is on its way")
+        })
+        check(store.pending.sending("m") && store.shown("m", server: nil, sessionId: "s") == nil, "the first tap's read leaves the second tap's change")
+        await second?.value
+        check(!store.pending.sending("m") && store.shown("m", server: nil, sessionId: "s") == nil, "and the DELETE is saved")
     }
 
     /// An emoji the server does not take (an older server's table) goes away without a word.

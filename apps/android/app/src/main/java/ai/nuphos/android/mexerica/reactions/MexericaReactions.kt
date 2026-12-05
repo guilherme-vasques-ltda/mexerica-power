@@ -21,6 +21,7 @@ class MexericaReactionsStore(
 
     var pending by mutableStateOf(PendingReactions())
         private set
+    private var changes = 0L
     /** A short note after a reaction could not be saved, as a string resource. */
     var notice by mutableStateOf<Int?>(null)
 
@@ -61,23 +62,26 @@ class MexericaReactionsStore(
         if (pending.sending(messageId)) return
         val adding = shown(messageId, reactions, sessionId)?.firstOrNull { it.emoji == emoji }?.by
             ?.any { it.type == me.type && it.id == me.id } != true
-        pending = pending.show(PendingReactions.Change(emoji, me, adding), messageId, reads.of(sessionId))
+        val change = PendingReactions.Change(emoji, me, adding, id = ++changes)
+        pending = pending.show(change, messageId, reads.of(sessionId))
         try {
             http(if (adding) "PUT" else "DELETE", MessageReactions.path(sessionId, messageId, emoji), token, listOf("teamId" to teamId), null)
-            pending = pending.confirm(messageId, reads.begun(sessionId))
-            notice = null
-            try { reload() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
-        } catch (e: CancellationException) { throw e }
-        catch (e: Exception) {
+        } catch (e: CancellationException) {
+            pending = pending.drop(messageId, change.id)
+            throw e
+        } catch (e: Exception) {
+            pending = pending.drop(messageId, change.id)
             val refused = e as? AgentChatApi.Conflict.Other
             notice = when {
                 refused?.code == "too_many_reactions" -> R.string.mexerica_reactions_too_many
                 refused?.status == 400 -> null
                 else -> R.string.mexerica_reactions_failed
             }
-        } finally {
-            pending = pending.drop(messageId)
+            return
         }
+        pending = pending.confirm(messageId, change.id, reads.begun(sessionId))
+        notice = null
+        try { reload() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
     }
 
     /** The person's setting, or null when the server does not give it (no session, an older server, an error). */

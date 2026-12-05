@@ -97,7 +97,7 @@ object MessageReactions {
  * when the server confirmed it; once a later read is taken in, only the server counts.
  */
 data class PendingReactions(private val changes: Map<String, List<Change>> = emptyMap()) {
-    data class Change(val emoji: String, val me: MessageReaction.Reactor, val adding: Boolean, val confirmedAt: Long? = null)
+    data class Change(val emoji: String, val me: MessageReaction.Reactor, val adding: Boolean, val id: Long = 0, val confirmedAt: Long? = null)
 
     private fun live(messageId: String, read: Long) =
         changes[messageId].orEmpty().filter { it.confirmedAt == null || it.confirmedAt >= read }
@@ -112,11 +112,11 @@ data class PendingReactions(private val changes: Map<String, List<Change>> = emp
     fun show(change: Change, messageId: String, read: Long) =
         put(messageId, live(messageId, read).filterNot { it.emoji == change.emoji } + change)
 
-    fun confirm(messageId: String, read: Long) =
-        put(messageId, changes[messageId].orEmpty().map { if (it.confirmedAt == null) it.copy(confirmedAt = read) else it })
+    fun confirm(messageId: String, id: Long, read: Long) =
+        put(messageId, changes[messageId].orEmpty().map { if (it.id == id) it.copy(confirmedAt = read) else it })
 
-    /** Takes back the change still on its way. */
-    fun drop(messageId: String) = put(messageId, changes[messageId].orEmpty().filter { it.confirmedAt != null })
+    /** Takes back the change [id] alone. */
+    fun drop(messageId: String, id: Long) = put(messageId, changes[messageId].orEmpty().filterNot { it.id == id })
 
     private fun put(messageId: String, list: List<Change>) =
         PendingReactions(if (list.isEmpty()) changes - messageId else changes + (messageId to list))

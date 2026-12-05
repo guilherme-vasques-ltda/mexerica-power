@@ -130,10 +130,10 @@ class MexericaReactionsTest {
         assertEquals(mine, sending.reactions("m", server, read = 9))
         assertTrue(sending.sending("m"))
         assertNull(sending.reactions("other", null, read = 3))
-        assertEquals(PendingReactions(), sending.drop("m"))
-        val confirmed = sending.confirm("m", read = 3)
+        assertEquals(PendingReactions(), sending.drop("m", 0))
+        val confirmed = sending.confirm("m", 0, read = 3)
         assertFalse(confirmed.sending("m"))
-        assertEquals(confirmed, confirmed.drop("m"))
+        assertEquals(confirmed, confirmed.drop("m", 7))
         assertEquals(mine, confirmed.reactions("m", server, read = 3))
         assertEquals(mine, confirmed.reactions("m", mine, read = 3))
         assertEquals(server, confirmed.reactions("m", server, read = 4))
@@ -181,6 +181,29 @@ class MexericaReactionsTest {
         assertEquals(listOf(MessageReaction("👍", listOf(ana))), s.shown("m", server, "s"))
         s.toggle("👍", "m", server, ana, "token", "team", "s", reload = {})
         assertEquals("DELETE agent/conversations/s/messages/m/reactions/👍 teamId=team", calls.last())
+    }
+
+    /** The first tap is saved and its read is still on its way; the second tap's DELETE outlives that read. */
+    @Test fun aReadAfterTheFirstTapLeavesTheSecondOnItsWay() = runTest {
+        val server: List<MessageReaction>? = null
+        val reloading = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val deleting = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val s = MexericaReactionsStore(http = { method, path, _, _, _ -> calls += "$method $path"; if (method == "DELETE") deleting.await(); """{"ok":true}""" }, reads = reads)
+        val first = launch { s.toggle("👍", "m", server, ana, "token", "team", "s", reload = { reloading.await() }) }
+        testScheduler.runCurrent()
+        assertFalse(s.pending.sending("m"))
+        val second = launch { s.toggle("👍", "m", server, ana, "token", "team", "s") }
+        testScheduler.runCurrent()
+        assertEquals("DELETE agent/conversations/s/messages/m/reactions/👍", calls.last())
+        assertTrue(s.pending.sending("m"))
+        reloading.complete(Unit)
+        first.join()
+        assertTrue(s.pending.sending("m"))
+        assertNull(s.shown("m", server, "s"))
+        deleting.complete(Unit)
+        second.join()
+        assertFalse(s.pending.sending("m"))
+        assertNull(s.shown("m", server, "s"))
     }
 
     @Test fun aTapWaitsForTheChangeOnItsWay() = runTest {

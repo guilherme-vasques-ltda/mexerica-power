@@ -91,6 +91,7 @@ struct PendingReactions: Equatable, Sendable {
         var emoji: String
         var me: MessageReaction.Reactor
         var adding: Bool
+        var id = 0
         var confirmedAt: Int?
     }
 
@@ -112,13 +113,13 @@ struct PendingReactions: Equatable, Sendable {
         put(messageId, live(messageId, read: read).filter { $0.emoji != change.emoji } + [change])
     }
 
-    mutating func confirm(_ messageId: String, read: Int) {
-        put(messageId, (changes[messageId] ?? []).map { var c = $0; if c.confirmedAt == nil { c.confirmedAt = read }; return c })
+    mutating func confirm(_ messageId: String, id: Int, read: Int) {
+        put(messageId, (changes[messageId] ?? []).map { var c = $0; if c.id == id { c.confirmedAt = read }; return c })
     }
 
-    /// Takes back the change still on its way.
-    mutating func drop(_ messageId: String) {
-        put(messageId, (changes[messageId] ?? []).filter { $0.confirmedAt != nil })
+    /// Takes back the change `id` alone.
+    mutating func drop(_ messageId: String, id: Int) {
+        put(messageId, (changes[messageId] ?? []).filter { $0.id != id })
     }
 
     private mutating func put(_ messageId: String, _ list: [Change]) {

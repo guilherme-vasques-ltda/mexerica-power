@@ -52,6 +52,7 @@ final class MexericaReactions {
     static let lifetime: TimeInterval = 5 * 60
 
     private(set) var pending = PendingReactions()
+    @ObservationIgnored private var changes = 0
     /// A short line shown after a reaction could not be saved.
     var notice: String?
 
@@ -95,19 +96,25 @@ final class MexericaReactions {
     func toggle(_ emoji: String, messageId: String, server: [MessageReaction]?, me: MessageReaction.Reactor,
                 token: String, teamId: String, sessionId: String, reload: () async -> Void = {}) async {
         guard !pending.sending(messageId) else { return }
-        defer { pending.drop(messageId) }
         let adding = !(shown(messageId, server: server, sessionId: sessionId)?.first { $0.emoji == emoji }?
             .by.contains { $0.type == me.type && $0.id == me.id } ?? false)
-        pending.show(.init(emoji: emoji, me: me, adding: adding), for: messageId, read: reads.of(sessionId))
+        changes += 1
+        let id = changes
+        pending.show(.init(emoji: emoji, me: me, adding: adding, id: id), for: messageId, read: reads.of(sessionId))
         do {
             try await AgentChatAPI.setReaction(token: token, teamId: teamId, sessionId: sessionId, messageId: messageId, emoji: emoji, on: adding)
-            pending.confirm(messageId, read: reads.begun(sessionId))
-            notice = nil
-            await reload()
-        } catch AgentChatAPI.Conflict.other(let code, _, let status) where code == "too_many_reactions" || status == 400 {
-            notice = status == 400 ? nil : String(localized: "This message has too many reactions.")
         } catch {
-            notice = String(localized: "Couldn't save your reaction.")
+            pending.drop(messageId, id: id)
+            if case AgentChatAPI.Conflict.other(let code, _, let status)? = error as? AgentChatAPI.Conflict,
+               code == "too_many_reactions" || status == 400 {
+                notice = status == 400 ? nil : String(localized: "This message has too many reactions.")
+            } else {
+                notice = String(localized: "Couldn't save your reaction.")
+            }
+            return
         }
+        pending.confirm(messageId, id: id, read: reads.begun(sessionId))
+        notice = nil
+        await reload()
     }
 }
