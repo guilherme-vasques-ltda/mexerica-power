@@ -21,6 +21,7 @@ export default {
   nsis: {
     oneClick: false,
     perMachine: false,
+    installerHeader: installerArt('cabecalho-windows.bmp'),
     installerSidebar: installerArt('lateral-windows.bmp'),
     uninstallerSidebar: installerArt('lateral-windows.bmp'),
   },

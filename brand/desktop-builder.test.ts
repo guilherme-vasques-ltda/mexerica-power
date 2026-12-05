@@ -42,11 +42,20 @@ const pngSize = (file: string) => {
   return [head.readUInt32BE(16), head.readUInt32BE(20)]
 }
 
-test('the Windows installer sidebar is a 164x314 24-bit BMP, in the assisted installer that shows it', () => {
-  const bmp = readFileSync(desktop.nsis.installerSidebar)
+const bmpFormat = (file: string) => {
+  const bmp = readFileSync(file)
 
-  assert.equal(bmp.toString('latin1', 0, 2), 'BM')
-  assert.deepEqual([bmp.readInt32LE(18), bmp.readInt32LE(22), bmp.readUInt16LE(28)], [164, 314, 24])
+  return [
+    bmp.toString('latin1', 0, 2),
+    bmp.readInt32LE(18),
+    bmp.readInt32LE(22),
+    bmp.readUInt16LE(28),
+  ]
+}
+
+test('the Windows installer images are 24-bit bottom-up BMPs of the sizes NSIS expects, in the assisted installer that shows them', () => {
+  assert.deepEqual(bmpFormat(desktop.nsis.installerSidebar), ['BM', 164, 314, 24])
+  assert.deepEqual(bmpFormat(desktop.nsis.installerHeader), ['BM', 150, 57, 24])
   assert.equal(desktop.nsis.uninstallerSidebar, desktop.nsis.installerSidebar)
   assert.equal(desktop.nsis.oneClick, false)
   assert.equal(desktop.nsis.perMachine, false)
