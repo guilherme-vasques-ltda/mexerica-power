@@ -196,12 +196,20 @@ export function createComposioCatalog(request = composioRequest<unknown>) {
     let page = await listServicesPage(query)
     const items = [...page.items]
 
-    for (let read = 1; items.length < pageSize && page.nextCursor && read < maxFillPages; read++) {
-      page = await listServicesPage({ q: query.q, cursor: page.nextCursor })
+    let nextCursor = page.nextCursor
+
+    for (let read = 1; items.length < pageSize && nextCursor && read < maxFillPages; read++) {
+      try {
+        page = await listServicesPage({ q: query.q, cursor: nextCursor })
+      } catch (error) {
+        if (error instanceof AppError) break
+        throw error
+      }
       items.push(...page.items)
+      nextCursor = page.nextCursor
     }
 
-    return { items, nextCursor: page.nextCursor }
+    return { items, nextCursor }
   }
 
   async function findService(slug: string) {

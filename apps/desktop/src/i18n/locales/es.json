@@ -1297,6 +1297,7 @@
   "Could not load dashboards": "No se pudieron cargar los paneles",
   "Could not load logs": "No se pudieron cargar los registros",
   "Could not load models. Check the runtime connection and retry.": "No se pudieron cargar los modelos. Revisa la conexión del entorno de ejecución y vuelve a intentarlo.",
+  "Could not load more services": "No se pudieron cargar más servicios",
   "Could not load node details": "No se pudieron cargar los detalles del nodo",
   "Could not load pod containers": "No se pudieron cargar los contenedores del pod",
   "Could not load previous logs": "No se pudieron cargar los registros anteriores",

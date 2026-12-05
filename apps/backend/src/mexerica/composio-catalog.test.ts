@@ -264,6 +264,37 @@ test('a page short of 25 after hiding services is filled from the next pages', a
   expect(request).toHaveBeenCalledTimes(3)
 })
 
+test('a failed extra read keeps the services already read and the cursor to retry from', async () => {
+  const request = mock((_method: string, path: string) =>
+    new URL(`https://x${path}`).searchParams.get('cursor')
+      ? Promise.reject(new AppError(429, 'composio_rate_limited', 'busy'))
+      : Promise.resolve({
+          ...headers,
+          items: [toolkit('a1'), toolkit('gmail')],
+          next_cursor: 'cDE',
+        }),
+  )
+  const page = await createComposioCatalog(request).listServices({})
+
+  expect(page.items.map(({ slug }) => slug)).toEqual(['a1'])
+  expect(page.nextCursor).toBe('cDE')
+})
+
+test('every read of a filled page asks for the same page size', async () => {
+  const request = mock((_method: string, path: string) =>
+    Promise.resolve({
+      ...headers,
+      items: [toolkit('gmail')],
+      next_cursor: path.includes('cursor') ? null : 'cDE',
+    }),
+  )
+
+  await createComposioCatalog(request).listServices({})
+  expect(
+    request.mock.calls.map(([, path]) => new URL(`https://x${path}`).searchParams.get('limit')),
+  ).toEqual(['25', '25'])
+})
+
 test('filling a short page stops at the page cap and hands back the last cursor', async () => {
   const request = mock((_method: string, path: string) => {
     const cursor = new URL(`https://x${path}`).searchParams.get('cursor') ?? 'p0'

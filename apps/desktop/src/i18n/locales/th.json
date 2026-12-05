@@ -1297,6 +1297,7 @@
   "Could not load dashboards": "ไม่สามารถโหลดแดชบอร์ด",
   "Could not load logs": "โหลดล็อกไม่สำเร็จ",
   "Could not load models. Check the runtime connection and retry.": "ไม่สามารถโหลดโมเดล ตรวจสอบการเชื่อมต่อรันไทม์แล้วลองอีกครั้ง",
+  "Could not load more services": "ไม่สามารถโหลดบริการเพิ่มเติมได้",
   "Could not load node details": "โหลดรายละเอียดโหนดไม่สำเร็จ",
   "Could not load pod containers": "โหลดคอนเทนเนอร์ของ Pod ไม่สำเร็จ",
   "Could not load previous logs": "โหลดล็อกก่อนหน้าไม่สำเร็จ",

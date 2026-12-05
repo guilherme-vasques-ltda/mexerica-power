@@ -1297,6 +1297,7 @@
   "Could not load dashboards": "無法載入儀表板",
   "Could not load logs": "無法載入日誌",
   "Could not load models. Check the runtime connection and retry.": "無法載入模型。請檢查執行環境的連線後重試。",
+  "Could not load more services": "無法載入更多服務",
   "Could not load node details": "無法載入節點詳細資料",
   "Could not load pod containers": "無法載入 Pod 容器",
   "Could not load previous logs": "無法載入前一個實例的日誌",

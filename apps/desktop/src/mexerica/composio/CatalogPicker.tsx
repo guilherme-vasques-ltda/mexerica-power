@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
+import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { isQueryCatalogCard } from './contract'
@@ -168,7 +169,11 @@ export function CatalogPicker({
               variant="secondary"
               size="sm"
               disabled={services.isFetchingNextPage}
-              onClick={() => void services.fetchNextPage()}
+              onClick={() =>
+                void services.fetchNextPage().then(({ error }) => {
+                  if (error) toast.apiError(t('Could not load more services'), error)
+                })
+              }
             >
               {t('Show more')}
             </Button>

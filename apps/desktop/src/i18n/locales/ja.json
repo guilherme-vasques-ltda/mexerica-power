@@ -1297,6 +1297,7 @@
   "Could not load dashboards": "ダッシュボードを読み込めませんでした",
   "Could not load logs": "ログを読み込めませんでした",
   "Could not load models. Check the runtime connection and retry.": "モデルを読み込めませんでした。ランタイムの接続を確認して再試行してください。",
+  "Could not load more services": "サービスをこれ以上読み込めませんでした",
   "Could not load node details": "ノードの詳細を読み込めませんでした",
   "Could not load pod containers": "Pod のコンテナを読み込めませんでした",
   "Could not load previous logs": "前回のインスタンスのログを読み込めませんでした",
