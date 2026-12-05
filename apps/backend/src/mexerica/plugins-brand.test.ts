@@ -1,9 +1,11 @@
 import { expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 
 import { PLUGINS_BRAND_NAME, pluginsBrandText } from './brand'
 import { boundedResult } from './composio-action-parts'
 import { renderCatalogPrompt } from './composio-catalog-prompt'
+
+const SKILLS = new URL('../lib/agent/builtin-skills/skills/', import.meta.url)
 
 test('display branding leaves protocol identifiers and provider URLs unchanged', () => {
   const technical = 'composio_api /teams/fixture/composio/execute https://backend.composio.dev'
@@ -46,11 +48,34 @@ test.each([
   'triggers',
   'vercel',
 ])('the built-in %s skill uses the same public brand', (skill) => {
-  const source = readFileSync(
-    new URL(`../lib/agent/builtin-skills/skills/${skill}/SKILL.md`, import.meta.url),
-    'utf8',
-  )
+  const source = readFileSync(new URL(`${skill}/SKILL.md`, SKILLS), 'utf8')
 
   expect(source).toContain(PLUGINS_BRAND_NAME)
-  expect(source).not.toMatch(/\bComposio\b/u)
+  expect(source).not.toMatch(/\b(?:Composio|Nuphos)\b/u)
+})
+
+test('built-in skill text does not direct the model to the upstream toolkit documentation', () => {
+  const links = readdirSync(SKILLS, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => new URL(`${entry.name}/SKILL.md`, SKILLS))
+    .filter((file) => existsSync(file) && /docs\.composio\.dev/iu.test(readFileSync(file, 'utf8')))
+
+  expect(links).toEqual([])
+})
+
+test('Google Workspace keeps executable examples and describes the hosted fallback without internal names', () => {
+  const source = readFileSync(new URL('google-workspace/SKILL.md', SKILLS), 'utf8')
+  const prose = source.replace(/^```[\s\S]*?^```[^\n]*/gmu, '')
+
+  expect(source).toContain('bash skills/google-workspace/scripts/composio.sh <teamId>')
+  expect(source).toContain('GOOGLE_CONNECTION_ID=<id>')
+  expect(prose).toContain('no token is available')
+  expect(prose).not.toMatch(/composio\.sh|personal_credential_via_composio/iu)
+})
+
+test('the email trigger example keeps its wire values', () => {
+  const source = readFileSync(new URL('triggers/SKILL.md', SKILLS), 'utf8')
+
+  expect(source).toContain('"triggerType": "composio"')
+  expect(source).toContain('"composio": { "event": "gmail.new_message" }')
 })
