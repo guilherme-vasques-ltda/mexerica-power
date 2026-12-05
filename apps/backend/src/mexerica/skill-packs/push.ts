@@ -1,13 +1,15 @@
-// The phone notice for a skill pack update, through the push devices and APNs
-// sender the server already has. iOS shows the alert and opening it opens the
-// app. Android shows only the alerts its app knows, so it is not sent there yet.
-import { logError } from '@/lib/observability'
+// The phone notice for a skill pack update, through the push devices, APNs and
+// FCM senders the server already has. Opening it opens the app. An Android app
+// from before skill packs reads the unknown `kind` as no chat and shows nothing.
+import { logError, logEvent } from '@/lib/observability'
 import { createPushAdmitter } from '@/lib/push/admit'
 import { apnsCredentials, sendApns } from '@/lib/push/apns'
 import { pushDeviceStore } from '@/lib/push/devices'
+import { fcmProjectId, sendMessage } from '@/lib/push/fcm'
 import { sendIos } from '@/lib/push/ios'
 
 import type { PushDeviceStore } from '@/lib/push/devices'
+import type { FcmResponse } from '@/lib/push/fcm'
 import type { IosSender } from '@/lib/push/ios'
 
 export type SkillPackNotice = { teamId: string; title: string; count: number }
@@ -15,6 +17,8 @@ export type SkillPackNotice = { teamId: string; title: string; count: number }
 export type SkillPackPushDeps = IosSender & {
   devices: PushDeviceStore
   now: () => number
+  fcmProject: () => string | null
+  sendFcm: (projectId: string, message: unknown) => Promise<FcmResponse>
 }
 
 const defaults: SkillPackPushDeps = {
@@ -22,7 +26,12 @@ const defaults: SkillPackPushDeps = {
   send: sendApns,
   devices: pushDeviceStore,
   now: Date.now,
+  fcmProject: fcmProjectId,
+  sendFcm: sendMessage,
 }
+
+/** The Android app shows this `kind` as a skill pack notice. */
+export const SKILL_PACK_PUSH_KIND = 'mexerica-skill-pack'
 
 export function skillPackAlert(notice: SkillPackNotice) {
   return {
@@ -31,16 +40,49 @@ export function skillPackAlert(notice: SkillPackNotice) {
   }
 }
 
+export function skillPackFcmMessage(
+  token: string,
+  accountId: string,
+  notice: SkillPackNotice,
+  collapseId: string,
+) {
+  const alert = skillPackAlert(notice)
+
+  return {
+    message: {
+      token,
+      data: {
+        accountId,
+        kind: SKILL_PACK_PUSH_KIND,
+        teamId: notice.teamId,
+        collapseId,
+        title: alert.title,
+        body: alert.body,
+        pack: notice.title,
+        count: String(notice.count),
+      },
+      android: { priority: 'NORMAL', ttl: '86400s', collapse_key: collapseId },
+    },
+  }
+}
+
 export function createSkillPackPush(deps: SkillPackPushDeps = defaults) {
   const { admit } = createPushAdmitter(deps.now)
 
   return async (userId: string, notice: SkillPackNotice): Promise<void> => {
-    if (!deps.credentials()) return
-    const ios = (await deps.devices.listForUser(userId)).filter((d) => d.platform === 'ios')
+    const hasApns = Boolean(deps.credentials())
+    const project = deps.fcmProject()
+
+    if (!hasApns && !project) return
+    const devices = await deps.devices.listForUser(userId)
+    const ios = hasApns ? devices.filter((d) => d.platform === 'ios') : []
+    const android = project
+      ? devices.filter((d) => d.platform === 'android' && d.projectId === project)
+      : []
     const key = `skill-pack:${notice.teamId}:${notice.title}`
 
-    if (ios.length === 0 || !admit(userId, key)) return
-    await sendIos(
+    if (ios.length + android.length === 0 || !admit(userId, key)) return
+    const iosDelivery = sendIos(
       deps,
       ios,
       {
@@ -50,6 +92,22 @@ export function createSkillPackPush(deps: SkillPackPushDeps = defaults) {
       },
       key,
     )
+    const androidDelivery = android.map(async (device) => {
+      try {
+        const result = await deps.sendFcm(
+          project as string,
+          skillPackFcmMessage(device.token, userId, notice, key),
+        )
+
+        if (result.deadToken) await deps.devices.removeToken(device.token)
+        else if (result.status !== 200)
+          logEvent('warn', 'push.fcm.rejected', { status: result.status })
+      } catch (error) {
+        logError('push.fcm.send_failed', error, { kind: SKILL_PACK_PUSH_KIND })
+      }
+    })
+
+    await Promise.all([iosDelivery, ...androidDelivery])
   }
 }
 
