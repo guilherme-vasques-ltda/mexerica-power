@@ -14,12 +14,16 @@ export type Power = (typeof POWERS)[number]
 export type SendMode = (typeof SEND_MODES)[number]
 
 export const INTERVAL_MINUTES = { min: 15, max: 1440, default: 60 } as const
+/** How long received messages stay in the bot's inbox; the old Mexerica offered the same three. */
+export const RETENTION_DAYS = [7, 30, 90] as const
+export type RetentionDays = (typeof RETENTION_DAYS)[number]
 
 export type WhatsappSettings = {
   wake: WakeMode
   intervalMinutes: number
   power: Power
   sendMode: SendMode
+  retentionDays: RetentionDays
 }
 
 export const DEFAULT_SETTINGS: WhatsappSettings = {
@@ -27,6 +31,7 @@ export const DEFAULT_SETTINGS: WhatsappSettings = {
   intervalMinutes: INTERVAL_MINUTES.default,
   power: 'view',
   sendMode: 'ask',
+  retentionDays: 30,
 }
 
 export const settingsBody = z
@@ -40,6 +45,7 @@ export const settingsBody = z
       .optional(),
     power: z.enum(POWERS).optional(),
     sendMode: z.enum(SEND_MODES).optional(),
+    retentionDays: z.union([z.literal(7), z.literal(30), z.literal(90)]).optional(),
   })
   .strict()
 

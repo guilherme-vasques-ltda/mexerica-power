@@ -349,7 +349,7 @@ export class Accounts {
       for (const message of upsert.messages ?? []) {
         const incoming = toIncoming(account.id, message)
 
-        if (incoming) this.emit('message.received', incoming)
+        if (incoming) this.emit('message.received', { ...incoming, generation: account.generation })
       }
     })
   }

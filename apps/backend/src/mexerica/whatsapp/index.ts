@@ -4,6 +4,7 @@ import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { getTeamMembership } from '@/lib/identity'
 
 import { dialBridge } from './bridge-client'
+import { mongoInbox } from './inbox'
 import { whatsappReady } from './capabilities'
 import { mongoNumberStore } from './numbers'
 import { createMexericaWhatsappRoutes, ownBotOf } from './routes'
@@ -12,10 +13,12 @@ import { sessionSealKeys } from './session-crypto'
 import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
 
+import type { Inbox } from './inbox'
 import type { WhatsappLink } from './routes'
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
 
 let service: WhatsappService | undefined
+let inbox: Inbox | undefined
 
 const offline: WhatsappLink = {
   connected: () => false,
@@ -24,6 +27,16 @@ const offline: WhatsappLink = {
   disconnect: () => Promise.reject(new Error('WhatsApp is off')),
   forget: () => Promise.reject(new Error('WhatsApp is off')),
   subscribe: () => () => {},
+}
+
+/** The inbox, sealed with the session key; absent while the area is off. */
+function whatsappInbox(settings: MexericaWhatsappSettings): Inbox | undefined {
+  if (!whatsappReady(settings)) return undefined
+  const keys = sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
+
+  inbox ??= mongoInbox(() => keys)
+
+  return inbox
 }
 
 /** The one service of this server copy, created when the area is ready. */
@@ -38,6 +51,7 @@ function whatsappService(settings: MexericaWhatsappSettings): WhatsappService | 
     token: settings.bridgeToken ?? '',
     vault: sealedSessionVault(mongoSealedRows(), () => keys),
     numbers,
+    inbox: whatsappInbox(settings),
     botAlive: async (number) =>
       isLiveBotOf(
         await getConversation(number.botId, number.ownerId, number.teamId),
@@ -62,6 +76,7 @@ export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
   return createMexericaWhatsappRoutes(settings, {
     numbers: mongoNumberStore(),
     link: () => whatsappService(settings) ?? offline,
+    inbox: whatsappInbox(settings),
     ownBot: ownBotOf,
   })
 }

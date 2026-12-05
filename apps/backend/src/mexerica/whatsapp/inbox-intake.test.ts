@@ -1,0 +1,113 @@
+import { describe, expect, test } from 'bun:test'
+
+import { admitsMessage, expireInbox, intakeOf, receiveMessage } from './inbox-intake'
+
+import type { BridgeEvents } from './bridge-client'
+import type { WhatsappNumber } from './numbers'
+
+const number = (over: Partial<WhatsappNumber> = {}): WhatsappNumber => ({
+  botId: 'bot1',
+  teamId: 'team',
+  ownerId: 'owner',
+  state: 'connected',
+  maskedNumber: null,
+  pairedAt: null,
+  pairingUntil: null,
+  settings: {},
+  risk: null,
+  generation: 3,
+  updatedAt: new Date(),
+  ...over,
+})
+
+const event = (over: Partial<BridgeEvents['message.received']> = {}) => ({
+  account: 'bot1',
+  generation: 3,
+  id: 'ABC123',
+  chat: '5511987654321@s.whatsapp.net',
+  sender: '5511987654321@s.whatsapp.net',
+  fromMe: false,
+  group: false,
+  kind: 'text' as const,
+  text: 'oi',
+  timestamp: 1_700_000_000,
+  ...over,
+})
+
+describe('WhatsApp inbox intake', () => {
+  test('only a linked number of the same attempt takes messages', () => {
+    expect(admitsMessage(number(), event())).toBe(true)
+    expect(admitsMessage(number({ state: 'reconnecting' }), event())).toBe(true)
+    expect(admitsMessage(number({ state: 'pairing' }), event())).toBe(false)
+    expect(admitsMessage(number({ state: 'off' }), event())).toBe(false)
+    expect(admitsMessage(null, event())).toBe(false)
+    expect(admitsMessage(number(), event({ generation: 2 }))).toBe(false)
+    expect(admitsMessage(number(), event({ generation: undefined }))).toBe(true)
+  })
+
+  test('groups only enter when the bot may answer groups', () => {
+    const group = event({ chat: '120363000000000000@g.us', group: true })
+
+    expect(admitsMessage(number(), group)).toBe(false)
+    expect(admitsMessage(number({ settings: { power: 'reply-direct' } }), group)).toBe(false)
+    expect(admitsMessage(number({ settings: { power: 'reply-groups' } }), group)).toBe(true)
+    expect(
+      admitsMessage(number({ settings: { power: 'reply-groups' } }), { ...group, group: false }),
+    ).toBe(false)
+  })
+
+  test('malformed addresses and ids are dropped', () => {
+    expect(admitsMessage(number(), event({ chat: 'status@broadcast' }))).toBe(false)
+    expect(admitsMessage(number(), event({ chat: 'x@evil.example' }))).toBe(false)
+    expect(admitsMessage(number(), event({ id: '../../x' }))).toBe(false)
+  })
+
+  test('an admitted message reaches the inbox; without an inbox nothing happens', async () => {
+    const received: string[] = []
+    const deps = {
+      numbers: { get: async () => number() },
+      inbox: {
+        receive: async (botId: string) => {
+          received.push(botId)
+
+          return true
+        },
+      },
+    }
+
+    expect(await receiveMessage(deps, event())).toBe(true)
+    expect(await receiveMessage(deps, event({ generation: 1 }))).toBe(false)
+    intakeOf({ numbers: deps.numbers })(event())
+    intakeOf(deps)(event())
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(received).toEqual(['bot1', 'bot1'])
+  })
+
+  test('the sweep expires by the number’s retention and survives an inbox failure', async () => {
+    const calls: number[] = []
+
+    await expireInbox(
+      {
+        inbox: {
+          expire: async (_bot: string, days: number) => {
+            calls.push(days)
+          },
+        },
+      },
+      number({ settings: { retentionDays: 7 } }),
+      new Date(),
+    )
+    await expireInbox(
+      {
+        inbox: {
+          expire: async () => {
+            throw new Error('down')
+          },
+        },
+      },
+      number(),
+      new Date(),
+    )
+    expect(calls).toEqual([7])
+  })
+})
