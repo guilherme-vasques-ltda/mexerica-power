@@ -26,7 +26,13 @@ export async function restoreFile(ctx: BotStorageContext, file: StorageFile) {
   if (!file.trashedAt) return file
   const name = await freeName(file.spaceId, file.folder, file.name)
   const restored = await storageFiles().findOneAndUpdate(
-    { _id: file._id, trashedAt: { $exists: true }, purgingAt: { $exists: false } },
+    {
+      _id: file._id,
+      trashedAt: { $exists: true },
+      purgingAt: { $exists: false },
+      // An upload whose bytes the clean-up is taking stays in the trash until it is gone.
+      state: { $ne: 'discarding' },
+    },
     { $set: { name, updatedAt: now(ctx) }, $unset: { trashedAt: '', purgeAfter: '' } },
     { returnDocument: 'after' },
   )
@@ -36,7 +42,7 @@ export async function restoreFile(ctx: BotStorageContext, file: StorageFile) {
   const current = await storageFiles().findOne({ _id: file._id })
 
   if (!current) throw new BotStorageError(404, 'not_found', 'File not found')
-  if (current.purgingAt)
+  if (current.purgingAt || current.state === 'discarding')
     throw new BotStorageError(409, 'storage_being_deleted', 'This file is already being deleted')
 
   return current

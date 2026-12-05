@@ -20,7 +20,7 @@ import {
 } from './store'
 import { createPendingFile, ensureSpace, receiveFile } from './files'
 import { discardUpload, finishUpload, removeTrashed } from './quota'
-import { deleteForever } from './trash'
+import { deleteForever, restoreFile } from './trash'
 import { dropStaleUploads } from './stale-uploads'
 import { sweepTransfers } from './sweeper'
 
@@ -552,8 +552,12 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     const trashed = (await storageFiles().findOne({ _id: file._id }))!
 
     await expect(deleteForever(deps().context, trashed)).rejects.toMatchObject({ status: 409 })
+    await expect(restoreFile(deps().context, trashed)).rejects.toMatchObject({ status: 409 })
     await removeTrashed(file._id, new Date())
-    expect(await storageFiles().findOne({ _id: file._id })).toMatchObject({ state: 'discarding' })
+    expect(await storageFiles().findOne({ _id: file._id })).toMatchObject({
+      state: 'discarding',
+      trashedAt: expect.any(Date),
+    })
     await storageFiles().deleteOne({ _id: file._id })
   })
 

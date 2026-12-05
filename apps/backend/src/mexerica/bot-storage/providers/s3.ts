@@ -136,24 +136,34 @@ export class S3BucketProvider implements BotStorageProvider {
     // hands the server the full length it would store.
     async function* counted() {
       const chunks = (body as AsyncIterable<Uint8Array>)[Symbol.asyncIterator]()
+      let ended = false
 
-      for (;;) {
-        const next = await chunks.next()
+      try {
+        for (;;) {
+          const next = await chunks.next()
 
-        if (next.done) break
-        received += next.value.byteLength
-        if (received > size) break
-        hash.update(next.value)
-        if (received === size) {
-          let more = await chunks.next()
-
-          while (!more.done && more.value.byteLength === 0) more = await chunks.next()
-          if (!more.done) {
-            received += more.value.byteLength
+          if (next.done) {
+            ended = true
             break
           }
+          received += next.value.byteLength
+          if (received > size) break
+          hash.update(next.value)
+          if (received === size) {
+            let more = await chunks.next()
+
+            while (!more.done && more.value.byteLength === 0) more = await chunks.next()
+            ended = !!more.done
+            if (!more.done) {
+              received += more.value.byteLength
+              break
+            }
+          }
+          yield next.value
         }
-        yield next.value
+      } finally {
+        // Stopping early, the body is released as `for await` would.
+        if (!ended) await chunks.return?.()
       }
       if (received !== size) stop.abort()
     }

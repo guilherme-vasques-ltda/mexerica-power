@@ -41,15 +41,20 @@ export function keepAlive(
 
   timer.unref()
 
-  const gone = new Promise<never>((_, reject) => {
-    lost.signal.addEventListener('abort', () =>
-      reject(
-        lost.signal.reason instanceof Error ? lost.signal.reason : new Error('The upload stopped'),
-      ),
-    )
-  })
+  // One listener per read, gone once it settles, so a long body holds nothing per chunk.
+  const unlessLost = <T>(pending: Promise<T>) =>
+    new Promise<T>((resolve, reject) => {
+      const stop = () =>
+        reject(
+          lost.signal.reason instanceof Error
+            ? lost.signal.reason
+            : new Error('The upload stopped'),
+        )
 
-  gone.catch(() => {})
+      if (lost.signal.aborted) return stop()
+      lost.signal.addEventListener('abort', stop, { once: true })
+      pending.then(resolve, reject).finally(() => lost.signal.removeEventListener('abort', stop))
+    })
 
   return {
     stop: () => clearInterval(timer),
@@ -61,7 +66,7 @@ export function keepAlive(
         async pull(controller) {
           try {
             inTime()
-            const { done, value } = await Promise.race([reader.read(), gone])
+            const { done, value } = await unlessLost(reader.read())
 
             inTime()
 
