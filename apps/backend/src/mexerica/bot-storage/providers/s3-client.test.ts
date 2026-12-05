@@ -44,6 +44,14 @@ describe('a person bucket client', () => {
     expect(seen.hostname).toBe('pessoa.s3.us-east-1.amazonaws.com')
   })
 
+  test('keeps the domain of the region partition, China included', async () => {
+    process.env.AWS_ENDPOINT_URL_S3 = 'http://127.0.0.1:1'
+    const seen = await built(bucketClient({ ...options, region: 'cn-north-1', lookup: 'system' }))
+
+    expect(seen.protocol).toBe('https:')
+    expect(seen.hostname).toBe('pessoa.s3.cn-north-1.amazonaws.com.cn')
+  })
+
   test('refuses to send when the request no longer uses the endpoint scheme', async () => {
     const client = bucketClient({ ...options, lookup: 'system' })
 
