@@ -1,4 +1,4 @@
-import { bool, boundedInt, optional } from './env'
+import { bool, optional } from './env'
 
 const MiB = 1024 * 1024
 
@@ -40,11 +40,12 @@ function price(key: string, raw: string | undefined): number | null {
 const PROVIDER_API = 'https://api.mamutecloud.com'
 
 /**
- * The provider's origin. Another address is only for a test double: production always talks to
- * the provider over TLS, so a stray setting can never send keys or media elsewhere.
+ * The provider's origin. Another address is only for a test double under NODE_ENV=test: every
+ * other server talks to the provider over TLS, so a stray setting never sends keys or media
+ * elsewhere.
  */
-function apiUrl(raw: string | undefined, production: boolean): string {
-  if (!raw || production) return PROVIDER_API
+function apiUrl(raw: string | undefined, test: boolean): string {
+  if (!raw || !test) return PROVIDER_API
   let url: URL
 
   try {
@@ -60,12 +61,17 @@ function apiUrl(raw: string | undefined, production: boolean): string {
 }
 
 /** A whole number of minutes or hours; the error names the setting, never the value typed. */
-function count(key: string, raw: string | undefined, fallback: number, max: number): number {
+function count(
+  key: string,
+  raw: string | undefined,
+  fallback: number,
+  { min, max }: { min: number; max: number },
+): number {
   const text = raw?.trim()
 
   if (!text) return fallback
-  if (!/^\d{1,9}$/.test(text) || Number(text) > max) {
-    throw new TypeError(`${key} must be a whole number from 0 to ${String(max)}`)
+  if (!/^\d{1,9}$/.test(text) || Number(text) < min || Number(text) > max) {
+    throw new TypeError(`${key} must be a whole number from ${String(min)} to ${String(max)}`)
   }
 
   return Number(text)
@@ -74,6 +80,7 @@ function count(key: string, raw: string | undefined, fallback: number, max: numb
 export function mexericaTranscriptionConfig(): MexericaTranscriptionSettings {
   const enabled = bool('MEXERICA_TRANSCRIPTION', false)
   const managedKey = enabled ? optional('MEXERICA_TRANSCRIPTION_MANAGED_KEY')?.trim() : undefined
+  const alertHours = optional('MEXERICA_TRANSCRIPTION_ALERT_HOURS')
 
   return {
     enabled,
@@ -82,7 +89,7 @@ export function mexericaTranscriptionConfig(): MexericaTranscriptionSettings {
       'MEXERICA_TRANSCRIPTION_FREE_MINUTES',
       optional('MEXERICA_TRANSCRIPTION_FREE_MINUTES'),
       0,
-      1_000_000,
+      { min: 0, max: 1_000_000 },
     ),
     overageUsdPerHour: managedKey
       ? price(
@@ -90,23 +97,28 @@ export function mexericaTranscriptionConfig(): MexericaTranscriptionSettings {
           optional('MEXERICA_TRANSCRIPTION_OVERAGE_USD_PER_HOUR'),
         )
       : null,
-    maxFileMinutes: boundedInt('MEXERICA_TRANSCRIPTION_MAX_FILE_MINUTES', 60, { min: 1, max: 360 }),
+    maxFileMinutes: count(
+      'MEXERICA_TRANSCRIPTION_MAX_FILE_MINUTES',
+      optional('MEXERICA_TRANSCRIPTION_MAX_FILE_MINUTES'),
+      60,
+      { min: 1, max: 360 },
+    ),
     maxFileBytes:
-      boundedInt('MEXERICA_TRANSCRIPTION_MAX_FILE_MB', 100, { min: 1, max: 2048 }) * MiB,
-    alertMinutes: optional('MEXERICA_TRANSCRIPTION_ALERT_HOURS')
-      ? Math.max(
-          1,
-          count(
-            'MEXERICA_TRANSCRIPTION_ALERT_HOURS',
-            optional('MEXERICA_TRANSCRIPTION_ALERT_HOURS'),
-            1,
-            10_000_000,
-          ),
-        ) * 60
+      count(
+        'MEXERICA_TRANSCRIPTION_MAX_FILE_MB',
+        optional('MEXERICA_TRANSCRIPTION_MAX_FILE_MB'),
+        100,
+        {
+          min: 1,
+          max: 2048,
+        },
+      ) * MiB,
+    alertMinutes: alertHours
+      ? count('MEXERICA_TRANSCRIPTION_ALERT_HOURS', alertHours, 1, { min: 1, max: 10_000_000 }) * 60
       : null,
     apiUrl: apiUrl(
       optional('MEXERICA_TRANSCRIPTION_API_URL')?.trim(),
-      optional('NODE_ENV') === 'production',
+      optional('NODE_ENV') === 'test',
     ),
   }
 }
