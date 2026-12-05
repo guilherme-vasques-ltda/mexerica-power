@@ -38,9 +38,15 @@ export function useCatalogConnections(teamId: string, enabled: boolean) {
   ).data
 }
 
-export function useCatalogServices(teamId: string, q: string, cursor: string | undefined) {
+export function useCatalogServices(
+  teamId: string,
+  q: string,
+  cursor: string | undefined,
+  enabled = true,
+) {
   return useQuery(
     {
+      enabled,
       queryKey: [...catalogKey(teamId), 'services', q, cursor ?? ''],
       queryFn: () => api.atlasCatalogServices({ q, cursor }),
       staleTime: 60 * 1000,

@@ -12,7 +12,7 @@ import { addDays, dayKey } from '../../views/triggers/calendar/model'
 import { viewerTimeZone, zoneLabel } from '../../views/triggers/cronTime'
 
 import { calendarOccurrences, calendarQuery, dayFormat, statusLabels } from './calendarData'
-import { CalendarPeriod } from './CalendarPeriod'
+import { CalendarPeriod } from './CalendarPeriodView'
 import { calendarDays, shiftCalendarPeriod } from './calendarPeriod'
 
 import type { CalendarOccurrence } from './calendarData'
