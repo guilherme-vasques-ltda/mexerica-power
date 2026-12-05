@@ -9216,6 +9216,12 @@
             "value" : "Las llamadas terminan tras %lld min o tras %lld s de silencio."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les appels se terminent après %lld min, ou après %lld s de silence."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15890,6 +15896,12 @@
             "value" : "No se pudieron cargar tus claves guardadas."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger vos clés enregistrées."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15998,6 +16010,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo contactar al proveedor de voz. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre le fournisseur de voix. Réessayez."
           }
         },
         "id" : {
@@ -16334,6 +16352,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo actualizar la clave de voz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de mettre à jour la clé vocale"
           }
         },
         "id" : {
@@ -23504,6 +23528,12 @@
             "value" : "Obtener una clave de %@"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir une clé %@"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26133,6 +26163,12 @@
             "value" : "Clave que termina en %@"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé se terminant par %@"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26183,6 +26219,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La clave que termina en %@ dejó de funcionar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé se terminant par %@ ne fonctionne plus"
           }
         },
         "id" : {
@@ -27225,6 +27267,12 @@
             "value" : "Las llamadas en vivo y las voces de proveedor usan tu propia clave, y el proveedor te cobra a ti. La clave se verifica y se guarda cifrada en el servidor; no se vuelve a mostrar y nunca llega a tus Bots ni al chat."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les appels en direct et les voix des fournisseurs utilisent votre propre clé, facturée par le fournisseur directement à vous. La clé est vérifiée, puis stockée chiffrée sur le serveur ; elle n’est plus jamais affichée et n’atteint jamais vos Bots ni le chat."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -27739,6 +27787,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cargando tus claves guardadas…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chargement de vos clés enregistrées…"
           }
         },
         "id" : {
@@ -31578,6 +31632,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin clave"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune clé"
           }
         },
         "id" : {
@@ -36123,6 +36183,12 @@
             "value" : "Pega una clave"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez une clé"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39607,6 +39673,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reemplazar la clave"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplacer la clé"
           }
         },
         "id" : {
@@ -49236,6 +49308,12 @@
             "value" : "Habla con tus Bots y escucha sus respuestas. El audio va directo de este dispositivo al proveedor de voz y Mexerica nunca lo guarda; solo el texto entra en la conversación."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parlez avec vos Bots et écoutez leurs réponses. L’audio va directement de cet appareil au fournisseur de voix et n’est jamais stocké par Mexerica ; seul le texte rejoint la conversation."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50046,6 +50124,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Probar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tester"
           }
         },
         "id" : {
@@ -50993,6 +51077,12 @@
             "value" : "El proveedor no aceptó esta clave."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fournisseur n’a pas accepté cette clé."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51101,6 +51191,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El proveedor está limitando las solicitudes. Espera unos minutos e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fournisseur limite les requêtes. Patientez quelques minutes et réessayez."
           }
         },
         "id" : {
@@ -52481,6 +52577,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esto no parece una clave de API."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cela ne ressemble pas à une clé d’API."
           }
         },
         "id" : {
@@ -53953,6 +54055,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demasiadas verificaciones de clave. Inténtalo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop de vérifications de clé. Réessayez plus tard."
           }
         },
         "id" : {
@@ -57968,6 +58076,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voix"
           }
         },
         "id" : {
@@ -62290,6 +62404,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tus claves de voz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos clés vocales"
           }
         },
         "id" : {
