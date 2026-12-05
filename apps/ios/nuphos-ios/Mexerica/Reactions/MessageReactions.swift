@@ -81,8 +81,8 @@ enum MessageReactions {
     }
 }
 
-/// This device's own changes to a message's reactions, drawn over what the
-/// server sends: one on its way, and one the server confirmed, until the session
+/// This device's own changes to a message's reactions, drawn in order over what
+/// the server sends: the one on its way, and each the server confirmed, until the session
 /// takes in a read it started after that. A change's `confirmedAt` is the
 /// session's count of reads started (`ReactionReads.begun`) when the server
 /// confirmed it; once a later read is taken in, only the server counts.
@@ -110,7 +110,7 @@ struct PendingReactions: Equatable, Sendable {
     func sending(_ messageId: String) -> Bool { (changes[messageId] ?? []).contains { $0.confirmedAt == nil } }
 
     mutating func show(_ change: Change, for messageId: String, read: Int) {
-        put(messageId, live(messageId, read: read).filter { $0.emoji != change.emoji } + [change])
+        put(messageId, live(messageId, read: read) + [change])
     }
 
     mutating func confirm(_ messageId: String, id: Int, read: Int) {

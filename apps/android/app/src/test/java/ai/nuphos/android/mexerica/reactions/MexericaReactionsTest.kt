@@ -223,6 +223,24 @@ class MexericaReactionsTest {
         assertEquals(server, s.shown("m", server, "s"))
     }
 
+    /** A saved 👍 and a refused DELETE, with no read between: the 👍 stays, and the next tap takes it away. */
+    @Test fun aRefusedChangeLeavesTheSavedOneBefore() = runTest {
+        val mine = listOf(MessageReaction("👍", listOf(ana)))
+        val s = store { method, _ ->
+            if (method == "DELETE" && calls.count { it.startsWith("DELETE") } == 1) throw AgentChatApi.conflict(403, """{"error":{"code":"forbidden","message":"No"}}""")
+            """{"ok":true}"""
+        }
+        s.toggle("👍", "m", null, ana, "token", "team", "s")
+        assertEquals(mine, s.shown("m", null, "s"))
+        s.toggle("👍", "m", null, ana, "token", "team", "s")
+        assertEquals("DELETE agent/conversations/s/messages/m/reactions/👍 teamId=team", calls.last())
+        assertEquals(R.string.mexerica_reactions_failed, s.notice)
+        assertEquals(mine, s.shown("m", null, "s"))
+        s.toggle("👍", "m", null, ana, "token", "team", "s")
+        assertEquals(listOf("PUT", "DELETE", "DELETE"), calls.map { it.substringBefore(' ') })
+        assertNull(s.shown("m", null, "s"))
+    }
+
     @Test fun aRefusedReactionGoesBack() = runTest {
         val server = listOf(MessageReaction("👍", listOf(bot)))
         var answer: () -> String = { throw AgentChatApi.conflict(409, """{"error":{"code":"too_many_reactions","message":"Too many"}}""") }

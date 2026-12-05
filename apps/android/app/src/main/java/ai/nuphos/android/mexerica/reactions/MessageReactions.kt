@@ -91,8 +91,8 @@ object MessageReactions {
 }
 
 /**
- * This device's own changes to a message's reactions, drawn over what the server sends: one on its
- * way, and one the server confirmed, until the session takes in a read it started after that. A
+ * This device's own changes to a message's reactions, drawn in order over what the server sends: the
+ * one on its way, and each the server confirmed, until the session takes in a read it started after that. A
  * change's [Change.confirmedAt] is the session's count of reads started ([ReactionReads.begun])
  * when the server confirmed it; once a later read is taken in, only the server counts.
  */
@@ -110,7 +110,7 @@ data class PendingReactions(private val changes: Map<String, List<Change>> = emp
     fun sending(messageId: String) = changes[messageId].orEmpty().any { it.confirmedAt == null }
 
     fun show(change: Change, messageId: String, read: Long) =
-        put(messageId, live(messageId, read).filterNot { it.emoji == change.emoji } + change)
+        put(messageId, live(messageId, read) + change)
 
     fun confirm(messageId: String, id: Long, read: Long) =
         put(messageId, changes[messageId].orEmpty().map { if (it.id == id) it.copy(confirmedAt = read) else it })

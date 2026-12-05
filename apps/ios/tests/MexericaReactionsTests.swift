@@ -64,6 +64,7 @@ enum MexericaReactionsTests {
         togglesOnlyTheCallersReaction()
         showsAChangeUntilTheServerAnswers()
         await aRefusedReactionGoesBack()
+        await aRefusedChangeLeavesTheSavedOneBefore()
         await aReactionIsOneEncodedPathSegment()
         anEmojiIsWhatTheServerTakes()
         await aReadAfterTheServerAnswersShowsOnlyTheServer()
@@ -191,6 +192,29 @@ enum MexericaReactionsTests {
         check(confirmed.reactions("m", server: server, read: 4) == server, "then only the server counts")
         sending.drop("m", id: 0)
         check(sending == PendingReactions(), "a change taken back is gone")
+    }
+
+    /// A saved 👍 and a refused DELETE, with no read between: the 👍 stays, and the next tap takes it away.
+    @MainActor
+    private static func aRefusedChangeLeavesTheSavedOneBefore() async {
+        let store = MexericaReactions(reads: ReactionReads())
+        let mine = [MessageReaction(emoji: "👍", by: [ana])]
+        ReactionsBackend.offline = false
+        ReactionsBackend.requests = []
+        ReactionsBackend.status = 200
+        ReactionsBackend.body = #"{"ok":true}"#
+        await store.toggle("👍", messageId: "m", server: nil, me: ana, token: "token", teamId: "team", sessionId: "s")
+        check(store.shown("m", server: nil, sessionId: "s") == mine, "the saved 👍 is drawn")
+        ReactionsBackend.status = 403
+        ReactionsBackend.body = #"{"error":{"code":"forbidden","message":"No"}}"#
+        await store.toggle("👍", messageId: "m", server: nil, me: ana, token: "token", teamId: "team", sessionId: "s")
+        check(ReactionsBackend.requests.last?.hasPrefix("DELETE ") == true, "the second tap sends a DELETE")
+        check(store.shown("m", server: nil, sessionId: "s") == mine, "a refused DELETE leaves the saved 👍")
+        ReactionsBackend.status = 200
+        ReactionsBackend.body = #"{"ok":true}"#
+        await store.toggle("👍", messageId: "m", server: nil, me: ana, token: "token", teamId: "team", sessionId: "s")
+        check(ReactionsBackend.requests.map { String($0.prefix { $0 != " " }) } == ["PUT", "DELETE", "DELETE"], "and the next tap sends a DELETE again")
+        check(store.shown("m", server: nil, sessionId: "s") == nil, "which takes the 👍 away")
     }
 
     @MainActor
