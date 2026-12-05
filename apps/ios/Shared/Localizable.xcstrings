@@ -64167,6 +64167,64 @@
         }
       }
     },
+    "This skill no longer has an update to apply. Check for updates again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta skill ya no tiene una actualización para aplicar. Vuelve a buscar actualizaciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette skill n'a plus de mise à jour à appliquer. Recherchez à nouveau les mises à jour."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skill ini tidak lagi memiliki pembaruan untuk diterapkan. Periksa pembaruan lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスキルには適用するアップデートがなくなりました。もう一度アップデートを確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 스킬에는 더 이상 적용할 업데이트가 없습니다. 업데이트를 다시 확인하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta skill não tem mais atualização para aplicar. Procure atualizações de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สกิลนี้ไม่มีอัปเดตให้ใช้แล้ว ตรวจหาอัปเดตอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此技能已没有可应用的更新。请重新检查更新。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此技能已沒有可套用的更新。請重新檢查更新。"
+          }
+        }
+      }
+    },
     "This skill pack is no longer offered." : {
       "localizations" : {
         "es" : {
