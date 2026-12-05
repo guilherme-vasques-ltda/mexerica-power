@@ -1,0 +1,64 @@
+# Turnos do bot acordado pelo WhatsApp. Opcional: so entra depois do
+# whatsapp.compose.yml, quando os turnos forem ligados:
+#
+#   cd deploy/compose
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml \
+#     -f ../mexerica/whatsapp.compose.yml -f ../mexerica/whatsapp-turns.compose.yml up -d
+#
+# O turno roda na variante claude-code-whatsapp da imagem de runtime, que so
+# conhece o MCP do WhatsApp do proprio turno (apps/runtime/image/mexerica).
+#
+# - Imagem: sempre pelo digest aprovado, nunca por marca. O digest sai da
+#   publicacao (apps/runtime/mexerica/publicar-no-boat.sh --variantes
+#   claude-code-whatsapp) de um commit da main revisado.
+# - Rede: o servidor e esta runtime conversam so pela rede whatsapp-turn,
+#   interna (sem saida) e so dos dois. O servidor chega a runtime com a chave
+#   MEXERICA_WHATSAPP_RUNTIME_KEY; a runtime chega ao MCP do turno com a
+#   credencial curta de cada turno. A runtime sai para a internet (o modelo)
+#   pela rede whatsapp-egress, que nao tem nenhum outro servico; ela nao entra
+#   na rede default nem na data.
+# - Nada fica em disco: cada turno e uma sessao nova, sem volume.
+#
+# No .env (veja env.exemplo):
+# - MEXERICA_WHATSAPP_RUNTIME_DIGEST: sha256:... da variante claude-code-whatsapp;
+# - MEXERICA_WHATSAPP_RUNTIME_KEY: senha da runtime (openssl rand -hex 32);
+# - MEXERICA_WHATSAPP_CLAUDE_TOKEN: token da conta Claude que paga os turnos
+#   (claude setup-token);
+# - MEXERICA_WHATSAPP_RUN_TURNS=true liga os turnos; fica false ate a prova.
+services:
+  whatsapp-runtime:
+    image: ghcr.io/guilherme-vasques-ltda/mexerica-runtime@${MEXERICA_WHATSAPP_RUNTIME_DIGEST:?defina MEXERICA_WHATSAPP_RUNTIME_DIGEST no .env}
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    environment:
+      OPENAB_RUNTIME_CONSOLE: 'false'
+      OPENAB_ACP_AUTH_KEY: ${MEXERICA_WHATSAPP_RUNTIME_KEY:?defina MEXERICA_WHATSAPP_RUNTIME_KEY no .env}
+      CLAUDE_CODE_OAUTH_TOKEN: ${MEXERICA_WHATSAPP_CLAUDE_TOKEN:?defina MEXERICA_WHATSAPP_CLAUDE_TOKEN no .env}
+      MEXERICA_WHATSAPP_MCP_URL: http://backend.mexerica.svc:3000/mexerica-whatsapp-turn/mcp
+    networks:
+      whatsapp-turn:
+        aliases: [whatsapp-runtime.mexerica.svc]
+      whatsapp-egress: {}
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:8080/']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+  backend:
+    depends_on:
+      whatsapp-runtime:
+        condition: service_healthy
+    environment:
+      MEXERICA_WHATSAPP_RUN_TURNS: ${MEXERICA_WHATSAPP_RUN_TURNS:-false}
+      MEXERICA_WHATSAPP_RUNTIME_URL: ws://whatsapp-runtime.mexerica.svc:8080/acp
+      MEXERICA_WHATSAPP_RUNTIME_KEY: ${MEXERICA_WHATSAPP_RUNTIME_KEY:?defina MEXERICA_WHATSAPP_RUNTIME_KEY no .env}
+      MEXERICA_WHATSAPP_MCP_URL: http://backend.mexerica.svc:3000/mexerica-whatsapp-turn/mcp
+    networks:
+      whatsapp-turn:
+        aliases: [backend.mexerica.svc]
+
+networks:
+  whatsapp-turn:
+    internal: true
+  whatsapp-egress: {}

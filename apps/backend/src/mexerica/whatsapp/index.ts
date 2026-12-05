@@ -16,7 +16,7 @@ import { sessionSealKeys } from './session-crypto'
 import { mongoReplyList } from './reply-list'
 import { createTurnMcpRoutes } from './turn-mcp'
 import { startWakeWorker } from './wake-worker'
-import { runWakeTurn } from './wake-turn'
+import { runWakeTurn, turnTransportOk } from './wake-turn'
 import { reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
@@ -103,12 +103,16 @@ function wakeWorker(settings: MexericaWhatsappSettings) {
   })
 }
 
-/** Turns run only when asked for and the restricted runtime and its MCP address are set. */
+/**
+ * Turns run only when asked for, with the restricted runtime, its key and the MCP address set,
+ * and both hops encrypted or inside the cluster.
+ */
 function turnsOn(settings: MexericaWhatsappSettings): boolean {
   return (
     whatsappReady(settings) &&
     settings.runTurns === true &&
-    Boolean(settings.turnRuntimeUrl && settings.turnRuntimeKey && settings.turnMcpUrl)
+    Boolean(settings.turnRuntimeUrl && settings.turnRuntimeKey && settings.turnMcpUrl) &&
+    turnTransportOk(settings.turnRuntimeUrl ?? '', settings.turnMcpUrl ?? '')
   )
 }
 

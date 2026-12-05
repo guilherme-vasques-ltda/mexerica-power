@@ -45,6 +45,6 @@ for (const policy of ['auto', 'relay'])
         ['tools/call:true'],
       )
       assert.ok(out.mcp.every((entry) => entry.endsWith(':true')))
-      assert.equal(out.permissions, policy === 'relay' ? 1 : 0)
+      assert.deepEqual(out.permissions, policy === 'relay' ? ['mcp__mexerica-whatsapp__reply'] : [])
     },
   )

@@ -208,7 +208,7 @@ ws.onmessage = (event) => {
     return
   }
   if (msg.method === 'session/request_permission') {
-    permissions.push(msg.params.toolCall?.title ?? '')
+    permissions.push(msg.params.toolCall?.name ?? null)
     const allow =
       msg.params.options.find((o) => o.kind === 'allow_always') ??
       msg.params.options.find((o) => o.kind.startsWith('allow'))
@@ -290,7 +290,7 @@ out.errors = Object.fromEntries(
     )
     .map((p) => [p.tool_use_id, p.is_error === true]),
 )
-out.permissions = permissions.length
+out.permissions = permissions
 out.inbound = [...new Set(inbound)]
 out.mcpPaths = [...new Set(mcpLog.map((e) => e.path))]
 out.elsewhere = other
