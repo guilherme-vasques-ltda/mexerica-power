@@ -15,6 +15,7 @@ import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
 import { createChartTool } from '@/lib/agent/tools-skilled/chart-tool'
 import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
 import { leanToolModules } from '@/mexerica/lean-tools'
+import { brandModules } from '@/mexerica/model-brand'
 
 import { publishPreviewFrame } from '../run-frame-bridge'
 
@@ -208,12 +209,12 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
   ])
 
   return toolModulesForRuntime(
-    [
+    brandModules([
       ...Object.values(sets)
         .filter((tools) => Object.keys(tools).length > 0)
         .map((tools) => toolModuleFromAiSdkTools(tools)),
       ...extras,
-    ],
+    ]),
     ctx.agentRuntime,
   )
 }
