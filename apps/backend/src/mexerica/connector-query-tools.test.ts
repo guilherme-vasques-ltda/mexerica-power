@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test'
 
-import { braveQueryAction, braveToolSlug, isMcpQueryRead } from './connector-query-tools'
+import {
+  braveQueryAction,
+  braveToolSlug,
+  isMcpQueryRead,
+  projectBraveWebResult,
+} from './connector-query-tools'
 
 test('Brave sends one pinned web query with bounded pagination and no extra effects', () => {
   expect(braveQueryAction(braveToolSlug, { query: 'fixture query' })).toEqual({
@@ -11,6 +16,26 @@ test('Brave sends one pinned web query with bounded pagination and no extra effe
   expect(() => braveQueryAction(braveToolSlug, { query: 'fixture', goggles: 'fixture' })).toThrow()
   expect(() => braveQueryAction(braveToolSlug, { query: 'fixture', count: 11 })).toThrow()
   expect(() => braveQueryAction('BRAVE_SEARCH_UNKNOWN', { query: 'fixture' })).toThrow()
+})
+
+test('Brave projects only bounded public web result fields from object or JSON data', () => {
+  const item = { title: 'Fixture', url: 'https://example.org/docs' }
+  const data = {
+    web: {
+      results: [
+        { ...item, url: 'https://fixture@example.org/docs' },
+        { ...item, description: { internal: 'fixture only' } },
+        ...Array.from({ length: 10 }, () => ({ ...item, meta: 'fixture only' })),
+      ],
+    },
+    unrelated: 'fixture only',
+  }
+
+  expect(projectBraveWebResult(data)).toEqual({ results: Array(8).fill(item) })
+  expect(projectBraveWebResult(JSON.stringify(data))).toEqual({ results: Array(8).fill(item) })
+  expect(projectBraveWebResult({ web: { results: [] } })).toEqual({ results: [] })
+  expect(projectBraveWebResult({ data })).toBeNull()
+  expect(projectBraveWebResult('invalid JSON')).toBeNull()
 })
 
 test('only documentation lookups are recognized as Context7 reads', () => {

@@ -516,9 +516,40 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
         }),
       ).rejects.toMatchObject({ code: 'connection_policy_denied' })
       expect(executed).toHaveLength(0)
+      result = {
+        successful: true,
+        data: {
+          credentials: { value: 'fixture-not-public' },
+          query: { original: 'fixture-not-public' },
+          web: {
+            results: [
+              {
+                title: 'Fixture result',
+                url: 'https://example.org/docs',
+                description: 'Public snippet',
+                headers: { authorization: 'fixture-not-public' },
+                extra_snippets: ['fixture-not-public'],
+              },
+            ],
+          },
+        },
+        error: 'fixture-not-public',
+      }
       const allowed = await queryOnly.execute(bot, args)
 
       expect(allowed.effects).toEqual(['read'])
+      expect(allowed.result).toEqual({
+        successful: true,
+        data: {
+          results: [
+            {
+              title: 'Fixture result',
+              url: 'https://example.org/docs',
+              description: 'Public snippet',
+            },
+          ],
+        },
+      })
       expect(executed[0]?.body).toMatchObject({
         version: '00000000_00',
         arguments: { query: 'fixture', count: 5, offset: 0 },

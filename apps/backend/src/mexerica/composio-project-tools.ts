@@ -13,7 +13,7 @@ import {
   requirePersonalKeyMasking,
   waitsForRestrictedDispatch,
 } from './composio-personal-key'
-import { isMcpOnlyCatalogToolkit } from './connector-query-tools'
+import { isMcpOnlyCatalogToolkit, projectBraveWebResult } from './connector-query-tools'
 
 import type { ComposioConnection, Request } from './composio-connections'
 
@@ -177,9 +177,11 @@ export async function executeProjectAction(
     throw redactPersonalKeyError(error)
   })
 
+  const data = result?.successful === true ? result.data : null
+
   return {
     successful: result?.successful,
-    data: result?.successful === true ? result.data : null,
+    data: connection.toolkit === 'brave_search' ? projectBraveWebResult(data) : data,
   }
 }
 

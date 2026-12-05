@@ -46,6 +46,44 @@ export function braveQueryAction(slug: string, args: Record<string, unknown>) {
   }
 }
 
+const braveWebResult = z.object({
+  title: z.string().min(1).max(300),
+  url: z
+    .string()
+    .max(2_048)
+    .refine((raw) => {
+      const url = URL.parse(raw)
+
+      return !!url && ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password
+    }),
+  description: z.string().max(1_000).optional(),
+})
+const braveWebResponse = z.object({
+  web: z.object({ results: z.array(z.unknown()) }),
+})
+
+export function projectBraveWebResult(data: unknown) {
+  if (typeof data === 'string') {
+    if (data.length > 256 * 1024) return null
+    try {
+      data = JSON.parse(data) as unknown
+    } catch {
+      return null
+    }
+  }
+  const envelope = braveWebResponse.safeParse(data)
+
+  if (!envelope.success) return null
+
+  return {
+    results: envelope.data.web.results.slice(0, 10).flatMap((item) => {
+      const result = braveWebResult.safeParse(item)
+
+      return result.success ? [result.data] : []
+    }),
+  }
+}
+
 export function canDispatchBrave(connection: ComposioConnection, enabled: boolean) {
   const prepared = configuredPersonalKeyId(
     config.byos.mexericaComposioPersonalKeyConfigs,
