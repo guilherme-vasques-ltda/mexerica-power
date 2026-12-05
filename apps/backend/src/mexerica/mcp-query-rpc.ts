@@ -1,12 +1,15 @@
 import { z } from 'zod'
 
 import { readUniqueMcpMessages } from './connection-policy-mcp'
-import { isMcpQueryRead } from './connector-query-tools'
+import { parseMcpQueryArgs } from './connector-query-tools'
 
 import type { McpQueryProfile } from './connector-query-tools'
 
 const jsonrpc = z.literal('2.0')
 const id = z.union([z.string().min(1).max(128), z.number().int().safe()])
+
+export type McpQueryId = z.infer<typeof id>
+export type McpQueryReply = 'initialize' | 'ping' | 'tools/call'
 const empty = z.strictObject({}).optional()
 const request = { jsonrpc, id }
 
@@ -39,7 +42,7 @@ export function parseQueryRpc(profile: McpQueryProfile, body: Uint8Array) {
 
   if (!envelope?.messages.length || envelope.messages.length > 16) return null
   const { messages, batch } = envelope
-  const ids = new Set<z.infer<typeof id>>()
+  const replies = new Map<McpQueryId, McpQueryReply>()
   const checked = []
 
   for (const message of messages) {
@@ -48,25 +51,28 @@ export function parseQueryRpc(profile: McpQueryProfile, body: Uint8Array) {
     if (!parsed.success) return null
     const row = parsed.data
 
-    if ('id' in row) {
-      if (ids.has(row.id)) return null
-      ids.add(row.id)
+    if (row.method === 'tools/list') {
+      return batch ? null : ({ kind: 'list', id: row.id } as const)
     }
-    if (
-      row.method === 'tools/call' &&
-      !isMcpQueryRead(profile, row.params.name, row.params.arguments)
-    )
-      return null
-    if ((row.method === 'initialize' || row.method === 'tools/list') && messages.length !== 1)
-      return null
+    if ('id' in row) {
+      if (replies.has(row.id)) return null
+      replies.set(row.id, row.method)
+    }
+    if (row.method === 'tools/call') {
+      const args = parseMcpQueryArgs(profile, row.params.name, row.params.arguments)
+
+      if (!args) return null
+      row.params.arguments = args
+    }
+    if (row.method === 'initialize' && batch) return null
     checked.push(row)
   }
   const [first] = checked
 
-  if (first?.method === 'tools/list') return { kind: 'list', id: first.id } as const
-
   return {
     kind: 'forward',
+    replies,
+    batch,
     body: new TextEncoder().encode(JSON.stringify(batch ? checked : first)),
   } as const
 }

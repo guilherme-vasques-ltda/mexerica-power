@@ -5,6 +5,7 @@ import { teamMcpServers } from '@/lib/mcp/team-servers'
 
 import { authorizeConnectionDispatch } from './connection-policy-store'
 import { queryMcpDeclaration, queryServerBoundary } from './mcp-query-profile'
+import { queryMcpResponse } from './mcp-query-response'
 import { parseQueryRpc } from './mcp-query-rpc'
 import { openQuerySession, wrapQuerySession } from './mcp-query-session'
 
@@ -28,9 +29,7 @@ export async function runQueryMcp(args: {
 }): Promise<Response> {
   const { agent, server, boundary } = args
   const { teamId } = server
-  const source = await credentialSourceOf(agent.sessionId)
 
-  if (!isLiveBotOf(source, agent.conversationOwnerUserId ?? agent.userId, teamId)) throw denied()
   if (
     !args.body ||
     args.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/json'
@@ -39,8 +38,18 @@ export async function runQueryMcp(args: {
   const rpc = parseQueryRpc(boundary.profile, args.body)
 
   if (!rpc) throw denied()
+  const owner = agent.conversationOwnerUserId ?? agent.userId
+  const source = await credentialSourceOf(agent.sessionId)
+
+  if (!isLiveBotOf(source, owner, teamId)) throw denied()
   const pair = { teamId, botId: source.sessionId, connection: boundary.connection }
-  const audience = JSON.stringify([teamId, source.sessionId, agent.sessionId, boundary.connection])
+  const audience = JSON.stringify([
+    teamId,
+    source.sessionId,
+    agent.sessionId,
+    agent.userId,
+    boundary.connection,
+  ])
   const headers = new Headers(args.headers)
   const session = headers.get('mcp-session-id')
 
@@ -57,8 +66,19 @@ export async function runQueryMcp(args: {
   if (!(await args.stillSelected())) throw denied()
   const current = await teamMcpServers().findOne({ _id: server._id, teamId })
   const live = current && queryServerBoundary(current)
+  const currentSource = await credentialSourceOf(agent.sessionId)
 
-  if (live?.kind !== 'query' || live.connection !== boundary.connection) throw denied()
+  if (
+    live?.kind !== 'query' ||
+    live.connection !== boundary.connection ||
+    !isLiveBotOf(currentSource, owner, teamId) ||
+    currentSource.sessionId !== source.sessionId ||
+    !currentSource.credentialAccess?.mcpServerIds?.some(
+      (id) => id.toLowerCase() === server._id.toHexString(),
+    )
+  ) {
+    throw denied()
+  }
 
   return authorizeConnectionDispatch(pair, { effects: ['read'], verified: true }, async () => {
     if (rpc.kind === 'list') {
@@ -71,13 +91,23 @@ export async function runQueryMcp(args: {
         { headers: { 'Cache-Control': 'no-store' } },
       )
     }
-    const response = await args.forward(headers, rpc.body)
-    const upstreamSession = response.headers.get('mcp-session-id')
+    const upstream = await args.forward(headers, rpc.body)
+    const upstreamSession = upstream.headers.get('mcp-session-id')
+    const response = await queryMcpResponse({
+      response: upstream,
+      profile: boundary.profile,
+      expected: rpc.replies,
+      batch: rpc.batch,
+      protectedValues: [
+        headers.get('authorization')?.slice(7) ?? '',
+        headers.get('mcp-session-id') ?? '',
+        upstreamSession ?? '',
+      ],
+    })
 
-    if (upstreamSession) {
+    if (upstream.ok && upstreamSession) {
       response.headers.set('mcp-session-id', await wrapQuerySession(audience, upstreamSession))
     }
-    response.headers.set('cache-control', 'no-store')
 
     return response
   })

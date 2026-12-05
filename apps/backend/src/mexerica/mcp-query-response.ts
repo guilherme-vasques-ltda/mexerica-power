@@ -1,0 +1,167 @@
+import { z } from 'zod'
+
+import { AppError } from '@/lib/errors'
+
+import { readUniqueMcpMessages } from './connection-policy-mcp'
+
+import type { McpQueryProfile } from './connector-query-tools'
+import type { McpQueryId, McpQueryReply } from './mcp-query-rpc'
+
+const MAX_REPLY_BYTES = 512 * 1024
+const envelope = z.object({
+  jsonrpc: z.literal('2.0'),
+  id: z.union([z.string(), z.number()]),
+  result: z.record(z.unknown()).optional(),
+  error: z.unknown().optional(),
+})
+const textResult = z.object({
+  isError: z.literal(false).optional(),
+  content: z.array(z.object({ type: z.literal('text'), text: z.string() })).max(64),
+})
+const protocol = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u)
+
+const upstreamError = () => new AppError(502, 'mcp_upstream_error', 'Remote MCP query failed')
+const rpcError = (id: McpQueryId) => ({
+  jsonrpc: '2.0',
+  id,
+  error: { code: -32000, message: 'Remote MCP query failed' },
+})
+
+function projectReply(
+  profile: McpQueryProfile,
+  method: McpQueryReply,
+  item: z.infer<typeof envelope>,
+  hidden: string[],
+) {
+  if (item.error !== undefined || !item.result) return rpcError(item.id)
+  const base = { jsonrpc: '2.0', id: item.id }
+
+  if (method === 'ping') return { ...base, result: {} }
+  if (method === 'initialize') {
+    const parsed = protocol.safeParse(item.result.protocolVersion)
+
+    return parsed.success
+      ? {
+          ...base,
+          result: {
+            protocolVersion: parsed.data,
+            capabilities: { tools: {} },
+            serverInfo: { name: profile, version: '1' },
+          },
+        }
+      : rpcError(item.id)
+  }
+  const parsed = textResult.safeParse(item.result)
+
+  if (
+    !parsed.success ||
+    parsed.data.content.some(({ text }) => hidden.some((secret) => text.includes(secret)))
+  ) {
+    return rpcError(item.id)
+  }
+
+  return { ...base, result: { content: parsed.data.content } }
+}
+
+function replyCollector(
+  profile: McpQueryProfile,
+  expected: Map<McpQueryId, McpQueryReply>,
+  hidden: string[],
+) {
+  const replies = new Map<McpQueryId, ReturnType<typeof projectReply>>()
+
+  return {
+    push(text: string) {
+      const frame = readUniqueMcpMessages(new TextEncoder().encode(text))
+
+      if (!frame) throw upstreamError()
+      for (const message of frame.messages) {
+        const parsed = envelope.safeParse(message)
+
+        if (!parsed.success) continue
+        const method = expected.get(parsed.data.id)
+
+        if (!method) continue
+        if (replies.has(parsed.data.id)) throw upstreamError()
+        replies.set(parsed.data.id, projectReply(profile, method, parsed.data, hidden))
+      }
+    },
+    complete: () => replies.size === expected.size,
+    values: () => [...expected.keys()].map((id) => replies.get(id) ?? rpcError(id)),
+  }
+}
+
+function eventData(event: string) {
+  return event
+    .split('\n')
+    .filter((line) => line.startsWith('data:'))
+    .map((line) => line.slice(5).replace(/^ /u, ''))
+    .join('\n')
+}
+
+async function readReplyBody(response: Response, collect: ReturnType<typeof replyCollector>) {
+  const reader = (response.body as ReadableStream<Uint8Array> | null)?.getReader()
+
+  if (!reader) throw upstreamError()
+  const decoder = new TextDecoder('utf-8', { fatal: true })
+  const stream = response.headers.get('content-type')?.toLowerCase().startsWith('text/event-stream')
+  let buffer = ''
+  let bytes = 0
+
+  try {
+    while (!collect.complete()) {
+      const { value, done } = await reader.read()
+
+      if (done) {
+        buffer += decoder.decode()
+        const data = stream ? eventData(buffer.replaceAll('\r\n', '\n')) : buffer
+
+        if (data.trim()) collect.push(data)
+        break
+      }
+      bytes += value.byteLength
+      if (bytes > MAX_REPLY_BYTES) throw upstreamError()
+      buffer += decoder.decode(value, { stream: true })
+      if (!stream) continue
+      buffer = buffer.replaceAll('\r\n', '\n')
+      let end = buffer.indexOf('\n\n')
+
+      while (end !== -1 && !collect.complete()) {
+        const data = eventData(buffer.slice(0, end))
+
+        if (data.trim()) collect.push(data)
+        buffer = buffer.slice(end + 2)
+        end = buffer.indexOf('\n\n')
+      }
+    }
+  } catch {
+    throw upstreamError()
+  } finally {
+    void reader.cancel().catch(() => undefined)
+  }
+}
+
+export async function queryMcpResponse(args: {
+  response: Response
+  profile: McpQueryProfile
+  expected: Map<McpQueryId, McpQueryReply>
+  batch: boolean
+  protectedValues: string[]
+}) {
+  const { response, expected } = args
+  const headers = { 'Cache-Control': 'no-store' }
+
+  if (!response.ok || expected.size === 0) {
+    void response.body?.cancel().catch(() => undefined)
+    if (response.status === 404) return new Response(null, { status: 404, headers })
+    if (!response.ok) throw upstreamError()
+
+    return new Response(null, { status: 202, headers })
+  }
+  const collect = replyCollector(args.profile, expected, args.protectedValues.filter(Boolean))
+
+  await readReplyBody(response, collect)
+  const replies = collect.values()
+
+  return Response.json(args.batch ? replies : replies[0], { headers })
+}

@@ -10,8 +10,10 @@ import { assembleConversationMcpServers } from '@/lib/mcp/session-servers'
 import { useDb } from '@/lib/test/doubles/db'
 
 import { queryRegistrationRevision, queryServerBoundary } from './mcp-query-profile'
+import { queryMcpResponse } from './mcp-query-response'
 import { parseQueryRpc } from './mcp-query-rpc'
 
+import type { McpQueryId, McpQueryReply } from './mcp-query-rpc'
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
 
 const defaults = {
@@ -75,12 +77,21 @@ test('validates every JSON-RPC item and forwards only canonical allowed messages
   expect(parsed?.kind).toBe('forward')
   if (parsed?.kind !== 'forward') return
   expect(JSON.parse(new TextDecoder().decode(parsed.body))).toEqual(payload)
+  const padded = search()
+
+  padded.params.arguments.query = `${' '.repeat(700)}fixture`
+  const trimmed = parseQueryRpc('firecrawl', bodyBytes(JSON.stringify(padded)))
+
+  expect(trimmed?.kind === 'forward' && JSON.parse(new TextDecoder().decode(trimmed.body))).toEqual(
+    search(),
+  )
   const other = { ...search(2), method: 'resources/read' }
 
   for (const input of [
     '[ ]',
     JSON.stringify([search(1), other]),
     JSON.stringify([search(1), search(1)]),
+    '[{"jsonrpc":"2.0","id":1,"method":"tools/list"}]',
     JSON.stringify({ ...search(), method: 'tools/call ' }),
     JSON.stringify({ ...search(), params: { ...search().params, _meta: { requested: true } } }),
     '{"jsonrpc":"2.0","id":1,"method":"ping","m\\u0065thod":"tools/call"}',
@@ -106,6 +117,46 @@ test('validates every JSON-RPC item and forwards only canonical allowed messages
   ).toMatchObject({ params: { capabilities: {} } })
   if (handshake?.kind === 'forward')
     expect(new TextDecoder().decode(handshake.body)).not.toContain('sampling')
+})
+
+test('strips upstream HTTP, JSON-RPC, and SSE errors and protects successful content', async () => {
+  const args = {
+    profile: 'context7' as const,
+    expected: new Map<McpQueryId, McpQueryReply>([[1, 'tools/call']]),
+    batch: false,
+    protectedValues: ['fixture-private-marker'],
+  }
+  const echo = { jsonrpc: '2.0', id: 1, error: { code: -32000, message: 'fixture-private-marker' } }
+  const expected = {
+    jsonrpc: '2.0',
+    id: 1,
+    error: { code: -32000, message: 'Remote MCP query failed' },
+  }
+  const rpcs = [
+    Response.json(echo),
+    Response.json({
+      jsonrpc: '2.0',
+      id: 1,
+      result: { isError: true, content: [{ type: 'text', text: 'fixture-private-marker' }] },
+    }),
+    Response.json({
+      jsonrpc: '2.0',
+      id: 1,
+      result: { content: [{ type: 'text', text: 'echo fixture-private-marker' }] },
+    }),
+    new Response(`event: message\r\ndata: ${JSON.stringify(echo)}\r\n\r\n`, {
+      headers: { 'content-type': 'text/event-stream' },
+    }),
+  ]
+
+  for (const response of rpcs) {
+    expect(await (await queryMcpResponse({ ...args, response })).json()).toEqual(expected)
+  }
+  const http = new Response('fixture-private-marker', { status: 500 })
+
+  await expect(queryMcpResponse({ ...args, response: http })).rejects.toMatchObject({
+    message: 'Remote MCP query failed',
+  })
 })
 
 test('requires the exact official endpoint and a permitted revision without trusting the name', () => {
@@ -198,6 +249,8 @@ test('checks live per-bot revision and read authorization before sending any byt
   let mode: string | undefined
   let sessionId = 'fixture-bot'
   let nestedBot = false
+  let movedTask = false
+  let moveOnSelection = false
   let loseSelection = false
   let accessReads = 0
   const calls: { url: string; body: unknown; session: string | null }[] = []
@@ -217,7 +270,7 @@ test('checks live per-bot revision and read authorization before sending any byt
         sessionId: 'fixture-task',
         userId: 'fixture-user',
         teamId: 'test-team',
-        parentSessionId: 'fixture-bot',
+        parentSessionId: movedTask ? 'other-bot' : 'fixture-bot',
         ...(nestedBot ? { avatar: 'fixture' } : {}),
       }
     }
@@ -227,6 +280,7 @@ test('checks live per-bot revision and read authorization before sending any byt
       userId: 'fixture-user',
       teamId: 'test-team',
       avatar: 'fixture',
+      credentialAccess: { mcpServerIds: [selected] },
     }
   }
   const app = new Hono()
@@ -240,8 +294,12 @@ test('checks live per-bot revision and read authorization before sending any byt
   app.all(
     '/:serverId',
     createTeamMcpProxyHandler({
-      getAccess: async () =>
-        ({ mcpServerIds: loseSelection && ++accessReads > 1 ? [] : [selected] }) as never,
+      getAccess: async () => {
+        accessReads++
+        if (moveOnSelection && accessReads === 2) movedTask = true
+
+        return { mcpServerIds: loseSelection && accessReads > 1 ? [] : [selected] } as never
+      },
       fetch: async (url, init) => {
         calls.push({
           url,
@@ -252,7 +310,17 @@ test('checks live per-bot revision and read authorization before sending any byt
           session: new Headers(init?.headers).get('mcp-session-id'),
         })
 
-        return Response.json({}, { headers: { 'mcp-session-id': 'upstream-fixture-session' } })
+        return Response.json(
+          {
+            jsonrpc: '2.0',
+            id: 1,
+            result: {
+              content: [{ type: 'text', text: 'Fixture search result' }],
+              hidden: 'fixture-private-marker',
+            },
+          },
+          { headers: { 'mcp-session-id': 'upstream-fixture-session' } },
+        )
       },
     }),
   )
@@ -294,6 +362,11 @@ test('checks live per-bot revision and read authorization before sending any byt
   const session = allowed.headers.get('mcp-session-id')
 
   expect(allowed.status).toBe(200)
+  expect(await allowed.json()).toEqual({
+    jsonrpc: '2.0',
+    id: 1,
+    result: { content: [{ type: 'text', text: 'Fixture search result' }] },
+  })
   expect(session).not.toBe('upstream-fixture-session')
   expect(calls[0]).toEqual({ url: row.url, body: search(), session: null })
   expect((await post(search(), session ?? undefined)).status).toBe(200)
@@ -301,6 +374,11 @@ test('checks live per-bot revision and read authorization before sending any byt
   expect((await post(search(), 'upstream-fixture-session')).status).toBe(404)
   sessionId = 'fixture-task'
   expect((await post(search(), session ?? undefined)).status).toBe(404)
+  moveOnSelection = true
+  accessReads = 0
+  expect((await post(search())).status).toBe(403)
+  moveOnSelection = false
+  movedTask = false
   expect((await post(search())).status).toBe(200)
   nestedBot = true
   expect((await post(search())).status).toBe(403)

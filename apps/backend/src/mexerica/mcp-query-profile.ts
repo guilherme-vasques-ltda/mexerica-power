@@ -63,6 +63,21 @@ export function queryServerBoundary(server: TeamMcpServer) {
   return { kind: 'query', profile, connection: mcpQueryConnection(server, profile) } as const
 }
 
+export function queryServerHandoff(server: TeamMcpServer, hasProxy: boolean) {
+  const boundary = queryServerBoundary(server)
+
+  if (boundary.kind === 'blocked' || (boundary.kind === 'query' && !hasProxy)) {
+    return { notice: `${server.name} was not added: this query profile requires the server proxy.` }
+  }
+
+  return boundary.kind === 'query'
+    ? {
+        load: () =>
+          Promise.resolve({ tools: queryMcpDeclaration(boundary.profile), instructions: '' }),
+      }
+    : {}
+}
+
 function mcpQueryConnection(server: TeamMcpServer, profile: McpQueryProfile) {
   const revision = createHash('sha256')
     .update(
@@ -87,6 +102,3 @@ export function queryMcpDeclaration(profile: McpQueryProfile) {
     inputSchema: zodToJsonSchema(schema),
   }))
 }
-
-export const queryMcpDeclarationLoader = (profile: McpQueryProfile) => () =>
-  Promise.resolve({ tools: queryMcpDeclaration(profile), instructions: '' })

@@ -4,7 +4,7 @@ import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { decryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { OutboundBlockedError, resolvePublicTarget } from '@/lib/net/safe-outbound'
 import { logError, logEvent } from '@/lib/observability'
-import { queryMcpDeclarationLoader, queryServerBoundary } from '@/mexerica/mcp-query-profile'
+import { queryServerHandoff } from '@/mexerica/mcp-query-profile'
 
 import {
   ANTIGRAVITY_DECLARATION_BUDGET,
@@ -196,18 +196,15 @@ export async function assembleConversationMcpServers(
       notices.push(`MCP server ${id} is selected but is not registered for this team.`)
       continue
     }
-    const boundary = queryServerBoundary(server)
-    const queryBlocked = boundary.kind === 'blocked' || (boundary.kind === 'query' && !args.proxy)
+    const { notice, load } = queryServerHandoff(server, !!args.proxy)
 
-    if (reservedMcpServerName(server.name) || queryBlocked) {
-      const reason = queryBlocked
-        ? 'this query profile requires the server proxy.'
-        : 'its name is reserved for Nuphos. Rename it.'
-
-      notices.push(`${server.name} was not added: ${reason}`)
+    if (notice || reservedMcpServerName(server.name)) {
+      notices.push(
+        notice ?? `${server.name} was not added: its name is reserved for Nuphos. Rename it.`,
+      )
       continue
     }
-    const headers = boundary.kind === 'query' ? [] : openHeaders(server)
+    const headers = load ? [] : openHeaders(server)
 
     if (!headers) {
       notices.push(
@@ -216,15 +213,13 @@ export async function assembleConversationMcpServers(
       continue
     }
     try {
-      if (boundary.kind === 'legacy') await checkEgress(server.url)
+      if (!load) await checkEgress(server.url)
     } catch (err) {
       notices.push(egressNotice(server.name, err))
       continue
     }
     if (antigravity) {
-      const list =
-        boundary.kind === 'query' ? queryMcpDeclarationLoader(boundary.profile) : listDeclaration
-      const room = await antigravityRoom(server, headers, used ?? 0, list)
+      const room = await antigravityRoom(server, headers, used ?? 0, load ?? listDeclaration)
 
       if (room.notice) {
         notices.push(room.notice)

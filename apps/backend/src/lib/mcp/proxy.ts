@@ -139,7 +139,16 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
       method === 'POST' ? await readBoundedBody(c.req.raw, MAX_PROXY_BODY_BYTES) : undefined
 
     const forward = (upstreamHeaders: Headers, upstreamBody: Uint8Array | undefined) =>
-      forwardMcp(fetchUpstream, server.url, method, upstreamHeaders, upstreamBody, c.req.raw.signal)
+      forwardMcp(
+        fetchUpstream,
+        server.url,
+        method,
+        upstreamHeaders,
+        upstreamBody,
+        boundary.kind === 'query'
+          ? AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(20_000)])
+          : c.req.raw.signal,
+      )
 
     if (boundary.kind === 'query') {
       return runQueryMcp({
