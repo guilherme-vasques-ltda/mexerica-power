@@ -1053,6 +1053,7 @@ final class ChatSession {
                     if let pending = options.submission {
                         messages.removeAll { $0.id == pending.id }
                         showQueued(.init(id: pending.id, mine: true, text: pending.submission.text))
+                        mexericaQueue.noteQueued(pending.id, attachments: !pending.submission.attachments.isEmpty)
                     }
                     finishTurn(error: nil)
                     return

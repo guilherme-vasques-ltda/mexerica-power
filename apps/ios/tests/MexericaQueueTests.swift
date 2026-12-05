@@ -63,6 +63,7 @@ enum MexericaQueueTests {
         await anUnreachableServerTurnsEverythingOff()
         await anAnnouncementIsKeptForFiveMinutes()
         await anOldServerQueueReadsAsToday()
+        await sendNowOnlyWhenTheWholeMessageIsHeld()
         print("Mexerica queue passed")
     }
 
@@ -118,6 +119,36 @@ enum MexericaQueueTests {
         let later = await AgentChatAPI.mexericaQueueCapabilities(token: "token", teamId: "team", now: start.addingTimeInterval(301))
         check(later == .off && QueueBackend.requests.count == 1 && QueueBackend.requests[0].hasSuffix("/agent/mexerica-queue/capabilities"),
               "after five minutes the server is asked again")
+    }
+
+    /// Steering hands the runtime text alone, so "Send now" is offered only for a message the
+    /// app queued with text alone and the queue did not cut short; any other stays in the queue.
+    @MainActor
+    private static func sendNowOnlyWhenTheWholeMessageIsHeld() async {
+        AgentChatAPI.forgetMexericaQueueCapabilities()
+        QueueBackend.offline = false
+        QueueBackend.status = 200
+        QueueBackend.body = #"{"queueFirst":true}"#
+        let long = String(repeating: "x", count: 5000)
+        let cut = String(long.prefix(4000))
+        QueueBackend.queueBody = """
+            {"messages":[{"id":"short","mine":true,"text":"Next"},{"id":"photo","mine":true,"text":"With a photo"},\
+            {"id":"long","mine":true,"text":"\(cut)"},{"id":"elsewhere","mine":true,"text":"From another device"},\
+            {"id":"fileOnly","mine":true,"text":""}]}
+            """
+        let queue = MexericaQueue(token: "token", teamId: "team", sessionId: "chat")
+        queue.noteQueued("short", attachments: false)
+        queue.noteQueued("photo", attachments: true)
+        queue.noteQueued("long", attachments: false)
+        queue.noteQueued("fileOnly", attachments: true)
+        let read = (try? await queue.read())?.messages ?? []
+        let offered = read.filter(queue.canSendNow).map(\.id)
+        check(read.count == 5, "the queue reads every message")
+        check(offered == ["short"], "only the short text-only message offers Send now, got \(offered)")
+        check(!queue.canSendNow(.init(id: "long", mine: true, text: long)), "a text the queue cuts never offers Send now")
+        queue.noteQueued("short", attachments: true)
+        check(!queue.canSendNow(read[0]), "a message noted with attachments stops offering Send now")
+        QueueBackend.queueBody = #"{"messages":[]}"#
     }
 
     /// A chat on an older server reads its queue as before, with nothing queued first.

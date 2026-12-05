@@ -48,6 +48,8 @@ extension AgentChatAPI {
 @Observable
 final class MexericaQueue {
     private(set) var capabilities = MexericaQueueCapabilities.off
+    /// Messages this app queued with text alone: "Send now" can hand the runtime all of them.
+    private(set) var textOnly: Set<String> = []
 
     @ObservationIgnored private let token: String
     @ObservationIgnored private let teamId: String
@@ -60,6 +62,20 @@ final class MexericaQueue {
     }
 
     var queueFirst: Bool { capabilities.queueFirst }
+
+    /// The server keeps this many characters of a waiting message's text; a longer one reads cut short.
+    static let queuedTextLimit = 4_000
+
+    /// Records what this app queued: steering sends text only, so a message with attachments never steers.
+    func noteQueued(_ id: String, attachments: Bool) {
+        if attachments { textOnly.remove(id) } else { textOnly.insert(id) }
+    }
+
+    /// "Send now" only for a message whose whole content the app holds: queued here with text alone,
+    /// and short enough that the queue did not cut it. Any other stays in the queue.
+    func canSendNow(_ item: AgentChatAPI.QueuedMessage) -> Bool {
+        textOnly.contains(item.id) && !item.text.isEmpty && item.text.utf16.count < Self.queuedTextLimit
+    }
 
     /// Reads the queue, after the server's capabilities; without them it reads as it always did.
     func read() async throws -> AgentChatAPI.Queue {

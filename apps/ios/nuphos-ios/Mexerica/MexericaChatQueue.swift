@@ -6,4 +6,10 @@ import Foundation
 extension ChatSession {
     /// A send while a turn runs steers it, unless the server runs the queue first.
     var steersOnSend: Bool { canSteer && !mexericaQueue.queueFirst }
+
+    /// Steers a waiting message only when the app holds all of it.
+    func sendNow(_ id: String) async {
+        guard let item = serverQueued.first(where: { $0.id == id }), mexericaQueue.canSendNow(item) else { return }
+        await steerQueued(id)
+    }
 }

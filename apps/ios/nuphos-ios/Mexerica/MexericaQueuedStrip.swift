@@ -59,7 +59,7 @@ struct MexericaQueuedStrip: View {
             titleVisibility: .visible,
             presenting: confirmingSendNow
         ) { id in
-            Button("Send now") { Task { await session.steerQueued(id) } }
+            Button("Send now") { Task { await session.sendNow(id) } }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("Goes into the turn in progress and may interrupt the tool that is running.")
@@ -86,19 +86,21 @@ struct MexericaQueuedStrip: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Queued message \(number): \(item.text)")
             .accessibilityHint("Edit in the composer")
-            Button { confirmingSendNow = item.id } label: {
-                Group {
-                    if steering { ProgressView().controlSize(.mini) }
-                    else { LucideIcon("corner-down-right").font(Theme.Text.micro.weight(.bold)) }
+            if session.mexericaQueue.canSendNow(item) {
+                Button { confirmingSendNow = item.id } label: {
+                    Group {
+                        if steering { ProgressView().controlSize(.mini) }
+                        else { LucideIcon("corner-down-right").font(Theme.Text.micro.weight(.bold)) }
+                    }
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
                 }
-                .frame(width: 28, height: 28)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .disabled(!session.canSteer || steering)
+                .opacity(session.canSteer ? 1 : 0.35)
+                .accessibilityLabel("Send now")
+                .accessibilityHint("Goes into the turn in progress and may interrupt the tool that is running.")
             }
-            .buttonStyle(.plain)
-            .disabled(!session.canSteer || steering)
-            .opacity(session.canSteer ? 1 : 0.35)
-            .accessibilityLabel("Send now")
-            .accessibilityHint("Goes into the turn in progress and may interrupt the tool that is running.")
             Button { Task { _ = await takeBack(item.id) } } label: {
                 LucideIcon("x").font(Theme.Text.micro.weight(.bold))
                     .frame(width: 28, height: 28)
