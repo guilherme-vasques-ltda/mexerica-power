@@ -95,6 +95,9 @@ test('the disk root never reaches Nuphos’s folder through a link', () => {
     symlinkSync(join(base, '.nuphos'), join(base, 'link'))
     expect(() => botStorageRoot(join(base, 'link', 'storage'))).toThrow()
     expect(() => botStorageRoot(join(base, 'link'))).toThrow()
+    symlinkSync(join(base, '.nuphos', 'later'), join(base, 'dangling'))
+    expect(() => botStorageRoot(join(base, 'dangling'))).toThrow()
+    expect(() => botStorageRoot(join(base, 'dangling', 'storage'))).toThrow()
     expect(botStorageRoot(join(base, 'ok', 'storage'))).toBe(join(base, 'ok', 'storage'))
   } finally {
     rmSync(base, { recursive: true, force: true })
