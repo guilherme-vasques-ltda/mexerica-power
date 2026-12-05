@@ -35,3 +35,30 @@ test('no public package field names the origin', () => {
 
   assert.doesNotMatch(text, /nuphos/iu)
 })
+
+const pngSize = (file: string) => {
+  const head = readFileSync(file)
+
+  return [head.readUInt32BE(16), head.readUInt32BE(20)]
+}
+
+test('the Windows installer sidebar is a 164x314 24-bit BMP, in the assisted installer that shows it', () => {
+  const bmp = readFileSync(desktop.nsis.installerSidebar)
+
+  assert.equal(bmp.toString('latin1', 0, 2), 'BM')
+  assert.deepEqual([bmp.readInt32LE(18), bmp.readInt32LE(22), bmp.readUInt16LE(28)], [164, 314, 24])
+  assert.equal(desktop.nsis.uninstallerSidebar, desktop.nsis.installerSidebar)
+  assert.equal(desktop.nsis.oneClick, false)
+  assert.equal(desktop.nsis.perMachine, false)
+})
+
+test('the disk image background has a 660x400 image and a 1320x800 retina twin', () => {
+  const background = desktop.dmg.background
+
+  assert.deepEqual(pngSize(background), [660, 400])
+  assert.deepEqual(pngSize(background.replace(/\.png$/u, '@2x.png')), [1320, 800])
+  assert.deepEqual(desktop.dmg.window, { width: 660, height: 400 })
+  for (const item of desktop.dmg.contents) {
+    assert.ok(item.x > 0 && item.x < 660 && item.y > 0 && item.y < 400)
+  }
+})
