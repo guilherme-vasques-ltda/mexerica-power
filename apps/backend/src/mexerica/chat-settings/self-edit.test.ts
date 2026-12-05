@@ -173,7 +173,8 @@ test("the Bot's instructions are a setting the card replaces whole, through the 
   const current = { targetName: 'Ada', value: 'Be brief.', display: 'Be brief.', botId: 'bot-1' }
 
   expect(instructions?.canonical('  Be kind.  ')).toBe('Be kind.')
-  expect(instructions?.canonical('x'.repeat(8001))).toBeNull()
+  expect(instructions?.canonical('x'.repeat(501))).toBeNull()
+  expect(instructions?.canonical('x'.repeat(500))).toHaveLength(500)
   expect(instructions?.check('Be brief.', current)).toBe('Those are already its instructions.')
   expect(
     instructions?.request(

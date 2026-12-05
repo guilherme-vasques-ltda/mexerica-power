@@ -2,9 +2,16 @@ import { editableById, labelOf } from './catalog'
 
 import type { ScreenRequest } from './catalog'
 import type { SettingProposal } from './store'
+import type { AgentConversation } from '@/lib/agent/db'
 
 /** Sends a request through the app's own routes, as a person's app would. */
 export type Dispatch = (path: string, init: RequestInit) => Promise<Response>
+
+/** The app's language when it says it, else the one the person last chatted in. */
+export const localeOf = (
+  c: { req: { header(name: string): string | undefined } },
+  chat?: AgentConversation | null,
+) => c.req.header('X-Atlas-Locale') ?? chat?.metadata?.locale
 
 export function view(proposal: SettingProposal, locale: string | undefined, now: Date) {
   const expired = proposal.status === 'open' && proposal.expiresAt <= now

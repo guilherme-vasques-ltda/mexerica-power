@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
-import { z } from 'zod'
+import type { z } from 'zod'
 
 import { getConversation } from '@/lib/agent/db'
 import { withdrawInputRequest } from '@/lib/agent/db/pending-decision'
@@ -13,7 +13,8 @@ import { requireAuth } from '@/middleware/auth/core'
 import { publishSettingsAnswer } from './conclude'
 import { chatSettingsOf } from './request'
 import { chatSettingsAvailable, editableById } from './catalog'
-import { decisionText, runOnScreen, view } from './outcome'
+import { decisionText, localeOf, runOnScreen, view } from './outcome'
+import { decisionBody, proposalId } from './request'
 import { mongoProposalStore } from './store'
 
 import type { Editable } from './catalog'
@@ -28,7 +29,7 @@ export type ChatSettingsRouteDeps = {
   now: () => Date
   available: () => boolean
   conversation(sessionId: string, userId: string, teamId: string): Promise<AgentConversation | null>
-  /** Whether the person is still in the team when the change runs. */
+  /** Whether the person is still in the team when the card is read or the change runs. */
   member(userId: string, teamId: string): Promise<boolean>
   /** Takes a card down without answering it or waking its Bot. */
   withdraw(sessionId: string, userId: string, requestId: string): Promise<boolean>
@@ -52,13 +53,6 @@ export const defaultChatSettingsRouteDeps: ChatSettingsRouteDeps = {
   withdraw: withdrawInputRequest,
   publish: publishSettingsAnswer,
 }
-
-export const decisionBody = z.strictObject({
-  sessionId: z.string().min(1).max(200),
-  requestId: z.string().min(1).max(200),
-})
-
-const proposalId = z.string().regex(/^[0-9a-f]{24}$/u)
 
 /**
  * Where a person decides a settings change a Bot proposed. Only a signed-in app session reaches
@@ -111,8 +105,14 @@ export function createChatSettingsRoutes(
 
   app.get('/proposals/:id', async (c) => {
     const proposal = await mine(c, c.req.param('id'))
+    const { forUserId: userId, sessionId, teamId } = proposal
+    const member = await deps.member(userId, teamId).catch(() => false)
 
-    return c.json(view(proposal, c.req.header('X-Atlas-Locale'), deps.now()))
+    // Someone who left the team no longer reads what the card holds.
+    if (!member) throw new AppError(404, 'not_found', 'Proposal not found')
+    const chat = await deps.conversation(sessionId, userId, teamId).catch(() => null)
+
+    return c.json(view(proposal, localeOf(c, chat), deps.now()))
   })
 
   async function openCard(
@@ -183,9 +183,9 @@ export function createChatSettingsRoutes(
   app.post('/proposals/:id/refuse', zv('json', decisionBody), async (c) => {
     const userId = c.get('userId')
     const body = c.req.valid('json')
-    const locale = c.req.header('X-Atlas-Locale')
     const proposal = await mine(c, c.req.param('id'))
     const conversation = await openCard(proposal, userId, body)
+    const locale = localeOf(c, conversation)
     const now = deps.now()
     const refused = await deps.store.claim(
       proposal._id.toHexString(),
@@ -205,9 +205,9 @@ export function createChatSettingsRoutes(
   app.post('/proposals/:id/approve', zv('json', decisionBody), async (c) => {
     const userId = c.get('userId')
     const body = c.req.valid('json')
-    const locale = c.req.header('X-Atlas-Locale')
     const proposal = await mine(c, c.req.param('id'))
     const conversation = await openCard(proposal, userId, body)
+    const locale = localeOf(c, conversation)
     const now = deps.now()
     const id = proposal._id.toHexString()
 

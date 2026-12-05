@@ -24,3 +24,11 @@ export function chatSettingsOf(input: Record<string, unknown>): {
 
   return parsed.success ? { mexericaSettings: parsed.data } : {}
 }
+
+/** What an app sends to decide a card: the conversation and the open request it answers. */
+export const decisionBody = z.strictObject({
+  sessionId: z.string().min(1).max(200),
+  requestId: z.string().min(1).max(200),
+})
+
+export const proposalId = z.string().regex(/^[0-9a-f]{24}$/u)

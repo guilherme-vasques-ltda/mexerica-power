@@ -395,3 +395,30 @@ test('when membership cannot be read, nothing is applied', async () => {
   expect(dispatched).toHaveLength(0)
   expect(store.rows.get(id)?.status).toBe('failed')
 })
+
+test('someone who left the team no longer reads the card', async () => {
+  const id = await proposal()
+
+  expect((await setup()(`/proposals/${id}`)).status).toBe(200)
+  expect((await setup({ member: () => Promise.resolve(false) })(`/proposals/${id}`)).status).toBe(
+    404,
+  )
+})
+
+test('without the app saying its language, the card and its answer use the chat language', async () => {
+  const id = await proposal()
+  const call = setup({
+    conversation: () =>
+      Promise.resolve({
+        sessionId,
+        userId: owner.id,
+        teamId,
+        inputRequests: cards,
+        metadata: { locale: 'pt-BR' },
+      } as unknown as AgentConversation),
+  })
+
+  expect(await (await call(`/proposals/${id}`)).json()).toMatchObject({ label: 'Nome do Bot' })
+  expect((await call(`/proposals/${id}/refuse`, decide)).status).toBe(200)
+  expect(answers[0]?.text).toBe('Mantido como está: nada mudou em Nome do Bot.')
+})

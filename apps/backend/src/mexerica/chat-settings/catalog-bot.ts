@@ -85,7 +85,11 @@ export const botAvatar: Editable = {
   displayOf: (next) => faceName(next),
 }
 
-export const INSTRUCTIONS_MAX = 8000
+/**
+ * What a card shows whole, before and after: an app one version behind reads no more. Longer
+ * instructions are changed in Bot details until every app reads longer cards.
+ */
+const INSTRUCTIONS_MAX = 500
 
 export const botInstructionsSetting: Editable = {
   id: 'bot.instructions',
@@ -103,6 +107,9 @@ export const botInstructionsSetting: Editable = {
     if (typeof bot === 'string') return bot
     if (!bot.avatar) return 'This conversation has no Bot of yours to change.'
     const instructions = bot.instructions ?? ''
+
+    if (instructions.length > INSTRUCTIONS_MAX)
+      return 'These instructions are longer than the card can show: the person changes them in Bot details.'
 
     return {
       targetName: clean(bot.title ?? '', 120) || 'Bot',

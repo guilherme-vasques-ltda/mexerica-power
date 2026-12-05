@@ -1,3 +1,5 @@
+import { ObjectId } from 'mongodb'
+
 import { canManageTrigger } from '@/lib/agent/trigger-access'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { triggerListFilter } from '@/lib/agent/trigger-service/list-filter'
@@ -61,20 +63,26 @@ const SWITCH = [
   { value: 'off', name: 'Off' },
 ]
 
-async function managedTriggers(scope: SettingScope) {
-  if (!(await getTeamMembership(scope.userId, scope.teamId))) return []
-  const rows = await agentTriggers()
-    .find(triggerListFilter({ userId: scope.userId, teamId: scope.teamId }))
+const LISTED = 100
+
+/** The automations the person may switch, newest first; one of them when `id` is passed. */
+async function managedTriggers(scope: SettingScope, id?: string) {
+  if (id !== undefined && !ObjectId.isValid(id)) return { rows: [], total: 0 }
+  if (!(await getTeamMembership(scope.userId, scope.teamId))) return { rows: [], total: 0 }
+  const filter = triggerListFilter({ userId: scope.userId, teamId: scope.teamId })
+  const all = await agentTriggers()
+    .find(id === undefined ? filter : { $and: [filter, { _id: new ObjectId(id) }] })
     .sort({ createdAt: -1 })
     .toArray()
-
-  return rows
+  const rows = all
     .filter((trigger) => canManageTrigger(trigger, scope.userId))
     .map((trigger) => ({
       id: trigger._id.toHexString(),
       name: trigger.name,
       enabled: trigger.enabled,
     }))
+
+  return { rows, total: rows.length }
 }
 
 export const automationEnabled: Editable = {
@@ -89,10 +97,13 @@ export const automationEnabled: Editable = {
     'Turns one of your automations on or off. Read it first: pass `key` with the automation `triggerId` and `value` `on` or `off`.',
   key: { name: 'triggerId', about: 'The automation to switch, as `triggerId` from the read.' },
   async read(scope) {
-    const triggers = await managedTriggers(scope)
+    const { rows, total } = await managedTriggers(scope)
 
     return {
-      automations: triggers.slice(0, 50).map((trigger) => ({
+      ...(total > LISTED && {
+        note: `Only the newest ${String(LISTED)} of ${String(total)} are listed: the others are switched in Automations.`,
+      }),
+      automations: rows.slice(0, LISTED).map((trigger) => ({
         triggerId: trigger.id,
         name: clean(trigger.name ?? '', 100),
         current: trigger.enabled ? 'on' : 'off',
@@ -101,7 +112,7 @@ export const automationEnabled: Editable = {
   },
   async resolve(scope, key) {
     if (!key) return 'Pass `key` with the automation `triggerId` from the read.'
-    const trigger = (await managedTriggers(scope)).find((entry) => entry.id === key)
+    const [trigger] = (await managedTriggers(scope, key)).rows
 
     if (!trigger) return 'You have no automation with that `triggerId` that you can switch.'
     const value = trigger.enabled ? 'on' : 'off'
