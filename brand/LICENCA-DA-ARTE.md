@@ -49,13 +49,13 @@ Esta arte **não** está em `brand/`: ela vive dentro do app, em `apps/ios/nupho
 | Aprovação | Dono, 05/12/2026: a cena de feltro vira a arte oficial das boas-vindas (MEP-153) |
 | Conteúdo de terceiros | Nenhum texto, logo ou marca de terceiros dentro das imagens |
 | Referência | Personagens e estilo seguem as Mexeriquinhas do repositório (Regra A); a composição da cena é nova |
-| Regra de uso | Ainda sem decisão do dono. Até lá, vale a Regra B: direitos reservados, uso só dentro da Mexerica como distribuída |
+| Regra de uso | Pendente: o dono ainda não decidiu a regra de uso desta arte. Até lá, ela não está coberta pela Regra A nem pela Regra B |
 
 O `OnboardingSharedWork` está só em 1x (2172 x 724 px): a origem entregou o 3x com o mesmo tamanho do 1x, e o app não usa essa imagem em nenhuma tela hoje.
 
 ## Origem
 
-- Tudo veio do repositório `mexerica-agents`, revisão `17e4b493` de 20/11/2026: a logo de `brand/assets/logo/` e as Mexeriquinhas de `apps/desktop/src/renderer/lib/mexeriquinhas/assets/`.
+- Tudo o que está em `brand/assets/` veio do repositório `mexerica-agents`, revisão `17e4b493` de 20/11/2026: a logo de `brand/assets/logo/` e as Mexeriquinhas de `apps/desktop/src/renderer/lib/mexeriquinhas/assets/`.
 - As duas regras repetem as regras A e B do `LICENCA-DA-ARTE.md` daquele repositório, definidas pelo dono em 19/11/2026: as Mexeriquinhas ficam livres para reuso, e logo, mascote, símbolo e ícone do app ficam reservados como marca.
 - Não vieram para cá: os arquivos de impressão em PDF, os PNG de 2400 px, os fundos de chat, os dez personagens por papel em PNG, as variantes do ícone e o código que desenha as Mexeriquinhas no app.
 

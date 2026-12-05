@@ -229,7 +229,7 @@ private struct OnboardingLongTable: View {
         }
         .clipped()
         .accessibilityElement()
-        .accessibilityLabel("Mexerica Bots working together along a long stone table")
+        .accessibilityLabel("Mexerica Bots working together along a long wooden table")
         .accessibilityAddTraits(.isImage)
     }
 
