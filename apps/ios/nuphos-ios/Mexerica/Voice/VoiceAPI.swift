@@ -24,7 +24,10 @@ enum VoiceAPI {
     }
 
     static func keys(token: String) async throws -> [VoiceKey] {
-        VoiceKey.parseList(try await checked("GET", "mexerica-voice/keys", token: token))
+        guard let keys = VoiceKey.parseList(try await checked("GET", "mexerica-voice/keys", token: token)) else {
+            throw NuphosAPI.Failure.invalidResponse
+        }
+        return keys
     }
 
     /// The key goes to the server once, to be checked and sealed there; it never comes back.

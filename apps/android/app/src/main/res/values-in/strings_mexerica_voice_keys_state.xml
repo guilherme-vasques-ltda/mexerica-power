@@ -2,4 +2,5 @@
 <resources>
     <string name="mexerica_voice_keys_loading">Memuat kunci tersimpan Anda…</string>
     <string name="mexerica_voice_provider_limited">Penyedia sedang membatasi permintaan. Tunggu beberapa menit lalu coba lagi.</string>
+    <string name="mexerica_voice_keys_failed">Tidak dapat memuat kunci tersimpan Anda.</string>
 </resources>

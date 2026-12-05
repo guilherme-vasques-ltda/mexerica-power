@@ -2,4 +2,5 @@
 <resources>
     <string name="mexerica_voice_keys_loading">กำลังโหลดคีย์ที่บันทึกไว้…</string>
     <string name="mexerica_voice_provider_limited">ผู้ให้บริการกำลังจำกัดคำขอ โปรดรอสักครู่แล้วลองอีกครั้ง</string>
+    <string name="mexerica_voice_keys_failed">ไม่สามารถโหลดคีย์ที่บันทึกไว้ได้</string>
 </resources>

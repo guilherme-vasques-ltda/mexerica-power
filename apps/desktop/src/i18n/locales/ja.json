@@ -1300,6 +1300,7 @@
   "Could not load this template.": "このテンプレートを読み込めませんでした。",
   "Could not load two-factor authentication": "二要素認証を読み込めませんでした",
   "Could not load your Slack identity": "Slack の ID 情報を読み込めませんでした",
+  "Could not load your saved keys.": "保存済みのキーを読み込めませんでした。",
   "Could not load your signed-in devices": "サインイン中のデバイスを読み込めませんでした",
   "Could not load {name} setup details": "{name} のセットアップ情報を読み込めませんでした",
   "Could not log out": "ログアウトできませんでした",

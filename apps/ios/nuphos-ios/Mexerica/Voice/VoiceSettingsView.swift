@@ -21,6 +21,7 @@ struct VoiceSettingsView: View {
     let voice: VoiceCapabilities
     /// Nil until the saved keys are read, so a failed read never looks like "no key".
     @State private var keys: [VoiceKey]?
+    @State private var keysFailed = false
     @State private var drafts: [String: String] = [:]
     @State private var busy = false
     @State private var failure: String?
@@ -40,6 +41,12 @@ struct VoiceSettingsView: View {
                     ForEach(voice.keys, id: \.self) { provider in
                         keySection(provider, saved: keys.first { $0.provider == provider })
                     }
+                } else if keysFailed {
+                    Section {
+                        Text("Could not load your saved keys.").foregroundStyle(Theme.attention)
+                        Button("Try again") { Task { await reload() } }
+                    }
+                    .listRowBackground(Theme.surface)
                 } else {
                     Text("Loading your saved keys…")
                         .foregroundStyle(.secondary)
@@ -112,6 +119,11 @@ struct VoiceSettingsView: View {
 
     private func reload() async {
         guard let token = session.token else { return }
-        if let fresh = try? await VoiceAPI.keys(token: token) { keys = fresh }
+        if let fresh = try? await VoiceAPI.keys(token: token) {
+            keys = fresh
+            keysFailed = false
+        } else {
+            keysFailed = keys == nil
+        }
     }
 }

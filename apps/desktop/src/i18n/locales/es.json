@@ -1300,6 +1300,7 @@
   "Could not load this template.": "No se pudo cargar esta plantilla.",
   "Could not load two-factor authentication": "No se pudo cargar la verificación en dos pasos",
   "Could not load your Slack identity": "No se pudo cargar tu identidad de Slack",
+  "Could not load your saved keys.": "No se pudieron cargar tus claves guardadas.",
   "Could not load your signed-in devices": "No se pudieron cargar tus dispositivos con sesión iniciada",
   "Could not load {name} setup details": "No se pudieron cargar los datos de configuración de {name}",
   "Could not log out": "No se pudo cerrar sesión",

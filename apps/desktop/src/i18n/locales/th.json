@@ -1300,6 +1300,7 @@
   "Could not load this template.": "โหลดเทมเพลตนี้ไม่ได้",
   "Could not load two-factor authentication": "โหลดการยืนยันตัวตนแบบสองขั้นตอนไม่ได้",
   "Could not load your Slack identity": "ไม่สามารถโหลดข้อมูลตัวตน Slack ของคุณ",
+  "Could not load your saved keys.": "ไม่สามารถโหลดคีย์ที่บันทึกไว้ได้",
   "Could not load your signed-in devices": "ไม่สามารถโหลดอุปกรณ์ที่ลงชื่อเข้าใช้",
   "Could not load {name} setup details": "ไม่สามารถโหลดรายละเอียดการตั้งค่า {name}",
   "Could not log out": "ออกจากระบบไม่ได้",

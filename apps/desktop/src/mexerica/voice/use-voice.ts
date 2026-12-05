@@ -23,6 +23,11 @@ export function useVoiceCapabilities(userId: string): VoiceCapabilities | null {
 }
 
 export function useVoiceKeys(userId: string, enabled: boolean): VoiceKey[] | undefined {
+  return useVoiceKeysQuery(userId, enabled).data
+}
+
+/** The saved keys with their loading state, so a failed read is never shown as "no key". */
+export function useVoiceKeysQuery(userId: string, enabled: boolean) {
   return useQuery(
     {
       queryKey: [...voiceKey(userId), 'keys'],
@@ -30,7 +35,7 @@ export function useVoiceKeys(userId: string, enabled: boolean): VoiceKey[] | und
       enabled,
     },
     queryClient,
-  ).data
+  )
 }
 
 type KeyChange =

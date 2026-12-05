@@ -1300,6 +1300,7 @@
   "Could not load this template.": "無法載入這個範本。",
   "Could not load two-factor authentication": "無法載入兩步驟驗證",
   "Could not load your Slack identity": "無法載入你的 Slack 身分",
+  "Could not load your saved keys.": "無法載入已儲存的金鑰。",
   "Could not load your signed-in devices": "無法載入你已登入的裝置",
   "Could not load {name} setup details": "無法載入 {name} 的設定資訊",
   "Could not log out": "無法登出",

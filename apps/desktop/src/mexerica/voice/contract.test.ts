@@ -80,7 +80,7 @@ test('saved keys show only what the server shows, and an unknown provider is lef
     }),
     [key],
   )
-  assert.deepEqual(parseVoiceKeys({}), [])
+  assert.throws(() => parseVoiceKeys({}))
   assert.deepEqual(parseVoiceKey({ key }), key)
   assert.throws(() => parseVoiceKey({ key: { ...key, status: 'unknown' } }))
 })

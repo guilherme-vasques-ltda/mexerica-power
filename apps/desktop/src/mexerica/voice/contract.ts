@@ -101,7 +101,10 @@ function voiceKey(value: unknown): VoiceKey | null {
 export function parseVoiceKeys(value: unknown): VoiceKey[] {
   const keys = (value as { keys?: unknown } | null)?.keys
 
-  return Array.isArray(keys) ? keys.map(voiceKey).filter((key) => key !== null) : []
+  // A broken answer is an error, never "no key": the person could replace a key they have.
+  if (!Array.isArray(keys)) throw new Error('Unexpected voice keys answer')
+
+  return keys.map(voiceKey).filter((key) => key !== null)
 }
 
 export function parseVoiceKey(value: unknown): VoiceKey {

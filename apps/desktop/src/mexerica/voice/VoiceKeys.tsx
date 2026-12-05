@@ -8,13 +8,14 @@ import { SubHeader } from '../../views/settings/shared'
 import { inputClasses } from '../../views/settings/styles'
 
 import { VOICE_PROVIDER_INFO, voiceKeyStatusText } from './providers'
-import { useVoiceKeyChange, useVoiceKeys } from './use-voice'
+import { useVoiceKeyChange, useVoiceKeysQuery } from './use-voice'
 
 import type { VoiceKey, VoiceProvider } from './contract'
 
 /** One key per provider: saved after the provider accepts it, then only its last four show. */
 export function VoiceKeys({ userId, providers }: { userId: string; providers: VoiceProvider[] }) {
-  const keys = useVoiceKeys(userId, providers.length > 0)
+  const query = useVoiceKeysQuery(userId, providers.length > 0)
+  const keys = query.data
 
   if (providers.length === 0) return null
 
@@ -26,7 +27,14 @@ export function VoiceKeys({ userId, providers }: { userId: string; providers: Vo
           'Live calls and provider voices use your own key, billed by the provider to you. The key is checked, then stored encrypted on the server; it is never shown again, and never reaches your Bots or the chat.',
         )}
       </p>
-      {keys === undefined ? (
+      {keys === undefined && query.isError ? (
+        <div className="flex items-center gap-3">
+          <p className="text-[12px] text-error">{t('Could not load your saved keys.')}</p>
+          <Button size="xs" variant="secondary" onClick={() => void query.refetch()}>
+            {t('Try again')}
+          </Button>
+        </div>
+      ) : keys === undefined ? (
         <p className="text-[12px] text-tertiary">{t('Loading your saved keys…')}</p>
       ) : (
         providers.map((provider) => (

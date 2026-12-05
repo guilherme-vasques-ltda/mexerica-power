@@ -29,7 +29,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         }
     }
 
-    suspend fun keys(): List<VoiceKey> = VoiceKey.parseList(send("GET", "keys"))
+    suspend fun keys(): List<VoiceKey> = VoiceKey.parseList(send("GET", "keys")) ?: throw java.io.IOException("unexpected voice keys answer")
 
     /** The key goes to the server once, to be checked and sealed there; it never comes back. */
     suspend fun saveKey(provider: String, key: String): VoiceKey? =

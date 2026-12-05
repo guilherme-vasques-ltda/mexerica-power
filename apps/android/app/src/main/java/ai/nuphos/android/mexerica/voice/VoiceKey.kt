@@ -17,8 +17,9 @@ data class VoiceKey(val provider: String, val last4: String, val working: Boolea
             "xai" to "https://console.x.ai",
         )
 
-        fun parseList(body: String): List<VoiceKey> =
-            ((root(body)?.get("keys")) as? JsonArray).orEmpty().mapNotNull(::parse)
+        /** Null for a broken answer, which is never shown as "no key". */
+        fun parseList(body: String): List<VoiceKey>? =
+            ((root(body)?.get("keys")) as? JsonArray)?.mapNotNull(::parse)
 
         fun parseOne(body: String): VoiceKey? = root(body)?.get("key")?.let(::parse)
 
