@@ -239,6 +239,7 @@
   "GET /agent/mexerica-queue/capabilities": "user",
   "GET /agent/mexerica-reactions/capabilities": "user",
   "GET /agent/mexerica-reactions/preference": "user",
+  "GET /agent/mexerica-storage/capabilities": "user",
   "GET /agent/mexerica-transcription/capabilities": "user",
   "GET /agent/plans": "user",
   "GET /agent/plans/:planId": "user",
