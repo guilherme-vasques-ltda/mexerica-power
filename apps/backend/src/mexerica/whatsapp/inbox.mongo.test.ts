@@ -1,26 +1,37 @@
 import { randomBytes } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
 
+import { contactContext, contactKey, PAGE_LIMIT, parseCursor } from './inbox-docs'
 import { inboxContacts, inboxMessages, mongoInbox } from './inbox'
-import { sessionSealKeys } from './session-crypto'
+import { sealSessionValue, sessionSealKeys } from './session-crypto'
 
 import type { InboxIncoming } from './inbox'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
-const bot = `test_${randomBytes(6).toString('hex')}`
-const other = `${bot}_other`
+const run = randomBytes(6).toString('hex')
+const bots: string[] = []
+const newBot = () => {
+  const bot = `test_${run}_${bots.length}`
+
+  bots.push(bot)
+
+  return bot
+}
 const keyA = randomBytes(32).toString('hex')
 const keyB = randomBytes(32).toString('hex')
+const onlyA = () => sessionSealKeys(keyA)
 const now = new Date('2026-12-05T12:00:00Z')
 const at = (days: number) => new Date(now.getTime() + days * 86_400_000)
+const maria = '5511987654321@s.whatsapp.net'
 
 const message = (over: Partial<InboxIncoming> = {}): InboxIncoming => ({
-  id: `M${randomBytes(6).toString('hex').toUpperCase()}`,
-  chat: '5511987654321@s.whatsapp.net',
-  sender: '5511987654321@s.whatsapp.net',
+  id: `M${randomBytes(8).toString('hex').toUpperCase()}`,
+  chat: maria,
+  sender: maria,
   fromMe: false,
   group: false,
   pushName: 'Maria',
@@ -36,19 +47,20 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
   })
 
   afterAll(async () => {
-    await inboxMessages().deleteMany({ botId: { $in: [bot, other] } })
-    await inboxContacts().deleteMany({ botId: { $in: [bot, other] } })
+    await inboxMessages().deleteMany({ botId: { $in: bots } })
+    await inboxContacts().deleteMany({ botId: { $in: bots } })
     await closeDb()
   })
 
-  test('a message is stored once, counted once and sealed at rest', async () => {
-    const inbox = mongoInbox(() => sessionSealKeys(keyA))
+  test('a message is stored once, sealed at rest, and unread until read', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
     const first = message()
 
     expect(await inbox.receive(bot, first, now)).toBe(true)
     expect(await inbox.receive(bot, first, now)).toBe(false)
     await inbox.receive(bot, message({ fromMe: true, pushName: undefined, text: 'resposta' }), now)
-    const [contact] = await inbox.contacts(bot)
+    const [contact] = (await inbox.contacts(bot)).contacts
 
     expect(contact).toMatchObject({
       name: 'Maria',
@@ -65,40 +77,44 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
     expect(raw).not.toContain('987654321')
     expect(raw).not.toContain('segredo')
     expect(raw).not.toContain('Maria')
-    const messages = await inbox.messages(bot, contact!.id)
+    const page = await inbox.messages(bot, contact!.id)
 
-    expect(messages).toHaveLength(2)
-    expect(messages?.map((m) => [m.fromMe, m.text])).toEqual(
+    expect(page?.messages.map((m) => [m.fromMe, m.text])).toEqual(
       expect.arrayContaining([
         [false, 'segredo da Maria'],
         [true, 'resposta'],
       ]),
     )
-    expect(await inbox.messages(other, contact!.id)).toBeNull()
-  })
-
-  test('marking, reading, deleting one conversation and another bot never sees it', async () => {
-    const inbox = mongoInbox(() => sessionSealKeys(keyA))
-    const [contact] = await inbox.contacts(bot)
-
-    expect(await inbox.update(other, contact!.id, { marked: true })).toBeNull()
-    expect(await inbox.update(bot, contact!.id, { marked: true, read: true })).toMatchObject({
-      marked: true,
+    expect(await inbox.update(bot, contact!.id, { read: true }, at(0.001))).toMatchObject({
       unread: 0,
     })
-    expect(await inbox.update(bot, 'not-an-id', { read: true })).toBeNull()
-    await inbox.receive(other, message({ chat: '5511900001111@s.whatsapp.net' }), now)
-    expect(await inbox.contacts(other)).toHaveLength(1)
-    const [theirs] = await inbox.contacts(other)
+    await inbox.receive(bot, message(), at(0.002))
+    expect((await inbox.contact(bot, contact!.id))?.unread).toBe(1)
+  })
 
+  test('marking, deleting one conversation, and another bot never sees it', async () => {
+    const bot = newBot()
+    const other = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(bot, message(), now)
+    await inbox.receive(other, message({ chat: '5511900001111@s.whatsapp.net' }), now)
+    const [contact] = (await inbox.contacts(bot)).contacts
+    const [theirs] = (await inbox.contacts(other)).contacts
+
+    expect(await inbox.update(other, contact!.id, { marked: true })).toBeNull()
+    expect(await inbox.messages(other, contact!.id)).toBeNull()
+    expect((await inbox.update(bot, contact!.id, { marked: true }))?.marked).toBe(true)
+    expect(await inbox.update(bot, 'not-an-id', { read: true })).toBeNull()
     expect(await inbox.forget(bot, theirs!.id)).toBe(false)
     expect(await inbox.forget(other, theirs!.id)).toBe(true)
-    expect(await inbox.contacts(other)).toEqual([])
+    expect((await inbox.contacts(other)).contacts).toEqual([])
     expect(await inboxMessages().countDocuments({ botId: other })).toBe(0)
   })
 
   test('a group keeps who said what, and other content stays without text', async () => {
-    const inbox = mongoInbox(() => sessionSealKeys(keyA))
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
     const chat = '120363000000000000@g.us'
 
     await inbox.receive(
@@ -107,46 +123,147 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
       now,
     )
     await inbox.receive(bot, message({ kind: 'other', text: undefined }), now)
-    const group = (await inbox.contacts(bot)).find((c) => c.group)
+    const { contacts } = await inbox.contacts(bot)
+    const group = contacts.find((c) => c.group)
 
     expect(group).toMatchObject({ name: null, maskedNumber: null, unread: 1 })
-    expect((await inbox.messages(bot, group!.id))?.[0]).toMatchObject({ senderName: 'Ana' })
-    const direct = (await inbox.contacts(bot)).find((c) => !c.group)
-    const kinds = (await inbox.messages(bot, direct!.id))?.map((m) => [m.kind, m.text])
+    expect((await inbox.messages(bot, group!.id))?.messages[0]).toMatchObject({
+      senderName: 'Ana',
+    })
+    const direct = contacts.find((c) => !c.group)
 
-    expect(kinds).toContainEqual(['other', null])
+    expect((await inbox.messages(bot, direct!.id))?.messages[0]).toMatchObject({
+      kind: 'other',
+      text: null,
+    })
   })
 
-  test('after a key rotation the same chat keeps its contact and old text still opens', async () => {
-    const before = await mongoInbox(() => sessionSealKeys(keyA)).contacts(bot)
+  test('a sealed value moved to another contact of the same bot does not open', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(bot, message(), now)
+    await inbox.receive(bot, message({ chat: '5511900002222@s.whatsapp.net', pushName: 'Ze' }), now)
+    const [one, two] = await inboxContacts().find({ botId: bot }).toArray()
+    const m1 = await inboxMessages().findOne({ botId: bot, contactId: one!._id })
+    const m2 = await inboxMessages().findOne({ botId: bot, contactId: two!._id })
+
+    await inboxContacts().updateOne({ _id: one!._id }, { $set: { sealed: two!.sealed } })
+    await inboxMessages().updateOne({ _id: m1!._id }, { $set: { sealed: m2!.sealed } })
+    const moved = await inbox.contact(bot, one!._id.toHexString())
+
+    expect(moved?.name).toBeNull()
+    const texts = (await inbox.messages(bot, one!._id.toHexString()))?.messages.map((m) => m.text)
+
+    expect(texts).toEqual([null])
+  })
+
+  test('after a rotation the sweep re-seals everything: the new key alone reads it all', async () => {
+    const bot = newBot()
+
+    await mongoInbox(onlyA).receive(bot, message(), now)
+    const [before] = (await mongoInbox(onlyA).contacts(bot)).contacts
+
+    await mongoInbox(onlyA).update(bot, before!.id, { marked: true })
     const rotated = mongoInbox(() => sessionSealKeys(keyB, keyA))
 
     await rotated.receive(bot, message({ text: 'depois da troca' }), now)
-    const after = await rotated.contacts(bot)
+    expect((await rotated.contacts(bot)).contacts.map((c) => c.id)).toEqual([before!.id])
+    await rotated.expire(bot, 30, now)
+    const onlyB = mongoInbox(() => sessionSealKeys(keyB))
+    const [after] = (await onlyB.contacts(bot)).contacts
 
-    expect(new Set(after.map((c) => c.id))).toEqual(new Set(before.map((c) => c.id)))
-    const direct = after.find((c) => !c.group)
-    const texts = (await rotated.messages(bot, direct!.id))?.map((m) => m.text)
+    expect(after).toMatchObject({ id: before!.id, name: 'Maria', marked: true })
+    const texts = (await onlyB.messages(bot, after!.id))?.messages.map((m) => m.text)
 
-    expect(texts).toContain('segredo da Maria')
-    expect(texts).toContain('depois da troca')
-    expect(await mongoInbox(() => sessionSealKeys(keyB)).contacts(bot)).toHaveLength(after.length)
+    expect(texts).toEqual(expect.arrayContaining(['segredo da Maria', 'depois da troca']))
+    await onlyB.receive(bot, message({ text: 'só com a nova' }), now)
+    expect((await onlyB.contacts(bot)).contacts).toHaveLength(1)
   })
 
-  test('retention deletes old messages and unmarked contacts left empty; wipe deletes all', async () => {
-    const inbox = mongoInbox(() => sessionSealKeys(keyB, keyA))
+  test('a contact split during a rotation becomes one again, without duplicate messages', async () => {
+    const bot = newBot()
+    const keys = sessionSealKeys(keyB, keyA)
+    const old = await mongoInbox(onlyA)
+    const shared = message()
 
-    await inbox.receive(other, message({ chat: '5511933334444@s.whatsapp.net' }), now)
+    await old.receive(bot, shared, now)
+    const [first] = await inboxContacts().find({ botId: bot }).toArray()
+
+    await inboxContacts().updateOne({ _id: first!._id }, { $set: { marked: true } })
+    const twinId = new ObjectId()
+
+    await inboxContacts().insertOne({
+      ...first!,
+      _id: twinId,
+      key: contactKey(keys.current.key, bot, maria),
+      keyId: keys.current.id,
+      marked: false,
+      sealed: sealSessionValue(keys, contactContext(bot, twinId), JSON.stringify({ chat: maria })),
+    })
+    const rotated = mongoInbox(() => keys)
+
+    expect(await rotated.receive(bot, shared, now)).toBe(false)
+    await rotated.receive(bot, message({ text: 'na gêmea' }), now)
+    await rotated.expire(bot, 30, now)
+    const { contacts } = await mongoInbox(() => sessionSealKeys(keyB)).contacts(bot)
+
+    expect(contacts).toHaveLength(1)
+    expect(contacts[0]).toMatchObject({ id: twinId.toHexString(), marked: true, unread: 2 })
+    const texts = (
+      await mongoInbox(() => sessionSealKeys(keyB)).messages(bot, contacts[0]!.id)
+    )?.messages.map((m) => m.text)
+
+    expect(texts?.toSorted((a, b) => (a ?? '').localeCompare(b ?? ''))).toEqual([
+      'na gêmea',
+      'segredo da Maria',
+    ])
+  })
+
+  test('pages never skip messages that share a second', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    for (let index = 0; index < PAGE_LIMIT + 5; index++) {
+      await inbox.receive(bot, message({ text: `n${index}` }), now)
+    }
+    const [contact] = (await inbox.contacts(bot)).contacts
+    const first = await inbox.messages(bot, contact!.id)
+    const second = await inbox.messages(bot, contact!.id, parseCursor(first!.next ?? undefined))
+    const seen = new Set([...first!.messages, ...second!.messages].map((m) => m.text))
+
+    expect(first!.messages).toHaveLength(PAGE_LIMIT)
+    expect(second!.messages).toHaveLength(5)
+    expect(second!.next).toBeNull()
+    expect(seen.size).toBe(PAGE_LIMIT + 5)
+  })
+
+  test('retention deletes old messages and unmarked contacts left empty; marked ones stay', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(bot, message(), now)
+    await inbox.receive(bot, message({ chat: '5511933334444@s.whatsapp.net' }), now)
+    const marked = (await inbox.contacts(bot)).contacts.find((c) => c.name === 'Maria')
+
+    await inbox.update(bot, marked!.id, { marked: true })
     await inbox.expire(bot, 7, at(8))
-    await inbox.expire(other, 7, at(8))
     expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
-    expect((await inbox.contacts(bot)).map((c) => c.marked)).toEqual([true])
-    expect(await inbox.contacts(other)).toEqual([])
+    expect((await inbox.contacts(bot)).contacts.map((c) => c.id)).toEqual([marked!.id])
     await inbox.receive(bot, message(), at(9))
     await inbox.expire(bot, 30, at(10))
     expect(await inboxMessages().countDocuments({ botId: bot })).toBe(1)
     await inbox.wipe(bot)
-    expect(await inbox.contacts(bot)).toEqual([])
+    expect((await inbox.contacts(bot)).contacts).toEqual([])
     expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
+  })
+
+  test('a delivery that finds the number gone after its write takes the write back', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    expect(await inbox.receive(bot, message(), now, async () => false)).toBe(false)
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
+    expect(await inboxContacts().countDocuments({ botId: bot })).toBe(0)
   })
 })

@@ -1,4 +1,4 @@
-import { readSettings } from './settings'
+import { readSettings, retentionOf } from './settings'
 
 import type { BridgeEvents } from './bridge-client'
 import type { Inbox } from './inbox'
@@ -9,14 +9,16 @@ const MESSAGE_ID = /^[0-9A-Za-z_-]{1,128}$/
 
 /**
  * Whether a message the bridge heard enters the bot's inbox: only for a linked number, from the
- * attempt that holds it now, and from a group only when the owner let the bot answer groups.
+ * attempt that holds it now, and from a group only when the owner let the bot answer groups. An
+ * event without its attempt (a bridge older than the inbox) never enters: it could belong to the
+ * number linked before.
  */
 export function admitsMessage(
   number: WhatsappNumber | null,
   event: BridgeEvents['message.received'],
 ): number is WhatsappNumber {
   if (number?.state !== 'connected' && number?.state !== 'reconnecting') return false
-  if (event.generation !== undefined && event.generation !== number.generation) return false
+  if (event.generation !== number.generation) return false
   if (!CHAT.test(event.chat) || !MESSAGE_ID.test(event.id)) return false
   if (event.group !== event.chat.endsWith('@g.us')) return false
 
@@ -38,7 +40,9 @@ export async function receiveMessage(
 
   if (!admitsMessage(number, event)) return false
 
-  return deps.inbox.receive(number.botId, event, (deps.now ?? (() => new Date()))())
+  const stillLive = async () => admitsMessage(await deps.numbers.get(event.account), event)
+
+  return deps.inbox.receive(number.botId, event, (deps.now ?? (() => new Date()))(), stillLive)
 }
 
 /** The bridge listener that feeds the inbox; it drops everything when there is no inbox. */
@@ -56,7 +60,5 @@ export async function expireInbox(
   number: WhatsappNumber,
   now: Date,
 ): Promise<void> {
-  await deps.inbox
-    ?.expire(number.botId, readSettings(number.settings).retentionDays, now)
-    .catch(() => {})
+  await deps.inbox?.expire(number.botId, retentionOf(number), now).catch(() => {})
 }

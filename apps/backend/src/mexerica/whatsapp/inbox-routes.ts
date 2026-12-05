@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
+import { parseCursor } from './inbox'
+
 import type { Inbox } from './inbox'
 import type { Owned } from './route-guards'
 import type { AuthVariables } from '@/middleware/auth'
@@ -13,13 +15,17 @@ export type InboxRoutesStore = Pick<
   'contacts' | 'contact' | 'messages' | 'update' | 'forget' | 'wipe'
 >
 
-const page = z.object({ before: z.string().datetime().optional() })
+const page = z.object({
+  cursor: z
+    .string()
+    .regex(/^\d{1,15}\.[a-f0-9]{24}$/)
+    .optional(),
+})
 const contactPatch = z
   .object({ marked: z.boolean().optional(), read: z.literal(true).optional() })
   .strict()
   .refine((body) => body.marked !== undefined || body.read !== undefined, 'Nothing to change')
 
-const beforeOf = (value?: string) => (value ? new Date(value) : undefined)
 const missing = () => new AppError(404, 'not_found', 'Conversation not found')
 
 /**
@@ -40,19 +46,18 @@ export function addInboxRoutes(
 
   app.get(`${base}/contacts`, zv('query', page), async (c) => {
     const { botId } = await deps.owned(c)
-    const contacts = await inbox().contacts(botId, beforeOf(c.req.valid('query').before))
 
-    return c.json({ contacts })
+    return c.json(await inbox().contacts(botId, parseCursor(c.req.valid('query').cursor)))
   })
 
   app.get(`${base}/contacts/:contactId/messages`, zv('query', page), async (c) => {
     const { botId } = await deps.owned(c)
     const contactId = c.req.param('contactId')
-    const messages = await inbox().messages(botId, contactId, beforeOf(c.req.valid('query').before))
+    const page = await inbox().messages(botId, contactId, parseCursor(c.req.valid('query').cursor))
 
-    if (!messages) throw missing()
+    if (!page) throw missing()
 
-    return c.json({ contact: await inbox().contact(botId, contactId), messages })
+    return c.json({ contact: await inbox().contact(botId, contactId), ...page })
   })
 
   app.patch(`${base}/contacts/:contactId`, zv('json', contactPatch), async (c) => {

@@ -1,4 +1,5 @@
 import {
+  DEFAULT_RETENTION_DAYS,
   DEFAULT_SETTINGS,
   INTERVAL_MINUTES,
   POWERS,
@@ -23,7 +24,7 @@ export type WhatsappCapabilities = {
   /** DELETE answers with `result`, and takes `?local=true` to turn a number off without the bridge. */
   disconnect: { result: true; local: true }
   /** The bot's inbox routes (`/contacts`), and how long received messages may be kept. */
-  inbox: { retentionDays: readonly number[] }
+  inbox: { retentionDays: readonly number[]; defaultRetentionDays: number }
 }
 
 /** Whether this server can hold WhatsApp numbers: on, with a bridge token and a session key. */
@@ -51,6 +52,6 @@ export function whatsappCapabilities(
     intervalMinutes: { min: INTERVAL_MINUTES.min, max: INTERVAL_MINUTES.max },
     defaults: DEFAULT_SETTINGS,
     disconnect: { result: true, local: true },
-    inbox: { retentionDays: RETENTION_DAYS },
+    inbox: { retentionDays: RETENTION_DAYS, defaultRetentionDays: DEFAULT_RETENTION_DAYS },
   }
 }

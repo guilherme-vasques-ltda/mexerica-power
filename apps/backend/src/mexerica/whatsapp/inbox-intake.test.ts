@@ -35,14 +35,14 @@ const event = (over: Partial<BridgeEvents['message.received']> = {}) => ({
 })
 
 describe('WhatsApp inbox intake', () => {
-  test('only a linked number of the same attempt takes messages', () => {
+  test('only a linked number of the same attempt takes messages; a bridge without attempts none', () => {
     expect(admitsMessage(number(), event())).toBe(true)
     expect(admitsMessage(number({ state: 'reconnecting' }), event())).toBe(true)
     expect(admitsMessage(number({ state: 'pairing' }), event())).toBe(false)
     expect(admitsMessage(number({ state: 'off' }), event())).toBe(false)
     expect(admitsMessage(null, event())).toBe(false)
     expect(admitsMessage(number(), event({ generation: 2 }))).toBe(false)
-    expect(admitsMessage(number(), event({ generation: undefined }))).toBe(true)
+    expect(admitsMessage(number(), event({ generation: undefined }))).toBe(false)
   })
 
   test('groups only enter when the bot may answer groups', () => {
@@ -77,6 +77,29 @@ describe('WhatsApp inbox intake', () => {
 
     expect(await receiveMessage(deps, event())).toBe(true)
     expect(await receiveMessage(deps, event({ generation: 1 }))).toBe(false)
+    const live = { value: true }
+    const checked: boolean[] = []
+    const late = {
+      numbers: {
+        get: async () => (live.value ? number() : number({ state: 'off', generation: 4 })),
+      },
+      inbox: {
+        receive: async (
+          _bot: string,
+          _m: unknown,
+          _now: Date,
+          stillLive?: () => Promise<boolean>,
+        ) => {
+          live.value = false
+          checked.push(await stillLive!())
+
+          return false
+        },
+      },
+    }
+
+    await receiveMessage(late, event())
+    expect(checked).toEqual([false])
     intakeOf({ numbers: deps.numbers })(event())
     intakeOf(deps)(event())
     await new Promise((resolve) => setTimeout(resolve, 5))
@@ -94,7 +117,7 @@ describe('WhatsApp inbox intake', () => {
           },
         },
       },
-      number({ settings: { retentionDays: 7 } }),
+      number({ retentionDays: 7 }),
       new Date(),
     )
     await expireInbox(

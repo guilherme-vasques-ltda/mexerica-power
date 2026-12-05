@@ -119,9 +119,12 @@ export async function turnOff(
 ): Promise<void> {
   await retireSession(deps.vault, number.botId, number.generation)
   if (wipe) {
-    await deps.inbox?.wipe(number.botId)
+    // Only the copy that removed this generation wipes: a bot restored meanwhile keeps its inbox.
+    if (await deps.numbers.remove(number.botId, number.generation)) {
+      await deps.inbox?.wipe(number.botId)
+    }
 
-    return deps.numbers.remove(number.botId, number.generation)
+    return
   }
   await deps.numbers.updateIf(
     number.botId,

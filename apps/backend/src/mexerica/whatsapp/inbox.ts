@@ -1,8 +1,10 @@
 import { ObjectId } from 'mongodb'
 
 import {
+  afterCursor,
   contactContext,
   contactKey,
+  cursorOf,
   inboxContacts,
   inboxMessages,
   isDuplicate,
@@ -12,7 +14,9 @@ import {
   PAGE_LIMIT,
   parseObjectId,
   readyInbox,
+  renameContact,
 } from './inbox-docs'
+import { rekeyInbox } from './inbox-rekey'
 import { sealSessionValue } from './session-crypto'
 import { maskNumber } from './settings'
 
@@ -20,24 +24,33 @@ import type {
   ContactDoc,
   ContactSecret,
   ContactView,
+  Cursor,
   InboxIncoming,
   MessageSecret,
   MessageView,
 } from './inbox-docs'
 import type { SessionSealKeys } from './session-crypto'
 
-export { inboxContacts, inboxMessages } from './inbox-docs'
+export { inboxContacts, inboxMessages, parseCursor } from './inbox-docs'
 export type { ContactView, InboxIncoming, MessageView } from './inbox-docs'
 
 /**
  * The bot's WhatsApp inbox: who wrote (one contact per chat) and what arrived, kept on this server
  * only for the bot's retention period. The chat address, names and text are sealed with the
- * session key; a contact is found by a keyed hash of its address, so the database alone never
- * shows a phone number. The apps address a contact by its id and only see a masked number.
+ * session key, each value tied to its contact; a contact is found by a keyed hash of its address,
+ * so the database alone never shows a phone number. The apps address a contact by its id and only
+ * see a masked number.
  */
 export function mongoInbox(keys: () => SessionSealKeys) {
-  const contactView = (doc: ContactDoc): ContactView => {
-    const secret = open<ContactSecret>(keys(), contactContext(doc.botId), doc.sealed)
+  const unreadOf = (doc: ContactDoc) =>
+    inboxMessages().countDocuments({
+      botId: doc.botId,
+      contactId: doc._id,
+      fromMe: false,
+      ...(doc.readAt ? { receivedAt: { $gt: doc.readAt } } : {}),
+    })
+  const contactView = async (doc: ContactDoc): Promise<ContactView> => {
+    const secret = open<ContactSecret>(keys(), contactContext(doc.botId, doc._id), doc.sealed)
 
     return {
       id: doc._id.toHexString(),
@@ -45,83 +58,111 @@ export function mongoInbox(keys: () => SessionSealKeys) {
       maskedNumber: secret?.chat.endsWith('@s.whatsapp.net') ? maskNumber(secret.chat) : null,
       group: doc.group,
       marked: doc.marked,
-      unread: doc.unread,
+      unread: await unreadOf(doc),
       lastAt: doc.lastAt.toISOString(),
     }
   }
 
-  /** The chat's contact, created on first sight; an id under the previous key moves to the current. */
-  const contactOf = async (botId: string, message: InboxIncoming, now: Date) => {
+  /**
+   * The chat's contact, created on first sight and touched now, before its message is stored:
+   * retention never deletes a contact a message is arriving for. During a key rotation the
+   * contact may still carry the previous key's hash; the sweep moves it.
+   */
+  const contactOf = async (botId: string, message: InboxIncoming, at: Date, now: Date) => {
     const sealKeys = keys()
     const key = contactKey(sealKeys.current.key, botId, message.chat)
+    const hashes = [key]
 
-    if (sealKeys.previous) {
-      const old = contactKey(sealKeys.previous.key, botId, message.chat)
+    if (sealKeys.previous) hashes.push(contactKey(sealKeys.previous.key, botId, message.chat))
+    const touch = { $max: { lastAt: at }, $set: { touchedAt: now } }
 
-      await inboxContacts()
-        .updateOne({ botId, key: old }, { $set: { key } })
-        .catch((error: unknown) => {
-          if (!isDuplicate(error)) throw error
-        })
+    for (const hash of hashes) {
+      const existing = await inboxContacts().findOneAndUpdate({ botId, key: hash }, touch, {
+        returnDocument: 'after',
+      })
+
+      if (existing) return existing
     }
-    const name = !message.fromMe && !message.group ? message.pushName : undefined
-    const seal = (secret: ContactSecret) =>
-      sealSessionValue(sealKeys, contactContext(botId), JSON.stringify(secret))
+    const _id = new ObjectId()
 
-    for (let attempt = 0; ; attempt++) {
-      try {
-        const doc = await inboxContacts().findOneAndUpdate(
-          { botId, key },
-          {
-            $setOnInsert: {
-              _id: new ObjectId(),
-              botId,
-              key,
-              group: message.group,
-              marked: false,
-              unread: 0,
-              lastAt: now,
-              createdAt: now,
-              ...(name ? {} : { sealed: seal({ chat: message.chat }) }),
-            },
-            ...(name ? { $set: { sealed: seal({ chat: message.chat, name }) } } : {}),
+    try {
+      const created = await inboxContacts().findOneAndUpdate(
+        { botId, key },
+        {
+          ...touch,
+          $setOnInsert: {
+            _id,
+            botId,
+            key,
+            keyId: sealKeys.current.id,
+            sealed: sealSessionValue(
+              sealKeys,
+              contactContext(botId, _id),
+              JSON.stringify({ chat: message.chat } satisfies ContactSecret),
+            ),
+            group: message.group,
+            marked: false,
+            readAt: null,
+            createdAt: now,
           },
-          { upsert: true, returnDocument: 'after' },
-        )
+        },
+        { upsert: true, returnDocument: 'after' },
+      )
 
-        if (doc) return doc
-      } catch (error) {
-        if (!isDuplicate(error) || attempt > 2) throw error
-      }
+      if (created) return created
+    } catch (error) {
+      if (!isDuplicate(error)) throw error
     }
+    const raced = await inboxContacts().findOne({ botId, key })
+
+    if (!raced) throw new Error('contact vanished while being created')
+
+    return raced
+  }
+
+  /** Deletes an unmarked contact with no message left that nothing touched since `before`. */
+  const dropIfEmpty = async (contactId: ObjectId, before: Date) => {
+    if (await inboxMessages().findOne({ contactId }, { projection: { _id: 1 } })) return
+    await inboxContacts().deleteOne({ _id: contactId, marked: false, touchedAt: { $lte: before } })
   }
 
   return {
     /**
-     * Keeps one message. Every server copy hears every bridge event: only the copy whose insert
-     * won counts it, so a message is stored and counted once. False for a repeat.
+     * Keeps one message, once: every server copy hears every bridge event and the message id is
+     * unique per bot. `stillLive` is asked again after the write; when the number went away
+     * meanwhile, what this call wrote is taken back, so a late delivery never outlives a wipe.
      */
-    async receive(botId: string, message: InboxIncoming, now: Date): Promise<boolean> {
+    async receive(
+      botId: string,
+      message: InboxIncoming,
+      now: Date,
+      stillLive: () => Promise<boolean> = async () => true,
+    ): Promise<boolean> {
       await readyInbox()
-      const contact = await contactOf(botId, message, now)
+      const at = new Date(Math.min(message.timestamp * 1000, now.getTime()))
+      const contact = await contactOf(botId, message, at, now)
       const text = message.kind === 'text' ? message.text?.slice(0, MAX_KEPT_TEXT) : undefined
       const secret: MessageSecret = {
         ...(text !== undefined ? { text } : {}),
         ...(message.group ? { sender: message.sender } : {}),
         ...(message.group && message.pushName ? { senderName: message.pushName } : {}),
       }
-      const at = new Date(Math.min(message.timestamp * 1000, now.getTime()))
+      const _id = new ObjectId()
 
       try {
         await inboxMessages().insertOne({
-          _id: new ObjectId(),
+          _id,
           botId,
           contactId: contact._id,
           waId: message.id,
           fromMe: message.fromMe,
           kind: message.kind,
           sealed: Object.keys(secret).length
-            ? sealSessionValue(keys(), messageContext(botId, message.id), JSON.stringify(secret))
+            ? sealSessionValue(
+                keys(),
+                messageContext(botId, contact._id, message.id),
+                JSON.stringify(secret),
+              )
             : null,
           at,
           receivedAt: now,
@@ -130,22 +171,29 @@ export function mongoInbox(keys: () => SessionSealKeys) {
         if (isDuplicate(error)) return false
         throw error
       }
-      await inboxContacts().updateOne(
-        { _id: contact._id },
-        { $max: { lastAt: at }, ...(message.fromMe ? {} : { $inc: { unread: 1 } }) },
-      )
+      if (!(await stillLive())) {
+        await inboxMessages().deleteOne({ _id })
+        await dropIfEmpty(contact._id, now)
+
+        return false
+      }
+      await renameContact(keys(), contact, message)
 
       return true
     },
 
-    async contacts(botId: string, before?: Date): Promise<ContactView[]> {
+    async contacts(botId: string, cursor?: Cursor) {
       const docs = await inboxContacts()
-        .find({ botId, ...(before ? { lastAt: { $lt: before } } : {}) })
-        .sort({ lastAt: -1 })
+        .find({ botId, ...afterCursor('lastAt', cursor) })
+        .sort({ lastAt: -1, _id: -1 })
         .limit(PAGE_LIMIT)
         .toArray()
+      const last = docs.length === PAGE_LIMIT ? docs.at(-1) : undefined
 
-      return docs.map(contactView)
+      return {
+        contacts: await Promise.all(docs.map(contactView)),
+        next: last ? cursorOf(last.lastAt, last._id) : null,
+      }
     },
 
     async contact(botId: string, contactId: string): Promise<ContactView | null> {
@@ -156,20 +204,21 @@ export function mongoInbox(keys: () => SessionSealKeys) {
     },
 
     /** Newest first; null when the contact is not this bot's. */
-    async messages(botId: string, contactId: string, before?: Date): Promise<MessageView[] | null> {
+    async messages(botId: string, contactId: string, cursor?: Cursor) {
       const _id = parseObjectId(contactId)
 
       if (!_id || !(await inboxContacts().findOne({ _id, botId }, { projection: { _id: 1 } }))) {
         return null
       }
       const docs = await inboxMessages()
-        .find({ botId, contactId: _id, ...(before ? { at: { $lt: before } } : {}) })
-        .sort({ at: -1 })
+        .find({ botId, contactId: _id, ...afterCursor('at', cursor) })
+        .sort({ at: -1, _id: -1 })
         .limit(PAGE_LIMIT)
         .toArray()
-
-      return docs.map((doc) => {
-        const secret = open<MessageSecret>(keys(), messageContext(botId, doc.waId), doc.sealed)
+      const last = docs.length === PAGE_LIMIT ? docs.at(-1) : undefined
+      const messages = docs.map((doc): MessageView => {
+        const context = messageContext(botId, _id, doc.waId)
+        const secret = open<MessageSecret>(keys(), context, doc.sealed)
 
         return {
           id: doc._id.toHexString(),
@@ -180,17 +229,20 @@ export function mongoInbox(keys: () => SessionSealKeys) {
           at: doc.at.toISOString(),
         }
       })
+
+      return { messages, next: last ? cursorOf(last.at, last._id) : null }
     },
 
     async update(
       botId: string,
       contactId: string,
       patch: { marked?: boolean; read?: true },
+      now = new Date(),
     ): Promise<ContactView | null> {
       const _id = parseObjectId(contactId)
       const set = {
         ...(patch.marked !== undefined ? { marked: patch.marked } : {}),
-        ...(patch.read ? { unread: 0 } : {}),
+        ...(patch.read ? { readAt: now } : {}),
       }
       const doc =
         _id &&
@@ -221,23 +273,19 @@ export function mongoInbox(keys: () => SessionSealKeys) {
     },
 
     /**
-     * Deletes what passed the bot's retention: messages received before the cut, and contacts not
-     * marked that have no message left. A marked contact stays, empty, until unmarked.
+     * The sweep's upkeep: moves what a rotated key still seals to the current key, then deletes
+     * messages older than the bot's retention and unmarked contacts left empty and untouched.
      */
     async expire(botId: string, retentionDays: number, now: Date): Promise<void> {
       const cut = new Date(now.getTime() - retentionDays * 86_400_000)
 
+      await rekeyInbox(keys(), botId)
       await inboxMessages().deleteMany({ botId, receivedAt: { $lt: cut } })
       for await (const contact of inboxContacts().find(
-        { botId, marked: false, lastAt: { $lt: cut } },
+        { botId, marked: false, touchedAt: { $lt: cut } },
         { projection: { _id: 1 } },
       )) {
-        const left = await inboxMessages().findOne(
-          { botId, contactId: contact._id },
-          { projection: { _id: 1 } },
-        )
-
-        if (!left) await inboxContacts().deleteOne({ _id: contact._id, marked: false })
+        await dropIfEmpty(contact._id, cut)
       }
     },
   }

@@ -56,24 +56,27 @@ const contact: ContactView = {
 function setup(settings = on, withInbox = true) {
   const calls: string[] = []
   const inbox: InboxRoutesStore = {
-    contacts: async (botId, before) => {
-      calls.push(`contacts:${botId === bot}:${before?.toISOString() ?? '-'}`)
+    contacts: async (botId, cursor) => {
+      calls.push(`contacts:${botId === bot}:${cursor ? cursor.at.getTime() : '-'}`)
 
-      return [contact]
+      return { contacts: [contact], next: null }
     },
     contact: async (_botId, id) => (id === contactId ? contact : null),
     messages: async (_botId, id) =>
       id === contactId
-        ? [
-            {
-              id: 'm1',
-              fromMe: false,
-              kind: 'text',
-              text: 'oi',
-              senderName: null,
-              at: contact.lastAt,
-            },
-          ]
+        ? {
+            messages: [
+              {
+                id: 'm1',
+                fromMe: false,
+                kind: 'text',
+                text: 'oi',
+                senderName: null,
+                at: contact.lastAt,
+              },
+            ],
+            next: null,
+          }
         : null,
     update: async (_botId, id, patch) => {
       calls.push(`update:${JSON.stringify(patch)}`)
@@ -118,7 +121,10 @@ describe('WhatsApp inbox routes', () => {
   test('only the owner, in an app, reads the inbox; a bot or the CLI never does', async () => {
     const { call, calls } = setup()
 
-    expect((await call('GET', `${base}/contacts`)).body).toEqual({ contacts: [contact] })
+    expect((await call('GET', `${base}/contacts`)).body).toEqual({
+      contacts: [contact],
+      next: null,
+    })
     expect((await call('GET', `${base}/contacts`, 'stranger')).status).toBe(404)
     expect((await call('GET', `${base}/contacts`, 'cli')).status).toBe(403)
     expect((await call('GET', `${base}/contacts`, 'run')).status).toBe(403)
@@ -130,12 +136,12 @@ describe('WhatsApp inbox routes', () => {
     expect(calls).toEqual(['contacts:true:-'])
   })
 
-  test('pages by time, reads one conversation and answers 404 for another bot’s', async () => {
+  test('pages by cursor, reads one conversation and answers 404 for another bot’s', async () => {
     const { call, calls } = setup()
 
-    await call('GET', `${base}/contacts?before=2026-12-05T11:00:00.000Z`)
-    expect(calls).toEqual(['contacts:true:2026-12-05T11:00:00.000Z'])
-    expect((await call('GET', `${base}/contacts?before=ontem`)).status).toBe(400)
+    await call('GET', `${base}/contacts?cursor=1764932400000.${contactId}`)
+    expect(calls).toEqual(['contacts:true:1764932400000'])
+    expect((await call('GET', `${base}/contacts?cursor=ontem`)).status).toBe(400)
     const read = await call('GET', `${base}/contacts/${contactId}/messages`)
 
     expect(read.body.contact).toEqual(contact)

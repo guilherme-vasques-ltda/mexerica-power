@@ -23,7 +23,6 @@ export type WhatsappSettings = {
   intervalMinutes: number
   power: Power
   sendMode: SendMode
-  retentionDays: RetentionDays
 }
 
 export const DEFAULT_SETTINGS: WhatsappSettings = {
@@ -31,7 +30,20 @@ export const DEFAULT_SETTINGS: WhatsappSettings = {
   intervalMinutes: INTERVAL_MINUTES.default,
   power: 'view',
   sendMode: 'ask',
-  retentionDays: 30,
+}
+
+/**
+ * Kept beside the settings, not in them: a server from before the inbox reads the settings with
+ * a strict schema and would take an unknown field as a reason to fall back to every default.
+ */
+export const DEFAULT_RETENTION_DAYS: RetentionDays = 30
+
+export function retentionOf(number: { retentionDays?: number | null } | null | undefined) {
+  const days = number?.retentionDays
+
+  return (RETENTION_DAYS as readonly number[]).includes(days ?? 0)
+    ? (days as RetentionDays)
+    : DEFAULT_RETENTION_DAYS
 }
 
 export const settingsBody = z
@@ -49,10 +61,16 @@ export const settingsBody = z
   })
   .strict()
 
-/** Saved settings with any missing or unknown value read as its default. */
-export function readSettings(stored: Partial<Record<keyof WhatsappSettings, unknown>> | undefined) {
-  const parsed = settingsBody.partial().safeParse(stored ?? {})
-  const value = parsed.success ? parsed.data : {}
+/** Saved settings, each missing or invalid value read as its default; unknown fields are ignored. */
+export function readSettings(stored: Partial<Record<string, unknown>> | undefined) {
+  const shape = settingsBody.shape
+  const value: Partial<WhatsappSettings> = {}
+
+  for (const name of Object.keys(DEFAULT_SETTINGS) as (keyof WhatsappSettings)[]) {
+    const parsed = shape[name].safeParse(stored?.[name])
+
+    if (parsed.success && parsed.data !== undefined) Object.assign(value, { [name]: parsed.data })
+  }
 
   return { ...DEFAULT_SETTINGS, ...value } satisfies WhatsappSettings
 }
