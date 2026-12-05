@@ -3,8 +3,9 @@ import { agentConversations } from '@/lib/agent/db/shared'
 
 import { whatsappNumberCollection } from '../whatsapp/numbers'
 import { whatsappSessionCollection } from '../whatsapp/session-rows'
+import { sessionAccount } from '../whatsapp/session-vault'
 
-import { escape, sameTeam } from './sign-in-erasure'
+import { sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
 
@@ -24,22 +25,46 @@ async function signedOut(filter: NumberFilter) {
   if (live) throw new Error('A WhatsApp number is still signed in; its sweep signs it out first')
 }
 
-/** Session rows of every pairing attempt of the team's bots, which the sweep should have left none of. */
+/**
+ * Session rows left by any pairing attempt of the team's bots. A bot is the team's when its
+ * conversation (unique by id) is, and its attempts are those its retired mark has counted; an
+ * attempt's account that is itself another number's bot id is left alone.
+ */
 async function eraseTeamSessions(teamId: string) {
   await signedOut({ teamId: sameTeam(teamId) })
   const bots = (
     await agentConversations()
       .find({ teamId: sameTeam(teamId) }, { projection: { sessionId: 1 } })
       .toArray()
-  ).map((row) => row.sessionId)
+  )
+    .map((row) => row.sessionId)
+    .filter((bot) => !bot.includes('#'))
 
   for (let at = 0; at < bots.length; at += 100) {
-    const names = bots
-      .slice(at, at + 100)
-      .map((bot) => escape(bot))
-      .join('|')
+    const marks = await whatsappNumberCollection()
+      .find({ _id: { $in: bots.slice(at, at + 100) } }, { projection: { generation: 1 } })
+      .toArray()
+    const accounts = marks.flatMap((mark) =>
+      Array.from({ length: (mark.generation ?? 0) + 1 }, (_, attempt) =>
+        sessionAccount(mark._id, attempt),
+      ),
+    )
+    const taken = new Set(
+      (
+        await whatsappNumberCollection()
+          .find(
+            { _id: { $in: accounts.filter((account) => account.includes('#')) } },
+            {
+              projection: { _id: 1 },
+            },
+          )
+          .toArray()
+      ).map((row) => row._id),
+    )
 
-    await whatsappSessionCollection().deleteMany({ account: new RegExp(`^(${names})(#\\d+)?$`) })
+    await whatsappSessionCollection().deleteMany({
+      account: { $in: accounts.filter((account) => !taken.has(account)) },
+    })
   }
 }
 

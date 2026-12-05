@@ -90,7 +90,8 @@ export function createMexericaWhatsappRoutes(
     const botId = c.req.param('botId')
     const userId = c.get('userId')
 
-    if (!(await deps.ownBot(userId, teamId, botId))) {
+    // A session account is `<bot>#<attempt>`, so a bot id with '#' could read another's.
+    if (botId.includes('#') || !(await deps.ownBot(userId, teamId, botId))) {
       throw new AppError(404, 'not_found', 'Bot not found')
     }
 

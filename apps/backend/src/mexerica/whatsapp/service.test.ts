@@ -294,6 +294,34 @@ describe('WhatsApp service', () => {
     service.stop()
   })
 
+  test('the sweep keeps the number of a deleted bot until its stop pending at the bridge is confirmed', async () => {
+    const { numbers, alive, service } = await setup([{ botId: 'bot_a', state: 'off' }])
+
+    await numbers.update('bot_a', { pendingStop: 0, generation: 1 })
+    alive.delete('bot_a')
+    service.stop()
+    await service.sweep()
+    expect((await numbers.get('bot_a'))?.pendingStop).toBe(0)
+  })
+
+  test('removing the number of a deleted bot retires every older attempt left by a cut pairing', async () => {
+    const { numbers, vault, alive, service } = await setup([{ botId: 'bot_a', state: 'off' }])
+
+    await numbers.update('bot_a', { generation: 2 })
+    for (const generation of [0, 1, 2]) {
+      await vault.write(sessionAccount('bot_a', generation), { creds: 'C' }, 1)
+    }
+    alive.delete('bot_a')
+    await service.sweep()
+    expect(await numbers.get('bot_a')).toBeNull()
+    for (const generation of [0, 1, 2]) {
+      expect(await vault.read(sessionAccount('bot_a', generation), ['creds'])).toEqual({
+        creds: null,
+      })
+    }
+    service.stop()
+  })
+
   test('replaced by another connection (440): the session stays and the number waits to reconnect', async () => {
     const { bridge, numbers, vault, service } = await setup([
       { botId: 'bot_a', state: 'connected' },

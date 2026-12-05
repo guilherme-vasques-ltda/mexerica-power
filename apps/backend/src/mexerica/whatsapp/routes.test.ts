@@ -86,7 +86,7 @@ function setup(settings = on, clock = { now: new Date('2026-12-05T12:00:00Z') })
     },
   }
   const ownBot = async (userId: string, teamId: string, botId: string) =>
-    bridge.owns && userId === owner && teamId === team && botId === bot
+    bridge.owns && userId === owner && teamId === team && (botId === bot || botId === `${bot}#1`)
   const app = createMexericaWhatsappRoutes(settings, {
     numbers,
     link: () => link,
@@ -149,6 +149,15 @@ describe('WhatsApp routes', () => {
       settings: DEFAULT_SETTINGS,
       riskAccepted: false,
     })
+  })
+
+  test("a bot whose id has '#' never gets a number, since it would spell another bot's attempt", async () => {
+    const { call, numbers } = setup()
+    const crafted = `/${team}/bots/${encodeURIComponent(`${bot}#1`)}`
+
+    expect((await call('GET', crafted)).status).toBe(404)
+    expect((await call('POST', `${crafted}/pair`)).status).toBe(404)
+    expect(await numbers.get(`${bot}#1`)).toBeNull()
   })
 
   test('an owner who left the team loses the bot at once', async () => {

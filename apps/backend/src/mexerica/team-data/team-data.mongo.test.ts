@@ -630,7 +630,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
   })
 
-  test("a team's WhatsApp sign-ins wait for their sign-out, then every attempt goes", async () => {
+  test("a team's WhatsApp sign-ins wait for their sign-out, then every attempt of its own bots goes", async () => {
     const { owner, teamId } = await ownedTeam()
     const other = await ownedTeam()
     const bot = `bot-${teamId}`
@@ -640,13 +640,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       .collection('agent_conversations')
       .insertMany([
         { sessionId: bot, teamId, userId: owner },
+        // A conversation id is the client's: this one spells another team's attempt account.
+        { sessionId: `${near}#1`, teamId, userId: owner },
         { sessionId: near, teamId: other.teamId, userId: other.owner },
       ])
     await named('mexerica_whatsapp_numbers').insertMany([
       { _id: bot, teamId: teamId.toUpperCase(), ownerId: owner, state: 'connected', generation: 2 },
       { _id: near, teamId: other.teamId, ownerId: other.owner, state: 'connected', generation: 1 },
     ])
-    for (const account of [bot, `${bot}#1`, `${bot}#2`, near, `${near}#1`])
+    for (const account of [bot, `${bot}#1`, `${bot}#2`, `${bot}#3`, near, `${near}#1`])
       await named('mexerica_whatsapp_sessions').insertOne({ _id: account, account, key: 'creds' })
     await named('mexerica_composio_setup_requests').insertMany([
       { _id: `${teamId}-req`, teamId, userId: other.owner, toolkit: 'notion' },
@@ -666,7 +668,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
 
     // Still signed in: nothing of it goes, and the team has no receipt.
     expect((await eraseDueMexericaData(due, entries)).failed).toBe(1)
-    expect(await sessions()).toHaveLength(5)
+    expect(await sessions()).toHaveLength(6)
     expect(await receipt(`team:${teamId}`)).not.toMatchObject({ erasedAt: expect.anything() })
 
     // WhatsApp's sweep signs it out at the bridge and leaves only its retired mark.

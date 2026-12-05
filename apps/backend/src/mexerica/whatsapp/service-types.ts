@@ -115,7 +115,14 @@ export async function turnOff(
   bridgeAway = false,
 ): Promise<void> {
   await retireSession(deps.vault, number.botId, number.generation)
-  if (wipe) return deps.numbers.remove(number.botId, number.generation)
+  if (wipe) {
+    // An interrupted pairing can leave an older attempt's rows; the record is kept until all go.
+    for (let older = 0; older < number.generation; older++) {
+      await retireSession(deps.vault, number.botId, older)
+    }
+
+    return deps.numbers.remove(number.botId, number.generation)
+  }
   await deps.numbers.updateIf(
     number.botId,
     { states: NUMBER_STATES, generation: number.generation },

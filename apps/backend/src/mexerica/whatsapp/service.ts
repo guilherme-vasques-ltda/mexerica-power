@@ -141,6 +141,8 @@ export class WhatsappService {
     for await (const number of this.deps.numbers.all()) {
       try {
         if (!(await this.deps.botAlive(number))) {
+          // A socket stopped without the bridge is stopped there before the number retires.
+          if (number.pendingStop != null) continue
           if (number.state === 'off' || number.state === 'needs-reconnect') {
             await turnOff(this.deps, number, true)
           } else await this.disconnect(number, true)
