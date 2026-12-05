@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_call">Ligar para o bot</string>
+    <string name="mexerica_live_connecting">Conectando…</string>
+    <string name="mexerica_live_listening">Ouvindo</string>
+    <string name="mexerica_live_speaking">Falando</string>
+    <string name="mexerica_live_bot_working">Bot trabalhando</string>
+    <string name="mexerica_live_waiting_approval">Aprovação esperando</string>
+    <string name="mexerica_live_muted">Sem som</string>
+    <string name="mexerica_live_mute">Silenciar</string>
+    <string name="mexerica_live_unmute">Ativar som</string>
+    <string name="mexerica_live_hang_up">Desligar</string>
+    <string name="mexerica_live_close">Fechar</string>
+    <string name="mexerica_live_ended">Ligação encerrada</string>
+    <string name="mexerica_live_ended_time">A ligação chegou ao tempo máximo.</string>
+    <string name="mexerica_live_ended_silence">A ligação terminou depois de um longo silêncio.</string>
+    <string name="mexerica_live_error_key_missing">Salve uma chave que funcione para este provedor em Configurações &gt; Voz.</string>
+    <string name="mexerica_live_error_key_invalid">O provedor não aceitou a sua chave. Confira em Configurações &gt; Voz.</string>
+    <string name="mexerica_live_error_model">Este modelo não está disponível na sua conta. Escolha outro em Configurações &gt; Voz.</string>
+    <string name="mexerica_live_error_voice">Esta voz não está disponível. Escolha outra em Configurações &gt; Voz.</string>
+    <string name="mexerica_live_error_calls_limited">Muitas ligações por agora. Tente mais tarde.</string>
+    <string name="mexerica_live_error_provider_limited">O provedor está ocupado ou o seu crédito acabou. Tente mais tarde.</string>
+    <string name="mexerica_live_error_unreachable">Não foi possível falar com o provedor de voz. Tente de novo.</string>
+    <string name="mexerica_live_error_no_model">A sua conta não tem modelo para ligação ao vivo.</string>
+    <string name="mexerica_live_error_not_available">Ligação ao vivo não está disponível neste servidor.</string>
+    <string name="mexerica_live_error_consent">Permita o compartilhamento com IA nas Configurações para ligar.</string>
+    <string name="mexerica_live_error_microphone">Permita o microfone para ligar para o bot.</string>
+    <string name="mexerica_live_error_connection">A ligação caiu.</string>
+    <string name="mexerica_live_error_failed">Não foi possível iniciar a ligação. Tente de novo.</string>
+    <string name="mexerica_live_title">Ao vivo</string>
+    <string name="mexerica_live_help">Fale com o seu bot numa ligação. A voz leva os seus pedidos ao bot e conta as respostas dele.</string>
+    <string name="mexerica_live_cost">A prévia e as ligações são cobradas na sua própria chave.</string>
+    <string name="mexerica_live_no_key">Para ligar para o seu bot, salve uma chave que funcione de um provedor que aceite ligações.</string>
+    <string name="mexerica_live_provider">Provedor</string>
+    <string name="mexerica_live_model">Modelo</string>
+    <string name="mexerica_live_voice">Voz</string>
+    <string name="mexerica_live_preview">Ouvir prévia</string>
+    <string name="mexerica_live_preview_stop">Parar prévia</string>
+    <string name="mexerica_live_loading">Carregando…</string>
+</resources>

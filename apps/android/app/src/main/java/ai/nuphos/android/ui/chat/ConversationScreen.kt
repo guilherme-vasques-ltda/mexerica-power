@@ -560,6 +560,7 @@ fun ConversationScreen(
                         onSelectionChange = session::updateCredentials,
                         mode = session.permissionMode,
                         onModeChange = session::updatePermissionMode,
+                        liveCall = { ai.nuphos.android.mexerica.voice.LiveCallButton(session) },
                     )
                 }
             }
@@ -571,6 +572,7 @@ fun ConversationScreen(
     toolDetail?.let { part ->
         ToolDetailDialog(part, onDismiss = { toolDetail = null })
     }
+    ai.nuphos.android.mexerica.voice.LiveCallHost(session)
 
     if (alwaysTarget != null) {
         AlertDialog(

@@ -207,6 +207,8 @@ fun ChatComposer(
      * checks as the send button, without needing [canSubmit]: a share moving to a Bot's chat (#5751).
      */
     sendRequest: SendRequest? = null,
+    /** Mexerica: the live call button beside the microphone, only where the person can write. */
+    liveCall: (@Composable () -> Unit)? = null,
 ) {
     val store = LocalAgentStore.current
     val context = LocalContext.current
@@ -864,6 +866,7 @@ fun ChatComposer(
                     },
                 )
                 if (!expanded) {
+                    if (effectiveDraftingEnabled && !voice.active) liveCall?.invoke()
                     VoiceMic(enabled = effectiveDraftingEnabled && !picking && !voice.active, onClick = ::startVoice)
                     TrailingButton(isStreaming = isStreaming || (stopsRuntimeTurn && onStop != null), hasPayload = hasPayload && canSubmit && !picking && !voice.active,
                         onStop = onStop, onSend = ::send, sendQueues = sendQueues && effectiveDraftingEnabled, offersQueue = offersQueue)
@@ -927,6 +930,7 @@ fun ChatComposer(
                         Icon(Icons.Outlined.ContentPaste, stringResource(R.string.composer_paste))
                     }
                     Spacer(Modifier.weight(1f))
+                    if (effectiveDraftingEnabled && !voice.active) liveCall?.invoke()
                     VoiceMic(enabled = effectiveDraftingEnabled && !picking && !voice.active, onClick = ::startVoice)
                     val stoppable = onStop != null && (isStreaming || stopsRuntimeTurn)
                     // With a draft, Stop steps left so the corner keeps sending, as on iOS.
