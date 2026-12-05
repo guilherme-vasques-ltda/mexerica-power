@@ -4,8 +4,9 @@ import { extname } from 'node:path'
 import { MongoServerError } from 'mongodb'
 
 import { storageObjectKey } from './object-key'
+import { finishReady, movePayer } from './payer'
 import { StorageSizeError } from './provider'
-import { ensureBotStorageIndexes, storageFiles, storageSpaces, storageUsage } from './store'
+import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 
 import type { BotStorageProvider } from './provider'
 import type { StorageFile, StorageFileOrigin, StorageSpace } from './types'
@@ -32,20 +33,20 @@ const LIST_LIMIT = 1000
 
 export const now = (ctx: BotStorageContext) => (ctx.now ?? (() => new Date()))()
 
-/** The bot's private space, made on first use and paid for by the bot's owner. */
-export async function botSpace(
-  bot: { teamId: string; sessionId: string; userId: string },
+/** A space, made on first use; it is paid for by whoever owns the bot, group or team now. */
+export async function ensureSpace(
+  key: { teamId: string; kind: StorageSpace['kind']; ref: string; payerUserId: string },
   at = new Date(),
 ): Promise<StorageSpace> {
   await ensureBotStorageIndexes()
-  const filter = { teamId: bot.teamId, kind: 'bot' as const, ref: bot.sessionId }
+  const filter = { teamId: key.teamId, kind: key.kind, ref: key.ref }
   const upsert = () =>
     storageSpaces().findOneAndUpdate(
       filter,
       {
         $setOnInsert: {
           _id: randomUUID(),
-          payerUserId: bot.userId,
+          payerUserId: key.payerUserId,
           location: { provider: 'local' },
           createdAt: at,
           updatedAt: at,
@@ -54,14 +55,28 @@ export async function botSpace(
       { upsert: true, returnDocument: 'after' },
     )
 
+  let space: StorageSpace
+
   try {
-    return (await upsert()) as StorageSpace
+    space = (await upsert()) as StorageSpace
   } catch (error) {
     // Two first uses at once: one insert wins the unique index, the other reads it.
-    if (error instanceof MongoServerError && error.code === 11000)
-      return (await upsert()) as StorageSpace
-    throw error
+    if (!(error instanceof MongoServerError && error.code === 11000)) throw error
+    space = (await upsert()) as StorageSpace
   }
+
+  return space.payerUserId === key.payerUserId ? space : movePayer(space, key.payerUserId, at)
+}
+
+/** The bot's private space, paid for by the bot's owner. */
+export function botSpace(
+  bot: { teamId: string; sessionId: string; userId: string },
+  at = new Date(),
+): Promise<StorageSpace> {
+  return ensureSpace(
+    { teamId: bot.teamId, kind: 'bot', ref: bot.sessionId, payerUserId: bot.userId },
+    at,
+  )
 }
 
 /** A free name in the folder: the name itself, or "name (2).ext", "name (3).ext"… */
@@ -198,11 +213,7 @@ export async function receiveFile(
   try {
     if (!space) throw new BotStorageError(404, 'not_found', 'File not found')
     const { sha256 } = await ctx.provider.write(claimed.objectKey, body, claimed.size)
-    const ready = await storageFiles().findOneAndUpdate(
-      { _id: fileId, state: 'uploading' },
-      { $set: { state: 'ready', sha256, updatedAt: now(ctx) } },
-      { returnDocument: 'after' },
-    )
+    const ready = await finishReady(fileId, sha256, now(ctx))
 
     if (!ready) {
       // The record went while the bytes came in: they go now, or a record the clean-up picks up on
@@ -218,7 +229,6 @@ export async function receiveFile(
       })
       throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
     }
-    await addUsage(space.payerUserId, ready.size, now(ctx))
 
     return ready
   } catch (error) {
@@ -234,14 +244,6 @@ export async function receiveFile(
       )
     throw error
   }
-}
-
-export async function addUsage(userId: string, bytes: number, at: Date) {
-  await storageUsage().updateOne(
-    { _id: userId },
-    { $inc: { bytes }, $set: { updatedAt: at } },
-    { upsert: true },
-  )
 }
 
 export async function fileInSpace(space: StorageSpace, fileId: string): Promise<StorageFile> {

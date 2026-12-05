@@ -7,6 +7,8 @@ import { bool, boundedInt, optional } from './env'
  */
 export type MexericaBotStorageSettings = {
   enabled: boolean
+  /** Group and team spaces, on top of the bots' private ones. */
+  shared: boolean
   /** Where the disk provider keeps files; empty means ~/.mexerica/storage on the server host. */
   dir: string
   /** The largest file one upload may carry. */
@@ -22,6 +24,7 @@ const MiB = 1024 * 1024
 /** While it is off, nothing else is read, so a bad value can never stop the server from starting. */
 const OFF: MexericaBotStorageSettings = {
   enabled: false,
+  shared: false,
   dir: '',
   maxFileBytes: 100 * MiB,
   trashDays: 30,
@@ -33,6 +36,7 @@ export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
 
   return {
     enabled: true,
+    shared: bool('MEXERICA_BOT_STORAGE_SHARED', false),
     dir: optional('MEXERICA_BOT_STORAGE_DIR') ?? '',
     maxFileBytes: boundedInt('MEXERICA_BOT_STORAGE_MAX_FILE_MB', 100, { min: 1, max: 5120 }) * MiB,
     trashDays: boundedInt('MEXERICA_BOT_STORAGE_TRASH_DAYS', 30, { min: 1, max: 365 }),

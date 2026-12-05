@@ -1,5 +1,6 @@
-import { BotStorageError, addUsage, freeName, now } from './files'
-import { storageFiles, storageSpaces } from './store'
+import { BotStorageError, freeName, now } from './files'
+import { removeTrashed } from './payer'
+import { storageFiles } from './store'
 
 import type { BotStorageContext } from './files'
 import type { StorageFile } from './types'
@@ -76,15 +77,7 @@ export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
     await storageFiles().updateOne({ _id: file._id, purgingAt: at }, { $unset: { purgingAt: '' } })
     throw error
   }
-  const removed = await storageFiles().findOneAndDelete({
-    _id: file._id,
-    trashedAt: { $exists: true },
-  })
-
-  if (removed?.state !== 'ready') return
-  const space = await storageSpaces().findOne({ _id: removed.spaceId })
-
-  if (space) await addUsage(space.payerUserId, -removed.size, now(ctx))
+  await removeTrashed(file._id, now(ctx))
 }
 
 /**

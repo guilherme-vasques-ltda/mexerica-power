@@ -36,32 +36,12 @@ export function parsed<T>(schema: z.ZodType<T>, value: unknown): T {
   return result.data
 }
 
-export function folderOf(value: unknown): string {
-  const folder = botFolder(value)
-
-  if (folder === null) throw new AppError(400, 'storage_invalid_folder', 'Invalid folder')
-
-  return folder
-}
-
 export function nameOf(value: unknown): string {
   const name = fileName(value)
 
   if (name === null) throw new AppError(400, 'storage_invalid_name', 'Invalid file name')
 
   return name
-}
-
-/** The caller's own bot; anything else answers as if it did not exist. */
-export async function ownBot(c: Context<{ Variables: AuthVariables }>) {
-  const userId = c.get('userId')
-  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
-  const bot = await getReadableConversation(c.req.param('sessionId') ?? '', userId, teamId)
-
-  if (!bot?.teamId || !isBot(bot) || conversationAccess(bot, userId) !== 'owner')
-    throw new AppError(404, 'not_found', 'Bot not found')
-
-  return { userId, bot: { teamId: bot.teamId, sessionId: bot.sessionId, userId: bot.userId } }
 }
 
 /**
