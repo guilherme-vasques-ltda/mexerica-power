@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
 import {
   CLI_DOWNLOADS_URL,
@@ -14,7 +14,6 @@ beforeEach(() => {
 
 afterEach(() => {
   fetchSpy.mockRestore()
-  mock.restore()
 })
 
 function answer(body: string, status = 200) {
