@@ -1,11 +1,21 @@
 // Routes for device apps (MEP-194), announced on /agent/mexerica-device-apps/capabilities. An app
 // asks before showing anything; a server without them answers 404 and the app shows nothing new.
+// The grants are the person's own: set in the app with their session, never by a token or a bot.
 import { Hono } from 'hono'
+import { createMiddleware } from 'hono/factory'
+import { z } from 'zod'
 
 import { config } from '@/config'
+import { getConversation } from '@/lib/agent/db'
+import { AppError } from '@/lib/errors'
+import { logEvent } from '@/lib/observability'
 
-import { DEVICE_APPS_VERSION } from './types'
+import { deviceAppHosts } from './devices'
+import { mongoDeviceAppGrantStore } from './grants'
+import { DEVICE_APP_IDS, DEVICE_APPS_VERSION } from './types'
 
+import type { DeviceAppHost } from './devices'
+import type { DeviceAppGrantStore } from './grants'
 import type { DeviceAppOffer, DeviceAppsAnnouncement } from './types'
 import type { MexericaDeviceAppsSettings } from '@/config/mexerica-device-apps'
 import type { AuthVariables } from '@/middleware/auth'
@@ -31,12 +41,102 @@ export function deviceAppsCapabilities(
   }
 }
 
-export function createDeviceAppsRoutes(
-  settings: () => MexericaDeviceAppsSettings = () => config.mexericaDeviceApps,
-) {
-  const app = new Hono<{ Variables: AuthVariables }>()
+export type DeviceAppsRouteDeps = {
+  settings: () => MexericaDeviceAppsSettings
+  ready: readonly DeviceAppOffer[]
+  store: () => DeviceAppGrantStore
+  hosts: (userId: string) => Promise<DeviceAppHost[]>
+  /** The team of the bot's conversation when this person owns it, else null. */
+  ownBot: (botId: string, userId: string) => Promise<{ teamId: string } | null>
+}
 
-  app.get('/mexerica-device-apps/capabilities', (c) => c.json(deviceAppsCapabilities(settings())))
+const liveDeps: DeviceAppsRouteDeps = {
+  settings: () => config.mexericaDeviceApps,
+  ready: READY_DEVICE_APPS,
+  store: mongoDeviceAppGrantStore,
+  hosts: (userId) => deviceAppHosts(userId),
+  ownBot: async (botId, userId) => {
+    const conversation = await getConversation(botId, userId)
+
+    return conversation?.userId === userId ? { teamId: conversation.teamId ?? '' } : null
+  },
+}
+
+const requireSignedInPerson = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+  if (
+    !c.get('sessionId') ||
+    c.get('cliToken') ||
+    c.get('agentRun') ||
+    c.get('previewConversationOwnerUserId')
+  )
+    throw new AppError(403, 'session_required', 'Sign in to the app to change this')
+  await next()
+})
+
+const grantBody = z
+  .object({
+    botId: z.string().min(1).max(200),
+    deviceId: z.string().min(1).max(200),
+    app: z.enum(DEVICE_APP_IDS),
+    access: z.enum(['none', 'read', 'readWrite']),
+  })
+  .strict()
+
+export function createDeviceAppsRoutes(overrides: Partial<DeviceAppsRouteDeps> = {}) {
+  const deps = { ...liveDeps, ...overrides }
+  const app = new Hono<{ Variables: AuthVariables }>()
+  const available = () => {
+    if (!deps.settings().enabled)
+      throw new AppError(404, 'mexerica_device_apps_disabled', 'This server does not support this')
+  }
+
+  app.get('/mexerica-device-apps/capabilities', (c) =>
+    c.json(deviceAppsCapabilities(deps.settings(), deps.ready)),
+  )
+
+  app.get('/mexerica-device-apps/grants', requireSignedInPerson, async (c) => {
+    available()
+    const botId = c.req.query('botId')
+    const grants = await deps.store().list(c.get('userId'), botId === '' ? undefined : botId)
+
+    c.header('Cache-Control', 'no-store')
+
+    return c.json({
+      grants: grants.map(({ botId: bot, deviceId, app: id, access }) => ({
+        botId: bot,
+        deviceId,
+        app: id,
+        access,
+      })),
+    })
+  })
+
+  app.put('/mexerica-device-apps/grants', requireSignedInPerson, async (c) => {
+    available()
+    const body = grantBody.safeParse(await c.req.json().catch(() => null))
+
+    if (!body.success) throw new AppError(400, 'invalid_request', 'Invalid request')
+    const { botId, deviceId, app: id, access } = body.data
+    const userId = c.get('userId')
+    const offer = deps.ready.find((o) => o.app === id)
+
+    if (!offer) throw new AppError(404, 'device_app_unavailable', 'This app is not available')
+    if (access === 'readWrite' && !offer.write)
+      throw new AppError(400, 'device_app_read_only', 'This app can only be read here')
+    const bot = await deps.ownBot(botId, userId)
+
+    if (!bot) throw new AppError(404, 'not_found', 'Bot not found')
+    const host = (await deps.hosts(userId)).find((h) => h.deviceId === deviceId)
+
+    if (!host || !offer.platforms.includes(host.platform))
+      throw new AppError(404, 'device_not_found', 'Device not found')
+    await deps
+      .store()
+      .set({ userId, botId, deviceId, app: id }, bot.teamId, access === 'none' ? null : access)
+    logEvent('info', 'mexerica.device_app.grant', { session_id: botId, app: id, access })
+
+    return c.json({ botId, deviceId, app: id, access })
+  })
 
   return app
 }

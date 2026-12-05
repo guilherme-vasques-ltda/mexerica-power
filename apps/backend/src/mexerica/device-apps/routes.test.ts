@@ -1,0 +1,169 @@
+import { describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+
+import { errorHandler } from '@/lib/errors'
+
+import { createDeviceAppsRoutes } from './routes'
+import { memoryGrantStore } from './test-doubles'
+import { parseDeviceAppResult } from './transport'
+
+import type { DeviceAppsRouteDeps } from './routes'
+import type { AuthVariables } from '@/middleware/auth'
+
+const ANA = 'user-ana'
+const MAC = { deviceId: 'mac-1', label: 'Mac', platform: 'macos' as const }
+
+type Caller = { cliToken?: boolean; agentRun?: boolean; session?: boolean; userId?: string }
+
+function app(over: Partial<DeviceAppsRouteDeps> = {}, caller: Caller = {}) {
+  const store = memoryGrantStore()
+  const root = new Hono<{ Variables: AuthVariables }>()
+
+  root.onError(errorHandler)
+  root.use('*', async (c, next) => {
+    c.set('userId', caller.userId ?? ANA)
+    if (caller.session !== false && !caller.cliToken && !caller.agentRun) c.set('sessionId', 'web')
+    if (caller.cliToken) c.set('cliToken', { id: 't', kind: 'agent' } as never)
+    if (caller.agentRun) c.set('agentRun', true)
+    await next()
+  })
+  root.route(
+    '/',
+    createDeviceAppsRoutes({
+      settings: () => ({ enabled: true }),
+      ready: [
+        { app: 'calendar', platforms: ['macos', 'ios'], write: true },
+        { app: 'contacts', platforms: ['macos'], write: false },
+      ],
+      store: () => store,
+      hosts: (userId) => Promise.resolve(userId === ANA ? [MAC] : []),
+      ownBot: (botId, userId) =>
+        Promise.resolve(botId === 'bot-1' && userId === ANA ? { teamId: 'team-1' } : null),
+      ...over,
+    }),
+  )
+
+  return { root, store }
+}
+
+const put = (body: unknown) => ({
+  method: 'PUT',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+})
+const grant = { botId: 'bot-1', deviceId: 'mac-1', app: 'calendar', access: 'readWrite' }
+
+describe('the person grants a bot an app on their own device', () => {
+  test('grant, list and take away', async () => {
+    const { root, store } = app()
+
+    expect((await root.request('/mexerica-device-apps/grants', put(grant))).status).toBe(200)
+    expect(store.rows).toMatchObject([
+      {
+        userId: ANA,
+        botId: 'bot-1',
+        deviceId: 'mac-1',
+        app: 'calendar',
+        teamId: 'team-1',
+        access: 'readWrite',
+      },
+    ])
+    expect(await (await root.request('/mexerica-device-apps/grants?botId=bot-1')).json()).toEqual({
+      grants: [{ botId: 'bot-1', deviceId: 'mac-1', app: 'calendar', access: 'readWrite' }],
+    })
+    expect(
+      (await root.request('/mexerica-device-apps/grants', put({ ...grant, access: 'none' })))
+        .status,
+    ).toBe(200)
+    expect(store.rows).toEqual([])
+  })
+
+  test('a bot, an agent token or a missing session can never grant', async () => {
+    for (const caller of [{ agentRun: true }, { cliToken: true }, { session: false }]) {
+      const { root, store } = app({}, caller)
+
+      expect((await root.request('/mexerica-device-apps/grants', put(grant))).status).toBe(403)
+      expect((await root.request('/mexerica-device-apps/grants')).status).toBe(403)
+      expect(store.rows).toEqual([])
+    }
+  })
+
+  test('only one’s own bot and own device, on a platform the app has', async () => {
+    const { root, store } = app()
+
+    expect(
+      (await root.request('/mexerica-device-apps/grants', put({ ...grant, botId: 'bot-of-bia' })))
+        .status,
+    ).toBe(404)
+    expect(
+      (
+        await root.request(
+          '/mexerica-device-apps/grants',
+          put({ ...grant, deviceId: 'mac-of-bia' }),
+        )
+      ).status,
+    ).toBe(404)
+    const bia = app({}, { userId: 'user-bia' })
+
+    expect((await bia.root.request('/mexerica-device-apps/grants', put(grant))).status).toBe(404)
+    expect(store.rows).toEqual([])
+  })
+
+  test('an app not ready, or writing what the server only reads, is refused', async () => {
+    const { root, store } = app()
+
+    expect(
+      (await root.request('/mexerica-device-apps/grants', put({ ...grant, app: 'notes' }))).status,
+    ).toBe(404)
+    expect(
+      (await root.request('/mexerica-device-apps/grants', put({ ...grant, app: 'contacts' })))
+        .status,
+    ).toBe(400)
+    expect(
+      (await root.request('/mexerica-device-apps/grants', put({ ...grant, extra: 1 }))).status,
+    ).toBe(400)
+    expect(store.rows).toEqual([])
+  })
+
+  test('with the flag off the grants answer 404, the same as an old server', async () => {
+    const { root } = app({ settings: () => ({ enabled: false }) })
+
+    expect((await root.request('/mexerica-device-apps/grants')).status).toBe(404)
+    expect((await root.request('/mexerica-device-apps/grants', put(grant))).status).toBe(404)
+    expect(await (await root.request('/mexerica-device-apps/capabilities')).json()).toEqual({})
+  })
+})
+
+describe('a device answer', () => {
+  test('is data only for the same call, version 1', () => {
+    expect(
+      parseDeviceAppResult({ t: 'result', v: 1, id: 'a', ok: true, data: { x: 1 } }, 'a'),
+    ).toEqual({ ok: true, data: { x: 1 } })
+    expect(parseDeviceAppResult({ t: 'result', v: 1, id: 'b', ok: true, data: {} }, 'a').ok).toBe(
+      false,
+    )
+    expect(parseDeviceAppResult({ t: 'result', v: 2, id: 'a', ok: true }, 'a').ok).toBe(false)
+    expect(parseDeviceAppResult('nope', 'a').ok).toBe(false)
+  })
+
+  test('an unknown error code reads as failed, and a long message is cut', () => {
+    const result = parseDeviceAppResult(
+      {
+        t: 'result',
+        v: 1,
+        id: 'a',
+        ok: false,
+        error: { code: 'pwned', message: 'x'.repeat(1000) },
+      },
+      'a',
+    )
+
+    expect(result).toEqual({ ok: false, error: { code: 'failed', message: 'x'.repeat(300) } })
+    expect(
+      parseDeviceAppResult(
+        { t: 'result', v: 1, id: 'a', ok: false, error: { code: 'not_authorized' } },
+        'a',
+      ),
+    ).toMatchObject({ ok: false, error: { code: 'not_authorized' } })
+  })
+})

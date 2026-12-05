@@ -15,6 +15,7 @@ import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
 import { createChartTool } from '@/lib/agent/tools-skilled/chart-tool'
 import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
+import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { brandModules } from '@/mexerica/model-brand'
 import { withReactionTools } from '@/mexerica/reactions/tools'
@@ -24,17 +25,17 @@ import { publishPreviewFrame } from '../run-frame-bridge'
 import { toolModuleFromAiSdkTools } from './ai-sdk-adapter'
 import { dispatcherModule } from './antigravity-dispatcher'
 import { boxToolModule } from './boxes'
+import { channelToolModule } from './channels'
 import { connectorToolModule } from './connectors'
 import { decisionToolModule } from './decisions'
-import { channelToolModule } from './channels'
-import { reactionToolModule } from './reactions'
-import { meetingToolModule } from './meetings'
 import { kubeconfigToolModule } from './kubeconfig'
 import { localBrowserToolModule } from './local-browser'
 import { localCuaToolModule } from './local-cua'
 import { localExecToolModule } from './local-exec'
-import { slackPreviewToolModule } from './slack'
+import { meetingToolModule } from './meetings'
+import { reactionToolModule } from './reactions'
 import { sessionResourceToolModule } from './session-resources'
+import { slackPreviewToolModule } from './slack'
 import { threadToolModule } from './threads'
 
 import type { PreviewToolContext, PreviewToolModule } from '../preview-tool-context'
@@ -187,6 +188,7 @@ const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => Promise.resolve(boxToolModule(ctx)),
   () => Promise.resolve(decisionToolModule()),
   () => Promise.resolve(chatSettingsToolModule()),
+  () => Promise.resolve(deviceAppsToolModule()),
   () => Promise.resolve(kubeconfigToolModule()),
   slackPreviewToolModule,
   localExecToolModule,
