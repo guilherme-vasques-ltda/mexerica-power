@@ -7,13 +7,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { t } from '../../../i18n'
 import { comboText, isMac } from '../../../lib/platform'
 import { ReadAloudButton } from '../../../mexerica/voice/ReadAloudButton'
+import { AddReactionButton } from '../../reactions/MessageReactions'
 import { toast } from '../../ui/toast'
 
 import { isCopyReplyKey } from './copyReplyKey'
 import { ownsShortcut } from './modelSelectorParts'
 import { formatMessageTimestamp } from './streamText'
 
-import type { MessageRating } from './model'
+import type { Message, MessageRating } from './model'
+import type { ReactionTarget } from '../../reactions/reactionStore'
 
 // Action row under a completed assistant response. Copy-only for now; the
 // layout deliberately leaves room for thumbs up/down + share to slot in later
@@ -106,8 +108,11 @@ export function AssistantMessageActions({
   feedback,
   alwaysVisible,
   onSelectRating,
+  reactTo,
 }: {
   text: string
+  /** Where the viewer reacts: a reaction is shown to all, the rating to no one. */
+  reactTo?: { target: ReactionTarget; message: Pick<Message, 'id' | 'reactions'> }
   createdAt?: number
   feedback?: MessageRating
   alwaysVisible: boolean
@@ -148,6 +153,13 @@ export function AssistantMessageActions({
       <ReadAloudButton text={text} />
       {onSelectRating && ratingButton('up')}
       {onSelectRating && ratingButton('down')}
+      {reactTo && (
+        <AddReactionButton
+          target={reactTo.target}
+          message={reactTo.message}
+          className="h-7 w-7 rounded-md"
+        />
+      )}
       {typeof createdAt === 'number' && (
         <span
           className={clsx(
