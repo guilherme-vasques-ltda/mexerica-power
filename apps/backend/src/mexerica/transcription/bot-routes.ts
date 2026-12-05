@@ -3,12 +3,13 @@ import { zValidator as zv } from '@hono/zod-validator'
 
 import { AppError } from '@/lib/errors'
 
+import { MEDIA_UPLOAD_FEATURE } from './bridge-media'
 import { botTranscriptionSettings, saveBotTranscriptionSettings } from './bot-settings'
 import { dropBotJobs } from './jobs'
-import { syncBridgeMedia } from './media-sync'
+import { syncBotMedia } from './media-sync'
 import { TRANSCRIPTION_MEDIA, transcriptionSettingsBody } from './settings'
 
-import type { MediaSyncDeps } from './media-sync'
+import type { BotSyncDeps } from './media-sync'
 import type { BotTranscriptionSettings } from './settings'
 import type { AuthVariables } from '@/middleware/auth'
 import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
@@ -16,7 +17,7 @@ import type { NumberStore } from '@/mexerica/whatsapp/numbers'
 import type { Owned } from '@/mexerica/whatsapp/route-guards'
 import type { Hono } from 'hono'
 
-export type TranscriptionBotRouteDeps = MediaSyncDeps & {
+export type TranscriptionBotRouteDeps = BotSyncDeps & {
   owned: Owned
   numbers: Pick<NumberStore, 'get' | 'ensure'>
   /** The bridge while it is linked; null otherwise. */
@@ -29,7 +30,9 @@ export type TranscriptionBotRouteDeps = MediaSyncDeps & {
 /**
  * `GET` and `PUT /:teamId/bots/:botId/transcription`, only for the bot's owner and only while
  * transcription is on; otherwise a 404, as from an older server. `ready` says whether media can
- * leave at all: the server lists an upload host and the owner saved a key.
+ * leave now: the server lists an upload host, the owner saved a key and the linked bridge can
+ * send media. A change the bridge has not confirmed answers 202 with `pending`; it is sent
+ * again until the bridge confirms it.
  */
 export function addTranscriptionBotRoutes(
   app: Hono<{ Variables: AuthVariables }>,
@@ -44,7 +47,10 @@ export function addTranscriptionBotRoutes(
   }
   const view = async (userId: string, transcription: BotTranscriptionSettings) => ({
     transcription,
-    ready: deps.settings().uploadHosts.length > 0 && (await deps.hasKey(userId)),
+    ready:
+      deps.settings().uploadHosts.length > 0 &&
+      Boolean(deps.bridge()?.features.has(MEDIA_UPLOAD_FEATURE)) &&
+      (await deps.hasKey(userId)),
   })
 
   app.get(path, async (c) => {
@@ -62,21 +68,23 @@ export function addTranscriptionBotRoutes(
     const saved = await save(botId, c.req.valid('json'))
 
     if (!saved) throw new AppError(404, 'not_found', 'Bot not found')
-    const off = TRANSCRIPTION_MEDIA.filter((media) => !saved[media])
+    const off = TRANSCRIPTION_MEDIA.filter((media) => !saved.settings[media])
 
     // What was turned off stops here first: nothing queued of it is sent, whatever the bridge says.
     if (off.length) await drop(botId, off)
     const number = await deps.numbers.get(botId)
+    const linked = number?.state === 'connected' || number?.state === 'reconnecting'
     const bridge = deps.bridge()
+    let confirmed = !linked
 
-    if (bridge && (number?.state === 'connected' || number?.state === 'reconnecting')) {
-      await syncBridgeMedia(
-        { ...deps, botSettings: () => Promise.resolve(saved) },
-        bridge,
-        number,
-      ).catch(() => undefined)
+    if (linked && bridge) {
+      confirmed = await syncBotMedia(deps, bridge, botId).then(
+        () => true,
+        () => false,
+      )
     }
+    const body = await view(userId, saved.settings)
 
-    return c.json(await view(userId, saved))
+    return confirmed ? c.json(body) : c.json({ ...body, pending: true }, 202)
   })
 }

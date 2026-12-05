@@ -9,7 +9,7 @@ import { workJob } from './worker'
 
 import type { TranscriptionJob } from './jobs'
 import type { BotTranscriptionSettings } from './settings'
-import type { WorkerDeps } from './worker'
+import type { OwnerKey, WorkerDeps } from './worker'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { WhatsappNumber } from '@/mexerica/whatsapp/numbers'
 
@@ -53,7 +53,7 @@ function job(over: Partial<TranscriptionJob> = {}): TranscriptionJob {
     step: 'queued',
     attempts: 0,
     nextAt: now,
-    leaseBy: 'w1',
+    leaseBy: 'lease-1',
     leaseUntil: new Date(now.getTime() + 60_000),
     createdAt: now,
     expiresAt: new Date(now.getTime() + 7_200_000),
@@ -79,36 +79,59 @@ const number = (over: Partial<WhatsappNumber> = {}): WhatsappNumber => ({
 
 type Answer = [number, unknown]
 
-function harness(
-  options: {
-    choice?: Partial<BotTranscriptionSettings>
-    number?: WhatsappNumber | null
-    marked?: boolean
-    key?: string | null
-    answers?: Answer[]
-    bytes?: unknown
-    settings?: Partial<MexericaTranscriptionSettings>
-  } = {},
-) {
+/** What the owner and the server look like right now; a test may change it mid-step. */
+type Live = {
+  choice: BotTranscriptionSettings
+  number: WhatsappNumber | null
+  marked: boolean
+  key: OwnerKey | null
+  settings: MexericaTranscriptionSettings
+}
+
+type Options = {
+  choice?: Partial<BotTranscriptionSettings>
+  number?: WhatsappNumber | null
+  marked?: boolean
+  key?: OwnerKey | null
+  settings?: Partial<MexericaTranscriptionSettings>
+  answers?: Answer[]
+  bytes?: unknown
+  bridgeError?: string
+  /** Runs while the provider is asked for the upload link, as if the owner acted meanwhile. */
+  duringUpload?: (live: Live) => void
+  /** False once another worker took the record over. */
+  holds?: boolean
+}
+
+function harness(options: Options = {}) {
+  const live: Live = {
+    choice: { audio: true, video: false, contacts: 'marked', ...options.choice },
+    number: options.number === undefined ? number() : options.number,
+    marked: options.marked ?? true,
+    key: options.key === undefined ? { key: 'mamute-key', revision: 'r1' } : options.key,
+    settings: { ...SETTINGS, ...options.settings },
+  }
+  const holds = options.holds ?? true
   const provider: string[] = []
   const bridgeCalls: string[] = []
   const writes: { state: string; text?: string; language?: string | null }[] = []
-  const advances: { change: Partial<TranscriptionJob>; nextAt: Date }[] = []
+  const checkpoints: Partial<TranscriptionJob>[] = []
+  const releases: Partial<TranscriptionJob>[] = []
   const finished: string[] = []
   const answers = [...(options.answers ?? [])]
   const deps: WorkerDeps = {
-    settings: () => ({ ...SETTINGS, ...options.settings }),
+    settings: () => live.settings,
     keys: () => keys,
-    numbers: {
-      get: () => Promise.resolve(options.number === undefined ? number() : options.number),
-    },
-    botSettings: () =>
-      Promise.resolve({ audio: true, video: false, contacts: 'marked', ...options.choice }),
-    ownerKey: () => Promise.resolve(options.key === undefined ? 'mamute-key' : options.key),
+    numbers: { get: () => Promise.resolve(live.number) },
+    botSettings: () => Promise.resolve(live.choice),
+    ownerKey: () => Promise.resolve(live.key),
     bridge: () => ({
       features: new Set(['media.upload']),
       request: (method: string) => {
         bridgeCalls.push(method)
+        if (options.bridgeError) {
+          return Promise.reject(Object.assign(new Error('bridge'), { code: options.bridgeError }))
+        }
 
         return Promise.resolve({ bytes: options.bytes ?? 80_000 })
       },
@@ -119,7 +142,7 @@ function harness(
         inboxId: new ObjectId(),
         contactId,
         waId: 'WA1',
-        marked: options.marked ?? true,
+        marked: live.marked,
       }),
     write: (_target, _media, transcript) => {
       writes.push(transcript)
@@ -128,19 +151,25 @@ function harness(
     },
     queue: {
       claim: () => Promise.resolve(null),
-      advance: (_job, change, nextAt) => {
-        advances.push({ change, nextAt })
+      checkpoint: (_job, change) => {
+        checkpoints.push(change)
 
-        return Promise.resolve(true)
+        return Promise.resolve(holds)
+      },
+      release: (_job, change) => {
+        releases.push(change)
+
+        return Promise.resolve(holds)
       },
       finish: (done) => {
-        finished.push(done._id)
+        if (holds) finished.push(done._id)
 
-        return Promise.resolve()
+        return Promise.resolve(holds)
       },
     },
     upstream: (url) => {
       provider.push(url.replace(API, ''))
+      if (url.endsWith('/upload')) options.duringUpload?.(live)
       const [status, body] = answers.shift() ?? [500, null]
 
       return Promise.resolve(new Response(JSON.stringify(body), { status }))
@@ -148,10 +177,14 @@ function harness(
     now: () => now,
   }
 
-  return { deps, provider, bridgeCalls, writes, advances, finished }
+  return { deps, provider, bridgeCalls, writes, checkpoints, releases, finished }
 }
 
 const UPLOAD: Answer = [200, { data: { uploadUrl: SIGNED, uploadKey: 'in/abc' } }]
+const DONE = (text: string, language: string | null = 'pt'): Answer => [
+  200,
+  { data: { id: 't-1', status: 'done', text, language } },
+]
 
 describe('the transcription worker', () => {
   test('media of a kind the owner did not turn on never leaves', async () => {
@@ -171,7 +204,7 @@ describe('the transcription worker', () => {
     expect(video.bridgeCalls).toEqual([])
   })
 
-  test('an unmarked contact, another attempt, another owner or no server hosts sends nothing', async () => {
+  test('an unmarked contact, another attempt or owner, no hosts or no key sends nothing', async () => {
     for (const h of [
       harness({ marked: false }),
       harness({ number: number({ replyTo: [] }) }),
@@ -190,12 +223,45 @@ describe('the transcription worker', () => {
     }
   })
 
+  test('a change made while the upload link is asked for stops the PUT', async () => {
+    const changes: ((live: Live) => void)[] = [
+      (live) => {
+        live.marked = false
+      },
+      (live) => {
+        live.number = number({ replyTo: [] })
+      },
+      (live) => {
+        live.choice = { ...live.choice, audio: false }
+      },
+      (live) => {
+        live.choice = { ...live.choice, contacts: 'marked' }
+        live.marked = false
+      },
+      (live) => {
+        live.key = null
+      },
+      (live) => {
+        live.key = { key: 'new-key', revision: 'r2' }
+      },
+      (live) => {
+        live.number = number({ generation: 4 })
+      },
+    ]
+
+    for (const [index, duringUpload] of changes.entries()) {
+      const h = harness({ answers: [UPLOAD, DONE('x')], duringUpload })
+
+      await workJob(h.deps, job())
+      expect({ index, calls: h.bridgeCalls }).toEqual({ index, calls: [] })
+      expect(h.provider).toEqual(['/v1/transcripts/upload'])
+      expect(h.checkpoints).toEqual([])
+      expect(h.writes.at(-1)).toEqual({ state: 'off' })
+    }
+  })
+
   test('every contact is sent when the owner chose all of them', async () => {
-    const h = harness({
-      marked: false,
-      choice: { contacts: 'all' },
-      answers: [UPLOAD, [200, { data: { id: 't-1', status: 'done', text: 'oi', language: 'pt' } }]],
-    })
+    const h = harness({ marked: false, choice: { contacts: 'all' }, answers: [UPLOAD, DONE('oi')] })
 
     await workJob(h.deps, job())
     expect(h.bridgeCalls).toEqual(['media.upload'])
@@ -212,17 +278,17 @@ describe('the transcription worker', () => {
     }
   })
 
-  test('a short file goes up through the bridge and its text lands on the message', async () => {
-    const h = harness({
-      answers: [
-        UPLOAD,
-        [200, { data: { id: 't-1', status: 'done', text: 'bom dia', language: 'pt' } }],
-      ],
-    })
+  test('each step is saved before it starts, and the text lands on the message', async () => {
+    const h = harness({ answers: [UPLOAD, DONE('bom dia')] })
 
     await workJob(h.deps, job())
     expect(h.provider).toEqual(['/v1/transcripts/upload', '/v1/transcripts?wait=false'])
     expect(h.bridgeCalls).toEqual(['media.upload'])
+    expect(h.checkpoints).toEqual([
+      { step: 'uploading', uploadKey: 'in/abc' },
+      { step: 'uploaded' },
+      { step: 'creating' },
+    ])
     expect(h.writes).toEqual([
       { state: 'pending' },
       { state: 'done', language: 'pt', text: 'bom dia' },
@@ -234,33 +300,55 @@ describe('the transcription worker', () => {
     const first = harness({ answers: [UPLOAD, [202, { data: { id: 't-1', status: 'queued' } }]] })
 
     await workJob(first.deps, job())
-    expect(first.advances).toHaveLength(1)
-    expect(first.advances[0]!.change).toMatchObject({ step: 'transcribing', transcriptId: 't-1' })
+    expect(first.releases).toEqual([{ step: 'transcribing', transcriptId: 't-1' }])
     expect(first.finished).toEqual([])
 
-    const later = harness({
-      answers: [[200, { data: { id: 't-1', status: 'done', text: 'pronto', language: null } }]],
-    })
+    const later = harness({ answers: [DONE('pronto', null)] })
 
-    await workJob(later.deps, job({ step: 'transcribing', transcriptId: 't-1', attempts: 0 }))
+    await workJob(later.deps, job({ step: 'transcribing', transcriptId: 't-1' }))
     expect(later.provider).toEqual(['/v1/transcripts/t-1'])
     expect(later.bridgeCalls).toEqual([])
     expect(later.writes).toEqual([{ state: 'done', language: null, text: 'pronto' }])
   })
 
-  test('when the provider fails after the upload, the next try only creates the transcript', async () => {
-    const h = harness({ answers: [UPLOAD, [503, null]] })
+  test('after a crash during the PUT or the create, nothing is repeated', async () => {
+    for (const step of ['uploading', 'creating'] as const) {
+      const h = harness({ answers: [UPLOAD, DONE('x')] })
 
-    await workJob(h.deps, job())
-    expect(h.advances[0]!.change).toEqual({ attempts: 1, step: 'uploaded', uploadKey: 'in/abc' })
+      await workJob(h.deps, job({ step, uploadKey: 'in/abc' }))
+      expect(h.provider).toEqual([])
+      expect(h.bridgeCalls).toEqual([])
+      expect(h.writes).toEqual([{ state: 'failed' }])
+    }
+  })
 
-    const retry = harness({
-      answers: [[200, { data: { id: 't-1', status: 'done', text: 'ok', language: 'pt' } }]],
-    })
+  test('a create whose answer is lost is not repeated; a saved upload only creates', async () => {
+    const lost = harness({ answers: [UPLOAD, [503, null]] })
 
-    await workJob(retry.deps, job({ step: 'uploaded', uploadKey: 'in/abc', attempts: 1 }))
-    expect(retry.provider).toEqual(['/v1/transcripts?wait=false'])
-    expect(retry.bridgeCalls).toEqual([])
+    await workJob(lost.deps, job())
+    expect(lost.writes.at(-1)).toEqual({ state: 'failed' })
+    expect(lost.releases).toEqual([])
+
+    const resumed = harness({ answers: [DONE('ok')] })
+
+    await workJob(resumed.deps, job({ step: 'uploaded', uploadKey: 'in/abc' }))
+    expect(resumed.provider).toEqual(['/v1/transcripts?wait=false'])
+    expect(resumed.bridgeCalls).toEqual([])
+    expect(resumed.checkpoints).toEqual([{ step: 'creating' }])
+  })
+
+  test('a bridge that did not start the PUT puts the record back; one that may have, ends it', async () => {
+    const busy = harness({ answers: [UPLOAD], bridgeError: 'busy' })
+
+    await workJob(busy.deps, job())
+    expect(busy.releases).toEqual([{ step: 'queued', attempts: 1 }])
+    expect(busy.finished).toEqual([])
+
+    const timeout = harness({ answers: [UPLOAD], bridgeError: 'timeout' })
+
+    await workJob(timeout.deps, job())
+    expect(timeout.writes.at(-1)).toEqual({ state: 'failed' })
+    expect(timeout.releases).toEqual([])
   })
 
   test('a refused key, no balance or a failed upload ends it as failed, without retrying', async () => {
@@ -277,17 +365,35 @@ describe('the transcription worker', () => {
     ]) {
       await workJob(h.deps, job())
       expect(h.writes.at(-1)).toEqual({ state: 'failed' })
-      expect(h.advances).toEqual([])
+      expect(h.releases).toEqual([])
       expect(h.finished).toEqual(['job-1'])
     }
   })
 
-  test('a provider that keeps failing is given up after a few tries', async () => {
+  test('a provider that does not answer before the PUT is retried, then given up', async () => {
     const h = harness({ answers: [[503, null]] })
 
-    await workJob(h.deps, job({ attempts: 4 }))
-    expect(h.writes.at(-1)).toEqual({ state: 'failed' })
-    expect(h.finished).toEqual(['job-1'])
+    await workJob(h.deps, job())
+    expect(h.releases).toEqual([{ attempts: 1 }])
+    expect(h.bridgeCalls).toEqual([])
+
+    const last = harness({ answers: [[503, null]] })
+
+    await workJob(last.deps, job({ attempts: 4 }))
+    expect(last.writes.at(-1)).toEqual({ state: 'failed' })
+  })
+
+  test('a worker that lost its record writes nothing and sends nothing more', async () => {
+    const h = harness({ answers: [UPLOAD, DONE('x')], holds: false })
+
+    await workJob(h.deps, job())
+    expect(h.bridgeCalls).toEqual([])
+    expect(h.writes).toEqual([{ state: 'pending' }])
+
+    const late = harness({ answers: [DONE('late')], holds: false })
+
+    await workJob(late.deps, job({ step: 'transcribing', transcriptId: 't-1' }))
+    expect(late.writes).toEqual([])
   })
 
   test('a record that does not open, or whose message is gone, just ends', async () => {

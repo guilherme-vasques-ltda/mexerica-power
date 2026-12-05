@@ -64,6 +64,15 @@ const choice =
       ...over,
     })
 
+const choiceAt =
+  (rev: number, over: Partial<BotTranscriptionSettings> = {}) =>
+  () =>
+    Promise.resolve({
+      settings: { audio: false, video: false, contacts: 'marked' as const, ...over },
+      rev,
+      synced: 0,
+    })
+
 const sync = (over: { settings?: Partial<MexericaTranscriptionSettings>; key?: boolean } = {}) => ({
   settings: () => ({ ...SETTINGS, ...over.settings }),
   hasKey: () => Promise.resolve(over.key ?? true),
@@ -104,10 +113,16 @@ describe('which media the bridge may keep', () => {
 
   test('an opened socket learns its kinds again with its attempt; others are not asked', async () => {
     const current = bridge()
+    const synced: number[] = []
     const onOpen = mediaOnOpen({
       ...sync(),
-      botSettings: choice({ audio: true }),
+      choice: choiceAt(7, { audio: true }),
       numbers: { get: () => Promise.resolve(number()) },
+      markSynced: (_botId, rev) => {
+        synced.push(rev)
+
+        return Promise.resolve()
+      },
     })
     const state = (over: Partial<BridgeEvents['account.state']>) => ({
       account: 'bot_1',
@@ -120,6 +135,7 @@ describe('which media the bridge may keep', () => {
     expect(current.calls).toEqual([
       { method: 'account.media', params: { account: 'bot_1', generation: 3, types: ['audio'] } },
     ])
+    expect(synced).toEqual([7])
     for (const event of [
       state({ generation: 2 }),
       state({ state: 'closed' }),
@@ -134,8 +150,9 @@ describe('which media the bridge may keep', () => {
 
     await mediaOnOpen({
       ...sync(),
-      botSettings: choice(),
+      choice: choiceAt(1),
       numbers: { get: () => Promise.resolve(number()) },
+      markSynced: () => Promise.resolve(),
     })(nothingOn, state({}))
     expect(nothingOn.calls).toEqual([])
   })
@@ -205,11 +222,15 @@ describe('the owner choice route', () => {
     over: {
       settings?: Partial<MexericaTranscriptionSettings>
       state?: WhatsappNumber['state']
+      bridgeFails?: boolean
+      features?: string[]
     } = {},
   ) {
-    const current = bridge()
+    const current = bridge(over.features)
     const dropped: unknown[] = []
+    const synced: number[] = []
     let saved: BotTranscriptionSettings = { audio: true, video: true, contacts: 'marked' }
+    let rev = 0
     const routes = new Hono<{ Variables: AuthVariables }>()
 
     routes.onError(errorHandler)
@@ -220,12 +241,22 @@ describe('the owner choice route', () => {
         get: () => Promise.resolve(number({ state: over.state ?? 'connected' })),
         ensure: () => Promise.resolve(number()),
       },
-      bridge: () => current,
+      bridge: () =>
+        over.bridgeFails
+          ? { ...current, request: () => Promise.reject(new Error('no answer')) }
+          : current,
       read: () => Promise.resolve(saved),
+      choice: () => Promise.resolve({ settings: saved, rev, synced: 0 }),
       save: (_botId, patch) => {
         saved = { ...saved, ...patch }
+        rev++
 
-        return Promise.resolve(saved)
+        return Promise.resolve({ settings: saved, rev, synced: 0 })
+      },
+      markSynced: (_botId, at) => {
+        synced.push(at)
+
+        return Promise.resolve()
       },
       drop: (_botId, types) => {
         dropped.push(types)
@@ -234,7 +265,7 @@ describe('the owner choice route', () => {
       },
     })
 
-    return { routes, current, dropped }
+    return { routes, current, dropped, synced }
   }
   const put = (routes: Hono<{ Variables: AuthVariables }>, body: unknown) =>
     routes.request('/team_1/bots/bot_1/transcription', {
@@ -244,7 +275,7 @@ describe('the owner choice route', () => {
     })
 
   test('turning a kind off drops its queue and tells the bridge at once', async () => {
-    const { routes, current, dropped } = app()
+    const { routes, current, dropped, synced } = app()
     const response = await put(routes, { video: false })
 
     expect(response.status).toBe(200)
@@ -256,6 +287,24 @@ describe('the owner choice route', () => {
     expect(current.calls).toEqual([
       { method: 'account.media', params: { account: 'bot_1', generation: 3, types: ['audio'] } },
     ])
+    expect(synced).toEqual([1])
+  })
+
+  test('a change the bridge did not confirm is answered as pending, never as done', async () => {
+    const { routes, dropped, synced } = app({ bridgeFails: true })
+    const response = await put(routes, { audio: false, video: false })
+
+    expect(response.status).toBe(202)
+    expect(await response.json()).toMatchObject({ pending: true })
+    expect(dropped).toEqual([['audio', 'video']])
+    expect(synced).toEqual([])
+  })
+
+  test('two changes at once reach the bridge in order, each with the newest choice', async () => {
+    const { routes, current } = app()
+
+    await Promise.all([put(routes, { video: false }), put(routes, { audio: false })])
+    expect(current.calls.at(-1)?.params).toEqual({ account: 'bot_1', generation: 3, types: [] })
   })
 
   test('a number that is not linked is not asked; unknown fields are refused', async () => {
@@ -264,6 +313,13 @@ describe('the owner choice route', () => {
     expect((await put(routes, { audio: false })).status).toBe(200)
     expect(current.calls).toEqual([])
     expect((await put(routes, { audio: true, payer: 'x' })).status).toBe(400)
+  })
+
+  test('ready needs a bridge that can send media', async () => {
+    const { routes } = app({ features: [] })
+    const response = await routes.request('/team_1/bots/bot_1/transcription')
+
+    expect(await response.json()).toMatchObject({ ready: false })
   })
 
   test('with transcription off the route answers as an older server', async () => {

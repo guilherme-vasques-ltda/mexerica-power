@@ -62,7 +62,8 @@ export async function findTranscriptTarget(
 
 /**
  * Sets the media and the transcript of one received message. A message deleted meanwhile is not
- * brought back: the update matches nothing. The text is sealed before it is written.
+ * brought back: the update matches nothing. The text is sealed before it is written. With
+ * `onlyIfAbsent`, a message that already has a transcript keeps it.
  */
 export async function writeTranscript(
   keys: SessionSealKeys,
@@ -70,6 +71,7 @@ export async function writeTranscript(
   media: MessageMedia,
   transcript: { state: TranscriptState; language?: string | null; text?: string },
   now: Date,
+  options: { onlyIfAbsent?: boolean } = {},
 ): Promise<boolean> {
   const field: TranscriptField = {
     state: transcript.state,
@@ -92,6 +94,7 @@ export async function writeTranscript(
       contactId: target.contactId,
       fromMe: false,
       waId: target.waId,
+      ...(options.onlyIfAbsent ? { transcript: { $exists: false } } : {}),
     },
     { $set: { media, transcript: field } },
   )

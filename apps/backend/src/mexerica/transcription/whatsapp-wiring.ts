@@ -8,10 +8,11 @@ import { addTranscriptionBotRoutes } from './bot-routes'
 import { botTranscriptionSettings } from './bot-settings'
 import { mongoTranscriptionKeyStore } from './key-store'
 import { TRANSCRIPTION_KEY_PROVIDER } from './keys'
-import { mediaOnOpen, transcriptionIntake } from './media-sync'
+import { mediaOnOpen, resyncBridgeMedia, transcriptionIntake } from './media-sync'
 import { mongoJobQueue, startTranscriptionWorker } from './worker'
 
 import type { MediaSyncDeps } from './media-sync'
+import type { OwnerKey } from './worker'
 import type { AuthVariables } from '@/middleware/auth'
 import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
 import type { NumberStore } from '@/mexerica/whatsapp/numbers'
@@ -30,10 +31,10 @@ type Wiring = {
 const settings = () => config.mexericaTranscription
 const keyStore = () => mongoTranscriptionKeyStore()
 
-async function ownerKey(userId: string): Promise<string | null> {
+async function ownerKey(userId: string): Promise<OwnerKey | null> {
   const stored = await keyStore().get(userId, TRANSCRIPTION_KEY_PROVIDER)
 
-  return stored ? decryptLinearSecret(stored.secret) : null
+  return stored ? { key: decryptLinearSecret(stored.secret), revision: stored.revision } : null
 }
 
 const syncDeps: MediaSyncDeps = {
@@ -56,11 +57,26 @@ export function transcriptionServiceHooks(wiring: Wiring) {
   }
 }
 
-/** Starts the queue's worker once; it stays idle while transcription is off. */
+/** A choice the bridge has not confirmed is sent again this often. */
+const RESYNC_MS = 60_000
+
 let stop: (() => void) | undefined
 
+/** Starts the queue's worker and the bridge resync once; both stay idle while it is off. */
 export function startWhatsappTranscription(wiring: Wiring): void {
-  stop ??= startTranscriptionWorker({
+  if (stop) return
+  const resync = setInterval(() => {
+    const bridge = wiring.bridge()
+
+    if (settings().enabled && bridge) {
+      void resyncBridgeMedia({ ...syncDeps, numbers: wiring.numbers }, bridge).catch(() =>
+        wiring.log?.('transcription.media_resync_failed'),
+      )
+    }
+  }, RESYNC_MS)
+
+  resync.unref?.()
+  const stopWorker = startTranscriptionWorker({
     settings,
     keys: wiring.keys,
     numbers: wiring.numbers,
@@ -68,11 +84,16 @@ export function startWhatsappTranscription(wiring: Wiring): void {
     ownerKey,
     bridge: wiring.bridge,
     target: (botId, chat, waId) => findTranscriptTarget(wiring.keys(), botId, chat, waId),
-    write: (target, media, transcript) =>
-      writeTranscript(wiring.keys(), target, media, transcript, new Date()),
+    write: (target, media, transcript, options) =>
+      writeTranscript(wiring.keys(), target, media, transcript, new Date(), options),
     queue: mongoJobQueue,
     log: wiring.log,
   })
+
+  stop = () => {
+    clearInterval(resync)
+    stopWorker()
+  }
 }
 
 /** The owner's per-bot choice, on the WhatsApp routes and behind their gates. */

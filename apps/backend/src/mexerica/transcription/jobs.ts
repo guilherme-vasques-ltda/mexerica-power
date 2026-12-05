@@ -1,6 +1,6 @@
 // The transcription queue: one record per received audio or video a bot will send to be
 // transcribed. It survives a restart; a record no worker finishes expires on its own.
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { openSessionValue, sealSessionValue } from '@/mexerica/whatsapp/session-crypto'
@@ -8,8 +8,12 @@ import { openSessionValue, sealSessionValue } from '@/mexerica/whatsapp/session-
 import type { TranscriptionMedia } from './settings'
 import type { SealedValue, SessionSealKeys } from '@/mexerica/whatsapp/session-crypto'
 
-/** `queued`: nothing sent yet; `uploaded`: the media reached the provider; `transcribing`: running. */
-export type JobStep = 'queued' | 'uploaded' | 'transcribing'
+/**
+ * `queued`: nothing sent yet. `uploading` and `creating` are saved before the bridge's PUT and the
+ * provider's create start: a record found there after a crash has an unknown outcome and is never
+ * repeated. `uploaded`: the media reached the provider. `transcribing`: running at the provider.
+ */
+export type JobStep = 'queued' | 'uploading' | 'uploaded' | 'creating' | 'transcribing'
 
 export type TranscriptionJob = {
   /** A hash of the bot, the chat and the message, so one message is queued once. */
@@ -114,12 +118,11 @@ export function openJob(
   }
 }
 
-/** Takes the next due record for `leaseMs`; another worker gets it only once the lease ends. */
-export async function claimJob(
-  now: Date,
-  leaseBy: string,
-  leaseMs: number,
-): Promise<TranscriptionJob | null> {
+/**
+ * Takes the next due record for `leaseMs` under a lease id of its own, so a worker that comes
+ * back late after another took the record over can no longer touch it.
+ */
+export async function claimJob(now: Date, leaseMs: number): Promise<TranscriptionJob | null> {
   await ensureJobIndexes()
 
   return transcriptionJobs().findOneAndUpdate(
@@ -128,28 +131,54 @@ export async function claimJob(
       expiresAt: { $gt: now },
       $or: [{ leaseUntil: { $exists: false } }, { leaseUntil: { $lte: now } }],
     },
-    { $set: { leaseBy, leaseUntil: new Date(now.getTime() + leaseMs) } },
+    { $set: { leaseBy: randomUUID(), leaseUntil: new Date(now.getTime() + leaseMs) } },
     { sort: { nextAt: 1 }, returnDocument: 'after' },
   )
 }
 
-/** Saves progress and releases the lease, only while this worker still holds it. */
-export async function advanceJob(
+type JobChange = Partial<Pick<TranscriptionJob, 'step' | 'uploadKey' | 'transcriptId' | 'attempts'>>
+
+/** Only the holder of the lease, before it ends. */
+const held = (job: TranscriptionJob, now: Date) => ({
+  _id: job._id,
+  leaseBy: job.leaseBy,
+  leaseUntil: { $gt: now },
+})
+
+/** Saves a step before the work it names begins, keeping the lease; false once it is lost. */
+export async function checkpointJob(
   job: TranscriptionJob,
-  change: Partial<Pick<TranscriptionJob, 'step' | 'uploadKey' | 'transcriptId' | 'attempts'>>,
-  nextAt: Date,
+  change: JobChange,
+  now: Date,
 ): Promise<boolean> {
-  const { matchedCount } = await transcriptionJobs().updateOne(
-    { _id: job._id, leaseBy: job.leaseBy },
-    { $set: { ...change, nextAt }, $unset: { leaseBy: '', leaseUntil: '' } },
-  )
+  const { matchedCount } = await transcriptionJobs().updateOne(held(job, now), { $set: change })
 
   return matchedCount > 0
 }
 
-/** Removes a finished record, only while this worker still holds it. */
-export async function finishJob(job: TranscriptionJob): Promise<void> {
-  await transcriptionJobs().deleteOne({ _id: job._id, leaseBy: job.leaseBy })
+/** Saves progress and releases the lease until `nextAt`; false once the lease is lost. */
+export async function releaseJob(
+  job: TranscriptionJob,
+  change: JobChange,
+  nextAt: Date,
+  now: Date,
+): Promise<boolean> {
+  const { matchedCount } = await transcriptionJobs().updateOne(held(job, now), {
+    $set: { ...change, nextAt },
+    $unset: { leaseBy: '', leaseUntil: '' },
+  })
+
+  return matchedCount > 0
+}
+
+/**
+ * Removes the record while the lease still holds; true only for the worker that removed it, the
+ * one that may then write the result.
+ */
+export async function finishJob(job: TranscriptionJob, now: Date): Promise<boolean> {
+  const { deletedCount } = await transcriptionJobs().deleteOne(held(job, now))
+
+  return deletedCount > 0
 }
 
 /** Drops what a bot still has queued, of every kind or only of the kinds turned off. */

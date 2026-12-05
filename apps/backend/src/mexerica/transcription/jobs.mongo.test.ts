@@ -12,15 +12,22 @@ import {
 import { whatsappNumberCollection } from '@/mexerica/whatsapp/numbers'
 import { sessionSealKeys } from '@/mexerica/whatsapp/session-crypto'
 
-import { botTranscriptionSettings, saveBotTranscriptionSettings } from './bot-settings'
 import {
-  advanceJob,
+  botChoice,
+  botTranscriptionSettings,
+  markSynced,
+  saveBotTranscriptionSettings,
+  unsyncedBots,
+} from './bot-settings'
+import {
+  checkpointJob,
   claimJob,
   dropBotJobs,
   enqueueJob,
   finishJob,
   jobId,
   openJob,
+  releaseJob,
   transcriptionJobs,
 } from './jobs'
 
@@ -74,20 +81,29 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
     await transcriptionJobs().deleteMany({ botId: bot })
   })
 
-  test('a claimed record is held by one worker, and only it advances or finishes it', async () => {
+  test('each claim holds the record under its own lease, and only that one moves it', async () => {
     await enqueueJob(keys, newJob(), now)
-    const first = await claimJob(now, 'w1', 60_000)
+    const first = await claimJob(now, 60_000)
 
-    expect(first?.leaseBy).toBe('w1')
-    expect(await claimJob(now, 'w2', 60_000)).toBeNull()
-    expect(await advanceJob({ ...first!, leaseBy: 'w2' }, { attempts: 1 }, now)).toBe(false)
-    expect(await advanceJob(first!, { step: 'uploaded', uploadKey: 'in/x' }, now)).toBe(true)
-    const again = await claimJob(now, 'w2', 60_000)
+    expect(first?.leaseBy).toBeString()
+    expect(await claimJob(now, 60_000)).toBeNull()
+    expect(await checkpointJob({ ...first!, leaseBy: 'other' }, { step: 'uploading' }, now)).toBe(
+      false,
+    )
+    expect(await checkpointJob(first!, { step: 'uploading', uploadKey: 'in/x' }, now)).toBe(true)
+    expect(await releaseJob(first!, { step: 'uploaded' }, now, now)).toBe(true)
+    const second = await claimJob(now, 60_000)
 
-    expect(again).toMatchObject({ step: 'uploaded', uploadKey: 'in/x', leaseBy: 'w2' })
-    await finishJob({ ...again!, leaseBy: 'w1' })
-    expect(await transcriptionJobs().countDocuments({ botId: bot })).toBe(1)
-    await finishJob(again!)
+    expect(second).toMatchObject({ step: 'uploaded', uploadKey: 'in/x' })
+    expect(second!.leaseBy).not.toBe(first!.leaseBy)
+    // The first worker comes back late: its lease is gone, it can neither save nor remove.
+    expect(await checkpointJob(first!, { step: 'creating' }, now)).toBe(false)
+    expect(await finishJob(first!, now)).toBe(false)
+    // Its own lease, once over, is not enough either.
+    const after = new Date(now.getTime() + 61_000)
+
+    expect(await checkpointJob(second!, { step: 'creating' }, after)).toBe(false)
+    expect(await finishJob(second!, now)).toBe(true)
     expect(await transcriptionJobs().countDocuments({ botId: bot })).toBe(0)
   })
 
@@ -142,6 +158,21 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
       'texto da Maria',
     )
     expect(openTranscript(keys, bot, target!.contactId, 'other', field.transcript)).toBeNull()
+    expect(
+      await writeTranscript(
+        keys,
+        target!,
+        { type: 'audio', seconds: 42 },
+        { state: 'pending' },
+        now,
+        { onlyIfAbsent: true },
+      ),
+    ).toBe(false)
+    const kept = (await inboxMessages().findOne({ botId: bot, waId })) as unknown as {
+      transcript: { state: string }
+    }
+
+    expect(kept.transcript.state).toBe('done')
 
     await inboxMessages().deleteOne({ botId: bot, waId })
     expect(
@@ -180,5 +211,13 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
       power: 'view',
     })
     expect(await saveBotTranscriptionSettings('missing_bot', { audio: true })).toBeNull()
+    expect(await botChoice(bot)).toMatchObject({ rev: 2, synced: 0 })
+    expect(await unsyncedBots()).toContain(bot)
+    // A confirmation of an older revision does not count.
+    await markSynced(bot, 1)
+    expect(await botChoice(bot)).toMatchObject({ rev: 2, synced: 0 })
+    await markSynced(bot, 2)
+    expect(await botChoice(bot)).toMatchObject({ rev: 2, synced: 2 })
+    expect(await unsyncedBots()).not.toContain(bot)
   })
 })

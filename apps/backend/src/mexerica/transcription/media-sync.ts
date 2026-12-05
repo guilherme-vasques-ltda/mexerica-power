@@ -1,10 +1,17 @@
 // Which received media the bridge may keep for each number: only the kinds its owner turned on,
 // only while the server can send media and the owner has a key to pay with.
 import { allowBridgeMedia } from './bridge-media'
-import { botTranscriptionSettings, mediaTurnedOn } from './bot-settings'
+import {
+  botChoice,
+  botTranscriptionSettings,
+  markSynced,
+  mediaTurnedOn,
+  unsyncedBots,
+} from './bot-settings'
 import { enqueueJob } from './jobs'
 import { transcribes, TRANSCRIPTION_MEDIA } from './settings'
 
+import type { BotChoice } from './bot-settings'
 import type { BotTranscriptionSettings, TranscriptionMedia } from './settings'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { BridgeClient, BridgeEvents } from '@/mexerica/whatsapp/bridge-client'
@@ -20,47 +27,92 @@ export type MediaSyncDeps = {
   botSettings?: (botId: string) => Promise<BotTranscriptionSettings>
 }
 
+export type BotSyncDeps = MediaSyncDeps & {
+  numbers: { get(botId: string): Promise<WhatsappNumber | null> }
+  choice?: (botId: string) => Promise<BotChoice>
+  markSynced?: (botId: string, rev: number) => Promise<void>
+}
+
 /** The kinds this number's media may be kept for; none unless everything needed is there. */
 export async function bridgeMediaTypes(
   deps: MediaSyncDeps,
   number: Pick<WhatsappNumber, 'botId' | 'ownerId'>,
+  settings?: BotTranscriptionSettings,
 ): Promise<TranscriptionMedia[]> {
-  const settings = deps.settings()
+  const server = deps.settings()
 
-  if (!settings.enabled || settings.uploadHosts.length === 0) return []
+  if (!server.enabled || server.uploadHosts.length === 0) return []
   if (!(await deps.hasKey(number.ownerId))) return []
 
-  return mediaTurnedOn(await (deps.botSettings ?? botTranscriptionSettings)(number.botId))
+  return mediaTurnedOn(
+    settings ?? (await (deps.botSettings ?? botTranscriptionSettings)(number.botId)),
+  )
 }
 
-/** Tells the bridge the kinds of one linked number, an empty list included. */
-export async function syncBridgeMedia(
-  deps: MediaSyncDeps,
+const locks = new Map<string, Promise<unknown>>()
+
+/** One bot's syncs run one after the other in this server copy, so an older one never lands last. */
+function serialized<T>(botId: string, run: () => Promise<T>): Promise<T> {
+  const next = (locks.get(botId) ?? Promise.resolve()).catch(() => undefined).then(run)
+  const settled = next.catch(() => undefined)
+
+  locks.set(botId, settled)
+  void settled.then(() => {
+    if (locks.get(botId) === settled) locks.delete(botId)
+  })
+
+  return next
+}
+
+/**
+ * Sends the bot's choice, read again under its lock, to the bridge, and records the revision sent
+ * once the bridge answered. A number that is not linked keeps nothing on the bridge. Throws when
+ * the bridge did not answer; the revision then stays unconfirmed and the sweep tries again.
+ */
+export function syncBotMedia(
+  deps: BotSyncDeps,
   bridge: Bridge,
-  number: Pick<WhatsappNumber, 'botId' | 'ownerId' | 'generation'>,
+  botId: string,
+  options: { skipEmpty?: boolean; generation?: number } = {},
 ): Promise<TranscriptionMedia[]> {
-  const types = await bridgeMediaTypes(deps, number)
+  return serialized(botId, async () => {
+    const number = await deps.numbers.get(botId)
 
-  await allowBridgeMedia(bridge, number.botId, number.generation, types)
+    if (number?.state !== 'connected' && number?.state !== 'reconnecting') return []
+    if (options.generation !== undefined && number.generation !== options.generation) return []
+    const choice = await (deps.choice ?? botChoice)(botId)
+    const types = await bridgeMediaTypes(deps, number, choice.settings)
 
-  return types
+    if (types.length || !options.skipEmpty) {
+      await allowBridgeMedia(bridge, botId, number.generation, types)
+    }
+    await (deps.markSynced ?? markSynced)(botId, choice.rev)
+
+    return types
+  })
+}
+
+/** Retries every linked number whose last choice the bridge has not confirmed. */
+export async function resyncBridgeMedia(
+  deps: BotSyncDeps & { unsynced?: () => Promise<string[]> },
+  bridge: Bridge,
+): Promise<void> {
+  for (const botId of await (deps.unsynced ?? unsyncedBots)()) {
+    await syncBotMedia(deps, bridge, botId).catch(() => undefined)
+  }
 }
 
 /**
  * When a number's socket opens, the bridge keeps no media yet: it learns the kinds again here.
  * A number with nothing turned on is not asked about at all.
  */
-export function mediaOnOpen(
-  deps: MediaSyncDeps & { numbers: { get(botId: string): Promise<WhatsappNumber | null> } },
-) {
+export function mediaOnOpen(deps: BotSyncDeps) {
   return async (bridge: Bridge, event: BridgeEvents['account.state']): Promise<void> => {
     if (event.state !== 'open' || event.generation === undefined) return
-    const number = await deps.numbers.get(event.account)
-
-    if (!number || number.generation !== event.generation) return
-    const types = await bridgeMediaTypes(deps, number)
-
-    if (types.length) await allowBridgeMedia(bridge, number.botId, number.generation, types)
+    await syncBotMedia(deps, bridge, event.account, {
+      skipEmpty: true,
+      generation: event.generation,
+    })
   }
 }
 
