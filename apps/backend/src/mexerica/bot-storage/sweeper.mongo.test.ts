@@ -405,6 +405,27 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect((await bytes(before)) ?? 0).toBe(0)
   })
 
+  test('finishing an upload always writes its space, even within the same millisecond', async () => {
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `mesmo-${crypto.randomUUID()}` }
+    const space = await ensureSpace({ ...key, payerUserId: OWNER })
+    const file = await createPendingFile(deps().context, space, {
+      folder: 'gerados',
+      name: 'mesmo.txt',
+      size: 1,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+
+    await storageFiles().updateOne({ _id: file._id }, { $set: { state: 'uploading' } })
+    const before = await storageSpaces().findOne({ _id: space._id })
+
+    expect(await finishUpload(file._id, 'abc', before!.updatedAt)).not.toBeNull()
+    const after = await storageSpaces().findOne({ _id: space._id })
+
+    expect(after?.revision ?? 0).toBe((before?.revision ?? 0) + 1)
+  })
+
   test('bytes that land after their upload was dropped and will not go leave a record to retry', async () => {
     const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
     const disk = new LocalDiskProvider(root)
