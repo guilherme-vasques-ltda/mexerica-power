@@ -120,8 +120,8 @@ fun MexericaCatalogSection(teamId: String?) {
     }
     LaunchedEffect(progress) { ChatConnectReturns.deliver(progress) { complete(it, asNew = false) } }
 
-    fun connect(toolkit: String, reconnect: String? = null) {
-        if (model.busy || progress.busy != null) return
+    fun connect(toolkit: String, reconnect: String? = null): Boolean {
+        if (model.busy || progress.busy != null) return false
         progress.problem = null
         connected = null
         progress.busy = ChatConnectProgress.Busy.Connect
@@ -142,9 +142,19 @@ fun MexericaCatalogSection(teamId: String?) {
                 if (!started || progress.flow != null) progress.busy = null
             }
         }
+        return true
     }
 
-    if (!model.visible) return
+    LaunchedEffect(model.visible) {
+        if (!model.visible) { picking = false; removing = null; renaming = null }
+    }
+    if (!model.visible) {
+        if (progress.problem != null || connected != null) Column(Modifier.fillMaxWidth().padding(top = 20.dp).testTag("mexerica-catalog-notice-only")) {
+            connected?.let { Text(stringResource(R.string.mexerica_catalog_connected, it), Modifier.padding(horizontal = 12.dp).testTag("mexerica-catalog-notice")) }
+            ChatConnectProblemText(progress.problem)
+        }
+        return
+    }
     val rows = model.connections.orEmpty()
     Column(Modifier.fillMaxWidth().padding(top = 20.dp).testTag("mexerica-catalog"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.mexerica_catalog_my_connections), Modifier.padding(start = 12.dp).semantics { heading() },
@@ -208,7 +218,7 @@ fun MexericaCatalogSection(teamId: String?) {
         }
     }
 
-    if (picking) CatalogPicker(api, busy = model.busy || progress.busy != null, onDismiss = { picking = false }, onConnect = { entry -> picking = false; connect(entry.slug) })
+    if (picking) CatalogPicker(api, busy = model.busy || progress.busy != null, onDismiss = { picking = false }, onConnect = { entry -> if (connect(entry.slug)) picking = false })
 
     removing?.let { target ->
         AlertDialog(onDismissRequest = { removing = null },
@@ -234,7 +244,7 @@ fun MexericaCatalogSection(teamId: String?) {
             title = { Text(stringResource(R.string.mexerica_catalog_rename_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(name, { name = it.take(ChatConnectContract.NAME_LIMIT) }, singleLine = true,
+                    OutlinedTextField(name, { name = it.take(ChatConnectContract.NAME_LIMIT); renameError = null }, singleLine = true,
                         label = { Text(stringResource(R.string.mexerica_chat_connect_name)) },
                         placeholder = { Text(model.label(target)) },
                         modifier = Modifier.fillMaxWidth().testTag("mexerica-catalog-rename-field"))
@@ -276,6 +286,7 @@ fun MexericaCatalogSection(teamId: String?) {
             text = { Text(stringResource(R.string.mexerica_catalog_other_account_body)) },
             confirmButton = {
                 TextButton({
+                    if (progress.otherAccount !== other) return@TextButton
                     progress.otherAccount = null
                     progress.busy = ChatConnectProgress.Busy.Connect
                     scope.launch { try { complete(other, asNew = true) } finally { progress.busy = null } }
@@ -323,7 +334,7 @@ private fun CatalogPicker(api: ChatConnectApi, busy: Boolean, onDismiss: () -> U
                     style = MaterialTheme.typography.titleMedium)
                 TextButton(onDismiss, Modifier.align(Alignment.CenterEnd)) { Text(stringResource(R.string.done)) }
             }
-            OutlinedTextField(query, { query = it.take(120); picker.typing() }, singleLine = true,
+            OutlinedTextField(query, { text -> CatalogScreenContract.acceptedQuery(query, text)?.let { query = it; picker.typing() } }, singleLine = true,
                 placeholder = { Text(stringResource(R.string.mexerica_catalog_search)) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("mexerica-catalog-search"))
             Text(stringResource(R.string.mexerica_catalog_sign_in_note), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall,
@@ -348,7 +359,7 @@ private fun CatalogPicker(api: ChatConnectApi, busy: Boolean, onDismiss: () -> U
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
-                        OutlinedButton({ onConnect(entry) }, enabled = CatalogScreenContract.canConnect(entry) && !busy && !picker.loading,
+                        OutlinedButton({ picker.connectable(entry.slug)?.let(onConnect) }, enabled = CatalogScreenContract.canConnect(entry) && !busy && !picker.loading,
                             modifier = Modifier.testTag("mexerica-catalog-connect-${entry.slug}")) {
                             Text(stringResource(R.string.mexerica_catalog_connect))
                         }

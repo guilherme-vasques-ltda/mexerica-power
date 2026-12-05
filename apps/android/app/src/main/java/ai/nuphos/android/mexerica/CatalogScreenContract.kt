@@ -57,6 +57,11 @@ object CatalogScreenContract {
         return shown + page.items.filter { seen.add(it.slug) }
     }
 
+    const val QUERY_LIMIT = 120
+
+    /** The search text the field accepts after [typed], or null when it is the text already accepted (a 121st character changes nothing). */
+    fun acceptedQuery(current: String, typed: String): String? = typed.take(QUERY_LIMIT).takeIf { it != current }
+
     /** The code a refused rename carries, as the names API writes it. */
     fun renameResult(code: String?): CatalogRename = when (code) {
         "connection_name_unavailable" -> CatalogRename.Unavailable

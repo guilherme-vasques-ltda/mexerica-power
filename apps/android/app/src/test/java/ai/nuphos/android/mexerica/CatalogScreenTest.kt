@@ -587,6 +587,80 @@ class CatalogScreenTest {
         assertEquals(listOf("list"), events)
     }
 
+    // Review (MEP-79), round 3: the warning is given before the read, so it is not lost when the read fails and the section goes.
+    @Test fun aStaleRenameIsToldEvenWhenTheRereadFailsAndTheSectionGoes() = runTest {
+        val events = mutableListOf<String>()
+        var offline = false
+        val model = CatalogModel(renameServer(events, patch = { offline = true; throw AgentChatApi.Conflict.Other("connection_names_changed", "x", 409) },
+            capabilitiesFail = { offline }), "t1")
+        model.load()
+        val told = mutableListOf<CatalogRename>()
+        val visibleWhenTold = mutableListOf<Boolean>()
+        val result = model.rename(model.connections!!.single(), "Work") { told += it; visibleWhenTold += model.visible }
+        assertEquals(CatalogRename.Stale, result)
+        assertEquals(listOf(CatalogRename.Stale), told)
+        assertEquals(listOf(true), visibleWhenTold)
+        assertFalse(model.visible)
+        assertFalse(model.busy)
+    }
+
+    @Test fun theSearchFieldAcceptsATextOnlyWhenItChanges() {
+        val full = "a".repeat(120)
+        assertNull(CatalogScreenContract.acceptedQuery(full, full + "b"))
+        assertNull(CatalogScreenContract.acceptedQuery("mail", "mail"))
+        assertEquals("mails", CatalogScreenContract.acceptedQuery("mail", "mails"))
+        assertEquals(full, CatalogScreenContract.acceptedQuery("", full + "bcd"))
+        assertEquals("", CatalogScreenContract.acceptedQuery("a", ""))
+    }
+
+    // Review (MEP-79), round 3: a click queued before the list changed connects nothing.
+    @Test fun aClickOnAnEntryOfAnEarlierListConnectsNothing() = runTest {
+        val picker = CatalogPickerModel(api { page })
+        picker.search("")
+        assertEquals("gmail", picker.connectable("gmail")?.slug)
+        assertNull(picker.connectable("stripe"))
+        assertNull(picker.connectable("acme"))
+        assertNull(picker.connectable("sentry"))
+        assertNull(picker.connectable("nowhere"))
+        picker.typing()
+        assertNull(picker.connectable("gmail"))
+    }
+
+    @Test fun aClickWhileANewSearchLoadsConnectsNothingAndTheNewListIsClickable() = runTest {
+        val gate = CompletableDeferred<String>()
+        val picker = CatalogPickerModel(api { call -> if (call.query.contains("q" to "slack")) gate.await() else page })
+        picker.search("")
+        launch { picker.search("slack") }
+        runCurrent()
+        assertNull(picker.connectable("gmail"))
+        gate.complete("""{"items":[{"slug":"slack","name":"Slack","description":"","authState":"composio_managed"}],"nextCursor":null}""")
+        runCurrent()
+        assertNull(picker.connectable("gmail"))
+        assertEquals("slack", picker.connectable("slack")?.slug)
+    }
+
+    // Review (MEP-79), round 3: two reads may overlap; the newest one is the one that stays.
+    @Test fun anOlderSlowReadNeverReplacesANewerOne() = runTest {
+        val gate = CompletableDeferred<String>()
+        var round = 0
+        val model = CatalogModel(api { call ->
+            if (call.path == "composio-catalog/capabilities") {
+                round += 1
+                if (round == 1) gate.await()
+                """{"composioCatalog":true,"composioConnections":true}"""
+            } else if (call.path == "teams/t1/composio-connections") {
+                if (gate.isCompleted) """{"version":1,"connections":[${connectionJson()}]}""" else """{"version":1,"connections":[]}"""
+            } else """{"version":1,"connections":[]}"""
+        }, "t1")
+        launch { model.load() }
+        runCurrent()
+        model.load()
+        assertEquals(emptyList<CatalogConnection>(), model.connections)
+        gate.complete("")
+        runCurrent()
+        assertEquals(emptyList<CatalogConnection>(), model.connections)
+    }
+
     @Test fun aRemovalKeepsTheModelBusyUntilTheListIsReadAgain() = runTest {
         val slow = CompletableDeferred<String>()
         var round = 0

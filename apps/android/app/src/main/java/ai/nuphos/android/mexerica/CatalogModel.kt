@@ -27,19 +27,29 @@ internal class CatalogModel(private val api: ChatConnectApi, private val teamId:
     var busy by mutableStateOf(false)
         private set
 
-    /** Reads the capabilities first and asks for nothing else on a server that does not announce the catalog. */
+    private var reads = 0
+
+    /**
+     * Reads the capabilities first and asks for nothing else on a server that does not announce the catalog. Reads
+     * may overlap (a return, a rename, a removal); only the newest one writes, so an older answer never replaces it.
+     */
     suspend fun load() {
+        val mine = ++reads
         loadFailed = false
         val announced = try {
             api.capabilities()
         } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        if (mine != reads) return
         capabilities = announced
         if (!CatalogScreenContract.available(announced)) { clear(); return }
         try {
             val rows = api.connections(teamId)
+            val named = if (rows == null) emptyMap() else readNames(rows)
+            if (mine != reads) return
             connections = rows
-            names = if (rows == null) emptyMap() else readNames(rows)
+            names = named
         } catch (e: CancellationException) { throw e } catch (_: Exception) {
+            if (mine != reads) return
             connections = null
             names = emptyMap()
             loadFailed = true
@@ -126,6 +136,12 @@ internal class CatalogPickerModel(private val api: ChatConnectApi) {
         loading = true
         failed = false
         loadingMore = false
+    }
+
+    /** The entry a click may connect: still in the list now shown, with no search waiting, and one the sign-in connects. */
+    fun connectable(slug: String): CatalogEntry? {
+        if (loading) return null
+        return CatalogScreenContract.listed(items).firstOrNull { it.slug == slug }?.takeIf(CatalogScreenContract::canConnect)
     }
 
     suspend fun search(q: String) {
