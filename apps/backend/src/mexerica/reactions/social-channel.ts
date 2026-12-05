@@ -9,7 +9,7 @@ import { BRAND_NAME } from '@/mexerica/brand'
 import { noteIndex, reactToNote, withLive } from './social'
 import { socialReaction } from './social-phrases'
 
-import type { Places, SocialDeps } from './social'
+import type { Moved, Place, SocialDeps } from './social'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 
@@ -38,26 +38,55 @@ export async function caughtUp(channel: AgentConversation, botId: string, noteId
 }
 
 /**
- * Read and answered: a reconnect does not wake the bot for the post, nor does the reminder of
- * a turn still running when it came.
+ * Read and answered, so neither a reconnect nor the reminder of a turn still running wakes the
+ * bot for the post. Returns the places it moved, with where they were.
  */
-export async function answered(channelId: string, botId: string, index: number) {
-  await agentConversations().updateOne(
+export async function answered(channelId: string, botId: string, index: number): Promise<Moved> {
+  const read = `agentReadIndex.${botId}`
+  const reminded = `agentRemindedIndex.${botId}`
+  const was = await agentConversations().findOneAndUpdate(
     { sessionId: channelId },
-    { $max: { [`agentReadIndex.${botId}`]: index, [`agentRemindedIndex.${botId}`]: index } },
+    { $max: { [read]: index, [reminded]: index } },
+    { returnDocument: 'before', projection: { agentReadIndex: 1, agentRemindedIndex: 1 } },
   )
+  const from = (places?: Record<string, number>) => places?.[botId]
+  const moved = (at?: number) => at === undefined || at < index
+  const fromRead = from(was?.agentReadIndex)
+  const fromReminded = from(was?.agentRemindedIndex)
+
+  return {
+    ...(moved(fromRead) ? { read: { from: fromRead } } : {}),
+    ...(moved(fromReminded) ? { reminded: { from: fromReminded } } : {}),
+  }
 }
 
-/** Puts the places back for a reaction that did not land, unless something moved them since. */
-export async function unanswered(channelId: string, botId: string, index: number, before: Places) {
-  for (const [field, value] of [
-    [`agentReadIndex.${botId}`, before.read],
-    [`agentRemindedIndex.${botId}`, before.reminded],
-  ] as const)
+/** Puts back what answered moved, for a reaction that did not land, unless moved on since. */
+export async function unanswered(channelId: string, botId: string, index: number, moved: Moved) {
+  for (const [field, place] of [
+    [`agentReadIndex.${botId}`, moved.read],
+    [`agentRemindedIndex.${botId}`, moved.reminded],
+  ] as const) {
+    if (!place) continue
     await agentConversations().updateOne(
       { sessionId: channelId, [field]: index },
-      value === undefined ? { $unset: { [field]: '' } } : { $set: { [field]: value } },
+      place.from === undefined ? { $unset: { [field]: '' } } : { $set: { [field]: place.from } },
     )
+  }
+}
+
+/** Whether the bot's reaction is on the note: a write can fail after the reaction is stored. */
+async function hasReaction(place: Place, noteId: string, botId: string) {
+  const found = await agentMessages().findOne(
+    {
+      sessionId: place.sessionId,
+      userId: place.ownerUserId,
+      messageId: noteId,
+      reactions: { $elemMatch: { 'by.type': 'agent', 'by.id': botId } },
+    },
+    { projection: { _id: 1 } },
+  )
+
+  return found !== null
 }
 
 export type ChannelPost = {
@@ -126,23 +155,25 @@ export async function reactInChannelInstead(
   const index = await (given?.caughtUp ?? caughtUp)(channel, bot.sessionId, post.id)
 
   if (index === null) return false
-  const before = {
-    read: channel.agentReadIndex?.[bot.sessionId],
-    reminded: channel.agentRemindedIndex?.[bot.sessionId],
+  const ids = { channel: channel.sessionId, bot: bot.sessionId }
+  const place = { sessionId: channel.sessionId, ownerUserId: channel.userId }
+  let moved: Moved | undefined
+  const undo = async () => {
+    if (moved) await (given?.unmarkRead ?? unanswered)(ids.channel, ids.bot, index, moved)
   }
-  const undo = () =>
-    (given?.unmarkRead ?? unanswered)(channel.sessionId, bot.sessionId, index, before)
-
-  // Read first: once the reaction shows, nothing may wake the bot for the post.
-  await (given?.markRead ?? answered)(channel.sessionId, bot.sessionId, index)
   const reacted = await reactToNote(
-    { sessionId: channel.sessionId, ownerUserId: channel.userId },
+    place,
     { sessionId: bot.sessionId, ownerUserId: bot.userId, name: bot.title || BRAND_NAME },
     { id: post.id, text: post.text, actorUserId: channel.userId },
     (before) =>
       before.metadata?.sender.type === 'agent' && before.metadata.sender.id === bot.sessionId,
     given,
+    // Read before the reaction shows: once it does, nothing may wake the bot for the post.
+    async () => {
+      moved = await (given?.markRead ?? answered)(ids.channel, ids.bot, index)
+    },
   ).catch(async (error: unknown) => {
+    if (moved && (await (given?.hasReaction ?? hasReaction)(place, post.id, ids.bot))) return true
     await undo()
     throw error
   })

@@ -9,7 +9,7 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { reactInsteadOfTurn } from './social'
-import { reactInChannelInstead } from './social-channel'
+import { answered, reactInChannelInstead } from './social-channel'
 
 import type { SocialTurn } from './social'
 
@@ -230,7 +230,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
 
     await store(CHAT, 'e2', 'user', 'valeu', sender('user', OWNER))
     const chat = { ...(await agentConversations().findOne({ sessionId: CHAT }))!, teamId: TEAM }
-    const refused = { ...deps(0), react: () => Promise.resolve({ ok: false, reason: 'not_found' }) }
+    const marked: unknown[] = []
+    const refused = {
+      ...deps(0),
+      react: () => Promise.resolve({ ok: false, reason: 'not_found' }),
+      markRead: async (channelId: string, botId: string, at: number) => {
+        const moved = await answered(channelId, botId, at)
+
+        marked.push(moved)
+
+        return moved
+      },
+    }
 
     expect(await reactInChannelInstead(chat, post('e2', 'valeu'), refused as never)).toBe(false)
     const after = await agentConversations().findOne({ sessionId: CHAT })
@@ -238,5 +249,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
     expect(after?.agentReadIndex?.[BOT]).toBe(before)
     expect(after?.agentRemindedIndex?.[BOT]).toBe(before)
     expect(await reactionsOf(CHAT, 'e2')).toBeUndefined()
+
+    const noted = index - 1
+
+    await agentConversations().updateOne(
+      { sessionId: CHAT },
+      { $set: { [`agentReadIndex.${BOT}`]: noted, [`agentRemindedIndex.${BOT}`]: noted } },
+    )
+    expect(await reactInChannelInstead(chat, post('e2', 'valeu'), refused as never)).toBe(false)
+    const kept = await agentConversations().findOne({ sessionId: CHAT })
+
+    expect(kept?.agentReadIndex?.[BOT]).toBe(noted)
+    expect(kept?.agentRemindedIndex?.[BOT]).toBe(noted)
+    expect(marked).toEqual([{ read: { from: before }, reminded: { from: before } }, {}])
   })
 })

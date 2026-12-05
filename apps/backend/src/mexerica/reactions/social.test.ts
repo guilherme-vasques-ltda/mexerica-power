@@ -286,13 +286,14 @@ const channelSetup = (over: Over = {}) =>
     markRead: (...args) => {
       marks.push(['read', ...args])
 
-      return Promise.resolve()
+      return Promise.resolve({ read: {}, reminded: {} })
     },
     unmarkRead: (...args) => {
       marks.push(['unread', ...args])
 
       return Promise.resolve()
     },
+    hasReaction: () => Promise.resolve(false),
     ...over,
   })
 
@@ -333,14 +334,27 @@ describe('in a person’s one-to-one chat with a bot, the bot reacts instead of 
     expect(order).toEqual(['react after 1 mark'])
     expect(marks).toEqual([
       ['read', 'chat', 'bot', 7],
-      ['unread', 'chat', 'bot', 7, { read: undefined, reminded: undefined }],
+      ['unread', 'chat', 'bot', 7, { read: {}, reminded: {} }],
     ])
+
+    marks.length = 0
+    expect(await reactInChannelInstead(chat(), post('o deploy caiu'), deps)).toBe(false)
+    expect(marks).toEqual([])
 
     marks.length = 0
     const failing = channelSetup({ react: () => Promise.reject(new Error('down')) }).deps
 
     await expect(reactInChannelInstead(chat(), post('valeu'), failing)).rejects.toThrow('down')
     expect(marks.map((m) => (m as string[])[0])).toEqual(['read', 'unread'])
+
+    marks.length = 0
+    const stored = channelSetup({
+      react: () => Promise.reject(new Error('revision')),
+      hasReaction: () => Promise.resolve(true),
+    }).deps
+
+    expect(await reactInChannelInstead(chat(), post('valeu'), stored)).toBe(true)
+    expect(marks.map((m) => (m as string[])[0])).toEqual(['read'])
   })
 
   test('a post sent with a CLI or agent-run token wakes the bot as before', async () => {
