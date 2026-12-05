@@ -59,17 +59,29 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
             do {
                 try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
                 try AVAudioSession.sharedInstance().setActive(true)
-                for part in parts {
+                var reader = voice
+                var index = 0
+                while index < parts.count {
+                    let part = parts[index]
                     try Task.checkCancellation()
                     guard session.token == token else { throw CancellationError() }
-                    if voice == ReadAloudText.device {
+                    if reader == ReadAloudText.device {
                         await speak(part)
                     } else {
                         guard let token else { throw CancellationError() }
-                        let audio = try await VoiceAPI.speech(text: part, provider: voice, token: token, choice: preview?.choice)
+                        let audio: Data
+                        do {
+                            audio = try await VoiceAPI.speech(text: part, provider: reader, token: token, choice: preview?.choice)
+                        } catch let refused as VoiceAPI.Refused where ReadAloudText.goesOnWithDevice(code: refused.code, preview: preview != nil) {
+                            // The server stopped reading with this provider: the reply goes on with the phone from this part.
+                            reader = ReadAloudText.device
+                            Task { await offer.refresh(token: token, consent: consent, force: true) }
+                            continue
+                        }
                         try Task.checkCancellation()
                         try await play(audio)
                     }
+                    index += 1
                 }
             } catch is CancellationError {
             } catch {

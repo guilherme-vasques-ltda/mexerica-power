@@ -14,6 +14,12 @@ object ReadAloudText {
         if (chosen != DEVICE && offered != null && chosen in offered.tts && keys.any { it.provider == chosen && it.working }) chosen
         else DEVICE
 
+    /**
+     * Whether a reply goes on with the phone's voice after the server refused its provider, as it does
+     * from the day a provider stops reading aloud. A preview keeps its voice and shows the error instead.
+     */
+    fun goesOnWithDevice(code: String?, preview: Boolean): Boolean = !preview && code == "not_found"
+
     private val rules = listOf(
         Regex("(?m)^(?: {0,3}> ?)+") to "",
         Regex("(?m)^ {0,3}(`{3,}|~{3,})[^\\n]*\\n[\\s\\S]*?(?:^ {0,3}\\1[`~]*[ \\t]*$|(?![\\s\\S]))") to "",

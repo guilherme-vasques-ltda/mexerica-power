@@ -29,6 +29,11 @@ export function useVoiceCapabilities(userId: string): VoiceCapabilities | null {
   )
 }
 
+/** Fetches the offer again, as when the server stopped reading with a provider. */
+export function refreshVoiceCapabilities(userId: string) {
+  void queryClient.invalidateQueries({ queryKey: [...voiceKey(userId), 'capabilities'] })
+}
+
 export function useVoiceKeys(userId: string, enabled: boolean): VoiceKey[] | undefined {
   return useVoiceKeysQuery(userId, enabled).data
 }
