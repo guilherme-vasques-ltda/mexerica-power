@@ -1,16 +1,17 @@
 ---
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 name: supabase
 description: "Read Supabase projects: table schemas, read-only SQL, logs, functions, migrations and advisors."
 ---
 
 # Supabase
 
-Use only a binding listed in this conversation's selected credentials. Nuphos
+Use only a binding listed in this conversation's selected credentials. Mexerica
 checks team membership, the binding's access list, session selection and
-connected-account ownership before each call. Composio holds the Supabase grant;
-no Supabase token or Composio API key is handed to the agent.
+connected-account ownership before each call. Mexerica Plugins holds the Supabase
+grant; no Supabase token or Mexerica Plugins API key is handed to the agent.
 
-The connection is read-only: Nuphos forwards only the tools below and refuses
+The connection is read-only: Mexerica forwards only the tools below and refuses
 every other Supabase tool (writes, project changes, API keys and secrets). SQL
 runs through Supabase's read-only query endpoint as `supabase_read_only_user`,
 so a write statement fails in Postgres. The grant opens every project the
@@ -61,12 +62,11 @@ conversation. Tables can hold personal data: aggregate when the request allows.
 - **404**: the binding was disconnected.
 - **503 `supabase_tool_failed`**: Supabase refused the read (wrong ref, no access
   to the project, or a failing query). Check the ref and the SQL.
-- **429**: rate limited by Supabase or Composio. Stop and wait.
+- **429**: rate limited by Supabase or Mexerica Plugins. Stop and wait.
 
-Disconnect removes the Nuphos binding and deletes its Composio connection. This
+Disconnect removes the Mexerica binding and deletes its Mexerica Plugins connection. This
 is distinct from revoking the app in Supabase's settings; do not claim the
 upstream grant was revoked unless that was verified separately.
 
 Official references:
-https://docs.composio.dev/toolkits/supabase
 https://supabase.com/docs/reference/api/introduction

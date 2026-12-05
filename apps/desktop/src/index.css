@@ -1117,8 +1117,12 @@
     --dock-toggle-pad: calc(2.5rem + 4px);
   }
 
+  /* Base UI marks its invisible outside-press backdrop (and what was open
+     before it) with this. It shares the modal layer (lib/layers.ts) and comes
+     first in its portal, so it covers what opened earlier and stays under the
+     dialog or menu that brought it. */
   [data-base-ui-inert] {
-    z-index: 999;
+    z-index: theme('zIndex.modal');
     -webkit-app-region: no-drag;
   }
 

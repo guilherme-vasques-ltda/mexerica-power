@@ -17,9 +17,16 @@ data class VoiceKey(val provider: String, val last4: String, val working: Boolea
             "xai" to "https://console.x.ai",
         )
 
-        /** Null for a broken answer, which is never shown as "no key". */
-        fun parseList(body: String): List<VoiceKey>? =
-            ((root(body)?.get("keys")) as? JsonArray)?.mapNotNull(::parse)
+        /**
+         * Null for a broken answer, which is never shown as "no key". A provider this app does not
+         * know is left out; a broken entry for one it knows fails the whole list.
+         */
+        fun parseList(body: String): List<VoiceKey>? {
+            val entries = root(body)?.get("keys") as? JsonArray ?: return null
+            return entries
+                .filter { entry -> ((entry as? JsonObject)?.get("provider") as? JsonPrimitive)?.content in VoiceCapabilities.PROVIDERS }
+                .map { parse(it) ?: return null }
+        }
 
         fun parseOne(body: String): VoiceKey? = root(body)?.get("key")?.let(::parse)
 

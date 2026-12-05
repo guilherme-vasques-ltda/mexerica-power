@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import ai.nuphos.android.model.AgentConversation
@@ -11,11 +12,11 @@ import org.junit.Test
 
 class AgentIdentityParityTest {
     @Test fun sharedIdentityFixtureMatchesIOSAndDesktop() {
-        val text = javaClass.getResource("/bot-avatars.json")!!.readText()
+        val text = javaClass.getResource("/mexeriquinhas.json")!!.readText()
         for (row in Json.parseToJsonElement(text).jsonArray) {
             val fields = row.jsonObject
-            assertEquals(fields.getValue("file").jsonPrimitive.content,
-                BotAvatars.file(fields.getValue("id").jsonPrimitive.content))
+            assertEquals(fields.getValue("role").jsonPrimitive.content,
+                BotAvatars.derived(fields.getValue("id").jsonPrimitive.content))
         }
     }
 

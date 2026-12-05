@@ -1,5 +1,6 @@
 import { ipcRenderer } from 'electron'
 
+import type { CatalogProject } from '../../src/mexerica/composio/contract'
 import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
@@ -17,6 +18,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:catalogConnections', teamId),
     atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
       ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again),
+    atlasBindCatalogProject: (teamId: string, id: string, project: CatalogProject) =>
+      ipcRenderer.invoke('atlas:bindCatalogProject', teamId, id, project),
     atlasCatalogConnectionAsNew: (state: string) =>
       ipcRenderer.invoke('atlas:catalogConnectionAsNew', state),
     atlasWaitingCatalogConnections: (teamId: string) =>

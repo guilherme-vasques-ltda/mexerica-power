@@ -3,7 +3,13 @@
 // text through here, so the brand is set in one place and the upstream sources
 // stay as they are.
 
-export const BRAND_NAME = 'Mexerica'
+import { BRAND_NAME, pluginsBrandText } from '../../../backend/src/mexerica/brand.ts'
+
+export {
+  BRAND_NAME,
+  PLUGINS_BRAND_NAME,
+  pluginsBrandText,
+} from '../../../backend/src/mexerica/brand.ts'
 
 // The product word on its own. Identifiers, file names, hosts and env names that
 // merely contain it (`NuphosDashboard`, `nuphos-agent.log`, `NUPHOS_API_URL`)
@@ -12,5 +18,5 @@ const PRODUCT_WORD = /(?<![\w.-])Nuphos(?![\w-]|\.\w)/g
 
 /** UI text with the upstream product word shown as the brand name. */
 export function brandText(text: string): string {
-  return text.replace(PRODUCT_WORD, BRAND_NAME)
+  return pluginsBrandText(text.replace(PRODUCT_WORD, BRAND_NAME))
 }

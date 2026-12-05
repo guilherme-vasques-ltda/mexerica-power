@@ -234,8 +234,8 @@ enum SSEClient {
         guard let data = body.data(using: .utf8),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return body.isEmpty ? nil : body }
-        if let error = json["error"] as? [String: Any], let message = error["message"] as? String { return message }
-        if let message = json["message"] as? String { return message }
+        if let error = json["error"] as? [String: Any], let message = error["message"] as? String { return PluginsCopy.errorMessage(message) }
+        if let message = json["message"] as? String { return PluginsCopy.errorMessage(message) }
         return body
     }
 }

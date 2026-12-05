@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { HTTPException } from 'hono/http-exception'
 import { ZodError } from 'zod'
 
 import { errorTelemetryProperties, logError } from '@/lib/observability'
 import { captureException } from '@/lib/posthog'
+import { pluginsBrandText } from '@/mexerica/brand'
 
 import type { Context, ErrorHandler, NotFoundHandler } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
@@ -45,7 +47,7 @@ export const errorHandler: ErrorHandler = (err, c) => {
       {
         error: {
           code: err.code,
-          message: err.message,
+          message: pluginsBrandText(err.message),
           details: err.details,
           requestId: c.get('requestId'),
         },

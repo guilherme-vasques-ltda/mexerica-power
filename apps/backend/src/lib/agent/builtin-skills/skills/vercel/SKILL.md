@@ -1,16 +1,17 @@
 ---
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 name: vercel
 description: "Read Vercel projects, deployments, build and runtime logs, and domains."
 ---
 
 # Vercel
 
-Use only a binding listed in this conversation's selected credentials. Nuphos
+Use only a binding listed in this conversation's selected credentials. Mexerica
 checks team membership, the binding's access list, session selection and
-connected-account ownership before each call. Composio holds the Vercel OAuth
-grant; no Vercel token or Composio API key is handed to the agent.
+connected-account ownership before each call. Mexerica Plugins holds the Vercel OAuth
+grant; no Vercel token or Mexerica Plugins API key is handed to the agent.
 
-The connection is read-only: Nuphos forwards only the tools below and refuses
+The connection is read-only: Mexerica forwards only the tools below and refuses
 every other Vercel tool (deploys, promotions, environment variables, domains,
 DNS, firewall). Environment variable reads are refused too, since their values
 are secrets. The grant covers the account or team chosen when it was authorized;
@@ -67,12 +68,11 @@ the lines you need instead of reading raw JSON into the conversation.
   read on this binding fails this way, the integration may have been
   uninstalled on Vercel; tell the user a team administrator must connect Vercel
   again and remove this binding.
-- **429**: rate limited by Vercel or Composio. Stop and wait.
+- **429**: rate limited by Vercel or Mexerica Plugins. Stop and wait.
 
-Disconnect removes the Nuphos binding and deletes its Composio connection. It
+Disconnect removes the Mexerica binding and deletes its Mexerica Plugins connection. It
 does not uninstall the integration in Vercel; do not claim access was revoked
 unless that was verified separately.
 
 Official references:
-https://docs.composio.dev/toolkits/vercel
 https://vercel.com/docs/rest-api

@@ -338,6 +338,19 @@ describe.each(['github', 'linear', 'gmail', 'google-drive', 'google-calendar'])(
       expect(saved).toMatchObject([{ userId: 'alice', provider, login: 'victim' }])
     })
 
+    test('an error return names the sign-in it ends, so the app can tell it from another', async () => {
+      const state = await start(provider, 'alice')
+      const refused = await app.request(
+        `/personal-credentials/${provider}/callback?state=${state}&error=access_denied`,
+      )
+      const href = /location\.href = "([^"]+)"/u.exec(await refused.text())?.[1] ?? ''
+      const link = new URL(JSON.parse(`"${href}"`) as string)
+
+      expect(link.searchParams.get('error')).toBe('access_denied')
+      expect(link.searchParams.get('state')).toBe(state)
+      expect(saved).toHaveLength(0)
+    })
+
     test('another member cannot claim a grant someone else started', async () => {
       const state = await start(provider, 'attacker')
       const link = await callback(provider, state)

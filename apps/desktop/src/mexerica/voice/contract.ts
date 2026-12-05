@@ -97,14 +97,25 @@ function voiceKey(value: unknown): VoiceKey | null {
   }
 }
 
-/** The saved keys as the server shows them; a provider this app does not know is left out. */
+/**
+ * The saved keys as the server shows them. A provider this app does not know is left out; a broken
+ * entry for one it knows fails the whole list, so a saved key never shows as "no key".
+ */
 export function parseVoiceKeys(value: unknown): VoiceKey[] {
   const keys = (value as { keys?: unknown } | null)?.keys
 
   // A broken answer is an error, never "no key": the person could replace a key they have.
   if (!Array.isArray(keys)) throw new Error('Unexpected voice keys answer')
 
-  return keys.map(voiceKey).filter((key) => key !== null)
+  return keys
+    .filter((entry) => isProvider((entry as { provider?: unknown } | null)?.provider))
+    .map((entry) => {
+      const key = voiceKey(entry)
+
+      if (!key) throw new Error('Unexpected voice keys answer')
+
+      return key
+    })
 }
 
 export function parseVoiceKey(value: unknown): VoiceKey {

@@ -6,6 +6,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
+import { pluginsBrandText } from './brand'
 import {
   actionSlug,
   boundedResult,
@@ -175,8 +176,8 @@ export function createComposioActionRoutes(
       connection: await named(bot, connection),
       action: {
         slug: action.slug,
-        name: action.name ?? action.slug,
-        description: action.description ?? '',
+        name: action.name === undefined ? action.slug : pluginsBrandText(action.name),
+        description: pluginsBrandText(action.description ?? ''),
         inputSchema: action.input_parameters ?? {},
       },
     })

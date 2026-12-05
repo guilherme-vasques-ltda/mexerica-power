@@ -33,13 +33,20 @@ enum VoiceAPI {
     }
 
     /// The key goes to the server once, to be checked and sealed there; it never comes back.
-    static func saveKey(_ key: String, provider: String, token: String) async throws -> VoiceKey? {
+    /// A broken answer throws, so it is never taken for a removed key.
+    static func saveKey(_ key: String, provider: String, token: String) async throws -> VoiceKey {
         let body = try JSONSerialization.data(withJSONObject: ["key": key])
-        return VoiceKey.parseOne(try await checked("PUT", "mexerica-voice/keys/\(provider)", token: token, body: body))
+        guard let saved = VoiceKey.parseOne(try await checked("PUT", "mexerica-voice/keys/\(provider)", token: token, body: body)) else {
+            throw NuphosAPI.Failure.invalidResponse
+        }
+        return saved
     }
 
-    static func testKey(provider: String, token: String) async throws -> VoiceKey? {
-        VoiceKey.parseOne(try await checked("POST", "mexerica-voice/keys/\(provider)/test", token: token))
+    static func testKey(provider: String, token: String) async throws -> VoiceKey {
+        guard let tested = VoiceKey.parseOne(try await checked("POST", "mexerica-voice/keys/\(provider)/test", token: token)) else {
+            throw NuphosAPI.Failure.invalidResponse
+        }
+        return tested
     }
 
     static func removeKey(provider: String, token: String) async throws {

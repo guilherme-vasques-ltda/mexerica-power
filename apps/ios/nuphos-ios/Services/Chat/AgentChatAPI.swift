@@ -541,7 +541,7 @@ enum AgentChatAPI {
            let json = try? JSONDecoder().decode(JSONValue.self, from: data) {
             let error = json["error"] ?? json
             code = error["code"]?.stringValue
-            message = error["message"]?.stringValue ?? message
+            message = error["message"]?.stringValue.map(PluginsCopy.errorMessage) ?? message
             stored = error["details"]?["storedMessageCount"]?.numberValue.map(Int.init)
         }
         switch code {

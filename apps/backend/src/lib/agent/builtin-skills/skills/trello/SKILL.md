@@ -1,14 +1,15 @@
 ---
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 name: trello
 description: "Read and update Trello boards, lists and cards via a selected team connection."
 ---
 
 # Trello
 
-Use only a binding listed in this conversation's selected credentials. Nuphos
+Use only a binding listed in this conversation's selected credentials. Mexerica
 checks team membership, binding ACL, active execution actor, session selection
-and connected-account ownership before each call. Composio holds the Trello grant;
-no provider credential or Composio API key is handed to the agent.
+and connected-account ownership before each call. Mexerica Plugins holds the Trello grant;
+no provider credential or Mexerica Plugins API key is handed to the agent.
 
 ```bash
 printf '%s' '{"idMember":"me"}' | bash skills/trello/scripts/composio.sh TEAM_ID BINDING_ID TRELLO_GET_MEMBERS_BOARDS_BY_ID_MEMBER
@@ -35,16 +36,14 @@ not grant permissions: Trello consent and board membership still apply.
 Read bounded pages (at most 100 cards per page and 10 pages); use before/limit
 where the tool supports them. Stop or narrow the query at the bound, and never
 claim a partial result is exhaustive. Trello limits requests per API key/token;
-Composio may impose additional limits. Stop on 429 and wait; do not automatically
+Mexerica Plugins may impose additional limits. Stop on 429 and wait; do not automatically
 retry writes, including after a timeout when the outcome is unknown.
 
-Disconnect removes the Nuphos binding and deletes its Composio connection. This
+Disconnect removes the Mexerica binding and deletes its Mexerica Plugins connection. This
 is distinct from revoking the provider grant in Trello. Do not claim that an
 upstream grant was revoked unless that separate operation was verified.
 
 Official references:
-https://docs.composio.dev/toolkits/trello
-https://docs.composio.dev/kb/guide/toolkits-trello
 https://developer.atlassian.com/cloud/trello/guides/rest-api/rate-limits/
 
 Use full 24-character hexadecimal resource IDs from read results; `idMember`

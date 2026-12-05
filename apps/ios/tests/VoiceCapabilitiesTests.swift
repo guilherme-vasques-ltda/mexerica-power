@@ -29,7 +29,9 @@ enum VoiceCapabilitiesTests {
             check(parse(#"{"voice":{"version":1,"# + bad + "}}") == nil, "limits are never guessed: \(bad)")
         }
         let key = #"{"provider":"openai","last4":"WXYZ","status":"ok","checkedAt":"2026-12-05T12:00:00.000Z"}"#
-        let keys = VoiceKey.parseList(Data((#"{"keys":["# + key + #",{"provider":"elevenlabs","last4":"ABCD","status":"ok","checkedAt":"x"},{"provider":"xai","last4":"sk-whole-key","status":"ok","checkedAt":"x"}]}"#).utf8))
+        let keys = VoiceKey.parseList(Data((#"{"keys":["# + key + #",{"provider":"elevenlabs","last4":"ABCD","status":"ok","checkedAt":"x"}]}"#).utf8))
+        check(VoiceKey.parseList(Data((#"{"keys":["# + key + #",{"provider":"xai","last4":"sk-whole-key","status":"ok","checkedAt":"x"}]}"#).utf8)) == nil,
+              "a broken entry for a known provider fails the list")
         check(keys == [VoiceKey(provider: "openai", last4: "WXYZ", working: true)], "saved keys show only their last four, known providers only")
         check(VoiceKey.parseOne(Data((#"{"key":"# + key.replacingOccurrences(of: "\"ok\"", with: "\"invalid\"") + "}").utf8))?.working == false,
               "a key that stopped working is shown as such")

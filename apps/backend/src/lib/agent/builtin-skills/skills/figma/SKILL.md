@@ -1,16 +1,17 @@
 ---
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 name: figma
 description: "Read Figma design files: document structure, nodes, rendered images and comments."
 ---
 
 # Figma
 
-Use only a binding listed in this conversation's selected credentials. Nuphos
+Use only a binding listed in this conversation's selected credentials. Mexerica
 checks team membership, the binding's access list, session selection and
-connected-account ownership before each call. Composio holds the Figma grant; no
-Figma token or Composio API key is handed to the agent.
+connected-account ownership before each call. Mexerica Plugins holds the Figma
+grant; no Figma token or Mexerica Plugins API key is handed to the agent.
 
-The connection is read-only: Nuphos forwards only the tools below and refuses
+The connection is read-only: Mexerica forwards only the tools below and refuses
 every other Figma tool (comments, reactions, webhooks, dev resources,
 variables). The grant opens every file the authorizing member can open, so read
 only the files the request names.
@@ -55,7 +56,7 @@ A whole file can be tens of megabytes. Start with `FIGMA_GET_FILE_JSON` at a low
 fields you need (`name`, `type`, `absoluteBoundingBox`, `fills`, `style`,
 `characters`) instead of reading raw JSON into the conversation.
 
-`FIGMA_GET_FILE_JSON` returns Composio's simplified tree, not Figma's raw
+`FIGMA_GET_FILE_JSON` returns the simplified Mexerica Plugins tree, not Figma's raw
 `document`: `data.nodes` is the list of pages (`type: CANVAS`), each with its
 `children` down to the requested `depth`. `FIGMA_GET_FILE_NODES` returns
 `data.nodes` keyed by node id.
@@ -91,14 +92,13 @@ for node, url in (data.get("images") or {}).items():
 - **503 `figma_tool_failed`**: Figma refused the read (wrong file key, no access
   to the file, or a render too large). Check the key, render fewer nodes or a
   lower `scale`.
-- **429**: rate limited by Figma or Composio. Stop, wait and batch node ids into
+- **429**: rate limited by Figma or Mexerica Plugins. Stop, wait and batch node ids into
   one call instead of many.
 
-Disconnect removes the Nuphos binding and deletes its Composio connection. This
+Disconnect removes the Mexerica binding and deletes its Mexerica Plugins connection. This
 is distinct from revoking the app in Figma's settings; do not claim the upstream
 grant was revoked unless that was verified separately.
 
 Official references:
-https://docs.composio.dev/toolkits/figma
 https://developers.figma.com/docs/rest-api/
 https://developers.figma.com/docs/rest-api/rate-limits/
