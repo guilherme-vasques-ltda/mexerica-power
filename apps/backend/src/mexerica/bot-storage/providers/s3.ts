@@ -36,13 +36,28 @@ export type S3BucketOptions = {
 }
 
 const personBucket = bucketLookup()
+let regions: S3Client | undefined
+
+/** The SDK's own address for an AWS region, so each partition (China included) keeps its domain. */
+function awsEndpoint(region: string): string {
+  regions ??= new S3Client({ region: 'us-east-1' })
+
+  return regions.config.endpointProvider({
+    Region: region,
+    UseFIPS: false,
+    UseDualStack: false,
+    Accelerate: false,
+    ForcePathStyle: false,
+    UseGlobalEndpoint: false,
+  }).url.origin
+}
 
 /** A client that never follows a redirect and only connects to addresses its lookup allowed. */
 export function bucketClient(options: S3BucketOptions): S3Client {
   const lookup = options.lookup === 'system' ? undefined : (options.lookup ?? personBucket)
   const agent = { keepAlive: true, maxSockets: 16, ...(lookup ? { lookup } : {}) }
   // Always given, so no endpoint set for the whole process (environment, AWS config) is used.
-  const endpoint = options.endpoint || `https://s3.${options.region}.amazonaws.com`
+  const endpoint = options.endpoint || awsEndpoint(options.region)
   const scheme = new URL(endpoint).protocol
   const client = new S3Client({
     region: options.region,
