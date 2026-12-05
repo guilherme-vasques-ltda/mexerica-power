@@ -129,7 +129,7 @@ function probe(
       `echo "$@" >> "${dir}/calls"`,
       `if [ "$1" = "--version" ]; then echo "${version}"; exit 0; fi`,
       `cat "${dir}/answer.json"`,
-      `exit ${answer.exit ?? 0}`,
+      `exit ${String(answer.exit ?? 0)}`,
       '',
     ].join('\n'),
   )
