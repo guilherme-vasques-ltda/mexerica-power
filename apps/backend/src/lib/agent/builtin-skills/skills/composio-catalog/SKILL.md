@@ -1,6 +1,6 @@
 ---
 name: composio-catalog
-description: "Use any service connected from the Mexerica Plugins catalog: list connections, find and run actions; find a new one to connect."
+description: "Use services connected from Mexerica Plugins: find and run actions, or find one to connect."
 ---
 
 # Mexerica Plugins catalog
