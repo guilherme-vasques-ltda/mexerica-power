@@ -45,6 +45,20 @@ test('OpenCode denies the hidden skills and keeps its own skill rules', () => {
     { '*': 'allow', skill: { aws: 'deny' } },
   )
   assert.equal(config({}, '').permission, undefined)
+  // OpenCode applies the last matching rule: the denials come after the rules they override.
+  const ordered = config(
+    {
+      OPENCODE_CONFIG_CONTENT: JSON.stringify({
+        permission: { skill: { aws: 'allow', '*': 'allow' }, '*': 'allow' },
+      }),
+    },
+    'aws',
+  ).permission
+  assert.deepEqual(Object.entries(ordered), [
+    ['*', 'allow'],
+    ['skill', { '*': 'allow', aws: 'deny' }],
+  ])
+  assert.deepEqual(Object.keys(ordered.skill), ['*', 'aws'])
 })
 
 test("the OpenCode agent starts with the session's hidden skills denied", () => {

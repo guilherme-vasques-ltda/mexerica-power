@@ -37,9 +37,14 @@ export function openCodeSessionConfig(env, hiddenSkills = '') {
   }
   const agent = config.agent ?? {}
   const hidden = String(hiddenSkills).split(',').filter(Boolean)
-  const permission =
+  // OpenCode applies the last rule that matches, so the denials go after every other rule.
+  const { skill: skillRules, ...permission } =
     typeof config.permission === 'string' ? { '*': config.permission } : (config.permission ?? {})
-  const skill = typeof permission.skill === 'string' ? { '*': permission.skill } : permission.skill
+  const skill = Object.fromEntries(
+    Object.entries(
+      typeof skillRules === 'string' ? { '*': skillRules } : (skillRules ?? {}),
+    ).filter(([name]) => !hidden.includes(name)),
+  )
 
   return {
     OPENCODE_CONFIG_CONTENT: JSON.stringify({
