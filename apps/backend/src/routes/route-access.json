@@ -253,6 +253,7 @@
   "GET /agent/mexerica-reactions/capabilities": "user",
   "GET /agent/mexerica-reactions/preference": "user",
   "GET /agent/mexerica-storage/capabilities": "user",
+  "GET /agent/mexerica-storage/usage": "user",
   "GET /agent/mexerica-transcription/capabilities": "user",
   "GET /agent/mexerica-transcription/keys": "user",
   "PUT /agent/mexerica-transcription/keys/mamute": "user",

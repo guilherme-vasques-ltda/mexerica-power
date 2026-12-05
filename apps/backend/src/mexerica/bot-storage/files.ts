@@ -3,12 +3,10 @@ import { extname } from 'node:path'
 
 import { MongoServerError } from 'mongodb'
 
-import { withTransaction } from '@/lib/db'
-
 import { BotStorageError } from './errors'
 import { storageObjectKey } from './object-key'
-import { claimSpace, finishReady, movePayer } from './payer'
 import { StorageSizeError } from './provider'
+import { dropLateBytes, finishUpload, insertPending, movePayer } from './quota'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 
 import type { BotStorageProvider } from './provider'
@@ -22,6 +20,8 @@ export type BotStorageContext = {
   providers?: (location: StorageLocation) => Promise<BotStorageProvider>
   /** Where a new file of the space goes: its payer's bucket when they connected one. */
   place?: (space: StorageSpace, session?: ClientSession) => Promise<StorageLocation>
+  /** The most a person may keep in the operator's places; none means no limit. */
+  limit?: (userId: string) => Promise<number | null>
   maxFileBytes: number
   trashDays: number
   now?: () => Date
@@ -203,13 +203,7 @@ export async function createPendingFile(
     updatedAt: at,
   }
 
-  await withTransaction(async (session) => {
-    const current = await claimSpace(space._id, session)
-
-    if (!current) throw new BotStorageError(404, 'not_found', 'Space not found')
-    if (ctx.place) file.location = await ctx.place(current, session)
-    await storageFiles().insertOne(file, { session })
-  })
+  await insertPending(file, space, ctx)
 
   return file
 }
@@ -234,19 +228,10 @@ export async function receiveFile(
     if (!space) throw new BotStorageError(404, 'not_found', 'File not found')
     const provider = await providerFor(ctx, claimed.location)
     const { sha256 } = await provider.write(claimed.objectKey, body, claimed.size)
-    const ready = await finishReady(fileId, sha256, now(ctx))
+    const ready = await finishUpload(fileId, sha256, now(ctx))
 
     if (!ready) {
-      // The record went while the bytes came in: they go now, or the clean-up retries them later.
-      await provider.remove(claimed.objectKey).catch(() =>
-        storageFiles().insertOne({
-          ...claimed,
-          _id: randomUUID(),
-          origin: { kind: 'upload' },
-          state: 'discarding',
-          updatedAt: new Date(0),
-        }),
-      )
+      await dropLateBytes(provider, claimed)
       throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
     }
 

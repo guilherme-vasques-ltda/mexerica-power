@@ -1,6 +1,6 @@
 import { BotStorageError, freeName, now, providerFor } from './files'
-import { removeTrashed } from './payer'
-import { storageFiles } from './store'
+import { removeTrashed } from './quota'
+import { storageFiles, storageSpaces } from './store'
 
 import type { BotStorageContext } from './files'
 import type { StorageFile } from './types'

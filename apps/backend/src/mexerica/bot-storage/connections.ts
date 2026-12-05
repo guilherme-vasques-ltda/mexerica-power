@@ -18,7 +18,10 @@ import type { StorageConnection, StorageLocation, StorageSpace } from './types'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 import type { ClientSession } from 'mongodb'
 
-type Settings = Pick<MexericaBotStorageSettings, 's3' | 's3Endpoints' | 'encryptionKeyId'>
+type Settings = Pick<
+  MexericaBotStorageSettings,
+  's3' | 's3Endpoints' | 'encryptionKeyId' | 'managed'
+>
 
 const sealer = (settings: Settings) =>
   createSealer({
@@ -232,13 +235,25 @@ export async function connectionProvider(
   return provider
 }
 
-/** Where a new file goes: the payer's bucket in the space's team, or the space's own place. */
+/**
+ * Where a new file goes: the payer's bucket in the space's team, else the operator's bucket when
+ * there is one, else the space's own place.
+ */
 export async function placeFile(
   settings: Settings,
   space: StorageSpace,
   session?: ClientSession,
 ): Promise<StorageLocation> {
-  if (!settings.s3) return space.location
+  const fallback: StorageLocation = settings.managed
+    ? {
+        provider: 'managed',
+        bucket: settings.managed.bucket,
+        region: settings.managed.region,
+        endpoint: settings.managed.endpoint,
+      }
+    : space.location
+
+  if (!settings.s3) return fallback
   const head = await storageConnectionHeads().findOne(
     { _id: headId(space.teamId, space.payerUserId) },
     { session },
@@ -253,7 +268,7 @@ export async function placeFile(
       { returnDocument: 'after', session },
     ))
 
-  if (!connection) return space.location
+  if (!connection) return fallback
 
   return {
     provider: 's3',

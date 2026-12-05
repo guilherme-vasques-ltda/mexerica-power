@@ -10,6 +10,7 @@ import { storageContext } from './context'
 import { confirmDeletion, dismissDeletion, openDeletions } from './deletions'
 import { failed, personOnly, unavailable } from './http'
 import { createBotStorageObjectRoutes as objectRoutes } from './objects'
+import { userUsage } from './quota'
 import { registerSpaceRoutes } from './space-routes'
 import { startBotStorageSweep } from './sweeper'
 
@@ -21,7 +22,11 @@ export type { BotStorageRouteDeps } from './space-routes'
 
 /** What this server supports, each key present only when on: an old app reads none of them. */
 export function botStorageCapabilities(
-  settings: Pick<MexericaBotStorageSettings, 'enabled'> & { shared?: boolean; s3?: boolean },
+  settings: Pick<MexericaBotStorageSettings, 'enabled'> & {
+    shared?: boolean
+    s3?: boolean
+    managed?: MexericaBotStorageSettings['managed']
+  },
 ) {
   if (!settings.enabled) return {}
 
@@ -29,6 +34,10 @@ export function botStorageCapabilities(
     botStorage: true,
     ...(settings.shared ? { botStorageShared: true } : {}),
     ...(settings.s3 ? { botStorageS3: true } : {}),
+    botStorageQuota: true,
+    // Only a server whose operator set up their own bucket offers the free space in it; a server
+    // run by anyone else never gets those keys, so the apps never show the option there.
+    ...(settings.managed ? { botStorageManaged: true } : {}),
   }
 }
 
@@ -55,6 +64,13 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   }
 
   app.get('/mexerica-storage/capabilities', (c) => c.json(botStorageCapabilities(settings())))
+
+  app.get('/mexerica-storage/usage', async (c) => {
+    const ctx = ready()
+    const userId = c.get('userId')
+
+    return c.json(await userUsage(userId, (await ctx.limit?.(userId)) ?? null))
+  })
 
   registerSpaceRoutes(app, '/bots/:sessionId', botAccess, ready)
   registerSpaceRoutes(app, '/channels/:sessionId', groupAccess, shared)
