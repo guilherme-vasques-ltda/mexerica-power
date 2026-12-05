@@ -84,16 +84,37 @@ async function settle(
   )
 }
 
+/**
+ * Who pays for a space right now, read inside the caller's transaction. The space is written too,
+ * so a payer change running at the same time waits for the caller or sees what it did.
+ */
+async function payerOf(spaceId: string, at: Date, session: ClientSession) {
+  const space = await storageSpaces().findOneAndUpdate(
+    { _id: spaceId },
+    { $set: { updatedAt: at } },
+    { returnDocument: 'after', session },
+  )
+
+  return space?.payerUserId ?? null
+}
+
 /** Records a pending file together with the room it holds, or neither. */
-export async function insertPending(file: StorageFile, payer: string, limit: number | null) {
+export async function insertPending(
+  file: StorageFile,
+  limitOf: (payer: string) => Promise<number | null>,
+) {
   await withTransaction(async (session) => {
-    if (file.reserved) await reserve(payer, file.size, limit, file.createdAt, session)
+    const payer = await payerOf(file.spaceId, file.createdAt, session)
+
+    if (!payer) throw new BotStorageError(404, 'not_found', 'Space not found')
+    if (file.reserved)
+      await reserve(payer, file.size, await limitOf(payer), file.createdAt, session)
     await storageFiles().insertOne(file, { session })
   })
 }
 
-/** Marks an upload ready and counts its bytes, in one go. */
-export async function finishUpload(fileId: string, payer: string, sha256: string, at: Date) {
+/** Marks an upload ready and counts its bytes for whoever pays for its space now, in one go. */
+export async function finishUpload(fileId: string, sha256: string, at: Date) {
   let ready: StorageFile | null = null
 
   await withTransaction(async (session) => {
@@ -102,7 +123,9 @@ export async function finishUpload(fileId: string, payer: string, sha256: string
       { $set: { state: 'ready', sha256, updatedAt: at } },
       { returnDocument: 'after', session },
     )
-    if (ready) await settle(payer, ready, true, at, session)
+    const payer = ready && (await payerOf(ready.spaceId, at, session))
+
+    if (ready && payer) await settle(payer, ready, true, at, session)
   })
 
   return ready as StorageFile | null
@@ -110,12 +133,15 @@ export async function finishUpload(fileId: string, payer: string, sha256: string
 
 /** Drops an upload that never finished and gives its room back, in one go. */
 export async function discardUpload(file: StorageFile, filter: Filter<StorageFile>) {
-  const space = await storageSpaces().findOne({ _id: file.spaceId })
   let gone = 0
 
   await withTransaction(async (session) => {
+    const at = new Date()
+
     gone = (await storageFiles().deleteOne({ ...filter, _id: file._id }, { session })).deletedCount
-    if (gone && space) await settle(space.payerUserId, file, false, new Date(), session)
+    const payer = gone ? await payerOf(file.spaceId, at, session) : null
+
+    if (payer) await settle(payer, file, false, at, session)
   })
 
   return gone > 0
@@ -130,9 +156,9 @@ export async function removeTrashed(fileId: string, at: Date) {
     )
 
     if (removed?.state !== 'ready' || !counts(removed.location)) return
-    const space = await storageSpaces().findOne({ _id: removed.spaceId }, { session })
+    const payer = await payerOf(removed.spaceId, at, session)
 
-    if (space) await addUsage(space.payerUserId, -removed.size, at, session)
+    if (payer) await addUsage(payer, -removed.size, at, session)
   })
 }
 

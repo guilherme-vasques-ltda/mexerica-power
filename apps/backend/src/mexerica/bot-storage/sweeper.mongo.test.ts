@@ -399,7 +399,7 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     const provider = Object.assign(Object.create(disk) as LocalDiskProvider, {
       remove: async (key: string) => {
         if (key.endsWith(stuck)) throw new Error('bucket down')
-        finished = await finishUpload(late, OWNER, 'abc', new Date())
+        finished = await finishUpload(late, 'abc', new Date())
         await disk.remove(key)
       },
     })
