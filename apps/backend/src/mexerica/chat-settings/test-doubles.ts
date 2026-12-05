@@ -83,13 +83,14 @@ export function memoryProposalStore(): ProposalStore & { rows: Map<string, Setti
     reopen: (id) => {
       const row = rows.get(id)
 
-      if (row?.status === 'executing') {
+      if ((row?.status === 'executing' || row?.status === 'refused') && row.decidedBy) {
         const {
           running: _running,
           requestId: _requestId,
           decidedBy: _decidedBy,
           decidedAt: _decidedAt,
           client: _client,
+          finishedAt: _finishedAt,
           ...rest
         } = row
 
@@ -97,6 +98,19 @@ export function memoryProposalStore(): ProposalStore & { rows: Map<string, Setti
       }
 
       return Promise.resolve()
+    },
+    expire: (id, now) => {
+      const row = rows.get(id)
+
+      if (row?.status !== 'open' || row.expiresAt > now) return Promise.resolve(false)
+      rows.set(id, {
+        ...row,
+        status: 'failed',
+        result: { status: 410, code: 'expired' },
+        finishedAt: now,
+      })
+
+      return Promise.resolve(true)
     },
     finish: (id, status, result, now) => {
       const row = rows.get(id)

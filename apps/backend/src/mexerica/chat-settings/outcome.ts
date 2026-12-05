@@ -16,7 +16,9 @@ export const localeOf = (
 ) => c.req.header('X-Atlas-Locale') ?? c.req.query('locale') ?? chat?.metadata?.locale
 
 export function view(proposal: SettingProposal, locale: string | undefined, now: Date) {
-  const expired = proposal.status === 'open' && proposal.expiresAt <= now
+  const expired =
+    (proposal.status === 'open' && proposal.expiresAt <= now) ||
+    (proposal.status === 'failed' && proposal.result?.code === 'expired')
   const shown = (display: string) =>
     editableById(proposal.setting)?.shownIn?.(display, locale) ?? display
 

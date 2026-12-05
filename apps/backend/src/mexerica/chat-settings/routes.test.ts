@@ -11,7 +11,7 @@ import { decisionText } from './outcome'
 import { createChatSettingsRoutes } from './routes'
 import { fakeName, memoryProposalStore } from './test-doubles'
 
-import type { ChatSettingsRouteDeps } from './routes'
+import type { ChatSettingsRouteDeps } from './route-deps'
 import type { AgentConversation } from '@/lib/agent/db'
 
 const owner = { id: '64b5f1c2e4b0a1d2c3e4f5aa' }
@@ -461,4 +461,66 @@ test("the card's answer reads in every language the apps offer", async () => {
   )
   expect(decisionText(row, 'done', 'zh-TW')).toBe('已在卡片中授權：Bot 名稱已變更。')
   expect(decisionText(row, 'done', 'ja')).toContain('Bot の名前')
+})
+
+/** Membership that holds for the first `times` reads, then is lost. */
+function leavesAfter(times: number) {
+  let reads = 0
+
+  return () => {
+    reads += 1
+
+    return Promise.resolve(reads <= times)
+  }
+}
+
+test('leaving the team while a refusal is taken tells nothing and keeps the proposal open', async () => {
+  const call = setup({ member: leavesAfter(1) })
+  const id = await proposal()
+
+  expect((await call(`/proposals/${id}/refuse`, decide)).status).toBe(403)
+  expect(answers).toHaveLength(0)
+  expect(store.rows.get(id)?.status).toBe('open')
+  expect(store.rows.get(id)?.finishedAt).toBeUndefined()
+})
+
+test('leaving the team seen as a changed value or a refused route tells nothing and reopens', async () => {
+  for (const cause of ['changed', 'route'] as const) {
+    store = memoryProposalStore()
+    answers = []
+    cards = []
+    screenStatus = cause === 'route' ? 403 : 200
+    const call = setup({ member: leavesAfter(2) })
+    const id = await proposal()
+
+    if (cause === 'changed') state = { value: 'Renamed elsewhere' }
+    const res = await call(`/proposals/${id}/approve`, decide)
+
+    expect(res.status).toBe(403)
+    expect(JSON.stringify(await res.json())).not.toContain('New name')
+    expect(answers).toHaveLength(0)
+    expect(store.rows.get(id)?.status).toBe('open')
+    state = { value: 'Old name' }
+  }
+})
+
+test('an expiry closes the proposal once; one taken meanwhile is not told it expired', async () => {
+  const call = setup()
+  const id = await proposal()
+
+  now = new Date(now.getTime() + 10 * 60 * 1000 + 1)
+  expect((await call(`/proposals/${id}/approve`, decide)).status).toBe(410)
+  expect(store.rows.get(id)).toMatchObject({ status: 'failed', result: { code: 'expired' } })
+  expect(await (await call(`/proposals/${id}`)).json()).toMatchObject({ status: 'expired' })
+
+  const late = await proposal('card-2')
+
+  now = new Date(now.getTime() + 10 * 60 * 1000 + 1)
+  const taken = setup({ store: { ...store, expire: () => Promise.resolve(false) } })
+
+  answers = []
+  expect(
+    (await taken(`/proposals/${late}/approve`, { sessionId, requestId: 'card-2' })).status,
+  ).toBe(409)
+  expect(answers).toHaveLength(0)
 })
