@@ -19,9 +19,20 @@ export type MexericaBotStorageSettings = {
 
 const MiB = 1024 * 1024
 
+/** While it is off, nothing else is read, so a bad value can never stop the server from starting. */
+const OFF: MexericaBotStorageSettings = {
+  enabled: false,
+  dir: '',
+  maxFileBytes: 100 * MiB,
+  trashDays: 30,
+  concurrentUploads: 4,
+}
+
 export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
+  if (!bool('MEXERICA_BOT_STORAGE', false)) return OFF
+
   return {
-    enabled: bool('MEXERICA_BOT_STORAGE', false),
+    enabled: true,
     dir: optional('MEXERICA_BOT_STORAGE_DIR') ?? '',
     maxFileBytes: boundedInt('MEXERICA_BOT_STORAGE_MAX_FILE_MB', 100, { min: 1, max: 5120 }) * MiB,
     trashDays: boundedInt('MEXERICA_BOT_STORAGE_TRASH_DAYS', 30, { min: 1, max: 365 }),
