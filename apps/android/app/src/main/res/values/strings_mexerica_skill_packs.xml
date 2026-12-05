@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_skill_packs_title">Skill packs</string>
+    <string name="mexerica_skill_packs_team">Team</string>
+    <string name="mexerica_skill_packs_personal">Personal</string>
+    <string name="mexerica_skill_packs_source">%1$s · by %2$s · %3$s license</string>
+    <string name="mexerica_skill_packs_installed">%1$d installed · version %2$s</string>
+    <string name="mexerica_skill_packs_not_installed">Not installed</string>
+    <string name="mexerica_skill_packs_update_available">Update available for %1$d skills</string>
+    <string name="mexerica_skill_packs_choose">Choose skills</string>
+    <string name="mexerica_skill_packs_check_updates">Check for updates</string>
+    <string name="mexerica_skill_packs_remove">Remove</string>
+    <string name="mexerica_skill_packs_confirm_removal">Confirm removal</string>
+    <string name="mexerica_skill_packs_install">Install</string>
+    <string name="mexerica_skill_packs_update">Update</string>
+    <string name="mexerica_skill_packs_cancel">Cancel</string>
+    <string name="mexerica_skill_packs_download_note">Skills are downloaded from the official repository when you install them, at the version shown. Nothing runs during the install.</string>
+    <string name="mexerica_skill_packs_scripts_warning">Some chosen skills include scripts that can run later in a conversation. Nothing runs during the install.</string>
+    <string name="mexerica_skill_packs_license_changed">The license in the source no longer matches %1$s. Review it before installing.</string>
+    <string name="mexerica_skill_packs_at_version">%1$s at version %2$s</string>
+    <string name="mexerica_skill_packs_executables">Executable files: %1$s</string>
+    <string name="mexerica_skill_packs_new_scripts">New or changed scripts: %1$s</string>
+    <string name="mexerica_skill_packs_edited">Edited here; the pack no longer updates it</string>
+    <string name="mexerica_skill_packs_up_to_date">Everything is up to date</string>
+    <string name="mexerica_skill_packs_changes">%1$d added, %2$d changed, %3$d removed</string>
+    <string name="mexerica_skill_packs_read_failed">Could not read the skill pack</string>
+    <string name="mexerica_skill_packs_install_failed">Could not install the skills</string>
+    <string name="mexerica_skill_packs_updates_failed">Could not check for updates</string>
+    <string name="mexerica_skill_packs_update_failed">Could not update the skills</string>
+    <string name="mexerica_skill_packs_remove_failed">Could not remove the skills</string>
+    <string name="mexerica_skill_packs_update_notice">Skill pack update available</string>
+    <string name="mexerica_skill_packs_back">Back</string>
+    <string name="mexerica_skill_packs_license">License: %1$s</string>
+    <string name="mexerica_skill_packs_skill_up_to_date">Up to date</string>
+    <string name="mexerica_skill_packs_source_missing">Source folder no longer exists</string>
+    <string name="mexerica_skill_packs_installed_count">Installed %1$d skills</string>
+    <string name="mexerica_skill_packs_updated_count">Updated %1$d skills</string>
+    <string name="mexerica_skill_packs_removed_count">Removed %1$d skills</string>
+    <string name="mexerica_skill_packs_review_again">The skill pack changed or the review expired. Review it again.</string>
+    <string name="mexerica_skill_packs_busy">These skills are being changed. Try again in a few minutes.</string>
+    <string name="mexerica_skill_packs_half_written">A skill pack left a skill half written. Delete it and install it again.</string>
+</resources>

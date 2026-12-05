@@ -86,7 +86,7 @@ impl Api {
         Api { base, token, http: reqwest::Client::new() }
     }
 
-    async fn call(
+    pub(crate) async fn call(
         &self,
         method: Method,
         path: &str,

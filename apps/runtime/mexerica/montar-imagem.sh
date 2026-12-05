@@ -65,7 +65,7 @@ record() {
 
 variant_args() {
   case "$1" in
-    claude-code)
+    claude-code | claude-code-whatsapp)
       LOGIN_COMMAND='node /opt/nuphos-runtime/claude-login.mjs --long-lived'
       AUTH_FILE='/home/node/.claude/settings.json#/env/ANTHROPIC_API_KEY:/home/node/.claude/.nuphos-oauth-token.json:/home/node/.claude/.credentials.json'
       LABEL='Claude Code'
