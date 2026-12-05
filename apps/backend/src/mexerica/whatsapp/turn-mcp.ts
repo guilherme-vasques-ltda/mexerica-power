@@ -31,7 +31,7 @@ export type TurnMcpDeps = Omit<BotToolDeps, 'inbox'> & {
   now?: () => Date
 }
 
-type LiveTurn = { claims: TurnClaims; allowed: string[] }
+type LiveTurn = { claims: TurnClaims; number: WhatsappNumber; allowed: string[] }
 
 const INSTRUCTIONS =
   'Your own WhatsApp. New messages woke you: read them with whatsapp_messages and, when you ' +
@@ -78,7 +78,7 @@ async function liveTurn(deps: TurnMcpDeps, credential: string): Promise<LiveTurn
     return null
   const allowed = await allowedNow(inbox, number, claims.contactIds)
 
-  return allowed.length ? { claims, allowed } : null
+  return allowed.length ? { claims, number, allowed } : null
 }
 
 const turnEnded = () =>
@@ -86,15 +86,24 @@ const turnEnded = () =>
 
 /**
  * The bot tools' dependencies, narrowed to the contacts `current()` allows. A send checks the
- * whole turn again just before the bridge, after any wait the reply sat out.
+ * whole turn again just before the bridge, after any wait the reply sat out, and goes only when
+ * the owner's choices are still the ones the reply's last read of the number decided on.
  */
 function batchDeps(deps: TurnMcpDeps, credential: string, current: () => LiveTurn): BotToolDeps {
   const allowed = (contactId: string) => current().allowed.includes(contactId)
   const chats = new Map<string, string>()
+  let read: WhatsappNumber | null = null
   const inbox = deps.inbox()
 
   return {
     ...deps,
+    numbers: {
+      get: async (botId) => {
+        read = await deps.numbers.get(botId)
+
+        return read
+      },
+    },
     inbox: () =>
       inbox && {
         contacts: async (botId) => ({
@@ -121,6 +130,9 @@ function batchDeps(deps: TurnMcpDeps, credential: string, current: () => LiveTur
 
       if (
         !turn ||
+        !read ||
+        (turn.number.policyRev ?? 0) !== (read.policyRev ?? 0) ||
+        readSettings(turn.number.settings).sendMode === 'ask' ||
         params.generation !== turn.claims.generation ||
         !contactId ||
         !turn.allowed.includes(contactId)

@@ -248,6 +248,34 @@ describe('turn MCP', () => {
     }
   })
 
+  test('the owner switching to ask or changing choices right before the send stops it', async () => {
+    for (const change of ['ask', 'policy'] as const) {
+      let reads = 0
+      const { deps, sent } = setup({
+        number: () =>
+          ++reads < 6
+            ? number({ policyRev: 1 })
+            : number(
+                change === 'ask'
+                  ? {
+                      policyRev: 1,
+                      settings: { ...DEFAULT_SETTINGS, power: 'reply-direct', sendMode: 'ask' },
+                    }
+                  : { policyRev: 2 },
+              ),
+      })
+      const turn = await turnMcp(deps, mintTurnCredential(keys, claims()))
+      const reply = await turn?.tools.whatsapp_reply?.({
+        label: 'step',
+        contactId: 'c1',
+        text: 'oi',
+      })
+
+      expect(JSON.stringify(reply)).not.toContain('"sent"')
+      expect(sent).toHaveLength(0)
+    }
+  })
+
   test('the route answers only a live turn credential', async () => {
     const { deps } = setup()
     const app = createTurnMcpRoutes(() => deps)
