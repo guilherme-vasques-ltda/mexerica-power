@@ -9,6 +9,8 @@ import { turnFailureCause } from '@/lib/claude-code-preview/openab-acp-errors'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
+import { releaseSettingsCard } from './chat-settings/release'
+
 import type { ChatAnswerDeps } from './chat-connect-answer'
 import type * as ConversationTurn from '@/lib/agent/conversation-turn'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -26,6 +28,8 @@ export type VerifiedChatConnect = (
 
 type Publish = ChatAnswerDeps['publish']
 
+export { releaseSettingsCard }
+
 let publisher: Publish | null = null
 
 /**
@@ -42,21 +46,24 @@ export function chatConnectPublisher(): Publish | null {
 
 /**
  * A Mexerica Plugins card takes words only from the server, once it checked them; an older app
- * still answers it by picking one of its options.
+ * still answers it by picking one of its options. A settings card so answered first takes its
+ * proposal down, and is refused while an authorized change runs.
  */
-export function chatConnectAnswerRefused(
-  request: { mexericaConnect?: unknown; options?: string[] },
+export async function chatConnectAnswerRefused(
+  request: { mexericaConnect?: unknown; mexericaSettings?: unknown; options?: string[] },
   answer: DecisionAnswer,
   verified?: unknown,
-): boolean {
-  if (request.mexericaConnect === undefined || verified) return false
+): Promise<boolean> {
+  if ((request.mexericaConnect === undefined && request.mexericaSettings === undefined) || verified)
+    return false
   const picked = answer.choices ?? []
 
   return (
     answer.text !== undefined ||
     answer.questions !== undefined ||
     picked.length !== 1 ||
-    !request.options?.includes(picked[0]!)
+    !request.options?.includes(picked[0]!) ||
+    !(await releaseSettingsCard(request))
   )
 }
 

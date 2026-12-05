@@ -40,8 +40,11 @@ class ChatConnectApi(
     }
 
     /** Starts a sign-in on the `start` route; the page it opens is checked before it leaves the app. */
-    suspend fun start(teamId: String, toolkit: String): Pair<String, String> {
-        val started = json("POST", "${teamPath(teamId)}/start", body = JsonValue.obj("toolkit" to JsonValue.Str(toolkit)))
+    suspend fun start(teamId: String, toolkit: String, reconnect: String? = null): Pair<String, String> {
+        val started = json("POST", "${teamPath(teamId)}/start", body = JsonValue.Obj(buildMap {
+            put("toolkit", JsonValue.Str(toolkit))
+            if (reconnect != null) put("reconnect", JsonValue.Str(reconnect))
+        }))
         val state = started?.get("state")?.stringValue
         val url = started?.get("authorizeUrl")?.stringValue
         if (state == null || url == null || !ChatConnectContract.isConnectLink(url)) throw NuphosApi.Failure.InvalidResponse
@@ -56,6 +59,21 @@ class ChatConnectApi(
         })
         return ChatConnectContract.parseConnection(json("POST", "${teamPath(teamId)}/complete", body = body))
             ?: throw NuphosApi.Failure.InvalidResponse
+    }
+
+    /** One page of the catalog, as the Desktop picker reads it; an older server or a closed catalog is an empty page. */
+    suspend fun servicesPage(q: String, cursor: String?): CatalogPage = try {
+        CatalogScreenContract.parsePage(json("GET", "composio-catalog/services", buildList {
+            q.trim().take(120).takeIf { it.isNotEmpty() }?.let { add("q" to it) }
+            cursor?.let { add("cursor" to it) }
+        }))
+    } catch (e: CancellationException) { throw e } catch (e: Exception) {
+        if (code(e) in UNAVAILABLE) CatalogPage(emptyList(), null) else throw e
+    }
+
+    /** Disconnects the member's own catalog connection; the server also disconnects the account at the service. */
+    suspend fun remove(teamId: String, id: String) {
+        json("DELETE", "${teamPath(teamId)}/${segment(id)}")
     }
 
     /** A server without per-Bot permissions answers null: the card then enables nothing. */
@@ -82,9 +100,10 @@ class ChatConnectApi(
         }
     }
 
-    suspend fun rename(toolkit: String, id: String, name: String, revision: Long) {
+    /** An empty or null [name] gives the connection its automatic, numbered name back. */
+    suspend fun rename(toolkit: String, id: String, name: String?, revision: Long) {
         val path = namesPath(toolkit) ?: return
-        json("PATCH", path, body = JsonValue.obj("id" to JsonValue.Str(id), "name" to JsonValue.Str(name),
+        json("PATCH", path, body = JsonValue.obj("id" to JsonValue.Str(id), "name" to (name?.takeIf { it.isNotEmpty() }?.let(JsonValue::Str) ?: JsonValue.Null),
             "revision" to JsonValue.Number(revision.toDouble())))
     }
 

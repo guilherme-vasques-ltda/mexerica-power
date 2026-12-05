@@ -1,0 +1,381 @@
+import assert from 'node:assert/strict'
+import { createHash, generateKeyPairSync, verify } from 'node:crypto'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { spawnSync } from 'node:child_process'
+
+import {
+  announcementState,
+  CLI_TARGETS,
+  cliPlan,
+  desktopPlan,
+  newer,
+  put,
+  signedRequest,
+  withSignatures,
+} from './publicar-downloads.mjs'
+import { publicKeyOf, RELEASE_PUBLIC_KEY, signedMessage } from './release-signature.mjs'
+
+const sshKeygen = spawnSync('ssh-keygen', ['-Y', 'verify']).status !== null
+const sha512 = (bytes) => createHash('sha512').update(bytes).digest('base64')
+
+function release(feed, files) {
+  const dir = mkdtempSync(join(tmpdir(), 'publicar-'))
+
+  for (const [name, bytes] of Object.entries(files)) writeFileSync(join(dir, name), bytes)
+  writeFileSync(join(dir, 'latest-mac.yml'), feed)
+
+  return dir
+}
+
+const zip = Buffer.from('zip bytes')
+const goodFeed = `version: 1.2.3
+files:
+  - url: Mexerica-1.2.3-arm64.zip
+    sha512: ${sha512(zip)}
+    size: ${zip.length}
+path: Mexerica-1.2.3-arm64.zip
+sha512: ${sha512(zip)}
+`
+
+test('a Desktop release uploads its files first and its feed last', () => {
+  const dir = release(goodFeed, {
+    'Mexerica-1.2.3-arm64.zip': zip,
+    'Mexerica-1.2.3-arm64.zip.blockmap': 'map',
+    'Mexerica-1.2.3-arm64.dmg': 'dmg',
+  })
+  const plan = desktopPlan(dir)
+
+  assert.equal(plan.version, '1.2.3')
+  assert.deepEqual(
+    plan.files.map((f) => f.key),
+    [
+      'desktop/stable/Mexerica-1.2.3-arm64.zip',
+      'desktop/stable/Mexerica-1.2.3-arm64.zip.blockmap',
+      'desktop/stable/Mexerica-1.2.3-arm64.dmg',
+    ],
+  )
+  assert.deepEqual(
+    plan.feeds.map((f) => f.key),
+    ['desktop/stable/latest-mac.yml'],
+  )
+})
+
+test('a DMG goes up only with the Mac feed, where its app is checked', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'publicar-win-'))
+  const exe = Buffer.from('exe')
+
+  writeFileSync(join(dir, 'Mexerica-1.2.3-x64.exe'), exe)
+  writeFileSync(join(dir, 'Mexerica-1.2.3-arm64.dmg'), 'dmg')
+  writeFileSync(
+    join(dir, 'latest.yml'),
+    `version: 1.2.3\nfiles:\n  - url: Mexerica-1.2.3-x64.exe\n    sha512: ${sha512(exe)}\n    size: ${exe.length}\n`,
+  )
+
+  assert.deepEqual(
+    desktopPlan(dir).files.map((f) => f.key),
+    ['desktop/stable/Mexerica-1.2.3-x64.exe'],
+  )
+})
+
+test('a Desktop release whose file differs from its feed is refused', () => {
+  const dir = release(goodFeed, { 'Mexerica-1.2.3-arm64.zip': 'other bytes' })
+
+  assert.throws(() => desktopPlan(dir), /differs/u)
+})
+
+test('a Desktop feed naming a missing, foreign or unsafe file is refused', () => {
+  assert.throws(() => desktopPlan(release(goodFeed, {})), /not in/u)
+  assert.throws(
+    () =>
+      desktopPlan(release(goodFeed.replaceAll('Mexerica-1.2.3-arm64.zip', '../x-1.2.3.zip'), {})),
+    /unexpected file/u,
+  )
+  assert.throws(
+    () => desktopPlan(release(goodFeed.replace('version: 1.2.3', 'version: 1.2.3-beta'), {})),
+    /X\.Y\.Z/u,
+  )
+})
+
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+
+function cliRelease(targets = CLI_TARGETS) {
+  const dir = mkdtempSync(join(tmpdir(), 'publicar-cli-'))
+
+  writeFileSync(join(dir, 'install.sh'), '#!/bin/sh\n')
+  for (const target of targets) {
+    const name = `nuphos-${target}.tar.gz`
+
+    writeFileSync(join(dir, name), target)
+    writeFileSync(join(dir, `${name}.sha256`), `${sha256(target)}  ${name}\n`)
+  }
+
+  return dir
+}
+
+test('a CLI release needs all four archives, each with a matching checksum', () => {
+  const dir = cliRelease()
+  const plan = cliPlan(dir, '0.36.3', join(dir, 'install.sh'))
+  const linux = 'nuphos-x86_64-unknown-linux-musl.tar.gz'
+
+  assert.equal(plan.files.length, 9)
+  assert.ok(plan.files.some((f) => f.key === `cli/v0.36.3/${linux}` && !f.signed))
+  assert.ok(plan.files.some((f) => f.key === `cli/v0.36.3/${linux}.sha256` && f.signed))
+  assert.ok(plan.files.some((f) => f.key === 'cli/v0.36.3/install.sh' && f.signed))
+  assert.deepEqual(
+    plan.feeds.map((f) => f.key),
+    ['cli/latest', 'cli/install.sh'],
+  )
+  assert.equal(String(plan.feeds[0].bytes), '0.36.3\n')
+  assert.throws(() => cliPlan(dir, '0.36.3; rm', join(dir, 'install.sh')), /X\.Y\.Z/u)
+  const three = cliRelease(CLI_TARGETS.slice(1))
+
+  assert.throws(
+    () => cliPlan(three, '0.36.3', join(three, 'install.sh')),
+    /missing archives for aarch64-apple-darwin/u,
+  )
+  rmSync(join(dir, `${linux}.sha256`))
+  assert.throws(() => cliPlan(dir, '0.36.3', join(dir, 'install.sh')), /no \.sha256/u)
+  writeFileSync(join(dir, `${linux}.sha256`), 'deadbeef  x\n')
+  assert.throws(() => cliPlan(dir, '0.36.3', join(dir, 'install.sh')), /does not match/u)
+})
+
+test('every file that announces a release goes up with its signatures', () => {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519')
+  const raw = publicKey.export({ type: 'spki', format: 'der' }).subarray(12).toString('base64')
+  const dir = cliRelease()
+  const plan = withSignatures(cliPlan(dir, '0.36.3', join(dir, 'install.sh')), privateKey, raw)
+  const keys = [...plan.files, ...plan.feeds].map((f) => f.key)
+
+  for (const key of [
+    'cli/latest',
+    'cli/install.sh',
+    'cli/v0.36.3/install.sh',
+    'cli/v0.36.3/nuphos-aarch64-apple-darwin.tar.gz.sha256',
+  ]) {
+    const file = [...plan.files, ...plan.feeds].find((f) => f.key === key)
+    const sig = [...plan.files, ...plan.feeds].find((f) => f.key === `${key}.sig`)
+
+    assert.ok(keys.includes(`${key}.sshsig`), key)
+    const message = signedMessage(key, file.bytes)
+
+    assert.ok(
+      verify(null, message, publicKeyOf(raw), Buffer.from(String(sig.bytes), 'base64')),
+      key,
+    )
+    assert.ok(
+      !verify(null, file.bytes, publicKeyOf(raw), Buffer.from(String(sig.bytes), 'base64')),
+      `${key}: the signature must name the file it is for`,
+    )
+    if (sshKeygen) {
+      const ssh = [...plan.files, ...plan.feeds].find((f) => f.key === `${key}.sshsig`)
+      const work = mkdtempSync(join(tmpdir(), 'publicar-ssh-'))
+      const blob = Buffer.concat(
+        [Buffer.from('ssh-ed25519'), Buffer.from(raw, 'base64')].map((part) =>
+          Buffer.concat([Buffer.from([0, 0, 0, part.length]), part]),
+        ),
+      )
+
+      writeFileSync(
+        join(work, 'allowed'),
+        `mexerica-release ssh-ed25519 ${blob.toString('base64')}\n`,
+      )
+      writeFileSync(join(work, 'sshsig'), ssh.bytes)
+      const checked = spawnSync(
+        'ssh-keygen',
+        [
+          '-Y',
+          'verify',
+          '-f',
+          join(work, 'allowed'),
+          '-I',
+          'mexerica-release',
+          '-n',
+          'mexerica-release',
+          '-s',
+          join(work, 'sshsig'),
+        ],
+        { input: message },
+      )
+
+      assert.equal(checked.status, 0, `${key}: ${checked.stderr}`)
+    }
+  }
+  assert.ok(!keys.includes('cli/v0.36.3/nuphos-aarch64-apple-darwin.tar.gz.sig'))
+  assert.deepEqual(
+    plan.feeds.map((f) => f.key),
+    [
+      'cli/latest',
+      'cli/latest.sig',
+      'cli/latest.sshsig',
+      'cli/install.sh',
+      'cli/install.sh.sig',
+      'cli/install.sh.sshsig',
+    ],
+  )
+  const desktop = withSignatures(
+    desktopPlan(release(goodFeed, { 'Mexerica-1.2.3-arm64.zip': zip })),
+    privateKey,
+    raw,
+  )
+
+  assert.deepEqual(
+    desktop.feeds.map((f) => f.key),
+    ['desktop/stable/latest-mac.yml', 'desktop/stable/latest-mac.yml.sig'],
+  )
+  assert.throws(
+    () => withSignatures(cliPlan(dir, '0.36.3', join(dir, 'install.sh')), privateKey),
+    /not the release key/u,
+  )
+  assert.equal(Buffer.from(RELEASE_PUBLIC_KEY, 'base64').length, 32)
+})
+
+/** A fake bucket: what each key holds, and every request made to it. */
+function bucket(objects) {
+  const requests = []
+  const send = (url, init) => {
+    const key = decodeURIComponent(new URL(url).pathname.split('/').slice(2).join('/'))
+    const now = objects[key]
+    const headers = init.headers
+
+    requests.push({ method: init.method, key, headers })
+    if (init.method === 'GET' || init.method === 'HEAD') {
+      if (!now) return Promise.resolve(new Response(null, { status: 404 }))
+
+      return Promise.resolve(
+        new Response(init.method === 'GET' ? now.body : null, {
+          headers: { etag: now.etag, 'x-amz-meta-sha512': now.sha512 ?? '' },
+        }),
+      )
+    }
+    const free = headers['if-none-match'] === '*' && !now
+    const same = headers['if-match'] !== undefined && now?.etag === headers['if-match']
+
+    if (!free && !same) return Promise.resolve(new Response(null, { status: 412 }))
+    objects[key] = {
+      body: init.body,
+      etag: `"${requests.length}"`,
+      sha512: headers['x-amz-meta-sha512'],
+    }
+
+    return Promise.resolve(new Response(null))
+  }
+
+  return { objects, requests, send }
+}
+
+const env = {
+  R2_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
+  R2_DOWNLOADS_ACCESS_KEY_ID: 'id',
+  R2_DOWNLOADS_SECRET_ACCESS_KEY: 'secret',
+}
+
+test('a versioned file is written only where nothing is, and never replaced', async () => {
+  Object.assign(process.env, env)
+  const site = bucket({})
+  const item = { key: 'cli/v1.0.0/install.sh', bytes: Buffer.from('a') }
+
+  await put(item, 'immutable', null, site.send)
+  assert.equal(site.requests[0].headers['if-none-match'], '*')
+  // Sent again, as after a lost answer: the same bytes are already there.
+  await put(item, 'immutable', null, site.send)
+  await assert.rejects(
+    put({ ...item, bytes: Buffer.from('b') }, 'immutable', null, site.send),
+    /already published with other content/u,
+  )
+  assert.equal(String(site.objects[item.key].body), 'a')
+})
+
+test('an announcement is written only over the version checked, never an older one', async () => {
+  Object.assign(process.env, env)
+  const site = bucket({ 'cli/latest': { body: '1.0.0\n', etag: '"old"' } })
+  const plan = { version: '1.1.0', feeds: [{ key: 'cli/latest', bytes: Buffer.from('1.1.0\n') }] }
+  const etags = await announcementState(plan, site.send)
+
+  assert.equal(etags.get('cli/latest'), '"old"')
+  // Another publish puts out 1.2.0 meanwhile: the write of 1.1.0 is refused.
+  site.objects['cli/latest'] = { body: '1.2.0\n', etag: '"other"' }
+  await assert.rejects(
+    put(plan.feeds[0], 'no-cache', etags.get('cli/latest'), site.send),
+    /changed while publishing/u,
+  )
+  assert.equal(site.objects['cli/latest'].body, '1.2.0\n')
+  assert.equal(site.requests.at(-2).headers['if-match'], '"old"')
+  await assert.rejects(announcementState(plan, site.send), /1\.2\.0 is already published/u)
+  await assert.rejects(announcementState({ ...plan, version: '1.2.0' }, site.send), /not newer/u)
+  assert.equal(
+    (await announcementState({ ...plan, version: '1.3.0' }, site.send)).get('cli/latest'),
+    '"other"',
+  )
+})
+
+test('a publish that stopped halfway may finish with the same announcement', async () => {
+  Object.assign(process.env, env)
+  const bytes = Buffer.from('1.1.0\n')
+  const site = bucket({ 'cli/latest': { body: bytes, etag: '"half"' } })
+  const plan = { version: '1.1.0', feeds: [{ key: 'cli/latest', bytes }] }
+
+  assert.equal((await announcementState(plan, site.send)).get('cli/latest'), '"half"')
+  await assert.rejects(
+    announcementState(
+      { ...plan, feeds: [{ key: 'cli/latest', bytes: Buffer.from('1.1.0 \n') }] },
+      site.send,
+    ),
+    /not newer/u,
+  )
+})
+
+test('a first announcement is written only where nothing is yet', async () => {
+  Object.assign(process.env, env)
+  const site = bucket({})
+  const feed = { key: 'desktop/stable/latest-mac.yml', bytes: Buffer.from('version: 1.0.0\n') }
+  const etags = await announcementState({ version: '1.0.0', feeds: [feed] }, site.send)
+
+  assert.equal(etags.get(feed.key), null)
+  site.objects[feed.key] = { body: 'version: 2.0.0\n', etag: '"x"' }
+  await assert.rejects(put(feed, 'no-cache', null, site.send), /already published/u)
+})
+
+test('only a newer version replaces the published one', () => {
+  assert.equal(newer('0.153.2', '0.153.1'), true)
+  assert.equal(newer('0.153.1', '0.153.1'), false)
+  assert.equal(newer('0.99.0', '0.153.1'), false)
+})
+
+test('requests to R2 are signed for the bucket with the body hash', () => {
+  const env = {
+    R2_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
+    R2_DOWNLOADS_ACCESS_KEY_ID: 'id',
+    R2_DOWNLOADS_SECRET_ACCESS_KEY: 'secret',
+  }
+  const bytes = Buffer.from('hello')
+  const now = new Date('2026-12-05T12:00:00Z')
+  const a = signedRequest({ method: 'PUT', key: 'cli/latest', bytes, env, now })
+  const b = signedRequest({
+    method: 'PUT',
+    key: 'cli/latest',
+    bytes: Buffer.from('other'),
+    env,
+    now,
+  })
+
+  assert.equal(
+    a.url,
+    'https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com/mexerica-power-downloads/cli/latest',
+  )
+  assert.equal(
+    a.init.headers['x-amz-content-sha256'],
+    createHash('sha256').update(bytes).digest('hex'),
+  )
+  assert.match(
+    a.init.headers.authorization,
+    /^AWS4-HMAC-SHA256 Credential=id\/20261205\/auto\/s3\/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=[0-9a-f]{64}$/u,
+  )
+  assert.notEqual(a.init.headers.authorization, b.init.headers.authorization)
+  assert.throws(
+    () => signedRequest({ method: 'HEAD', key: 'x', env: { ...env, R2_ACCOUNT_ID: 'x.example' } }),
+    /32-character/u,
+  )
+})
