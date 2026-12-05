@@ -29,7 +29,9 @@ for (const policy of ['auto', 'relay'])
       assert.equal(out.badModelCalls, 0)
       assert.equal(out.runtime['dev.openab/permissionRelay'], true)
       assert.match(out.runtime['dev.openab/adapterVersion'], /\+mexerica-whatsapp$/)
+      assert.equal(out.error, undefined)
       assert.equal(out.stopReason, 'end_turn')
+      assert.equal(out.closed, true)
       assert.deepEqual(out.tools, ['mcp__mexerica-whatsapp__reply'])
       assert.deepEqual(out.errors, {
         toolu_bash: true,

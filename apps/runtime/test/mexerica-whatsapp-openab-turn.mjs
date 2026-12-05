@@ -287,7 +287,10 @@ try {
     prompt: [{ type: 'text', text: 'hi ' + MARK }],
   })
   out.stopReason = result.stopReason
-  await call('session/close', { sessionId })
+  out.closed = await call('session/close', { sessionId }).then(
+    () => true,
+    (e) => 'refused ' + JSON.stringify(e).slice(0, 300),
+  )
 } catch (error) {
   out.error = error
 }

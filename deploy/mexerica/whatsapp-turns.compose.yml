@@ -20,15 +20,18 @@
 #   credencial curta de cada turno. A runtime sai para a internet (o modelo)
 #   pela rede whatsapp-egress, que nao tem nenhum outro servico; ela nao entra
 #   na rede default nem na data.
-# - Cada turno e uma sessao nova, que o Claude Code nao grava (persistSession
-#   desligado no perfil). O home e o /workspace sao tmpfs: nada do turno vai
-#   para o disco do servidor, e tudo some quando o conteiner para.
+# - O home e o /workspace sao tmpfs: o que a runtime grava nao vai para o
+#   disco do servidor, mas fica na memoria ate o conteiner parar. O perfil das
+#   imagens novas tambem desliga o historico do Claude Code (persistSession);
+#   o digest abaixo e anterior a isso e ainda grava o historico de cada turno.
+# - Os turnos ficam desligados neste arquivo, sem ligar pelo .env. Liga-los e
+#   um PR que troca o digest por uma imagem que passa no smoke do openab
+#   (apps/runtime/test/claude-whatsapp-openab-smoke.mjs) e muda a linha abaixo.
 #
 # No .env (veja env.exemplo):
 # - MEXERICA_WHATSAPP_RUNTIME_KEY: senha da runtime (openssl rand -hex 32);
 # - MEXERICA_WHATSAPP_CLAUDE_TOKEN: token da conta Claude que paga os turnos
 #   (claude setup-token);
-# - MEXERICA_WHATSAPP_RUN_TURNS=true liga os turnos; fica false ate a prova.
 services:
   whatsapp-runtime:
     image: ghcr.io/guilherme-vasques-ltda/mexerica-runtime@sha256:eb15b5c4dc26ae307b5b3c42626207a429a1fe0c5d9b1055a2c71235e81128d2
@@ -57,7 +60,7 @@ services:
       whatsapp-runtime:
         condition: service_healthy
     environment:
-      MEXERICA_WHATSAPP_RUN_TURNS: ${MEXERICA_WHATSAPP_RUN_TURNS:-false}
+      MEXERICA_WHATSAPP_RUN_TURNS: 'false'
       MEXERICA_WHATSAPP_RUNTIME_URL: ws://whatsapp-runtime.mexerica.svc:8080/acp
       MEXERICA_WHATSAPP_RUNTIME_KEY: ${MEXERICA_WHATSAPP_RUNTIME_KEY:?defina MEXERICA_WHATSAPP_RUNTIME_KEY no .env}
       MEXERICA_WHATSAPP_MCP_URL: http://backend.mexerica.svc:3000/mexerica-whatsapp-turn/mcp
