@@ -158,13 +158,14 @@ export function createChatSettingsRoutes(
     conversation: AgentConversation,
     proposal: SettingProposal,
     requestId: string,
-    text: string,
+    outcome: Parameters<typeof decisionText>[1],
+    locale: string | undefined,
   ): Promise<boolean> {
     return await deps
       .publish({
         conversation,
         requestId,
-        text,
+        text: decisionText(proposal, outcome, locale),
         userId: proposal.forUserId,
         teamId: proposal.teamId,
       })
@@ -182,6 +183,7 @@ export function createChatSettingsRoutes(
   app.post('/proposals/:id/refuse', zv('json', decisionBody), async (c) => {
     const userId = c.get('userId')
     const body = c.req.valid('json')
+    const locale = c.req.header('X-Atlas-Locale')
     const proposal = await mine(c, c.req.param('id'))
     const conversation = await openCard(proposal, userId, body)
     const now = deps.now()
@@ -194,10 +196,10 @@ export function createChatSettingsRoutes(
 
     if (!refused || refused === 'busy')
       throw new AppError(409, 'chat_settings_decided', 'This proposal was already decided')
-    await answer(conversation, refused, body.requestId, decisionText(refused, 'refused'))
+    await answer(conversation, refused, body.requestId, 'refused', locale)
     logEvent('info', 'mexerica.chat_settings.refused', { proposal_id: c.req.param('id') })
 
-    return c.json(view(refused, c.req.header('X-Atlas-Locale'), now))
+    return c.json(view(refused, locale, now))
   })
 
   app.post('/proposals/:id/approve', zv('json', decisionBody), async (c) => {
@@ -210,7 +212,7 @@ export function createChatSettingsRoutes(
     const id = proposal._id.toHexString()
 
     if (proposal.status === 'open' && proposal.expiresAt <= now) {
-      await answer(conversation, proposal, body.requestId, decisionText(proposal, 'expired'))
+      await answer(conversation, proposal, body.requestId, 'expired', locale)
       throw new AppError(410, 'chat_settings_expired', 'This proposal expired: nothing changed')
     }
     const claimed = await deps.store.claim(
@@ -255,7 +257,7 @@ export function createChatSettingsRoutes(
       current.botId !== claimed.botId
     ) {
       await settle(id, 'failed', { status: 409, code: 'changed_since_proposed' })
-      await answer(conversation, claimed, body.requestId, decisionText(claimed, 'changed'))
+      await answer(conversation, claimed, body.requestId, 'changed', locale)
       throw new AppError(
         409,
         'chat_settings_changed',
@@ -275,7 +277,8 @@ export function createChatSettingsRoutes(
       conversation,
       claimed,
       body.requestId,
-      decisionText(claimed, ok ? 'done' : 'failed'),
+      ok ? 'done' : 'failed',
+      locale,
     )
 
     logEvent('info', 'mexerica.chat_settings.decided', {

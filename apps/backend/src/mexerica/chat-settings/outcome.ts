@@ -25,28 +25,46 @@ export function view(proposal: SettingProposal, locale: string | undefined, now:
   }
 }
 
-/**
- * What the Bot is told about the card, always written by the server. It names only the setting's
- * fixed id, never a value a person or a Bot typed: the values stay in the card, as data.
- */
-export function decisionText(
-  proposal: SettingProposal,
-  outcome: 'done' | 'failed' | 'refused' | 'expired' | 'changed',
-): string {
-  const setting = proposal.setting
+type Outcome = 'done' | 'failed' | 'refused' | 'expired' | 'changed'
 
-  switch (outcome) {
-    case 'done':
-      return `The person authorized the proposed change to ${setting} in the card, and it is done. Read the settings again if you need the new value.`
-    case 'refused':
-      return `The person chose to keep ${setting} as it is: nothing changed.`
-    case 'expired':
-      return 'The proposal expired before it was authorized: nothing changed. Propose it again if they still want it.'
-    case 'changed':
-      return `${setting} changed since you proposed it, or the card was closed: nothing changed. Read it again and propose anew if they still want it.`
-    case 'failed':
-      return `The person authorized the proposed change to ${setting}, but Mexerica refused it: nothing changed. Tell them to try it in the app's settings.`
-  }
+const DECISION_TEXT: Record<'en' | 'pt' | 'es', Record<Outcome, string>> = {
+  en: {
+    done: 'Authorized in the card: {setting} was changed.',
+    failed: 'Authorized in the card, but Mexerica could not change {setting}: nothing changed.',
+    refused: 'Kept as it is: nothing changed in {setting}.',
+    expired: 'The card expired before it was authorized: nothing changed.',
+    changed: '{setting} changed since it was proposed: nothing changed.',
+  },
+  pt: {
+    done: 'Autorizado no cartão: a mudança em {setting} foi feita.',
+    failed: 'Autorizado no cartão, mas o Mexerica não conseguiu alterar {setting}: nada mudou.',
+    refused: 'Mantido como está: nada mudou em {setting}.',
+    expired: 'O cartão venceu antes da autorização: nada mudou.',
+    changed: '{setting} mudou depois da proposta: nada mudou.',
+  },
+  es: {
+    done: 'Autorizado en la tarjeta: se cambió {setting}.',
+    failed: 'Autorizado en la tarjeta, pero Mexerica no pudo cambiar {setting}: no cambió nada.',
+    refused: 'Se mantuvo como está: no cambió nada en {setting}.',
+    expired: 'La tarjeta venció antes de autorizarse: no cambió nada.',
+    changed: '{setting} cambió después de la propuesta: no cambió nada.',
+  },
+}
+
+/**
+ * The card's answer, always written by the server: the person sees it in the conversation and the
+ * Bot is woken with it, so it is plain words in the person's language. It names only the setting's
+ * fixed label, never a value a person or a Bot typed: the values stay in the card, as data.
+ */
+export function decisionText(proposal: SettingProposal, outcome: Outcome, locale?: string): string {
+  const lang = (locale ?? '').toLowerCase()
+  const texts = lang.startsWith('pt')
+    ? DECISION_TEXT.pt
+    : lang.startsWith('es')
+      ? DECISION_TEXT.es
+      : DECISION_TEXT.en
+
+  return texts[outcome].replace('{setting}', labelOf(proposal.setting, locale))
 }
 
 /** Runs the screen route with the headers that carry the person's own session. */
