@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
@@ -8,7 +8,7 @@ import { openSessionValue, SessionKeyError, sealSessionValue } from './session-c
 
 import type { SealedValue, SessionSealKeys } from './session-crypto'
 
-/** The inbox's stored shapes and the sealing helpers; the reads and writes are in `inbox.ts`. */
+/** The inbox's stored shapes and helpers; the reads and writes are in `inbox.ts`. */
 export type InboxIncoming = {
   id: string
   chat: string
@@ -41,15 +41,28 @@ export type MessageView = {
 }
 
 /**
- * One chat of a bot. `key` is a keyed hash of the chat address under the key `keyId`; after a
- * key rotation the sweep moves it to the new key (`rekey`). `touchedAt` is when a message last
- * arrived here, which retention reads; `lastAt` is the newest message time, for sorting.
+ * One inbox of a bot. A bot has at most one live inbox; deleting it (or the bot) retires it in
+ * one write, and the data of a retired inbox is deleted by the sweep until none is left, so a
+ * crash halfway never leaves it behind and a new inbox of the same bot is never touched. `key` is
+ * the inbox's own random hash key, sealed with the session key: contacts are found by a hash
+ * that a key rotation never changes.
  */
-export type ContactDoc = {
+export type InboxDoc = {
   _id: ObjectId
   botId: string
+  key: SealedValue
+  retired: boolean
+  retiredAt: Date | null
+  cleanedAt: Date | null
+  createdAt: Date
+}
+
+/** `touchedAt`: when a message last arrived, which retention reads; `lastAt`: newest message. */
+export type ContactDoc = {
+  _id: ObjectId
+  inboxId: ObjectId
+  botId: string
   key: string
-  keyId: string
   sealed: SealedValue
   group: boolean
   marked: boolean
@@ -61,6 +74,7 @@ export type ContactDoc = {
 
 export type MessageDoc = {
   _id: ObjectId
+  inboxId: ObjectId
   botId: string
   contactId: ObjectId
   waId: string
@@ -77,6 +91,7 @@ export const PAGE_LIMIT = 100
 /** The longest retention a bot can pick; anything older goes even without a sweep. */
 export const MAX_RETENTION_DAYS = 90
 
+export const inboxes = () => db().collection<InboxDoc>('mexerica_whatsapp_inboxes')
 export const inboxContacts = () => db().collection<ContactDoc>('mexerica_whatsapp_contacts')
 export const inboxMessages = () => db().collection<MessageDoc>('mexerica_whatsapp_messages')
 
@@ -84,12 +99,16 @@ let indexes: Promise<unknown> | undefined
 
 export function readyInbox(): Promise<unknown> {
   indexes ??= Promise.all([
-    inboxContacts().createIndex({ botId: 1, key: 1 }, { unique: true }),
-    inboxContacts().createIndex({ botId: 1, lastAt: -1, _id: -1 }),
-    inboxContacts().createIndex({ botId: 1, keyId: 1 }),
-    inboxMessages().createIndex({ botId: 1, waId: 1 }, { unique: true }),
-    inboxMessages().createIndex({ botId: 1, contactId: 1, at: -1, _id: -1 }),
-    inboxMessages().createIndex({ botId: 1, 'sealed.keyId': 1 }),
+    inboxes().createIndex(
+      { botId: 1 },
+      { unique: true, partialFilterExpression: { retired: false } },
+    ),
+    inboxes().createIndex({ retired: 1, cleanedAt: 1 }),
+    inboxContacts().createIndex({ inboxId: 1, key: 1 }, { unique: true }),
+    inboxContacts().createIndex({ inboxId: 1, lastAt: -1, _id: -1 }),
+    inboxMessages().createIndex({ contactId: 1, fromMe: 1, waId: 1 }, { unique: true }),
+    inboxMessages().createIndex({ contactId: 1, at: -1, _id: -1 }),
+    inboxMessages().createIndex({ inboxId: 1, receivedAt: 1 }),
     inboxMessages().createIndex(
       { receivedAt: 1 },
       { expireAfterSeconds: MAX_RETENTION_DAYS * 86_400 },
@@ -100,12 +119,6 @@ export function readyInbox(): Promise<unknown> {
   })
 
   return indexes
-}
-
-export function contactKey(key: Buffer, botId: string, chat: string): string {
-  return createHmac('sha256', key)
-    .update(`mexerica-whatsapp-contact\n${botId}\n${chat}`)
-    .digest('hex')
 }
 
 export const isDuplicate = (error: unknown) => (error as { code?: unknown })?.code === 11000
@@ -124,7 +137,8 @@ export function open<T>(
   }
 }
 
-/** A sealed value opens only for its own contact, and a message only in its own contact. */
+/** A sealed value opens only in its own inbox and contact, and a message only as itself. */
+export const inboxKeyContext = (inboxId: ObjectId) => `inbox-key:${inboxId.toHexString()}`
 export const contactContext = (botId: string, contactId: ObjectId) =>
   `inbox-contact:${botId}:${contactId.toHexString()}`
 export const messageContext = (botId: string, contactId: ObjectId, waId: string) =>
@@ -132,6 +146,24 @@ export const messageContext = (botId: string, contactId: ObjectId, waId: string)
 
 export type ContactSecret = { chat: string; name?: string }
 export type MessageSecret = { text?: string; sender?: string; senderName?: string }
+
+export function contactKey(inboxKey: Buffer, chat: string): string {
+  return createHmac('sha256', inboxKey).update(`mexerica-whatsapp-contact\n${chat}`).digest('hex')
+}
+
+export const newInboxKey = (keys: SessionSealKeys, inboxId: ObjectId) =>
+  sealSessionValue(keys, inboxKeyContext(inboxId), randomBytes(32).toString('base64'))
+
+export function openInboxKey(keys: SessionSealKeys, inbox: InboxDoc): Buffer | null {
+  try {
+    const plain = openSessionValue(keys, inboxKeyContext(inbox._id), inbox.key).plaintext
+
+    return Buffer.from(plain, 'base64')
+  } catch (error) {
+    if (error instanceof SessionKeyError) return null
+    throw error
+  }
+}
 
 export function parseObjectId(id: string): ObjectId | null {
   return /^[a-f0-9]{24}$/.test(id) ? new ObjectId(id) : null

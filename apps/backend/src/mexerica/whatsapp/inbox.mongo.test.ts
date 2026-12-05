@@ -1,13 +1,12 @@
 import { randomBytes } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
 
-import { contactContext, contactKey, PAGE_LIMIT, parseCursor } from './inbox-docs'
-import { inboxContacts, inboxMessages, mongoInbox } from './inbox'
-import { sealSessionValue, sessionSealKeys } from './session-crypto'
+import { inboxContacts, inboxes, inboxMessages, mongoInbox } from './inbox'
+import { PAGE_LIMIT, parseCursor } from './inbox-docs'
+import { sessionSealKeys } from './session-crypto'
 
 import type { InboxIncoming } from './inbox'
 
@@ -47,6 +46,7 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
   })
 
   afterAll(async () => {
+    await inboxes().deleteMany({ botId: { $in: bots } })
     await inboxMessages().deleteMany({ botId: { $in: bots } })
     await inboxContacts().deleteMany({ botId: { $in: bots } })
     await closeDb()
@@ -158,7 +158,7 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
     expect(texts).toEqual([null])
   })
 
-  test('after a rotation the sweep re-seals everything: the new key alone reads it all', async () => {
+  test('after a rotation the sweep re-seals everything: the new key alone reads it all, same contact', async () => {
     const bot = newBot()
 
     await mongoInbox(onlyA).receive(bot, message(), now)
@@ -181,43 +181,54 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
     expect((await onlyB.contacts(bot)).contacts).toHaveLength(1)
   })
 
-  test('a contact split during a rotation becomes one again, without duplicate messages', async () => {
+  test('the same message id in two chats is two messages; a repeat in one chat is one', async () => {
     const bot = newBot()
-    const keys = sessionSealKeys(keyB, keyA)
-    const old = await mongoInbox(onlyA)
-    const shared = message()
+    const inbox = mongoInbox(onlyA)
+    const id = 'SAMEID0001'
 
-    await old.receive(bot, shared, now)
-    const [first] = await inboxContacts().find({ botId: bot }).toArray()
+    expect(await inbox.receive(bot, message({ id }), now)).toBe(true)
+    expect(
+      await inbox.receive(bot, message({ id, chat: '5511900003333@s.whatsapp.net' }), now),
+    ).toBe(true)
+    expect(await inbox.receive(bot, message({ id }), now)).toBe(false)
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(2)
+  })
 
-    await inboxContacts().updateOne({ _id: first!._id }, { $set: { marked: true } })
-    const twinId = new ObjectId()
+  test('a deleted inbox stays deleted: a new one starts empty and a crash halfway is finished', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
 
-    await inboxContacts().insertOne({
-      ...first!,
-      _id: twinId,
-      key: contactKey(keys.current.key, bot, maria),
-      keyId: keys.current.id,
-      marked: false,
-      sealed: sealSessionValue(keys, contactContext(bot, twinId), JSON.stringify({ chat: maria })),
+    await inbox.receive(bot, message(), now)
+    const old = await inboxes().findOne({ botId: bot, retired: false })
+
+    await inbox.wipe(bot)
+    expect((await inbox.contacts(bot)).contacts).toEqual([])
+    await inbox.receive(bot, message({ text: 'na caixa nova' }), now)
+    const fresh = await inboxes().findOne({ botId: bot, retired: false })
+
+    expect(fresh?._id.equals(old!._id)).toBe(false)
+    // A copy that retired the new inbox and stopped before deleting its data.
+    await inboxes().updateOne({ _id: fresh!._id }, { $set: { retired: true, retiredAt: now } })
+    expect(await inboxMessages().countDocuments({ inboxId: fresh!._id })).toBe(1)
+    await inbox.expire(newBot(), 30, now)
+    expect(await inboxMessages().countDocuments({ inboxId: fresh!._id })).toBe(0)
+    expect(await inboxContacts().countDocuments({ inboxId: fresh!._id })).toBe(0)
+  })
+
+  test('a delivery that lands while the inbox is deleted takes its write back', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(bot, message(), now)
+    const late = await inbox.receive(bot, message({ text: 'atrasada' }), now, async () => {
+      await inbox.wipe(bot)
+
+      return true
     })
-    const rotated = mongoInbox(() => keys)
 
-    expect(await rotated.receive(bot, shared, now)).toBe(false)
-    await rotated.receive(bot, message({ text: 'na gêmea' }), now)
-    await rotated.expire(bot, 30, now)
-    const { contacts } = await mongoInbox(() => sessionSealKeys(keyB)).contacts(bot)
-
-    expect(contacts).toHaveLength(1)
-    expect(contacts[0]).toMatchObject({ id: twinId.toHexString(), marked: true, unread: 2 })
-    const texts = (
-      await mongoInbox(() => sessionSealKeys(keyB)).messages(bot, contacts[0]!.id)
-    )?.messages.map((m) => m.text)
-
-    expect(texts?.toSorted((a, b) => (a ?? '').localeCompare(b ?? ''))).toEqual([
-      'na gêmea',
-      'segredo da Maria',
-    ])
+    expect(late).toBe(false)
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
+    expect(await inboxContacts().countDocuments({ botId: bot })).toBe(0)
   })
 
   test('pages never skip messages that share a second', async () => {
