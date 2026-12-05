@@ -34,6 +34,8 @@ export type ComposioConnection = {
   migratedName?: { name?: string; number?: number }
   /** A team connection's members whose bots may use it; empty or missing: no one. */
   memberAllowList?: string[]
+  /** The team entry each listed member had when listed: once they leave, even if they come back, they are out. */
+  listedAs?: Record<string, number>
   /** When the administrator who authorized a team connection left; it waits for a reconnection. */
   orphanedAt?: Date
   /** Who authorized a team connection, kept apart so no server reads the row as their own. */

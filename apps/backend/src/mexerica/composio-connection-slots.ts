@@ -49,6 +49,16 @@ export async function holdTeamRow(teamId: string, session: ClientSession) {
   await members().updateOne({ _id: teamRowId(teamId) }, { $inc: { revision: 1 } }, { session })
 }
 
+/**
+ * Holds these members' rows, in one order, in the caller's transaction: a removal marked
+ * meanwhile waits for it, or makes it start over and see the mark.
+ */
+export async function holdMemberRows(userIds: string[], session: ClientSession) {
+  for (const id of [...new Set(userIds.map(normalizeId))].sort((a, b) => a.localeCompare(b))) {
+    await members().updateOne({ _id: id }, { $inc: { revision: 1 } }, { session, upsert: true })
+  }
+}
+
 /** A transaction that holds the team's row, so its connections' count and lists do not interleave. */
 export async function withTeamRow(teamId: string, body: (session: ClientSession) => Promise<void>) {
   await members().updateOne(

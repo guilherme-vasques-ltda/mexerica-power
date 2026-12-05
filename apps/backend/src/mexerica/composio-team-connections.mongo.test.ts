@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
-import { ObjectId } from 'mongodb'
+import { Collection, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
@@ -579,6 +579,98 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     expect(executed).toEqual([accountId])
   })
 
+  test('whoever only asked to delete their account reads no team connection, with names on or off', async () => {
+    const { id } = await teamConnection()
+    const requests = db().collection('account_deletion_requests')
+    const listed = async (userId: string, role: 'ADMINISTRATOR' | 'EDITOR') =>
+      (
+        (await (await teamApp(userId, role).request('/c/team')).json()) as {
+          connections: { id: string }[]
+        }
+      ).connections.map((each) => each.id)
+
+    await listMembers(id, [member])
+    try {
+      for (const names of [true, false]) {
+        flags.mexericaConnectionNames = names
+        expect(await listed(admin, 'ADMINISTRATOR')).toEqual([id])
+        expect(await listed(member, 'EDITOR')).toEqual([id])
+        for (const [leaving, role] of [
+          [admin, 'ADMINISTRATOR'],
+          [member, 'EDITOR'],
+        ] as const) {
+          await requests.insertOne({ _id: leaving, status: 'requested' } as never)
+          try {
+            expect(await listed(leaving, role)).toEqual([])
+          } finally {
+            await requests.deleteOne({ _id: leaving } as never)
+          }
+        }
+      }
+    } finally {
+      flags.mexericaConnectionNames = true
+    }
+  })
+
+  test('race: a member whose account is erased while being listed is not left on the list', async () => {
+    const { id } = await teamConnection()
+    const original = Reflect.get(Collection.prototype, 'findOneAndUpdate') as (
+      ...args: unknown[]
+    ) => unknown
+    let erasure: Promise<unknown> | undefined
+    let status: number | undefined
+
+    Collection.prototype.findOneAndUpdate = function (this: Collection, ...args: unknown[]) {
+      if (!erasure && this.collectionName === 'mexerica_composio_connections') {
+        erasure = store.removeAll(member)
+
+        return new Promise((resolve) => setTimeout(resolve, 300)).then(() =>
+          original.apply(this, args as never),
+        )
+      }
+
+      return original.apply(this, args as never)
+    } as never
+    try {
+      status = (await listMembers(id, [member])).status
+    } finally {
+      Collection.prototype.findOneAndUpdate = original as never
+    }
+    await erasure
+    try {
+      expect([200, 400]).toContain(status)
+      const row = await composioConnections().findOne({ _id: new ObjectId(id) })
+
+      expect(row?.memberAllowList ?? []).toEqual([])
+      expect(row?.listedAs?.[member]).toBeUndefined()
+    } finally {
+      await db()
+        .collection('mexerica_composio_members')
+        .updateOne({ _id: member } as never, { $unset: { removedAt: '' } })
+    }
+  })
+
+  test('a member who left and joined again is no longer listed until listed again', async () => {
+    config.byos.mexericaConnectionNames = true
+    const { id, accountId } = await teamConnection()
+
+    await listMembers(id, [member])
+    await release(id)
+    await nameIt(id, 'Ops')
+    expect(await errorCode(run(id))).toBe('ran')
+    expect(await namedIds(member)).toEqual([id])
+
+    await seedMembers([{ userId: admin }, { userId: member, ended: true }, { userId: member }])
+    expect(await errorCode(run(id))).toBe('connection_policy_denied')
+    expect(await listedTeamConnections(team, member)).toEqual([])
+    expect(await namedIds(member)).toEqual([])
+
+    expect((await listMembers(id, [member])).status).toBe(200)
+    expect(await errorCode(run(id))).toBe('ran')
+    expect(await namedIds(member)).toEqual([id])
+    expect(executed).toEqual([accountId, accountId])
+  })
+
   test('once its administrator is out of the team, no bot reaches it, even before the departure runs', async () => {
     const { id } = await teamConnection()
 
@@ -818,6 +910,9 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     await store.removeAll(member)
 
     expect(await composioConnections().countDocuments({ memberAllowList: member })).toBe(0)
+    expect(
+      await composioConnections().countDocuments({ [`listedAs.${member}`]: { $exists: true } }),
+    ).toBe(0)
     expect(
       (await composioConnections().findOne({ _id: new ObjectId(id) }))?.memberAllowList,
     ).toEqual([])

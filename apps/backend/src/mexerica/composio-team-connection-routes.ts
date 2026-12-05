@@ -8,7 +8,7 @@ import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth/core'
 
 import { toolkitSlug } from './composio-catalog'
-import { withTeamRow } from './composio-connection-slots'
+import { holdMemberRows, withTeamRow } from './composio-connection-slots'
 import { composioConnections } from './composio-connections'
 import { membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
 import { queueRevocation } from './composio-revocation-queue'
@@ -106,6 +106,9 @@ export function createTeamConnectionRoutes(deps: {
     const teamId = c.get('teamId')
     const userId = c.get('userId')
     const role = c.get('teamRole')
+
+    // Someone whose account is on its way out reads nothing here, not even as an administrator.
+    if ((await leavingAmong([userId])).size) return c.json({ version: 1 as const, connections: [] })
     const rows =
       role === 'ADMINISTRATOR'
         ? await composioConnections()
@@ -154,18 +157,28 @@ export function createTeamConnectionRoutes(deps: {
 
     if (!ObjectId.isValid(id)) throw notFound()
     await withTeamRow(teamId, async (session) => {
+      await holdMemberRows(listed, session)
       const doc = await teamMembers(teamId, session)
-
       const leaving = await leavingAmong(listed, session)
+      const listedAs: Record<string, number> = {}
 
-      if (
-        listed.some((member) => membershipIn(doc, member).state !== 'active' || leaving.has(member))
-      ) {
-        throw new AppError(400, 'composio_team_member_unknown', 'Only team members can be listed')
+      for (const member of listed) {
+        const membership = membershipIn(doc, member)
+
+        if (membership.state !== 'active' || leaving.has(member)) {
+          throw new AppError(400, 'composio_team_member_unknown', 'Only team members can be listed')
+        }
+        listedAs[member] = membership.generation
       }
       updated = await composioConnections().findOneAndUpdate(
         { _id: new ObjectId(id), teamId, space: 'team' },
-        { $set: { memberAllowList: listed, updatedAt: new Date() } },
+        {
+          $set: {
+            memberAllowList: listed,
+            listedAs,
+            updatedAt: new Date(),
+          },
+        },
         { session, returnDocument: 'after' },
       )
     })

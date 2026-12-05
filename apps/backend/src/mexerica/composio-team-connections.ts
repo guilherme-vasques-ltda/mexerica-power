@@ -17,23 +17,34 @@ export const teamConnectionsOn = (flags: TeamFlags = config.byos) =>
 
 type TeamFields = Pick<
   ComposioConnection,
-  'space' | 'authorizedBy' | 'membership' | 'memberAllowList' | 'orphanedAt'
+  'space' | 'authorizedBy' | 'membership' | 'memberAllowList' | 'listedAs' | 'orphanedAt'
 >
 type TeamDoc = Awaited<ReturnType<typeof teamMembers>>
 
+/** The member is listed under the team entry they have now, not one that ended. */
+function listedNow(doc: TeamDoc, userId: string, row: Partial<TeamFields>) {
+  const member = membershipIn(doc, userId)
+
+  return (
+    (row.memberAllowList ?? []).includes(userId) &&
+    member.state === 'active' &&
+    row.listedAs?.[userId] === member.generation
+  )
+}
+
 /**
- * A member's bot reaches a team connection only while the member is listed and still in the
- * team, and the administrator who authorized it is still in it with the same entry.
+ * A member's bot reaches a team connection only while the member is listed in the entry they
+ * still have in the team, and the administrator who authorized it is still in it with the same
+ * entry.
  */
 function usableIn(doc: TeamDoc, ownerUserId: string, row: Partial<TeamFields>) {
   if (row.space !== 'team' || row.orphanedAt || !row.authorizedBy) return false
   const owner = normalizeId(ownerUserId)
 
-  if (!(row.memberAllowList ?? []).includes(owner)) return false
-  const member = membershipIn(doc, owner)
+  if (!listedNow(doc, owner, row)) return false
   const authorizer = membershipIn(doc, row.authorizedBy)
 
-  return member.state === 'active' && authorizer.state === 'active' && inMembership(row, authorizer)
+  return authorizer.state === 'active' && inMembership(row, authorizer)
 }
 
 /**
@@ -139,6 +150,7 @@ export async function composioTeamNameSource(
             identity: 1,
             createdAt: 1,
             memberAllowList: 1,
+            listedAs: 1,
             authorizedBy: 1,
           },
           sort: { createdAt: 1 },
@@ -151,6 +163,7 @@ export async function composioTeamNameSource(
     label,
     load: async () => {
       const rows = await load()
+      const doc = admin ? null : await teamMembers(team)
       // Someone leaving sees no name, and no member sees one whose administrator is leaving.
       const leaving = await leavingAmong([
         user,
@@ -158,9 +171,7 @@ export async function composioTeamNameSource(
       ])
       const seen = (row: (typeof rows)[number]) =>
         !leaving.has(user) &&
-        (admin ||
-          ((row.memberAllowList ?? []).includes(user) &&
-            !leaving.has(normalizeId(row.authorizedBy ?? ''))))
+        (admin || (listedNow(doc, user, row) && !leaving.has(normalizeId(row.authorizedBy ?? ''))))
 
       return rows.map((row) => ({
         id: row._id.toHexString(),

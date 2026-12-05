@@ -273,7 +273,7 @@ export async function closeAuthorizedBy(userId: string) {
     if (closed.length) await pullNames(closed, session)
     await composioConnections().updateMany(
       { memberAllowList: id },
-      { $pull: { memberAllowList: id } },
+      { $pull: { memberAllowList: id }, $unset: { [`listedAs.${id}`]: '' } },
       { session },
     )
   })
