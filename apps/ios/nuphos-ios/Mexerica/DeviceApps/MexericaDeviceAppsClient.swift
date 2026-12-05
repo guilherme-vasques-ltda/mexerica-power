@@ -20,8 +20,11 @@ final class MexericaDeviceAppsClient {
 
     private typealias Wire = MexericaDeviceAppsWire
     private var running: Running?
+    /// This iPhone's id on the server once registered: the device the screen's grants name.
+    private(set) var installationId: String?
+    private var installedFor: String?
+    let runner = MexericaDeviceAppsRunner()
     private var task: Task<Void, Never>?
-    private let runner = MexericaDeviceAppsRunner()
 
     /// Starts for a signed-in person in the foreground; stops for anything else.
     func update(_ next: Running?) {
@@ -30,6 +33,7 @@ final class MexericaDeviceAppsClient {
         task = nil
         running = next
         guard let next else { return }
+        if next.userId != installedFor { installationId = nil }
         task = Task { await self.serve(next) }
     }
 
@@ -45,6 +49,8 @@ final class MexericaDeviceAppsClient {
 
     private func serve(_ person: Running) async {
         guard await supported(person.token), !Task.isCancelled, var install = await register(person) else { return }
+        installationId = install.id
+        installedFor = person.userId
         var pause: Duration = .seconds(2)
         var renewed = false
         while !Task.isCancelled {
@@ -59,6 +65,7 @@ final class MexericaDeviceAppsClient {
                     renewed = true
                     guard let again = await register(person) else { return }
                     install = again
+                    installationId = again.id
                     continue
                 }
                 // Removed, the feature went off, the session ended or the secret is no longer this

@@ -1,0 +1,211 @@
+#if os(iOS) && !NUPHOS_SHARE_EXTENSION
+import SwiftUI
+import UIKit
+
+/// "Device apps" → "This iPhone" in the connector catalog (MEP-194): what each of the person's Bots
+/// may do with this iPhone's apps. Three things stay apart on every row: what iOS allows, what this
+/// Bot may do, and whether it works now. iOS's own prompt comes only from the row's button, with
+/// the app in front; a Bot's call never raises it. Nothing shows when the server does not offer
+/// device apps for iPhones, and Notes never shows here.
+@MainActor
+@Observable
+final class MexericaDeviceAppsScreen {
+    typealias Model = MexericaDeviceAppsModel
+
+    private(set) var offers: [Model.Offer] = []
+    private(set) var bots: [AgentConversation] = []
+    var botId = ""
+    private(set) var grants: [Model.Grant] = []
+    private(set) var system: [String: String] = [:]
+    private(set) var deviceId: String?
+    private(set) var busy: String?
+    var failure: String?
+
+    private var token: String?
+
+    func load(token: String?, teamId: String) async {
+        self.token = token
+        guard let token, !teamId.isEmpty,
+              let data = try? await AgentChatAPI.send(
+                  "GET", MexericaDeviceAppsWire.capabilitiesPath, token: token, body: Optional<Int>.none, timeout: 15)
+        else { offers = []; return }
+        offers = Model.offers(data)
+        guard !offers.isEmpty else { return }
+        let page = try? await NuphosAPI.conversations(token: token, teamId: teamId, limit: 100, bots: true)
+        bots = (page?.conversations ?? []).filter { $0.isBot && $0.isOwner != false }
+        if !bots.contains(where: { $0.sessionId == botId }) { botId = bots.first?.sessionId ?? "" }
+        await revalidate()
+    }
+
+    /// What iOS allows and this Bot's grants, read again whenever the app comes back to the front.
+    func revalidate() async {
+        system = MexericaDeviceAppsClient.shared.runner.systemStatus()
+        deviceId = MexericaDeviceAppsClient.shared.installationId
+        guard let token, !offers.isEmpty, !botId.isEmpty else { grants = []; return }
+        let data = try? await AgentChatAPI.send(
+            "GET", Model.grantsPath, query: [URLQueryItem(name: "botId", value: botId)], token: token,
+            body: Optional<Int>.none, timeout: 15)
+        grants = data.map(Model.grants) ?? []
+    }
+
+    var rows: [Model.Row] {
+        offers.map { Model.row($0, system: system, grants: grants, botId: botId, deviceId: deviceId) }
+    }
+
+    func set(_ app: String, _ access: Model.Access) async {
+        guard let token, let deviceId, !botId.isEmpty else {
+            failure = String(localized: "Could not change this access")
+            return
+        }
+        busy = app
+        defer { busy = nil }
+        struct Raw: Encodable {
+            let botId, deviceId, app, access: String
+        }
+        do {
+            _ = try await AgentChatAPI.send(
+                "PUT", Model.grantsPath, token: token,
+                body: Raw(botId: botId, deviceId: deviceId, app: app, access: access.rawValue), timeout: 15)
+        } catch {
+            failure = String(localized: "Could not change this access")
+        }
+        await revalidate()
+    }
+
+    /// iOS's prompt, only from the button and only with the app active.
+    func ask(_ app: String, active: Bool) async {
+        guard active, UIApplication.shared.applicationState == .active else {
+            failure = String(localized: "Open Mexerica and try again")
+            return
+        }
+        busy = app
+        defer { busy = nil }
+        _ = await MexericaDeviceAppsClient.shared.runner.requestAccess(app)
+        await revalidate()
+    }
+}
+
+struct MexericaDeviceAppsSection: View {
+    let screen: MexericaDeviceAppsScreen
+
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if !screen.offers.isEmpty {
+            Section {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("This iPhone", systemImage: "iphone").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.heading)
+                    Text("Let a Bot use apps on this iPhone, only in its private chat with you. iOS asks once, only when you tap.")
+                        .font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                }
+                if screen.bots.isEmpty {
+                    Text("Create a Bot first to let it use apps on this iPhone.")
+                        .font(Theme.Text.secondary).foregroundStyle(Theme.muted)
+                } else {
+                    Picker("Bot", selection: Binding(get: { screen.botId }, set: { id in
+                        screen.botId = id
+                        Task { await screen.revalidate() }
+                    })) {
+                        ForEach(screen.bots, id: \.sessionId) { bot in Text(bot.displayTitle).tag(bot.sessionId) }
+                    }
+                    ForEach(screen.rows, id: \.app) { row in rowView(row) }
+                }
+            } header: {
+                Text("Device apps")
+            }
+            .listRowBackground(Theme.surface)
+        }
+    }
+
+    @ViewBuilder
+    private func rowView(_ row: MexericaDeviceAppsModel.Row) -> some View {
+        let name = MexericaDeviceAppsLabels.app(row.app)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(name).font(.system(size: 15)).foregroundStyle(Theme.heading)
+                Spacer(minLength: 8)
+                if screen.busy == row.app { ProgressView().controlSize(.small) }
+                Picker(selection: Binding(get: { row.access }, set: { access in Task { await screen.set(row.app, access) } })) {
+                    ForEach(row.choices, id: \.self) { Text(MexericaDeviceAppsLabels.access($0)).tag($0) }
+                } label: {
+                    Text(name)
+                }
+                .labelsHidden()
+                .disabled(screen.busy != nil || screen.deviceId == nil)
+                .accessibilityLabel(String(localized: "What this Bot can do in \(name)"))
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(MexericaDeviceAppsLabels.system(row.system))
+                Text(MexericaDeviceAppsLabels.available(row))
+                if row.asksEveryTime { Text("Asks you every time") }
+            }
+            .font(Theme.Text.caption).foregroundStyle(Theme.muted)
+            .accessibilityElement(children: .combine)
+            HStack(spacing: 16) {
+                if row.canAsk {
+                    Button("Allow in iOS") { Task { await screen.ask(row.app, active: phase == .active) } }
+                        .disabled(screen.busy != nil)
+                }
+                if row.needsSettings {
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                }
+                if row.canRevoke {
+                    Button("Revoke", role: .destructive) { Task { await screen.set(row.app, .none) } }
+                        .disabled(screen.busy != nil)
+                        .accessibilityLabel(String(localized: "Revoke \(name) for this Bot"))
+                }
+            }
+            .buttonStyle(.borderless)
+            .font(.system(size: 14, weight: .medium))
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// Loads the section, and reads it again each time the app comes back to the front.
+private struct MexericaDeviceAppsScreenLink: ViewModifier {
+    let screen: MexericaDeviceAppsScreen
+    let teamId: String
+
+    @Environment(AuthSession.self) private var auth
+    @Environment(\.scenePhase) private var phase
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: teamId) { await screen.load(token: auth.token, teamId: teamId) }
+            .onChange(of: phase) { _, now in
+                if now == .active { Task { await screen.revalidate() } }
+            }
+            .alert(
+                screen.failure ?? "",
+                isPresented: Binding(get: { screen.failure != nil }, set: { if !$0 { screen.failure = nil } })
+            ) {
+                Button("OK") { screen.failure = nil }
+            }
+    }
+}
+
+extension View {
+    func mexericaDeviceAppsScreen(_ screen: MexericaDeviceAppsScreen, teamId: String) -> some View {
+        modifier(MexericaDeviceAppsScreenLink(screen: screen, teamId: teamId))
+    }
+}
+#else
+import SwiftUI
+
+/// The share extension has no device apps screen: the catalog it shares code with shows nothing.
+@MainActor
+final class MexericaDeviceAppsScreen {}
+
+struct MexericaDeviceAppsSection: View {
+    let screen: MexericaDeviceAppsScreen
+    var body: some View { EmptyView() }
+}
+
+extension View {
+    func mexericaDeviceAppsScreen(_ screen: MexericaDeviceAppsScreen, teamId: String) -> some View { self }
+}
+#endif

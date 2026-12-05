@@ -142,5 +142,16 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaSetBotReactions', on),
     mexericaDeviceAppsCapabilities: () =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsCapabilities'),
+    mexericaDeviceAppsGrants: (botId: string) =>
+      ipcRenderer.invoke('agent:mexericaDeviceAppsGrants', botId),
+    mexericaDeviceAppsSetGrant: (input: unknown) =>
+      ipcRenderer.invoke('agent:mexericaDeviceAppsSetGrant', input),
+    mexericaDeviceAppsDecide: (cardId: string, decision: string) =>
+      ipcRenderer.invoke('agent:mexericaDeviceAppsDecide', cardId, decision),
+    mexericaDeviceAppsThisMac: () => ipcRenderer.invoke('agent:mexericaDeviceAppsThisMac'),
+    mexericaDeviceAppsRequestAccess: (app: string) =>
+      ipcRenderer.invoke('agent:mexericaDeviceAppsRequestAccess', app),
+    mexericaDeviceAppsOpenSettings: (app: string) =>
+      ipcRenderer.invoke('agent:mexericaDeviceAppsOpenSettings', app),
   }
 }

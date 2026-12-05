@@ -176,6 +176,7 @@ export const TeamHomeBindFlow = forwardRef<
         open={addOpen}
         onClose={() => setAddOpen(false)}
         onPick={(key) => handlePickIntegration(key)}
+        teamId={teamId}
       />
       <TeamHomeBindDialogs
         teamId={teamId}

@@ -1,6 +1,7 @@
 // The cards a bot's device app change or location read waits on (MEP-194), in a collection of
 // Mexerica's own. Only the person, in the app, answers one; each answer is used once. A card
 // keeps only who, where and its state, never what it changes, and is gone soon after it expires.
+// What it shows names the app, the operation and the device, never the call's arguments.
 import { db } from '@/lib/db'
 
 import type { DeviceAppId } from './types'
@@ -9,7 +10,6 @@ export type DeviceAppCard = {
   app: DeviceAppId
   operation: string
   device: string
-  arguments: Record<string, unknown>
 }
 
 export type DeviceAppCardStatus = 'open' | 'approved' | 'rejected' | 'consumed' | 'expired'

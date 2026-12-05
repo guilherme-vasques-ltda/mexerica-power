@@ -38,6 +38,7 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Mexeri
 "$test_dir/mexerica-no-redirect-tests"
 # The iPhone's side of the device apps contract, both ways (MEP-194).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsWire.swift \
+  nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsModel.swift \
   tests/MexericaDeviceAppsTests.swift -o "$test_dir/mexerica-device-apps-tests"
 "$test_dir/mexerica-device-apps-tests"
 swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"
