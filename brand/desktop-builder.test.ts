@@ -75,9 +75,10 @@ test('the assisted installer keeps the install mode and restarts the app when it
   )
   assert.match(updated('customInstall'), /isUpdated[\s\S]*SetAutoClose true/u)
   assert.match(updated('customFinishPage'), /isUpdated[\s\S]*Call StartApp[\s\S]*Abort/u)
+  assert.doesNotMatch(updated('customFinishPage'), /launchLink/u)
   assert.match(
     updated('customFinishPage'),
-    /Function StartApp[\s\S]*--updated[\s\S]*ExecShellAsUser[\s\S]*\$launchLink[\s\S]*FunctionEnd/u,
+    /Function StartApp[\s\S]*--updated[\s\S]*ExecShellAsUser\} \$0 "\$INSTDIR\\\$\{APP_EXECUTABLE_FILENAME\}"[\s\S]*FunctionEnd/u,
   )
 })
 

@@ -53,7 +53,7 @@ Cinco arquivos, todos pela **regra B** (direitos reservados, uso só dentro da M
 | Lateral e cabeçalho do instalador do Windows (BMP 164x314 e 150x57) | `brand/assets/instalador/lateral-windows.bmp`, `brand/assets/instalador/cabecalho-windows.bmp` |
 | Ilustração ao lado do formulário de entrada do Desktop              | `brand/assets/login/ilustracao-entrada.png`                                                    |
 
-- **Origem:** arte gerada pelo Google Antigravity (image-generator, modelo gemini-3.1-flash-image) para a Mexerica, em 05/12/2026, com pós-processamento em Swift/CoreGraphics (recortes e tamanhos). Os arquivos foram usados como vieram; só os dois BMP foram regravados de baixo para cima, com os mesmos pixels, porque o instalador espera esse formato.
+- **Origem:** arte gerada pelo Google Antigravity (gerador de imagens) para a Mexerica, em 05/12/2026, com pós-processamento em Swift/CoreGraphics (recortes e tamanhos). Os arquivos foram usados como vieram; só os dois BMP foram regravados de baixo para cima, com os mesmos pixels, porque o instalador espera esse formato.
 - **Sem texto e sem logo de terceiros:** as imagens não têm letras, marca nem personagem de outra empresa.
 - **Personagens:** são variações do mascote da Mexerica (as Mexeriquinhas do app, em pomar de feltro), com direitos reservados como o logo. Não ficam sob a regra A, mesmo parecendo as Mexeriquinhas.
 - **Fora do repositório:** os fundos e o banner das lojas (iPhone, iPad e Google Play), a capa de compartilhamento e as capturas das lojas feitas sobre eles seguem a mesma regra e a mesma origem, mas ficam no Drive da equipe e não neste repositório.
