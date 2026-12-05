@@ -1,6 +1,7 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isBotChat } from '@/lib/agent/db/archive'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
+import { getTeamMembership } from '@/lib/identity'
 
 import { botOfConversation } from './bots'
 import { botSpace, ensureSpace } from './files'
@@ -14,7 +15,7 @@ export type Target = { space: () => Promise<StorageSpace>; author: StorageFile['
 
 /**
  * A batch's target: the bot's private space when its owner made it in the bot's chat, or the
- * group's space when someone who may post in the group made it there; else none.
+ * group's space when a team member who may post in the group made it there; else none.
  */
 export async function targetOf(shared: boolean, group: FileTransferGroup): Promise<Target | null> {
   if (!group.sessionId) return null
@@ -38,6 +39,7 @@ export async function targetOf(shared: boolean, group: FileTransferGroup): Promi
     channel?.teamId !== teamId ||
     channel.kind !== 'channel' ||
     isBotChat(channel) ||
+    !(await getTeamMembership(group.userId, teamId)) ||
     !(await canReplyIn(channel, group.userId))
   )
     return null

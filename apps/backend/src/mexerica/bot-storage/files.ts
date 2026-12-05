@@ -4,7 +4,7 @@ import { extname } from 'node:path'
 import { MongoServerError } from 'mongodb'
 
 import { storageObjectKey } from './object-key'
-import { addUsage, movePayer } from './payer'
+import { finishReady, movePayer } from './payer'
 import { StorageSizeError } from './provider'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 
@@ -237,18 +237,22 @@ export async function receiveFile(
     if (!space) throw new BotStorageError(404, 'not_found', 'File not found')
     const provider = await providerFor(ctx, claimed.location)
     const { sha256 } = await provider.write(claimed.objectKey, body, claimed.size)
-    const ready = await storageFiles().findOneAndUpdate(
-      { _id: fileId, state: 'uploading' },
-      { $set: { state: 'ready', sha256, updatedAt: now(ctx) } },
-      { returnDocument: 'after' },
-    )
+    const ready = await finishReady(fileId, sha256, now(ctx))
 
     if (!ready) {
-      // The record went while the bytes came in: nothing points at them any more.
-      await provider.remove(claimed.objectKey).catch(() => undefined)
+      // The record went while the bytes came in: they go now, or a record the clean-up picks up on
+      // its next pass keeps them from being left behind.
+      await provider.remove(claimed.objectKey).catch(async () => {
+        await storageFiles().insertOne({
+          ...claimed,
+          _id: randomUUID(),
+          origin: { kind: 'upload' },
+          state: 'discarding',
+          updatedAt: new Date(0),
+        })
+      })
       throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
     }
-    await addUsage(space.payerUserId, ready.size, now(ctx))
 
     return ready
   } catch (error) {
