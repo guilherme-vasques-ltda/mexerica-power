@@ -130,7 +130,7 @@ test('no key, a broken key or text out of bounds never reach the provider', asyn
   expect((await send('POST', '/speech', { provider: 'elevenlabs', text: 'oi' })).status).toBe(404)
   const saved = await deps.store.get(person, 'openai')
 
-  await deps.store.mark(person, 'openai', saved!.secret, 'invalid', new Date())
+  await deps.store.mark(person, 'openai', saved!.revision, 'invalid', new Date())
   expect((await send('POST', '/speech', { provider: 'openai', text: 'oi' })).status).toBe(409)
   expect(calls.filter((call) => call.url.includes('/speech'))).toHaveLength(0)
 })

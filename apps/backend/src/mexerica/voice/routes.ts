@@ -206,7 +206,7 @@ export function createMexericaVoiceRoutes(
       c.req.raw.signal,
     ).catch(async (error: unknown) => {
       if ((error as { code?: unknown }).code === 'voice_key_invalid') {
-        await deps.store.mark(userId, provider, stored.secret, 'invalid', deps.now())
+        await deps.store.mark(userId, provider, stored.revision, 'invalid', deps.now())
       }
       throw error
     })
