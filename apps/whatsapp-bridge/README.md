@@ -62,7 +62,8 @@ message id, for 15 minutes and at most 500 of them; expired ones are dropped on
 time. On `media.upload {account, generation, chat, id, uploadUrl, maxBytes}` it
 fetches that one media itself, only over https from a WhatsApp media host
 and with no redirect, decrypts it in memory checking its MAC, refuses more
-than `maxBytes` (100 MiB at most), and PUTs it once to the signed https address the server got from its
+than `maxBytes` (100 MiB at most), answers `media_expired` when WhatsApp no
+longer has it (no re-upload is asked), and PUTs it once to the signed https address the server got from its
 provider; the address and the bytes are never logged or written to disk. At
 most two transfers run at once (`busy` otherwise), each within 5 minutes from
 download to PUT. A stopped number, another attempt or a type turned off forgets

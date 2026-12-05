@@ -67,8 +67,16 @@ export const connectWhatsApp: Connect = async (_account, keys) => {
     })
   })
 
-  const fetchOnce = async (message: any, maxBytes: number, signal: AbortSignal) => {
-    const found = mediaPartOf(message?.message)
+  /**
+   * WhatsApp media, fetched by the bridge itself so the GET can be cancelled and its host checked.
+   * An expired media answers `media_expired`; the bridge does not ask the phone to send it again.
+   */
+  const downloadMedia = async (
+    message: unknown,
+    maxBytes: number,
+    signal: AbortSignal,
+  ): Promise<Uint8Array> => {
+    const found = mediaPartOf((message as any)?.message)
 
     if (!found?.part.mediaKey) throw new ProtocolError('download_failed', 'media download failed')
     const url = mediaSourceOf(found.part)
@@ -77,31 +85,6 @@ export const connectWhatsApp: Connect = async (_account, keys) => {
     if (!macKey) throw new ProtocolError('download_failed', 'media download failed')
 
     return fetchMedia(url, { iv, cipherKey, macKey }, maxBytes, signal)
-  }
-
-  /** WhatsApp media, fetched by the bridge itself so the GET can be cancelled and its host checked. */
-  const downloadMedia = async (
-    message: unknown,
-    maxBytes: number,
-    signal: AbortSignal,
-  ): Promise<Uint8Array> => {
-    try {
-      return await fetchOnce(message, maxBytes, signal)
-    } catch (error) {
-      if (!(error instanceof ProtocolError) || error.code !== 'media_expired') throw error
-    }
-    const renewed = await new Promise<unknown>((resolve, reject) => {
-      const stop = () => reject(new ProtocolError('cancelled', 'media transfer cancelled'))
-
-      if (signal.aborted) return stop()
-      signal.addEventListener('abort', stop, { once: true })
-      socket
-        .updateMediaMessage(message as never)
-        .then(resolve, () => reject(new ProtocolError('download_failed', 'media download failed')))
-        .finally(() => signal.removeEventListener('abort', stop))
-    })
-
-    return fetchOnce(renewed, maxBytes, signal)
   }
 
   return Object.assign(socket, { downloadMedia }) as unknown as SocketLike

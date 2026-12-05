@@ -72,7 +72,7 @@ export function mediaTypesOf(value: unknown): Set<MediaType> {
 }
 
 const PARTS = { audioMessage: 'audio', videoMessage: 'video', ptvMessage: 'video' } as const
-/** The fields WhatsApp needs to fetch, decrypt and renew a media; nothing else is kept. */
+/** The fields WhatsApp needs to fetch and decrypt a media; nothing else is kept. */
 const DOWNLOAD_FIELDS = [
   'url',
   'directPath',
