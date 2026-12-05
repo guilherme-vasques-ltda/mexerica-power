@@ -36,8 +36,8 @@ export type WhatsappNumber = {
   pendingStop?: number | null
   /** Rises with every change of where and how the bot may reply: choices and marked contacts. */
   policyRev?: number
-  /** Changes of marked contacts under way: no reply leaves meanwhile (`policy-lock.ts`). */
-  policyBusy?: { id: string; at: Date }[]
+  /** Contacts the bot may answer on its own (`reply-list.ts`); none while it is missing. */
+  replyTo?: string[]
   updatedAt: Date
 }
 

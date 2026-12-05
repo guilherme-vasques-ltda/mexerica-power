@@ -27,6 +27,7 @@ const number = (patch: Partial<WhatsappNumber> = {}): WhatsappNumber => ({
   settings: { ...DEFAULT_SETTINGS, power: 'reply-direct', sendMode: 'auto' },
   risk: null,
   generation: 4,
+  replyTo: ['c1'],
   updatedAt: new Date(),
   ...patch,
 })
@@ -35,7 +36,6 @@ const chat: ReplyTarget = {
   contactId: 'c1',
   chat: '5511900001111@s.whatsapp.net',
   group: false,
-  marked: true,
   lastIn: null,
 }
 
@@ -53,6 +53,7 @@ function setup(
   const slept: number[] = []
   const pace = [...(options.pace ?? [{ ok: true }])]
   let reads = 0
+  let ensured = 0
   const deps: BotToolDeps = {
     ready: () => true,
     numbers: {
@@ -71,6 +72,9 @@ function setup(
     }),
     target: async () => (options.target === undefined ? chat : options.target),
     reserve: async () => pace.shift() ?? { ok: true },
+    ensureReplyList: async () => {
+      ensured++
+    },
     send: async (params) => {
       sent.push(params)
 
@@ -95,7 +99,7 @@ function setup(
     return { error: result.isError === true, text, body: result.isError ? null : JSON.parse(text) }
   }
 
-  return { deps, call, sent, slept }
+  return { deps, call, sent, slept, ensured: () => ensured }
 }
 
 const reply = { contactId: 'c1', text: 'Olá!' }
@@ -133,13 +137,18 @@ describe('the bot’s WhatsApp tools', () => {
     const group = setup({ target: { ...chat, group: true } })
 
     expect((await group.call('whatsapp_reply', reply)).text).toContain('not groups')
-    const unmarked = setup({ target: { ...chat, marked: false } })
+    const unmarked = setup({ number: number({ replyTo: ['c2'] }) })
 
     expect((await unmarked.call('whatsapp_reply', reply)).text).toContain('marked contacts only')
+    // A number from before the list: it is copied once, and while there is none nobody is answered.
+    const older = setup({ number: number({ replyTo: undefined }) })
+
+    expect((await older.call('whatsapp_reply', reply)).text).toContain('marked contacts only')
+    expect(older.ensured()).toBe(1)
     const missing = setup({ target: null })
 
     expect((await missing.call('whatsapp_reply', reply)).error).toBe(true)
-    for (const { sent } of [view, group, unmarked, missing]) expect(sent).toEqual([])
+    for (const { sent } of [view, group, unmarked, older, missing]) expect(sent).toEqual([])
   })
 
   test('"ask first" sends nothing until the owner can approve a reply', async () => {
@@ -150,15 +159,15 @@ describe('the bot’s WhatsApp tools', () => {
   })
 
   test('what the owner changes while the reply waits for its pace is read again', async () => {
-    let target: ReplyTarget | null = chat
+    let replyTo = ['c1']
     const unmarked = setup({
       pace: [{ ok: false, waitMs: 5_000 }, { ok: true }],
       onSleep: () => {
-        target = { ...chat, marked: false }
+        replyTo = []
       },
     })
 
-    unmarked.deps.target = async () => target
+    unmarked.deps.numbers = { get: async () => number({ replyTo }) }
     expect((await unmarked.call('whatsapp_reply', reply)).text).toContain('marked contacts only')
     expect(unmarked.sent).toEqual([])
     let settings: WhatsappNumber['settings'] = { power: 'reply-direct', sendMode: 'auto' }
@@ -177,18 +186,17 @@ describe('the bot’s WhatsApp tools', () => {
   test('a change made while the pace was taken stops the reply before it leaves', async () => {
     for (const change of ['ask', 'unmark'] as const) {
       let settings: WhatsappNumber['settings'] = { power: 'reply-direct', sendMode: 'auto' }
-      let target: ReplyTarget = chat
+      let replyTo = ['c1']
       const run = setup()
 
-      run.deps.numbers = { get: async () => number({ settings }) }
-      run.deps.target = async () => target
+      run.deps.numbers = { get: async () => number({ settings, replyTo }) }
       run.deps.reserve = async () => {
         if (change === 'ask') settings = { power: 'reply-direct', sendMode: 'ask' }
-        else target = { ...chat, marked: false }
+        else replyTo = []
 
         return { ok: true }
       }
-      expect((await run.call('whatsapp_reply', reply)).error).toBe(true)
+      expect((await run.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
       expect(run.sent).toEqual([])
     }
   })
@@ -200,12 +208,15 @@ describe('the bot’s WhatsApp tools', () => {
       let targetReads = 0
       const run = setup()
 
-      run.deps.numbers = { get: async () => number({ settings, policyRev }) }
+      let replyTo = ['c1']
+
+      run.deps.numbers = { get: async () => number({ settings, policyRev, replyTo }) }
       // The owner's change lands after the last read of the chat, before the bridge is called.
       run.deps.target = async () => {
         targetReads++
         if (targetReads === 2) {
           if (change === 'ask') settings = { power: 'reply-direct', sendMode: 'ask' }
+          else replyTo = []
           policyRev++
         }
 
@@ -231,25 +242,51 @@ describe('the bot’s WhatsApp tools', () => {
     expect(run.sent).toEqual([])
   })
 
-  test('an unmarking under way, not yet counted, sends nothing', async () => {
-    let targetReads = 0
-    let busy: WhatsappNumber['policyBusy'] = []
-    const run = setup()
+  test('an unmarking at any step before the last read of the number sends nothing', async () => {
+    const steps = (unmarkAt: number, raiseRev: boolean) => {
+      let step = 0
+      let replyTo = ['c1']
+      let policyRev = 3
+      const run = setup({ pace: [{ ok: false, waitMs: 5_000 }, { ok: true }] })
+      const tick = () => {
+        if (step++ === unmarkAt) {
+          replyTo = []
+          if (raiseRev) policyRev++
+        }
+      }
+      const { target, reserve } = run.deps
 
-    run.deps.numbers = { get: async () => number({ policyRev: 3, policyBusy: busy }) }
-    // The unmarking has started but not ended when the reply reads the chat a last time.
-    run.deps.target = async () => {
-      if (++targetReads === 2) busy = [{ id: 'u1', at: new Date() }]
+      run.deps.numbers = {
+        get: async () => {
+          tick()
 
-      return chat
+          return number({ replyTo, policyRev })
+        },
+      }
+      run.deps.target = async (...args) => {
+        tick()
+
+        return target(...args)
+      }
+      run.deps.reserve = async (...args) => {
+        tick()
+
+        return reserve(...args)
+      }
+      run.deps.sleep = async () => tick()
+
+      return { run, steps: () => step }
     }
-    expect((await run.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
-    expect(run.sent).toEqual([])
-    const stale = setup({
-      number: number({ policyBusy: [{ id: 'old', at: new Date(Date.now() - 120_000) }] }),
-    })
+    const untouched = steps(-1, true)
 
-    expect((await stale.call('whatsapp_reply', reply)).body.status).toBe('sent')
+    expect((await untouched.run.call('whatsapp_reply', reply)).body.status).toBe('sent')
+    for (const raiseRev of [true, false])
+      for (let at = 0; at < untouched.steps(); at++) {
+        const { run } = steps(at, raiseRev)
+
+        await run.call('whatsapp_reply', reply)
+        expect({ at, raiseRev, sent: run.sent }).toEqual({ at, raiseRev, sent: [] })
+      }
   })
 
   test('a reply goes to the chat of this generation, quoting what it answers', async () => {

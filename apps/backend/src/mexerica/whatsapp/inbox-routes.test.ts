@@ -97,10 +97,17 @@ function setup(settings = on, withInbox = true) {
   const numbers = memoryNumberStore()
   const app = createMexericaWhatsappRoutes(settings, {
     numbers,
-    changingPolicy: async (botId, change) => {
-      calls.push(`policy:${botId === bot}`)
-
-      return change()
+    replyList: {
+      add: async (botId, id) => {
+        calls.push(`list:add:${botId === bot && id === contactId}`)
+      },
+      remove: async (botId, id) => {
+        calls.push(`list:remove:${botId === bot && id === contactId}`)
+      },
+      clear: async (botId) => {
+        calls.push(`list:clear:${botId === bot}`)
+      },
+      ensure: async () => {},
     },
     link: () => ({ connected: () => false }) as unknown as WhatsappLink,
     ownBot: async (userId, teamId, botId) => userId === owner && teamId === team && botId === bot,
@@ -182,16 +189,22 @@ describe('WhatsApp inbox routes', () => {
     )
     expect((await call('DELETE', `${base}/inbox`)).body).toEqual({ deleted: true })
     // Marking, deleting a conversation and deleting the inbox each change who the bot may answer.
+    // The number's reply list changes first; the inbox only mirrors it.
+    expect(
+      (await call('PATCH', `${base}/contacts/${contactId}`, 'owner', { marked: false })).status,
+    ).toBe(200)
     expect(calls).toEqual([
-      'policy:true',
+      'list:add:true',
       'update:{"marked":true}',
       'update:{"read":true}',
-      'policy:true',
+      'list:remove:true',
       'forget',
-      'policy:true',
+      'list:remove:false',
       'forget',
-      'policy:true',
+      'list:clear:true',
       'wipe',
+      'list:remove:true',
+      'update:{"marked":false}',
     ])
   })
 

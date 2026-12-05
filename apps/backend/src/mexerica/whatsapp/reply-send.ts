@@ -1,5 +1,4 @@
 // What decides whether a reply may leave the bot's WhatsApp now, and the send itself.
-import { policyBusy } from './policy-lock'
 import { replyLimitsOf } from './reply-limits'
 import { readSettings } from './settings'
 
@@ -35,6 +34,8 @@ export type BotToolDeps = {
     text: string
     quote?: NonNullable<ReplyTarget['quote']>
   }) => Promise<unknown>
+  /** Copies an older server's marked contacts into the number's reply list, once. */
+  ensureReplyList: (botId: string) => Promise<unknown>
   sleep?: (ms: number) => Promise<void>
 }
 
@@ -59,25 +60,42 @@ export async function ownNumber(
   return number
 }
 
-/** Everything that decides whether this reply may go out now, read fresh on every call. */
-async function allowedReply(deps: BotToolDeps, ctx: PreviewToolContext, input: ReplyInput) {
-  const number = await ownNumber(deps, ctx)
+/**
+ * Why the owner's choices on this one read of the number keep the reply from `target`, or null
+ * when they allow it. Only a contact on the number's reply list may be answered; with no list
+ * yet, none is.
+ */
+function refusal(number: WhatsappNumber, target: ReplyTarget | null): string | null {
   const { power, sendMode } = readSettings(number.settings)
 
   if (power === 'view')
-    throw new Refused('The owner set this WhatsApp to view only: you may read it, not reply.')
+    return 'The owner set this WhatsApp to view only: you may read it, not reply.'
   if (sendMode === 'ask')
-    throw new Refused(
+    return (
       'The owner approves each WhatsApp reply first, and that approval is not available yet. ' +
-        'Nothing was sent: show the owner your reply here instead.',
+      'Nothing was sent: show the owner your reply here instead.'
     )
-  const target = await deps.target(number.botId, input.contactId, input.inReplyTo)
-
-  if (!target) throw new Refused('No such chat in this bot’s WhatsApp.')
+  if (!target) return 'No such chat in this bot’s WhatsApp.'
   if (target.group && power !== 'reply-groups')
-    throw new Refused('The owner lets this bot answer one-to-one chats only, not groups.')
-  if (!target.marked)
-    throw new Refused('Replying on its own reaches marked contacts only. Ask the owner to mark it.')
+    return 'The owner lets this bot answer one-to-one chats only, not groups.'
+  if (!number.replyTo?.includes(target.contactId))
+    return 'Replying on its own reaches marked contacts only. Ask the owner to mark it.'
+
+  return null
+}
+
+/** Everything that decides whether this reply may go out now, read fresh on every call. */
+async function allowedReply(deps: BotToolDeps, ctx: PreviewToolContext, input: ReplyInput) {
+  let number = await ownNumber(deps, ctx)
+
+  if (!number.replyTo) {
+    await deps.ensureReplyList(number.botId)
+    number = await ownNumber(deps, ctx)
+  }
+  const target = await deps.target(number.botId, input.contactId, input.inReplyTo)
+  const reason = refusal(number, target)
+
+  if (reason || !target) throw new Refused(reason ?? '')
 
   return { number, target }
 }
@@ -93,10 +111,10 @@ const NOT_SENT = new Set([
 
 /**
  * Sends one reply when everything allows it, read again after every wait. Pinned to the number's
- * generation at the first read, so a reply never moves to a number paired while it waited. Just
- * before the bridge it reads the number, the chat, then the number again: a change of choices or
- * contacts in between (`policyRev`), one still in progress (`policyBusy`), a newer message in
- * the chat or other limits than the pace was taken with, and nothing leaves.
+ * generation at the first read, so a reply never moves to a number paired while it waited. The
+ * last word is one read of the number, after the last read of the chat and just before the
+ * bridge: its generation, mode, power and reply list, and no change of choices since the pace was
+ * taken (`policyRev`). A newer message in the chat also stops it.
  */
 export async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: ReplyInput) {
   const sleep = deps.sleep ?? ((ms: number) => new Promise((done) => setTimeout(done, ms)))
@@ -131,33 +149,34 @@ export async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: R
         note: `The reply pace the owner set holds this back. Nothing was sent; try again in ${retryAfterSeconds} s.`,
       }
     }
-    const last = await allowedReply(deps, ctx, input)
+    const last = await deps.target(number.botId, target.contactId, input.inReplyTo)
     const now = await deps.numbers.get(number.botId)
 
-    if (last.target.lastIn?.getTime() !== target.lastIn?.getTime())
+    if (last && last.lastIn?.getTime() !== target.lastIn?.getTime())
       return {
         status: 'new_message',
         note: 'A new message arrived in this chat. Nothing was sent: read it before replying.',
       }
     if (
-      !usable(last.number, generation) ||
+      !last ||
       !now ||
       !usable(now, generation) ||
-      last.target.chat !== target.chat ||
-      [last.number.policyRev, now.policyRev].some((rev) => (rev ?? 0) !== (number.policyRev ?? 0))
+      refusal(now, last) ||
+      last.chat !== target.chat ||
+      (now.policyRev ?? 0) !== (number.policyRev ?? 0)
     )
       return {
         status: 'unavailable',
         note: 'The owner changed this WhatsApp meanwhile; nothing was sent. Check again before replying.',
       }
 
-    return send(deps, now, last.target, input.text)
+    return send(deps, now, last, input.text)
   }
 }
 
-/** Connected, on the generation the reply began with, and no change of choices under way. */
+/** Connected, on the generation the reply began with. */
 const usable = (number: WhatsappNumber, generation: number) =>
-  number.state === 'connected' && number.generation === generation && !policyBusy(number)
+  number.state === 'connected' && number.generation === generation
 
 function send(deps: BotToolDeps, number: WhatsappNumber, target: ReplyTarget, text: string) {
   return deps

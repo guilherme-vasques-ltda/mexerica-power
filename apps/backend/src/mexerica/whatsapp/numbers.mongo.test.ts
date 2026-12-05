@@ -1,11 +1,14 @@
 import { randomBytes } from 'node:crypto'
 
+import { ObjectId } from 'mongodb'
+
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
 
+import { inboxContacts } from './inbox-docs'
 import { mongoNumberStore, whatsappNumberCollection } from './numbers'
-import { changingPolicy, policyBusy } from './policy-lock'
+import { mongoReplyList } from './reply-list'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const bot = `test_${randomBytes(6).toString('hex')}`
@@ -22,27 +25,54 @@ describe.skipIf(!mongoEnabled)('WhatsApp numbers with MongoDB', () => {
     await closeDb()
   })
 
-  test('a change of contacts shows as under way until it ends, then as a new revision', async () => {
+  test('who the bot may answer lives on the number, each change one write with a new revision', async () => {
     const numbers = mongoNumberStore()
+    const list = mongoReplyList()
     const id = `${bot}_p`
+    const contact = (marked: boolean) => ({
+      _id: new ObjectId(),
+      inboxId: new ObjectId(),
+      botId: id,
+      key: randomBytes(4).toString('hex'),
+      sealed: {} as never,
+      group: false,
+      marked,
+      readAt: null,
+      lastAt: new Date(),
+      touchedAt: new Date(),
+      createdAt: new Date(),
+    })
+    const [marked, other] = [contact(true), contact(false)]
 
+    await inboxContacts().insertMany([marked, other])
     await numbers.ensure({ botId: id, teamId: 'team', ownerId: 'owner' })
-    const before = (await numbers.get(id))?.policyRev ?? 0
-    const during = await changingPolicy(id, () => numbers.get(id))
+    await whatsappNumberCollection().updateOne({ _id: id }, { $unset: { replyTo: 1 } })
+    // An older server's number: nobody until its marked contacts are copied, once.
+    expect((await numbers.get(id))?.replyTo).toBeUndefined()
+    await list.ensure(id)
+    const copied = await numbers.get(id)
 
-    expect(during && policyBusy(during)).toBe(true)
-    expect(during?.policyRev ?? 0).toBe(before)
-    const after = await numbers.get(id)
+    expect(copied?.replyTo).toEqual([marked._id.toHexString()])
+    await inboxContacts().updateOne({ _id: other._id }, { $set: { marked: true } })
+    await list.ensure(id)
+    expect((await numbers.get(id))?.replyTo).toEqual([marked._id.toHexString()])
+    const rev = copied?.policyRev ?? 0
 
-    expect(after && policyBusy(after)).toBe(false)
-    expect(after?.policyRev).toBe(before + 1)
-    await expect(changingPolicy(id, () => Promise.reject(new Error('failed')))).rejects.toThrow(
-      'failed',
-    )
-    const failed = await numbers.get(id)
+    await list.add(id, other._id.toHexString())
+    await list.remove(id, marked._id.toHexString())
+    expect(await numbers.get(id)).toMatchObject({
+      replyTo: [other._id.toHexString()],
+      policyRev: rev + 2,
+    })
+    await list.clear(id)
+    expect(await numbers.get(id)).toMatchObject({ replyTo: [], policyRev: rev + 3 })
+    // A change that lands between the copy's reads raises the revision, and the copy is redone.
+    await whatsappNumberCollection().updateOne({ _id: id }, { $unset: { replyTo: 1 } })
+    await inboxContacts().updateOne({ _id: other._id }, { $set: { marked: false } })
+    const removing = list.remove(id, marked._id.toHexString())
 
-    expect(failed && policyBusy(failed)).toBe(false)
-    expect(failed?.policyRev).toBe(before + 2)
+    await Promise.all([removing, list.ensure(id)])
+    expect((await numbers.get(id))?.replyTo).toEqual([])
   })
 
   test('choices sent at the same time each keep their own path', async () => {

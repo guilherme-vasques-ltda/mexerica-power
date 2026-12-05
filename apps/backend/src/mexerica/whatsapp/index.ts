@@ -9,10 +9,10 @@ import { whatsappToolModule } from './bot-tools'
 import { mongoInbox } from './inbox'
 import { replyTarget } from './inbox-reply'
 import { mongoNumberStore } from './numbers'
-import { changingPolicy } from './policy-lock'
 import { createMexericaWhatsappRoutes, ownBotOf } from './routes'
 import { WhatsappService } from './service'
 import { sessionSealKeys } from './session-crypto'
+import { mongoReplyList } from './reply-list'
 import { reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
@@ -82,7 +82,7 @@ export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
     numbers: mongoNumberStore(),
     link: () => whatsappService(settings) ?? offline,
     inbox: whatsappInbox(settings),
-    changingPolicy,
+    replyList: mongoReplyList(),
     ownBot: ownBotOf,
   })
 }
@@ -98,6 +98,7 @@ export function whatsappBotTools(ctx: PreviewToolContext, settings = config.mexe
       inbox: () => whatsappInbox(settings),
       target: (botId, contactId, inReplyTo) => replyTarget(keys(), botId, contactId, inReplyTo),
       reserve: reserveReply,
+      ensureReplyList: (botId) => mongoReplyList().ensure(botId),
       send: async (params) => {
         const link = whatsappService(settings)
 
