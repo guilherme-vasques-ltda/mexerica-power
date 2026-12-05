@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { chatSettingsToolLabel } from '../../mexerica/chat-settings/tool-labels.ts'
+import { mexericaToolLabel } from '../../mexerica/tool-labels.ts'
 
 /**
  * payload.success only says the tool's execute() returned — a bash command
@@ -15,7 +15,5 @@ export function toolResultFailed(
 }
 
 export function toolNameOf(payload: Record<string, unknown>, fallback: string): string {
-  return typeof payload.toolName === 'string'
-    ? (chatSettingsToolLabel(payload.toolName) ?? payload.toolName)
-    : fallback
+  return typeof payload.toolName === 'string' ? mexericaToolLabel(payload.toolName) : fallback
 }

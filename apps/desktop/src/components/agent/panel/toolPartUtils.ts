@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
-import { chatSettingsToolLabel } from '../../../mexerica/chat-settings/tool-labels.ts'
+import { mexericaToolLabel } from '../../../mexerica/tool-labels.ts'
 
 import { getToolInputDescription } from './model'
 
@@ -18,7 +18,7 @@ export function getToolLabel(part: ToolPart): string {
     return t('Preparing tool…')
   }
 
-  return chatSettingsToolLabel(part.toolName) ?? part.toolName
+  return mexericaToolLabel(part.toolName)
 }
 
 export function getCommandFromInput(input: unknown): string | null {
