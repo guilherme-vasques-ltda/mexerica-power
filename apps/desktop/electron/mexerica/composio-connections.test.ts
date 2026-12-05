@@ -61,6 +61,10 @@ test('restricted Desktop cards require live capabilities and use only specialize
     calls.slice(before).map(({ method }) => method),
     ['GET'],
   )
+  const afterBrave = calls.length
+
+  await assert.rejects(flow.startCatalogConnection('team1', 'posthog_mcp'))
+  assert.ok(calls.slice(afterBrave).every(({ method }) => method === 'GET'))
   capabilitiesReply = {
     composioCatalog: true,
     composioConnections: true,

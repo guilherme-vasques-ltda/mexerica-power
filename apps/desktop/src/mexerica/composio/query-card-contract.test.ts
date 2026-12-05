@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   catalogProject,
   catalogStartRoute,
+  isQueryCatalogCard,
   parseCatalogCapabilities,
   parseCatalogConnections,
 } from './contract.ts'
@@ -15,6 +16,8 @@ test('a new renderer against an older server never starts a restricted connector
     assert.equal(catalogStartRoute(service, old), null)
   }
   assert.equal(catalogStartRoute('fixture_service', old), 'start')
+  assert.equal(catalogStartRoute('posthog_mcp', old), null)
+  assert.equal(isQueryCatalogCard('posthog_mcp'), true)
 })
 
 test('only recognized capabilities expose the matching specialized route or MCP guide', () => {

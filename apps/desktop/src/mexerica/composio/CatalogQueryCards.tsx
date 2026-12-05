@@ -4,21 +4,11 @@ import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import { catalogStartRoute } from './contract'
+import { catalogStartRoute, queryCatalogCards } from './contract'
 
 import type { CatalogCapabilities } from './contract'
 
-const profiles = [
-  { id: 'sentry', name: 'Sentry', letter: 'S' },
-  { id: 'posthog', name: 'PostHog', letter: 'P' },
-  { id: 'brave_search', name: 'Brave Search', letter: 'B' },
-  { id: 'context7', name: 'Context7', letter: 'C' },
-  { id: 'firecrawl', name: 'Firecrawl', letter: 'F' },
-] as const
-
-export const isQueryCatalogCard = (slug: string) => profiles.some(({ id }) => id === slug)
-
-function detail(id: (typeof profiles)[number]['id']) {
+function detail(id: (typeof queryCatalogCards)[number]['id']) {
   switch (id) {
     case 'sentry':
       return t('Read information from one confirmed Sentry project.')
@@ -58,7 +48,7 @@ export function CatalogQueryCards({
         </p>
       </div>
       <ul className="grid gap-2 sm:grid-cols-2">
-        {profiles.map(({ id, name, letter }) => {
+        {queryCatalogCards.map(({ id, name }) => {
           const mcp = id === 'context7' || id === 'firecrawl' ? id : null
           const ready = mcp
             ? caps.mcpQueryProfiles?.includes(mcp)
@@ -74,7 +64,7 @@ export function CatalogQueryCards({
                   aria-hidden="true"
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line-control/55 bg-surface-sheet text-xs font-medium text-secondary"
                 >
-                  {letter}
+                  {name[0]}
                 </span>
                 <h4 className="min-w-0 flex-1 text-[13px] font-medium text-main">{name}</h4>
                 <span className="rounded-full border border-line-control/55 px-2 py-0.5 text-[11px] text-secondary">

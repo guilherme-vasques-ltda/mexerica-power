@@ -157,6 +157,11 @@ export async function bindCatalogProject(
   })
 }
 
+export const catalogProjectChannels = {
+  'atlas:bindCatalogProject': (_event: unknown, ...input: Parameters<typeof bindCatalogProject>) =>
+    bindCatalogProject(...input),
+}
+
 export function removeCatalogConnection(teamId: string, id: string): Promise<void> {
   return call('DELETE', `${teamPath(teamId)}/${encodeURIComponent(id)}`, undefined, {
     retry: false,

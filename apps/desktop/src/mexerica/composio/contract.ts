@@ -27,10 +27,30 @@ export type CatalogCapabilities = {
   catalog: boolean
   connections: boolean
   projectConnectors?: true
-  personalKeys?: Array<'posthog' | 'brave_search'>
+  personalKeys?: ('posthog' | 'brave_search')[]
   braveQuery?: true
-  mcpQueryProfiles?: Array<'context7' | 'firecrawl'>
+  mcpQueryProfiles?: ('context7' | 'firecrawl')[]
 }
+
+export const queryCatalogCards = [
+  { id: 'sentry', name: 'Sentry' },
+  { id: 'posthog', name: 'PostHog' },
+  { id: 'brave_search', name: 'Brave Search' },
+  { id: 'context7', name: 'Context7' },
+  { id: 'firecrawl', name: 'Firecrawl' },
+] as const
+
+const queryMcpSlugs = new Set([
+  'context7',
+  'context7_mcp',
+  'firecrawl',
+  'firecrawl_mcp',
+  'sentry_mcp',
+  'posthog_mcp',
+])
+
+export const isQueryCatalogCard = (slug: string) =>
+  queryMcpSlugs.has(slug) || queryCatalogCards.some(({ id }) => id === slug)
 
 export type CatalogProject =
   | { toolkit: 'sentry'; organization: string; projectId: string }
@@ -81,14 +101,7 @@ export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
 }
 
 export function catalogStartRoute(toolkit: string, caps?: CatalogCapabilities, reconnect?: string) {
-  if (
-    toolkit === 'context7' ||
-    toolkit === 'firecrawl' ||
-    toolkit === 'context7_mcp' ||
-    toolkit === 'firecrawl_mcp' ||
-    toolkit === 'sentry_mcp'
-  )
-    return null
+  if (!SLUG.test(toolkit) || queryMcpSlugs.has(toolkit)) return null
   if (toolkit === 'sentry') return caps?.projectConnectors && !reconnect ? 'start-project' : null
   if (toolkit === 'posthog')
     return caps?.projectConnectors && caps.personalKeys?.includes('posthog')
