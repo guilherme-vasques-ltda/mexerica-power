@@ -35,7 +35,7 @@ struct ToolDetailSheet: View {
                         if let input = part.input { section(String(localized: "Parameters")) { code(input.prettyPrinted) } }
                         if let output = part.output { section(String(localized: "Result")) { code(output.prettyPrinted) } }
                     }
-                    if let error = part.errorText { section("Error") { code(error, tint: .red) } }
+                    if let error = part.errorText { section("Error") { code(MexericaToolLabels.errorText(toolName: part.toolName, errorText: error, label: part.displayLabel), tint: .red) } }
                 }
                 .padding(16)
             }
