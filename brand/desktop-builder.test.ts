@@ -62,7 +62,7 @@ test('the Windows installer images are 24-bit bottom-up BMPs of the sizes NSIS e
 })
 
 test('the assisted installer keeps the install mode and restarts the app when it updates itself', () => {
-  const script = readFileSync(desktop.nsis.include, 'utf8')
+  const script = readFileSync(desktop.nsis.include, 'utf8').replaceAll('\r\n', '\n')
   const updated = (hook: string) =>
     script.slice(
       script.indexOf(`!macro ${hook}\n`),
@@ -75,6 +75,10 @@ test('the assisted installer keeps the install mode and restarts the app when it
   )
   assert.match(updated('customInstall'), /isUpdated[\s\S]*SetAutoClose true/u)
   assert.match(updated('customFinishPage'), /isUpdated[\s\S]*Call StartApp[\s\S]*Abort/u)
+  assert.match(
+    updated('customFinishPage'),
+    /Function StartApp[\s\S]*--updated[\s\S]*ExecShellAsUser[\s\S]*\$launchLink[\s\S]*FunctionEnd/u,
+  )
 })
 
 test('the disk image background has a 660x400 image and a 1320x800 retina twin', () => {
