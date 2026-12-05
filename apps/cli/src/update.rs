@@ -1,14 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! New releases: the TUI checks for one on start, and `mexerica update`
-//! installs it by running the install script from that release's tag, so
+//! installs it by running the install script published with that release, so
 //! what runs is what shipped with it rather than whatever is on main.
 
 use std::time::Duration;
 
 use anyhow::{anyhow, bail, Result};
 
+/// Where releases are published: `latest` names the newest, `v<version>/` holds
+/// its archives, their checksums and the install script.
+const DOWNLOADS: &str = "https://download.mexerica.app/cli";
+
 fn latest_url() -> String {
-    format!("{}/cli/latest", crate::config::api_url().trim_end_matches('/'))
+    format!("{DOWNLOADS}/latest")
 }
 
 /// The newest published CLI version.
@@ -45,9 +49,7 @@ pub fn is_newer(version: &str) -> bool {
     }
 }
 
-/// Off until this CLI has releases of its own to check for and install: turning
-/// it on also takes a release to point the install script below at.
-const UPDATES_ENABLED: bool = false;
+const UPDATES_ENABLED: bool = true;
 
 /// `NUPHOS_NO_UPDATE_CHECK=1` turns the check on start off.
 pub fn check_enabled() -> bool {
@@ -69,11 +71,11 @@ pub async fn update() -> Result<i32> {
     let exe = std::env::current_exe()?.canonicalize()?;
     let Some(dir) = exe.parent() else { bail!("cannot tell where mexerica is installed") };
     println!("Updating mexerica {current} → {latest}");
+    let release = format!("{DOWNLOADS}/v{latest}");
     let status = std::process::Command::new("sh")
         .arg("-c")
-        .arg(format!(
-            "curl -fsSL https://raw.githubusercontent.com/guilherme-vasques-ltda/mexerica-power/cli-v{latest}/apps/cli/install.sh | sh"
-        ))
+        .arg(format!("curl -fsSL --proto '=https' {release}/install.sh | sh"))
+        .env("NUPHOS_DOWNLOAD_URL", &release)
         .env("NUPHOS_INSTALL_DIR", dir)
         .env("NUPHOS_VERSION", &latest)
         .status()?;
@@ -101,6 +103,11 @@ mod tests {
         ] {
             assert_eq!(parse(invalid), None, "accepted {invalid:?}");
         }
+    }
+
+    #[test]
+    fn reads_releases_from_the_download_site() {
+        assert_eq!(latest_url(), "https://download.mexerica.app/cli/latest");
     }
 
     #[test]

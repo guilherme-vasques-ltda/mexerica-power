@@ -8,11 +8,12 @@
 #
 #   sh install.sh --join TOKEN [--api-url URL]
 #
-# No release of this CLI is published yet, so nothing is downloaded by default:
-# NUPHOS_DOWNLOAD_URL must point at a mirror of the release assets.
-# NUPHOS_VERSION=X.Y.Z pins a version, NUPHOS_INSTALL_DIR changes where it
-# goes (default ~/.local/share/mexerica/bin), and NUPHOS_LATEST_URL names
-# another backend's /cli/latest. The installer does not modify PATH.
+# Releases come from https://download.mexerica.app/cli: `latest` names the newest
+# and `v<version>/` holds its files. NUPHOS_DOWNLOAD_URL points at a mirror of one
+# release's files instead, NUPHOS_VERSION=X.Y.Z pins a version, NUPHOS_INSTALL_DIR
+# changes where it goes (default ~/.local/share/mexerica/bin), and
+# NUPHOS_LATEST_URL names another place that answers the newest version, such as
+# a backend's /cli/latest. The installer does not modify PATH.
 # `nuphos`, the command's old name, is installed beside it as the same file
 # and keeps working for now.
 set -eu
@@ -49,14 +50,13 @@ case "$(uname -m)" in
   *) fail "unsupported architecture $(uname -m)" ;;
 esac
 target="$arch-$os"
-[ -n "${NUPHOS_DOWNLOAD_URL:-}" ] ||
-  fail "no release of this CLI is published yet. Build it from source in apps/cli, or set NUPHOS_DOWNLOAD_URL to a mirror of the release assets."
+downloads=https://download.mexerica.app/cli
 tmp=$(mktemp -d)
 staged=
 trap 'rm -rf "$tmp"; if [ -n "$staged" ]; then rm -f "$staged"; fi' EXIT
 
 if [ -z "$VERSION" ]; then
-  latest=${NUPHOS_LATEST_URL:-https://api.mexerica.app/cli/latest}
+  latest=${NUPHOS_LATEST_URL:-$downloads/latest}
   VERSION=$(curl -fsS "$latest" 2>"$tmp/latest.err") ||
     fail "could not look up the newest version at $latest: $(cat "$tmp/latest.err")
 Set NUPHOS_VERSION=X.Y.Z to install a known version."
@@ -66,7 +66,7 @@ Set NUPHOS_VERSION=X.Y.Z to install a known version."
   esac
 fi
 
-base=$NUPHOS_DOWNLOAD_URL
+base=${NUPHOS_DOWNLOAD_URL:-$downloads/v$VERSION}
 asset="nuphos-$target.tar.gz"
 echo "Installing mexerica $VERSION ($target) into $DIR"
 curl -fsSL "$base/$asset" -o "$tmp/$asset" || fail "could not download $base/$asset"

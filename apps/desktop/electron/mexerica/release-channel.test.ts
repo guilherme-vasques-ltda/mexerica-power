@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
+import { readFileSync } from 'node:fs'
 import { before, mock, test } from 'node:test'
 
 import type * as ChangelogModule from '../main/changelog.ts'
 import type * as UpdaterModule from '../main/updater.ts'
 
 // The switches as they ship, on the default backend: the case the inherited
-// updater and changelog tests cannot reach, since they turn the switches on.
+// updater and changelog tests cannot reach, since they set the switches themselves.
 const updaterCalls: string[] = []
 let requests = 0
 let updater: typeof UpdaterModule
@@ -56,14 +57,24 @@ before(async () => {
   changelog = await import('../main/changelog.ts')
 })
 
-test('this build never checks for, downloads or installs an update', async () => {
+test('this build checks the download site for an update on the default backend', async () => {
   updater.initAutoUpdaterEvents()
   updater.checkForUpdates()
-  updater.installUpdate()
   for (let i = 0; i < 10; i++) await new Promise((resolve) => setImmediate(resolve))
-  assert.deepEqual(updaterCalls, [])
-  assert.equal(updater.getUpdaterState().kind, 'idle')
+  assert.deepEqual(updaterCalls, ['check'])
+  assert.equal(updater.getUpdaterState().kind, 'up-to-date')
   assert.equal(updater.readyUpdate(), null)
+})
+
+test('the update feed is the Mexerica download site over HTTPS', () => {
+  const { build } = JSON.parse(
+    readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+  ) as { build: { publish: { provider: string; url: string } } }
+
+  assert.deepEqual(build.publish, {
+    provider: 'generic',
+    url: 'https://download.mexerica.app/desktop/stable',
+  })
 })
 
 test('this build never requests a changelog feed', async () => {
