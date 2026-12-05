@@ -17,4 +17,5 @@ export const VOICE_ERRORS: Record<string, string> = {
   voice_transcription_limited: 'Too many voice-to-text requests; try again later',
   voice_audio_invalid: 'This recording format is not supported',
   recording_too_large: 'The recording is too long to transcribe',
+  voice_provider_refused: 'The provider refused voice to text for this key',
 }

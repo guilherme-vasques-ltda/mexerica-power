@@ -58,17 +58,41 @@ export function useDictationTranscriber() {
   }, [user?.id])
 
   return useCallback(async (teamId: string, file: Recording, prompt?: string) => {
-    const { voice, keys } = userId.current
-      ? await voiceOffer(userId.current)
-      : { voice: null, keys: undefined }
-    const provider = voiceToTextProvider(savedVoiceToText(userId.current), voice, keys)
+    const at = userId.current
+    const { voice, keys } = at ? await voiceOffer(at) : { voice: null, keys: undefined }
+
+    if (at !== userId.current) throw new Error('The account changed while the take was sent')
+    const id = at
+    const provider = id ? voiceToTextProvider(savedVoiceToText(id), voice, keys) : null
 
     try {
-      return await (provider
-        ? window.api.mexericaTranscribe(provider, file, prompt)
+      return await (provider && id
+        ? window.api.mexericaTranscribe(id, provider, file, prompt)
         : api.voiceTranscribe(teamId, file, prompt))
     } catch (err) {
       throw explained(err, voice)
     }
+  }, [])
+}
+
+/**
+ * Whether the person's own key turns dictation into text here, so the team's voice plan does not
+ * stand in the way.
+ */
+export function useOwnKeyDictation() {
+  const user = useCurrentUser()
+  const userId = useRef(user?.id)
+
+  useEffect(() => {
+    userId.current = user?.id
+  }, [user?.id])
+
+  return useCallback(async () => {
+    const id = userId.current
+
+    if (!id) return false
+    const { voice, keys } = await voiceOffer(id)
+
+    return voiceToTextProvider(savedVoiceToText(id), voice, keys) !== null
   }, [])
 }

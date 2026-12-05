@@ -41,7 +41,9 @@ export type MexericaWindowApi = {
     provider: VoiceProvider,
     text: string,
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
+  /** Refused when `userId` is no longer the signed-in account: a take never goes out under another. */
   mexericaTranscribe(
+    userId: string,
     provider: VoiceProvider,
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,

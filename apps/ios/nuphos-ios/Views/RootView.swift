@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// Picks the screen for the current auth state.
@@ -33,6 +34,7 @@ struct RootView: View {
             }
         }
         .background(Theme.canvas.ignoresSafeArea())
+        .mexericaVoiceOffer()
         .animation(.easeInOut(duration: 0.25), value: isSignedIn)
         .task { await session.restore() }
         // nuphos.ai's "Open in Nuphos" hands the page over as nuphos://open.

@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useTeamRole } from '../../../hooks/useTeamRole'
 import { locale, t } from '../../../i18n'
-import { useDictationTranscriber } from '../../../mexerica/voice/use-dictation-transcriber'
+import {
+  useDictationTranscriber,
+  useOwnKeyDictation,
+} from '../../../mexerica/voice/use-dictation-transcriber'
 import { toast } from '../../ui/toast'
 
 import {
@@ -94,6 +97,7 @@ export function useVoiceDictation({
 }) {
   const [phase, setPhase] = useState<VoicePhase>({ kind: 'idle' })
   const transcribe = useDictationTranscriber()
+  const ownKey = useOwnKeyDictation()
   const [now, setNow] = useState(() => Date.now())
   const [levels, setLevels] = useState<number[]>([])
   const recorder = useRef<MediaRecorder | null>(null)
@@ -140,7 +144,7 @@ export function useVoiceDictation({
     opening.current = true
     discard.current = false
     // Refused before: ask the plan again, since a teammate may have subscribed since.
-    if (needsVoiceSubscription(teamId) && !(await planAllowsVoice(teamId))) {
+    if (needsVoiceSubscription(teamId) && !(await ownKey()) && !(await planAllowsVoice(teamId))) {
       opening.current = false
       voiceSubscriptionToast(teamId, canSubscribe.current)
 

@@ -8,4 +8,5 @@
     <string name="mexerica_voice_stt_limited">音声をテキストにする要求が多すぎます。しばらくしてからもう一度お試しください。</string>
     <string name="mexerica_voice_stt_audio_invalid">この録音形式には対応していません。</string>
     <string name="mexerica_voice_stt_too_large">録音が長すぎて文字起こしできません。</string>
+    <string name="mexerica_voice_stt_refused">このキーはプロバイダーで音声をテキストにできません。アカウント &gt; 音声 で別のキーを選んでください。</string>
 </resources>

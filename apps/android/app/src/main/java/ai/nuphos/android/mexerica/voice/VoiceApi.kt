@@ -105,7 +105,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
      * A dictation turned into text by the provider the person picked, with their key on the server.
      * The recording goes to this server only over HTTPS or to this device, is sent once and is not kept.
      */
-    suspend fun transcribe(provider: String, file: java.io.File, prompt: String): VoiceTranscript = withContext(Dispatchers.IO) {
+    suspend fun transcribe(provider: String, file: java.io.File, prompt: String): VoiceTranscript {
         if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
         val form = MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart("provider", provider)
         if (prompt.isNotBlank()) form.addFormDataPart("prompt", prompt.trim())
@@ -117,10 +117,23 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             .header("Accept", "application/json")
             .header("x-atlas-client", Http.clientHeader())
             .build()
-        speechClient().newCall(request).execute().use { response ->
-            val text = response.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()
-            if (!response.isSuccessful) throw Refused(refusal(text), response.code)
-            VoiceTranscript.parse(text) ?: throw IOException("unexpected voice transcript")
+        val call = speechClient().newCall(request)
+        // Discarding the take cancels the upload itself, so the provider is not asked for it.
+        return suspendCancellableCoroutine { reading ->
+            reading.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) = reading.resumeWithException(e)
+
+                override fun onResponse(call: Call, response: Response) {
+                    runCatching {
+                        response.use {
+                            val text = it.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()
+                            if (!it.isSuccessful) throw Refused(refusal(text), it.code)
+                            VoiceTranscript.parse(text) ?: throw IOException("unexpected voice transcript")
+                        }
+                    }.onSuccess { reading.resume(it) }.onFailure { reading.resumeWithException(it) }
+                }
+            })
         }
     }
 

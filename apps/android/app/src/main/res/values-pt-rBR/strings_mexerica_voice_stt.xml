@@ -8,4 +8,5 @@
     <string name="mexerica_voice_stt_limited">Pedidos demais de voz para texto. Tente de novo mais tarde.</string>
     <string name="mexerica_voice_stt_audio_invalid">Este formato de gravação não é aceito.</string>
     <string name="mexerica_voice_stt_too_large">A gravação é longa demais para transcrever.</string>
+    <string name="mexerica_voice_stt_refused">Esta chave não pode transformar voz em texto no provedor dela. Escolha outra em Conta &gt; Voz.</string>
 </resources>

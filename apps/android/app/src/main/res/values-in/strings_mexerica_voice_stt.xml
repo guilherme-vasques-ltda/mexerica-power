@@ -8,4 +8,5 @@
     <string name="mexerica_voice_stt_limited">Terlalu banyak permintaan suara ke teks. Coba lagi nanti.</string>
     <string name="mexerica_voice_stt_audio_invalid">Format rekaman ini tidak didukung.</string>
     <string name="mexerica_voice_stt_too_large">Rekaman terlalu panjang untuk ditranskripsi.</string>
+    <string name="mexerica_voice_stt_refused">Kunci ini tidak bisa mengubah suara menjadi teks di penyedianya. Pilih yang lain di Akun &gt; Suara.</string>
 </resources>

@@ -220,6 +220,21 @@ test('a key the provider stops accepting is marked, and its answer is not passed
   expect(deps.keys.get(`${person}:xai`)?.status).toBe('invalid')
 })
 
+test('a key refused only for this model stays usable for the rest of voice', async () => {
+  const { deps, put, dictate } = harness(
+    () => new Response(`{"error":"no access ${KEY}"}`, { status: 403 }),
+  )
+
+  await put('openai')
+  const refused = await dictate({ provider: 'openai' })
+
+  expect(refused.status).toBe(409)
+  expect(((await refused.json()) as { error: { code: string } }).error.code).toBe(
+    'voice_provider_refused',
+  )
+  expect(deps.keys.get(`${person}:openai`)?.status).toBe('ok')
+})
+
 test('a limited, broken or oversized answer is never passed on', async () => {
   const cases: [() => Response, number][] = [
     [() => new Response('{}', { status: 429 }), 429],

@@ -8,4 +8,5 @@
     <string name="mexerica_voice_stt_limited">語音轉文字請求過多。請稍後再試。</string>
     <string name="mexerica_voice_stt_audio_invalid">不支援此錄音格式。</string>
     <string name="mexerica_voice_stt_too_large">錄音太長，無法轉寫。</string>
+    <string name="mexerica_voice_stt_refused">此金鑰無法在其服務商處將語音轉為文字。請在「帳號 &gt; 語音」中選擇其他金鑰。</string>
 </resources>

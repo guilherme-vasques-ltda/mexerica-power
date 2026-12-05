@@ -58,6 +58,7 @@ object VoiceToText {
         "voice_unavailable" -> if (offered?.stt.isNullOrEmpty()) null else context.getString(R.string.mexerica_voice_stt_needs_key)
         "voice_key_missing" -> context.getString(R.string.mexerica_voice_stt_needs_key)
         "voice_key_invalid" -> context.getString(R.string.mexerica_voice_stt_key_broken)
+        "voice_provider_refused" -> context.getString(R.string.mexerica_voice_stt_refused)
         "voice_provider_limited" -> context.getString(R.string.mexerica_voice_provider_limited)
         "voice_provider_unreachable" -> context.getString(R.string.mexerica_voice_key_unreachable)
         "voice_transcription_limited" -> context.getString(R.string.mexerica_voice_stt_limited)
@@ -96,7 +97,7 @@ class ChosenVoiceTransport(
 ) : WhisperTransport {
     override suspend fun transcribe(file: File, token: String, teamId: String, prompt: String): Transcript {
         val choice = chosen()
-        val (offered, keys) = if (choice == VoiceToText.SERVER) null to emptyList() else offer(token)
+        val (offered, keys) = offer(token)
         val provider = VoiceToText.provider(choice, offered, keys)
         if (provider == null) {
             return try {

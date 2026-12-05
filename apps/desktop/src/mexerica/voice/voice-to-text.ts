@@ -51,6 +51,9 @@ export function voiceToTextFailure(
   const text: Record<string, string> = {
     voice_key_missing: needsKey,
     voice_key_invalid: t('Your voice key stopped working. Check it in Settings > Voice.'),
+    voice_provider_refused: t(
+      'This key cannot turn voice into text at its provider. Pick another in Settings > Voice.',
+    ),
     voice_provider_limited: t(
       'The provider is limiting requests. Wait a few minutes and try again.',
     ),

@@ -6,6 +6,7 @@ import {
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
+import { AccountChangedError } from '../auth-session.ts'
 import { buildAtlasError } from '../atlas/error.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
@@ -19,11 +20,15 @@ import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
  * The recording goes to this server only, never to where it redirects, and is not kept.
  */
 export async function transcribeWithProvider(
+  userId: string,
   provider: VoiceProvider,
   file: { filename: string; bytes: Uint8Array; contentType?: string },
   prompt?: string,
 ): Promise<{ text: string; language: string | null }> {
   const account = await signedIn()
+
+  // The take was recorded under one account: it never goes out under another.
+  if (!userId || account.userId !== userId) throw new AccountChangedError()
 
   if (!voiceOriginIsSafe(account.api))
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')

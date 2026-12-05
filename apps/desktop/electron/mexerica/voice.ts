@@ -207,10 +207,11 @@ export const voiceChannels = {
     speakFor(requestId, provider, text),
   'mexerica:transcribe': (
     _e: unknown,
+    userId: string,
     provider: VoiceProvider,
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
-  ) => transcribeWithProvider(provider, file, prompt),
+  ) => transcribeWithProvider(userId, provider, file, prompt),
   'mexerica:stopSpeaking': (_e: unknown, requestId: string) => {
     speaking.get(requestId)?.abort()
   },

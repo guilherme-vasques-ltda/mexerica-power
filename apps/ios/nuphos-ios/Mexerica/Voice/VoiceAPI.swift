@@ -17,6 +17,7 @@ enum VoiceAPI {
             case "voice_transcription_limited": String(localized: "Too many voice-to-text requests. Try again later.")
             case "voice_audio_invalid": String(localized: "This recording format is not supported.")
             case "recording_too_large": String(localized: "The recording is too long to transcribe.")
+            case "voice_provider_refused": String(localized: "This key cannot turn voice into text at its provider. Pick another in Account > Voice.")
             default: String(localized: "Could not reach the voice provider. Try again.")
             }
         }

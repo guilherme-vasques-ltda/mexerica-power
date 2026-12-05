@@ -276,8 +276,16 @@ export async function transcribe(
   }
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined)
-    if (response.status === 401 || response.status === 403) {
+    if (response.status === 401) {
       throw new AppError(409, 'voice_key_invalid', 'The saved key stopped working')
+    }
+    // A key may be real yet not allowed this model: the key stays, other voice uses keep working.
+    if (response.status === 403) {
+      throw new AppError(
+        409,
+        'voice_provider_refused',
+        'The provider refused voice to text for this key',
+      )
     }
     if (response.status === 429) {
       throw new AppError(429, 'voice_provider_limited', 'The voice provider is limiting requests')

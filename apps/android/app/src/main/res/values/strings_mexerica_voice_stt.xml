@@ -8,4 +8,5 @@
     <string name="mexerica_voice_stt_limited">Too many voice-to-text requests. Try again later.</string>
     <string name="mexerica_voice_stt_audio_invalid">This recording format is not supported.</string>
     <string name="mexerica_voice_stt_too_large">The recording is too long to transcribe.</string>
+    <string name="mexerica_voice_stt_refused">This key cannot turn voice into text at its provider. Pick another in Account &gt; Voice.</string>
 </resources>
