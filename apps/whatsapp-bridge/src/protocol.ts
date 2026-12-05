@@ -8,9 +8,12 @@
  * never keeps them on disk.
  */
 export const PROTOCOL_VERSION = 1
-export const MAX_FRAME_BYTES = 1024 * 1024
+export const MAX_FRAME_BYTES = 16 * 1024 * 1024
 export const MAX_TEXT_LENGTH = 4096
-export const MAX_AUTH_KEYS_PER_CALL = 512
+export const MAX_AUTH_KEYS_PER_CALL = 64
+/** One session value; 64 of them stay well under one frame. */
+export const MAX_AUTH_VALUE_BYTES = 192 * 1024
+const NEWLINE = 0x0a
 
 export type Request = { t: 'req'; id: number; m: string; p?: unknown }
 export type Response =
@@ -69,23 +72,31 @@ function isFrame(value: unknown): value is Frame {
   return false
 }
 
-/** Splits a byte stream into frames; a line over the size limit or not a frame is fatal. */
+/** Splits a byte stream into frames; a line over the byte limit or not a frame is fatal. */
 export class FrameReader {
-  private buffer = ''
+  private buffer = new Uint8Array(0)
   private readonly decoder = new TextDecoder()
 
   push(chunk: Uint8Array): Frame[] {
-    this.buffer += this.decoder.decode(chunk, { stream: true })
+    const joined = new Uint8Array(this.buffer.length + chunk.length)
+
+    joined.set(this.buffer)
+    joined.set(chunk, this.buffer.length)
     const frames: Frame[] = []
-    let newline = this.buffer.indexOf('\n')
+    let start = 0
+    let newline = joined.indexOf(NEWLINE, start)
 
     while (newline !== -1) {
-      const line = this.buffer.slice(0, newline)
+      if (newline - start > MAX_FRAME_BYTES) {
+        throw new ProtocolError('frame_too_large', 'frame exceeds the size limit')
+      }
+      const line = this.decoder.decode(joined.subarray(start, newline))
 
-      this.buffer = this.buffer.slice(newline + 1)
       if (line.trim()) frames.push(parseFrame(line))
-      newline = this.buffer.indexOf('\n')
+      start = newline + 1
+      newline = joined.indexOf(NEWLINE, start)
     }
+    this.buffer = joined.slice(start)
     if (this.buffer.length > MAX_FRAME_BYTES) {
       throw new ProtocolError('frame_too_large', 'frame exceeds the size limit')
     }
@@ -94,10 +105,12 @@ export class FrameReader {
   }
 }
 
+/** The byte length a frame takes on the wire. */
+export function frameBytes(frame: Frame): number {
+  return Buffer.byteLength(encodeFrame(frame))
+}
+
 function parseFrame(line: string): Frame {
-  if (line.length > MAX_FRAME_BYTES) {
-    throw new ProtocolError('frame_too_large', 'frame exceeds the size limit')
-  }
   let value: unknown
 
   try {

@@ -11,6 +11,7 @@ import makeWASocket, {
 import pino from 'pino'
 
 import type { Connect, SocketLike } from './accounts'
+import { say } from './quiet'
 import type { Codec } from './session'
 
 const silent = pino({ level: 'silent' })
@@ -58,7 +59,9 @@ export const connectWhatsApp: Connect = async (_account, keys) => {
   })
 
   socket.ev.on('creds.update', () => {
-    void keys.saveCreds().catch(() => console.error('whatsapp-bridge: session write failed'))
+    void keys.saveCreds().catch(() => {
+      say('session write failed')
+    })
   })
 
   return socket as unknown as SocketLike

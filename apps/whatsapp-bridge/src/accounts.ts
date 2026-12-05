@@ -130,7 +130,13 @@ export class Accounts {
     }
 
     this.accounts.set(id, account)
-    await this.open(account)
+    try {
+      await this.open(account)
+    } catch (error) {
+      this.halt(account)
+      if (this.accounts.get(id) === account) this.accounts.delete(id)
+      throw error
+    }
 
     return { state: account.state }
   }
@@ -161,18 +167,24 @@ export class Accounts {
   }
 
   /** Unlinks the device from the phone, then forgets the session on the server. */
+  /**
+   * Unlinks the device from the phone, then forgets the session on the server. Only an open
+   * connection can ask WhatsApp to unlink; otherwise the session stays and the caller may retry.
+   */
   async logout(id: unknown): Promise<void> {
     const account = this.running(id)
+    const socket = account.socket
 
+    if (account.state !== 'open' || !socket) {
+      throw new ProtocolError('not_connected', 'account is not connected')
+    }
+    await socket.logout()
     this.halt(account)
     this.accounts.delete(account.id)
-    try {
-      await account.socket?.logout()
-    } finally {
-      await account.socket?.end(undefined)
-      await this.keysFor(account.id).clear()
-      this.setState(account, 'logged-out')
-    }
+    account.socket = undefined
+    await socket.end(undefined)
+    await this.keysFor(account.id).clear()
+    this.setState(account, 'logged-out')
   }
 
   async send(params: unknown): Promise<{ id: string }> {
@@ -295,15 +307,21 @@ export class Accounts {
       return
     }
     this.setState(account, 'connecting', code)
-    const attempt = Math.max(account.attempts, 0) + 1
-    const delay =
-      code === RESTART_REQUIRED ? 0 : Math.min(MAX_BACKOFF_MS, 1000 * 2 ** (attempt - 1))
+    this.reconnect(account, code === RESTART_REQUIRED)
+  }
+
+  /** Reopens with a growing wait; a failed reopen (the server's vault, the network) waits longer. */
+  private reconnect(account: Account, now: boolean): void {
+    const attempt = account.attempts + 1
+    const delay = now ? 0 : Math.min(MAX_BACKOFF_MS, 1000 * 2 ** (attempt - 1))
 
     account.attempts = attempt
     account.timer = setTimeout(() => {
       account.timer = undefined
       if (account.stopped) return
-      this.open(account).catch(() => this.setState(account, 'closed'))
+      this.open(account).catch(() => {
+        if (!account.stopped) this.reconnect(account, false)
+      })
     }, delay)
   }
 

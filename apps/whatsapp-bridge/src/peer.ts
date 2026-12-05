@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
 
-import { encodeFrame, ProtocolError, type Frame } from './protocol'
+import { encodeFrame, MAX_FRAME_BYTES, ProtocolError, type Frame } from './protocol'
 
 export type Handler = (params: unknown) => Promise<unknown> | unknown
 
@@ -33,8 +33,16 @@ export class Peer {
         reject(new ProtocolError('timeout', `${method} timed out`))
       }, this.timeoutMs)
 
+      const line = encodeFrame({ t: 'req', id, m: method, p: params })
+
+      if (Buffer.byteLength(line) > MAX_FRAME_BYTES) {
+        clearTimeout(timer)
+        reject(new ProtocolError('too_large', 'request exceeds the frame size'))
+
+        return
+      }
       this.pending.set(id, { resolve, reject, timer })
-      this.write(encodeFrame({ t: 'req', id, m: method, p: params }))
+      this.write(line)
     })
   }
 
@@ -81,9 +89,14 @@ export class Peer {
   private reply(id: number, error?: Error, result?: unknown): void {
     if (this.closed) return
     if (!error) {
-      this.write(encodeFrame({ t: 'res', id, ok: true, r: result }))
+      const line = encodeFrame({ t: 'res', id, ok: true, r: result })
 
-      return
+      if (Buffer.byteLength(line) <= MAX_FRAME_BYTES) {
+        this.write(line)
+
+        return
+      }
+      error = new ProtocolError('too_large', 'answer exceeds the frame size')
     }
     const code = error instanceof ProtocolError ? error.code : 'internal'
     const message = error instanceof ProtocolError ? error.message : 'request failed'

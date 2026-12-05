@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
 
-import { MAX_AUTH_KEYS_PER_CALL, ProtocolError } from './protocol'
+import { MAX_AUTH_KEYS_PER_CALL, MAX_AUTH_VALUE_BYTES, ProtocolError } from './protocol'
 
 export type Rpc = (method: string, params: unknown) => Promise<unknown>
 
@@ -52,7 +52,13 @@ export class SessionKeys {
   }
 
   async saveCreds(): Promise<void> {
-    if (this.current) await this.write({ [CREDS]: this.codec.encode(this.current) })
+    if (!this.current) return
+    const encoded = this.codec.encode(this.current)
+
+    if (Buffer.byteLength(encoded) > MAX_AUTH_VALUE_BYTES) {
+      throw new ProtocolError('too_large', 'session value exceeds the size limit')
+    }
+    await this.write({ [CREDS]: encoded })
   }
 
   async get(type: string, ids: string[]): Promise<Record<string, any>> {
@@ -74,7 +80,12 @@ export class SessionKeys {
 
     for (const [type, entries] of Object.entries(data)) {
       for (const [id, value] of Object.entries(entries ?? {})) {
-        values[keyName(type, id)] = value == null ? null : this.codec.encode(value)
+        const encoded = value == null ? null : this.codec.encode(value)
+
+        if (encoded !== null && Buffer.byteLength(encoded) > MAX_AUTH_VALUE_BYTES) {
+          throw new ProtocolError('too_large', 'session value exceeds the size limit')
+        }
+        values[keyName(type, id)] = encoded
       }
     }
     await this.write(values)

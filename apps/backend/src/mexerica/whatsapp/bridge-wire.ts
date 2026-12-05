@@ -1,5 +1,5 @@
 /** The line format shared with the bridge, and how the server dials it. */
-export const MAX_FRAME_BYTES = 1024 * 1024
+export const MAX_FRAME_BYTES = 16 * 1024 * 1024
 
 export type BridgeTransport = {
   write(data: string): void

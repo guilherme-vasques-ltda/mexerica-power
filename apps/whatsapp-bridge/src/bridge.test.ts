@@ -9,6 +9,7 @@ import { Peer } from './peer'
 import { encodeFrame, FrameReader, MAX_FRAME_BYTES, type Frame } from './protocol'
 import { Bridge, type Connection } from './server'
 import { SessionKeys } from './session'
+import { silenceConsole } from './quiet'
 import { codec } from './whatsapp'
 
 const TOKEN = 'x'.repeat(40)
@@ -20,6 +21,7 @@ class FakeSocket implements SocketLike {
   sent: Array<{ jid: string; text: string; quoted?: unknown }> = []
   loggedOut = false
   ended = false
+  creds: any
   ev = {
     on: (event: string, listener: (payload: any) => void) => {
       this.listeners.set(event, [...(this.listeners.get(event) ?? []), listener])
@@ -31,7 +33,7 @@ class FakeSocket implements SocketLike {
   async requestPairingCode() {
     return 'ABCD1234'
   }
-  async logout() {
+  logout = async () => {
     this.loggedOut = true
   }
   end() {
@@ -47,8 +49,10 @@ class FakeSocket implements SocketLike {
 function memoryRpc() {
   const store = new Map<string, string>()
   const calls: string[] = []
+  const state = { fail: false }
   const rpc = async (method: string, params: any) => {
     calls.push(method)
+    if (state.fail) throw new Error('vault down')
     if (method === 'auth.read') {
       return {
         values: Object.fromEntries(params.keys.map((k: string) => [k, store.get(k) ?? null])),
@@ -67,7 +71,17 @@ function memoryRpc() {
     return {}
   }
 
-  return { store, calls, rpc }
+  return {
+    store,
+    calls,
+    rpc,
+    get fail() {
+      return state.fail
+    },
+    set fail(value: boolean) {
+      state.fail = value
+    },
+  }
 }
 
 function harness() {
@@ -76,8 +90,9 @@ function harness() {
   const memory = memoryRpc()
   const accounts = new Accounts(
     async (_account, keys) => {
-      await keys.loadCreds()
       const socket = new FakeSocket()
+
+      socket.creds = await keys.loadCreds()
 
       sockets.push(socket)
 
@@ -90,6 +105,30 @@ function harness() {
   return { accounts, sockets, events, memory }
 }
 
+describe('quiet', () => {
+  test('library console output is dropped', () => {
+    const saved = { ...console }
+    const written: string[] = []
+    const write = process.stdout.write.bind(process.stdout)
+
+    silenceConsole()
+    process.stdout.write = ((chunk: string) => {
+      written.push(String(chunk))
+
+      return true
+    }) as typeof process.stdout.write
+    try {
+      console.info('Closing session:', { privKey: 'SECRET' })
+      console.log('x')
+      console.error('y')
+    } finally {
+      process.stdout.write = write
+      Object.assign(console, saved)
+    }
+    expect(written).toEqual([])
+  })
+})
+
 describe('frames', () => {
   test('splits lines across chunks and rejects junk', () => {
     const reader = new FrameReader()
@@ -99,6 +138,12 @@ describe('frames', () => {
     expect(reader.push(bytes(line.slice(5) + line))).toHaveLength(2)
     expect(() => new FrameReader().push(bytes('nope\n'))).toThrow()
     expect(() => new FrameReader().push(bytes('{"t":"zzz"}\n'))).toThrow()
+  })
+
+  test('the limit counts bytes, not characters', () => {
+    const wide = 'é'.repeat(MAX_FRAME_BYTES / 2 + 1)
+
+    expect(() => new FrameReader().push(bytes(`${wide}\n`))).toThrow('size limit')
   })
 
   test('an endless line is refused before it fills memory', () => {
@@ -161,7 +206,7 @@ describe('hello', () => {
   }
 
   test('a wrong token is refused and the socket closed', () => {
-    const bridge = new Bridge(TOKEN, harness().accounts['connect' as never], codec)
+    const bridge = new Bridge(TOKEN, async () => new FakeSocket(), codec)
     const client = connect(bridge)
 
     client.feed(
@@ -275,15 +320,20 @@ describe('accounts', () => {
   })
 
   test('a dropped connection reconnects with the saved session', async () => {
-    const { accounts, sockets } = harness()
+    const { accounts, sockets, memory } = harness()
 
     await accounts.start('bot_1')
+    memory.store.set(
+      'creds',
+      codec.encode({ ...codec.initCreds(), registered: true, marker: 'saved' }),
+    )
     sockets[0]!.fire('connection.update', {
       connection: 'close',
       lastDisconnect: { error: { output: { statusCode: 515 } } },
     })
     await tick()
     expect(sockets).toHaveLength(2)
+    expect(sockets[1]!.creds.marker).toBe('saved')
     expect(accounts.list()).toEqual([{ account: 'bot_1', state: 'connecting' }])
   })
 
@@ -305,10 +355,35 @@ describe('accounts', () => {
     ])
   })
 
+  test('logout without an open connection keeps the session and can be retried', async () => {
+    const { accounts, sockets, memory } = harness()
+
+    await accounts.start('bot_1')
+    memory.store.set('creds', 'x')
+    await expect(accounts.logout('bot_1')).rejects.toThrow('not connected')
+    expect(sockets[0]!.loggedOut).toBe(false)
+    expect(memory.store.get('creds')).toBe('x')
+    expect(accounts.list()).toHaveLength(1)
+  })
+
+  test('a failed unlink request keeps the session', async () => {
+    const { accounts, sockets, memory } = harness()
+
+    await accounts.start('bot_1')
+    sockets[0]!.fire('connection.update', { connection: 'open' })
+    memory.store.set('creds', 'x')
+    sockets[0]!.logout = async () => {
+      throw new Error('network')
+    }
+    await expect(accounts.logout('bot_1')).rejects.toThrow('network')
+    expect(memory.store.get('creds')).toBe('x')
+  })
+
   test('logout unlinks the device and clears the session', async () => {
     const { accounts, sockets, memory } = harness()
 
     await accounts.start('bot_1')
+    sockets[0]!.fire('connection.update', { connection: 'open' })
     memory.store.set('creds', 'x')
     await accounts.logout('bot_1')
     expect(sockets[0]!.loggedOut).toBe(true)
@@ -323,6 +398,35 @@ describe('accounts', () => {
     await accounts.stopAll()
     expect(sockets[0]!.ended).toBe(true)
     expect(sockets[0]!.loggedOut).toBe(false)
+  })
+
+  test('a start whose session read fails leaves nothing behind', async () => {
+    const { accounts, memory } = harness()
+    const read = memory.rpc
+
+    memory.fail = true
+    await expect(accounts.start('bot_1')).rejects.toThrow('vault down')
+    expect(accounts.list()).toEqual([])
+    memory.fail = false
+    expect(await accounts.start('bot_1')).toEqual({ state: 'connecting' })
+    expect(read).toBe(memory.rpc)
+  })
+
+  test('a reopen that fails is retried, not abandoned', async () => {
+    const { accounts, sockets, memory } = harness()
+
+    await accounts.start('bot_1')
+    memory.fail = true
+    sockets[0]!.fire('connection.update', {
+      connection: 'close',
+      lastDisconnect: { error: { output: { statusCode: 515 } } },
+    })
+    await tick()
+    expect(sockets).toHaveLength(1)
+    memory.fail = false
+    await new Promise((resolve) => setTimeout(resolve, 2100))
+    expect(sockets).toHaveLength(2)
+    await accounts.stopAll()
   })
 
   test('invalid account ids are refused', async () => {

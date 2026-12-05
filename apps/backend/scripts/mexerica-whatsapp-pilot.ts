@@ -1,14 +1,16 @@
 #!/usr/bin/env bun
 // WhatsApp pilot (W0): pairs one throwaway number through the bridge, keeps its session sealed in
-// MongoDB, and optionally answers one chat. Not for production; needs MEXERICA_WHATSAPP=true, the
+// MongoDB, and optionally answers a message that is exactly a chosen word. Not for production; needs MEXERICA_WHATSAPP=true, the
 // bridge running (apps/whatsapp-bridge) and the session key set.
 //
 //   bun scripts/mexerica-whatsapp-pilot.ts [--account pilot] [--port 7472]
-//        [--pair-phone 5511999990000] [--reply-to <jid>] [--logout]
+//        [--pair-phone 5511999990000] [--reply-word <word>] [--logout]
 //
-// The QR (or the pairing code) is shown only on the page at http://127.0.0.1:<port>/, never in
-// the log. Phone numbers in the log are masked. Restart the script to check that the number
+// The QR (or the pairing code) is shown only on the page at http://127.0.0.1:<port>/<secret>/,
+// whose secret path is printed once at start; never in the log. Phone numbers in the log are masked. Restart the script to check that the number
 // reconnects from the sealed session without a new QR.
+
+import { randomBytes } from 'node:crypto'
 
 import { renderSVG } from 'uqr'
 
@@ -47,7 +49,7 @@ const mask = (jid: string) => {
 const mb = (bytes: unknown) => `${Math.round(Number(bytes) / 1048576)} MB`
 
 const options = args()
-const known = new Set(['account', 'port', 'pair-phone', 'reply-to', 'logout'])
+const known = new Set(['account', 'port', 'pair-phone', 'reply-word', 'logout'])
 const unknown = [...options.keys()].filter((name) => !known.has(name))
 
 if (unknown.length) throw new Error(`Unknown argument: --${unknown.join(' --')}`)
@@ -57,11 +59,12 @@ if (!settings.enabled) throw new Error('MEXERICA_WHATSAPP is not true')
 if (!settings.bridgeToken) throw new Error('MEXERICA_WHATSAPP_BRIDGE_TOKEN is not set')
 const account = String(options.get('account') ?? 'pilot')
 const port = Number(options.get('port') ?? 7472)
-const replyTo = options.get('reply-to')
+const replyWord = options.get('reply-word')
 const pairPhone = options.get('pair-phone')
 const sealKeys = sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
 const page: { qr?: string; code?: string; state: string; rss?: string } = { state: 'starting' }
 const startedAt = Date.now()
+const secret = randomBytes(18).toString('base64url')
 
 await connectDb()
 const vault = sealedSessionVault(mongoSealedRows(), () => sealKeys)
@@ -74,11 +77,13 @@ async function open(): Promise<void> {
     vault,
   })
 
-  next.on('account.qr', ({ qr }) => {
+  next.on('account.qr', ({ account: from, qr }) => {
+    if (from !== account) return
     page.qr = qr
     page.state = 'waiting for scan'
   })
-  next.on('account.state', ({ state, reason }) => {
+  next.on('account.state', ({ account: from, state, reason }) => {
+    if (from !== account) return
     page.state = state
     if (state === 'open') {
       page.qr = undefined
@@ -89,6 +94,7 @@ async function open(): Promise<void> {
     console.log(`state: ${state}${why} after ${Date.now() - startedAt} ms`)
   })
   next.on('message.received', (message: BridgeEvents['message.received']) => {
+    if (message.account !== account) return
     const direction = message.fromMe ? 'sent by the phone to' : 'from'
     const where = message.group ? ', group' : ''
     const size = message.text?.length ?? 0
@@ -96,7 +102,13 @@ async function open(): Promise<void> {
     console.log(
       `message ${direction} ${mask(message.chat)}: ${message.kind}, ${size} chars${where}`,
     )
-    if (message.fromMe || message.group || message.kind !== 'text' || message.chat !== replyTo) {
+    if (
+      message.fromMe ||
+      message.group ||
+      message.kind !== 'text' ||
+      typeof replyWord !== 'string' ||
+      message.text?.trim() !== replyWord
+    ) {
       return
     }
     next
@@ -119,21 +131,34 @@ async function open(): Promise<void> {
 
   client = next
   console.log(`bridge ${hello.bridge} connected`)
+  await commands(next).catch((error: unknown) => {
+    const code = error instanceof BridgeError ? error.code : 'error'
+
+    console.log(`command failed (${code}); the bridge connection stays`)
+  })
+}
+
+async function commands(bridge: BridgeClient): Promise<void> {
   if (options.has('logout')) {
-    await next.request('account.start', { account })
-    await new Promise((resolve) => setTimeout(resolve, 3000))
-    await next.request('account.logout', { account })
+    await bridge.request('account.start', { account })
+    await new Promise((resolve) => setTimeout(resolve, 5000))
+    await bridge.request('account.logout', { account })
     console.log('device unlinked and session deleted')
     await closeDb()
     process.exit(0)
   }
-  await next.request('account.start', { account })
-  if (typeof pairPhone === 'string') {
-    const { code } = (await next.request('account.pairingCode', { account, phone: pairPhone })) as {
-      code: string
-    }
+  await bridge.request('account.start', { account })
+  if (typeof pairPhone !== 'string') return
+  try {
+    const { code } = (await bridge.request('account.pairingCode', {
+      account,
+      phone: pairPhone,
+    })) as { code: string }
 
     page.code = code
+  } catch (error) {
+    if (!(error instanceof BridgeError && error.code === 'already_paired')) throw error
+    console.log('already paired; no code needed')
   }
 }
 
@@ -150,14 +175,20 @@ Bun.serve({
   fetch(request) {
     const url = new URL(request.url)
 
-    if (url.pathname === '/state') {
-      return Response.json({
-        state: page.state,
-        rss: page.rss,
-        code: page.code,
-        qr: page.qr ? renderSVG(page.qr, { border: 2 }) : undefined,
-      })
+    const noStore = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }
+
+    if (url.pathname === `/${secret}/state`) {
+      return Response.json(
+        {
+          state: page.state,
+          rss: page.rss,
+          code: page.code,
+          qr: page.qr ? renderSVG(page.qr, { border: 2 }) : undefined,
+        },
+        { headers: noStore },
+      )
     }
+    if (url.pathname !== `/${secret}/`) return new Response('Not found', { status: 404 })
 
     return new Response(
       `<!doctype html><meta charset="utf-8"><title>WhatsApp pilot</title>
@@ -165,17 +196,17 @@ Bun.serve({
 <h1>Piloto do WhatsApp</h1><p id="s"></p><p id="c" style="font-size:2em;letter-spacing:.2em"></p>
 <div id="q" style="width:320px;margin:auto"></div>
 <script>
-async function tick(){const r=await fetch('/state');const d=await r.json();
+async function tick(){const r=await fetch('state');const d=await r.json();
 document.getElementById('s').textContent=d.state+(d.rss?' · bridge '+d.rss:'');
 document.getElementById('c').textContent=d.code||'';
 document.getElementById('q').innerHTML=d.qr||''}
 tick();setInterval(tick,2000)
 </script>`,
-      { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } },
+      { headers: { 'content-type': 'text/html; charset=utf-8', ...noStore } },
     )
   },
 })
-console.log(`pilot page on http://127.0.0.1:${port}/ (account ${account})`)
+console.log(`pilot page on http://127.0.0.1:${port}/${secret}/`)
 
 setInterval(() => {
   client

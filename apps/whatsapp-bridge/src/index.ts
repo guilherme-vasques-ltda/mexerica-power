@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
 
+import { say, silenceConsole } from './quiet'
 import { Bridge } from './server'
 import { serve, type Listen } from './listen'
 import { codec, connectWhatsApp } from './whatsapp'
@@ -29,6 +30,7 @@ export function parseListen(value: string, allowNetwork: boolean): Listen {
 }
 
 function main(): void {
+  silenceConsole()
   const token = process.env.MEXERICA_WHATSAPP_BRIDGE_TOKEN ?? ''
 
   if (token.length < MIN_TOKEN_LENGTH) {
@@ -42,7 +44,7 @@ function main(): void {
   )
   const bridge = new Bridge(token, connectWhatsApp, codec)
   serve(bridge, listen)
-  console.log(`whatsapp-bridge: listening (${'unix' in listen ? 'unix socket' : 'tcp'})`)
+  say(`listening (${'unix' in listen ? 'unix socket' : 'tcp'})`)
 
   const shutdown = () => {
     void bridge.accounts.stopAll().finally(() => process.exit(0))

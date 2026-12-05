@@ -2,8 +2,8 @@ import { BridgeError } from './bridge-wire'
 
 import type { SessionVault } from './session-vault'
 
-const MAX_AUTH_KEYS = 512
-const MAX_AUTH_VALUE_BYTES = 256 * 1024
+const MAX_AUTH_KEYS = 64
+const MAX_AUTH_VALUE_BYTES = 192 * 1024
 const ACCOUNT_ID = /^[A-Za-z0-9_-]{1,64}$/
 
 function isKeyName(value: unknown): value is string {
@@ -17,7 +17,8 @@ function validValues(values: unknown): Record<string, string | null> | undefined
   const valid = entries.every(
     ([key, value]) =>
       isKeyName(key) &&
-      (value === null || (typeof value === 'string' && value.length <= MAX_AUTH_VALUE_BYTES)),
+      (value === null ||
+        (typeof value === 'string' && Buffer.byteLength(value) <= MAX_AUTH_VALUE_BYTES)),
   )
 
   return entries.length <= MAX_AUTH_KEYS && valid

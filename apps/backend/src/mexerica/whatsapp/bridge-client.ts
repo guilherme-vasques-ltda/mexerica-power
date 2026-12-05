@@ -14,6 +14,7 @@ export type { BridgeDial, BridgeTransport } from './bridge-wire'
  * `auth.*` requests answered from the sealed vault here.
  */
 export const BRIDGE_PROTOCOL_VERSION = 1
+const NEWLINE = 0x0a
 
 export type BridgeAccountState = 'connecting' | 'open' | 'closed' | 'logged-out'
 
@@ -42,7 +43,7 @@ type Listener<K extends keyof BridgeEvents> = (payload: BridgeEvents[K]) => void
  */
 export class BridgeClient {
   private transport?: BridgeTransport
-  private buffer = ''
+  private buffer = new Uint8Array(0)
   private readonly decoder = new TextDecoder()
   private nextId = 1
   private readonly pending = new Map<
@@ -101,6 +102,12 @@ export class BridgeClient {
     const id = this.nextId++
     const transport = this.transport
 
+    const line = `${JSON.stringify({ t: 'req', id, m: method, p: params })}\n`
+
+    if (Buffer.byteLength(line) > MAX_FRAME_BYTES) {
+      return Promise.reject(new BridgeError('too_large', 'request exceeds the frame size'))
+    }
+
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id)
@@ -108,7 +115,7 @@ export class BridgeClient {
       }, this.options.timeoutMs ?? 30_000)
 
       this.pending.set(id, { resolve, reject, timer })
-      transport.write(`${JSON.stringify({ t: 'req', id, m: method, p: params })}\n`)
+      transport.write(line)
     })
   }
 
@@ -130,25 +137,28 @@ export class BridgeClient {
 
   private onData(chunk: Uint8Array): void {
     if (this.closed) return
-    this.buffer += this.decoder.decode(chunk, { stream: true })
-    let newline = this.buffer.indexOf('\n')
+    const joined = new Uint8Array(this.buffer.length + chunk.length)
+
+    joined.set(this.buffer)
+    joined.set(chunk, this.buffer.length)
+    let start = 0
+    let newline = joined.indexOf(NEWLINE)
 
     while (newline !== -1) {
-      const line = this.buffer.slice(0, newline)
+      const line = this.decoder.decode(joined.subarray(start, newline))
+      const frame = newline - start > MAX_FRAME_BYTES ? undefined : parseFrame(line)
 
-      this.buffer = this.buffer.slice(newline + 1)
-      if (line.trim()) {
-        const frame = parseFrame(line)
+      if (line.trim() && !frame) {
+        this.close()
 
-        if (!frame) {
-          this.close()
-
-          return
-        }
-        this.receive(frame)
+        return
       }
-      newline = this.buffer.indexOf('\n')
+      if (frame) this.receive(frame)
+      if (this.closed) return
+      start = newline + 1
+      newline = joined.indexOf(NEWLINE, start)
     }
+    this.buffer = joined.slice(start)
     if (this.buffer.length > MAX_FRAME_BYTES) this.close()
   }
 
@@ -190,6 +200,8 @@ export class BridgeClient {
       const result = await this.handle(frame.m, frame.p)
 
       reply = JSON.stringify({ t: 'res', id: frame.id, ok: true, r: result })
+      if (Buffer.byteLength(reply) > MAX_FRAME_BYTES)
+        throw new BridgeError('too_large', 'too large')
     } catch (error) {
       const code = error instanceof BridgeError ? error.code : 'internal'
 
