@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
+import ai.nuphos.android.mexerica.PluginsCopy
 import ai.nuphos.android.model.AgentConversationDetail
 import ai.nuphos.android.model.AgentConversationsPage
 import ai.nuphos.android.model.ChannelAgent
@@ -32,7 +33,7 @@ object NuphosApi {
         }
 
         data class Http(val code: Int, val serverMessage: String?, val errorCode: String? = null) : Failure() {
-            override val message = serverMessage ?: "Mexerica returned an unexpected response ($code)."
+            override val message = serverMessage?.let(PluginsCopy::errorMessage) ?: "Mexerica returned an unexpected response ($code)."
         }
 
         /** Two-factor authentication: the sign-in continues with this challenge and a code. */

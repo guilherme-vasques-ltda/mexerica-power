@@ -111,14 +111,21 @@ function catalogConnection(value: unknown): CatalogConnection | null {
     return null
   }
 
+  const name = typeof row.name === 'string' ? row.name : null
+  const number = typeof row.number === 'number' ? row.number : null
+  const serviceName = pluginsBrandText(row.serviceName)
+  const defaultName = number === null ? row.serviceName : `${row.serviceName} ${String(number)}`
+  const isGenerated =
+    name === null && row.displayName === defaultName && row.displayName !== row.identity
+
   return {
     id: row.id,
     toolkit: row.toolkit,
-    serviceName: row.serviceName,
+    serviceName,
     status: row.status,
-    displayName: row.displayName || row.serviceName,
-    name: typeof row.name === 'string' ? row.name : null,
-    number: typeof row.number === 'number' ? row.number : null,
+    displayName: isGenerated ? pluginsBrandText(row.displayName) : row.displayName || serviceName,
+    name,
+    number,
   }
 }
 

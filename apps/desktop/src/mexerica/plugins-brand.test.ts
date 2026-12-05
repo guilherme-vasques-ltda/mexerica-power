@@ -5,7 +5,7 @@ import { buildAtlasError } from '../../electron/atlas/error.ts'
 import { parseAtlasError } from '../api/errors.ts'
 import { MESSAGES, t } from '../i18n/index.ts'
 import { PLUGINS_BRAND_NAME, brandText } from './brand.ts'
-import { parseCatalogPage } from './composio/contract.ts'
+import { parseCatalogConnection, parseCatalogPage } from './composio/contract.ts'
 
 test('the English message and each translated connector label display the same brand', () => {
   const labels = Object.values(MESSAGES).flatMap((messages) =>
@@ -44,4 +44,31 @@ test('the Desktop accepts an older catalog response with the same authentication
     items: [{ ...row, description: `Search through ${PLUGINS_BRAND_NAME}` }],
     nextCursor: 'opaque',
   })
+})
+
+test('the Desktop brands default connection labels but not a name or account chosen by the user', () => {
+  const old = {
+    id: 'fixture',
+    toolkit: 'fixture',
+    serviceName: 'Composio',
+    status: 'active',
+    displayName: 'Composio 2',
+    name: null,
+    number: 2,
+  }
+
+  assert.deepEqual(parseCatalogConnection(old), {
+    ...old,
+    serviceName: PLUGINS_BRAND_NAME,
+    displayName: `${PLUGINS_BRAND_NAME} 2`,
+  })
+  assert.equal(parseCatalogConnection({ ...old, name: 'Composio 2' })?.displayName, 'Composio 2')
+  assert.equal(
+    parseCatalogConnection({ ...old, identity: 'Composio 2' })?.displayName,
+    'Composio 2',
+  )
+  assert.equal(
+    parseCatalogConnection({ ...old, displayName: '', number: null })?.displayName,
+    PLUGINS_BRAND_NAME,
+  )
 })

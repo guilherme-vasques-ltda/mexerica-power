@@ -37,15 +37,20 @@ test('the model-facing catalog prompt uses the brand and retains the skill invoc
   expect(prompt).not.toMatch(/\bComposio\b/u)
 })
 
-test.each(['composio-catalog', 'figma', 'google-workspace', 'supabase', 'trello', 'vercel'])(
-  'the built-in %s skill uses the same public brand',
-  (skill) => {
-    const source = readFileSync(
-      new URL(`../lib/agent/builtin-skills/skills/${skill}/SKILL.md`, import.meta.url),
-      'utf8',
-    )
+test.each([
+  'composio-catalog',
+  'figma',
+  'google-workspace',
+  'supabase',
+  'trello',
+  'triggers',
+  'vercel',
+])('the built-in %s skill uses the same public brand', (skill) => {
+  const source = readFileSync(
+    new URL(`../lib/agent/builtin-skills/skills/${skill}/SKILL.md`, import.meta.url),
+    'utf8',
+  )
 
-    expect(source).toContain(PLUGINS_BRAND_NAME)
-    expect(source).not.toMatch(/\bComposio\b/u)
-  },
-)
+  expect(source).toContain(PLUGINS_BRAND_NAME)
+  expect(source).not.toMatch(/\bComposio\b/u)
+})

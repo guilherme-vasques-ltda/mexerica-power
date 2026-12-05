@@ -932,9 +932,11 @@ Modified paths for the phone file citations, sign-in text and passkey change:
 
 Inherited files modified to show the Mexerica Plugins brand in connector copy:
 
+- apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt
 - apps/backend/src/lib/agent/builtin-skills/skills/figma/SKILL.md
 - apps/backend/src/lib/agent/builtin-skills/skills/supabase/SKILL.md
 - apps/backend/src/lib/agent/builtin-skills/skills/trello/SKILL.md
+- apps/backend/src/lib/agent/builtin-skills/skills/triggers/SKILL.md
 - apps/backend/src/lib/agent/builtin-skills/skills/vercel/SKILL.md
 - apps/backend/src/lib/errors.ts
 - apps/desktop/electron/atlas/error.ts
