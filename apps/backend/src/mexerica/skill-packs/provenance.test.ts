@@ -118,5 +118,8 @@ describe('local edits', () => {
       expect(local).not.toHaveProperty('packId')
       expect(local).toMatchObject({ name: 'tdd', commitSha: SHA })
     }
+    const pending = { ...tdd, pending: true as const }
+
+    expect(await withoutLocalEdits([pending], () => Promise.resolve({}))).toEqual([pending])
   })
 })

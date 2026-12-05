@@ -8,11 +8,11 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
 import { skillsBusy } from './locks'
-import { packInstallOf } from './provenance'
+import { packInstallOf, storedAsInstalled } from './provenance'
 
 import type { Locks } from './locks'
 
-import type { PackOrigin, Provenance } from './provenance'
+import type { PackInstall, PackOrigin, Provenance } from './provenance'
 
 export type LockTiming = { leaseMs: number; renewMs: number }
 
@@ -27,6 +27,8 @@ type WriteDeps = {
   provenance: Provenance
   locks: Locks
   timing?: LockTiming
+  /** Current ETags of one skill's files, for a local write to tell whether it changed any. */
+  etags?: (scope: string, name: string) => Promise<Record<string, string>>
 }
 
 /**
@@ -79,7 +81,8 @@ type SettleDeps = Pick<WriteDeps, 'origins' | 'provenance' | 'skillExists'>
  * write whose files were stored but whose origin was not stays unsettled and
  * keeps the skill refused, unless the skill was deleted since, or (for a pack
  * write, `takeOver`) the pack's earlier install still marks it, which the new
- * write then replaces. Returns the writes taken over.
+ * write then replaces, or the caller deletes the skill (`abandon`), which ends
+ * that write for good. Returns the writes taken over.
  */
 async function settleOthers(
   scope: string,
@@ -87,7 +90,8 @@ async function settleOthers(
   deps: SettleDeps,
   now: Date,
   takeOver = false,
-): Promise<string[]> {
+  abandon = false,
+): Promise<PackInstall[]> {
   const unsettled = await deps.provenance.unsettled(scope, names)
 
   if (unsettled.some(({ write }) => write!.until.getTime() + STALE_WRITE_MS > now.getTime()))
@@ -97,22 +101,24 @@ async function settleOthers(
 
   for (const { name, write } of unsettled)
     await deps.provenance.finish(scope, write!.opId, [name], origins)
-  const taken: string[] = []
+  const taken: PackInstall[] = []
 
   for (const install of await deps.provenance.unsettled(scope, names)) {
     const origin = origins.find((o) => o.name === install.name)
 
     if (!(await deps.skillExists(scope, install.name)))
       await deps.provenance.forget(scope, [install.name])
-    else if (takeOver && packInstallOf({ ...install, write: null }, origin))
-      taken.push(install.write!.opId)
-    else throw skillsBusy()
+    else if (takeOver && packInstallOf({ ...install, write: null }, origin)) taken.push(install)
+    else if (!abandon) throw skillsBusy()
   }
 
   return taken
 }
 
-/** Runs `write` holding the named skills, after any earlier pack write on them is settled. */
+/**
+ * Removes the named skills with `write`, holding them, after any earlier pack
+ * write on them is settled; one abandoned half way is removed with them.
+ */
 export async function withSkillLocks<T>(
   scope: string,
   names: string[],
@@ -122,7 +128,7 @@ export async function withSkillLocks<T>(
 ): Promise<T> {
   await using _held = await holdSkills(scope, names, deps)
 
-  await settleOthers(scope, names, deps, now())
+  await settleOthers(scope, names, deps, now(), false, true)
 
   return await write()
 }
@@ -137,7 +143,8 @@ export async function writeAsPack<T>(
   packId: string,
   commits: Record<string, string>,
   deps: WriteDeps,
-  write: (mutationId: string) => Promise<T>,
+  /** Gets the skills whose half-done pack write it replaces: their files are the pack's own. */
+  write: (mutationId: string, repairs: string[]) => Promise<T>,
   requestMutationId?: string,
 ): Promise<T> {
   const names = Object.keys(commits)
@@ -158,12 +165,41 @@ export async function writeAsPack<T>(
     { opId, mutationId, since, until: new Date(since.getTime() + leaseMs) },
     commits,
     await deps.origins(scope),
-    taken,
+    taken.map((install) => install.write!.opId),
   )
   try {
-    return await write(mutationId)
+    return await write(
+      mutationId,
+      taken.map((install) => install.name),
+    )
   } finally {
     await deps.provenance.finish(scope, opId, names, await deps.origins(scope))
+  }
+}
+
+/** Releases `held` after forgetting the pack's mark on every skill whose files changed. */
+async function localWrite(
+  scope: string,
+  names: string[],
+  deps: Pick<WriteDeps, 'provenance' | 'etags'>,
+  held: AsyncDisposable,
+): Promise<AsyncDisposable> {
+  const etags = deps.etags ?? (async () => ({}))
+  const before = await Promise.all(names.map((name) => etags(scope, name)))
+
+  return {
+    [Symbol.asyncDispose]: async () => {
+      try {
+        const after = await Promise.all(names.map((name) => etags(scope, name)))
+
+        await deps.provenance.forget(
+          scope,
+          names.filter((_, i) => !storedAsInstalled(before[i]!, after[i]!)),
+        )
+      } finally {
+        await held[Symbol.asyncDispose]()
+      }
+    },
   }
 }
 
@@ -172,27 +208,24 @@ export async function writeAsPack<T>(
  * for the whole write, and refuses a pack's skill, so none moves to a commit the
  * pack did not offer and review, and none is written while a pack writes it.
  * A `local` write (a file edited or deleted on the Skills page) takes the pack's
- * skill instead: its content is no longer the commit the pack reviewed, so the
- * skill stops being the pack's before any byte changes.
+ * skill instead: when it ends, a skill whose files it changed, even in part, is
+ * no longer the pack's, and one it left as it was keeps the pack's mark.
+ * Deleting the whole skill (`abandon`) also ends a pack write left half way.
  */
 export async function holdPlainSkills(
   scope: string,
   names: string[],
-  deps: Pick<WriteDeps, 'origins' | 'locks' | 'timing' | 'provenance' | 'skillExists'>,
+  deps: Pick<WriteDeps, 'origins' | 'locks' | 'timing' | 'provenance' | 'skillExists' | 'etags'>,
   enabled: () => boolean,
   now: () => Date = () => new Date(),
-  local = false,
+  local?: { abandon: boolean },
 ): Promise<AsyncDisposable> {
   if (!enabled() || names.length === 0) return { [Symbol.asyncDispose]: async () => {} }
   const held = await holdSkills(scope, names, deps)
 
   try {
-    await settleOthers(scope, names, deps, now())
-    if (local) {
-      await deps.provenance.forget(scope, names)
-
-      return held
-    }
+    await settleOthers(scope, names, deps, now(), false, local?.abandon)
+    if (local) return await localWrite(scope, names, deps, held)
     const managed = (await deps.origins(scope)).find((o) => o.packId && names.includes(o.name))
 
     if (managed)

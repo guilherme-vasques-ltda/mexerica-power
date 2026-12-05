@@ -38,7 +38,11 @@ export type PackInstall = {
 type Mark = Pick<PackInstall, 'commitSha' | 'installedAt' | 'write'>
 
 /** An origin, with the pack that installed it when that install is still what is stored. */
-export type PackOrigin = SkillOrigin & { packId?: string }
+export type PackOrigin = SkillOrigin & {
+  packId?: string
+  /** The pack wrote this skill and that write is not settled: its files are the pack's own. */
+  pending?: true
+}
 
 const packInstalls = () => db().collection<PackInstall>('mexerica_skill_pack_installs')
 
@@ -88,9 +92,11 @@ export function withPackIds(
     const id = installId(origin.scope, origin.name)
     const install = installs.get(id)
 
-    return install && packInstallOf(install, origin, written.has(id))
-      ? { ...origin, packId: install.packId }
-      : origin
+    if (!install || !packInstallOf(install, origin, written.has(id))) return origin
+
+    return install.write
+      ? { ...origin, packId: install.packId, pending: true as const }
+      : { ...origin, packId: install.packId }
   })
 }
 
@@ -107,14 +113,22 @@ export function storedAsInstalled(
   )
 }
 
-/** Drops the pack from each origin whose files changed since its install, by `etags`. */
+/**
+ * Drops the pack from each origin whose files changed since its install, by
+ * `etags`. A skill the pack is still writing keeps it: its new files are the
+ * pack's own, and only the pack can repair or remove that write.
+ */
 export async function withoutLocalEdits(
   origins: PackOrigin[],
   etags: (origin: SkillOrigin) => Promise<Record<string, string>>,
 ): Promise<PackOrigin[]> {
   return Promise.all(
     origins.map(async (origin) => {
-      if (!origin.packId || storedAsInstalled(origin.installedEtags, await etags(origin)))
+      if (
+        !origin.packId ||
+        origin.pending ||
+        storedAsInstalled(origin.installedEtags, await etags(origin))
+      )
         return origin
       const { packId: _local, ...local } = origin
 

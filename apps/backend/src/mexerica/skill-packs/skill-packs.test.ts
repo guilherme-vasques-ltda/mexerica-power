@@ -248,11 +248,18 @@ function deps(
     ].map((o) => [o.name, o]),
   )
 
+  /** Each skill's file ETags, as the skill store lists them. */
+  const files = new Map<string, Record<string, string>>(
+    [...stored.keys()].map((name) => [name, { [`skills/${name}/SKILL.md`]: 'v1' }]),
+  )
+
   return {
     downloads,
     reviews,
     provenance,
     locks,
+    files,
+    etags: async (_scope: string, name: string) => files.get(name) ?? {},
     sources: [pack],
     download: async (source) => {
       downloads.push(`${source.owner}/${source.repo}`)
@@ -355,7 +362,12 @@ function deps(
       checkedAt: new Date('2026-12-05T06:00:00Z'),
     }),
     ...overrides,
-  } satisfies SkillPackDeps & { downloads: string[]; stored: typeof stored }
+  } satisfies SkillPackDeps & {
+    downloads: string[]
+    stored: typeof stored
+    files: typeof files
+    etags: (scope: string, name: string) => Promise<Record<string, string>>
+  }
 }
 
 /** A preview by USER in `scope`, as the app shows it before installing. */
@@ -606,6 +618,7 @@ describe('skill packs', () => {
     const d = deps()
     const tdd = { ...origin('tdd'), packId: undefined }
     const id = installId(tdd.scope, 'tdd')
+    const packOf = async () => (await d.origins(tdd.scope)).find((o) => o.name === 'tdd')?.packId
 
     d.stored.set('tdd', tdd)
     d.provenance.installs.set(id, {
@@ -618,25 +631,144 @@ describe('skill packs', () => {
       write: null,
       recordedAt: tdd.installedAt,
     })
-    const local = () => holdPlainSkills(tdd.scope, ['tdd'], d, () => true, undefined, true)
-    const pack = await d.locks.acquire(tdd.scope, ['tdd'], 'pack-op', 60_000)
+    const local = () =>
+      holdPlainSkills(tdd.scope, ['tdd'], d, () => true, undefined, { abandon: false })
 
-    expect(pack).toBe(true)
+    expect(await d.locks.acquire(tdd.scope, ['tdd'], 'pack-op', 60_000)).toBe(true)
     await expect(local()).rejects.toMatchObject({ code: 'skill_pack_busy' })
     await d.locks.release(tdd.scope, ['tdd'], 'pack-op')
-    expect((await d.origins(tdd.scope)).find((o) => o.name === 'tdd')?.packId).toBe('test-pack')
+
+    // An edit that changes nothing (a file that is not there: 404) leaves the pack's skill.
+    await local().then((h) => h[Symbol.asyncDispose]())
+    expect(await packOf()).toBe('test-pack')
+    await expect(holdPlainSkills(tdd.scope, ['tdd'], d, () => true)).rejects.toMatchObject({
+      code: 'skill_pack_managed',
+    })
 
     const edit = await local()
 
     expect(d.locks.held.size).toBe(1)
-    expect(d.provenance.installs.has(id)).toBe(false)
-    expect((await d.origins(tdd.scope)).find((o) => o.name === 'tdd')?.packId).toBeUndefined()
+    d.files.set('tdd', { 'skills/tdd/SKILL.md': 'v2' })
     await edit[Symbol.asyncDispose]()
     expect(d.locks.held.size).toBe(0)
+    expect(d.provenance.installs.has(id)).toBe(false)
+    expect(await packOf()).toBeUndefined()
     await expect(checkSkillPackUpdates(tdd.scope, 'test-pack', USER, d)).resolves.toMatchObject({
       updates: [],
     })
     await holdPlainSkills(tdd.scope, ['tdd'], d, () => true).then((h) => h[Symbol.asyncDispose]())
+  })
+
+  test('an edit that fails half way still makes the skill local, and frees it', async () => {
+    const d = deps()
+    const tdd = { ...origin('tdd'), packId: undefined }
+    const id = installId(tdd.scope, 'tdd')
+
+    d.stored.set('tdd', tdd)
+    d.provenance.installs.set(id, {
+      _id: id,
+      scope: tdd.scope,
+      name: 'tdd',
+      packId: 'test-pack',
+      commitSha: SHA,
+      installedAt: tdd.installedAt,
+      write: null,
+      recordedAt: tdd.installedAt,
+    })
+    const edit = async () => {
+      await using _hold = await holdPlainSkills(tdd.scope, ['tdd'], d, () => true, undefined, {
+        abandon: false,
+      })
+
+      d.files.set('tdd', { 'skills/tdd/SKILL.md': 'v1', 'skills/tdd/half.md': 'h' })
+      throw new Error('store failed')
+    }
+
+    await expect(edit()).rejects.toThrow('store failed')
+    expect(d.provenance.installs.has(id)).toBe(false)
+    expect(d.locks.held.size).toBe(0)
+  })
+
+  test('a pack write left half way is offered for repair, and only its own files are replaced', async () => {
+    const d = deps()
+    const tdd = { ...origin('tdd'), packId: undefined }
+    const id = installId(tdd.scope, 'tdd')
+    const since = new Date('2026-12-05T01:00:00Z')
+    const asked: string[][] = []
+    const check = d.checkUpdates
+
+    d.stored.set('tdd', tdd)
+    d.provenance.installs.set(id, {
+      _id: id,
+      scope: tdd.scope,
+      name: 'tdd',
+      packId: 'test-pack',
+      commitSha: SHA,
+      installedAt: tdd.installedAt,
+      write: null,
+      recordedAt: since,
+    })
+    await d.provenance.begin(
+      tdd.scope,
+      'test-pack',
+      { opId: 'u', mutationId: 'm-u', since, until: new Date('2026-12-05T01:10:00Z') },
+      { tdd: SHA },
+      [tdd],
+    )
+    d.provenance.applied.add('m-u:tdd:put')
+    d.files.set('tdd', { 'skills/tdd/SKILL.md': 'from-the-pack' })
+    d.checkUpdates = async (...args) =>
+      (await check(...args)).map((r) => (r.name === 'tdd' ? { ...r, edited: true } : r))
+    d.update = async (_scope, input) => {
+      asked.push(input.overwriteEdited)
+
+      return []
+    }
+
+    expect((await d.origins(tdd.scope)).find((o) => o.name === 'tdd')).toMatchObject({
+      packId: 'test-pack',
+      pending: true,
+    })
+    await expect(
+      holdPlainSkills(tdd.scope, ['tdd'], d, () => true, undefined, { abandon: false }),
+    ).rejects.toMatchObject({ code: 'skill_pack_busy' })
+    const { updates, reviewId } = await checkSkillPackUpdates(tdd.scope, 'test-pack', USER, d)
+
+    expect(updates.find((u) => u.name === 'tdd')).toMatchObject({ edited: false })
+    await updateSkillPack(
+      tdd.scope,
+      'test-pack',
+      { names: ['tdd'], overwriteEdited: [], commits: { tdd: SHA }, reviewId },
+      context,
+      d,
+    )
+    expect(asked).toEqual([['tdd']])
+  })
+
+  test('deleting the skill on the Skills page clears a pack write abandoned half way', async () => {
+    const d = deps()
+    const since = new Date('2026-12-05T01:00:00Z')
+    const later = () => new Date('2026-12-05T03:00:00Z')
+
+    await d.provenance.begin(
+      'scope',
+      'test-pack',
+      { opId: 'i', mutationId: 'm-i', since, until: new Date('2026-12-05T01:10:00Z') },
+      { fresh: SHA },
+      [],
+    )
+    d.provenance.applied.add('m-i:fresh')
+    d.files.set('fresh', { 'skills/fresh/SKILL.md': 'half' })
+    const local = (abandon: boolean) =>
+      holdPlainSkills('scope', ['fresh'], d, () => true, later, { abandon })
+
+    await expect(local(false)).rejects.toMatchObject({ code: 'skill_pack_busy' })
+    const removal = await local(true)
+
+    d.files.delete('fresh')
+    await removal[Symbol.asyncDispose]()
+    expect(d.provenance.installs.has(installId('scope', 'fresh'))).toBe(false)
+    expect(d.locks.held.size).toBe(0)
   })
 
   test('a plain write whose check fails lets the skill go at once', async () => {

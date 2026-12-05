@@ -19,7 +19,9 @@ export async function checkSkillPackUpdates(
   deps = defaultSkillPackDeps,
 ): Promise<{ updates: SkillPackUpdate[]; reviewId: string }> {
   const pack = skillPackSource(id, deps.sources)
-  const own = new Set((await packOrigins(scope, pack, deps)).map((origin) => origin.name))
+  const origins = await packOrigins(scope, pack, deps)
+  const own = new Set(origins.map((origin) => origin.name))
+  const pending = new Set(origins.filter((o) => o.pending).map((o) => o.name))
   const archives = new Map<string, Archive>()
   const reports = await deps.checkUpdates(
     scope,
@@ -34,6 +36,8 @@ export async function checkSkillPackUpdates(
 
       return {
         ...report,
+        // A write the pack left half way changed the files, not the person: the update repairs it.
+        edited: report.edited && !pending.has(report.name),
         executables: archive ? executablesAmong(archive.files, report.path, touched) : [],
       }
     })
@@ -61,8 +65,8 @@ async function assertPackSkills(
   names: string[],
   deps: SkillPackDeps,
 ) {
-  const owned = new Set((await packOrigins(scope, pack, deps)).map((origin) => origin.name))
-  const stranger = names.find((name) => !owned.has(name))
+  const origins = await packOrigins(scope, pack, deps)
+  const stranger = names.find((name) => !origins.some((origin) => origin.name === name))
 
   if (stranger)
     throw new AppError(
@@ -95,8 +99,6 @@ export async function updateSkillPack(
 
   if (input.names.some((name) => reviewed[name] !== input.commits[name])) throw reviewAgain()
   await assertPackSkills(scope, pack, input.names, deps)
-  // A skill edited here is local content: the pack never replaces it, whatever the client asks.
-  const update = { names: input.names, commits: input.commits, overwriteEdited: [] }
   const commits = Object.fromEntries(input.names.map((n) => [n, input.commits[n] ?? '']))
 
   return writeAsPack(
@@ -104,8 +106,15 @@ export async function updateSkillPack(
     pack.id,
     commits,
     deps,
-    (mutationId) =>
-      deps.update(scope, update, { ...context, mutationId }, packDownload(pack, deps)),
+    // A skill edited here is local content: the pack never replaces it, whatever the client
+    // asks. Only files its own write left half way, taken over under the lock, are replaced.
+    (mutationId, repairs) =>
+      deps.update(
+        scope,
+        { names: input.names, commits: input.commits, overwriteEdited: repairs },
+        { ...context, mutationId },
+        packDownload(pack, deps),
+      ),
     context.mutationId,
   )
 }
