@@ -15,7 +15,9 @@ object ReadAloudText {
         else DEVICE
 
     private val rules = listOf(
+        Regex("(?m)^(?: {0,3}> ?)+") to "",
         Regex("(?m)^ {0,3}(`{3,}|~{3,})[^\\n]*\\n[\\s\\S]*?(?:^ {0,3}\\1[`~]*[ \\t]*$|(?![\\s\\S]))") to "",
+        Regex("(^|\\n[ \\t]*\\n)(?:(?: {4}|\\t)[^\\n]*(?:\\n|$))+") to "$1",
         Regex("```[\\s\\S]*?```") to " ",
         Regex("`([^`]*)`") to "$1",
         Regex("!\\[[^\\]]*]\\([^)]*\\)") to " ",

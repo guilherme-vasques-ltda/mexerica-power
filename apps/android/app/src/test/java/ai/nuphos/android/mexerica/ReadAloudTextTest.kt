@@ -33,6 +33,9 @@ class ReadAloudTextTest {
         assertEquals("", ReadAloudText.speakable("~~~sh\necho oi\n~~~"))
         assertEquals("Antes\nDepois", ReadAloudText.speakable("Antes\n````md\n```\ndentro\n```\n````\nDepois"))
         assertEquals("Veja:", ReadAloudText.speakable("Veja:\n```ts\nconst a = 1"))
+        assertEquals("", ReadAloudText.speakable("    const x = 1;"))
+        assertEquals("Texto\nDepois", ReadAloudText.speakable("Texto\n\n    código\n\nDepois"))
+        assertEquals("", ReadAloudText.speakable("> ~~~sh\n> echo oi\n> ~~~"))
     }
 
     @Test

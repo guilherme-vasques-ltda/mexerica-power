@@ -24,6 +24,9 @@ enum ReadAloudTextTests {
         check(ReadAloudText.speakable("~~~sh\necho oi\n~~~").isEmpty, "code fenced with tildes is never heard")
         check(ReadAloudText.speakable("Antes\n````md\n```\ndentro\n```\n````\nDepois") == "Antes\nDepois", "a longer fence holds shorter ones")
         check(ReadAloudText.speakable("Veja:\n```ts\nconst a = 1") == "Veja:", "a fence left open runs to the end")
+        check(ReadAloudText.speakable("    const x = 1;").isEmpty, "indented code is never heard")
+        check(ReadAloudText.speakable("Texto\n\n    código\n\nDepois") == "Texto\nDepois", "indented code between prose is left out")
+        check(ReadAloudText.speakable("> ~~~sh\n> echo oi\n> ~~~").isEmpty, "code inside a quote is never heard")
 
         let text = String(repeating: "Uma frase curta. ", count: 400)
         let parts = ReadAloudText.chunks(text, size: 1000)

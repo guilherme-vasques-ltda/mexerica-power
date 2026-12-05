@@ -50,6 +50,9 @@ test('code fenced with tildes, longer fences or left open is never heard', () =>
   assert.equal(speakableText('~~~sh\necho oi\n~~~'), '')
   assert.equal(speakableText('Antes\n````md\n```\ndentro\n```\n````\nDepois'), 'Antes\nDepois')
   assert.equal(speakableText('Veja:\n```ts\nconst a = 1'), 'Veja:')
+  assert.equal(speakableText('    const x = 1;'), '')
+  assert.equal(speakableText('Texto\n\n    código\n\nDepois'), 'Texto\nDepois')
+  assert.equal(speakableText('> ~~~sh\n> echo oi\n> ~~~'), '')
 })
 
 test('long text is split at sentence ends into parts the server accepts', () => {
