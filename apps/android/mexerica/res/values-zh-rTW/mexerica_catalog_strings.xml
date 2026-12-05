@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_add">從目錄新增</string>
+    <string name="mexerica_catalog_empty">用你自己的帳號連線其他服務。在 Bot 詳細資料中逐一允許 Bot。</string>
+    <string name="mexerica_catalog_each_starts_empty">每個連線開始時不允許任何 Bot。請在 Bot 詳細資料中依 Bot 允許。</string>
+    <string name="mexerica_catalog_reconnect_required">需要重新連接</string>
+    <string name="mexerica_catalog_reconnect">重新連接</string>
+    <string name="mexerica_catalog_rename">重新命名</string>
+    <string name="mexerica_catalog_remove">移除</string>
+    <string name="mexerica_catalog_save">儲存</string>
+    <string name="mexerica_catalog_only_me">僅限自己</string>
+    <string name="mexerica_catalog_project_confirmed">專案已確認</string>
+    <string name="mexerica_catalog_remove_title">移除此連線？</string>
+    <string name="mexerica_catalog_remove_body">Bot 會立即失去對 %1$s 的存取，帳號也會在服務端中斷連線。</string>
+    <string name="mexerica_catalog_remove_failed">無法移除連線</string>
+    <string name="mexerica_catalog_rename_title">重新命名連線</string>
+    <string name="mexerica_catalog_rename_hint">留空則使用帶編號的自動名稱。</string>
+    <string name="mexerica_catalog_rename_taken">此名稱已被使用。</string>
+    <string name="mexerica_catalog_rename_invalid">請使用 1 到 64 個字元的名稱。</string>
+    <string name="mexerica_catalog_rename_stale">此連線在這段期間已變更。請再試一次。</string>
+    <string name="mexerica_catalog_connected">已連線 %1$s</string>
+    <string name="mexerica_catalog_cancelled">連線已取消。</string>
+    <string name="mexerica_catalog_search">搜尋服務</string>
+    <string name="mexerica_catalog_sign_in_note">你在服務頁面登入；Mexerica 永遠看不到你的密碼。新連線開始時不允許任何 Bot。</string>
+    <string name="mexerica_catalog_connect">連接</string>
+    <string name="mexerica_catalog_show_more">顯示更多</string>
+    <string name="mexerica_catalog_none_found">沒有符合此搜尋的服務。</string>
+    <string name="mexerica_catalog_needs_preparation">需要你自己的金鑰，或需要本伺服器管理者一次性設定的服務，目前還不能連線。</string>
+    <string name="mexerica_catalog_auth_sign_in">透過登入連線</string>
+    <string name="mexerica_catalog_auth_key">使用你的金鑰連線</string>
+    <string name="mexerica_catalog_auth_setup">需要設定</string>
+    <string name="mexerica_catalog_other_account_body">回傳的帳號不是你正在重新連線的那個。要新增為新連線嗎？</string>
+    <string name="mexerica_catalog_my_connections">我的目錄連接</string>
+    <string name="mexerica_catalog_rename_failed">無法重新命名連接</string>
+    <string name="mexerica_catalog_waiting">請在服務頁面完成登入。完成後此頁面會繼續。</string>
+    <string name="mexerica_catalog_load_failed">無法載入目錄。</string>
+</resources>

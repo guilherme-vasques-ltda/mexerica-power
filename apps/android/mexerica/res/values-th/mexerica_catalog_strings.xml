@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_add">เพิ่มจากแค็ตตาล็อก</string>
+    <string name="mexerica_catalog_empty">เชื่อมต่อบริการอื่นด้วยบัญชีของคุณเอง อนุญาตแต่ละ Bot ในรายละเอียด Bot</string>
+    <string name="mexerica_catalog_each_starts_empty">แต่ละการเชื่อมต่อเริ่มต้นโดยยังไม่อนุญาต Bot ใด อนุญาตทีละ Bot ในรายละเอียด Bot</string>
+    <string name="mexerica_catalog_reconnect_required">ต้องเชื่อมต่อใหม่</string>
+    <string name="mexerica_catalog_reconnect">เชื่อมต่อใหม่</string>
+    <string name="mexerica_catalog_rename">เปลี่ยนชื่อ</string>
+    <string name="mexerica_catalog_remove">นำออก</string>
+    <string name="mexerica_catalog_save">บันทึก</string>
+    <string name="mexerica_catalog_only_me">เฉพาะฉัน</string>
+    <string name="mexerica_catalog_project_confirmed">ยืนยันโครงการแล้ว</string>
+    <string name="mexerica_catalog_remove_title">นำการเชื่อมต่อนี้ออกหรือไม่</string>
+    <string name="mexerica_catalog_remove_body">Bot จะเสียสิทธิ์เข้าถึง %1$s ทันที และบัญชีจะถูกตัดการเชื่อมต่อที่บริการ</string>
+    <string name="mexerica_catalog_remove_failed">ไม่สามารถนำการเชื่อมต่อออกได้</string>
+    <string name="mexerica_catalog_rename_title">เปลี่ยนชื่อการเชื่อมต่อ</string>
+    <string name="mexerica_catalog_rename_hint">เว้นว่างไว้เพื่อใช้ชื่ออัตโนมัติพร้อมหมายเลข</string>
+    <string name="mexerica_catalog_rename_taken">ชื่อนี้ถูกใช้แล้ว</string>
+    <string name="mexerica_catalog_rename_invalid">ใช้ชื่อที่มี 1 ถึง 64 อักขระ</string>
+    <string name="mexerica_catalog_rename_stale">การเชื่อมต่อนี้เปลี่ยนไประหว่างนั้น ลองอีกครั้ง</string>
+    <string name="mexerica_catalog_connected">เชื่อมต่อ %1$s แล้ว</string>
+    <string name="mexerica_catalog_cancelled">การเชื่อมต่อถูกยกเลิก</string>
+    <string name="mexerica_catalog_search">ค้นหาบริการ</string>
+    <string name="mexerica_catalog_sign_in_note">คุณลงชื่อเข้าใช้ในหน้าของบริการ Mexerica ไม่เห็นรหัสผ่านของคุณ การเชื่อมต่อใหม่เริ่มต้นโดยยังไม่อนุญาต Bot ใด</string>
+    <string name="mexerica_catalog_connect">เชื่อมต่อ</string>
+    <string name="mexerica_catalog_show_more">แสดงเพิ่มเติม</string>
+    <string name="mexerica_catalog_none_found">ไม่มีบริการที่ตรงกับการค้นหานี้</string>
+    <string name="mexerica_catalog_needs_preparation">บริการที่ต้องใช้คีย์ของคุณเองหรือการตั้งค่าครั้งเดียวโดยผู้ดูแลเซิร์ฟเวอร์นี้ ยังเชื่อมต่อไม่ได้</string>
+    <string name="mexerica_catalog_auth_sign_in">เชื่อมต่อด้วยการลงชื่อเข้าใช้</string>
+    <string name="mexerica_catalog_auth_key">เชื่อมต่อด้วยคีย์ของคุณ</string>
+    <string name="mexerica_catalog_auth_setup">ต้องตั้งค่า</string>
+    <string name="mexerica_catalog_other_account_body">บัญชีที่กลับมาไม่ใช่บัญชีที่คุณกำลังเชื่อมต่อใหม่ เพิ่มเป็นการเชื่อมต่อใหม่หรือไม่</string>
+    <string name="mexerica_catalog_my_connections">การเชื่อมต่อแคตตาล็อกของฉัน</string>
+    <string name="mexerica_catalog_rename_failed">เปลี่ยนชื่อการเชื่อมต่อไม่ได้</string>
+    <string name="mexerica_catalog_waiting">ลงชื่อเข้าใช้ให้เสร็จในหน้าของบริการ หน้าจอนี้จะดำเนินต่อเมื่อคุณเสร็จแล้ว</string>
+    <string name="mexerica_catalog_load_failed">โหลดแคตตาล็อกไม่ได้</string>
+</resources>
