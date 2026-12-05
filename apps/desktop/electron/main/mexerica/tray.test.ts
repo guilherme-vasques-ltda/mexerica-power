@@ -120,6 +120,25 @@ test('a close while the tray is still unknown hides, then quits when there is no
   assert.equal(tray.closeHidesLastWindow(), false)
 })
 
+test('an answer that lands once the windows are closed for a quit does not quit again', async () => {
+  onPlatform('linux')
+  let answer: (found: boolean) => void = noop
+  const install = tray.installTray(
+    noop,
+    () =>
+      new Promise<boolean>((resolve) => {
+        answer = resolve
+      }),
+  )
+
+  windows.push({ visible: false })
+  assert.equal(tray.closeHidesLastWindow(), true)
+  windows.length = 0
+  answer(false)
+  await install
+  assert.equal(quits, 0)
+})
+
 test('with a tray, close hides the app; the menu opens it and quits for real', async () => {
   onPlatform('linux')
   let host = true
@@ -148,6 +167,7 @@ test('with a tray, close hides the app; the menu opens it and quits for real', a
   await tray.installTray(show, async () => host)
   assert.equal(made.length, 1, 'a second install keeps the one icon')
 
+  mock.timers.enable({ apis: ['setInterval'] })
   windows[0].visible = false
   assert.equal(tray.closeHidesLastWindow(), true)
   await settle()
@@ -155,10 +175,11 @@ test('with a tray, close hides the app; the menu opens it and quits for real', a
   assert.equal(quits, 0)
 
   host = false
-  assert.equal(tray.closeHidesLastWindow(), true)
+  mock.timers.tick(30_000)
   await settle()
-  assert.equal(icon.destroyed, true, 'the icon goes with the tray that showed it')
-  assert.equal(quits, 1, 'a hidden app with no tray quits')
+  assert.equal(icon.destroyed, true, 'a tray that goes while the app is hidden takes the icon')
+  assert.equal(quits, 1, 'and the hidden app quits')
   assert.equal(tray.closeHidesLastWindow(), false)
+  mock.timers.reset()
   onPlatform(platform.value as NodeJS.Platform)
 })

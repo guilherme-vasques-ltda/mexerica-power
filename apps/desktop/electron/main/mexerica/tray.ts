@@ -16,12 +16,19 @@ let installing = false
 let probing: Promise<boolean> | null = null
 let hasHost: () => Promise<boolean> = () => Promise.resolve(true)
 let hidOnClose = false
+let quitting = false
+let watch: ReturnType<typeof setInterval> | null = null
+
+const WATCH_HIDDEN_MS = 30_000
+const anyVisible = () =>
+  BrowserWindow.getAllWindows().some((win) => !win.isDestroyed() && win.isVisible())
 
 /**
  * Whether closing the last window hides the app instead of quitting it. A Mac app always
  * outlives its windows; on Windows and Linux only while its icon sits in the tray, where
  * the person can open it again or quit it. On Linux the tray can be gone, or not known yet
- * at launch: the window hides, and the app quits if no tray turns out to show the icon.
+ * at launch: the window hides, and the app quits if no tray turns out to show the icon,
+ * then or later while it stays hidden.
  */
 export function closeHidesLastWindow(): boolean {
   if (process.platform === 'darwin') return true
@@ -29,8 +36,18 @@ export function closeHidesLastWindow(): boolean {
   if (!tray && !probing) return false
   hidOnClose = true
   if (!probing) void probeTrayHost()
+  watch ??= setInterval(() => {
+    if (anyVisible()) stopWatch()
+    else if (!probing) void probeTrayHost()
+  }, WATCH_HIDDEN_MS)
+  watch.unref?.()
 
   return true
+}
+
+function stopWatch() {
+  if (watch) clearInterval(watch)
+  watch = null
 }
 
 /** Asks for the tray once at a time; with none, the icon goes and a hidden app quits. */
@@ -46,12 +63,14 @@ async function probeTrayHost(): Promise<boolean> {
 }
 
 function dropTray() {
+  stopWatch()
   tray?.destroy()
   tray = null
   console.warn('[tray] no tray on this desktop; closing the last window quits the app')
-  const visible = BrowserWindow.getAllWindows().some((w) => !w.isDestroyed() && w.isVisible())
+  // A quit under way, the update restart included, closes the windows on its own.
+  const hidden = BrowserWindow.getAllWindows().length > 0 && !anyVisible()
 
-  if (hidOnClose && !visible) app.quit()
+  if (hidOnClose && hidden && !quitting) app.quit()
 }
 
 const run = async (file: string, args: string[]) =>
@@ -142,6 +161,10 @@ export async function installTray(
 ): Promise<void> {
   if (installing || (process.platform !== 'win32' && process.platform !== 'linux')) return
   installing = true
+  app.on('before-quit', () => {
+    quitting = true
+    stopWatch()
+  })
   if (process.platform === 'linux') {
     hasHost = hasTrayHost
     if (!(await probeTrayHost())) {
@@ -155,7 +178,7 @@ export async function installTray(
   created.setToolTip(BRAND_NAME)
   created.setContextMenu(trayMenu(show))
   created.on('click', show)
-  onMainLocaleChange(() => created.setContextMenu(trayMenu(show)))
-  onAppIconApplied((icon) => created.setImage(trayImage(icon)))
+  onMainLocaleChange(() => tray?.setContextMenu(trayMenu(show)))
+  onAppIconApplied((icon) => tray?.setImage(trayImage(icon)))
   tray = created
 }
