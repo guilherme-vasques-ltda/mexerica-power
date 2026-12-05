@@ -186,6 +186,8 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect(await copies(flaky)).toHaveLength(0)
     objects.set(key, 'z')
     await sweepTransfers(deps())
+    expect(await copies(flaky)).toHaveLength(0)
+    await sweepTransfers({ ...deps(), now: () => new Date(Date.now() + 3 * 60_000) })
     expect(await copies(flaky)).toHaveLength(1)
     expect(await copies(old)).toHaveLength(0)
   })
@@ -195,6 +197,17 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
 
     await sweepTransfers(deps(), 1)
     expect(await copies(fresh)).toHaveLength(1)
+  })
+
+  test('batches whose copy keeps failing do not hold back the ones behind them', async () => {
+    const broken = await batch(BOT, 'upload', { 'q.txt': 'q' })
+
+    objects.delete(`transfers/${TEAM}/${broken._id.toHexString()}/q.txt`)
+    await sweepTransfers(deps(), 1)
+    const behind = await batch(BOT, 'upload', { 'atras.txt': 'a' })
+
+    await sweepTransfers(deps(), 1)
+    expect(await copies(behind)).toHaveLength(1)
   })
 
   test('an item another sweep holds counts only once its copy is in', async () => {
@@ -224,7 +237,9 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       updatedAt: at,
     })
     await sweepTransfers(deps())
-    expect(await storageTransferSweeps().findOne({ _id: held._id.toHexString() })).toBeNull()
+    expect(
+      (await storageTransferSweeps().findOne({ _id: held._id.toHexString() }))?.retryAfter,
+    ).toBeDate()
   })
 
   test('an upload that never arrived is dropped after an hour', async () => {
