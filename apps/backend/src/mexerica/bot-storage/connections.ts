@@ -254,7 +254,7 @@ export async function placeFile(settings: Settings, space: StorageSpace): Promis
   })
   const connection = head && (await storageConnections().findOne({ _id: head.connectionId }))
 
-  if (!connection || connection.state === 'reconnect') return fallback
+  if (connection?.state !== 'ok') return fallback
 
   return {
     provider: 's3',

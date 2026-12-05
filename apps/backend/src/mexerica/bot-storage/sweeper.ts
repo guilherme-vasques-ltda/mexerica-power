@@ -13,13 +13,13 @@ import { fileTransferGroups, fileTransferItems } from '@/models'
 
 import { dropRetiredConnections } from './connection-cleanup'
 import { storageContext } from './context'
-import { BotStorageError, createPendingFile, providerFor, receiveFile } from './files'
+import { BotStorageError, createPendingFile, receiveFile } from './files'
 import { fileName } from './names'
-import { ensureBotStorageIndexes, storageFiles, storageTransferSweeps } from './store'
-import { targetOf } from './sweep-target'
-import { TICKET_TTL_MS } from './ticket'
 import { warnPastAlert } from './operator-usage'
 import { discardUpload } from './quota'
+import { dropStaleUploads } from './stale-uploads'
+import { ensureBotStorageIndexes, storageFiles, storageTransferSweeps } from './store'
+import { targetOf } from './sweep-target'
 import { purgeExpiredTrash } from './trash'
 
 import type { BotStorageContext } from './files'
@@ -33,7 +33,6 @@ const LAGGING_MS = 6 * HOUR_MS
 // A batch whose copy failed waits this long, doubling up to an hour, before it is tried again.
 const RETRY_MS = 2 * 60 * 1000
 // Past the link's life, and long enough for a slow upload that is still arriving.
-const STALE_UPLOAD_MS = Math.max(TICKET_TTL_MS, HOUR_MS)
 
 export type SweepDeps = {
   context: BotStorageContext
@@ -208,40 +207,6 @@ export async function sweepTransfers(deps: SweepDeps, limit = 200) {
     logEvent('warn', 'mexerica.bot_storage.copy_lagging', { batches: result.lagging })
 
   return result
-}
-
-/**
- * Uploads that never arrived: each is claimed first, so one that finishes meanwhile keeps its
- * bytes; then the bytes go, then the record and its held room. A file whose bytes cannot go now is
- * tried again an hour later and holds back no other.
- */
-export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Promise<number> {
-  const at = (ctx.now ?? (() => new Date()))()
-  const before = new Date(at.getTime() - STALE_UPLOAD_MS)
-  const stale = await storageFiles()
-    .find({ state: { $in: ['pending', 'uploading', 'discarding'] }, updatedAt: { $lt: before } })
-    .sort({ updatedAt: 1 })
-    .limit(limit)
-    .toArray()
-  let dropped = 0
-
-  for (const file of stale) {
-    const claimed = await storageFiles().findOneAndUpdate(
-      { _id: file._id, state: file.state, updatedAt: file.updatedAt },
-      { $set: { state: 'discarding', updatedAt: at } },
-      { returnDocument: 'after' },
-    )
-
-    if (!claimed) continue
-    try {
-      await (await providerFor(ctx, claimed.location)).remove(claimed.objectKey)
-      if (await discardUpload(claimed, { state: 'discarding', updatedAt: at })) dropped++
-    } catch {
-      logEvent('warn', 'mexerica.bot_storage.stale_upload_kept', {})
-    }
-  }
-
-  return dropped
 }
 
 const SWEEP_EVERY_MS = 60 * 1000
