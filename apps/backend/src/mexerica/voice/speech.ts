@@ -3,6 +3,9 @@ import { AppError } from '@/lib/errors'
 import type { VoiceProvider } from './capabilities'
 import type { Upstream } from './keys'
 
+/** How long the provider gets to make the audio: the apps wait 90 s for the answer. */
+export const SPEECH_TIMEOUT_MS = 85_000
+
 /** The longest text one read-aloud request may carry; a longer reply is read in parts. */
 export const SPEECH_MAX_CHARS = 4000
 
@@ -136,9 +139,10 @@ export async function synthesize(
     response = await upstream(url, {
       ...init,
       redirect: 'error',
+      // As long as the apps wait, so audio still on its way is never thrown away.
       signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(60_000)])
-        : AbortSignal.timeout(60_000),
+        ? AbortSignal.any([signal, AbortSignal.timeout(SPEECH_TIMEOUT_MS)])
+        : AbortSignal.timeout(SPEECH_TIMEOUT_MS),
     })
   } catch {
     throw unreachable()

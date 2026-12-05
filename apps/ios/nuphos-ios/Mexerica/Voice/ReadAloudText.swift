@@ -18,6 +18,7 @@ enum ReadAloudText {
     static func speakable(_ markdown: String) -> String {
         var text = markdown
         let rules: [(String, String)] = [
+            ("(?m)^ {0,3}(`{3,}|~{3,})[^\\n]*\\n[\\s\\S]*?(?:^ {0,3}\\1[`~]*[ \\t]*$|(?![\\s\\S]))", ""),
             ("```[\\s\\S]*?```", " "),
             ("`([^`]*)`", "$1"),
             ("!\\[[^\\]]*\\]\\([^)]*\\)", " "),

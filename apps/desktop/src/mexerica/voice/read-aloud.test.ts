@@ -46,6 +46,12 @@ test('what is heard leaves code and link targets out', () => {
   )
 })
 
+test('code fenced with tildes, longer fences or left open is never heard', () => {
+  assert.equal(speakableText('~~~sh\necho oi\n~~~'), '')
+  assert.equal(speakableText('Antes\n````md\n```\ndentro\n```\n````\nDepois'), 'Antes\nDepois')
+  assert.equal(speakableText('Veja:\n```ts\nconst a = 1'), 'Veja:')
+})
+
 test('long text is split at sentence ends into parts the server accepts', () => {
   const sentence = 'Uma frase curta. '
   const text = sentence.repeat(400)

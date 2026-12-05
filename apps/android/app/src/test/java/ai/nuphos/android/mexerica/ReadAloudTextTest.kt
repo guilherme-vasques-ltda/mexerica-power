@@ -29,6 +29,13 @@ class ReadAloudTextTest {
     }
 
     @Test
+    fun codeFencedWithTildesLongerFencesOrLeftOpenIsNeverHeard() {
+        assertEquals("", ReadAloudText.speakable("~~~sh\necho oi\n~~~"))
+        assertEquals("Antes\nDepois", ReadAloudText.speakable("Antes\n````md\n```\ndentro\n```\n````\nDepois"))
+        assertEquals("Veja:", ReadAloudText.speakable("Veja:\n```ts\nconst a = 1"))
+    }
+
+    @Test
     fun longTextSplitsAtSentenceEnds() {
         val text = "Uma frase curta. ".repeat(400)
         val parts = ReadAloudText.chunks(text, 1000)

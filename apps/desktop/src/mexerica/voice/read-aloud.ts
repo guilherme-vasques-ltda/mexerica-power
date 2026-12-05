@@ -55,6 +55,7 @@ export function readAloudVoice(
 /** Markdown reduced to what is worth hearing: no code blocks, links read by their text. */
 export function speakableText(markdown: string): string {
   return markdown
+    .replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))/gmu, '')
     .replace(/```[\s\S]*?```/gu, ' ')
     .replace(/`([^`]*)`/gu, '$1')
     .replace(/!\[[^\]\n]{0,300}\]\([^)\s]{0,2000}\)/gu, ' ')

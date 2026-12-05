@@ -21,6 +21,10 @@ enum ReadAloudTextTests {
         let heard = ReadAloudText.speakable("## Pronto\n\nVeja [o PR](https://example.test/1) e rode `bun test`:\n\n```sh\nbun test\n```\n\n- **feito**")
         check(heard == "Pronto\nVeja o PR e rode bun test:\nfeito", "code and link targets are left out: \(heard)")
 
+        check(ReadAloudText.speakable("~~~sh\necho oi\n~~~").isEmpty, "code fenced with tildes is never heard")
+        check(ReadAloudText.speakable("Antes\n````md\n```\ndentro\n```\n````\nDepois") == "Antes\nDepois", "a longer fence holds shorter ones")
+        check(ReadAloudText.speakable("Veja:\n```ts\nconst a = 1") == "Veja:", "a fence left open runs to the end")
+
         let text = String(repeating: "Uma frase curta. ", count: 400)
         let parts = ReadAloudText.chunks(text, size: 1000)
         check(parts.allSatisfy { $0.count <= 1000 && $0.hasSuffix(".") }, "parts fit and end at a sentence")
