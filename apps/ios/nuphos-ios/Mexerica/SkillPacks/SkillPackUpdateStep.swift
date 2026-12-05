@@ -11,7 +11,7 @@ struct SkillPackUpdateStep: View {
         let updates = check.updates
         let request = SkillPacks.updateRequest(check, selected: selected)
         return List {
-            if !updates.contains(where: \.updatable) {
+            if check.allUpToDate {
                 Text("Everything is up to date")
                     .font(.system(size: 14))
                     .foregroundStyle(Theme.muted)
@@ -20,12 +20,10 @@ struct SkillPackUpdateStep: View {
             Section(pack.title) {
                 ForEach(updates) { update in
                     let isOn = selected.contains(update.name)
-                    Toggle(isOn: Binding(get: { isOn }, set: { on in
-                        if on { selected.insert(update.name) } else { selected.remove(update.name) }
-                    })) {
+                    Toggle(isOn: Binding(get: { isOn }, set: { selected = SkillPacks.toggled(selected, update.name, on: $0) })) {
                         updateDetail(update)
                     }
-                    .disabled(!update.updatable)
+                    .disabled(!update.updatable || (!isOn && selected.count >= SkillPacks.maxNames))
                 }
             }
             .listRowBackground(Theme.surface)
@@ -74,7 +72,7 @@ struct SkillPackUpdateStep: View {
                 }
             }
             if let problem = update.problem {
-                Text(problem.isEmpty ? String(localized: "This skill can't be updated.") : PluginsCopy.errorMessage(problem))
+                Text(SkillPacksAPI.reason(problem, otherwise: String(localized: "This skill can't be updated.")))
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.attention)
             }

@@ -23,6 +23,7 @@ enum SkillPacksContractTests {
         previewAndInstall()
         updates()
         results()
+        reads()
         print("Skill packs contract passed")
     }
 
@@ -84,7 +85,7 @@ enum SkillPacksContractTests {
         check(preview.commitSha == commitA && preview.reviewId == "r1", "commit and review are read")
         check(!preview.licenseMatches && preview.licenseSpdx == "MIT", "a license that no longer matches is flagged")
         check(preview.truncated, "a truncated list is flagged")
-        check(preview.skills[1].problem == "Too large", "a problem is read from { code, message }")
+        check(preview.skills[1].problem == "too_large", "a problem is read as the code of { code, message }, for the app to word")
         check(preview.skills[0].executables == ["run.sh"], "executables are read")
         check(preview.defaultSelection == ["one"], "skills with a problem or in progress are not picked by default")
 
@@ -141,6 +142,35 @@ enum SkillPacksContractTests {
         check(SkillPacks.updateRequest(check1, selected: ["same", "gone", "broken", "edited"]) == nil, "nothing updatable, nothing to send")
         let old = SkillPacks.updates(data(#"{"updates":[]}"#))
         check(old.reviewId == nil && old.updates.isEmpty, "an older server sends no review")
+
+        check(!check1.allUpToDate, "an update held back by an edit, a problem or a missing source is not \"up to date\"")
+        check(old.allUpToDate, "no installed skills is up to date")
+        let blocked = SkillPacks.updates(data(#"{"updates":[{"name":"e","path":"p","installedCommit":"\#(commitA)","latestCommit":"\#(commitB)","status":"update_available","edited":true}]}"#))
+        check(!blocked.allUpToDate && !blocked.updates.contains(where: \.updatable), "nothing to apply is still not \"up to date\" when an edit holds one back")
+
+        let many = (0..<51).map {
+            #"{"name":"s\#($0)","path":"p","installedCommit":"\#(commitA)","latestCommit":"\#(commitB)","status":"update_available","edited":false}"#
+        }.joined(separator: ",")
+        let big = SkillPacks.updates(data(#"{"updates":[\#(many)]}"#))
+        var chosen = Set<String>()
+        for update in big.updates { chosen = SkillPacks.toggled(chosen, update.name, on: true) }
+        check(chosen.count == SkillPacks.maxNames && !chosen.contains("s50"), "the 51st update can't be switched on")
+        check(SkillPacks.updateRequest(big, selected: chosen)?.names.count == SkillPacks.maxNames, "every update switched on is sent")
+        chosen = SkillPacks.toggled(chosen, "s0", on: false)
+        check(SkillPacks.toggled(chosen, "s50", on: true).contains("s50"), "after switching one off another can be switched on")
+        check(SkillPacks.toggled(["a"], "a", on: true) == ["a"] && SkillPacks.toggled(["a"], "a", on: false).isEmpty, "a switch adds or removes one name")
+    }
+
+    private static func reads() {
+        var reads = SkillPackReads()
+        let team = reads.begin(.team)
+        let personal = reads.begin(.personal)
+        check(reads.isCurrent(personal, scope: .personal), "the newest read for the scope on screen lands")
+        check(!reads.isCurrent(team, scope: .personal), "a read for the other scope that answers last is dropped")
+        let first = reads.begin(.personal)
+        let second = reads.begin(.personal)
+        check(!reads.isCurrent(first, scope: .personal) && reads.isCurrent(second, scope: .personal), "an older read of the same scope is dropped")
+        check(!reads.isCurrent(second, scope: .team), "a read lands only while its scope is on screen")
     }
 
     private static func results() {

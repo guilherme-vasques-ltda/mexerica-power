@@ -94,6 +94,26 @@ struct SkillPackUpdate: Identifiable, Equatable, Sendable {
 struct SkillPackUpdateCheck: Equatable, Sendable {
     let updates: [SkillPackUpdate]
     let reviewId: String?
+
+    /// Every installed skill is at the pack's version; one held back by an edit, a problem or a missing source is not.
+    var allUpToDate: Bool { updates.allSatisfy { $0.status == .upToDate } }
+}
+
+/// Reads of the pack list: only the newest one, for the scope on screen, may land.
+struct SkillPackReads: Equatable, Sendable {
+    struct Read: Equatable, Sendable {
+        let scope: SkillPackScope
+        let generation: Int
+    }
+
+    private(set) var generation = 0
+
+    mutating func begin(_ scope: SkillPackScope) -> Read {
+        generation += 1
+        return Read(scope: scope, generation: generation)
+    }
+
+    func isCurrent(_ read: Read, scope: SkillPackScope) -> Bool { read.generation == generation && read.scope == scope }
 }
 
 /// The body of `POST /:id/install`.
@@ -181,6 +201,12 @@ enum SkillPacks {
         (object(data)?[key] as? [Any] ?? []).compactMap { ($0 as? String) ?? (($0 as? [String: Any])?["name"] as? String) }
     }
 
+    /// A switch turned on or off, never past the most one request can name.
+    static func toggled(_ selected: Set<String>, _ name: String, on: Bool) -> Set<String> {
+        guard on else { return selected.subtracting([name]) }
+        return selected.count < maxNames || selected.contains(name) ? selected.union([name]) : selected
+    }
+
     /// What the person chose to update: only updates the server can apply, never over an edit.
     static func updateRequest(_ check: SkillPackUpdateCheck, selected: Set<String>) -> SkillPackUpdateRequest? {
         let chosen = check.updates.filter { $0.updatable && selected.contains($0.name) }.prefix(maxNames)
@@ -224,11 +250,11 @@ enum SkillPacks {
 
     private static func strings(_ value: Any?) -> [String] { (value as? [Any] ?? []).compactMap { $0 as? String } }
 
-    /// The server sends `{ code, message }`; a bare string is read too.
+    /// The code of `{ code, message }`, which the app words in its own language; a bare string is read as a code too.
     private static func problem(_ value: Any?) -> String? {
         if let text = value as? String { return text }
         guard let object = value as? [String: Any] else { return nil }
-        return object["message"] as? String ?? object["code"] as? String ?? ""
+        return object["code"] as? String ?? ""
     }
 
     private static func isBool(_ number: NSNumber) -> Bool { CFGetTypeID(number) == CFBooleanGetTypeID() }

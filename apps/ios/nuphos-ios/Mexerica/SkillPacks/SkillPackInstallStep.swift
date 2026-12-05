@@ -34,7 +34,7 @@ struct SkillPackInstallStep: View {
                 ForEach(preview.skills) { skill in
                     let isOn = selected.contains(skill.name)
                     Toggle(isOn: Binding(get: { isOn }, set: { on in
-                        if on { selected.insert(skill.name) } else { selected.remove(skill.name) }
+                        selected = SkillPacks.toggled(selected, skill.name, on: on)
                     })) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(skill.name)
@@ -47,7 +47,7 @@ struct SkillPackInstallStep: View {
                                     .lineLimit(3)
                             }
                             if let problem = skill.problem {
-                                Text(problem.isEmpty ? String(localized: "This skill can't be installed.") : PluginsCopy.errorMessage(problem))
+                                Text(SkillPacksAPI.reason(problem, otherwise: String(localized: "This skill can't be installed.")))
                                     .font(.system(size: 12))
                                     .foregroundStyle(Theme.attention)
                             }

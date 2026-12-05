@@ -7,12 +7,31 @@ enum SkillPacksAPI {
         case reviewAgain
         /// 409 `skill_pack_busy`: these skills are being changed elsewhere right now.
         case busy
+        /// Any other refusal, by its `code`: the app words it in its own language.
+        case refused(code: String?)
 
         var errorDescription: String? {
             switch self {
             case .reviewAgain: String(localized: "This review is no longer valid. Review the changes again before continuing.")
             case .busy: String(localized: "These skills are being changed right now. Try again in a few minutes.")
+            case .refused(let code): SkillPacksAPI.reason(code, otherwise: String(localized: "The server couldn't finish this. Try again."))
             }
+        }
+    }
+
+    /// The words for a code the pack routes or a skill's check answer with; any other code gets `otherwise`.
+    static func reason(_ code: String?, otherwise: String) -> String {
+        switch code {
+        case "skill_pack_not_found": String(localized: "This skill pack is no longer offered.")
+        case "skill_pack_too_large", "too_large", "too_many_files": String(localized: "This is too large to install.")
+        case "skill_pack_managed": String(localized: "These skills come from a pack and can't be changed here.")
+        case "skill_edited": String(localized: "A skill was edited here in the meantime. Check for updates again.")
+        case "skill_not_in_pack": String(localized: "This skill is no longer in the pack.")
+        case "source_unavailable", "source_not_found": String(localized: "The official source can't be reached right now. Try again later.")
+        case "exists": String(localized: "A skill with this name already exists.")
+        case "invalid_name", "reserved_name": String(localized: "This skill's name can't be used.")
+        case "malformed", "unsafe_path": String(localized: "This skill's files can't be read safely.")
+        default: otherwise
         }
     }
 
@@ -98,7 +117,7 @@ enum SkillPacksAPI {
             let error = (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error
             if http.statusCode == 409, SkillPacks.reviewAgainCodes.contains(error?.code ?? "") { throw Failure.reviewAgain }
             if http.statusCode == 409, error?.code == SkillPacks.busyCode { throw Failure.busy }
-            throw NuphosAPI.Failure.http(http.statusCode, message: error?.message)
+            throw Failure.refused(code: error?.code)
         }
     }
 }

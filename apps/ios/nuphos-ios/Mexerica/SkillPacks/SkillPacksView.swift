@@ -19,6 +19,7 @@ struct SkillPacksSheet: View {
     @State private var notice: String?
     @State private var failure: (title: String, message: String)?
     @State private var removing: SkillPack?
+    @State private var reads = SkillPackReads()
 
     init(token: String, teamId: String, canEditTeam: Bool) {
         self.token = token
@@ -65,6 +66,7 @@ struct SkillPacksSheet: View {
         }
         .task(id: scope) {
             packs = nil
+            removing = nil
             await load()
         }
     }
@@ -166,10 +168,15 @@ struct SkillPacksSheet: View {
 
     // MARK: Actions
 
+    /// Only the newest read of the scope on screen lands: an older answer, or one for the other scope, is dropped.
     private func load() async {
+        let read = reads.begin(scope)
         do {
-            packs = try await SkillPacksAPI.packs(token: token, teamId: teamId, scope: scope)
+            let fresh = try await SkillPacksAPI.packs(token: token, teamId: teamId, scope: read.scope)
+            guard reads.isCurrent(read, scope: scope) else { return }
+            packs = fresh
         } catch {
+            guard reads.isCurrent(read, scope: scope) else { return }
             packs = packs ?? []
             failure = (String(localized: "Couldn't load skill packs"), error.localizedDescription)
         }
@@ -188,8 +195,11 @@ struct SkillPacksSheet: View {
                 await load()
             } catch {
                 failure = (title, error.localizedDescription)
-                // A write with no answer may still finish on the server: read the list again.
-                if error is URLError { await load() }
+                // A write with no answer may still finish on the server: back to the list, read again.
+                if error is URLError {
+                    step = .list
+                    await load()
+                }
             }
         }
     }
