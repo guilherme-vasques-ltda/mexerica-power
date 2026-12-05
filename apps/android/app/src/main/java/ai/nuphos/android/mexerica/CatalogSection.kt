@@ -321,7 +321,7 @@ private fun CatalogPicker(api: ChatConnectApi, busy: Boolean, onDismiss: () -> U
     val picker = remember(api) { CatalogPickerModel(api) }
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
-    LaunchedEffect(query) {
+    LaunchedEffect(picker.edits) {
         if (query.isNotEmpty()) delay(300)
         picker.search(query.trim())
     }

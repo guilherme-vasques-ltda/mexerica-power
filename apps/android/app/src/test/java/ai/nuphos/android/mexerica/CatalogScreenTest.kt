@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -611,6 +612,38 @@ class CatalogScreenTest {
         assertEquals("mails", CatalogScreenContract.acceptedQuery("mail", "mails"))
         assertEquals(full, CatalogScreenContract.acceptedQuery("", full + "bcd"))
         assertEquals("", CatalogScreenContract.acceptedQuery("a", ""))
+    }
+
+    // Review (MEP-79), round 4: two edits in one frame (mail, mails, mail) end on the same text; the search must still restart.
+    @Test fun twoEditsThatEndOnTheSameTextStillRestartTheSearch() = runTest {
+        val picker = CatalogPickerModel(api { page })
+        picker.search("mail")
+        val before = picker.edits
+        var query = "mail"
+        CatalogScreenContract.acceptedQuery(query, "mails")?.let { query = it; picker.typing() }
+        CatalogScreenContract.acceptedQuery(query, "mail")?.let { query = it; picker.typing() }
+        assertEquals("mail", query)
+        assertTrue(picker.loading)
+        assertNotEquals(before, picker.edits)
+        picker.search(query)
+        assertFalse(picker.loading)
+        assertEquals(listOf("gmail"), CatalogScreenContract.listed(picker.items).map { it.slug }.take(1))
+    }
+
+    @Test fun clearingAndPastingTheSearchTextAlsoRestartIt() = runTest {
+        val picker = CatalogPickerModel(api { page })
+        picker.search("mail")
+        var edits = picker.edits
+        var query = "mail"
+        for (typed in listOf("", "x".repeat(300), "a".repeat(120) + "b", "")) {
+            val accepted = CatalogScreenContract.acceptedQuery(query, typed)
+            if (accepted != null) { query = accepted; picker.typing() }
+            val changed = picker.edits != edits
+            assertEquals(accepted != null, changed)
+            assertEquals(accepted != null, picker.loading)
+            edits = picker.edits
+        }
+        assertEquals("", query)
     }
 
     // Review (MEP-79), round 3: a click queued before the list changed connects nothing.

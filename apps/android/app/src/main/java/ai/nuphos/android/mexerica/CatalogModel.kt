@@ -2,6 +2,7 @@ package ai.nuphos.android.mexerica
 
 import ai.nuphos.android.data.AgentChatApi
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
@@ -125,11 +126,15 @@ internal class CatalogPickerModel(private val api: ChatConnectApi) {
         private set
     var failed by mutableStateOf(false)
         private set
+    /** Counts the accepted edits of the search text; the screen restarts its search on this, not on the text, which may end up unchanged (mail, mails, mail). */
+    var edits by mutableIntStateOf(0)
+        private set
     private var query = ""
     private var generation = 0
 
     /** The text of the search changed: the rows of the earlier one are no longer actionable while the new one waits to be asked. */
     fun typing() {
+        edits += 1
         generation += 1
         items = emptyList()
         nextCursor = null
