@@ -148,16 +148,14 @@ function memoryProvenance() {
       opId: string,
       names: string[],
       origins: SkillOrigin[],
-      heldThroughout: boolean,
+      end: Date,
     ) => {
       for (const name of names) {
         const id = installId(scope, name)
         const install = installs.get(id)
 
         if (install?.write?.opId !== opId) continue
-        const settled = heldThroughout
-          ? finishedInstall(install, stored(origins, name), new Date())
-          : packInstallOf({ ...install, write: null }, stored(origins, name))
+        const settled = finishedInstall(install, stored(origins, name), end)
 
         if (settled) installs.set(id, { ...install, ...settled, write: null })
         else installs.delete(id)
@@ -170,6 +168,12 @@ function memoryProvenance() {
         if (write?.opId === opId) write.until = until
       }
     },
+    unsettled: async (scope: string, names: string[]) =>
+      names.flatMap((name) => {
+        const install = installs.get(installId(scope, name))
+
+        return install?.write ? [install] : []
+      }),
     forget: async (scope: string, names: string[]) => {
       forgotten.push(...names)
       for (const name of names) installs.delete(installId(scope, name))
@@ -590,7 +594,7 @@ describe('skill packs', () => {
     expect(await d.locks.acquire('scope', ['fresh'], 'someone', 1000)).toBe(true)
   })
 
-  test('a pack write that loses its lock stops renewing and marks nothing it wrote', async () => {
+  test('a pack write whose renewal fails keeps the skill from the Skills page, and still owns it', async () => {
     let finish = () => {}
     let reached = () => {}
     const gate = new Promise<void>((resolve) => {
@@ -601,6 +605,7 @@ describe('skill packs', () => {
     })
     const d = { ...deps(), timing: { leaseMs: 1000, renewMs: 5 } }
     const base = d.install
+    const renew = d.locks.renew
 
     d.install = async (...args) => {
       reached()
@@ -624,15 +629,54 @@ describe('skill packs', () => {
     )
 
     await atGate
-    d.locks.held.set(installId('scope', 'fresh'), { owner: 'someone', until: Date.now() + 60_000 })
-    const until = d.provenance.installs.get(installId('scope', 'fresh'))?.write?.until
-
-    await Bun.sleep(30)
-    expect(d.provenance.installs.get(installId('scope', 'fresh'))?.write?.until).toEqual(until)
+    d.locks.renew = async () => {
+      throw new Error('database unavailable')
+    }
+    await Bun.sleep(20)
+    d.locks.renew = renew
+    // The lock lapses and someone else takes it: the unsettled write still refuses them.
+    d.locks.held.clear()
+    await expect(holdPlainSkills('scope', ['fresh'], d, () => true)).rejects.toMatchObject({
+      code: 'skill_pack_busy',
+    })
     finish()
     await first
+    expect(d.provenance.installs.get(installId('scope', 'fresh'))).toMatchObject({
+      commitSha: SHA,
+      write: null,
+    })
+    await expect(holdPlainSkills('scope', ['fresh'], d, () => true)).rejects.toMatchObject({
+      code: 'skill_pack_managed',
+    })
+  })
+
+  test('a pack write whose server stopped is settled by the Skills page once surely over', async () => {
+    const d = deps()
+    const since = new Date('2026-12-05T01:00:00Z')
+    const until = new Date('2026-12-05T01:10:00Z')
+
+    await d.provenance.begin(
+      'scope',
+      'test-pack',
+      { opId: 'gone', since, until },
+      { fresh: SHA },
+      [],
+    )
+    const at = (time: string) => () => new Date(time)
+
+    await expect(
+      holdPlainSkills('scope', ['fresh'], d, () => true, at('2026-12-05T01:30:00Z')),
+    ).rejects.toMatchObject({ code: 'skill_pack_busy' })
+    const held = await holdPlainSkills(
+      'scope',
+      ['fresh'],
+      d,
+      () => true,
+      at('2026-12-05T03:00:00Z'),
+    )
+
     expect(d.provenance.installs.has(installId('scope', 'fresh'))).toBe(false)
-    expect(d.locks.held.get(installId('scope', 'fresh'))?.owner).toBe('someone')
+    await held[Symbol.asyncDispose]()
   })
 
   test('a write longer than its lease renews it, and still marks what it stored', async () => {

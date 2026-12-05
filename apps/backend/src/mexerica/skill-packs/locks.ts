@@ -13,8 +13,6 @@ export type Locks = {
   acquire: (scope: string, names: string[], owner: string, ms: number) => Promise<boolean>
   /** Extends the owner's locks; a lock another owner took after a lapse is left alone. */
   renew: (scope: string, names: string[], owner: string, ms: number) => Promise<boolean>
-  /** Whether the owner still holds every one of the locks. */
-  owns: (scope: string, names: string[], owner: string) => Promise<boolean>
   release: (scope: string, names: string[], owner: string) => Promise<void>
 }
 
@@ -69,16 +67,6 @@ export const locks: Locks = {
     )
 
     return matchedCount === ids.length
-  },
-  owns: async (scope, names, owner) => {
-    const ids = [...new Set(names.map((name) => installId(scope, name)))]
-    const held = await skillLocks().countDocuments({
-      _id: { $in: ids },
-      owner,
-      until: { $gt: new Date() },
-    })
-
-    return held === ids.length
   },
   release: async (scope, names, owner) => {
     if (names.length === 0) return

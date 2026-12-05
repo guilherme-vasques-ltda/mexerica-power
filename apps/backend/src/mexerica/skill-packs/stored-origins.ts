@@ -43,4 +43,9 @@ export async function storedScopeOrigins(scope: string): Promise<PackOrigin[]> {
  * before writing. Holds the skills until the write ends, and refuses a pack's.
  */
 export const holdSkillPackSkills = (scope: string, names: string[]) =>
-  holdPlainSkills(scope, names, { origins: storedScopeOrigins, locks }, skillPacksEnabled)
+  holdPlainSkills(
+    scope,
+    names,
+    { origins: storedScopeOrigins, locks, provenance },
+    skillPacksEnabled,
+  )

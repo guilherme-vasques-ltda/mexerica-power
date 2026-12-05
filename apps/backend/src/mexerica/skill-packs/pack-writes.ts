@@ -16,6 +16,9 @@ export type LockTiming = { leaseMs: number; renewMs: number }
 
 export const LOCK_TIMING: LockTiming = { leaseMs: 10 * 60 * 1000, renewMs: 30 * 1000 }
 
+/** After a pack write's last renewal, how long before the Skills page may settle it itself. */
+export const STALE_WRITE_MS = 60 * 60 * 1000
+
 type WriteDeps = {
   origins: (scope: string) => Promise<PackOrigin[]>
   provenance: Provenance
@@ -23,22 +26,18 @@ type WriteDeps = {
   timing?: LockTiming
 }
 
-export type SkillHold = AsyncDisposable & {
-  /** Whether every lock was this holder's from the start until now. */
-  heldThroughout: () => Promise<boolean>
-}
-
 /**
  * Holds the named skills' locks until disposed; refuses when someone else holds
- * one. A renewal that finds a lock gone, or fails, ends the hold: nothing is
- * renewed or extended after it, and `heldThroughout` answers false.
+ * one. A renewal that finds a lock gone, or fails, stops renewing and extending:
+ * the pack's record then stays unsettled until the write ends, and the Skills
+ * page refuses the skill meanwhile.
  */
 export async function holdSkills(
   scope: string,
   names: string[],
   deps: Pick<WriteDeps, 'locks' | 'timing'>,
   onRenew: (until: Date) => Promise<void> = async () => {},
-): Promise<SkillHold> {
+): Promise<AsyncDisposable> {
   const { leaseMs, renewMs } = deps.timing ?? LOCK_TIMING
   const owner = randomUUID()
 
@@ -62,7 +61,6 @@ export async function holdSkills(
   timer.unref()
 
   return {
-    heldThroughout: async () => !lost && (await deps.locks.owns(scope, names, owner)),
     [Symbol.asyncDispose]: async () => {
       clearInterval(timer)
       await deps.locks.release(scope, names, owner)
@@ -106,9 +104,7 @@ export async function writeAsPack<T>(
   try {
     return await write()
   } finally {
-    const owned = await _held.heldThroughout().catch(() => false)
-
-    await deps.provenance.finish(scope, opId, names, await deps.origins(scope), owned)
+    await deps.provenance.finish(scope, opId, names, await deps.origins(scope), new Date())
   }
 }
 
@@ -120,13 +116,27 @@ export async function writeAsPack<T>(
 export async function holdPlainSkills(
   scope: string,
   names: string[],
-  deps: Pick<WriteDeps, 'origins' | 'locks' | 'timing'>,
+  deps: Pick<WriteDeps, 'origins' | 'locks' | 'timing' | 'provenance'>,
   enabled: () => boolean,
+  now: () => Date = () => new Date(),
 ): Promise<AsyncDisposable> {
   if (!enabled() || names.length === 0) return { [Symbol.asyncDispose]: async () => {} }
   const held = await holdSkills(scope, names, deps)
 
   try {
+    for (const install of await deps.provenance.unsettled(scope, names)) {
+      const write = install.write!
+
+      // A pack write still running, or one whose server stopped: refused until it is surely over.
+      if (write.until.getTime() + STALE_WRITE_MS > now().getTime()) throw skillsBusy()
+      await deps.provenance.finish(
+        scope,
+        write.opId,
+        [install.name],
+        await deps.origins(scope),
+        write.until,
+      )
+    }
     const managed = (await deps.origins(scope)).find((o) => o.packId && names.includes(o.name))
 
     if (managed)

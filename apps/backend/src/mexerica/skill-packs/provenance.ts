@@ -55,7 +55,7 @@ export function packInstallOf(mark: Mark, origin: SkillOrigin | undefined) {
   return null
 }
 
-/** At the end of its own write, under the lock, everything stored until now is the write's. */
+/** At the end of a write, what it stored at its commit from its start until `end` is the write's. */
 export const finishedInstall = (install: Mark, origin: SkillOrigin | undefined, now: Date) =>
   packInstallOf({ ...install, write: install.write && { ...install.write, until: now } }, origin)
 
@@ -83,15 +83,20 @@ export type Provenance = {
   ) => Promise<void>
   /** Moves the end of `opId`'s write as its lock is renewed. */
   extend: (scope: string, opId: string, names: string[], until: Date) => Promise<void>
-  /** Settles what `opId` wrote, while still holding the locks; others' records are left alone. */
+  /**
+   * Settles what `opId` wrote up to `end`: by the writer when its write ends, or
+   * for a writer that never came back, once its write is surely over. A record
+   * another operation took since is left alone.
+   */
   finish: (
     scope: string,
     opId: string,
     names: string[],
     origins: SkillOrigin[],
-    /** False when the locks lapsed during the write: then only the earlier mark can stand. */
-    heldThroughout: boolean,
+    end: Date,
   ) => Promise<void>
+  /** Records of `names` with a write not settled yet. */
+  unsettled: (scope: string, names: string[]) => Promise<PackInstall[]>
   forget: (scope: string, names: string[]) => Promise<void>
   attach: (origins: SkillOrigin[]) => Promise<PackOrigin[]>
 }
@@ -140,7 +145,7 @@ export const provenance: Provenance = {
       }),
     )
   },
-  finish: async (scope, opId, names, origins, heldThroughout) => {
+  finish: async (scope, opId, names, origins, end) => {
     if (names.length === 0) return
     const stored = byName(origins, scope)
     const mine = (await findInstalls(scope, names)).filter((i) => i.write?.opId === opId)
@@ -148,9 +153,7 @@ export const provenance: Provenance = {
     if (mine.length === 0) return
     await packInstalls().bulkWrite(
       mine.map((install) => {
-        const settled = heldThroughout
-          ? finishedInstall(install, stored.get(install.name), new Date())
-          : packInstallOf({ ...install, write: null }, stored.get(install.name))
+        const settled = finishedInstall(install, stored.get(install.name), end)
         const filter = { _id: install._id, 'write.opId': opId }
 
         return settled
@@ -171,6 +174,15 @@ export const provenance: Provenance = {
       { $set: { 'write.until': until } },
     )
   },
+  unsettled: async (scope, names) =>
+    names.length === 0
+      ? []
+      : packInstalls()
+          .find({
+            _id: { $in: names.map((name) => installId(scope, name)) },
+            write: { $ne: null },
+          })
+          .toArray(),
   forget: async (scope, names) => {
     if (names.length === 0) return
     await packInstalls().deleteMany({ _id: { $in: names.map((name) => installId(scope, name)) } })
