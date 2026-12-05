@@ -28,6 +28,8 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         const val MAX_SPEECH_BYTES = 32L * 1024 * 1024
         /** Any other voice answer is a small JSON object. */
         const val MAX_ANSWER_BYTES = 256L * 1024
+        /** A live voice preview is one short sentence. */
+        const val MAX_PREVIEW_BYTES = 2L * 1024 * 1024
     }
 
     /** Why the server refused; only its code and HTTP status, never what a provider said. */
@@ -97,6 +99,56 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             })
         }
     }
+
+    /** The person's live models and the voices a call may use, read with their own key. */
+    suspend fun liveOptions(provider: String): LiveCallOptions =
+        LiveCallOptions.parse(send("GET", "realtime/${liveProvider(provider)}/options")) ?: throw IOException("unexpected live options answer")
+
+    /**
+     * A short credential for one call. The person's key stays on the server; the answer is never
+     * logged. Sent once: each request counts against the person's calls.
+     */
+    suspend fun liveSession(provider: String, model: String?, voice: String?, language: String): LiveCallSession {
+        val body = buildJsonObject {
+            model?.takeIf { it.isNotEmpty() }?.let { put("model", it) }
+            voice?.takeIf { it.isNotEmpty() }?.let { put("voice", it) }
+            put("language", language)
+        }.toString()
+        return LiveCallSession.parse(send("POST", "realtime/${liveProvider(provider)}/session", body))
+            ?: throw IOException("unexpected live session answer")
+    }
+
+    /** A short sample of a live voice, billed to the person's key. Kept in memory only. */
+    suspend fun livePreview(provider: String, voice: String, language: String): ByteArray {
+        if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
+        val json = buildJsonObject { put("voice", voice); put("language", language) }.toString()
+        val request = Request.Builder()
+            .url("$origin/mexerica-voice/realtime/${liveProvider(provider)}/preview")
+            .post(oneShot(json))
+            .header("Authorization", "Bearer $token")
+            .header("x-atlas-client", Http.clientHeader())
+            .build()
+        val call = speechClient().newCall(request)
+        return suspendCancellableCoroutine { reading ->
+            reading.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) = reading.resumeWithException(e)
+
+                override fun onResponse(call: Call, response: Response) {
+                    val audio = runCatching {
+                        response.use {
+                            if (!it.isSuccessful) throw Refused(refusal(it.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()), it.code)
+                            if (it.body.contentType()?.type != "audio") throw IOException("voice: answer is not audio")
+                            it.body.bytesUpTo(MAX_PREVIEW_BYTES)
+                        }
+                    }
+                    audio.onSuccess { reading.resume(it) }.onFailure { reading.resumeWithException(it) }
+                }
+            })
+        }
+    }
+
+    private fun liveProvider(provider: String): String = provider.takeIf(VoiceCapabilities.PROVIDERS::contains) ?: throw Refused("not_found", 404)
 
     /** The server may take a minute to make the audio; same interceptors, longer wait, no retry. */
     private fun speechClient() = client.newBuilder()

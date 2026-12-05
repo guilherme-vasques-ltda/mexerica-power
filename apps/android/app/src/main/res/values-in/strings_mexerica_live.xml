@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_call">Telepon bot</string>
+    <string name="mexerica_live_connecting">Menghubungkan…</string>
+    <string name="mexerica_live_listening">Mendengarkan</string>
+    <string name="mexerica_live_speaking">Berbicara</string>
+    <string name="mexerica_live_bot_working">Bot sedang bekerja</string>
+    <string name="mexerica_live_waiting_approval">Menunggu persetujuan</string>
+    <string name="mexerica_live_muted">Dibisukan</string>
+    <string name="mexerica_live_mute">Bisukan</string>
+    <string name="mexerica_live_unmute">Bunyikan</string>
+    <string name="mexerica_live_hang_up">Tutup telepon</string>
+    <string name="mexerica_live_close">Tutup</string>
+    <string name="mexerica_live_ended">Panggilan berakhir</string>
+    <string name="mexerica_live_ended_time">Panggilan mencapai batas waktunya.</string>
+    <string name="mexerica_live_ended_silence">Panggilan berakhir setelah lama hening.</string>
+    <string name="mexerica_live_error_key_missing">Simpan kunci yang berfungsi untuk penyedia ini di Pengaturan &gt; Suara.</string>
+    <string name="mexerica_live_error_key_invalid">Penyedia tidak menerima kunci Anda. Periksa di Pengaturan &gt; Suara.</string>
+    <string name="mexerica_live_error_model">Model ini tidak tersedia di akun Anda. Pilih yang lain di Pengaturan &gt; Suara.</string>
+    <string name="mexerica_live_error_voice">Suara ini tidak tersedia. Pilih yang lain di Pengaturan &gt; Suara.</string>
+    <string name="mexerica_live_error_calls_limited">Terlalu banyak panggilan untuk saat ini. Coba lagi nanti.</string>
+    <string name="mexerica_live_error_provider_limited">Penyedia sedang sibuk atau kredit Anda habis. Coba lagi nanti.</string>
+    <string name="mexerica_live_error_unreachable">Tidak dapat menghubungi penyedia suara. Coba lagi.</string>
+    <string name="mexerica_live_error_no_model">Akun Anda tidak punya model untuk panggilan langsung.</string>
+    <string name="mexerica_live_error_not_available">Panggilan langsung tidak tersedia di server ini.</string>
+    <string name="mexerica_live_error_consent">Izinkan berbagi dengan AI di Pengaturan untuk menelepon.</string>
+    <string name="mexerica_live_error_microphone">Izinkan mikrofon untuk menelepon bot.</string>
+    <string name="mexerica_live_error_connection">Panggilan terputus.</string>
+    <string name="mexerica_live_error_failed">Panggilan tidak dapat dimulai. Coba lagi.</string>
+    <string name="mexerica_live_title">Langsung</string>
+    <string name="mexerica_live_help">Bicara dengan bot Anda lewat panggilan. Suara membawa permintaan Anda ke bot dan menyampaikan jawabannya.</string>
+    <string name="mexerica_live_cost">Pratinjau dan panggilan ditagihkan ke kunci Anda sendiri.</string>
+    <string name="mexerica_live_no_key">Untuk menelepon bot, simpan kunci yang berfungsi dari penyedia yang mendukung panggilan.</string>
+    <string name="mexerica_live_provider">Penyedia</string>
+    <string name="mexerica_live_model">Model</string>
+    <string name="mexerica_live_voice">Suara</string>
+    <string name="mexerica_live_preview">Dengar pratinjau</string>
+    <string name="mexerica_live_preview_stop">Hentikan pratinjau</string>
+    <string name="mexerica_live_loading">Memuat…</string>
+</resources>
