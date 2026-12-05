@@ -68,25 +68,26 @@ export function resolveTurnReply(turn: {
 }
 
 /**
- * The queued answers without a typed reply to a Mexerica Plugins card that is not one of its
- * options: that message is plain speech, so the card stays open and is never listed as answered.
+ * The queued messages that may answer a card: a card's answer notice, or a reply typed in the chat to
+ * a card still open that it can answer. A reply to a card gone from the list, or a Mexerica Plugins
+ * card it does not answer with one of its options, is plain speech: it settles no question.
  */
-export async function withoutFreeConnectReplies(
+export async function answeringMessages(
   userId: string,
   sessionId: string,
-  answers: Map<string, PendingUserMessage>,
-): Promise<Map<string, PendingUserMessage>> {
-  const replies = [...answers].filter(([id, message]) => message.chat?.decisionReplyTo === id)
+  list: (userId: string, sessionId: string) => Promise<PendingUserMessage[]>,
+): Promise<PendingUserMessage[]> {
+  const queued = await list(userId, sessionId)
+  const isReply = (message: PendingUserMessage) =>
+    !message.answers && message.chat?.decisionReplyTo !== undefined
 
-  if (replies.length === 0) return answers
+  if (!queued.some(isReply)) return queued
   const cards = await openCards(sessionId, userId)
-  const kept = new Map(answers)
 
-  for (const [id, message] of replies) {
-    const card = cards.find((each) => each.id === id)
+  return queued.filter((message) => {
+    if (!isReply(message)) return true
+    const card = cards.find((each) => each.id === message.chat!.decisionReplyTo)
 
-    if (card && !repliesTo(card, replyText([message.chat!.message]))) kept.delete(id)
-  }
-
-  return kept
+    return card !== undefined && repliesTo(card, replyText([message.chat!.message]))
+  })
 }

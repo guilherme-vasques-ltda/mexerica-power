@@ -4,7 +4,7 @@
 
 import { config } from '@/config'
 import { withRedis } from '@/lib/redis'
-import { withoutFreeConnectReplies } from '@/mexerica/chat-connect-reply'
+import { answeringMessages } from '@/mexerica/chat-connect-reply'
 
 import { TRANSCRIPT_SOURCES } from './pending-message-types'
 import { localQueues, pendingKey, QUEUED_SESSIONS_KEY, queuedSession } from './pending-messages'
@@ -53,13 +53,13 @@ export async function queuedAnswers(
 ): Promise<Map<string, PendingUserMessage>> {
   const answers = new Map<string, PendingUserMessage>()
 
-  for (const message of await listPendingUserMessages(userId, sessionId)) {
+  for (const message of await answeringMessages(userId, sessionId, listPendingUserMessages)) {
     const id = message.answers?.id ?? message.chat?.decisionReplyTo
 
     if (id && !answers.has(id)) answers.set(id, message)
   }
 
-  return await withoutFreeConnectReplies(userId, sessionId, answers)
+  return answers
 }
 
 const isTranscriptMessage = (message: PendingUserMessage) =>

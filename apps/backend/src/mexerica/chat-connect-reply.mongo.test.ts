@@ -2,11 +2,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
+import {
+  buildPendingUserMessage,
+  clearPendingUserMessages,
+  enqueuePendingUserMessage,
+} from '@/lib/agent/pending-messages'
+import { queuedAnswers } from '@/lib/agent/pending-queue'
 import { closeDb, connectDb } from '@/lib/db'
 
-import { replyText, resolveByReply, withoutFreeConnectReplies } from './chat-connect-reply'
-
-import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+import { replyText, resolveByReply } from './chat-connect-reply'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const userId = new ObjectId().toHexString()
@@ -68,28 +72,35 @@ describe.skipIf(!mongoEnabled)('replies to a Mexerica Plugins card with MongoDB'
     expect(await openIds()).toEqual(['plain', 'card', 'card-2', 'later'])
   })
 
-  test('a queued free reply to a connect card is not listed as its answer; an option or a plain card is', async () => {
-    const queued = (id: string, text: string) =>
-      ({
-        id: `m-${id}-${text}`,
-        chat: {
-          decisionReplyTo: id,
-          message: { id: 'm', role: 'user', parts: [{ type: 'text', text }] },
-        },
-      }) as unknown as PendingUserMessage
-    const answers = new Map([
-      ['card', queued('card', 'I connected it')],
-      ['card-2', queued('card-2', 'Not now')],
-      ['plain', queued('plain', 'anything')],
-    ])
+  test('queued, a free reply settles no connect card nor a card gone; an option after it does', async () => {
+    const reply = (id: string, text: string) => ({
+      ...buildPendingUserMessage({ renderedText: text, source: 'app', actorUserId: userId }),
+      chat: {
+        decisionReplyTo: id,
+        message: { id: 'm', role: 'user', parts: [{ type: 'text', text }] },
+      } as never,
+    })
+    const notice = {
+      ...buildPendingUserMessage({ renderedText: 'checked answer', source: 'nuphos' }),
+      answers: { id: 'gone' },
+    } as never
 
-    expect([...(await withoutFreeConnectReplies(userId, sessionId, answers)).keys()]).toEqual([
-      'card-2',
-      'plain',
+    await clearPendingUserMessages(userId, sessionId)
+    for (const message of [
+      reply('card', 'I connected it'),
+      reply('card', 'Not now'),
+      reply('card-2', 'I connected it too'),
+      reply('plain', 'anything'),
+      reply('gone', 'free words'),
+      notice,
     ])
+      expect(await enqueuePendingUserMessage(userId, sessionId, message)).toBe(true)
+    const answers = await queuedAnswers(userId, sessionId)
+
     expect(
-      await withoutFreeConnectReplies(new ObjectId().toHexString(), sessionId, answers),
-    ).toEqual(answers)
+      Object.fromEntries([...answers].map(([id, message]) => [id, message.renderedText])),
+    ).toEqual({ card: 'Not now', plain: 'anything', gone: 'checked answer' })
+    await clearPendingUserMessages(userId, sessionId)
   })
 
   test('exactly one of its options closes a connect card, from an app that drew it plainly', async () => {
