@@ -67,9 +67,12 @@ export async function openDeletions(space: StorageSpace, at = new Date()) {
   }))
 }
 
-/** The person's yes: every file still in the space is deleted for good, once. */
+/**
+ * The person's yes: every file of the request still in the space is deleted for good. The request
+ * closes only after the last one, so a confirmation cut half way can simply be sent again.
+ */
 export async function confirmDeletion(ctx: BotStorageContext, space: StorageSpace, id: string) {
-  const deletion = await storageDeletions().findOneAndDelete({
+  const deletion = await storageDeletions().findOne({
     _id: id,
     spaceId: space._id,
     expiresAt: { $gt: (ctx.now ?? (() => new Date()))() },
@@ -77,13 +80,21 @@ export async function confirmDeletion(ctx: BotStorageContext, space: StorageSpac
 
   if (!deletion) throw new BotStorageError(404, 'not_found', 'This request is no longer open')
   let deleted = 0
+  let busy = false
 
   for (const file of await storageFiles()
     .find({ _id: { $in: deletion.fileIds }, spaceId: space._id })
     .toArray()) {
-    await deleteForever(ctx, await trashFile(ctx, file))
-    deleted++
+    try {
+      await deleteForever(ctx, await trashFile(ctx, file))
+      deleted++
+    } catch (error) {
+      // Another confirmation is already deleting this one.
+      if (!(error instanceof BotStorageError && error.code === 'storage_being_deleted')) throw error
+      busy = true
+    }
   }
+  if (!busy) await storageDeletions().deleteOne({ _id: deletion._id })
 
   return { deleted }
 }
