@@ -10,8 +10,6 @@ const EXTRA_PUBLIC_EMAIL_DOMAINS = [
   'globo.com',
   'globomail.com',
   'r7.com',
-  'zipmail.com.br',
-  'oi.com.br',
   'yahoo.com.br',
   'hotmail.com.br',
   'outlook.com.br',
@@ -46,7 +44,6 @@ const EXTRA_PUBLIC_EMAIL_DOMAINS = [
   'yahoo.in',
   'ymail.com',
   'rocketmail.com',
-  'icloud.com.br',
   'tempmail.com',
   'temp-mail.org',
   'tememail.com',
@@ -69,7 +66,6 @@ const PUBLIC_PROVIDER_BRANDS = new Set([
   'msn',
   'gmx',
   'aol',
-  'icloud',
   'protonmail',
   'yandex',
 ])
@@ -88,7 +84,6 @@ const MORE_PUBLIC_EMAIL_DOMAINS = [
   'disroot.org',
   'riseup.net',
   'startmail.com',
-  'ctemplar.com',
   'kolabnow.com',
   'lycos.com',
   'inbox.com',
@@ -112,9 +107,6 @@ const MORE_PUBLIC_EMAIL_DOMAINS = [
   '188.com',
   'tom.com',
   'nate.com',
-  'rediff.com',
-  'indiatimes.com',
-  'sify.com',
   'centrum.cz',
   'email.cz',
   'seznam.cz',
@@ -124,9 +116,7 @@ const MORE_PUBLIC_EMAIL_DOMAINS = [
   'citromail.hu',
   'freemail.hu',
   'sapo.pt',
-  'iol.pt',
   'bluewin.ch',
-  'terra.es',
   'telefonica.net',
   'ya.ru',
   'pobox.com',
@@ -134,7 +124,6 @@ const MORE_PUBLIC_EMAIL_DOMAINS = [
   'eclipso.de',
   'arcor.de',
   'online.de',
-  '1und1.de',
   'sina.com.cn',
 
   'web.de',
@@ -204,7 +193,8 @@ const SECOND_LEVEL_SUFFIXES = new Set([
   ...['id', 'il', 'in', 'jp', 'kr', 'nz', 'th', 'uk', 'za'].map((cc) => `co.${cc}`),
 ])
 
-const COUNTRY_TLD = /^[a-z]{2}$/
+// Country codes widely sold as generic domains (gmx.io, live.ai) are not treated as a country variant.
+const COUNTRY_TLD = /^(?!(?:io|ai|co|tv|me|ly|sh|gg|fm|cc|ws|to|gl|so|im)$)[a-z]{2}$/
 
 // What may follow a provider brand: com, net, a country code, or a second level plus a country code.
 function isBrandSuffix(rest: string[]): boolean {
