@@ -48,7 +48,8 @@ internal fun NewBotSheet(
     creationAllowed: Boolean = true,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
-    var face by rememberSaveable { mutableStateOf(BotAvatars.choices.random()) }
+    var picked by rememberSaveable { mutableStateOf(BotAvatars.choices.random()) }
+    val face = picked.takeIf { BotAvatars.named(it) != null } ?: BotAvatars.choices.first()
     val valid = ConversationActions.validTitle(name) != null
     val nameFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { nameFocus.requestFocus() }
@@ -79,7 +80,7 @@ internal fun NewBotSheet(
                     val selected = option == face
                     Box(Modifier.size(48.dp).clip(CircleShape)
                         .border(2.dp, if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
-                        .clickable(enabled = !botExists && !creating, role = Role.RadioButton) { face = option }
+                        .clickable(enabled = !botExists && !creating, role = Role.RadioButton) { picked = option }
                         .testTag("new-bot-face:$option")
                         .semantics { contentDescription = BotAvatars.label(option); this.selected = selected },
                         contentAlignment = Alignment.Center) { BotFace(BotAvatars.named(option)!!, 40.dp) }

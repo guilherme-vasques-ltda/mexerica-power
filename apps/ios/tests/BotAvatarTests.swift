@@ -94,6 +94,9 @@ enum BotAvatarTests {
         precondition(BotAvatars.asset(named: "07-ada") == nil)
         precondition(BotAvatars.asset(for: "agent-0") == BotAvatars.asset(named: BotAvatars.derived(for: "agent-0")))
         precondition(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "07-ada"]]) == nil)
+        // A server with the Mexeriquinhas sends the face beside the upstream name older apps read.
+        precondition(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "07-ada", "mexeriquinha": "codaba"]])?.avatar == "codaba")
+        precondition(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "berga", "mexeriquinha": "99-future"]])?.avatar == "berga")
         precondition(BotAvatars.choices.allSatisfy { BotAvatars.asset(named: $0) != nil && BotAvatars.label($0) != $0 })
         print("Shared Desktop/iOS Mexeriquinha mapping: \(fixtures.count) fixtures passed")
 

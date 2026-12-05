@@ -40,4 +40,12 @@ class NotificationSenderTest {
         // A Bot whose face this build lacks never falls back to the Task mark.
         assertNull(NotificationSender.from(mapOf("botAvatar" to "99-nobody", "title" to "Ada", "taskProvider" to "codex")))
     }
+
+    @Test fun theMexeriquinhaAServerSendsWinsOverTheUpstreamName() {
+        assertEquals(NotificationSender("Ada", "mexeriquinha-developer.webp"),
+            NotificationSender.from(mapOf("botAvatar" to "07-ada", "botMexeriquinha" to "codaba", "title" to "Ada")))
+        assertNull(NotificationSender.from(mapOf("botAvatar" to "07-ada", "title" to "Ada")))
+        assertEquals(NotificationSender("Ada", "mexeriquinha-berga.webp"),
+            NotificationSender.from(mapOf("botAvatar" to "berga", "botMexeriquinha" to "99-future", "title" to "Ada")))
+    }
 }

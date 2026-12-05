@@ -109,8 +109,9 @@ enum BotAvatars {
         guard let identity = userInfo["agentIdentity"] as? [String: Any] else { return nil }
         let provider = identity["provider"] as? String
         guard identity["isBot"] as? Bool == true else { return runtimeLogo(provider) == nil ? nil : (nil, provider, nil) }
-        guard let avatar = identity["avatar"] as? String, asset(named: avatar) != nil else { return nil }
-        return (avatar, provider, identity["background"] as? String)
+        let face = [identity["mexeriquinha"], identity["avatar"]].compactMap { $0 as? String }.first { asset(named: $0) != nil }
+        guard let face else { return nil }
+        return (face, provider, identity["background"] as? String)
     }
 
 

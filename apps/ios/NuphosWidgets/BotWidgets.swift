@@ -182,7 +182,7 @@ private struct WidgetFace: View {
             .overlay {
                 if shielded {
                     EmptyView()
-                } else if BotAvatars.enabled, let asset = bot.avatar.map({ BotAvatars.asset(named: $0) ?? BotAvatars.asset(for: bot.sessionId) }) {
+                } else if BotAvatars.enabled, let asset = bot.avatar.map({ BotAvatars.asset(named: $0) ?? BotAvatars.asset(for: bot.botId) }) {
                     Image(asset).resizable().widgetAccentedRenderingMode(.desaturated)
                         .scaledToFit().padding(size * 0.075)
                 } else if let logo = BotAvatars.runtimeLogo(bot.runtime) {
