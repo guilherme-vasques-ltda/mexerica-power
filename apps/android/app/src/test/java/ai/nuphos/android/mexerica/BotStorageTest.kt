@@ -1,12 +1,19 @@
 package ai.nuphos.android.mexerica
 
+import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.files.BotStorageApi
 import ai.nuphos.android.mexerica.files.BotStoragePaths
+import ai.nuphos.android.mexerica.files.Confirm
 import ai.nuphos.android.mexerica.files.DeletionRequest
 import ai.nuphos.android.mexerica.files.FileListing
 import ai.nuphos.android.mexerica.files.SpaceUsage
 import ai.nuphos.android.mexerica.files.StorageCapabilities
 import ai.nuphos.android.mexerica.files.StorageQuota
+import ai.nuphos.android.mexerica.files.StoredFile
+import ai.nuphos.android.mexerica.files.TrashSnapshot
+import ai.nuphos.android.mexerica.files.Wording
+import ai.nuphos.android.mexerica.files.confirmWords
+import ai.nuphos.android.mexerica.files.deletionWords
 import ai.nuphos.android.mexerica.files.downloadUrl
 import ai.nuphos.android.mexerica.files.safeName
 import com.sun.net.httpserver.HttpServer
@@ -98,15 +105,36 @@ class BotStorageTest {
         }
     }
 
-    @Test fun theThreeDeletionsSayWhatStaysInABucketOfYourOwn() {
-        val res = File("src/main/res")
+    private val words = Wording({ id, args -> "$id$args" }, { "$it files" }, { "$it B" })
+    private val bucketNote = "${R.string.mexerica_files_bucket_note}[]"
+    private val request = DeletionRequest("d1", listOf("f1", "f2"), 3, "", false)
+
+    @Test fun theBucketNoteSaysWhatStaysWithTheBucketsOwner() {
         val note = Regex("<string name=\"mexerica_files_bucket_note\">([^<]+)</string>")
+        val res = File("src/main/res")
         assertEquals("If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.",
             note.find(File(res, "values/strings_mexerica_files.xml").readText())?.groupValues?.get(1))
         assertEquals("Se os arquivos estão num bucket próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono do bucket.",
             note.find(File(res, "values-pt-rBR/strings_mexerica_files.xml").readText())?.groupValues?.get(1))
-        val screen = File("src/main/java/ai/nuphos/android/mexerica/files/BotFiles.kt").readText()
-        assertEquals(3, Regex("R\\.string\\.mexerica_files_bucket_note").findAll(screen).count())
+    }
+
+    @Test fun deletingOneFileForGoodShowsTheBucketNote() {
+        val (_, body) = confirmWords(Confirm.File(StoredFile("f1", "gerados", "a.txt", 5, true, "2026-12-01")), words)
+        assertTrue(body, body.startsWith("${R.string.mexerica_files_delete_one_body}[]") && body.endsWith("\n\n$bucketNote"))
+    }
+
+    @Test fun confirmingTheBotsDeletionShowsTheBucketNote() {
+        val (_, body) = confirmWords(Confirm.Deletion(request), words)
+        assertTrue(body, body.startsWith("${R.string.mexerica_files_delete_many_body}[2 files, 3 B]") && body.endsWith("\n\n$bucketNote"))
+    }
+
+    @Test fun emptyingTheTrashShowsTheBucketNote() {
+        val (_, body) = confirmWords(Confirm.Trash(TrashSnapshot(listOf("f1"), 5)), words)
+        assertTrue(body, body.startsWith("${R.string.mexerica_files_delete_many_body}[1 files, 5 B]") && body.endsWith("\n\n$bucketNote"))
+    }
+
+    @Test fun theBotsDeletionCardShowsTheBucketNote() {
+        assertEquals("${R.string.mexerica_files_deletion_lost}[2 files, 3 B]" to bucketNote, deletionWords(request, words))
     }
 
     @Test fun readsTheListingsUsageAndRequests() {

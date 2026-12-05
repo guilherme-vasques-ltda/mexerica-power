@@ -105,7 +105,7 @@ private class Loaded(
     val listing: FileListing,
 )
 
-private sealed interface Confirm {
+internal sealed interface Confirm {
     data class File(val file: StoredFile) : Confirm
     data class Deletion(val request: DeletionRequest) : Confirm
     data class Trash(val snapshot: TrashSnapshot) : Confirm
@@ -215,15 +215,7 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
     }
 
     confirm?.let { asked ->
-        val (title, body) = when (asked) {
-            is Confirm.File -> stringResource(R.string.mexerica_files_delete_one_title, asked.file.name) to
-                stringResource(R.string.mexerica_files_delete_one_body) + "\n\n" + stringResource(R.string.mexerica_files_bucket_note)
-            is Confirm.Deletion -> stringResource(R.string.mexerica_files_delete_many_title) to
-                stringResource(R.string.mexerica_files_delete_many_body, fileCount(context, asked.request.fileIds.size), size(context, asked.request.bytes)) +
-                "\n\n" + stringResource(R.string.mexerica_files_bucket_note)
-            is Confirm.Trash -> stringResource(R.string.mexerica_files_empty_trash_title) to
-                stringResource(R.string.mexerica_files_delete_many_body, fileCount(context, asked.snapshot.fileIds.size), size(context, asked.snapshot.bytes))
-        }
+        val (title, body) = confirmWords(asked, wording(context))
         AlertDialog(
             onDismissRequest = { confirm = null },
             title = { Text(title) },
@@ -346,8 +338,9 @@ private fun DeletionCard(
     Text(stringResource(R.string.mexerica_files_deletion_title), style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("mexerica-files-deletion"))
     if (request.reason.isNotEmpty()) Text("“${request.reason}”", style = MaterialTheme.typography.bodySmall)
-    Text(stringResource(R.string.mexerica_files_deletion_lost, fileCount(context, request.fileIds.size), size(context, request.bytes)))
-    Text(stringResource(R.string.mexerica_files_bucket_note), style = MaterialTheme.typography.bodySmall)
+    val (lost, note) = deletionWords(request, wording(context))
+    Text(lost)
+    Text(note, style = MaterialTheme.typography.bodySmall)
     found.take(10).forEach { Text("• ${it.name} · ${size(context, it.size)}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     val more = maxOf(0, found.size - 10) + unknown
     if (more > 0) Text(stringResource(R.string.mexerica_files_and_more, more), style = MaterialTheme.typography.bodySmall)
@@ -359,6 +352,30 @@ private fun DeletionCard(
         }
     }
 }
+
+internal class Wording(val text: (Int, List<Any>) -> String, val count: (Int) -> String, val size: (Long) -> String)
+
+private fun wording(context: Context) = Wording(
+    { id, args -> context.getString(id, *args.toTypedArray()) }, { fileCount(context, it) }, { size(context, it) },
+)
+
+/** Every confirmation that deletes for good ends with what stays in a bucket of the person's own. */
+internal fun confirmWords(asked: Confirm, words: Wording): Pair<String, String> {
+    val (title, body) = when (asked) {
+        is Confirm.File -> words.text(R.string.mexerica_files_delete_one_title, listOf(asked.file.name)) to
+            words.text(R.string.mexerica_files_delete_one_body, emptyList())
+        is Confirm.Deletion -> words.text(R.string.mexerica_files_delete_many_title, emptyList()) to
+            words.text(R.string.mexerica_files_delete_many_body, listOf(words.count(asked.request.fileIds.size), words.size(asked.request.bytes)))
+        is Confirm.Trash -> words.text(R.string.mexerica_files_empty_trash_title, emptyList()) to
+            words.text(R.string.mexerica_files_delete_many_body, listOf(words.count(asked.snapshot.fileIds.size), words.size(asked.snapshot.bytes)))
+    }
+    return title to body + "\n\n" + words.text(R.string.mexerica_files_bucket_note, emptyList())
+}
+
+/** What a Bot's deletion request loses, and what stays in a bucket of the person's own. */
+internal fun deletionWords(request: DeletionRequest, words: Wording): Pair<String, String> =
+    words.text(R.string.mexerica_files_deletion_lost, listOf(words.count(request.fileIds.size), words.size(request.bytes))) to
+        words.text(R.string.mexerica_files_bucket_note, emptyList())
 
 private fun size(context: Context, bytes: Long): String = Formatter.formatShortFileSize(context, bytes)
 
