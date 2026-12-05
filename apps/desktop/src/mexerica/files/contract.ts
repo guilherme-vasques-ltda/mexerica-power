@@ -43,6 +43,8 @@ export type DeletionRequest = {
   reason: string
   createdAt: string
   expiresAt: string
+  /** The person already said yes and the deletion stopped half way: it can only be resumed. */
+  confirmed: boolean
 }
 
 export type StorageQuota = { bytes: number; limitBytes: number | null; freeBytes: number | null }
@@ -143,20 +145,22 @@ export function parseDeletions(raw: unknown): DeletionRequest[] {
         reason: isText(reason) ? reason : '',
         createdAt,
         expiresAt,
+        confirmed: item.confirmed === true,
       },
     ]
   })
 }
 
+const freeOf = (free: unknown, left: number) => (isCount(free) ? free : Math.max(0, left))
+
 export function parseQuota(raw: unknown): StorageQuota | null {
   if (!isObject(raw) || !isCount(raw.bytes)) return null
-  const limitBytes = isCount(raw.limitBytes) && raw.limitBytes > 0 ? raw.limitBytes : null
+  const limitBytes = isCount(raw.limitBytes) ? raw.limitBytes : null
 
   return {
     bytes: raw.bytes,
     limitBytes,
-    freeBytes:
-      limitBytes === null ? null : isCount(raw.freeBytes) ? raw.freeBytes : limitBytes - raw.bytes,
+    freeBytes: limitBytes === null ? null : freeOf(raw.freeBytes, limitBytes - raw.bytes),
   }
 }
 
@@ -233,18 +237,6 @@ export function downloadPath(sessionId: string, teamId: string | undefined, file
   })
 }
 
-/** Only a web link may be fetched for a download: never a file or app link from an answer. */
-export function downloadUrl(raw: unknown): string | null {
-  if (!isObject(raw) || !isText(raw.url)) return null
-  try {
-    const url = new URL(raw.url)
-
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null
-  } catch {
-    return null
-  }
-}
-
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
 
 /** Sizes the way a person reads them, in powers of 1000 like the quota: 380 MB, 1 GB. */
@@ -264,11 +256,12 @@ export function formatSize(bytes: number, language = 'en'): string {
 
 export type UsageLevel = 'ok' | 'near' | 'full'
 
-/** How full the quota is: near from 90%, full when nothing is left. */
+/** How full the quota is: near from 90%, full when nothing is left; a zero limit is full. */
 export function usageMeter(
   quota: StorageQuota | null,
 ): { percent: number; level: UsageLevel } | null {
   if (!quota || quota.limitBytes === null) return null
+  if (quota.limitBytes === 0) return { percent: 100, level: 'full' }
   const percent = Math.min(100, Math.round((quota.bytes / quota.limitBytes) * 100))
   const level: UsageLevel = (quota.freeBytes ?? 0) <= 0 ? 'full' : percent >= 90 ? 'near' : 'ok'
 

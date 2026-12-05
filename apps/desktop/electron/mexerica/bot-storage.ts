@@ -7,12 +7,13 @@ import { BrowserWindow, dialog } from 'electron'
 
 import {
   botDownloadLink,
+  fetchDownload,
   readStorageCapabilities,
   readStorageQuota,
   runBotStorage,
 } from '../../src/mexerica/files/client.ts'
 import { safeId } from '../../src/mexerica/files/contract.ts'
-import { callJson } from '../agent/http.ts'
+import { agentAccount, callJson } from '../agent/http.ts'
 
 import type { StorageRequest } from '../../src/mexerica/files/client.ts'
 import type { BotStorageOp } from '../../src/mexerica/files/contract.ts'
@@ -47,10 +48,9 @@ async function download(
   })
 
   if (chosen.canceled || !chosen.filePath) return false
-  const url = await botDownloadLink(request, teamId, sessionId, fileId)
-  const response = await fetch(url, { signal: AbortSignal.timeout(10 * 60_000) })
-
-  if (!response.ok || !response.body) throw new Error('Could not download the file')
+  const { api } = await agentAccount()
+  const url = await botDownloadLink(request, api, teamId, sessionId, fileId)
+  const response = await fetchDownload(url, AbortSignal.timeout(10 * 60_000))
   const temporary = `${chosen.filePath}.${crypto.randomUUID()}.partial`
 
   try {

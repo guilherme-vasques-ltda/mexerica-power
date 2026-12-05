@@ -18,6 +18,18 @@ export function StorageUsageBar({
 }) {
   const meter = usageMeter(quota ?? null)
 
+  if (quota?.limitBytes === 0)
+    return (
+      <p
+        className="flex items-center gap-1.5 text-[13px] text-warning"
+        data-testid="storage-usage"
+        role="status"
+      >
+        <AlertTriangle className="size-3.5 shrink-0" strokeWidth={1.8} />
+        {t('No space for files on this account. The Bot cannot keep new files.')}
+      </p>
+    )
+
   if (!meter || !quota || quota.limitBytes === null)
     return (
       <p className="text-[13px] text-main" data-testid="storage-usage">

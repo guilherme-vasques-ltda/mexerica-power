@@ -95,6 +95,7 @@ const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { BotFilesSection, StorageUsageBar } = await import('./BotFiles')
+const { DeletionCard } = await import('./DeletionCard')
 
 const viewer = { id: 'viewer', name: 'Test', username: 'test', email: '' }
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
@@ -225,5 +226,59 @@ test('the bar shows percent, used, limit and free, and warns near the limit', as
     assert.ok(near.container.querySelector('[role="status"]')?.textContent?.includes('Almost out'))
   } finally {
     await near.unmount()
+  }
+})
+
+test('a zero limit shows no space, without a percent or a division by zero', async () => {
+  const view = await render(
+    <StorageUsageBar quota={{ bytes: 0, limitBytes: 0, freeBytes: 0 }} usage={undefined} />,
+  )
+
+  try {
+    const text = view.container.textContent ?? ''
+
+    assert.ok(text.includes('No space for files on this account'))
+    assert.ok(!text.includes('NaN') && !text.includes('%'))
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('a request already confirmed only offers to finish deleting, never to decline', async () => {
+  const request = {
+    id: 'd1',
+    fileIds: ['f1'],
+    bytes: 2000,
+    reason: '',
+    createdAt: FILE.createdAt,
+    expiresAt: FILE.createdAt,
+  }
+  const done: string[] = []
+  const card = (confirmed: boolean) => (
+    <DeletionCard
+      request={{ ...request, confirmed }}
+      known={[FILE]}
+      pending={false}
+      onConfirm={() => done.push('confirm')}
+      onDecline={() => done.push('decline')}
+    />
+  )
+  const open = await render(card(false))
+
+  try {
+    assert.ok(button(open.container, 'Decline'))
+    assert.ok(button(open.container, 'Confirm'))
+  } finally {
+    await open.unmount()
+  }
+  const resumed = await render(card(true))
+
+  try {
+    assert.equal(button(resumed.container, 'Decline'), undefined)
+    assert.ok(resumed.container.textContent?.includes('You already confirmed'))
+    await act(async () => button(resumed.container, 'Finish deleting')?.click())
+    assert.deepEqual(done, ['confirm'])
+  } finally {
+    await resumed.unmount()
   }
 })

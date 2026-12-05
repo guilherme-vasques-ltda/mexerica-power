@@ -54,12 +54,19 @@ export function DeletionCard({
           {t('and {count} more', { count: Math.max(0, found.length - 10) + unknown })}
         </p>
       ) : null}
+      {request.confirmed && (
+        <p className="text-[12px] text-secondary">
+          {t('You already confirmed. The deletion stopped before it finished.')}
+        </p>
+      )}
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="secondary" onClick={onDecline} disabled={pending}>
-          {t('Decline')}
-        </Button>
+        {!request.confirmed && (
+          <Button size="sm" variant="secondary" onClick={onDecline} disabled={pending}>
+            {t('Decline')}
+          </Button>
+        )}
         <Button size="sm" variant="destructive" onClick={onConfirm} disabled={pending}>
-          {t('Confirm')}
+          {request.confirmed ? t('Finish deleting') : t('Confirm')}
         </Button>
       </div>
     </div>

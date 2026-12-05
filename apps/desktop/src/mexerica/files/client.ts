@@ -1,7 +1,6 @@
 import {
   botStorageRequest,
   downloadPath,
-  downloadUrl,
   NO_STORAGE,
   parseDeletions,
   parseFileListing,
@@ -9,6 +8,7 @@ import {
   parseSpaceUsage,
   parseStorageCapabilities,
 } from './contract.ts'
+import { downloadUrl } from './download-url.ts'
 
 import type {
   BotStorageOp,
@@ -77,13 +77,23 @@ export async function runBotStorage<Op extends BotStorageOp>(
 /** The short-lived link the bytes are fetched from, without the person's sign-in. */
 export async function botDownloadLink(
   request: StorageRequest,
+  server: string,
   teamId: string | undefined,
   sessionId: string,
   fileId: string,
 ): Promise<string> {
-  const url = downloadUrl(await request('GET', downloadPath(sessionId, teamId, fileId)))
+  const url = downloadUrl(await request('GET', downloadPath(sessionId, teamId, fileId)), server)
 
   if (!url) throw new Error('The server answered without a download link')
 
   return url
+}
+
+/** The bytes of a download link; a redirect is refused, so the link checked is the one fetched. */
+export async function fetchDownload(url: string, signal?: AbortSignal): Promise<Response> {
+  const response = await fetch(url, { redirect: 'error', signal })
+
+  if (!response.ok || !response.body) throw new Error('Could not download the file')
+
+  return response
 }

@@ -4,11 +4,13 @@ import { test } from 'node:test'
 
 import {
   botDownloadLink,
+  fetchDownload,
   readStorageCapabilities,
   readStorageQuota,
   runBotStorage,
 } from './client.ts'
-import { formatSize, NO_STORAGE, usageMeter } from './contract.ts'
+import { formatSize, NO_STORAGE, parseDeletions, parseQuota, usageMeter } from './contract.ts'
+import { downloadUrl } from './download-url.ts'
 
 import type { StorageRequest } from './client.ts'
 import type { AddressInfo } from 'node:net'
@@ -231,8 +233,108 @@ test('a download only follows a web link from the answer', async () => {
   const answers = [{ url: 'https://files.example/o/abc' }, { url: 'file:///etc/passwd' }, {}]
   let next = 0
   const request: StorageRequest = () => Promise.resolve(answers[next++])
+  const server = 'https://app.example'
 
-  assert.equal(await botDownloadLink(request, 't', 'bot', 'f1'), 'https://files.example/o/abc')
-  await assert.rejects(botDownloadLink(request, 't', 'bot', 'f1'))
-  await assert.rejects(botDownloadLink(request, 't', 'bot', 'f1'))
+  assert.equal(
+    await botDownloadLink(request, server, 't', 'bot', 'f1'),
+    'https://files.example/o/abc',
+  )
+  await assert.rejects(botDownloadLink(request, server, 't', 'bot', 'f1'))
+  await assert.rejects(botDownloadLink(request, server, 't', 'bot', 'f1'))
+})
+
+test('a download comes only from the app server ticket or a public https bucket', () => {
+  const server = 'http://127.0.0.1:4000/api/'
+  const link = (url: string) => downloadUrl({ url }, server)
+
+  assert.equal(
+    link('http://127.0.0.1:4000/api/mexerica-storage/objects/eyJv.c2ln_-'),
+    'http://127.0.0.1:4000/api/mexerica-storage/objects/eyJv.c2ln_-',
+  )
+  assert.equal(
+    link('https://bucket.example/space/f1?X-Amz-Signature=abc'),
+    'https://bucket.example/space/f1?X-Amz-Signature=abc',
+  )
+  for (const refused of [
+    'http://127.0.0.1:4000/api/agent/bots',
+    'http://127.0.0.1:4000/mexerica-storage/objects/abc',
+    'http://127.0.0.1:4000/api/mexerica-storage/objects/abc?x=1',
+    'http://127.0.0.1:4001/api/mexerica-storage/objects/abc',
+    'http://bucket.example/space/f1',
+    'https://127.0.0.1/f1',
+    'https://10.1.2.3/f1',
+    'https://172.20.0.1/f1',
+    'https://192.168.0.9/f1',
+    'https://169.254.169.254/latest/meta-data',
+    'https://0x7f.1/f1',
+    'https://[::1]/f1',
+    'https://[fe80::1]/f1',
+    'https://[fd00::1]/f1',
+    'https://[::ffff:10.0.0.1]/f1',
+    'https://localhost/f1',
+    'https://printer.local/f1',
+    'https://intranet/f1',
+    'https://user:pass@bucket.example/f1',
+  ])
+    assert.equal(link(refused), null, refused)
+})
+
+test('a download never follows a redirect to another place', async () => {
+  const server = createServer((req, res) => {
+    if (req.url === '/bytes') {
+      res.writeHead(200, { 'content-type': 'application/octet-stream' })
+      res.end('ok')
+    } else {
+      res.writeHead(302, { location: 'http://169.254.169.254/latest/meta-data' })
+      res.end()
+    }
+  })
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+
+  try {
+    assert.equal(await (await fetchDownload(`${base}/bytes`)).text(), 'ok')
+    await assert.rejects(fetchDownload(`${base}/moved`))
+  } finally {
+    await new Promise((resolve) => server.close(resolve))
+  }
+})
+
+test('a zero limit is a real limit with no space; null means no limit', () => {
+  const zero = parseQuota({ bytes: 0, limitBytes: 0, freeBytes: 0 })
+
+  assert.deepEqual(zero, { bytes: 0, limitBytes: 0, freeBytes: 0 })
+  assert.deepEqual(usageMeter(zero), { percent: 100, level: 'full' })
+  assert.deepEqual(parseQuota({ bytes: 10, limitBytes: 0 }), {
+    bytes: 10,
+    limitBytes: 0,
+    freeBytes: 0,
+  })
+  assert.deepEqual(parseQuota({ bytes: 10, limitBytes: null, freeBytes: null }), {
+    bytes: 10,
+    limitBytes: null,
+    freeBytes: null,
+  })
+  assert.equal(usageMeter(parseQuota({ bytes: 10, limitBytes: null })), null)
+})
+
+test('a request already confirmed keeps confirmed; the others come as not confirmed', () => {
+  const base = { fileIds: ['f1'], bytes: 1, reason: '', createdAt: 'a', expiresAt: 'b' }
+  const parsed = parseDeletions({
+    deletions: [
+      { ...base, id: 'd1', confirmed: true },
+      { ...base, id: 'd2' },
+      { ...base, id: 'd3', confirmed: 'yes' },
+    ],
+  })
+
+  assert.deepEqual(
+    parsed.map((request) => [request.id, request.confirmed]),
+    [
+      ['d1', true],
+      ['d2', false],
+      ['d3', false],
+    ],
+  )
 })
