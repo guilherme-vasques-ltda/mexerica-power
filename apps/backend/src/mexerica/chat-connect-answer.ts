@@ -51,7 +51,7 @@ export function chatAnswerText(args: {
     args.forThisBot
       ? 'It is enabled for you: continue the original request with it.'
       : 'It is not enabled for you: tell them, and do not use it.',
-    `Bots enabled: ${String(args.bots)}.`,
+    `Bots verified as enabled: ${String(args.bots)}.`,
   ].join(' ')
 }
 
@@ -77,26 +77,30 @@ export async function answerChatConnect(
   const connection = (await deps.managedConnections(userId, teamId, input.role)).find(
     (each) => each.connection === input.connection,
   )
+  const matches = card.service
+    ? connection?.source === 'composio' &&
+      connection.service === card.service &&
+      connection.active === true
+    : connection?.source === 'mcp'
 
-  if (
-    !connection ||
-    (connection.source === 'composio' && connection.service !== card.service) ||
-    (connection.source !== 'composio' && connection.source !== 'mcp')
-  )
-    throw new AppError(404, 'not_found', 'Connection not found')
-  const bots = [...new Set(input.botIds)]
+  if (!connection || !matches) throw new AppError(404, 'not_found', 'Connection not found')
+  const enabled = async (botId: string) => {
+    if (!(await deps.ownBot(userId, teamId, botId))) return false
+    const policy = await deps.store.read({ teamId, botId, connection: connection.connection })
 
-  for (const botId of bots) {
-    const policy =
-      (await deps.ownBot(userId, teamId, botId)) &&
-      (await deps.store.read({ teamId, botId, connection: connection.connection }))
+    return policy !== null && policy.mode !== 'none'
+  }
+  const named = [...new Set(input.botIds)]
 
-    if (!policy || policy.mode === 'none')
+  for (const botId of named) {
+    if (!(await enabled(botId)))
       throw new AppError(400, 'chat_connect_bot_not_enabled', 'Enable it for this Bot first', {
         botId,
       })
   }
-  const forThisBot = bots.includes(await deps.botOf(conversation))
+  const thisBot = await deps.botOf(conversation)
+  const forThisBot = named.includes(thisBot) || (await enabled(thisBot))
+  const bots = forThisBot && !named.includes(thisBot) ? [...named, thisBot] : named
 
   return {
     connection: connection.connection,

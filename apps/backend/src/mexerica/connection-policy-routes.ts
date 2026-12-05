@@ -43,6 +43,8 @@ export type ManagedConnection = {
   reach: ConnectionReach
   /** Whether the server classifies this connection's actions, so categories apply. */
   classified?: boolean
+  /** False while a catalog connection waits to be reconnected. */
+  active?: boolean
 }
 
 export type ConnectionPolicyDeps = {
@@ -112,6 +114,7 @@ export async function managedConnections(
       account: row.identity,
       reach: 'dispatch',
       classified: true,
+      active: row.status === 'active',
     })),
     ...servers.map((server): ManagedConnection => ({
       connection: `mcp:${server._id.toHexString()}`,

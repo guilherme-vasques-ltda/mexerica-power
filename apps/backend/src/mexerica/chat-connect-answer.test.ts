@@ -21,6 +21,7 @@ const strangerBot = 'bot-stranger'
 const notion = 'composio:64b5f1c2e4b0a1d2c3e4f5c1'
 const linear = 'composio:64b5f1c2e4b0a1d2c3e4f5c2'
 const mcp = 'mcp:64b5f1c2e4b0a1d2c3e4f5c3'
+const stale = 'composio:64b5f1c2e4b0a1d2c3e4f5c4'
 
 useDb({ db: () => ({ collection: () => ({ findOne: () => Promise.resolve(null) }) }) as never })
 useIdentity({
@@ -39,6 +40,7 @@ const connections: ManagedConnection[] = [
     source: 'composio',
     service: 'notion',
     name: 'Notion 1',
+    active: true,
     account: 'w',
     reach: 'dispatch',
   },
@@ -47,8 +49,18 @@ const connections: ManagedConnection[] = [
     source: 'composio',
     service: 'linear',
     name: 'Linear 1',
+    active: true,
     account: null,
     reach: 'dispatch',
+  },
+  {
+    connection: stale,
+    source: 'composio',
+    service: 'notion',
+    name: 'Notion 2',
+    account: null,
+    reach: 'dispatch',
+    active: false,
   },
   {
     connection: mcp,
@@ -87,7 +99,11 @@ function setup(
   } = {},
 ) {
   const answered: { text: string; requestId: string }[] = []
-  const policies = opts.policies ?? { [`${thisBot}|${notion}`]: 'all' }
+  const policies = opts.policies ?? {
+    [`${thisBot}|${notion}`]: 'all',
+    [`${thisBot}|${mcp}`]: 'all',
+    [`${thisBot}|${stale}`]: 'all',
+  }
   const read = mock((pair: ConnectionPair) => {
     const mode = policies[`${pair.botId}|${pair.connection}`]
 
@@ -170,15 +186,17 @@ test('a connection kept only for the person, or for other Bots, tells this Bot n
 
   expect((await post({ botIds: [] })).status).toBe(200)
   expect(answered.at(-1)!.text).toContain('It is not enabled for you')
-  expect(answered.at(-1)!.text).toContain('Bots enabled: 0.')
+  expect(answered.at(-1)!.text).toContain('Bots verified as enabled: 0.')
   expect((await post({ botIds: [otherBot, otherBot] })).status).toBe(200)
-  expect(answered.at(-1)!.text).toContain('Bots enabled: 1.')
+  expect(answered.at(-1)!.text).toContain('Bots verified as enabled: 1.')
 })
 
 test.each([
   ['a Bot of someone else', { botIds: [strangerBot] }, 400, 'chat_connect_bot_not_enabled'],
   ['a Bot not enabled yet', { botIds: [otherBot] }, 400, 'chat_connect_bot_not_enabled'],
   ['another service than the card', { connection: linear }, 404, 'not_found'],
+  ['an MCP server for a card that named a service', { connection: mcp }, 404, 'not_found'],
+  ['a connection waiting to be reconnected', { connection: stale, botIds: [] }, 404, 'not_found'],
   [
     'a connection not theirs',
     { connection: 'composio:64b5f1c2e4b0a1d2c3e4f5ff' },
@@ -246,4 +264,14 @@ test('names are flattened and cut before the bot reads them', () => {
   expect(text).not.toContain('\n')
   expect(text).not.toContain('\u0007')
   expect(text).not.toContain('x'.repeat(65))
+})
+
+test('a Bot already enabled but left out of the list is still reported, never denied', async () => {
+  const { post, answered } = setup()
+  const response = await post({ botIds: [] })
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toMatchObject({ bots: [thisBot], forThisBot: true })
+  expect(answered.at(-1)!.text).toContain('It is enabled for you')
+  expect(answered.at(-1)!.text).toContain('Bots verified as enabled: 1.')
 })
