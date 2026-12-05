@@ -3,7 +3,7 @@ import Foundation
 
 // The languages Desktop ships; every string needs all of them unless it is marked not to be translated.
 let languages: Set = ["zh-Hant", "zh-Hans", "ja", "ko", "th", "id", "es", "pt-BR"]
-let reviewedLegal: Set = ["zh-Hant", "zh-Hans"]
+let reviewedLegal: Set = ["pt-BR", "zh-Hant", "zh-Hans"]
 let file = URL(filePath: CommandLine.arguments[1])
 let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as! [String: Any]
 let strings = catalog["strings"] as! [String: [String: Any]]

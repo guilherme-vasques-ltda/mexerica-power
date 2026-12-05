@@ -7281,6 +7281,12 @@
     "Before you use AI agents" : {
       "comment" : "Legal text",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de usar agentes de IA"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7974,6 +7980,12 @@
     "By continuing, you agree to our [Terms of Service](https://www.mexerica.app/terms) and [Privacy Policy](https://www.mexerica.app/privacy)." : {
       "comment" : "Legal text",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao continuar, você concorda com os nossos [Termos de Serviço](https://www.mexerica.app/terms) e a nossa [Política de Privacidade](https://www.mexerica.app/privacy)."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17569,6 +17581,12 @@
     "Depending on your runtime and model, this includes Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), the model provider an OpenCode runtime uses (OpenCode Zen when it is not signed in to one), or Amazon Web Services. When tracing is enabled, Mexerica stores AI execution traces, which can include conversation and tool content, for diagnostics and service improvement." : {
       "comment" : "Legal text",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dependendo do seu runtime e modelo, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), o provedor de modelo que um runtime OpenCode usa (OpenCode Zen quando ele não está conectado a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda rastros de execução da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnóstico e melhoria do serviço."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29554,6 +29572,12 @@
     "Only share information you are authorized to share. You can decline and still manage your account or request its deletion. You can withdraw permission in Account → AI data sharing. Withdrawal stops new AI use from this app; it does not undo completed transfers or stop work already running, including work started on other devices or by scheduled agents." : {
       "comment" : "Legal text",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhe só informações que você tem autorização para compartilhar. Você pode recusar e ainda assim gerenciar sua conta ou pedir a exclusão dela. Você pode retirar a permissão em Conta → Compartilhamento de dados com IA. A retirada impede novos usos de IA por este app; ela não desfaz transferências já concluídas nem interrompe trabalhos em andamento, inclusive os iniciados em outros dispositivos ou por agentes agendados."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44479,6 +44503,12 @@
     "The prompt sets the writing style and spells names Whisper doesn't know, such as products and services. Voice input is included with a Mexerica subscription; recordings are transcribed by OpenAI Whisper." : {
       "comment" : "Legal text",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O prompt define o estilo da escrita e a grafia de nomes que o Whisper não conhece, como produtos e serviços. A entrada por voz está incluída na assinatura do Mexerica; as gravações são transcritas pelo OpenAI Whisper."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46420,6 +46450,12 @@
     "This submits a deletion request; it does not instantly erase your account. You can continue using your account while the request is processed. Signing in again does not cancel the request." : {
       "comment" : "Legal text",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isto envia um pedido de exclusão; sua conta não é apagada na hora. Você pode continuar usando a conta enquanto o pedido é processado. Entrar de novo não cancela o pedido."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50246,6 +50282,12 @@
     "Using an agent sends your prompts, conversation history, uploaded images and files, and relevant results from connected tools to the providers needed to carry out your request." : {
       "comment" : "Legal text",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar um agente envia seus prompts, o histórico da conversa, as imagens e arquivos enviados e os resultados relevantes das ferramentas conectadas aos provedores necessários para atender ao seu pedido."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51511,6 +51553,12 @@
     "We will permanently delete your account and associated personal data within 30 days. Our team will coordinate any workspace ownership and shared-data handling. Records required by law and data jointly held by your team may be retained where necessary." : {
       "comment" : "Legal text",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vamos excluir permanentemente sua conta e os dados pessoais associados em até 30 dias. Nossa equipe vai cuidar da posse dos espaços de trabalho e do tratamento de dados compartilhados. Registros exigidos por lei e dados mantidos em conjunto pela sua equipe podem ser guardados quando necessário."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -52152,6 +52200,12 @@
     "Who receives this data" : {
       "comment" : "Legal text",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quem recebe esses dados"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -53887,6 +53941,12 @@
     "Your choice" : {
       "comment" : "Legal text",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua escolha"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54268,6 +54328,12 @@
     "Your request has been saved. You do not need to contact support to start deletion." : {
       "comment" : "Legal text",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu pedido foi salvo. Você não precisa falar com o suporte para iniciar a exclusão."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
