@@ -16,8 +16,8 @@ import {
   botChoice,
   botTranscriptionSettings,
   markSynced,
-  unconfirmBot,
   saveBotTranscriptionSettings,
+  unconfirmBot,
   unsyncedBots,
 } from './bot-settings'
 import {
