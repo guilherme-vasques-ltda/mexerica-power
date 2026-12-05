@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { strFromU8, unzipSync } from 'fflate'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { createTeamForUser } from '@/lib/identity'
 import { users } from '@/lib/identity/shared'
@@ -16,15 +17,11 @@ import { validateTeamArchive } from '@/lib/team-migration/validate'
 import { composioRevoker } from '../composio-connection-revoke'
 
 import { TEAM_RETENTION_MS, eraseDueMexericaData } from './erasure'
-import { MEXERICA_TEAM_DATA } from './registry'
+import { MEXERICA_TEAM_DATA, signInErasers } from './registry'
 
 import type { Exclusion } from '@/lib/team-migration/report'
 
 const DAY = 24 * 60 * 60 * 1000
-const userId = new ObjectId()
-const user = userId.toHexString()
-const otherUser = new ObjectId().toHexString()
-const otherTeam = new ObjectId().toHexString()
 const revoked: string[] = []
 const revoker = composioRevoker(
   (accountId) => {
@@ -35,13 +32,13 @@ const revoker = composioRevoker(
   () => Promise.reject(new Error('no Composio in tests')),
 )
 // The real erasers, with the sign-in revocation pointed at a fake Composio.
+const fakeSignIns = signInErasers(revoker.removeTeam, revoker.removeAll)
 const entries = MEXERICA_TEAM_DATA.map((entry) =>
   entry.collection.startsWith('mexerica_composio_connection')
-    ? { ...entry, eraseTeam: revoker.removeTeam, eraseAccount: revoker.removeAll }
+    ? { ...entry, ...fakeSignIns }
     : entry,
 )
-const created: string[] = []
-let teamId = ''
+const savedDb = config.mongoDb
 
 const named = (name: string) => db().collection<{ _id: string } & Record<string, unknown>>(name)
 const count = (name: string, filter: Record<string, unknown>) =>
@@ -140,51 +137,51 @@ const accountRows = (owner: string) =>
     count('mexerica_composio_members', { _id: owner }),
   ])
 
+async function person() {
+  const _id = new ObjectId()
+
+  await users().insertOne({
+    _id,
+    email: `${_id.toHexString()}@example.com`,
+    name: 'Person',
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  } as never)
+
+  return _id.toHexString()
+}
+
+async function ownedTeam() {
+  const owner = await person()
+  const teamId = (await createTeamForUser(owner, 'Source')).id
+
+  await seed(teamId, owner, `SECRET-${teamId}`)
+
+  return { owner, teamId }
+}
+
+const receipt = (key: string) =>
+  db()
+    .collection<{ _id: string; erasedAt?: Date; nextAttemptAt?: Date }>('mexerica_data_erasures')
+    .findOne({ _id: key })
+
+// Each test makes its own people and teams in a database of its own: the sweep reads every
+// team and account, so it must not reach another suite's.
 describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
   beforeAll(async () => {
+    Object.assign(config, { mongoDb: `mexerica_team_data_${new ObjectId().toHexString()}` })
     await connectDb()
-    await users().insertOne({
-      _id: userId,
-      email: `${user}@example.com`,
-      name: 'Owner',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    } as never)
-    teamId = (await createTeamForUser(user, 'Source')).id
-    created.push(teamId)
-    await seed(teamId, user, 'SOURCE-SECRET')
-    await seed(otherTeam, otherUser, 'OTHER-SECRET')
   })
 
   afterAll(async () => {
-    const teams = [...created, otherTeam]
-
-    for (const name of MEXERICA_TEAM_DATA.map((entry) => entry.collection))
-      await db()
-        .collection(name)
-        .deleteMany({
-          $or: [
-            { teamId: { $in: teams } },
-            { userId: { $in: [user, otherUser, userId, new ObjectId(otherUser)] } },
-            { ownerUserId: { $in: [user, otherUser] } },
-            { _id: { $in: [user, otherUser] } },
-            { _id: new RegExp(`(${[...teams, user, otherUser].join('|')})`) },
-          ],
-        } as never)
-    await db()
-      .collection('teams')
-      .deleteMany({ _id: { $in: created.map((id) => new ObjectId(id)) } })
-    await db()
-      .collection('team_migration_receipts')
-      .deleteMany({ teamId: { $in: created.map((id) => new ObjectId(id)) } })
-    await db()
-      .collection('account_deletion_requests')
-      .deleteMany({ _id: user } as never)
-    await users().deleteOne({ _id: userId })
+    await db().dropDatabase()
     await closeDb()
+    Object.assign(config, { mongoDb: savedDb })
   })
 
-  test('the ZIP carries no Mexerica secret, and its checklist says what to set up again', async () => {
+  test('the ZIP carries no Mexerica secret nor private connection, and says what to set up again', async () => {
+    const { owner, teamId } = await ownedTeam()
+    const other = await ownedTeam()
     const exported = await exportTeam(teamId)
     let bytes: Buffer
 
@@ -199,29 +196,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       .join('\n')
     const checklist = JSON.parse(strFromU8(files['not-migrated.json']!)) as Exclusion[]
 
-    expect(text).not.toContain('SOURCE-SECRET')
+    expect(text).not.toContain(`SECRET-${teamId}`)
+    expect(text).not.toContain(`SECRET-${other.teamId}`)
     expect(text).not.toContain('person@example.com')
-    expect(text).not.toContain('OTHER-SECRET')
+    // Which services each member connected is theirs: one line for the team, no inventory.
+    expect(text).not.toContain('Notion')
     expect(checklist.filter((line) => line.category.startsWith('mexerica:'))).toEqual([
-      expect.objectContaining({ category: 'mexerica:plugins-connection', label: 'Notion' }),
+      expect.not.objectContaining({ sourceId: expect.anything() }),
       expect.objectContaining({ category: 'mexerica:connection-permissions' }),
       expect.objectContaining({ category: 'mexerica:voice-keys' }),
     ])
+    expect(checklist.find((line) => line.category === 'mexerica:plugins-connection')).toBeDefined()
     expect(text).not.toMatch(/composio/i)
 
     // Import: a new team, nothing of Mexerica's copied, the checklist kept with the team.
     const archive = await validateTeamArchive(bytes)
 
     try {
-      const { team } = await importTeam(archive, user, user)
+      const { team } = await importTeam(archive, owner, owner)
 
-      created.push(team.id)
       expect(await teamRows(team.id)).toEqual([0, 0, 0, 0, 0, 0])
-      const receipt = await db()
+      const imported = await db()
         .collection<{ reconnect: Exclusion[][] }>('team_migration_receipts')
         .findOne({ teamId: new ObjectId(team.id) })
 
-      expect(receipt?.reconnect.flat().map((line) => line.category)).toEqual(
+      expect(imported?.reconnect.flat().map((line) => line.category)).toEqual(
         expect.arrayContaining([
           'mexerica:plugins-connection',
           'mexerica:connection-permissions',
@@ -234,36 +233,60 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
   })
 
   test("a deleted team's data stays 30 days, then goes, and no other team's", async () => {
-    expect(await deleteTeam(teamId, user)).toBe('deleted')
+    const { owner, teamId } = await ownedTeam()
+    const other = await ownedTeam()
+    const connection = await db()
+      .collection('mexerica_composio_connections')
+      .findOne({ teamId }, { projection: { _id: 1 } })
+    const id = connection!._id.toHexString()
+
+    // The owner's own names list holds names from every team they are in.
+    await named('mexerica_connection_names').updateOne(
+      { _id: `personal:${owner}:notion` },
+      {
+        $set: {
+          entries: [
+            { id, name: 'gone', number: 1, revision: 1 },
+            { id: `team:${teamId}:${id}`, name: 'gone', number: 2, revision: 1 },
+            { id: `team:${other.teamId}:x`, name: 'kept', number: 3, revision: 1 },
+            { id: 'elsewhere', name: 'kept', number: 4, revision: 1 },
+          ],
+        },
+      },
+    )
+    expect(await deleteTeam(teamId, owner)).toBe('deleted')
     const now = Date.now()
 
-    expect(await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS - DAY), entries)).toEqual({
-      teams: 0,
-      accounts: 0,
-      failed: 0,
-    })
+    await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS - DAY), entries)
     expect(await teamRows(teamId)).toEqual([1, 1, 2, 1, 1, 1])
 
     const erased = await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + DAY), entries)
 
     expect(erased.failed).toBe(0)
-    expect(erased.teams).toBeGreaterThanOrEqual(1)
     expect(await teamRows(teamId)).toEqual([0, 0, 0, 0, 0, 0])
-    expect(revoked).toEqual(['acct-SOURCE-SECRET'])
-    expect(await teamRows(otherTeam)).toEqual([1, 1, 2, 1, 1, 1])
+    expect(revoked).toContain(`acct-SECRET-${teamId}`)
+    expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    expect(await teamRows(other.teamId)).toEqual([1, 1, 2, 1, 1, 1])
+    const names = await named('mexerica_connection_names').findOne({
+      _id: `personal:${owner}:notion`,
+    })
+
+    expect((names?.entries as { id: string }[]).map((entry) => entry.id)).toEqual([
+      `team:${other.teamId}:x`,
+      'elsewhere',
+    ])
     // The person's own data outside the team stays until their account goes.
-    expect(await accountRows(user)).toEqual([0, 1, 0, 0, 1, 1, 1])
-
-    const again = await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + DAY), entries)
-
-    expect(again.teams).toBe(0)
+    expect(await accountRows(owner)).toEqual([0, 1, 0, 0, 1, 1, 1])
   })
 
-  test("a deleted account's data goes when the deletion is due, and no one else's", async () => {
+  test("a deleted account's data goes when due, again while the account lives, and no one else's", async () => {
+    const { owner } = await ownedTeam()
+    const other = await ownedTeam()
     const now = Date.now()
+    const at = (days: number) => new Date(now + TEAM_RETENTION_MS + days * DAY)
 
     await named('account_deletion_requests').insertOne({
-      _id: user,
+      _id: owner,
       email: '',
       requestedAt: new Date(now),
       dueAt: new Date(now + TEAM_RETENTION_MS),
@@ -271,12 +294,71 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       updatedAt: new Date(now),
     })
     await eraseDueMexericaData(new Date(now + DAY), entries)
-    expect(await accountRows(user)).toEqual([0, 1, 0, 0, 1, 1, 1])
+    expect(await accountRows(owner)).toEqual([1, 1, 1, 1, 1, 1, 1])
 
-    const erased = await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + DAY), entries)
+    expect(await eraseDueMexericaData(at(1), entries)).toMatchObject({ failed: 0 })
+    // Everything but the mark that keeps new sign-ins out while the account can sign in.
+    expect(await accountRows(owner)).toEqual([0, 0, 0, 0, 0, 0, 1])
+    expect(await named('mexerica_composio_members').findOne({ _id: owner })).toMatchObject({
+      removedAt: expect.any(Date),
+    })
+    expect(await receipt(`account:${owner}`)).not.toMatchObject({ erasedAt: expect.anything() })
 
-    expect(erased).toMatchObject({ accounts: 1, failed: 0 })
-    expect(await accountRows(user)).toEqual([0, 0, 0, 0, 0, 0, 0])
-    expect(await accountRows(otherUser)).toEqual([1, 1, 1, 1, 1, 1, 1])
+    // Something written meanwhile goes on the next pass.
+    await named('mexerica_reaction_preferences').insertOne({ _id: owner, mode: 'off' })
+    await eraseDueMexericaData(at(1.5), entries)
+    expect(await named('mexerica_reaction_preferences').countDocuments({ _id: owner })).toBe(1)
+    await eraseDueMexericaData(at(2.5), entries)
+    expect(await named('mexerica_reaction_preferences').countDocuments({ _id: owner })).toBe(0)
+
+    // Once the account itself is gone, the last mark goes and the receipt is final.
+    await users().deleteOne({ _id: new ObjectId(owner) })
+    await eraseDueMexericaData(at(4), entries)
+    expect(await accountRows(owner)).toEqual([0, 0, 0, 0, 0, 0, 0])
+    expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    expect(await accountRows(other.owner)).toEqual([1, 1, 1, 1, 1, 1, 1])
+  })
+
+  test('a failing eraser holds back neither the others nor the next team', async () => {
+    const failing = await ownedTeam()
+    const next = await ownedTeam()
+    const now = Date.now()
+
+    // A revocation the provider deferred: the team is not done until it is confirmed.
+    await db()
+      .collection('mexerica_composio_connection_pending')
+      .insertOne({
+        _id: `state-${failing.teamId}`,
+        teamId: failing.teamId,
+        userId: failing.owner,
+        toolkit: 'notion',
+        serviceName: 'Notion',
+        composioAccountId: 'acct-deferred',
+        authConfigId: 'ac',
+        expiresAt: new Date(0),
+        attempts: 1,
+        nextAttemptAt: new Date(now + 400 * DAY),
+      } as never)
+    for (const team of [failing, next]) await deleteTeam(team.teamId, team.owner)
+    const due = new Date(now + TEAM_RETENTION_MS + DAY)
+
+    expect(await eraseDueMexericaData(due, entries)).toMatchObject({ failed: 1 })
+    expect(await teamRows(failing.teamId)).toEqual([0, 0, 0, 0, 0, 0])
+    expect(await teamRows(next.teamId)).toEqual([0, 0, 0, 0, 0, 0])
+    expect(await receipt(`team:${failing.teamId}`)).toMatchObject({
+      attempts: 1,
+      nextAttemptAt: expect.any(Date),
+    })
+    expect(await receipt(`team:${failing.teamId}`)).not.toMatchObject({
+      erasedAt: expect.anything(),
+    })
+    // It waits before the next try, so later candidates take its turn.
+    expect(await eraseDueMexericaData(due, entries)).toMatchObject({ failed: 0 })
+
+    await db()
+      .collection('mexerica_composio_connection_pending')
+      .deleteOne({ _id: `state-${failing.teamId}` } as never)
+    await eraseDueMexericaData(new Date(due.getTime() + 2 * DAY), entries)
+    expect(await receipt(`team:${failing.teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
   })
 })

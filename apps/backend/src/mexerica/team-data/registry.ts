@@ -1,14 +1,17 @@
 // What Mexerica keeps in its own collections, and what happens to each piece when a team is
 // exported to a ZIP, imported from one, deleted, or when its person deletes the account (MEP-183).
 // Every collection Mexerica creates is listed here; registry.test.ts fails on one that is not.
+import { ObjectId } from 'mongodb'
+
 import { db } from '@/lib/db'
+import { users } from '@/lib/identity/shared'
 
 import { PLUGINS_BRAND_NAME } from '../brand'
 import {
   deleteAllComposioConnections,
   deleteTeamComposioConnections,
 } from '../composio-connection-flow'
-import { composioConnections } from '../composio-connections'
+import { composioConnections, pendingConnections } from '../composio-connections'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
 import type { Exclusion } from '@/lib/team-migration/report'
@@ -41,46 +44,98 @@ const prefix = (value: string) => new RegExp(`^${escape(value)}`)
 const collection = (name: string) =>
   db().collection<{ _id: string } & Record<string, unknown>>(name)
 
+/** Done only once the provider confirmed every revocation: a deferred one is tried on a later run. */
+async function revoked(filter: { teamId: string } | { userId: string }) {
+  if (await pendingConnections().findOne(filter, { projection: { _id: 1 } }))
+    throw new Error('Sign-in revocations are still pending at the provider')
+}
+
+/** Erasers for the sign-ins, given what removes them at the provider. */
+export const signInErasers = (
+  removeTeam: (teamId: string) => Promise<unknown>,
+  removeAll: (userId: string) => Promise<unknown>,
+) => ({
+  eraseTeam: async (teamId: string) => {
+    await removeTeam(teamId)
+    await revoked({ teamId })
+  },
+  eraseAccount: async (userId: string) => {
+    await removeAll(userId)
+    await revoked({ userId })
+  },
+})
+
+const signIns = signInErasers(deleteTeamComposioConnections, deleteAllComposioConnections)
+
+/** The account itself was erased, so nothing can write for it again. */
+export const identityGone = async (userId: string) =>
+  ObjectId.isValid(userId) &&
+  !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
+
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
+  // First: a team's names are found through its connections, which the next entries remove.
+  {
+    collection: 'mexerica_connection_names',
+    holds: 'The names people give their connections',
+    exported: false,
+    why: 'Each name belongs to a connection, and connections are not migrated',
+    eraseTeam: async (teamId) => {
+      const connections = await composioConnections()
+        .find({ teamId }, { projection: { _id: 1 } })
+        .toArray()
+      const ids = connections.map(({ _id }) => _id.toHexString())
+      const entry = {
+        id: new RegExp(`^(team:${escape(teamId)}:.*|(personal:)?(${ids.join('|') || '(?!)'}))$`),
+      }
+
+      await collection('mexerica_connection_names').deleteMany({
+        _id: { $in: [prefix(`team:${teamId}:`), new RegExp(`^mcp:${escape(teamId)}$`)] },
+      })
+      // A person's own names list holds the names of their connections in every team.
+      await db()
+        .collection<{ _id: string; entries: { id: string }[] }>('mexerica_connection_names')
+        .updateMany({ entries: { $elemMatch: entry } }, { $pull: { entries: entry } })
+    },
+    eraseAccount: (userId) =>
+      collection('mexerica_connection_names').deleteMany({
+        _id: prefix(`personal:${userId}:`),
+      }),
+  },
   {
     collection: 'mexerica_composio_connections',
     holds: `Each person's ${PLUGINS_BRAND_NAME} sign-ins in a team`,
     exported: false,
     why: 'A sign-in to another service is a credential',
-    reconnect: async (teamId, session) => {
-      const lines: Exclusion[] = []
-
-      for await (const row of composioConnections().find(
-        { teamId },
-        { session, projection: { serviceName: 1, toolkit: 1 } },
-      ))
-        lines.push({
-          category: 'mexerica:plugins-connection',
-          sourceId: row._id.toHexString(),
-          label: row.serviceName || row.toolkit,
-          reason: `${PLUGINS_BRAND_NAME} sign-ins are personal credentials and are not migrated`,
-          nextAction: `Connect this service again through ${PLUGINS_BRAND_NAME}, then name it and choose again which Bots may use it`,
-        })
-
-      return lines
-    },
-    eraseTeam: deleteTeamComposioConnections,
-    eraseAccount: deleteAllComposioConnections,
+    // One line for the whole team: the exporter does not see which services each member connected.
+    reconnect: async (teamId, session) =>
+      (await composioConnections().findOne({ teamId }, { session, projection: { _id: 1 } }))
+        ? [
+            {
+              category: 'mexerica:plugins-connection',
+              reason: `${PLUGINS_BRAND_NAME} sign-ins are personal credentials and are not migrated`,
+              nextAction: `Each member connects their services again through ${PLUGINS_BRAND_NAME}, names them and chooses again which Bots may use them`,
+            },
+          ]
+        : [],
+    ...signIns,
   },
   {
     collection: 'mexerica_composio_connection_pending',
     holds: 'Sign-ins started and not finished, and revocations still to confirm',
     exported: false,
     why: 'Work in progress against another service',
-    eraseTeam: deleteTeamComposioConnections,
-    eraseAccount: deleteAllComposioConnections,
+    ...signIns,
   },
   {
     collection: 'mexerica_composio_members',
     holds: 'A counter per person that serializes their sign-ins',
     exported: false,
     why: 'Internal lock',
-    eraseAccount: (userId) => collection('mexerica_composio_members').deleteOne({ _id: userId }),
+    // Its removal mark blocks new sign-ins, so it stays while the account can still sign in.
+    eraseAccount: async (userId) => {
+      if (await identityGone(userId))
+        await collection('mexerica_composio_members').deleteOne({ _id: userId })
+    },
   },
   {
     collection: 'mexerica_composio_action_log',
@@ -117,20 +172,6 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
           ]
         : [],
     eraseTeam: (teamId) => collection('mexerica_connection_policies').deleteMany({ teamId }),
-  },
-  {
-    collection: 'mexerica_connection_names',
-    holds: 'The names people give their connections',
-    exported: false,
-    why: 'Each name belongs to a connection, and connections are not migrated',
-    eraseTeam: (teamId) =>
-      collection('mexerica_connection_names').deleteMany({
-        _id: { $in: [prefix(`team:${teamId}:`), new RegExp(`^mcp:${escape(teamId)}$`)] },
-      }),
-    eraseAccount: (userId) =>
-      collection('mexerica_connection_names').deleteMany({
-        _id: prefix(`personal:${userId}:`),
-      }),
   },
   {
     collection: 'mexerica_gmail_account_owners',

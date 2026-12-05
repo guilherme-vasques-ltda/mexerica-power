@@ -11,7 +11,7 @@ const LINES: Record<string, () => Pick<Line, 'reason' | 'nextAction'>> = {
   'mexerica:plugins-connection': () => ({
     reason: t('Composio sign-ins are personal credentials and are not migrated'),
     nextAction: t(
-      'Connect this service again through Composio, then name it and choose again which Bots may use it',
+      'Each member connects their services again through Composio, names them and chooses again which Bots may use them',
     ),
   }),
   'mexerica:connection-permissions': () => ({

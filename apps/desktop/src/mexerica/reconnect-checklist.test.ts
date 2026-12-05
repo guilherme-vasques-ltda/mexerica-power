@@ -13,7 +13,7 @@ test('Mexerica lines are shown from the app text, with the plugins brand', () =>
   assert.deepEqual(reconnectLine(line('mexerica:plugins-connection')), {
     reason: 'Mexerica Plugins sign-ins are personal credentials and are not migrated',
     nextAction:
-      'Connect this service again through Mexerica Plugins, then name it and choose again which Bots may use it',
+      'Each member connects their services again through Mexerica Plugins, names them and chooses again which Bots may use them',
   })
   for (const category of ['mexerica:connection-permissions', 'mexerica:voice-keys']) {
     const shown = reconnectLine(line(category))
