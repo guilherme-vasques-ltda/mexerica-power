@@ -103,6 +103,12 @@ async function ownBot(c: Context<{ Variables: AuthVariables }>) {
   return { userId, bot: { teamId: bot.teamId, sessionId: bot.sessionId, userId: bot.userId } }
 }
 
+/** Deleting for good is the person's alone: a token minted for an agent run is refused. */
+function personOnly(c: Context<{ Variables: AuthVariables }>) {
+  if (c.get('agentRun') || c.get('previewConversationOwnerUserId'))
+    throw new AppError(403, 'storage_person_only', 'Only the person can do this')
+}
+
 function objectUrl(ticket: string): string {
   const base = config.agent.publicBackendUrl ?? config.auth.publicBaseUrl
 
@@ -219,6 +225,7 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   })
 
   app.delete('/bots/:sessionId/mexerica-storage/files/:fileId', async (c) => {
+    personOnly(c)
     const { ctx, space: own } = await space(c)
     const file = await fileInSpace(own, c.req.param('fileId')).catch(failed)
 

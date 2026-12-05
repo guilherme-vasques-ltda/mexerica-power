@@ -32,10 +32,16 @@ const conversations: Record<string, AgentConversation> = {
   [CHAT]: { sessionId: CHAT, userId: OWNER, teamId: TEAM } as AgentConversation,
 }
 let caller = OWNER
+let agentRun = false
 let enabled = true
 let root = ''
 
-useIdentity({ authenticateToken: async () => ({ user: { id: caller } }) })
+useIdentity({
+  authenticateToken: async () => ({
+    user: { id: caller },
+    ...(agentRun ? { agentRun: true } : {}),
+  }),
+})
 useAgentDb({
   getReadableConversation: async (sessionId: string, viewer: string) => {
     const found = conversations[sessionId]
@@ -92,6 +98,7 @@ describe.skipIf(!mongoEnabled)('a bot’s private storage on disk', () => {
 
   beforeEach(() => {
     caller = OWNER
+    agentRun = false
     enabled = true
   })
 
@@ -217,6 +224,15 @@ describe.skipIf(!mongoEnabled)('a bot’s private storage on disk', () => {
     })
     expect(await storageFiles().findOne({ _id: id })).toBeNull()
     expect(await storageFiles().findOne({ _id: kept.id })).not.toBeNull()
+  })
+
+  test('an agent run may trash a file but never delete it for good', async () => {
+    const { id } = await upload('agente.txt', 'x')
+
+    agentRun = true
+    expect((await call(`${BOT}/mexerica-storage/files/${id}/trash`, 'POST')).status).toBe(200)
+    expect((await call(`${BOT}/mexerica-storage/files/${id}`, 'DELETE')).status).toBe(403)
+    expect(await storageFiles().findOne({ _id: id })).not.toBeNull()
   })
 
   test('nobody else reaches the private space, a teammate included', async () => {
