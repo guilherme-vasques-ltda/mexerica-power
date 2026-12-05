@@ -26,6 +26,7 @@ import { importLocalSession } from '../agent/local-session-import'
 import { listLocalAgentSessions, validateLocalSessionSource } from './local-sessions'
 import { openExternal } from './open-external'
 import * as catalog from '../mexerica/composio-connections'
+import { chatConnectChannels } from '../mexerica/chat-connect-channels'
 import { readConnectionNames, renameConnection } from '../mexerica/connection-names'
 import { readConnectionPolicies, writeConnectionPolicy } from '../mexerica/connection-policies'
 import { readGmailAccounts, writeGmailAccount } from '../mexerica/gmail-accounts'
@@ -60,7 +61,7 @@ export const appChannels = {
     catalog.listCatalogConnections(teamId),
   'atlas:startCatalogConnection': (_e: unknown, teamId: string, toolkit: string, again?: string) =>
     catalog.startCatalogConnection(teamId, toolkit, again).then(openExternal),
-  ...catalog.catalogProjectChannels,
+  ...chatConnectChannels,
   'atlas:catalogConnectionAsNew': (_e: unknown, state: string) =>
     catalog.completeCatalogConnectionAsNew(state),
   'atlas:waitingCatalogConnections': (_e: unknown, teamId: string) =>

@@ -27,6 +27,8 @@ export type CatalogConnection = {
 export type CatalogCapabilities = {
   catalog: boolean
   connections: boolean
+  /** The chat connect card's version; absent on a server that has none, which gets plain questions. */
+  chatConnect?: number
   projectConnectors?: true
   personalKeys?: ('posthog' | 'brave_search')[]
   braveQuery?: true
@@ -82,6 +84,7 @@ export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
   const connections = catalog && body?.composioConnections === true
   const hosted: unknown = body?.composioHostedPersonalKey
   const mcp: unknown = body?.mcpQueryProfiles
+  const chatConnect = body?.chatConnect
   const personalKeys = (['posthog', 'brave_search'] as const).filter(
     (toolkit) => connections && Array.isArray(hosted) && hosted.includes(toolkit),
   )
@@ -98,6 +101,12 @@ export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
       ? { braveQuery: true }
       : {}),
     ...(mcpQueryProfiles.length ? { mcpQueryProfiles } : {}),
+    ...(connections &&
+    typeof chatConnect === 'number' &&
+    Number.isSafeInteger(chatConnect) &&
+    chatConnect > 0
+      ? { chatConnect }
+      : {}),
   }
 }
 

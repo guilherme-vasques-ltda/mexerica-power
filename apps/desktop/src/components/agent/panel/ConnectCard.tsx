@@ -5,6 +5,7 @@ import { useContext, useRef, useState } from 'react'
 import { api } from '../../../api'
 import { COMPUTER_OPTIONS } from '../../../api/agent-input-request'
 import { useTeamRole } from '../../../hooks/useTeamRole'
+import { ChatConnectOr } from '../../../mexerica/chat-connect/ChatConnectOr'
 import { isMexericaConnectorAvailable } from '../../../mexerica/connector-availability'
 import { TeamHomeBindFlow } from '../../../views/cloud/team-home-bind-flow'
 
@@ -262,14 +263,27 @@ export function DecisionToolPart({
   }
   if (choice) {
     const answer = state({ question: choice.question, options: choice.options })
-
-    return (
+    const plain = (
       <ChoiceCard
         {...choice}
         toolCallId={part.toolCallId}
         state={answer}
         // An integration naming what this app cannot connect: never words the server refuses.
         selectOnly={answeredBySelection(part.input) && answer !== 'closed'}
+      />
+    )
+
+    return (
+      <ChatConnectOr
+        card={{
+          toolCallId: part.toolCallId,
+          requestId,
+          question: choice.question,
+          options: choice.options,
+        }}
+        teamId={teamId}
+        open={answer === 'open'}
+        fallback={plain}
       />
     )
   }

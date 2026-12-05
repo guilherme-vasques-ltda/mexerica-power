@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { PersonalCredentialProvider } from '../types/team.ts'
 
 /** The desktop a `computer` request hands over: its Box, its X display, and the title its card shows. */
@@ -29,6 +30,8 @@ export type AgentInputRequest = {
   planId?: string
   /** The desktop a `computer` request hands over. */
   desktop?: ComputerDesktop
+  /** A Mexerica Plugins card (`preference`): the service it connects, absent for an MCP server. */
+  mexericaConnect?: { service?: string }
   askedAt: string
   /** Set aside by its owner: out of the Inbox until then (ISO), still answerable in its chat. */
   snoozedUntil?: string

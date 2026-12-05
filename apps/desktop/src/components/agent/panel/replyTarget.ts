@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { openInputRequests } from '../../../lib/agentInputRequests.ts'
 
 import type { AgentConversation, AgentInputRequest } from '../../../api/agent-types'
@@ -25,6 +26,7 @@ export type ReplyQuestion = {
   credentials?: AgentInputRequest['credentials']
   /** The desktop a `computer` request hands over. */
   desktop?: AgentInputRequest['desktop']
+  mexericaConnect?: AgentInputRequest['mexericaConnect']
 }
 
 /** A question card as the transcript shows it. */
@@ -53,6 +55,7 @@ export function requestQuestion({
   providers,
   credentials,
   desktop,
+  mexericaConnect,
 }: Pick<
   AgentInputRequest,
   | 'id'
@@ -68,6 +71,7 @@ export function requestQuestion({
   | 'providers'
   | 'credentials'
   | 'desktop'
+  | 'mexericaConnect'
 >): ReplyQuestion {
   return {
     id,
@@ -82,6 +86,7 @@ export function requestQuestion({
     ...(category === 'integration' && providers?.length && { providers }),
     ...(category === 'integration' && credentials?.length && { credentials }),
     ...(category === 'computer' && desktop && { desktop }),
+    ...(category === 'preference' && mexericaConnect && { mexericaConnect }),
   }
 }
 

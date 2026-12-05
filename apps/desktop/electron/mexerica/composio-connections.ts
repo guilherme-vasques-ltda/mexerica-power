@@ -39,6 +39,8 @@ const pending = new Map<
     code?: string
     busy?: boolean
     mismatch?: boolean
+    inWindow?: boolean
+    onResult?: (result: CatalogConnectionResult) => void
   }
 >()
 
@@ -94,12 +96,7 @@ export function listCatalogConnections(teamId: string) {
   )
 }
 
-/** Starts a flow and returns the checked Composio link for the browser. */
-export async function startCatalogConnection(
-  teamId: string,
-  toolkit: string,
-  reconnect?: string,
-): Promise<string> {
+export async function beginCatalogConnection(teamId: string, toolkit: string, reconnect?: string) {
   const account = await signedIn()
   const route =
     catalogStartRoute(toolkit) === 'start'
@@ -130,7 +127,14 @@ export async function startCatalogConnection(
     expiresAt: Date.now() + PENDING_MS,
   })
 
-  return started.authorizeUrl
+  return { state: started.state, url: started.authorizeUrl }
+}
+
+/** Starts a flow and returns the checked Composio link for the browser. */
+export async function startCatalogConnection(
+  ...args: Parameters<typeof beginCatalogConnection>
+): Promise<string> {
+  return (await beginCatalogConnection(...args)).url
 }
 
 export async function bindCatalogProject(
@@ -218,10 +222,20 @@ async function complete(state: string, asNew: boolean): Promise<CatalogConnectio
   }
 }
 
-/** Finishes the flow the browser returned from. Unknown or expired states do nothing. */
-export async function completeCatalogConnectionUrl(
-  rawUrl: string,
-): Promise<CatalogConnectionResult | null> {
+/**
+ * Finishes the flow the browser returned from. Unknown or expired states do nothing, and neither
+ * does a flow running in an app window unless that window brought its return.
+ */
+export async function completeCatalogConnectionUrl(rawUrl: string, fromWindow = false) {
+  const entry = pending.get(parse(rawUrl)?.searchParams.get('state') ?? '')
+  const result = await finishReturn(rawUrl, fromWindow)
+
+  if (result) entry?.onResult?.(result)
+
+  return result
+}
+
+async function finishReturn(rawUrl: string, fromWindow: boolean) {
   const params = parse(rawUrl)?.searchParams
 
   if (!params) return null
@@ -232,7 +246,7 @@ export async function completeCatalogConnectionUrl(
   const entry = state ? pending.get(state) : undefined
 
   if (!state || !entry) return { state: null, error: error ?? 'composio_connection_not_found' }
-  if (entry.busy || entry.mismatch) return null
+  if (entry.busy || entry.mismatch || Boolean(entry.inWindow) !== fromWindow) return null
   if (error || !code) {
     pending.delete(state)
 
@@ -268,6 +282,15 @@ export function waitingCatalogConnections(teamId: string): CatalogWaitingChoice[
         ]
       : [],
   )
+}
+
+/** Where a flow's return may finish it: its app window only, or the browser (then `onResult`). */
+export function catalogFlowInWindow(
+  state: string,
+  inWindow: boolean,
+  onResult?: (result: CatalogConnectionResult) => void,
+): void {
+  Object.assign(pending.get(state) ?? {}, { inWindow, onResult })
 }
 
 /** The member gave up on a pending flow: forget its code. */

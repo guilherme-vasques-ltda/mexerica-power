@@ -6,7 +6,7 @@ export type ConnectionPolicyMode = 'none' | 'selected' | 'all'
 
 export type ConnectionPolicyEntry = {
   connection: string
-  source: 'personal' | 'mcp'
+  source: 'personal' | 'mcp' | 'composio'
   service: string
   name: string
   account: string | null
@@ -55,7 +55,7 @@ export function connectionPolicies(value: unknown): ConnectionPolicies | null {
 
       return (
         typeof entry?.connection === 'string' &&
-        (entry.source === 'personal' || entry.source === 'mcp') &&
+        (entry.source === 'personal' || entry.source === 'mcp' || entry.source === 'composio') &&
         typeof entry.service === 'string' &&
         typeof entry.name === 'string' &&
         (entry.account === null || typeof entry.account === 'string') &&

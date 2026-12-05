@@ -1,0 +1,79 @@
+import { api } from '../../api'
+import { catalogNameService } from '../composio/contract'
+
+import { catalogConnectionKey } from './contract'
+
+import type { CatalogConnection } from '../composio/contract'
+import type { ConnectionEffect } from '../connection-policy-contract'
+
+/**
+ * Checks every chosen Bot first, so nothing is enabled when one of them cannot use the connection
+ * (the result says so); then names the connection, enables it for each Bot and has the server answer the card. A failure
+ * after a Bot was enabled is not thrown: the result says how many were, for the card to tell.
+ */
+export type FinishResult =
+  | { answered: Awaited<ReturnType<typeof api.atlasChatConnectAnswer>> }
+  | { refused: true }
+  | { saved: number }
+
+export async function finish(args: {
+  teamId: string
+  sessionId: string
+  requestId: string
+  connection: CatalogConnection
+  name: string
+  botIds: string[]
+  effects: ConnectionEffect[]
+}): Promise<FinishResult> {
+  const { teamId, connection } = args
+  const key = catalogConnectionKey(connection.id)
+  const name = args.name.trim()
+  const writes = await Promise.all(
+    args.botIds.map(async (botId) => {
+      const entry = (await api.atlasConnectionPolicies(teamId, botId))?.connections.find(
+        (row) => row.connection === key,
+      )
+      const effects = args.effects.filter((effect) => entry?.applicableEffects.includes(effect))
+
+      if (!entry || effects.length === 0) return null
+
+      return {
+        botId,
+        connection: key,
+        write: { mode: 'selected' as const, effects, revision: entry.policy.revision },
+      }
+    }),
+  )
+
+  if (writes.some((write) => write === null)) return { refused: true }
+
+  if (name && name !== connection.displayName) {
+    const target = { kind: 'personal', service: catalogNameService(connection.toolkit) } as const
+    const named = (await api.atlasConnectionNames(target))?.find((row) => row.id === connection.id)
+
+    if (named?.editable) {
+      await api.atlasRenameConnection(target, { id: named.id, name, revision: named.revision })
+    }
+  }
+  let saved = 0
+
+  try {
+    for (const change of writes.filter((write) => write !== null)) {
+      await api.atlasWriteConnectionPolicy(teamId, change)
+      saved += 1
+    }
+
+    return {
+      answered: await api.atlasChatConnectAnswer(teamId, {
+        sessionId: args.sessionId,
+        requestId: args.requestId,
+        connection: key,
+        botIds: args.botIds,
+      }),
+    }
+  } catch (err) {
+    if (saved === 0) throw err
+
+    return { saved }
+  }
+}

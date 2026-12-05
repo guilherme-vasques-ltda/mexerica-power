@@ -2,8 +2,10 @@ import {
   connectionPolicies,
   connectionPoliciesUnavailable,
 } from '../../src/mexerica/connection-policy-contract'
+import { parseChatConnectAnswered } from '../../src/mexerica/chat-connect/contract'
 import { call } from '../atlas/client'
 
+import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
 
 const botPath = (teamId: string, botId: string) =>
@@ -27,5 +29,14 @@ export async function writeConnectionPolicy(
     `${botPath(teamId, change.botId)}/${encodeURIComponent(change.connection)}`,
     change.write,
     { retry: false },
+  )
+}
+
+/** Answers a Mexerica Plugins card: the server checks every fact, then tells the bot itself. */
+export async function answerChatConnect(teamId: string, answer: ChatConnectAnswer) {
+  return parseChatConnectAnswered(
+    await call('POST', `/connection-policies/${encodeURIComponent(teamId)}/chat-answer`, answer, {
+      retry: false,
+    }),
   )
 }
