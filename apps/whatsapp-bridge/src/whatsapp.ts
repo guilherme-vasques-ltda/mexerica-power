@@ -9,6 +9,8 @@ import makeWASocket, {
   initAuthCreds,
   makeCacheableSignalKeyStore,
 } from 'baileys'
+import type { Readable } from 'node:stream'
+
 import pino from 'pino'
 
 import type { Connect, SocketLike } from './accounts'
@@ -66,26 +68,41 @@ export const connectWhatsApp: Connect = async (_account, keys) => {
     })
   })
 
-  const downloadMedia = async (message: unknown, maxBytes: number): Promise<Uint8Array> => {
-    const stream = await downloadMediaMessage(
+  const downloadMedia = async (
+    message: unknown,
+    maxBytes: number,
+    signal: AbortSignal,
+  ): Promise<Uint8Array> => {
+    const cancelled = () => new ProtocolError('cancelled', 'media transfer cancelled')
+
+    if (signal.aborted) throw cancelled()
+    const stream = (await downloadMediaMessage(
       message as never,
       'stream',
-      {},
+      { options: { signal } },
       { logger: silent, reuploadRequest: socket.updateMediaMessage },
-    )
+    )) as Readable
+    const stop = () => stream.destroy()
     const chunks: Buffer[] = []
     let total = 0
 
-    for await (const chunk of stream as AsyncIterable<Buffer>) {
-      total += chunk.length
-      if (total > maxBytes) {
-        stream.destroy()
-        throw new ProtocolError('media_too_large', 'media too large')
+    signal.addEventListener('abort', stop, { once: true })
+    try {
+      for await (const chunk of stream as AsyncIterable<Buffer>) {
+        total += chunk.length
+        if (total > maxBytes) throw new ProtocolError('media_too_large', 'media too large')
+        chunks.push(chunk)
       }
-      chunks.push(chunk)
+      if (signal.aborted) throw cancelled()
+    } finally {
+      signal.removeEventListener('abort', stop)
+      stream.destroy()
     }
+    const bytes = Buffer.concat(chunks, total)
 
-    return new Uint8Array(Buffer.concat(chunks))
+    chunks.length = 0
+
+    return bytes
   }
 
   return Object.assign(socket, { downloadMedia }) as unknown as SocketLike

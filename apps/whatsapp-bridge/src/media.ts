@@ -8,7 +8,13 @@ export const MEDIA_TYPES: readonly MediaType[] = ['audio', 'video']
 export const MEDIA_TTL_MS = 15 * 60_000
 /** Media references kept at once across every account; the oldest goes first. */
 export const MEDIA_CACHE_SIZE = 500
-const UPLOAD_TIMEOUT_MS = 5 * 60_000
+/** The most one upload may hold in memory, whatever the server asks. */
+export const MAX_UPLOAD_BYTES = 128 * 1024 * 1024
+/** Uploads at once across every account, and the memory they may reserve together. */
+export const MAX_UPLOADS = 2
+export const UPLOAD_MEMORY_BYTES = 256 * 1024 * 1024
+/** From the start of the download to the end of the PUT. */
+export const UPLOAD_DEADLINE_MS = 5 * 60_000
 
 /**
  * What a received audio or video carries, from the message alone: nothing is downloaded. Voice
@@ -63,8 +69,32 @@ export function mediaTypesOf(value: unknown): Set<MediaType> {
   return types
 }
 
+/**
+ * Only what a download needs from a received message: its key and the audio or video part,
+ * without caption, quoted message or any other text.
+ */
+export function downloadableOf(message: any, content: any): unknown {
+  const key = message?.key ?? {}
+  const part = content?.audioMessage
+    ? 'audioMessage'
+    : content?.videoMessage
+      ? 'videoMessage'
+      : content?.ptvMessage
+        ? 'ptvMessage'
+        : undefined
+
+  if (!part) return undefined
+  const { contextInfo: _context, caption: _caption, ...media } = content[part]
+
+  return {
+    key: { remoteJid: key.remoteJid, id: key.id, fromMe: key.fromMe, participant: key.participant },
+    message: { [part]: media },
+  }
+}
+
 type Entry = {
   account: string
+  chat: string
   generation: number
   message: unknown
   media: IncomingMedia
@@ -77,6 +107,7 @@ type Entry = {
  */
 export class MediaCache {
   private readonly entries = new Map<string, Entry>()
+  private timer?: ReturnType<typeof setTimeout>
 
   constructor(
     private readonly now: () => number = Date.now,
@@ -86,7 +117,7 @@ export class MediaCache {
 
   put(entry: Omit<Entry, 'at'> & { id: string }): void {
     const { id, ...rest } = entry
-    const key = `${rest.account}\n${id}`
+    const key = `${rest.account}\n${rest.chat}\n${id}`
 
     this.entries.delete(key)
     this.entries.set(key, { ...rest, at: this.now() })
@@ -96,14 +127,16 @@ export class MediaCache {
       if (oldest === undefined) break
       this.entries.delete(oldest)
     }
+    this.schedule()
   }
 
   /** Takes the media out: one upload per message. */
-  take(account: string, id: string): Entry | undefined {
-    const key = `${account}\n${id}`
+  take(account: string, chat: string, id: string): Entry | undefined {
+    const key = `${account}\n${chat}\n${id}`
     const entry = this.entries.get(key)
 
     this.entries.delete(key)
+    this.schedule()
     if (!entry || this.now() - entry.at > this.ttlMs) return undefined
 
     return entry
@@ -114,6 +147,39 @@ export class MediaCache {
     for (const [key, entry] of this.entries) {
       if (entry.account === account && !keep(entry.media)) this.entries.delete(key)
     }
+    this.schedule()
+  }
+
+  /** Drops what expired; entries are in arrival order, so the oldest come first. */
+  sweep(): void {
+    const now = this.now()
+
+    for (const [key, entry] of this.entries) {
+      if (now - entry.at <= this.ttlMs) break
+      this.entries.delete(key)
+    }
+  }
+
+  /** Expired media go away on time, even when no message or request arrives after them. */
+  private schedule(): void {
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = undefined
+    const first = this.entries.values().next().value
+
+    if (!first) return
+    const delay = Math.max(first.at + this.ttlMs - this.now(), 0) + 1
+
+    this.timer = setTimeout(() => {
+      this.timer = undefined
+      this.sweep()
+      this.schedule()
+    }, delay)
+    this.timer.unref?.()
+  }
+
+  close(): void {
+    this.entries.clear()
+    this.schedule()
   }
 
   count(): number {
@@ -151,6 +217,7 @@ export async function putMedia(
   bytes: Uint8Array,
   mimetype: string,
   put: Put = fetch,
+  signal: AbortSignal = AbortSignal.timeout(UPLOAD_DEADLINE_MS),
 ): Promise<void> {
   let status: number
 
@@ -160,7 +227,7 @@ export async function putMedia(
       body: bytes,
       headers: { 'Content-Type': mimetype || 'application/octet-stream' },
       redirect: 'error',
-      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+      signal,
     })
 
     status = response.status

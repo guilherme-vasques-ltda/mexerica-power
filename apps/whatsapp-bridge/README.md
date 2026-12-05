@@ -57,11 +57,16 @@ and each attempt keeps its own session.
 `message.received` carries `media: {type, seconds, bytes, mimetype}` for an audio
 (voice notes included) or a video; `kind` stays `other`. Nothing is downloaded.
 Only for the types the server set with `account.media` does the bridge keep the
-message reference, in memory, for 15 minutes and at most 500 of them. On
-`media.upload` it downloads that one media in memory, refuses more than
-`maxBytes`, and PUTs it once to the signed https address the server got from its
-provider; the address and the bytes are never logged or written to disk. A
-stopped number, another attempt or a type turned off forgets what was kept. The
+message key and media part (no caption or quoted text), in memory, per chat and
+message id, for 15 minutes and at most 500 of them; expired ones are dropped on
+time. On `media.upload {account, generation, chat, id, uploadUrl, maxBytes}` it
+downloads that one media in memory, refuses more than `maxBytes` (128 MiB at
+most), and PUTs it once to the signed https address the server got from its
+provider; the address and the bytes are never logged or written to disk. At
+most two transfers run at once (`busy` otherwise), each within 5 minutes from
+download to PUT. A stopped number, another attempt or a type turned off forgets
+what was kept and cancels transfers in flight; the permission is checked again
+right before the PUT. The
 `hello` answer lists `features: ["media.upload"]`; an older bridge does not, and
 the server then offers no transcription.
 

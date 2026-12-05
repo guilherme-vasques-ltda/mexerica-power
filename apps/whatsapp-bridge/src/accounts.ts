@@ -9,7 +9,19 @@ import {
   type AccountState,
   type IncomingMessage,
 } from './protocol'
-import { MediaCache, mediaOf, mediaTypesOf, putMedia, uploadUrlOf, type Put } from './media'
+import {
+  downloadableOf,
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOADS,
+  MediaCache,
+  mediaOf,
+  mediaTypesOf,
+  putMedia,
+  UPLOAD_DEADLINE_MS,
+  UPLOAD_MEMORY_BYTES,
+  uploadUrlOf,
+  type Put,
+} from './media'
 import type { MediaType } from './protocol'
 import type { SessionKeys } from './session'
 
@@ -21,7 +33,7 @@ export type SocketLike = {
   end(error: Error | undefined): void | Promise<void>
   sendMessage(jid: string, content: { text: string }, options?: { quoted?: unknown }): Promise<any>
   /** Downloads and decrypts a received media in memory, refusing more than \`maxBytes\`. */
-  downloadMedia?(message: unknown, maxBytes: number): Promise<Uint8Array>
+  downloadMedia?(message: unknown, maxBytes: number, signal: AbortSignal): Promise<Uint8Array>
   user?: { id?: string }
 }
 
@@ -34,6 +46,13 @@ const REPLACED = 440
 const RESTART_REQUIRED = 515
 const MAX_BACKOFF_MS = 60_000
 const PAIRING_READY_MS = 20_000
+
+type Upload = {
+  account: Account
+  type: MediaType
+  bytes: number
+  controller: AbortController
+}
 
 type Account = {
   id: string
@@ -133,6 +152,8 @@ export class Accounts {
   private readonly queues = new Map<string, Promise<unknown>>()
   /** The media types the server lets each running number keep for transcription; none by default. */
   private readonly mediaTypes = new Map<string, Set<MediaType>>()
+  /** Downloads and PUTs in flight; revoking a type or stopping the number cancels them. */
+  private readonly uploads = new Set<Upload>()
 
   constructor(
     private readonly connect: Connect,
@@ -301,6 +322,7 @@ export class Accounts {
     if (allowed.size) this.mediaTypes.set(account.id, allowed)
     else this.mediaTypes.delete(account.id)
     this.mediaCache.forget(account.id, (media) => allowed.has(media.type))
+    this.cancelUploads(account, (upload) => !allowed.has(upload.type))
 
     return { types: [...allowed] }
   }
@@ -313,6 +335,7 @@ export class Accounts {
     const {
       account: id,
       generation,
+      chat,
       id: messageId,
       uploadUrl,
       maxBytes,
@@ -322,11 +345,23 @@ export class Accounts {
     if (typeof messageId !== 'string' || !/^[0-9A-Za-z_-]{1,128}$/.test(messageId)) {
       throw new ProtocolError('bad_request', 'invalid message id')
     }
-    if (typeof maxBytes !== 'number' || !Number.isSafeInteger(maxBytes) || maxBytes < 1) {
+    if (!isJid(chat)) throw new ProtocolError('bad_request', 'invalid chat')
+    if (
+      typeof maxBytes !== 'number' ||
+      !Number.isSafeInteger(maxBytes) ||
+      maxBytes < 1 ||
+      maxBytes > MAX_UPLOAD_BYTES
+    ) {
       throw new ProtocolError('bad_request', 'invalid size limit')
     }
     const url = uploadUrlOf(uploadUrl)
-    const entry = this.mediaCache.take(account.id, messageId)
+    let reserved = 0
+
+    for (const upload of this.uploads) reserved += upload.bytes
+    if (this.uploads.size >= MAX_UPLOADS || reserved + maxBytes > UPLOAD_MEMORY_BYTES) {
+      throw new ProtocolError('busy', 'too many media transfers')
+    }
+    const entry = this.mediaCache.take(account.id, chat, messageId)
 
     if (!entry || entry.generation !== account.generation) {
       throw new ProtocolError('media_gone', 'media is no longer available')
@@ -340,17 +375,58 @@ export class Accounts {
     if (account.state !== 'open' || !socket?.downloadMedia) {
       throw new ProtocolError('not_connected', 'account is not connected')
     }
-    let bytes: Uint8Array
-
-    try {
-      bytes = await socket.downloadMedia(entry.message, maxBytes)
-    } catch (error) {
-      if (error instanceof ProtocolError) throw error
-      throw new ProtocolError('download_failed', 'media download failed')
+    const upload: Upload = {
+      account,
+      type: entry.media.type,
+      bytes: maxBytes,
+      controller: new AbortController(),
     }
-    await putMedia(url, bytes, entry.media.mimetype, this.put)
+    const signal = AbortSignal.any([
+      upload.controller.signal,
+      AbortSignal.timeout(UPLOAD_DEADLINE_MS),
+    ])
 
-    return { bytes: bytes.length }
+    this.uploads.add(upload)
+    try {
+      let bytes: Uint8Array
+
+      try {
+        bytes = await socket.downloadMedia(entry.message, maxBytes, signal)
+      } catch (error) {
+        this.stillAllowed(upload, entry.generation, signal)
+        if (error instanceof ProtocolError) throw error
+        throw new ProtocolError('download_failed', 'media download failed')
+      }
+      this.stillAllowed(upload, entry.generation, signal)
+      await putMedia(url, bytes, entry.media.mimetype, this.put, signal)
+      this.stillAllowed(upload, entry.generation, signal)
+
+      return { bytes: bytes.length }
+    } finally {
+      this.uploads.delete(upload)
+    }
+  }
+
+  /** Right before and after the PUT: the number, its attempt and its permission still hold. */
+  private stillAllowed(upload: Upload, generation: number, signal: AbortSignal): void {
+    const { account } = upload
+
+    if (
+      upload.controller.signal.aborted ||
+      account.stopped ||
+      this.accounts.get(account.id) !== account ||
+      account.generation !== generation ||
+      !this.mediaTypes.get(account.id)?.has(upload.type)
+    ) {
+      throw new ProtocolError('cancelled', 'media transfer cancelled')
+    }
+    if (signal.aborted) throw new ProtocolError('timeout', 'media transfer took too long')
+  }
+
+  private cancelUploads(account: Account, which: (upload: Upload) => boolean = () => true): void {
+    for (const upload of this.uploads) {
+      if (upload.account === account && which(upload)) upload.controller.abort()
+    }
   }
 
   list(): Array<{ account: string; state: AccountState }> {
@@ -388,6 +464,7 @@ export class Accounts {
       this.mediaTypes.delete(account.id)
       this.mediaCache.forget(account.id)
     }
+    this.cancelUploads(account)
     if (account.timer) clearTimeout(account.timer)
     for (const resolve of account.awaitingQr.splice(0)) resolve()
   }
@@ -430,9 +507,10 @@ export class Accounts {
         if (incoming.media && this.mediaTypes.get(account.id)?.has(incoming.media.type)) {
           this.mediaCache.put({
             account: account.id,
+            chat: incoming.chat,
             generation: account.generation,
             id: incoming.id,
-            message,
+            message: downloadableOf(message, unwrap(message.message)),
             media: incoming.media,
           })
         }
