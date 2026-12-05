@@ -1,0 +1,224 @@
+import { describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { errorHandler } from '@/lib/errors'
+import { useIdentity } from '@/lib/test/doubles/identity'
+import { requireAuth } from '@/middleware/auth'
+import { memoryDeps } from '@/mexerica/voice/test-doubles'
+import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
+
+import { createTranscriptionRoutes } from './routes'
+
+import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
+import type { Upstream } from '@/mexerica/voice/keys'
+
+const person = () => ({ id: new ObjectId().toHexString() })
+const owner = person()
+const tokens: Record<string, object> = {
+  'fixture-session': { user: owner, sessionId: 'fixture-app' },
+  'fixture-cli-personal': {
+    user: owner,
+    sessionId: 'fixture-app',
+    cliToken: { id: 't1', kind: 'personal' },
+  },
+  'fixture-cli-agent': {
+    user: owner,
+    sessionId: 'fixture-app',
+    cliToken: { id: 't2', kind: 'agent' },
+  },
+  'fixture-agent-run': { user: owner, sessionId: 'fixture-app', agentRun: true },
+}
+
+useIdentity({
+  authenticateToken: (token) => Promise.resolve((tokens[token] ?? null) as never),
+})
+
+const off: MexericaTranscriptionSettings = {
+  enabled: false,
+  managedKey: undefined,
+  freeMinutes: 0,
+  overageUsdPerHour: null,
+  maxFileMinutes: 60,
+  maxFileBytes: 1024,
+  alertMinutes: null,
+  apiUrl: 'https://transcription.test',
+}
+const on = { ...off, enabled: true }
+const KEY = 'mamute-0123456789abcdefWXYZ'
+
+function setup(settings = on, upstreamStatus = 200) {
+  const seen: { url: string; authorization: string | null }[] = []
+  const upstream: Upstream = (url, init) => {
+    seen.push({ url, authorization: new Headers(init.headers).get('Authorization') })
+
+    return Promise.resolve(new Response('{"data":{}}', { status: upstreamStatus }))
+  }
+  const deps = memoryDeps({ upstream })
+  let current = settings
+  const app = new Hono()
+    .use('*', requireAuth)
+    .route(
+      '/agent',
+      createTranscriptionRoutes(() => current, deps),
+    )
+    .onError(errorHandler)
+  const call = async (method: string, path: string, body?: unknown, token = 'fixture-session') => {
+    const response = await app.request(`/agent/mexerica-transcription${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    })
+    const text = await response.text()
+
+    return {
+      status: response.status,
+      body: text ? (JSON.parse(text) as Record<string, unknown>) : null,
+      response,
+    }
+  }
+
+  return {
+    call,
+    deps,
+    seen,
+    set: (next: MexericaTranscriptionSettings) => {
+      current = next
+    },
+  }
+}
+
+describe("a person's own transcription key", () => {
+  test('the offer says this server keeps a personal key', async () => {
+    const { call } = setup()
+
+    expect((await call('GET', '/capabilities')).body).toMatchObject({
+      transcription: { personalKey: true },
+    })
+  })
+
+  test('saved sealed after the provider accepts it; the apps see only the last four', async () => {
+    const { call, deps, seen } = setup()
+    const saved = await call('PUT', '/keys/mamute', { key: `  ${KEY}  ` })
+
+    expect(saved.status).toBe(200)
+    expect(saved.response.headers.get('Cache-Control')).toBe('no-store')
+    expect(saved.body).toEqual({
+      key: { provider: 'mamute', last4: 'WXYZ', status: 'ok', checkedAt: expect.any(String) },
+    })
+    expect(JSON.stringify(saved.body)).not.toContain(KEY)
+    expect(seen).toEqual([
+      { url: 'https://transcription.test/v1/transcripts/balance', authorization: KEY },
+    ])
+    const stored = deps.keys.get(`${owner.id}:mamute`)
+
+    expect(stored?.secret.ciphertext).toBe(Buffer.from(KEY).toString('base64'))
+    expect((await call('GET', '/keys')).body).toEqual({ keys: [saved.body?.key] })
+  })
+
+  test('a key the provider refuses is never stored', async () => {
+    const { call, deps } = setup(on, 401)
+    const refused = await call('PUT', '/keys/mamute', { key: KEY })
+
+    expect(refused.status).toBe(422)
+    expect(refused.body).toMatchObject({ error: { code: 'transcription_key_invalid' } })
+    expect(deps.keys.size).toBe(0)
+  })
+
+  test('a malformed key never reaches the provider', async () => {
+    const { call, seen } = setup()
+
+    expect((await call('PUT', '/keys/mamute', { key: 'short' })).status).toBe(422)
+    expect((await call('PUT', '/keys/mamute', { key: `${KEY} with space` })).status).toBe(422)
+    expect(seen).toEqual([])
+  })
+
+  test('a provider that cannot be reached is an error, not an invalid key', async () => {
+    const { call, deps } = setup(on, 500)
+
+    const failed = await call('PUT', '/keys/mamute', { key: KEY })
+
+    expect(failed.status).toBeGreaterThanOrEqual(500)
+    expect(failed.body).toMatchObject({ error: { code: 'transcription_provider_unreachable' } })
+    expect(deps.keys.size).toBe(0)
+  })
+
+  test('checking again marks the saved key', async () => {
+    const { call, deps } = setup()
+
+    await call('PUT', '/keys/mamute', { key: KEY })
+    deps.upstream = () => Promise.resolve(new Response('', { status: 401 }))
+    const checked = await call('POST', '/keys/mamute/test')
+
+    expect(checked.body).toMatchObject({ key: { status: 'invalid' } })
+  })
+
+  test('with transcription off the key cannot be saved but can still be seen and removed', async () => {
+    const { call, set } = setup()
+
+    await call('PUT', '/keys/mamute', { key: KEY })
+    set(off)
+    expect((await call('PUT', '/keys/mamute', { key: KEY })).status).toBe(404)
+    expect((await call('POST', '/keys/mamute/test')).status).toBe(404)
+    expect((await call('GET', '/keys')).body?.keys).toHaveLength(1)
+    expect((await call('DELETE', '/keys/mamute')).status).toBe(204)
+    expect((await call('GET', '/keys')).body).toEqual({ keys: [] })
+  })
+
+  test('only the person: a bot, an agent token or a task run is refused', async () => {
+    const { call } = setup()
+
+    for (const token of ['fixture-cli-agent', 'fixture-agent-run']) {
+      expect((await call('PUT', '/keys/mamute', { key: KEY }, token)).status).toBe(403)
+      expect((await call('GET', '/keys', undefined, token)).status).toBe(403)
+      expect((await call('DELETE', '/keys/mamute', undefined, token)).status).toBe(403)
+    }
+    expect((await call('GET', '/keys', undefined, 'fixture-cli-personal')).status).toBe(200)
+  })
+
+  test('an account being deleted keeps no key', async () => {
+    const { call, deps } = setup()
+    let removed = false
+
+    deps.deletionPending = () => Promise.resolve(true)
+    deps.removeAll = () => {
+      removed = true
+
+      return Promise.resolve()
+    }
+    expect((await call('PUT', '/keys/mamute', { key: KEY })).status).toBe(409)
+    expect(removed).toBe(true)
+  })
+})
+
+test('the voice key list never shows the transcription key, and voice routes cannot touch it', async () => {
+  const deps = memoryDeps()
+  const now = new Date()
+
+  await deps.store.put({
+    userId: owner.id,
+    provider: 'mamute',
+    secret: deps.sealer.seal(KEY),
+    revision: 'r1',
+    last4: 'WXYZ',
+    status: 'ok',
+    checkedAt: now,
+    updatedAt: now,
+  })
+  const voice = createMexericaVoiceRoutes(
+    {
+      enabled: true,
+      realtime: false,
+      tts: false,
+      stt: false,
+      maxCallSeconds: 1,
+      silenceSeconds: 1,
+    },
+    deps,
+  ).onError(errorHandler)
+  const headers = { Authorization: 'Bearer fixture-session' }
+
+  expect(await (await voice.request('/keys', { headers })).json()).toEqual({ keys: [] })
+  expect((await voice.request('/keys/mamute', { method: 'DELETE', headers })).status).toBe(404)
+  expect(deps.keys.size).toBe(1)
+})

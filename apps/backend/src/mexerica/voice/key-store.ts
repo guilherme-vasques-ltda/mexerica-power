@@ -2,8 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 
-import type { VoiceProvider } from './capabilities'
-import type { StoredVoiceKey, VoiceKeyStatus, VoiceKeyStore } from './keys'
+import type { KeyProvider, StoredVoiceKey, VoiceKeyStatus, VoiceKeyStore } from './keys'
 
 type KeyDoc = Omit<StoredVoiceKey, 'userId'> & { userId: ObjectId; createdAt: Date }
 type Counter = { _id: string; count: number; expiresAt: Date }
@@ -62,7 +61,7 @@ export function mongoVoiceKeyStore(): VoiceKeyStore {
 
     return indexes
   }
-  const owner = (userId: string, provider: VoiceProvider) => ({
+  const owner = (userId: string, provider: KeyProvider) => ({
     userId: new ObjectId(userId),
     provider,
   })
