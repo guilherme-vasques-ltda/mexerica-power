@@ -532,8 +532,7 @@ let notesSource = """
         set isShared to shared of n
       end try
       if locked is not false or isShared is not false or attachmentCount is not 0 then error "unsupported" number 7001
-      set delta to (modification date of n) - expectedDate
-      if delta > 1 or delta < -1 then error "conflict" number 7002
+      if (modification date of n) is not expectedDate then error "conflict" number 7002
     end tell
   end checkwritable
 
