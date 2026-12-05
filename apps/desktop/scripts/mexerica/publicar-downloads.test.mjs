@@ -232,7 +232,10 @@ test('every file that announces a release goes up with its signatures', () => {
   assert.equal(Buffer.from(RELEASE_PUBLIC_KEY, 'base64').length, 32)
 })
 
-/** A fake bucket: what each key holds, and every request made to it. */
+/**
+ * A fake bucket: what each key holds, and every request made to it. Like R2, a
+ * GET that may be compressed answers with a weak ETag, which If-Match never matches.
+ */
 function bucket(objects) {
   const requests = []
   const send = (url, init) => {
@@ -246,7 +249,13 @@ function bucket(objects) {
 
       return Promise.resolve(
         new Response(init.method === 'GET' ? now.body : null, {
-          headers: { etag: now.etag, 'x-amz-meta-sha512': now.sha512 ?? '' },
+          headers: {
+            etag:
+              init.method === 'GET' && headers['accept-encoding'] !== 'identity'
+                ? `W/${now.etag}`
+                : now.etag,
+            'x-amz-meta-sha512': now.sha512 ?? '',
+          },
         }),
       )
     }
@@ -309,6 +318,17 @@ test('an announcement is written only over the version checked, never an older o
     (await announcementState({ ...plan, version: '1.3.0' }, site.send)).get('cli/latest'),
     '"other"',
   )
+})
+
+test('an announcement over a compressible file is written over its strong ETag', async () => {
+  Object.assign(process.env, env)
+  const site = bucket({ 'cli/install.sh': { body: '#!/bin/sh\n', etag: '"old"' } })
+  const feed = { key: 'cli/install.sh', bytes: Buffer.from('#!/bin/sh\necho new\n') }
+  const etags = await announcementState({ version: '1.1.0', feeds: [feed] }, site.send)
+
+  assert.equal(etags.get(feed.key), '"old"')
+  await put(feed, 'no-cache', etags.get(feed.key), site.send)
+  assert.equal(String(site.objects[feed.key].body), '#!/bin/sh\necho new\n')
 })
 
 test('a publish that stopped halfway may finish with the same announcement', async () => {
