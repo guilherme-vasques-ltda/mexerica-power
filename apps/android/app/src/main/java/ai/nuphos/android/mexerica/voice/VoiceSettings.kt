@@ -46,7 +46,12 @@ fun MexericaVoiceSettings() {
     }
     val api = remember(token) { token?.let(::VoiceApi) }
     val offer = voice
+    val account = VoiceToText.accountFor(LocalAuthSession.current.user?.id, token)
+    // A provider picked earlier keeps the choice reachable, so the person can go back to standard
+    // dictation even where the server no longer offers voice to text.
+    val picked = VoiceToText.chosen(LocalContext.current, account).let { it != null && it != VoiceToText.SERVER }
     if (offer == null) {
+        if (picked) VoiceToTextPicker(null, account)
         if (api != null) SavedVoiceKeys(api, null)
         return
     }
@@ -57,6 +62,7 @@ fun MexericaVoiceSettings() {
         style = MaterialTheme.typography.bodySmall)
     if (offer.insecureServer) Text(stringResource(R.string.mexerica_voice_insecure_server), style = MaterialTheme.typography.bodySmall)
     if (offer.tts.isNotEmpty()) ReadAloudPicker(offer, LocalAuthSession.current.user?.id)
+    if (offer.stt.isNotEmpty() || picked) VoiceToTextPicker(offer, account)
     if (api != null) { if (offer.keys.isNotEmpty()) VoiceKeys(api, offer.keys) { VoiceOffer.refresh(token, force = true) } else SavedVoiceKeys(api, offer) }
 }
 
@@ -87,6 +93,46 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?) {
         }
     }
     Text(stringResource(R.string.mexerica_voice_read_help), style = MaterialTheme.typography.bodySmall)
+}
+
+/** Who turns dictation into text: the server's dictation, or a provider the person has a working key for. */
+@Composable
+private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?) {
+    val context = LocalContext.current
+    var chosen by remember(account) { mutableStateOf(VoiceToText.chosen(context, account)) }
+    val usable = offer?.stt.orEmpty().filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
+    val lost = VoiceToText.lost(chosen, offer, VoiceOffer.keys)
+    // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
+    val options = listOf(VoiceToText.SERVER) + usable + listOfNotNull(chosen?.takeIf { lost })
+    val selected = (if (lost) chosen else VoiceToText.provider(chosen, offer, VoiceOffer.keys)) ?: VoiceToText.SERVER
+    Text(stringResource(R.string.mexerica_voice_stt_title), style = MaterialTheme.typography.titleSmall)
+    Column(Modifier.selectableGroup()) {
+        options.forEach { option ->
+            Row(
+                Modifier.fillMaxWidth().selectable(
+                    selected = selected == option,
+                    role = Role.RadioButton,
+                    onClick = { chosen = option; VoiceToText.choose(context, account, option) },
+                ).testTag("mexerica-voice-to-text-$option"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = selected == option, onClick = null)
+                Text(
+                    if (option == VoiceToText.SERVER) stringResource(R.string.mexerica_voice_stt_server) else VoiceKey.NAMES[option] ?: option,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+    }
+    if (lost) {
+        Text(
+            stringResource(R.string.mexerica_voice_stt_key_lost),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("mexerica-voice-to-text-lost"),
+        )
+    }
+    Text(stringResource(R.string.mexerica_voice_stt_help), style = MaterialTheme.typography.bodySmall)
 }
 
 /**
@@ -222,4 +268,12 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
         }
     }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+}
+
+/** Next to the dictation notice: a working voice key sends recordings to its provider instead. */
+@Composable
+fun DictationProviderNote() {
+    val offer = VoiceOffer.capabilities ?: return
+    if (offer.stt.isEmpty()) return
+    Text(stringResource(R.string.mexerica_voice_stt_dictation_note), style = MaterialTheme.typography.bodySmall)
 }

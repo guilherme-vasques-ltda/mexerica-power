@@ -141,4 +141,44 @@ class VoiceApiTest {
             server.stop(0)
         }
     }
+
+    @Test fun anOfferAnswerThatIsNotJsonIsAFailureNotAServerWithoutVoice() {
+        var page = "<html>Sign in</html>"
+        var status = 200
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/mexerica-voice/capabilities") { exchange ->
+                val body = page.toByteArray()
+                exchange.sendResponseHeaders(status, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+                exchange.close()
+            }
+            start()
+        }
+        try {
+            val api = VoiceApi("token", OkHttpClient(), "http://127.0.0.1:${server.address.port}")
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
+            page = "{\"voice\":{\"vers"
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
+            page = "{\"voice\":{\"version\":1,\"stt\":[\"google\"]}}"
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
+            page = "{\"error\":{\"code\":\"x\"}}"
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
+            val limits = "\"limits\":{\"maxCallSeconds\":1800,\"silenceSeconds\":60}"
+            page = "{\"voice\":{\"version\":1,\"stt\":\"google\",$limits}}"
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
+            page = "{\"voice\":{\"version\":1,\"stt\":[\"google\",7],$limits}}"
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
+            page = "{\"voice\":{\"version\":1,\"stt\":[],$limits}}"
+            assertEquals(emptyList<String>(), runBlocking { api.capabilities() }?.stt)
+            page = "{}"
+            assertEquals(null, runBlocking { api.capabilities() })
+            page = "<html>Not Found</html>"
+            status = 404
+            assertEquals(null, runBlocking { api.capabilities() })
+            status = 403
+            assertEquals(null, runBlocking { api.capabilities() })
+        } finally {
+            server.stop(0)
+        }
+    }
 }

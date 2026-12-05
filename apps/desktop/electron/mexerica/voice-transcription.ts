@@ -1,0 +1,139 @@
+import {
+  parseTranscript,
+  readJsonUpTo,
+  unknownVoiceFailure,
+  VOICE_OFFLINE,
+  voiceOriginIsSafe,
+} from '../../src/mexerica/voice/contract.ts'
+import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
+import { AccountChangedError } from '../auth-session.ts'
+import { accountOf } from '../main/account-leave-core.ts'
+import { buildAtlasError } from '../atlas/error.ts'
+import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
+import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
+
+import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
+
+import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
+
+type Recording = { filename: string; bytes: Uint8Array; contentType?: string }
+
+/**
+ * A dictation transcribed by the provider the person picked, with their own key on the server.
+ * The recording goes to this server only, never to where it redirects, and is not kept.
+ */
+export async function transcribeWithProvider(
+  account: string,
+  provider: VoiceProvider,
+  file: Recording,
+  prompt?: string,
+): Promise<{ text: string; language: string | null }> {
+  return dictate(account, '/mexerica-voice/transcription', { provider }, file, prompt, true)
+}
+
+/**
+ * The server's own dictation, sent like the person's: under the account that recorded it, with the
+ * AI sharing notice, never to where it redirects. The server's own error message is kept, as the
+ * Nuphos route reports it.
+ */
+export async function transcribeOnServer(
+  account: string,
+  teamId: string,
+  file: Recording,
+  prompt?: string,
+): Promise<{ text: string; language: string | null }> {
+  return dictate(
+    account,
+    `/teams/${encodeURIComponent(teamId)}/voice-transcriptions`,
+    {},
+    file,
+    prompt,
+    false,
+  )
+}
+
+/**
+ * Dictation on a server where voice is not safe to send (plain HTTP): Nuphos' own request, unchanged,
+ * but only while `account` is still the one signed in, so a take never goes out under another.
+ */
+export async function transcribeAsNuphos<T>(account: string, send: () => Promise<T>): Promise<T> {
+  if (accountOf(await signedIn()) !== account) throw new AccountChangedError()
+
+  return send()
+}
+
+async function dictate(
+  account: string,
+  path: string,
+  fields: Record<string, string>,
+  file: Recording,
+  prompt: string | undefined,
+  personal: boolean,
+): Promise<{ text: string; language: string | null }> {
+  const current = await signedIn()
+
+  // The take was recorded under one account, user and server: it never goes out under another.
+  if (accountOf(current) !== account) throw new AccountChangedError()
+  if (!voiceOriginIsSafe(current.api))
+    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+  const form = new FormData()
+
+  for (const [key, value] of Object.entries(fields)) form.append(key, value)
+  if (prompt) form.append('prompt', prompt)
+  form.append(
+    'file',
+    new Blob([Uint8Array.from(file.bytes)], { type: file.contentType ?? 'audio/webm' }),
+    file.filename,
+  )
+  let res: Response
+
+  try {
+    res = await fetch(`${current.api}${path}`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${current.token}`,
+        [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+        'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
+      },
+      body: form,
+      redirect: 'error',
+      cache: 'no-store',
+      signal: accountSignal(current, 90_000),
+    })
+  } catch {
+    stillCurrent(current)
+    throw buildAtlasError('Could not reach the server; try again', VOICE_OFFLINE)
+  }
+  stillCurrent(current)
+  const answer = await readJsonUpTo(res)
+
+  if (!res.ok) {
+    const error = (answer as { error?: { code?: unknown; message?: unknown } } | null)?.error
+    const code = typeof error?.code === 'string' ? error.code : undefined
+    const known = code
+      ? (VOICE_ERRORS[code] ??
+        (personal || typeof error?.message !== 'string' ? undefined : error.message))
+      : undefined
+
+    throw known && code
+      ? buildAtlasError(known, code)
+      : buildAtlasError('Could not reach the server; try again', unknownVoiceFailure(res.status))
+  }
+  const transcript = parseTranscript(answer)
+
+  if (!transcript)
+    throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
+
+  return transcript
+}
+
+/**
+ * The account a take is recorded under, `<user>@<server>`, checked again when it is sent, and
+ * whether its server is safe for voice: on plain HTTP dictation stays the Nuphos request as it was.
+ */
+export async function dictationAccount(): Promise<{ account: string; safe: boolean } | null> {
+  const current = await signedIn()
+  const account = accountOf(current)
+
+  return account ? { account, safe: voiceOriginIsSafe(current.api) } : null
+}

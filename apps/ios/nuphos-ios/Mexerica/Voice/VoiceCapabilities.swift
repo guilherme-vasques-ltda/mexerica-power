@@ -35,6 +35,21 @@ struct VoiceCapabilities: Equatable, Sendable {
 
     /// Version 1 only. Values this app does not know are dropped, so a newer server stays usable;
     /// an offer without its limits is refused, never guessed.
+    /// Only two answers decide: `{}`, a server with voice off, or a valid offer. Anything else (a page, a cut
+    /// body, an error, an offer outside the contract) is a failure, not an absent offer.
+    static func read(_ data: Data) throws -> VoiceCapabilities? {
+        let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        if let root, root.isEmpty { return nil }
+        // Each list the offer carries, when present, is a list of names: a malformed one confirms nothing.
+        let voice = root?["voice"] as? [String: Any]
+        let whole = ["call", "keys", "realtime", "tts", "stt"].allSatisfy { field in
+            guard let list = voice?[field] else { return true }
+            return (list as? [Any])?.allSatisfy { $0 is String } ?? false
+        }
+        guard whole, let offer = parse(data) else { throw URLError(.cannotParseResponse) }
+        return offer
+    }
+
     static func parse(_ data: Data) -> VoiceCapabilities? {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let voice = root["voice"] as? [String: Any],
