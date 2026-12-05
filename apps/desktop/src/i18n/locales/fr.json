@@ -4655,6 +4655,7 @@
   "Send into the running turn": "Envoyer dans le tour en cours",
   "Send message": "Envoyer le message",
   "Send notifications to developer’s server": "Envoyer les notifications au serveur du développeur",
+  "Send now: it enters the running turn and may interrupt the tool in progress": "Envoyer maintenant : le message entre dans le tour en cours et peut interrompre l’outil en cours d’exécution",
   "Send options": "Options d’envoi",
   "Send response": "Envoyer la réponse",
   "Send securely": "Envoyer en toute sécurité",
