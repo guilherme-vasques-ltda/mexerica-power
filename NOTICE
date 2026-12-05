@@ -1072,6 +1072,12 @@ following a redirect:
 - apps/backend/src/routes/agent/routes-conversation-decisions.ts
 - apps/desktop/electron/atlas/mcp-servers.ts
 
+Modified paths for the runtime 0.1.91 update (share suggestions kept in the
+Mexerica app group, and Bot widgets that show a Bot's state, never its posts):
+
+- apps/android/app/src/main/java/ai/nuphos/android/widget/BotWidgetViews.kt
+- apps/ios/nuphos-ios/Services/BotShareSuggestions.swift
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

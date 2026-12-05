@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_title">Voz</string>
+    <string name="mexerica_voice_privacy">Habla con tus Bots y escucha sus respuestas. El audio va directo de este dispositivo al proveedor de voz y Mexerica nunca lo guarda; solo el texto entra en la conversación.</string>
+    <string name="mexerica_voice_limits">Las llamadas terminan tras %1$d min o tras %2$d s de silencio.</string>
+</resources>

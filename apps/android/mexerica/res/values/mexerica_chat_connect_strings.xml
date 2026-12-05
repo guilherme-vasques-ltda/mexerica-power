@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_service_with">%1$s with %2$s</string>
+    <string name="mexerica_chat_connect_sign_in">Sign in to %1$s</string>
+    <string name="mexerica_chat_connect_enter_key">Enter the key for %1$s</string>
+    <string name="mexerica_chat_connect_use">Use %1$s</string>
+    <string name="mexerica_chat_connect_waiting">Finish signing in. This card continues when you are done.</string>
+    <string name="mexerica_chat_connect_other_account">Another account was connected</string>
+    <string name="mexerica_chat_connect_add_as_new">Add as new</string>
+    <string name="mexerica_chat_connect_cancel">Cancel</string>
+    <string name="mexerica_chat_connect_name">Connection name</string>
+    <string name="mexerica_chat_connect_which_bots">Which Bots use it?</string>
+    <string name="mexerica_chat_connect_no_bots">You have no Bots to enable.</string>
+    <string name="mexerica_chat_connect_this_chat">%1$s (this chat)</string>
+    <string name="mexerica_chat_connect_what_they_may_do">What they may do</string>
+    <string name="mexerica_chat_connect_effect_read">Read</string>
+    <string name="mexerica_chat_connect_effect_create">Create</string>
+    <string name="mexerica_chat_connect_effect_edit">Edit</string>
+    <string name="mexerica_chat_connect_effect_delete">Delete</string>
+    <string name="mexerica_chat_connect_back">Back</string>
+    <string name="mexerica_chat_connect_finish">Done</string>
+    <plurals name="mexerica_chat_connect_done_this">
+        <item quantity="one">Connected. Enabled for %1$d Bot: this one.</item>
+        <item quantity="other">Connected. Enabled for %1$d Bots, this one included.</item>
+    </plurals>
+    <string name="mexerica_chat_connect_done_not_this">Connected. This Bot is not enabled to use it.</string>
+    <string name="mexerica_chat_connect_finish_failed">Could not finish connecting</string>
+    <string name="mexerica_chat_connect_refused">This Bot cannot use what you chose.</string>
+    <plurals name="mexerica_chat_connect_partial">
+        <item quantity="one">It was enabled for %1$d Bot before it failed. Check it in Bot details.</item>
+        <item quantity="other">It was enabled for %1$d of the Bots before it failed. Check them in Bot details.</item>
+    </plurals>
+    <string name="mexerica_chat_connect_connect_failed">Could not connect the service</string>
+    <string name="mexerica_chat_connect_error_limit">You reached the limit of catalog connections.</string>
+    <string name="mexerica_chat_connect_error_pending_limit">Too many connections in progress. Finish or wait a few minutes.</string>
+    <string name="mexerica_chat_connect_error_needs_setup">This service needs setup on the server before it can be connected.</string>
+    <string name="mexerica_chat_connect_error_not_configured">Connecting catalog services is not set up on this server.</string>
+    <string name="mexerica_chat_connect_error_failed">The connection could not be finished. Try again.</string>
+    <plurals name="mexerica_chat_connect_too_many_bots">
+        <item quantity="one">Choose up to %1$d Bot.</item>
+        <item quantity="other">Choose up to %1$d Bots.</item>
+    </plurals>
+</resources>

@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
+import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
+
 import { GeneralSection } from './GeneralSection'
 import { InstructionsSection } from './InstructionsSection'
 import { LocalExecSection } from './LocalExecSection'
@@ -47,6 +49,7 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'account.devices': ({ onSignOut }) => <SignedInDevicesSection onSignOut={onSignOut} />,
   'account.mfa': ({ onSignOut }) => <TwoFactorSection onSignOut={onSignOut} />,
   'account.vault': ({ user }) => <VaultSection userId={user.id} />,
+  'account.voice': ({ user }) => <VoiceSettingsSection userId={user.id} />,
   'device.appearance': () => <AppearanceSection />,
   'device.updates': () => <UpdatesSection />,
   'device.privacy': () => <PrivacySection />,

@@ -21,6 +21,7 @@ mod transcript;
 mod triggers;
 mod update;
 mod vault;
+mod voice;
 
 use std::io::{IsTerminal, Read};
 
@@ -178,6 +179,19 @@ enum Command {
     },
     /// Install the newest release over this binary.
     Update,
+    /// Voice calls and voice settings live in the app; here, see or remove your saved voice keys.
+    Voice {
+        #[command(subcommand)]
+        command: Option<VoiceCommand>,
+    },
+}
+
+#[derive(Subcommand)]
+enum VoiceCommand {
+    /// The voice keys you saved: provider and last four characters, never the key.
+    Keys,
+    /// Remove your saved key for a provider (openai, google or xai).
+    Remove { provider: String },
 }
 
 #[derive(Subcommand)]
@@ -308,6 +322,17 @@ async fn run(args: Args) -> Result<i32> {
             return Ok(0);
         }
         Some(Command::Update) => return update::update().await,
+        Some(Command::Voice { command: None }) => {
+            println!("{}", voice::answer(args.json));
+            return Ok(0);
+        }
+        Some(Command::Voice { command: Some(command) }) => {
+            let (api, _, _) = sign_in(false).await?;
+            return match command {
+                VoiceCommand::Keys => voice::keys(&api, args.json).await,
+                VoiceCommand::Remove { provider } => voice::remove(&api, provider, args.json).await,
+            };
+        }
         Some(Command::Auth { command }) => return auth(command, args.json).await,
         Some(Command::Agent { join }) => {
             agent::validate_paths()?;
@@ -420,6 +445,7 @@ async fn run(args: Args) -> Result<i32> {
             | Command::Logout
             | Command::Auth { .. }
             | Command::Update
+            | Command::Voice { .. }
             | Command::Resume { .. },
         )
         | None => Ok(0),

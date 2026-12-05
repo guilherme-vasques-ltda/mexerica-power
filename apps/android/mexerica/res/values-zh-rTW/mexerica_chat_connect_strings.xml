@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_service_with">透過 %2$s 連接 %1$s</string>
+    <string name="mexerica_chat_connect_sign_in">登入 %1$s</string>
+    <string name="mexerica_chat_connect_enter_key">輸入 %1$s 的金鑰</string>
+    <string name="mexerica_chat_connect_use">使用 %1$s</string>
+    <string name="mexerica_chat_connect_waiting">請完成登入。完成後此卡片會繼續。</string>
+    <string name="mexerica_chat_connect_other_account">連線了另一個帳號</string>
+    <string name="mexerica_chat_connect_add_as_new">新增為新連線</string>
+    <string name="mexerica_chat_connect_cancel">取消</string>
+    <string name="mexerica_chat_connect_name">連接名稱</string>
+    <string name="mexerica_chat_connect_which_bots">哪些 Bot 使用它？</string>
+    <string name="mexerica_chat_connect_no_bots">你沒有可啟用的 Bot。</string>
+    <string name="mexerica_chat_connect_this_chat">%1$s（此聊天）</string>
+    <string name="mexerica_chat_connect_what_they_may_do">允許的操作</string>
+    <string name="mexerica_chat_connect_effect_read">讀取</string>
+    <string name="mexerica_chat_connect_effect_create">建立</string>
+    <string name="mexerica_chat_connect_effect_edit">編輯</string>
+    <string name="mexerica_chat_connect_effect_delete">刪除</string>
+    <string name="mexerica_chat_connect_back">上一頁</string>
+    <string name="mexerica_chat_connect_finish">完成</string>
+    <plurals name="mexerica_chat_connect_done_this">
+        <item quantity="other">已連線。已為 %1$d 個 Bot 啟用，包括這個。</item>
+    </plurals>
+    <string name="mexerica_chat_connect_done_not_this">已連線。此 Bot 未獲准使用。</string>
+    <string name="mexerica_chat_connect_finish_failed">無法完成連線</string>
+    <string name="mexerica_chat_connect_refused">此 Bot 無法使用你選擇的內容。</string>
+    <plurals name="mexerica_chat_connect_partial">
+        <item quantity="other">失敗前已為 %1$d 個 Bot 啟用。請在 Bot 詳細資料中檢查。</item>
+    </plurals>
+    <string name="mexerica_chat_connect_connect_failed">無法連線服務</string>
+    <string name="mexerica_chat_connect_error_limit">你已達到目錄連線的上限。</string>
+    <string name="mexerica_chat_connect_error_pending_limit">進行中的連線太多。請完成或等待幾分鐘。</string>
+    <string name="mexerica_chat_connect_error_needs_setup">此服務需要先在伺服器上設定才能連線。</string>
+    <string name="mexerica_chat_connect_error_not_configured">此伺服器尚未設定目錄服務連線。</string>
+    <string name="mexerica_chat_connect_error_failed">無法完成連線。請再試一次。</string>
+    <plurals name="mexerica_chat_connect_too_many_bots">
+        <item quantity="other">最多選擇 %1$d 個 Bot。</item>
+    </plurals>
+</resources>

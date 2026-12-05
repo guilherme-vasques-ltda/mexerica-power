@@ -1,0 +1,152 @@
+package ai.nuphos.android.mexerica.voice
+
+import ai.nuphos.android.data.BackendOrigin
+import ai.nuphos.android.data.Http
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
+import okhttp3.Response
+import okhttp3.RequestBody.Companion.toRequestBody
+import okio.BufferedSink
+import java.io.IOException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/** The voice routes of a Mexerica server. Kept apart from the app's other clients. */
+class VoiceApi(private val token: String, private val client: OkHttpClient = Http.client, private val origin: String = BackendOrigin.forToken(token), private val maxSpeechBytes: Long = MAX_SPEECH_BYTES) {
+    companion object {
+        /** The most audio one read-aloud answer may carry, the same 32 MiB the server allows. */
+        const val MAX_SPEECH_BYTES = 32L * 1024 * 1024
+        /** Any other voice answer is a small JSON object. */
+        const val MAX_ANSWER_BYTES = 256L * 1024
+    }
+
+    /** Why the server refused; only its code and HTTP status, never what a provider said. */
+    class Refused(val code: String?, val status: Int = 400) : IOException("voice: ${code ?: "failed"}")
+
+    /** Null on a server without voice (404) or where it is off; throws only on real failures. */
+    suspend fun capabilities(): VoiceCapabilities? = withContext(Dispatchers.IO) {
+        client.newCall(Http.authorizedGet("$origin/mexerica-voice/capabilities", token)).execute().use { response ->
+            when {
+                response.code == 404 || response.code == 403 -> null
+                !response.isSuccessful -> throw IOException("voice capabilities: HTTP ${response.code}")
+                else -> VoiceCapabilities.parse(response.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString())?.forOrigin(origin)
+            }
+        }
+    }
+
+    suspend fun keys(): List<VoiceKey> = VoiceKey.parseList(send("GET", "keys")) ?: throw java.io.IOException("unexpected voice keys answer")
+
+    /**
+     * The key goes to the server once, to be checked and sealed there; it never comes back. A broken
+     * answer throws, so it is never taken for a removed key.
+     */
+    suspend fun saveKey(provider: String, key: String): VoiceKey =
+        VoiceKey.parseOne(send("PUT", "keys/$provider", buildJsonObject { put("key", key) }.toString()))
+            ?: throw java.io.IOException("unexpected voice key answer")
+
+    suspend fun testKey(provider: String): VoiceKey =
+        VoiceKey.parseOne(send("POST", "keys/$provider/test", "")) ?: throw java.io.IOException("unexpected voice key answer")
+
+    suspend fun removeKey(provider: String) { send("DELETE", "keys/$provider", expect = 204) }
+
+    /** The audio of [text] in the provider's voice, made with the person's own key. Kept in memory only. */
+    suspend fun speech(provider: String, text: String): ByteArray {
+        if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
+        val json = buildJsonObject { put("provider", provider); put("text", text) }.toString().toByteArray()
+        // Sent once: a retry by the HTTP client would ask the provider again and bill the person twice.
+        val body = object : okhttp3.RequestBody() {
+            override fun contentType() = Http.jsonMedia
+            override fun contentLength() = json.size.toLong()
+            override fun isOneShot() = true
+            override fun writeTo(sink: okio.BufferedSink) { sink.write(json) }
+        }
+        val request = Request.Builder()
+            .url("$origin/mexerica-voice/speech")
+            .post(body)
+            .header("Authorization", "Bearer $token")
+            .header("x-atlas-client", Http.clientHeader())
+            .build()
+        val call = speechClient().newCall(request)
+        // Stop cancels the request itself, so the server stops asking the provider.
+        return suspendCancellableCoroutine { reading ->
+            reading.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) = reading.resumeWithException(e)
+
+                override fun onResponse(call: Call, response: Response) {
+                    val audio = runCatching {
+                        response.use {
+                            if (!it.isSuccessful) throw Refused(refusal(it.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()))
+                            // Only audio is read with the audio limit; a page or JSON answering 200 is not the server's audio.
+                            if (it.body.contentType()?.type != "audio") throw IOException("voice: answer is not audio")
+                            it.body.bytesUpTo(maxSpeechBytes)
+                        }
+                    }
+                    audio.onSuccess { reading.resume(it) }.onFailure { reading.resumeWithException(it) }
+                }
+            })
+        }
+    }
+
+    /** The server may take a minute to make the audio; same interceptors, longer wait, no retry. */
+    private fun speechClient() = client.newBuilder()
+        .readTimeout(90, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(90, java.util.concurrent.TimeUnit.SECONDS)
+        .retryOnConnectionFailure(false)
+        .build()
+
+    private fun refusal(text: String): String? {
+        val error = (runCatching { Http.json.parseToJsonElement(text) }.getOrNull() as? JsonObject)?.get("error") as? JsonObject
+        return (error?.get("code") as? JsonPrimitive)?.content
+    }
+
+    private suspend fun send(method: String, path: String, body: String? = null, expect: Int? = null): String = withContext(Dispatchers.IO) {
+        if (!body.isNullOrEmpty() && !VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
+        val request = Request.Builder()
+            .url("$origin/mexerica-voice/$path")
+            .method(method, body?.let(::oneShot))
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .header("x-atlas-client", Http.clientHeader())
+            .build()
+        client.newCall(request).execute().use { response ->
+            val text = response.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()
+            if (!response.isSuccessful) throw Refused(refusal(text), response.code)
+            // A proxy page answering 200 is not the server's answer: only the status it promises counts.
+            if (expect != null && response.code != expect) throw IOException("voice: unexpected HTTP ${response.code}")
+            text
+        }
+    }
+
+    /** Sent once: each check of a key counts against the person's quota, so the HTTP client never resends it. */
+    private fun oneShot(text: String): RequestBody {
+        val inner = text.toRequestBody(Http.jsonMedia)
+        return object : RequestBody() {
+            override fun contentType() = inner.contentType()
+            override fun contentLength() = inner.contentLength()
+            override fun isOneShot() = true
+            override fun writeTo(sink: BufferedSink) = inner.writeTo(sink)
+        }
+    }
+}
+
+/** Reads an answer up to [max] bytes and stops there: a declared or actual size above it is refused. */
+internal fun okhttp3.ResponseBody.bytesUpTo(max: Long): ByteArray {
+    if (contentLength() > max) throw VoiceApi.Refused("voice_audio_too_large")
+    val buffer = okio.Buffer()
+    val source = source()
+    while (source.read(buffer, 64L * 1024) != -1L) {
+        if (buffer.size > max) throw VoiceApi.Refused("voice_audio_too_large")
+    }
+    return buffer.readByteArray()
+}

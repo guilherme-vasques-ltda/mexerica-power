@@ -1,0 +1,109 @@
+import Observation
+import SwiftUI
+
+/// What this server offers for voice, fetched once per sign-in and shared by every voice view.
+/// Nothing is asked until the person accepted AI sharing on this account.
+@MainActor @Observable
+final class VoiceOffer {
+    static let shared = VoiceOffer()
+    private var capabilities: VoiceCapabilities?
+    /// The person's saved keys, read only when the server takes keys.
+    private var keys: [VoiceKey] = []
+    private var session: String?
+    /// Bumped on every sign-in change, so a reply asked for an earlier one, even with the same token, is dropped.
+    private var generation = 0
+    private var loaded = false
+    private var loadedAt = Date.distantPast
+    private var loading: Task<Void, Never>?
+
+    /// One request per sign-in at a time. A reply counts only while its sign-in is still the current one,
+    /// and only a definite answer is kept, so a network error is retried on the next refresh.
+    func refresh(token: String?, consent: Bool, force: Bool = false) async {
+        guard let token, consent else { clear(); return }
+        if session != token { clear(); session = token }
+        if !force, loaded, Date().timeIntervalSince(loadedAt) < 300 { return }
+        if !force, let loading { await loading.value; return }
+        let task = Task { [generation] in await load(token, generation: generation) }
+        loading = task
+        await task.value
+        if loading == task { loading = nil }
+    }
+
+    /// Keys saved on this sign-in, read with the session alone so they can be removed even where voice
+    /// is off or AI sharing was withdrawn. A server without voice answers with an error, read as none.
+    private var saved: [VoiceKey] = []
+    private var savedOffline = false
+    private var savedSession: String?
+
+    /// A server that refuses, like one without voice, has no keys to show; a server error or a read that
+    /// never reached it keeps the last list of this sign-in and offers a retry.
+    func refreshSaved(token: String?) async {
+        guard let token else { saved = []; savedOffline = false; savedSession = nil; return }
+        if savedSession != token { saved = []; savedOffline = false }
+        savedSession = token
+        var fresh: [VoiceKey]?
+        var refusedStatus: Int?
+        do { fresh = try await VoiceAPI.keys(token: token) } catch let refused as VoiceAPI.Refused { refusedStatus = refused.status } catch {}
+        guard savedSession == token else { return }
+        (saved, savedOffline) = VoiceKey.afterRead(previous: saved, read: fresh, refusedStatus: refusedStatus)
+    }
+
+    func savedKeys(for token: String?) -> [VoiceKey] {
+        guard let token, savedSession == token else { return [] }
+        return saved
+    }
+
+    func savedKeysOffline(for token: String?) -> Bool {
+        guard let token, savedSession == token else { return false }
+        return savedOffline
+    }
+
+    /// The offer for this sign-in only; another account's offer is never shown while this one loads.
+    func capabilities(for token: String?, consent: Bool) -> VoiceCapabilities? {
+        guard let token, consent, session == token else { return nil }
+        return capabilities
+    }
+
+    /// The saved keys of this sign-in only.
+    func keys(for token: String?, consent: Bool) -> [VoiceKey] {
+        capabilities(for: token, consent: consent) == nil ? [] : keys
+    }
+
+    private func load(_ token: String, generation asked: Int) async {
+        let offered: VoiceCapabilities?
+        do { offered = try await VoiceAPI.capabilities(token: token) } catch { return }
+        guard session == token, generation == asked else { return }
+        let saved = offered?.keys.isEmpty == false ? (try? await VoiceAPI.keys(token: token)) ?? [] : []
+        guard session == token, generation == asked else { return }
+        capabilities = offered
+        keys = saved
+        loaded = true
+        loadedAt = Date()
+    }
+
+    private func clear() {
+        generation += 1
+        capabilities = nil
+        keys = []
+        session = nil
+        loaded = false
+        loading = nil
+    }
+}
+
+private struct VoiceOfferLoader: ViewModifier {
+    @Environment(AuthSession.self) private var session
+
+    func body(content: Content) -> some View {
+        content.task(id: "\(session.token ?? "")|\(session.aiConsentAccepted)") {
+            await VoiceOffer.shared.refresh(token: session.token, consent: session.aiConsentAccepted)
+            let offer = VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)
+            if offer?.keys.isEmpty != false { await VoiceOffer.shared.refreshSaved(token: session.token) }
+        }
+    }
+}
+
+extension View {
+    /// Keeps the voice offer current for this view's sign-in; put it on a view that always exists.
+    func mexericaVoiceOffer() -> some View { modifier(VoiceOfferLoader()) }
+}

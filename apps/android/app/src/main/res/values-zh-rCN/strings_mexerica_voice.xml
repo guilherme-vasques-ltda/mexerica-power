@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_title">语音</string>
+    <string name="mexerica_voice_privacy">与你的 Bot 对话并收听回复。音频直接从此设备发送到语音服务商，Mexerica 不会保存；只有文字会进入对话。</string>
+    <string name="mexerica_voice_limits">通话在 %1$d 分钟后或静音 %2$d 秒后结束。</string>
+</resources>

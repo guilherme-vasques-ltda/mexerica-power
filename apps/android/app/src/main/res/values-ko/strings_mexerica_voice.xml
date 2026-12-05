@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_title">음성</string>
+    <string name="mexerica_voice_privacy">Bot과 대화하고 답변을 들어 보세요. 오디오는 이 기기에서 음성 제공업체로 바로 전송되며 Mexerica에 저장되지 않습니다. 대화에는 텍스트만 남습니다.</string>
+    <string name="mexerica_voice_limits">통화는 %1$d분 후 또는 %2$d초 동안 말이 없으면 종료됩니다.</string>
+</resources>
