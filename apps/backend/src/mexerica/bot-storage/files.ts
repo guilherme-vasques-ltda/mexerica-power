@@ -204,8 +204,11 @@ export async function receiveFile(
       { returnDocument: 'after' },
     )
 
-    if (!ready)
+    if (!ready) {
+      // The record went while the bytes came in: nothing points at them any more.
+      await ctx.provider.remove(claimed.objectKey).catch(() => undefined)
       throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
+    }
     await addUsage(space.payerUserId, ready.size, now(ctx))
 
     return ready

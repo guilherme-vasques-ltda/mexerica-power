@@ -1,4 +1,5 @@
 import { redactSecretsSync } from '@/lib/secrets/scan'
+import { maskStorageTickets } from '@/mexerica/bot-storage/ticket-mask'
 
 export type Primitive = string | number | boolean | null
 
@@ -27,7 +28,9 @@ const ID_KEY = /(?:^|[_-])id$|[a-z]Id$|^path$/
 const SCAN_MARGIN = 1_024
 
 /** Every string in a log line passes here: masked, unless it is an id, then truncated. */
-function sanitizeString(value: string, field: string | undefined): string {
+function sanitizeString(raw: string, field: string | undefined): string {
+  const value = maskStorageTickets(raw)
+
   if (field !== undefined && ID_KEY.test(field)) return truncate(value)
 
   return truncate(redactSecretsSync(value.slice(0, MAX_STRING_LENGTH + SCAN_MARGIN)))

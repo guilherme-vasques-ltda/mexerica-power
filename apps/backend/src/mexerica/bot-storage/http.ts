@@ -64,9 +64,17 @@ export async function ownBot(c: Context<{ Variables: AuthVariables }>) {
   return { userId, bot: { teamId: bot.teamId, sessionId: bot.sessionId, userId: bot.userId } }
 }
 
-/** Deleting for good is the person's alone: a token minted for an agent run is refused. */
+/**
+ * Deleting for good is the person's alone, signed in to the app: any CLI token, an agent run or a
+ * preview is refused, since a bot may hold any of them.
+ */
 export function personOnly(c: Context<{ Variables: AuthVariables }>) {
-  if (c.get('agentRun') || c.get('previewConversationOwnerUserId'))
+  if (
+    !c.get('sessionId') ||
+    c.get('cliToken') ||
+    c.get('agentRun') ||
+    c.get('previewConversationOwnerUserId')
+  )
     throw new AppError(403, 'storage_person_only', 'Only the person can do this')
 }
 
