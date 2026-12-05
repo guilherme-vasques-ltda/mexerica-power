@@ -1,0 +1,91 @@
+import { expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { errorHandler } from '@/lib/errors'
+import { useIdentity } from '@/lib/test/doubles/identity'
+
+import { VOICE_PROVIDERS, voiceCapabilities } from './capabilities'
+import { createMexericaVoiceRoutes } from './routes'
+
+import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
+
+const tokens: Record<string, { user: { id: string }; sessionId?: string }> = {
+  'fixture-session': { user: { id: new ObjectId().toHexString() }, sessionId: 'fixture-app' },
+  'fixture-no-session': { user: { id: new ObjectId().toHexString() } },
+}
+
+useIdentity({ authenticateToken: (token) => Promise.resolve(tokens[token] ?? null) })
+
+const off: MexericaVoiceSettings = {
+  enabled: false,
+  realtime: false,
+  tts: false,
+  stt: false,
+  maxCallSeconds: 1800,
+  silenceSeconds: 60,
+}
+const on = { ...off, enabled: true }
+const read = async (settings: MexericaVoiceSettings, token = 'fixture-session') => {
+  const response = await createMexericaVoiceRoutes(settings)
+    .onError(errorHandler)
+    .request('/capabilities', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+
+  return {
+    status: response.status,
+    body: await response.json(),
+    cache: response.headers.get('Cache-Control'),
+  }
+}
+
+test('an area that is off answers like a server without voice', async () => {
+  expect(await read(off)).toEqual({ status: 200, body: {}, cache: 'no-store' })
+})
+
+test('the version 1 offer carries the limits and only the parts that are on', async () => {
+  const { body } = await read(on)
+
+  expect(body).toEqual({
+    voice: {
+      version: 1,
+      call: [],
+      keys: [],
+      realtime: [],
+      tts: [],
+      stt: [],
+      limits: { maxCallSeconds: 1800, silenceSeconds: 60 },
+    },
+  })
+})
+
+test('a part switch announces only what this build implements', () => {
+  const implemented = {
+    call: ['speech', 'realtime'] as const,
+    keys: VOICE_PROVIDERS,
+    realtime: ['openai'] as const,
+    tts: ['openai', 'google'] as const,
+    stt: ['xai'] as const,
+  }
+
+  expect(voiceCapabilities(on, implemented)).toMatchObject({
+    call: ['speech'],
+    keys: ['openai', 'google', 'xai'],
+    realtime: [],
+    tts: [],
+    stt: [],
+  })
+  expect(
+    voiceCapabilities({ ...on, realtime: true, tts: true, stt: true }, implemented),
+  ).toMatchObject({
+    call: ['speech', 'realtime'],
+    realtime: ['openai'],
+    tts: ['openai', 'google'],
+    stt: ['xai'],
+  })
+})
+
+test('a token without an app sign-in and anyone signed out are refused', async () => {
+  expect((await read(on, 'fixture-no-session')).status).toBe(403)
+  expect((await read(on, 'nobody')).status).toBe(401)
+})

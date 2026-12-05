@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_title">音声</string>
+    <string name="mexerica_voice_privacy">Bot と話して返信を聞けます。音声はこのデバイスから音声プロバイダーへ直接送られ、Mexerica には保存されません。会話に残るのはテキストだけです。</string>
+    <string name="mexerica_voice_limits">通話は %1$d 分後、または %2$d 秒間の無音で終了します。</string>
+</resources>

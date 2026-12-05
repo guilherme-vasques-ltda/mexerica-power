@@ -10,6 +10,7 @@ import type {
   ConnectionRenameChange,
   NamedConnection,
 } from './connection-names'
+import type { VoiceCapabilities } from './voice/contract'
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
@@ -24,4 +25,5 @@ export type MexericaWindowApi = {
   onCatalogConnectionDeepLink(cb: (payload: CatalogConnectionResult) => void): () => void
   atlasConnectionNames(target: ConnectionNameTarget): Promise<NamedConnection[] | null>
   atlasRenameConnection(target: ConnectionNameTarget, change: ConnectionRenameChange): Promise<void>
+  mexericaVoiceCapabilities(): Promise<VoiceCapabilities | null>
 }

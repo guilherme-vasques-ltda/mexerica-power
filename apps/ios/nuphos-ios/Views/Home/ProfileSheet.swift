@@ -57,6 +57,7 @@ struct ProfileSheet: View {
                         }
                     }
                     NavigationLink("Two-factor authentication") { twoFactor }
+                    VoiceSettingsLink()
                 }
                 .listRowBackground(Theme.surface)
 

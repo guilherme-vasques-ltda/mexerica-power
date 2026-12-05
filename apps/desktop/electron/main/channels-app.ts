@@ -29,6 +29,7 @@ import * as catalog from '../mexerica/composio-connections'
 import { readConnectionNames, renameConnection } from '../mexerica/connection-names'
 import { readConnectionPolicies, writeConnectionPolicy } from '../mexerica/connection-policies'
 import { readGmailAccounts, writeGmailAccount } from '../mexerica/gmail-accounts'
+import { voiceChannels } from '../mexerica/voice'
 import { readAppIcon, setAppIcon, setDockBadge } from './app-icon'
 import { readLoginItem, writeLoginItem } from './login-item'
 import { writePersistedThemeSource } from './theme'
@@ -49,6 +50,7 @@ import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { IpcMainInvokeEvent } from 'electron'
 
 export const appChannels = {
+  ...voiceChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
     readGmailAccounts(teamId, botId),
   'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>

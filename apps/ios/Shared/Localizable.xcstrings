@@ -8052,6 +8052,58 @@
         }
       }
     },
+    "Calls end after %lld min, or after %lld s of silence." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las llamadas terminan tras %lld min o tras %lld s de silencio."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panggilan berakhir setelah %lld menit, atau setelah %lld detik hening."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話は %lld 分後、または %lld 秒間の無音で終了します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "통화는 %lld분 후 또는 %lld초 동안 말이 없으면 종료됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As chamadas terminam depois de %lld min ou de %lld s de silêncio."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การโทรจะสิ้นสุดหลัง %lld นาที หรือเมื่อเงียบ %lld วินาที"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通话在 %lld 分钟后或静音 %lld 秒后结束。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話在 %lld 分鐘後或靜音 %lld 秒後結束。"
+          }
+        }
+      }
+    },
     "Can reply" : {
       "localizations" : {
         "pt-BR" : {
@@ -43142,6 +43194,58 @@
         }
       }
     },
+    "Talk with your Bots and hear their replies. Audio goes straight from this device to the voice provider and is never stored by Mexerica; only the text joins the conversation." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Habla con tus Bots y escucha sus respuestas. El audio va directo de este dispositivo al proveedor de voz y Mexerica nunca lo guarda; solo el texto entra en la conversación."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bicaralah dengan Bot Anda dan dengarkan balasannya. Audio dikirim langsung dari perangkat ini ke penyedia suara dan tidak pernah disimpan oleh Mexerica; hanya teksnya yang masuk ke percakapan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot と話して返信を聞けます。音声はこのデバイスから音声プロバイダーへ直接送られ、Mexerica には保存されません。会話に残るのはテキストだけです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot과 대화하고 답변을 들어 보세요. 오디오는 이 기기에서 음성 제공업체로 바로 전송되며 Mexerica에 저장되지 않습니다. 대화에는 텍스트만 남습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Converse com seus Bots e ouça as respostas. O áudio vai direto deste aparelho para o provedor de voz e nunca é guardado pelo Mexerica; só o texto entra na conversa."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุยกับ Bot ของคุณและฟังคำตอบ เสียงส่งตรงจากอุปกรณ์นี้ไปยังผู้ให้บริการเสียงและ Mexerica ไม่เก็บไว้ มีเพียงข้อความที่เข้าสู่การสนทนา"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与你的 Bot 对话并收听回复。音频直接从此设备发送到语音服务商，Mexerica 不会保存；只有文字会进入对话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與你的 Bot 對話並聆聽回覆。音訊直接從此裝置傳送到語音服務商，Mexerica 不會保存；只有文字會進入對話。"
+          }
+        }
+      }
+    },
     "Task" : {
       "localizations" : {
         "pt-BR" : {
@@ -50558,6 +50662,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "前往 instabox.sh"
+          }
+        }
+      }
+    },
+    "Voice" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voz"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suara"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสียง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音"
           }
         }
       }

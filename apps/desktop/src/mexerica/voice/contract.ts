@@ -1,0 +1,56 @@
+import { parseAtlasError } from '../../api/errors.ts'
+
+export const VOICE_PROVIDERS = ['openai', 'google', 'xai'] as const
+export type VoiceProvider = (typeof VOICE_PROVIDERS)[number]
+export const VOICE_ENGINES = ['speech', 'realtime'] as const
+export type VoiceEngine = (typeof VOICE_ENGINES)[number]
+
+/** What the server offers. Null means voice is hidden and dictation stays as it is. */
+export type VoiceCapabilities = {
+  version: 1
+  call: VoiceEngine[]
+  keys: VoiceProvider[]
+  realtime: VoiceProvider[]
+  tts: VoiceProvider[]
+  stt: VoiceProvider[]
+  limits: { maxCallSeconds: number; silenceSeconds: number }
+}
+
+const known = <T extends string>(values: readonly T[], value: unknown): T[] =>
+  Array.isArray(value) ? values.filter((entry) => value.includes(entry)) : []
+
+const seconds = (value: unknown) =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined
+
+/**
+ * Reads the server's offer. Version 1 only; a value this app does not know is dropped, so a newer
+ * server that offers more stays usable, and a shape without limits is refused, never guessed.
+ */
+export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null {
+  const voice = (value as { voice?: unknown } | null)?.voice as
+    Partial<Record<keyof VoiceCapabilities, unknown>> | undefined
+
+  if (!voice || typeof voice !== 'object' || voice.version !== 1) return null
+  const limits = voice.limits as { maxCallSeconds?: unknown; silenceSeconds?: unknown } | undefined
+  const maxCallSeconds = seconds(limits?.maxCallSeconds)
+  const silenceSeconds = seconds(limits?.silenceSeconds)
+
+  if (!maxCallSeconds || !silenceSeconds) return null
+
+  return {
+    version: 1,
+    call: known(VOICE_ENGINES, voice.call),
+    keys: known(VOICE_PROVIDERS, voice.keys),
+    realtime: known(VOICE_PROVIDERS, voice.realtime),
+    tts: known(VOICE_PROVIDERS, voice.tts),
+    stt: known(VOICE_PROVIDERS, voice.stt),
+    limits: { maxCallSeconds, silenceSeconds },
+  }
+}
+
+/** A server that predates voice, or one where the person cannot use it from here. */
+export function voiceUnavailable(error: unknown): boolean {
+  const { code } = parseAtlasError(error)
+
+  return code === 'route_not_found' || code === 'not_found' || code === 'session_required'
+}

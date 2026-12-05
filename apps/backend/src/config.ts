@@ -17,6 +17,7 @@ import { meetingsConfig } from './config/meetings'
 import { messagingConfig } from './config/messaging'
 import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
+import { mexericaVoiceConfig } from './config/mexerica-voice'
 import { otelConfig } from './config/otel'
 import { platformConfig } from './config/platform'
 import { storageConfig } from './config/storage'
@@ -43,5 +44,6 @@ export const config = {
   meetings: meetingsConfig(),
   mexericaAiGateway: mexericaAiGatewayConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
+  mexericaVoice: mexericaVoiceConfig(),
   webhooks: webhooksConfig(),
 }
