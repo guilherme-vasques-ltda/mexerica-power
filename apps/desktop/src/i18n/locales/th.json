@@ -1369,6 +1369,7 @@
   "Could not rename runtime": "ไม่สามารถเปลี่ยนชื่อรันไทม์",
   "Could not rename task": "ไม่สามารถเปลี่ยนชื่องาน",
   "Could not rename this computer": "ไม่สามารถเปลี่ยนชื่อคอมพิวเตอร์นี้",
+  "Could not reorder the queue": "ไม่สามารถจัดลำดับคิวใหม่ได้",
   "Could not replace the API key": "เปลี่ยนคีย์ API ไม่สำเร็จ",
   "Could not restore memory": "กู้คืนความจำไม่ได้",
   "Could not resume computer": "ไม่สามารถเริ่มคอมพิวเตอร์ต่อ",

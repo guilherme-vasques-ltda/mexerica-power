@@ -1369,6 +1369,7 @@
   "Could not rename runtime": "런타임 이름을 변경할 수 없습니다",
   "Could not rename task": "태스크 이름을 변경할 수 없습니다",
   "Could not rename this computer": "이 컴퓨터의 이름을 변경할 수 없습니다",
+  "Could not reorder the queue": "대기열 순서를 바꿀 수 없습니다",
   "Could not replace the API key": "API 키를 교체하지 못했습니다",
   "Could not restore memory": "메모리를 복원할 수 없습니다",
   "Could not resume computer": "컴퓨터를 재개할 수 없습니다",
