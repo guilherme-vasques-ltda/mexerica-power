@@ -1,10 +1,12 @@
 // What WhatsApp by bot keeps for a team and for a person, for the registry (MEP-183).
 import { agentConversations } from '@/lib/agent/db/shared'
+import { db } from '@/lib/db'
 
 import { inboxContacts, inboxes, inboxMessages } from '../whatsapp/inbox-docs'
 import { whatsappNumberCollection } from '../whatsapp/numbers'
 import { whatsappSessionCollection } from '../whatsapp/session-rows'
 import { sessionAccount, vaultBot } from '../whatsapp/session-vault'
+import { wakeStates } from '../whatsapp/wake-queue'
 
 import { sameTeam } from './sign-in-erasure'
 
@@ -68,7 +70,10 @@ async function eraseSessionsOf(owner: Owner) {
   }
 }
 
-/** Every inbox of these bots, with its contacts and messages, once no number of theirs is live. */
+/**
+ * Every inbox of these bots, with its contacts, messages, reply pace and wake record, once no
+ * number of theirs is live.
+ */
 async function eraseInboxesOf(owner: Owner) {
   const bots = await botsOf(owner)
 
@@ -81,6 +86,9 @@ async function eraseInboxesOf(owner: Owner) {
     await inboxMessages().deleteMany({ botId })
     await inboxContacts().deleteMany({ botId })
     await inboxes().deleteMany({ botId })
+    // The bot's reply pace names the chats it answered; its wake record goes with it.
+    await db().collection<{ _id: string }>('mexerica_whatsapp_pace').deleteMany({ _id: botId })
+    await wakeStates().deleteMany({ _id: botId })
   }
 }
 
@@ -161,5 +169,21 @@ export const WHATSAPP_TEAM_DATA: TeamDataEntry[] = [
     why: 'A record of the sign-in, not of the team',
     keptBecause:
       'It holds only a bot id and a counter, and refuses any later inbox of a removed sign-in',
+  },
+  {
+    collection: 'mexerica_whatsapp_pace',
+    holds: "Each bot's recent WhatsApp replies, by chat",
+    exported: false,
+    why: 'Messages and contacts of a WhatsApp number are personal data of people outside the team',
+    eraseTeam: eraseTeamInboxes,
+    eraseAccount: eraseAccountInboxes,
+  },
+  {
+    collection: 'mexerica_whatsapp_wakes',
+    holds: "When each bot's WhatsApp next wakes, and which server copy is looking",
+    exported: false,
+    why: 'Internal state of a bot',
+    eraseTeam: eraseTeamInboxes,
+    eraseAccount: eraseAccountInboxes,
   },
 ]

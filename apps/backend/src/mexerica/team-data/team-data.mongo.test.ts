@@ -1026,6 +1026,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       { _id: `${owner}:2026-12`, userId: owner },
       { _id: `${other.owner}:2026-12`, userId: other.owner },
     ])
+    for (const botId of [bot, otherBot]) {
+      await named('mexerica_whatsapp_pace').insertOne({ _id: botId, v: 1, recent: [], chats: {} })
+      await named('mexerica_whatsapp_wakes').insertOne({ _id: botId, nextWakeAt: null })
+    }
+    await named('mexerica_storage_deletions').insertMany([
+      { _id: `${teamId}-d`, spaceId: `${teamId}-s`, fileIds: [`${teamId}-f`] },
+      { _id: `${other.teamId}-d`, spaceId: `${other.teamId}-s`, fileIds: [] },
+    ])
+    for (const app of ['cards', 'grants'])
+      await named(`mexerica_device_app_${app}`).insertMany([
+        { _id: `${teamId}-${app}`, teamId, userId: owner },
+        { _id: `${other.teamId}-${app}`, teamId: other.teamId, userId: other.owner },
+      ])
+    await named('mexerica_device_app_human_turns').insertMany([
+      { _id: `${owner}/s`, userId: owner },
+      { _id: `${other.owner}/s`, userId: other.owner },
+    ])
 
     expect(await deleteTeam(teamId, owner)).toBe('deleted')
     const due = new Date(Date.now() + TEAM_RETENTION_MS + DAY)
@@ -1061,6 +1078,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     for (const name of ['inboxes', 'contacts', 'messages']) {
       expect(await count(`mexerica_whatsapp_${name}`, { botId: bot })).toBe(0)
       expect(await count(`mexerica_whatsapp_${name}`, { botId: otherBot })).toBe(1)
+    }
+    for (const name of ['pace', 'wakes']) {
+      expect(await count(`mexerica_whatsapp_${name}`, { _id: bot })).toBe(0)
+      expect(await count(`mexerica_whatsapp_${name}`, { _id: otherBot })).toBe(1)
+    }
+    expect(await count('mexerica_storage_deletions', { spaceId: `${teamId}-s` })).toBe(0)
+    expect(await count('mexerica_storage_deletions', { spaceId: `${other.teamId}-s` })).toBe(1)
+    for (const app of ['cards', 'grants']) {
+      expect(await count(`mexerica_device_app_${app}`, { teamId })).toBe(0)
+      expect(await count(`mexerica_device_app_${app}`, { teamId: other.teamId })).toBe(1)
     }
     expect(await count('mexerica_storage_spaces', { teamId })).toBe(0)
     expect(await count('mexerica_storage_connections', { teamId })).toBe(0)
@@ -1163,6 +1190,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       await named('mexerica_chat_setting_proposals').findOne({ _id: `${other.teamId}-p` }),
     ).not.toHaveProperty('decidedBy')
     expect(await count('mexerica_transcription_usage', { userId: owner })).toBe(0)
+    expect(await count('mexerica_device_app_human_turns', { userId: owner })).toBe(0)
+    expect(await count('mexerica_device_app_human_turns', { userId: other.owner })).toBe(1)
+    expect(await count('mexerica_device_app_grants', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_transcription_usage', { userId: other.owner })).toBe(1)
   })
 })

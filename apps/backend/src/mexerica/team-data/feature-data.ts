@@ -15,7 +15,8 @@ const collection = (name: string) =>
 const teamScope = (teamId: string) => new RegExp(`^teams/${escape(teamId)}[/|]`, 'i')
 const personScope = (userId: string) => new RegExp(`^teams/[^/|]+/users/${escape(userId)}[/|]`)
 
-const storage = (name: 'files' | 'spaces' | 'connections') => collection(`mexerica_storage_${name}`)
+const storage = (name: 'files' | 'spaces' | 'connections' | 'deletions') =>
+  collection(`mexerica_storage_${name}`)
 const STORAGE_FIRST = 'Bot storage removes these bytes, or hands them over, first'
 
 /**
@@ -27,6 +28,12 @@ async function eraseTeamStorage(teamId: string) {
   if (await storage('files').findOne({ teamId: sameTeam(teamId) }, { projection: { _id: 1 } })) {
     throw new Error(`A team's stored files are left. ${STORAGE_FIRST}`)
   }
+  // A bot's open requests to delete files name the team's spaces, so they go first.
+  const spaces = await storage('spaces')
+    .find({ teamId: sameTeam(teamId) }, { projection: { _id: 1 } })
+    .toArray()
+
+  await storage('deletions').deleteMany({ spaceId: { $in: spaces.map((space) => space._id) } })
   await storage('spaces').deleteMany({ teamId: sameTeam(teamId) })
   await storage('connections').deleteMany({ teamId: sameTeam(teamId) })
 }
@@ -104,6 +111,23 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     why: 'A bucket secret is a credential',
     eraseTeam: eraseTeamStorage,
     eraseAccount: eraseAccountStorage,
+  },
+  {
+    collection: 'mexerica_storage_deletions',
+    holds: "A bot's requests to delete files for good, with the bot's reason",
+    exported: false,
+    why: 'A short-lived request',
+    // One already confirmed still has its files, which hold the team's erasure.
+    eraseTeam: eraseTeamStorage,
+    expiresWithin: '1 day',
+  },
+  {
+    collection: 'mexerica_storage_transfer_sweeps',
+    holds: 'Which file transfer batches were already copied into a bot space',
+    exported: false,
+    why: 'A record of this server, not of a team',
+    keptBecause: 'It holds only a batch id and dates',
+    expiresWithin: '2 days',
   },
   {
     collection: 'mexerica_storage_usage',
@@ -187,5 +211,32 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'A record of this server, not of a team',
     keptBecause: PUBLIC_PACK,
+  },
+  {
+    collection: 'mexerica_device_app_cards',
+    holds: "Requests a bot made to change a device app or read a location, and the person's answer",
+    exported: false,
+    why: 'A short-lived request',
+    eraseTeam: (teamId) =>
+      collection('mexerica_device_app_cards').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => collection('mexerica_device_app_cards').deleteMany({ userId }),
+    expiresWithin: '10 minutes after the request expires',
+  },
+  {
+    collection: 'mexerica_device_app_grants',
+    holds: 'What each person allowed each bot on each of their devices',
+    exported: false,
+    why: 'Permissions on a device are not migrated',
+    eraseTeam: (teamId) =>
+      collection('mexerica_device_app_grants').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => collection('mexerica_device_app_grants').deleteMany({ userId }),
+  },
+  {
+    collection: 'mexerica_device_app_human_turns',
+    holds: "Which message started a person's newest turn in a conversation",
+    exported: false,
+    why: 'A short-lived mark',
+    eraseAccount: (userId) => collection('mexerica_device_app_human_turns').deleteMany({ userId }),
+    expiresWithin: '1 day',
   },
 ]
