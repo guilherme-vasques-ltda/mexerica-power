@@ -7,6 +7,7 @@ import { isBotChat } from '@/lib/agent/db/archive'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
+import { isTeamIdShape } from '@/lib/team-id'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { botSpace, ensureSpace } from './files'
@@ -65,6 +66,8 @@ export async function groupAccess(c: Ctx): Promise<SpaceAccess> {
 
   if (!group?.teamId || group.kind !== 'channel' || isBotChat(group)) return notFound('Group')
   if (conversationAccess(group, userId, false) === null) return notFound('Group')
+  // Someone who left the team keeps no way in, the group's owner included.
+  if (!(await getTeamMembership(userId, group.teamId))) return notFound('Group')
 
   return {
     userId,
@@ -85,17 +88,24 @@ export async function groupAccess(c: Ctx): Promise<SpaceAccess> {
 export async function teamAccess(c: Ctx): Promise<SpaceAccess> {
   const userId = c.get('userId')
   const teamId = c.req.param('teamId') ?? ''
-  const membership = await getTeamMembership(userId, teamId)
+  const membership = isTeamIdShape(teamId) ? await getTeamMembership(userId, teamId) : null
 
   if (!membership) return notFound('Team')
   const payer = membership.team.ownerID
+  // One space per team, whatever case the address used.
+  const canonical = membership.team.id.toLowerCase()
   const writer = membership.role === 'ADMINISTRATOR' || membership.role === 'EDITOR'
 
   if (!payer) throw new AppError(409, 'storage_team_without_owner', 'This team has no owner')
 
   return {
     userId,
-    space: await ensureSpace({ teamId, kind: 'team', ref: teamId, payerUserId: payer }),
+    space: await ensureSpace({
+      teamId: canonical,
+      kind: 'team',
+      ref: canonical,
+      payerUserId: payer,
+    }),
     write: writer,
     purge: writer && payer === userId,
     folder: sharedFolder,

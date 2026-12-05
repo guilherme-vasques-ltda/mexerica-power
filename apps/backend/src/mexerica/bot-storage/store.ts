@@ -18,6 +18,9 @@ export const storageConnectionHeads = () =>
   db().collection<StorageConnectionHead>('mexerica_storage_connection_heads')
 export const storageUsage = () => db().collection<StorageUsage>('mexerica_storage_usage')
 export const storageQuotas = () => db().collection<StorageQuota>('mexerica_storage_quotas')
+/** When the operator was last warned about the usage of their places, shared by every process. */
+export const storageAlerts = () =>
+  db().collection<{ _id: 'usage'; at: Date }>('mexerica_storage_alerts')
 /** A bot's requests to delete files for good, open until the person answers or a day passes. */
 export const storageDeletions = () => db().collection<StorageDeletion>('mexerica_storage_deletions')
 /**

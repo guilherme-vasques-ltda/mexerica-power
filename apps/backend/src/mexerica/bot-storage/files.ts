@@ -6,7 +6,7 @@ import { MongoServerError } from 'mongodb'
 import { BotStorageError } from './errors'
 import { storageObjectKey } from './object-key'
 import { StorageSizeError } from './provider'
-import { counts, dropLateBytes, finishUpload, insertPending } from './quota'
+import { counts, dropLateBytes, finishUpload, insertPending, movePayer } from './quota'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 
 import type { BotStorageProvider } from './provider'
@@ -49,7 +49,7 @@ export async function providerFor(
   return ctx.providers(location)
 }
 
-/** A space, made on first use; its payer is fixed when it is made. */
+/** A space, made on first use; it is paid for by whoever owns the bot, group or team now. */
 export async function ensureSpace(
   key: { teamId: string; kind: StorageSpace['kind']; ref: string; payerUserId: string },
   at = new Date(),
@@ -71,14 +71,17 @@ export async function ensureSpace(
       { upsert: true, returnDocument: 'after' },
     )
 
+  let space: StorageSpace
+
   try {
-    return (await upsert()) as StorageSpace
+    space = (await upsert()) as StorageSpace
   } catch (error) {
     // Two first uses at once: one insert wins the unique index, the other reads it.
-    if (error instanceof MongoServerError && error.code === 11000)
-      return (await upsert()) as StorageSpace
-    throw error
+    if (!(error instanceof MongoServerError && error.code === 11000)) throw error
+    space = (await upsert()) as StorageSpace
   }
+
+  return space.payerUserId === key.payerUserId ? space : movePayer(space, key.payerUserId, at)
 }
 
 /** The bot's private space, paid for by the bot's owner. */
