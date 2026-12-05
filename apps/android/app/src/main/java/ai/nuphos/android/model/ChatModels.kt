@@ -208,7 +208,7 @@ sealed class ChatPart {
                 val keys = listOf("label", "title", "description", "name", "query", "url", "path", "filePath", "file_path", "pattern", "command")
                 for (key in keys) {
                     val v = input?.get(key)?.stringValue
-                    if (!v.isNullOrEmpty()) ai.nuphos.android.mexerica.MexericaToolLabels.shown(v, toolName)?.let { return it }
+                    if (!v.isNullOrEmpty()) ai.nuphos.android.mexerica.MexericaToolLabels.shownInput(key, v, toolName)?.let { return it }
                 }
                 return ai.nuphos.android.mexerica.MexericaToolLabels.label(toolName)
             }

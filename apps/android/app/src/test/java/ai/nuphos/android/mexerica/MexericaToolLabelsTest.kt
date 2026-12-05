@@ -60,6 +60,17 @@ class MexericaToolLabelsTest {
         assertEquals("Open the page", MexericaToolLabels.shown("Open the page", "web_fetch"))
     }
 
+    // The whole-word rule is for a title or label only: a command, path, URL or query keeps what it says.
+    @Test fun anInputValueKeepsItsWordsButNeverAVendor() {
+        assertEquals("bash x.sh", tool("Bash", input = JsonValue.obj("command" to JsonValue.Str("bash x.sh"))).displayLabel)
+        assertEquals("/src/read_me.txt", tool("Read", input = JsonValue.obj("file_path" to JsonValue.Str("/src/read_me.txt"))).displayLabel)
+        assertEquals("https://fetch.example/x", tool("WebFetch", input = JsonValue.obj("url" to JsonValue.Str("https://fetch.example/x"))).displayLabel)
+        assertEquals("some_pattern", tool("Grep", input = JsonValue.obj("pattern" to JsonValue.Str("some_pattern"))).displayLabel)
+        assertEquals("Using a tool", tool("Deploy", input = JsonValue.obj("label" to JsonValue.Str("deploy"))).displayLabel)
+        assertEquals("Using a connected app", tool("mcp__linear__x", input = JsonValue.obj("query" to JsonValue.Str("mcp__linear__x"))).displayLabel)
+        assertEquals("Using Mexerica Plugins", tool("mcp__composio__x", input = JsonValue.obj("description" to JsonValue.Str("Call Composio"))).displayLabel)
+    }
+
     @Test fun everyTextIsTranslated() {
         val res = java.io.File(System.getProperty("nuphos.strings")!!).parentFile
         val names = Regex("""<string name="(\w+)"""")

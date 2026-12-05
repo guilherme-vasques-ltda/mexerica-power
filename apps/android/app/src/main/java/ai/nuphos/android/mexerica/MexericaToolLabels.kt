@@ -54,4 +54,14 @@ object MexericaToolLabels {
             names.any { name -> Regex("""(?<!\w)${Regex.escape(name)}(?!\w)""", RegexOption.IGNORE_CASE).containsMatchIn(trimmed) }
         return if (raw) null else text
     }
+
+    /**
+     * A value from the call's input: its `label` follows [shown]; any other (a command, a path, a URL, a query)
+     * is shown as it is, unless it holds `mcp__` or "Composio".
+     */
+    fun shownInput(key: String, value: String, toolName: String): String? {
+        if (key == "label") return shown(value, toolName)
+        val lower = value.lowercase()
+        return if ("mcp__" in lower || "composio" in lower) null else value
+    }
 }
