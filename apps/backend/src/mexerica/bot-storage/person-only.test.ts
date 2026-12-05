@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
 
-import { personOnly } from './routes'
+import { personOnly } from './http'
 
 import type { AuthVariables } from '@/middleware/auth/types'
 
