@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { closeDb, connectDb } from '@/lib/db'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 
-import { confirmDeletion, openDeletions } from './deletions'
+import { confirmDeletion, dismissDeletion, openDeletions } from './deletions'
 import { botSpace } from './files'
 import { LocalDiskProvider } from './providers/local'
 import { storageDeletions, storageFiles, storageSpaces, storageUsage } from './store'
@@ -183,8 +183,11 @@ describe.skipIf(!mongoEnabled)('the bot’s file tools', () => {
       'disk busy',
     )
     expect(await openDeletions(space)).toContainEqual(
-      expect.objectContaining({ id: asked.requestId }),
+      expect.objectContaining({ id: asked.requestId, confirmed: true }),
     )
+    await expect(dismissDeletion(space, String(asked.requestId))).rejects.toMatchObject({
+      code: 'storage_deletion_confirmed',
+    })
     expect(await confirmDeletion(flaky, space, String(asked.requestId))).toEqual({ deleted: 2 })
     expect(await storageFiles().countDocuments({ _id: { $in: ids } })).toBe(0)
   })
