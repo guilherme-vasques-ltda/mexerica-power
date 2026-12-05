@@ -1293,6 +1293,7 @@
   "Could not load dashboards": "Impossible de charger les tableaux de bord",
   "Could not load logs": "Impossible de charger les journaux",
   "Could not load models. Check the runtime connection and retry.": "Impossible de charger les modèles. Vérifiez la connexion à l’environnement d’exécution et réessayez.",
+  "Could not load more services": "Impossible de charger plus de services",
   "Could not load node details": "Impossible de charger les détails du nœud",
   "Could not load pod containers": "Impossible de charger les conteneurs du pod",
   "Could not load previous logs": "Impossible de charger les journaux précédents",
