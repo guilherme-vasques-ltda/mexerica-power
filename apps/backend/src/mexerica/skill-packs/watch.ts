@@ -12,6 +12,8 @@ import { db } from '@/lib/db'
 import { getTeamMembership } from '@/lib/identity/teams'
 import { logError, logEvent } from '@/lib/observability'
 
+import { skillScopeIsLive } from '../live-teams'
+
 import { latestCommit } from './github'
 import { pushSkillPackUpdate } from './push'
 import { fromPack, packRepo, SKILL_PACK_SOURCES } from './sources'
@@ -107,6 +109,8 @@ export const defaultWatchDeps: WatchDeps = {
   // One atomic write: `seenBy` is kept for the same commit, so a notice marked seen
   // while the round ran is not shown again, and emptied for a newer one.
   write: async ({ seenBy: _seenBy, ...update }) => {
+    // A deleted team, or a person gone from it, gets no notice, even from a round begun before.
+    if (!(await skillScopeIsLive(update.teamId, update.scope))) return
     await scopeUpdates().updateOne(
       { _id: update._id },
       [

@@ -20,6 +20,7 @@ import { composioRevoker } from '../composio-connection-revoke'
 import { createComposioConnectionRoutes } from '../composio-connection-routes'
 import { composioNameSource } from '../composio-name-source'
 import { connectionNames } from '../connection-names'
+import { defaultWatchDeps } from '../skill-packs/watch'
 
 import { TEAM_RETENTION_MS, eraseDueMexericaData } from './erasure'
 import { MEXERICA_TEAM_DATA, signInErasers } from './registry'
@@ -832,7 +833,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect((await eraseDueMexericaData(due, entries)).failed).toBe(1)
     expect(await count('mexerica_whatsapp_messages', { botId: bot })).toBe(1)
     expect(await count('mexerica_storage_spaces', { teamId })).toBe(1)
+    expect(await count('mexerica_storage_connections', { teamId })).toBe(1)
     expect(await count('mexerica_chat_setting_proposals', { teamId })).toBe(0)
+    // A pack round begun before the deletion writes nothing for the deleted team.
+    await defaultWatchDeps.write({
+      _id: `${ours}|late`,
+      scope: ours,
+      teamId,
+      packId: 'late',
+      latestCommit: 'c',
+      names: ['a'],
+      userIds: [owner],
+      seenBy: [],
+      pushedFor: null,
+      checkedAt: new Date(),
+    })
+    expect(await count('mexerica_skill_pack_updates', { _id: `${ours}|late` })).toBe(0)
 
     await named('mexerica_whatsapp_numbers').replaceOne(
       { _id: bot },
@@ -846,6 +862,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       expect(await count(`mexerica_whatsapp_${name}`, { botId: otherBot })).toBe(1)
     }
     expect(await count('mexerica_storage_spaces', { teamId })).toBe(0)
+    expect(await count('mexerica_storage_connections', { teamId })).toBe(0)
     expect(await count('mexerica_storage_connections', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_skill_pack_installs', { _id: { $regex: `^${ours}` } })).toBe(0)
     expect(await count('mexerica_skill_pack_updates', { teamId })).toBe(0)
@@ -862,7 +879,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       updatedAt: new Date(now),
     })
     await users().deleteOne({ _id: new ObjectId(owner) })
+    // A file in a team that lives on still names the person: the account waits for storage.
+    await named('mexerica_storage_files').insertOne({
+      _id: `${other.teamId}-f`,
+      teamId: other.teamId,
+      createdBy: { userId: owner },
+    })
     await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + DAY), entries)
+    expect(await receipt(`account:${owner}`)).not.toMatchObject({ erasedAt: expect.anything() })
+    await named('mexerica_storage_files').deleteOne({ _id: `${other.teamId}-f` })
+    await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + 30 * DAY), entries)
     expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
     expect(
       (

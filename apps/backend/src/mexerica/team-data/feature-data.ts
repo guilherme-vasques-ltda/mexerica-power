@@ -14,29 +14,41 @@ const collection = (name: string) =>
 const teamScope = (teamId: string) => new RegExp(`^teams/${escape(teamId)}[/|]`, 'i')
 const personScope = (userId: string) => new RegExp(`^teams/[^/|]+/users/${escape(userId)}[/|]`)
 
+const storage = (name: 'files' | 'spaces' | 'connections') => collection(`mexerica_storage_${name}`)
+const STORAGE_FIRST = 'Bot storage removes these bytes, or hands them over, first'
+
 /**
  * A stored file goes with its bytes, which only bot storage can remove from where they are; until
- * it does, the team's erasure stays pending. The team's spaces go once no file is left.
+ * it does, the team's erasure stays pending and nothing of its storage goes, not even the bucket
+ * secret the bytes need. The spaces and the team's buckets go once no file is left.
  */
 async function eraseTeamStorage(teamId: string) {
-  const files = await collection('mexerica_storage_files').findOne(
-    { teamId: sameTeam(teamId) },
-    { projection: { _id: 1 } },
-  )
-
-  if (files)
-    throw new Error("A team's stored files go with their bytes, which storage removes first")
-  await collection('mexerica_storage_spaces').deleteMany({ teamId: sameTeam(teamId) })
+  if (await storage('files').findOne({ teamId: sameTeam(teamId) }, { projection: { _id: 1 } })) {
+    throw new Error(`A team's stored files are left. ${STORAGE_FIRST}`)
+  }
+  await storage('spaces').deleteMany({ teamId: sameTeam(teamId) })
+  await storage('connections').deleteMany({ teamId: sameTeam(teamId) })
 }
 
-/** Who pays for a space is a choice for the team; until it is made, the account waits. */
+/**
+ * A person's buckets go once nothing of theirs is left in a team's storage: no space they pay for,
+ * no file that names them as its author, and no file whose bytes need one of their buckets.
+ */
 async function eraseAccountStorage(userId: string) {
-  const paid = await collection('mexerica_storage_spaces').findOne(
-    { payerUserId: userId },
-    { projection: { _id: 1 } },
-  )
+  const buckets = (
+    await storage('connections')
+      .find({ userId }, { projection: { _id: 1 } })
+      .toArray()
+  ).map((row) => row._id)
+  const left =
+    (await storage('spaces').findOne({ payerUserId: userId }, { projection: { _id: 1 } })) ??
+    (await storage('files').findOne(
+      { $or: [{ 'createdBy.userId': userId }, { 'location.connectionId': { $in: buckets } }] },
+      { projection: { _id: 1 } },
+    ))
 
-  if (paid) throw new Error('A storage space is still paid by this person')
+  if (left) throw new Error(`A team's storage still holds this person's data. ${STORAGE_FIRST}`)
+  await storage('connections').deleteMany({ userId })
 }
 
 const PERSONAL = 'A personal record of use, not of the team'
@@ -71,6 +83,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'Files are not part of the team ZIP',
     eraseTeam: eraseTeamStorage,
+    eraseAccount: eraseAccountStorage,
   },
   {
     collection: 'mexerica_storage_spaces',
@@ -85,9 +98,8 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     holds: "A person's or team's own bucket, with its sealed secret",
     exported: false,
     why: 'A bucket secret is a credential',
-    eraseTeam: (teamId) =>
-      collection('mexerica_storage_connections').deleteMany({ teamId: sameTeam(teamId) }),
-    eraseAccount: (userId) => collection('mexerica_storage_connections').deleteMany({ userId }),
+    eraseTeam: eraseTeamStorage,
+    eraseAccount: eraseAccountStorage,
   },
   {
     collection: 'mexerica_storage_usage',
