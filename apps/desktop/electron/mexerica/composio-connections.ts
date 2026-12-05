@@ -1,6 +1,8 @@
 import { publicProtocol } from '../../../backend/src/mexerica/app-link.ts'
 import {
   catalogUnavailable,
+  catalogProject,
+  catalogStartRoute,
   isComposioConnectLink,
   parseCatalogCapabilities,
   parseCatalogConnection,
@@ -15,6 +17,7 @@ import type { SignedIn } from '../account-request.ts'
 import type {
   CatalogConnection,
   CatalogConnectionResult,
+  CatalogProject,
   CatalogWaitingChoice,
 } from '../../src/mexerica/composio/contract.ts'
 
@@ -58,9 +61,15 @@ async function unlessUnavailable<T>(read: () => Promise<T>, fallback: T): Promis
   }
 }
 
-export function readCatalogCapabilities() {
+export function readCatalogCapabilities(account?: SignedIn) {
   return unlessUnavailable(
-    async () => parseCatalogCapabilities(await call('GET', '/composio-catalog/capabilities')),
+    async () =>
+      parseCatalogCapabilities(
+        await call('GET', '/composio-catalog/capabilities', undefined, {
+          account,
+          noRedirect: true,
+        }),
+      ),
     { catalog: false, connections: false },
   )
 }
@@ -92,9 +101,15 @@ export async function startCatalogConnection(
   reconnect?: string,
 ): Promise<string> {
   const account = await signedIn()
+  const route =
+    catalogStartRoute(toolkit) === 'start'
+      ? 'start'
+      : catalogStartRoute(toolkit, await readCatalogCapabilities(account), reconnect)
+
+  if (!route) throw new Error('This service is not prepared on the server.')
   const started = await call<{ state?: unknown; authorizeUrl?: unknown }>(
     'POST',
-    `${teamPath(teamId)}/start`,
+    `${teamPath(teamId)}/${route}`,
     reconnect ? { toolkit, reconnect } : { toolkit },
     { retry: false, account, noRedirect: true },
   )
@@ -116,6 +131,35 @@ export async function startCatalogConnection(
   })
 
   return started.authorizeUrl
+}
+
+export async function bindCatalogProject(
+  teamId: string,
+  id: string,
+  input: CatalogProject,
+): Promise<void> {
+  const project = catalogProject(input)
+  const account = await signedIn()
+  const capabilities = await readCatalogCapabilities(account)
+
+  if (
+    !project ||
+    !capabilities.projectConnectors ||
+    (project.toolkit === 'posthog' && !capabilities.personalKeys?.includes('posthog'))
+  ) {
+    throw new Error('This project connection is not prepared on the server.')
+  }
+
+  await call('POST', `${teamPath(teamId)}/${encodeURIComponent(id)}/project`, project, {
+    retry: false,
+    noRedirect: true,
+    account,
+  })
+}
+
+export const catalogProjectChannels = {
+  'atlas:bindCatalogProject': (_event: unknown, ...input: Parameters<typeof bindCatalogProject>) =>
+    bindCatalogProject(...input),
 }
 
 export function removeCatalogConnection(teamId: string, id: string): Promise<void> {
