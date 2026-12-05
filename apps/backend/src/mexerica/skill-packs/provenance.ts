@@ -84,7 +84,14 @@ export type Provenance = {
   /** Moves the end of `opId`'s write as its lock is renewed. */
   extend: (scope: string, opId: string, names: string[], until: Date) => Promise<void>
   /** Settles what `opId` wrote, while still holding the locks; others' records are left alone. */
-  finish: (scope: string, opId: string, names: string[], origins: SkillOrigin[]) => Promise<void>
+  finish: (
+    scope: string,
+    opId: string,
+    names: string[],
+    origins: SkillOrigin[],
+    /** False when the locks lapsed during the write: then only the earlier mark can stand. */
+    heldThroughout: boolean,
+  ) => Promise<void>
   forget: (scope: string, names: string[]) => Promise<void>
   attach: (origins: SkillOrigin[]) => Promise<PackOrigin[]>
 }
@@ -133,7 +140,7 @@ export const provenance: Provenance = {
       }),
     )
   },
-  finish: async (scope, opId, names, origins) => {
+  finish: async (scope, opId, names, origins, heldThroughout) => {
     if (names.length === 0) return
     const stored = byName(origins, scope)
     const mine = (await findInstalls(scope, names)).filter((i) => i.write?.opId === opId)
@@ -141,7 +148,9 @@ export const provenance: Provenance = {
     if (mine.length === 0) return
     await packInstalls().bulkWrite(
       mine.map((install) => {
-        const settled = finishedInstall(install, stored.get(install.name), new Date())
+        const settled = heldThroughout
+          ? finishedInstall(install, stored.get(install.name), new Date())
+          : packInstallOf({ ...install, write: null }, stored.get(install.name))
         const filter = { _id: install._id, 'write.opId': opId }
 
         return settled

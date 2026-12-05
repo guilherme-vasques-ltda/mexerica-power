@@ -14,7 +14,7 @@ import type { PackOrigin, Provenance } from './provenance'
 
 export type LockTiming = { leaseMs: number; renewMs: number }
 
-export const LOCK_TIMING: LockTiming = { leaseMs: 2 * 60 * 1000, renewMs: 30 * 1000 }
+export const LOCK_TIMING: LockTiming = { leaseMs: 10 * 60 * 1000, renewMs: 30 * 1000 }
 
 type WriteDeps = {
   origins: (scope: string) => Promise<PackOrigin[]>
@@ -23,32 +23,46 @@ type WriteDeps = {
   timing?: LockTiming
 }
 
-/** Holds the named skills' locks until disposed; refuses when someone else holds one. */
+export type SkillHold = AsyncDisposable & {
+  /** Whether every lock was this holder's from the start until now. */
+  heldThroughout: () => Promise<boolean>
+}
+
+/**
+ * Holds the named skills' locks until disposed; refuses when someone else holds
+ * one. A renewal that finds a lock gone, or fails, ends the hold: nothing is
+ * renewed or extended after it, and `heldThroughout` answers false.
+ */
 export async function holdSkills(
   scope: string,
   names: string[],
   deps: Pick<WriteDeps, 'locks' | 'timing'>,
   onRenew: (until: Date) => Promise<void> = async () => {},
-): Promise<AsyncDisposable> {
+): Promise<SkillHold> {
   const { leaseMs, renewMs } = deps.timing ?? LOCK_TIMING
   const owner = randomUUID()
 
   if (!(await deps.locks.acquire(scope, names, owner, leaseMs))) throw skillsBusy()
+  let lost = false
   const renew = async () => {
+    if (lost) return
     try {
       const until = new Date(Date.now() + leaseMs)
 
-      await deps.locks.renew(scope, names, owner, leaseMs)
-      await onRenew(until)
+      lost = !(await deps.locks.renew(scope, names, owner, leaseMs))
+      if (!lost) await onRenew(until)
     } catch (error) {
+      lost = true
       logError('mexerica.skill_packs.lock_renew_failed', error)
     }
+    if (lost) clearInterval(timer)
   }
   const timer = setInterval(() => void renew(), renewMs)
 
   timer.unref()
 
   return {
+    heldThroughout: async () => !lost && (await deps.locks.owns(scope, names, owner)),
     [Symbol.asyncDispose]: async () => {
       clearInterval(timer)
       await deps.locks.release(scope, names, owner)
@@ -92,7 +106,9 @@ export async function writeAsPack<T>(
   try {
     return await write()
   } finally {
-    await deps.provenance.finish(scope, opId, names, await deps.origins(scope))
+    const owned = await _held.heldThroughout().catch(() => false)
+
+    await deps.provenance.finish(scope, opId, names, await deps.origins(scope), owned)
   }
 }
 
@@ -109,15 +125,19 @@ export async function holdPlainSkills(
 ): Promise<AsyncDisposable> {
   if (!enabled() || names.length === 0) return { [Symbol.asyncDispose]: async () => {} }
   const held = await holdSkills(scope, names, deps)
-  const managed = (await deps.origins(scope)).find((o) => o.packId && names.includes(o.name))
 
-  if (managed) {
+  try {
+    const managed = (await deps.origins(scope)).find((o) => o.packId && names.includes(o.name))
+
+    if (managed)
+      throw new AppError(
+        409,
+        'skill_pack_managed',
+        `${managed.name} came from a skill pack; update or remove it from Skill packs`,
+      )
+  } catch (error) {
     await held[Symbol.asyncDispose]()
-    throw new AppError(
-      409,
-      'skill_pack_managed',
-      `${managed.name} came from a skill pack; update or remove it from Skill packs`,
-    )
+    throw error
   }
 
   return held

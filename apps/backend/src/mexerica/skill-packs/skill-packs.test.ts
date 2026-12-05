@@ -88,12 +88,19 @@ function memoryLocks() {
       return true
     },
     renew: async (scope: string, names: string[], owner: string, ms: number) => {
-      for (const name of names) {
+      const mine = names.map((name) => held.get(installId(scope, name)))
+      const kept = mine.every((lock) => lock?.owner === owner && lock.until > Date.now())
+
+      for (const lock of mine) if (kept && lock) lock.until = Date.now() + ms
+
+      return kept
+    },
+    owns: async (scope: string, names: string[], owner: string) =>
+      names.every((name) => {
         const lock = held.get(installId(scope, name))
 
-        if (lock?.owner === owner) lock.until = Date.now() + ms
-      }
-    },
+        return lock?.owner === owner && lock.until > Date.now()
+      }),
     release: async (scope: string, names: string[], owner: string) => {
       for (const name of names) {
         const id = installId(scope, name)
@@ -136,13 +143,21 @@ function memoryProvenance() {
         })
       }
     },
-    finish: async (scope: string, opId: string, names: string[], origins: SkillOrigin[]) => {
+    finish: async (
+      scope: string,
+      opId: string,
+      names: string[],
+      origins: SkillOrigin[],
+      heldThroughout: boolean,
+    ) => {
       for (const name of names) {
         const id = installId(scope, name)
         const install = installs.get(id)
 
         if (install?.write?.opId !== opId) continue
-        const settled = finishedInstall(install, stored(origins, name), new Date())
+        const settled = heldThroughout
+          ? finishedInstall(install, stored(origins, name), new Date())
+          : packInstallOf({ ...install, write: null }, stored(origins, name))
 
         if (settled) installs.set(id, { ...install, ...settled, write: null })
         else installs.delete(id)
@@ -558,6 +573,66 @@ describe('skill packs', () => {
     await plain[Symbol.asyncDispose]()
     expect(d.locks.held.size).toBe(0)
     await holdPlainSkills('scope', ['fresh'], d, () => true).then((h) => h[Symbol.asyncDispose]())
+  })
+
+  test('a plain write whose check fails lets the skill go at once', async () => {
+    const d = deps()
+    const failing = {
+      ...d,
+      origins: async () => {
+        throw new Error('database unavailable')
+      },
+    }
+
+    await expect(holdPlainSkills('scope', ['fresh'], failing, () => true)).rejects.toThrow(
+      'database unavailable',
+    )
+    expect(await d.locks.acquire('scope', ['fresh'], 'someone', 1000)).toBe(true)
+  })
+
+  test('a pack write that loses its lock stops renewing and marks nothing it wrote', async () => {
+    let finish = () => {}
+    let reached = () => {}
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    const atGate = new Promise<void>((resolve) => {
+      reached = resolve
+    })
+    const d = { ...deps(), timing: { leaseMs: 1000, renewMs: 5 } }
+    const base = d.install
+
+    d.install = async (...args) => {
+      reached()
+      await gate
+
+      return base(...args)
+    }
+    const reviewId = await d.reviews.issue({
+      userId: USER,
+      scope: 'scope',
+      packId: 'test-pack',
+      kind: 'install',
+      commits: { fresh: SHA },
+    })
+    const first = installSkillPack(
+      'scope',
+      'test-pack',
+      { commitSha: SHA, names: ['fresh'], reviewId },
+      context,
+      d,
+    )
+
+    await atGate
+    d.locks.held.set(installId('scope', 'fresh'), { owner: 'someone', until: Date.now() + 60_000 })
+    const until = d.provenance.installs.get(installId('scope', 'fresh'))?.write?.until
+
+    await Bun.sleep(30)
+    expect(d.provenance.installs.get(installId('scope', 'fresh'))?.write?.until).toEqual(until)
+    finish()
+    await first
+    expect(d.provenance.installs.has(installId('scope', 'fresh'))).toBe(false)
+    expect(d.locks.held.get(installId('scope', 'fresh'))?.owner).toBe('someone')
   })
 
   test('a write longer than its lease renews it, and still marks what it stored', async () => {

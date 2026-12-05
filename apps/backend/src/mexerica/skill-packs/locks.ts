@@ -12,7 +12,9 @@ export type Locks = {
   /** Takes every name or none; false when another owner holds one. */
   acquire: (scope: string, names: string[], owner: string, ms: number) => Promise<boolean>
   /** Extends the owner's locks; a lock another owner took after a lapse is left alone. */
-  renew: (scope: string, names: string[], owner: string, ms: number) => Promise<void>
+  renew: (scope: string, names: string[], owner: string, ms: number) => Promise<boolean>
+  /** Whether the owner still holds every one of the locks. */
+  owns: (scope: string, names: string[], owner: string) => Promise<boolean>
   release: (scope: string, names: string[], owner: string) => Promise<void>
 }
 
@@ -59,10 +61,24 @@ export const locks: Locks = {
     return true
   },
   renew: async (scope, names, owner, ms) => {
-    await skillLocks().updateMany(
-      { _id: { $in: names.map((name) => installId(scope, name)) }, owner },
-      { $set: { until: new Date(Date.now() + ms) } },
+    const ids = [...new Set(names.map((name) => installId(scope, name)))]
+    const now = new Date()
+    const { matchedCount } = await skillLocks().updateMany(
+      { _id: { $in: ids }, owner, until: { $gt: now } },
+      { $set: { until: new Date(now.getTime() + ms) } },
     )
+
+    return matchedCount === ids.length
+  },
+  owns: async (scope, names, owner) => {
+    const ids = [...new Set(names.map((name) => installId(scope, name)))]
+    const held = await skillLocks().countDocuments({
+      _id: { $in: ids },
+      owner,
+      until: { $gt: new Date() },
+    })
+
+    return held === ids.length
   },
   release: async (scope, names, owner) => {
     if (names.length === 0) return
