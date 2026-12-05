@@ -26,6 +26,7 @@ import { importLocalSession } from '../agent/local-session-import'
 import { listLocalAgentSessions, validateLocalSessionSource } from './local-sessions'
 import { openExternal } from './open-external'
 import * as catalog from '../mexerica/composio-connections'
+import { messageQueueChannels } from '../mexerica/message-queue'
 import { readConnectionNames, renameConnection } from '../mexerica/connection-names'
 import { readConnectionPolicies, writeConnectionPolicy } from '../mexerica/connection-policies'
 import { readGmailAccounts, writeGmailAccount } from '../mexerica/gmail-accounts'
@@ -291,6 +292,7 @@ export const appChannels = {
   },
   'changelog:getState': () => getChangelogState(),
   ...updaterChannels,
+  ...messageQueueChannels,
 } as const
 
 // Avatar trust runs during render, so the renderer reads the endpoint synchronously.

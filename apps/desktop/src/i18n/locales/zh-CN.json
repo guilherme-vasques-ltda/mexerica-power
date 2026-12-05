@@ -4674,6 +4674,7 @@
   "Send into the running turn": "插入当前轮次",
   "Send message": "发送消息",
   "Send notifications to developer’s server": "将事件发送至开发者服务器",
+  "Send now: it enters the running turn and may interrupt the tool in progress": "立即发送：进入正在进行的回合，可能会中断正在运行的工具",
   "Send options": "发送选项",
   "Send response": "发送回复",
   "Send securely": "安全发送",

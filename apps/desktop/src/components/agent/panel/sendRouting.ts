@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { runtimeAllows } from '../../../lib/runtimeExecution.ts'
+import { queuesFirst } from '../../../mexerica/queue/queue-first.ts'
 
 import type { Message } from './model'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
@@ -13,6 +15,7 @@ export function routeSend(
 ): { steer: boolean; decisionReplyTo?: string } {
   const steer =
     mode !== 'queue' &&
+    !queuesFirst() &&
     runtimeAllows(runtimeState, 'steer') &&
     !runtimeAllows(runtimeState, 'reply') &&
     !turnKind &&

@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { ChatContextStatus } from '../../../mexerica/chat/ChatContextStatus'
+import { useSteersOnSend } from '../../../mexerica/queue/state'
 
 import { AttachmentChips } from './composerAttachments'
 import { ComposerEditor, ComposerSendControls, ComposerTools } from './composerControls'
@@ -118,6 +119,7 @@ export function Composer({
   )
   const hero = variant === 'hero'
   const agentSendBlock = runtimeControlSendBlock(runtimeControl)
+  const steersOnSend = useSteersOnSend(runtimeState)
   const ownAgentMenu = useState(false) // the banner can open it
   const [agentMenuOpen, setAgentMenuOpen] = agentMenu ?? ownAgentMenu
   const switchAgent =
@@ -274,9 +276,7 @@ export function Composer({
             )}
             <ComposerSendControls
               runtimeCanCancel={runtimeCanCancel}
-              canSteer={
-                runtimeAllows(runtimeState, 'steer') && !runtimeAllows(runtimeState, 'reply')
-              }
+              canSteer={steersOnSend}
               executing={executing}
               hero={hero}
               readOnly={readOnly}

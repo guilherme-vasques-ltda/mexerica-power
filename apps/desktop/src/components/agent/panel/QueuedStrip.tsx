@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Ban, CornerDownRight, Hourglass, ListPlus, LoaderCircle, X } from 'lucide-react'
 
 import { t } from '../../../i18n'
@@ -16,6 +17,7 @@ export function QueuedStrip({
   onSteer,
   canSteer = false,
   approval,
+  steerLabel = t('Send into the running turn'),
 }: {
   items: QueuedMessage[]
   onRemove: (queuedId: string) => void
@@ -25,6 +27,7 @@ export function QueuedStrip({
    *  declined; or they wait for someone this person asked to sign the agent in. Said here,
    *  beside what waits, not in the banner above the composer. */
   approval?: { status: 'pending' | 'denied'; text: string } | null
+  steerLabel?: string
 }) {
   if (items.length === 0 && !approval) return null
 
@@ -80,8 +83,8 @@ export function QueuedStrip({
                 onClick={() => onSteer(item.id)}
                 disabled={item.steering || !canSteer}
                 className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded text-tertiary transition-colors enabled:hover:bg-state-hover enabled:hover:text-main disabled:opacity-40"
-                title={t('Send into the running turn')}
-                aria-label={t('Send into the running turn')}
+                title={steerLabel}
+                aria-label={steerLabel}
               >
                 {item.steering ? (
                   <LoaderCircle className="h-3 w-3 animate-spin" strokeWidth={2.2} />

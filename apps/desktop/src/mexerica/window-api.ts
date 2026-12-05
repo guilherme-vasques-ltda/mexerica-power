@@ -11,6 +11,7 @@ import type {
   ConnectionRenameChange,
   NamedConnection,
 } from './connection-names'
+import type { QueueCapabilities } from './queue/contract'
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
@@ -26,4 +27,5 @@ export type MexericaWindowApi = {
   onCatalogConnectionDeepLink(cb: (payload: CatalogConnectionResult) => void): () => void
   atlasConnectionNames(target: ConnectionNameTarget): Promise<NamedConnection[] | null>
   atlasRenameConnection(target: ConnectionNameTarget, change: ConnectionRenameChange): Promise<void>
+  mexericaQueueCapabilities(): Promise<QueueCapabilities>
 }
