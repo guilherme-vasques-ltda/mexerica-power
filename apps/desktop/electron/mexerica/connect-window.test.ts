@@ -75,7 +75,12 @@ class FakeWindow extends EventEmitter {
   getContentBounds() {
     return { x: 0, y: 0, width: 520, height: 764 }
   }
+  destroyed = false
+  isDestroyed() {
+    return this.destroyed
+  }
   close() {
+    this.destroyed = true
     this.emit('closed')
   }
 }
@@ -164,12 +169,29 @@ test('the bar keeps the registrable domain whole and apart, in punycode, with a 
     loading: false,
     sub: 'accounts.',
     domain: 'google.com',
+    full: 'accounts.google.com',
     secure: true,
   })
   assert.deepEqual(barState('https://login.a.very.long.chain.of.names.example.co.uk/'), {
     loading: false,
     sub: 'login.a.very.long.chain.of.names.',
     domain: 'example.co.uk',
+    full: 'login.a.very.long.chain.of.names.example.co.uk',
+    secure: true,
+  })
+  // A name with the final DNS dot is split without it, and nothing is made up.
+  assert.deepEqual(barState('https://example.com./'), {
+    loading: false,
+    sub: '',
+    domain: 'example.com.',
+    full: 'example.com.',
+    secure: true,
+  })
+  assert.deepEqual(barState('https://www.example.com.:8443/'), {
+    loading: false,
+    sub: 'www.',
+    domain: 'example.com.:8443',
+    full: 'www.example.com.:8443',
     secure: true,
   })
   // A private suffix (anyone can own a name under it) counts as one: the owner's name is the domain.
@@ -180,9 +202,16 @@ test('the bar keeps the registrable domain whole and apart, in punycode, with a 
     loading: false,
     sub: '',
     domain: '127.0.0.1:8080',
+    full: '127.0.0.1:8080',
     secure: false,
   })
-  assert.deepEqual(barState('about:blank'), { loading: false, sub: '', domain: '', secure: false })
+  assert.deepEqual(barState('about:blank'), {
+    loading: false,
+    sub: '',
+    domain: '',
+    full: '',
+    secure: false,
+  })
 })
 
 const shownOn = (bar: FakeContents) =>
@@ -219,10 +248,28 @@ test('the bar names only a page on screen: while a navigation or redirect is pen
   assert.deepEqual(shownOn(bar), [
     { loading: true },
     { loading: true },
-    { loading: false, sub: 'connect.', domain: 'composio.dev', secure: true },
+    {
+      loading: false,
+      sub: 'connect.',
+      domain: 'composio.dev',
+      full: 'connect.composio.dev',
+      secure: true,
+    },
     { loading: true },
-    { loading: false, sub: 'accounts.', domain: 'google.com', secure: true },
-    { loading: false, sub: 'accounts.', domain: 'google.com', secure: true },
+    {
+      loading: false,
+      sub: 'accounts.',
+      domain: 'google.com',
+      full: 'accounts.google.com',
+      secure: true,
+    },
+    {
+      loading: false,
+      sub: 'accounts.',
+      domain: 'google.com',
+      full: 'accounts.google.com',
+      secure: true,
+    },
   ])
   win.close()
 })
@@ -238,7 +285,13 @@ test('a navigation that fails or stops leaves the bar on the page that stayed', 
   page.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false })
   page.emit('did-fail-load', {}, -3, 'ERR_ABORTED', 'https://frame.example/', false)
   page.emit('did-stop-loading')
-  const committed = { loading: false, sub: 'connect.', domain: 'composio.dev', secure: true }
+  const committed = {
+    loading: false,
+    sub: 'connect.',
+    domain: 'composio.dev',
+    full: 'connect.composio.dev',
+    secure: true,
+  }
 
   assert.deepEqual(shownOn(bar).slice(-5), [
     committed,
@@ -247,6 +300,27 @@ test('a navigation that fails or stops leaves the bar on the page that stayed', 
     { loading: true },
     committed,
   ])
+  win.close()
+})
+
+test('the bar grows to fit a long registrable domain; the page below moves down, never under it', async () => {
+  const {
+    win,
+    bar,
+    page,
+    views: [barView, pageView],
+  } = open()
+
+  bar.emit('page-title-updated', nav(''), 'height:90')
+  assert.equal(barView!.bounds.height, 90)
+  assert.deepEqual(pageView!.bounds, { x: 0, y: 90, width: 520, height: 764 - 90 })
+  bar.emit('page-title-updated', nav(''), 'height:9999')
+  assert.equal(barView!.bounds.height, 160)
+  bar.emit('page-title-updated', nav(''), 'height:10')
+  assert.equal(barView!.bounds.height, 44)
+  // The page's own title never reaches the bar.
+  page.emit('page-title-updated', nav(''), 'height:120')
+  assert.equal(barView!.bounds.height, 44)
   win.close()
 })
 
@@ -306,11 +380,19 @@ test('only the main frame return ends the flow; a frame or popup return does not
 })
 
 test('"Open in browser" in the bar ends the window with the browser; closing wipes both sessions', async () => {
-  const { done, bar, page } = open()
+  const {
+    done,
+    bar,
+    page,
+    views: [barView],
+  } = open()
 
   page.emit('page-title-updated', nav(''), 'open-in-browser')
   assert.equal(bar.closed, false)
   bar.emit('page-title-updated', nav(''), 'open-in-browser')
+  // A window on its way out is laid out no more (that hung Electron while it closed).
+  bar.emit('page-title-updated', nav(''), 'height:90')
+  assert.equal(barView!.bounds.height, 44)
   assert.deepEqual(await done, { browser: true })
   assert.equal(bar.closed && page.closed, true)
   assert.equal(bar.session.cleared && page.session.cleared, true)

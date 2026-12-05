@@ -10,7 +10,9 @@ import { t } from '../main/i18n.ts'
 export type ConnectWindowOutcome = { returned: string } | { browser: true } | null
 
 const BAR_HEIGHT = 44
+const BAR_MAX_HEIGHT = 160
 const BROWSER_SIGNAL = 'open-in-browser'
+const HEIGHT_SIGNAL = /^height:(\d+)$/
 
 /** What the window does with a page about to open in it: only https pages load there. */
 export function connectNavigation(
@@ -32,7 +34,7 @@ export function frameNavigation(url: string): 'allow' | 'block' {
 
 /** What the app's bar shows: the page being loaded, or the host of the page on screen. */
 export type BarState =
-  { loading: true } | { loading: false; sub: string; domain: string; secure: boolean }
+  { loading: true } | { loading: false; sub: string; domain: string; full: string; secure: boolean }
 
 /**
  * The bar's text for a page on screen: its host in punycode (a look-alike name shows as one), split
@@ -42,15 +44,19 @@ export type BarState =
 export function barState(url: string): BarState {
   const parsed = URL.parse(url)
 
-  if (!parsed?.hostname) return { loading: false, sub: '', domain: '', secure: false }
-  const { hostname } = parsed
-  const domain = getDomain(hostname, { allowPrivateDomains: true }) ?? hostname
+  if (!parsed?.hostname) return { loading: false, sub: '', domain: '', full: '', secure: false }
+  // A fully qualified name ends in a dot, which the suffix list does not count: split without it.
+  const dot = parsed.hostname.endsWith('.') ? '.' : ''
+  const hostname = parsed.hostname.slice(0, parsed.hostname.length - dot.length)
+  const found = getDomain(hostname, { allowPrivateDomains: true })
+  const domain = found && hostname.endsWith(found) ? found : hostname
   const port = parsed.port ? `:${parsed.port}` : ''
 
   return {
     loading: false,
     sub: hostname.slice(0, hostname.length - domain.length),
-    domain: domain + port,
+    domain: domain + dot + port,
+    full: parsed.host,
     secure: parsed.protocol === 'https:',
   }
 }
@@ -58,10 +64,10 @@ export function barState(url: string): BarState {
 const escape = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
 // The subdomain gives way first and is cut on its left, never the registrable domain; one too long
-// for the bar wraps onto a second line instead of being cut.
+// for a line wraps, and the bar grows to fit it (it reports its height in its own title).
 const barPage = () => {
   const html = `<!doctype html><meta charset="utf-8"><style>
-body{margin:0;height:${BAR_HEIGHT}px;display:flex;align-items:center;gap:8px;padding:0 12px;
+body{margin:0;min-height:${BAR_HEIGHT}px;display:flex;align-items:center;gap:8px;padding:6px 12px;
 font:13px system-ui,sans-serif;background:#f3f3f3;color:#222;border-bottom:1px solid #d6d6d6;
 box-sizing:border-box;user-select:none;overflow:hidden}
 @media (prefers-color-scheme:dark){body{background:#2a2a2a;color:#eee;border-color:#444}}
@@ -80,13 +86,16 @@ id="domain"></span>
 <span id="loading">${escape(t('Loading…'))}</span></span><button>${escape(t('Open in browser'))}</button>
 <script>
 const $=(id)=>document.getElementById(id)
-const fit=()=>{$('cut').hidden=$('sub').hidden||$('subText').offsetWidth<=$('sub').clientWidth}
+const fit=()=>{
+  $('cut').hidden=$('sub').hidden||$('subText').offsetWidth<=$('sub').clientWidth
+  if(document.title!=='${BROWSER_SIGNAL}')document.title='height:'+Math.ceil(document.body.getBoundingClientRect().height)
+}
 document.querySelector('button').onclick=()=>{document.title='${BROWSER_SIGNAL}'}
 window.show=(o)=>{
   $('loading').hidden=!o.loading;$('sub').hidden=o.loading;$('domain').hidden=o.loading
   $('lock').hidden=o.loading||!o.secure
   $('subText').textContent=o.loading?'':o.sub;$('domain').textContent=o.loading?'':o.domain
-  $('where').title=o.loading?'':o.sub+o.domain;fit()
+  $('where').title=o.loading?'':o.full;fit()
 }
 addEventListener('resize',fit)
 </script>`
@@ -141,6 +150,7 @@ export function openConnectWindow(
   const sessions = [closedSession(bar), closedSession(page)]
   let shown: BarState = { loading: true }
   let barReady = false
+  let barHeight = BAR_HEIGHT
   const render = (next: BarState) => {
     shown = next
     if (barReady)
@@ -150,10 +160,11 @@ export function openConnectWindow(
   // "Loading…", and one that fails or stops leaves the page that stayed.
   const show = (next: string) => render(barState(next))
   const layout = () => {
+    if (win.isDestroyed()) return
     const { width, height } = win.getContentBounds()
 
-    bar.setBounds({ x: 0, y: 0, width, height: BAR_HEIGHT })
-    page.setBounds({ x: 0, y: BAR_HEIGHT, width, height: Math.max(0, height - BAR_HEIGHT) })
+    bar.setBounds({ x: 0, y: 0, width, height: barHeight })
+    page.setBounds({ x: 0, y: barHeight, width, height: Math.max(0, height - barHeight) })
   }
 
   win.contentView.addChildView(bar)
@@ -166,7 +177,8 @@ export function openConnectWindow(
     const finish = (next: Exclude<ConnectWindowOutcome, null>) => {
       if (outcome !== null) return
       outcome = next
-      win.close()
+      // Not inside the event of a view about to be closed with the window.
+      setImmediate(() => win.close())
     }
     const guard = (event: { url: string; isMainFrame: boolean; preventDefault: () => void }) => {
       if (!event.isMainFrame) {
@@ -209,6 +221,12 @@ export function openConnectWindow(
     bar.webContents.on('page-title-updated', (event, title) => {
       event.preventDefault()
       if (title === BROWSER_SIGNAL) finish({ browser: true })
+      const needed = Number(HEIGHT_SIGNAL.exec(title)?.[1])
+
+      if (needed > 0 && outcome === null) {
+        barHeight = Math.min(BAR_MAX_HEIGHT, Math.max(BAR_HEIGHT, needed))
+        layout()
+      }
     })
     bar.webContents.on('did-finish-load', () => {
       barReady = true
