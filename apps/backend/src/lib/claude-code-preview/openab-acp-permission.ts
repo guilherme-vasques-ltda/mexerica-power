@@ -49,6 +49,9 @@ function parsePermissionRequest(params: unknown): OpenAbPermissionRequest | null
         typeof (toolCall as Record<string, unknown>).title === 'string'
           ? ((toolCall as Record<string, unknown>).title as string)
           : 'OpenAB tool request',
+      ...(typeof (toolCall as Record<string, unknown>).name === 'string'
+        ? { name: (toolCall as Record<string, unknown>).name as string }
+        : {}),
       ...((toolCall as Record<string, unknown>).rawInput === undefined
         ? {}
         : { rawInput: (toolCall as Record<string, unknown>).rawInput }),
