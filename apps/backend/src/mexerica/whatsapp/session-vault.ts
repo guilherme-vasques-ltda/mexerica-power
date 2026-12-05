@@ -40,6 +40,16 @@ export function sessionAccount(botId: string, generation: number): string {
 }
 
 /** A clear mark no writer's sequence reaches: the attempt's session is gone for good. */
+/**
+ * The other bot whose attempt spells the same account, if any: `a#2` is attempt 2 of `a` and
+ * attempt 0 of a bot named `a#2` (kept from before such ids were refused).
+ */
+export function accountTwin(botId: string, generation: number): string | null {
+  if (generation > 0) return sessionAccount(botId, generation)
+
+  return /^(.*)#[1-9]\d*$/.exec(botId)?.[1] ?? null
+}
+
 export const RETIRED_SEQ = Number.MAX_SAFE_INTEGER
 
 /** Deletes one attempt's session and refuses every later write to it, whatever its sequence. */

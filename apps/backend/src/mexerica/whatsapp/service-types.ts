@@ -1,5 +1,5 @@
 import { NUMBER_STATES } from './numbers'
-import { retireSession } from './session-vault'
+import { accountTwin, retireSession } from './session-vault'
 import { maskNumber } from './settings'
 
 import type { BridgeClient, BridgeDial, BridgeEvents } from './bridge-client'
@@ -99,9 +99,21 @@ export async function applyBridgeState(
     pairingUntil: null,
   })
 
-  if (next) await retireSession(deps.vault, number.botId, number.generation)
+  if (next) await retireOwnSession(deps, number.botId, number.generation)
 
   return next
+}
+
+/** Retires one attempt's session, unless a live number's attempt spells the same account. */
+export async function retireOwnSession(
+  deps: Pick<ServiceDeps, 'numbers' | 'vault'>,
+  botId: string,
+  generation: number,
+): Promise<void> {
+  const twin = accountTwin(botId, generation)
+
+  if (twin && (await deps.numbers.get(twin))) return
+  await retireSession(deps.vault, botId, generation)
 }
 
 /**
@@ -114,11 +126,11 @@ export async function turnOff(
   wipe: boolean,
   bridgeAway = false,
 ): Promise<void> {
-  await retireSession(deps.vault, number.botId, number.generation)
+  await retireOwnSession(deps, number.botId, number.generation)
   if (wipe) {
     // An interrupted pairing can leave an older attempt's rows; the record is kept until all go.
     for (let older = 0; older < number.generation; older++) {
-      await retireSession(deps.vault, number.botId, older)
+      await retireOwnSession(deps, number.botId, older)
     }
 
     return deps.numbers.remove(number.botId, number.generation)

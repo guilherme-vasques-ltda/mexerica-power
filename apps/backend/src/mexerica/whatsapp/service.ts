@@ -4,10 +4,10 @@ import {
   liveAttempt,
   PAIRING_WINDOW_MS,
   PairingFeed,
+  retireOwnSession,
   stopPending,
   turnOff,
 } from './service-types'
-import { retireSession } from './session-vault'
 
 import type { BridgeEvents } from './bridge-client'
 import type { WhatsappNumber } from './numbers'
@@ -77,7 +77,7 @@ export class WhatsappService {
 
     if (!updated) throw new BridgeError('changed', 'the number changed meanwhile')
     this.feed.forget(number.botId)
-    await retireSession(this.deps.vault, number.botId, number.generation)
+    await retireOwnSession(this.deps, number.botId, number.generation)
     await client.request('account.start', { account: number.botId, generation })
 
     return updated

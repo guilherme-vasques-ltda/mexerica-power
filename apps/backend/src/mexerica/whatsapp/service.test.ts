@@ -322,6 +322,26 @@ describe('WhatsApp service', () => {
     service.stop()
   })
 
+  test("retiring never clears an account that a live number's attempt also spells", async () => {
+    const { numbers, vault, alive, service } = await setup([
+      { botId: 'bot_a', state: 'off', generation: 1 },
+      { botId: 'bot_a#1', state: 'connected' },
+      { botId: 'bot_b', state: 'connected', generation: 2 },
+      { botId: 'bot_b#2', state: 'off' },
+    ])
+
+    await vault.write('bot_a#1', { creds: 'A' }, 1)
+    await vault.write('bot_b#2', { creds: 'B' }, 1)
+    alive.delete('bot_a')
+    alive.delete('bot_b#2')
+    await service.sweep()
+    expect(await numbers.get('bot_a')).toBeNull()
+    expect(await numbers.get('bot_b#2')).toBeNull()
+    expect(await vault.read('bot_a#1', ['creds'])).toEqual({ creds: 'A' })
+    expect(await vault.read('bot_b#2', ['creds'])).toEqual({ creds: 'B' })
+    service.stop()
+  })
+
   test('replaced by another connection (440): the session stays and the number waits to reconnect', async () => {
     const { bridge, numbers, vault, service } = await setup([
       { botId: 'bot_a', state: 'connected' },

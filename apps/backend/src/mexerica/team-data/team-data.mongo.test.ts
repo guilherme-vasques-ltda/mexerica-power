@@ -689,6 +689,50 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     })
   })
 
+  test("a person's leftover WhatsApp attempts go with the account while the team lives on", async () => {
+    const { owner, teamId } = await ownedTeam()
+    const other = await ownedTeam()
+    const bot = `bot-${owner}`
+    const now = Date.now()
+
+    await db()
+      .collection('agent_conversations')
+      .insertOne({ sessionId: bot, teamId, userId: owner })
+    await named('mexerica_whatsapp_numbers').insertMany([
+      // Retired before every attempt was cleared: a cut pairing left attempt 2.
+      { _id: bot, retired: true, generation: 4 },
+      // Kept from before ids with '#' were refused: its attempt 0 spells the bot's attempt 1.
+      {
+        _id: `${bot}#1`,
+        teamId: other.teamId,
+        ownerId: other.owner,
+        state: 'connected',
+        generation: 0,
+      },
+    ])
+    for (const account of [`${bot}#1`, `${bot}#2`])
+      await named('mexerica_whatsapp_sessions').insertOne({ _id: account, account, key: 'creds' })
+    await named('account_deletion_requests').insertOne({
+      _id: owner,
+      email: '',
+      requestedAt: new Date(now),
+      dueAt: new Date(now + TEAM_RETENTION_MS),
+      status: 'requested',
+      updatedAt: new Date(now),
+    })
+    await users().deleteOne({ _id: new ObjectId(owner) })
+
+    await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + DAY), entries)
+    expect(
+      (
+        await named('mexerica_whatsapp_sessions')
+          .find({ account: { $regex: `^${bot}` } })
+          .toArray()
+      ).map((row) => row.account),
+    ).toEqual([`${bot}#1`])
+    expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
+  })
+
   test("a big team's orphan names go in bounded batches", async () => {
     const { owner, teamId } = await ownedTeam()
     const orphan = new ObjectId().toHexString()

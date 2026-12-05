@@ -153,7 +153,8 @@ describe('WhatsApp routes', () => {
 
   test("a bot whose id has '#' never gets a number, since it would spell another bot's attempt", async () => {
     const { call, numbers } = setup()
-    const crafted = `/${team}/bots/${encodeURIComponent(`${bot}#1`)}`
+    const craftedId = `${bot}#1`
+    const crafted = `/${team}/bots/${encodeURIComponent(craftedId)}`
 
     expect((await call('GET', crafted)).status).toBe(404)
     expect((await call('POST', `${crafted}/pair`)).status).toBe(404)
