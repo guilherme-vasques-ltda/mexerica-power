@@ -17,7 +17,7 @@ import { requireAuth } from '@/middleware/auth'
 import { agent } from '@/routes/agent/router'
 
 import { createMessageQueueRoutes, messageQueueCapabilities } from './message-queue-routes'
-import { reorderEntries, sentBy } from './message-queue-store'
+import { REORDER_MAX_ITEMS, reorderEntries, sentBy } from './message-queue-store'
 
 import type { MessageQueueFlags } from './message-queue-routes'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -127,4 +127,17 @@ test('a body that is not JSON is a 400 and changes nothing', async () => {
 
   expect(bad.status).toBe(400)
   expect(await ids()).toEqual(['a', 'b'])
+})
+
+test('a queue over the budget is refused with 413 and left untouched', async () => {
+  await park(
+    ...Array.from({ length: REORDER_MAX_ITEMS + 1 }, (_, index) => chat(`m${index}`, `${index}`)),
+  )
+  const before = await ids()
+  const response = await call(`/conversations/${SESSION}/mexerica-queue/order`, 'POST', {
+    ids: ['m1', 'm0'],
+  })
+
+  expect(response.status).toBe(413)
+  expect(await ids()).toEqual(before)
 })

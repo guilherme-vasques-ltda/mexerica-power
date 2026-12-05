@@ -1,5 +1,7 @@
 // The chat's message queue as Mexerica runs it (MEP-162): a sender reorders
 // their own waiting messages. The queue itself stays the one in pending-messages.
+import { createHash } from 'node:crypto'
+
 import { config } from '@/config'
 import { TRANSCRIPT_SOURCES } from '@/lib/agent/pending-message-types'
 import { localQueues, pendingKey } from '@/lib/agent/pending-messages'
@@ -10,7 +12,7 @@ import type { Redis } from 'ioredis'
 
 /** Sources a person sends themselves: theirs to reorder. */
 export const PERSON_SOURCES = new Set(['app', 'mcp'])
-const REWRITE_TRIES = 5
+const REWRITE_TRIES = 3
 
 type Entry = { raw: string; message: PendingUserMessage | null }
 
@@ -75,19 +77,52 @@ export function reorderEntries<T extends { message: PendingUserMessage | null }>
 
 type Rewrite<R> = { entries: Entry[]; result: R } | { result: R }
 
+/** A queue past these is not reordered: it is refused untouched before it is read. */
+export const REORDER_MAX_ITEMS = 200
+export const REORDER_MAX_BYTES = 4 * 1024 * 1024
+
+/** Why a rewrite did not happen: the queue could not be read, or it is over the budget. */
+export type RewriteRefusal = 'unavailable' | 'too_large'
+
+// Matches Redis's redis.sha1hex to compare entries without sending them; not a security use.
+// eslint-disable-next-line sonarjs/hashing
+const sha1 = (raw: string) => createHash('sha1').update(raw, 'utf8').digest('hex')
+
+/** Whether the queue is within the budget, or null when Redis cannot say. */
+async function queueBudget(key: string): Promise<boolean | null> {
+  try {
+    const read = await withRedis((c) =>
+      Promise.all([c.llen(key), c.call('MEMORY', 'USAGE', key, 'SAMPLES', '0')]),
+    )
+
+    if (!read) return null
+    const [length, bytes] = read
+
+    if (typeof length !== 'number' || !(typeof bytes === 'number' || bytes === null)) return null
+
+    return length <= REORDER_MAX_ITEMS && (bytes ?? 0) <= REORDER_MAX_BYTES
+  } catch {
+    return null
+  }
+}
+
 /**
- * Rewrites a session's queue in one step. On Redis the new list is written only
- * while the queue is still the one read, so a message that started or arrived in
- * between is never lost or run twice; the rewrite is then tried again on the new list.
+ * Rewrites a session's queue in one step. On Redis the list is checked against
+ * the budget before it is read, and the new order is written only while the
+ * queue is still the one read (compared by hash, so only the order travels):
+ * a message that started or arrived in between is never lost or run twice. A
+ * write whose answer was lost is confirmed by reading the queue again.
  */
 async function rewriteQueue<R>(
   queue: QueueOwner,
   rewrite: (entries: Entry[]) => Rewrite<R>,
-): Promise<R | null> {
+): Promise<{ result: R } | RewriteRefusal> {
   const key = pendingKey(queue.userId, queue.sessionId)
 
   if (!config.redis.enabled) {
     const local = localQueues.get(key) ?? []
+
+    if (local.length > REORDER_MAX_ITEMS) return 'too_large'
     const outcome = rewrite(local.map((message) => ({ raw: '', message })))
 
     if ('entries' in outcome)
@@ -96,16 +131,23 @@ async function rewriteQueue<R>(
         outcome.entries.flatMap((entry) => (entry.message ? [entry.message] : [])),
       )
 
-    return outcome.result
+    return { result: outcome.result }
   }
   for (let attempt = 0; attempt < REWRITE_TRIES; attempt++) {
-    const raw = await tryRedis((c) => c.lrange(key, 0, -1))
+    const within = await queueBudget(key)
 
-    if (!Array.isArray(raw)) return null
-    const outcome = rewrite(raw.map((value) => ({ raw: value, message: parse(value) })))
+    if (within === null) return 'unavailable'
+    if (!within) return 'too_large'
+    const raw = await tryRedis((c) => c.lrange(key, 0, REORDER_MAX_ITEMS))
 
-    if (!('entries' in outcome)) return outcome.result
-    const next = outcome.entries.map((entry) => entry.raw)
+    if (!Array.isArray(raw)) return 'unavailable'
+    if (raw.length > REORDER_MAX_ITEMS) return 'too_large'
+    const entries = raw.map((value) => ({ raw: value, message: parse(value) }))
+    const outcome = rewrite(entries)
+
+    if (!('entries' in outcome)) return { result: outcome.result }
+    const place = new Map(entries.map((entry, index) => [entry, index + 1]))
+    const order = outcome.entries.map((entry) => String(place.get(entry) ?? 0))
     const written = await tryRedis((c) =>
       c.eval(
         `
@@ -113,35 +155,48 @@ async function rewriteQueue<R>(
           local count = tonumber(ARGV[1])
           if #current ~= count then return 0 end
           for i = 1, count do
-            if current[i] ~= ARGV[i + 1] then return 0 end
+            if redis.sha1hex(current[i]) ~= ARGV[i + 1] then return 0 end
+          end
+          local next = {}
+          for i = count + 2, #ARGV do
+            local entry = current[tonumber(ARGV[i])]
+            if not entry then return 0 end
+            next[#next + 1] = entry
           end
           redis.call('DEL', KEYS[1])
-          for i = count + 2, #ARGV do
-            redis.call('RPUSH', KEYS[1], ARGV[i])
-          end
+          for i = 1, #next do redis.call('RPUSH', KEYS[1], next[i]) end
           return 1
         `,
         1,
         key,
         String(raw.length),
-        ...raw,
-        ...next,
+        ...raw.map(sha1),
+        ...order,
       ),
     )
 
-    if (written === 1) return outcome.result
-    if (written === null) return null
+    if (written === 1) return { result: outcome.result }
+    if (written === null) {
+      const after = await tryRedis((c) => c.lrange(key, 0, REORDER_MAX_ITEMS))
+      const expected = outcome.entries.map((entry) => entry.raw)
+
+      return Array.isArray(after) &&
+        after.length === expected.length &&
+        after.every((value, index) => value === expected[index])
+        ? { result: outcome.result }
+        : 'unavailable'
+    }
   }
 
-  return null
+  return 'unavailable'
 }
 
-/** Puts the sender's waiting messages in the order of `ids`. Their new order, or null when unavailable. */
+/** Puts the sender's waiting messages in the order of `ids`: their new order, or why it was refused. */
 export async function reorderOwnQueued(
   queue: QueueOwner,
   userId: string,
   ids: string[],
-): Promise<string[] | null> {
+): Promise<{ result: string[] } | RewriteRefusal> {
   const mine = sentBy(queue.userId, userId)
 
   return await rewriteQueue(queue, (entries) => {

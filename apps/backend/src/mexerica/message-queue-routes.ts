@@ -36,6 +36,14 @@ function unreadable(): never {
   throw new AppError(503, 'message_queue_unavailable', 'The queue could not be read. Try again.')
 }
 
+function tooLarge(): never {
+  throw new AppError(
+    413,
+    'message_queue_too_large',
+    'This queue is too long to reorder. Remove some messages and try again.',
+  )
+}
+
 /** The JSON body; an empty body is undefined, and a body that is not JSON a 400. */
 async function json(c: Context): Promise<unknown> {
   const text = await c.req.text()
@@ -86,9 +94,10 @@ export function createMessageQueueRoutes(
       ids,
     )
 
-    if (!order) unreadable()
+    if (order === 'too_large') tooLarge()
+    if (order === 'unavailable') unreadable()
 
-    return c.json({ ok: true, ids: order })
+    return c.json({ ok: true, ids: order.result })
   })
 
   return app
