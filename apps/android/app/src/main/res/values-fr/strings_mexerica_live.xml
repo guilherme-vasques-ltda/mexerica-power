@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_error_key_missing">Enregistrez une clé valide pour ce fournisseur dans Réglages &gt; Voix.</string>
+    <string name="mexerica_live_error_key_invalid">Le fournisseur n’a pas accepté votre clé. Vérifiez-la dans Réglages &gt; Voix.</string>
+    <string name="mexerica_live_error_model">Ce modèle n’est pas disponible sur votre compte. Choisissez-en un autre dans Réglages &gt; Voix.</string>
+    <string name="mexerica_live_error_voice">Cette voix n’est pas disponible. Choisissez-en une autre dans Réglages &gt; Voix.</string>
+    <string name="mexerica_live_error_calls_limited">Trop d’appels pour l’instant. Réessayez plus tard.</string>
+    <string name="mexerica_live_error_provider_limited">Le fournisseur est occupé ou votre crédit est épuisé. Réessayez plus tard.</string>
+    <string name="mexerica_live_error_unreachable">Impossible de joindre le fournisseur de voix. Réessayez.</string>
+    <string name="mexerica_live_error_no_model">Votre compte n’a aucun modèle pour les appels en direct.</string>
+    <string name="mexerica_live_error_not_available">Les appels en direct ne sont pas disponibles sur ce serveur.</string>
+    <string name="mexerica_live_error_consent">Autorisez le partage avec l’IA dans Réglages pour appeler.</string>
+    <string name="mexerica_live_error_failed">Impossible de lancer l’appel. Réessayez.</string>
+    <string name="mexerica_live_title">En direct</string>
+    <string name="mexerica_live_help">Parlez à votre bot pendant un appel. La voix transmet vos demandes au bot et vous dit ses réponses.</string>
+    <string name="mexerica_live_cost">L’aperçu et les appels sont facturés sur votre propre clé.</string>
+    <string name="mexerica_live_no_key">Pour appeler votre bot, enregistrez une clé valide d’un fournisseur qui prend en charge les appels.</string>
+    <string name="mexerica_live_provider">Fournisseur</string>
+    <string name="mexerica_live_model">Modèle</string>
+    <string name="mexerica_live_voice">Voix</string>
+    <string name="mexerica_live_preview">Écouter un aperçu</string>
+    <string name="mexerica_live_preview_stop">Arrêter l’aperçu</string>
+    <string name="mexerica_live_loading">Chargement…</string>
+</resources>

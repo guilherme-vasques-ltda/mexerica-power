@@ -15,6 +15,12 @@ export const VOICE_IMPLEMENTED: {
   stt: readonly VoiceProvider[]
 } = { call: [], keys: VOICE_PROVIDERS, realtime: [], tts: VOICE_PROVIDERS, stt: [] }
 
+/**
+ * Providers whose live models and voices this build can list and preview, behind the live switch.
+ * Not in the offer: no app sees live voice until the server can carry a call itself.
+ */
+export const VOICE_LIVE_PROVIDERS: readonly VoiceProvider[] = ['openai']
+
 export type VoiceCapabilities = {
   version: 1
   call: VoiceEngine[]

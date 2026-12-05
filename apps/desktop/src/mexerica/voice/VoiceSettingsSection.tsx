@@ -2,6 +2,7 @@ import { t } from '../../i18n'
 import { SectionHeader } from '../../views/settings/shared'
 
 import { keysOnlyToRemove } from './contract'
+import { LiveCallSetting } from './LiveCallSetting'
 import { ReadAloudSetting } from './ReadAloudSetting'
 import { useSavedVoiceKeys, useVoiceCapabilities, useVoiceKeys } from './use-voice'
 import { SavedVoiceKeys, VoiceKeys } from './VoiceKeys'
@@ -44,6 +45,7 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
           )}
         </p>
       )}
+      <LiveCallSetting userId={userId} voice={voice} keys={keys} />
       <ReadAloudSetting userId={userId} providers={voice.tts} keys={keys} />
       <VoiceKeys userId={userId} providers={voice.keys} />
       {removable}

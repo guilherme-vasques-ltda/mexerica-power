@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_error_key_missing">บันทึกคีย์ที่ใช้งานได้ของผู้ให้บริการนี้ในการตั้งค่า &gt; เสียง</string>
+    <string name="mexerica_live_error_key_invalid">ผู้ให้บริการไม่ยอมรับคีย์ของคุณ ตรวจสอบได้ที่การตั้งค่า &gt; เสียง</string>
+    <string name="mexerica_live_error_model">โมเดลนี้ใช้ไม่ได้กับบัญชีของคุณ เลือกโมเดลอื่นในการตั้งค่า &gt; เสียง</string>
+    <string name="mexerica_live_error_voice">เสียงนี้ใช้ไม่ได้ เลือกเสียงอื่นในการตั้งค่า &gt; เสียง</string>
+    <string name="mexerica_live_error_calls_limited">มีการโทรมากเกินไปในตอนนี้ ลองใหม่ภายหลัง</string>
+    <string name="mexerica_live_error_provider_limited">ผู้ให้บริการไม่ว่างหรือเครดิตของคุณหมด ลองใหม่ภายหลัง</string>
+    <string name="mexerica_live_error_unreachable">ติดต่อผู้ให้บริการเสียงไม่ได้ ลองอีกครั้ง</string>
+    <string name="mexerica_live_error_no_model">บัญชีของคุณไม่มีโมเดลสำหรับการโทรสด</string>
+    <string name="mexerica_live_error_not_available">เซิร์ฟเวอร์นี้ไม่รองรับการโทรสด</string>
+    <string name="mexerica_live_error_consent">อนุญาตการแชร์กับ AI ในการตั้งค่าเพื่อโทร</string>
+    <string name="mexerica_live_error_failed">เริ่มการโทรไม่ได้ ลองอีกครั้ง</string>
+    <string name="mexerica_live_title">สด</string>
+    <string name="mexerica_live_help">คุยกับบอตผ่านการโทร เสียงจะส่งคำขอของคุณไปให้บอตและบอกคำตอบให้คุณฟัง</string>
+    <string name="mexerica_live_cost">การฟังตัวอย่างและการโทรคิดค่าใช้จ่ายกับคีย์ของคุณเอง</string>
+    <string name="mexerica_live_no_key">หากต้องการโทรหาบอต ให้บันทึกคีย์ที่ใช้งานได้ของผู้ให้บริการที่รองรับการโทร</string>
+    <string name="mexerica_live_provider">ผู้ให้บริการ</string>
+    <string name="mexerica_live_model">โมเดล</string>
+    <string name="mexerica_live_voice">เสียง</string>
+    <string name="mexerica_live_preview">ฟังตัวอย่าง</string>
+    <string name="mexerica_live_preview_stop">หยุดตัวอย่าง</string>
+    <string name="mexerica_live_loading">กำลังโหลด…</string>
+</resources>

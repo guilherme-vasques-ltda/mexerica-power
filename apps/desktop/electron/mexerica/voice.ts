@@ -56,7 +56,7 @@ export async function readVoiceCapabilities() {
 
 const keyPath = (provider: VoiceProvider) => `/mexerica-voice/keys/${encodeURIComponent(provider)}`
 
-const INSECURE_SERVER =
+export const INSECURE_SERVER =
   'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.'
 
 const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
@@ -74,6 +74,20 @@ const VOICE_ERRORS: Record<string, string> = {
   voice_provider_limited: 'The provider is limiting requests; wait a few minutes and try again',
   voice_provider_unreachable: 'Could not reach the voice provider',
   voice_speech_limited: 'Too many read-aloud requests; try again later',
+  voice_calls_limited: 'Too many calls in the last hour; try again later',
+  voice_model_unavailable: 'This model is not available for calls with your key',
+  voice_voice_unavailable: 'This voice is not available',
+  voice_no_realtime_model: 'Your key has no model for calls',
+}
+
+/** The error a refused voice request shows: only a known code, never the body. */
+export function voiceErrorFor(status: number, answer: unknown) {
+  const code = (answer as { error?: { code?: unknown } } | null)?.error?.code
+  const known = typeof code === 'string' ? VOICE_ERRORS[code] : undefined
+
+  return known
+    ? buildAtlasError(known, code as string)
+    : buildAtlasError('Could not reach the server; try again', unknownVoiceFailure(status))
 }
 
 /**
@@ -81,7 +95,7 @@ const VOICE_ERRORS: Record<string, string> = {
  * Only a known error code reaches the window, never the body. Seeing and removing one's own keys
  * sends no notice: they need no AI sharing consent.
  */
-async function voiceRequest(
+export async function voiceRequest(
   method: string,
   path: string,
   body?: unknown,
@@ -118,14 +132,7 @@ async function voiceRequest(
   // A proxy page answering 200 is not the server's answer: only the status it promises counts.
   if (res.ok && expectStatus !== undefined && res.status !== expectStatus)
     throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
-  if (!res.ok) {
-    const code = (answer as { error?: { code?: unknown } } | null)?.error?.code
-    const known = typeof code === 'string' ? VOICE_ERRORS[code] : undefined
-
-    throw known
-      ? buildAtlasError(known, code as string)
-      : buildAtlasError('Could not reach the server; try again', unknownVoiceFailure(res.status))
-  }
+  if (!res.ok) throw voiceErrorFor(res.status, answer)
 
   return answer
 }

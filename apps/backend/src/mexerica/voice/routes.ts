@@ -12,10 +12,13 @@ import { requireAuth } from '@/middleware/auth/core'
 import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
+import { openProviderSocket } from './provider-socket'
+import { mountRealtimeRoutes } from './realtime-routes'
 import { speechText, synthesize } from './speech'
 
 import type { VoiceProvider } from './capabilities'
 import type { Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
+import type { OpenProviderSocket } from './provider-socket'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -68,6 +71,8 @@ export type VoiceRouteDeps = {
   /** The same sealer and key as the personal Google and Linear credentials. */
   sealer: VoiceKeySealer
   upstream: Upstream
+  /** Live voice is spoken over the provider's socket, opened with the person's key. */
+  openProviderSocket: OpenProviderSocket
   now: () => Date
   consented: VoiceConsent
   /** An account being deleted keeps no voice key, even one saved while the request was made. */
@@ -85,6 +90,7 @@ const defaultDeps = (): VoiceRouteDeps => ({
   store: mongoVoiceKeyStore(),
   sealer: { seal: encryptLinearSecret, open: decryptLinearSecret },
   upstream: fetch,
+  openProviderSocket,
   now: () => new Date(),
   consented: savedConsent,
   deletionPending: accountDeletionPending,
@@ -145,6 +151,7 @@ export function createMexericaVoiceRoutes(
 
   app.use('/keys/*', refuseWhileDeleting)
   app.use('/speech', refuseWhileDeleting)
+  app.use('/realtime/*', refuseWhileDeleting)
 
   app.get('/capabilities', (c) => {
     const voice = voiceCapabilities(
@@ -242,6 +249,8 @@ export function createMexericaVoiceRoutes(
 
     return c.body(audio.body, 200, { 'Content-Type': audio.type, 'Cache-Control': 'no-store' })
   })
+
+  mountRealtimeRoutes(app, settings, deps)
 
   return app
 }

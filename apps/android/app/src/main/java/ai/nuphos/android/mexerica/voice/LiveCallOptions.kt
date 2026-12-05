@@ -1,0 +1,84 @@
+package ai.nuphos.android.mexerica.voice
+
+import ai.nuphos.android.R
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+private val MODEL_ID = Regex("^[A-Za-z0-9._:-]{1,100}$")
+
+private fun root(body: String) = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject
+
+private fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+private fun JsonObject.strings(key: String) = (this[key] as? JsonArray).orEmpty()
+    .mapNotNull { (it as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content?.takeIf(String::isNotEmpty) }
+
+/** What `GET /mexerica-voice/realtime/:provider/options` answers: models newest first and the voices. */
+data class LiveCallOptions(
+    val provider: String,
+    val models: List<String>,
+    val defaultModel: String,
+    val voices: List<String>,
+    val defaultVoice: String,
+) {
+    /** The saved model while the account still has it; otherwise the server's default. */
+    fun model(saved: String?): String = saved?.takeIf(models::contains) ?: defaultModel
+
+    fun voice(saved: String?): String = saved?.takeIf(voices::contains) ?: defaultVoice
+
+    companion object {
+        const val OPENAI = "openai"
+
+        fun parse(body: String): LiveCallOptions? {
+            val options = root(body)?.get("options") as? JsonObject ?: return null
+            val provider = options.text("provider")?.takeIf(VoiceCapabilities.PROVIDERS::contains) ?: return null
+            val models = options.strings("models").filter(MODEL_ID::matches).distinct()
+            val voices = options.strings("voices").filter(MODEL_ID::matches).distinct()
+            if (models.isEmpty() || voices.isEmpty()) return null
+            val defaultModel = options.text("defaultModel")?.takeIf(models::contains) ?: models.first()
+            val defaultVoice = options.text("defaultVoice")?.takeIf(voices::contains) ?: voices.first()
+            return LiveCallOptions(provider, models, defaultModel, voices, defaultVoice)
+        }
+    }
+}
+
+/** Why live options or a preview could not be had, as the app says it; never what a provider said. */
+enum class LiveCallProblem {
+    KeyMissing, KeyInvalid, ModelUnavailable, VoiceUnavailable, CallsLimited, ProviderLimited,
+    ProviderUnreachable, NoRealtimeModel, NotAvailable, ConsentRequired, Failed;
+
+    companion object {
+        fun of(code: String?): LiveCallProblem = when (code) {
+            "voice_key_missing" -> KeyMissing
+            "voice_key_invalid" -> KeyInvalid
+            "voice_model_unavailable" -> ModelUnavailable
+            "voice_voice_unavailable" -> VoiceUnavailable
+            "voice_calls_limited" -> CallsLimited
+            "voice_provider_limited" -> ProviderLimited
+            "voice_provider_unreachable" -> ProviderUnreachable
+            "voice_no_realtime_model" -> NoRealtimeModel
+            "not_found", "voice_insecure_server" -> NotAvailable
+            "ai_consent_required" -> ConsentRequired
+            else -> Failed
+        }
+
+        fun of(error: Throwable): LiveCallProblem =
+            (error as? VoiceApi.Refused)?.let { of(it.code) } ?: if (error is java.io.IOException) ProviderUnreachable else Failed
+    }
+}
+
+internal fun problemText(problem: LiveCallProblem): Int = when (problem) {
+    LiveCallProblem.KeyMissing -> R.string.mexerica_live_error_key_missing
+    LiveCallProblem.KeyInvalid -> R.string.mexerica_live_error_key_invalid
+    LiveCallProblem.ModelUnavailable -> R.string.mexerica_live_error_model
+    LiveCallProblem.VoiceUnavailable -> R.string.mexerica_live_error_voice
+    LiveCallProblem.CallsLimited -> R.string.mexerica_live_error_calls_limited
+    LiveCallProblem.ProviderLimited -> R.string.mexerica_live_error_provider_limited
+    LiveCallProblem.ProviderUnreachable -> R.string.mexerica_live_error_unreachable
+    LiveCallProblem.NoRealtimeModel -> R.string.mexerica_live_error_no_model
+    LiveCallProblem.NotAvailable -> R.string.mexerica_live_error_not_available
+    LiveCallProblem.ConsentRequired -> R.string.mexerica_live_error_consent
+    LiveCallProblem.Failed -> R.string.mexerica_live_error_failed
+}

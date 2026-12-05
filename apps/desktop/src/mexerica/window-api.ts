@@ -29,6 +29,7 @@ import type {
 } from './skill-packs/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
+import type { RealtimeOptions } from './voice/realtime-contract'
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
@@ -68,6 +69,13 @@ export type MexericaWindowApi = {
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
   mexericaStopSpeaking(requestId: string): Promise<void>
   mexericaReadingStarted(): Promise<void>
+  mexericaLiveCallOptions(provider: VoiceProvider): Promise<RealtimeOptions>
+  mexericaLiveCallPreview(
+    provider: VoiceProvider,
+    voice: string,
+    language: string,
+    model?: string,
+  ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
   onMexericaStopReading(cb: () => void): () => void
   mexericaStorageCapabilities(): Promise<StorageCapabilities>
   mexericaStorageQuota(): Promise<StorageQuota | null>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_error_key_missing">请在“设置 &gt; 语音”中保存此提供商的有效密钥。</string>
+    <string name="mexerica_live_error_key_invalid">提供商未接受你的密钥。请在“设置 &gt; 语音”中检查。</string>
+    <string name="mexerica_live_error_model">你的账户无法使用此模型。请在“设置 &gt; 语音”中选择其他模型。</string>
+    <string name="mexerica_live_error_voice">此声音不可用。请在“设置 &gt; 语音”中选择其他声音。</string>
+    <string name="mexerica_live_error_calls_limited">目前通话过多。请稍后再试。</string>
+    <string name="mexerica_live_error_provider_limited">提供商繁忙或你的额度已用完。请稍后再试。</string>
+    <string name="mexerica_live_error_unreachable">无法连接语音提供商。请重试。</string>
+    <string name="mexerica_live_error_no_model">你的账户没有可用于实时通话的模型。</string>
+    <string name="mexerica_live_error_not_available">此服务器不支持实时通话。</string>
+    <string name="mexerica_live_error_consent">请在设置中允许与 AI 共享后再通话。</string>
+    <string name="mexerica_live_error_failed">无法开始通话。请重试。</string>
+    <string name="mexerica_live_title">实时</string>
+    <string name="mexerica_live_help">通过通话与你的机器人交谈。语音会把你的请求转给机器人，并告诉你它的回答。</string>
+    <string name="mexerica_live_cost">试听和通话费用由你自己的密钥支付。</string>
+    <string name="mexerica_live_no_key">要呼叫机器人，请保存支持通话的提供商的有效密钥。</string>
+    <string name="mexerica_live_provider">提供商</string>
+    <string name="mexerica_live_model">模型</string>
+    <string name="mexerica_live_voice">声音</string>
+    <string name="mexerica_live_preview">试听</string>
+    <string name="mexerica_live_preview_stop">停止试听</string>
+    <string name="mexerica_live_loading">正在加载…</string>
+</resources>
