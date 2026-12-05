@@ -483,9 +483,9 @@ enum MexericaChatConnect {
     }
 
     /// Reads how one Bot's permissions name the server (`reader`: this chat's Bot, or the first offered).
-    /// Nil when they do not list it: it cannot be enabled from the chat. With no Bot to read, its plain key.
+    /// Nil when they do not list it, or when there is no Bot to read: it cannot be enabled from the chat.
     static func chooseMcp(server: Server, teamId: String, _ mcp: McpServer, reader: String?) async throws -> McpChoice? {
-        guard let reader else { return McpChoice(server: mcp, key: mcpConnectionKey(mcp.id), unclassified: false) }
+        guard let reader else { return nil }
         guard let entry = try await server.policies(teamId: teamId, botId: reader)?.first(where: { isMcpConnection(of: mcp.id, $0.connection) })
         else { return nil }
         return McpChoice(server: mcp, key: entry.connection, unclassified: entry.applicableEffects.isEmpty)

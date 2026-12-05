@@ -323,9 +323,8 @@ enum MexericaChatConnectTests {
         check((try? await Connect.chooseMcp(server: server, teamId: "t", homelab, reader: "bot-a")) == .some(nil),
               "a server the permissions do not list cannot be enabled from the chat")
         server = FakeServer()
-        check((try? await Connect.chooseMcp(server: server, teamId: "t", homelab, reader: nil))
-              == .some(.init(server: homelab, key: "mcp:\(mcpId)", unclassified: false)) && server.requests.isEmpty,
-              "with no Bot to read, its plain key")
+        check((try? await Connect.chooseMcp(server: server, teamId: "t", homelab, reader: nil)) == .some(nil) && server.requests.isEmpty,
+              "with no Bot to read, the key is not guessed: it cannot be enabled from the chat")
 
         // A server whose actions are not classified: all of them, only with consent.
         let unclassifiedKey = "mcp:\(mcpId):\(profile)"
