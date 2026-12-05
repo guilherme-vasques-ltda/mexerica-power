@@ -46,9 +46,24 @@ and each attempt keeps its own session.
 | server → bridge | `account.pairingCode`                             | 8-character code for a phone number                     |
 | server → bridge | `account.logout`                                  | unlink the device and clear the session                 |
 | server → bridge | `message.send`                                    | one text (≤ 4096 chars) to one chat, optionally quoting |
+| server → bridge | `account.media`                                   | audio/video types the server may ask for (none default) |
+| server → bridge | `media.upload`                                    | download one allowed media and PUT it to a signed https |
 | server → bridge | `stats`                                           | memory and account states                               |
 | bridge → server | `auth.read`, `auth.write`, `auth.clear`           | session values                                          |
 | bridge → server | `account.qr`, `account.state`, `message.received` | events                                                  |
+
+### Media for transcription
+
+`message.received` carries `media: {type, seconds, bytes, mimetype}` for an audio
+(voice notes included) or a video; `kind` stays `other`. Nothing is downloaded.
+Only for the types the server set with `account.media` does the bridge keep the
+message reference, in memory, for 15 minutes and at most 500 of them. On
+`media.upload` it downloads that one media in memory, refuses more than
+`maxBytes`, and PUTs it once to the signed https address the server got from its
+provider; the address and the bytes are never logged or written to disk. A
+stopped number, another attempt or a type turned off forgets what was kept. The
+`hello` answer lists `features: ["media.upload"]`; an older bridge does not, and
+the server then offers no transcription.
 
 ## Run
 

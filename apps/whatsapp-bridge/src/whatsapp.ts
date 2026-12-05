@@ -4,6 +4,7 @@
 import makeWASocket, {
   Browsers,
   BufferJSON,
+  downloadMediaMessage,
   fetchLatestWaWebVersion,
   initAuthCreds,
   makeCacheableSignalKeyStore,
@@ -11,6 +12,7 @@ import makeWASocket, {
 import pino from 'pino'
 
 import type { Connect, SocketLike } from './accounts'
+import { ProtocolError } from './protocol'
 import { say } from './quiet'
 import type { Codec } from './session'
 
@@ -64,5 +66,27 @@ export const connectWhatsApp: Connect = async (_account, keys) => {
     })
   })
 
-  return socket as unknown as SocketLike
+  const downloadMedia = async (message: unknown, maxBytes: number): Promise<Uint8Array> => {
+    const stream = await downloadMediaMessage(
+      message as never,
+      'stream',
+      {},
+      { logger: silent, reuploadRequest: socket.updateMediaMessage },
+    )
+    const chunks: Buffer[] = []
+    let total = 0
+
+    for await (const chunk of stream as AsyncIterable<Buffer>) {
+      total += chunk.length
+      if (total > maxBytes) {
+        stream.destroy()
+        throw new ProtocolError('media_too_large', 'media too large')
+      }
+      chunks.push(chunk)
+    }
+
+    return new Uint8Array(Buffer.concat(chunks))
+  }
+
+  return Object.assign(socket, { downloadMedia }) as unknown as SocketLike
 }

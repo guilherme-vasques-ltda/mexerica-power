@@ -9,6 +9,8 @@ import {
   type AccountState,
   type IncomingMessage,
 } from './protocol'
+import { MediaCache, mediaOf, mediaTypesOf, putMedia, uploadUrlOf, type Put } from './media'
+import type { MediaType } from './protocol'
 import type { SessionKeys } from './session'
 
 /** The part of a WhatsApp Web socket the bridge drives; the real one comes from `whatsapp.ts`. */
@@ -18,6 +20,8 @@ export type SocketLike = {
   logout(): Promise<void>
   end(error: Error | undefined): void | Promise<void>
   sendMessage(jid: string, content: { text: string }, options?: { quoted?: unknown }): Promise<any>
+  /** Downloads and decrypts a received media in memory, refusing more than \`maxBytes\`. */
+  downloadMedia?(message: unknown, maxBytes: number): Promise<Uint8Array>
   user?: { id?: string }
 }
 
@@ -100,6 +104,7 @@ export function toIncoming(account: string, message: any): IncomingMessage | und
 
   if (!content || content.protocolMessage || content.reactionMessage) return undefined
   const text: unknown = content.conversation ?? content.extendedTextMessage?.text
+  const media = mediaOf(content)
   const group = chat.endsWith('@g.us')
   const sender = group ? key.participant : chat
 
@@ -112,6 +117,7 @@ export function toIncoming(account: string, message: any): IncomingMessage | und
     group,
     ...(typeof message.pushName === 'string' ? { pushName: message.pushName } : {}),
     ...(typeof text === 'string' ? { kind: 'text' as const, text } : { kind: 'other' as const }),
+    ...(media ? { media } : {}),
     timestamp: toSeconds(message.messageTimestamp),
   }
 }
@@ -125,11 +131,15 @@ export class Accounts {
   private readonly pendingClear = new Map<string, number>()
   /** Start, stop and logout of one number run one at a time, in the order they arrived. */
   private readonly queues = new Map<string, Promise<unknown>>()
+  /** The media types the server lets each running number keep for transcription; none by default. */
+  private readonly mediaTypes = new Map<string, Set<MediaType>>()
 
   constructor(
     private readonly connect: Connect,
     private readonly keysFor: (account: string, generation: number) => SessionKeys,
     private readonly emit: Emit,
+    private readonly mediaCache = new MediaCache(),
+    private readonly put: Put = fetch,
   ) {}
 
   private serial<T>(id: string, run: () => Promise<T>): Promise<T> {
@@ -280,6 +290,69 @@ export class Accounts {
     return { id: sentId }
   }
 
+  /**
+   * Which received media of this number the server may later ask for. Until it says so, and after
+   * the number stops, no media reference is kept and nothing can be downloaded.
+   */
+  media(id: unknown, generation: unknown, types: unknown): { types: MediaType[] } {
+    const account = this.running(id, generation)
+    const allowed = mediaTypesOf(types)
+
+    if (allowed.size) this.mediaTypes.set(account.id, allowed)
+    else this.mediaTypes.delete(account.id)
+    this.mediaCache.forget(account.id, (media) => allowed.has(media.type))
+
+    return { types: [...allowed] }
+  }
+
+  /**
+   * Downloads one received audio or video and PUTs it to the one-time address the server got from
+   * its provider. The bytes live only in memory; each media goes out at most once.
+   */
+  async uploadMedia(params: unknown): Promise<{ bytes: number }> {
+    const {
+      account: id,
+      generation,
+      id: messageId,
+      uploadUrl,
+      maxBytes,
+    } = (params ?? {}) as Record<string, unknown>
+    const account = this.running(id, generation)
+
+    if (typeof messageId !== 'string' || !/^[0-9A-Za-z_-]{1,128}$/.test(messageId)) {
+      throw new ProtocolError('bad_request', 'invalid message id')
+    }
+    if (typeof maxBytes !== 'number' || !Number.isSafeInteger(maxBytes) || maxBytes < 1) {
+      throw new ProtocolError('bad_request', 'invalid size limit')
+    }
+    const url = uploadUrlOf(uploadUrl)
+    const entry = this.mediaCache.take(account.id, messageId)
+
+    if (!entry || entry.generation !== account.generation) {
+      throw new ProtocolError('media_gone', 'media is no longer available')
+    }
+    if (!this.mediaTypes.get(account.id)?.has(entry.media.type)) {
+      throw new ProtocolError('media_not_allowed', 'media type is not allowed')
+    }
+    if (entry.media.bytes > maxBytes) throw new ProtocolError('media_too_large', 'media too large')
+    const socket = account.socket
+
+    if (account.state !== 'open' || !socket?.downloadMedia) {
+      throw new ProtocolError('not_connected', 'account is not connected')
+    }
+    let bytes: Uint8Array
+
+    try {
+      bytes = await socket.downloadMedia(entry.message, maxBytes)
+    } catch (error) {
+      if (error instanceof ProtocolError) throw error
+      throw new ProtocolError('download_failed', 'media download failed')
+    }
+    await putMedia(url, bytes, entry.media.mimetype, this.put)
+
+    return { bytes: bytes.length }
+  }
+
   list(): Array<{ account: string; state: AccountState }> {
     return [...this.accounts.values()].map((account) => ({
       account: account.id,
@@ -311,6 +384,10 @@ export class Accounts {
 
   private halt(account: Account): void {
     account.stopped = true
+    if (this.accounts.get(account.id) === account || !this.accounts.has(account.id)) {
+      this.mediaTypes.delete(account.id)
+      this.mediaCache.forget(account.id)
+    }
     if (account.timer) clearTimeout(account.timer)
     for (const resolve of account.awaitingQr.splice(0)) resolve()
   }
@@ -349,7 +426,17 @@ export class Accounts {
       for (const message of upsert.messages ?? []) {
         const incoming = toIncoming(account.id, message)
 
-        if (incoming) this.emit('message.received', { ...incoming, generation: account.generation })
+        if (!incoming) continue
+        if (incoming.media && this.mediaTypes.get(account.id)?.has(incoming.media.type)) {
+          this.mediaCache.put({
+            account: account.id,
+            generation: account.generation,
+            id: incoming.id,
+            message,
+            media: incoming.media,
+          })
+        }
+        this.emit('message.received', { ...incoming, generation: account.generation })
       }
     })
   }
