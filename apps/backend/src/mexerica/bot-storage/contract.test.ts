@@ -1,5 +1,9 @@
 import '@/routes/agent'
 
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import { expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
@@ -70,4 +74,20 @@ test('the disk root never lands in Nuphos’s folder or a session home', () => {
   expect(() => botStorageRoot('/home/ana/.nuphos/storage')).toThrow()
   expect(() => botStorageRoot('/home/ana/.mexerica/session-homes/x')).toThrow()
   expect(() => botStorageRoot('/srv/x/../../home/ana/.nuphos')).toThrow()
+  expect(() => botStorageRoot('/home/ana/.NUPHOS/storage')).toThrow()
+  expect(() => botStorageRoot('/home/ana/Session-Homes')).toThrow()
+})
+
+test('the disk root never reaches Nuphos’s folder through a link', () => {
+  const base = mkdtempSync(join(tmpdir(), 'bot-storage-root-'))
+
+  try {
+    mkdirSync(join(base, '.nuphos'))
+    symlinkSync(join(base, '.nuphos'), join(base, 'link'))
+    expect(() => botStorageRoot(join(base, 'link', 'storage'))).toThrow()
+    expect(() => botStorageRoot(join(base, 'link'))).toThrow()
+    expect(botStorageRoot(join(base, 'ok', 'storage'))).toBe(join(base, 'ok', 'storage'))
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
 })
