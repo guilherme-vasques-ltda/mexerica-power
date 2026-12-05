@@ -17,7 +17,7 @@ import {
   wakeFields,
 } from './inbox-docs'
 import { cleanRetired, inboxIsLive, liveInbox, rekeyInbox, retireInbox } from './inbox-life'
-import { transcriptPage } from './inbox-transcript'
+import { PAGE_READ_BATCH, transcriptPage } from './inbox-transcript'
 import { sealSessionValue } from './session-crypto'
 import { maskNumber } from './settings'
 
@@ -208,12 +208,13 @@ export function mongoInbox(keys: () => SessionSealKeys) {
       const contact = await contactDoc(botId, contactId)
 
       if (!contact) return null
-      const docs = await inboxMessages()
+      const docs = inboxMessages()
         .find({ contactId: contact._id, ...afterCursor('at', cursor) })
         .sort({ at: -1, _id: -1 })
         .limit(PAGE_LIMIT)
-        .toArray()
-      const messages = docs.map((doc): MessageView => {
+        .batchSize(PAGE_READ_BATCH)
+
+      return transcriptPage(keys(), botId, contact._id, docs, cursor, (doc): MessageView => {
         const context = messageContext(botId, contact._id, doc.waId)
         const secret = open<MessageSecret>(keys(), context, doc.sealed)
 
@@ -226,8 +227,6 @@ export function mongoInbox(keys: () => SessionSealKeys) {
           at: doc.at.toISOString(),
         }
       })
-
-      return transcriptPage(keys(), botId, contact._id, docs, messages, cursor)
     },
 
     async update(

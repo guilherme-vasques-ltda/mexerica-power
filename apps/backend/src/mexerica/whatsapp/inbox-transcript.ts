@@ -145,56 +145,61 @@ export function transcriptView(
 /** The most transcript text one page carries; the rest comes with `next`. */
 export const PAGE_TRANSCRIPT_CHARS = 60_000
 
+/** Messages read from the database at a time, so a page full early leaves the rest unread. */
+export const PAGE_READ_BATCH = 10
+
+type PageDoc = Pick<MessageDoc, '_id' | 'at' | 'waId' | 'media' | 'transcript'>
+
 /**
  * A page of messages, newest first, with their media and transcripts, holding at most
- * `PAGE_TRANSCRIPT_CHARS` of transcript text. A transcript is opened only while the page has
- * room; one too long goes on in the next page from where this one stopped, and the older
- * messages after it, so following `next` gives every text once, whole.
+ * `PAGE_TRANSCRIPT_CHARS` of transcript text. Messages are read only until the page is full, and
+ * a transcript is opened only while it has room; one too long goes on in the next page from where
+ * this one stopped, then the older messages, so following `next` gives every text once, whole.
  */
-export function transcriptPage(
+export async function transcriptPage<T extends PageDoc>(
   keys: SessionSealKeys,
   botId: string,
   contactId: ObjectId,
-  docs: Pick<MessageDoc, '_id' | 'at' | 'waId' | 'media' | 'transcript'>[],
-  messages: MessageView[],
-  cursor?: Cursor,
-): { messages: MessageView[]; next: string | null } {
+  docs: AsyncIterable<T>,
+  cursor: Cursor | undefined,
+  base: (doc: T) => MessageView,
+): Promise<{ messages: MessageView[]; next: string | null }> {
   const page: MessageView[] = []
   let left = PAGE_TRANSCRIPT_CHARS
+  let previous: T | undefined
+  let read = 0
 
-  for (const [index, doc] of docs.entries()) {
-    const view: MessageView = {
-      ...messages[index]!,
-      ...transcriptView(keys, botId, contactId, doc),
-    }
+  // Leaving the loop early closes the database cursor.
+  for await (const doc of docs) {
+    const first = read++ === 0
+    const media = doc.media ? transcriptView(keys, botId, contactId, doc) : {}
+    const view: MessageView = { ...base(doc), ...media }
     const { transcript } = view
     const text = transcript?.text
 
-    if (!transcript || text === undefined) {
-      page.push(view)
-      continue
-    }
-    const from = index === 0 && cursor?.offset && doc._id.equals(cursor.id) ? cursor.offset : 0
+    if (transcript && text !== undefined) {
+      // Out of room: stop before this text; the first message always has room.
+      if (left === 0) return { messages: page, next: cursorOf(previous!.at, previous!._id) }
+      const from = first && cursor?.offset && doc._id.equals(cursor.id) ? cursor.offset : 0
+      const part = text.slice(from, from + left)
+      const more = from + part.length < text.length
 
-    // A page out of room stops before this text, unless it holds nothing yet.
-    if (left === 0)
-      return { messages: page, next: cursorOf(docs[index - 1]!.at, docs[index - 1]!._id) }
-    const part = text.slice(from, from + left)
-    const more = from + part.length < text.length
-
-    left -= part.length
-    page.push({
-      ...view,
-      transcript: {
+      left -= part.length
+      view.transcript = {
         ...transcript,
         text: part,
         ...(from ? { from } : {}),
         ...(more ? { more } : {}),
-      },
-    })
-    if (more) return { messages: page, next: cursorOf(doc.at, doc._id, from + part.length) }
+      }
+      if (more)
+        return { messages: [...page, view], next: cursorOf(doc.at, doc._id, from + part.length) }
+    }
+    page.push(view)
+    previous = doc
   }
-  const last = docs.length === PAGE_LIMIT ? docs.at(-1) : undefined
 
-  return { messages: page, next: last ? cursorOf(last.at, last._id) : null }
+  return {
+    messages: page,
+    next: read === PAGE_LIMIT && previous ? cursorOf(previous.at, previous._id) : null,
+  }
 }
