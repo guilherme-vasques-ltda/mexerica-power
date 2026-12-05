@@ -1,9 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getReadableConversation } from '@/lib/agent/db'
-import {
-  recordSecretSite,
-  resolveInputRequest,
-  siteAskedFor,
-} from '@/lib/agent/db/pending-decision'
+import { recordSecretSite, siteAskedFor } from '@/lib/agent/db/pending-decision'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { requeuePendingAtHead } from '@/lib/agent/pending-queue'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
@@ -17,6 +14,7 @@ import {
 import { steeringMessageId, steeringReceipt } from '@/lib/claude-code-preview/steering-receipt'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { resolveByReply, steeredReply } from '@/mexerica/chat-connect-reply'
 
 import { agent } from './router'
 import { takeOwnQueued } from './routes-conversation-queue'
@@ -130,7 +128,13 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
   const answers = claimed?.chat?.decisionReplyTo
 
   // A waiting answer steered in has reached the agent: no turn of its own will resolve it.
-  if (claimed && answers) await resolveInputRequest(sessionId, conversation.userId, answers)
+  if (claimed && answers)
+    await resolveByReply(
+      sessionId,
+      conversation.userId,
+      answers,
+      steeredReply(claimed, text, groupId),
+    )
 
   return c.json({
     ok: true,

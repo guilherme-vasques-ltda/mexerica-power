@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Pre-prompt assembly for a Claude Code runtime turn: memory provider, the
 // composed system prompt, the history preamble for a fresh inner session, and
 // any messages queued while no turn was running (they ride the first prompt).
@@ -8,7 +9,6 @@ import {
   clearConversationPreviewTurn,
   getConversationBySessionId,
   openConversationPromptSuggestion,
-  resolveInputRequest,
   setConversationPreviewContext,
 } from '@/lib/agent/db'
 import { turnLanguage } from '@/lib/agent/db/ancestor-user-texts'
@@ -20,12 +20,12 @@ import {
 } from '@/lib/agent/message-metadata'
 import { renderInjectedUserMessages } from '@/lib/agent/pending-messages'
 import { takeTurnQueue } from '@/lib/agent/pending-queue'
-import { markCarried } from '@/lib/agent/retract-marks'
 import { nuphosToolsVersion } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
 import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-preview/preview-prompt'
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
+import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
 
 import { resolvePreviewTurnMemory } from './chat-preview-memory'
 import { responseLanguageLine } from './chat-system-messages'
@@ -140,8 +140,7 @@ export async function persistPreviewTurnContext(
   args: PreviewChatTurnArgs,
   requestId: string,
 ): Promise<void> {
-  if (args.humanTurn && args.decisionReplyTo)
-    await resolveInputRequest(args.sessionId, args.userId, args.decisionReplyTo)
+  await resolveTurnReply(args)
   try {
     await setConversationPreviewContext(args.sessionId, args.teamId, {
       activeTurnKey: requestId,
@@ -216,7 +215,7 @@ export async function preparePreviewTurn(
         return undefined
       }),
       previewCompactionSummary(sessionId, userId),
-      takeTurnQueue(userId, sessionId, actorUserId, args.channelTurn).then(markCarried(requestId)),
+      takeTurnQueue(userId, sessionId, actorUserId, args.channelTurn).then(reply(requestId, args)),
       nuphosToolsVersion({
         userId: actorUserId,
         conversationOwnerUserId: userId,

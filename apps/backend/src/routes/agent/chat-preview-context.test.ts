@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Enter the routes/agent module graph through its barrel first, so the
 // constants ↔ run-pump-helpers cycle initializes in production order.
 import '@/routes/agent'
@@ -23,6 +24,8 @@ useAgentDb({
     if (clearFails) throw new Error('still unavailable')
     cleared.push(sessionId)
   },
+  getConversationBySessionId: async () =>
+    ({ userId: 'u1', inputRequests: [{ id: 'nuphos-q1' }] }) as never,
   resolveInputRequest: async (sessionId, userId, toolCallId) => {
     resolved.push([sessionId, userId, toolCallId])
 

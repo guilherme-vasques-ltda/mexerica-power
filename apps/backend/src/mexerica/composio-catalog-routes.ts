@@ -68,7 +68,7 @@ export function createComposioCatalogRoutes(
             ...(flags.mexericaComposioBraveQuery && personalKey.includes('brave_search')
               ? { composioBraveQuery: true }
               : {}),
-            ...(connections && chatConnectAvailable(flags) ? { chatConnect: 1 } : {}),
+            ...(connections && chatConnectAvailable(flags) ? { chatConnect: 2 } : {}),
           }
         : {}),
       ...(mcpQueryProfiles.length ? { mcpQueryProfiles } : {}),
