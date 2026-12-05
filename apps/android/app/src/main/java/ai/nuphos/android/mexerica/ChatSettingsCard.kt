@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica
 
 import ai.nuphos.android.R
+import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.session.BotQuestion
 import ai.nuphos.android.session.AiAccess
 import ai.nuphos.android.ui.LocalAgentStore
@@ -24,10 +25,17 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,7 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.time.Duration
 import java.time.Instant
@@ -59,10 +66,37 @@ internal object ChatSettingsCapabilities {
         return api.capabilities().also { keep(key, it, now) }
     }
 
+    /** One key per server, account and sign-in, never the token itself. */
+    fun keyOf(server: String, account: String?, token: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(token.toByteArray())
+        return listOf(server, account.orEmpty(), digest.joinToString("") { "%02x".format(it) }).joinToString("\n")
+    }
+
     /** Whether the card can be drawn: false on an older server, and on a failure on the way (offline, a timeout). */
     suspend fun ready(api: ChatSettingsApi, key: String): Boolean = try {
         ChatSettingsContract.ready(read(api, key))
     } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
+}
+
+/** Whether one server, account and sign-in draws the card: unknown (null) until read, starting over for another key. */
+internal class ChatSettingsAvailability(val key: String, private val api: ChatSettingsApi) {
+    var ready by mutableStateOf(ChatSettingsCapabilities.cached(key)?.let(ChatSettingsContract::ready))
+        private set
+
+    suspend fun resolve() {
+        if (ready == null) ready = ChatSettingsCapabilities.ready(api, key)
+    }
+}
+
+/** The question's own team and its screen's check before an answer, as the screen that draws the question knows them. */
+internal class ChatSettingsHost(val teamId: String?, val allowed: () -> Boolean)
+
+internal val LocalChatSettingsHost = staticCompositionLocalOf<ChatSettingsHost?> { null }
+
+/** Gives the settings card under [content] the question's team and the screen's own check; without it the card cannot decide. */
+@Composable
+fun MexericaChatSettingsHost(teamId: String?, allowed: () -> Boolean, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalChatSettingsHost provides ChatSettingsHost(teamId, allowed), content = content)
 }
 
 /** The proposal the card shows, or why it cannot. */
@@ -88,24 +122,28 @@ internal fun mexericaChatSettingsCard(question: BotQuestion): Boolean {
     val proposalId = ChatSettingsContract.parseCard(question.request.category, question.request.mexericaSettings) ?: return false
     val auth = LocalAuthSession.current
     val token = auth.token ?: return false
-    val key = token.hashCode().toString()
-    val ready by produceState(ChatSettingsCapabilities.cached(key)?.let(ChatSettingsContract::ready), key) {
-        if (value == null) value = ChatSettingsCapabilities.ready(ChatSettingsApi(token), key)
-    }
-    when (ready) {
+    val key = ChatSettingsCapabilities.keyOf(NuphosApi.baseUrl(token), auth.user?.id, token)
+    val availability = remember(key) { ChatSettingsAvailability(key, ChatSettingsApi(token)) }
+    LaunchedEffect(availability) { availability.resolve() }
+    when (availability.ready) {
         false -> return false
         null -> Box(Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("mexerica-chat-settings-loading"),
             contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
         true -> {
             val store = LocalAgentStore.current
-            val identity = ChatSettingsIdentity(token, store.selectedTeam?.id, AiAccess.revision, proposalId, question.id,
+            val host = LocalChatSettingsHost.current
+            val currentHost by rememberUpdatedState(host)
+            val identity = ChatSettingsIdentity(token, host?.teamId, AiAccess.revision, proposalId, question.id,
                 question.sessionId, question.request.id)
-            val flow = remember(identity) {
-                ChatSettingsFlow(identity, ChatSettingsApi(token), allowed = {
-                    identity.current(auth.token, store.selectedTeam?.id, AiAccess.revision, auth.aiAllowed)
-                })
+            key(identity) {
+                val flow = remember {
+                    ChatSettingsFlow(identity, ChatSettingsApi(token), allowed = {
+                        currentHost.let { it != null && it.teamId == identity.teamId && it.allowed() } && identity.current(auth.token, store.selectedTeam?.id, AiAccess.revision, auth.aiAllowed)
+                    })
+                }
+                DisposableEffect(flow) { onDispose(flow::close) }
+                ChatSettingsCard(question, flow)
             }
-            ChatSettingsCard(question, flow)
         }
     }
     return true
@@ -126,7 +164,7 @@ private fun ChatSettingsCard(question: BotQuestion, flow: ChatSettingsFlow) {
             value = Instant.now()
         }
     }
-    LaunchedEffect(flow) { flow.open() }
+    LaunchedEffect(flow) { flow.start(scope) { open() } }
 
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("mexerica-chat-settings")) {
@@ -141,10 +179,10 @@ private fun ChatSettingsCard(question: BotQuestion, flow: ChatSettingsFlow) {
                     Text(stringResource(R.string.mexerica_chat_settings_load_failed),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.testTag("mexerica-chat-settings-load-failed"))
-                    CheckAgain(flow.checking) { scope.launch { flow.checkAgain() } }
+                    CheckAgain(flow.checking) { flow.start(scope) { checkAgain() } }
                 }
                 is ChatSettingsLoad.Ready -> ChatSettingsBody(current.proposal, ChatSettingsContract.view(current.proposal, now), flow, now,
-                    decide = { approve -> scope.launch { flow.decide(approve) } }, checkAgain = { scope.launch { flow.checkAgain() } })
+                    decide = { approve -> flow.start(scope) { decide(approve) } }, checkAgain = { flow.start(scope) { checkAgain() } })
             }
         }
     }

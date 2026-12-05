@@ -252,6 +252,8 @@ class ChatSettingsTest {
         assertFalse(opened.current("t2", "team1", 1, aiAllowed = true))
         assertFalse(opened.current(null, "team1", 1, aiAllowed = true))
         assertFalse(opened.current("t1", "team1", 1, aiAllowed = false))
+        assertFalse(identity(team = null).current("t1", null, 1, aiAllowed = true))
+        assertFalse(identity(team = null).current("t1", "team1", 1, aiAllowed = true))
         var team = "team2"
         val server = Server(listOf({ proposalJson() }), decision = { proposalJson("done") })
         val card = flow(server, allowed = { opened.current("t1", team, 1, true) })
@@ -358,7 +360,19 @@ class ChatSettingsTest {
         val open = flow(notSaved)
         open.open()
         open.decide(true)
-        assertEquals(R.string.mexerica_chat_settings_error_failed, open.problem)
+        assertEquals(R.string.mexerica_chat_settings_unknown, open.problem)
+        assertTrue(open.stalled)
+        assertFalse(open.decidable())
+        open.decide(true)
+        assertEquals(1, notSaved.decisions)
+
+        val forbidden = Server(listOf({ proposalJson() }, { proposalJson("failed") }),
+            decision = { throw AgentChatApi.Conflict.Other("chat_settings_not_member", "", 403) })
+        val failed = flow(forbidden)
+        failed.open()
+        failed.decide(true)
+        assertEquals(ProposalStatus.Failed, failed.proposal?.status)
+        assertEquals(R.string.mexerica_chat_settings_error_not_allowed, failed.problem)
 
         var reachable = true
         val lost = Server(listOf({ if (reachable) proposalJson() else throw java.io.IOException("offline") }),
@@ -389,6 +403,46 @@ class ChatSettingsTest {
         }
         val latest = ChatSettingsContract.parseProposal(json(proposalJson(expiresAt = "9999-12-31T23:59:59Z")))
         java.util.Date.from(latest.expiresAt)
+    }
+
+    // Round 2, item 1: the card's availability is per server, account and sign-in, and starts over for another one.
+    @Test fun anotherServerAccountOrSignInReadsTheCapabilityAgain() = runTest {
+        val key = ChatSettingsCapabilities.keyOf("https://a.example", "u1", "token-1")
+        assertFalse("token-1" in key)
+        assertEquals(key, ChatSettingsCapabilities.keyOf("https://a.example", "u1", "token-1"))
+        assertNotEquals(key, ChatSettingsCapabilities.keyOf("https://b.example", "u1", "token-1"))
+        assertNotEquals(key, ChatSettingsCapabilities.keyOf("https://a.example", "u2", "token-1"))
+        assertNotEquals(key, ChatSettingsCapabilities.keyOf("https://a.example", "u1", "token-2"))
+        val first = ChatSettingsAvailability(key, ChatSettingsApi { _, _, _ -> """{"chatSettings":1}""" })
+        first.resolve()
+        assertEquals(true, first.ready)
+        val otherKey = ChatSettingsCapabilities.keyOf("https://b.example", "u1", "token-1")
+        val other = ChatSettingsAvailability(otherKey, ChatSettingsApi { _, _, _ -> "{}" })
+        assertNull(other.ready)
+        other.resolve()
+        assertEquals(false, other.ready)
+        assertEquals(true, ChatSettingsAvailability(key, ChatSettingsApi { _, _, _ -> error("cached") }).ready)
+    }
+
+    // Round 2, item 2: a card that is left or becomes another stops what it runs and sends nothing more.
+    @Test fun aClosedCardStopsItsDecisionAndItsReads() = runTest {
+        val answer = kotlinx.coroutines.CompletableDeferred<String>()
+        val sent = mutableListOf<String>()
+        val api = ChatSettingsApi { method, _, _ -> sent += method; if (method == "GET") proposalJson() else answer.await() }
+        val card = ChatSettingsFlow(identity(), api, { true }, clock = { now }, pause = {})
+        card.open()
+        val job = card.start(this) { decide(true) }!!
+        kotlinx.coroutines.yield()
+        assertEquals(listOf("GET", "POST"), sent)
+        card.close()
+        assertTrue(job.isCancelled)
+        answer.complete(proposalJson("done"))
+        kotlinx.coroutines.yield()
+        assertNull(card.start(this) { checkAgain() })
+        card.checkAgain()
+        card.decide(true)
+        assertEquals(listOf("GET", "POST"), sent)
+        assertEquals(ProposalStatus.Open, card.proposal?.status)
     }
 
     // Every text the card shows exists in every language the app has.

@@ -4,12 +4,15 @@ import ai.nuphos.android.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.Instant
 
 /**
- * Who and what one card decides for. Any change (another account, team, consent, proposal or question)
- * is another card, with nothing kept from the last one.
+ * Who and what one card decides for: [teamId] is the team the question came from, as its screen knows it.
+ * Any change (another account, team, consent, proposal or question) is another card, with nothing kept from the last one.
  */
 internal data class ChatSettingsIdentity(
     val token: String,
@@ -20,9 +23,12 @@ internal data class ChatSettingsIdentity(
     val sessionId: String,
     val requestId: String,
 ) {
-    /** ChannelScreen's check before an answer: the app still has the account, team and consent this card opened with. */
-    fun current(token: String?, teamId: String?, consent: Long, aiAllowed: Boolean): Boolean =
-        aiAllowed && token == this.token && teamId == this.teamId && consent == this.consent
+    /**
+     * ChannelScreen's check before an answer: the team selected now is the question's own team, and the app still has
+     * the account and consent this card opened with. No team on either side never matches.
+     */
+    fun current(token: String?, selectedTeamId: String?, consent: Long, aiAllowed: Boolean): Boolean =
+        aiAllowed && token == this.token && this.teamId != null && selectedTeamId == this.teamId && consent == this.consent
 }
 
 /** Everything one card holds and does: read the proposal, decide it, follow a running change, check again. */
@@ -49,25 +55,46 @@ internal class ChatSettingsFlow(
 
     val proposal: SettingProposal? get() = (load as? ChatSettingsLoad.Ready)?.proposal
 
+    private val running = mutableSetOf<Job>()
+    var closed = false
+        private set
+
+    /** Runs a step of this card in [scope], until [close]. */
+    @Synchronized fun start(scope: CoroutineScope, step: suspend ChatSettingsFlow.() -> Unit): Job? {
+        if (closed) return null
+        val job = scope.launch { step() }
+        running += job
+        job.invokeOnCompletion { synchronized(this) { running -= job } }
+        return job
+    }
+
+    /** The card was left or became another: what it still runs stops, and it sends nothing more. */
+    @Synchronized fun close() {
+        closed = true
+        running.toList().forEach { it.cancel() }
+        running.clear()
+    }
+
     fun decidable(now: Instant = clock()): Boolean =
         busy == null && !checking && !stalled && proposal?.let { ChatSettingsContract.view(it, now).decidable } == true
 
     suspend fun open() {
+        if (closed) return
         if (load == ChatSettingsLoad.Loading) load = loadSettingProposal(api, identity.proposalId, identity.sessionId)
         follow()
     }
 
     suspend fun decide(approve: Boolean) {
-        if (!decidable() || !allowed()) return
+        if (closed || !decidable() || !allowed()) return
         busy = approve
         problem = null
         try {
             when (val decided = api.decide(identity.proposalId, approve, identity.sessionId, identity.requestId)) {
                 is ChatSettingsDecided.Saved ->
                     if (decided.proposal.id == identity.proposalId && decided.proposal.sessionId == identity.sessionId) load = ChatSettingsLoad.Ready(decided.proposal)
-                    else settle(R.string.mexerica_chat_settings_error_failed, R.string.mexerica_chat_settings_unknown)
-                is ChatSettingsDecided.Refused -> ChatSettingsContract.errorText(decided.error).let { settle(it, it) }
-                ChatSettingsDecided.Unknown -> settle(R.string.mexerica_chat_settings_error_failed, R.string.mexerica_chat_settings_unknown)
+                    else unconfirmed()
+                is ChatSettingsDecided.Refused -> refused(ChatSettingsContract.errorText(decided.error))
+                ChatSettingsDecided.Unknown -> unconfirmed()
             }
         } finally {
             busy = null
@@ -77,7 +104,7 @@ internal class ChatSettingsFlow(
 
     /** Reads the proposal again after a stall or a failed read, and follows it if the change still runs. */
     suspend fun checkAgain() {
-        if (busy != null || checking) return
+        if (closed || busy != null || checking) return
         checking = true
         try {
             val again = read()
@@ -92,16 +119,26 @@ internal class ChatSettingsFlow(
     }
 
     /**
-     * After a decision the server did not confirm: what the proposal says now wins. A decided one shows only
-     * its result; an open one, why the decision was not saved; an unread one keeps the card and the message.
+     * The server refused the decision: the reason stays, whatever the proposal says now, unless it reads done.
+     * An unread proposal keeps the card, the reason and a way to check again.
      */
-    private suspend fun settle(whenOpen: Int, whenUnread: Int) {
+    private suspend fun refused(reason: Int) {
         val again = read()
-        when {
-            again == null -> { problem = whenUnread; stalled = true }
-            again.status == ProposalStatus.Open -> { load = ChatSettingsLoad.Ready(again); problem = whenOpen }
-            else -> { load = ChatSettingsLoad.Ready(again); problem = null }
-        }
+        if (again == null) stalled = true else load = ChatSettingsLoad.Ready(again)
+        problem = if (again?.status == ProposalStatus.Done) null else reason
+    }
+
+    /**
+     * No answer told what happened (offline, a timeout, a 202): the proposal read again tells. Decided, it shows
+     * only its result; still open or unread, nothing is known, so nothing is sent again until it is checked.
+     */
+    private suspend fun unconfirmed() {
+        val again = read()
+        again?.let { load = ChatSettingsLoad.Ready(it) }
+        if (again == null || again.status == ProposalStatus.Open) {
+            problem = R.string.mexerica_chat_settings_unknown
+            stalled = true
+        } else problem = null
     }
 
     /** While the change runs, reads it every 3 s; after a failed read or a minute without an end, offers to check again. */
@@ -115,7 +152,7 @@ internal class ChatSettingsFlow(
         }
     }
 
-    private suspend fun read(): SettingProposal? =
+    private suspend fun read(): SettingProposal? = if (closed) null else
         (loadSettingProposal(api, identity.proposalId, identity.sessionId) as? ChatSettingsLoad.Ready)?.proposal
 
     companion object {

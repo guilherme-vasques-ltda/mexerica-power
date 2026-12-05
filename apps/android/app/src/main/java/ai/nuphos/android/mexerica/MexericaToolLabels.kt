@@ -39,29 +39,27 @@ object MexericaToolLabels {
     fun label(toolName: String): String = Words(labelRes(toolName))
 
     private val IDENTIFIER = Regex("""^[\w.-]+$""")
+    private val VENDORS = listOf("mcp__", "composio", "nuphos")
+    /** The input fields a call names itself with; the others (a command, a path, a URL, a query) are values. */
+    private val NAMING = setOf("label", "title", "description", "name")
+
+    private fun vendor(text: String): Boolean = text.lowercase().let { lower -> VENDORS.any { it in lower } }
 
     /**
-     * A text a call brought with it (its title, its `label`), unless it is an identifier or a vendor's name:
-     * empty, holding `mcp__` or "Composio", the tool's name as a whole word, or a word joined by underscores.
-     * Then null, and the chat goes on to the app's own label. Desktop's `shownToolLabel`, compared without case.
+     * A name a call brought with it (its title, or an input field in [NAMING]), unless it is an identifier or a vendor's
+     * name: empty, holding `mcp__`, "Composio" or "Nuphos", the tool's name as a whole word, or a word joined by
+     * underscores. Then null, and the chat goes on to the app's own label. Desktop's `shownToolLabel`, compared without case.
      */
     fun shown(text: String, toolName: String): String? {
         val trimmed = text.trim()
-        val lower = trimmed.lowercase()
         val names = listOf(toolName, toolName.substringAfterLast("__")).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-        val raw = trimmed.isEmpty() || "mcp__" in lower || "composio" in lower ||
+        val raw = trimmed.isEmpty() || vendor(trimmed) ||
             (IDENTIFIER.matches(trimmed) && '_' in trimmed) ||
             names.any { name -> Regex("""(?<!\w)${Regex.escape(name)}(?!\w)""", RegexOption.IGNORE_CASE).containsMatchIn(trimmed) }
         return if (raw) null else text
     }
 
-    /**
-     * A value from the call's input: its `label` follows [shown]; any other (a command, a path, a URL, a query)
-     * is shown as it is, unless it holds `mcp__` or "Composio".
-     */
-    fun shownInput(key: String, value: String, toolName: String): String? {
-        if (key == "label") return shown(value, toolName)
-        val lower = value.lowercase()
-        return if ("mcp__" in lower || "composio" in lower) null else value
-    }
+    /** An input field: a naming one follows [shown]; a value is shown as it is, unless it holds a vendor's name. */
+    fun shownInput(key: String, value: String, toolName: String): String? =
+        if (key in NAMING) shown(value, toolName) else value.takeUnless(::vendor)
 }

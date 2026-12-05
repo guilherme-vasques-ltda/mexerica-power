@@ -4,6 +4,7 @@ import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.model.ChatPart
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class MexericaToolLabelsTest {
@@ -69,6 +70,21 @@ class MexericaToolLabelsTest {
         assertEquals("Using a tool", tool("Deploy", input = JsonValue.obj("label" to JsonValue.Str("deploy"))).displayLabel)
         assertEquals("Using a connected app", tool("mcp__linear__x", input = JsonValue.obj("query" to JsonValue.Str("mcp__linear__x"))).displayLabel)
         assertEquals("Using Mexerica Plugins", tool("mcp__composio__x", input = JsonValue.obj("description" to JsonValue.Str("Call Composio"))).displayLabel)
+    }
+
+    // Round 2, item 3: every naming field follows the whole rule; Nuphos is a vendor's name too.
+    @Test fun everyNamingFieldFollowsTheWholeRule() {
+        for (key in listOf("label", "title", "description", "name")) {
+            assertEquals(key, "Using a tool", tool("Deploy", input = JsonValue.obj(key to JsonValue.Str("run deploy"))).displayLabel)
+            assertEquals(key, "Using a tool", tool("Deploy", input = JsonValue.obj(key to JsonValue.Str("deploy_now"))).displayLabel)
+            assertEquals(key, "Ship it", tool("Deploy", input = JsonValue.obj(key to JsonValue.Str("Ship it"))).displayLabel)
+        }
+        assertEquals("Using a tool", tool("Deploy", title = "Nuphos deploy helper").displayLabel)
+        assertEquals("Using a tool", tool("Deploy", input = JsonValue.obj("title" to JsonValue.Str("via NUPHOS"))).displayLabel)
+        assertEquals("Running a command", tool("Bash", input = JsonValue.obj("command" to JsonValue.Str("nuphos login"))).displayLabel)
+        assertEquals("bash deploy_now.sh", tool("Bash", input = JsonValue.obj("command" to JsonValue.Str("bash deploy_now.sh"))).displayLabel)
+        assertNull(MexericaToolLabels.shownInput("url", "https://nuphos.example", "WebFetch"))
+        assertEquals("https://example.com", MexericaToolLabels.shownInput("url", "https://example.com", "WebFetch"))
     }
 
     @Test fun everyTextIsTranslated() {
