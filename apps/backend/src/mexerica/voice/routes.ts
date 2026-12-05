@@ -6,9 +6,9 @@ import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { requireAuth } from '@/middleware/auth/core'
 
-import { voiceCapabilities } from './capabilities'
+import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
 import { mongoVoiceKeyStore } from './key-store'
-import { checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
+import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
 
 import type { VoiceProvider } from './capabilities'
 import type { Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
@@ -73,7 +73,10 @@ export function createMexericaVoiceRoutes(
   app.use('*', requireAuth, requireVoicePerson)
 
   app.get('/capabilities', (c) => {
-    const voice = voiceCapabilities(settings)
+    const voice = voiceCapabilities(
+      settings,
+      canSeal(deps.sealer) ? VOICE_IMPLEMENTED : { ...VOICE_IMPLEMENTED, keys: [] },
+    )
 
     return c.json(voice ? { voice } : {})
   })
@@ -87,6 +90,7 @@ export function createMexericaVoiceRoutes(
     const provider = providerOf(c.req.param('provider'))
     const body = (await c.req.json().catch(() => null)) as { key?: unknown } | null
     const key = voiceKeyText(body?.key)
+    const secret = deps.sealer.seal(key)
 
     if ((await check(userId, provider, key)) === 'invalid') {
       throw new AppError(422, 'voice_key_invalid', 'The provider did not accept this key')
@@ -95,7 +99,7 @@ export function createMexericaVoiceRoutes(
     const entry = {
       userId,
       provider,
-      secret: deps.sealer.seal(key),
+      secret,
       last4: key.slice(-4),
       status: 'ok' as const,
       checkedAt: now,
@@ -116,7 +120,13 @@ export function createMexericaVoiceRoutes(
     const status = await check(userId, provider, deps.sealer.open(stored.secret))
     const checkedAt = deps.now()
 
-    await deps.store.mark(userId, provider, status, checkedAt)
+    if (!(await deps.store.mark(userId, provider, stored.secret, status, checkedAt))) {
+      const current = await deps.store.get(userId, provider)
+
+      if (!current) throw new AppError(404, 'voice_key_missing', 'No key saved for this provider')
+
+      return c.json({ key: voiceKeyView(current) })
+    }
 
     return c.json({ key: voiceKeyView({ ...stored, status, checkedAt }) })
   })

@@ -60,6 +60,7 @@ struct ProfileSheet: View {
                     VoiceSettingsLink()
                 }
                 .listRowBackground(Theme.surface)
+                .mexericaVoiceOffer()
 
                 #if os(iOS)
                 Section {

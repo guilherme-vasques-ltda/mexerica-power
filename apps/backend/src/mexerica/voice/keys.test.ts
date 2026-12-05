@@ -163,3 +163,81 @@ test('with voice off the key routes do not exist', async () => {
   expect((await send('GET', '/keys')).status).toBe(404)
   expect((await send('PUT', '/keys/openai', { key: KEY })).status).toBe(404)
 })
+
+test('a provider that is limiting requests saves nothing and keeps the old key as it was', async () => {
+  const { deps, send } = harness()
+
+  await send('PUT', '/keys/openai', { key: KEY })
+  const before = deps.keys.get(`${person}:openai`)
+
+  deps.upstream = () => Promise.resolve(new Response('', { status: 429 }))
+  const app = createMexericaVoiceRoutes(on, deps).onError(errorHandler)
+  const limited = await app.request('/keys/openai', {
+    method: 'PUT',
+    headers: { Authorization: 'Bearer fixture-person', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key: `${KEY}-new` }),
+  })
+
+  expect(limited.status).toBe(429)
+  expect(await limited.json()).toMatchObject({ error: { code: 'voice_provider_limited' } })
+  expect(deps.keys.get(`${person}:openai`)).toEqual(before)
+})
+
+test('a check of a key replaced meanwhile does not mark the new key', async () => {
+  const { deps, send } = harness()
+
+  await send('PUT', '/keys/google', { key: KEY })
+  deps.upstream = async () => {
+    const replaced = deps.keys.get(`${person}:google`)
+
+    if (replaced) {
+      deps.keys.set(`${person}:google`, {
+        ...replaced,
+        secret: deps.sealer.seal(`${KEY}-new`),
+        last4: '-new',
+      })
+    }
+
+    return new Response('', { status: 401 })
+  }
+  const app = createMexericaVoiceRoutes(on, deps).onError(errorHandler)
+  const tested = await app.request('/keys/google/test', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer fixture-person' },
+  })
+
+  expect(await tested.json()).toMatchObject({ key: { last4: '-new', status: 'ok' } })
+  expect(deps.keys.get(`${person}:google`)?.status).toBe('ok')
+})
+
+test('without the sealing key, keys are not offered and none is sent to a provider', async () => {
+  const deps = memoryDeps({
+    sealer: {
+      seal: () => {
+        throw new Error('no key')
+      },
+      open: () => '',
+    },
+  })
+  let called = false
+
+  deps.upstream = () => {
+    called = true
+
+    return Promise.resolve(new Response('{}'))
+  }
+  const app = createMexericaVoiceRoutes({ ...on, tts: true }, deps).onError(errorHandler)
+  const offered = await app.request('/capabilities', {
+    headers: { Authorization: 'Bearer fixture-person' },
+  })
+
+  expect(await offered.json()).toMatchObject({ voice: { keys: [], tts: [] } })
+  const saved = await app.request('/keys/openai', {
+    method: 'PUT',
+    headers: { Authorization: 'Bearer fixture-person', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key: KEY }),
+  })
+
+  expect(saved.status).toBeGreaterThanOrEqual(500)
+  expect(called).toBe(false)
+})

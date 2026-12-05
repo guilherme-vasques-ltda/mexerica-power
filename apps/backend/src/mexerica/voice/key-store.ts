@@ -28,9 +28,17 @@ const fromDoc = ({
   updatedAt,
 })
 
+/** The sealed voice keys; the key rotation re-seals them with the personal credentials' key. */
+export const voiceKeyCollection = () => db().collection<KeyDoc>('mexerica_voice_keys')
+
+/** Every voice key of a person, on account deletion. */
+export async function deleteAllVoiceKeys(userId: string): Promise<void> {
+  await voiceKeyCollection().deleteMany({ userId: new ObjectId(userId) })
+}
+
 /** One sealed key per person and provider, in a collection of Mexerica's own. */
 export function mongoVoiceKeyStore(): VoiceKeyStore {
-  const keys = () => db().collection<KeyDoc>('mexerica_voice_keys')
+  const keys = voiceKeyCollection
   const counters = () => db().collection<Counter>('mexerica_voice_counters')
   const ready = () => {
     indexes ??= Promise.all([
@@ -81,9 +89,14 @@ export function mongoVoiceKeyStore(): VoiceKeyStore {
         { upsert: true },
       )
     },
-    async mark(userId, provider, status: VoiceKeyStatus, at) {
+    async mark(userId, provider, secret, status: VoiceKeyStatus, at) {
       await ready()
-      await keys().updateOne(owner(userId, provider), { $set: { status, checkedAt: at } })
+      const res = await keys().updateOne(
+        { ...owner(userId, provider), 'secret.ciphertext': secret.ciphertext },
+        { $set: { status, checkedAt: at } },
+      )
+
+      return res.matchedCount === 1
     },
     async remove(userId, provider) {
       await ready()

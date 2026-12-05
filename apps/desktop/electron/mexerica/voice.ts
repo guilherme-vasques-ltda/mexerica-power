@@ -5,6 +5,7 @@ import {
 } from '../../src/mexerica/voice/contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
+import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
 import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
@@ -16,14 +17,23 @@ export async function readVoiceCapabilities() {
     headers: {
       authorization: `Bearer ${account.token}`,
       [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+      'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
     },
     cache: 'no-store',
     signal: accountSignal(account, 15_000),
   })
 
+  if (res.status === 403 || res.status === 404) {
+    await res.body?.cancel().catch(() => undefined)
+    stillCurrent(account)
+
+    return null
+  }
+  const text = res.ok ? await res.text() : ''
+
   stillCurrent(account)
 
-  return capabilitiesFromResponse(res.status, await res.text().catch(() => ''))
+  return capabilitiesFromResponse(res.status, text)
 }
 
 const keyPath = (provider: VoiceProvider) => `/mexerica-voice/keys/${encodeURIComponent(provider)}`
@@ -32,11 +42,18 @@ const keyPath = (provider: VoiceProvider) => `/mexerica-voice/keys/${encodeURICo
 export const voiceKeys = {
   list: async () => parseVoiceKeys(await call('GET', '/mexerica-voice/keys')),
   save: async (provider: VoiceProvider, key: string) =>
-    parseVoiceKey(await call('PUT', keyPath(provider), { key }, { retry: false })),
+    parseVoiceKey(
+      await call('PUT', keyPath(provider), { key }, { retry: false, noRedirect: true }),
+    ),
   test: async (provider: VoiceProvider) =>
-    parseVoiceKey(await call('POST', `${keyPath(provider)}/test`, undefined, { retry: false })),
+    parseVoiceKey(
+      await call('POST', `${keyPath(provider)}/test`, undefined, {
+        retry: false,
+        noRedirect: true,
+      }),
+    ),
   remove: async (provider: VoiceProvider) => {
-    await call('DELETE', keyPath(provider), undefined, { retry: false })
+    await call('DELETE', keyPath(provider), undefined, { retry: false, noRedirect: true })
   },
 }
 
