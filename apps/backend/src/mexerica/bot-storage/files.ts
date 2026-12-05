@@ -4,8 +4,9 @@ import { extname } from 'node:path'
 import { MongoServerError } from 'mongodb'
 
 import { storageObjectKey } from './object-key'
+import { addUsage, movePayer } from './payer'
 import { StorageSizeError } from './provider'
-import { ensureBotStorageIndexes, storageFiles, storageSpaces, storageUsage } from './store'
+import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 
 import type { BotStorageProvider } from './provider'
 import type { StorageFile, StorageFileOrigin, StorageSpace } from './types'
@@ -31,34 +32,6 @@ const CONTENT_TYPE = /^[\w.+-]{1,127}\/[\w.+-]{1,127}$/u
 const LIST_LIMIT = 1000
 
 export const now = (ctx: BotStorageContext) => (ctx.now ?? (() => new Date()))()
-
-/**
- * The owner changed since the space was made (a group or team handed over): the space and the
- * bytes it holds move to the new one, once, by whoever wins the swap.
- */
-async function movePayer(space: StorageSpace, payerUserId: string, at: Date) {
-  const moved = await storageSpaces().findOneAndUpdate(
-    { _id: space._id, payerUserId: space.payerUserId },
-    { $set: { payerUserId, updatedAt: at } },
-    { returnDocument: 'after' },
-  )
-
-  if (!moved) return (await storageSpaces().findOne({ _id: space._id })) ?? space
-  const [held] = await storageFiles()
-    .aggregate<{ bytes: number }>([
-      { $match: { spaceId: space._id, state: 'ready' } },
-      { $group: { _id: null, bytes: { $sum: '$size' } } },
-    ])
-    .toArray()
-  const bytes = held?.bytes ?? 0
-
-  if (bytes > 0) {
-    await addUsage(space.payerUserId, -bytes, at)
-    await addUsage(payerUserId, bytes, at)
-  }
-
-  return moved
-}
 
 /** A space, made on first use; it is paid for by whoever owns the bot, group or team now. */
 export async function ensureSpace(
@@ -267,14 +240,6 @@ export async function receiveFile(
       )
     throw error
   }
-}
-
-export async function addUsage(userId: string, bytes: number, at: Date) {
-  await storageUsage().updateOne(
-    { _id: userId },
-    { $inc: { bytes }, $set: { updatedAt: at } },
-    { upsert: true },
-  )
 }
 
 export async function fileInSpace(space: StorageSpace, fileId: string): Promise<StorageFile> {

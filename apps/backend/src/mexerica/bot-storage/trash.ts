@@ -1,4 +1,5 @@
-import { BotStorageError, addUsage, freeName, now } from './files'
+import { BotStorageError, freeName, now } from './files'
+import { addUsage } from './payer'
 import { storageFiles, storageSpaces } from './store'
 
 import type { BotStorageContext } from './files'
