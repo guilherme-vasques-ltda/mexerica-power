@@ -49,6 +49,11 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:removeVoiceKey', provider),
     mexericaSpeak: (requestId: string, provider: string, text: string) =>
       ipcRenderer.invoke('mexerica:speak', requestId, provider, text),
+    mexericaTranscribe: (
+      provider: string,
+      file: { filename: string; bytes: Uint8Array; contentType?: string },
+      prompt?: string,
+    ) => ipcRenderer.invoke('mexerica:transcribe', provider, file, prompt),
     mexericaStopSpeaking: (requestId: string) =>
       ipcRenderer.invoke('mexerica:stopSpeaking', requestId),
     mexericaReadingStarted: () => ipcRenderer.invoke('mexerica:readingStarted'),

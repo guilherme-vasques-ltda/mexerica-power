@@ -58,6 +58,11 @@ struct VoiceSettingsView: View {
                     .listRowBackground(Theme.surface)
             }
 
+            if !voice.stt.isEmpty {
+                VoiceToTextPicker(voice: voice, keys: keys ?? [], userID: session.user?.id)
+                    .listRowBackground(Theme.surface)
+            }
+
             if voice.keys.isEmpty {
                 SavedVoiceKeysSection()
             }

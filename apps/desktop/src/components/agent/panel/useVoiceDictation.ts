@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { api } from '../../../api'
 import { useTeamRole } from '../../../hooks/useTeamRole'
 import { locale, t } from '../../../i18n'
+import { useDictationTranscriber } from '../../../mexerica/voice/use-dictation-transcriber'
 import { toast } from '../../ui/toast'
 
 import {
@@ -91,6 +93,7 @@ export function useVoiceDictation({
   meter?: boolean
 }) {
   const [phase, setPhase] = useState<VoicePhase>({ kind: 'idle' })
+  const transcribe = useDictationTranscriber()
   const [now, setNow] = useState(() => Date.now())
   const [levels, setLevels] = useState<number[]>([])
   const recorder = useRef<MediaRecorder | null>(null)
@@ -203,7 +206,7 @@ export function useVoiceDictation({
       void new Blob(chunks, { type })
         .arrayBuffer()
         .then((buffer) =>
-          api.voiceTranscribe(
+          transcribe(
             teamId,
             { filename: recordingFilename(type), bytes: new Uint8Array(buffer), contentType: type },
             VOICE_PROMPT,
@@ -234,7 +237,7 @@ export function useVoiceDictation({
     media.start(1000)
     setNow(Date.now())
     setPhase({ kind: 'recording', startedAt: Date.now() })
-  }, [teamId, meter, takes])
+  }, [teamId, meter, takes, transcribe])
 
   const toggle = useCallback(() => {
     if (phase.kind === 'recording') stop()

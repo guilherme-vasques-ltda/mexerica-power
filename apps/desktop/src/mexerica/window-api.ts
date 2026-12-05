@@ -41,6 +41,11 @@ export type MexericaWindowApi = {
     provider: VoiceProvider,
     text: string,
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
+  mexericaTranscribe(
+    provider: VoiceProvider,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ): Promise<{ text: string; language: string | null }>
   mexericaStopSpeaking(requestId: string): Promise<void>
   mexericaReadingStarted(): Promise<void>
   onMexericaStopReading(cb: () => void): () => void

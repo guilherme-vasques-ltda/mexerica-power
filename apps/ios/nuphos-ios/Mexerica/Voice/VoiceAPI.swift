@@ -14,6 +14,9 @@ enum VoiceAPI {
             case "voice_insecure_server": String(localized: "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.")
             case "voice_provider_limited": String(localized: "The provider is limiting requests. Wait a few minutes and try again.")
             case "voice_speech_limited": String(localized: "The voice provider is busy. Try again later.")
+            case "voice_transcription_limited": String(localized: "Too many voice-to-text requests. Try again later.")
+            case "voice_audio_invalid": String(localized: "This recording format is not supported.")
+            case "recording_too_large": String(localized: "The recording is too long to transcribe.")
             default: String(localized: "Could not reach the voice provider. Try again.")
             }
         }
@@ -61,9 +64,19 @@ enum VoiceAPI {
         return try await checked("POST", "mexerica-voice/speech", token: token, body: body, timeout: 90, audio: true)
     }
 
+    /// Dictation through the provider the person picked, with their key. The recording is sent once and never kept.
+    static func transcribe(_ audio: Data, provider: String, prompt: String, token: String) async throws -> String {
+        let boundary = "mexerica-\(UUID().uuidString)"
+        let body = VoiceToTextChoice.form(boundary: boundary, provider: provider, prompt: prompt, audio: audio)
+        let answer = try await checked("POST", "mexerica-voice/transcription", token: token, body: body, timeout: 90,
+                                       contentType: "multipart/form-data; boundary=\(boundary)")
+        guard let text = VoiceToTextChoice.transcript(answer) else { throw NuphosAPI.Failure.invalidResponse }
+        return text
+    }
+
     private static func checked(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
-                                expect: Int? = nil, audio: Bool = false) async throws -> Data {
-        let (data, status) = try await send(method, path, token: token, body: body, timeout: timeout, audio: audio)
+                                expect: Int? = nil, audio: Bool = false, contentType: String = "application/json") async throws -> Data {
+        let (data, status) = try await send(method, path, token: token, body: body, timeout: timeout, audio: audio, contentType: contentType)
         guard (200..<300).contains(status) else {
             let error = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? [String: Any]
             throw Refused(code: error?["code"] as? String, status: status)
@@ -74,7 +87,7 @@ enum VoiceAPI {
     }
 
     static func send(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
-                     audio: Bool = false) async throws -> (Data, Int) {
+                     audio: Bool = false, contentType: String = "application/json") async throws -> (Data, Int) {
         let origin = NuphosAPI.baseURL(for: token)
         if body != nil, !VoiceCapabilities.originIsSafe(origin) { throw Refused(code: "voice_insecure_server") }
         var request = URLRequest(url: origin.appending(path: path))
@@ -88,7 +101,7 @@ enum VoiceAPI {
             request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
         }
         if let body {
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
             request.httpBody = body
         }
         let (bytes, response) = try await URLSession.shared.bytes(for: request, delegate: NoRedirect.shared)

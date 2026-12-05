@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">Voice to text</string>
+    <string name="mexerica_voice_stt_server">Standard dictation</string>
+    <string name="mexerica_voice_stt_help">Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.</string>
+</resources>

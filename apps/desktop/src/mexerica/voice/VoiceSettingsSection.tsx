@@ -5,6 +5,7 @@ import { keysOnlyToRemove } from './contract'
 import { ReadAloudSetting } from './ReadAloudSetting'
 import { useSavedVoiceKeys, useVoiceCapabilities, useVoiceKeys } from './use-voice'
 import { SavedVoiceKeys, VoiceKeys } from './VoiceKeys'
+import { VoiceToTextSetting } from './VoiceToTextSetting'
 
 const minutes = (seconds: number) => Math.max(1, Math.floor(seconds / 60))
 
@@ -45,6 +46,9 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
         </p>
       )}
       <ReadAloudSetting userId={userId} providers={voice.tts} keys={keys} />
+      {voice.stt.length > 0 && (
+        <VoiceToTextSetting userId={userId} providers={voice.stt} keys={keys} />
+      )}
       <VoiceKeys userId={userId} providers={voice.keys} />
       {removable}
     </div>

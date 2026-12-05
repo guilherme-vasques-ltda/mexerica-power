@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">Voz para texto</string>
+    <string name="mexerica_voice_stt_server">Ditado padrão</string>
+    <string name="mexerica_voice_stt_help">Usado pelo microfone da caixa de mensagem. Um provedor é cobrado na sua chave e recebe a gravação por este servidor, que não guarda nada.</string>
+</resources>

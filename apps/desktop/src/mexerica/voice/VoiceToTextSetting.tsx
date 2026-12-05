@@ -1,0 +1,51 @@
+import { useState } from 'react'
+
+import { AppSelect } from '../../components/ui/select'
+import { t } from '../../i18n'
+import { SubHeader } from '../../views/settings/shared'
+
+import { VOICE_PROVIDER_INFO } from './providers'
+import { saveVoiceToText, savedVoiceToText } from './voice-to-text'
+
+import type { VoiceKey, VoiceProvider } from './contract'
+import type { VoiceToText } from './voice-to-text'
+
+/** Who turns dictation into text: the server's dictation, or a provider the person has a key for. */
+export function VoiceToTextSetting({
+  userId,
+  providers,
+  keys,
+}: {
+  userId: string
+  providers: VoiceProvider[]
+  keys: VoiceKey[] | undefined
+}) {
+  const [chosen, setChosen] = useState<VoiceToText>(() => savedVoiceToText(userId))
+  const usable = providers.filter((provider) =>
+    keys?.some((key) => key.provider === provider && key.status === 'ok'),
+  )
+  const options = [
+    { value: 'server', label: t('Standard dictation') },
+    ...usable.map((provider) => ({ value: provider, label: VOICE_PROVIDER_INFO[provider].name })),
+  ]
+
+  return (
+    <div className="mt-8 space-y-2">
+      <SubHeader title={t('Voice to text')} />
+      <AppSelect
+        value={options.some((option) => option.value === chosen) ? chosen : 'server'}
+        options={options}
+        onValueChange={(value) => {
+          saveVoiceToText(userId, value as VoiceToText)
+          setChosen(value as VoiceToText)
+        }}
+        ariaLabel={t('Voice to text')}
+      />
+      <p className="text-[12px] text-tertiary">
+        {t(
+          'Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.',
+        )}
+      </p>
+    </div>
+  )
+}

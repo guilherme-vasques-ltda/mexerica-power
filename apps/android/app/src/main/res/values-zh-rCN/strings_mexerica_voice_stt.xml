@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">语音转文字</string>
+    <string name="mexerica_voice_stt_server">标准听写</string>
+    <string name="mexerica_voice_stt_help">由消息框中的麦克风使用。服务商费用计入你的密钥，录音经由此服务器转交，服务器不保留任何内容。</string>
+</resources>

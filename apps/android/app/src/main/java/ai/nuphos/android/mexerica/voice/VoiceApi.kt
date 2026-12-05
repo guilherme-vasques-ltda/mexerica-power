@@ -11,10 +11,13 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.Response
+import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okio.BufferedSink
 import java.io.IOException
@@ -98,6 +101,29 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         }
     }
 
+    /**
+     * A dictation turned into text by the provider the person picked, with their key on the server.
+     * The recording goes to this server only over HTTPS or to this device, is sent once and is not kept.
+     */
+    suspend fun transcribe(provider: String, file: java.io.File, prompt: String): VoiceTranscript = withContext(Dispatchers.IO) {
+        if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart("provider", provider)
+        if (prompt.isNotBlank()) form.addFormDataPart("prompt", prompt.trim())
+        form.addFormDataPart("file", "dictation.m4a", file.asRequestBody("audio/mp4".toMediaType()))
+        val request = Request.Builder()
+            .url("$origin/mexerica-voice/transcription")
+            .post(oneShot(form.build()))
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .header("x-atlas-client", Http.clientHeader())
+            .build()
+        speechClient().newCall(request).execute().use { response ->
+            val text = response.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()
+            if (!response.isSuccessful) throw Refused(refusal(text), response.code)
+            VoiceTranscript.parse(text) ?: throw IOException("unexpected voice transcript")
+        }
+    }
+
     /** The server may take a minute to make the audio; same interceptors, longer wait, no retry. */
     private fun speechClient() = client.newBuilder()
         .readTimeout(90, java.util.concurrent.TimeUnit.SECONDS)
@@ -129,8 +155,9 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
     }
 
     /** Sent once: each check of a key counts against the person's quota, so the HTTP client never resends it. */
-    private fun oneShot(text: String): RequestBody {
-        val inner = text.toRequestBody(Http.jsonMedia)
+    private fun oneShot(text: String): RequestBody = oneShot(text.toRequestBody(Http.jsonMedia))
+
+    private fun oneShot(inner: RequestBody): RequestBody {
         return object : RequestBody() {
             override fun contentType() = inner.contentType()
             override fun contentLength() = inner.contentLength()

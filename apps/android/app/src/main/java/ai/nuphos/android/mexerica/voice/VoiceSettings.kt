@@ -57,6 +57,7 @@ fun MexericaVoiceSettings() {
         style = MaterialTheme.typography.bodySmall)
     if (offer.insecureServer) Text(stringResource(R.string.mexerica_voice_insecure_server), style = MaterialTheme.typography.bodySmall)
     if (offer.tts.isNotEmpty()) ReadAloudPicker(offer, LocalAuthSession.current.user?.id)
+    if (offer.stt.isNotEmpty()) VoiceToTextPicker(offer, LocalAuthSession.current.user?.id)
     if (api != null) { if (offer.keys.isNotEmpty()) VoiceKeys(api, offer.keys) { VoiceOffer.refresh(token, force = true) } else SavedVoiceKeys(api, offer) }
 }
 
@@ -87,6 +88,36 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?) {
         }
     }
     Text(stringResource(R.string.mexerica_voice_read_help), style = MaterialTheme.typography.bodySmall)
+}
+
+/** Who turns dictation into text: the server's dictation, or a provider the person has a working key for. */
+@Composable
+private fun VoiceToTextPicker(offer: VoiceCapabilities, userId: String?) {
+    val context = LocalContext.current
+    var chosen by remember(userId) { mutableStateOf(VoiceToText.chosen(context, userId)) }
+    val usable = offer.stt.filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
+    val options = listOf(VoiceToText.SERVER) + usable
+    val selected = chosen.takeIf { it in options } ?: VoiceToText.SERVER
+    Text(stringResource(R.string.mexerica_voice_stt_title), style = MaterialTheme.typography.titleSmall)
+    Column(Modifier.selectableGroup()) {
+        options.forEach { option ->
+            Row(
+                Modifier.fillMaxWidth().selectable(
+                    selected = selected == option,
+                    role = Role.RadioButton,
+                    onClick = { chosen = option; VoiceToText.choose(context, userId, option) },
+                ).testTag("mexerica-voice-to-text-$option"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = selected == option, onClick = null)
+                Text(
+                    if (option == VoiceToText.SERVER) stringResource(R.string.mexerica_voice_stt_server) else VoiceKey.NAMES[option] ?: option,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+    }
+    Text(stringResource(R.string.mexerica_voice_stt_help), style = MaterialTheme.typography.bodySmall)
 }
 
 /**

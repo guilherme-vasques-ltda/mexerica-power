@@ -21,6 +21,9 @@ import { buildAtlasError } from '../atlas/error.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
+import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
+import { transcribeWithProvider } from './voice-transcription.ts'
+
 import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
@@ -56,25 +59,7 @@ export async function readVoiceCapabilities() {
 
 const keyPath = (provider: VoiceProvider) => `/mexerica-voice/keys/${encodeURIComponent(provider)}`
 
-const INSECURE_SERVER =
-  'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.'
-
 const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
-
-/** The only answers passed to the window; anything else from the server or a proxy is dropped,
- * since a body that echoed the request would carry the key. */
-const VOICE_ERRORS: Record<string, string> = {
-  ai_consent_required: 'Confirm your AI sharing choice before using voice',
-  account_deletion_pending: 'This account is being deleted',
-  not_found: 'Voice is not available on this server',
-  voice_key_missing: 'No key saved for this provider',
-  voice_key_invalid: 'The provider did not accept this key',
-  voice_key_malformed: 'This does not look like an API key',
-  voice_key_checks_limited: 'Too many key checks; try again later',
-  voice_provider_limited: 'The provider is limiting requests; wait a few minutes and try again',
-  voice_provider_unreachable: 'Could not reach the voice provider',
-  voice_speech_limited: 'Too many read-aloud requests; try again later',
-}
 
 /**
  * One call to the voice routes: the AI sharing notice this build shows, no redirect, no retry.
@@ -220,6 +205,12 @@ export const voiceChannels = {
   'mexerica:removeVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.remove(provider),
   'mexerica:speak': (_e: unknown, requestId: string, provider: VoiceProvider, text: string) =>
     speakFor(requestId, provider, text),
+  'mexerica:transcribe': (
+    _e: unknown,
+    provider: VoiceProvider,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ) => transcribeWithProvider(provider, file, prompt),
   'mexerica:stopSpeaking': (_e: unknown, requestId: string) => {
     speaking.get(requestId)?.abort()
   },

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">음성을 텍스트로</string>
+    <string name="mexerica_voice_stt_server">기본 받아쓰기</string>
+    <string name="mexerica_voice_stt_help">메시지 입력란의 마이크에서 사용됩니다. 제공업체 요금은 내 키로 청구되며, 녹음은 이 서버를 거쳐 전달되고 서버에는 아무것도 저장되지 않습니다.</string>
+</resources>

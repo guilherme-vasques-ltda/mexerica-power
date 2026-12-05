@@ -56,7 +56,12 @@ class VoiceServices(
 val LocalVoiceServices = staticCompositionLocalOf<VoiceServices?> { null }
 
 fun deviceVoiceServices(context: Context): VoiceServices = VoiceServices(
-    DeviceVoiceSettings(context), NuphosWhisperTransport(), { MicrophoneTake(context.applicationContext) },
+    DeviceVoiceSettings(context),
+    ai.nuphos.android.mexerica.voice.ChosenVoiceTransport(NuphosWhisperTransport(), {
+        val session = (context.applicationContext as? ai.nuphos.android.NuphosApplication)?.authSession
+        ai.nuphos.android.mexerica.voice.VoiceToText.chosen(context, session?.user?.id)
+    }),
+    { MicrophoneTake(context.applicationContext) },
     microphonePermissionGranted = {
         androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
     },

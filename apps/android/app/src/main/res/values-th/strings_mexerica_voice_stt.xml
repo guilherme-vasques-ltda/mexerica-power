@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">เสียงเป็นข้อความ</string>
+    <string name="mexerica_voice_stt_server">การพิมพ์ด้วยเสียงมาตรฐาน</string>
+    <string name="mexerica_voice_stt_help">ใช้กับไมโครโฟนในช่องข้อความ ผู้ให้บริการจะเรียกเก็บเงินกับคีย์ของคุณ และรับไฟล์บันทึกเสียงผ่านเซิร์ฟเวอร์นี้ ซึ่งไม่เก็บอะไรไว้</string>
+</resources>

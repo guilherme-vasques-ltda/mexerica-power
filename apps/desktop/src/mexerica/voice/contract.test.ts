@@ -8,6 +8,7 @@ import {
   offerForOrigin,
   parseVoiceCapabilities,
   parseVoiceKey,
+  parseTranscript,
   parseVoiceKeys,
   readJsonUpTo,
   readUpTo,
@@ -230,4 +231,15 @@ test('seeing and removing saved keys carry no AI sharing notice; every other voi
     ['DELETE', '/mexerica-voice/keys/openai/extra'],
   ])
     assert.equal(isVoiceKeyOwnerRequest(method, path), false, `${method} ${path}`)
+})
+
+test('a transcript is only the server’s text and language', () => {
+  assert.deepEqual(parseTranscript({ text: 'Olá', language: 'pt' }), {
+    text: 'Olá',
+    language: 'pt',
+  })
+  assert.deepEqual(parseTranscript({ text: '', language: '' }), { text: '', language: null })
+  assert.equal(parseTranscript({ language: 'pt' }), null)
+  assert.equal(parseTranscript('<html>'), null)
+  assert.equal(parseTranscript(null), null)
 })

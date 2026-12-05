@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">音声をテキストに</string>
+    <string name="mexerica_voice_stt_server">標準の音声入力</string>
+    <string name="mexerica_voice_stt_help">メッセージ欄のマイクで使われます。プロバイダーの料金はあなたのキーに請求され、録音はこのサーバー経由で届きます。サーバーには何も保存されません。</string>
+</resources>

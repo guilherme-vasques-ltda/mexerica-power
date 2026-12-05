@@ -277,6 +277,7 @@
   "POST /mexerica-voice/keys/:provider/test": "user",
   "DELETE /mexerica-voice/keys/:provider": "user",
   "POST /mexerica-voice/speech": "user",
+  "POST /mexerica-voice/transcription": "user",
   "GET /discord-app/configured": "public",
   "GET /discord-app/setup": "public",
   "GET /github-app/install": "public",
