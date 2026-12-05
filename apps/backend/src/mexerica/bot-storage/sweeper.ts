@@ -115,9 +115,12 @@ async function sweepGroup(
   let complete = true
 
   if (target) {
-    const items = await fileTransferItems().find({ groupId: group._id, status: 'ready' }).toArray()
+    const items = await fileTransferItems().find({ groupId: group._id }).toArray()
 
-    for (const item of items) {
+    // The batch turns ready before its items are written; until every item is settled, or when
+    // none is there yet, it is not done.
+    if (items.length === 0 || items.some((item) => item.status === 'pending')) complete = false
+    for (const item of items.filter((each) => each.status === 'ready')) {
       if (await copyItem(deps, target, group, item)) result.copied++
       else complete = false
     }
@@ -212,8 +215,15 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
     .toArray()
 
   for (const file of stale) {
-    await (await providerFor(ctx, file.location)).remove(file.objectKey)
-    await storageFiles().deleteOne({ _id: file._id, state: file.state, updatedAt: file.updatedAt })
+    // The record goes first and only if nobody touched it since: whoever removes it owns the bytes.
+    const taken = await storageFiles().deleteOne({
+      _id: file._id,
+      state: file.state,
+      updatedAt: file.updatedAt,
+    })
+
+    if (taken.deletedCount === 1)
+      await (await providerFor(ctx, file.location)).remove(file.objectKey)
   }
 
   return stale.length

@@ -56,7 +56,7 @@ test('each known service may only call its own host, over https', () => {
 test('another S3 server only when the operator listed it, and then on any network', () => {
   expect(
     connectionTarget(settings, { service: 's3', endpoint: 'http://minio.internal:9000/' }),
-  ).toEqual({ endpoint: 'http://minio.internal:9000', region: 'us-east-1', lookup: 'system' })
+  ).toEqual({ endpoint: 'http://minio.internal:9000', region: 'us-east-1' })
   expect(refused({ service: 's3', endpoint: 'http://minio.internal:9001' })).toBe(
     'storage_connection_invalid',
   )

@@ -25,7 +25,8 @@ const CREATOR = '64b5f1c2e4b0a1d2c3e4f5b1'
 const POSTER = '64b5f1c2e4b0a1d2c3e4f5b2'
 const READER = '64b5f1c2e4b0a1d2c3e4f5b3'
 const OUTSIDER = '64b5f1c2e4b0a1d2c3e4f5b4'
-const TEAM = `team${crypto.randomUUID().slice(0, 8)}`
+const TEAM = crypto.randomUUID().replaceAll('-', '').slice(0, 24)
+const LEFT = '64b5f1c2e4b0a1d2c3e4f5b5'
 const GROUP = `group-${crypto.randomUUID()}`
 const BOT_CHAT = `botchat-${crypto.randomUUID()}`
 const conversations: Record<string, AgentConversation> = {
@@ -35,7 +36,7 @@ const conversations: Record<string, AgentConversation> = {
     teamId: TEAM,
     kind: 'channel',
     title: 'Projeto',
-    participantIds: [POSTER, READER],
+    participantIds: [POSTER, READER, LEFT],
   } as AgentConversation,
   [BOT_CHAT]: {
     sessionId: BOT_CHAT,
@@ -52,15 +53,16 @@ const roles: Record<string, NuphosTeamRole> = {
   [READER]: 'VIEWER',
 }
 let caller = CREATOR
+let owner = CREATOR
 let shared = true
 let root = ''
 
 useIdentity({
-  authenticateToken: () => Promise.resolve({ user: { id: caller } }),
+  authenticateToken: () => Promise.resolve({ user: { id: caller }, sessionId: 'sign-in' }),
   getTeamMembership: (userId: string, teamId: string) =>
     Promise.resolve(
-      teamId === TEAM && roles[userId]
-        ? ({ role: roles[userId], team: { id: TEAM, ownerID: CREATOR } } as never)
+      teamId.toLowerCase() === TEAM && roles[userId]
+        ? ({ role: roles[userId], team: { id: TEAM, ownerID: owner } } as never)
         : null,
     ),
 })
@@ -129,13 +131,14 @@ describe.skipIf(!mongoEnabled)('group and team spaces', () => {
 
   beforeEach(() => {
     caller = CREATOR
+    owner = CREATOR
     shared = true
   })
 
   afterAll(async () => {
     await storageFiles().deleteMany({ teamId: TEAM })
     await storageSpaces().deleteMany({ teamId: TEAM })
-    await storageUsage().deleteOne({ _id: CREATOR })
+    await storageUsage().deleteMany({ _id: { $in: [CREATOR, POSTER] } })
     await closeDb()
     await rm(root, { recursive: true, force: true })
   })
@@ -201,6 +204,55 @@ describe.skipIf(!mongoEnabled)('group and team spaces', () => {
     const space = await storageSpaces().findOne({ teamId: TEAM, kind: 'team', ref: TEAM })
 
     expect(space?.payerUserId).toBe(CREATOR)
+  })
+
+  test('someone who left the team has no way into a group they still appear in', async () => {
+    caller = LEFT
+    expect((await call(`channels/${GROUP}/mexerica-storage/files`)).status).toBe(404)
+  })
+
+  test('the team has one space, whatever case its id is written in', async () => {
+    await call(`teams/${TEAM}/mexerica-storage/files`)
+    await call(`teams/${TEAM.toUpperCase()}/mexerica-storage/files`)
+    expect(await storageSpaces().countDocuments({ kind: 'team', ref: TEAM })).toBe(1)
+    expect(await storageSpaces().countDocuments({ kind: 'team', ref: TEAM.toUpperCase() })).toBe(0)
+  })
+
+  test('a new team owner pays from then on, taking over what the space holds', async () => {
+    caller = POSTER
+    expect((await upload(`teams/${TEAM}`, 'passa.txt', 'docs')).status).toBe(200)
+    const space = await storageSpaces().findOne({ kind: 'team', ref: TEAM })
+    const [held] = await storageFiles()
+      .aggregate<{ bytes: number }>([
+        { $match: { spaceId: space?._id, state: 'ready' } },
+        { $group: { _id: null, bytes: { $sum: '$size' } } },
+      ])
+      .toArray()
+    const before = (await storageUsage().findOne({ _id: CREATOR }))?.bytes ?? 0
+
+    owner = POSTER
+    await call(`teams/${TEAM}/mexerica-storage/files`)
+    expect((await storageSpaces().findOne({ _id: space?._id }))?.payerUserId).toBe(POSTER)
+    expect((await storageUsage().findOne({ _id: POSTER }))?.bytes).toBe(held?.bytes)
+    expect((await storageUsage().findOne({ _id: CREATOR }))?.bytes).toBe(
+      before - (held?.bytes ?? 0),
+    )
+    await call(`teams/${TEAM}/mexerica-storage/files`)
+    expect((await storageUsage().findOne({ _id: POSTER }))?.bytes).toBe(held?.bytes)
+  })
+
+  test('turning shared spaces off also closes the links already given for them', async () => {
+    const created = await call(`teams/${TEAM}/mexerica-storage/files`, 'POST', {
+      folder: '',
+      name: 'tarde.txt',
+      size: 1,
+    })
+    const { upload: target } = (await created.json()) as { upload: { url: string } }
+
+    shared = false
+    expect(
+      (await app.request(new URL(target.url).pathname, { method: 'PUT', body: 'x' })).status,
+    ).toBe(404)
   })
 
   test('shared spaces answer 404 while their flag is off', async () => {

@@ -1,6 +1,7 @@
 import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3'
 import { beforeAll, describe, expect, test } from 'bun:test'
 
+import { connectionTarget } from '../connection-target'
 import { StorageSizeError } from '../provider'
 
 import { S3BucketProvider } from './s3'
@@ -66,6 +67,16 @@ describe.skipIf(!endpoint)('a bucket on an S3-compatible server', () => {
   test('refuses any key that is not made of ids', async () => {
     for (const bad of ['../x', 'mexerica/v1/a/b/c/../d', 'other/file'])
       await expect(bucketProvider.write(bad, stream('x'), 1)).rejects.toThrow('invalid storage key')
+  })
+
+  test('a server the operator listed is still refused when it resolves to a private address', async () => {
+    const listed = connectionTarget(
+      { s3: true, s3Endpoints: [endpoint!], encryptionKeyId: 'v1' },
+      { service: 's3', endpoint: endpoint! },
+    )
+    const guarded = new S3BucketProvider({ ...options, ...listed, lookup: listed.lookup })
+
+    await expect(guarded.read(key)).rejects.toThrow('not allowed')
   })
 
   test('without the operator listing it, a name that resolves to a private address is refused', async () => {

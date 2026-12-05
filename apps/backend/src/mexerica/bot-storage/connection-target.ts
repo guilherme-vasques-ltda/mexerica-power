@@ -92,7 +92,8 @@ export function connectionTarget(
 
     if (!allowed) invalid('This server does not allow that address')
 
-    return { endpoint: url.origin, region: input.region ?? 'us-east-1', lookup: 'system' }
+    // The operator frees the address, never a private network: where it resolves is checked too.
+    return { endpoint: url.origin, region: input.region ?? 'us-east-1' }
   }
   if (url.protocol !== 'https:' || url.port) invalid('The address must use https')
   if (!HOSTS[input.service]?.test(url.hostname)) invalid(`This is not a ${service.label} address`)

@@ -53,7 +53,35 @@ export async function providerFor(
   return ctx.providers(location)
 }
 
-/** A space, made on first use; its payer is fixed when it is made. */
+/**
+ * The owner changed since the space was made (a group or team handed over): the space and the
+ * bytes it holds move to the new one, once, by whoever wins the swap.
+ */
+async function movePayer(space: StorageSpace, payerUserId: string, at: Date) {
+  const moved = await storageSpaces().findOneAndUpdate(
+    { _id: space._id, payerUserId: space.payerUserId },
+    { $set: { payerUserId, updatedAt: at } },
+    { returnDocument: 'after' },
+  )
+
+  if (!moved) return (await storageSpaces().findOne({ _id: space._id })) ?? space
+  const [held] = await storageFiles()
+    .aggregate<{ bytes: number }>([
+      { $match: { spaceId: space._id, state: 'ready' } },
+      { $group: { _id: null, bytes: { $sum: '$size' } } },
+    ])
+    .toArray()
+  const bytes = held?.bytes ?? 0
+
+  if (bytes > 0) {
+    await addUsage(space.payerUserId, -bytes, at)
+    await addUsage(payerUserId, bytes, at)
+  }
+
+  return moved
+}
+
+/** A space, made on first use; it is paid for by whoever owns the bot, group or team now. */
 export async function ensureSpace(
   key: { teamId: string; kind: StorageSpace['kind']; ref: string; payerUserId: string },
   at = new Date(),
@@ -75,14 +103,17 @@ export async function ensureSpace(
       { upsert: true, returnDocument: 'after' },
     )
 
+  let space: StorageSpace
+
   try {
-    return (await upsert()) as StorageSpace
+    space = (await upsert()) as StorageSpace
   } catch (error) {
     // Two first uses at once: one insert wins the unique index, the other reads it.
-    if (error instanceof MongoServerError && error.code === 11000)
-      return (await upsert()) as StorageSpace
-    throw error
+    if (!(error instanceof MongoServerError && error.code === 11000)) throw error
+    space = (await upsert()) as StorageSpace
   }
+
+  return space.payerUserId === key.payerUserId ? space : movePayer(space, key.payerUserId, at)
 }
 
 /** The bot's private space, paid for by the bot's owner. */
@@ -239,8 +270,11 @@ export async function receiveFile(
       { returnDocument: 'after' },
     )
 
-    if (!ready)
+    if (!ready) {
+      // The record went while the bytes came in: nothing points at them any more.
+      await provider.remove(claimed.objectKey).catch(() => undefined)
       throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
+    }
     await addUsage(space.payerUserId, ready.size, now(ctx))
 
     return ready
