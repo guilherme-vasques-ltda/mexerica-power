@@ -4182,6 +4182,12 @@
             "value" : "Agrega una clave que funcione para esta voz en Ajustes > Voz."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez une clé valide pour cette voix dans Réglages > Voix."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16068,6 +16074,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo leer la respuesta en voz alta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire la réponse à voix haute"
           }
         },
         "id" : {
@@ -38405,6 +38417,12 @@
             "value" : "Leer en voz alta"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire à voix haute"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48154,6 +48172,12 @@
             "value" : "Dejar de leer"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter la lecture"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51889,6 +51913,12 @@
             "value" : "El proveedor de voz está ocupado. Inténtalo más tarde."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fournisseur de voix est occupé. Réessayez plus tard."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -52925,6 +52955,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voz de este teléfono (gratis)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voix de ce téléphone (gratuite)"
           }
         },
         "id" : {
@@ -57478,6 +57514,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lo usa el botón de escuchar debajo de cada respuesta. La voz de un proveedor se cobra a tu clave; la voz del teléfono es gratis y no sale de este teléfono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisée par le bouton d’écoute sous chaque réponse. Une voix de fournisseur est facturée sur votre clé ; la voix du téléphone est gratuite et reste sur ce téléphone."
           }
         },
         "id" : {
