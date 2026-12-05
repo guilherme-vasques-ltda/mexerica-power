@@ -105,30 +105,32 @@ export class LocalDiskProvider implements BotStorageProvider {
   async dropAbandonedPartials(before: Date): Promise<number> {
     const unread: unknown[] = []
     let dropped = 0
-    // A folder that cannot be read is reported once the others are looked at; a gone one is fine.
-    const walk = async (folder: string): Promise<void> => {
-      const entries = await readdir(folder, { withFileTypes: true }).catch((error: unknown) => {
+    const failed =
+      <T>(instead: T) =>
+      (error: unknown): T => {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') unread.push(error)
 
-        return []
-      })
+        return instead
+      }
+    // What cannot be read or removed is reported once the rest is looked at; what is gone is fine.
+    const walk = async (folder: string): Promise<void> => {
+      const entries = await readdir(folder, { withFileTypes: true }).catch(failed([]))
 
       for (const entry of entries) {
         const path = join(folder, entry.name)
 
         if (entry.isDirectory()) await walk(path)
         if (!entry.isFile() || !PARTIAL.test(entry.name)) continue
-        const info = await stat(path).catch(() => null)
+        const info = await stat(path).catch(failed(null))
 
         if (!info || info.mtimeMs >= before.getTime()) continue
-        await rm(path, { force: true })
-        dropped++
+        if (await rm(path).then(() => true, failed(false))) dropped++
       }
     }
 
     await walk(join(this.root, 'mexerica', 'v1'))
     if (unread.length > 0)
-      throw new AggregateError(unread, 'some storage folders could not be read')
+      throw new AggregateError(unread, 'some partial files could not be read or removed')
 
     return dropped
   }

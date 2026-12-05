@@ -33,7 +33,7 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
       // A pending one has no writer, and any before it published nothing: its outcome is known,
       // and stays so when a removal must be retried.
       file.state === 'pending'
-        ? { $set: { state: 'discarding', updatedAt: at, guarded: true }, $unset: { sending: '' } }
+        ? { $set: { state: 'discarding', updatedAt: at, unstarted: true }, $unset: { sending: '' } }
         : { $set: { state: 'discarding', updatedAt: at } },
       { returnDocument: 'after' },
     )
@@ -47,11 +47,12 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
       // the fenced removal past the deadline shuts out anything the writer had left to land.
       const provider = await providerFor(ctx, claimed.location)
       const local = provider instanceof LocalDiskProvider
-      const unknown = (claimed.sending && !local) || !claimed.guarded
-      const held = file.state !== 'pending' && (unknown || at.getTime() < writerDeadline(claimed))
+      const writer = !claimed.unstarted
+      const unknown = writer && ((claimed.sending && !local) || !claimed.guarded)
+      const held = writer && (unknown || at.getTime() < writerDeadline(claimed))
 
       // Before the record goes, a disk write its writer had already scheduled is shut out too.
-      if (!held && claimed.guarded && local) await provider.removeFenced(claimed.objectKey)
+      if (!held && writer && local) await provider.removeFenced(claimed.objectKey)
       else await provider.remove(claimed.objectKey)
       if (held) {
         if (unknown) logEvent('warn', 'mexerica.bot_storage.upload_outcome_unknown', {})

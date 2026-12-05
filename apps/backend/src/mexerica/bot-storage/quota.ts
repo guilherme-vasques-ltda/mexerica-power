@@ -158,7 +158,7 @@ export async function failUpload(fileId: string, at: Date, step: 'before' | 'sen
     },
   )
   // The clean-up may have taken it first: what it removes from now on is known either way.
-  if (step === 'stored')
+  if (step !== 'sent')
     await storageFiles().updateOne(
       { _id: fileId, state: 'discarding' },
       { $unset: { sending: '' } },

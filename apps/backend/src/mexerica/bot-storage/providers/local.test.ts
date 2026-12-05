@@ -92,23 +92,28 @@ test('the bytes on their way in that no writer can own any more go, and nothing 
   expect(await new LocalDiskProvider(join(root, 'nada')).dropAbandonedPartials(new Date())).toBe(0)
 })
 
-test('a folder that cannot be read is reported, and the others are still swept', async () => {
+test('a folder that cannot be read or a partial that cannot go is reported, and the rest is still swept', async () => {
   const shut = join(root, 'mexerica/v1/team/bot/shut')
-  const open = join(root, 'mexerica/v1/team/bot/open')
+  const locked = join(root, 'mexerica/v1/team/bot/a-locked')
+  const open = join(root, 'mexerica/v1/team/bot/z-open')
   const old = new Date(Date.now() - 60_000)
 
-  await mkdir(shut, { recursive: true })
-  await mkdir(open, { recursive: true })
-  await writeFile(join(open, '.velho.partial'), 'meio')
-  await utimes(join(open, '.velho.partial'), old, old)
+  for (const folder of [shut, locked, open]) {
+    await mkdir(folder, { recursive: true })
+    await writeFile(join(folder, '.velho.partial'), 'meio')
+    await utimes(join(folder, '.velho.partial'), old, old)
+  }
   await chmod(shut, 0o000)
+  await chmod(locked, 0o500)
   try {
     await expect(disk.dropAbandonedPartials(new Date(Date.now() - 30_000))).rejects.toThrow(
-      'could not be read',
+      'could not be read or removed',
     )
   } finally {
     await chmod(shut, 0o700)
+    await chmod(locked, 0o700)
   }
+  expect(await readdir(locked)).toEqual(['.velho.partial'])
   expect(await readdir(open)).toEqual([])
 })
 

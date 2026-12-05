@@ -409,6 +409,13 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect((await storageFiles().findOne({ _id: id }))?.state).toBe('discarding')
     expect(await pass(2)).toBe(1)
     expect(await storageFiles().findOne({ _id: id })).toBeNull()
+    // No writer ever held it, so nothing was fenced on the disk.
+    const target = join(root, 'mexerica/v1/t/bot/s', id)
+
+    expect(await stat(target).catch(() => null)).toBeNull()
+    expect(
+      await stat(join(root, 'mexerica/v1/t/bot/s', `.${id}.partial`)).catch(() => null),
+    ).toBeNull()
   })
 
   test('a file that lands while its space changes hands counts for the new payer', async () => {
@@ -1152,7 +1159,11 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       ['discarding', true],
       ['discarding', undefined],
     ])
-    // One the clean-up took first is known as well once its bytes were seen stored; a ready one is untouched.
+    // One the clean-up took first is known as well once its writer saw the outcome; a ready one is untouched.
+    await storageFiles().updateOne({ _id: ids[2] }, { $set: { sending: true } })
+    await failUpload(ids[2]!, new Date(), 'before')
+    expect(await storageFiles().findOne({ _id: ids[2] })).toMatchObject({ state: 'discarding' })
+    expect((await storageFiles().findOne({ _id: ids[2] }))?.sending).toBeUndefined()
     await storageFiles().updateOne({ _id: ids[1] }, { $set: { sending: true } })
     await storageFiles().updateOne({ _id: ids[0] }, { $set: { state: 'ready', sending: true } })
     await failUpload(ids[1]!, new Date(), 'stored')
