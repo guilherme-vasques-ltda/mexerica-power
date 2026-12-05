@@ -42,6 +42,7 @@
     <string name="mexerica_files_saved">File saved</string>
     <string name="mexerica_files_not_available">Not available</string>
     <string name="mexerica_files_purge_on">Deleted for good on %1$s</string>
+    <string name="mexerica_files_bucket_note">If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.</string>
     <string name="mexerica_files_back">Back</string>
     <string name="mexerica_files_retry">Try again</string>
     <plurals name="mexerica_files_count">

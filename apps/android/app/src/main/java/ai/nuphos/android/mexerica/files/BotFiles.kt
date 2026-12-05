@@ -217,9 +217,10 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
     confirm?.let { asked ->
         val (title, body) = when (asked) {
             is Confirm.File -> stringResource(R.string.mexerica_files_delete_one_title, asked.file.name) to
-                stringResource(R.string.mexerica_files_delete_one_body)
+                stringResource(R.string.mexerica_files_delete_one_body) + "\n\n" + stringResource(R.string.mexerica_files_bucket_note)
             is Confirm.Deletion -> stringResource(R.string.mexerica_files_delete_many_title) to
-                stringResource(R.string.mexerica_files_delete_many_body, fileCount(context, asked.request.fileIds.size), size(context, asked.request.bytes))
+                stringResource(R.string.mexerica_files_delete_many_body, fileCount(context, asked.request.fileIds.size), size(context, asked.request.bytes)) +
+                "\n\n" + stringResource(R.string.mexerica_files_bucket_note)
             is Confirm.Trash -> stringResource(R.string.mexerica_files_empty_trash_title) to
                 stringResource(R.string.mexerica_files_delete_many_body, fileCount(context, asked.snapshot.fileIds.size), size(context, asked.snapshot.bytes))
         }
@@ -346,6 +347,7 @@ private fun DeletionCard(
         color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("mexerica-files-deletion"))
     if (request.reason.isNotEmpty()) Text("“${request.reason}”", style = MaterialTheme.typography.bodySmall)
     Text(stringResource(R.string.mexerica_files_deletion_lost, fileCount(context, request.fileIds.size), size(context, request.bytes)))
+    Text(stringResource(R.string.mexerica_files_bucket_note), style = MaterialTheme.typography.bodySmall)
     found.take(10).forEach { Text("• ${it.name} · ${size(context, it.size)}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     val more = maxOf(0, found.size - 10) + unknown
     if (more > 0) Text(stringResource(R.string.mexerica_files_and_more, more), style = MaterialTheme.typography.bodySmall)

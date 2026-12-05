@@ -42,6 +42,7 @@
     <string name="mexerica_files_saved">Archivo guardado</string>
     <string name="mexerica_files_not_available">No disponible</string>
     <string name="mexerica_files_purge_on">Se elimina para siempre el %1$s</string>
+    <string name="mexerica_files_bucket_note">Si los archivos están en un bucket propio, las versiones antiguas y las copias que queden allí siguen a cargo de quien sea dueño del bucket.</string>
     <string name="mexerica_files_back">Atrás</string>
     <string name="mexerica_files_retry">Volver a intentar</string>
     <plurals name="mexerica_files_count">

@@ -42,6 +42,7 @@
     <string name="mexerica_files_saved">Fichier enregistré</string>
     <string name="mexerica_files_not_available">Indisponible</string>
     <string name="mexerica_files_purge_on">Supprimé définitivement le %1$s</string>
+    <string name="mexerica_files_bucket_note">Si ces fichiers sont dans votre propre bucket, les anciennes versions et les copies qui y restent demeurent sous la responsabilité du propriétaire du bucket.</string>
     <string name="mexerica_files_back">Retour</string>
     <string name="mexerica_files_retry">Réessayer</string>
     <plurals name="mexerica_files_count">

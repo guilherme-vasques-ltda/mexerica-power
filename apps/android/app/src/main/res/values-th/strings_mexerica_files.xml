@@ -42,6 +42,7 @@
     <string name="mexerica_files_saved">บันทึกไฟล์แล้ว</string>
     <string name="mexerica_files_not_available">ไม่พร้อมใช้งาน</string>
     <string name="mexerica_files_purge_on">ลบถาวรวันที่ %1$s</string>
+    <string name="mexerica_files_bucket_note">หากไฟล์เหล่านี้อยู่ในบักเก็ตของคุณเอง เวอร์ชันเก่าและสำเนาที่เหลืออยู่ในนั้นจะยังอยู่ในความดูแลของเจ้าของบักเก็ต</string>
     <string name="mexerica_files_back">กลับ</string>
     <string name="mexerica_files_retry">ลองอีกครั้ง</string>
     <plurals name="mexerica_files_count">

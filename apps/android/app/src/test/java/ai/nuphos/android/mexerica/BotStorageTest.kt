@@ -98,6 +98,17 @@ class BotStorageTest {
         }
     }
 
+    @Test fun theThreeDeletionsSayWhatStaysInABucketOfYourOwn() {
+        val res = File("src/main/res")
+        val note = Regex("<string name=\"mexerica_files_bucket_note\">([^<]+)</string>")
+        assertEquals("If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.",
+            note.find(File(res, "values/strings_mexerica_files.xml").readText())?.groupValues?.get(1))
+        assertEquals("Se os arquivos estão num bucket próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono do bucket.",
+            note.find(File(res, "values-pt-rBR/strings_mexerica_files.xml").readText())?.groupValues?.get(1))
+        val screen = File("src/main/java/ai/nuphos/android/mexerica/files/BotFiles.kt").readText()
+        assertEquals(3, Regex("R\\.string\\.mexerica_files_bucket_note").findAll(screen).count())
+    }
+
     @Test fun readsTheListingsUsageAndRequests() {
         val listing = FileListing.parse("{\"files\":[$file,{\"id\":3}],\"folders\":[\"rel\",4],\"canWrite\":true}")
         assertEquals(1, listing.files.size)

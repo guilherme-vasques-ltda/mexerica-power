@@ -42,6 +42,7 @@
     <string name="mexerica_files_saved">File disimpan</string>
     <string name="mexerica_files_not_available">Tidak tersedia</string>
     <string name="mexerica_files_purge_on">Dihapus permanen pada %1$s</string>
+    <string name="mexerica_files_bucket_note">Jika file ini ada di bucket milik sendiri, versi lama dan salinan yang tersisa di sana tetap berada di tangan pemilik bucket tersebut.</string>
     <string name="mexerica_files_back">Kembali</string>
     <string name="mexerica_files_retry">Coba lagi</string>
     <plurals name="mexerica_files_count">

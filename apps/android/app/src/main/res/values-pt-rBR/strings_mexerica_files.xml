@@ -42,6 +42,7 @@
     <string name="mexerica_files_saved">Arquivo salvo</string>
     <string name="mexerica_files_not_available">Indisponível</string>
     <string name="mexerica_files_purge_on">Apagado de vez em %1$s</string>
+    <string name="mexerica_files_bucket_note">Se os arquivos estão num bucket próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono do bucket.</string>
     <string name="mexerica_files_back">Voltar</string>
     <string name="mexerica_files_retry">Tentar de novo</string>
     <plurals name="mexerica_files_count">

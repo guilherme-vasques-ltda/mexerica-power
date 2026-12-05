@@ -42,6 +42,7 @@
     <string name="mexerica_files_saved">文件已保存</string>
     <string name="mexerica_files_not_available">不可用</string>
     <string name="mexerica_files_purge_on">将于 %1$s 永久删除</string>
+    <string name="mexerica_files_bucket_note">如果这些文件存放在你自己的存储桶中，其中留下的旧版本和副本仍由该存储桶的所有者掌管。</string>
     <string name="mexerica_files_back">返回</string>
     <string name="mexerica_files_retry">重试</string>
     <plurals name="mexerica_files_count">

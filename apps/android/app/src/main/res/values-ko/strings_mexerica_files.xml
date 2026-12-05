@@ -42,6 +42,7 @@
     <string name="mexerica_files_saved">파일을 저장했습니다</string>
     <string name="mexerica_files_not_available">사용할 수 없음</string>
     <string name="mexerica_files_purge_on">%1$s에 영구 삭제</string>
+    <string name="mexerica_files_bucket_note">이 파일이 자체 버킷에 있다면, 그곳에 남은 이전 버전과 복사본은 버킷 소유자의 몫으로 남습니다.</string>
     <string name="mexerica_files_back">뒤로</string>
     <string name="mexerica_files_retry">다시 시도</string>
     <plurals name="mexerica_files_count">
