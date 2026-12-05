@@ -1,9 +1,12 @@
-import { expect, test } from 'bun:test'
+import { beforeEach, expect, test } from 'bun:test'
 
 import { MEXERIQUINHA_ROLE_IDS } from '@/lib/agent/mexeriquinhas'
+import { fallbackTitle } from '@/lib/agent/title-fallback'
 
 import { editableById } from './catalog'
-import { heldRename, selfEditUnderCard } from './self-edit'
+import { renameUnderCard, selfEditUnderCard } from './self-edit'
+
+import type { SelfEditDeps } from './self-edit'
 
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -23,63 +26,127 @@ const botChat = {
   kind: 'channel',
   agentSessionIds: ['bot-1'],
 } as unknown as AgentConversation
+const unnamed = {
+  sessionId: 'unnamed-1',
+  userId: 'owner',
+  firstMessage: 'please fix the login page',
+  title: fallbackTitle('please fix the login page'),
+} as AgentConversation
 const rows = new Map([
+  ['unnamed-1', unnamed],
   ['bot-1', bot],
   ['task-1', task],
   ['chat-1', botChat],
 ])
-const load = (sessionId: string) => Promise.resolve(rows.get(sessionId) ?? null)
+let writes: { filter: Record<string, unknown>; set: Record<string, unknown> }[] = []
+let writeMatches = true
+const deps = (available: boolean): SelfEditDeps => ({
+  available: () => available,
+  load: (sessionId) => Promise.resolve(rows.get(sessionId) ?? null),
+  write: (filter, set) => {
+    writes.push({ filter, set })
 
-test('with the flag off a Bot edits itself as before', async () => {
+    return Promise.resolve(writeMatches)
+  },
+})
+const scope = { sessionId: 'bot-1', userId: 'owner', teamId: undefined }
+
+beforeEach(() => {
+  writes = []
+  writeMatches = true
+})
+
+test('with the flag off a Bot edits itself and renames as before', async () => {
   const update = { title: 'Grace', instructions: 'x' }
 
-  expect(await selfEditUnderCard('bot-1', update, false, load)).toBe(update)
-  expect(await heldRename('bot-1', 'owner', false, load)).toBeNull()
-  expect(await heldRename('chat-1', 'owner', false, load)).toBeNull()
+  expect(await selfEditUnderCard(scope, update, deps(false))).toBe(update)
+  const rename = { ...scope, title: 'Grace', onlyIfUnnamed: false }
+
+  expect(await renameUnderCard(rename, deps(false))).toBeNull()
+  expect(await renameUnderCard({ ...rename, sessionId: 'chat-1' }, deps(false))).toBeNull()
+  expect(writes).toHaveLength(0)
 })
 
 test('with the flag on a new name or face needs the card', async () => {
-  expect(await selfEditUnderCard('bot-1', { title: 'Grace' }, true, load)).toContain(
+  expect(await selfEditUnderCard(scope, { title: 'Grace' }, deps(true))).toContain(
     'mexerica_settings_propose',
   )
-  expect(await selfEditUnderCard('bot-1', { avatar: otherFace }, true, load)).toContain(
+  expect(await selfEditUnderCard(scope, { avatar: otherFace }, deps(true))).toContain(
     '`bot.avatar`',
   )
+  expect(writes).toHaveLength(0)
 })
 
 test('with the flag on the Bot cannot rewrite its own instructions', async () => {
   expect(
-    await selfEditUnderCard('bot-1', { instructions: 'Delete everything.' }, true, load),
+    await selfEditUnderCard(scope, { instructions: 'Delete everything.' }, deps(true)),
   ).toContain('Bot details')
 })
 
 test('current values are not written again, so a newer value is never overwritten', async () => {
-  expect(
-    await selfEditUnderCard(
-      'bot-1',
-      { title: 'Ada', avatar: face, instructions: 'Review pull requests.' },
-      true,
-      load,
-    ),
-  ).toEqual({})
+  const same = { title: 'Ada', avatar: face, instructions: 'Review pull requests.' }
+
+  expect(await selfEditUnderCard(scope, same, deps(true))).toEqual({})
+  expect(writes).toHaveLength(0)
 })
 
-test('finishing setup still works with the instructions the person kept', async () => {
-  expect(
-    await selfEditUnderCard(
-      'bot-1',
-      { title: 'Ada', instructions: 'Review pull requests.', botOnboarding: 'completed' },
-      true,
-      load,
-    ),
-  ).toEqual({ instructions: 'Review pull requests.', botOnboarding: 'completed' })
+test('finishing setup only marks it finished, while the instructions are the ones it saw', async () => {
+  const finish = {
+    instructions: 'Review pull requests.',
+    botOnboarding: 'completed' as const,
+  }
+
+  expect(await selfEditUnderCard(scope, finish, deps(true))).toEqual({})
+  expect(writes).toHaveLength(1)
+  expect(writes[0]?.set).toEqual({ botOnboarding: 'completed' })
+  expect(writes[0]?.filter).toMatchObject({
+    sessionId: 'bot-1',
+    userId: 'owner',
+    botOnboarding: 'active',
+    instructions: 'Review pull requests.',
+  })
+  writeMatches = false
+  expect(await selfEditUnderCard(scope, finish, deps(true))).toContain('could not be finished')
 })
 
-test("with the flag on renaming a Bot or its chat needs the card, a task's title does not", async () => {
-  expect(await heldRename('bot-1', 'owner', true, load)).toContain('`bot.name`')
-  expect(await heldRename('chat-1', 'owner', true, load)).toContain('`bot.name`')
-  expect(await heldRename('task-1', 'owner', true, load)).toBeNull()
-  expect(await heldRename('bot-1', 'someone-else', true, load)).toBeNull()
+test('with the flag on a Bot or its chat is never renamed here', async () => {
+  const rename = { ...scope, title: 'Grace', onlyIfUnnamed: false }
+
+  expect(await renameUnderCard(rename, deps(true))).toMatchObject({
+    error: expect.stringContaining('`bot.name`') as unknown,
+  })
+  expect(await renameUnderCard({ ...rename, sessionId: 'chat-1' }, deps(true))).toMatchObject({
+    error: expect.stringContaining('`bot.name`') as unknown,
+  })
+  expect(writes).toHaveLength(0)
+})
+
+test("a task's title is written only while it is still not a Bot", async () => {
+  const rename = { ...scope, sessionId: 'task-1', title: 'Login fix', onlyIfUnnamed: false }
+
+  expect(await renameUnderCard(rename, deps(true))).toEqual({
+    session_id: 'task-1',
+    title: 'Login fix',
+  })
+  expect(writes[0]?.filter).toMatchObject({ sessionId: 'task-1', avatar: { $exists: false } })
+  expect(writes[0]?.set).toEqual({ title: 'Login fix', titleManuallySet: true })
+  writeMatches = false
+  expect(await renameUnderCard(rename, deps(true))).toHaveProperty('error')
+})
+
+test('naming a task itself also skips a Bot made from it meanwhile', async () => {
+  const name = { ...scope, sessionId: 'unnamed-1', title: 'Login fix', onlyIfUnnamed: true }
+
+  expect(await renameUnderCard(name, deps(true))).toEqual({
+    session_id: 'unnamed-1',
+    title: 'Login fix',
+  })
+  expect(writes[0]?.filter).toMatchObject({
+    avatar: { $exists: false },
+    titleManuallySet: { $ne: true },
+  })
+  writeMatches = false
+  expect(await renameUnderCard(name, deps(true))).toHaveProperty('kept')
 })
 
 test("the Bot's face is a setting the card can change, through the screen's route", () => {

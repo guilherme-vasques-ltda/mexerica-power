@@ -3,6 +3,7 @@ import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 
 import { getConversation } from '@/lib/agent/db'
+import { withdrawInputRequest } from '@/lib/agent/db/pending-decision'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity/teams'
 import { logEvent } from '@/lib/observability'
@@ -29,6 +30,8 @@ export type ChatSettingsRouteDeps = {
   conversation(sessionId: string, userId: string, teamId: string): Promise<AgentConversation | null>
   /** Whether the person is still in the team when the change runs. */
   member(userId: string, teamId: string): Promise<boolean>
+  /** Takes a card down without answering it or waking its Bot. */
+  withdraw(sessionId: string, userId: string, requestId: string): Promise<boolean>
   /** Answers the card with the server's text and wakes the Bot; refused once it closed. */
   publish(args: {
     conversation: AgentConversation
@@ -46,6 +49,7 @@ export const defaultChatSettingsRouteDeps: ChatSettingsRouteDeps = {
   available: () => chatSettingsAvailable(),
   conversation: (sessionId, userId, teamId) => getConversation(sessionId, userId, teamId),
   member: async (userId, teamId) => (await getTeamMembership(userId, teamId)) !== null,
+  withdraw: withdrawInputRequest,
   publish: publishSettingsAnswer,
 }
 
@@ -226,7 +230,9 @@ export function createChatSettingsRoutes(
       throw new AppError(409, 'chat_settings_decided', 'This proposal was already decided')
     if (!(await deps.member(userId, claimed.teamId).catch(() => false))) {
       await settle(id, 'failed', { status: 403, code: 'not_team_member' })
-      await answer(conversation, claimed, body.requestId, decisionText(claimed, 'failed'))
+      await deps
+        .withdraw(conversation.sessionId, conversation.userId, body.requestId)
+        .catch(() => false)
       throw new AppError(403, 'chat_settings_not_member', 'You are no longer in this team')
     }
     // The card is read again once the proposal is held: one closed meanwhile runs nothing.

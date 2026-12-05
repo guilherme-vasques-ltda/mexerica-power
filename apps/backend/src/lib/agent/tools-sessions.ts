@@ -216,7 +216,10 @@ export function createSessionTools(
         }
 
         if (Object.keys(update).length === 0) return { error: 'Pass at least one field to change.' }
-        const allowed = await selfEditUnderCard(conversationId, update)
+        const allowed = await selfEditUnderCard(
+          { sessionId: conversationId, userId, teamId },
+          update,
+        )
 
         if (typeof allowed === 'string') return { error: allowed }
         if (
