@@ -58,6 +58,8 @@ export function skillPackFcmMessage(
         collapseId,
         title: alert.title,
         body: alert.body,
+        pack: notice.title,
+        count: String(notice.count),
       },
       android: { priority: 'NORMAL', ttl: '86400s', collapse_key: collapseId },
     },

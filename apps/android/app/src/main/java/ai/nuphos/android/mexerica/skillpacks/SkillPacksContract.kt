@@ -7,7 +7,7 @@ import ai.nuphos.android.data.JsonValue
  * `/teams/:teamId/mexerica-skill-packs`, the same routes Desktop reads. A server without packs
  * answers 404 or `{}` on `/capabilities`, and the section stays hidden.
  */
-data class InstalledPackSkill(val name: String, val commitSha: String)
+data class InstalledPackSkill(val name: String, val commitSha: String, val installedAt: String)
 
 data class SkillPack(
     val id: String,
@@ -23,11 +23,11 @@ data class SkillPack(
     /** False when this person may not delete these skills; absent on an older server. */
     val canRemove: Boolean,
 ) {
-    /** The installed commit, short, when every skill sits on one. */
+    /** The version a person sees: the short commit of the newest install. */
     val version: String?
-        get() = installed.map { it.commitSha }.distinct().singleOrNull()?.take(7)
+        get() = installed.maxByOrNull { it.installedAt }?.commitSha?.take(7)
 
-    val pending: Int get() = pendingNames.count { name -> installed.any { it.name == name } }
+    val pending: Int get() = pendingNames.size
 
     fun describe(language: String): String =
         if (language.startsWith("pt") && !descriptionPtBr.isNullOrBlank()) descriptionPtBr else description
@@ -43,9 +43,15 @@ data class PackCandidate(
 
 data class PackPreview(
     val commitSha: String,
+    val license: String,
     val licenseMatches: Boolean,
     val skills: List<PackCandidate>,
+    /** Names this preview; the install that follows sends it back. */
+    val reviewId: String,
 )
+
+/** The update list the person reviews, named by [reviewId] for the update that follows. */
+data class PackUpdates(val updates: List<PackUpdate>, val reviewId: String)
 
 data class PackUpdate(
     val name: String,
@@ -58,8 +64,8 @@ data class PackUpdate(
     val removed: List<String>,
     val executables: List<String>,
 ) {
-    /** One the person can apply now. */
-    val updatable: Boolean get() = status == "update_available" && problem == null && latestCommit != null
+    /** One the person can apply now. A skill edited here is local content: the pack never replaces it. */
+    val updatable: Boolean get() = status == "update_available" && problem == null && !edited && latestCommit != null
 }
 
 object SkillPacksContract {
@@ -83,7 +89,7 @@ object SkillPacksContract {
             license = pack["license"]?.stringValue.orEmpty(),
             installed = installed.mapNotNull { skill ->
                 val name = skill["name"]?.stringValue ?: return@mapNotNull null
-                InstalledPackSkill(name, skill["commitSha"]?.stringValue.orEmpty())
+                InstalledPackSkill(name, skill["commitSha"]?.stringValue.orEmpty(), skill["installedAt"]?.stringValue.orEmpty())
             },
             pendingNames = pack["update"]?.get("names")?.arrayValue.orEmpty().mapNotNull { it.stringValue },
             canRemove = pack["canRemove"]?.boolValue ?: true,
@@ -92,8 +98,11 @@ object SkillPacksContract {
 
     fun parsePreview(body: JsonValue?): PackPreview? {
         val commit = body?.get("commitSha")?.stringValue ?: return null
+        val reviewId = body["reviewId"]?.stringValue ?: return null
         return PackPreview(
+            reviewId = reviewId,
             commitSha = commit,
+            license = body["license"]?.get("spdx")?.stringValue.orEmpty(),
             licenseMatches = body["license"]?.get("matches")?.boolValue ?: true,
             skills = body["skills"]?.arrayValue.orEmpty().mapNotNull { skill ->
                 val name = skill["name"]?.stringValue ?: return@mapNotNull null
@@ -108,7 +117,12 @@ object SkillPacksContract {
         )
     }
 
-    fun parseUpdates(body: JsonValue?): List<PackUpdate> = body?.get("updates")?.arrayValue.orEmpty().mapNotNull { update ->
+    fun parseUpdates(body: JsonValue?): PackUpdates? {
+        val reviewId = body?.get("reviewId")?.stringValue ?: return null
+        return PackUpdates(updateList(body), reviewId)
+    }
+
+    private fun updateList(body: JsonValue): List<PackUpdate> = body["updates"]?.arrayValue.orEmpty().mapNotNull { update ->
         val name = update["name"]?.stringValue ?: return@mapNotNull null
         val changes = update["changes"]
         PackUpdate(
@@ -124,23 +138,28 @@ object SkillPacksContract {
         )
     }
 
-    /** The skills a first install picks: every one that can be installed, up to the server's limit. */
-    fun defaultSelection(preview: PackPreview): List<String> =
-        preview.skills.filter { it.problem == null }.map { it.name }.take(MAX_NAMES)
+    /** The folder a skill sits in inside the pack, e.g. "engineering" or "in-progress". */
+    fun category(path: String): String? = path.split('/').let { if (it.size >= 2) it[it.size - 2] else null }
 
-    fun installBody(commitSha: String, names: List<String>) = JsonValue.obj(
-        "commitSha" to JsonValue.Str(commitSha),
+    /** Skills that can be installed and are not in-progress, picked by default. */
+    fun defaultSelection(preview: PackPreview): List<String> =
+        preview.skills.filter { it.problem == null && category(it.path) != "in-progress" }.map { it.name }.take(MAX_NAMES)
+
+    fun installBody(preview: PackPreview, names: List<String>) = JsonValue.obj(
+        "commitSha" to JsonValue.Str(preview.commitSha),
         "names" to JsonValue.Arr(names.take(MAX_NAMES).map(JsonValue::Str)),
+        "reviewId" to JsonValue.Str(preview.reviewId),
     )
 
-    /** Applies every updatable skill, replacing edits only on skills the person saw were edited. */
-    fun updateBody(updates: List<PackUpdate>): JsonValue? {
-        val chosen = updates.filter { it.updatable }.take(MAX_NAMES)
+    /** The chosen updatable skills at the commits the person reviewed. An edited skill is never replaced. */
+    fun updateBody(updates: PackUpdates, names: Collection<String>): JsonValue? {
+        val chosen = updates.updates.filter { it.updatable && it.name in names }.take(MAX_NAMES)
         if (chosen.isEmpty()) return null
         return JsonValue.obj(
             "names" to JsonValue.Arr(chosen.map { JsonValue.Str(it.name) }),
-            "overwriteEdited" to JsonValue.Arr(chosen.filter { it.edited }.map { JsonValue.Str(it.name) }),
+            "overwriteEdited" to JsonValue.Arr(emptyList()),
             "commits" to JsonValue.Obj(chosen.associate { it.name to JsonValue.Str(it.latestCommit!!) }),
+            "reviewId" to JsonValue.Str(updates.reviewId),
         )
     }
 

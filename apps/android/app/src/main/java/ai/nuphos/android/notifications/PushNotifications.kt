@@ -175,6 +175,7 @@ class PushNotifications(private val app: NuphosApplication) : Application.Activi
                 ComputerAlert.from(data)?.let(app.localNotifications::postComputerAlert)
                 return
             }
+            if (data["kind"] == ai.nuphos.android.mexerica.skillpacks.SkillPackPush.KIND) return ai.nuphos.android.mexerica.skillpacks.SkillPackPush.post(app, data)
             val target = LocalNotificationTarget.from(account, data["teamId"], data["sessionId"]) ?: return
             // A post from a Bot on the widgets turns it unread with that post (#5803), unless the
             // app is started and publishes them itself.

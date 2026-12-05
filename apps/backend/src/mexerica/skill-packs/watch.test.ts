@@ -281,7 +281,15 @@ describe('skill pack notices', () => {
     await make(false, 'p1')(ALICE, { teamId: TEAM, title: 'Pack', count: 2 })
     expect(sent).toEqual(['t2'])
     expect(messages[0]).toMatchObject({
-      message: { data: { kind: 'mexerica-skill-pack', teamId: TEAM, accountId: ALICE } },
+      message: {
+        data: {
+          kind: 'mexerica-skill-pack',
+          teamId: TEAM,
+          accountId: ALICE,
+          pack: 'Pack',
+          count: '2',
+        },
+      },
     })
     expect(skillPackAlert({ teamId: TEAM, title: 'Pack', count: 1 }).body).toContain('1 skill can')
   })

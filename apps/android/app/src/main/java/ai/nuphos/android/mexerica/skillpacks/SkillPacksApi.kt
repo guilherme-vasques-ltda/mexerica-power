@@ -32,21 +32,25 @@ class SkillPacksApi(
         SkillPacksContract.parsePreview(json("POST", "${base(teamId)}/${segment(packId)}/preview", personal))
             ?: throw NuphosApi.Failure.InvalidResponse
 
-    suspend fun install(teamId: String, packId: String, personal: Boolean, commitSha: String, names: List<String>) {
-        json("POST", "${base(teamId)}/${segment(packId)}/install", personal, SkillPacksContract.installBody(commitSha, names))
-    }
+    /** How many skills the server installed. */
+    suspend fun install(teamId: String, packId: String, personal: Boolean, preview: PackPreview, names: List<String>): Int =
+        count(json("POST", "${base(teamId)}/${segment(packId)}/install", personal, SkillPacksContract.installBody(preview, names)), "installed")
 
-    suspend fun updates(teamId: String, packId: String, personal: Boolean): List<PackUpdate> =
+    suspend fun updates(teamId: String, packId: String, personal: Boolean): PackUpdates =
         SkillPacksContract.parseUpdates(json("POST", "${base(teamId)}/${segment(packId)}/updates", personal))
+            ?: throw NuphosApi.Failure.InvalidResponse
 
-    suspend fun update(teamId: String, packId: String, personal: Boolean, updates: List<PackUpdate>) {
-        val body = SkillPacksContract.updateBody(updates) ?: return
-        json("POST", "${base(teamId)}/${segment(packId)}/update", personal, body)
+    /** How many skills the server updated; nothing is sent when none of the chosen can be updated. */
+    suspend fun update(teamId: String, packId: String, personal: Boolean, updates: PackUpdates, names: Collection<String>): Int {
+        val body = SkillPacksContract.updateBody(updates, names) ?: return 0
+        return count(json("POST", "${base(teamId)}/${segment(packId)}/update", personal, body), "updated")
     }
 
-    suspend fun remove(teamId: String, packId: String, personal: Boolean) {
-        json("POST", "${base(teamId)}/${segment(packId)}/remove", personal, JsonValue.obj())
-    }
+    /** How many skills the server removed. */
+    suspend fun remove(teamId: String, packId: String, personal: Boolean): Int =
+        count(json("POST", "${base(teamId)}/${segment(packId)}/remove", personal, JsonValue.obj()), "removed")
+
+    private fun count(body: JsonValue?, key: String) = body?.get(key)?.arrayValue?.size ?: 0
 
     private fun segment(value: String): String {
         require(value.isNotEmpty() && '/' !in value)
