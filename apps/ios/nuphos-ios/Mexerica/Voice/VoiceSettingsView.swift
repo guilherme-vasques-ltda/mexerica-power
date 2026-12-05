@@ -3,8 +3,10 @@ import SwiftUI
 /// Settings -> Voice, listed only when the server offers voice.
 /// The offer is loaded by `mexericaVoiceOffer()` on the section that holds this link.
 struct VoiceSettingsLink: View {
+    @Environment(AuthSession.self) private var session
+
     var body: some View {
-        if let voice = VoiceOffer.shared.capabilities {
+        if let voice = VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted) {
             NavigationLink {
                 VoiceSettingsView(voice: voice)
             } label: {

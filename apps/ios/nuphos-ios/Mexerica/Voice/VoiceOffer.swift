@@ -6,8 +6,10 @@ import SwiftUI
 @MainActor @Observable
 final class VoiceOffer {
     static let shared = VoiceOffer()
-    private(set) var capabilities: VoiceCapabilities?
+    private var capabilities: VoiceCapabilities?
     private var session: String?
+    /// Bumped on every sign-in change, so a reply asked for an earlier one, even with the same token, is dropped.
+    private var generation = 0
     private var loaded = false
     private var loadedAt = Date.distantPast
     private var loading: Task<Void, Never>?
@@ -19,22 +21,29 @@ final class VoiceOffer {
         if session != token { clear(); session = token }
         if !force, loaded, Date().timeIntervalSince(loadedAt) < 300 { return }
         if !force, let loading { await loading.value; return }
-        let task = Task { await load(token) }
+        let task = Task { [generation] in await load(token, generation: generation) }
         loading = task
         await task.value
         if loading == task { loading = nil }
     }
 
-    private func load(_ token: String) async {
+    /// The offer for this sign-in only; another account's offer is never shown while this one loads.
+    func capabilities(for token: String?, consent: Bool) -> VoiceCapabilities? {
+        guard let token, consent, session == token else { return nil }
+        return capabilities
+    }
+
+    private func load(_ token: String, generation asked: Int) async {
         let offered: VoiceCapabilities?
         do { offered = try await VoiceAPI.capabilities(token: token) } catch { return }
-        guard session == token else { return }
+        guard session == token, generation == asked else { return }
         capabilities = offered
         loaded = true
         loadedAt = Date()
     }
 
     private func clear() {
+        generation += 1
         capabilities = nil
         session = nil
         loaded = false
