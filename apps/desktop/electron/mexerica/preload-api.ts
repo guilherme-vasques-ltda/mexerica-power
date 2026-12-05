@@ -2,6 +2,7 @@ import { ipcRenderer } from 'electron'
 
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { CatalogProject } from '../../src/mexerica/composio/contract'
+import type { BotStorageOp } from '../../src/mexerica/files/contract'
 import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
@@ -61,6 +62,12 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
         ipcRenderer.removeListener('mexerica:stopReading', handler)
       }
     },
+    mexericaStorageCapabilities: () => ipcRenderer.invoke('mexerica:storageCapabilities'),
+    mexericaStorageQuota: () => ipcRenderer.invoke('mexerica:storageQuota'),
+    mexericaBotStorage: (teamId: string | undefined, sessionId: string, op: BotStorageOp) =>
+      ipcRenderer.invoke('mexerica:botStorage', teamId, sessionId, op),
+    mexericaBotStorageDownload: (...args: [string | undefined, string, string, string]) =>
+      ipcRenderer.invoke('mexerica:botStorageDownload', ...args),
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),

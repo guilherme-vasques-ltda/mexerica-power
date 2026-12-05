@@ -26,6 +26,7 @@ import { importLocalSession } from '../agent/local-session-import'
 import { listLocalAgentSessions, validateLocalSessionSource } from './local-sessions'
 import { openExternal } from './open-external'
 import * as catalog from '../mexerica/composio-connections'
+import { botStorageChannels } from '../mexerica/bot-storage'
 import { chatConnectChannels } from '../mexerica/chat-connect-channels'
 import { readConnectionNames, renameConnection } from '../mexerica/connection-names'
 import { readConnectionPolicies, writeConnectionPolicy } from '../mexerica/connection-policies'
@@ -52,6 +53,7 @@ import type { IpcMainInvokeEvent } from 'electron'
 
 export const appChannels = {
   ...voiceChannels,
+  ...botStorageChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
     readGmailAccounts(teamId, botId),
   'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>

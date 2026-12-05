@@ -12,6 +12,8 @@ import type {
   ConnectionRenameChange,
   NamedConnection,
 } from './connection-names'
+import type { BotStorageResult } from './files/client'
+import type { BotStorageOp, StorageCapabilities, StorageQuota } from './files/contract'
 import type { QueueCapabilities } from './queue/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 
@@ -44,6 +46,19 @@ export type MexericaWindowApi = {
   mexericaStopSpeaking(requestId: string): Promise<void>
   mexericaReadingStarted(): Promise<void>
   onMexericaStopReading(cb: () => void): () => void
+  mexericaStorageCapabilities(): Promise<StorageCapabilities>
+  mexericaStorageQuota(): Promise<StorageQuota | null>
+  mexericaBotStorage<Op extends BotStorageOp>(
+    teamId: string | undefined,
+    sessionId: string,
+    op: Op,
+  ): Promise<BotStorageResult<Op['kind']>>
+  mexericaBotStorageDownload(
+    teamId: string | undefined,
+    sessionId: string,
+    fileId: string,
+    name: string,
+  ): Promise<boolean>
   mexericaQueueCapabilities(): Promise<QueueCapabilities>
   mexericaReorderQueue(
     sessionId: string,
