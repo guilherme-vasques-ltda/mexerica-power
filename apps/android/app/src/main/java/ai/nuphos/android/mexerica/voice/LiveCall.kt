@@ -51,7 +51,6 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
 
     fun toggleMute() {
         muted = !muted
-        audio?.muted = muted
     }
 
     fun start(provider: String, model: String?, voice: String?, language: String) {
@@ -69,7 +68,7 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
     }
 
     private suspend fun open(session: LiveCallSession) {
-        val sound = LiveCallAudio(app) { pcm, length -> socket?.send(LiveCallEvents.audio(pcm, length)) }.also { it.muted = muted }
+        val sound = LiveCallAudio(app, muted = { muted }) { pcm, length -> socket?.send(LiveCallEvents.audio(pcm, length)) }
         audio = sound
         val operator = LiveCallOperator(chat, send = { socket?.send(it) }, play = sound::play, silence = sound::silence,
             now = SystemClock::elapsedRealtime)
@@ -78,7 +77,12 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
             .header("Authorization", "Bearer ${session.secret}")
             .build()
         socket = PROVIDER.newWebSocket(request, object : WebSocketListener() {
-            override fun onMessage(webSocket: WebSocket, text: String) { events.trySend(LiveCallEvent.parse(text)) }
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                // A frame far larger than any real event ends the call instead of being held in memory.
+                if (text.length > LiveCallEvent.MAX_FRAME_CHARS) { events.trySend(SocketLost(null)); webSocket.cancel(); return }
+                events.trySend(LiveCallEvent.parse(text))
+            }
+            override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) { events.trySend(SocketLost(null)); webSocket.cancel() }
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { events.trySend(SocketLost(null)); webSocket.close(1000, null) }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { events.trySend(SocketLost(null)) }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
@@ -130,15 +134,17 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
     private suspend fun watchBot(operator: LiveCallOperator) {
         val firstReply = chat.latestReply
         var reported: Pair<String, String>? = firstReply
-        chat.approval?.let { operator.cardSeen(it.card) }
-        var lastCard = chat.approval?.card
-        snapshotFlow { Triple(chat.working, chat.latestReply, chat.approval) }.collect { (working, reply, approval) ->
-            if (approval != null && approval.card != lastCard) {
-                operator.cardSeen(approval.card)
+        var lastCards = chat.approvals.map { it.card }
+        snapshotFlow { Triple(chat.working, chat.latestReply, chat.approvals) }.collect { (working, reply, approvals) ->
+            val cards = approvals.map { it.card }
+            operator.cardsChanged(cards)
+            val approval = approvals.lastOrNull()
+            if (approval != null && approval.card !in lastCards) {
+                val voiceCan = approval.voiceCanAllow && approvals.size == 1
                 operator.botUpdate("The Bot is waiting for an approval to ${approval.what}. Card: ${approval.card}. " +
-                    "Voice can allow it once: ${if (approval.voiceCanAllow) "yes" else "no, only in the app"}.")
+                    "Voice can allow it once: ${if (voiceCan) "yes" else "no, only in the app"}.")
             }
-            lastCard = approval?.card
+            lastCards = cards
             if (!working && reply != null && reply != reported) {
                 reported = reply
                 operator.botUpdate(reply.second)

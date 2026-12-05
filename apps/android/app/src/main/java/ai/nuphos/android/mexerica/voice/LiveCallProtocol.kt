@@ -124,7 +124,11 @@ sealed class LiveCallEvent {
     data object Other : LiveCallEvent()
 
     companion object {
+        /** The largest provider frame the app reads; a real audio piece is far below it. */
+        const val MAX_FRAME_CHARS = 512 * 1024
+
         fun parse(text: String): LiveCallEvent {
+            if (text.length > MAX_FRAME_CHARS) return Other
             val event = root(text) ?: return Other
             return when (event.text("type")) {
                 "session.created", "session.updated" -> Ready
@@ -201,12 +205,13 @@ object LiveCallText {
 
 /** An approval card waiting now, as the voice may hear of it. */
 data class LiveCallApproval(val card: String, val what: String, val voiceCanAllow: Boolean) {
-    enum class Answer { Allow, AppOnly, NotAsked }
+    enum class Answer { Allow, AppOnly, NotAsked, NoSuchCard }
 
     companion object {
-        private val SAFE_KINDS = setOf(
-            ChatPart.Tool.Kind.Terminal, ChatPart.Tool.Kind.Read, ChatPart.Tool.Kind.Write, ChatPart.Tool.Kind.Edit,
-            ChatPart.Tool.Kind.Search, ChatPart.Tool.Kind.Fetch, ChatPart.Tool.Kind.Todos, ChatPart.Tool.Kind.Chart,
+        /** The only tools voice may allow, by their exact name: reading and searching, nothing that changes anything. */
+        private val VOICE_TOOLS = setOf(
+            "read", "glob", "grep", "ls", "websearch", "webfetch", "web_search", "web_fetch",
+            "read_file", "list_files", "list_directory", "search_files",
         )
         private val SENSITIVE = listOf(
             "permission", "policy", "rule", "secret", "credential", "password", "passwd", "token", "apikey", "api_key",
@@ -214,28 +219,26 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
             "gpg", "sudo", "chmod", "chown", ".env", "always", "grant",
         )
 
-        /** The card waiting now: the last tool call asking for approval, if any. */
-        fun pending(messages: List<ChatMessage>): LiveCallApproval? {
-            val part = messages.asReversed().asSequence()
+        /** Every card still waiting for an answer in the conversation, oldest first. */
+        fun waiting(messages: List<ChatMessage>): List<LiveCallApproval> =
+            messages.asSequence()
                 .filter { it.role == ChatMessage.Role.Assistant }
-                .flatMap { it.parts.asReversed().asSequence() }
+                .flatMap { it.parts.asSequence() }
                 .filterIsInstance<ChatPart.Tool>()
-                .firstOrNull { it.state == ChatPart.Tool.State.ApprovalRequested } ?: return null
-            return LiveCallApproval(part.toolCallId, describe(part), voiceCanAllow(part))
-        }
+                .filter { it.state == ChatPart.Tool.State.ApprovalRequested }
+                .map { LiveCallApproval(it.toolCallId, describe(it), voiceCanAllow(it)) }
+                .distinctBy { it.card }
+                .toList()
 
         /**
-         * Only a one-time use of an ordinary tool. A secret, a credential, an account connection, a
-         * rule, a setting or anything this app cannot tell apart stays in the app.
+         * Only a one-time card for a tool on the allowlist, by its exact name, whose name and raw
+         * input carry no sensitive word. Display titles are never read; anything else stays in the app.
          */
         fun voiceCanAllow(part: ChatPart.Tool): Boolean {
             if (part.state != ChatPart.Tool.State.ApprovalRequested) return false
-            if (part.secretRequest != null || part.toolName == "request_user_decision") return false
-            if (part.kind !in SAFE_KINDS) return false
-            val words = listOfNotNull(
-                part.toolName, part.title, part.command, part.input?.get("file_path")?.stringValue,
-                part.input?.get("url")?.stringValue, part.authorization?.get("reason")?.stringValue,
-            ).joinToString(" ").lowercase()
+            if (part.secretRequest != null || part.isQuestionCard) return false
+            if (part.toolName.lowercase() !in VOICE_TOOLS) return false
+            val words = (part.toolName + " " + (part.input?.compact ?: "") + " " + part.inputText).lowercase()
             return SENSITIVE.none(words::contains)
         }
 
@@ -256,14 +259,19 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
         }
 
         /**
-         * Voice may allow a card only once: the card must be the one waiting now, simple enough for
-         * voice, and the person must have spoken after the last Bot update and after the card showed.
+         * Voice may allow a card once only when it is the single card waiting in the live
+         * conversation, voice may allow it, and the person's last spoken turn was heard with this
+         * very card waiting.
          */
-        fun answer(card: String, pending: LiveCallApproval?, personSpokeAt: Long, lastUpdateAt: Long, cardSeenAt: Long?): Answer = when {
-            pending == null || pending.card != card || cardSeenAt == null -> Answer.NotAsked
-            !pending.voiceCanAllow -> Answer.AppOnly
-            personSpokeAt > lastUpdateAt && personSpokeAt > cardSeenAt -> Answer.Allow
-            else -> Answer.NotAsked
+        fun answer(card: String, waiting: List<LiveCallApproval>, heard: String?): Answer {
+            val target = waiting.firstOrNull { it.card == card }
+            return when {
+                waiting.isEmpty() || target == null -> Answer.NoSuchCard
+                waiting.size > 1 -> Answer.AppOnly
+                !target.voiceCanAllow -> Answer.AppOnly
+                heard != card -> Answer.NotAsked
+                else -> Answer.Allow
+            }
         }
     }
 }

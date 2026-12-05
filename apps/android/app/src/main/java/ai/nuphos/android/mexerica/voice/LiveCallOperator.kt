@@ -15,11 +15,12 @@ interface LiveCallChat {
     /** Null once the text went out as the person's message; otherwise why not, as a short category. */
     fun send(text: String): String?
     val working: Boolean
-    val approval: LiveCallApproval?
+    /** Every approval card waiting now, read from the live conversation at the moment of asking. */
+    val approvals: List<LiveCallApproval>
     fun recent(count: Int): List<Pair<String, String>>
     /** The Bot's last reply with text, as its message id and text. */
     val latestReply: Pair<String, String>?
-    /** Whether the "allow once" answer went out. */
+    /** Whether the "allow once" answer went out; false for a card no longer waiting. */
     fun allowOnce(card: String): Boolean
 }
 
@@ -44,10 +45,9 @@ class LiveCallOperator(
     var lastActivity = now()
         private set
 
-    private var clock = 0L
-    private var personSpokeAt = 0L
-    private var lastUpdateAt = 0L
-    private val cardsSeenAt = mutableMapOf<String, Long>()
+    /** The card the person's last spoken turn was heard with, while it is still the one waiting. */
+    private var heard: String? = null
+    private var watchedCards: List<String> = emptyList()
     private var awaitingResponse = false
     private var activeResponse: String? = null
     private val cancelled = mutableSetOf<String>()
@@ -68,7 +68,9 @@ class LiveCallOperator(
             LiveCallEvent.SpeechStopped -> { personSpeaking = false; lastActivity = now() }
             LiveCallEvent.Committed -> {
                 personSpeaking = false
-                personSpokeAt = ++clock
+                val waiting = chat.approvals.map { it.card }
+                watchedCards = waiting
+                heard = waiting.singleOrNull()
                 awaitingResponse = true
                 lastActivity = now()
             }
@@ -93,8 +95,12 @@ class LiveCallOperator(
         }
     }
 
-    /** A card the call has now seen, from the moment the call began or showed later. */
-    fun cardSeen(card: String) { if (card !in cardsSeenAt) cardsSeenAt[card] = ++clock }
+    /** The cards waiting changed (a new one, or none): what the person said before no longer answers them. */
+    fun cardsChanged(cards: List<String>) {
+        if (cards == watchedCards) return
+        watchedCards = cards
+        heard = null
+    }
 
     /** The Bot's news, sent as data once nobody is talking and no answer is being made. */
     fun botUpdate(text: String) { updates.addLast(text); flush() }
@@ -105,7 +111,7 @@ class LiveCallOperator(
     private fun flush() {
         if (!free || updates.isEmpty()) return
         while (updates.isNotEmpty()) send(LiveCallEvents.botUpdate(updates.removeFirst()))
-        lastUpdateAt = ++clock
+        heard = null
         awaitingResponse = true
         send(LiveCallEvents.createResponse())
     }
@@ -120,13 +126,14 @@ class LiveCallOperator(
                 buildJsonObject { if (refused == null) put("sent", true) else put("error", refused) }
             }
             "bot_status" -> buildJsonObject {
-                val approval = chat.approval
-                approval?.let { cardSeen(it.card) }
+                val waiting = chat.approvals
+                val approval = waiting.lastOrNull()
                 put("state", if (approval != null) "waiting_approval" else if (chat.working) "working" else "idle")
                 if (approval != null) putJsonObject("approval") {
                     put("card", approval.card)
                     put("what", approval.what)
-                    put("voice_can_allow", approval.voiceCanAllow)
+                    put("voice_can_allow", approval.voiceCanAllow && waiting.size == 1)
+                    if (waiting.size > 1) put("waiting", waiting.size)
                 }
             }
             "recent_messages" -> buildJsonObject {
@@ -137,11 +144,14 @@ class LiveCallOperator(
             }
             "answer_approval" -> {
                 val card = text("card").orEmpty()
-                when (LiveCallApproval.answer(card, chat.approval, personSpokeAt, lastUpdateAt, cardsSeenAt[card])) {
+                val answer = LiveCallApproval.answer(card, chat.approvals, heard)
+                heard = null
+                when (answer) {
                     LiveCallApproval.Answer.Allow ->
-                        buildJsonObject { if (chat.allowOnce(card)) put("allowed", true) else put("error", "not_allowed") }
+                        buildJsonObject { if (chat.allowOnce(card)) put("allowed", true) else put("error", "no_such_card") }
                     LiveCallApproval.Answer.AppOnly -> buildJsonObject { put("app_only", true) }
                     LiveCallApproval.Answer.NotAsked -> buildJsonObject { put("error", "not_asked") }
+                    LiveCallApproval.Answer.NoSuchCard -> buildJsonObject { put("error", "no_such_card") }
                 }
             }
             "end_call" -> { endRequested = true; null }

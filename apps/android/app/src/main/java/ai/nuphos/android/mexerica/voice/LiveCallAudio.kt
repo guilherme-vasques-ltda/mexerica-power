@@ -20,11 +20,13 @@ import java.util.concurrent.TimeUnit
  * The call's sound: the microphone in 24 kHz 16-bit mono with the system's echo canceller, and the
  * voice played from memory as it arrives. Nothing is written to disk.
  */
-class LiveCallAudio(context: Context, private val onChunk: (ByteArray, Int) -> Unit) {
+class LiveCallAudio(context: Context, private val muted: () -> Boolean, private val onChunk: (ByteArray, Int) -> Unit) {
     companion object {
         const val RATE = 24_000
         /** 80 ms of audio per microphone chunk. */
         private const val CHUNK_BYTES = RATE / 1000 * 80 * 2
+        /** At most 10 s of voice waits to be played; anything beyond is dropped. */
+        const val MAX_QUEUED_BYTES = RATE * 2 * 10
         private val CALL = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
         private val HEADSETS = setOf(
@@ -42,7 +44,7 @@ class LiveCallAudio(context: Context, private val onChunk: (ByteArray, Int) -> U
     private var track: AudioTrack? = null
     private val queue = LinkedBlockingQueue<ByteArray>()
     @Volatile private var running = false
-    @Volatile var muted = false
+    private val queuedBytes = java.util.concurrent.atomic.AtomicInteger()
     @Volatile private var playingUntil = 0L
     private var reader: Thread? = null
     private var writer: Thread? = null
@@ -90,12 +92,14 @@ class LiveCallAudio(context: Context, private val onChunk: (ByteArray, Int) -> U
                     filled += read
                 }
                 if (!running || filled <= 0) { if (running) SystemClock.sleep(10); continue }
-                if (!muted) onChunk(chunk, filled)
+                // Read on every chunk, so a call muted before the microphone opened starts muted.
+                if (!muted()) onChunk(chunk, filled)
             }
         }, "live-call-mic").apply { start() }
         writer = Thread({
             while (running) {
                 val pcm = runCatching { queue.poll(200, TimeUnit.MILLISECONDS) }.getOrNull() ?: continue
+                queuedBytes.addAndGet(-pcm.size)
                 var offset = 0
                 while (running && offset < pcm.size) {
                     val written = speaker.write(pcm, offset, pcm.size - offset)
@@ -109,6 +113,7 @@ class LiveCallAudio(context: Context, private val onChunk: (ByteArray, Int) -> U
 
     fun play(pcm: ByteArray) {
         if (!running || pcm.isEmpty()) return
+        if (queuedBytes.addAndGet(pcm.size) > MAX_QUEUED_BYTES) { queuedBytes.addAndGet(-pcm.size); return }
         val now = SystemClock.elapsedRealtime()
         playingUntil = maxOf(now, playingUntil) + pcm.size / 2 * 1000L / RATE
         queue.offer(pcm)
@@ -117,6 +122,7 @@ class LiveCallAudio(context: Context, private val onChunk: (ByteArray, Int) -> U
     /** Stops the voice at once, as when the person starts talking over it. */
     fun silence() {
         queue.clear()
+        queuedBytes.set(0)
         playingUntil = SystemClock.elapsedRealtime()
         track?.let { runCatching { it.pause(); it.flush(); it.play() } }
     }
@@ -124,6 +130,7 @@ class LiveCallAudio(context: Context, private val onChunk: (ByteArray, Int) -> U
     fun stop() {
         running = false
         queue.clear()
+        queuedBytes.set(0)
         playingUntil = 0L
         record?.let { runCatching { it.stop() } }
         track?.let { runCatching { it.pause(); it.flush() } }

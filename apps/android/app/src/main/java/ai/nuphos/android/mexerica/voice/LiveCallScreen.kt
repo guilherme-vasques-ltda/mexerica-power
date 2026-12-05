@@ -133,14 +133,16 @@ private class SessionChat(private val session: ChatSession) : LiveCallChat {
     }
 
     override val working get() = session.isStreaming
-    override val approval get() = LiveCallApproval.pending(session.messages)
+    override val approvals get() = LiveCallApproval.waiting(session.messages)
     override fun recent(count: Int) = liveCallRecent(session.messages, count)
     override val latestReply get() = liveCallLatestReply(session.messages)
 
     override fun allowOnce(card: String): Boolean {
         if (!writable || !(if (session.isNative) session.canReply else session.canSubmit)) return false
+        // Read again now: a card answered in the app meanwhile is never answered twice.
+        if (LiveCallApproval.waiting(session.messages).none { it.card == card }) return false
         session.decide(card, ChatSession.ApprovalDecision.Once)
-        return LiveCallApproval.pending(session.messages)?.card != card
+        return LiveCallApproval.waiting(session.messages).none { it.card == card }
     }
 }
 
@@ -204,7 +206,7 @@ private fun status(call: LiveCall, session: ChatSession): String {
         })
         call.phase == LiveCall.Phase.Connecting -> stringResource(R.string.mexerica_live_connecting)
         call.speaking -> stringResource(R.string.mexerica_live_speaking)
-        LiveCallApproval.pending(session.messages) != null -> stringResource(R.string.mexerica_live_waiting_approval)
+        LiveCallApproval.waiting(session.messages).isNotEmpty() -> stringResource(R.string.mexerica_live_waiting_approval)
         session.isStreaming -> stringResource(R.string.mexerica_live_bot_working)
         call.muted -> stringResource(R.string.mexerica_live_muted)
         else -> stringResource(R.string.mexerica_live_listening)
