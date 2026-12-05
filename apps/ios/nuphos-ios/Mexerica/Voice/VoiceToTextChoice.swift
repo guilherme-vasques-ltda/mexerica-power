@@ -1,9 +1,11 @@
 import Foundation
 
-/// Who turns dictation into text: the server's own dictation, or a provider with the person's key.
+/// Who turns dictation into text: the server's own dictation, this iPhone alone, or a provider with the
+/// person's key.
 /// Kept free of UI so it is tested alone.
 enum VoiceToTextChoice {
     static let server = "server"
+    static let device = "device"
     static let savedKey = "mexerica.voice.voiceToText"
 
     /// The account a pick belongs to, `<user>@<server>`: the same user id on another server is another
@@ -29,7 +31,7 @@ enum VoiceToTextChoice {
     /// the server may not have; "Standard dictation" picked keeps the server's. A provider the person
     /// picked is never swapped for another key or the server's dictation.
     static func provider(chosen: String?, offered: VoiceCapabilities?, keys: [VoiceKey]) -> String? {
-        guard chosen != server, let offered else { return nil }
+        guard chosen != server, chosen != device, let offered else { return nil }
         let usable = usable(offered, keys)
         if let chosen { return usable.contains(chosen) ? chosen : nil }
         return usable.first
@@ -38,7 +40,7 @@ enum VoiceToTextChoice {
     /// A provider the person picked that cannot be used now: no valid offer with it, or no working key for it.
     /// Dictation is refused until they pick again, never sent elsewhere, not even to the server's own dictation.
     static func lost(chosen: String?, offered: VoiceCapabilities?, keys: [VoiceKey]) -> Bool {
-        guard let chosen, chosen != server else { return false }
+        guard let chosen, chosen != server, chosen != device else { return false }
         return provider(chosen: chosen, offered: offered, keys: keys) == nil
     }
 
@@ -46,6 +48,8 @@ enum VoiceToTextChoice {
         /// The server's own dictation.
         case server
         case provider(String)
+        /// This iPhone alone: the recording reaches neither the server nor a provider.
+        case device
         /// Nothing is sent: whose pick applies is not confirmed, or its offer could not be read.
         case unconfirmed
         /// Nothing is sent: the picked provider cannot be used now.
@@ -56,6 +60,7 @@ enum VoiceToTextChoice {
     /// was read. Without an account nothing is sent, since the pick that applies is unknown.
     static func route(confirmed: Bool, read: Bool, chosen: String?, offered: VoiceCapabilities?, keys: [VoiceKey]) -> Route {
         guard confirmed else { return .unconfirmed }
+        if chosen == device { return .device }
         if !read { return chosen != nil && chosen != server ? .unconfirmed : .server }
         if lost(chosen: chosen, offered: offered, keys: keys) { return .lost }
         return provider(chosen: chosen, offered: offered, keys: keys).map(Route.provider) ?? .server

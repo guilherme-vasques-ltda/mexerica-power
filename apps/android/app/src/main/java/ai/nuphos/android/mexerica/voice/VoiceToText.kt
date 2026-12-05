@@ -26,9 +26,16 @@ data class VoiceTranscript(val text: String, val language: String?) {
     }
 }
 
-/** Who turns dictation into text: the server's own dictation, or a provider with the person's key. */
+/**
+ * Who turns dictation into text: the server's own dictation, this phone alone, or a provider with
+ * the person's key.
+ */
 object VoiceToText {
     const val SERVER = "server"
+    const val DEVICE = "device"
+    const val DEVICE_UNAVAILABLE = "device_unavailable"
+    const val DEVICE_LANGUAGE = "device_language"
+    const val DEVICE_FAILED = "device_failed"
     /** No answer from this server at all. */
     const val OFFLINE = "voice_offline"
     const val LOST = "voice_key_lost"
@@ -64,7 +71,7 @@ object VoiceToText {
      * A provider the person picked is never swapped for another key or the server's dictation.
      */
     fun provider(chosen: String?, offered: VoiceCapabilities?, keys: List<VoiceKey>): String? {
-        if (chosen == SERVER || offered == null) return null
+        if (chosen == SERVER || chosen == DEVICE || offered == null) return null
         val usable = usable(offered, keys)
         return if (chosen != null) chosen.takeIf { it in usable } else usable.firstOrNull()
     }
@@ -75,7 +82,7 @@ object VoiceToText {
      * server's own dictation.
      */
     fun lost(chosen: String?, offered: VoiceCapabilities?, keys: List<VoiceKey>): Boolean =
-        chosen != null && chosen != SERVER && provider(chosen, offered, keys) == null
+        chosen != null && chosen != SERVER && chosen != DEVICE && provider(chosen, offered, keys) == null
 
     private fun usable(offered: VoiceCapabilities, keys: List<VoiceKey>) =
         offered.stt.filter { provider -> keys.any { it.provider == provider && it.working } }
@@ -92,6 +99,9 @@ object VoiceToText {
         "voice_transcription_limited" -> context.getString(R.string.mexerica_voice_stt_limited)
         "voice_audio_invalid" -> context.getString(R.string.mexerica_voice_stt_audio_invalid)
         "recording_too_large" -> context.getString(R.string.mexerica_voice_stt_too_large)
+        DEVICE_UNAVAILABLE -> context.getString(R.string.mexerica_voice_stt_device_unavailable)
+        DEVICE_LANGUAGE -> context.getString(R.string.mexerica_voice_stt_device_language)
+        DEVICE_FAILED -> context.getString(R.string.mexerica_voice_stt_device_failed)
         else -> null
     }
 }
@@ -106,6 +116,7 @@ fun chosenVoiceTransport(context: Context): WhisperTransport {
         NuphosWhisperTransport(),
         { token -> VoiceToText.chosen(app, VoiceToText.accountFor((app as? NuphosApplication)?.authSession?.user?.id, token)) },
         explain = { code, offered -> VoiceToText.failure(app, code, offered) },
+        device = { file -> if (OnDeviceSpeech.available(app)) OnDeviceSpeech.transcribe(app, file) else null },
     )
 }
 
@@ -124,9 +135,13 @@ class ChosenVoiceTransport(
     },
     private val api: (String) -> VoiceApi = { VoiceApi(it) },
     private val explain: (String?, VoiceCapabilities?) -> String? = { _, _ -> null },
+    /** This phone's own transcript, or null where it has no offline recognizer. */
+    private val device: suspend (File) -> Transcript? = { null },
 ) : WhisperTransport {
     override suspend fun transcribe(file: File, token: String, teamId: String, prompt: String): Transcript {
         val choice = chosen(token)
+        // Picked "this phone": the recording stays here, never sent to the server or a provider instead.
+        if (choice == VoiceToText.DEVICE) return onDevice(file)
         val read = offer(token)
         // A picked provider is never swapped for the server's dictation on an offer that could not be read.
         if (read == null && choice != null && choice != VoiceToText.SERVER) {
@@ -151,6 +166,16 @@ class ChosenVoiceTransport(
         catch (e: VoiceApi.Refused) { throw explain(e.code, offered)?.let(::VoiceToTextFailure) ?: failure(e) }
         catch (e: IOException) { throw explain(VoiceToText.OFFLINE, offered)?.let(::VoiceToTextFailure) ?: VoiceFailure(0) }
         return Transcript(reply.text.trim(), reply.language)
+    }
+
+    private suspend fun onDevice(file: File): Transcript {
+        val code = try {
+            device(file)?.let { return it }
+            VoiceToText.DEVICE_UNAVAILABLE
+        } catch (e: CancellationException) { throw e }
+        catch (e: OnDeviceFailure) { if (e.language) VoiceToText.DEVICE_LANGUAGE else VoiceToText.DEVICE_FAILED }
+        catch (e: IOException) { VoiceToText.DEVICE_FAILED }
+        throw explain(code, null)?.let(::VoiceToTextFailure) ?: VoiceFailure(503, code)
     }
 
     private fun failure(refused: VoiceApi.Refused) = when {

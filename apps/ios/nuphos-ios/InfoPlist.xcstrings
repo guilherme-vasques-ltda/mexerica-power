@@ -312,6 +312,72 @@
           }
         }
       }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "comment" : "Legal text",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mexerica turns your dictation into text on this iPhone when you choose it in Account > Voice. The recording never leaves the iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica convierte tu dictado en texto en este iPhone cuando lo eliges en Cuenta > Voz. La grabación nunca sale del iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica transforme votre dictée en texte sur cet iPhone quand vous le choisissez dans Compte > Voix. L’enregistrement ne quitte jamais l’iPhone."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica mengubah dikte Anda menjadi teks di iPhone ini jika Anda memilihnya di Akun > Suara. Rekaman tidak pernah keluar dari iPhone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウント > 音声 で選ぶと、Mexericaはこの iPhone 上で音声入力をテキストにします。録音が iPhone の外に出ることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정 > 음성에서 선택하면 Mexerica가 이 iPhone에서 받아쓰기를 텍스트로 바꿉니다. 녹음은 iPhone 밖으로 나가지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica transforma seu ditado em texto neste iPhone quando você escolhe isso em Conta > Voz. A gravação nunca sai do iPhone."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica แปลงการพิมพ์ด้วยเสียงเป็นข้อความบน iPhone เครื่องนี้เมื่อคุณเลือกใน บัญชี > เสียง การบันทึกเสียงจะไม่ออกจาก iPhone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“账号 > 语音”中选择后，Mexerica 会在这部 iPhone 上把你的听写转成文字。录音不会离开 iPhone。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「帳號 > 語音」中選擇後，Mexerica 會在這支 iPhone 上把你的聽寫轉成文字。錄音不會離開 iPhone。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

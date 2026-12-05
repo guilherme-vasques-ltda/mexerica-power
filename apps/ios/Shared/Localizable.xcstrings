@@ -4522,6 +4522,64 @@
         }
       }
     },
+    "Allow speech recognition for Mexerica in Settings to dictate with this iPhone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite el reconocimiento de voz para Mexerica en Ajustes para dictar con este iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez la reconnaissance vocale pour Mexerica dans Réglages pour dicter avec cet iPhone."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan pengenalan ucapan untuk Mexerica di Pengaturan agar dapat mendikte dengan iPhone ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このiPhoneで音声入力するには、設定でMexericaの音声認識を許可してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 iPhone으로 받아쓰려면 설정에서 Mexerica의 음성 인식을 허용하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permita o reconhecimento de fala para o Mexerica em Ajustes para ditar com este iPhone."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อนุญาตการรู้จำเสียงพูดสำหรับ Mexerica ในการตั้งค่า เพื่อพิมพ์ด้วยเสียงด้วย iPhone เครื่องนี้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“设置”中允许 Mexerica 使用语音识别，以便用这部 iPhone 听写。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「設定」中允許 Mexerica 使用語音辨識，以便用這支 iPhone 聽寫。"
+          }
+        }
+      }
+    },
     "AWS, Grafana, databases, and 20+ more connect from Mexerica on your computer." : {
       "localizations" : {
         "es" : {
@@ -60311,6 +60369,238 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法讀取這張圖片。"
+          }
+        }
+      }
+    },
+    "This iPhone (offline, free)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone (sin conexión, gratis)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone (hors ligne, gratuit)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone ini (offline, gratis)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このiPhone（オフライン、無料）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 iPhone(오프라인, 무료)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone (sem internet, grátis)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone เครื่องนี้ (ออฟไลน์ ฟรี)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这部 iPhone（离线，免费）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這支 iPhone（離線、免費）"
+          }
+        }
+      }
+    },
+    "This iPhone cannot recognize your language offline. Pick another option in Account > Voice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone no reconoce tu idioma sin conexión. Elige otra opción en Cuenta > Voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone ne reconnaît pas votre langue hors ligne. Choisissez une autre option dans Compte > Voix."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone ini tidak dapat mengenali bahasa Anda secara offline. Pilih opsi lain di Akun > Suara."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このiPhoneはオフラインであなたの言語を認識できません。アカウント > 音声 で別の方法を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 iPhone은 오프라인에서 사용자의 언어를 인식할 수 없습니다. 계정 > 음성에서 다른 옵션을 선택하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone não reconhece o seu idioma sem internet. Escolha outra opção em Conta > Voz."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone เครื่องนี้ไม่สามารถจดจำภาษาของคุณแบบออฟไลน์ได้ เลือกตัวเลือกอื่นใน บัญชี > เสียง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这部 iPhone 无法离线识别你的语言。请在“账号 > 语音”中选择其他选项。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這支 iPhone 無法離線辨識你的語言。請在「帳號 > 語音」中選擇其他選項。"
+          }
+        }
+      }
+    },
+    "This iPhone could not turn the recording into text. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone no pudo convertir la grabación en texto. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone n’a pas pu transformer l’enregistrement en texte. Réessayez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone ini tidak dapat mengubah rekaman menjadi teks. Coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このiPhoneで録音をテキストにできませんでした。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 iPhone에서 녹음을 텍스트로 바꾸지 못했습니다. 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone não conseguiu transformar a gravação em texto. Tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone เครื่องนี้แปลงการบันทึกเสียงเป็นข้อความไม่สำเร็จ ลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这部 iPhone 无法把录音转成文字。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這支 iPhone 無法把錄音轉成文字。請再試一次。"
+          }
+        }
+      }
+    },
+    "This iPhone turns your voice into text by itself. The recording never leaves it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone convierte tu voz en texto por sí mismo. La grabación nunca sale de él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone transforme votre voix en texte lui-même. L’enregistrement ne le quitte jamais."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone ini mengubah suara Anda menjadi teks sendiri. Rekaman tidak pernah keluar dari iPhone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このiPhoneが自分で音声をテキストにします。録音が端末の外に出ることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 iPhone이 직접 음성을 텍스트로 바꿉니다. 녹음은 iPhone 밖으로 나가지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone transforma sua voz em texto sozinho. A gravação nunca sai dele."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone เครื่องนี้แปลงเสียงของคุณเป็นข้อความเอง การบันทึกเสียงจะไม่ออกจากเครื่อง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这部 iPhone 自行把语音转成文字。录音不会离开 iPhone。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這支 iPhone 自行把語音轉成文字。錄音不會離開 iPhone。"
           }
         }
       }
