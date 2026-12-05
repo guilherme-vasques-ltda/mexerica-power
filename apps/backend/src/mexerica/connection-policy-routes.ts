@@ -17,8 +17,8 @@ import { answerChatConnect, chatAnswerBody, defaultChatAnswerDeps } from './chat
 import { chatConnectPublisher } from './chat-connect-publisher'
 import { catalogConnectionKey } from './composio-action-parts'
 import { namedViews } from './composio-connection-routes'
-import { composioConnections } from './composio-connections'
-import { closingMigratedStore, migrateGooglePersonalQuietly } from './composio-google-migration'
+import { closingMigratedStore } from './composio-google-migrated'
+import { visibleCatalogRows } from './composio-google-migration'
 import { reachableCatalogConnection } from './composio-restricted-tools'
 import {
   applicableEffects,
@@ -73,7 +73,6 @@ export async function managedConnections(
   teamId: string,
   role: string,
 ): Promise<ManagedConnection[]> {
-  await migrateGooglePersonalQuietly(teamId, userId)
   const personal = await personalCredentials()
     .find(
       { userId, provider: { $in: ['gmail', 'google-drive', 'google-calendar'] }, teamId },
@@ -83,11 +82,7 @@ export async function managedConnections(
   const catalog = config.byos.mexericaComposioCatalog
     ? await namedViews(
         userId,
-        await composioConnections()
-          .find({ userId, teamId })
-          .sort({ createdAt: 1, _id: 1 })
-          .toArray()
-          .then((rows) => rows.filter((row) => reachableCatalogConnection(row))),
+        (await visibleCatalogRows(teamId, userId)).filter((row) => reachableCatalogConnection(row)),
         config.byos.mexericaConnectionNames,
       )
     : []

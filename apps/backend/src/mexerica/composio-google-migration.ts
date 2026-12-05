@@ -6,21 +6,15 @@ import { logEvent } from '@/lib/observability'
 import { composioUserId, UNVERIFIED_COMPOSIO_LOGIN } from '@/lib/personal-credentials/composio'
 import { personalCredentials } from '@/models'
 
-import { catalogConnectionKey } from './composio-action-parts'
 import { withMemberRow } from './composio-connection-slots'
 import { composioConnections, ready, validComposioAccountId } from './composio-connections'
 import { pairMembership } from './composio-departure-marks'
 import { canonicalPair } from './composio-id-case'
 import { googleToolkitOpen, migratedGoogleServices } from './composio-google-toolkits'
 import { gmailInitialName } from './connection-name-sources'
-import {
-  closeConnectionPolicy,
-  copyConnectionPolicies,
-  ensureConnectionPolicyIndexes,
-} from './connection-policy-store'
+import { liveCatalogRows } from './composio-google-migrated'
 
 import type { ComposioConnection } from './composio-connections'
-import type { ConnectionPolicyStore } from './connection-policy-store'
 import type { GoogleCatalogFlags, GoogleCatalogService } from './composio-google-toolkits'
 import type { PersonalCredential } from '@/models'
 import type { ClientSession } from 'mongodb'
@@ -96,37 +90,28 @@ async function insertOnce(
   session: ClientSession,
   row: ComposioConnection,
   credential: PersonalCredential,
-  policyTeamId: string,
 ) {
-  const [still, moved] = await Promise.all([
-    personalCredentials().countDocuments(
-      { _id: credential._id, composioAccountId: credential.composioAccountId },
-      { session },
-    ),
-    composioConnections().countDocuments(
-      {
-        $or: [{ 'migratedFrom.id': credential._id }, { composioAccountId: row.composioAccountId }],
-      },
-      { session },
-    ),
-  ])
+  const still = await personalCredentials().countDocuments(
+    { _id: credential._id, composioAccountId: credential.composioAccountId },
+    { session },
+  )
+  const moved = await composioConnections().countDocuments(
+    { $or: [{ 'migratedFrom.id': credential._id }, { composioAccountId: row.composioAccountId }] },
+    { session },
+  )
 
   if (!still || moved) return
+  // No bot choice is copied: the catalog row starts closed for every bot, so it never runs
+  // what the older rules (selection, provider, account) kept out; its owner opens it again.
   await composioConnections().insertOne(row, { session })
-  await copyConnectionPolicies(
-    policyTeamId,
-    `personal:${credential._id.toHexString()}`,
-    catalogConnectionKey(row._id),
-    MIGRATION_ACTOR,
-    session,
-  )
 }
 
 /**
  * Moves a member's Google Drive, Calendar and Gmail connections to the catalog for every
  * service whose switch is on, without connecting again: the catalog row names the same
  * account, so the older record stays for triggers and the profile. Each record moves once
- * (`migratedFrom` is unique), with its name, number and every bot's choice.
+ * (`migratedFrom` is unique), with its name and number, and only for a member who has had one
+ * membership in the team: an older record names none, so it could belong to an earlier one.
  */
 export async function migrateGooglePersonal(
   teamId: string,
@@ -165,7 +150,7 @@ export async function migrateGooglePersonal(
   const pending = credentials.filter(({ _id }) => !moved.has(_id.toHexString()))
 
   if (!pending.length) return
-  await Promise.all([ready(), ensureConnectionPolicyIndexes()])
+  await ready()
   const owner = await canonicalPair(teamId, userId)
   const prepared = await Promise.all(
     pending.map(async (credential) => {
@@ -185,13 +170,12 @@ export async function migrateGooglePersonal(
       if (member?.removedAt) return
       const membership = await pairMembership(owner.teamId, owner.userId, session)
 
-      if (membership.state !== 'active') return
+      if (membership.state !== 'active' || membership.entries !== 1) return
       for (const { credential, service, authConfigId, name } of prepared) {
         await insertOnce(
           session,
           migratedRow(credential, owner, service, authConfigId, membership.generation, name),
           credential,
-          teamId,
         )
       }
     })
@@ -210,51 +194,6 @@ export const migrateGooglePersonalQuietly = (teamId: string, userId: string) =>
     })
   })
 
-/** The catalog row moved from an older personal record, if any. */
-export const migratedFromPersonal = (id: ObjectId) =>
-  composioConnections().findOne({ 'migratedFrom.id': id })
-
-/** Deleting the older record through the older routes takes its catalog row with it. */
-export async function forgetMigratedConnection(credential: {
-  _id: ObjectId
-  composioAccountId?: string
-}) {
-  if (!credential.composioAccountId) return
-  await composioConnections().deleteOne({
-    'migratedFrom.id': credential._id,
-    composioAccountId: credential.composioAccountId,
-  })
-}
-
-/**
- * Closing an older personal choice from an app one version behind closes the catalog row it
- * moved to, so a bot never keeps through the catalog what its owner just closed.
- */
-export async function closeMigratedChoice(
-  pair: { teamId: string; botId: string; connection: string },
-  actor: string,
-) {
-  const id = /^personal:([0-9a-f]{24})$/u.exec(pair.connection)?.[1]
-
-  if (!id) return
-  const row = await migratedFromPersonal(ObjectId.createFromHexString(id))
-
-  if (!row) return
-  await closeConnectionPolicy({ ...pair, connection: catalogConnectionKey(row._id) }, actor)
-}
-
-/** A store whose closed choice of an older personal record also closes its catalog row's. */
-export const closingMigratedStore = (inner: ConnectionPolicyStore): ConnectionPolicyStore => ({
-  read: (pair) => inner.read(pair),
-  async save(pair, policy, expectedRevision, actor) {
-    const saved = await inner.save(pair, policy, expectedRevision, actor)
-
-    if (saved?.mode === 'none') await closeMigratedChoice(pair, actor)
-
-    return saved
-  },
-})
-
 /** A member's catalog rows the screens show, after the lazy move: a moved row hides with its switch. */
 export async function visibleCatalogRows(teamId: string, userId: string) {
   await migrateGooglePersonalQuietly(teamId, userId)
@@ -263,5 +202,5 @@ export async function visibleCatalogRows(teamId: string, userId: string) {
     .sort({ createdAt: 1, _id: 1 })
     .toArray()
 
-  return rows.filter((row) => googleToolkitOpen(row.toolkit))
+  return liveCatalogRows(rows.filter((row) => googleToolkitOpen(row.toolkit)))
 }

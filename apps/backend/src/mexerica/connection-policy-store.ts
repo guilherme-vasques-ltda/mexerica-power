@@ -218,43 +218,14 @@ export async function inheritConnectionPolicies(
 }
 
 /**
- * Gives `to` every bot's choice for `from`, in the same mode and categories, inside the
- * caller's transaction. A bot without a choice for `from` gets none; a bot that already
- * has one for `to` keeps it.
+ * Closes one bot's choice for `connection`, when it has one that is not closed already;
+ * with `create`, a pair with no choice gets a closed one, which applies over the older rules.
  */
-export async function copyConnectionPolicies(
-  teamId: string,
-  from: string,
-  to: string,
+export async function closeConnectionPolicy(
+  pair: ConnectionPair,
   actor: string,
-  session: ClientSession,
+  options: { create?: boolean } = {},
 ): Promise<void> {
-  const choices = await collection()
-    .find({ teamId, connection: from }, { projection: { botId: 1, mode: 1, effects: 1 }, session })
-    .toArray()
-
-  for (const { botId, mode, effects } of choices) {
-    await collection().updateOne(
-      { teamId, botId, connection: to },
-      {
-        $setOnInsert: {
-          teamId,
-          botId,
-          connection: to,
-          mode,
-          effects,
-          revision: 1,
-          updatedBy: actor,
-          updatedAt: new Date(),
-        },
-      },
-      { upsert: true, session },
-    )
-  }
-}
-
-/** Closes one bot's choice for `connection`, when it has one that is not closed already. */
-export async function closeConnectionPolicy(pair: ConnectionPair, actor: string): Promise<void> {
   await collection().updateOne(
     { ...pairFilter(pair), mode: { $ne: 'none' } },
     {
@@ -262,4 +233,25 @@ export async function closeConnectionPolicy(pair: ConnectionPair, actor: string)
       $inc: { revision: 1 },
     },
   )
+  if (!options.create) return
+  await ensureIndexes()
+  await collection()
+    .updateOne(
+      pairFilter(pair),
+      {
+        $setOnInsert: {
+          ...pairFilter(pair),
+          mode: 'none',
+          effects: [],
+          revision: 1,
+          updatedBy: actor,
+          updatedAt: new Date(),
+        },
+      },
+      { upsert: true },
+    )
+    .catch((error: unknown) => {
+      // Another write created the pair first; the update above already closed any open one.
+      if (!isDuplicateKey(error)) throw error
+    })
 }
