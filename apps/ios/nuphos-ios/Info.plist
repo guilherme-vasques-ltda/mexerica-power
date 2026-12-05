@@ -26,6 +26,14 @@
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Mexerica records your voice only while you dictate a message, then sends it to OpenAI to transcribe.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Mexerica lets the bots you allow read your calendar and add or change events, while the app is open.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Mexerica lets the bots you allow read your reminders and add or change them, while the app is open.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Mexerica lets the bots you allow look up a contact you ask about. Your contacts are never changed.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>When you approve a bot’s request, Mexerica reads your approximate location once. It never tracks you.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Mexerica saves the images and videos you choose to share from an agent to your photo library.</string>
 	<key>UILaunchScreen</key>

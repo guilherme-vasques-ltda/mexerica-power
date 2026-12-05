@@ -1,0 +1,87 @@
+import Foundation
+
+/// What a Mexerica server and this iPhone agree on for device apps (MEP-194). The server announces
+/// `deviceApps.installations` on its capabilities; an older server answers 404 or leaves it out,
+/// and then this iPhone never registers. Kept free of UIKit so it builds and tests on its own.
+enum MexericaDeviceAppsWire {
+    /// The install protocol this app speaks.
+    static let installationsVersion = 1
+    static let capabilitiesPath = "agent/mexerica-device-apps/capabilities"
+    static let installationsPath = "agent/mexerica-device-apps/installations"
+    /// How long the server holds a wait for the next call, and a margin for the request itself.
+    static let waitSeconds = 25
+    static let requestTimeout: TimeInterval = 40
+    /// The largest answer the server takes; a bigger one goes back as a failure.
+    static let maxResultBytes = 1_048_576
+
+    /// The operations an iPhone answers. Notes are never searched or changed on the iPhone.
+    static let operations: [String: [String]] = [
+        "calendar": ["status", "list_calendars", "list_events", "create_event", "update_event", "delete_event"],
+        "reminders": ["status", "list_lists", "list_reminders", "create_reminder", "update_reminder", "delete_reminder"],
+        "contacts": ["status", "search_contacts"],
+        "location": ["status", "current_location"],
+    ]
+
+    /// True only when the server announces an install protocol this app speaks.
+    static func supportsInstallations(_ data: Data) -> Bool {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let deviceApps = json["deviceApps"] as? [String: Any],
+              let version = deviceApps["installations"] as? Int
+        else { return false }
+        return version >= installationsVersion
+    }
+
+    struct Registration: Encodable {
+        var installationId: String?
+        var label: String
+        var platform = "ios"
+        var operations: [String: [String]] = MexericaDeviceAppsWire.operations
+    }
+
+    /// The id the server gave this install, or nil when the answer is not one.
+    static func installationId(_ data: Data) -> String? {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let id = json["installationId"] as? String, !id.isEmpty, id.count <= 100
+        else { return nil }
+        return id
+    }
+
+    struct Call {
+        let id: String
+        let app: String
+        let op: String
+        let args: [String: Any]
+    }
+
+    /// The call in a `next` answer; nil for an empty answer or anything else.
+    static func call(_ data: Data) -> Call? {
+        guard !data.isEmpty,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let call = json["call"] as? [String: Any],
+              call["t"] as? String == "call", call["v"] as? Int == 1,
+              let id = call["id"] as? String, !id.isEmpty, id.count <= 100,
+              let app = call["app"] as? String, let op = call["op"] as? String
+        else { return nil }
+        return Call(id: id, app: app, op: op, args: call["args"] as? [String: Any] ?? [:])
+    }
+
+    struct Failure: Error, Equatable {
+        let code: String
+        let message: String
+    }
+
+    /// The one answer to a call, as the server reads it.
+    static func result(_ id: String, _ outcome: Result<[String: Any], Failure>) -> Data {
+        var frame: [String: Any] = ["t": "result", "v": 1, "id": id]
+        switch outcome {
+        case .success(let data):
+            frame["ok"] = true
+            frame["data"] = data
+        case .failure(let failure):
+            frame["ok"] = false
+            frame["error"] = ["code": failure.code, "message": failure.message]
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: frame), data.count <= maxResultBytes { return data }
+        return result(id, .failure(Failure(code: "failed", message: "the answer is too large to send")))
+    }
+}
