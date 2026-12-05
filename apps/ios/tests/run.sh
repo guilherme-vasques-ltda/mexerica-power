@@ -13,11 +13,13 @@ swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swif
 "$test_dir/onboarding-connectors-tests" Shared/Localizable.xcstrings
 swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift tests/OriginHostGuardTests.swift -o "$test_dir/origin-host-guard-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift tests/VoiceCapabilitiesTests.swift -o "$test_dir/voice-capabilities-tests"
+swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/SpeechVoices.swift tests/SpeechVoicesTests.swift -o "$test_dir/speech-voices-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/ReadAloudText.swift tests/ReadAloudTextTests.swift -o "$test_dir/read-aloud-text-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/VoiceToTextChoice.swift tests/VoiceToTextChoiceTests.swift -o "$test_dir/voice-to-text-choice-tests"
 "$test_dir/read-aloud-text-tests"
 "$test_dir/voice-to-text-choice-tests"
 "$test_dir/voice-capabilities-tests"
+"$test_dir/speech-voices-tests"
 "$test_dir/origin-host-guard-tests"
 swiftc nuphos-ios/Mexerica/SkillPacks/SkillPacksContract.swift tests/SkillPacksContractTests.swift -o "$test_dir/skill-packs-contract-tests"
 "$test_dir/skill-packs-contract-tests"

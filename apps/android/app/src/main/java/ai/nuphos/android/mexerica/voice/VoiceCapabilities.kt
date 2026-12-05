@@ -20,12 +20,14 @@ data class VoiceCapabilities(
     val stt: List<String>,
     val maxCallSeconds: Int,
     val silenceSeconds: Int,
+    /** Where the person picks the model and voice that read aloud; empty on servers before it. */
+    val speechVoices: List<String> = emptyList(),
     /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
     val insecureServer: Boolean = false,
 ) {
     /** On a server that is not safe for voice, the offer stays only to say why: nothing can be used. */
     fun forOrigin(origin: String): VoiceCapabilities = if (originIsSafe(origin)) this
-        else copy(call = emptyList(), keys = emptyList(), realtime = emptyList(), tts = emptyList(), stt = emptyList(), insecureServer = true)
+        else copy(call = emptyList(), keys = emptyList(), realtime = emptyList(), tts = emptyList(), stt = emptyList(), speechVoices = emptyList(), insecureServer = true)
 
     companion object {
         private val LOOPBACK = setOf("localhost", "127.0.0.1", "::1")
@@ -55,7 +57,7 @@ data class VoiceCapabilities(
             if (root != null && root.isEmpty()) return null
             // Each list the offer carries, when present, is a list of names: a malformed one confirms nothing.
             val voice = root?.get("voice") as? JsonObject
-            val whole = listOf("call", "keys", "realtime", "tts", "stt").all { field ->
+            val whole = listOf("call", "keys", "realtime", "tts", "stt", "speechVoices").all { field ->
                 val list = voice?.get(field) ?: return@all true
                 list is JsonArray && list.all { it is JsonPrimitive && it.isString }
             }
@@ -80,6 +82,7 @@ data class VoiceCapabilities(
                 realtime = known("realtime", PROVIDERS),
                 tts = known("tts", PROVIDERS),
                 stt = known("stt", PROVIDERS),
+                speechVoices = known("speechVoices", PROVIDERS),
                 maxCallSeconds = maxCall,
                 silenceSeconds = silence,
             )

@@ -14,6 +14,7 @@ const voice: VoiceCapabilities = {
   realtime: [],
   tts: [],
   stt: ['openai', 'google'],
+  speechVoices: [],
   limits: { maxCallSeconds: 1800, silenceSeconds: 60 },
 }
 const keys: VoiceKey[] = [
