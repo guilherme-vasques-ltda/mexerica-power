@@ -39,6 +39,7 @@ const pending = new Map<
     code?: string
     busy?: boolean
     mismatch?: boolean
+    inWindow?: boolean
   }
 >()
 
@@ -94,7 +95,7 @@ export function listCatalogConnections(teamId: string) {
   )
 }
 
-async function begin(teamId: string, toolkit: string, reconnect?: string) {
+export async function beginCatalogConnection(teamId: string, toolkit: string, reconnect?: string) {
   const account = await signedIn()
   const route =
     catalogStartRoute(toolkit) === 'start'
@@ -129,32 +130,10 @@ async function begin(teamId: string, toolkit: string, reconnect?: string) {
 }
 
 /** Starts a flow and returns the checked Composio link for the browser. */
-export async function startCatalogConnection(...args: Parameters<typeof begin>): Promise<string> {
-  return (await begin(...args)).url
-}
-
-/**
- * Runs a flow in a window over the app that `open` closes on this flow's own return link (its
- * state), then finishes it as from the browser. Closing the window first, or one that fails, ends it.
- */
-export async function connectCatalogInWindow(
-  teamId: string,
-  toolkit: string,
-  open: (url: string, isReturn: (url: string) => boolean) => Promise<string | null>,
-): Promise<CatalogConnectionResult> {
-  const { state, url } = await begin(teamId, toolkit)
-  const isReturn = (next: string) => parse(next)?.searchParams.get('state') === state
-  let own: string | null = null
-
-  try {
-    own = await open(url, isReturn)
-  } finally {
-    if (!own || !isReturn(own)) pending.delete(state)
-  }
-  if (own && !isReturn(own)) own = null
-  const result = own ? await completeCatalogConnectionUrl(own) : null
-
-  return result ?? { state, teamId, error: own ? 'complete_failed' : 'access_denied' }
+export async function startCatalogConnection(
+  ...args: Parameters<typeof beginCatalogConnection>
+): Promise<string> {
+  return (await beginCatalogConnection(...args)).url
 }
 
 export async function bindCatalogProject(
@@ -242,9 +221,13 @@ async function complete(state: string, asNew: boolean): Promise<CatalogConnectio
   }
 }
 
-/** Finishes the flow the browser returned from. Unknown or expired states do nothing. */
+/**
+ * Finishes the flow the browser returned from. Unknown or expired states do nothing, and neither
+ * does a flow running in an app window unless that window brought its return.
+ */
 export async function completeCatalogConnectionUrl(
   rawUrl: string,
+  fromWindow = false,
 ): Promise<CatalogConnectionResult | null> {
   const params = parse(rawUrl)?.searchParams
 
@@ -256,7 +239,7 @@ export async function completeCatalogConnectionUrl(
   const entry = state ? pending.get(state) : undefined
 
   if (!state || !entry) return { state: null, error: error ?? 'composio_connection_not_found' }
-  if (entry.busy || entry.mismatch) return null
+  if (entry.busy || entry.mismatch || Boolean(entry.inWindow) !== fromWindow) return null
   if (error || !code) {
     pending.delete(state)
 
@@ -292,6 +275,13 @@ export function waitingCatalogConnections(teamId: string): CatalogWaitingChoice[
         ]
       : [],
   )
+}
+
+/** A flow now runs in an app window, whose return alone finishes it, or moved to the browser. */
+export function catalogFlowInWindow(state: string, inWindow: boolean): void {
+  const entry = pending.get(state)
+
+  if (entry) entry.inWindow = inWindow
 }
 
 /** The member gave up on a pending flow: forget its code. */

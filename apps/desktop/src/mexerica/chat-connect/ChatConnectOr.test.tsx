@@ -68,6 +68,7 @@ mock.module('../../components/sidebar/agentSessions', () => ({
     ],
   }),
 }))
+const deepLinks: ((result: unknown) => void)[] = []
 let otherCanUse = false
 let failing: 'write' | 'answer' | null = null
 let writes = 0
@@ -105,7 +106,16 @@ const windowApi = {
 
     return { connection: `composio:${notion.id}`, bots: ['chat'], forThisBot: true }
   },
-  atlasConnectCatalogInWindow: record('window'),
+  atlasConnectCatalogInWindow: record('window', {
+    state: 'flow-1',
+    teamId: 'team',
+    error: 'in_browser',
+  }),
+  onCatalogConnectionDeepLink: (cb: (result: unknown) => void) => {
+    deepLinks.push(cb)
+
+    return () => deepLinks.splice(deepLinks.indexOf(cb), 1)
+  },
 }
 
 const { ChatConnectOr } = await import('./ChatConnectOr')
@@ -337,3 +347,24 @@ for (const step of ['write', 'answer'] as const) {
     assert.doesNotMatch(container.textContent ?? '', /Connected/)
   })
 }
+
+test('"Open in browser" leaves the card waiting; its own return picks the connection', async () => {
+  calls.length = 0
+  const { container, click } = await render([asked])
+
+  await click('Sign in to Notion')
+  assert.match(container.textContent ?? '', /Finish in your browser/)
+  const fresh = { ...notion, id: '64b5f1c2e4b0a1d2c3e4f5c2', displayName: 'Notion 2', number: 2 }
+
+  await act(async () => {
+    for (const cb of [...deepLinks]) cb({ state: 'other-flow', teamId: 'team', connection: notion })
+  })
+  assert.match(container.textContent ?? '', /Finish in your browser/)
+  await act(async () => {
+    for (const cb of [...deepLinks]) cb({ state: 'flow-1', teamId: 'team', connection: fresh })
+  })
+  assert.doesNotMatch(container.textContent ?? '', /Finish in your browser/)
+  assert.equal(deepLinks.length, 0)
+  // The card moves on to naming the connection that came back.
+  assert.equal(container.querySelector('input')?.value, 'Notion 2')
+})

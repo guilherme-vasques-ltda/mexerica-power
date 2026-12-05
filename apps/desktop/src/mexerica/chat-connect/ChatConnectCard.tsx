@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { CardConversationContext } from '../../components/agent/panel/connectCardContext'
@@ -19,7 +19,11 @@ import { CONNECTION_EFFECTS } from '../connection-policy-contract'
 import { chatConnectBots } from './contract'
 import { finish } from './finish'
 
-import type { CatalogConnection, CatalogService } from '../composio/contract'
+import type {
+  CatalogConnection,
+  CatalogConnectionResult,
+  CatalogService,
+} from '../composio/contract'
 import type { ConnectionEffect } from '../connection-policy-contract'
 
 const effectLabel = (effect: ConnectionEffect) =>
@@ -59,6 +63,7 @@ export function ChatConnectCard({
   const [effects, setEffects] = useState<ConnectionEffect[]>(['read', 'create', 'edit'])
   const [busy, setBusy] = useState<'connect' | 'finish' | null>(null)
   const [otherAccount, setOtherAccount] = useState<string | null>(null)
+  const [inBrowser, setInBrowser] = useState<string | null>(null)
   const [done, setDone] = useState<{ bots: number; forThisBot: boolean } | null>(null)
   const botIds = chosen ?? (thisBot ? [thisBot] : [])
   const existing = (connections ?? []).filter(
@@ -69,28 +74,45 @@ export function ChatConnectCard({
     setConnection(row)
     setName(row.name ?? row.displayName)
   }
+  const settle = (result: CatalogConnectionResult) => {
+    void refreshCatalog(teamId)
+    if ('connection' in result) {
+      pick(result.connection)
+
+      return
+    }
+    if (result.error === 'in_browser' && result.state) {
+      setInBrowser(result.state)
+
+      return
+    }
+    const reason = catalogConnectError(result.error)
+
+    if (reason === 'other_account' && result.state) setOtherAccount(result.state)
+    else if (reason !== 'cancelled')
+      showConnectError(reason === 'other_account' ? 'failed' : reason)
+  }
   const connect = async () => {
     setBusy('connect')
     try {
-      const result = await api.atlasConnectCatalogInWindow(teamId, service.slug)
-
-      void refreshCatalog(teamId)
-      if ('connection' in result) {
-        pick(result.connection)
-
-        return
-      }
-      const reason = catalogConnectError(result.error)
-
-      if (reason === 'other_account' && result.state) setOtherAccount(result.state)
-      else if (reason !== 'cancelled')
-        showConnectError(reason === 'other_account' ? 'failed' : reason)
+      settle(await api.atlasConnectCatalogInWindow(teamId, service.slug))
     } catch (err) {
       toast.apiError(t('Could not connect the service'), err)
     } finally {
       setBusy(null)
     }
   }
+
+  // A flow moved to the browser comes back through the app's link; this card picks up its own.
+  useEffect(() => {
+    if (!inBrowser) return
+
+    return api.onCatalogConnectionDeepLink((result) => {
+      if (result.state !== inBrowser) return
+      setInBrowser(null)
+      settle(result)
+    })
+  })
   const keepAsNew = async (state: string) => {
     setOtherAccount(null)
     const result = await api.atlasCatalogConnectionAsNew(state)
@@ -243,9 +265,11 @@ export function ChatConnectCard({
               ? t('Enter the key for {service}', { service: service.name })
               : t('Sign in to {service}', { service: service.name })}
           </Button>
-          {busy === 'connect' && (
+          {(busy === 'connect' || inBrowser) && (
             <span className="self-center text-[12px] text-tertiary">
-              {t('Finish in the window that opened.')}
+              {inBrowser
+                ? t('Finish in your browser. This card continues when you come back.')
+                : t('Finish in the window that opened.')}
             </span>
           )}
         </div>

@@ -41,6 +41,12 @@ mock.module('../account-request.ts', {
 })
 
 const flow = await import('./composio-connections.ts')
+const { connectCatalogInWindow } = await import('./catalog-in-window.ts')
+const browser: string[] = []
+const inWindow = (open: Parameters<typeof connectCatalogInWindow>[2], toolkit = 'notes_app') =>
+  connectCatalogInWindow('team1', toolkit, open, async (url) => {
+    browser.push(url)
+  })
 
 const connection = {
   id: 'c1',
@@ -246,12 +252,12 @@ test('in the app window, the return finishes the flow; the window is handed only
   startReply = { state: 's7', authorizeUrl: 'https://connect.composio.dev/link/w' }
   completeReply = () => connection
   const shown: string[] = []
-  const result = await flow.connectCatalogInWindow('team1', 'notes_app', async (url, isReturn) => {
+  const result = await inWindow(async (url, isReturn) => {
     shown.push(url)
     assert.equal(isReturn('mexerica://composio-connection?state=s7&code=c-7'), true)
     assert.equal(isReturn('https://evil.example/?state=s7'), false)
 
-    return 'mexerica://composio-connection?state=s7&code=c-7'
+    return { returned: 'mexerica://composio-connection?state=s7&code=c-7' }
   })
 
   assert.deepEqual(shown, ['https://connect.composio.dev/link/w'])
@@ -261,7 +267,7 @@ test('in the app window, the return finishes the flow; the window is handed only
 test('closing the app window cancels the flow and forgets it', async () => {
   startReply = { state: 's8', authorizeUrl: 'https://connect.composio.dev/link/v' }
   const before = calls.length
-  const result = await flow.connectCatalogInWindow('team1', 'notes_app', async () => null)
+  const result = await inWindow(async () => null)
 
   assert.deepEqual(result, { state: 's8', teamId: 'team1', error: 'access_denied' })
   assert.equal(calls.length, before + 1)
@@ -274,11 +280,11 @@ test('closing the app window cancels the flow and forgets it', async () => {
 test('each window finishes only its own flow: the return of another flow closes nothing', async () => {
   startReply = { state: 's9', authorizeUrl: 'https://connect.composio.dev/link/s9' }
   completeReply = () => connection
-  const first = flow.connectCatalogInWindow('team1', 'notes_app', async (_url, isReturn) => {
+  const first = inWindow(async (_url, isReturn) => {
     assert.equal(isReturn('mexerica://composio-connection?state=s10&code=c'), false)
     assert.equal(isReturn('mexerica://composio-connection?state=s9&code=c-9'), true)
 
-    return 'mexerica://composio-connection?state=s10&code=c'
+    return { returned: 'mexerica://composio-connection?state=s10&code=c' }
   })
 
   assert.deepEqual(await first, { state: 's9', teamId: 'team1', error: 'access_denied' })
@@ -291,12 +297,53 @@ test('each window finishes only its own flow: the return of another flow closes 
 test('a window that fails to open ends its flow', async () => {
   startReply = { state: 's11', authorizeUrl: 'https://connect.composio.dev/link/s11' }
   await assert.rejects(
-    flow.connectCatalogInWindow('team1', 'notes_app', async () => {
+    inWindow(async () => {
       throw new Error('no window')
     }),
   )
   assert.deepEqual(
     await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s11&code=x'),
     { state: null, error: 'composio_connection_not_found' },
+  )
+})
+
+test('while its window is open, the same return from the browser finishes nothing', async () => {
+  startReply = { state: 's12', authorizeUrl: 'https://connect.composio.dev/link/s12' }
+  completeReply = () => connection
+  const before = calls.length
+  const result = await inWindow(async () => {
+    assert.equal(
+      await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s12&code=b'),
+      null,
+    )
+
+    return { returned: 'mexerica://composio-connection?state=s12&code=c-12' }
+  })
+
+  assert.deepEqual(result, { state: 's12', teamId: 'team1', connection })
+  // Only the start and the window's own return reached the server, never the browser's code.
+  assert.deepEqual(
+    calls.slice(before).map((call) => [call.route.split('/').at(-1), call.body]),
+    [
+      ['start', { toolkit: 'notes_app' }],
+      ['complete', { state: 's12', code: 'c-12' }],
+    ],
+  )
+})
+
+test('"Open in browser" hands the first link to the browser, whose return then finishes the flow', async () => {
+  startReply = { state: 's13', authorizeUrl: 'https://connect.composio.dev/link/s13' }
+  completeReply = () => connection
+  browser.length = 0
+
+  assert.deepEqual(await inWindow(async () => ({ browser: true })), {
+    state: 's13',
+    teamId: 'team1',
+    error: 'in_browser',
+  })
+  assert.deepEqual(browser, ['https://connect.composio.dev/link/s13'])
+  assert.deepEqual(
+    await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s13&code=c-13'),
+    { state: 's13', teamId: 'team1', connection },
   )
 })
