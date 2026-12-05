@@ -1,0 +1,164 @@
+// Finds the deleted teams past their 30 days and the due account deletions, and erases what the
+// inherited code keeps for them (MEP-183). Off unless MEXERICA_ORIGIN_ERASURE is set; until
+// MEXERICA_ORIGIN_ERASURE_APPLY is set too, a run only counts, per domain, what it would erase.
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { teams } from '@/lib/identity/shared'
+import { logError, logEvent } from '@/lib/observability'
+
+import { TEAM_RETENTION_MS } from '../erasure'
+
+import { accountIdentity, accountPersonal, accountVault } from './account-domains'
+import { accountTeams, deletionRequests } from './account-teams'
+import { pendingCollections } from './catalog'
+import { runJob } from './executor'
+import { teamBoxes, teamRuntimes } from './machines'
+import { accountParent, teamParent } from './parents'
+import { ensureJob, jobId, jobs } from './store'
+import { teamContent, teamIdentity, teamPush } from './team-domains'
+
+import type { Plan } from './executor'
+import type { Domain, Kind, Target } from './types'
+
+const BATCH = 20
+
+export const ORIGIN_DOMAINS: Domain[] = [
+  teamIdentity,
+  teamRuntimes,
+  teamBoxes,
+  teamPush,
+  teamContent,
+  // A transfer it waits for needs the owner still able to sign in.
+  accountTeams,
+  accountIdentity,
+  accountPersonal,
+  accountVault,
+]
+
+export const planFor = (
+  kind: Kind,
+  domains = ORIGIN_DOMAINS,
+  pending = pendingCollections,
+): Plan => ({
+  domains: domains.filter((domain) => domain.kind === kind),
+  parent: kind === 'team' ? teamParent : accountParent,
+  pending: pending(kind),
+})
+
+/** Who is due: each with the generation that makes its job. */
+async function due(now: Date) {
+  const found: { kind: Kind; id: string; generation: Date }[] = []
+  const deleted = await teams()
+    .find(
+      { deletedAt: { $lte: new Date(now.getTime() - TEAM_RETENTION_MS) } },
+      { projection: { deletedAt: 1 } },
+    )
+    .toArray()
+
+  for (const team of deleted)
+    found.push({ kind: 'team', id: team._id.toHexString(), generation: team.deletedAt! })
+  const requests = await deletionRequests()
+    .find({
+      dueAt: { $lte: now },
+      requestedAt: { $lte: new Date(now.getTime() - TEAM_RETENTION_MS) },
+      status: { $ne: 'completed' },
+    })
+    .toArray()
+
+  for (const request of requests)
+    if (ObjectId.isValid(request._id))
+      found.push({ kind: 'account', id: request._id, generation: request.requestedAt })
+
+  return found
+}
+
+/** Counts what each domain would erase for each due team and account, and writes nothing. */
+export async function dryRunOriginErasure(now = new Date(), domains = ORIGIN_DOMAINS) {
+  const report: { job: string; counts: Record<string, Record<string, number>> }[] = []
+
+  for (const { kind, id, generation } of await due(now)) {
+    const target: Target = {
+      kind,
+      id,
+      oid: new ObjectId(id),
+      jobId: jobId(kind, id, generation),
+      now,
+    }
+    const counts: Record<string, Record<string, number>> = {}
+
+    for (const domain of planFor(kind, domains).domains)
+      counts[domain.name] = (await domain.discover(target)).counts
+    report.push({ job: target.jobId, counts })
+  }
+
+  return report
+}
+
+/** A receipt from before a domain existed is not final: the job runs again for it. */
+async function reopen(domains: Domain[]) {
+  for (const kind of ['team', 'account'] as const)
+    await jobs().updateMany(
+      {
+        kind,
+        state: 'done',
+        covered: { $not: { $all: planFor(kind, domains).domains.map((domain) => domain.name) } },
+      },
+      { $set: { state: 'discover', parentsDone: true } },
+    )
+}
+
+export async function eraseOriginData(
+  now = new Date(),
+  domains = ORIGIN_DOMAINS,
+  pending = pendingCollections,
+) {
+  const result = { done: 0, held: 0, superseded: 0 }
+
+  for (const { kind, id, generation } of await due(now)) await ensureJob(kind, id, generation, now)
+  await reopen(domains)
+  const ready = await jobs()
+    .find({
+      state: { $nin: ['done', 'superseded'] },
+      $or: [{ hold: { $exists: false } }, { 'hold.until': { $lte: now } }],
+    })
+    .sort({ updatedAt: 1 })
+    .limit(BATCH)
+    .toArray()
+
+  for (const job of ready) {
+    const outcome = await runJob(job._id, planFor(job.kind, domains, pending), now).catch(
+      (error: unknown) => {
+        logError('mexerica.origin_erasure.job_failed', error)
+
+        return { state: 'held' as const }
+      },
+    )
+
+    if (outcome.state === 'done') result.done++
+    else if (outcome.state === 'superseded') result.superseded++
+    else result.held++
+  }
+
+  return result
+}
+
+/** One pass, as the flags say: nothing, counts only, or the erasure. */
+export async function originErasurePass(now = new Date()) {
+  const { enabled, apply } = config.mexericaOriginErasure
+
+  if (!enabled) return
+  try {
+    if (!apply) {
+      logEvent('info', 'mexerica.origin_erasure.dry_run', { due: await dryRunOriginErasure(now) })
+
+      return
+    }
+    const result = await eraseOriginData(now)
+
+    if (result.done || result.held || result.superseded)
+      logEvent('info', 'mexerica.origin_erasure.swept', result)
+  } catch (error) {
+    logError('mexerica.origin_erasure.failed', error)
+  }
+}

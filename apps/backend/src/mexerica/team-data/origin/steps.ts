@@ -1,0 +1,61 @@
+// A domain made of exact filters: each step deletes the rows its filter matches, or pulls the
+// target's entries out of a document that must stay (MEP-183). Nothing widens a filter.
+import { db } from '@/lib/db'
+
+import { sameTeam } from '../sign-in-erasure'
+
+import type { Domain, Kind, Manifest, Target } from './types'
+import type { Document } from 'mongodb'
+
+export type Step = {
+  collection: string
+  filter: Document
+  /** Removes these array entries instead of the document. */
+  pull?: Document
+}
+
+export const collection = (name: string) => db().collection(name)
+
+/** A team id in a string field: the same ObjectId in any letter case, and nothing longer. */
+export const sameId = sameTeam
+
+export async function countSteps(steps: Step[]) {
+  const counts: Record<string, number> = {}
+
+  for (const step of steps)
+    counts[step.collection] =
+      (counts[step.collection] ?? 0) +
+      (await collection(step.collection).countDocuments(step.filter))
+
+  return counts
+}
+
+export async function runSteps(steps: Step[]) {
+  for (const step of steps) {
+    if (step.pull) await collection(step.collection).updateMany(step.filter, { $pull: step.pull })
+    else await collection(step.collection).deleteMany(step.filter)
+  }
+}
+
+export function stepsDomain(
+  name: string,
+  kind: Kind,
+  collections: readonly string[],
+  steps: (target: Target, manifest?: Manifest) => Promise<Step[]> | Step[],
+  extra: Pick<Domain, 'block'> & { refs?: (target: Target) => Promise<Manifest['refs']> } = {},
+): Domain {
+  const { refs, ...rest } = extra
+
+  return {
+    name,
+    kind,
+    collections,
+    discover: async (target): Promise<Manifest> => ({
+      counts: await countSteps(await steps(target)),
+      ...(refs ? { refs: await refs(target) } : {}),
+    }),
+    erase: async (target, manifest) => runSteps(await steps(target, manifest)),
+    residue: async (target, manifest) => countSteps(await steps(target, manifest)),
+    ...rest,
+  }
+}
