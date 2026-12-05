@@ -1,0 +1,425 @@
+import SwiftUI
+
+/// What the Connectors page knows about the person's Mexerica Plugins catalog connections (MEP-79). The page
+/// shows the catalog only while `overview` is set: an older server, or one without the catalog, leaves it
+/// nil and nothing appears, with no error.
+@MainActor @Observable
+final class MexericaCatalogModel {
+    struct Notice: Identifiable, Equatable {
+        let id = UUID()
+        let title: String
+        let message: String
+    }
+
+    struct OtherAccount: Equatable {
+        let state: String
+        let code: String
+    }
+
+    private(set) var overview: MexericaCatalog.Overview?
+    private(set) var busy: String?
+    var notice: Notice?
+    var otherAccount: OtherAccount?
+    var picking = false
+    var renaming: MexericaCatalog.Row?
+    var removing: MexericaCatalog.Row?
+    var draft = ""
+
+    private var token = ""
+    private var teamId = ""
+    private let login = MexericaChatConnectLogin()
+
+    var api: MexericaChatConnectAPI { MexericaChatConnectAPI(token: token) }
+
+    func load(token: String, teamId: String) async {
+        if self.teamId != teamId { overview = nil }
+        self.token = token
+        self.teamId = teamId
+        do {
+            switch try await MexericaCatalog.load(server: api, teamId: teamId) {
+            case .unavailable: overview = nil
+            case .ready(let loaded): overview = loaded
+            }
+        } catch {
+            // A failed reload keeps what is on screen; a first load that fails shows nothing.
+        }
+    }
+
+    func reload() async { await load(token: token, teamId: teamId) }
+
+    func sheet(_ url: URL) async -> MexericaCatalog.Sheet {
+        switch await login.open(url) {
+        case .returned(let url): .returned(url)
+        case .cancelled: .cancelled
+        case .failed: .failed
+        }
+    }
+
+    func rename(_ row: MexericaCatalog.Row, to text: String) async {
+        busy = row.id
+        defer { busy = nil }
+        let title = String(localized: "Could not rename connection")
+        do {
+            if try await !MexericaCatalog.rename(server: api, row: row, to: text) {
+                notice = Notice(title: title, message: MexericaCatalog.message(.invalid, fallback: ""))
+            }
+        } catch {
+            let reason = MexericaCatalog.renameError(api.errorCode(error))
+            notice = Notice(title: title, message: MexericaCatalog.message(reason, fallback: error.localizedDescription))
+        }
+        if let current = overview { overview = await MexericaCatalog.refreshNames(server: api, current) }
+    }
+
+    func remove(_ row: MexericaCatalog.Row) async {
+        busy = row.id
+        defer { busy = nil }
+        do {
+            try await api.remove(teamId: teamId, id: row.id)
+        } catch {
+            notice = Notice(title: String(localized: "Could not remove the connection"), message: error.localizedDescription)
+        }
+        await reload()
+    }
+
+    func reconnect(_ row: MexericaCatalog.Row) async {
+        guard let route = row.reconnectRoute else { return }
+        busy = row.id
+        defer { busy = nil }
+        let outcome = await MexericaCatalog.connect(
+            server: api, teamId: teamId, toolkit: row.connection.toolkit, route: route, reconnect: row.id,
+            open: { await sheet($0) })
+        await finish(outcome)
+    }
+
+    func keepAsNew() async {
+        guard let other = otherAccount else { return }
+        otherAccount = nil
+        busy = other.state
+        defer { busy = nil }
+        await finish(await MexericaCatalog.complete(server: api, teamId: teamId, state: other.state, code: other.code, asNew: true))
+    }
+
+    private func finish(_ outcome: MexericaCatalog.Outcome) async {
+        switch outcome {
+        case .connected: await reload()
+        case .cancelled: break
+        case .otherAccount(let state, let code): otherAccount = OtherAccount(state: state, code: code)
+        case .failed(let reason): fail(reason)
+        }
+    }
+
+    func fail(_ reason: MexericaChatConnect.ConnectError) {
+        guard let message = MexericaCatalog.message(reason) else { return }
+        notice = Notice(title: String(localized: "Could not connect the service"), message: message)
+    }
+}
+
+/// "My catalog connections" and "Add from the catalog", as rows of the Connectors list. Nothing is drawn
+/// until the model has an overview, so an older server shows no trace of it.
+struct MexericaCatalogSections: View {
+    let model: MexericaCatalogModel
+
+    var body: some View {
+        if let overview = model.overview {
+            Section {
+                if overview.rows.isEmpty {
+                    Text("Connect other services with your own account. Allow each Bot in Bot details.")
+                        .font(Theme.Text.caption)
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityIdentifier("mexericaCatalog.empty")
+                }
+                ForEach(overview.rows) { row in
+                    ConnectionRow(row: row, busy: model.busy != nil,
+                                  onReconnect: { Task { await model.reconnect(row) } },
+                                  onRename: { model.draft = row.connection.name ?? ""; model.renaming = row },
+                                  onRemove: { model.removing = row })
+                }
+                Button {
+                    model.picking = true
+                } label: {
+                    Label("Add from the catalog", image: "lucide-plus")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.brandText)
+                }
+                .accessibilityIdentifier("mexericaCatalog.add")
+            } header: {
+                Text("My catalog connections")
+            } footer: {
+                if !overview.rows.isEmpty {
+                    Text("Each connection starts with no Bot allowed. Allow it per Bot in Bot details.")
+                }
+            }
+            .listRowBackground(Theme.surface)
+        }
+    }
+}
+
+extension View {
+    /// The sheet, rename, remove and error prompts of the catalog section, for the page to attach once.
+    func mexericaCatalogPrompts(_ model: MexericaCatalogModel, teamId: String) -> some View {
+        modifier(MexericaCatalogPrompts(model: model, teamId: teamId))
+    }
+}
+
+private struct MexericaCatalogPrompts: ViewModifier {
+    @Environment(AgentStore.self) private var store
+    @Bindable var model: MexericaCatalogModel
+    let teamId: String
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $model.picking) {
+                if let overview = model.overview {
+                    MexericaCatalogPicker(teamId: teamId, capabilities: overview.capabilities, model: model)
+                        .environment(store)
+                }
+            }
+            .alert("Rename connection", isPresented: Binding(get: { model.renaming != nil }, set: { if !$0 { model.renaming = nil } }),
+                   presenting: model.renaming) { row in
+                TextField("Connection name", text: $model.draft)
+                Button("Cancel", role: .cancel) {}
+                Button("Save") { Task { await model.rename(row, to: model.draft) } }
+            } message: { _ in
+                Text("Leave it empty to use the automatic name with a number.")
+            }
+            .confirmationDialog("Remove this connection?", isPresented: Binding(get: { model.removing != nil }, set: { if !$0 { model.removing = nil } }),
+                                titleVisibility: .visible, presenting: model.removing) { row in
+                Button("Remove", role: .destructive) { Task { await model.remove(row) } }
+            } message: { row in
+                Text("Bots lose access to \(row.label) right away, and the account is disconnected at the service.")
+            }
+            .alert("Another account was connected", isPresented: Binding(get: { model.otherAccount != nil }, set: { if !$0 { model.otherAccount = nil } })) {
+                Button("Cancel", role: .cancel) {}
+                Button("Add as new") { Task { await model.keepAsNew() } }
+            } message: {
+                Text("The account that came back is not the one you were reconnecting. Add it as a new connection?")
+            }
+            .alert(model.notice?.title ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
+                Button("OK") { model.notice = nil }
+            } message: {
+                Text(model.notice?.message ?? "")
+            }
+    }
+}
+
+private struct ConnectionRow: View {
+    let row: MexericaCatalog.Row
+    let busy: Bool
+    let onReconnect: () -> Void
+    let onRename: () -> Void
+    let onRemove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            MexericaCatalogLogo(name: row.connection.serviceName)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: row.label)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.heading)
+                    .lineLimit(1)
+                Text(verbatim: MexericaCatalog.status(row))
+                    .font(.system(size: 12))
+                    .foregroundStyle(row.needsReconnect ? .red : Theme.muted)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+            if row.canReconnect {
+                Button("Reconnect", action: onReconnect)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(busy)
+                    .accessibilityIdentifier("mexericaCatalog.reconnect")
+            }
+            Menu {
+                if row.canRename { Button("Rename connection", action: onRename) }
+                Button("Remove", role: .destructive, action: onRemove)
+            } label: {
+                LucideIcon("ellipsis")
+                    .foregroundStyle(Theme.muted)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .disabled(busy)
+            .accessibilityLabel(Text("More actions for \(row.label)"))
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+struct MexericaCatalogLogo: View {
+    let name: String
+
+    var body: some View {
+        Text(verbatim: String(name.prefix(1)).uppercased())
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Theme.muted)
+            .frame(width: 32, height: 32)
+            .background(Theme.canvas, in: RoundedRectangle(cornerRadius: 8))
+            .accessibilityHidden(true)
+    }
+}
+
+/// The services of the catalog: search, then connect through the provider's page in the system's sign-in
+/// sheet. Only a plain sign-in connects; a service that asks for its own key or for setup is shown off.
+struct MexericaCatalogPicker: View {
+    @Environment(AgentStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let teamId: String
+    let capabilities: MexericaChatConnect.Capabilities
+    let model: MexericaCatalogModel
+
+    @State private var search = ""
+    @State private var entries: [MexericaCatalog.Entry] = []
+    @State private var cursor: String?
+    @State private var phase = Phase.loading
+    @State private var loadingMore = false
+    @State private var connecting: String?
+    @State private var notice: MexericaCatalogModel.Notice?
+
+    private enum Phase { case loading, loaded, failed }
+
+    private var api: MexericaChatConnectAPI { MexericaChatConnectAPI(token: store.token) }
+    private var listed: [MexericaCatalog.Entry] { entries.filter(MexericaCatalog.isListed) }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text("You sign in on the service page; Mexerica never sees your password. New connections start with no Bot allowed.")
+                        .font(Theme.Text.caption)
+                        .foregroundStyle(Theme.muted)
+                    if MexericaCatalog.hasBlocked(listed) {
+                        Text("Services that need your own key or setup by whoever runs the server cannot be connected yet.")
+                            .font(Theme.Text.caption)
+                            .foregroundStyle(Theme.muted)
+                            .accessibilityIdentifier("mexericaCatalog.blockedNotice")
+                    }
+                }
+                .listRowBackground(Theme.surface)
+                Section {
+                    switch phase {
+                    case .loading where entries.isEmpty: ProgressView().frame(maxWidth: .infinity)
+                    case .failed where entries.isEmpty:
+                        Text("Could not load the catalog. Try again.").font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                    default:
+                        if listed.isEmpty && cursor == nil {
+                            Text("No services match this search.").font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                        }
+                        ForEach(listed) { entry in row(entry) }
+                        if cursor != nil {
+                            Button {
+                                Task { await more() }
+                            } label: {
+                                HStack {
+                                    Text("Show more")
+                                    if loadingMore { ProgressView().controlSize(.small) }
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                            .disabled(loadingMore)
+                            .accessibilityIdentifier("mexericaCatalog.showMore")
+                        }
+                    }
+                }
+                .listRowBackground(Theme.surface)
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.canvas)
+            .searchable(text: $search, prompt: "Search services")
+            .navigationTitle("Add from the catalog")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+            .alert(notice?.title ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
+                Button("OK") { notice = nil }
+            } message: {
+                Text(notice?.message ?? "")
+            }
+            .task(id: MexericaCatalog.trimmedQuery(search)) {
+                if !search.isEmpty { try? await Task.sleep(for: .milliseconds(300)) }
+                guard !Task.isCancelled else { return }
+                await first()
+            }
+        }
+        .interactiveDismissDisabled(connecting != nil)
+    }
+
+    private func row(_ entry: MexericaCatalog.Entry) -> some View {
+        let route = MexericaChatConnect.startRoute(entry.slug, capabilities)
+        let enabled = MexericaCatalog.canConnect(entry) && route != nil
+        return HStack(spacing: 12) {
+            MexericaCatalogLogo(name: entry.name)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: entry.name).font(.system(size: 15)).foregroundStyle(Theme.heading).lineLimit(1)
+                Text(verbatim: entry.description.isEmpty ? MexericaCatalog.authLabel(entry) : "\(MexericaCatalog.authLabel(entry)) · \(entry.description)")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+            if connecting == entry.slug {
+                ProgressView().controlSize(.small)
+            } else {
+                Button("Connect") { Task { await connect(entry, route: route) } }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(!enabled || connecting != nil)
+                    .accessibilityLabel(Text("Connect \(entry.name)"))
+                    .accessibilityIdentifier("mexericaCatalog.connect.\(entry.slug)")
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func first() async {
+        let query = MexericaCatalog.trimmedQuery(search)
+        phase = .loading
+        cursor = nil
+        do {
+            let page = try await api.services(query: query, cursor: nil)
+            guard !Task.isCancelled else { return }
+            entries = page?.items ?? []
+            cursor = page?.nextCursor
+            phase = .loaded
+        } catch {
+            guard !Task.isCancelled else { return }
+            entries = []
+            phase = .failed
+        }
+    }
+
+    private func more() async {
+        guard let next = cursor, !loadingMore else { return }
+        let query = MexericaCatalog.trimmedQuery(search)
+        loadingMore = true
+        defer { loadingMore = false }
+        guard let page = try? await api.services(query: query, cursor: next), query == MexericaCatalog.trimmedQuery(search), cursor == next
+        else { return }
+        entries = MexericaCatalog.appending(page, to: entries)
+        cursor = page.nextCursor
+    }
+
+    private func connect(_ entry: MexericaCatalog.Entry, route: String?) async {
+        guard let route else { return }
+        connecting = entry.slug
+        defer { connecting = nil }
+        let outcome = await MexericaCatalog.connect(
+            server: api, teamId: teamId, toolkit: entry.slug, route: route, open: { await model.sheet($0) })
+        switch outcome {
+        case .connected:
+            await model.reload()
+            dismiss()
+        case .cancelled: break
+        case .otherAccount: show(.failed)
+        case .failed(let reason): show(reason)
+        }
+    }
+
+    private func show(_ reason: MexericaChatConnect.ConnectError) {
+        guard let message = MexericaCatalog.message(reason) else { return }
+        notice = MexericaCatalogModel.Notice(title: String(localized: "Could not connect the service"), message: message)
+    }
+}
