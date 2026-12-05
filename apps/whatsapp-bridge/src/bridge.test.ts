@@ -249,6 +249,17 @@ describe('hello', () => {
     expect(client.state.closed).toBe(true)
   })
 
+  test('a malformed proof is refused as unauthorized, not thrown', () => {
+    for (const proof of ['é'.repeat(64), 'ab', 42]) {
+      const client = connect(new Bridge(TOKEN, async () => new FakeSocket(), codec))
+
+      client.feed(helloFrame())
+      client.feed(bytes(encodeFrame({ t: 'req', id: 2, m: 'auth', p: { proof } })))
+      expect(JSON.parse(client.out[1]!).e.code).toBe('unauthorized')
+      expect(client.state.closed).toBe(true)
+    }
+  })
+
   test('a server of protocol 1, which ignores attempts, is refused before any command', () => {
     const client = connect(new Bridge(TOKEN, async () => new FakeSocket(), codec))
 

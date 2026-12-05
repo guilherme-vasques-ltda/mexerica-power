@@ -105,6 +105,16 @@ describe('bridge client', () => {
     expect(rows.rows.size).toBe(0)
   })
 
+  test('a malformed bridge proof is refused, not thrown', async () => {
+    for (const proof of ['é'.repeat(64), 'ab']) {
+      const odd = fakeBridge((frame) =>
+        ok(frame, { protocol: 2, bridge: '0.1.0', server: SERVER_NONCE, proof }),
+      )
+
+      await expect(client(odd.dial).client.connect()).rejects.toThrow('prove')
+    }
+  })
+
   test('answers session requests from the sealed vault', async () => {
     const bridge = fakeBridge(hello)
     const { client: c, rows } = client(bridge.dial)
