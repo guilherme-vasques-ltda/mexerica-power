@@ -69,8 +69,8 @@ enum LiveCallAPI {
     }
 }
 
-/// Live call requests carry the person's session: a redirect is refused, never followed.
-private final class LiveCallNoRedirect: NSObject, URLSessionTaskDelegate {
+/// Live call requests carry the person's session, and the call's socket its secret: a redirect is refused, never followed.
+final class LiveCallNoRedirect: NSObject, URLSessionTaskDelegate {
     static let shared = LiveCallNoRedirect()
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,

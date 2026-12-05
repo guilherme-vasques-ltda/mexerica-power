@@ -115,40 +115,48 @@ enum LiveCallModelTests {
         check((LiveCallRead.recentMessages(lines, count: 0)["messages"] as? [Any])?.count == 1, "at least 1")
         check((LiveCallRead.recentMessages([.init(fromPerson: true, text: "  ")], count: 5)["messages"] as? [Any])?.isEmpty == true,
               "empty messages are left out")
-        check(LiveCallRead.status(working: true, card: nil)["state"] as? String == "working", "working status")
-        let card = LiveCallCard(id: "call_1", what: "Run the tests", voiceCanAllow: true, shownAt: 10)
-        let status = LiveCallRead.status(working: true, card: card)
-        check(status["state"] as? String == "waiting_approval" && (status["approval"] as? [String: Any])?["card"] as? String == "call_1",
-              "an approval wins over working")
+        check(LiveCallRead.status(working: true, waiting: [])["state"] as? String == "working", "working status")
+        let card = LiveCallCard(id: "call_1", what: "Read the README", voiceCanAllow: true)
+        let other = LiveCallCard(id: "call_2", what: "Read the notes", voiceCanAllow: true)
+        let status = LiveCallRead.status(working: true, waiting: [card])
+        let approval = status["approval"] as? [String: Any]
+        check(status["state"] as? String == "waiting_approval" && approval?["card"] as? String == "call_1"
+              && approval?["voice_can_allow"] as? Bool == true, "an approval wins over working")
+        let two = LiveCallRead.status(working: false, waiting: [card, other])["approval"] as? [String: Any]
+        check(two?["card"] as? String == "call_2" && two?["voice_can_allow"] as? Bool == false, "two cards: voice allows neither")
 
-        // answer_approval.
-        check(LiveCallApprovalVerdict.decide(card: "call_1", pending: card, lastPersonTurn: 14, lastBotUpdate: 12) == .allow,
-              "the person spoke after the card and the last update")
-        check(LiveCallApprovalVerdict.decide(card: "call_1", pending: card, lastPersonTurn: 11, lastBotUpdate: 12) == .notAsked,
-              "an update after the person spoke is not their answer")
-        check(LiveCallApprovalVerdict.decide(card: "call_1", pending: card, lastPersonTurn: 9, lastBotUpdate: nil) == .notAsked,
-              "speech before the card is not an answer")
-        check(LiveCallApprovalVerdict.decide(card: "call_1", pending: card, lastPersonTurn: nil, lastBotUpdate: nil) == .notAsked, "silence is no answer")
-        check(LiveCallApprovalVerdict.decide(card: "call_2", pending: card, lastPersonTurn: 14, lastBotUpdate: 12) == .notAsked,
-              "only the card waiting now")
-        check(LiveCallApprovalVerdict.decide(card: "call_1", pending: nil, lastPersonTurn: 14, lastBotUpdate: 12) == .notAsked, "no card, nothing")
-        let appOnly = LiveCallCard(id: "call_1", what: "x", voiceCanAllow: false, shownAt: 10)
-        check(LiveCallApprovalVerdict.decide(card: "call_1", pending: appOnly, lastPersonTurn: 14, lastBotUpdate: 12) == .appOnly,
+        // answer_approval: exactly one card, heard for that card, and only listed read-only tools.
+        check(LiveCallApprovalVerdict.decide(card: "call_1", waiting: [card], heard: "call_1") == .allow, "heard for the one card")
+        check(LiveCallApprovalVerdict.decide(card: "call_1", waiting: [card], heard: nil) == .notAsked, "not heard, not allowed")
+        check(LiveCallApprovalVerdict.decide(card: "call_1", waiting: [card], heard: "call_0") == .notAsked,
+              "a turn heard for an earlier card does not answer this one")
+        check(LiveCallApprovalVerdict.decide(card: "call_1", waiting: [], heard: "call_1") == .noSuchCard, "an answered card is gone")
+        check(LiveCallApprovalVerdict.decide(card: "call_9", waiting: [card], heard: "call_1") == .noSuchCard, "only the card waiting now")
+        check(LiveCallApprovalVerdict.decide(card: "call_1", waiting: [card, other], heard: "call_1") == .appOnly,
+              "two cards waiting is ambiguous, even when the id matches")
+        let appOnly = LiveCallCard(id: "call_1", what: "x", voiceCanAllow: false)
+        check(LiveCallApprovalVerdict.decide(card: "call_1", waiting: [appOnly], heard: "call_1") == .appOnly,
               "a card voice cannot answer goes to the app")
+        check(LiveCallApprovalVerdict.heard(waiting: [card]) == "call_1", "a turn binds to the one card waiting")
+        check(LiveCallApprovalVerdict.heard(waiting: [card, other]) == nil && LiveCallApprovalVerdict.heard(waiting: []) == nil,
+              "a turn binds to nothing when zero or two cards wait")
         check(LiveCallApprovalVerdict.appOnly.output["app_only"] as? Bool == true, "app_only output")
         check(LiveCallApprovalVerdict.notAsked.output["error"] as? String == "not_asked", "not_asked output")
-        check(LiveCallCard.voiceCanAllow(toolName: "Bash", label: "bun test", category: nil, asksSecret: false, isPlanOrQuestion: false),
-              "running a command once can be allowed by voice")
-        check(!LiveCallCard.voiceCanAllow(toolName: "request_user_decision", label: "x", category: "credential", asksSecret: true, isPlanOrQuestion: true),
-              "a secret never")
-        check(!LiveCallCard.voiceCanAllow(toolName: "update_settings", label: "Change settings", category: nil, asksSecret: false, isPlanOrQuestion: false),
-              "settings never")
-        check(!LiveCallCard.voiceCanAllow(toolName: "connect_account", label: "Connect GitHub", category: nil, asksSecret: false, isPlanOrQuestion: false),
-              "connecting an account never")
-        check(!LiveCallCard.voiceCanAllow(toolName: "x", label: "Always allow edits", category: nil, asksSecret: false, isPlanOrQuestion: false),
-              "lasting permission never")
-        check(!LiveCallCard.voiceCanAllow(toolName: "x", label: "y", category: "deploy", asksSecret: false, isPlanOrQuestion: false),
-              "a decision request is answered in the app")
+        check(LiveCallApprovalVerdict.noSuchCard.output["error"] as? String == "no_such_card", "no_such_card output")
+        for tool in ["Read", "glob", "GREP", "ls", "WebSearch", "webfetch", "web_search", "web_fetch", "read_file", "list_files",
+                     "list_directory", "search_files"] {
+            check(LiveCallCard.voiceCanAllow(toolName: tool, input: #"{"path":"README.md"}"#, oneTime: true), "\(tool) may be allowed once")
+        }
+        check(!LiveCallCard.voiceCanAllow(toolName: "Bash", input: #"{"command":"bun test"}"#, oneTime: true),
+              "a tool not on the list goes to the app")
+        check(!LiveCallCard.voiceCanAllow(toolName: "Run the tests", input: "{}", oneTime: true), "a display title is never a tool")
+        check(!LiveCallCard.voiceCanAllow(toolName: "", input: "", oneTime: true), "an unknown tool goes to the app")
+        check(!LiveCallCard.voiceCanAllow(toolName: "read_files", input: "{}", oneTime: true), "only exact names")
+        check(!LiveCallCard.voiceCanAllow(toolName: "read", input: #"{"path":"~/.config/secrets.env"}"#, oneTime: true),
+              "a sensitive word in the input goes to the app")
+        check(!LiveCallCard.voiceCanAllow(toolName: "webfetch", input: #"{"url":"https://example.test/oauth/authorize"}"#, oneTime: true),
+              "a sign-in page goes to the app")
+        check(!LiveCallCard.voiceCanAllow(toolName: "read", input: "{}", oneTime: false), "a card that is not one-time goes to the app")
 
         // One response.create per response, after all its calls have output.
         var turns = LiveCallToolTurns()
