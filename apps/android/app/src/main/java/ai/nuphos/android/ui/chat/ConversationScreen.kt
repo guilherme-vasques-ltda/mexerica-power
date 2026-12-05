@@ -972,8 +972,8 @@ private fun ToolDetailDialog(part: ChatPart.Tool, onDismiss: () -> Unit) {
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            val label = ai.nuphos.android.mexerica.toolLabelText(part.displayLabel)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val label = ai.nuphos.android.mexerica.toolLabelText(part.displayLabel)
                 Text(label, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) }
             }
