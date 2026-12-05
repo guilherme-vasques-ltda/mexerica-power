@@ -148,6 +148,7 @@ export function createMexericaVoiceRoutes(
     voiceCapabilities(
       settings,
       canSeal(deps.sealer) ? VOICE_IMPLEMENTED : { ...VOICE_IMPLEMENTED, keys: [] },
+      deps.now(),
     )
 
   app.get('/capabilities', (c) => {
@@ -216,6 +217,9 @@ export function createMexericaVoiceRoutes(
     const userId = c.get('userId')
     const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
     const provider = providerOf(typeof body?.provider === 'string' ? body.provider : '')
+
+    if (!offer()?.tts.includes(provider))
+      throw new AppError(404, 'not_found', 'Read aloud is not available')
     const text = speechText(body?.text)
     const stored = await deps.store.get(userId, provider)
 

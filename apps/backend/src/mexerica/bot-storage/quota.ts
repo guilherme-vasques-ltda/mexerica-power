@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { withTransaction } from '@/lib/db'
 
 import { BotStorageError } from './errors'
+import { LocalDiskProvider } from './providers/local'
 import { storageFiles, storageQuotas, storageSpaces, storageUsage } from './store'
 
 import type { BotStorageProvider } from './provider'
@@ -142,6 +143,27 @@ export async function finishUpload(fileId: string, sha256: string, at: Date) {
   return ready as StorageFile | null
 }
 
+/**
+ * Settles an upload whose writer failed. Before any byte went out it can be tried again; after,
+ * the clean-up removes what may have landed, and once the bytes were seen stored, nothing more of
+ * the writer can land, so the record waits only for that removal.
+ */
+export async function failUpload(fileId: string, at: Date, step: 'before' | 'sent' | 'stored') {
+  await storageFiles().updateOne(
+    { _id: fileId, state: 'uploading' },
+    {
+      $set: { state: step === 'before' ? 'pending' : 'discarding', updatedAt: at },
+      ...(step === 'stored' && { $unset: { sending: '' } }),
+    },
+  )
+  // The clean-up may have taken it first: what it removes from now on is known either way.
+  if (step === 'stored')
+    await storageFiles().updateOne(
+      { _id: fileId, state: 'discarding' },
+      { $unset: { sending: '' } },
+    )
+}
+
 /** Drops an upload that never finished and gives its room back, in one go. */
 export async function discardUpload(file: StorageFile, filter: Filter<StorageFile>) {
   let gone = 0
@@ -165,7 +187,11 @@ export async function discardUpload(file: StorageFile, filter: Filter<StorageFil
 export async function removeTrashed(fileId: string, at: Date) {
   await withTransaction(async (session) => {
     const removed = await storageFiles().findOneAndDelete(
-      { _id: fileId, trashedAt: { $exists: true } },
+      {
+        _id: fileId,
+        trashedAt: { $exists: true },
+        state: { $in: ['pending', 'ready', 'unavailable'] },
+      },
       { session },
     )
 
@@ -242,9 +268,12 @@ export async function userUsage(userId: string, limitBytes: number | null) {
  */
 export async function dropLateBytes(provider: BotStorageProvider, file: StorageFile) {
   try {
-    await provider.remove(file.objectKey)
+    // On the server's own disk the clean-up may have fenced the file already, and that is gone.
+    await (provider instanceof LocalDiskProvider
+      ? provider.removeFenced(file.objectKey)
+      : provider.remove(file.objectKey))
   } catch {
-    const { reserved: _held, ...rest } = file
+    const { reserved: _held, sending: _sent, ...rest } = file
 
     await storageFiles().insertOne({
       ...rest,
@@ -254,4 +283,9 @@ export async function dropLateBytes(provider: BotStorageProvider, file: StorageF
       updatedAt: new Date(0),
     })
   }
+  // Its writer saw the bytes land, so nothing of it can land later: what is left is known.
+  await storageFiles().updateOne(
+    { _id: file._id, state: 'discarding' },
+    { $unset: { sending: '' } },
+  )
 }

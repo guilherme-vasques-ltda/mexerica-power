@@ -118,8 +118,8 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         shown={c.homeShown}
         userName={c.userName}
         project={project}
-        onSend={(text, filePaths, mentions) =>
-          sendInActive(text, filePaths, undefined, undefined, mentions)
+        onSend={(text, filePaths, mentions, options) =>
+          sendInActive(text, filePaths, undefined, undefined, mentions, undefined, options?.handoff)
         }
         onStop={stopActive}
         credentialSelector={visibleHomeCredentialSelector}
@@ -142,8 +142,16 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
       <ChatColumn sidebar={isSidebarMode}>
         <Composer
           newChat
-          onSend={(text, filePaths, mentions) =>
-            sendInActive(text, filePaths, undefined, undefined, mentions)
+          onSend={(text, filePaths, mentions, options) =>
+            sendInActive(
+              text,
+              filePaths,
+              undefined,
+              undefined,
+              mentions,
+              undefined,
+              options?.handoff,
+            )
           }
           onStop={stopActive}
           credentialSelector={visibleHomeCredentialSelector}

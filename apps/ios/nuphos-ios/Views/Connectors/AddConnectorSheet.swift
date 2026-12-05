@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// The "Add connector" catalog. OAuth and GitHub App connectors start their
@@ -9,6 +10,7 @@ struct AddConnectorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
     @State private var formTarget: Connector?
+    @State private var deviceApps = MexericaDeviceAppsScreen()
 
     private var sections: [(category: Connector.Category, connectors: [Connector])] {
         let needle = search.trimmingCharacters(in: .whitespaces).lowercased()
@@ -28,6 +30,7 @@ struct AddConnectorSheet: View {
                     ContentUnavailableView.search(text: search)
                 } else {
                     List {
+                        if search.isEmpty { MexericaDeviceAppsSection(screen: deviceApps) }
                         ForEach(sections, id: \.category) { section in
                             Section(section.category.title) {
                                 ForEach(section.connectors) { connector in
@@ -42,6 +45,7 @@ struct AddConnectorSheet: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.canvas)
+            .mexericaDeviceAppsScreen(deviceApps, teamId: teamId)
             .searchable(text: $search, prompt: "Search connectors")
             .navigationTitle("Add connector")
             #if os(iOS)

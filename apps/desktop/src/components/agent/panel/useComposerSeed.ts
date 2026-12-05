@@ -3,7 +3,9 @@
 import { useLayoutEffect } from 'react'
 
 import type { AgentPromptSeed } from './model'
+
 import type { ComposerState } from './useComposerState'
+import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 
 type InsertInto = (text: string, opts?: { appendToEnd?: boolean }) => void
 
@@ -25,7 +27,12 @@ export function useComposerSeed(
     sendBlocked: boolean
     streaming: boolean
     pendingSeed?: AgentPromptSeed | null
-    onSend: (text: string, filePaths: string[]) => boolean
+    onSend: (
+      text: string,
+      filePaths: string[],
+      mentions?: undefined,
+      options?: { handoff?: CloudSetupHandoffPart },
+    ) => boolean
     onSeedConsumed?: () => void
     clearDraft: () => void
     insertText: InsertInto
@@ -48,7 +55,8 @@ export function useComposerSeed(
       if (pendingSeed.autoSend) {
         // A refused auto-send lands in the editor instead, for the user to send
         // once whatever refused it is ready — it is never retried on its own.
-        if (onSend(pendingSeed.text, seedFiles)) clearDraft()
+        if (onSend(pendingSeed.text, seedFiles, undefined, { handoff: pendingSeed.handoff }))
+          clearDraft()
         else {
           addSeedFiles()
           insertText(pendingSeed.text, { appendToEnd: true })

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ArrowRight, Check, LoaderCircle, MessageSquare, Terminal } from 'lucide-react'
 import { useState } from 'react'
 
@@ -6,10 +7,12 @@ import { CloudLogo } from '../../components/CloudLogo'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { CLOUD_CLIS, cloudCliSetupPrompt } from '../../lib/cloudCli'
+import { CLOUD_CLIS } from '../../lib/cloudCli'
+import { cloudSetupHandoffPart, cloudSetupVisibleText } from '../../mexerica/cloud-setup-handoff'
 
 import type { useCloudCliCheck } from './use-cloud-cli-check'
 import type { CloudCliProvider } from '../../lib/cloudCli'
+import type { CloudSetupHandoffPart } from '../../mexerica/cloud-setup-handoff'
 
 export function CloudCliSetupChoice({
   provider,
@@ -21,7 +24,10 @@ export function CloudCliSetupChoice({
   provider: CloudCliProvider
   teamId: string
   check: ReturnType<typeof useCloudCliCheck>
-  onOpenAgentChat: (prompt: string) => void
+  onOpenAgentChat: (
+    prompt: string,
+    options?: { send?: boolean; handoff?: CloudSetupHandoffPart },
+  ) => void
   onStarted: () => void
 }) {
   const [starting, setStarting] = useState(false)
@@ -33,7 +39,9 @@ export function CloudCliSetupChoice({
     try {
       const device = await api.deviceGetIdentity()
 
-      onOpenAgentChat(cloudCliSetupPrompt(provider, teamId, check.result, device))
+      onOpenAgentChat(cloudSetupVisibleText(provider), {
+        handoff: cloudSetupHandoffPart(provider, teamId, check.result, device),
+      })
       onStarted()
     } catch (error) {
       toast.apiError(t('Could not start setup'), error, {

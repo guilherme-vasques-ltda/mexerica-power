@@ -6,6 +6,7 @@ import { AGENT_PHASE_LABELS } from './agentPhase'
 import type { AgentPhase } from './agentPhase'
 import type { Part } from './parts'
 import type { AgentConversation, AgentCredentialSelection, AgentSlackThread } from '../../../api'
+import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 
 export type MessageRating = 'up' | 'down'
 
@@ -40,6 +41,8 @@ export type AgentPromptSeed = {
   // Clear the composer before inserting — prefill shortcuts replace any
   // existing draft instead of stacking onto it on repeated clicks.
   replace?: boolean
+  // Instruction for the bot that the chat never shows; sent with the seed.
+  handoff?: CloudSetupHandoffPart
 }
 
 export { AGENT_PHASE_LABELS }

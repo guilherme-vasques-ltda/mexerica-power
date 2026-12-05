@@ -1,0 +1,116 @@
+// What the WhatsApp area needs from transcription, built in one place so its own files only gain
+// a hook each. Nothing here runs a request while transcription is off.
+import { config } from '@/config'
+import { decryptLinearSecret } from '@/lib/byos/secrets'
+import { findTranscriptTarget, writeTranscript } from '@/mexerica/whatsapp/inbox-transcript'
+
+import { addTranscriptionBotRoutes } from './bot-routes'
+import { botChoice, botTranscriptionSettings } from './bot-settings'
+import { transcriptJustAsked } from './jobs'
+import { mongoTranscriptionKeyStore } from './key-store'
+import { TRANSCRIPTION_KEY_PROVIDER } from './keys'
+import { mediaOnOpen, resyncBridgeMedia, transcriptionIntake } from './media-sync'
+import { mongoJobQueue, startTranscriptionWorker } from './worker'
+
+import type { MediaSyncDeps } from './media-sync'
+import type { OwnerKey } from './worker'
+import type { AuthVariables } from '@/middleware/auth'
+import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
+import type { NumberStore } from '@/mexerica/whatsapp/numbers'
+import type { Owned } from '@/mexerica/whatsapp/route-guards'
+import type { SessionSealKeys } from '@/mexerica/whatsapp/session-crypto'
+import type { Hono } from 'hono'
+
+type Wiring = {
+  keys: () => SessionSealKeys
+  numbers: Pick<NumberStore, 'get' | 'ensure'>
+  /** The bridge while it is linked; null otherwise. */
+  bridge: () => BridgeClient | null
+  log?: (event: string) => void
+}
+
+const settings = () => config.mexericaTranscription
+const keyStore = () => mongoTranscriptionKeyStore()
+
+async function ownerKey(userId: string): Promise<OwnerKey | null> {
+  const stored = await keyStore().get(userId, TRANSCRIPTION_KEY_PROVIDER)
+
+  return stored ? { key: decryptLinearSecret(stored.secret), revision: stored.revision } : null
+}
+
+const syncDeps: MediaSyncDeps = {
+  settings,
+  hasKey: async (userId) => Boolean(await keyStore().get(userId, TRANSCRIPTION_KEY_PROVIDER)),
+  botSettings: botTranscriptionSettings,
+}
+
+/** The hooks the WhatsApp service calls: queue a received media, and re-allow it on open. */
+export function transcriptionServiceHooks(wiring: Wiring) {
+  const onOpen = mediaOnOpen({ ...syncDeps, numbers: wiring.numbers })
+
+  return {
+    transcribe: transcriptionIntake({ ...syncDeps, keys: wiring.keys }),
+    onAccountState: (bridge: BridgeClient, event: Parameters<typeof onOpen>[1]) => {
+      if (settings().enabled) {
+        void onOpen(bridge, event).catch(() => wiring.log?.('transcription.media_sync_failed'))
+      }
+    },
+  }
+}
+
+/** A choice the bridge has not confirmed is sent again this often. */
+const RESYNC_MS = 60_000
+
+let stop: (() => void) | undefined
+
+/** Starts the queue's worker and the bridge resync once; both stay idle while it is off. */
+/**
+ * Whether the bot's wake should wait for a transcript asked for moments ago, so the bot reads the
+ * text and not "pending". A failure never stops the wake.
+ */
+export function transcriptionWakeHold(botId: string, now: Date): Promise<boolean> {
+  if (!settings().enabled) return Promise.resolve(false)
+
+  return transcriptJustAsked(botId, now).catch(() => false)
+}
+
+export function startWhatsappTranscription(wiring: Wiring): void {
+  if (stop) return
+  const resync = setInterval(() => {
+    const bridge = wiring.bridge()
+
+    if (settings().enabled && bridge) {
+      void resyncBridgeMedia({ ...syncDeps, numbers: wiring.numbers }, bridge).catch(() =>
+        wiring.log?.('transcription.media_resync_failed'),
+      )
+    }
+  }, RESYNC_MS)
+
+  resync.unref?.()
+  const stopWorker = startTranscriptionWorker({
+    settings,
+    keys: wiring.keys,
+    numbers: wiring.numbers,
+    choice: botChoice,
+    ownerKey,
+    bridge: wiring.bridge,
+    target: (botId, chat, waId) => findTranscriptTarget(wiring.keys(), botId, chat, waId),
+    write: (target, media, transcript, options) =>
+      writeTranscript(wiring.keys(), target, media, transcript, new Date(), options),
+    queue: mongoJobQueue,
+    log: wiring.log,
+  })
+
+  stop = () => {
+    clearInterval(resync)
+    stopWorker()
+  }
+}
+
+/** The owner's per-bot choice, on the WhatsApp routes and behind their gates. */
+export function addWhatsappTranscriptionRoutes(
+  app: Hono<{ Variables: AuthVariables }>,
+  wiring: Wiring & { owned: Owned },
+): void {
+  addTranscriptionBotRoutes(app, { ...syncDeps, ...wiring })
+}

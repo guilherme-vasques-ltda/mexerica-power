@@ -17,7 +17,14 @@ import type {
   ConnectionRenameChange,
   NamedConnection,
 } from './connection-names'
-import type { DeviceAppsCapabilities } from './device-apps/contract'
+import type {
+  DeviceAppAccess,
+  DeviceAppDecision,
+  DeviceAppGrant,
+  DeviceAppId,
+  DeviceAppsCapabilities,
+  ThisMac,
+} from './device-apps/contract'
 import type { BotStorageResult } from './files/client'
 import type { BotStorageOp, StorageCapabilities, StorageQuota } from './files/contract'
 import type { QueueCapabilities } from './queue/contract'
@@ -155,4 +162,17 @@ export type MexericaWindowApi = {
   mexericaBotReactions(): Promise<BotReactionsPreference>
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>
+  mexericaDeviceAppsGrants(botId: string): Promise<DeviceAppGrant[]>
+  mexericaDeviceAppsSetGrant(input: {
+    botId: string
+    deviceId: string
+    app: DeviceAppId
+    access: DeviceAppAccess
+  }): Promise<{ app: DeviceAppId; access: DeviceAppAccess }>
+  mexericaDeviceAppsDecide(cardId: string, decision: DeviceAppDecision): Promise<{ ok: boolean }>
+  /** Null on Windows, Linux, an older macOS or before the local runtime started. */
+  mexericaDeviceAppsThisMac(): Promise<ThisMac | null>
+  /** The system prompt; `not_in_front` when the window is not the one in front. */
+  mexericaDeviceAppsRequestAccess(app: DeviceAppId): Promise<string>
+  mexericaDeviceAppsOpenSettings(app: DeviceAppId): Promise<boolean>
 }

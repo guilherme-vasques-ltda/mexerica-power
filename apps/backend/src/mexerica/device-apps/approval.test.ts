@@ -17,7 +17,6 @@ const card = {
   app: 'calendar' as const,
   operation: 'delete_event',
   device: 'Mac',
-  arguments: { id: 'e' },
 }
 
 /** A clock that moves a second per poll, and a person who answers on the given poll. */

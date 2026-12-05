@@ -256,7 +256,7 @@ export function ConnectorInfoView({
       <TeamHomeBindFlow
         ref={bindFlowRef}
         teamId={teamId}
-        onOpenAgentChat={(prompt) => onOpenAgentChat(prompt)}
+        onOpenAgentChat={onOpenAgentChat}
         onOpenSettingsSection={onOpenSettingsSection}
         onChanged={onBindingsChanged}
         onFocusConnector={(detail) => {
