@@ -6,6 +6,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { VOICE_PROVIDERS, voiceCapabilities } from './capabilities'
 import { createMexericaVoiceRoutes } from './routes'
+import { memoryDeps } from './test-doubles'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
@@ -44,9 +45,10 @@ const consented = new Set<string>()
 for (const fixture of Object.values(tokens))
   consented.add((fixture as { user: { id: string } }).user.id)
 const read = async (settings: MexericaVoiceSettings, token = 'fixture-session') => {
-  const response = await createMexericaVoiceRoutes(settings, (userId) =>
-    Promise.resolve(consented.has(userId)),
-  )
+  const response = await createMexericaVoiceRoutes(settings, {
+    ...memoryDeps(),
+    consented: (userId) => Promise.resolve(consented.has(userId)),
+  })
     .onError(errorHandler)
     .request('/capabilities', {
       headers: { Authorization: `Bearer ${token}` },
@@ -70,7 +72,7 @@ test('the version 1 offer carries the limits and only the parts that are on', as
     voice: {
       version: 1,
       call: [],
-      keys: [],
+      keys: ['openai', 'google', 'xai'],
       realtime: [],
       tts: [],
       stt: [],
@@ -133,4 +135,24 @@ test('voice needs the AI sharing consent, even when the client sends no notice v
   } finally {
     consented.add(fixture.user.id)
   }
+})
+
+test('saved keys are seen and removed by the person or their own CLI token, never by a Bot or a task', async () => {
+  const app = createMexericaVoiceRoutes(off, {
+    ...memoryDeps(),
+    consented: () => Promise.resolve(false),
+  }).onError(errorHandler)
+  const call = (method: string, path: string, token: string) =>
+    app.request(path, { method, headers: { Authorization: `Bearer ${token}` } })
+
+  for (const token of ['fixture-session', 'fixture-cli-personal']) {
+    expect(await (await call('GET', '/keys', token)).json()).toEqual({ keys: [] })
+    expect((await call('DELETE', '/keys/openai', token)).status).toBe(204)
+  }
+  for (const token of ['fixture-no-session', 'fixture-cli-agent', 'fixture-agent-run']) {
+    expect((await call('GET', '/keys', token)).status).toBe(403)
+    expect((await call('DELETE', '/keys/openai', token)).status).toBe(403)
+  }
+  expect((await call('GET', '/keys', 'nobody')).status).toBe(401)
+  expect((await call('PUT', '/keys/openai', 'fixture-cli-personal')).status).toBe(403)
 })

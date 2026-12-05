@@ -13,7 +13,7 @@ export const VOICE_IMPLEMENTED: {
   realtime: readonly VoiceProvider[]
   tts: readonly VoiceProvider[]
   stt: readonly VoiceProvider[]
-} = { call: [], keys: [], realtime: [], tts: [], stt: [] }
+} = { call: [], keys: VOICE_PROVIDERS, realtime: [], tts: [], stt: [] }
 
 export type VoiceCapabilities = {
   version: 1
@@ -35,14 +35,16 @@ export function voiceCapabilities(
 ): VoiceCapabilities | undefined {
   if (!settings.enabled) return undefined
   const call = implemented.call.filter((engine) => engine === 'speech' || settings.realtime)
+  const withKey = (providers: readonly VoiceProvider[]) =>
+    providers.filter((provider) => implemented.keys.includes(provider))
 
   return {
     version: 1,
     call,
     keys: [...implemented.keys],
-    realtime: settings.realtime ? [...implemented.realtime] : [],
-    tts: settings.tts ? [...implemented.tts] : [],
-    stt: settings.stt ? [...implemented.stt] : [],
+    realtime: settings.realtime ? withKey(implemented.realtime) : [],
+    tts: settings.tts ? withKey(implemented.tts) : [],
+    stt: settings.stt ? withKey(implemented.stt) : [],
     limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: settings.silenceSeconds },
   }
 }

@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica
 
 import ai.nuphos.android.mexerica.voice.VoiceCapabilities
+import ai.nuphos.android.mexerica.voice.VoiceKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -35,5 +36,16 @@ class VoiceCapabilitiesTest {
             "{\"maxCallSeconds\":true,\"silenceSeconds\":60}").forEach {
             assertNull(it, VoiceCapabilities.parse("{\"voice\":{\"version\":1,\"limits\":$it}}"))
         }
+    }
+
+    @Test fun savedKeysShowOnlyTheirLastFourForKnownProviders() {
+        val key = "{\"provider\":\"openai\",\"last4\":\"WXYZ\",\"status\":\"ok\",\"checkedAt\":\"2026-12-05T12:00:00.000Z\"}"
+        val list = VoiceKey.parseList("{\"keys\":[$key,{\"provider\":\"elevenlabs\",\"last4\":\"ABCD\",\"status\":\"ok\",\"checkedAt\":\"x\"}]}")
+        assertNull(VoiceKey.parseList("{\"keys\":[$key,{\"provider\":\"xai\",\"last4\":\"sk-whole-key\",\"status\":\"ok\",\"checkedAt\":\"x\"}]}"))
+        listOf("null", "{}", "7", "{\"provider\":\"\"}", "{\"provider\":1}").forEach { assertNull(it, VoiceKey.parseList("{\"keys\":[$it]}")) }
+        assertEquals(listOf(VoiceKey("openai", "WXYZ", true)), list)
+        assertEquals(false, VoiceKey.parseOne("{\"key\":${key.replace("\"ok\"", "\"invalid\"")}}")?.working)
+        assertNull(VoiceKey.parseOne("{}"))
+        assertNull(VoiceKey.parseList("{}"))
     }
 }

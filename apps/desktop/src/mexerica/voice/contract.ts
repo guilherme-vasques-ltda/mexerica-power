@@ -12,6 +12,83 @@ export type VoiceCapabilities = {
   tts: VoiceProvider[]
   stt: VoiceProvider[]
   limits: { maxCallSeconds: number; silenceSeconds: number }
+  /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
+  insecureServer?: true
+}
+
+/**
+ * The saved keys shown only to be removed: where the offer has no keys to manage, because voice is
+ * off, AI sharing was withdrawn or the server is on plain HTTP.
+ */
+export function keysOnlyToRemove(voice: VoiceCapabilities | null, saved: VoiceKey[]): VoiceKey[] {
+  return voice?.keys.length ? [] : saved
+}
+
+/**
+ * Seeing or removing one's own saved voice keys is an account action: it carries no AI sharing
+ * notice, so the server never refuses it for consent. Every other voice route carries it.
+ */
+export function isVoiceKeyOwnerRequest(method: string, path: string): boolean {
+  if (method === 'GET') return path === '/mexerica-voice/keys'
+
+  return (
+    method === 'DELETE' &&
+    VOICE_PROVIDERS.some((provider) => path === `/mexerica-voice/keys/${provider}`)
+  )
+}
+
+/** The code of a voice request that never reached the server, as opposed to one it refused. */
+export const VOICE_OFFLINE = 'voice_offline'
+
+/**
+ * The code of an answer without a known error code: a server error (5xx) says nothing about the
+ * request, so it reads like one that never got there and can be tried again.
+ */
+export function unknownVoiceFailure(status: number): string {
+  return status >= 500 ? VOICE_OFFLINE : 'voice_unreachable'
+}
+
+/**
+ * The saved keys after reading them again: a list or a refusal, like a server without voice, is an
+ * answer; a read that got no answer keeps the last list and offers a retry.
+ */
+export function savedKeysAfterRead(
+  previous: VoiceKey[],
+  read: VoiceKey[] | { code: string | undefined },
+): { keys: VoiceKey[]; offline: boolean } {
+  if (Array.isArray(read)) return { keys: read, offline: false }
+
+  return read.code === VOICE_OFFLINE
+    ? { keys: previous, offline: true }
+    : { keys: [], offline: false }
+}
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+/**
+ * Whether a voice key or text read aloud may go to this server: only over HTTPS, or to this
+ * computer itself. Anything else would send them in the clear.
+ */
+export function voiceOriginIsSafe(api: string): boolean {
+  try {
+    const url = new URL(api)
+
+    return (
+      url.protocol === 'https:' || (url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname))
+    )
+  } catch {
+    return false
+  }
+}
+
+/** On a server that is not safe for voice, the offer stays only to say why: nothing can be used. */
+export function offerForOrigin(
+  api: string,
+  offer: VoiceCapabilities | null,
+): VoiceCapabilities | null {
+  if (!offer || voiceOriginIsSafe(api)) return offer
+
+  return { ...offer, call: [], keys: [], realtime: [], tts: [], stt: [], insecureServer: true }
 }
 
 const known = <T extends string>(values: readonly T[], value: unknown): T[] =>
@@ -63,4 +140,67 @@ export function capabilitiesFromResponse(status: number, text: string): VoiceCap
   }
 
   return parseVoiceCapabilities(body)
+}
+
+export type VoiceKey = {
+  provider: VoiceProvider
+  last4: string
+  status: 'ok' | 'invalid'
+  checkedAt: string
+}
+
+const isProvider = (value: unknown): value is VoiceProvider =>
+  VOICE_PROVIDERS.includes(value as VoiceProvider)
+
+function voiceKey(value: unknown): VoiceKey | null {
+  const entry = value as Partial<Record<keyof VoiceKey, unknown>> | null
+
+  if (
+    !entry ||
+    !isProvider(entry.provider) ||
+    typeof entry.last4 !== 'string' ||
+    entry.last4.length > 4 ||
+    (entry.status !== 'ok' && entry.status !== 'invalid') ||
+    typeof entry.checkedAt !== 'string'
+  ) {
+    return null
+  }
+
+  return {
+    provider: entry.provider,
+    last4: entry.last4,
+    status: entry.status,
+    checkedAt: entry.checkedAt,
+  }
+}
+
+/**
+ * The saved keys as the server shows them. A provider this app does not know is left out; a broken
+ * entry for one it knows fails the whole list, so a saved key never shows as "no key".
+ */
+export function parseVoiceKeys(value: unknown): VoiceKey[] {
+  const keys = (value as { keys?: unknown } | null)?.keys
+
+  // A broken answer is an error, never "no key": the person could replace a key they have.
+  if (!Array.isArray(keys)) throw new Error('Unexpected voice keys answer')
+
+  return keys.flatMap((entry) => {
+    const provider = (entry as { provider?: unknown } | null)?.provider
+
+    if (typeof provider !== 'string' || !provider) throw new Error('Unexpected voice keys answer')
+    if (!isProvider(provider)) return []
+    const key = voiceKey(entry)
+
+    if (!key) throw new Error('Unexpected voice keys answer')
+
+    return [key]
+  })
+}
+
+export function parseVoiceKey(value: unknown): VoiceKey {
+  const key = voiceKey((value as { key?: unknown } | null)?.key)
+
+  if (!key) throw new Error('Unexpected voice key answer')
+
+  return key
 }

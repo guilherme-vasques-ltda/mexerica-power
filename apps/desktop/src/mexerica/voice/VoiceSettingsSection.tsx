@@ -1,14 +1,25 @@
 import { t } from '../../i18n'
 import { SectionHeader } from '../../views/settings/shared'
 
-import { useVoiceCapabilities } from './use-voice'
+import { keysOnlyToRemove } from './contract'
+import { useSavedVoiceKeys, useVoiceCapabilities } from './use-voice'
+import { SavedVoiceKeys, VoiceKeys } from './VoiceKeys'
 
 const minutes = (seconds: number) => Math.max(1, Math.floor(seconds / 60))
 
 export function VoiceSettingsSection({ userId }: { userId: string }) {
   const voice = useVoiceCapabilities(userId)
+  const saved = useSavedVoiceKeys(userId, !voice?.keys.length)
+  const removable = (
+    <SavedVoiceKeys
+      userId={userId}
+      keys={keysOnlyToRemove(voice, saved.keys)}
+      offline={!voice?.keys.length && saved.offline}
+      onRetry={saved.retry}
+    />
+  )
 
-  if (!voice) return null
+  if (!voice) return removable
 
   return (
     <div>
@@ -24,6 +35,15 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
           seconds: voice.limits.silenceSeconds,
         })}
       </p>
+      {voice.insecureServer && (
+        <p className="mt-2 text-[12px] text-secondary">
+          {t(
+            'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.',
+          )}
+        </p>
+      )}
+      <VoiceKeys userId={userId} providers={voice.keys} />
+      {removable}
     </div>
   )
 }

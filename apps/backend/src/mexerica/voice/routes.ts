@@ -1,13 +1,20 @@
+import { randomUUID } from 'node:crypto'
+
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 
 import { config } from '@/config'
+import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { AI_CONSENT_VERSION, readAIConsent, shownConsentVersion } from '@/lib/identity/ai-consent'
 import { requireAuth } from '@/middleware/auth/core'
 
-import { voiceCapabilities } from './capabilities'
+import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
+import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
+import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
 
+import type { VoiceProvider } from './capabilities'
+import type { Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -20,6 +27,20 @@ export const requireVoicePerson = createMiddleware<{ Variables: AuthVariables }>
     await next()
   },
 )
+
+/**
+ * The person themself: an app session or their own personal CLI token. A Bot, a Bot's token or a
+ * task cannot, so only the person sees or removes their saved keys.
+ */
+export const requireKeyOwner = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+  const cli = c.get('cliToken')
+  const own = cli
+    ? cli.kind === 'personal' && !cli.botSessionId && !c.get('agentRun')
+    : Boolean(c.get('sessionId')) && !c.get('agentRun')
+
+  if (!own) throw new AppError(403, 'session_required', 'Open the app to use voice')
+  await next()
+})
 
 /** Whether the person agreed to the AI data sharing notice their client shows, or the first one. */
 export type VoiceConsent = (userId: string, sent: string | undefined) => Promise<boolean>
@@ -41,22 +62,137 @@ const requireVoiceConsent = (consented: VoiceConsent) =>
     await next()
   })
 
+export type VoiceRouteDeps = {
+  store: VoiceKeyStore
+  /** The same sealer and key as the personal Google and Linear credentials. */
+  sealer: VoiceKeySealer
+  upstream: Upstream
+  now: () => Date
+  consented: VoiceConsent
+  /** An account being deleted keeps no voice key, even one saved while the request was made. */
+  deletionPending: (userId: string) => Promise<boolean>
+  removeAll: (userId: string) => Promise<void>
+}
+
+/** Key checks one person may run per hour; each one is a call to the provider. */
+export const VOICE_KEY_CHECKS_PER_HOUR = 30
+const HOUR_MS = 60 * 60 * 1000
+
+const defaultDeps = (): VoiceRouteDeps => ({
+  store: mongoVoiceKeyStore(),
+  sealer: { seal: encryptLinearSecret, open: decryptLinearSecret },
+  upstream: fetch,
+  now: () => new Date(),
+  consented: savedConsent,
+  deletionPending: accountDeletionPending,
+  removeAll: deleteAllVoiceKeys,
+})
+
 export function createMexericaVoiceRoutes(
   settings: MexericaVoiceSettings = config.mexericaVoice,
-  consented: VoiceConsent = savedConsent,
+  deps: VoiceRouteDeps = defaultDeps(),
 ) {
   const app = new Hono<{ Variables: AuthVariables }>()
+  const requireEnabled = createMiddleware(async (_c, next) => {
+    if (!settings.enabled) throw new AppError(404, 'not_found', 'Voice is not available')
+    await next()
+  })
+  const providerOf = (value: string): VoiceProvider => {
+    if (!voiceProvider(value)) throw new AppError(404, 'not_found', 'Unknown voice provider')
+
+    return value
+  }
+  const refuseDeleted = async (userId: string): Promise<never> => {
+    await deps.removeAll(userId)
+    throw new AppError(409, 'account_deletion_pending', 'This account is being deleted')
+  }
+  const check = async (userId: string, provider: VoiceProvider, key: string) => {
+    if (!(await deps.store.reserve(`key-check:${userId}`, VOICE_KEY_CHECKS_PER_HOUR, HOUR_MS))) {
+      throw new AppError(429, 'voice_key_checks_limited', 'Too many key checks; try again later')
+    }
+
+    return checkVoiceKey(provider, key, deps.upstream)
+  }
 
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
     await next()
   })
-  app.use('*', requireAuth, requireVoicePerson, requireVoiceConsent(consented))
+  // Seeing and removing saved keys only needs the person's own sign-in, so a key can always be
+  // removed, from the apps or the CLI, with voice off or consent withdrawn. No provider is called.
+  app.get('/keys', requireAuth, requireKeyOwner, async (c) => {
+    if (await deps.deletionPending(c.get('userId'))) await refuseDeleted(c.get('userId'))
+
+    return c.json({ keys: (await deps.store.list(c.get('userId'))).map(voiceKeyView) })
+  })
+  app.delete('/keys/:provider', requireAuth, requireKeyOwner, async (c) => {
+    await deps.store.remove(c.get('userId'), providerOf(c.req.param('provider')))
+
+    return c.body(null, 204)
+  })
+  app.use('*', requireAuth, requireVoicePerson, requireVoiceConsent(deps.consented))
+  app.use('/keys/*', async (c, next) => {
+    if (await deps.deletionPending(c.get('userId'))) await refuseDeleted(c.get('userId'))
+    await next()
+  })
 
   app.get('/capabilities', (c) => {
-    const voice = voiceCapabilities(settings)
+    const voice = voiceCapabilities(
+      settings,
+      canSeal(deps.sealer) ? VOICE_IMPLEMENTED : { ...VOICE_IMPLEMENTED, keys: [] },
+    )
 
     return c.json(voice ? { voice } : {})
+  })
+
+  app.put('/keys/:provider', requireEnabled, async (c) => {
+    const userId = c.get('userId')
+    const provider = providerOf(c.req.param('provider'))
+    const body = (await c.req.json().catch(() => null)) as { key?: unknown } | null
+    const key = voiceKeyText(body?.key)
+    const secret = deps.sealer.seal(key)
+
+    if ((await check(userId, provider, key)) === 'invalid') {
+      throw new AppError(422, 'voice_key_invalid', 'The provider did not accept this key')
+    }
+    const now = deps.now()
+    const entry = {
+      userId,
+      provider,
+      secret,
+      revision: randomUUID(),
+      last4: key.slice(-4),
+      status: 'ok' as const,
+      checkedAt: now,
+      updatedAt: now,
+    }
+
+    if (await deps.deletionPending(userId)) await refuseDeleted(userId)
+    await deps.store.put(entry)
+    // The deletion request may have landed while the provider checked the key.
+    if (await deps.deletionPending(userId)) await refuseDeleted(userId)
+
+    return c.json({ key: voiceKeyView(entry) })
+  })
+
+  app.post('/keys/:provider/test', requireEnabled, async (c) => {
+    const userId = c.get('userId')
+    const provider = providerOf(c.req.param('provider'))
+    const stored = await deps.store.get(userId, provider)
+
+    if (!stored) throw new AppError(404, 'voice_key_missing', 'No key saved for this provider')
+    const status = await check(userId, provider, deps.sealer.open(stored.secret))
+    const checkedAt = deps.now()
+
+    if (!(await deps.store.mark(userId, provider, stored.revision, status, checkedAt))) {
+      const current = await deps.store.get(userId, provider)
+
+      if (!current) throw new AppError(404, 'voice_key_missing', 'No key saved for this provider')
+
+      return c.json({ key: voiceKeyView(current) })
+    }
+
+    return c.json({ key: voiceKeyView({ ...stored, status, checkedAt }) })
   })
 
   return app

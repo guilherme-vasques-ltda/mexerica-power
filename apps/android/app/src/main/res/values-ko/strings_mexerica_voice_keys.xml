@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">내 음성 키</string>
+    <string name="mexerica_voice_keys_help">실시간 통화와 제공업체 음성은 내 키를 사용하며, 요금은 제공업체가 나에게 청구합니다. 키는 확인한 뒤 서버에 암호화되어 저장되며, 다시 표시되지 않고 Bot이나 채팅에도 전달되지 않습니다.</string>
+    <string name="mexerica_voice_key_none">키 없음</string>
+    <string name="mexerica_voice_key_ending">%1$s(으)로 끝나는 키</string>
+    <string name="mexerica_voice_key_broken">%1$s(으)로 끝나는 키가 더 이상 작동하지 않습니다</string>
+    <string name="mexerica_voice_key_paste">키 붙여넣기</string>
+    <string name="mexerica_voice_key_replace">키 바꾸기</string>
+    <string name="mexerica_voice_key_save">저장</string>
+    <string name="mexerica_voice_key_test">테스트</string>
+    <string name="mexerica_voice_key_remove">제거</string>
+    <string name="mexerica_voice_key_get">%1$s 키 받기</string>
+    <string name="mexerica_voice_key_invalid">제공업체가 이 키를 받아들이지 않았습니다.</string>
+    <string name="mexerica_voice_key_malformed">API 키가 아닌 것 같습니다.</string>
+    <string name="mexerica_voice_key_limited">키 확인이 너무 많습니다. 나중에 다시 시도하세요.</string>
+    <string name="mexerica_voice_key_unreachable">음성 제공업체에 연결하지 못했습니다. 다시 시도하세요.</string>
+</resources>
