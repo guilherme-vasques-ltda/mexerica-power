@@ -109,3 +109,25 @@ test('the disk root never reaches Nuphos’s folder through a link', () => {
     rmSync(base, { recursive: true, force: true })
   }
 })
+
+test('only a server whose operator set up their own bucket offers its free space', () => {
+  const managed = {
+    endpoint: 'https://bucket.example.test',
+    bucket: 'arquivos',
+    region: 'auto',
+    accessKeyId: 'id',
+    secretAccessKey: 'segredo',
+  }
+
+  expect(botStorageCapabilities({ enabled: true, managed: null })).not.toHaveProperty(
+    'botStorageManaged',
+  )
+  expect(botStorageCapabilities({ enabled: true })).not.toHaveProperty('botStorageManaged')
+  expect(botStorageCapabilities({ enabled: false, managed })).toEqual({})
+  expect(botStorageCapabilities({ enabled: true, managed })).toMatchObject({
+    botStorageManaged: true,
+  })
+  expect(JSON.stringify(botStorageCapabilities({ enabled: true, managed }))).not.toContain(
+    'bucket.example.test',
+  )
+})

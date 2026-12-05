@@ -22,7 +22,11 @@ export type { BotStorageRouteDeps } from './space-routes'
 
 /** What this server supports, each key present only when on: an old app reads none of them. */
 export function botStorageCapabilities(
-  settings: Pick<MexericaBotStorageSettings, 'enabled'> & { shared?: boolean; s3?: boolean },
+  settings: Pick<MexericaBotStorageSettings, 'enabled'> & {
+    shared?: boolean
+    s3?: boolean
+    managed?: MexericaBotStorageSettings['managed']
+  },
 ) {
   if (!settings.enabled) return {}
 
@@ -31,6 +35,9 @@ export function botStorageCapabilities(
     ...(settings.shared ? { botStorageShared: true } : {}),
     ...(settings.s3 ? { botStorageS3: true } : {}),
     botStorageQuota: true,
+    // Only a server whose operator set up their own bucket offers the free space in it; a server
+    // run by anyone else never gets those keys, so the apps never show the option there.
+    ...(settings.managed ? { botStorageManaged: true } : {}),
   }
 }
 
