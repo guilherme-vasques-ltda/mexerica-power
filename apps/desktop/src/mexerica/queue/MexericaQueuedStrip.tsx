@@ -1,6 +1,7 @@
 import { QueuedStrip } from '../../components/agent/panel/QueuedStrip'
 import { t } from '../../i18n'
 
+import { heldInFull } from './held'
 import { useQueueCapabilities } from './state'
 
 import type { ComponentProps } from 'react'
@@ -24,6 +25,7 @@ export function MexericaQueuedStrip({
   return (
     <QueuedStrip
       {...props}
+      canSteerItem={heldInFull}
       steerLabel={t('Send now: it enters the running turn and may interrupt the tool in progress')}
     />
   )

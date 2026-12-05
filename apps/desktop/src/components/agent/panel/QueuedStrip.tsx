@@ -16,6 +16,7 @@ export function QueuedStrip({
   onRemove,
   onSteer,
   canSteer = false,
+  canSteerItem,
   approval,
   steerLabel = t('Send into the running turn'),
 }: {
@@ -23,6 +24,7 @@ export function QueuedStrip({
   onRemove: (queuedId: string) => void
   onSteer: (queuedId: string) => void
   canSteer?: boolean
+  canSteerItem?: (queuedId: string) => boolean
   /** On a teammate's computer shared at "Ask me first": these wait for its owner, or were
    *  declined; or they wait for someone this person asked to sign the agent in. Said here,
    *  beside what waits, not in the banner above the composer. */
@@ -81,7 +83,7 @@ export function QueuedStrip({
               <button
                 type="button"
                 onClick={() => onSteer(item.id)}
-                disabled={item.steering || !canSteer}
+                disabled={item.steering || !canSteer || canSteerItem?.(item.id) === false}
                 className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded text-tertiary transition-colors enabled:hover:bg-state-hover enabled:hover:text-main disabled:opacity-40"
                 title={steerLabel}
                 aria-label={steerLabel}

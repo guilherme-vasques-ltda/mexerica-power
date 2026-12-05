@@ -1050,6 +1050,7 @@ what waits):
 - apps/desktop/src/components/agent/panel/Composer.tsx
 - apps/desktop/src/components/agent/panel/QueuedStrip.tsx
 - apps/desktop/src/components/agent/panel/panelViews.tsx
+- apps/desktop/src/components/agent/panel/queuedAutoSend.ts
 - apps/desktop/src/components/agent/panel/sendRouting.ts
 - apps/desktop/src/i18n/locales/ (es, id, ja, ko, pt-BR, th, zh-CN, zh-TW)
 - apps/ios/Shared/Localizable.xcstrings
