@@ -12,6 +12,14 @@ export type Codec = {
 }
 
 const CREDS = 'creds'
+let lastSeq = 0
+
+/** Orders this process's writes after any earlier process's, so a late write never wins. */
+export function nextSeq(): number {
+  lastSeq = Math.max(lastSeq + 1, Date.now() * 1000)
+
+  return lastSeq
+}
 // eslint-disable-next-line no-control-regex
 const KEY_NAME = /^[^\u0000-\u001f]{1,512}$/
 
@@ -93,7 +101,7 @@ export class SessionKeys {
 
   async clear(): Promise<void> {
     this.current = undefined
-    await this.rpc('auth.clear', { account: this.account })
+    await this.rpc('auth.clear', { account: this.account, seq: nextSeq() })
   }
 
   private async read(keys: string[]): Promise<Record<string, string | null>> {
@@ -116,9 +124,14 @@ export class SessionKeys {
 
   private async write(values: Record<string, string | null>): Promise<void> {
     const entries = Object.entries(values)
+    const seq = nextSeq()
 
     for (const part of chunks(entries, MAX_AUTH_KEYS_PER_CALL)) {
-      await this.rpc('auth.write', { account: this.account, values: Object.fromEntries(part) })
+      await this.rpc('auth.write', {
+        account: this.account,
+        values: Object.fromEntries(part),
+        seq,
+      })
     }
   }
 }

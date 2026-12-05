@@ -355,6 +355,45 @@ describe('accounts', () => {
     ])
   })
 
+  test('a revoked session the server could not delete is never reused', async () => {
+    const { accounts, sockets, memory } = harness()
+
+    await accounts.start('bot_1')
+    memory.store.set('creds', 'revoked')
+    memory.fail = true
+    sockets[0]!.fire('connection.update', {
+      connection: 'close',
+      lastDisconnect: { error: { output: { statusCode: 401 } } },
+    })
+    await tick()
+    await expect(accounts.start('bot_1')).rejects.toThrow('vault down')
+    expect(memory.store.get('creds')).toBe('revoked')
+    memory.fail = false
+    await accounts.start('bot_1')
+    expect(memory.store.has('creds')).toBe(false)
+    expect(sockets).toHaveLength(2)
+    await accounts.stopAll()
+  })
+
+  test('writes and clears carry growing sequence numbers', async () => {
+    const seen: any[] = []
+    const keys = new SessionKeys(
+      'bot_1',
+      async (method, params) => {
+        seen.push({ method, ...(params as object) })
+
+        return { values: {} }
+      },
+      codec,
+    )
+
+    await keys.loadCreds()
+    await keys.saveCreds()
+    await keys.clear()
+    expect(seen.map((call) => call.method)).toEqual(['auth.read', 'auth.write', 'auth.clear'])
+    expect(seen[2].seq).toBeGreaterThan(seen[1].seq)
+  })
+
   test('logout without an open connection keeps the session and can be retried', async () => {
     const { accounts, sockets, memory } = harness()
 

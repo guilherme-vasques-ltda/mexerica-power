@@ -73,7 +73,7 @@ describe('bridge client', () => {
       t: 'req',
       id: 1,
       m: 'auth.write',
-      p: { account: 'bot_1', values: { creds: 'C' } },
+      p: { account: 'bot_1', values: { creds: 'C' }, seq: 1 },
     })
     await tick()
     bridge.send({ t: 'req', id: 2, m: 'auth.read', p: { account: 'bot_1', keys: ['creds', 'x'] } })
@@ -98,7 +98,7 @@ describe('bridge client', () => {
       t: 'req',
       id: 3,
       m: 'auth.write',
-      p: { account: 'bot_1', values: { creds: 'x'.repeat(300 * 1024) } },
+      p: { account: 'bot_1', values: { creds: 'x'.repeat(300 * 1024) }, seq: 1 },
     })
     await tick()
     expect(bridge.sent.filter((frame) => frame.t === 'res').map((frame) => frame.e.code)).toEqual([

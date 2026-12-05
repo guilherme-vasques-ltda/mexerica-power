@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { sessionSealKeys } from './session-crypto'
-import { mongoSealedRows, whatsappSessionCollection } from './session-rows'
+import { mongoSealedRows, whatsappSessionClears, whatsappSessionCollection } from './session-rows'
 import { sealedSessionVault } from './session-vault'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
@@ -18,6 +18,7 @@ describe.skipIf(!mongoEnabled)('WhatsApp sessions with MongoDB', () => {
 
   afterAll(async () => {
     await whatsappSessionCollection().deleteMany({ account: { $in: [account, `${account}_b`] } })
+    await whatsappSessionClears().deleteMany({ _id: { $in: [account, `${account}_b`] } })
     await closeDb()
   })
 
@@ -25,9 +26,10 @@ describe.skipIf(!mongoEnabled)('WhatsApp sessions with MongoDB', () => {
     const keys = sessionSealKeys(randomBytes(32).toString('hex'))
     const vault = sealedSessionVault(mongoSealedRows(), () => keys)
 
-    await vault.write(account, { creds: 'first', 'pre-key:1': 'P' })
-    await vault.write(account, { creds: 'second' })
-    await vault.write(`${account}_b`, { creds: 'other' })
+    await vault.write(account, { creds: 'first', 'pre-key:1': 'P' }, 1)
+    await vault.write(account, { creds: 'second' }, 2)
+    await vault.write(account, { creds: 'late and older' }, 1)
+    await vault.write(`${account}_b`, { creds: 'other' }, 1)
     const raw = await whatsappSessionCollection().find({ account }).toArray()
 
     expect(raw).toHaveLength(2)
@@ -36,10 +38,12 @@ describe.skipIf(!mongoEnabled)('WhatsApp sessions with MongoDB', () => {
       creds: 'second',
       'pre-key:1': 'P',
     })
-    await vault.write(account, { 'pre-key:1': null })
+    await vault.write(account, { 'pre-key:1': null }, 3)
     expect(await vault.read(account, ['pre-key:1'])).toEqual({ 'pre-key:1': null })
-    await vault.clear(account)
+    await vault.clear(account, 10)
     expect(await whatsappSessionCollection().countDocuments({ account })).toBe(0)
+    await vault.write(account, { creds: 'replaced connection' }, 5)
+    expect(await vault.read(account, ['creds'])).toEqual({ creds: null })
     expect(await vault.read(`${account}_b`, ['creds'])).toEqual({ creds: 'other' })
   })
 })

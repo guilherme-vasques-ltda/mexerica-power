@@ -107,6 +107,8 @@ export function toIncoming(account: string, message: any): IncomingMessage | und
 /** Every WhatsApp number the server asked the bridge to hold, one socket each. */
 export class Accounts {
   private readonly accounts = new Map<string, Account>()
+  /** Numbers unlinked by the phone whose session the server has not yet confirmed deleted. */
+  private readonly pendingClear = new Set<string>()
 
   constructor(
     private readonly connect: Connect,
@@ -119,6 +121,10 @@ export class Accounts {
     const existing = this.accounts.get(id)
 
     if (existing && !existing.stopped) return { state: existing.state }
+    if (this.pendingClear.has(id)) {
+      await this.keysFor(id).clear()
+      this.pendingClear.delete(id)
+    }
     const account: Account = {
       id,
       state: 'connecting',
@@ -292,9 +298,8 @@ export class Accounts {
     if (code === LOGGED_OUT) {
       this.halt(account)
       this.accounts.delete(account.id)
-      void this.keysFor(account.id)
-        .clear()
-        .catch(() => undefined)
+      this.pendingClear.add(account.id)
+      void this.clearRevoked(account.id)
       this.setState(account, 'logged-out', code)
 
       return
@@ -308,6 +313,19 @@ export class Accounts {
     }
     this.setState(account, 'connecting', code)
     this.reconnect(account, code === RESTART_REQUIRED)
+  }
+
+  /** Deletes a revoked session, retrying until the server confirms; a start waits for it. */
+  private async clearRevoked(id: string, attempt = 0): Promise<void> {
+    if (!this.pendingClear.has(id)) return
+    try {
+      await this.keysFor(id).clear()
+      this.pendingClear.delete(id)
+    } catch {
+      const delay = Math.min(MAX_BACKOFF_MS, 1000 * 2 ** attempt)
+
+      setTimeout(() => void this.clearRevoked(id, attempt + 1), delay)
+    }
   }
 
   /** Reopens with a growing wait; a failed reopen (the server's vault, the network) waits longer. */

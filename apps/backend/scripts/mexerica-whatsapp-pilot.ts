@@ -7,10 +7,14 @@
 //        [--pair-phone 5511999990000] [--reply-word <word>] [--logout]
 //
 // The QR (or the pairing code) is shown only on the page at http://127.0.0.1:<port>/<secret>/,
-// whose secret path is printed once at start; never in the log. Phone numbers in the log are masked. Restart the script to check that the number
+// whose secret path is written to a file only the operator can read (named in the log); never
+// in the log itself. Phone numbers in the log are masked. Restart the script to check that the number
 // reconnects from the sealed session without a new QR.
 
 import { randomBytes } from 'node:crypto'
+import { writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import { renderSVG } from 'uqr'
 
@@ -131,11 +135,22 @@ async function open(): Promise<void> {
 
   client = next
   console.log(`bridge ${hello.bridge} connected`)
-  await commands(next).catch((error: unknown) => {
-    const code = error instanceof BridgeError ? error.code : 'error'
+  await runCommands(next, 0)
+}
 
-    console.log(`command failed (${code}); the bridge connection stays`)
-  })
+/** Retries the account commands with a growing wait (the vault may be briefly down). */
+async function runCommands(bridge: BridgeClient, attempt: number): Promise<void> {
+  try {
+    await commands(bridge)
+  } catch (error) {
+    const code = error instanceof BridgeError ? error.code : 'error'
+    const delay = Math.min(60_000, 2000 * 2 ** attempt)
+
+    console.log(`command failed (${code}); retrying in ${delay / 1000} s`)
+    setTimeout(() => {
+      if (client === bridge) void runCommands(bridge, attempt + 1)
+    }, delay)
+  }
 }
 
 async function commands(bridge: BridgeClient): Promise<void> {
@@ -206,7 +221,10 @@ tick();setInterval(tick,2000)
     )
   },
 })
-console.log(`pilot page on http://127.0.0.1:${port}/${secret}/`)
+const urlFile = join(tmpdir(), `mexerica-whatsapp-pilot-${port}.url`)
+
+writeFileSync(urlFile, `http://127.0.0.1:${port}/${secret}/\n`, { mode: 0o600 })
+console.log(`pilot page ready; its address is in ${urlFile}`)
 
 setInterval(() => {
   client

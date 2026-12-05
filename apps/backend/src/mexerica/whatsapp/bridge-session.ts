@@ -47,6 +47,14 @@ export function sessionRequest(
 
     return { account, run: async () => ({ values: await vault.read(account, keys) }) }
   }
+  const seq = p.seq
+
+  if (
+    (method === 'auth.write' || method === 'auth.clear') &&
+    (!Number.isSafeInteger(seq) || (seq as number) <= 0)
+  ) {
+    return new BridgeError('bad_request', 'invalid sequence')
+  }
   if (method === 'auth.write') {
     const values = validValues(p.values)
 
@@ -55,7 +63,7 @@ export function sessionRequest(
     return {
       account,
       run: async () => {
-        await vault.write(account, values)
+        await vault.write(account, values, seq as number)
 
         return {}
       },
@@ -65,7 +73,7 @@ export function sessionRequest(
     return {
       account,
       run: async () => {
-        await vault.clear(account)
+        await vault.clear(account, seq as number)
 
         return {}
       },

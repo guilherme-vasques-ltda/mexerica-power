@@ -8,7 +8,7 @@ import {
   sessionSealKeys,
   SessionKeyError,
 } from './session-crypto'
-import { memorySealedRows, sealedSessionVault } from './session-vault'
+import { memorySealedRows, sealedSessionVault, sessionSeq } from './session-vault'
 
 const keyA = randomBytes(32).toString('hex')
 const keyB = randomBytes(32).toString('base64')
@@ -62,23 +62,49 @@ describe('session vault', () => {
     const rows = memorySealedRows()
     const vault = sealedSessionVault(rows, () => sessionSealKeys(keyA))
 
-    await vault.write('bot_a', { creds: 'C', 'pre-key:1': 'P' })
-    await vault.write('bot_b', { creds: 'other' })
-    await vault.write('bot_a', { 'pre-key:1': null })
+    await vault.write('bot_a', { creds: 'C', 'pre-key:1': 'P' }, 1)
+    await vault.write('bot_b', { creds: 'other' }, 1)
+    await vault.write('bot_a', { 'pre-key:1': null }, 2)
     expect(await vault.read('bot_a', ['creds', 'pre-key:1'])).toEqual({
       creds: 'C',
       'pre-key:1': null,
     })
     expect([...rows.rows.values()].some((row) => JSON.stringify(row).includes('"C"'))).toBe(false)
-    await vault.clear('bot_a')
+    await vault.clear('bot_a', 3)
     expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: null })
     expect(await vault.read('bot_b', ['creds'])).toEqual({ creds: 'other' })
+  })
+
+  test('a late older write never replaces a newer one or survives a clear', async () => {
+    const rows = memorySealedRows()
+    const vault = sealedSessionVault(rows, () => sessionSealKeys(keyA))
+
+    await vault.write('bot_a', { creds: 'new' }, 20)
+    await vault.write('bot_a', { creds: 'old' }, 10)
+    expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: 'new' })
+
+    await vault.write('bot_a', { 'pre-key:1': null }, 30)
+    await vault.write('bot_a', { 'pre-key:1': 'resurrected' }, 25)
+    expect(await vault.read('bot_a', ['pre-key:1'])).toEqual({ 'pre-key:1': null })
+
+    await vault.clear('bot_a', 40)
+    await vault.write('bot_a', { creds: 'from the replaced connection' }, 35)
+    expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: null })
+    await vault.write('bot_a', { creds: 'paired again' }, 50)
+    expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: 'paired again' })
+  })
+
+  test('sequence numbers keep growing', () => {
+    const first = sessionSeq()
+
+    expect(sessionSeq()).toBeGreaterThan(first)
+    expect(first).toBeGreaterThanOrEqual(Date.now() * 1000 - 1_000_000)
   })
 
   test('values sealed with the previous key are re-sealed on read', async () => {
     const rows = memorySealedRows()
 
-    await sealedSessionVault(rows, () => sessionSealKeys(keyA)).write('bot_a', { creds: 'C' })
+    await sealedSessionVault(rows, () => sessionSealKeys(keyA)).write('bot_a', { creds: 'C' }, 1)
     const rotated = sealedSessionVault(rows, () => sessionSealKeys(keyB, keyA))
 
     expect(await rotated.read('bot_a', ['creds'])).toEqual({ creds: 'C' })
