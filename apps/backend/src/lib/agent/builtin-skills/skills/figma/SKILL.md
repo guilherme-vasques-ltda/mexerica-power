@@ -6,12 +6,12 @@ description: "Read Figma design files: document structure, nodes, rendered image
 
 # Figma
 
-Use only a binding listed in this conversation's selected credentials. Nuphos
+Use only a binding listed in this conversation's selected credentials. Mexerica
 checks team membership, the binding's access list, session selection and
 connected-account ownership before each call. Mexerica Plugins holds the Figma
 grant; no Figma token or Mexerica Plugins API key is handed to the agent.
 
-The connection is read-only: Nuphos forwards only the tools below and refuses
+The connection is read-only: Mexerica forwards only the tools below and refuses
 every other Figma tool (comments, reactions, webhooks, dev resources,
 variables). The grant opens every file the authorizing member can open, so read
 only the files the request names.
@@ -95,11 +95,10 @@ for node, url in (data.get("images") or {}).items():
 - **429**: rate limited by Figma or Mexerica Plugins. Stop, wait and batch node ids into
   one call instead of many.
 
-Disconnect removes the Nuphos binding and deletes its Mexerica Plugins connection. This
+Disconnect removes the Mexerica binding and deletes its Mexerica Plugins connection. This
 is distinct from revoking the app in Figma's settings; do not claim the upstream
 grant was revoked unless that was verified separately.
 
 Official references:
-https://docs.composio.dev/toolkits/figma
 https://developers.figma.com/docs/rest-api/
 https://developers.figma.com/docs/rest-api/rate-limits/

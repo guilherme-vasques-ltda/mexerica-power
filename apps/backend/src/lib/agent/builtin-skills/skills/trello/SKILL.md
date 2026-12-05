@@ -6,7 +6,7 @@ description: "Read and update Trello boards, lists and cards via a selected team
 
 # Trello
 
-Use only a binding listed in this conversation's selected credentials. Nuphos
+Use only a binding listed in this conversation's selected credentials. Mexerica
 checks team membership, binding ACL, active execution actor, session selection
 and connected-account ownership before each call. Mexerica Plugins holds the Trello grant;
 no provider credential or Mexerica Plugins API key is handed to the agent.
@@ -39,13 +39,11 @@ claim a partial result is exhaustive. Trello limits requests per API key/token;
 Mexerica Plugins may impose additional limits. Stop on 429 and wait; do not automatically
 retry writes, including after a timeout when the outcome is unknown.
 
-Disconnect removes the Nuphos binding and deletes its Mexerica Plugins connection. This
+Disconnect removes the Mexerica binding and deletes its Mexerica Plugins connection. This
 is distinct from revoking the provider grant in Trello. Do not claim that an
 upstream grant was revoked unless that separate operation was verified.
 
 Official references:
-https://docs.composio.dev/toolkits/trello
-https://docs.composio.dev/kb/guide/toolkits-trello
 https://developer.atlassian.com/cloud/trello/guides/rest-api/rate-limits/
 
 Use full 24-character hexadecimal resource IDs from read results; `idMember`

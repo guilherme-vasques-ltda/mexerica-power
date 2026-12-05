@@ -150,7 +150,7 @@ if [ "$mode" = montar ] && [ "$with_version" = 1 ]; then
   {
     echo "Imagens de runtime $version, montadas do commit $sha:"
     echo
-    jq -r --arg v "$version" 'select(.tag | endswith(":" + $v + "-" + .variante)) | "- `\(.tag)` (`\(.digest)`)"' "$work/resultado.jsonl"
+    jq -r --arg v "$version" 'select(.variante as $n | .tag | endswith(":" + $v + "-" + $n)) | "- `\(.tag)` (`\(.digest)`)"' "$work/resultado.jsonl"
   } >"$notes"
   echo
   echo "Para o backend oferecer esta versão, publique a release com uma conta que escreve no repositório:"
