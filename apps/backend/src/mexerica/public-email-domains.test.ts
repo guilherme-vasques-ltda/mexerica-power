@@ -38,6 +38,11 @@ describe('public email domains', () => {
     expect(isPublicEmailDomain('msn.acme.com.br')).toBe(false)
   })
 
+  test('blocks when an earlier label is also a brand word', () => {
+    expect(isPublicEmailDomain('mail.live.yahoo.com.au')).toBe(true)
+    expect(isPublicEmailDomain('msn.gmx.de')).toBe(true)
+  })
+
   test('blocks a subdomain of a public provider', () => {
     expect(isPublicEmailDomain('mail.gmail.com')).toBe(true)
     expect(hasPublicEmailDomain('ana@eu.hotmail.com.br')).toBe(true)

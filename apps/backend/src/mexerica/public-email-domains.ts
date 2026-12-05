@@ -136,9 +136,11 @@ export function isMexericaPublicEmailDomain(
   baseDomains: ReadonlySet<string>,
 ): boolean {
   const labels = domain.toLowerCase().split('.')
-  const brandIndex = labels.findIndex((label) => PUBLIC_PROVIDER_BRANDS.has(label))
+  const brandMatches = labels.some(
+    (label, index) => PUBLIC_PROVIDER_BRANDS.has(label) && isBrandSuffix(labels.slice(index + 1)),
+  )
 
-  if (brandIndex >= 0 && isBrandSuffix(labels.slice(brandIndex + 1))) return true
+  if (brandMatches) return true
 
   for (let i = 0; i < labels.length - 1; i += 1) {
     const candidate = labels.slice(i).join('.')
