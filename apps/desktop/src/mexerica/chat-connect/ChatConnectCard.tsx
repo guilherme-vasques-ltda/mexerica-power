@@ -1,22 +1,16 @@
-import { useQuery } from '@tanstack/react-query'
-import { useContext, useState } from 'react'
+import { useState } from 'react'
 
 import { api } from '../../api'
-import { CardConversationContext } from '../../components/agent/panel/connectCardContext'
-import { agentSessionsQuery } from '../../components/sidebar/agentSessions'
 import { Button } from '../../components/ui/button'
-import { Checkbox } from '../../components/ui/checkbox'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { isBotRow } from '../../lib/agentAvatarChoices'
-import { queryClient } from '../../lib/query/client'
 import { PLUGINS_BRAND_NAME } from '../brand'
 import { catalogConnectError } from '../composio/contract'
 import { refreshCatalog, showConnectError, useCatalogConnections } from '../composio/use-catalog'
-import { CONNECTION_EFFECTS } from '../connection-policy-contract'
 
-import { chatConnectBots } from './contract'
+import { finished, useCardBots } from './access'
+import { ChatConnectAccess, ConnectedLine } from './ChatConnectAccess'
 import { finish } from './finish'
 
 import type {
@@ -25,14 +19,6 @@ import type {
   CatalogService,
 } from '../composio/contract'
 import type { ConnectionEffect } from '../connection-policy-contract'
-
-const effectLabel = (effect: ConnectionEffect) =>
-  ({
-    read: t('Read|connection permission'),
-    create: t('Create|connection permission'),
-    edit: t('Edit|connection permission'),
-    delete: t('Delete|connection permission'),
-  })[effect]
 
 const plugins = { plugins: PLUGINS_BRAND_NAME }
 
@@ -52,11 +38,8 @@ export function ChatConnectCard({
   question: string
   service: CatalogService
 }) {
-  const conversation = useContext(CardConversationContext)
-  const sessionId = conversation?.sessionId ?? ''
+  const { sessionId, bots, thisBot } = useCardBots(teamId)
   const connections = useCatalogConnections(teamId, true)
-  const rows = useQuery(agentSessionsQuery(teamId), queryClient).data ?? []
-  const { bots, thisBot } = chatConnectBots(rows, sessionId, (row) => isBotRow(row))
   const [connection, setConnection] = useState<CatalogConnection | null>(null)
   const [name, setName] = useState('')
   const [chosen, setChosen] = useState<string[] | null>(null)
@@ -120,18 +103,7 @@ export function ChatConnectCard({
       })
 
       void refreshCatalog(teamId)
-      if ('refused' in result) {
-        toast.error(t('Could not finish connecting'), t('This Bot cannot use what you chose.'))
-      } else if ('saved' in result) {
-        toast.error(
-          t('Could not finish connecting'),
-          t('It was enabled for {count} of the Bots before it failed. Check them in Bot details.', {
-            count: result.saved,
-          }),
-        )
-      } else {
-        setDone({ bots: result.answered.bots.length, forThisBot: result.answered.forThisBot })
-      }
+      setDone(finished(result))
     } catch (err) {
       toast.apiError(t('Could not finish connecting'), err)
     } finally {
@@ -150,11 +122,7 @@ export function ChatConnectCard({
         </p>
       </div>
       {done ? (
-        <p className="text-[13px] text-main">
-          {done.forThisBot
-            ? t('Connected. Enabled for {count} Bots, this one included.', { count: done.bots })
-            : t('Connected. This Bot is not enabled to use it.')}
-        </p>
+        <ConnectedLine done={done} />
       ) : connection ? (
         <>
           <label className="flex flex-col gap-1 text-[13px] text-main">
@@ -168,51 +136,17 @@ export function ChatConnectCard({
               />
             </InputGroup>
           </label>
-          <fieldset className="flex flex-col gap-1.5">
-            <legend className="pb-1 text-[13px] text-main">{t('Which Bots use it?')}</legend>
-            {bots.length === 0 && (
-              <p className="text-[12.5px] text-secondary">{t('You have no Bots to enable.')}</p>
-            )}
-            {bots.map((bot) => (
-              <label key={bot.id} className="flex items-center gap-2 text-[13px] text-main">
-                <Checkbox
-                  checked={botIds.includes(bot.id)}
-                  onCheckedChange={(on) =>
-                    setChosen(on ? [...botIds, bot.id] : botIds.filter((id) => id !== bot.id))
-                  }
-                />
-                {bot.id === thisBot ? t('{name} (this chat)', { name: bot.title }) : bot.title}
-              </label>
-            ))}
-          </fieldset>
-          {botIds.length > 0 && (
-            <fieldset className="flex flex-wrap gap-3">
-              <legend className="pb-1 text-[13px] text-main">{t('What they may do')}</legend>
-              {CONNECTION_EFFECTS.map((effect) => (
-                <label key={effect} className="flex items-center gap-1.5 text-[13px] text-main">
-                  <Checkbox
-                    checked={effects.includes(effect)}
-                    onCheckedChange={(on) =>
-                      setEffects(on ? [...effects, effect] : effects.filter((e) => e !== effect))
-                    }
-                  />
-                  {effectLabel(effect)}
-                </label>
-              ))}
-            </fieldset>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setConnection(null)}>
-              {t('Back')}
-            </Button>
-            <Button
-              size="sm"
-              disabled={busy !== null || (botIds.length > 0 && effects.length === 0)}
-              onClick={() => void submit()}
-            >
-              {t('Done')}
-            </Button>
-          </div>
+          <ChatConnectAccess
+            bots={bots}
+            thisBot={thisBot}
+            botIds={botIds}
+            onBots={setChosen}
+            effects={effects}
+            onEffects={setEffects}
+            busy={busy !== null}
+            onBack={() => setConnection(null)}
+            onDone={() => void submit()}
+          />
         </>
       ) : otherAccount ? (
         <div className="flex flex-col gap-2">

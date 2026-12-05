@@ -1063,6 +1063,15 @@ Modified paths for the connector category and GitHub account names on the phones
 - apps/android/app/src/main/java/ai/nuphos/android/ui/connectors/ConnectorsPage.kt
 - apps/ios/nuphos-ios/Views/Connectors/ConnectorsPage.swift
 
+Modified inherited paths so a Mexerica Plugins connect card is closed together
+with what it grants and never opens again, and an MCP server is saved without
+following a redirect:
+
+- apps/backend/src/lib/agent/decision-answer.ts
+- apps/backend/src/lib/agent/decision-answer.test.ts
+- apps/backend/src/routes/agent/routes-conversation-decisions.ts
+- apps/desktop/electron/atlas/mcp-servers.ts
+
 Modified paths for the runtime 0.1.91 update (share suggestions kept in the
 Mexerica app group, and Bot widgets that show a Bot's state, never its posts):
 
