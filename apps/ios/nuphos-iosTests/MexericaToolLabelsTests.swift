@@ -8,6 +8,12 @@ import Testing
         #expect(MexericaToolLabels.tools("select:mcp__x__a,mcp__y__b") == ["a", "b"])
     }
 
+    @Test func aServerTitleLosesItsServerName() {
+        #expect(MexericaToolLabels.tools("nuphos-credentials: list_credentials") == ["list_credentials"])
+        #expect(MexericaToolLabels.isInternal("select:mcp__nuphos-tools__rename_conversation"))
+        #expect(!MexericaToolLabels.isInternal("mcp__github__create_issue"))
+    }
+
     @Test func aNameThatIsNotAnInternalToolIsLeftAlone() {
         #expect(MexericaToolLabels.tools("bash") == nil)
         #expect(MexericaToolLabels.text("select:something") == "select:something")

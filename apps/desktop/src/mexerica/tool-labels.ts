@@ -3,7 +3,9 @@
 
 import { t } from '../i18n/index.ts'
 
-const MCP_TOOL = /^(?:select:)?mcp__.+?__(.+)$/u
+// `mcp__<server>__<tool>`, or `<server>: <tool>` as the server titles a call of its own server.
+const MCP_TOOL = /^(?:select:)?(?:mcp__.+?__|nuphos-[\w-]+: )(.+)$/u
+const INTERNAL = /^(?:select:)?(?:mcp__nuphos-|nuphos-[\w-]+: )/u
 
 function known(tool: string): string | null {
   switch (tool) {
@@ -55,7 +57,5 @@ export function stepTitle(title: string): string {
 
 /** The error a call shows: the tool's own text, or for an internal tool its label and "failed". */
 export function toolErrorText(toolName: string, errorText: string, label: string): string {
-  return toolName.replace(/^select:/u, '').startsWith('mcp__')
-    ? t('{label} failed', { label })
-    : errorText
+  return INTERNAL.test(toolName) ? t('{label} failed', { label }) : errorText
 }

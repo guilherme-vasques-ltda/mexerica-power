@@ -8,7 +8,7 @@ import type { ToolPart } from './parts'
 export function getToolLabel(part: ToolPart): string {
   const description = getToolInputDescription(part.input)
 
-  if (description) return stepTitle(description)
+  if (description) return stepTitle(toolDisplayName(description))
   if (part.state === 'input-streaming') {
     if (part.toolName === 'bash' || part.toolName === 'local_exec') {
       return t('Preparing command…')

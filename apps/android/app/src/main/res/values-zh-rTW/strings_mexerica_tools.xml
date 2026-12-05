@@ -6,4 +6,5 @@
     <string name="mx_tool_update_self">更新此 Bot</string>
     <string name="mx_tool_create_bot">建立 Bot</string>
     <string name="mx_step_naming_this_task">正在為此任務命名</string>
+    <string name="mx_tool_failed">%1$s失敗</string>
 </resources>

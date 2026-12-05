@@ -7,7 +7,8 @@ import ai.nuphos.android.R
 
 /** What the chat shows for a tool call: a plain label in the app's language, never `mcp__<server>__<tool>`. */
 internal object ToolLabels {
-    private val mcpTool = Regex("^mcp__.+?__(.+)$")
+    private val mcpTool = Regex("^(?:mcp__.+?__|nuphos-[\\w-]+: )(.+)$")
+    private val internal = Regex("^(?:select:)?(?:mcp__nuphos-|nuphos-[\\w-]+: )")
 
     @StringRes
     private fun resource(tool: String): Int? = when (tool) {
@@ -32,6 +33,8 @@ internal object ToolLabels {
         return words.replaceFirstChar { it.uppercase() }
     }
 
+    fun isInternal(name: String): Boolean = internal.containsMatchIn(name)
+
     fun resources(name: String): List<Pair<Int?, String>>? = tools(name)?.map { resource(it) to plain(it) }
 }
 
@@ -39,5 +42,12 @@ internal object ToolLabels {
 internal fun toolLabelText(raw: String): String {
     ToolLabels.stepResource(raw)?.let { return stringResource(it) }
     val tools = ToolLabels.resources(raw) ?: return raw
-    return tools.joinToString(", ") { (id, fallback) -> id?.let { stringResource(it) } ?: fallback }
+    val labels = mutableListOf<String>()
+    for ((id, fallback) in tools) labels += if (id != null) stringResource(id) else fallback
+    return labels.joinToString(", ")
 }
+
+/** The error of a call: the tool's own text, or for our own tools its label and "failed". */
+@Composable
+internal fun toolErrorText(toolName: String, errorText: String, label: String): String =
+    if (ToolLabels.isInternal(toolName)) stringResource(R.string.mx_tool_failed, label) else errorText

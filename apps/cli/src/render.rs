@@ -18,7 +18,13 @@ pub fn tool_label(name: &str) -> String {
     let tools: Vec<Option<&str>> = name
         .trim_start_matches("select:")
         .split(',')
-        .map(|part| part.trim().strip_prefix("mcp__").and_then(|rest| rest.split_once("__")).map(|(_, tool)| tool))
+        .map(|part| {
+            let part = part.trim();
+            match part.strip_prefix("nuphos-").and_then(|rest| rest.split_once(": ")) {
+                Some((_, tool)) => Some(tool),
+                None => part.strip_prefix("mcp__").and_then(|rest| rest.split_once("__")).map(|(_, tool)| tool),
+            }
+        })
         .collect();
     if tools.iter().any(Option::is_none) {
         return name.to_string();
@@ -48,7 +54,6 @@ pub struct Markdown {
 
 impl Markdown {
     pub fn line(&mut self, raw: &str) -> Option<Line<'static>> {
-        let raw = &branded(raw);
         let trimmed = raw.trim_start();
         if trimmed.starts_with("```") {
             self.in_code = !self.in_code;
@@ -57,6 +62,9 @@ impl Markdown {
         if self.in_code {
             return Some(Line::from(Span::styled(format!("  {raw}"), Style::default().fg(Color::Cyan))));
         }
+        let branded_line = branded(raw);
+        let raw = branded_line.as_str();
+        let trimmed = raw.trim_start();
         let indent = &raw[..raw.len() - trimmed.len()];
         if let Some(rest) = trimmed.strip_prefix('#') {
             let text = rest.trim_start_matches('#').trim();
@@ -130,12 +138,12 @@ fn tool_summary(part: &Value) -> String {
     let input = &part["input"];
     let detail =
         ["command", "description", "query", "path", "url"].iter().find_map(|k| input[*k].as_str()).map(String::from);
-    let label = tool_label(part["title"].as_str().unwrap_or_else(|| tool_name(part)));
+    let label = branded(&tool_label(part["title"].as_str().unwrap_or_else(|| tool_name(part))));
     let title = label.as_str();
-    branded(&match detail {
+    match detail {
         Some(d) if d != title => format!("{title}  {}", d.lines().next().unwrap_or_default()),
         _ => title.to_string(),
-    })
+    }
 }
 
 fn output_text(output: &Value) -> String {
@@ -182,11 +190,11 @@ pub fn tool(part: &Value) -> Vec<Line<'static>> {
         Span::styled(format!("{mark} "), Style::default().fg(color).add_modifier(Modifier::BOLD)),
         Span::styled(tool_summary(part), Style::default().add_modifier(Modifier::BOLD)),
     ])];
-    let detail = branded(&match state {
-        "output-error" => part["errorText"].as_str().unwrap_or("failed").to_string(),
+    let detail = match state {
+        "output-error" => branded(part["errorText"].as_str().unwrap_or("failed")),
         "output-denied" => "denied".to_string(),
         _ => output_text(&part["output"]),
-    });
+    };
     let detail_lines: Vec<&str> = detail.lines().filter(|l| !l.trim().is_empty()).collect();
     for (i, l) in detail_lines.iter().take(4).enumerate() {
         let prefix = if i == 0 { "  └ " } else { "    " };
@@ -282,6 +290,7 @@ mod tests {
     fn an_internal_tool_shows_a_plain_label() {
         assert_eq!(tool_label("select:mcp__nuphos-tools__rename_conversation"), "Rename conversation");
         assert_eq!(tool_label("mcp__nuphos-tools__nuphos_do_thing"), "Do thing");
+        assert_eq!(tool_label("nuphos-credentials: list_credentials"), "List credentials");
         assert_eq!(tool_label("bash"), "bash");
     }
 

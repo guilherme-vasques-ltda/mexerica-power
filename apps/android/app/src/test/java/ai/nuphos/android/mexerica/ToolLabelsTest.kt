@@ -12,6 +12,13 @@ class ToolLabelsTest {
     }
 
     @Test
+    fun aServerTitleLosesItsServerName() {
+        assertEquals(listOf("list_credentials"), ToolLabels.tools("nuphos-credentials: list_credentials"))
+        assertEquals(true, ToolLabels.isInternal("select:mcp__nuphos-tools__rename_conversation"))
+        assertEquals(false, ToolLabels.isInternal("mcp__github__create_issue"))
+    }
+
+    @Test
     fun aNameThatIsNotAnInternalToolIsLeftAlone() {
         assertNull(ToolLabels.tools("bash"))
         assertNull(ToolLabels.tools("select:something"))

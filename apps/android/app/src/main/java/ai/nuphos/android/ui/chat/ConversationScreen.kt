@@ -973,7 +973,8 @@ private fun ToolDetailDialog(part: ChatPart.Tool, onDismiss: () -> Unit) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(part.displayLabel, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                val label = ai.nuphos.android.mexerica.toolLabelText(part.displayLabel)
+                Text(label, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) }
             }
             Text(when (part.state) {
@@ -992,7 +993,7 @@ private fun ToolDetailDialog(part: ChatPart.Tool, onDismiss: () -> Unit) {
                     Text(content, style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                 }
             }
-            part.errorText?.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            part.errorText?.takeIf { it.isNotBlank() }?.let { Text(ai.nuphos.android.mexerica.toolErrorText(part.toolName, it, label), color = MaterialTheme.colorScheme.error) }
         }
     }
 }

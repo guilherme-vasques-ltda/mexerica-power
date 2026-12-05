@@ -13,10 +13,23 @@ enum MexericaToolLabels {
         let names = raw.hasPrefix("select:") ? String(raw.dropFirst("select:".count)) : raw
         let parts = names.split(separator: ",", omittingEmptySubsequences: false).map { part -> String? in
             let name = part.trimmingCharacters(in: .whitespaces)
+            if name.hasPrefix("nuphos-"), let range = name.range(of: ": ") {
+                return String(name[range.upperBound...])
+            }
             guard name.hasPrefix("mcp__"), let range = name.range(of: "__", range: name.index(name.startIndex, offsetBy: 5)..<name.endIndex) else { return nil }
             return String(name[range.upperBound...])
         }
         return parts.isEmpty || parts.contains(where: { $0 == nil }) ? nil : parts.compactMap { $0 }
+    }
+
+    static func isInternal(_ name: String) -> Bool {
+        let tool = name.hasPrefix("select:") ? String(name.dropFirst("select:".count)) : name
+        return tool.hasPrefix("mcp__nuphos-") || tool.hasPrefix("nuphos-") && tool.contains(": ")
+    }
+
+    /// The error of a call: the tool's own text, or for our own tools its label and "failed".
+    static func errorText(toolName: String, errorText: String, label: String) -> String {
+        isInternal(toolName) ? String(localized: "\(label) failed") : errorText
     }
 
     static func plain(_ tool: String) -> String {
