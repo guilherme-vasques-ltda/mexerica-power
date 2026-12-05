@@ -25,6 +25,8 @@ export type DeviceAppGrantStore = {
   list: (userId: string, botId?: string) => Promise<DeviceAppGrant[]>
   /** `null` takes the grant away. */
   set: (key: DeviceAppGrantKey, access: DeviceAppAccess | null) => Promise<void>
+  /** Every grant on a device the person removed, for every bot. */
+  forgetDevice: (userId: string, deviceId: string) => Promise<void>
 }
 
 const grants = () => db().collection<DeviceAppGrant>('mexerica_device_app_grants')
@@ -74,6 +76,9 @@ export function mongoDeviceAppGrantStore(): DeviceAppGrantStore {
         { $set: { access, updatedAt: new Date() } },
         { upsert: true },
       )
+    },
+    forgetDevice: async (userId, deviceId) => {
+      await grants().deleteMany({ userId, deviceId })
     },
   }
 }
