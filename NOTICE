@@ -1078,6 +1078,11 @@ Mexerica app group, and Bot widgets that show a Bot's state, never its posts):
 - apps/android/app/src/main/java/ai/nuphos/android/widget/BotWidgetViews.kt
 - apps/ios/nuphos-ios/Services/BotShareSuggestions.swift
 
+Modified paths for Mexerica's own data in the team ZIP checklist and in team
+and account deletion:
+
+- apps/backend/src/lib/team-migration/export.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

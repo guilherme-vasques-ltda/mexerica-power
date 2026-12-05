@@ -63,7 +63,7 @@ export function createComposioConnectionStore(
       throw redactPersonalKeyError(error)
     })
 
-  const { revokePending, retire, recordAccount, removeAll } = composioRevoker(
+  const { revokePending, retire, recordAccount, removeAll, removeTeam } = composioRevoker(
     deleteAccount,
     request,
   )
@@ -282,7 +282,7 @@ export function createComposioConnectionStore(
     await revokePending({}, EXPIRED_SWEEP_BATCH)
   }
 
-  return { start, callback: mintCompletionCode, complete, remove, removeAll, sweep }
+  return { start, callback: mintCompletionCode, complete, remove, removeAll, removeTeam, sweep }
 }
 
 let defaultStore: ReturnType<typeof createComposioConnectionStore> | undefined
@@ -291,4 +291,10 @@ export function deleteAllComposioConnections(userId: string) {
   defaultStore ??= createComposioConnectionStore()
 
   return defaultStore.removeAll(userId)
+}
+
+export function deleteTeamComposioConnections(teamId: string) {
+  defaultStore ??= createComposioConnectionStore()
+
+  return defaultStore.removeTeam(teamId)
 }
