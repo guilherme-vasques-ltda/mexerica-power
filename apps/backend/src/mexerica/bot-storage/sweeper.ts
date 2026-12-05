@@ -18,8 +18,8 @@ import { botSpace, createPendingFile, receiveFile } from './files'
 import { fileName } from './names'
 import { LocalDiskProvider } from './providers/local'
 import { botStorageRoot } from './root'
+import { dropStaleUploads } from './stale-uploads'
 import { ensureBotStorageIndexes, storageFiles, storageTransferSweeps } from './store'
-import { TICKET_TTL_MS } from './ticket'
 import { purgeExpiredTrash } from './trash'
 
 import type { BotStorageContext } from './files'
@@ -32,7 +32,6 @@ const LAGGING_MS = 6 * HOUR_MS
 // A batch whose copy failed waits this long, doubling up to an hour, before it is tried again.
 const RETRY_MS = 2 * 60 * 1000
 // Past the link's life, and long enough for a slow upload that is still arriving.
-const STALE_UPLOAD_MS = Math.max(TICKET_TTL_MS, HOUR_MS)
 
 export type SweepDeps = {
   context: BotStorageContext
@@ -230,27 +229,6 @@ export async function sweepTransfers(deps: SweepDeps, limit = 200) {
 }
 
 /** Uploads that never arrived: their record and anything half written go. */
-export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Promise<number> {
-  const before = new Date((ctx.now ?? (() => new Date()))().getTime() - STALE_UPLOAD_MS)
-  const stale = await storageFiles()
-    .find({ state: { $in: ['pending', 'uploading'] }, updatedAt: { $lt: before } })
-    .limit(limit)
-    .toArray()
-
-  for (const file of stale) {
-    // The record goes first and only if nobody touched it since: whoever removes it owns the bytes.
-    const taken = await storageFiles().deleteOne({
-      _id: file._id,
-      state: file.state,
-      updatedAt: file.updatedAt,
-    })
-
-    if (taken.deletedCount === 1) await ctx.provider.remove(file.objectKey)
-  }
-
-  return stale.length
-}
-
 const SWEEP_EVERY_MS = 60 * 1000
 
 function liveDeps(): SweepDeps {
