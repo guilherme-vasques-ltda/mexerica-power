@@ -37,6 +37,22 @@ Grupo coberto pela regra B:
 
 Os textos que descrevem os arquivos dentro dessa pasta (`LEIA-ME.txt`) seguem a mesma regra. Eles vêm do pacote de origem e citam pastas que não foram copiadas para cá, como `pdf/` e `png-grande-2400px/`.
 
+## Arte das boas-vindas do iPhone (cena de feltro)
+
+Esta arte **não** está em `brand/`: ela vive dentro do app, em `apps/ios/nuphos-ios/Assets.xcassets/`, e é registrada aqui para ficar junto das outras regras de arte.
+
+| Item | Detalhe |
+| --- | --- |
+| O que é | A cena de boas-vindas em feltro 3D (céu, pomar, colunas, mesa e seis Mexeriquinhas sentadas), em versão clara e escura |
+| Arquivos | 13 conjuntos de imagem: `OnboardingSharedWork`, `LongTableSky`, `LongTableSea`, `LongTableFace`, `RingStone`, `LongTableColumnLeft`, `LongTableColumnRight` e `RingBot-1-pair` a `RingBot-6-duo` |
+| Origem | Arte gerada pelo Antigravity para a Mexerica, entregue em 05/12/2026 |
+| Aprovação | Dono, 05/12/2026: a cena de feltro vira a arte oficial das boas-vindas (MEP-153) |
+| Conteúdo de terceiros | Nenhum texto, logo ou marca de terceiros dentro das imagens |
+| Referência | Personagens e estilo seguem as Mexeriquinhas do repositório (Regra A); a composição da cena é nova |
+| Regra de uso | Ainda sem decisão do dono. Até lá, vale a Regra B: direitos reservados, uso só dentro da Mexerica como distribuída |
+
+O `OnboardingSharedWork` está só em 1x (2172 x 724 px): a origem entregou o 3x com o mesmo tamanho do 1x, e o app não usa essa imagem em nenhuma tela hoje.
+
 ## Origem
 
 - Tudo veio do repositório `mexerica-agents`, revisão `17e4b493` de 20/11/2026: a logo de `brand/assets/logo/` e as Mexeriquinhas de `apps/desktop/src/renderer/lib/mexeriquinhas/assets/`.
