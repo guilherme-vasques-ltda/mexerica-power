@@ -66,6 +66,7 @@ enum MexericaQueueTests {
         readsWhetherReorderIsOn()
         await aReorderShowsTheServersOrder()
         await sendNowOnlyWhenTheWholeMessageIsHeld()
+        await reorderAloneTakesTheStrip()
         await editOnlyWhenTheWholeMessageComesBack()
         print("Mexerica queue passed")
     }
@@ -192,6 +193,33 @@ enum MexericaQueueTests {
         check(!queue.canSendNow(.init(id: "long", mine: true, text: long)), "a text the queue cuts never offers Send now")
         queue.noteQueued("short", attachments: true)
         check(!queue.canSendNow(read[0]), "a message noted with attachments stops offering Send now")
+        QueueBackend.queueBody = #"{"messages":[]}"#
+    }
+
+    /// A server that announces reorder alone still gets this app's strip, with reorder on
+    /// and "Send now" steering as the inherited strip does, without the queue-first warning.
+    @MainActor
+    private static func reorderAloneTakesTheStrip() async {
+        AgentChatAPI.forgetMexericaQueueCapabilities()
+        QueueBackend.offline = false
+        QueueBackend.status = 200
+        QueueBackend.body = #"{"queueReorder":true}"#
+        QueueBackend.queueBody = #"{"messages":[{"id":"a","mine":true,"text":"A"},{"id":"b","mine":true,"text":"B"}]}"#
+        let queue = MexericaQueue(token: "token", teamId: "team", sessionId: "chat")
+        check(!queue.ownsStrip, "nothing is announced before the queue is read")
+        _ = try? await queue.read()
+        check(queue.ownsStrip, "reorder alone takes the strip")
+        check(queue.capabilities.queueReorder && !queue.queueFirst, "reorder is on and the queue-first warning is off")
+
+        AgentChatAPI.forgetMexericaQueueCapabilities()
+        QueueBackend.body = #"{"queueFirst":true}"#
+        _ = try? await queue.read()
+        check(queue.ownsStrip && !queue.capabilities.queueReorder, "queue first alone takes the strip without reorder")
+
+        AgentChatAPI.forgetMexericaQueueCapabilities()
+        QueueBackend.body = "{}"
+        _ = try? await queue.read()
+        check(!queue.ownsStrip, "with nothing announced the inherited strip stays")
         QueueBackend.queueBody = #"{"messages":[]}"#
     }
 

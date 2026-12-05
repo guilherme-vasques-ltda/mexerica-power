@@ -13,7 +13,7 @@ private struct MexericaQueueStripSwap: ViewModifier {
     let takeBack: (String) async -> String?
 
     func body(content: Content) -> some View {
-        if session.mexericaQueue.queueFirst && session.queued.isEmpty {
+        if session.mexericaQueue.ownsStrip && session.queued.isEmpty {
             MexericaQueuedStrip(session: session, draft: $draft, takeBack: takeBack)
         } else {
             content
@@ -134,7 +134,9 @@ struct MexericaQueuedStrip: View {
                     .accessibilityLabel("Queued message \(number): \(item.text)")
             }
             if session.mexericaQueue.canSendNow(item) {
-                Button { confirmingSendNow = item.id } label: {
+                Button {
+                    if session.mexericaQueue.queueFirst { confirmingSendNow = item.id } else { Task { await session.sendNow(item.id) } }
+                } label: {
                     Group {
                         if steering { ProgressView().controlSize(.mini) }
                         else { LucideIcon("corner-down-right").font(Theme.Text.micro.weight(.bold)) }
@@ -146,7 +148,7 @@ struct MexericaQueuedStrip: View {
                 .disabled(!session.canSteer || steering)
                 .opacity(session.canSteer ? 1 : 0.35)
                 .accessibilityLabel("Send now")
-                .accessibilityHint("Goes into the turn in progress and may interrupt the tool that is running.")
+                .accessibilityHint(session.mexericaQueue.queueFirst ? Text("Goes into the turn in progress and may interrupt the tool that is running.") : Text(verbatim: ""))
             }
             Button { Task { _ = await takeBack(item.id) } } label: {
                 LucideIcon("x").font(Theme.Text.micro.weight(.bold))

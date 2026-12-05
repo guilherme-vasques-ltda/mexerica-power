@@ -17178,6 +17178,12 @@
             "value" : "No se pudo reordenar la cola."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de réorganiser la file d’attente."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29260,6 +29266,12 @@
             "value" : "Bajar"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descendre"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29368,6 +29380,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monter"
           }
         },
         "id" : {

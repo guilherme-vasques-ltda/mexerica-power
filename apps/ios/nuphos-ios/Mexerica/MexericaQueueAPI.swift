@@ -79,6 +79,9 @@ final class MexericaQueue {
 
     var queueFirst: Bool { capabilities.queueFirst }
 
+    /// The strip is this app's own once the server runs any part of the queue.
+    var ownsStrip: Bool { capabilities.queueFirst || capabilities.queueReorder }
+
     /// The server keeps this many characters of a waiting message's text; a longer one reads cut short.
     static let queuedTextLimit = 4_000
 
