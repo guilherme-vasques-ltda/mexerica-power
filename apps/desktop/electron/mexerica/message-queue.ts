@@ -26,7 +26,7 @@ export function reorderQueue(sessionId: string, ids: string[], teamId?: string) 
   })
 }
 
-/** The queue's IPC channels, spread into the app's (channels-app.ts). */
+/** The queue's IPC channels, spread into the app's (agent-channels.ts). */
 export const messageQueueChannels = {
   'agent:mexericaQueueCapabilities': () => readQueueCapabilities(),
   'agent:mexericaReorderQueue': (_e: unknown, sessionId: string, ids: string[], teamId?: string) =>

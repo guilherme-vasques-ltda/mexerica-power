@@ -75,7 +75,7 @@ import { initAutoUpdaterEvents, startUpdatePolling, stopUpdatePolling } from './
 import { initBrowserSessions } from './main/browser-sessions'
 import { initWindowChannels } from './main/window-channels'
 import { installTray } from './main/mexerica/tray.ts'
-import { messageQueueChannels } from './mexerica/message-queue'
+import { mexericaAgentChannels } from './mexerica/agent-channels'
 import { markAppQuitting } from './main/window-session'
 import { focusedAppWindow, restoreWindows, showMainWindow } from './main/windows'
 import * as podExec from './pod-exec'
@@ -270,7 +270,7 @@ app.on('window-all-closed', () => {
 const channels = {
   ...k8sChannels,
   ...appChannels,
-  ...messageQueueChannels,
+  ...mexericaAgentChannels,
   ...localTerminalChannels,
   ...teamChannels,
   ...accountsChannels,
