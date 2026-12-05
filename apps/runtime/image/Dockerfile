@@ -93,6 +93,13 @@ ENV PATH="/opt/nuphos-claude-agent-acp/node_modules/.bin:${PATH}" \
     OPENAB_ADAPTER_VERSION="claude-agent-acp@0.74.0" \
     ENABLE_CLAUDEAI_MCP_SERVERS=false
 
+# Mexerica: the runtime a bot woken by WhatsApp runs in, with only its WhatsApp MCP
+# server (mexerica/whatsapp-profile.mjs). The claude-code stage above stays as it is.
+FROM claude-code AS claude-code-whatsapp
+COPY mexerica/whatsapp-profile.mjs /opt/nuphos-claude-agent-acp/
+RUN node /opt/nuphos-claude-agent-acp/whatsapp-profile.mjs \
+      /opt/nuphos-claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js
+
 FROM common AS codex
 COPY codex-acp/package.json codex-acp/package-lock.json \
      codex-acp/patch-adapter.mjs codex-acp/session-config.mjs codex-acp/steering.mjs \
@@ -278,7 +285,7 @@ COPY openab-config.claude-code.toml openab-config.codex.toml openab-config.grok.
      openab-config.antigravity.toml openab-config.opencode.toml openab-config.hermes.toml \
      openab-config.dsh.toml /tmp/nuphos-config/
 RUN install -d -m 755 /etc/openab \
- && install -m 644 "/tmp/nuphos-config/openab-config.${RUNTIME_PROVIDER}.toml" \
+ && install -m 644 "/tmp/nuphos-config/openab-config.${RUNTIME_PROVIDER%-whatsapp}.toml" \
       /etc/openab/config.toml \
  && rm -rf /tmp/nuphos-config
 
