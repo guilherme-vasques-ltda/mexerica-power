@@ -375,6 +375,43 @@ describe('accounts', () => {
     await accounts.stopAll()
   })
 
+  test('two starts after a revoked session open a single connection', async () => {
+    const { accounts, sockets, memory } = harness()
+
+    await accounts.start('bot_1')
+    memory.fail = true
+    sockets[0]!.fire('connection.update', {
+      connection: 'close',
+      lastDisconnect: { error: { output: { statusCode: 401 } } },
+    })
+    await tick()
+    memory.fail = false
+    await Promise.all([accounts.start('bot_1'), accounts.start('bot_1')])
+    expect(sockets).toHaveLength(2)
+    expect(accounts.list()).toHaveLength(1)
+    await accounts.stopAll()
+  })
+
+  test('after an unlink whose clear failed, a start clears before reusing anything', async () => {
+    const { accounts, sockets, memory } = harness()
+
+    await accounts.start('bot_1')
+    sockets[0]!.fire('connection.update', { connection: 'open' })
+    memory.store.set('creds', 'unlinked')
+    sockets[0]!.logout = async () => {
+      sockets[0]!.loggedOut = true
+      memory.fail = true
+    }
+    await accounts.logout('bot_1')
+    expect(sockets[0]!.loggedOut).toBe(true)
+    expect(memory.store.get('creds')).toBe('unlinked')
+    await expect(accounts.start('bot_1')).rejects.toThrow('vault down')
+    memory.fail = false
+    await accounts.start('bot_1')
+    expect(memory.store.has('creds')).toBe(false)
+    await accounts.stopAll()
+  })
+
   test('writes and clears carry growing sequence numbers', async () => {
     const seen: any[] = []
     const keys = new SessionKeys(

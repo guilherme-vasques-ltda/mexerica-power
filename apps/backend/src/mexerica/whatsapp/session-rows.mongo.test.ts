@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
 
-import { sessionSealKeys } from './session-crypto'
+import { sealSessionValue, sessionSealKeys } from './session-crypto'
 import { mongoSealedRows, whatsappSessionClears, whatsappSessionCollection } from './session-rows'
 import { sealedSessionVault } from './session-vault'
 
@@ -43,6 +43,14 @@ describe.skipIf(!mongoEnabled)('WhatsApp sessions with MongoDB', () => {
     await vault.clear(account, 10)
     expect(await whatsappSessionCollection().countDocuments({ account })).toBe(0)
     await vault.write(account, { creds: 'replaced connection' }, 5)
+    expect(await vault.read(account, ['creds'])).toEqual({ creds: null })
+    await mongoSealedRows().put(
+      account,
+      'creds',
+      sealSessionValue(keys, `mexerica-whatsapp\n${account}\ncreds`, 'stopped halfway'),
+      6,
+    )
+    expect(await whatsappSessionCollection().countDocuments({ account })).toBe(1)
     expect(await vault.read(account, ['creds'])).toEqual({ creds: null })
     expect(await vault.read(`${account}_b`, ['creds'])).toEqual({ creds: 'other' })
   })

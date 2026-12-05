@@ -6,7 +6,8 @@ import type { SealedValue, SessionSealKeys } from './session-crypto'
  * Where the bridge keeps a WhatsApp number's session: sealed values by account and key name.
  * Every write and clear carries a sequence number from its writer; an older write never
  * replaces a newer one, and nothing older than a clear survives it, whatever order the database
- * sees them in (a write from a connection that was replaced can land late).
+ * sees them in (a write from a connection that was replaced can land late). A read skips rows
+ * older than the account's clear mark, so a late write is never served, even before it is undone.
  */
 export type SessionVault = {
   read(account: string, keys: string[]): Promise<Record<string, string | null>>
@@ -49,8 +50,13 @@ export function sealedSessionVault(rows: SealedRows, keys: () => SessionSealKeys
         names.map((name) => [name, null]),
       )
 
-      for (const row of await rows.find(account, names)) {
-        if (!row.value) continue
+      const [found, cleared] = await Promise.all([
+        rows.find(account, names),
+        rows.clearedSeq(account),
+      ])
+
+      for (const row of found) {
+        if (!row.value || row.seq < cleared) continue
         const opened = openSessionValue(sealKeys, context(account, row.key), row.value)
 
         values[row.key] = opened.plaintext
@@ -68,6 +74,8 @@ export function sealedSessionVault(rows: SealedRows, keys: () => SessionSealKeys
     },
     async write(account, values, seq) {
       const sealKeys = keys()
+
+      if ((await rows.clearedSeq(account)) > seq) return
 
       for (const [key, value] of Object.entries(values)) {
         const sealed =

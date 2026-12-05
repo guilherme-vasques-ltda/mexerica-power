@@ -94,6 +94,20 @@ describe('session vault', () => {
     expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: 'paired again' })
   })
 
+  test('a late row left behind by a write that stopped halfway is never read', async () => {
+    const rows = memorySealedRows()
+    const vault = sealedSessionVault(rows, () => sessionSealKeys(keyA))
+
+    await vault.write('bot_a', { creds: 'revoked' }, 10)
+    await vault.clear('bot_a', 40)
+    await vault.write('bot_a', { creds: 'late' }, 35)
+    const late = sealSessionValue(sessionSealKeys(keyA), 'mexerica-whatsapp\nbot_a\ncreds', 'late')
+
+    await rows.put('bot_a', 'creds', late, 35)
+    expect(rows.rows.size).toBe(1)
+    expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: null })
+  })
+
   test('sequence numbers keep growing', () => {
     const first = sessionSeq()
 

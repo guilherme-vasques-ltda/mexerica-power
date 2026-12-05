@@ -12,7 +12,7 @@
 // reconnects from the sealed session without a new QR.
 
 import { randomBytes } from 'node:crypto'
-import { writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -221,9 +221,9 @@ tick();setInterval(tick,2000)
     )
   },
 })
-const urlFile = join(tmpdir(), `mexerica-whatsapp-pilot-${port}.url`)
+const urlFile = join(mkdtempSync(join(tmpdir(), 'mexerica-whatsapp-pilot-')), 'page.url')
 
-writeFileSync(urlFile, `http://127.0.0.1:${port}/${secret}/\n`, { mode: 0o600 })
+writeFileSync(urlFile, `http://127.0.0.1:${port}/${secret}/\n`, { mode: 0o600, flag: 'wx' })
 console.log(`pilot page ready; its address is in ${urlFile}`)
 
 setInterval(() => {

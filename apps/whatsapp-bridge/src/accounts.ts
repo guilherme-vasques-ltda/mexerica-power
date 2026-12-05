@@ -121,10 +121,6 @@ export class Accounts {
     const existing = this.accounts.get(id)
 
     if (existing && !existing.stopped) return { state: existing.state }
-    if (this.pendingClear.has(id)) {
-      await this.keysFor(id).clear()
-      this.pendingClear.delete(id)
-    }
     const account: Account = {
       id,
       state: 'connecting',
@@ -137,6 +133,10 @@ export class Accounts {
 
     this.accounts.set(id, account)
     try {
+      if (this.pendingClear.has(id)) {
+        await this.keysFor(id).clear()
+        this.pendingClear.delete(id)
+      }
       await this.open(account)
     } catch (error) {
       this.halt(account)
@@ -172,10 +172,11 @@ export class Accounts {
     await account.socket?.end(undefined)
   }
 
-  /** Unlinks the device from the phone, then forgets the session on the server. */
   /**
    * Unlinks the device from the phone, then forgets the session on the server. Only an open
    * connection can ask WhatsApp to unlink; otherwise the session stays and the caller may retry.
+   * Once unlinked, the session is forgotten the same way as a revoked one: retried until the
+   * server confirms, and a start of the same number waits for it.
    */
   async logout(id: unknown): Promise<void> {
     const account = this.running(id)
@@ -188,8 +189,9 @@ export class Accounts {
     this.halt(account)
     this.accounts.delete(account.id)
     account.socket = undefined
+    this.pendingClear.add(account.id)
     await socket.end(undefined)
-    await this.keysFor(account.id).clear()
+    await this.clearRevoked(account.id)
     this.setState(account, 'logged-out')
   }
 
