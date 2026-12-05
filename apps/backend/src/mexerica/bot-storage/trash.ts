@@ -68,7 +68,12 @@ export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
 
     return
   }
-  await ctx.provider.remove(file.objectKey)
+  try {
+    await ctx.provider.remove(file.objectKey)
+  } catch (error) {
+    await storageFiles().updateOne({ _id: file._id, purgingAt: at }, { $unset: { purgingAt: '' } })
+    throw error
+  }
   const removed = await storageFiles().findOneAndDelete({
     _id: file._id,
     trashedAt: { $exists: true },
