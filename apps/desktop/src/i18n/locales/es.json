@@ -5217,6 +5217,7 @@
   "Tell this Bot how to work…": "Dile a este Bot cómo trabajar…",
   "Template": "Plantilla",
   "Template labels": "Etiquetas de la plantilla",
+  "Temporary email addresses are not accepted. Use another email address.": "No se aceptan direcciones de correo temporales. Usa otra dirección de correo.",
   "Tenant": "Tenant",
   "Tenant ID": "ID de tenant",
   "Tenant, client, and subscription ids must all be GUIDs": "Los ID de tenant, cliente y suscripción deben ser GUID",

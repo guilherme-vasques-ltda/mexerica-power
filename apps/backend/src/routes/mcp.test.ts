@@ -1,21 +1,29 @@
-import { beforeEach, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { inTokenTeamScope } from '@/lib/identity/token-team-scope'
-import { hashToken } from '@/lib/oauth/tokens'
+import { mcpResourceUrl } from '@/lib/oauth/metadata'
+import { hashToken, signAccessToken } from '@/lib/oauth/tokens'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { FakeCoordinationStore } from '@/lib/test/fake-coordination-store'
 
+const REFUSED_ID = '507f1f77bcf86cd799439012'
 const USER = { id: '507f1f77bcf86cd799439011', email: 'ada@example.com', name: 'Ada' }
 const BOT = 'nup_bot-token'
 const PERSONAL = 'nup_personal-token'
 const BOUND = 'nup_bound-token'
 const store = new FakeCoordinationStore()
+const credentialChecks: { id: string; issuedAt: Date }[] = []
 
 useDb({ db: () => ({ collection: store.collection }) })
 useIdentity({
-  getNuphosUserForCredential: async (id) => (id === USER.id ? USER : null) as never,
+  getNuphosUserForCredential: async (id, issuedAt) => {
+    credentialChecks.push({ id, issuedAt })
+
+    return (id === USER.id ? USER : null) as never
+  },
   // The real list drops teams outside an agent token's scope the same way.
   getMyTeams: async () =>
     [
@@ -105,4 +113,40 @@ test('an unknown or revoked CLI token gets the OAuth challenge', async () => {
 
   expect(response.status).toBe(401)
   expect(response.headers.get('WWW-Authenticate')).toContain('error="invalid_token"')
+})
+
+const oauthToken = (userId: string) =>
+  signAccessToken({
+    userId,
+    clientId: 'client-1',
+    resource: mcpResourceUrl(config.auth.publicBaseUrl),
+    issuer: config.auth.publicBaseUrl,
+    ttlSec: 3600,
+  })
+
+describe('an MCP OAuth token already issued', () => {
+  test('still works for a personal address', async () => {
+    const response = await listTeams(oauthToken(USER.id))
+
+    expect(response.status).toBe(200)
+    expect(await teamIds(response)).toEqual(['t1', 't2'])
+  })
+
+  test('is checked against the moment it was issued, so a revoked session cut-off applies', async () => {
+    const token = oauthToken(USER.id)
+    const issued = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString()) as {
+      iat: number
+    }
+
+    credentialChecks.length = 0
+    await listTeams(token)
+    expect(credentialChecks).toEqual([{ id: USER.id, issuedAt: new Date(issued.iat * 1000) }])
+  })
+
+  test('is refused once the account fails the same check as a session token', async () => {
+    const response = await listTeams(oauthToken(REFUSED_ID))
+
+    expect(response.status).toBe(401)
+    expect(response.headers.get('WWW-Authenticate')).toContain('error="invalid_token"')
+  })
 })

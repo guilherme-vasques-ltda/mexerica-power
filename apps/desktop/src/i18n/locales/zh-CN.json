@@ -5217,6 +5217,7 @@
   "Tell this Bot how to work…": "告诉这个 Bot 该如何工作…",
   "Template": "模板",
   "Template labels": "模板标签",
+  "Temporary email addresses are not accepted. Use another email address.": "不接受临时邮箱地址。请使用其他邮箱地址。",
   "Tenant": "租户",
   "Tenant ID": "租户 ID",
   "Tenant, client, and subscription ids must all be GUIDs": "租户、客户端和订阅 ID 都必须是 GUID",
