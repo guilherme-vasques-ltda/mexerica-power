@@ -25,6 +25,7 @@ import { fail, handleMcpHttpPayload } from '@/lib/mcp/protocol'
 import { mcpResourceUrl } from '@/lib/oauth/metadata'
 import { getClient } from '@/lib/oauth/store'
 import { verifyAccessToken } from '@/lib/oauth/tokens'
+import { hasDisposableAccount } from '@/mexerica/disposable-account'
 import { subscribeMcpSession } from '@/routes/mcp/notifications'
 import { toolsForContext } from '@/routes/mcp/tools'
 
@@ -69,7 +70,7 @@ const requireMcpAuth: MiddlewareHandler<{ Variables: McpVariables }> = async (c,
   const userId = claims?.sub ?? result?.user.id
   const cliToken = result && 'cliToken' in result ? result.cliToken : undefined
 
-  if (!userId || !ObjectId.isValid(userId)) {
+  if (!userId || !ObjectId.isValid(userId) || (claims && (await hasDisposableAccount(userId)))) {
     c.header('WWW-Authenticate', `${challenge}, error="invalid_token"`)
 
     return c.json({ error: 'invalid_token', error_description: 'Invalid or expired token' }, 401)

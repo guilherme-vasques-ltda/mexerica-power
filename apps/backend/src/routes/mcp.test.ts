@@ -1,12 +1,15 @@
-import { beforeEach, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { inTokenTeamScope } from '@/lib/identity/token-team-scope'
-import { hashToken } from '@/lib/oauth/tokens'
+import { mcpResourceUrl } from '@/lib/oauth/metadata'
+import { hashToken, signAccessToken } from '@/lib/oauth/tokens'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { FakeCoordinationStore } from '@/lib/test/fake-coordination-store'
 
+const TEMP_ID = '507f1f77bcf86cd799439012'
 const USER = { id: '507f1f77bcf86cd799439011', email: 'ada@example.com', name: 'Ada' }
 const BOT = 'nup_bot-token'
 const PERSONAL = 'nup_personal-token'
@@ -16,6 +19,8 @@ const store = new FakeCoordinationStore()
 useDb({ db: () => ({ collection: store.collection }) })
 useIdentity({
   getNuphosUserForCredential: async (id) => (id === USER.id ? USER : null) as never,
+  getNuphosUserById: async (id) =>
+    (id === TEMP_ID ? { id, email: 'ana@mailinator.com' } : { ...USER, id }) as never,
   // The real list drops teams outside an agent token's scope the same way.
   getMyTeams: async () =>
     [
@@ -105,4 +110,26 @@ test('an unknown or revoked CLI token gets the OAuth challenge', async () => {
 
   expect(response.status).toBe(401)
   expect(response.headers.get('WWW-Authenticate')).toContain('error="invalid_token"')
+})
+
+const oauthToken = (userId: string) =>
+  signAccessToken({
+    userId,
+    clientId: 'client-1',
+    resource: mcpResourceUrl(config.auth.publicBaseUrl),
+    issuer: config.auth.publicBaseUrl,
+    ttlSec: 3600,
+  })
+
+describe('an MCP OAuth token already issued', () => {
+  test('still works for a personal address', async () => {
+    expect((await listTeams(oauthToken(USER.id))).status).toBe(200)
+  })
+
+  test('is refused once the account is on a temporary address', async () => {
+    const response = await listTeams(oauthToken(TEMP_ID))
+
+    expect(response.status).toBe(401)
+    expect(response.headers.get('WWW-Authenticate')).toContain('error="invalid_token"')
+  })
 })
