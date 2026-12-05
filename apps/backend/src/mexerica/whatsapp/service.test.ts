@@ -294,6 +294,78 @@ describe('WhatsApp service', () => {
     service.stop()
   })
 
+  test('the sweep keeps the number of a deleted bot until its stop pending at the bridge is confirmed', async () => {
+    const { numbers, alive, service } = await setup([{ botId: 'bot_a', state: 'off' }])
+
+    await numbers.update('bot_a', { pendingStop: 0, generation: 1 })
+    alive.delete('bot_a')
+    service.stop()
+    await service.sweep()
+    expect((await numbers.get('bot_a'))?.pendingStop).toBe(0)
+  })
+
+  test('removing the number of a deleted bot retires every older attempt left by a cut pairing', async () => {
+    const { numbers, vault, alive, service } = await setup([{ botId: 'bot_a', state: 'off' }])
+
+    await numbers.update('bot_a', { generation: 2 })
+    for (const generation of [0, 1, 2]) {
+      await vault.write(sessionAccount('bot_a', generation), { creds: 'C' }, 1)
+    }
+    alive.delete('bot_a')
+    await service.sweep()
+    expect(await numbers.get('bot_a')).toBeNull()
+    for (const generation of [0, 1, 2]) {
+      expect(await vault.read(sessionAccount('bot_a', generation), ['creds'])).toEqual({
+        creds: null,
+      })
+    }
+    service.stop()
+  })
+
+  test('a bot id the bridge refuses never clears a key, and a real bot clears all of its own', async () => {
+    const { numbers, vault, alive, service } = await setup([
+      { botId: 'bot_a', state: 'off', generation: 1 },
+      { botId: 'bot_a#1', state: 'connected' },
+      { botId: 'bot_b', state: 'connected', generation: 2 },
+      { botId: 'bot_b#2', state: 'off' },
+    ])
+
+    await vault.write('bot_a#1', { creds: 'A' }, 1)
+    await vault.write('bot_b#2', { creds: 'B' }, 1)
+    alive.delete('bot_a')
+    alive.delete('bot_b#2')
+    await service.sweep()
+    expect(await numbers.get('bot_a')).toBeNull()
+    expect(await numbers.get('bot_b#2')).toBeNull()
+    // Only bot_a could have written its attempt 1; the record named like it never had a session.
+    expect(await vault.read('bot_a#1', ['creds'])).toEqual({ creds: null })
+    expect(await vault.read('bot_b#2', ['creds'])).toEqual({ creds: 'B' })
+    service.stop()
+  })
+
+  test('a record whose bot id the bridge refused retires without it, leaving the real bot alone', async () => {
+    const { bridge, numbers, vault, alive, service } = await setup([
+      { botId: 'bot_c', state: 'connected', generation: 1 },
+      {
+        botId: 'bot_c#1',
+        state: 'pairing',
+        pairingUntil: new Date('2026-12-05T12:05:00Z'),
+        pendingStop: 0,
+      },
+    ])
+
+    await vault.write('bot_c#1', { creds: 'C' }, 1)
+    alive.delete('bot_c#1')
+    await service.sweep()
+    expect(await numbers.get('bot_c#1')).toBeNull()
+    expect(
+      bridge.sent.filter((f) => f.p?.account === 'bot_c#1' && f.m === 'account.logout'),
+    ).toEqual([])
+    expect(await vault.read('bot_c#1', ['creds'])).toEqual({ creds: 'C' })
+    expect((await numbers.get('bot_c'))?.state).toBe('connected')
+    service.stop()
+  })
+
   test('replaced by another connection (440): the session stays and the number waits to reconnect', async () => {
     const { bridge, numbers, vault, service } = await setup([
       { botId: 'bot_a', state: 'connected' },

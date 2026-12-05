@@ -31,12 +31,14 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>
       ipcRenderer.invoke('atlas:chatConnectAnswer', teamId, answer),
     mexericaChatSettingsCapabilities: () => ipcRenderer.invoke('mexerica:chatSettingsCapabilities'),
-    mexericaSettingProposal: (id: string) => ipcRenderer.invoke('mexerica:settingProposal', id),
+    mexericaSettingProposal: (id: string, locale?: string) =>
+      ipcRenderer.invoke('mexerica:settingProposal', id, locale),
     mexericaDecideSettingProposal: (
       id: string,
       decision: 'approve' | 'refuse',
       card: ChatSettingsDecision,
-    ) => ipcRenderer.invoke('mexerica:decideSettingProposal', id, decision, card),
+      locale?: string,
+    ) => ipcRenderer.invoke('mexerica:decideSettingProposal', id, decision, card, locale),
     atlasBindCatalogProject: (teamId: string, id: string, project: CatalogProject) =>
       ipcRenderer.invoke('atlas:bindCatalogProject', teamId, id, project),
     atlasCatalogConnectionAsNew: (state: string) =>
@@ -119,5 +121,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaBotReactions: () => ipcRenderer.invoke('agent:mexericaBotReactions'),
     mexericaSetBotReactions: (on: boolean) =>
       ipcRenderer.invoke('agent:mexericaSetBotReactions', on),
+    mexericaDeviceAppsCapabilities: () =>
+      ipcRenderer.invoke('agent:mexericaDeviceAppsCapabilities'),
   }
 }

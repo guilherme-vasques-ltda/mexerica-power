@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_tool_using_plugins">Menggunakan Mexerica Plugins</string>
+    <string name="mexerica_tool_using_connected_app">Menggunakan aplikasi yang terhubung</string>
+    <string name="mexerica_tool_reading_file">Membaca file</string>
+    <string name="mexerica_tool_editing_file">Mengedit file</string>
+    <string name="mexerica_tool_running_command">Menjalankan perintah</string>
+    <string name="mexerica_tool_searching_files">Mencari di file</string>
+    <string name="mexerica_tool_opening_page">Membuka halaman web</string>
+    <string name="mexerica_tool_searching_web">Mencari di web</string>
+    <string name="mexerica_tool_running_subtask">Menjalankan subtugas</string>
+    <string name="mexerica_tool_updating_todos">Memperbarui daftar tugas</string>
+    <string name="mexerica_tool_using_tool">Menggunakan alat</string>
+</resources>

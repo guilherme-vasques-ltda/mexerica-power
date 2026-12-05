@@ -534,15 +534,17 @@ struct ConversationView: View {
         switch row {
         case .timestamp(_, let date):
             TimestampLabel(date: date)
-        case .user(_, _, let text, let images, let sender, let transfers):
+        case .user(_, let messageId, let text, let images, let sender, let transfers):
             UserBubble(text: text, images: images, sender: sender, transfers: transfers, session: session)
-        case .assistantText(let id, _, let text, let streaming):
+                .mexericaReactions(session: session, messageId: messageId, trailing: true)
+        case .assistantText(let id, let messageId, let text, let streaming):
             VStack(alignment: .leading, spacing: 2) {
                 AssistantMarkdown(text: text, streaming: streaming, onLink: open(link:),
                                   resolveTransfer: { try await session.transferGroup($0) })
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !streaming { ReadAloudButton(id: id, text: text) }
             }
+            .mexericaReactions(session: session, messageId: messageId, textRow: id, shown: !streaming)
         case .reasoning(_, let part):
             ReasoningTile(part: part)
         case .tool(_, let messageId, let part, let canDecide):

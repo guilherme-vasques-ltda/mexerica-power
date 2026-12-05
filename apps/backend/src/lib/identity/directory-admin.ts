@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId as MongoObjectId } from 'mongodb'
 
 import { getLastActiveByTeam, getLastActiveByUser } from '@/lib/agent/db/admin'
 import { escapeRegExp, mapTeam, mapUser, teams, users } from '@/lib/identity/shared'
 import { getMyTeams } from '@/lib/identity/teams'
+import { revokeComposioOnTeamDeletion } from '@/mexerica/composio-departures'
 
 import type { NuphosTeam, NuphosTeamRole, NuphosUser } from '@/lib/identity/types'
 
@@ -233,6 +235,8 @@ export async function deleteTeamForAdmin(teamId: string): Promise<DeleteTeamForA
     { _id: teamObjectId, deletedAt: { $exists: false } },
     { $set: { deletedAt: new Date(), updatedAt: new Date() } },
   )
+
+  if (result.modifiedCount > 0) await revokeComposioOnTeamDeletion(teamId)
 
   return result.modifiedCount > 0 ? 'deleted' : 'team_not_found'
 }

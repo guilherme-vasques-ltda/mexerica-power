@@ -39,6 +39,7 @@
     <string name="shell_sign_in_expired">Este login expirou. Entre de novo.</string>
     <string name="shell_back_to_sign_in">Voltar para o login</string>
     <string name="shell_email_invalid">Digite um endereço de e-mail válido.</string>
+    <string name="shell_email_disposable">Endereços de e-mail temporários não são aceitos. Use outro endereço de e-mail.</string>
     <string name="shell_email_too_many_codes">Muitos códigos solicitados. Aguarde e tente mais tarde.</string>
     <string name="shell_email_send_failed">Não foi possível enviar o código. Verifique sua conexão e tente de novo.</string>
     <string name="shell_email_delivery_unconfirmed">Não foi possível confirmar a entrega. Aguarde antes de tentar de novo.</string>

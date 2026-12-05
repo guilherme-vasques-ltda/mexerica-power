@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
+import { DISPOSABLE_EMAIL_CODE } from '@/mexerica/disposable-email'
 import { escapeHtml, isLoopbackHost } from '@/routes/oauth/shared'
 
 import type { AuthorizeParams } from '@/routes/oauth/authorize-validate'
@@ -82,7 +83,8 @@ export function consentPage(
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email }),
         })
-        btn.textContent = r.ok ? ${JSON.stringify(browserCopy.oauth.sent)} : ${JSON.stringify(browserCopy.oauth.retry)}
+        const refused = !r.ok && (await r.json().catch(() => null))?.error === ${JSON.stringify(DISPOSABLE_EMAIL_CODE)}
+        btn.textContent = r.ok ? ${JSON.stringify(browserCopy.oauth.sent)} : refused ? ${JSON.stringify(browserCopy.oauth.disposable)} : ${JSON.stringify(browserCopy.oauth.retry)}
       } catch { btn.textContent = ${JSON.stringify(browserCopy.oauth.retry)} }
       finally { setTimeout(() => { btn.disabled = false }, 1500) }
     })

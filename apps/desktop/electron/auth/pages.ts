@@ -88,6 +88,8 @@ export function errorPage(message: string): string {
  */
 const CALLBACK_ERROR_COPY: Record<string, string> = {
   access_denied: 'Sign-in was cancelled.',
+  disposable_email_not_allowed:
+    'Temporary email addresses are not accepted. Use another email address.',
   invalid_request: 'Sign-in did not complete. Please try again.',
   server_error: brandText('Nuphos could not complete the sign-in. Please try again.'),
   temporarily_unavailable: brandText('Nuphos took too long to answer. Please try again.'),

@@ -1,0 +1,165 @@
+// What WhatsApp by bot keeps for a team and for a person, for the registry (MEP-183).
+import { agentConversations } from '@/lib/agent/db/shared'
+
+import { inboxContacts, inboxes, inboxMessages } from '../whatsapp/inbox-docs'
+import { whatsappNumberCollection } from '../whatsapp/numbers'
+import { whatsappSessionCollection } from '../whatsapp/session-rows'
+import { sessionAccount, vaultBot } from '../whatsapp/session-vault'
+
+import { sameTeam } from './sign-in-erasure'
+
+import type { TeamDataEntry } from './registry'
+
+type NumberFilter = { teamId: RegExp } | { ownerId: string }
+const STILL_SIGNED_IN = 'A WhatsApp number is still signed in; its sweep signs it out first'
+
+/**
+ * A number still signed in waits for WhatsApp's own sweep, which signs it out at the bridge once
+ * its bot or owner is gone, deletes its session and leaves only a retired mark. Until the bridge
+ * confirms, the erasure stays pending.
+ */
+async function signedOut(filter: NumberFilter) {
+  const live = await whatsappNumberCollection().findOne(
+    { ...filter, retired: { $ne: true } },
+    { projection: { _id: 1 } },
+  )
+
+  if (live) throw new Error(STILL_SIGNED_IN)
+}
+
+type Owner = { teamId: RegExp } | { userId: string }
+
+/**
+ * The bots of a team or a person: a bot is theirs when its conversation (unique by id) is. Only a
+ * bot id the bridge accepts ever had a session or an inbox, so no other is read.
+ */
+async function botsOf(owner: Owner) {
+  return (
+    await agentConversations()
+      .find(owner, { projection: { sessionId: 1 } })
+      .toArray()
+  )
+    .map((row) => row.sessionId)
+    .filter(vaultBot)
+}
+
+/** Session rows left by any pairing attempt of these bots, counted by each one's retired mark. */
+async function eraseSessionsOf(owner: Owner) {
+  const bots = await botsOf(owner)
+
+  for (let at = 0; at < bots.length; at += 100) {
+    const marks = await whatsappNumberCollection()
+      .find(
+        { _id: { $in: bots.slice(at, at + 100) } },
+        { projection: { generation: 1, retired: 1 } },
+      )
+      .toArray()
+
+    if (marks.some((mark) => !mark.retired)) throw new Error(STILL_SIGNED_IN)
+    await whatsappSessionCollection().deleteMany({
+      account: {
+        $in: marks.flatMap((mark) =>
+          Array.from({ length: (mark.generation ?? 0) + 1 }, (_, attempt) =>
+            sessionAccount(mark._id, attempt),
+          ),
+        ),
+      },
+    })
+  }
+}
+
+/** Every inbox of these bots, with its contacts and messages, once no number of theirs is live. */
+async function eraseInboxesOf(owner: Owner) {
+  const bots = await botsOf(owner)
+
+  for (let at = 0; at < bots.length; at += 100) {
+    const botId = { $in: bots.slice(at, at + 100) }
+
+    if (await whatsappNumberCollection().findOne({ _id: botId, retired: { $ne: true } })) {
+      throw new Error(STILL_SIGNED_IN)
+    }
+    await inboxMessages().deleteMany({ botId })
+    await inboxContacts().deleteMany({ botId })
+    await inboxes().deleteMany({ botId })
+  }
+}
+
+const eraseTeamSessions = async (teamId: string) => {
+  await signedOut({ teamId: sameTeam(teamId) })
+  await eraseSessionsOf({ teamId: sameTeam(teamId) })
+}
+const eraseAccountSessions = async (userId: string) => {
+  await signedOut({ ownerId: userId })
+  await eraseSessionsOf({ userId })
+}
+const eraseTeamInboxes = async (teamId: string) => {
+  await signedOut({ teamId: sameTeam(teamId) })
+  await eraseInboxesOf({ teamId: sameTeam(teamId) })
+}
+const eraseAccountInboxes = async (userId: string) => {
+  await signedOut({ ownerId: userId })
+  await eraseInboxesOf({ userId })
+}
+
+const RETIRED =
+  'A retired mark holds only a bot id and a counter, and refuses any later write to that sign-in'
+
+export const WHATSAPP_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: 'mexerica_whatsapp_numbers',
+    holds: "Each bot's WhatsApp number, its state and settings",
+    exported: false,
+    why: 'A sign-in to WhatsApp is a credential',
+    eraseTeam: (teamId) => signedOut({ teamId: sameTeam(teamId) }),
+    // The number is the phone of the person who paired it.
+    eraseAccount: (userId) => signedOut({ ownerId: userId }),
+    keptBecause: RETIRED,
+  },
+  {
+    collection: 'mexerica_whatsapp_sessions',
+    holds: "The sealed keys of each bot's WhatsApp sign-in",
+    exported: false,
+    why: 'A sign-in to WhatsApp is a credential',
+    eraseTeam: eraseTeamSessions,
+    eraseAccount: eraseAccountSessions,
+  },
+  {
+    collection: 'mexerica_whatsapp_session_clears',
+    holds: "When each bot's WhatsApp sign-in was last cleared",
+    exported: false,
+    why: 'A record of the sign-in, not of the team',
+    keptBecause: RETIRED,
+  },
+  {
+    collection: 'mexerica_whatsapp_inboxes',
+    holds: "Each bot's WhatsApp inbox and its sealed key",
+    exported: false,
+    why: 'Messages and contacts of a WhatsApp number are personal data of people outside the team',
+    eraseTeam: eraseTeamInboxes,
+    eraseAccount: eraseAccountInboxes,
+  },
+  {
+    collection: 'mexerica_whatsapp_contacts',
+    holds: "The sealed names and numbers a bot's WhatsApp talks with",
+    exported: false,
+    why: 'Messages and contacts of a WhatsApp number are personal data of people outside the team',
+    eraseTeam: eraseTeamInboxes,
+    eraseAccount: eraseAccountInboxes,
+  },
+  {
+    collection: 'mexerica_whatsapp_messages',
+    holds: 'The sealed WhatsApp messages a bot received and sent',
+    exported: false,
+    why: 'Messages and contacts of a WhatsApp number are personal data of people outside the team',
+    eraseTeam: eraseTeamInboxes,
+    eraseAccount: eraseAccountInboxes,
+  },
+  {
+    collection: 'mexerica_whatsapp_inbox_floors',
+    holds: "The lowest generation a bot's WhatsApp inbox may still belong to",
+    exported: false,
+    why: 'A record of the sign-in, not of the team',
+    keptBecause:
+      'It holds only a bot id and a counter, and refuses any later inbox of a removed sign-in',
+  },
+]

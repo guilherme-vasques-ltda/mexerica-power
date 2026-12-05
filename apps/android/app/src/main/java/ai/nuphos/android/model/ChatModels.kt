@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 import ai.nuphos.android.R
@@ -25,6 +26,7 @@ data class ChatMessage(
     val turnOrigin: String? = null,
     val stoppedByUser: Boolean? = null,
     val feedback: String? = null,
+    val reactions: List<ai.nuphos.android.mexerica.reactions.MessageReaction>? = null,
     /** Holds the place of a message that couldn't be read. It's never shown or sent, and never comes from the wire. */
     val isUnreadable: Boolean = false,
 ) {
@@ -128,6 +130,7 @@ object ChatMessageSerializer : KSerializer<ChatMessage> {
             turnOrigin = json["turnOrigin"]?.stringValue,
             stoppedByUser = json["stoppedByUser"]?.boolValue,
             feedback = json["feedback"]?.stringValue,
+            reactions = ai.nuphos.android.mexerica.reactions.MessageReactions.decode(json["reactions"]),
         )
     }
 }
@@ -202,13 +205,14 @@ sealed class ChatPart {
         @Transient
         val displayLabel: String
             get() {
-                title?.takeIf { it.isNotEmpty() }?.let { return it }
+                ai.nuphos.android.mexerica.ChatSettingsContract.toolLabel(toolName)?.let { return Words(it) }
+                title?.let { ai.nuphos.android.mexerica.MexericaToolLabels.shown(it, toolName) }?.let { return it }
                 val keys = listOf("label", "title", "description", "name", "query", "url", "path", "filePath", "file_path", "pattern", "command")
                 for (key in keys) {
                     val v = input?.get(key)?.stringValue
-                    if (!v.isNullOrEmpty()) return v
+                    if (!v.isNullOrEmpty()) ai.nuphos.android.mexerica.MexericaToolLabels.shownInput(key, v, toolName)?.let { return it }
                 }
-                return toolName
+                return ai.nuphos.android.mexerica.MexericaToolLabels.label(toolName)
             }
 
         /**

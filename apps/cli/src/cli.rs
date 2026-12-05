@@ -362,7 +362,7 @@ pub async fn exec(
                     continue;
                 }
                 if kind == "error" {
-                    error = frame["errorText"].as_str().map(String::from);
+                    error = frame["errorText"].as_str().map(crate::render::branded);
                     continue;
                 }
                 let i = *assistant.get_or_insert_with(|| {
@@ -454,11 +454,11 @@ fn tool_line(part: &Value) -> String {
         "output-denied" => "⊘",
         _ => "✗",
     };
-    let title = part["title"].as_str().unwrap_or_else(|| tx::tool_name(part));
+    let title = crate::render::branded(&crate::render::tool_label(part["title"].as_str().unwrap_or_else(|| tx::tool_name(part))));
     let command = part["input"]["command"].as_str().and_then(|c| c.lines().next()).unwrap_or_default();
     let mut line = clean(&format!("{mark} {title}  {command}"));
     if let Some(error) = part["errorText"].as_str() {
-        line.push_str(&format!("\n  └ {}", clean(error)));
+        line.push_str(&format!("\n  └ {}", clean(&if crate::render::is_internal_tool(tx::tool_name(part)) { crate::render::branded(error) } else { error.to_string() })));
     }
     line
 }

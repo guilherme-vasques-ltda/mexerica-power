@@ -82,7 +82,7 @@ export type StorageFile = {
   updatedAt: Date
 }
 
-export type StorageConnectionService = 'r2' | 'aws' | 'b2' | 'bunny' | 's3'
+export type StorageConnectionService = 'r2' | 'aws' | 'b2' | 'bunny' | 'mamute' | 's3'
 
 /** A person's or team's own bucket. The secret is sealed and never leaves the server. */
 export type StorageConnection = {

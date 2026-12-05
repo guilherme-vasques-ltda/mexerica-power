@@ -38,6 +38,7 @@
     <string name="shell_sign_in_expired">此次登录已过期。请重新登录。</string>
     <string name="shell_back_to_sign_in">返回登录</string>
     <string name="shell_email_invalid">请输入有效的邮箱地址。</string>
+    <string name="shell_email_disposable">不接受临时邮箱地址。请使用其他邮箱地址。</string>
     <string name="shell_email_too_many_codes">请求验证码的次数过多。请稍后再试。</string>
     <string name="shell_email_send_failed">无法发送验证码。请检查网络连接后重试。</string>
     <string name="shell_email_delivery_unconfirmed">无法确认是否已送达。请稍候再试。</string>

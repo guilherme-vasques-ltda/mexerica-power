@@ -17,6 +17,7 @@ import type {
   ConnectionRenameChange,
   NamedConnection,
 } from './connection-names'
+import type { DeviceAppsCapabilities } from './device-apps/contract'
 import type { BotStorageResult } from './files/client'
 import type { BotStorageOp, StorageCapabilities, StorageQuota } from './files/contract'
 import type { QueueCapabilities } from './queue/contract'
@@ -40,11 +41,12 @@ export type MexericaWindowApi = {
   atlasRequestCatalogSetup(teamId: string, toolkit: string): Promise<void>
   atlasChatConnectAnswer(teamId: string, answer: ChatConnectAnswer): Promise<ChatConnectAnswered>
   mexericaChatSettingsCapabilities(): Promise<ChatSettingsCapabilities>
-  mexericaSettingProposal(id: string): Promise<SettingProposal>
+  mexericaSettingProposal(id: string, locale?: string): Promise<SettingProposal>
   mexericaDecideSettingProposal(
     id: string,
     decision: 'approve' | 'refuse',
     card: ChatSettingsDecision,
+    locale?: string,
   ): Promise<SettingProposal>
   atlasBindCatalogProject(teamId: string, id: string, project: CatalogProject): Promise<void>
   atlasCatalogConnectionAsNew(state: string): Promise<CatalogConnectionResult>
@@ -124,4 +126,5 @@ export type MexericaWindowApi = {
   mexericaReactionCapabilities(): Promise<ReactionCapabilities>
   mexericaBotReactions(): Promise<BotReactionsPreference>
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
+  mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>
 }

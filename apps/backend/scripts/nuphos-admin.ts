@@ -12,7 +12,6 @@ import { config } from '@/config'
 import { boxBackendUrl } from '@/lib/agent/devices/box-instabox-client'
 import { issueDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
 import { closeDb, connectDb } from '@/lib/db'
-import { issueEmailOtpCode } from '@/lib/email-otp'
 import {
   createTeamForUser,
   getMyTeams,
@@ -26,6 +25,7 @@ import {
   privateJoinCommand,
   publishedCliInstaller,
 } from '@/mexerica/join-command'
+import { issueOperatorSignInCode } from '@/mexerica/operator-sign-in-code'
 
 const USAGE = `usage:
   nuphos-admin bootstrap --email <email> --team <name>
@@ -54,7 +54,7 @@ function need(name: string): string {
 }
 
 async function signInCode(email: string): Promise<string> {
-  return `Sign-in code for ${email} (valid 10 minutes): ${await issueEmailOtpCode(email)}
+  return `Sign-in code for ${email} (valid 10 minutes): ${await issueOperatorSignInCode(email)}
 In Nuphos Desktop choose "Continue with email", enter ${email}, then this code.`
 }
 

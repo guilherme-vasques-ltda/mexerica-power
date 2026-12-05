@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import * as k8s from '../k8s'
 
 import { logLocalTool, normalizeToolError } from './local-exec'
@@ -47,7 +48,7 @@ export async function executeClientTool(args: {
       typeof input.localPort === 'number' && Number.isInteger(input.localPort) ? input.localPort : 0
 
     if (!context || !namespace || !targetKind || !targetName || !targetPort) {
-      return { ok: false, error: 'port_forward_start: missing or invalid context/namespace/target' }
+      return { ok: false, error: 'Port forward: missing or invalid context/namespace/target' }
     }
     try {
       const info =
@@ -64,7 +65,7 @@ export async function executeClientTool(args: {
   if (toolName === 'port_forward_stop') {
     const id = typeof input.id === 'string' ? input.id : null
 
-    if (!id) return { ok: false, error: 'port_forward_stop: missing id' }
+    if (!id) return { ok: false, error: 'Port forward: missing id' }
     try {
       const exists = k8s.listPortForwards().some((f) => f.id === id)
 

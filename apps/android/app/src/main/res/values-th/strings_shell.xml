@@ -38,6 +38,7 @@
     <string name="shell_sign_in_expired">การลงชื่อเข้าใช้นี้หมดอายุแล้ว โปรดลงชื่อเข้าใช้อีกครั้ง</string>
     <string name="shell_back_to_sign_in">กลับไปที่การลงชื่อเข้าใช้</string>
     <string name="shell_email_invalid">กรอกที่อยู่อีเมลที่ถูกต้อง</string>
+    <string name="shell_email_disposable">ไม่รองรับที่อยู่อีเมลชั่วคราว โปรดใช้ที่อยู่อีเมลอื่น</string>
     <string name="shell_email_too_many_codes">ขอรหัสบ่อยเกินไป โปรดรอแล้วลองอีกครั้งในภายหลัง</string>
     <string name="shell_email_send_failed">ส่งรหัสไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
     <string name="shell_email_delivery_unconfirmed">ยืนยันการส่งไม่ได้ โปรดรอก่อนลองอีกครั้ง</string>

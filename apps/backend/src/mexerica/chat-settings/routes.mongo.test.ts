@@ -188,6 +188,27 @@ describe.skipIf(!mongoEnabled)('settings changed from the chat, through the real
     await store.finish(second, 'failed', { status: 0 }, new Date())
   })
 
+  test('an expiry is taken once, never over a running change, and an untold one reopens', async () => {
+    const id = await propose('Name F', 'card-9')
+    const late = new Date(Date.now() + 24 * 60 * 60 * 1000)
+
+    expect(await store.expire(id, new Date())).toBe(false)
+    expect(await store.expire(id, late)).toBe(true)
+    expect(await store.expire(id, late)).toBe(false)
+    await store.reopen(id)
+    expect(await store.get(id)).toMatchObject({ status: 'open' })
+    expect((await store.get(id))?.result).toBeUndefined()
+
+    const running = await propose('Name G', 'card-10')
+
+    await store.claim(running, { userId: alice, requestId: 'card-10' }, 'executing', new Date())
+    expect(await store.expire(running, late)).toBe(false)
+    await store.reopen(running)
+    expect(await store.get(running)).toMatchObject({ status: 'open' })
+    expect((await store.get(running))?.decidedBy).toBeUndefined()
+    await store.finish(running, 'failed', { status: 0 }, new Date())
+  })
+
   test('another conversation of the same person cannot withdraw the card', async () => {
     const id = await propose('Name E', 'card-8')
 

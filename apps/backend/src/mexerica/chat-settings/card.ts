@@ -8,10 +8,10 @@ import { mongoProposalStore } from './store'
 import { settingScope, settingScopeProblem } from './tools'
 
 import type { ProposalStore } from './store'
+import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 export { chatSettingsOf, chatSettingsRequest } from './request'
 export type { ChatSettingsRequest } from './request'
-import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 type Flags = { mexericaChatSettings?: boolean }
 
