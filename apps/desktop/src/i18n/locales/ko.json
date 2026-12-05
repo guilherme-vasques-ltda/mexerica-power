@@ -5914,6 +5914,7 @@
   "You can also add runtimes to it, rename it and choose who uses it.": "런타임을 추가하고, 이름을 바꾸고, 사용할 사람을 선택할 수도 있습니다.",
   "You can change it after they join.": "가입 후에 변경할 수 있습니다.",
   "You can change its face and name anytime.": "얼굴과 이름은 언제든 바꿀 수 있습니다.",
+  "You can choose up to {count} Bots.": "Bot은 최대 {count}개까지 선택할 수 있습니다.",
   "You can close this and sign in from its card once it is running.": "실행되면 이 창을 닫고 카드에서 로그인할 수 있습니다.",
   "You can connect more runtimes later on the Runtimes page.": "나중에 런타임 페이지에서 더 많은 런타임을 연결할 수 있습니다.",
   "You can execute": "실행할 수 있음",

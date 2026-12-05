@@ -9,6 +9,7 @@ import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { teamMcpServersRoutes } from '@/routes/team-mcp-servers'
 
 import { answerChatConnect, defaultChatAnswerDeps } from './chat-connect-answer'
+import { mcpServerSelectedForBot } from './chat-connect-mcp-select'
 import { managedConnections } from './connection-policy-routes'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
 
@@ -126,6 +127,9 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
       expect(
         (await agentConversations().findOne({ sessionId }))?.credentialAccess?.mcpServerIds,
       ).toEqual([id])
+      expect(
+        await mcpServerSelectedForBot({ botId: sessionId, serverId: id, userId, teamId }),
+      ).toBe(true)
       for (const seen of [
         createdRaw,
         JSON.stringify(listed),

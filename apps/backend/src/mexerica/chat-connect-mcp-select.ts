@@ -35,3 +35,24 @@ export async function selectMcpServerForBot(args: {
 
   return true
 }
+
+export async function mcpServerSelectedForBot(args: {
+  botId: string
+  serverId: string
+  userId: string
+  teamId: string
+}): Promise<boolean> {
+  const found = await agentConversations().findOne(
+    withTeamScope(
+      {
+        sessionId: args.botId,
+        userId: args.userId,
+        'credentialAccess.mcpServerIds': args.serverId,
+      },
+      args.teamId,
+    ),
+    { projection: { _id: 1 } },
+  )
+
+  return found !== null
+}

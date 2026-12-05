@@ -27,6 +27,14 @@ export function finished(result: FinishResult): { bots: number; forThisBot: bool
 
     return null
   }
+  if ('tooManyBots' in result) {
+    toast.error(
+      t('Could not finish connecting'),
+      t('You can choose up to {count} Bots.', { count: result.tooManyBots }),
+    )
+
+    return null
+  }
   if ('saved' in result) {
     toast.error(
       t('Could not finish connecting'),

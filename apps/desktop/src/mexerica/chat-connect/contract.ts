@@ -17,6 +17,9 @@ export type ChatConnectAnswered = { connection: string; bots: string[]; forThisB
 const SLUG = /^[a-z0-9_-]{1,100}$/u
 const KEY = /^(?:composio:[0-9a-f]{24}|mcp:[0-9a-f]{24}(?::[0-9a-f]{64})?)$/u
 
+/** The most Bots one answer names, as the server accepts it. */
+export const MAX_CARD_BOTS = 20
+
 /** The first card version the app answers itself: the server checks and publishes the answer. */
 export const CHAT_CONNECT_VERSION = 2
 

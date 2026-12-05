@@ -1,7 +1,7 @@
 import { api } from '../../api'
 import { catalogNameService } from '../composio/contract'
 
-import { catalogConnectionKey } from './contract'
+import { MAX_CARD_BOTS, catalogConnectionKey } from './contract'
 
 import type { CatalogConnection } from '../composio/contract'
 import type { ConnectionEffect } from '../connection-policy-contract'
@@ -14,6 +14,7 @@ import type { ConnectionEffect } from '../connection-policy-contract'
 export type FinishResult =
   | { answered: Awaited<ReturnType<typeof api.atlasChatConnectAnswer>> }
   | { refused: true }
+  | { tooManyBots: number }
   | { saved: number }
 
 export async function finish(args: {
@@ -58,6 +59,9 @@ export async function enableAndAnswer(args: {
   beforeWrites?: () => Promise<void>
 }): Promise<FinishResult> {
   const { teamId, key } = args
+
+  // The server names at most this many Bots: refuse before any is read or enabled.
+  if (new Set(args.botIds).size > MAX_CARD_BOTS) return { tooManyBots: MAX_CARD_BOTS }
   const writes = await Promise.all(
     args.botIds.map(async (botId) => {
       const entry = (await api.atlasConnectionPolicies(teamId, botId))?.connections.find(

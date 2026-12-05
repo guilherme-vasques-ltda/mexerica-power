@@ -111,6 +111,9 @@ function setup(
     conv?: AgentConversation | null
     policies?: Record<string, ConnectionPolicy['mode'] | 'selected-none'>
     on?: boolean
+    /** Bots whose selection already has the MCP server, and Bots gone before it is written. */
+    hasServer?: string[]
+    gone?: string[]
   } = {},
 ) {
   const answered: { text: string; requestId: string }[] = []
@@ -155,10 +158,12 @@ function setup(
         botOf: () => Promise.resolve(thisBot),
         selectMcpServer: ({ botId, serverId, userId, teamId: team }) => {
           if (userId !== owner.id || team !== teamId) return Promise.reject(new Error('wrong'))
+          if (opts.gone?.includes(botId)) return Promise.resolve(false)
           selected.push(`${botId}|${serverId}`)
 
           return Promise.resolve(true)
         },
+        mcpServerSelected: ({ botId }) => Promise.resolve(opts.hasServer?.includes(botId) ?? false),
         publish: ({ requestId, text, userId, teamId: team }) => {
           if (userId !== owner.id || team !== teamId) return Promise.reject(new Error('wrong'))
           answered.push({ text, requestId })
@@ -341,17 +346,37 @@ test('without the answer route loaded the server answers nothing, and it answers
   setChatConnectPublisher(null)
 })
 
-test('an MCP server answered for the card is added to the selection of each Bot enabled, only', async () => {
-  const { post, selected } = setup({
-    conv: conversation({}),
-    policies: { [`${thisBot}|${mcp}`]: 'all', [`${otherBot}|${mcp}`]: 'all' },
-  })
+test('an MCP server is added only to the Bots the person named; one left out is never changed', async () => {
+  const policies = { [`${thisBot}|${mcp}`]: 'all', [`${otherBot}|${mcp}`]: 'all' } as const
+  const left = setup({ conv: conversation({}), policies })
+  const response = await left.post({ connection: mcp, botIds: [otherBot] })
 
-  expect((await post({ connection: mcp, botIds: [otherBot] })).status).toBe(200)
-  expect(selected).toEqual([
-    `${otherBot}|64b5f1c2e4b0a1d2c3e4f5c3`,
-    `${thisBot}|64b5f1c2e4b0a1d2c3e4f5c3`,
-  ])
+  expect(response.status).toBe(200)
+  // This chat's Bot has the permission but not the server selected: not told it may use it.
+  expect(await response.json()).toEqual({ connection: mcp, bots: [otherBot], forThisBot: false })
+  expect(left.selected).toEqual([`${otherBot}|64b5f1c2e4b0a1d2c3e4f5c3`])
+  expect(left.answered.at(-1)!.text).toContain('It is not enabled for you')
+  const using = setup({ conv: conversation({}), policies, hasServer: [thisBot] })
+
+  expect(await (await using.post({ connection: mcp, botIds: [otherBot] })).json()).toEqual({
+    connection: mcp,
+    bots: [otherBot, thisBot],
+    forThisBot: true,
+  })
+  expect(using.selected).toEqual([`${otherBot}|64b5f1c2e4b0a1d2c3e4f5c3`])
+})
+
+test('a Bot gone before its selection is written is not confirmed, and the card stays open', async () => {
+  const { post, answered } = setup({
+    conv: conversation({}),
+    policies: { [`${otherBot}|${mcp}`]: 'all' },
+    gone: [otherBot],
+  })
+  const response = await post({ connection: mcp, botIds: [otherBot] })
+
+  expect(response.status).toBe(400)
+  expect(await response.json()).toMatchObject({ error: { code: 'chat_connect_bot_not_enabled' } })
+  expect(answered).toHaveLength(0)
 })
 
 test('a refused MCP answer, or a Plugins connection, selects no MCP server', async () => {

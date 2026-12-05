@@ -6,7 +6,7 @@ import { AppError } from '@/lib/errors'
 
 import { PLUGINS_BRAND_NAME } from './brand'
 import { chatConnectOf } from './chat-connect'
-import { selectMcpServerForBot } from './chat-connect-mcp-select'
+import { mcpServerSelectedForBot, selectMcpServerForBot } from './chat-connect-mcp-select'
 import { policyGrantsAny } from './connection-policy'
 
 import type { ManagedConnection } from './connection-policy-routes'
@@ -34,6 +34,13 @@ export type ChatAnswerDeps = {
   botOf(conversation: AgentConversation): Promise<string>
   /** Adds a team MCP server to the selection of a Bot the person enabled it for. */
   selectMcpServer(args: {
+    botId: string
+    serverId: string
+    userId: string
+    teamId: string
+  }): Promise<boolean>
+  /** Whether a Bot's selection already has this team MCP server. */
+  mcpServerSelected(args: {
     botId: string
     serverId: string
     userId: string
@@ -118,13 +125,22 @@ export async function answerChatConnect(
       })
   }
   const thisBot = await deps.botOf(conversation)
-  const forThisBot = named.includes(thisBot) || (await enabled(thisBot))
+  const serverId = connection.source === 'mcp' ? connection.connection.split(':')[1]! : null
+  // A Bot left out is only reported, never changed: an MCP server also takes its current selection.
+  const usesAlready = async () =>
+    (await enabled(thisBot)) &&
+    (serverId === null ||
+      (await deps.mcpServerSelected({ botId: thisBot, serverId, userId, teamId })))
+  const forThisBot = named.includes(thisBot) || (await usesAlready())
   const bots = forThisBot && !named.includes(thisBot) ? [...named, thisBot] : named
 
-  if (connection.source === 'mcp') {
-    const serverId = connection.connection.split(':')[1]!
-
-    for (const botId of bots) await deps.selectMcpServer({ botId, serverId, userId, teamId })
+  if (serverId !== null) {
+    for (const botId of named) {
+      if (!(await deps.selectMcpServer({ botId, serverId, userId, teamId })))
+        throw new AppError(400, 'chat_connect_bot_not_enabled', 'Enable it for this Bot first', {
+          botId,
+        })
+    }
   }
   await deps.publish({
     conversation,
@@ -139,9 +155,10 @@ export async function answerChatConnect(
 
 export const defaultChatAnswerDeps: Pick<
   ChatAnswerDeps,
-  'conversation' | 'botOf' | 'selectMcpServer'
+  'conversation' | 'botOf' | 'selectMcpServer' | 'mcpServerSelected'
 > = {
   conversation: (sessionId, userId, teamId) => getConversation(sessionId, userId, teamId),
   botOf: async (conversation) => (await credentialSource(conversation)).sessionId,
   selectMcpServer: selectMcpServerForBot,
+  mcpServerSelected: mcpServerSelectedForBot,
 }

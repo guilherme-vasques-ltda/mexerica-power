@@ -5914,6 +5914,7 @@
   "You can also add runtimes to it, rename it and choose who uses it.": "ランタイムの追加、名前の変更、使用できる人の選択もできます。",
   "You can change it after they join.": "参加後に変更できます。",
   "You can change its face and name anytime.": "顔と名前はいつでも変えられます。",
+  "You can choose up to {count} Bots.": "選択できる Bot は最大 {count} 個です。",
   "You can close this and sign in from its card once it is running.": "起動したら、このウィンドウを閉じてカードからサインインできます。",
   "You can connect more runtimes later on the Runtimes page.": "後から［ランタイム］ページでランタイムを追加できます。",
   "You can execute": "実行できます",

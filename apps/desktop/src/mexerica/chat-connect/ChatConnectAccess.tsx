@@ -3,6 +3,8 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { t } from '../../i18n'
 import { CONNECTION_EFFECTS } from '../connection-policy-contract'
 
+import { MAX_CARD_BOTS } from './contract'
+
 import type { ConnectionEffect } from '../connection-policy-contract'
 
 const effectLabel = (effect: ConnectionEffect) =>
@@ -42,6 +44,11 @@ export function ChatConnectAccess({
     <>
       <fieldset className="flex flex-col gap-1.5">
         <legend className="pb-1 text-[13px] text-main">{t('Which Bots use it?')}</legend>
+        {bots.length > MAX_CARD_BOTS && (
+          <p className="text-[12.5px] text-secondary">
+            {t('You can choose up to {count} Bots.', { count: MAX_CARD_BOTS })}
+          </p>
+        )}
         {bots.length === 0 && (
           <p className="text-[12.5px] text-secondary">{t('You have no Bots to enable.')}</p>
         )}
@@ -49,6 +56,7 @@ export function ChatConnectAccess({
           <label key={bot.id} className="flex items-center gap-2 text-[13px] text-main">
             <Checkbox
               checked={botIds.includes(bot.id)}
+              disabled={!botIds.includes(bot.id) && botIds.length >= MAX_CARD_BOTS}
               onCheckedChange={(on) =>
                 onBots(on ? [...botIds, bot.id] : botIds.filter((id) => id !== bot.id))
               }

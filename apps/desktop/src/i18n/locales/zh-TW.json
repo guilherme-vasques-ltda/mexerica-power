@@ -5914,6 +5914,7 @@
   "You can also add runtimes to it, rename it and choose who uses it.": "你也可以為它新增執行環境、重新命名，以及選擇誰可以使用。",
   "You can change it after they join.": "對方加入後可以變更。",
   "You can change its face and name anytime.": "你可以隨時改它的臉和名字。",
+  "You can choose up to {count} Bots.": "最多可選擇 {count} 個 Bot。",
   "You can close this and sign in from its card once it is running.": "你可以先關閉這個視窗，等它啟動後再從它的卡片登入。",
   "You can connect more runtimes later on the Runtimes page.": "之後可以在「執行環境」頁面連接更多 runtime。",
   "You can execute": "你可以執行",

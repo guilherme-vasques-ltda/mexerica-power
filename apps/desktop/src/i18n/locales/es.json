@@ -5914,6 +5914,7 @@
   "You can also add runtimes to it, rename it and choose who uses it.": "También puedes agregarle entornos de ejecución, cambiarle el nombre y elegir quién la usa.",
   "You can change it after they join.": "Puedes cambiarlo cuando se una.",
   "You can change its face and name anytime.": "Puedes cambiar su cara y su nombre cuando quieras.",
+  "You can choose up to {count} Bots.": "Puedes elegir hasta {count} Bots.",
   "You can close this and sign in from its card once it is running.": "Puedes cerrar esto e iniciar sesión desde su tarjeta cuando esté en marcha.",
   "You can connect more runtimes later on the Runtimes page.": "Puedes conectar más runtimes después en la página Entornos de ejecución.",
   "You can execute": "Puedes ejecutar",

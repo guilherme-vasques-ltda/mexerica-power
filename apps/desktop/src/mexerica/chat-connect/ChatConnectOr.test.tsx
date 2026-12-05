@@ -527,3 +527,20 @@ test('a member who is not an administrator is told who adds MCP servers, and not
   )
   assert.equal(calls.length, 0)
 })
+
+test('more Bots than one answer may name are refused before any is read or enabled', async () => {
+  setUpDom()
+  calls.length = 0
+  const { enableAndAnswer } = await import('./finish')
+  const result = await enableAndAnswer({
+    teamId: 'team',
+    sessionId: 'chat',
+    requestId: 'req-1',
+    key: `composio:${notion.id}`,
+    botIds: Array.from({ length: 21 }, (_, index) => `bot-${String(index)}`),
+    effects: ['read'],
+  })
+
+  assert.deepEqual(result, { tooManyBots: 20 })
+  assert.equal(calls.length, 0)
+})
