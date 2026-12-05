@@ -48,6 +48,13 @@ export type MexericaWindowApi = {
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
   ): Promise<{ text: string; language: string | null }>
+  /** The server's own dictation, under `userId` only, with the AI sharing notice and no redirect. */
+  mexericaTranscribeOnServer(
+    userId: string,
+    teamId: string,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ): Promise<{ text: string; language: string | null }>
   mexericaStopSpeaking(requestId: string): Promise<void>
   mexericaReadingStarted(): Promise<void>
   onMexericaStopReading(cb: () => void): () => void

@@ -55,3 +55,14 @@ struct VoiceToTextPicker: View {
         }
     }
 }
+
+/// Next to the dictation notice: where the server transcribes with the person's key, recordings go to that provider instead.
+struct DictationProviderNote: View {
+    @Environment(AuthSession.self) private var session
+
+    var body: some View {
+        if VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)?.stt.isEmpty == false {
+            Text("With a working voice key in Account > Voice, recordings go to that key's provider instead, through this server, which keeps nothing.")
+        }
+    }
+}

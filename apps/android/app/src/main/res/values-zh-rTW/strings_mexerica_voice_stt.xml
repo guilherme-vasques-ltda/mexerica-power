@@ -9,4 +9,5 @@
     <string name="mexerica_voice_stt_audio_invalid">不支援此錄音格式。</string>
     <string name="mexerica_voice_stt_too_large">錄音太長，無法轉寫。</string>
     <string name="mexerica_voice_stt_refused">此金鑰無法在其服務商處將語音轉為文字。請在「帳號 &gt; 語音」中選擇其他金鑰。</string>
+    <string name="mexerica_voice_stt_dictation_note">如果「帳號 &gt; 語音」中有可用的語音金鑰，錄音會經由此伺服器傳送給該金鑰的服務商，伺服器不保留任何內容。</string>
 </resources>

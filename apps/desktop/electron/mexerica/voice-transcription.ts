@@ -15,6 +15,8 @@ import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 
 import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
 
+type Recording = { filename: string; bytes: Uint8Array; contentType?: string }
+
 /**
  * A dictation transcribed by the provider the person picked, with their own key on the server.
  * The recording goes to this server only, never to where it redirects, and is not kept.
@@ -22,19 +24,50 @@ import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
 export async function transcribeWithProvider(
   userId: string,
   provider: VoiceProvider,
-  file: { filename: string; bytes: Uint8Array; contentType?: string },
+  file: Recording,
   prompt?: string,
+): Promise<{ text: string; language: string | null }> {
+  return dictate(userId, '/mexerica-voice/transcription', { provider }, file, prompt, true)
+}
+
+/**
+ * The server's own dictation, sent like the person's: under the account that recorded it, with the
+ * AI sharing notice, never to where it redirects. The server's own error message is kept, as the
+ * Nuphos route reports it.
+ */
+export async function transcribeOnServer(
+  userId: string,
+  teamId: string,
+  file: Recording,
+  prompt?: string,
+): Promise<{ text: string; language: string | null }> {
+  return dictate(
+    userId,
+    `/teams/${encodeURIComponent(teamId)}/voice-transcriptions`,
+    {},
+    file,
+    prompt,
+    false,
+  )
+}
+
+async function dictate(
+  userId: string,
+  path: string,
+  fields: Record<string, string>,
+  file: Recording,
+  prompt: string | undefined,
+  personal: boolean,
 ): Promise<{ text: string; language: string | null }> {
   const account = await signedIn()
 
   // The take was recorded under one account: it never goes out under another.
   if (!userId || account.userId !== userId) throw new AccountChangedError()
-
-  if (!voiceOriginIsSafe(account.api))
+  if (personal && !voiceOriginIsSafe(account.api))
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
   const form = new FormData()
 
-  form.append('provider', provider)
+  for (const [key, value] of Object.entries(fields)) form.append(key, value)
   if (prompt) form.append('prompt', prompt)
   form.append(
     'file',
@@ -44,7 +77,7 @@ export async function transcribeWithProvider(
   let res: Response
 
   try {
-    res = await fetch(`${account.api}/mexerica-voice/transcription`, {
+    res = await fetch(`${account.api}${path}`, {
       method: 'POST',
       headers: {
         authorization: `Bearer ${account.token}`,
@@ -64,11 +97,15 @@ export async function transcribeWithProvider(
   const answer = await readJsonUpTo(res)
 
   if (!res.ok) {
-    const code = (answer as { error?: { code?: unknown } } | null)?.error?.code
-    const known = typeof code === 'string' ? VOICE_ERRORS[code] : undefined
+    const error = (answer as { error?: { code?: unknown; message?: unknown } } | null)?.error
+    const code = typeof error?.code === 'string' ? error.code : undefined
+    const known = code
+      ? (VOICE_ERRORS[code] ??
+        (personal || typeof error?.message !== 'string' ? undefined : error.message))
+      : undefined
 
-    throw known
-      ? buildAtlasError(known, code as string)
+    throw known && code
+      ? buildAtlasError(known, code)
       : buildAtlasError('Could not reach the server; try again', unknownVoiceFailure(res.status))
   }
   const transcript = parseTranscript(answer)

@@ -66,8 +66,12 @@ export function useDictationTranscriber() {
     const provider = id ? voiceToTextProvider(savedVoiceToText(id), voice, keys) : null
 
     try {
-      return await (provider && id
-        ? window.api.mexericaTranscribe(id, provider, file, prompt)
+      if (provider && id) return await window.api.mexericaTranscribe(id, provider, file, prompt)
+
+      // The server's dictation goes out like the person's own: same account, AI sharing notice,
+      // no redirect, so a withdrawn consent or a switched account sends nothing.
+      return await (id
+        ? window.api.mexericaTranscribeOnServer(id, teamId, file, prompt)
         : api.voiceTranscribe(teamId, file, prompt))
     } catch (err) {
       throw explained(err, voice)

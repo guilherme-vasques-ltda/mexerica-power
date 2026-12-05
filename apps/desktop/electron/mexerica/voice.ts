@@ -22,7 +22,7 @@ import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
-import { transcribeWithProvider } from './voice-transcription.ts'
+import { transcribeOnServer, transcribeWithProvider } from './voice-transcription.ts'
 
 import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
 import type { IpcMainInvokeEvent } from 'electron'
@@ -212,6 +212,13 @@ export const voiceChannels = {
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
   ) => transcribeWithProvider(userId, provider, file, prompt),
+  'mexerica:transcribeOnServer': (
+    _e: unknown,
+    userId: string,
+    teamId: string,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ) => transcribeOnServer(userId, teamId, file, prompt),
   'mexerica:stopSpeaking': (_e: unknown, requestId: string) => {
     speaking.get(requestId)?.abort()
   },

@@ -254,3 +254,11 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
     }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }
+
+/** Next to the dictation notice: a working voice key sends recordings to its provider instead. */
+@Composable
+fun DictationProviderNote() {
+    val offer = VoiceOffer.capabilities ?: return
+    if (offer.stt.isEmpty()) return
+    Text(stringResource(R.string.mexerica_voice_stt_dictation_note), style = MaterialTheme.typography.bodySmall)
+}

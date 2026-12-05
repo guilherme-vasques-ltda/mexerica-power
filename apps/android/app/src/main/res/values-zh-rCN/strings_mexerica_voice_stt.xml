@@ -9,4 +9,5 @@
     <string name="mexerica_voice_stt_audio_invalid">不支持此录音格式。</string>
     <string name="mexerica_voice_stt_too_large">录音太长，无法转写。</string>
     <string name="mexerica_voice_stt_refused">此密钥无法在其服务商处将语音转为文字。请在“账号 &gt; 语音”中选择其他密钥。</string>
+    <string name="mexerica_voice_stt_dictation_note">如果“账号 &gt; 语音”中有可用的语音密钥，录音会经由此服务器发送给该密钥的服务商，服务器不保留任何内容。</string>
 </resources>

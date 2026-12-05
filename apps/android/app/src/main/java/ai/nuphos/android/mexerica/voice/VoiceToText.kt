@@ -29,6 +29,8 @@ data class VoiceTranscript(val text: String, val language: String?) {
 /** Who turns dictation into text: the server's own dictation, or a provider with the person's key. */
 object VoiceToText {
     const val SERVER = "server"
+    /** No answer from this server at all. */
+    const val OFFLINE = "voice_offline"
     private const val PREFS = "mexerica_voice"
     private const val CHOSEN = "voiceToText"
 
@@ -60,7 +62,7 @@ object VoiceToText {
         "voice_key_invalid" -> context.getString(R.string.mexerica_voice_stt_key_broken)
         "voice_provider_refused" -> context.getString(R.string.mexerica_voice_stt_refused)
         "voice_provider_limited" -> context.getString(R.string.mexerica_voice_provider_limited)
-        "voice_provider_unreachable" -> context.getString(R.string.mexerica_voice_key_unreachable)
+        "voice_provider_unreachable", OFFLINE -> context.getString(R.string.mexerica_voice_key_unreachable)
         "voice_transcription_limited" -> context.getString(R.string.mexerica_voice_stt_limited)
         "voice_audio_invalid" -> context.getString(R.string.mexerica_voice_stt_audio_invalid)
         "recording_too_large" -> context.getString(R.string.mexerica_voice_stt_too_large)
@@ -111,7 +113,7 @@ class ChosenVoiceTransport(
             api(token).transcribe(provider, file, prompt)
         } catch (e: CancellationException) { throw e }
         catch (e: VoiceApi.Refused) { throw explain(e.code, offered)?.let(::VoiceToTextFailure) ?: failure(e) }
-        catch (e: IOException) { throw VoiceFailure(0) }
+        catch (e: IOException) { throw explain(VoiceToText.OFFLINE, offered)?.let(::VoiceToTextFailure) ?: VoiceFailure(0) }
         return Transcript(reply.text.trim(), reply.language)
     }
 

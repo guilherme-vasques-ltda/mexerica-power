@@ -61290,6 +61290,64 @@
         }
       }
     },
+    "With a working voice key in Account > Voice, recordings go to that key's provider instead, through this server, which keeps nothing." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con una clave de voz válida en Cuenta > Voz, las grabaciones van al proveedor de esa clave, a través de este servidor, que no guarda nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec une clé vocale valide dans Compte > Voix, les enregistrements vont plutôt au fournisseur de cette clé, via ce serveur, qui ne conserve rien."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dengan kunci suara yang berfungsi di Akun > Suara, rekaman dikirim ke penyedia kunci itu melalui server ini, yang tidak menyimpan apa pun."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウント > 音声 に使える音声キーがあると、録音はこのサーバー経由でそのキーのプロバイダーに送られます。サーバーには何も保存されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정 > 음성에 작동하는 음성 키가 있으면 녹음은 이 서버를 거쳐 그 키의 제공업체로 전달되며, 서버에는 아무것도 저장되지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com uma chave de voz válida em Conta > Voz, as gravações vão para o provedor dessa chave, por este servidor, que não guarda nada."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อมีคีย์เสียงที่ใช้งานได้ใน บัญชี > เสียง ไฟล์บันทึกเสียงจะส่งไปยังผู้ให้บริการของคีย์นั้นผ่านเซิร์ฟเวอร์นี้ ซึ่งไม่เก็บอะไรไว้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果“账号 > 语音”中有可用的语音密钥，录音会经由此服务器发送给该密钥的服务商，服务器不保留任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果「帳號 > 語音」中有可用的語音金鑰，錄音會經由此伺服器傳送給該金鑰的服務商，伺服器不保留任何內容。"
+          }
+        }
+      }
+    },
     "Withdraw AI data sharing permission" : {
       "localizations" : {
         "es" : {

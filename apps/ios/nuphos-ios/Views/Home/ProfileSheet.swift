@@ -74,6 +74,7 @@ struct ProfileSheet: View {
                     Text("Voice input")
                 } footer: {
                     Text("The prompt sets the writing style and spells names Whisper doesn't know, such as products and services. Voice input is included with a Mexerica subscription; recordings are transcribed by OpenAI Whisper.", comment: "Legal text")
+                    DictationProviderNote()
                 }
                 .listRowBackground(Theme.surface)
                 #endif

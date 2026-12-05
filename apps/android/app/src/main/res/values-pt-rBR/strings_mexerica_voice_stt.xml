@@ -9,4 +9,5 @@
     <string name="mexerica_voice_stt_audio_invalid">Este formato de gravação não é aceito.</string>
     <string name="mexerica_voice_stt_too_large">A gravação é longa demais para transcrever.</string>
     <string name="mexerica_voice_stt_refused">Esta chave não pode transformar voz em texto no provedor dela. Escolha outra em Conta &gt; Voz.</string>
+    <string name="mexerica_voice_stt_dictation_note">Com uma chave de voz válida em Conta &gt; Voz, as gravações vão para o provedor dessa chave, por este servidor, que não guarda nada.</string>
 </resources>
