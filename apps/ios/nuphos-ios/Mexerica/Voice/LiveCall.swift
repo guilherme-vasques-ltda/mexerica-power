@@ -35,9 +35,9 @@ final class LiveCall: Identifiable {
     private var limits = (maxCall: 1800, silence: 60)
 
     private var personSpeaking = false
-    /// The one card that was waiting when the person's last turn was heard; cleared when the waiting
+    /// The one card that was waiting when the person started their last turn; dropped when the waiting
     /// cards change, when a Bot update goes in, and when an answer uses it.
-    private var heardCard: String?
+    private var turn = LiveCallHeardTurn()
     private var activeResponse: String?
     private var awaitingResponse = false
     private var droppedResponse: String?
@@ -159,6 +159,8 @@ final class LiveCall: Identifiable {
         switch event {
         case .speechStarted:
             personSpeaking = true
+            noticeCardChange()
+            turn.speechStarted(waiting: waitingCards().map(\.id))
             lastSound = Date()
             audio.interrupt()
             playing = false
@@ -171,7 +173,8 @@ final class LiveCall: Identifiable {
             lastSound = Date()
         case .committed:
             personSpeaking = false
-            heardCard = LiveCallApprovalVerdict.heard(waiting: waitingCards())
+            noticeCardChange()
+            turn.committed(waiting: waitingCards().map(\.id))
             lastSound = Date()
         case .responseCreated(let id):
             activeResponse = id ?? ""
@@ -263,6 +266,12 @@ final class LiveCall: Identifiable {
         return text.isEmpty ? nil : last.id + "\u{0}" + text
     }
 
+    private static let inputEncoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .withoutEscapingSlashes
+        return encoder
+    }()
+
     /// Every unanswered approval card of the chat, oldest first, read from the live chat now.
     private func waitingCards() -> [LiveCallCard] {
         chat.messages.filter { $0.role == .assistant }.flatMap { message in
@@ -273,7 +282,7 @@ final class LiveCall: Identifiable {
                 let kind = tool.kind
                 let oneTime = tool.secretRequest == nil && kind != .plan && kind != .question
                     && tool.input?["category"] == nil && tool.approval?.approved == nil
-                let input = (tool.input.flatMap { try? JSONEncoder().encode($0) }).map { String(decoding: $0, as: UTF8.self) } ?? tool.inputText
+                let input = (tool.input.flatMap { try? Self.inputEncoder.encode($0) }).map { String(decoding: $0, as: UTF8.self) } ?? tool.inputText
                 return LiveCallCard(id: tool.toolCallId, what: LiveCallModel.clip(what, 300),
                                     voiceCanAllow: LiveCallCard.voiceCanAllow(toolName: tool.toolName, input: input, oneTime: oneTime))
             }
@@ -283,10 +292,9 @@ final class LiveCall: Identifiable {
     /// `answer_approval`, judged on the live chat. The heard turn is used up before anything is sent, and the
     /// card is checked again to be still waiting right before it is allowed once.
     private func allowOnce(_ card: String) -> LiveCallApprovalVerdict {
-        let verdict = LiveCallApprovalVerdict.decide(card: card, waiting: waitingCards(), heard: heardCard)
+        let verdict = LiveCallApprovalVerdict.decide(card: card, waiting: waitingCards(), heard: turn.heard)
         guard verdict == .allow else { return verdict }
-        heardCard = nil
-        cardIDs = []
+        turn.clear()
         guard chat.canReply else { return .appOnly }
         guard waitingCards().map(\.id) == [card] else { return .noSuchCard }
         chat.decide(toolCallId: card, .once)
@@ -306,16 +314,7 @@ final class LiveCall: Identifiable {
         playing = audio.isPlaying
         if playing { lastSound = Date() }
 
-        let waiting = waitingCards()
-        if waiting.map(\.id) != cardIDs {
-            let known = Set(cardIDs)
-            cardIDs = waiting.map(\.id)
-            heardCard = nil
-            for card in waiting where !known.contains(card.id) {
-                updates.append("An approval card is waiting. card: \(card.id); what: \(card.what); "
-                               + "voice_can_allow: \(card.voiceCanAllow && waiting.count == 1)")
-            }
-        }
+        noticeCardChange()
         if !chat.isStreaming, !chat.submitting, let answer = latestAnswer(), answer != lastAnswer {
             lastAnswer = answer
             updates.append("The Bot answered: " + (answer.split(separator: "\u{0}", maxSplits: 1).last.map(String.init) ?? ""))
@@ -336,8 +335,21 @@ final class LiveCall: Identifiable {
               !awaitingResponse, !toolTurns.waiting else { return }
         for update in updates { send(LiveCallSend.botUpdate(update)) }
         updates = []
-        heardCard = nil
+        turn.clear()
         requestResponse()
+    }
+
+    /// Any card added, removed or answered drops the turn being heard and queues news of the new cards.
+    private func noticeCardChange() {
+        let waiting = waitingCards()
+        guard waiting.map(\.id) != cardIDs else { return }
+        let known = Set(cardIDs)
+        cardIDs = waiting.map(\.id)
+        turn.cardsChanged()
+        for card in waiting where !known.contains(card.id) {
+            updates.append("An approval card is waiting. card: \(card.id); what: \(card.what); "
+                           + "voice_can_allow: \(card.voiceCanAllow && waiting.count == 1)")
+        }
     }
 }
 

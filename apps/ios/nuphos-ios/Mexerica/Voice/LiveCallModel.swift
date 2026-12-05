@@ -284,21 +284,37 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
     let what: String
     let voiceCanAllow: Bool
 
-    /// Read-only tools voice may allow once. Anything else is approved in the app.
-    static let voiceTools: Set<String> = ["read", "glob", "grep", "ls", "websearch", "webfetch", "web_search", "web_fetch",
-                                          "read_file", "list_files", "list_directory", "search_files"]
+    /// Read-only tools voice may allow once, each with the input fields one of which must be a non-empty string.
+    /// Anything else is approved in the app.
+    static let voiceTools: [String: [String]] = [
+        "read": ["file_path", "path"], "read_file": ["file_path", "path"],
+        "glob": ["pattern"],
+        "ls": ["path"], "list_files": ["path"], "list_directory": ["path"],
+        "grep": ["pattern"], "search_files": ["pattern"],
+        "websearch": ["query"], "web_search": ["query"],
+        "webfetch": ["url"], "web_fetch": ["url"],
+    ]
     static let sensitive = ["permission", "always", "rule", "secret", "credential", "password", "passkey", "token", "oauth",
                             "connect", "login", "log in", "sign in", "signin", "account", "setting", "config", "api key", "apikey",
-                            "grant", "allowlist", "trust", "policy", "mcp", "billing", "payment"]
+                            "grant", "allowlist", "trust", "policy", "mcp", "billing", "payment", "delete",
+                            ".env", ".ssh", "id_rsa", "id_ed25519", ".aws", ".npmrc", ".netrc", ".pem", ".p12", "keychain",
+                            "credentials"]
 
-    /// Voice may allow a card once only for a listed read-only tool, on a one-time tool card, with nothing
-    /// sensitive in the tool name or its raw input. Judged from the tool name and input, never a display title;
-    /// anything else, or anything not understood, goes to the app.
+    /// Whether the tool name or its whole raw input mentions anything sensitive, case-insensitive.
+    static func isSensitive(toolName: String, input: String) -> Bool {
+        let text = (toolName + " " + input).lowercased()
+        return sensitive.contains { text.contains($0) }
+    }
+
+    /// Voice may allow a card once only for a listed read-only tool whose input carries its expected field as a
+    /// non-empty string, on a one-time tool card, with nothing sensitive in the tool name or its raw input. Judged
+    /// from the tool name and input, never a display title; anything else, or anything not understood, goes to the app.
     static func voiceCanAllow(toolName: String, input: String, oneTime: Bool) -> Bool {
-        let name = toolName.lowercased()
-        guard oneTime, voiceTools.contains(name) else { return false }
-        let text = (name + " " + input).lowercased()
-        return !sensitive.contains { text.contains($0) }
+        guard oneTime, let fields = voiceTools[toolName.lowercased()] else { return false }
+        guard let object = (try? JSONSerialization.jsonObject(with: Data(input.utf8))) as? [String: Any],
+              fields.contains(where: { (object[$0] as? String).map { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? false })
+        else { return false }
+        return !isSensitive(toolName: toolName, input: input)
     }
 }
 
@@ -320,21 +336,45 @@ nonisolated enum LiveCallApprovalVerdict: Equatable {
         }
     }
 
-    /// `answer_approval`: only "allow once", only when exactly one card waits and it is that card, only one
-    /// voice may allow, and only when the person's last turn was heard while that same card was waiting.
-    /// `waiting` is read from the live chat at decision time.
+    /// `answer_approval`: only "allow once". The waiting cards are counted first: none is no_such_card, two or
+    /// more is app_only for any card id. Only with exactly one is the id compared, then whether voice may allow it,
+    /// then whether the person's last turn was bound to it. `waiting` is read from the live chat at decision time.
     static func decide(card: String, waiting: [LiveCallCard], heard: String?) -> LiveCallApprovalVerdict {
-        guard let only = waiting.first else { return .noSuchCard }
-        guard waiting.count == 1 else { return .appOnly }
+        if waiting.isEmpty { return .noSuchCard }
+        if waiting.count > 1 { return .appOnly }
+        let only = waiting[0]
         guard only.id == card else { return .noSuchCard }
         guard only.voiceCanAllow else { return .appOnly }
         guard heard == only.id else { return .notAsked }
         return .allow
     }
+}
 
-    /// The card a committed turn of the person is bound to: the one card waiting then, if there is exactly one.
-    static func heard(waiting: [LiveCallCard]) -> String? {
-        waiting.count == 1 ? waiting[0].id : nil
+/// Binds a turn of the person to the one card waiting when they started to speak. The capture is dropped when
+/// the waiting cards change before the turn is committed, so that turn can never allow anything.
+nonisolated struct LiveCallHeardTurn: Equatable {
+    private var captured: [String]?
+    /// The card the person's last committed turn was bound to.
+    private(set) var heard: String?
+
+    mutating func speechStarted(waiting: [String]) {
+        captured = waiting.count == 1 ? waiting : nil
+        heard = nil
+    }
+
+    mutating func cardsChanged() {
+        captured = nil
+        heard = nil
+    }
+
+    mutating func committed(waiting: [String]) {
+        heard = captured != nil && captured == waiting ? waiting[0] : nil
+        captured = nil
+    }
+
+    /// Clears what was heard, for a Bot update or before an answer is sent.
+    mutating func clear() {
+        heard = nil
     }
 }
 

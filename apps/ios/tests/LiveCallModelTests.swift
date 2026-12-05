@@ -137,26 +137,82 @@ enum LiveCallModelTests {
         let appOnly = LiveCallCard(id: "call_1", what: "x", voiceCanAllow: false)
         check(LiveCallApprovalVerdict.decide(card: "call_1", waiting: [appOnly], heard: "call_1") == .appOnly,
               "a card voice cannot answer goes to the app")
-        check(LiveCallApprovalVerdict.heard(waiting: [card]) == "call_1", "a turn binds to the one card waiting")
-        check(LiveCallApprovalVerdict.heard(waiting: [card, other]) == nil && LiveCallApprovalVerdict.heard(waiting: []) == nil,
-              "a turn binds to nothing when zero or two cards wait")
+        check(LiveCallApprovalVerdict.decide(card: "call_1", waiting: [card, other], heard: "call_1") == .appOnly
+              && LiveCallApprovalVerdict.decide(card: "call_9", waiting: [card, other], heard: nil) == .appOnly,
+              "two waiting is app_only for the older card and any id")
+
+        var turn = LiveCallHeardTurn()
+        turn.speechStarted(waiting: ["call_1"])
+        turn.committed(waiting: ["call_1"])
+        check(turn.heard == "call_1", "a turn binds to the one card waiting when speech started")
+        turn.speechStarted(waiting: ["call_1", "call_2"])
+        turn.committed(waiting: ["call_1"])
+        check(turn.heard == nil, "two cards at speech start bind nothing")
+        turn.speechStarted(waiting: [])
+        turn.committed(waiting: ["call_1"])
+        check(turn.heard == nil, "no card at speech start binds nothing")
+        turn.speechStarted(waiting: ["call_1"])
+        turn.committed(waiting: ["call_2"])
+        check(turn.heard == nil, "a card that changed between speech start and commit binds nothing")
+        turn.speechStarted(waiting: ["call_1"])
+        turn.cardsChanged()
+        turn.committed(waiting: ["call_1"])
+        check(turn.heard == nil, "a change while speaking drops the turn, even if the same card is back")
+        turn.committed(waiting: ["call_1"])
+        check(turn.heard == nil, "a commit without a speech start binds nothing")
+        turn.speechStarted(waiting: ["call_1"])
+        turn.committed(waiting: ["call_1"])
+        turn.cardsChanged()
+        check(turn.heard == nil, "a card change after the commit drops what was heard")
+        turn.speechStarted(waiting: ["call_1"])
+        turn.committed(waiting: ["call_1"])
+        turn.clear()
+        check(turn.heard == nil, "a Bot update or an answer clears what was heard")
         check(LiveCallApprovalVerdict.appOnly.output["app_only"] as? Bool == true, "app_only output")
         check(LiveCallApprovalVerdict.notAsked.output["error"] as? String == "not_asked", "not_asked output")
         check(LiveCallApprovalVerdict.noSuchCard.output["error"] as? String == "no_such_card", "no_such_card output")
-        for tool in ["Read", "glob", "GREP", "ls", "WebSearch", "webfetch", "web_search", "web_fetch", "read_file", "list_files",
-                     "list_directory", "search_files"] {
-            check(LiveCallCard.voiceCanAllow(toolName: tool, input: #"{"path":"README.md"}"#, oneTime: true), "\(tool) may be allowed once")
+        let expected = ["Read": #"{"file_path":"src/a.ts"}"#, "read_file": #"{"path":"src/a.ts"}"#, "glob": #"{"pattern":"**/*.ts"}"#,
+                        "GREP": #"{"pattern":"todo"}"#, "search_files": #"{"pattern":"todo"}"#, "ls": #"{"path":"src"}"#,
+                        "list_files": #"{"path":"src"}"#, "list_directory": #"{"path":"src"}"#, "WebSearch": #"{"query":"swift"}"#,
+                        "web_search": #"{"query":"swift"}"#, "webfetch": #"{"url":"https://example.test/a"}"#,
+                        "web_fetch": #"{"url":"https://example.test/a"}"#]
+        for (tool, input) in expected {
+            check(LiveCallCard.voiceCanAllow(toolName: tool, input: input, oneTime: true), "\(tool) may be allowed once")
+            check(!LiveCallCard.voiceCanAllow(toolName: tool, input: "{}", oneTime: true), "\(tool) without its field goes to the app")
+        }
+        check(!LiveCallCard.voiceCanAllow(toolName: "glob", input: #"{"path":"src"}"#, oneTime: true), "glob needs pattern, not path")
+        check(!LiveCallCard.voiceCanAllow(toolName: "webfetch", input: #"{"query":"x"}"#, oneTime: true), "webfetch needs url")
+        check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: #"{"file_path":"  "}"#, oneTime: true), "a blank field goes to the app")
+        check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: "not json", oneTime: true), "input not understood goes to the app")
+
+        // Shared cases every platform must pass.
+        let shared: [(String, String, Bool)] = [
+            ("Read", #"{"file_path":"src/a.ts"}"#, true),
+            ("Read", #"{"file_path":".env"}"#, false),
+            ("Read", #"{"file_path":"~/.ssh/id_ed25519"}"#, false),
+            ("Read", "{}", false),
+            ("Read", #"{"file_path":5}"#, false),
+            ("grep", #"{"pattern":"todo"}"#, true),
+            ("bash", #"{"command":"ls"}"#, false),
+            ("mcp__x__wipe", "{}", false),
+        ]
+        for (tool, input, allowed) in shared {
+            check(LiveCallCard.voiceCanAllow(toolName: tool, input: input, oneTime: true) == allowed, "shared case \(tool) \(input)")
+        }
+        for target in [".env", ".ssh", "id_rsa", "id_ed25519", ".aws", ".npmrc", ".netrc", ".pem", ".p12", "keychain", "credentials"] {
+            check(LiveCallCard.isSensitive(toolName: "read", input: #"{"file_path":"x/"# + target.uppercased() + #""}"#),
+                  "\(target) is sensitive in any case")
         }
         check(!LiveCallCard.voiceCanAllow(toolName: "Bash", input: #"{"command":"bun test"}"#, oneTime: true),
               "a tool not on the list goes to the app")
         check(!LiveCallCard.voiceCanAllow(toolName: "Run the tests", input: "{}", oneTime: true), "a display title is never a tool")
         check(!LiveCallCard.voiceCanAllow(toolName: "", input: "", oneTime: true), "an unknown tool goes to the app")
-        check(!LiveCallCard.voiceCanAllow(toolName: "read_files", input: "{}", oneTime: true), "only exact names")
+        check(!LiveCallCard.voiceCanAllow(toolName: "read_files", input: #"{"path":"src/a.ts"}"#, oneTime: true), "only exact names")
         check(!LiveCallCard.voiceCanAllow(toolName: "read", input: #"{"path":"~/.config/secrets.env"}"#, oneTime: true),
               "a sensitive word in the input goes to the app")
         check(!LiveCallCard.voiceCanAllow(toolName: "webfetch", input: #"{"url":"https://example.test/oauth/authorize"}"#, oneTime: true),
               "a sign-in page goes to the app")
-        check(!LiveCallCard.voiceCanAllow(toolName: "read", input: "{}", oneTime: false), "a card that is not one-time goes to the app")
+        check(!LiveCallCard.voiceCanAllow(toolName: "read", input: #"{"path":"src/a.ts"}"#, oneTime: false), "a card that is not one-time goes to the app")
 
         // One response.create per response, after all its calls have output.
         var turns = LiveCallToolTurns()
