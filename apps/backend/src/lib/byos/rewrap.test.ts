@@ -126,9 +126,12 @@ test('a transcription key and the candidate waiting to replace it are both rewra
 
   const { updates } = planRewrap(doc, transcriptionKeySealer())
 
-  expect(updates.map((u) => u.path).sort()).toEqual(['candidate.secret', 'secret'])
+  expect(updates.map((u) => u.path).sort((a, b) => a.localeCompare(b))).toEqual([
+    'candidate.secret',
+    'secret',
+  ])
   delete process.env.LINEAR_TOKEN_ENCRYPTION_KEY_PREVIOUS
-  expect(updates.map((u) => decryptLinearSecret(u.to)).sort()).toEqual([
+  expect(updates.map((u) => decryptLinearSecret(u.to)).sort((a, b) => a.localeCompare(b))).toEqual([
     'candidate-key',
     'saved-key',
   ])
