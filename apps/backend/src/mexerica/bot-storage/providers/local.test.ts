@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -38,6 +38,58 @@ test('keeps nothing when the body is longer or shorter than declared', async () 
   await expect(disk.write(other, stream('ab'), 3)).rejects.toBeInstanceOf(StorageSizeError)
   expect(await disk.read(other)).toBeNull()
   expect(await readdir(join(root, 'mexerica/v1/team/bot/space'))).toEqual([])
+})
+
+test('removing a file also removes the bytes a writer that died left on their way in', async () => {
+  let entered = () => {}
+  const writing = new Promise<void>((resolve) => {
+    entered = resolve
+  })
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('meio'))
+      entered()
+    },
+  })
+  const crashed = 'mexerica/v1/team/bot/space/caiu'
+
+  void disk.write(crashed, body, 10).catch(() => {})
+  await writing
+  await Bun.sleep(20)
+  expect(await readdir(join(root, 'mexerica/v1/team/bot/space'))).toContain('.caiu.partial')
+  await disk.remove(crashed)
+  expect(await readdir(join(root, 'mexerica/v1/team/bot/space'))).not.toContain('.caiu.partial')
+})
+
+test('a write stopped by its signal publishes nothing, even with every byte in hand', async () => {
+  const stopped = 'mexerica/v1/team/bot/space/parado'
+  const signal = AbortSignal.abort(new Error('lost'))
+
+  await expect(disk.write(stopped, stream('cinco'), 5, signal)).rejects.toThrow()
+  expect(await disk.read(stopped)).toBeNull()
+  expect(await readdir(join(root, 'mexerica/v1/team/bot/space'))).not.toContain('.parado.partial')
+})
+
+test('the bytes on their way in that no writer can own any more go, and nothing else', async () => {
+  const folder = join(root, 'mexerica/v1/team/bot/orphans')
+  const old = new Date(Date.now() - 60_000)
+
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, '.velho.partial'), 'meio')
+  await writeFile(join(folder, '.novo.partial'), 'meio')
+  await writeFile(join(folder, 'pronto'), 'tudo')
+  await writeFile(join(folder, '.pronto.txt'), 'outro')
+  await utimes(join(folder, '.velho.partial'), old, old)
+  await utimes(join(folder, 'pronto'), old, old)
+  await utimes(join(folder, '.pronto.txt'), old, old)
+
+  expect(await disk.dropAbandonedPartials(new Date(Date.now() - 30_000))).toBe(1)
+  expect((await readdir(folder)).sort((a, b) => a.localeCompare(b))).toEqual([
+    '.novo.partial',
+    '.pronto.txt',
+    'pronto',
+  ])
+  expect(await new LocalDiskProvider(join(root, 'nada')).dropAbandonedPartials(new Date())).toBe(0)
 })
 
 test('refuses any key that is not made of ids', async () => {

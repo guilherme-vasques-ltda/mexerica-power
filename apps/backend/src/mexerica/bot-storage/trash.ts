@@ -26,7 +26,13 @@ export async function restoreFile(ctx: BotStorageContext, file: StorageFile) {
   if (!file.trashedAt) return file
   const name = await freeName(file.spaceId, file.folder, file.name)
   const restored = await storageFiles().findOneAndUpdate(
-    { _id: file._id, trashedAt: { $exists: true }, purgingAt: { $exists: false } },
+    {
+      _id: file._id,
+      trashedAt: { $exists: true },
+      purgingAt: { $exists: false },
+      // An upload whose bytes the clean-up is taking stays in the trash until it is gone.
+      state: { $ne: 'discarding' },
+    },
     { $set: { name, updatedAt: now(ctx) }, $unset: { trashedAt: '', purgeAfter: '' } },
     { returnDocument: 'after' },
   )
@@ -36,7 +42,7 @@ export async function restoreFile(ctx: BotStorageContext, file: StorageFile) {
   const current = await storageFiles().findOne({ _id: file._id })
 
   if (!current) throw new BotStorageError(404, 'not_found', 'File not found')
-  if (current.purgingAt)
+  if (current.purgingAt || current.state === 'discarding')
     throw new BotStorageError(409, 'storage_being_deleted', 'This file is already being deleted')
 
   return current
@@ -57,6 +63,8 @@ export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
     {
       _id: file._id,
       trashedAt: { $exists: true },
+      // Bytes on their way in would land after the record went; the upload settles first.
+      state: { $in: ['pending', 'ready', 'unavailable'] },
       $or: [
         { purgingAt: { $exists: false } },
         { purgingAt: { $lte: new Date(at.getTime() - PURGE_RETRY_MS) } },
@@ -87,7 +95,12 @@ export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
  */
 export async function purgeExpiredTrash(ctx: BotStorageContext, limit = 200): Promise<number> {
   const due = await storageFiles()
-    .find({ purgeAfter: { $lte: now(ctx) }, trashedAt: { $exists: true } })
+    .find({
+      purgeAfter: { $lte: now(ctx) },
+      trashedAt: { $exists: true },
+      // Only what deleteForever may take, so uploads still settling never fill the batch.
+      state: { $in: ['pending', 'ready', 'unavailable'] },
+    })
     .limit(limit)
     .toArray()
 
