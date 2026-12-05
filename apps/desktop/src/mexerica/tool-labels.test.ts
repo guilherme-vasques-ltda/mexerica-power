@@ -206,3 +206,8 @@ test('a tool named by its server, in either form, leaves its error and label by 
     'Running list_credentials',
   )
 })
+
+test('a tool name without a server is its own short name', () => {
+  assert.equal(shownToolLabel('Ask for approval', 'Task'), 'Ask for approval')
+  assert.equal(toolOwnText('Task', 'ask failed'), 'ask failed')
+})
