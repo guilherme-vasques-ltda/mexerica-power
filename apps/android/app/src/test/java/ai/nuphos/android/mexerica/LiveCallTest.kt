@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica
 
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.data.toJsonValue
 import ai.nuphos.android.mexerica.voice.LiveCallApproval
 import ai.nuphos.android.mexerica.voice.LiveCallChat
 import ai.nuphos.android.mexerica.voice.LiveCallChoice
@@ -185,6 +186,35 @@ class LiveCallTest {
 
     private fun raw(name: String, input: Map<String, JsonValue>) = ChatPart.Tool(toolCallId = "card1", toolName = name,
         isDynamic = false, state = ChatPart.Tool.State.ApprovalRequested, input = JsonValue.Obj(input))
+
+    /** The shared policy file, found by walking up from wherever Gradle runs the tests. */
+    private fun policy(): JsonObject {
+        var dir: java.io.File? = java.io.File("").absoluteFile
+        while (dir != null) {
+            val file = java.io.File(dir, "mexerica/voice/approval-policy.json")
+            if (file.isFile) return Json.parseToJsonElement(file.readText()).jsonObject
+            dir = dir.parentFile
+        }
+        throw AssertionError("mexerica/voice/approval-policy.json not found")
+    }
+
+    @Test fun theAndroidPolicyEqualsTheSharedFileAndPassesEverySharedCase() {
+        val policy = policy()
+        val tools = policy["tools"]!!.jsonObject.mapValues { (_, fields) -> fields.jsonArray.map { it.jsonPrimitive.content } }
+        assertEquals(tools, LiveCallApproval.VOICE_TOOLS)
+        assertEquals(policy["sensitive"]!!.jsonArray.map { it.jsonPrimitive.content }, LiveCallApproval.SENSITIVE)
+        val cases = policy["cases"]!!.jsonArray.map { it.jsonObject }
+        assertTrue(cases.isNotEmpty())
+        for (case in cases) {
+            val name = case["tool"]!!.jsonPrimitive.content
+            val input = case["input"]!!.toJsonValue()
+            val expected = case["allowed"]!!.jsonPrimitive.content.toBoolean()
+            assertEquals("$name $input", expected, LiveCallApproval.voiceCanAllow(name, input))
+            val part = ChatPart.Tool(toolCallId = "card1", toolName = name, isDynamic = false,
+                state = ChatPart.Tool.State.ApprovalRequested, input = input)
+            assertEquals("$name $input as a card", expected, LiveCallApproval.voiceCanAllow(part))
+        }
+    }
 
     @Test fun theSharedVoiceCasesAreAllowedOrLeftToTheApp() {
         assertTrue(LiveCallApproval.voiceCanAllow(raw("Read", mapOf("file_path" to JsonValue.Str("src/a.ts")))))

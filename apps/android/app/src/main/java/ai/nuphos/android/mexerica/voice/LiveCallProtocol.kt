@@ -1,5 +1,6 @@
 package ai.nuphos.android.mexerica.voice
 
+import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.model.ChatMessage
 import ai.nuphos.android.model.ChatPart
 import kotlinx.serialization.json.Json
@@ -209,19 +210,28 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
 
     companion object {
         /** The only tools voice may allow, by their exact name: reading and searching, nothing that changes anything. */
-        private val VOICE_TOOLS: Map<String, List<String>> = mapOf(
-            "read" to listOf("file_path", "path"), "read_file" to listOf("file_path", "path"),
+        /** Kept equal to `mexerica/voice/approval-policy.json`; a test checks it. */
+        internal val VOICE_TOOLS: Map<String, List<String>> = linkedMapOf(
+            "read" to listOf("file_path", "path"),
+            "read_file" to listOf("file_path", "path"),
             "glob" to listOf("pattern"),
-            "ls" to listOf("path"), "list_files" to listOf("path"), "list_directory" to listOf("path"),
-            "grep" to listOf("pattern"), "search_files" to listOf("pattern"),
-            "websearch" to listOf("query"), "web_search" to listOf("query"),
-            "webfetch" to listOf("url"), "web_fetch" to listOf("url"),
+            "ls" to listOf("path"),
+            "list_files" to listOf("path"),
+            "list_directory" to listOf("path"),
+            "grep" to listOf("pattern"),
+            "search_files" to listOf("pattern"),
+            "websearch" to listOf("query"),
+            "web_search" to listOf("query"),
+            "webfetch" to listOf("url"),
+            "web_fetch" to listOf("url"),
         )
-        private val SENSITIVE = listOf(
-            "permission", "policy", "rule", "secret", "credential", "password", "passwd", "token", "apikey", "api_key",
-            "api key", "oauth", "auth", "login", "connect", "integration", "setting", "config", "keychain", "ssh",
-            "gpg", "sudo", "chmod", "chown", ".env", "always", "grant",
-            ".ssh", "id_rsa", "id_ed25519", ".aws", ".npmrc", ".netrc", ".pem", ".p12", "credentials",
+        /** Plain lowercase substrings of the tool name and raw input JSON, as in the shared policy file. */
+        internal val SENSITIVE = listOf(
+            "secret", "credential", "password", "passwd", "token", "api_key", "apikey", "api-key", "vault", "ssh",
+            "permission", "grant", "sudo", "setting", "config", "connect", "oauth", "login", "signin", "sign_in",
+            "sign-in", "rm ", "delete", "destroy", "drop table", "drop database", "payment", "billing", ".env",
+            "id_rsa", "id_ed25519", ".aws", ".npmrc", ".netrc", ".pem", ".p12", "keychain", "passkey", "api key",
+            "log in", "sign in", "account", "always", "rule", "allowlist", "trust", "policy", "mcp",
         )
 
         /** Every card still waiting for an answer in the conversation, oldest first. */
@@ -237,14 +247,21 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
 
         /**
          * Only a one-time card for a tool on the allowlist, by its exact name, whose expected input
-         * field is a non-empty string and whose name and raw input carry no sensitive word. Display titles are never read; anything else stays in the app.
+         * field is a non-empty string and whose name and raw input carry no sensitive word. Display
+         * titles are never read; anything else stays in the app.
          */
         fun voiceCanAllow(part: ChatPart.Tool): Boolean {
             if (part.state != ChatPart.Tool.State.ApprovalRequested) return false
             if (part.secretRequest != null || part.isQuestionCard) return false
-            val fields = VOICE_TOOLS[part.toolName.lowercase()] ?: return false
-            if (fields.none { part.input?.get(it)?.stringValue?.isNotBlank() == true }) return false
-            val words = (part.toolName + " " + (part.input?.compact ?: "") + " " + part.inputText).lowercase()
+            return voiceCanAllow(part.toolName, part.input)
+        }
+
+        /** The shared policy over a tool's name and raw input: an object with the expected field and no sensitive word. */
+        fun voiceCanAllow(toolName: String, input: JsonValue?): Boolean {
+            val fields = VOICE_TOOLS[toolName.lowercase()] ?: return false
+            if (input !is JsonValue.Obj) return false
+            if (fields.none { input[it]?.stringValue?.isNotBlank() == true }) return false
+            val words = (toolName + " " + input.compact).lowercase()
             return SENSITIVE.none(words::contains)
         }
 
