@@ -4,21 +4,40 @@ import type { StoredVoiceKey } from './keys'
 /** Keys kept in memory and a sealer that only marks the text, for route tests. */
 export function memoryDeps(overrides: Partial<VoiceRouteDeps> = {}): VoiceRouteDeps & {
   keys: Map<string, StoredVoiceKey>
+  staged: Map<string, StoredVoiceKey>
 } {
   const keys = new Map<string, StoredVoiceKey>()
+  const staged = new Map<string, StoredVoiceKey>()
   const counts = new Map<string, number>()
   const id = (userId: string, provider: string) => `${userId}:${provider}`
 
   return {
     keys,
+    staged,
     store: {
       list: (userId) =>
         Promise.resolve([...keys.values()].filter((entry) => entry.userId === userId)),
       get: (userId, provider) => Promise.resolve(keys.get(id(userId, provider)) ?? null),
       put: (entry) => {
+        staged.delete(id(entry.userId, entry.provider))
         keys.set(id(entry.userId, entry.provider), entry)
 
         return Promise.resolve()
+      },
+      stage: (entry) => {
+        keys.delete(id(entry.userId, entry.provider))
+        staged.set(id(entry.userId, entry.provider), entry)
+
+        return Promise.resolve()
+      },
+      confirm: (userId, provider, revision) => {
+        const entry = staged.get(id(userId, provider))
+
+        if (entry?.revision !== revision) return Promise.resolve(false)
+        staged.delete(id(userId, provider))
+        keys.set(id(userId, provider), entry)
+
+        return Promise.resolve(true)
       },
       mark: (userId, provider, revision, status, at) => {
         const entry = keys.get(id(userId, provider))
@@ -28,7 +47,10 @@ export function memoryDeps(overrides: Partial<VoiceRouteDeps> = {}): VoiceRouteD
 
         return Promise.resolve(true)
       },
-      remove: (userId, provider) => Promise.resolve(keys.delete(id(userId, provider))),
+      remove: (userId, provider) =>
+        Promise.resolve(
+          [keys.delete(id(userId, provider)), staged.delete(id(userId, provider))].some(Boolean),
+        ),
       reserve: (bucket, limit) => {
         const count = (counts.get(bucket) ?? 0) + 1
 

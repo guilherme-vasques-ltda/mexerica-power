@@ -4,7 +4,12 @@ import { db } from '@/lib/db'
 
 import type { KeyProvider, StoredVoiceKey, VoiceKeyStatus, VoiceKeyStore } from './keys'
 
-type KeyDoc = Omit<StoredVoiceKey, 'userId'> & { userId: ObjectId; createdAt: Date }
+type KeyDoc = Omit<StoredVoiceKey, 'userId'> & {
+  userId: ObjectId
+  createdAt: Date
+  pending?: true
+  expiresAt?: Date
+}
 type Counter = { _id: string; count: number; expiresAt: Date }
 
 const indexes = new Map<string, Promise<unknown>>()
@@ -76,6 +81,7 @@ export function mongoVoiceKeyStore(keys = voiceKeyCollection): VoiceKeyStore {
     if (!built) {
       built = Promise.all([
         keys().createIndex({ userId: 1, provider: 1 }, { unique: true }),
+        keys().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
         counters().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       ]).catch((error: unknown) => {
         indexes.delete(name)
@@ -90,6 +96,15 @@ export function mongoVoiceKeyStore(keys = voiceKeyCollection): VoiceKeyStore {
     userId: new ObjectId(userId),
     provider,
   })
+  const saved = { pending: { $ne: true as const } }
+  const fields = (entry: StoredVoiceKey) => ({
+    secret: entry.secret,
+    revision: entry.revision,
+    last4: entry.last4,
+    status: entry.status,
+    checkedAt: entry.checkedAt,
+    updatedAt: entry.updatedAt,
+  })
 
   return {
     async list(userId) {
@@ -97,13 +112,13 @@ export function mongoVoiceKeyStore(keys = voiceKeyCollection): VoiceKeyStore {
 
       return (
         await keys()
-          .find({ userId: new ObjectId(userId) })
+          .find({ userId: new ObjectId(userId), ...saved })
           .toArray()
       ).map(fromDoc)
     },
     async get(userId, provider) {
       await ready()
-      const doc = await keys().findOne(owner(userId, provider))
+      const doc = await keys().findOne({ ...owner(userId, provider), ...saved })
 
       return doc ? fromDoc(doc) : null
     },
@@ -112,23 +127,37 @@ export function mongoVoiceKeyStore(keys = voiceKeyCollection): VoiceKeyStore {
       await keys().updateOne(
         owner(entry.userId, entry.provider),
         {
-          $set: {
-            secret: entry.secret,
-            revision: entry.revision,
-            last4: entry.last4,
-            status: entry.status,
-            checkedAt: entry.checkedAt,
-            updatedAt: entry.updatedAt,
-          },
+          $set: fields(entry),
+          $unset: { pending: '', expiresAt: '' },
           $setOnInsert: { createdAt: entry.updatedAt },
         },
         { upsert: true },
       )
     },
+    async stage(entry, expiresAt) {
+      await ready()
+      await keys().updateOne(
+        owner(entry.userId, entry.provider),
+        {
+          $set: { ...fields(entry), pending: true, expiresAt },
+          $setOnInsert: { createdAt: entry.updatedAt },
+        },
+        { upsert: true },
+      )
+    },
+    async confirm(userId, provider, revision) {
+      await ready()
+      const res = await keys().updateOne(
+        { ...owner(userId, provider), revision, pending: true },
+        { $unset: { pending: '', expiresAt: '' } },
+      )
+
+      return res.matchedCount === 1
+    },
     async mark(userId, provider, revision, status: VoiceKeyStatus, at) {
       await ready()
       const res = await keys().updateOne(
-        { ...owner(userId, provider), revision },
+        { ...owner(userId, provider), revision, ...saved },
         { $set: { status, checkedAt: at } },
       )
 

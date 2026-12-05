@@ -78,6 +78,8 @@ export type TranscriptionKeyDeps = Pick<
 /** Key checks one person may run per hour; each one is a call to the provider. */
 export const TRANSCRIPTION_KEY_CHECKS_PER_HOUR = 30
 const HOUR_MS = 60 * 60 * 1000
+/** How long a key being saved may wait for its confirmation before the database drops it. */
+const STAGED_KEY_TTL_MS = 10 * 60 * 1000
 
 const defaultDeps = (): TranscriptionKeyDeps => ({
   store: mongoVoiceKeyStore(transcriptionKeyCollection),
@@ -168,9 +170,13 @@ export function createTranscriptionRoutes(
       updatedAt: now,
     }
 
-    await deps.store.put(entry)
-    // The deletion request may have landed while the provider checked the key.
+    // Staged first: until confirmed nobody reads it and the database drops it on its own, so a
+    // deletion that lands meanwhile, or a failure right here, never leaves a usable key behind.
+    await deps.store.stage(entry, new Date(now.getTime() + STAGED_KEY_TTL_MS))
     if (await deps.deletionPending(userId)) await refuseDeleted(userId)
+    if (!(await deps.store.confirm(userId, provider, entry.revision))) {
+      throw new AppError(409, 'transcription_key_changed', 'The key changed while it was saved')
+    }
 
     return c.json({ key: voiceKeyView(entry) })
   })

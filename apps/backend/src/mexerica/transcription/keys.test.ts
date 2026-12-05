@@ -211,6 +211,37 @@ describe("a person's own transcription key", () => {
     expect((await call('PUT', '/keys/mamute', { key: KEY })).status).toBe(409)
     expect(removed).toBe(true)
   })
+
+  test('a save cut short after staging leaves only an unreadable key that expires', async () => {
+    const { call, deps } = setup()
+
+    deps.deletionPending = (() => {
+      let calls = 0
+
+      return () => (++calls > 1 ? Promise.reject(new Error('down')) : Promise.resolve(false))
+    })()
+    expect((await call('PUT', '/keys/mamute', { key: KEY })).status).toBe(500)
+    expect(deps.keys.size).toBe(0)
+    expect(deps.staged.size).toBe(1)
+    deps.deletionPending = () => Promise.resolve(false)
+    const listed = await call('GET', '/keys')
+
+    expect(listed.status).toBe(200)
+    expect(listed.body).toEqual({ keys: [] })
+  })
+
+  test('a key removed before its confirmation is not saved', async () => {
+    const { call, deps } = setup()
+    let calls = 0
+
+    deps.deletionPending = () => {
+      if (++calls > 1) deps.staged.clear()
+
+      return Promise.resolve(false)
+    }
+    expect((await call('PUT', '/keys/mamute', { key: KEY })).status).toBe(409)
+    expect(deps.keys.size).toBe(0)
+  })
 })
 
 test('the voice key list never shows the transcription key, and voice routes cannot touch it', async () => {

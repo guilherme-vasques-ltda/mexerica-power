@@ -3,7 +3,12 @@ import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb, db } from '@/lib/db'
 
-import { deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
+import {
+  accountDeletionRequested,
+  deleteAllVoiceKeys,
+  mongoVoiceKeyStore,
+  transcriptionKeyCollection,
+} from './key-store'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const person = new ObjectId().toHexString()
@@ -21,6 +26,9 @@ describe.skipIf(!mongoEnabled)('voice keys with MongoDB', () => {
     await db()
       .collection('mexerica_transcription_keys')
       .deleteMany({ userId: new ObjectId(person) })
+    await db()
+      .collection('account_deletion_requests')
+      .deleteOne({ _id: person } as never)
     await db()
       .collection('mexerica_voice_counters')
       .deleteMany({ _id: { $regex: `^key-check:${person}:` } } as never)
@@ -75,6 +83,72 @@ describe.skipIf(!mongoEnabled)('voice keys with MongoDB', () => {
     expect(await db().collection('mexerica_voice_keys').countDocuments({ userId: owner })).toBe(0)
     expect(
       await db().collection('mexerica_transcription_keys').countDocuments({ userId: owner }),
+    ).toBe(0)
+  })
+
+  test('a staged key is unreadable, expires on its own and becomes the saved key only when confirmed', async () => {
+    const store = mongoVoiceKeyStore(transcriptionKeyCollection)
+    const at = new Date('2026-12-05T12:00:00Z')
+    const entry = {
+      userId: person,
+      provider: 'mamute' as const,
+      secret,
+      revision: 's1',
+      last4: 'WXYZ',
+      status: 'ok' as const,
+      checkedAt: at,
+      updatedAt: at,
+    }
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
+
+    await store.stage(entry, expiresAt)
+    expect(await store.get(person, 'mamute')).toBeNull()
+    expect(await store.list(person)).toEqual([])
+    expect(await store.mark(person, 'mamute', 's1', 'invalid', at)).toBe(false)
+    const raw = await transcriptionKeyCollection().findOne({ userId: new ObjectId(person) })
+
+    expect(raw?.pending).toBe(true)
+    expect(raw?.expiresAt).toEqual(expiresAt)
+    const ttl = (await transcriptionKeyCollection().indexes()).find(
+      (index) => index.key.expiresAt === 1,
+    )
+
+    expect(ttl?.expireAfterSeconds).toBe(0)
+    expect(await store.confirm(person, 'mamute', 's0')).toBe(false)
+    expect(await store.confirm(person, 'mamute', 's1')).toBe(true)
+    expect(await store.get(person, 'mamute')).toEqual(entry)
+    const confirmed = await transcriptionKeyCollection().findOne({ userId: new ObjectId(person) })
+
+    expect(confirmed).not.toHaveProperty('pending')
+    expect(confirmed).not.toHaveProperty('expiresAt')
+    await store.remove(person, 'mamute')
+  })
+
+  test('an account deletion between staging and confirming leaves no key, staged or saved', async () => {
+    const store = mongoVoiceKeyStore(transcriptionKeyCollection)
+    const at = new Date('2026-12-05T12:00:00Z')
+
+    await store.stage(
+      {
+        userId: person,
+        provider: 'mamute',
+        secret,
+        revision: 's2',
+        last4: 'WXYZ',
+        status: 'ok',
+        checkedAt: at,
+        updatedAt: at,
+      },
+      new Date(Date.now() + 10 * 60 * 1000),
+    )
+    await db()
+      .collection('account_deletion_requests')
+      .insertOne({ _id: person, status: 'requested' } as never)
+    await deleteAllVoiceKeys(person)
+    expect(await accountDeletionRequested(person)).toBe(true)
+    expect(await store.confirm(person, 'mamute', 's2')).toBe(false)
+    expect(
+      await transcriptionKeyCollection().countDocuments({ userId: new ObjectId(person) }),
     ).toBe(0)
   })
 })

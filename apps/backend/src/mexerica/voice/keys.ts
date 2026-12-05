@@ -35,6 +35,13 @@ export type VoiceKeyStore = {
   list(userId: string): Promise<StoredVoiceKey[]>
   get(userId: string, provider: KeyProvider): Promise<StoredVoiceKey | null>
   put(entry: StoredVoiceKey): Promise<void>
+  /**
+   * Writes a key that nobody can read yet and that the database drops by itself at \`expiresAt\`,
+   * so a save cut short by a failure or an account deletion never leaves a usable key behind.
+   */
+  stage(entry: StoredVoiceKey, expiresAt: Date): Promise<void>
+  /** Makes the staged key \`revision\` the saved one; false when it was removed or replaced. */
+  confirm(userId: string, provider: KeyProvider, revision: string): Promise<boolean>
   /** Records a check of the key that was read; false when it was replaced or removed meanwhile. */
   /** Records a check of the saved key `revision`; false when another key was saved since. */
   mark(
