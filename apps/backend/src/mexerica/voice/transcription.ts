@@ -98,7 +98,14 @@ export function transcriptOf(
     output_text?: unknown
     steps?: { content?: { type?: unknown; text?: unknown }[] }[]
   }
-  const language = (value: unknown) => (typeof value === 'string' && value ? value : null)
+  // Chinese is named as the Nuphos dictation route names it, so the apps turn it into Traditional
+  // characters on this path too; every other language keeps the provider's code.
+  const language = (value: unknown) =>
+    typeof value !== 'string' || !value
+      ? null
+      : /^(zh|cmn|yue|chinese|mandarin)(?:[-_].*)?$/iu.test(value)
+        ? 'chinese'
+        : value
 
   if (provider === 'google') {
     const text =

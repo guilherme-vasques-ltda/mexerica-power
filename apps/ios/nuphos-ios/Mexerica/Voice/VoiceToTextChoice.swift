@@ -65,10 +65,14 @@ enum VoiceToTextChoice {
         offered.stt.filter { provider in keys.contains { $0.provider == provider && $0.working } }
     }
 
-    /// The server's text, trimmed. Anything without it, like a proxy page, is nil.
+    /// The server's text, trimmed. Anything without it, like a proxy page, is nil. Chinese is turned
+    /// into Traditional characters, as the server's own dictation does.
     static func transcript(_ data: Data) -> String? {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let text = root["text"] as? String else { return nil }
+              var text = root["text"] as? String else { return nil }
+        if root["language"] as? String == "chinese" {
+            text = text.applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? text
+        }
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 

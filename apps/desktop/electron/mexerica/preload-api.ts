@@ -76,6 +76,12 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       file: { filename: string; bytes: Uint8Array; contentType?: string },
       prompt?: string,
     ) => ipcRenderer.invoke('mexerica:transcribeOnServer', account, teamId, file, prompt),
+    mexericaTranscribeAsNuphos: (
+      account: string,
+      teamId: string,
+      file: { filename: string; bytes: Uint8Array; contentType?: string },
+      prompt?: string,
+    ) => ipcRenderer.invoke('mexerica:transcribeAsNuphos', account, teamId, file, prompt),
     mexericaDictationAccount: () => ipcRenderer.invoke('mexerica:dictationAccount'),
     mexericaStopSpeaking: (requestId: string) =>
       ipcRenderer.invoke('mexerica:stopSpeaking', requestId),

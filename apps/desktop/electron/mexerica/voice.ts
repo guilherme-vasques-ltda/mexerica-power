@@ -18,12 +18,14 @@ import {
 } from '../../src/mexerica/voice/contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
+import { voiceTranscribe } from '../atlas/voice.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 import {
   dictationAccount,
+  transcribeAsNuphos,
   transcribeOnServer,
   transcribeWithProvider,
 } from './voice-transcription.ts'
@@ -223,6 +225,13 @@ export const voiceChannels = {
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
   ) => transcribeOnServer(account, teamId, file, prompt),
+  'mexerica:transcribeAsNuphos': (
+    _e: unknown,
+    account: string,
+    teamId: string,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ) => transcribeAsNuphos(account, () => voiceTranscribe(teamId, file, prompt)),
   'mexerica:dictationAccount': () => dictationAccount(),
   'mexerica:stopSpeaking': (_e: unknown, requestId: string) => {
     speaking.get(requestId)?.abort()

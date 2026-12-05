@@ -1365,6 +1365,7 @@
   "Could not prepare the photo": "無法準備相片",
   "Could not reach the API server through the relay.": "無法透過中繼連線至 API 伺服器。",
   "Could not reach the desktop.": "無法連線到桌面。",
+  "Could not reach the server. Try again.": "無法連線到伺服器。請再試一次。",
   "Could not reach the voice provider. Try again.": "無法連線到語音服務商，請重試。",
   "Could not reach {host}": "無法連線到 {host}",
   "Could not read projects": "無法讀取專案",

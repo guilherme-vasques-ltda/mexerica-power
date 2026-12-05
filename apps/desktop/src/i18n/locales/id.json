@@ -1365,6 +1365,7 @@
   "Could not prepare the photo": "Tidak dapat menyiapkan foto",
   "Could not reach the API server through the relay.": "Tidak dapat menjangkau server API melalui relay.",
   "Could not reach the desktop.": "Tidak dapat menjangkau desktop.",
+  "Could not reach the server. Try again.": "Tidak dapat menghubungi server. Coba lagi.",
   "Could not reach the voice provider. Try again.": "Tidak dapat menghubungi penyedia suara. Coba lagi.",
   "Could not reach {host}": "Tidak dapat menjangkau {host}",
   "Could not read projects": "Tidak dapat membaca proyek",

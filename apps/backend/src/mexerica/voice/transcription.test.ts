@@ -140,6 +140,14 @@ test('Google gets the recording inline and its text comes back', async () => {
   ])
   expect(call.init?.body as string).not.toContain(KEY)
   expect(transcriptOf('google', { output_text: ' oi ' })).toEqual({ text: 'oi', language: null })
+  // Chinese is named as the Nuphos route names it, so the apps convert it to Traditional.
+  for (const code of ['zh', 'zh-CN', 'cmn', 'chinese'])
+    expect(transcriptOf('openai', { text: '这里', languages: [{ code }] })).toEqual({
+      text: '这里',
+      language: 'chinese',
+    })
+  expect(transcriptOf('xai', { text: '这里', language: 'zh' })?.language).toBe('chinese')
+  expect(transcriptOf('xai', { text: 'oi', language: 'pt' })?.language).toBe('pt')
 })
 
 test('no key, a broken key, no recording or a format the providers do not read never reach them', async () => {

@@ -25,8 +25,10 @@ export type TakeDeps<R = unknown> = {
     userId: string,
   ) => Promise<{ voice: VoiceCapabilities | null; keys: VoiceKey[] | undefined; unknown: boolean }>
   storage?: Pick<Storage, 'getItem'>
-  /** Nuphos' own dictation request, unchanged. */
+  /** Nuphos' own dictation request, unchanged, with no one signed in to this window. */
   nuphos: (teamId: string, file: Recording, prompt?: string) => Promise<R>
+  /** Nuphos' own dictation request on plain HTTP, refused unless `account` is still signed in. */
+  nuphosAs: (account: string, teamId: string, file: Recording, prompt?: string) => Promise<R>
   provider: (
     account: string,
     provider: VoiceProvider,
@@ -72,30 +74,32 @@ export async function sendTake<R>(
     if (discarded()) throw new TakeDiscarded()
   }
 
-  // Decided by the server's address alone, before any voice request: on plain HTTP nothing of
-  // voice is asked or sent, and dictation stays the Nuphos request exactly as it was.
+  // No one signed in to this window: no pick applies, and dictation stays the Nuphos request.
   if (!at) {
     gate()
 
     return deps.nuphos(teamId, file, prompt)
   }
-  const here = deps.account(at)
-  const picked = savedVoiceToText(here, deps.storage)
+  // The account is checked before anything else: the take goes out under the one that recorded
+  // it, and its pick is read by that account, never by whichever is signed in by now.
+  if (!signed) throw new Error('Not signed in')
+  const as = signed.account
 
-  if (signed?.safe === false) {
+  if (as !== deps.account(at)) throw new Error('The account changed while the take was sent')
+  const picked = savedVoiceToText(as, deps.storage)
+
+  if (!signed.safe) {
     // A provider the person picked never becomes the server's dictation, here neither.
     if (picked && picked !== 'server') throw explained(coded('voice_insecure_server'), null)
     gate()
 
-    return deps.nuphos(teamId, file, prompt)
+    return deps.nuphosAs(as, teamId, file, prompt)
   }
-  if (!signed) throw new Error('Not signed in')
-  if (signed.account !== here) throw new Error('The account changed while the take was sent')
   const { voice, keys, unknown } = await deps.offer(at)
 
-  if (at !== deps.userId() || deps.account(at) !== here)
+  if (at !== deps.userId() || deps.account(at) !== as)
     throw new Error('The account changed while the take was sent')
-  const chosen = savedVoiceToText(here, deps.storage)
+  const chosen = savedVoiceToText(as, deps.storage)
   const provider = voiceToTextProvider(chosen, voice, keys)
   const held = voiceToTextHeld(chosen, voice, keys, unknown)
 
@@ -105,9 +109,9 @@ export async function sendTake<R>(
   try {
     // The server's dictation goes out like the person's own: same account, AI sharing notice,
     // no redirect, so a withdrawn consent or a switched account sends nothing.
-    if (provider) return await deps.provider(signed.account, provider, file, prompt)
+    if (provider) return await deps.provider(as, provider, file, prompt)
 
-    return await deps.server(signed.account, teamId, file, prompt)
+    return await deps.server(as, teamId, file, prompt)
   } catch (err) {
     throw explained(err, voice)
   }

@@ -47,6 +47,7 @@ function harness(server: string, storage = memory()) {
     },
     storage,
     nuphos: async () => void sent.push('nuphos'),
+    nuphosAs: async (as) => void sent.push(`nuphos as ${as}`),
     provider: async (_as, provider) => void sent.push(provider),
     server: async () => void sent.push('server'),
   }
@@ -113,4 +114,34 @@ test('a window whose account is not the one the app sends under sends nothing', 
   )
   await assert.rejects(sendTake({ ...deps, signed: null }, 'team', file, undefined, () => false))
   assert.deepEqual(sent, [])
+})
+
+test('on plain HTTP the take is checked against the account that recorded it before anything else', async () => {
+  const storage = memory()
+  const a = voiceToTextAccount('u1', 'http://a.example')
+  const { deps, sent } = harness('http://b.example', storage)
+
+  saveVoiceToText(a, 'google', storage)
+  // Recorded as A on HTTP; by the time it ends, the window is B, with no pick of its own.
+  const moved = { ...deps, signed: Promise.resolve({ account: a!, safe: false }) }
+
+  await assert.rejects(sendTake(moved, 'team', file, undefined, () => false))
+  assert.deepEqual(sent, [])
+
+  // Still A: its own pick decides, so a picked provider is refused and nothing is sent.
+  const stayed = {
+    ...moved,
+    account: (userId: string) => voiceToTextAccount(userId, 'http://a.example'),
+  }
+
+  await assert.rejects(
+    sendTake(stayed, 'team', file, undefined, () => false),
+    /voice_/u,
+  )
+  assert.deepEqual(sent, [])
+
+  // A with no pick: Nuphos' own request, under A only.
+  saveVoiceToText(a, 'server', storage)
+  await sendTake(stayed, 'team', file, undefined, () => false)
+  assert.deepEqual(sent, [`nuphos as ${a}`])
 })

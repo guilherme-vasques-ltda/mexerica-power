@@ -27,7 +27,8 @@ globalThis.fetch = (async (url: string, init: RequestInit) => {
   })
 }) as typeof fetch
 
-const { transcribeOnServer, transcribeWithProvider } = await import('./voice-transcription.ts')
+const { transcribeAsNuphos, transcribeOnServer, transcribeWithProvider } =
+  await import('./voice-transcription.ts')
 const A = 'person-a@https://api.example.test'
 const take = { filename: 'take.webm', bytes: new Uint8Array([1, 2, 3]), contentType: 'audio/webm' }
 
@@ -81,4 +82,30 @@ test('plain HTTP: the server dictation sends nothing, not even the session token
   assert.equal(sent.length, 0)
   assert.equal(calls, 0)
   account = { ...account, api: 'https://api.example.test' }
+})
+
+test('Nuphos dictation on plain HTTP goes out only under the account that recorded it', async () => {
+  const was = account
+  let nuphos = 0
+
+  account = { api: 'http://api.example.test', token: 'session', userId: 'person-a' }
+  assert.equal(
+    await transcribeAsNuphos('person-a@http://api.example.test', async () => {
+      nuphos += 1
+
+      return nuphos
+    }),
+    1,
+  )
+  account = { api: 'http://api.example.test', token: 'session', userId: 'person-b' }
+  await assert.rejects(
+    transcribeAsNuphos('person-a@http://api.example.test', async () => {
+      nuphos += 1
+
+      return nuphos
+    }),
+    /account changed/u,
+  )
+  assert.equal(nuphos, 1)
+  account = was
 })

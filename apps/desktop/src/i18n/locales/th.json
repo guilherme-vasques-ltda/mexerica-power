@@ -1365,6 +1365,7 @@
   "Could not prepare the photo": "ไม่สามารถเตรียมรูปภาพ",
   "Could not reach the API server through the relay.": "เข้าถึง API server ผ่านรีเลย์ไม่ได้",
   "Could not reach the desktop.": "เข้าถึงเดสก์ท็อปไม่ได้",
+  "Could not reach the server. Try again.": "ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองอีกครั้ง",
   "Could not reach the voice provider. Try again.": "ติดต่อผู้ให้บริการเสียงไม่ได้ ลองอีกครั้ง",
   "Could not reach {host}": "เชื่อมต่อ {host} ไม่ได้",
   "Could not read projects": "อ่านโปรเจกต์ไม่สำเร็จ",

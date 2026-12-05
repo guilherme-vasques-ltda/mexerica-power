@@ -1365,6 +1365,7 @@
   "Could not prepare the photo": "Impossible de préparer la photo",
   "Could not reach the API server through the relay.": "Impossible de joindre le serveur d’API via le relais.",
   "Could not reach the desktop.": "Impossible de joindre le bureau.",
+  "Could not reach the server. Try again.": "Impossible de joindre le serveur. Réessayez.",
   "Could not reach the voice provider. Try again.": "Impossible de joindre le fournisseur de voix. Réessayez.",
   "Could not reach {host}": "Impossible de joindre {host}",
   "Could not read projects": "Impossible de lire les projets",

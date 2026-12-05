@@ -1365,6 +1365,7 @@
   "Could not prepare the photo": "无法处理照片",
   "Could not reach the API server through the relay.": "无法通过中继访问 API 服务器。",
   "Could not reach the desktop.": "无法连接桌面。",
+  "Could not reach the server. Try again.": "无法连接服务器。请重试。",
   "Could not reach the voice provider. Try again.": "无法连接语音服务商，请重试。",
   "Could not reach {host}": "无法连接到 {host}",
   "Could not read projects": "无法读取项目",

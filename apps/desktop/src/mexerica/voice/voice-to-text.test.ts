@@ -84,7 +84,12 @@ test('a failed take says what to do, by its code only', () => {
     voiceToTextFailure('recording_too_large', null),
     'The recording is too long to transcribe.',
   )
-  assert.equal(voiceToTextFailure('voice_offline', voice), null)
+  // No answer, or one that is not the server's: a message in the app's language, never the raw one.
+  assert.equal(voiceToTextFailure('voice_offline', voice), 'Could not reach the server. Try again.')
+  assert.equal(
+    voiceToTextFailure('voice_unreachable', null),
+    'Could not reach the server. Try again.',
+  )
   assert.equal(voiceToTextFailure(undefined, voice), null)
 })
 

@@ -52,6 +52,16 @@ export async function transcribeOnServer(
   )
 }
 
+/**
+ * Dictation on a server where voice is not safe to send (plain HTTP): Nuphos' own request, unchanged,
+ * but only while `account` is still the one signed in, so a take never goes out under another.
+ */
+export async function transcribeAsNuphos<T>(account: string, send: () => Promise<T>): Promise<T> {
+  if (accountOf(await signedIn()) !== account) throw new AccountChangedError()
+
+  return send()
+}
+
 async function dictate(
   account: string,
   path: string,

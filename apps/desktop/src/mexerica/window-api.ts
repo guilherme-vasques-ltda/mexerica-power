@@ -78,6 +78,13 @@ export type MexericaWindowApi = {
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
   ): Promise<{ text: string; language: string | null }>
+  /** Nuphos' own dictation request on plain HTTP, refused when `account` is no longer signed in. */
+  mexericaTranscribeAsNuphos(
+    account: string,
+    teamId: string,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ): Promise<{ text: string; language: string | null }>
   /** `<user>@<server>` of the signed-in account, which a take is sent under. */
   mexericaDictationAccount(): Promise<{ account: string; safe: boolean } | null>
   mexericaStopSpeaking(requestId: string): Promise<void>

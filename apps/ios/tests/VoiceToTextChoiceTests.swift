@@ -45,6 +45,9 @@ enum VoiceToTextChoiceTests {
         check(VoiceToTextChoice.transcript(Data("{\"text\":\" Olá, tudo bem? \",\"language\":\"pt\"}".utf8)) == "Olá, tudo bem?", "the server's text, trimmed")
         check(VoiceToTextChoice.transcript(Data("{\"language\":\"pt\"}".utf8)) == nil, "an answer without text is refused")
         check(VoiceToTextChoice.transcript(Data("<html>".utf8)) == nil, "a proxy page is refused")
+        let chinese = VoiceToTextChoice.transcript(Data("{\"text\":\"这里\",\"language\":\"chinese\"}".utf8))
+        check(chinese != nil && chinese != "这里" && chinese!.hasPrefix("這"), "Chinese is turned into Traditional characters: \(chinese ?? "nil")")
+        check(VoiceToTextChoice.transcript(Data("{\"text\":\"这里\",\"language\":\"ja\"}".utf8)) == "这里", "other languages are left as they are")
 
         let form = String(decoding: VoiceToTextChoice.form(boundary: "B", provider: "openai", prompt: "Mexerica", audio: Data([0, 1])), as: UTF8.self)
         check(form.hasPrefix("--B\r\nContent-Disposition: form-data; name=\"provider\"\r\n\r\nopenai\r\n"), "the provider leads the form: \(form)")

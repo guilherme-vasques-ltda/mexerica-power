@@ -1365,6 +1365,7 @@
   "Could not prepare the photo": "写真を準備できませんでした",
   "Could not reach the API server through the relay.": "リレー経由で API サーバーに到達できませんでした。",
   "Could not reach the desktop.": "デスクトップに到達できませんでした。",
+  "Could not reach the server. Try again.": "サーバーに接続できませんでした。もう一度お試しください。",
   "Could not reach the voice provider. Try again.": "音声プロバイダーに接続できませんでした。もう一度お試しください。",
   "Could not reach {host}": "{host} に接続できませんでした",
   "Could not read projects": "プロジェクトを読み取れませんでした",

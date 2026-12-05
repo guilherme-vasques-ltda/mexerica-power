@@ -8,6 +8,7 @@ import { sendTake } from './dictation-take'
 import { voiceKey } from './use-voice'
 import {
   currentVoiceToTextAccount,
+  pickedVoiceProvider,
   savedVoiceToText,
   voiceToTextLost,
   voiceToTextProvider,
@@ -72,6 +73,8 @@ export function useDictationTranscriber() {
           signed: account.current,
           offer: voiceOffer,
           nuphos: (team, take, words) => api.voiceTranscribe(team, take, words),
+          nuphosAs: (as, team, take, words) =>
+            window.api.mexericaTranscribeAsNuphos(as, team, take, words),
           provider: (as, provider, take, words) =>
             window.api.mexericaTranscribe(as, provider, take, words),
           server: (as, team, take, words) =>
@@ -105,11 +108,13 @@ export function useOwnKeyDictation() {
     // On plain HTTP nothing of voice is asked: the team's plan decides, as in Nuphos.
     const signed = await window.api.mexericaDictationAccount().catch(() => null)
 
-    const chosen = savedVoiceToText(currentVoiceToTextAccount(id))
+    // Read by the account dictation is sent under, and only while this window is that account.
+    if (!signed || signed.account !== currentVoiceToTextAccount(id) || id !== userId.current)
+      return false
+    const chosen = savedVoiceToText(signed.account)
 
     // A pick opens the microphone, so the take says what to change instead of the plan.
-    if (signed?.safe === false) return Boolean(chosen) && chosen !== 'server'
-    if (!signed || id !== userId.current) return false
+    if (!signed.safe) return pickedVoiceProvider(chosen)
     const { voice, keys } = await voiceOffer(id)
 
     // A lost pick still opens the microphone, so the take says what to change instead of the plan.

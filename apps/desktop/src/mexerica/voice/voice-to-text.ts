@@ -134,6 +134,8 @@ export function voiceToTextFailure(
       'The provider is limiting requests. Wait a few minutes and try again.',
     ),
     voice_provider_unreachable: t('Could not reach the voice provider. Try again.'),
+    voice_offline: t('Could not reach the server. Try again.'),
+    voice_unreachable: t('Could not reach the server. Try again.'),
     voice_transcription_limited: t('Too many voice-to-text requests. Try again later.'),
     voice_audio_invalid: t('This recording format is not supported.'),
     recording_too_large: t('The recording is too long to transcribe.'),
