@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import MarkdownView
 import SwiftUI
 
@@ -92,6 +93,7 @@ struct InboxQuestionView: View {
             }
         }
         .animation(.snappy, value: dismissing)
+        .mexericaChatConnect(inbox: inbox, question: question)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

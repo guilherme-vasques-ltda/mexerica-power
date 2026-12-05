@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
-import { chatConnectAnswerRefused, releaseSettingsCard } from '@/mexerica/chat-connect-publisher'
+import * as chatConnect from '@/mexerica/chat-connect-publisher'
 
 import { answered, ownerBotChat, recordInChannel } from './decision-channel-reply'
 import { reopenInputRequest, resolveInputRequest } from './db/pending-decision'
@@ -120,8 +120,8 @@ export async function answerDecision(args: {
   answer: DecisionAnswer
   actor: Actor
   teamId: string
-  /** Given only by the server once it checked what a Mexerica Plugins card's answer says. */
-  verifiedChatConnect?: true
+  /** Given only by the server once it checked a Mexerica Plugins card: it closes it, or null. */
+  verifiedChatConnect?: chatConnect.VerifiedChatConnect
 }): Promise<void> {
   const { conversation, requestId, actor, teamId } = args
   const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
@@ -134,17 +134,16 @@ export async function answerDecision(args: {
     (request.category === 'integration' &&
       (Boolean(request.providers?.length) || Boolean(request.credentials?.length))) ||
     (request.category === 'credential' && !credentialChoice(request, args.answer)) ||
-    (await chatConnectAnswerRefused(request, args.answer, args.verifiedChatConnect))
+    (await chatConnect.chatConnectAnswerRefused(request, args.answer, args.verifiedChatConnect))
   )
     throw new AppError(400, 'decision_not_answerable', 'Answer this question in its own card')
   const asked = await placed(conversation, request)
-
-  if (!(await resolveInputRequest(conversation.sessionId, conversation.userId, requestId)))
-    throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
   const who = { displayName: actor.displayName, owner: actor.id === conversation.userId }
-  const answer = withHandBack(request, args.answer)
+  const notice = (said: DecisionAnswer) => answerNotice(asked, said, who)
+  const answer = withHandBack(request, await chatConnect.closeAnswer(args, asked, notice))
 
-  await wakeAsker(conversation, asked, teamId, answerNotice(asked, answer, who))
+  if (args.verifiedChatConnect) await chatConnect.deliver(args, () => import('./conversation-turn'))
+  else await wakeAsker(conversation, asked, teamId, notice(answer))
   if (asked.channelId) await recordInChannel(conversation, asked, answer, actor, teamId)
   if (!args.verifiedChatConnect) await tellAbout(conversation, asked, answer, who, teamId)
 }
@@ -179,7 +178,7 @@ export async function dismissDecision(args: {
   const { conversation, requestId, actor, teamId, reason } = args
   const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
 
-  if (request?.status !== 'open' || !(await releaseSettingsCard(request)))
+  if (request?.status !== 'open' || !(await chatConnect.releaseSettingsCard(request)))
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
   const asked = await placed(conversation, request)
 

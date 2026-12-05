@@ -116,6 +116,7 @@ describe.skipIf(!mongoEnabled)('settings changed from the chat, through the real
     const res = await approve(id, alice, 'card-1')
 
     expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ status: 'done', answered: true })
     expect(await title()).toBe('New name')
     expect(
       (await agentConversations().findOne({ sessionId }))?.inputRequests?.map((card) => card.id),

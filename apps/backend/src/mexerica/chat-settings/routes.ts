@@ -8,8 +8,7 @@ import { logEvent } from '@/lib/observability'
 import { zv } from '@/lib/validate'
 import { requireAuth } from '@/middleware/auth/core'
 
-import { chatConnectPublisher } from '../chat-connect-publisher'
-
+import { publishSettingsAnswer } from './conclude'
 import { chatSettingsOf } from './request'
 import { chatSettingsAvailable, editableById } from './catalog'
 import { decisionText, runOnScreen, view } from './outcome'
@@ -43,17 +42,7 @@ export const defaultChatSettingsRouteDeps: ChatSettingsRouteDeps = {
   now: () => new Date(),
   available: () => chatSettingsAvailable(),
   conversation: (sessionId, userId, teamId) => getConversation(sessionId, userId, teamId),
-  publish: async (args) => {
-    const publish = chatConnectPublisher()
-
-    if (!publish)
-      throw new AppError(
-        404,
-        'chat_settings_disabled',
-        'Changing settings from the chat is not available',
-      )
-    await publish(args)
-  },
+  publish: publishSettingsAnswer,
 }
 
 export const decisionBody = z.strictObject({
