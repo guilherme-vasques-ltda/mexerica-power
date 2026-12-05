@@ -582,8 +582,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
         expect(row.status).toBe('active_key')
         const queries = {
-          earlierDispatch: { _id: row._id, teamId: team, userId: owner, status: 'active' },
-          later: { _id: row._id, teamId: team, userId: owner, status: 'active_key' },
+          earlierDispatch: { _id: row._id, teamId: team, userId: owner, status: 'active' as const },
+          later: { _id: row._id, teamId: team, userId: owner, status: 'active_key' as const },
         }
 
         expect(await composioConnections().countDocuments(queries.earlierDispatch)).toBe(0)

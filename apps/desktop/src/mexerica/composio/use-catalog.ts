@@ -138,6 +138,10 @@ function setupRequestMessage(reason: SetupRequestError) {
   }
 }
 
+function showSetupRequestError(reason: SetupRequestError) {
+  toast.error(t('Could not send the request'), setupRequestMessage(reason))
+}
+
 export function useRequestCatalogSetup(teamId: string) {
   return useMutation(
     {
@@ -149,10 +153,7 @@ export function useRequestCatalogSetup(teamId: string) {
         return refreshCatalog(teamId)
       },
       onError: (err) => {
-        toast.error(
-          t('Could not send the request'),
-          setupRequestMessage(setupRequestError(parseAtlasError(err).code)),
-        )
+        showSetupRequestError(setupRequestError(parseAtlasError(err).code))
       },
     },
     queryClient,
