@@ -3,10 +3,16 @@ import { useState } from 'react'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
+import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { isQueryCatalogCard } from './contract'
-import { useCatalogServices, useStartCatalogConnection } from './use-catalog'
+import {
+  useCatalogCapabilities,
+  useCatalogServicePages,
+  useRequestCatalogSetup,
+  useStartCatalogConnection,
+} from './use-catalog'
 
 import type { CatalogAuthState, CatalogService } from './contract'
 
@@ -47,12 +53,15 @@ export function CatalogPicker({
   onClose: () => void
 }) {
   const [search, setSearch] = useState('')
-  const [cursors, setCursors] = useState<string[]>([])
-  const cursor = cursors.at(-1)
-  const services = useCatalogServices(teamId, search.trim(), cursor)
+  const services = useCatalogServicePages(teamId, search.trim())
   const start = useStartCatalogConnection(teamId)
-  const page = services.data
-  const visible = page?.items.filter((service) => !isQueryCatalogCard(service.slug))
+  const requestSetup = useRequestCatalogSetup(teamId)
+  const genericKeys = useCatalogCapabilities(teamId)?.genericKeys === true
+  const visible = services.data?.pages
+    .flatMap((page) => page.items)
+    .filter((service) => !isQueryCatalogCard(service.slug))
+  const needsPreparation = visible?.some((service) => service.authState !== 'composio_managed')
+  const hasKeyService = visible?.some((service) => service.authState === 'personal_key')
 
   return (
     <Modal open={open} title={t('Add from the catalog')} onClose={onClose}>
@@ -63,10 +72,7 @@ export function CatalogPicker({
             placeholder={t('Search services')}
             maxLength={120}
             value={search}
-            onChange={(event) => {
-              setSearch(event.target.value)
-              setCursors([])
-            }}
+            onChange={(event) => setSearch(event.target.value)}
           />
         </InputGroup>
         <p className="text-[12px] text-secondary">
@@ -91,39 +97,88 @@ export function CatalogPicker({
                   {service.description && ` · ${service.description}`}
                 </span>
               </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={service.authState !== 'composio_managed' || start.isPending}
-                aria-label={t('Connect {name}', { name: service.name })}
-                onClick={() => start.mutate({ toolkit: service.slug }, { onSuccess: onClose })}
-              >
-                {t('Connect')}
-              </Button>
+              {genericKeys && service.authState === 'needs_setup' ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={service.setupRequested === true || requestSetup.isPending}
+                  aria-label={t('Request setup for {name}', { name: service.name })}
+                  onClick={() => requestSetup.mutate({ toolkit: service.slug, name: service.name })}
+                >
+                  {service.setupRequested ? t('Setup requested') : t('Request setup')}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={
+                    !(
+                      service.authState === 'composio_managed' ||
+                      (genericKeys && service.authState === 'personal_key')
+                    ) || start.isPending
+                  }
+                  aria-label={t('Connect {name}', { name: service.name })}
+                  onClick={() =>
+                    start.mutate(
+                      {
+                        toolkit: service.slug,
+                        ...(service.authState === 'personal_key' ? { key: true as const } : {}),
+                      },
+                      { onSuccess: onClose },
+                    )
+                  }
+                >
+                  {t('Connect')}
+                </Button>
+              )}
             </div>
           ))}
         </div>
-        <div className="flex justify-between gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={cursors.length === 0}
-            onClick={() => setCursors(cursors.slice(0, -1))}
-          >
-            {t('Previous')}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={!page?.nextCursor}
-            onClick={() => page?.nextCursor && setCursors([...cursors, page.nextCursor])}
-          >
-            {t('Next')}
-          </Button>
-        </div>
+        {genericKeys ? (
+          <>
+            {hasKeyService && (
+              <p className="text-[12px] text-secondary">
+                {t(
+                  'Services that use your own key ask for it on the service page. Mexerica never sees it.',
+                )}
+              </p>
+            )}
+            {visible?.some((service) => service.authState === 'needs_setup') && (
+              <p className="text-[12px] text-secondary">
+                {t(
+                  'Ask for setup on services that need it. Whoever runs this server prepares each one once, for everyone.',
+                )}
+              </p>
+            )}
+          </>
+        ) : (
+          needsPreparation && (
+            <p className="text-[12px] text-secondary">
+              {t(
+                'Services that need your own key or a one-time setup by whoever runs this server cannot be connected yet.',
+              )}
+            </p>
+          )
+        )}
+        {services.hasNextPage && (
+          <div className="flex justify-center">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={services.isFetchingNextPage}
+              onClick={() =>
+                void services.fetchNextPage().then(({ error }) => {
+                  if (error) toast.apiError(t('Could not load more services'), error)
+                })
+              }
+            >
+              {t('Show more')}
+            </Button>
+          </div>
+        )}
       </div>
     </Modal>
   )

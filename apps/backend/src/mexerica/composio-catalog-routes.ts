@@ -8,7 +8,9 @@ import { requireAuth } from '@/middleware/auth/core'
 import { chatConnectAvailable } from './chat-connect'
 import { catalogQuery, createComposioCatalog, toolkitSlug } from './composio-catalog'
 import { composioConnectionCallbackUrl } from './composio-connections'
+import { genericKeysEnabled } from './composio-generic-keys'
 import { configuredPersonalKeyToolkits } from './composio-personal-key'
+import { requestedToolkits } from './composio-setup-requests'
 import { braveInputSchema, braveToolSlug, isMcpOnlyCatalogToolkit } from './connector-query-tools'
 
 import type { PersonalKeyConfigs } from './composio-personal-key'
@@ -26,6 +28,7 @@ export function createComposioCatalogRoutes(
     mexericaComposioCatalog: boolean
     mexericaComposioProjectConnectors?: boolean
     mexericaComposioBraveQuery?: boolean
+    mexericaComposioGenericKeys?: boolean
     mexericaChatConnect?: boolean
     mexericaComposioPersonalKeyConfigs?: PersonalKeyConfigs
     mexericaMcpContext7Query?: boolean
@@ -33,10 +36,12 @@ export function createComposioCatalogRoutes(
     outbound?: { allowPrivateHosts: boolean }
     composio: { apiKey?: string }
   } = config.byos,
-  catalog = createComposioCatalog(),
+  catalog = createComposioCatalog(undefined, { genericKeys: () => genericKeysEnabled(flags) }),
+  requested: typeof requestedToolkits = requestedToolkits,
 ) {
   const app = new Hono<{ Variables: AuthVariables }>()
   const available = () => flags.mexericaComposioCatalog && Boolean(flags.composio.apiKey?.trim())
+  const connections = () => available() && composioConnectionCallbackUrl() !== null
 
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
@@ -61,6 +66,7 @@ export function createComposioCatalogRoutes(
         ? {
             composioCatalog: true,
             ...(connections ? { composioConnections: true } : {}),
+            ...(connections && genericKeysEnabled(flags) ? { composioGenericKeys: true } : {}),
             ...(connections && flags.mexericaComposioProjectConnectors
               ? { composioProjectConnectors: true }
               : {}),
@@ -68,7 +74,7 @@ export function createComposioCatalogRoutes(
             ...(flags.mexericaComposioBraveQuery && personalKey.includes('brave_search')
               ? { composioBraveQuery: true }
               : {}),
-            ...(connections && chatConnectAvailable(flags) ? { chatConnect: 2 } : {}),
+            ...(connections && chatConnectAvailable(flags) ? { chatConnect: 3 } : {}),
           }
         : {}),
       ...(mcpQueryProfiles.length ? { mcpQueryProfiles } : {}),
@@ -80,7 +86,22 @@ export function createComposioCatalogRoutes(
       throw new AppError(404, 'composio_catalog_disabled', 'The Composio catalog is not available')
     }
 
-    return c.json(await catalog.listServices(catalogQuery.parse(c.req.query())))
+    const query = catalogQuery.parse(c.req.query())
+    const page = await catalog.listServices(query)
+
+    if (!connections() || !genericKeysEnabled(flags) || !query.team) return c.json(page)
+    const asked = await requested(
+      c.get('userId'),
+      query.team,
+      page.items.filter((item) => item.authState === 'needs_setup').map((item) => item.slug),
+    )
+
+    return c.json({
+      ...page,
+      items: page.items.map((item) =>
+        asked.has(item.slug) ? { ...item, setupRequested: true } : item,
+      ),
+    })
   })
 
   app.get('/services/:slug/actions', requireAuth, requireCatalogSession, async (c) => {

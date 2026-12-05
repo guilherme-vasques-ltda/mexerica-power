@@ -1,4 +1,5 @@
-import { call } from './client'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { call } from './client.ts'
 
 import type { McpServerInput, TeamMcpServer } from '../../src/types/mcp-servers'
 
@@ -20,6 +21,7 @@ export async function createMcpServer(
 ): Promise<TeamMcpServer> {
   const res = await call<{ mcpServer: TeamMcpServer }>('POST', path(teamId), input, {
     retry: false,
+    noRedirect: true,
   })
 
   return res.mcpServer
@@ -32,6 +34,7 @@ export async function updateMcpServer(
 ): Promise<TeamMcpServer> {
   const res = await call<{ mcpServer: TeamMcpServer }>('PATCH', path(teamId, serverId), input, {
     retry: false,
+    noRedirect: true,
   })
 
   return res.mcpServer

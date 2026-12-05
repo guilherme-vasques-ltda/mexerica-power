@@ -6,9 +6,11 @@ import { AppError } from '@/lib/errors'
 
 import { PLUGINS_BRAND_NAME } from './brand'
 import { chatConnectOf } from './chat-connect'
+import { concludeChatConnect, mcpServerSelectedForBot } from './chat-connect-mcp-select'
 import { policyGrantsAny } from './connection-policy'
 
 import type { ManagedConnection } from './connection-policy-routes'
+import type { PendingAnswer } from './chat-connect-publisher'
 import type { ConnectionPolicyStore } from './connection-policy-store'
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -17,7 +19,7 @@ export const chatAnswerBody = z.strictObject({
   requestId: z.string().min(1).max(200),
   connection: z
     .string()
-    .regex(/^(?:composio|mcp):[0-9a-f]{24}$/u)
+    .regex(/^(?:composio:[0-9a-f]{24}|mcp:[0-9a-f]{24}(?::[0-9a-f]{64})?)$/u)
     .describe('The connection the card made, as the bot permissions name it.'),
   botIds: z.array(z.string().min(1).max(200)).max(20),
 })
@@ -31,11 +33,32 @@ export type ChatAnswerDeps = {
   store: Pick<ConnectionPolicyStore, 'read'>
   /** The Bot whose permissions this conversation runs with. */
   botOf(conversation: AgentConversation): Promise<string>
-  /** Answers the card with the verified text and wakes the bot that asked; refused once it closed. */
+  /** Closes the card and writes the MCP selection with it; null when it was no longer open. */
+  conclude(args: {
+    sessionId: string
+    requestId: string
+    serverId: string | null
+    botIds: string[]
+    userId: string
+    teamId: string
+    /** The answer left for the bot with the conclusion, given the Bots whose selection has it. */
+    pending: (selected: string[]) => PendingAnswer
+  }): Promise<string[] | null>
+  /** Whether a Bot's selection already has this team MCP server. */
+  mcpServerSelected(args: {
+    botId: string
+    serverId: string
+    userId: string
+    teamId: string
+  }): Promise<boolean>
+  /**
+   * Answers the card: `answer` closes it, with what it grants, and gives the verified text the bot
+   * that asked then wakes with; null when the card was no longer open, which is refused.
+   */
   publish(args: {
     conversation: AgentConversation
     requestId: string
-    text: string
+    answer: (pending: (text: string) => PendingAnswer) => Promise<string | null>
     userId: string
     teamId: string
   }): Promise<void>
@@ -110,21 +133,58 @@ export async function answerChatConnect(
       })
   }
   const thisBot = await deps.botOf(conversation)
-  const forThisBot = named.includes(thisBot) || (await enabled(thisBot))
-  const bots = forThisBot && !named.includes(thisBot) ? [...named, thisBot] : named
+  const serverId = connection.source === 'mcp' ? connection.connection.split(':')[1]! : null
+  // A Bot left out is only reported, never changed: an MCP server also takes its current selection.
+  const usesAlready = async () =>
+    (await enabled(thisBot)) &&
+    (serverId === null ||
+      (await deps.mcpServerSelected({ botId: thisBot, serverId, userId, teamId })))
+  let forThisBot = named.includes(thisBot) || (await usesAlready())
+  let bots = forThisBot && !named.includes(thisBot) ? [...named, thisBot] : named
 
-  await deps.publish({
-    conversation,
-    requestId: input.requestId,
-    text: chatAnswerText({ connection, bots: bots.length, forThisBot }),
-    userId,
-    teamId,
-  })
+  // A Bot gone meanwhile is left out of what the bot is told.
+  const told = (done: string[]) => {
+    const kept =
+      serverId === null ? bots : bots.filter((id) => !named.includes(id) || done.includes(id))
+
+    return {
+      kept,
+      text: chatAnswerText({ connection, bots: kept.length, forThisBot: kept.includes(thisBot) }),
+    }
+  }
+  // The card closes, the selection is written and the answer is left for the bot in one step: an
+  // answer that finds the card closed writes nothing, and a concluded card never opens again.
+  const answer = async (pending: (text: string) => PendingAnswer) => {
+    const done = await deps.conclude({
+      sessionId: conversation.sessionId,
+      requestId: input.requestId,
+      serverId,
+      botIds: named,
+      userId,
+      teamId,
+      pending: (selected) => pending(told(selected).text),
+    })
+
+    if (done === null) return null
+    const { kept, text } = told(done)
+
+    bots = kept
+    forThisBot = kept.includes(thisBot)
+
+    return text
+  }
+
+  await deps.publish({ conversation, requestId: input.requestId, answer, userId, teamId })
 
   return { connection: connection.connection, bots, forThisBot }
 }
 
-export const defaultChatAnswerDeps: Pick<ChatAnswerDeps, 'conversation' | 'botOf'> = {
+/** What the route is given; it adds the reads it shares with the permission routes. */
+export type ChatAnswerRouteDeps = Omit<ChatAnswerDeps, 'managedConnections' | 'ownBot' | 'store'>
+
+export const defaultChatAnswerDeps: Omit<ChatAnswerRouteDeps, 'publish'> = {
   conversation: (sessionId, userId, teamId) => getConversation(sessionId, userId, teamId),
   botOf: async (conversation) => (await credentialSource(conversation)).sessionId,
+  conclude: concludeChatConnect,
+  mcpServerSelected: mcpServerSelectedForBot,
 }

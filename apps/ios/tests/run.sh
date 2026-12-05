@@ -19,6 +19,14 @@ swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voi
 "$test_dir/voice-to-text-choice-tests"
 "$test_dir/voice-capabilities-tests"
 "$test_dir/origin-host-guard-tests"
+# The Mexerica Plugins card's logic, apart from its SwiftUI view (MEP-159).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+  nuphos-ios/Mexerica/MexericaChatConnect.swift tests/support/LinuxLocalized.swift tests/MexericaChatConnectTests.swift -o "$test_dir/mexerica-chat-connect-tests"
+"$test_dir/mexerica-chat-connect-tests"
+# Calls that carry a secret refuse redirects, against a local server (MEP-159).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift tests/MexericaNoRedirectTests.swift \
+  -o "$test_dir/mexerica-no-redirect-tests"
+"$test_dir/mexerica-no-redirect-tests"
 swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"
 "$test_dir/string-catalog-tests" Shared/Localizable.xcstrings
 "$test_dir/string-catalog-tests" nuphos-ios/InfoPlist.xcstrings
@@ -85,8 +93,8 @@ swiftc BotAvatars/BotWidgetLockSummary.swift tests/BotWidgetLockSummaryTests.swi
 "$test_dir/bot-widget-lock-summary-tests"
 "$test_dir/bot-widget-snapshot-tests"
 
-# The store and the session it keeps (#3525), a kept chat the list shows changed (#5791), the runtimes it reloads, a chat moved between them (#4214), a run over that the conversation still names (#5248), the archived read Retry repeats (#5470), and a model picked during a reply that outlives the app (#5613), with what they name. Analytics and AuthSession are stand-ins in the tests.
-for store_test in ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests; do
+# The share sheet suggesting only the listed Bots (#5840), the store and the session it keeps (#3525), a kept chat the list shows changed (#5791), the runtimes it reloads, a chat moved between them (#4214), a run over that the conversation still names (#5248), the archived read Retry repeats (#5470), and a model picked during a reply that outlives the app (#5613), with what they name. Analytics and AuthSession are stand-ins in the tests.
+for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests; do
 swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
   -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
   "${chat_sources[@]}" \

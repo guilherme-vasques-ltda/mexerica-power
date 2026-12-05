@@ -5,6 +5,8 @@ import { AppError } from '@/lib/errors'
 
 import { catalogConnectionKey, classifyTool, toolSchema } from './composio-action-parts'
 import { composioConnections, ownedComposioConnection } from './composio-connections'
+import { isLiveConnection, liveStatusOf, redactGenericKeyResult } from './composio-generic-keys'
+import { redactPersonalKeyError } from './composio-personal-key'
 import { executeProjectAction } from './composio-project-tools'
 import {
   reachableCatalogConnection,
@@ -68,6 +70,7 @@ export function createCatalogActions(
     now?: () => number
     projectConnectors?: boolean
     braveQuery?: boolean
+    genericKeys?: boolean
   } = {},
 ) {
   const request: Request = deps.request ?? composioRequest
@@ -75,7 +78,7 @@ export function createCatalogActions(
   const now = deps.now ?? Date.now
   const projectConnectors = deps.projectConnectors ?? config.byos.mexericaComposioProjectConnectors
   const reachableToolkit = (row: ComposioConnection) =>
-    reachableCatalogConnection(row, projectConnectors, deps.braveQuery)
+    reachableCatalogConnection(row, projectConnectors, deps.braveQuery, deps.genericKeys)
 
   /**
    * Every attempt takes a slot first, refused ones too, in one atomic counter that every
@@ -189,7 +192,7 @@ export function createCatalogActions(
         'Actions without an account do not run here',
       )
     }
-    if (connection.status !== 'active' || !(await verifyCatalogAccount(request, connection))) {
+    if (!isLiveConnection(connection) || !(await verifyCatalogAccount(request, connection))) {
       await composioConnections().updateOne(
         { _id: connection._id, composioAccountId: connection.composioAccountId },
         { $set: { status: 'needs_reconnect', updatedAt: new Date() } },
@@ -230,7 +233,7 @@ export function createCatalogActions(
         teamId: bot.teamId,
         userId: bot.ownerUserId,
         composioAccountId: connection.composioAccountId,
-        status: 'active',
+        status: liveStatusOf(connection),
         ...(connection.projectBinding
           ? { 'projectBinding.revision': connection.projectBinding.revision }
           : {}),
@@ -250,18 +253,25 @@ export function createCatalogActions(
         async () => {
           // Until Composio answers, whether the action ran is unknown.
           outcome = 'started'
-          const result = restricted
+          const call = () =>
+            request<{ successful?: boolean; data?: unknown; error?: unknown }>(
+              'POST',
+              `/tools/execute/${encodeURIComponent(action.slug)}`,
+              {
+                connected_account_id: connection.composioAccountId,
+                user_id: connection.composioUserId,
+                arguments: args.arguments,
+                ...(action.version ? { version: action.version } : {}),
+              },
+            )
+          const raw: { successful?: boolean; data?: unknown; error?: unknown } = restricted
             ? await executeProjectAction(request, connection, restricted)
-            : await request<{ successful?: boolean; data?: unknown; error?: unknown }>(
-                'POST',
-                `/tools/execute/${encodeURIComponent(action.slug)}`,
-                {
-                  connected_account_id: connection.composioAccountId,
-                  user_id: connection.composioUserId,
-                  arguments: args.arguments,
-                  ...(action.version ? { version: action.version } : {}),
-                },
-              )
+            : connection.genericKey
+              ? await call().catch((error: unknown) => {
+                  throw redactPersonalKeyError(error)
+                })
+              : await call()
+          const result = connection.genericKey ? redactGenericKeyResult(raw) : raw
 
           // A cut or malformed answer does not say whether the action ran.
           if (typeof result.successful !== 'boolean') {

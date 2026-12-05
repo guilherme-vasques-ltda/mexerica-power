@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_add">カタログから追加</string>
+    <string name="mexerica_catalog_empty">ほかのサービスを自分のアカウントで接続します。各 Bot の許可は Bot の詳細で行います。</string>
+    <string name="mexerica_catalog_each_starts_empty">各接続はどの Bot にも許可されていない状態で始まります。Bot の詳細で Bot ごとに許可してください。</string>
+    <string name="mexerica_catalog_reconnect_required">再接続が必要</string>
+    <string name="mexerica_catalog_reconnect">再接続</string>
+    <string name="mexerica_catalog_rename">名前を変更</string>
+    <string name="mexerica_catalog_remove">削除</string>
+    <string name="mexerica_catalog_save">保存</string>
+    <string name="mexerica_catalog_only_me">自分のみ</string>
+    <string name="mexerica_catalog_project_confirmed">プロジェクトを確認済み</string>
+    <string name="mexerica_catalog_remove_title">この接続を削除しますか？</string>
+    <string name="mexerica_catalog_remove_body">Bot はすぐに %1$s へのアクセスを失い、アカウントはサービス側で切断されます。</string>
+    <string name="mexerica_catalog_remove_failed">接続を削除できませんでした</string>
+    <string name="mexerica_catalog_rename_title">接続の名前を変更</string>
+    <string name="mexerica_catalog_rename_hint">空欄にすると番号付きの自動名になります。</string>
+    <string name="mexerica_catalog_rename_taken">この名前は既に使われています。</string>
+    <string name="mexerica_catalog_rename_invalid">1〜64 文字の名前を使ってください。</string>
+    <string name="mexerica_catalog_rename_stale">この接続はその間に変更されました。もう一度お試しください。</string>
+    <string name="mexerica_catalog_connected">%1$s を接続しました</string>
+    <string name="mexerica_catalog_cancelled">接続はキャンセルされました。</string>
+    <string name="mexerica_catalog_search">サービスを検索</string>
+    <string name="mexerica_catalog_sign_in_note">サインインはサービスのページで行います。Mexerica がパスワードを見ることはありません。新しい接続はどの Bot にも許可されていない状態で始まります。</string>
+    <string name="mexerica_catalog_connect">接続</string>
+    <string name="mexerica_catalog_show_more">もっと見る</string>
+    <string name="mexerica_catalog_none_found">この検索に一致するサービスはありません。</string>
+    <string name="mexerica_catalog_needs_preparation">独自のキー、またはこのサーバーの管理者による一度きりの設定が必要なサービスは、まだ接続できません。</string>
+    <string name="mexerica_catalog_auth_sign_in">サインインで接続</string>
+    <string name="mexerica_catalog_auth_key">自分のキーで接続</string>
+    <string name="mexerica_catalog_auth_setup">設定が必要</string>
+    <string name="mexerica_catalog_other_account_body">戻ってきたアカウントは再接続中のものではありません。新しい接続として追加しますか？</string>
+    <string name="mexerica_catalog_my_connections">マイカタログ接続</string>
+    <string name="mexerica_catalog_rename_failed">接続の名前を変更できませんでした</string>
+    <string name="mexerica_catalog_waiting">サービスのページでログインを完了してください。完了すると、この画面が続きます。</string>
+    <string name="mexerica_catalog_load_failed">カタログを読み込めませんでした。</string>
+</resources>

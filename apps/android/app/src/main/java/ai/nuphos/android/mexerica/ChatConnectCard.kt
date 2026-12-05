@@ -96,7 +96,7 @@ internal object ChatConnectGates {
 }
 
 /** What the cards keep belongs to the signed-in account: signing out, or in as someone else, drops it. */
-private object ChatConnectSession {
+internal object ChatConnectSession {
     private var watching: AuthSession? = null
 
     @Synchronized fun account(id: String?) {
@@ -112,7 +112,7 @@ private object ChatConnectSession {
     }
 }
 
-private fun AuthSession.signedInId() = (state as? AuthSession.State.SignedIn)?.user?.id
+internal fun AuthSession.signedInId() = (state as? AuthSession.State.SignedIn)?.user?.id
 
 /**
  * Draws the Mexerica Plugins card in place of [question] and answers true when the open request is one

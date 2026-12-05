@@ -1,7 +1,34 @@
+import { randomUUID } from 'node:crypto'
+
+import { resolveInputRequest } from '@/lib/agent/db/pending-decision'
+import { agentConversations } from '@/lib/agent/db/shared'
+import { systemSender } from '@/lib/agent/message-system-sender'
+import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
+import { keepWaitingAnswer } from '@/lib/agent/waiting-answers'
+import { turnFailureCause } from '@/lib/claude-code-preview/openab-acp-errors'
+import { AppError } from '@/lib/errors'
+import { logError } from '@/lib/observability'
+
+import { releaseSettingsCard } from './chat-settings/release'
+
 import type { ChatAnswerDeps } from './chat-connect-answer'
+import type * as ConversationTurn from '@/lib/agent/conversation-turn'
+import type { AgentConversation } from '@/lib/agent/db'
+import type { InputRequest } from '@/lib/agent/db/pending-decision'
 import type { DecisionAnswer } from '@/lib/agent/decision-channel-reply'
+import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
+
+/** The answer a concluded card leaves for its bot, written together with the card's conclusion. */
+export type PendingAnswer = WaitingAnswer['message']
+
+/** The server's conclusion of a card it checked: it closes it, or null. */
+export type VerifiedChatConnect = (
+  pending: (text: string) => PendingAnswer,
+) => Promise<DecisionAnswer | null>
 
 type Publish = ChatAnswerDeps['publish']
+
+export { releaseSettingsCard }
 
 let publisher: Publish | null = null
 
@@ -19,20 +46,103 @@ export function chatConnectPublisher(): Publish | null {
 
 /**
  * A Mexerica Plugins card takes words only from the server, once it checked them; an older app
- * still answers it by picking one of its options.
+ * still answers it by picking one of its options. A settings card so answered first takes its
+ * proposal down, and is refused while an authorized change runs.
  */
-export function chatConnectAnswerRefused(
-  request: { mexericaConnect?: unknown; options?: string[] },
+export async function chatConnectAnswerRefused(
+  request: { mexericaConnect?: unknown; mexericaSettings?: unknown; options?: string[] },
   answer: DecisionAnswer,
-  verified?: true,
-): boolean {
-  if (request.mexericaConnect === undefined || verified) return false
+  verified?: unknown,
+): Promise<boolean> {
+  if ((request.mexericaConnect === undefined && request.mexericaSettings === undefined) || verified)
+    return false
   const picked = answer.choices ?? []
 
   return (
     answer.text !== undefined ||
     answer.questions !== undefined ||
     picked.length !== 1 ||
-    !request.options?.includes(picked[0]!)
+    !request.options?.includes(picked[0]!) ||
+    !(await releaseSettingsCard(request))
   )
+}
+
+/**
+ * Closes an answered question. A Mexerica Plugins card answered by the server is closed by its own
+ * conclusion, together with what it grants and the answer its bot is woken with; any other, as
+ * before. Refused once it is not open.
+ */
+export async function closeAnswer(
+  args: {
+    conversation: AgentConversation
+    requestId: string
+    answer: DecisionAnswer
+    verifiedChatConnect?: VerifiedChatConnect
+  },
+  asked: InputRequest,
+  notice: (said: DecisionAnswer) => string,
+): Promise<DecisionAnswer> {
+  const { sessionId, userId } = args.conversation
+  const pending = (text: string): PendingAnswer => ({
+    ...buildPendingUserMessage({
+      renderedText: notice({ text }),
+      source: 'agent.resource',
+      metadata: systemSender('nuphos:decision', 'Nuphos'),
+    }),
+    answers: asked,
+  })
+  const answer = args.verifiedChatConnect
+    ? await args.verifiedChatConnect(pending)
+    : (await resolveInputRequest(sessionId, userId, args.requestId)) && args.answer
+
+  if (!answer)
+    throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
+
+  return answer
+}
+
+/**
+ * Wakes the bot with a concluded Mexerica Plugins card's answer, taken from where its conclusion
+ * left it: whoever takes it delivers it, once, so the bot's next turn finds nothing more. A turn
+ * that cannot start puts it back for that next turn; the card never opens again.
+ */
+export async function deliver(
+  args: { conversation: AgentConversation; requestId: string; teamId: string },
+  turn: () => Promise<Pick<typeof ConversationTurn, 'startConversationTurn'>>,
+): Promise<void> {
+  const { conversation, requestId, teamId } = args
+  const { sessionId } = conversation
+  const taken = await agentConversations().findOneAndUpdate(
+    { sessionId, 'waitingAnswers.requestId': requestId },
+    { $pull: { waitingAnswers: { requestId } } },
+    { projection: { waitingAnswers: { $elemMatch: { requestId } } } },
+  )
+  const message = taken?.waitingAnswers?.[0]?.message
+
+  if (!message) return
+  const { startConversationTurn } = await turn()
+  const { run } = await startConversationTurn(
+    {
+      userId: conversation.userId,
+      teamId,
+      targetSessionId: sessionId,
+      messageId: randomUUID(),
+      locale: conversation.metadata?.locale ?? 'en-US',
+      answers: message.answers,
+    },
+    conversation,
+    message.renderedText,
+    'agent.resource',
+    message.metadata!,
+  ).catch(async (error: unknown) => {
+    const cause = turnFailureCause(error)
+
+    await keepWaitingAnswer(sessionId, message, cause === 'other' ? 'offline' : cause)
+
+    return { run: Promise.resolve(undefined) }
+  })
+
+  run.catch((error: unknown) => {
+    logError('agent.decision.answer_turn_failed', error, { session_id: sessionId })
+  })
 }
