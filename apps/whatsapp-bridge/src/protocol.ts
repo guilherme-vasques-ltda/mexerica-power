@@ -25,8 +25,23 @@ export type Frame = Request | Response | Event
 
 export type AccountState = 'connecting' | 'open' | 'closed' | 'logged-out'
 
+export type MediaType = 'audio' | 'video'
+
+/** What a received audio or video declares; the bytes stay on WhatsApp until the server asks. */
+export type IncomingMedia = {
+  type: MediaType
+  seconds: number
+  bytes: number
+  mimetype: string
+}
+
+/** What this bridge can do beyond protocol 2, announced in the \`hello\` answer. */
+export const FEATURES = ['media.upload'] as const
+
 export type IncomingMessage = {
   account: string
+  /** The pairing attempt whose socket heard it. */
+  generation?: number
   id: string
   chat: string
   sender: string
@@ -35,6 +50,8 @@ export type IncomingMessage = {
   pushName?: string
   kind: 'text' | 'other'
   text?: string
+  /** Only on an audio or video; \`kind\` stays \`other\` so an older server reads it as before. */
+  media?: IncomingMedia
   timestamp: number
 }
 

@@ -13,6 +13,7 @@ import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
+import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
 import { createWhatsappRoutes } from '@/mexerica/whatsapp'
 import { analyticsMiddleware } from '@/middleware/analytics'
@@ -130,6 +131,7 @@ app.route(
   createChatSettingsRoutes(async (path, init) => await app.request(path, init)),
 )
 app.route('/mexerica-whatsapp', createWhatsappRoutes())
+app.route('/mexerica-skill-packs', createSkillPackNoticeRoutes())
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)
 app.route('/teams', teamsRoutes)
