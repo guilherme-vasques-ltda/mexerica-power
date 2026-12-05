@@ -11,7 +11,7 @@ import { refreshConnectionNames } from '../use-connection-names'
 
 import { catalogConnectError } from './contract'
 
-import type { CatalogConnectError, CatalogConnectionResult } from './contract'
+import type { CatalogConnectError, CatalogConnectionResult, CatalogProject } from './contract'
 
 const catalogKey = (teamId: string) => [...queryKeys.team(teamId), 'composio-catalog'] as const
 
@@ -86,6 +86,18 @@ export function useStartCatalogConnection(teamId: string) {
 
         showConnectError(reason === 'other_account' ? 'failed' : reason)
       },
+    },
+    queryClient,
+  )
+}
+
+export function useBindCatalogProject(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({ id, project }: { id: string; project: CatalogProject }) =>
+        api.atlasBindCatalogProject(teamId, id, project),
+      onSuccess: () => refreshCatalog(teamId),
+      onError: (err) => toast.apiError(t('Could not confirm this project'), err),
     },
     queryClient,
   )

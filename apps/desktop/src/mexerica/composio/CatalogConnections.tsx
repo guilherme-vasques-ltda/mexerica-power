@@ -8,7 +8,9 @@ import { t } from '../../i18n'
 import { ConnectionRename } from '../ConnectionRename'
 import { useConnectionNames } from '../use-connection-names'
 
-import { catalogNameService } from './contract'
+import { CatalogProjectDialog } from './CatalogProjectDialog'
+import { CatalogQueryCards, isQueryCatalogCard } from './CatalogQueryCards'
+import { catalogNameService, catalogStartRoute } from './contract'
 import {
   useCatalogCapabilities,
   useCatalogConnectionReturn,
@@ -63,6 +65,7 @@ function CatalogPicker({
   const services = useCatalogServices(teamId, search.trim(), cursor)
   const start = useStartCatalogConnection(teamId)
   const page = services.data
+  const visible = page?.items.filter((service) => !isQueryCatalogCard(service.slug))
 
   return (
     <Modal open={open} title={t('Add from the catalog')} onClose={onClose}>
@@ -86,10 +89,10 @@ function CatalogPicker({
         </p>
         <div className="max-h-[360px] space-y-1 overflow-y-auto">
           {services.isPending && <p role="status">{t('Loading...')}</p>}
-          {page?.items.length === 0 && (
+          {visible?.length === 0 && (
             <p className="text-[12.5px] text-tertiary">{t('No services match this search.')}</p>
           )}
-          {page?.items.map((service) => (
+          {visible?.map((service) => (
             <div key={service.slug} className="flex items-center gap-3 rounded-lg px-2 py-2">
               <ServiceLogo service={service} />
               <span className="min-w-0 flex-1">
@@ -145,13 +148,15 @@ function ConnectionRow({
   rename,
   onRemove,
   onReconnect,
+  onProject,
   busy,
 }: {
   teamId: string
   connection: CatalogConnection
   rename: Parameters<typeof ConnectionRename>[0]['connection'] | undefined
   onRemove: () => void
-  onReconnect: () => void
+  onReconnect?: () => void
+  onProject?: () => void
   busy: boolean
 }) {
   const label = rename?.displayName ?? connection.displayName
@@ -164,12 +169,17 @@ function ConnectionRow({
         <span className="block truncate text-[12px] text-secondary">
           {connection.status === 'needs_reconnect'
             ? `${connection.serviceName} · ${t('Reconnect required')}`
-            : `${connection.serviceName} · ${t('Only me')}`}
+            : `${connection.serviceName} · ${connection.project === 'bound' ? t('Project confirmed') : t('Only me')}`}
         </span>
       </span>
-      {connection.status === 'needs_reconnect' && (
+      {onReconnect && connection.status === 'needs_reconnect' && (
         <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onReconnect}>
           {t('Reconnect')}
+        </Button>
+      )}
+      {onProject && (
+        <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onProject}>
+          {t('Confirm project')}
         </Button>
       )}
       {rename && <ConnectionRename connection={rename} teamId={teamId} />}
@@ -197,6 +207,7 @@ export function CatalogConnections({ teamId }: { teamId: string }) {
   const connections = useCatalogConnections(teamId, enabled)
   const [picking, setPicking] = useState(false)
   const [removing, setRemoving] = useState<CatalogConnection | null>(null)
+  const [project, setProject] = useState<CatalogConnection | null>(null)
   const start = useStartCatalogConnection(teamId)
   const remove = useRemoveCatalogConnection(teamId)
   const back = useCatalogConnectionReturn(teamId, enabled)
@@ -215,7 +226,9 @@ export function CatalogConnections({ teamId }: { teamId: string }) {
     rows.map(({ id }) => id),
   )
 
-  if (!enabled || !Array.isArray(connections)) return null
+  const showConnections = enabled && Array.isArray(connections)
+
+  if (!capabilities || (!showConnections && !capabilities.mcpQueryProfiles?.length)) return null
   const otherAccountOrigin = back.otherAccount
     ? (rows.find(({ id }) => id === back.otherAccount?.reconnect)?.displayName ??
       rows.find(({ toolkit }) => toolkit === back.otherAccount?.toolkit)?.serviceName ??
@@ -226,37 +239,65 @@ export function CatalogConnections({ teamId }: { teamId: string }) {
     <section className="mt-6">
       <div className="mb-1.5 flex items-baseline justify-between gap-3 border-b border-line-control/55 pb-2.5">
         <h2 className="text-[13px] font-medium text-main">{t('Service catalog')}</h2>
-        <Button type="button" size="sm" variant="secondary" onClick={() => setPicking(true)}>
-          {t('Add from the catalog')}
-        </Button>
+        {showConnections && (
+          <Button type="button" size="sm" variant="secondary" onClick={() => setPicking(true)}>
+            {t('Add from the catalog')}
+          </Button>
+        )}
       </div>
-      {rows.length === 0 ? (
-        <p className="px-2 py-2 text-[12.5px] text-tertiary">
-          {t('Connect other services with your own account. Allow each Bot in Bot details.')}
-        </p>
-      ) : (
-        <>
-          <div className="-mx-2">
-            {rows.map((connection) => (
-              <ConnectionRow
-                key={connection.id}
-                teamId={teamId}
-                connection={connection}
-                rename={names?.get(connection.id)}
-                busy={remove.isPending || start.isPending}
-                onRemove={() => setRemoving(connection)}
-                onReconnect={() =>
-                  start.mutate({ toolkit: connection.toolkit, reconnect: connection.id })
-                }
-              />
-            ))}
-          </div>
-          <p className="mt-1 text-[12px] text-tertiary">
-            {t('Each connection starts with no Bot allowed. Allow it per Bot in Bot details.')}
+      <CatalogQueryCards
+        caps={capabilities}
+        busy={start.isPending}
+        connect={(toolkit) => start.mutate({ toolkit })}
+      />
+      {showConnections &&
+        (rows.length === 0 ? (
+          <p className="px-2 py-2 text-[12.5px] text-tertiary">
+            {t('Connect other services with your own account. Allow each Bot in Bot details.')}
           </p>
-        </>
+        ) : (
+          <>
+            <div className="-mx-2">
+              {rows.map((connection) => (
+                <ConnectionRow
+                  key={connection.id}
+                  teamId={teamId}
+                  connection={connection}
+                  rename={names?.get(connection.id)}
+                  busy={remove.isPending || start.isPending}
+                  onRemove={() => setRemoving(connection)}
+                  onReconnect={
+                    catalogStartRoute(connection.toolkit, capabilities, connection.id)
+                      ? () =>
+                          start.mutate({ toolkit: connection.toolkit, reconnect: connection.id })
+                      : undefined
+                  }
+                  onProject={
+                    connection.project === 'pending' &&
+                    connection.status === 'active' &&
+                    catalogStartRoute(connection.toolkit, capabilities)
+                      ? () => setProject(connection)
+                      : undefined
+                  }
+                />
+              ))}
+            </div>
+            <p className="mt-1 text-[12px] text-tertiary">
+              {t('Each connection starts with no Bot allowed. Allow it per Bot in Bot details.')}
+            </p>
+          </>
+        ))}
+      {picking && showConnections && (
+        <CatalogPicker teamId={teamId} open onClose={() => setPicking(false)} />
       )}
-      <CatalogPicker teamId={teamId} open={picking} onClose={() => setPicking(false)} />
+      {project && capabilities.projectConnectors && (
+        <CatalogProjectDialog
+          key={project.id}
+          teamId={teamId}
+          connection={project}
+          close={() => setProject(null)}
+        />
+      )}
       <ConfirmDialog
         open={removing !== null}
         title={t('Remove this connection?')}

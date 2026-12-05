@@ -20,9 +20,21 @@ export type CatalogConnection = {
   displayName: string
   name: string | null
   number: number | null
+  project?: 'pending' | 'bound'
 }
 
-export type CatalogCapabilities = { catalog: boolean; connections: boolean }
+export type CatalogCapabilities = {
+  catalog: boolean
+  connections: boolean
+  projectConnectors?: true
+  personalKeys?: Array<'posthog' | 'brave_search'>
+  braveQuery?: true
+  mcpQueryProfiles?: Array<'context7' | 'firecrawl'>
+}
+
+export type CatalogProject =
+  | { toolkit: 'sentry'; organization: string; projectId: string }
+  | { toolkit: 'posthog'; region: 'us' | 'eu'; projectId: string }
 
 /**
  * What the main process reports after the browser returns to the app. `teamId` is the team that
@@ -46,8 +58,63 @@ const record = (value: unknown): Record<string, unknown> | null =>
 export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
   const body = record(value)
   const catalog = body?.composioCatalog === true
+  const connections = catalog && body?.composioConnections === true
+  const hosted: unknown = body?.composioHostedPersonalKey
+  const mcp: unknown = body?.mcpQueryProfiles
+  const personalKeys = (['posthog', 'brave_search'] as const).filter(
+    (toolkit) => connections && Array.isArray(hosted) && hosted.includes(toolkit),
+  )
+  const mcpQueryProfiles = (['context7', 'firecrawl'] as const).filter(
+    (profile) => Array.isArray(mcp) && mcp.includes(profile),
+  )
 
-  return { catalog, connections: catalog && body?.composioConnections === true }
+  return {
+    catalog,
+    connections,
+    ...(connections && body?.composioProjectConnectors === true ? { projectConnectors: true } : {}),
+    ...(personalKeys.length ? { personalKeys } : {}),
+    ...(personalKeys.includes('brave_search') && body?.composioBraveQuery === true
+      ? { braveQuery: true }
+      : {}),
+    ...(mcpQueryProfiles.length ? { mcpQueryProfiles } : {}),
+  }
+}
+
+export function catalogStartRoute(toolkit: string, caps?: CatalogCapabilities, reconnect?: string) {
+  if (
+    toolkit === 'context7' ||
+    toolkit === 'firecrawl' ||
+    toolkit === 'context7_mcp' ||
+    toolkit === 'firecrawl_mcp' ||
+    toolkit === 'sentry_mcp'
+  )
+    return null
+  if (toolkit === 'sentry') return caps?.projectConnectors && !reconnect ? 'start-project' : null
+  if (toolkit === 'posthog')
+    return caps?.projectConnectors && caps.personalKeys?.includes('posthog')
+      ? 'start-personal-key'
+      : null
+  if (toolkit === 'brave_search') return caps?.braveQuery ? 'start-personal-key' : null
+
+  return 'start'
+}
+
+export function catalogProject(value: unknown): CatalogProject | null {
+  const input = record(value)
+
+  if (!input || typeof input.projectId !== 'string' || !/^[1-9]\d{0,19}$/u.test(input.projectId))
+    return null
+  if (
+    input.toolkit === 'sentry' &&
+    typeof input.organization === 'string' &&
+    input.organization.length <= 80 &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(input.organization)
+  )
+    return { toolkit: 'sentry', organization: input.organization, projectId: input.projectId }
+  if (input.toolkit === 'posthog' && (input.region === 'us' || input.region === 'eu'))
+    return { toolkit: 'posthog', region: input.region, projectId: input.projectId }
+
+  return null
 }
 
 function catalogService(value: unknown): CatalogService | null {
@@ -118,6 +185,7 @@ function catalogConnection(value: unknown): CatalogConnection | null {
     displayName: row.displayName || row.serviceName,
     name: typeof row.name === 'string' ? row.name : null,
     number: typeof row.number === 'number' ? row.number : null,
+    ...(row.project === 'pending' || row.project === 'bound' ? { project: row.project } : {}),
   }
 }
 
