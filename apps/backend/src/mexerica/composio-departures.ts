@@ -21,7 +21,7 @@ import {
   teamMembers,
   unboundRows,
 } from './composio-departure-marks'
-import { queueOrphanedCopies } from './composio-google-migrated'
+import { queueOrphanedCopies, retireOrigins } from './composio-google-migrated'
 import { departureRevoker, revocations, sweepStep } from './composio-revocation-queue'
 
 import type { Request } from './composio-connections'
@@ -78,7 +78,7 @@ export async function departPair(
       .find(rows.connections, {
         session,
         collation: ANY_CASE,
-        projection: { composioAccountId: 1 },
+        projection: { composioAccountId: 1, migratedFrom: 1 },
       })
       .toArray()
 
@@ -108,6 +108,7 @@ export async function departPair(
         { upsert: true, session },
       )
     }
+    await retireOrigins(connections, session)
     await composioConnections().deleteMany(rows.connections, { session, collation: ANY_CASE })
     if (departed.attempts.length) {
       await pendingConnections().updateMany(
@@ -254,8 +255,7 @@ export function createComposioDepartures(
     memberLeft: (teamId: string, userId: string, via: 'team_leave' | 'team_removal') =>
       settle(via, () => departPair(teamId, userId, via)),
     teamDeleted: (teamId: string) => settle('team_deleted', () => departTeam(teamId)),
-    // Each part fails alone and says so: a failed reconcile never holds back the queue. A
-    // sweep that finished every part says so too. Reconcile also queues orphaned moved copies.
+    // Each part fails alone and says so; reconcile also queues orphaned moved copies.
     sweep: async () => {
       let pairs = 0
       const reconciled = await sweepStep('reconcile', async () => {

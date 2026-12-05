@@ -4,12 +4,15 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
+import { agentConversations } from '@/lib/agent/db/shared'
 import * as composioClient from '@/lib/composio'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 import { composioToolProvider } from '@/lib/personal-credentials/composio'
 import { personalCredentials } from '@/models'
+import * as personalCredentialModel from '@/models/personal-credentials'
 
 import { catalogConnectionKey } from './composio-action-parts'
 import { createComposioActionRoutes } from './composio-action-routes'
@@ -20,6 +23,7 @@ import { composioConnections, composioNameSource } from './composio-connections'
 import { forgetCanonicalIds } from './composio-id-case'
 import { createComposioDepartures } from './composio-departures'
 import { departureRevoker, revocations } from './composio-revocation-queue'
+import * as policyStore from './connection-policy-store'
 import {
   enforcePersonalConnectionPolicy,
   mongoConnectionPolicyStore,
@@ -33,6 +37,7 @@ import type { PersonalCredential } from '@/models'
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const team = new ObjectId().toHexString()
 const alice = new ObjectId().toHexString()
+const LEGACY_SESSION = `legacy-${alice}`
 const store = mongoConnectionPolicyStore
 const GOOGLE_FLAGS = [
   'mexericaComposioCatalogGoogledrive',
@@ -107,6 +112,7 @@ const bot = (botId: string): CatalogBot => ({
 
 type Routes = {
   personalCredentialRoutes: Hono
+  composioRoutes: Hono
   createConnectionPolicyRoutes: typeof import('./connection-policy-routes').createConnectionPolicyRoutes
   defaultConnectionPolicyDeps: typeof import('./connection-policy-routes').defaultConnectionPolicyDeps
 }
@@ -128,6 +134,8 @@ if (mongoEnabled) {
   routes = {
     personalCredentialRoutes: (await import('@/routes/personal-credentials'))
       .personalCredentialRoutes as unknown as Hono,
+    composioRoutes: (await import('@/routes/personal-credentials'))
+      .composioRoutes as unknown as Hono,
     createConnectionPolicyRoutes: policyRoutes.createConnectionPolicyRoutes,
     defaultConnectionPolicyDeps: policyRoutes.defaultConnectionPolicyDeps,
   }
@@ -140,6 +148,7 @@ function appFor(actionStore: ConnectionPolicyStore = store) {
   app.onError(errorHandler)
   app.notFound(notFoundHandler)
   app.route('/personal-credentials', routes.personalCredentialRoutes)
+  app.route('/legacy', routes.composioRoutes)
   app.route(
     '/connection-policies',
     routes.createConnectionPolicyRoutes({
@@ -227,6 +236,29 @@ function appFor(actionStore: ConnectionPolicyStore = store) {
         'DELETE',
         `/personal-credentials/${doc.provider}?teamId=${team}&connectionId=${doc._id.toHexString()}`,
       ),
+    /** The older route a conversation runs a Google tool on, with the member's record. */
+    legacyExecute: async (doc: PersonalCredential, tool: string) => {
+      await agentConversations().updateOne(
+        { sessionId: LEGACY_SESSION },
+        { $setOnInsert: { sessionId: LEGACY_SESSION, userId: alice, teamId: team } as never },
+        { upsert: true },
+      )
+
+      return app.request('/legacy/execute', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${await mintPreviewMcpToken({
+            apiOrigin: 'https://unit-test.invalid',
+            userId: alice,
+            sessionId: LEGACY_SESSION,
+            teamId: team,
+            humanTurn: true,
+          })}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ tool, arguments: {}, connectionId: doc._id.toHexString() }),
+      })
+    },
     execute: (row: { _id: ObjectId }, action: string, botId = 'bot-a') =>
       send(
         'POST',
@@ -344,6 +376,7 @@ describe.skipIf(!mongoEnabled)(
       await composioConnections().deleteMany({ teamId: team })
       await revocations().deleteMany({ teamId: team })
       await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
+      await agentConversations().deleteMany({ sessionId: LEGACY_SESSION })
       await closeDb()
     })
 
@@ -688,6 +721,103 @@ describe.skipIf(!mongoEnabled)(
       switches('mexericaComposioCatalogGoogledrive')
       await personalCredentials().deleteOne({ _id: drive._id })
       expect(await names()).toEqual([])
+    })
+
+    test('the older route stops a call whose record a disconnect removed while the policy was read', async () => {
+      const drive = await credential('google-drive')
+      const app = appFor()
+      const enforce = policyStore.enforcePersonalConnectionPolicy
+      const spy = spyOn(policyStore, 'enforcePersonalConnectionPolicy').mockImplementation(
+        async (...args) => {
+          const configured = await enforce(...args)
+
+          await personalCredentials().deleteOne({ _id: drive._id })
+
+          return configured
+        },
+      )
+
+      switches('mexericaComposioCatalogGoogledrive')
+      await app.screen()
+      try {
+        const response = await app.legacyExecute(drive, 'GOOGLEDRIVE_LIST_FILES')
+
+        expect(response.status).toBe(404)
+      } finally {
+        spy.mockRestore()
+      }
+      expect(executed).toEqual([])
+      // With every switch off the older route runs as Nuphos's does.
+      switches()
+      const calendar = await credential('google-calendar')
+
+      expect((await app.legacyExecute(calendar, 'GOOGLECALENDAR_EVENTS_LIST')).status).toBe(200)
+      expect(executed).toEqual(['GOOGLECALENDAR_EVENTS_LIST'])
+    })
+
+    test('leaving the team removes the moved copy, its older record and queues the account', async () => {
+      const drive = await credential('google-drive')
+      const calendar = await credential('google-calendar')
+      const app = appFor()
+
+      switches('mexericaComposioCatalogGoogledrive')
+      await app.screen()
+      expect(await migratedRow(drive._id)).not.toBeNull()
+
+      await seatAlice([{ deletedAt: new Date() }])
+      await createComposioDepartures({ request, available: () => true }).memberLeft(
+        team,
+        alice,
+        'team_leave',
+      )
+      expect(await migratedRow(drive._id)).toBeNull()
+      expect(await personalCredentials().countDocuments({ _id: drive._id })).toBe(0)
+      expect(deleted).toEqual([drive.composioAccountId!])
+      // A record that never moved is left as the older path keeps it.
+      expect(await personalCredentials().countDocuments({ _id: calendar._id })).toBe(1)
+    })
+
+    test('a close racing the move closes the copy it creates and opens', async () => {
+      const drive = await credential('google-drive')
+      const app = appFor()
+      const lookup = personalCredentialModel.personalCredentials
+      let race: (() => Promise<void>) | undefined = async () => {
+        switches('mexericaComposioCatalogGoogledrive')
+        await app.screen()
+        const row = (await migratedRow(drive._id))!
+
+        expect((await app.choose(catalogConnectionKey(row._id), 'all')).status).toBe(200)
+      }
+      const spy = spyOn(personalCredentialModel, 'personalCredentials').mockImplementation(() => {
+        const collection = lookup()
+
+        return new Proxy(collection, {
+          get(target, key) {
+            const value = Reflect.get(target, key, target) as unknown
+
+            if (typeof value !== 'function') return value
+            if (key !== 'findOne') return value.bind(target)
+
+            return async (...args: unknown[]) => {
+              const run = race
+
+              race = undefined
+              if (run) await run()
+
+              return (value as (...a: unknown[]) => unknown).apply(target, args)
+            }
+          },
+        })
+      })
+
+      expect((await app.choose(olderKey(drive), 'all')).status).toBe(200)
+      try {
+        expect((await app.choose(olderKey(drive), 'none')).status).toBe(200)
+      } finally {
+        spy.mockRestore()
+      }
+      expect(race).toBeUndefined()
+      expect(await modes(drive)).toEqual({ older: 'none', catalog: 'none' })
     })
 
     test('Gmail: permanent delete stays refused on both paths, trash still runs', async () => {

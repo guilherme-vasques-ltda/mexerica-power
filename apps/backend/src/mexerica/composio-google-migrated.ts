@@ -1,6 +1,5 @@
 import { ObjectId } from 'mongodb'
 
-import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { personalCredentials } from '@/models/personal-credentials'
@@ -9,6 +8,7 @@ import { withMemberRow } from './composio-connection-slots'
 import { composioConnections } from './composio-connections'
 import { liveStatusOf } from './composio-generic-keys'
 import { liveCatalogRow } from './composio-google-live'
+import { migratedGoogleServices } from './composio-google-toolkits'
 import { revocations } from './composio-revocation-queue'
 import {
   closeConnectionPolicy,
@@ -20,10 +20,6 @@ import {
 import type { ComposioConnection } from './composio-connections'
 import type { ConnectionPolicyStore } from './connection-policy-store'
 import type { ClientSession } from 'mongodb'
-
-/** The catalog row moved from an older personal record, if any. */
-export const migratedFromPersonal = (id: ObjectId) =>
-  composioConnections().findOne({ 'migratedFrom.id': id })
 
 /**
  * The last read before a catalog call, right after the membership's: the row still names the
@@ -105,6 +101,37 @@ export async function forgetMigratedConnection(credential: {
   }
 }
 
+/**
+ * In a departure's transaction: the older records of the moved rows that go, when they still
+ * name the same account, so the older route cannot run the account the queue is revoking.
+ */
+export async function retireOrigins(
+  rows: Pick<ComposioConnection, 'migratedFrom' | 'composioAccountId'>[],
+  session: ClientSession,
+) {
+  for (const { migratedFrom, composioAccountId } of rows) {
+    if (!migratedFrom) continue
+    await personalCredentials().deleteOne({ _id: migratedFrom.id, composioAccountId }, { session })
+  }
+}
+
+/**
+ * The older route's last read before its call, for a service whose switch is on: the record
+ * still names the account, so a disconnect made while the policy was read stops the call.
+ */
+export async function assertOlderRecordCurrent(credential: {
+  _id: ObjectId
+  provider: string
+  composioAccountId?: string
+}) {
+  if (!migratedGoogleServices().some(({ provider }) => provider === credential.provider)) return
+  const { _id, composioAccountId } = credential
+
+  if (!(await personalCredentials().countDocuments({ _id, composioAccountId }))) {
+    throw new AppError(404, 'personal_credential_not_connected', 'This account was disconnected')
+  }
+}
+
 const ORPHAN_BATCH = 100
 
 /**
@@ -170,15 +197,37 @@ export async function queueOrphanedCopies(limit = ORPHAN_BATCH) {
 const PERSONAL_KEY = /^personal:([0-9a-f]{24})$/u
 const CATALOG_KEY = /^composio:([0-9a-f]{24})$/u
 
+/** The member a bot's key belongs to: the older record's or the catalog row's, if either exists. */
+async function keyOwner(connection: string) {
+  const personal = PERSONAL_KEY.exec(connection)?.[1]
+  const catalog = CATALOG_KEY.exec(connection)?.[1]
+  const owner = personal
+    ? await personalCredentials().findOne(
+        { _id: ObjectId.createFromHexString(personal) },
+        { projection: { userId: 1 } },
+      )
+    : catalog &&
+      (await composioConnections().findOne(
+        { _id: ObjectId.createFromHexString(catalog) },
+        { projection: { userId: 1 } },
+      ))
+
+  return owner ? owner.userId : null
+}
+
 /**
  * The other key of the same account, when it was moved: the older record for a catalog row,
- * the catalog row for an older record.
+ * the catalog row for an older record. Read under the member's lock, so a move that commits
+ * meanwhile is either seen here or comes after, its row closed for every bot.
  */
-async function twinKey(connection: string) {
+async function twinKey(connection: string, session: ClientSession) {
   const personal = PERSONAL_KEY.exec(connection)?.[1]
 
   if (personal) {
-    const row = await migratedFromPersonal(ObjectId.createFromHexString(personal))
+    const row = await composioConnections().findOne(
+      { 'migratedFrom.id': ObjectId.createFromHexString(personal) },
+      { projection: { _id: 1 }, session },
+    )
 
     return row && { key: `composio:${row._id.toHexString()}`, older: false }
   }
@@ -187,34 +236,36 @@ async function twinKey(connection: string) {
     catalog &&
     (await composioConnections().findOne(
       { _id: ObjectId.createFromHexString(catalog), 'migratedFrom.id': { $exists: true } },
-      { projection: { migratedFrom: 1 } },
+      { projection: { migratedFrom: 1 }, session },
     ))
 
   return row ? { key: `personal:${row.migratedFrom!.id.toHexString()}`, older: true } : null
 }
 
 /**
- * The policy store of the bot screen. A closed choice of a moved account closes both of its
- * keys in one transaction, after checking the revision: a stale save changes neither. The
- * older key gets an explicit closed choice, which applies over its older rules. Opening never
- * crosses: each path is opened on its own.
+ * The policy store of the bot screen. A closed choice of a member's key closes both keys of a
+ * moved account in one transaction under the member's lock, the one the move takes, after
+ * checking the revision: a stale save changes neither. The older key gets an explicit closed
+ * choice, which applies over its older rules. Opening never crosses: each path opens alone.
  */
 export const closingMigratedStore: ConnectionPolicyStore = {
   read: (pair) => mongoConnectionPolicyStore.read(pair),
   async save(pair, policy, expectedRevision, actor) {
-    const twin = policy.mode === 'none' ? await twinKey(pair.connection) : null
+    const owner = policy.mode === 'none' ? await keyOwner(pair.connection) : null
 
-    if (!twin) return mongoConnectionPolicyStore.save(pair, policy, expectedRevision, actor)
+    if (!owner) return mongoConnectionPolicyStore.save(pair, policy, expectedRevision, actor)
     await ensureConnectionPolicyIndexes()
     let saved: Awaited<ReturnType<ConnectionPolicyStore['save']>> = null
 
-    await withTransaction(async (session) => {
+    await withMemberRow(owner, async (session) => {
       const store = connectionPolicyStoreIn(session)
 
       saved = null
       if (((await store.read(pair))?.revision ?? 0) !== expectedRevision) return
+      const twin = await twinKey(pair.connection, session)
+
       saved = await store.save(pair, policy, expectedRevision, actor)
-      if (!saved) return
+      if (!saved || !twin) return
       await closeConnectionPolicy({ ...pair, connection: twin.key }, actor, session, {
         create: twin.older,
       })
