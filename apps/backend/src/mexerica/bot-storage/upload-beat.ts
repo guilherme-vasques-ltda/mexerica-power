@@ -35,13 +35,17 @@ export function keepAlive(fileId: string, clock: () => Date, every = UPLOAD_BEAT
 
   return {
     stop: () => clearInterval(timer),
+    signal: lost.signal,
     guard: (body: ReadableStream<Uint8Array>) => {
       const reader = body.getReader()
 
       return new ReadableStream<Uint8Array>({
         async pull(controller) {
           try {
+            lost.signal.throwIfAborted()
             const { done, value } = await Promise.race([reader.read(), gone])
+
+            lost.signal.throwIfAborted()
 
             if (done) controller.close()
             else controller.enqueue(value)

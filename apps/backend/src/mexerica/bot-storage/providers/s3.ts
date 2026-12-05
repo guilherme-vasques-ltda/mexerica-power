@@ -115,7 +115,7 @@ export class S3BucketProvider implements BotStorageProvider {
     return key
   }
 
-  async write(key: string, body: ReadableStream<Uint8Array>, size: number) {
+  async write(key: string, body: ReadableStream<Uint8Array>, size: number, signal?: AbortSignal) {
     const target = this.key(key)
     const hash = createHash('sha256')
     const stop = new AbortController()
@@ -142,9 +142,10 @@ export class S3BucketProvider implements BotStorageProvider {
           ContentLength: size,
           ContentType: 'application/octet-stream',
         }),
-        { abortSignal: stop.signal },
+        { abortSignal: signal ? AbortSignal.any([stop.signal, signal]) : stop.signal },
       )
       if (received !== size) throw new StorageSizeError()
+      signal?.throwIfAborted()
     } catch (error) {
       await this.remove(target).catch(() => {})
       if (received !== size) throw new StorageSizeError()

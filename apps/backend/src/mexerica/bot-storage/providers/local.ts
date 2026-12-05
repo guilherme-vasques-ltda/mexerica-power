@@ -23,7 +23,7 @@ export class LocalDiskProvider implements BotStorageProvider {
     return join(this.root, ...key.split('/'))
   }
 
-  async write(key: string, body: ReadableStream<Uint8Array>, size: number) {
+  async write(key: string, body: ReadableStream<Uint8Array>, size: number, signal?: AbortSignal) {
     const target = this.path(key)
     const folder = join(target, '..')
     const partial = this.partial(target)
@@ -40,8 +40,9 @@ export class LocalDiskProvider implements BotStorageProvider {
     })
 
     try {
-      await pipeline(counted, createWriteStream(partial, { flags: 'w', mode: 0o600 }))
+      await pipeline(counted, createWriteStream(partial, { flags: 'w', mode: 0o600 }), { signal })
       if (received !== size) throw new StorageSizeError()
+      signal?.throwIfAborted()
       await rename(partial, target)
     } catch (error) {
       await rm(partial, { force: true })

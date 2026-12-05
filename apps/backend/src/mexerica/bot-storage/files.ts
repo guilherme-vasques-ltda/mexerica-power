@@ -231,7 +231,12 @@ export async function receiveFile(
   try {
     if (!space) throw new BotStorageError(404, 'not_found', 'File not found')
     const provider = await providerFor(ctx, claimed.location)
-    const { sha256 } = await provider.write(claimed.objectKey, alive.guard(body), claimed.size)
+    const { sha256 } = await provider.write(
+      claimed.objectKey,
+      alive.guard(body),
+      claimed.size,
+      alive.signal,
+    )
     const ready = await finishUpload(fileId, sha256, now(ctx))
 
     if (!ready) {

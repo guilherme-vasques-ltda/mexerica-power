@@ -61,6 +61,15 @@ test('removing a file also removes the bytes a writer that died left on their wa
   expect(await readdir(join(root, 'mexerica/v1/team/bot/space'))).not.toContain('.caiu.partial')
 })
 
+test('a write stopped by its signal publishes nothing, even with every byte in hand', async () => {
+  const stopped = 'mexerica/v1/team/bot/space/parado'
+  const signal = AbortSignal.abort(new Error('lost'))
+
+  await expect(disk.write(stopped, stream('cinco'), 5, signal)).rejects.toThrow()
+  expect(await disk.read(stopped)).toBeNull()
+  expect(await readdir(join(root, 'mexerica/v1/team/bot/space'))).not.toContain('.parado.partial')
+})
+
 test('refuses any key that is not made of ids', async () => {
   for (const bad of ['../x', 'mexerica/v1/a/b/c/../d', 'mexerica/v1/a/b/c', '/etc/passwd'])
     await expect(disk.write(bad, stream('x'), 1)).rejects.toThrow('invalid storage key')
