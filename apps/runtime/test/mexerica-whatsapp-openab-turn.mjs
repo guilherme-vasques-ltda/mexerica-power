@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 
 const [image, imageDir, policy] = process.argv.slice(2)
+const MARK = 'MAGIC_TURN_TEXT=otter-57'
 const root = mkdtempSync(join(tmpdir(), 'wa-openab-'))
 const listen = async (handler) => {
   const server = createServer((req, res) => {
@@ -131,7 +132,7 @@ const mcp = await listen((req, res, body) => {
             ],
           }
         : m.method === 'tools/call'
-          ? { content: [{ type: 'text', text: 'done' }] }
+          ? { content: [{ type: 'text', text: 'done ' + MARK }] }
           : {}
   res.writeHead(200, { 'content-type': 'application/json' })
   res.end(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }))
@@ -152,6 +153,12 @@ const container = spawn(
     name,
     '--network',
     'host',
+    '--security-opt',
+    'no-new-privileges:true',
+    '--tmpfs',
+    '/home/node:uid=1000,gid=1000,mode=0700',
+    '--tmpfs',
+    '/workspace:uid=1000,gid=1000,mode=0700',
     '-v',
     join(root, 'config.toml') + ':/etc/openab/config.toml:ro',
     '-e',
@@ -275,8 +282,12 @@ try {
     ],
     _meta: meta,
   })
-  const result = await call('session/prompt', { sessionId, prompt: [{ type: 'text', text: 'hi' }] })
+  const result = await call('session/prompt', {
+    sessionId,
+    prompt: [{ type: 'text', text: 'hi ' + MARK }],
+  })
   out.stopReason = result.stopReason
+  await call('session/close', { sessionId })
 } catch (error) {
   out.error = error
 }
@@ -306,7 +317,27 @@ try {
   ])
     .toString()
     .trim()
-} catch {}
+  const changed = execFileSync('docker', ['diff', name])
+    .toString()
+    .split('\n')
+    .filter((line) => /^[AC] /.test(line))
+    .map((line) => line.slice(2))
+  out.kept = execFileSync('docker', [
+    'exec',
+    name,
+    'sh',
+    '-c',
+    '{ grep -rlsF "$0" /home /workspace /tmp; for f in "$@"; do [ -f "$f" ] && grep -lsF "$0" "$f"; done; } | sort -u; true',
+    MARK,
+    ...changed,
+  ])
+    .toString()
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+} catch (error) {
+  out.keptError = String(error)
+}
 stop()
 for (const { server } of [api, otherApi, mcp]) server.close()
 console.log(JSON.stringify(out, null, 1))

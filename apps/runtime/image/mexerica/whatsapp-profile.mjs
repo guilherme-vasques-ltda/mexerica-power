@@ -71,6 +71,7 @@ export function mexericaWhatsappProfile(options, params, resolvedProvider) {
   options.allowDangerouslySkipPermissions = false
   options.forwardSubagentText = false
   options.extraArgs = { 'replay-user-messages': '' }
+  options.persistSession = false
   options.env = { ...options.env, ENABLE_TOOL_SEARCH: 'false' }
   delete options.settings
   delete options.onElicitation

@@ -38,6 +38,7 @@ for (const policy of ['auto', 'relay'])
         toolu_whatsapp: false,
       })
       assert.equal(out.bashRan, 'no')
+      assert.deepEqual(out.kept, [])
       assert.deepEqual(out.elsewhere, [])
       assert.equal(out.heron, false)
       assert.deepEqual(
