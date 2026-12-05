@@ -410,16 +410,21 @@ pub fn saved_message(path: &Path, bytes: u64, language: Option<&str>) -> String 
     )
 }
 
+/// A network failure in `language`, without the link: the ticket in it never reaches a message.
+fn transport(error: reqwest::Error, language: Option<&str>) -> anyhow::Error {
+    let error = error.without_url().to_string();
+    anyhow!(lang::tr_in(language, "Could not download the file: {error}", &[("error", &error)]))
+}
+
 /// Fetches the bytes without the sign-in and without following a redirect, into a temporary file
 /// beside `path`. Only a complete download is published, never over an existing file; a failed
 /// one leaves nothing behind. Every failure is told in `language`.
 pub async fn save(link: url::Url, path: &Path, language: Option<&str>) -> Result<u64> {
-    let failed = |error: &dyn std::fmt::Display| {
-        anyhow!(lang::tr_in(language, "Could not download the file: {error}", &[("error", &error.to_string())]))
-    };
-    let client =
-        reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().map_err(|e| failed(&e))?;
-    let response = client.get(link).send().await.map_err(|e| failed(&e))?;
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|e| transport(e, language))?;
+    let response = client.get(link).send().await.map_err(|e| transport(e, language))?;
     if !response.status().is_success() {
         let status = response.status().as_u16().to_string();
         bail!(lang::tr_in(language, "Could not download the file (status {status}).", &[("status", &status)]));
@@ -452,9 +457,7 @@ async fn write_then_publish(
     let mut stream = response.bytes_stream();
     let mut written = 0u64;
     while let Some(chunk) = stream.next().await {
-        let chunk = chunk.map_err(|e| {
-            anyhow!(lang::tr_in(language, "Could not download the file: {error}", &[("error", &e.to_string())]))
-        })?;
+        let chunk = chunk.map_err(|e| transport(e, language))?;
         out.write_all(&chunk).await.map_err(|e| at("Could not save {path}: {error}", path, &e))?;
         written += chunk.len() as u64;
     }
@@ -779,5 +782,35 @@ mod tests {
             missing.to_string(),
             "Nenhum arquivo com o nome nao existe.pdf; `mexerica files list BOT` mostra os arquivos."
         );
+    }
+
+    #[tokio::test]
+    async fn a_transport_error_is_told_in_portuguese_without_the_ticket() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut buffer = vec![0u8; 8192];
+                let _ = socket.read(&mut buffer).await;
+                let _ = socket.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 1000\r\n\r\nmetade").await;
+            }
+        });
+        let ticket = "c2VncmVkbw.dGlja2V0LXNlY3JldG8";
+        let dir = tempfile::tempdir().unwrap();
+        let link = url::Url::parse(&format!("{base}/mexerica-storage/objects/{ticket}")).unwrap();
+        let cut = save(link, &dir.path().join("a.pdf"), Some("pt-BR")).await.unwrap_err().to_string();
+        assert!(cut.starts_with("Não foi possível baixar o arquivo: "), "{cut}");
+        assert!(!cut.contains(ticket) && !cut.contains("mexerica-storage") && !cut.contains(&base), "{cut}");
+
+        let closed = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let gone = format!("http://{}/mexerica-storage/objects/{ticket}", closed.local_addr().unwrap());
+        drop(closed);
+        let refused = save(url::Url::parse(&gone).unwrap(), &dir.path().join("b.pdf"), Some("pt-BR"))
+            .await
+            .unwrap_err()
+            .to_string();
+        assert!(refused.starts_with("Não foi possível baixar o arquivo: "), "{refused}");
+        assert!(!refused.contains(ticket) && !refused.contains("mexerica-storage"), "{refused}");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
     }
 }
