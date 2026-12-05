@@ -7,13 +7,14 @@ import { z } from 'zod'
 import { config } from '@/config'
 import { getReadableConversation } from '@/lib/agent/db'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
+import { claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { cancelSessionRun, stopConversationTurn } from '@/routes/agent/run-cancel'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
-import { clearQueuePause, pauseQueue, releaseQueuedLaunch } from './message-queue-pause'
+import { clearQueuePause, pauseQueue, queueHeldByPause } from './message-queue-pause'
 import {
   editOwnQueued,
   MAX_EDITED_TEXT_CHARS,
@@ -48,11 +49,42 @@ const EDIT_REFUSALS = {
   changed: [409, 'queue_message_changed', 'This message changed; read it again'],
   empty: [400, 'invalid_request', 'A message needs text or an attachment'],
   started: [409, 'queue_message_started', 'This message is already being sent'],
+  too_long: [413, 'message_too_long', 'This message is too long'],
 } as const
 
-// A turn the starter was handing over when Stop came may take a moment to become stoppable.
-const LAUNCH_STOP_TRIES = 10
-const LAUNCH_STOP_DELAY_MS = 300
+// A turn the queue was starting when Stop came takes a moment to become stoppable.
+const SETTLE_TRIES = 60
+const SETTLE_DELAY_MS = 250
+
+/**
+ * After a Stop paused the queue: the session is free once Stop can claim it
+ * itself, and from then on every start sees the pause. Until then each turn
+ * still holding it, one the queue was starting included, is stopped as soon
+ * as it can be. False when that did not happen in time.
+ */
+async function settleStop(
+  queue: { userId: string; sessionId: string },
+  claimSession: typeof claimAgentRunForSession,
+): Promise<boolean> {
+  for (let tries = 0; tries < SETTLE_TRIES; tries++) {
+    const claim = await claimSession(queue.userId, queue.sessionId).then(
+      (release) => release,
+      // Refused after taking the reservation: no start held the session either.
+      () => 'refused' as const,
+    )
+
+    if (claim === 'refused') return true
+    if (claim) {
+      claim()
+
+      return true
+    }
+    await cancelSessionRun(queue.userId, queue.sessionId)
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_DELAY_MS))
+  }
+
+  return false
+}
 
 function unavailable(): never {
   throw new AppError(404, 'mexerica_queue_disabled', 'This server does not support this')
@@ -103,6 +135,7 @@ async function sendableConversation(c: Context<{ Variables: AuthVariables }>) {
 
 export function createMessageQueueRoutes(
   flags: () => MessageQueueFlags = () => config.mexericaMessageQueue,
+  claimSession = claimAgentRunForSession,
 ) {
   const app = new Hono<{ Variables: AuthVariables }>()
 
@@ -113,17 +146,9 @@ export function createMessageQueueRoutes(
     if (!flags().queueFirst) unavailable()
     const { userId, teamId, conversation } = await sendableConversation(c)
     const queue = { userId: conversation.userId, sessionId: conversation.sessionId }
-    const { paused, launching } = await pauseQueue(queue)
+    const paused = await pauseQueue(queue)
     const status = await stopConversationTurn(conversation)
-
-    // A paused message already being handed to the agent: its turn is the one stopped.
-    if (launching) {
-      for (let tries = 0; tries < LAUNCH_STOP_TRIES; tries++) {
-        if (await cancelSessionRun(queue.userId, queue.sessionId)) break
-        await new Promise((resolve) => setTimeout(resolve, LAUNCH_STOP_DELAY_MS))
-      }
-      await releaseQueuedLaunch(queue, launching)
-    }
+    const settled = !paused || (await settleStop(queue, claimSession))
 
     logEvent('info', 'mexerica.queue.stopped', {
       trace_id: c.get('requestId'),
@@ -131,10 +156,11 @@ export function createMessageQueueRoutes(
       team_id: teamId,
       session_id: conversation.sessionId,
       paused,
+      settled,
       status,
     })
 
-    return c.json({ ok: true, status, paused })
+    return c.json({ ok: true, status, paused, ...(settled ? {} : { settled: false }) })
   })
 
   // Resume a paused queue; `first` runs one of the caller's own waiting messages before the rest of theirs.
@@ -155,6 +181,9 @@ export function createMessageQueueRoutes(
     if (!flags().reorder) unavailable()
     const { userId, conversation } = await sendableConversation(c)
     const { ids } = parsed(orderBody, await json(c))
+    const queue = { userId: conversation.userId, sessionId: conversation.sessionId }
+    // A pause a new send already ended is let go before the move can hide that send.
+    const held = flags().queueFirst && (await queueHeldByPause(queue.userId, queue.sessionId))
     const order = await reorderOwnQueued(
       { userId: conversation.userId, sessionId: conversation.sessionId },
       userId,
@@ -162,6 +191,7 @@ export function createMessageQueueRoutes(
     )
 
     if (!order) unreadable()
+    if (flags().queueFirst && !held) sessionReleased(queue.userId, queue.sessionId, false)
 
     return c.json({ ok: true, ids: order })
   })

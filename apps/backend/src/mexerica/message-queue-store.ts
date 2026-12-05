@@ -14,7 +14,8 @@ import type { UIMessage } from 'ai'
 export const PERSON_SOURCES = new Set(['app', 'mcp'])
 const PENDING_TEXT_CHARS = 4_000
 
-export const MAX_EDITED_TEXT_CHARS = 100_000
+// As long as a queued send may be (MAX_QUEUED_MESSAGE_CHARS, session-queue-turn.ts).
+export const MAX_EDITED_TEXT_CHARS = 12_000_000
 const REWRITE_TRIES = 5
 
 type Entry = { raw: string; message: PendingUserMessage | null; changed?: boolean }
@@ -76,7 +77,7 @@ export function withText(message: UIMessage, text: string): UIMessage {
   return { ...message, parts: [...others.slice(0, before), ...replaced, ...others.slice(before)] }
 }
 
-export type EditRefusal = 'not_found' | 'not_sender' | 'changed' | 'empty' | 'started'
+export type EditRefusal = 'not_found' | 'not_sender' | 'changed' | 'empty' | 'started' | 'too_long'
 export type EditResult = { ok: true; text: string } | { ok: false; reason: EditRefusal }
 
 /** Whether `userId` sent this app message and so may read and edit its text. */
@@ -97,6 +98,8 @@ export function editEntry(
   const edited = withText(message.chat.message, text.trim() ? text : '')
 
   if (edited.parts.length === 0) return { ok: false, reason: 'empty' }
+  if (JSON.stringify(edited).length > MAX_EDITED_TEXT_CHARS)
+    return { ok: false, reason: 'too_long' }
 
   return {
     ok: true,

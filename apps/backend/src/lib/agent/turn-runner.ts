@@ -11,7 +11,7 @@
 //    module's exports at import time, so the winner is decided by load order
 //    and four suites mocking `@/routes/agent` silently stole each other's
 //    recorders.
-import { reserveQueuedLaunch } from '@/mexerica/message-queue-pause'
+import { holdQueueForStart } from '@/mexerica/message-queue-pause'
 
 type AgentRoutes = typeof import('@/routes/agent')
 
@@ -38,19 +38,16 @@ export const turnRunner: TurnRunner = {
   runAgentForTrigger: async (params) => (await resolve('runAgentForTrigger'))(params),
   claimAgentRunOrEnqueue: async (args) => (await resolve('claimAgentRunOrEnqueue'))(args),
   admitChannelTurn: async (args, timing) => (await resolve('admitChannelTurn'))(args, timing),
-  claimAgentRunForSession: async (userId, sessionId) =>
-    (await resolve('claimAgentRunForSession'))(userId, sessionId),
+  claimAgentRunForSession: async (userId, sessionId) => {
+    const release = await (await resolve('claimAgentRunForSession'))(userId, sessionId)
+
+    // Mexerica (MEP-162): a paused queue starts nothing; the head starts as it was read.
+    return release && (await holdQueueForStart(userId, sessionId, release))
+  },
   hasActiveAgentRunForSession: async (userId, sessionId) =>
     (await resolve('hasActiveAgentRunForSession'))(userId, sessionId),
-  launchQueuedChatTurn: async (conversation, item, release) => {
-    // Mexerica (MEP-162): the message goes out as it waits now, unless Stop paused it.
-    const send = await reserveQueuedLaunch(conversation.userId, conversation.sessionId, item)
-
-    if (!send) return release()
-    await (
-      await resolve('launchQueuedChatTurn')
-    )(conversation, send, release)
-  },
+  launchQueuedChatTurn: async (conversation, item, release) =>
+    (await resolve('launchQueuedChatTurn'))(conversation, item, release),
 }
 
 /**

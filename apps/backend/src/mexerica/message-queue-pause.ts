@@ -1,7 +1,7 @@
 // Stop, as Mexerica runs it (MEP-162): what waits is paused, never dropped,
 // until a person resumes the queue or sends again.
 import { config } from '@/config'
-import { listPendingUserMessages, queueHead } from '@/lib/agent/pending-queue'
+import { queueHead } from '@/lib/agent/pending-queue'
 
 import { launchKey, localLaunch, mustRedis, readQueueStrict } from './message-queue-redis'
 import { inTranscript, PERSON_SOURCES } from './message-queue-store'
@@ -10,8 +10,8 @@ import type { QueueOwner } from './message-queue-redis'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 const PAUSE_TTL_SECONDS = 30 * 24 * 60 * 60
-// Long enough for the agent to start answering, which takes the message off the queue.
-const LAUNCH_TTL_SECONDS = 10 * 60
+// The claim's release clears the mark; this only bounds one a crashed replica left.
+const LAUNCH_TTL_SECONDS = 15 * 60
 
 /** What Stop paused: the messages waiting then, and when. */
 export type QueuePause = { at: string; ids: string[] }
@@ -62,38 +62,20 @@ export async function clearQueuePause(queue: QueueOwner): Promise<void> {
   if (config.redis.enabled) await mustRedis((c) => c.del(pauseKey(queue)))
 }
 
-/**
- * Stop pauses what waits now. `launching` names a waiting message the queue
- * starter was already handing to the agent before the pause: its turn is the
- * one Stop ends.
- */
-export async function pauseQueue(
-  queue: QueueOwner,
-  now = new Date(),
-): Promise<{ paused: boolean; launching: string | null }> {
+/** Stop pauses what waits now. False when nothing waits; a 503 when the pause cannot be kept. */
+export async function pauseQueue(queue: QueueOwner, now = new Date()): Promise<boolean> {
   const waiting = (await readQueueStrict(queue)).filter(inTranscript)
 
-  if (waiting.length === 0) return { paused: false, launching: null }
-  const ids = waiting.map((message) => message.id)
-  const raw = JSON.stringify({ at: now.toISOString(), ids } satisfies QueuePause)
-  let launching: string | null
+  if (waiting.length === 0) return false
+  const raw = JSON.stringify({
+    at: now.toISOString(),
+    ids: waiting.map((message) => message.id),
+  } satisfies QueuePause)
 
-  if (!config.redis.enabled) {
-    localPauses.set(pauseKey(queue), raw)
-    launching = localLaunch.get(launchKey(queue))
-  } else
-    launching = (await mustRedis((c) =>
-      c.eval(
-        `redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2]) return redis.call('GET', KEYS[2]) or ''`,
-        2,
-        pauseKey(queue),
-        launchKey(queue),
-        raw,
-        String(PAUSE_TTL_SECONDS),
-      ),
-    )) as string
+  if (!config.redis.enabled) localPauses.set(pauseKey(queue), raw)
+  else await mustRedis((c) => c.set(pauseKey(queue), raw, 'EX', PAUSE_TTL_SECONDS))
 
-  return { paused: true, launching: launching && ids.includes(launching) ? launching : null }
+  return true
 }
 
 /**
@@ -138,9 +120,9 @@ export async function queueHeldByPause(userId: string, sessionId: string): Promi
   return config.mexericaMessageQueue.queueFirst && (await queuePaused({ userId, sessionId }))
 }
 
-/** For the queue listing, which shows the pause but never fails for it. */
+/** For the queue listing: with the flag on, a pause that cannot be read is a 503, never "not paused". */
 export async function queueShownPaused(userId: string, sessionId: string): Promise<boolean> {
-  return await queueHeldByPause(userId, sessionId).catch(() => false)
+  return await queueHeldByPause(userId, sessionId)
 }
 
 /** Lets go of the launch mark while it still names `id`. */
@@ -162,50 +144,65 @@ export async function releaseQueuedLaunch(queue: QueueOwner, id: string): Promis
   )
 }
 
+async function markLaunch(queue: QueueOwner, id: string): Promise<void> {
+  if (!config.redis.enabled) {
+    localLaunch.set(launchKey(queue), id)
+
+    return
+  }
+  await mustRedis((c) => c.set(launchKey(queue), id, 'EX', LAUNCH_TTL_SECONDS))
+}
+
+/** Marks the head of the queue as the message about to start, until it holds still. */
+async function markHead(queue: QueueOwner): Promise<string | undefined> {
+  let marked: string | undefined
+
+  for (let tries = 0; tries < 3; tries++) {
+    const head = queueHead(await readQueueStrict(queue), queue.userId)[0]
+
+    if (!head || head.id === marked) return head?.id
+    await markLaunch(queue, head.id)
+    marked = head.id
+  }
+
+  return marked
+}
+
 /**
- * For the queue starter, once it holds the session and hands `send` to the
- * agent. It marks the message as launching unless a Stop paused the
- * queue meanwhile (edits and moves of it are refused from then on), then reads
- * it again: the agent gets it as it waits now. Null lets the session go: the
- * queue is paused, or its head changed or was taken back, and the next start
- * looks again once the caller lets it go. Inert while every queue flag is off.
+ * For the queue starter, right after it claims the session and before it reads
+ * the queue. A paused queue lets the session go at once, whatever would run.
+ * Otherwise the head is marked as starting for as long as the claim lasts: its
+ * sender can no longer edit or move it, so the turn runs it as it was read.
+ * The claim's release lets go of the mark first. Inert while every flag is off.
  */
-export async function reserveQueuedLaunch<T extends PendingUserMessage>(
+export async function holdQueueForStart(
   userId: string,
   sessionId: string,
-  send: T,
-): Promise<T | null> {
+  release: () => void,
+): Promise<(() => void) | null> {
   const flags = config.mexericaMessageQueue
 
-  if (!(flags.queueFirst || flags.reorder || flags.edit)) return send
+  if (!(flags.queueFirst || flags.reorder || flags.edit)) return release
   const queue = { userId, sessionId }
+  let marked: string | undefined
 
-  if (!config.redis.enabled) {
-    if (flags.queueFirst && localPauses.has(pauseKey(queue))) return null
-    localLaunch.set(launchKey(queue), send.id)
-  } else {
-    const marked = await mustRedis((c) =>
-      c.eval(
-        `
-          if ARGV[1] == '1' and redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
-          redis.call('SET', KEYS[2], ARGV[2], 'EX', ARGV[3])
-          return 1
-        `,
-        2,
-        pauseKey(queue),
-        launchKey(queue),
-        flags.queueFirst ? '1' : '0',
-        send.id,
-        String(LAUNCH_TTL_SECONDS),
-      ),
-    )
+  try {
+    if (flags.queueFirst && (await queuePaused(queue))) {
+      release()
 
-    if (marked !== 1) return null
+      return null
+    }
+    marked = await markHead(queue)
+  } catch (error) {
+    release()
+    throw error
   }
-  const now = queueHead(await listPendingUserMessages(userId, sessionId), userId)[0]
+  if (!marked) return release
+  const id = marked
 
-  if (now?.id === send.id && now.chat) return { ...send, ...now }
-  await releaseQueuedLaunch(queue, send.id)
-
-  return null
+  return () => {
+    void releaseQueuedLaunch(queue, id)
+      .catch(() => undefined)
+      .finally(release)
+  }
 }
