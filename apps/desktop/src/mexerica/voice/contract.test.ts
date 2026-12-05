@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import {
   capabilitiesFromResponse,
+  keysOnlyToRemove,
   offerForOrigin,
   parseVoiceCapabilities,
   parseVoiceKey,
@@ -172,4 +173,18 @@ test('JSON answers and errors are read only up to 256 KiB, and only audio counts
   assert.equal(speechAudioType('Audio/WAV'), 'audio/wav')
   for (const other of [null, '', 'application/json', 'text/html; charset=utf-8'])
     assert.equal(speechAudioType(other), null)
+})
+
+test('with voice off, AI sharing withdrawn or a plain HTTP server, saved keys can still be removed', () => {
+  const saved = parseVoiceKeys({
+    keys: [{ provider: 'openai', last4: 'WXYZ', status: 'ok', checkedAt: '2026-12-05T12:00:00Z' }],
+  })
+  const managed = parseVoiceCapabilities({ voice: { ...offer, keys: ['openai'] } })
+
+  assert.deepEqual(keysOnlyToRemove(null, saved), saved)
+  assert.deepEqual(
+    keysOnlyToRemove(offerForOrigin('http://api.example.test', managed), saved),
+    saved,
+  )
+  assert.deepEqual(keysOnlyToRemove(managed, saved), [])
 })

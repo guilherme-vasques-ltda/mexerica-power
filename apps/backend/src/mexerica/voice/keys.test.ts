@@ -168,14 +168,15 @@ test('key checks are limited per person', async () => {
   expect((await send('PUT', '/keys/openai', { key: KEY }, 'fixture-other')).status).toBe(200)
 })
 
-test('with voice off the key routes do not exist', async () => {
+test('with voice off no key can be saved or checked, but saved keys can still be seen', async () => {
   const { send } = harness(200, { ...on, enabled: false })
 
-  expect((await send('GET', '/keys')).status).toBe(404)
+  expect((await send('GET', '/keys')).json).toEqual({ keys: [] })
   expect((await send('PUT', '/keys/openai', { key: KEY })).status).toBe(404)
+  expect((await send('POST', '/keys/openai/test')).status).toBe(404)
 })
 
-test('a saved key can be removed with voice off or consent withdrawn, by its owner only', async () => {
+test('a saved key can be seen and removed with voice off or consent withdrawn, by its owner only', async () => {
   const { deps, send } = harness()
 
   await send('PUT', '/keys/openai', { key: KEY })
@@ -185,13 +186,24 @@ test('a saved key can be removed with voice off or consent withdrawn, by its own
   ).onError(errorHandler)
   const remove = (token: string) =>
     off.request('/keys/openai', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
+  const list = (token: string) =>
+    off.request('/keys', { headers: { Authorization: `Bearer ${token}` } })
 
+  expect((await list('nobody')).status).toBe(401)
+  expect(((await (await list('fixture-person')).json()) as { keys: unknown[] }).keys).toEqual([
+    { provider: 'openai', last4: 'WXYZ', status: 'ok', checkedAt: '2026-12-05T12:00:00.000Z' },
+  ])
   expect((await remove('nobody')).status).toBe(401)
   expect(deps.keys.has(`${person}:openai`)).toBe(true)
   expect((await remove('fixture-person')).status).toBe(204)
   expect(deps.keys.has(`${person}:openai`)).toBe(false)
   expect(
-    (await off.request('/keys', { headers: { Authorization: 'Bearer fixture-person' } })).status,
+    (
+      await off.request('/keys/openai/test', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer fixture-person' },
+      })
+    ).status,
   ).toBe(403)
 })
 

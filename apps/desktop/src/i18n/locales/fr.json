@@ -5767,6 +5767,7 @@
   "Voice input could not start": "Impossible de démarrer la saisie vocale",
   "Voice input failed": "Échec de la saisie vocale",
   "Voice input needs a subscription": "La saisie vocale nécessite un abonnement",
+  "Voice is off for you right now. You can still remove the keys you saved.": "La voix est désactivée pour vous pour le moment. Vous pouvez toujours supprimer les clés que vous avez enregistrées.",
   "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.": "La voix nécessite un serveur en HTTPS. Ce serveur utilise HTTP non chiffré : la voix est donc désactivée ici pour protéger vos clés et vos messages.",
   "Volcengine account": "Compte Volcengine",
   "Volcengine binding": "Liaison Volcengine",

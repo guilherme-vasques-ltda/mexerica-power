@@ -1,17 +1,21 @@
 import { t } from '../../i18n'
 import { SectionHeader } from '../../views/settings/shared'
 
+import { keysOnlyToRemove } from './contract'
 import { ReadAloudSetting } from './ReadAloudSetting'
-import { useVoiceCapabilities, useVoiceKeys } from './use-voice'
-import { VoiceKeys } from './VoiceKeys'
+import { useSavedVoiceKeys, useVoiceCapabilities, useVoiceKeys } from './use-voice'
+import { SavedVoiceKeys, VoiceKeys } from './VoiceKeys'
 
 const minutes = (seconds: number) => Math.max(1, Math.floor(seconds / 60))
 
 export function VoiceSettingsSection({ userId }: { userId: string }) {
   const voice = useVoiceCapabilities(userId)
   const keys = useVoiceKeys(userId, Boolean(voice?.keys.length))
+  const saved = keysOnlyToRemove(voice, useSavedVoiceKeys(userId, !voice?.keys.length))
 
-  if (!voice) return null
+  if (!voice) {
+    return <SavedVoiceKeys userId={userId} keys={saved} />
+  }
 
   return (
     <div>
@@ -36,6 +40,7 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
       )}
       <ReadAloudSetting userId={userId} providers={voice.tts} keys={keys} />
       <VoiceKeys userId={userId} providers={voice.keys} />
+      <SavedVoiceKeys userId={userId} keys={saved} />
     </div>
   )
 }

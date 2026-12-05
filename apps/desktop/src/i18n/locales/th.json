@@ -5767,6 +5767,7 @@
   "Voice input could not start": "ไม่สามารถเริ่มการป้อนด้วยเสียงได้",
   "Voice input failed": "การป้อนด้วยเสียงล้มเหลว",
   "Voice input needs a subscription": "การป้อนด้วยเสียงต้องสมัครสมาชิก",
+  "Voice is off for you right now. You can still remove the keys you saved.": "ขณะนี้เสียงปิดอยู่สำหรับคุณ คุณยังลบคีย์ที่บันทึกไว้ได้",
   "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.": "เสียงต้องใช้เซิร์ฟเวอร์ที่มี HTTPS เซิร์ฟเวอร์นี้ใช้ HTTP ที่ไม่เข้ารหัส จึงปิดเสียงไว้ที่นี่เพื่อปกป้องคีย์และข้อความของคุณ",
   "Volcengine account": "บัญชี Volcengine",
   "Volcengine binding": "การผูก Volcengine",

@@ -78,6 +78,14 @@ export function speechAudioType(contentType: string | null): string | null {
   return type.startsWith('audio/') ? type : null
 }
 
+/**
+ * The saved keys shown only to be removed: where the offer has no keys to manage, because voice is
+ * off, AI sharing was withdrawn or the server is on plain HTTP.
+ */
+export function keysOnlyToRemove(voice: VoiceCapabilities | null, saved: VoiceKey[]): VoiceKey[] {
+  return voice?.keys.length ? [] : saved
+}
+
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 /**

@@ -7,6 +7,12 @@ struct VoiceKey: Equatable, Sendable, Identifiable {
     let working: Bool
     var id: String { provider }
 
+    /// The saved keys shown only to be removed: where the offer has no keys to manage, because voice
+    /// is off, AI sharing was withdrawn or the server is on plain HTTP.
+    static func onlyToRemove(offer: VoiceCapabilities?, saved: [VoiceKey]) -> [VoiceKey] {
+        offer?.keys.isEmpty == false ? [] : saved
+    }
+
     static func parse(_ value: Any?) -> VoiceKey? {
         guard let entry = value as? [String: Any],
               let provider = entry["provider"] as? String, VoiceCapabilities.providers.contains(provider),
