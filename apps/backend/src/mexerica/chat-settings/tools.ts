@@ -11,6 +11,7 @@ import {
   SETTINGS,
   settingById,
 } from './catalog'
+import { INSTRUCTIONS_MAX } from './catalog-bot'
 import { mongoProposalStore } from './store'
 
 import type { Editable, SettingDefinition, SettingScope } from './catalog'
@@ -103,7 +104,10 @@ async function propose(
         : `Unknown setting. Known: ${SETTING_IDS.join(', ')}.`,
     )
   }
-  if (value === undefined || value.length > 500) return toolError('Pass `value` as a string.')
+  if (value === undefined || value.length > INSTRUCTIONS_MAX)
+    return toolError(
+      `Pass \`value\` as a string of at most ${String(INSTRUCTIONS_MAX)} characters.`,
+    )
   if (key !== undefined && !setting.key) return toolError('This setting takes no `key`.')
   if ((await deps.store.openCount(scope.sessionId, deps.now())) >= MAX_OPEN_PROPOSALS)
     return toolError(

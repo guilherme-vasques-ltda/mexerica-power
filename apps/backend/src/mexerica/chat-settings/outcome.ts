@@ -1,4 +1,4 @@
-import { labelOf } from './catalog'
+import { editableById, labelOf } from './catalog'
 
 import type { ScreenRequest } from './catalog'
 import type { SettingProposal } from './store'
@@ -8,6 +8,8 @@ export type Dispatch = (path: string, init: RequestInit) => Promise<Response>
 
 export function view(proposal: SettingProposal, locale: string | undefined, now: Date) {
   const expired = proposal.status === 'open' && proposal.expiresAt <= now
+  const shown = (display: string) =>
+    editableById(proposal.setting)?.shownIn?.(display, locale) ?? display
 
   return {
     id: proposal._id.toHexString(),
@@ -15,8 +17,8 @@ export function view(proposal: SettingProposal, locale: string | undefined, now:
     setting: proposal.setting,
     label: labelOf(proposal.setting, locale),
     target: proposal.targetName,
-    before: proposal.beforeDisplay,
-    after: proposal.afterDisplay,
+    before: shown(proposal.beforeDisplay),
+    after: shown(proposal.afterDisplay),
     status: expired ? 'expired' : proposal.status,
     expiresAt: proposal.expiresAt.toISOString(),
     ...(proposal.decidedAt ? { decidedAt: proposal.decidedAt.toISOString() } : {}),
@@ -35,7 +37,7 @@ export function decisionText(
 
   switch (outcome) {
     case 'done':
-      return `The person authorized the proposed change to ${setting} in the card, and it is done. Read it again with mexerica_settings_read if you need the new value.`
+      return `The person authorized the proposed change to ${setting} in the card, and it is done. Read the settings again if you need the new value.`
     case 'refused':
       return `The person chose to keep ${setting} as it is: nothing changed.`
     case 'expired':
