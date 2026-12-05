@@ -27,6 +27,8 @@ export type BotToolDeps = {
     limits: ReplyLimits,
     lastIn: Date | null,
   ) => Promise<PaceAnswer>
+  /** Forgets the bot's pace, when its number was retired after the pace was taken. */
+  forget: (botId: string) => Promise<void>
   send: (params: {
     account: string
     generation: number
@@ -144,6 +146,8 @@ export async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: R
     }
     const last = await deps.target(number.botId, target.contactId, input.inReplyTo)
     const now = await deps.numbers.get(number.botId)
+
+    if (!now) await deps.forget(number.botId)
 
     if (last && last.lastIn?.getTime() !== target.lastIn?.getTime())
       return {

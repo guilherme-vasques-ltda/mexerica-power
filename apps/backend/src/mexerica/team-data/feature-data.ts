@@ -48,11 +48,16 @@ async function eraseAccountStorage(userId: string) {
       .find({ userId }, { projection: { _id: 1 } })
       .toArray()
   ).map((row) => row._id)
+  const theirs = { $or: [{ payerUserId: userId }, { 'location.connectionId': { $in: buckets } }] }
+  const spaces = await storage('spaces').find(theirs, { projection: { _id: 1 } }).toArray()
+
+  // A bot's reason may name the person, and the request outlives a space handed to someone else.
+  await storage('deletions').updateMany(
+    { spaceId: { $in: spaces.map((space) => space._id) } },
+    { $set: { reason: '' } },
+  )
   const left =
-    (await storage('spaces').findOne(
-      { $or: [{ payerUserId: userId }, { 'location.connectionId': { $in: buckets } }] },
-      { projection: { _id: 1 } },
-    )) ??
+    (await storage('spaces').findOne(theirs, { projection: { _id: 1 } })) ??
     (await storage('files').findOne(
       { $or: [{ 'createdBy.userId': userId }, { 'location.connectionId': { $in: buckets } }] },
       { projection: { _id: 1 } },
@@ -119,6 +124,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     why: 'A short-lived request',
     // One already confirmed still has its files, which hold the team's erasure.
     eraseTeam: eraseTeamStorage,
+    eraseAccount: eraseAccountStorage,
     expiresWithin: '1 day',
   },
   {

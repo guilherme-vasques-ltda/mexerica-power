@@ -342,4 +342,14 @@ describe.skipIf(!hasMongo)('WhatsApp wakes with MongoDB', () => {
     number = now
     expect(await look(31)).not.toBeNull()
   })
+
+  test('a number retired during the look leaves no wake record behind', async () => {
+    const maria = await contact()
+
+    await message(maria, at(1))
+    expect(await look(30, { numbers: { ...deps().numbers, get: async () => null } })).toBeNull()
+    expect(await wakeStates().findOne({ _id: bot })).toBeNull()
+    expect(await look(31)).not.toBeNull()
+    expect(await wakeStates().findOne({ _id: bot })).not.toBeNull()
+  })
 })

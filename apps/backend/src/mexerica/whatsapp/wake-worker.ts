@@ -11,6 +11,7 @@ import {
   setNextWake,
   settleWakes,
   unreserveWakes,
+  wakeStates,
 } from './wake-queue'
 
 import type { NumberStore, WhatsappNumber } from './numbers'
@@ -150,6 +151,8 @@ export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<W
   } finally {
     if (reserved.length) await unreserveWakes(reserved, claim.leaseId).catch(() => {})
     await releaseWake(number.botId, claim.leaseId)
+    // A number retired meanwhile had its wake record erased; this look must not leave one behind.
+    if (!(await deps.numbers.get(number.botId))) await wakeStates().deleteOne({ _id: number.botId })
   }
 }
 

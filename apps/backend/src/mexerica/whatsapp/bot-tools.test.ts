@@ -52,6 +52,7 @@ function setup(
 ) {
   const sent: unknown[] = []
   const slept: number[] = []
+  const forgot: string[] = []
   const pace = [...(options.pace ?? [{ ok: true }])]
   let reads = 0
   const deps: BotToolDeps = {
@@ -72,6 +73,9 @@ function setup(
     }),
     target: async () => (options.target === undefined ? chat : options.target),
     reserve: async () => pace.shift() ?? { ok: true },
+    forget: async (botId) => {
+      forgot.push(botId)
+    },
     send: async (params) => {
       sent.push(params)
 
@@ -96,7 +100,7 @@ function setup(
     return { error: result.isError === true, text, body: result.isError ? null : JSON.parse(text) }
   }
 
-  return { deps, call, sent, slept }
+  return { deps, call, sent, slept, forgot }
 }
 
 const reply = { contactId: 'c1', text: 'Olá!' }
@@ -323,6 +327,18 @@ describe('the bot’s WhatsApp tools', () => {
 
     expect((await dropped.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
     expect(dropped.sent).toEqual([])
+  })
+
+  test('a number retired after the pace was taken has its pace forgotten', async () => {
+    const retired = setup({ later: null })
+
+    expect((await retired.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
+    expect(retired.sent).toEqual([])
+    expect(retired.forgot).toEqual([number().botId])
+    const kept = setup()
+
+    await kept.call('whatsapp_reply', reply)
+    expect(kept.forgot).toEqual([])
   })
 
   test('a send of unknown outcome is reported so, never retried', async () => {

@@ -15,7 +15,7 @@ import { WhatsappService } from './service'
 import { sessionSealKeys } from './session-crypto'
 import { mongoReplyList } from './reply-list'
 import { startWakeWorker } from './wake-worker'
-import { reserveReply } from './reply-pace'
+import { forgetPace, reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
 
@@ -118,6 +118,7 @@ export function whatsappBotTools(ctx: PreviewToolContext, settings = config.mexe
       inbox: () => whatsappInbox(settings),
       target: (botId, contactId, inReplyTo) => replyTarget(keys(), botId, contactId, inReplyTo),
       reserve: reserveReply,
+      forget: forgetPace,
       send: async (params) => {
         const link = whatsappService(settings)
 

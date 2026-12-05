@@ -1032,7 +1032,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     }
     await named('mexerica_storage_deletions').insertMany([
       { _id: `${teamId}-d`, spaceId: `${teamId}-s`, fileIds: [`${teamId}-f`] },
-      { _id: `${other.teamId}-d`, spaceId: `${other.teamId}-s`, fileIds: [] },
+      { _id: `${other.teamId}-d`, spaceId: `${other.teamId}-s`, fileIds: [], reason: 'r' },
+      { _id: `${other.teamId}-d2`, spaceId: `${other.teamId}-s2`, fileIds: [], reason: 'r' },
     ])
     for (const app of ['cards', 'grants'])
       await named(`mexerica_device_app_${app}`).insertMany([
@@ -1085,6 +1086,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     }
     expect(await count('mexerica_storage_deletions', { spaceId: `${teamId}-s` })).toBe(0)
     expect(await count('mexerica_storage_deletions', { spaceId: `${other.teamId}-s` })).toBe(1)
+    expect(await count('mexerica_storage_deletions', { reason: 'r' })).toBe(2)
     for (const app of ['cards', 'grants']) {
       expect(await count(`mexerica_device_app_${app}`, { teamId })).toBe(0)
       expect(await count(`mexerica_device_app_${app}`, { teamId: other.teamId })).toBe(1)
@@ -1137,6 +1139,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       expect(await count('mexerica_storage_connections', { userId: owner })).toBe(1)
       await named(`mexerica_storage_${name}`).deleteOne({ _id: row._id })
     }
+    // A bot's reason in a space on the person's bucket is blanked; another space's stays.
+    expect(await count('mexerica_storage_deletions', { _id: `${other.teamId}-d`, reason: '' })).toBe(1)
+    expect(await count('mexerica_storage_deletions', { _id: `${other.teamId}-d2`, reason: 'r' })).toBe(1)
     await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + 30 * DAY), entries)
     expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
     expect(await count('mexerica_storage_connections', { userId: owner })).toBe(0)
