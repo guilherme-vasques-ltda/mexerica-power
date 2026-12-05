@@ -16,7 +16,7 @@ export function storageContext(
   return {
     provider: new LocalDiskProvider(botStorageRoot(settings.dir)),
     providers: (location) => connectionProvider(settings, location, deps),
-    ...(settings.s3 ? { place: (space) => placeFile(settings, space) } : {}),
+    ...(settings.s3 ? { place: (space, session) => placeFile(settings, space, session) } : {}),
     maxFileBytes: settings.maxFileBytes,
     trashDays: settings.trashDays,
   }

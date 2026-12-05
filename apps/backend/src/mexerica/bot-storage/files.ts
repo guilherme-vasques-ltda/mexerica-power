@@ -3,6 +3,9 @@ import { extname } from 'node:path'
 
 import { MongoServerError } from 'mongodb'
 
+import { withTransaction } from '@/lib/db'
+
+import { BotStorageError } from './errors'
 import { storageObjectKey } from './object-key'
 import { finishReady, movePayer } from './payer'
 import { StorageSizeError } from './provider'
@@ -10,6 +13,7 @@ import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 
 import type { BotStorageProvider } from './provider'
 import type { StorageFile, StorageFileOrigin, StorageLocation, StorageSpace } from './types'
+import type { ClientSession } from 'mongodb'
 
 export type BotStorageContext = {
   /** The disk, where a space without a bucket of its own keeps its files. */
@@ -17,21 +21,13 @@ export type BotStorageContext = {
   /** A bucket's provider, for files that live in one. */
   providers?: (location: StorageLocation) => Promise<BotStorageProvider>
   /** Where a new file of the space goes: its payer's bucket when they connected one. */
-  place?: (space: StorageSpace) => Promise<StorageLocation>
+  place?: (space: StorageSpace, session?: ClientSession) => Promise<StorageLocation>
   maxFileBytes: number
   trashDays: number
   now?: () => Date
 }
 
-export class BotStorageError extends Error {
-  constructor(
-    readonly status: 400 | 404 | 409 | 413 | 503,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message)
-  }
-}
+export { BotStorageError } from './errors'
 
 const CONTENT_TYPE = /^[\w.+-]{1,127}\/[\w.+-]{1,127}$/u
 const LIST_LIMIT = 1000
@@ -188,7 +184,6 @@ export async function createPendingFile(
   const at = now(ctx)
   const id = randomUUID()
   const name = await freeName(space._id, input.folder, input.name)
-  const location = ctx.place ? await ctx.place(space) : space.location
   const file: StorageFile = {
     _id: id,
     spaceId: space._id,
@@ -201,14 +196,17 @@ export async function createPendingFile(
       : 'application/octet-stream',
     origin: input.origin,
     createdBy: input.createdBy,
-    location,
+    location: space.location,
     objectKey: storageObjectKey(space.teamId, space.kind, space._id, id),
     state: 'pending',
     createdAt: at,
     updatedAt: at,
   }
 
-  await storageFiles().insertOne(file)
+  await withTransaction(async (session) => {
+    if (ctx.place) file.location = await ctx.place(space, session)
+    await storageFiles().insertOne(file, { session })
+  })
 
   return file
 }
