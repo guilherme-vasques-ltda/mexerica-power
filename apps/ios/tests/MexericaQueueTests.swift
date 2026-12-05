@@ -63,6 +63,8 @@ enum MexericaQueueTests {
         await anUnreachableServerTurnsEverythingOff()
         await anAnnouncementIsKeptForFiveMinutes()
         await anOldServerQueueReadsAsToday()
+        readsWhetherReorderIsOn()
+        await aReorderShowsTheServersOrder()
         await sendNowOnlyWhenTheWholeMessageIsHeld()
         await editOnlyWhenTheWholeMessageComesBack()
         print("Mexerica queue passed")
@@ -120,6 +122,47 @@ enum MexericaQueueTests {
         let later = await AgentChatAPI.mexericaQueueCapabilities(token: "token", teamId: "team", now: start.addingTimeInterval(301))
         check(later == .off && QueueBackend.requests.count == 1 && QueueBackend.requests[0].hasSuffix("/agent/mexerica-queue/capabilities"),
               "after five minutes the server is asked again")
+    }
+
+    private static func readsWhetherReorderIsOn() {
+        check(capabilities(#"{"queueReorder":true}"#).queueReorder, "reorder is read on its own")
+        check(!capabilities("{}").queueReorder && !capabilities(#"{"queueFirst":true}"#).queueReorder, "reorder is off unless announced")
+    }
+
+    @MainActor
+    private static func aReorderShowsTheServersOrder() async {
+        AgentChatAPI.forgetMexericaQueueCapabilities()
+        QueueBackend.offline = false
+        QueueBackend.status = 404
+        QueueBackend.body = ""
+        QueueBackend.queueBody = #"{"messages":[{"id":"a","mine":true,"text":"A"},{"id":"b","mine":true,"text":"B"},{"id":"c","mine":true,"text":"C"}]}"#
+        let queue = MexericaQueue(token: "token", teamId: "team", sessionId: "chat")
+        let read = (try? await queue.read())?.messages ?? []
+        QueueBackend.requests = []
+        await queue.reorder(["c", "a", "b"])
+        check(queue.order == nil && !QueueBackend.requests.contains { $0.contains("mexerica-queue/order") }, "an older server is never asked to reorder")
+
+        AgentChatAPI.forgetMexericaQueueCapabilities()
+        QueueBackend.status = 200
+        QueueBackend.body = #"{"queueReorder":true}"#
+        _ = try? await queue.read()
+        check(queue.arranged(read).map(\.id) == ["a", "b", "c"], "without a reorder the queue shows as read")
+
+        // The message being delivered keeps its place: the answer, not the request, is drawn.
+        QueueBackend.routes = ["/mexerica-queue/order": (200, #"{"ok":true,"ids":["a","c","b"]}"#)]
+        QueueBackend.bodies = []
+        await queue.reorder(["c", "a", "b"])
+        check(QueueBackend.requests.last?.hasPrefix("POST ") == true && QueueBackend.bodies.last == #"{"ids":["c","a","b"]}"#,
+              "the new order is sent: \(QueueBackend.bodies)")
+        check(queue.order == ["a", "c", "b"] && queue.arranged(read).map(\.id) == ["a", "c", "b"], "the server's answer is shown")
+        _ = try? await queue.read()
+        check(queue.order == nil, "the next read of the queue takes over")
+
+        QueueBackend.routes = ["/mexerica-queue/order": (503, #"{"error":{"code":"message_queue_unavailable"}}"#)]
+        await queue.reorder(["c", "b", "a"])
+        check(queue.order == nil && queue.arranged(read).map(\.id) == ["a", "b", "c"], "a failed reorder goes back to the queue as read")
+        check(queue.notice == "Couldn't reorder the queue.", "a failed reorder says so")
+        QueueBackend.routes = [:]
     }
 
     /// Steering hands the runtime text alone, so "Send now" is offered only for a message the

@@ -21,6 +21,34 @@ private struct MexericaQueueStripSwap: ViewModifier {
     }
 }
 
+/// Drag a waiting message onto another to take its place; VoiceOver moves it one place at a time.
+private struct QueuedReorder: ViewModifier {
+    let session: ChatSession
+    let id: String
+    let first: Bool
+    let last: Bool
+
+    func body(content: Content) -> some View {
+        if session.canReorderQueue {
+            content
+                .draggable(id)
+                .dropDestination(for: String.self) { dropped, _ in
+                    guard let moved = dropped.first, moved != id else { return false }
+                    Task { await session.moveQueued(moved, to: id) }
+                    return true
+                }
+                .accessibilityAction(named: Text("Move up")) {
+                    if !first { Task { await session.moveQueued(id, by: -1) } }
+                }
+                .accessibilityAction(named: Text("Move down")) {
+                    if !last { Task { await session.moveQueued(id, by: 1) } }
+                }
+        } else {
+            content
+        }
+    }
+}
+
 /// This person's waiting messages, in the order they run, one per turn.
 /// "Send now" steers one into the running turn, after a warning that it may
 /// interrupt the tool that is running.
@@ -30,7 +58,7 @@ struct MexericaQueuedStrip: View {
     let takeBack: (String) async -> String?
     @State private var confirmingSendNow: String?
 
-    private var items: [AgentChatAPI.QueuedMessage] { session.serverQueued }
+    private var items: [AgentChatAPI.QueuedMessage] { session.queuedInOrder }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -40,10 +68,17 @@ struct MexericaQueuedStrip: View {
             .font(Theme.Text.micro)
             .foregroundStyle(Theme.muted)
             .padding(.horizontal, 4)
+            if let notice = session.mexericaQueue.notice {
+                Text(notice)
+                    .font(Theme.Text.micro)
+                    .foregroundStyle(Theme.muted)
+                    .padding(.horizontal, 4)
+            }
             ScrollView {
                 VStack(spacing: 6) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         row(item, number: index + 1)
+                            .modifier(QueuedReorder(session: session, id: item.id, first: index == 0, last: index == items.count - 1))
                     }
                 }
             }
