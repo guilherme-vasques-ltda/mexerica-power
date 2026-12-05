@@ -125,6 +125,7 @@ export async function runWakeTurn(
       contactIds: batch.contactIds,
       expiresAt: started + TURN_MAX_MS,
     })
+
     ;({ sessionId } = await client.createSession('/workspace', [
       {
         name: TURN_MCP_SERVER,
