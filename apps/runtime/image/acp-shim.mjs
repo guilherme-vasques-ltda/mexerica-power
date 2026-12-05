@@ -364,15 +364,16 @@ export function runShim({
   const activityVersion = new Map()
   const sessionDirectories = new Map()
   // The prompts of sessions whose MCP servers the agent is still connecting, and how many of
-  // each session's openings it has yet to report settled. Its notice names no opening, so one
-  // that times out still counts: a late notice cannot release a later opening early.
+  // each session's openings it has yet to report settled: every new session, and every load
+  // or resume with MCP servers, gets one notice. The notice names no opening, so one that
+  // times out still counts, and a late notice cannot release a later opening early.
   const mcpWaiting = new Map()
   const mcpOwed = new Map()
   const mcpOwe = (sessionId, change) => {
     const owed = (mcpOwed.get(sessionId) ?? 0) + change
     if (owed) mcpOwed.set(sessionId, owed)
     else mcpOwed.delete(sessionId)
-    if (owed <= 0) mcpReleased(sessionId)
+    if (owed <= 0 && !opening.has(sessionId)) mcpReleased(sessionId)
   }
   const mcpReleased = (sessionId, opened) => {
     const waiting = mcpWaiting.get(sessionId)
@@ -384,9 +385,8 @@ export function runShim({
         write({ jsonrpc: '2.0', id: prompt.id, error: { code: -32603, message: error.message } }),
       )
   }
-  // An opening without MCP servers waits for nothing, and a notice it got early is no one's.
+  // An opening without MCP servers waits for nothing.
   const mcpOpened = (sessionId, connects) => {
-    if (!connects && mcpOwed.get(sessionId) < 0) mcpOwed.delete(sessionId)
     if (connects && mcpOwed.get(sessionId) > 0) mcpWait(sessionId)
     else mcpReleased(sessionId)
   }
@@ -785,7 +785,7 @@ export function runShim({
       const sessionId = reply.result?.sessionId ?? params.sessionId
       if (sessionId && typeof params.cwd === 'string') sessionDirectories.set(sessionId, params.cwd)
       // A session opened again keeps the prompts still waiting for it, in order.
-      if (connects && !params.sessionId) mcpOwe(sessionId, 1)
+      if (spec.mcpReady && !params.sessionId) mcpOwe(sessionId, 1)
       mcpOpened(sessionId, connects)
       if (text && !spec.instruct) pendingInstructions.set(sessionId, text)
       const agentApi = {
