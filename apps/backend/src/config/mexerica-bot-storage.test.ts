@@ -104,6 +104,8 @@ test('the operator bucket needs the storage on and every part of its address and
   process.env.MEXERICA_BOT_STORAGE = 'true'
   expect(mexericaBotStorageConfig().managed).toBeNull()
   process.env.MEXERICA_BOT_STORAGE_MANAGED_SECRET_ACCESS_KEY = 'segredo'
+  expect(mexericaBotStorageConfig().managed).toBeNull()
+  process.env.MEXERICA_BOT_STORAGE_MANAGED_REGION = 'auto'
   expect(mexericaBotStorageConfig().managed).toEqual({
     endpoint: 'https://example.r2.test',
     bucket: 'arquivos',

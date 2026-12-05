@@ -54,13 +54,14 @@ function managedBucket(enabled: boolean): ManagedBucket | null {
   const bucket = optional('MEXERICA_BOT_STORAGE_MANAGED_BUCKET')
   const accessKeyId = optional('MEXERICA_BOT_STORAGE_MANAGED_ACCESS_KEY_ID')
   const secretAccessKey = optional('MEXERICA_BOT_STORAGE_MANAGED_SECRET_ACCESS_KEY')
+  const region = optional('MEXERICA_BOT_STORAGE_MANAGED_REGION')
 
-  if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) return null
+  if (!endpoint || !bucket || !region || !accessKeyId || !secretAccessKey) return null
 
   return {
     endpoint: new URL(endpoint).origin,
     bucket,
-    region: optional('MEXERICA_BOT_STORAGE_MANAGED_REGION') ?? 'auto',
+    region,
     accessKeyId,
     secretAccessKey,
   }
