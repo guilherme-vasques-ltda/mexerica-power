@@ -15,8 +15,8 @@ struct VoiceSettingsLink: View {
                 }
             }
         }
-        .task(id: session.token) {
-            guard let token = session.token else { voice = nil; return }
+        .task(id: "\(session.token ?? "")|\(session.aiConsentAccepted)") {
+            guard let token = session.token, session.aiConsentAccepted else { voice = nil; return }
             voice = try? await VoiceAPI.capabilities(token: token)
         }
     }

@@ -3,7 +3,7 @@ import { SectionHeader } from '../../views/settings/shared'
 
 import { useVoiceCapabilities } from './use-voice'
 
-const minutes = (seconds: number) => Math.max(1, Math.round(seconds / 60))
+const minutes = (seconds: number) => Math.max(1, Math.floor(seconds / 60))
 
 export function VoiceSettingsSection({ userId }: { userId: string }) {
   const voice = useVoiceCapabilities(userId)

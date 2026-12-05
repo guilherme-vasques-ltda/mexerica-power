@@ -9,12 +9,26 @@ import { createMexericaVoiceRoutes } from './routes'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
-const tokens: Record<string, { user: { id: string }; sessionId?: string }> = {
-  'fixture-session': { user: { id: new ObjectId().toHexString() }, sessionId: 'fixture-app' },
-  'fixture-no-session': { user: { id: new ObjectId().toHexString() } },
+const person = () => ({ id: new ObjectId().toHexString() })
+const tokens: Record<string, object> = {
+  'fixture-session': { user: person(), sessionId: 'fixture-app' },
+  'fixture-no-session': { user: person() },
+  'fixture-cli-personal': {
+    user: person(),
+    sessionId: 'fixture-app',
+    cliToken: { id: 't1', kind: 'personal' },
+  },
+  'fixture-cli-agent': {
+    user: person(),
+    sessionId: 'fixture-app',
+    cliToken: { id: 't2', kind: 'agent' },
+  },
+  'fixture-agent-run': { user: person(), sessionId: 'fixture-app', agentRun: true },
 }
 
-useIdentity({ authenticateToken: (token) => Promise.resolve(tokens[token] ?? null) })
+useIdentity({
+  authenticateToken: (token) => Promise.resolve((tokens[token] ?? null) as never),
+})
 
 const off: MexericaVoiceSettings = {
   enabled: false,
@@ -86,6 +100,17 @@ test('a part switch announces only what this build implements', () => {
 })
 
 test('a token without an app sign-in and anyone signed out are refused', async () => {
-  expect((await read(on, 'fixture-no-session')).status).toBe(403)
+  for (const token of [
+    'fixture-no-session',
+    'fixture-cli-personal',
+    'fixture-cli-agent',
+    'fixture-agent-run',
+  ]) {
+    const answer = await read(on, token)
+
+    expect(answer.status).toBe(403)
+    expect(answer.cache).toBe('no-store')
+    expect(answer.body).not.toHaveProperty('voice')
+  }
   expect((await read(on, 'nobody')).status).toBe(401)
 })

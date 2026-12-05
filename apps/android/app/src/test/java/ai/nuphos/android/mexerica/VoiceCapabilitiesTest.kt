@@ -17,6 +17,9 @@ class VoiceCapabilitiesTest {
         assertNull(VoiceCapabilities.parse("{}"))
         assertNull(VoiceCapabilities.parse("not json"))
         assertNull(VoiceCapabilities.parse("{\"voice\":{\"version\":2,$limits}}"))
+        listOf("true", "1.5", "\"1\"").forEach { assertNull(it, VoiceCapabilities.parse("{\"voice\":{\"version\":$it,$limits}}")) }
+        assertEquals(listOf("openai", "google"),
+            VoiceCapabilities.parse("{\"voice\":{\"version\":1,\"tts\":[\"openai\",7,null,\"google\"],$limits}}")?.tts)
     }
 
     @Test fun aNewerServerStaysUsableWithWhatThisAppKnows() {
