@@ -41,8 +41,14 @@ const here: LookupFunction = (_host, options, callback) => {
   else callback(null, '127.0.0.1', 4)
 }
 
+// The server only takes https; the test server speaks plain http, so only here is it swapped.
 const local: ConnectionDeps = {
-  open: (options) => new S3BucketProvider({ ...options, lookup: here }),
+  open: (options) =>
+    new S3BucketProvider({
+      ...options,
+      ...(options.endpoint ? { endpoint: options.endpoint.replace(/^https:/u, 'http:') } : {}),
+      lookup: here,
+    }),
 }
 
 // Needs Mongo and an S3-compatible server (see providers/s3.test.ts).
@@ -50,7 +56,7 @@ const endpoint = process.env.TEST_BOT_STORAGE_S3_ENDPOINT
 const accessKeyId = process.env.TEST_BOT_STORAGE_S3_ACCESS_KEY_ID ?? ''
 const secretAccessKey = process.env.TEST_BOT_STORAGE_S3_SECRET_ACCESS_KEY ?? ''
 const ready = Boolean(process.env.TEST_MONGODB_URI && endpoint)
-const named = endpoint && `http://s3.bucket-test.example:${new URL(endpoint).port || '80'}`
+const named = endpoint && `https://s3.bucket-test.example:${new URL(endpoint).port || '80'}`
 const OWNER = `64b5f1c2e4b0a1d2c3e4${crypto.randomUUID().slice(0, 4)}`
 const TEAM = `team${crypto.randomUUID().slice(0, 8)}`
 const BOT = `bot-${crypto.randomUUID()}`
@@ -334,6 +340,38 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
     const space = { teamId: TEAM, payerUserId: payer, location: { provider: 'local' } } as never
 
     expect(await placeFile(settings(), space)).toEqual({ provider: 'local' })
+    await storageConnectionHeads().deleteOne({ _id: `${TEAM}:${payer}` })
+    await storageConnections().deleteOne({ _id: payer })
+  })
+
+  test('placing a file writes its connection, so a disconnect at the same time waits for it', async () => {
+    const at = new Date()
+    const payer = `em-uso-${crypto.randomUUID()}`
+
+    await storageConnections().insertOne({
+      _id: payer,
+      teamId: TEAM,
+      userId: payer,
+      service: 's3',
+      bucket: payer,
+      region: 'us-east-1',
+      accessKeyIdTail: 'abcd',
+      secret: {} as never,
+      state: 'ok',
+      createdAt: at,
+      updatedAt: at,
+    })
+    await storageConnectionHeads().insertOne({
+      _id: `${TEAM}:${payer}`,
+      teamId: TEAM,
+      userId: payer,
+      connectionId: payer,
+      updatedAt: at,
+    })
+    const space = { teamId: TEAM, payerUserId: payer, location: { provider: 'local' } } as never
+
+    expect(await placeFile(settings(), space)).toMatchObject({ connectionId: payer })
+    expect((await storageConnections().findOne({ _id: payer }))?.revision).toBe(1)
     await storageConnectionHeads().deleteOne({ _id: `${TEAM}:${payer}` })
     await storageConnections().deleteOne({ _id: payer })
   })
