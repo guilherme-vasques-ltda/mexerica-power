@@ -1,5 +1,7 @@
 package ai.nuphos.android.mexerica.files
 
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -38,6 +40,25 @@ data class StoredFile(
     val createdAt: String,
     val purgeAfter: String? = null,
 )
+
+/** Keeps the file being saved across the activity's recreation while the system's picker is open. */
+val StoredFileSaver: Saver<StoredFile?, Any> = listSaver(
+    save = { file -> file?.run { listOf(id, folder, name, size, ready, createdAt, purgeAfter) } ?: emptyList() },
+    restore = { saved ->
+        if (saved.size != 7) null
+        else StoredFile(saved[0] as String, saved[1] as String, saved[2] as String, saved[3] as Long, saved[4] as Boolean,
+            saved[5] as String, saved[6] as String?)
+    },
+)
+
+/**
+ * What to do with the document the picker made: save the pending file into it, or, with no download to recover, discard
+ * it once, so no empty document is left behind. No document, nothing to do.
+ */
+fun <T : Any> onPicked(pending: StoredFile?, document: T?, save: (StoredFile, T) -> Unit, discard: (T) -> Unit) {
+    if (document == null) return
+    if (pending == null) runCatching { discard(document) } else save(pending, document)
+}
 
 data class FileListing(val files: List<StoredFile>, val folders: List<String>, val canWrite: Boolean) {
     /** The files shown in the trash when the person is asked, frozen: only these are deleted. */

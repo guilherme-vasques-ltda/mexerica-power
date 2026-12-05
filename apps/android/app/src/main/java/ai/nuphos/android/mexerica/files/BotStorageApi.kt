@@ -103,7 +103,7 @@ class BotStorageApi(
     suspend fun saveTo(file: StoredFile, tempDir: File, openDestination: () -> OutputStream?, discardDestination: () -> Unit) {
         var temp: File? = null
         try {
-            val part = withContext(Dispatchers.IO) { File.createTempFile("bot-file-", ".part", tempDir) }.also { temp = it }
+            val part = withContext(Dispatchers.IO) { File.createTempFile("bot-file-", ".part", tempDir).also { temp = it } }
             withContext(Dispatchers.IO) { part.outputStream().use { download(file.id, it) } }
             withContext(Dispatchers.IO) {
                 if (part.length() != file.size) throw IOException("bot storage: incomplete download")

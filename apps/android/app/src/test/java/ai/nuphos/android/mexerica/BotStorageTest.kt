@@ -10,6 +10,7 @@ import ai.nuphos.android.mexerica.files.StorageQuota
 import ai.nuphos.android.mexerica.files.downloadUrl
 import ai.nuphos.android.mexerica.files.safeName
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
@@ -265,6 +266,66 @@ class BotStorageTest {
             discarded = 0
             assertThrows(java.io.IOException::class.java) { runBlocking { api.saveTo(stored("whole"), temp, { null }, { discarded++ }) } }
             assertEquals(1, discarded)
+            assertTrue(temp.list()!!.isEmpty())
+        } finally { srv.stop(0); temp.deleteRecursively() }
+    }
+
+    @Test fun aDocumentWithoutARecoverableDownloadIsDiscardedOnce() {
+        val file = ai.nuphos.android.mexerica.files.StoredFile("f1", "gerados", "a.txt", 5, true, "2026-12-01", null)
+        val saved = mutableListOf<Pair<String, String>>()
+        val discarded = mutableListOf<String>()
+        ai.nuphos.android.mexerica.files.onPicked(null, "doc", { f, d -> saved += f.id to d }, { discarded += it; throw SecurityException("no") })
+        assertEquals(listOf("doc"), discarded)
+        assertTrue(saved.isEmpty())
+        discarded.clear()
+        ai.nuphos.android.mexerica.files.onPicked(file, null as String?, { f, d -> saved += f.id to d }, { discarded += it })
+        assertTrue(saved.isEmpty() && discarded.isEmpty())
+        ai.nuphos.android.mexerica.files.onPicked(file, "doc", { f, d -> saved += f.id to d }, { discarded += it })
+        assertEquals(listOf("f1" to "doc"), saved)
+        assertTrue(discarded.isEmpty())
+
+        // The pending file outlives the activity's recreation while the picker is open.
+        val saver = ai.nuphos.android.mexerica.files.StoredFileSaver
+        val scope = androidx.compose.runtime.saveable.SaverScope { true }
+        val kept = with(saver) { scope.save(file.copy(purgeAfter = "2026-12-30")) }!!
+        assertEquals(file.copy(purgeAfter = "2026-12-30"), saver.restore(kept))
+        assertEquals(file, saver.restore(with(saver) { scope.save(file) }!!))
+        assertNull(with(saver) { scope.save(null) }?.let { saver.restore(it) })
+    }
+
+    @Test fun aCancelledSaveLeavesNoTemporaryFile() {
+        lateinit var origin: String
+        val srv = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/") { exchange ->
+                val path = exchange.requestURI.path
+                if (path.endsWith("/download")) {
+                    val body = "{\"url\":\"$origin/mexerica-storage/objects/slow\"}".toByteArray()
+                    exchange.sendResponseHeaders(200, body.size.toLong()); exchange.responseBody.use { it.write(body) }
+                } else {
+                    exchange.sendResponseHeaders(200, 5)
+                    Thread.sleep(1500)
+                    runCatching { exchange.responseBody.use { it.write("bytes".toByteArray()) } }
+                }
+                exchange.close()
+            }
+            start()
+        }
+        origin = "http://127.0.0.1:${srv.address.port}"
+        val temp = kotlin.io.path.createTempDirectory("bot-files").toFile()
+        try {
+            val api = BotStorageApi("token", "team", "bot1", OkHttpClient(), origin)
+            var opened = 0
+            var discarded = 0
+            runBlocking {
+                val job = launch(kotlinx.coroutines.Dispatchers.Default) {
+                    api.saveTo(ai.nuphos.android.mexerica.files.StoredFile("f1", "gerados", "a.txt", 5, true, "2026-12-01"), temp,
+                        { opened++; ByteArrayOutputStream() }, { discarded++ })
+                }
+                while (temp.list()!!.isEmpty() && job.isActive) kotlinx.coroutines.delay(10)
+                job.cancel()
+                job.join()
+            }
+            assertEquals(0 to 1, opened to discarded)
             assertTrue(temp.list()!!.isEmpty())
         } finally { srv.stop(0); temp.deleteRecursively() }
     }

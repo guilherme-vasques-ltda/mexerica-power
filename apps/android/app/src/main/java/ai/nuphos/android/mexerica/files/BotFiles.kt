@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,7 +61,7 @@ private typealias Place = String?
 fun BotFilesEntry(token: String, teamId: String, bot: String) {
     var shown by remember(token, bot) { mutableStateOf<Pair<StorageCapabilities, SpaceUsage>?>(null) }
     var pending by remember(token, bot) { mutableIntStateOf(0) }
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     var version by remember { mutableIntStateOf(0) }
     LaunchedEffect(token, bot, version) {
         val capabilities = BotStorageApi.capabilities(token)
@@ -120,7 +121,7 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
     var busy by remember { mutableStateOf(false) }
     var version by remember { mutableIntStateOf(0) }
     var confirm by remember { mutableStateOf<Confirm?>(null) }
-    var downloading by remember { mutableStateOf<StoredFile?>(null) }
+    var downloading by rememberSaveable(stateSaver = StoredFileSaver) { mutableStateOf<StoredFile?>(null) }
 
     LaunchedEffect(place, version) {
         failed = null
@@ -149,21 +150,24 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
     }
 
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        val file = downloading ?: return@rememberLauncherForActivityResult
+        val pending = downloading
         downloading = null
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val saved = runCatching {
-                api.saveTo(file, context.cacheDir,
-                    openDestination = { context.contentResolver.openOutputStream(uri, "wt") },
-                    discardDestination = { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) })
-            }
-            if (saved.isFailure) {
-                failed = R.string.mexerica_files_failed_download
-            } else {
-                android.widget.Toast.makeText(context, R.string.mexerica_files_saved, android.widget.Toast.LENGTH_SHORT).show()
-            }
-        }
+        onPicked(pending, uri,
+            discard = { android.provider.DocumentsContract.deleteDocument(context.contentResolver, it) },
+            save = { file, picked ->
+                scope.launch {
+                    val saved = runCatching {
+                        api.saveTo(file, context.cacheDir,
+                            openDestination = { context.contentResolver.openOutputStream(picked, "wt") },
+                            discardDestination = { android.provider.DocumentsContract.deleteDocument(context.contentResolver, picked) })
+                    }
+                    if (saved.isFailure) {
+                        failed = R.string.mexerica_files_failed_download
+                    } else {
+                        android.widget.Toast.makeText(context, R.string.mexerica_files_saved, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+            })
     }
 
     Text(stringResource(R.string.mexerica_files_title), style = MaterialTheme.typography.titleLarge)
