@@ -9,15 +9,13 @@ import { isChannel } from '@/lib/agent/db/channels'
 import { normalizeReactionEmoji, setMessageReaction } from '@/lib/agent/db/message-reactions'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { getTeamMembership } from '@/lib/identity'
-import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
 
 import { turnReactionMode } from './settings'
-import { GREETING_EMOJI, socialReaction } from './social-phrases'
+import { GREETING_EMOJI, normalize, socialReaction } from './social-phrases'
 
 import type { ReactionSettingsDeps } from './settings'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db'
-import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { UIMessage } from 'ai'
 
 export { socialReaction } from './social-phrases'
@@ -53,13 +51,31 @@ const ASKS = [
   'me fala',
   'puedo',
   'quieres',
+  'respond',
+  'responde',
+  'reply',
+  'answer',
+  'say',
+  'diga',
+  'digite',
+  'type',
+  'aprov',
+  'approv',
+  'autoriz',
+  'authoriz',
+  'go ahead',
 ]
 
-function asks(message: Pick<AgentMessage, 'parts'>) {
+/** Whether the bot's message waits for an answer, or names the note's own words. */
+function asks(message: Pick<AgentMessage, 'parts'>, note: string) {
   const text = textOf(message.parts)
-  const words = ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')}`
+  const words = ` ${normalize(text).replace(/[^\p{L}\p{N}]+/gu, ' ')} `
+  const quoted = normalize(note)
+    .split(' ')
+    .filter(Boolean)
+    .some((word) => words.includes(` ${word} `))
 
-  return /[?¿]/u.test(text) || ASKS.some((ask) => words.includes(` ${ask}`))
+  return /[?¿]/u.test(text) || quoted || ASKS.some((ask) => words.includes(` ${ask}`))
 }
 
 /** The note's own message: only text, nothing attached. */
@@ -70,15 +86,17 @@ function noteText(message: UIMessage | undefined): string | null {
   return textOf(message.parts) || null
 }
 
-type Stored = Pick<AgentMessage, 'role' | 'parts' | 'metadata'>
+export type Stored = Pick<AgentMessage, 'role' | 'parts' | 'metadata'>
 /** Where the note is stored: a conversation, under its owner. */
-type Place = { sessionId: string; ownerUserId: string }
+export type Place = { sessionId: string; ownerUserId: string }
 type Bot = { sessionId: string; ownerUserId: string; name: string }
 type Note = { id: string; text: string; actorUserId: string }
 
 export type SocialDeps = ReactionSettingsDeps & {
   conversation?: (sessionId: string) => Promise<AgentConversation | null>
   previous?: (place: Place, noteId: string) => Promise<Stored | null>
+  caughtUp?: (channel: AgentConversation, botId: string, noteId: string) => Promise<number | null>
+  markRead?: (channelId: string, botId: string, index: number) => Promise<void>
   greetedSince?: (place: Place, bot: Bot, actorUserId: string, since: Date) => Promise<boolean>
   onTeam?: (userId: string, teamId: string) => Promise<boolean>
   react?: typeof setMessageReaction
@@ -86,11 +104,25 @@ export type SocialDeps = ReactionSettingsDeps & {
 }
 
 /** The message stored right before the note. */
-const previous = (place: Place, noteId: string) =>
-  agentMessages().findOne(
-    { sessionId: place.sessionId, userId: place.ownerUserId, messageId: { $ne: noteId } },
+export const noteIndex = async (place: Place, noteId: string) =>
+  (
+    await agentMessages().findOne(
+      { sessionId: place.sessionId, userId: place.ownerUserId, messageId: noteId },
+      { projection: { _id: 0, index: 1 } },
+    )
+  )?.index
+
+/** The message stored right before the note, by its place in the conversation. */
+async function previous(place: Place, noteId: string) {
+  const index = await noteIndex(place, noteId)
+
+  if (index === undefined) return null
+
+  return agentMessages().findOne(
+    { sessionId: place.sessionId, userId: place.ownerUserId, index: { $lt: index } },
     { sort: { index: -1 }, projection: { _id: 0, role: 1, parts: 1, metadata: 1 } },
   )
+}
 
 async function greetedSince(place: Place, bot: Bot, actorUserId: string, since: Date) {
   const own = actorUserId === place.ownerUserId ? [{ 'metadata.sender': { $exists: false } }] : []
@@ -118,7 +150,7 @@ async function greetedSince(place: Place, bot: Bot, actorUserId: string, since: 
 const onTeam = async (userId: string, teamId: string) =>
   (await getTeamMembership(userId, teamId)) !== null
 
-const withLive = (deps?: SocialDeps) => ({
+export const withLive = (deps?: SocialDeps) => ({
   conversation: deps?.conversation ?? getConversationBySessionId,
   previous: deps?.previous ?? previous,
   greetedSince: deps?.greetedSince ?? greetedSince,
@@ -131,7 +163,7 @@ const withLive = (deps?: SocialDeps) => ({
  * The bot reacts to a social note right after its own message, which asked nothing: true when
  * it did. `isBots` says whether a stored message is the bot's.
  */
-async function reactToNote(
+export async function reactToNote(
   place: Place,
   bot: Bot,
   note: Note,
@@ -146,7 +178,7 @@ async function reactToNote(
   const deps = withLive(given)
   const before = await deps.previous(place, note.id)
 
-  if (!before || !isBots(before) || asks(before)) return false
+  if (!before || !isBots(before) || asks(before, note.text)) return false
   const since = new Date(deps.now().getTime() - GREETING_WINDOW_MS)
 
   if (social.kind === 'greeting' && (await deps.greetedSince(place, bot, note.actorUserId, since)))
@@ -212,66 +244,4 @@ export async function reactInsteadOfTurn(turn: SocialTurn, given?: SocialDeps): 
     (before) => before.role === 'assistant',
     given,
   )
-}
-
-export type ChannelPost = { id: string; text: string; metadata: MessageMetadata; files?: object[] }
-
-/** A person's chat with one bot: a channel of theirs with that bot only and no one else. */
-function oneToOneBot(channel: AgentConversation): string | null {
-  const [bot, ...others] = channel.agentSessionIds ?? []
-
-  if (!isChannel(channel) || channel.external || !bot || others.length > 0) return null
-  if ((channel.participantIds ?? []).some((id) => id !== channel.userId)) return null
-
-  return bot
-}
-
-/** A social post typed in the app by the chat's own person: nothing attached, quoted or mentioned. */
-const plainNote = (channel: AgentConversation, post: ChannelPost) =>
-  post.metadata.source === 'nuphos' &&
-  post.metadata.sender.type === 'user' &&
-  post.metadata.sender.id === channel.userId &&
-  !post.metadata.replyTo &&
-  !post.metadata.mentions?.length &&
-  !post.files?.length &&
-  socialReaction(post.text) !== null
-
-/**
- * In a person's one-to-one chat with a bot: the bot reacts to their social post instead of
- * being woken, true when it did.
- */
-export async function reactInChannelInstead(
-  channel: AgentConversation & { teamId: string },
-  post: ChannelPost,
-  given?: SocialDeps,
-): Promise<boolean> {
-  const botId = oneToOneBot(channel)
-
-  if (!botId || !plainNote(channel, post) || channel.inputRequests?.length) return false
-  const deps = withLive(given)
-  const bot = await deps.conversation(botId)
-
-  if (!bot || bot.archivedAt || bot.teamId !== channel.teamId || isChannel(bot)) return false
-  if (!(await deps.onTeam(bot.userId, channel.teamId))) return false
-
-  return reactToNote(
-    { sessionId: channel.sessionId, ownerUserId: channel.userId },
-    { sessionId: bot.sessionId, ownerUserId: bot.userId, name: bot.title || BRAND_NAME },
-    { id: post.id, text: post.text, actorUserId: channel.userId },
-    (before) =>
-      before.metadata?.sender.type === 'agent' && before.metadata.sender.id === bot.sessionId,
-    given,
-  )
-}
-
-/** reactInChannelInstead for the channel's post path: a failure wakes the bot as before. */
-export function reactedInChannel(
-  channel: AgentConversation & { teamId: string },
-  post: ChannelPost,
-): Promise<boolean> {
-  return reactInChannelInstead(channel, post).catch((error: unknown) => {
-    logError('mexerica.social_reaction.failed', error, { session_id: channel.sessionId })
-
-    return false
-  })
 }

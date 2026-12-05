@@ -1,14 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 
-import {
-  GREETING_WINDOW_MS,
-  reactInChannelInstead,
-  reactInsteadOfTurn,
-  socialReaction,
-} from './social'
+import { GREETING_WINDOW_MS, reactInsteadOfTurn, socialReaction } from './social'
+import { reactInChannelInstead } from './social-channel'
 
 import type { ReactionPreferenceStore } from './preference-store'
-import type { ChannelPost, SocialDeps, SocialTurn } from './social'
+import type { SocialDeps, SocialTurn } from './social'
+import type { ChannelPost } from './social-channel'
 import type { UIMessage } from 'ai'
 
 const OWNER = 'aaaaaaaaaaaaaaaaaaaaaaaa'
@@ -141,6 +138,9 @@ describe('in the bot’s own conversation, a social note gets a reaction, not a 
     'Aguardo sua confirmação.',
     'Shall I merge it',
     'Let me know and I will deploy.',
+    'Responda OK para eu publicar.',
+    'Reply ok to publish.',
+    'Se estiver ok eu publico.',
   ])('an ok after the bot asked is an answer: %s', async (text) => {
     const { deps, reactions } = setup({ previous: () => Promise.resolve(said(text)) })
 
@@ -277,14 +277,25 @@ const botPost = (text: string, id = 'bot') =>
     metadata: { sender: { type: 'agent', id, displayName: 'Berga' } },
   }) as never
 
+const marks: unknown[] = []
 const channelSetup = (over: Over = {}) =>
-  setup({ previous: () => Promise.resolve(botPost('Pronto, publiquei.')), ...over })
+  setup({
+    previous: () => Promise.resolve(botPost('Pronto, publiquei.')),
+    caughtUp: () => Promise.resolve(7),
+    markRead: (...args) => {
+      marks.push(args)
+
+      return Promise.resolve()
+    },
+    ...over,
+  })
 
 const bot = (extra: object) => () =>
   Promise.resolve({ sessionId: 'bot', userId: OWNER, teamId: TEAM, ...extra } as never)
 
 describe('in a person’s one-to-one chat with a bot, the bot reacts instead of waking', () => {
-  test('the bot reacts on the chat’s post, as itself', async () => {
+  test('the bot reacts on the chat’s post, as itself, and has read it', async () => {
+    marks.length = 0
     const { deps, reactions } = channelSetup()
 
     expect(await reactInChannelInstead(chat(), post('valeu'), deps)).toBe(true)
@@ -298,6 +309,16 @@ describe('in a person’s one-to-one chat with a bot, the bot reacts instead of 
         action: 'add',
       },
     ])
+    expect(marks).toEqual([['chat', 'bot', 7]])
+  })
+
+  test('a post with something unread before it wakes the bot, which reads both', async () => {
+    marks.length = 0
+    const { deps, reactions } = channelSetup({ caughtUp: () => Promise.resolve(null) })
+
+    expect(await reactInChannelInstead(chat(), post('valeu'), deps)).toBe(false)
+    expect(reactions).toEqual([])
+    expect(marks).toEqual([])
   })
 
   test('a group chat, a chat with someone else in it, or an external one wakes as before', async () => {
@@ -306,6 +327,8 @@ describe('in a person’s one-to-one chat with a bot, the bot reacts instead of 
     for (const extra of [
       { agentSessionIds: ['bot', 'other'] },
       { participantIds: [GUEST] },
+      { group: true },
+      { title: 'Lançamento' },
       { external: 'slack' },
       { kind: undefined },
       { inputRequests: [{ id: 'q', status: 'open' }] },
@@ -347,7 +370,7 @@ describe('in a person’s one-to-one chat with a bot, the bot reacts instead of 
     expect(await reactInChannelInstead(chat(), post('ok'), person.deps)).toBe(false)
   })
 
-  test('an archived bot, one of another team, or one whose owner left wakes as before', async () => {
+  test('an archived bot, another team’s or person’s, one whose owner left, or one with an open card wakes as before', async () => {
     expect(
       await reactInChannelInstead(
         chat(),
@@ -367,6 +390,20 @@ describe('in a person’s one-to-one chat with a bot, the bot reacts instead of 
         chat(),
         post('valeu'),
         channelSetup({ onTeam: () => Promise.resolve(false) }).deps,
+      ),
+    ).toBe(false)
+    expect(
+      await reactInChannelInstead(
+        chat(),
+        post('valeu'),
+        channelSetup({ conversation: bot({ userId: GUEST }) }).deps,
+      ),
+    ).toBe(false)
+    expect(
+      await reactInChannelInstead(
+        chat(),
+        post('ok'),
+        channelSetup({ conversation: bot({ inputRequests: [{ id: 'q', status: 'open' }] }) }).deps,
       ),
     ).toBe(false)
   })

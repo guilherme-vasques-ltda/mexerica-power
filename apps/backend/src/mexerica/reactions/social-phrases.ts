@@ -85,7 +85,7 @@ const ORDER: Kind[] = ['congrats', 'thanks', 'ok', 'greeting']
 
 export const GREETING_EMOJI = [...new Set(Object.values(PHRASES.greeting))]
 
-const normalize = (text: string) =>
+export const normalize = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{Mn}/gu, '')
