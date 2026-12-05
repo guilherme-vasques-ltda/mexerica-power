@@ -17,7 +17,7 @@ import { requireAuth } from '@/middleware/auth'
 import { agent } from '@/routes/agent/router'
 
 import { createMessageQueueRoutes, messageQueueCapabilities } from './message-queue-routes'
-import { REORDER_MAX_ITEMS, reorderEntries, sentBy } from './message-queue-store'
+import { REORDER_MAX_BYTES, REORDER_MAX_ITEMS, reorderEntries, sentBy } from './message-queue-store'
 
 import type { MessageQueueFlags } from './message-queue-routes'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -140,4 +140,16 @@ test('a queue over the budget is refused with 413 and left untouched', async () 
 
   expect(response.status).toBe(413)
   expect(await ids()).toEqual(before)
+})
+
+test('a queue over the byte budget is refused even with few messages', async () => {
+  const half = 'x'.repeat(REORDER_MAX_BYTES / 2 + 1)
+
+  await park(chat('a', half), chat('b', half))
+  const response = await call(`/conversations/${SESSION}/mexerica-queue/order`, 'POST', {
+    ids: ['b', 'a'],
+  })
+
+  expect(response.status).toBe(413)
+  expect(await ids()).toEqual(['a', 'b'])
 })

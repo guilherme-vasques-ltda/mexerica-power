@@ -88,23 +88,46 @@ export type RewriteRefusal = 'unavailable' | 'too_large'
 // eslint-disable-next-line sonarjs/hashing
 const sha1 = (raw: string) => createHash('sha1').update(raw, 'utf8').digest('hex')
 
-/** Whether the queue is within the budget, or null when Redis cannot say. */
-async function queueBudget(key: string): Promise<boolean | null> {
+/**
+ * The queue read in one step with its budget checked first, inside Redis: a
+ * queue over it is refused before any entry leaves Redis. Null when Redis cannot
+ * answer (MEMORY refused or renamed included).
+ */
+async function boundedSnapshot(key: string): Promise<string[] | 'too_large' | null> {
   try {
     const read = await withRedis((c) =>
-      Promise.all([c.llen(key), c.call('MEMORY', 'USAGE', key, 'SAMPLES', '0')]),
+      c.eval(
+        `
+          if redis.call('LLEN', KEYS[1]) > tonumber(ARGV[1]) then return {0} end
+          local bytes = redis.call('MEMORY', 'USAGE', KEYS[1], 'SAMPLES', '0')
+          if bytes and bytes > tonumber(ARGV[2]) then return {0} end
+          local list = redis.call('LRANGE', KEYS[1], 0, -1)
+          table.insert(list, 1, 1)
+          return list
+        `,
+        1,
+        key,
+        String(REORDER_MAX_ITEMS),
+        String(REORDER_MAX_BYTES),
+      ),
     )
 
-    if (!read) return null
-    const [length, bytes] = read
+    if (!Array.isArray(read)) return null
+    const [status, ...raw] = read as unknown[]
 
-    if (typeof length !== 'number' || !(typeof bytes === 'number' || bytes === null)) return null
+    if (status === 0) return 'too_large'
 
-    return length <= REORDER_MAX_ITEMS && (bytes ?? 0) <= REORDER_MAX_BYTES
+    return status === 1 && raw.every((value) => typeof value === 'string')
+      ? (raw as string[])
+      : null
   } catch {
     return null
   }
 }
+
+/** A local queue's size, counted as Redis would store it. */
+const localBytes = (messages: PendingUserMessage[]) =>
+  messages.reduce((total, message) => total + Buffer.byteLength(JSON.stringify(message)), 0)
 
 /**
  * Rewrites a session's queue in one step. On Redis the list is checked against
@@ -122,7 +145,8 @@ async function rewriteQueue<R>(
   if (!config.redis.enabled) {
     const local = localQueues.get(key) ?? []
 
-    if (local.length > REORDER_MAX_ITEMS) return 'too_large'
+    if (local.length > REORDER_MAX_ITEMS || localBytes(local) > REORDER_MAX_BYTES)
+      return 'too_large'
     const outcome = rewrite(local.map((message) => ({ raw: '', message })))
 
     if ('entries' in outcome)
@@ -134,14 +158,10 @@ async function rewriteQueue<R>(
     return { result: outcome.result }
   }
   for (let attempt = 0; attempt < REWRITE_TRIES; attempt++) {
-    const within = await queueBudget(key)
+    const raw = await boundedSnapshot(key)
 
-    if (within === null) return 'unavailable'
-    if (!within) return 'too_large'
-    const raw = await tryRedis((c) => c.lrange(key, 0, REORDER_MAX_ITEMS))
-
-    if (!Array.isArray(raw)) return 'unavailable'
-    if (raw.length > REORDER_MAX_ITEMS) return 'too_large'
+    if (raw === null) return 'unavailable'
+    if (raw === 'too_large') return 'too_large'
     const entries = raw.map((value) => ({ raw: value, message: parse(value) }))
     const outcome = rewrite(entries)
 
@@ -151,9 +171,9 @@ async function rewriteQueue<R>(
     const written = await tryRedis((c) =>
       c.eval(
         `
-          local current = redis.call('LRANGE', KEYS[1], 0, -1)
           local count = tonumber(ARGV[1])
-          if #current ~= count then return 0 end
+          if redis.call('LLEN', KEYS[1]) ~= count then return 0 end
+          local current = redis.call('LRANGE', KEYS[1], 0, -1)
           for i = 1, count do
             if redis.sha1hex(current[i]) ~= ARGV[i + 1] then return 0 end
           end
@@ -177,7 +197,7 @@ async function rewriteQueue<R>(
 
     if (written === 1) return { result: outcome.result }
     if (written === null) {
-      const after = await tryRedis((c) => c.lrange(key, 0, REORDER_MAX_ITEMS))
+      const after = await boundedSnapshot(key)
       const expected = outcome.entries.map((entry) => entry.raw)
 
       return Array.isArray(after) &&
