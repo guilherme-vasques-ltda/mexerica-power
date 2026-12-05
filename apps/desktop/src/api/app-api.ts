@@ -39,13 +39,17 @@ export const appApi = {
   atlasWriteGmailAccount: (teamId: string, change: GmailChange) =>
     window.api.atlasWriteGmailAccount(teamId, change),
   atlasCatalogCapabilities: () => window.api.atlasCatalogCapabilities(),
-  atlasCatalogServices: (query: { q?: string; cursor?: string }) =>
+  atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
     window.api.atlasCatalogServices(query),
   atlasCatalogConnections: (teamId: string) => window.api.atlasCatalogConnections(teamId),
   atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
     window.api.atlasStartCatalogConnection(teamId, toolkit, again),
   atlasConnectCatalogInWindow: (teamId: string, toolkit: string) =>
     window.api.atlasConnectCatalogInWindow(teamId, toolkit),
+  atlasStartCatalogKeyConnection: (teamId: string, toolkit: string, again?: string) =>
+    window.api.atlasStartCatalogKeyConnection(teamId, toolkit, again),
+  atlasRequestCatalogSetup: (teamId: string, toolkit: string) =>
+    window.api.atlasRequestCatalogSetup(teamId, toolkit),
   atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>
     window.api.atlasChatConnectAnswer(teamId, answer),
   atlasBindCatalogProject: (teamId: string, id: string, project: CatalogProject) =>

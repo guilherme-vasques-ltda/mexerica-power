@@ -123,3 +123,71 @@ struct MexericaChatConnectAPI: MexericaChatConnect.Server {
         return server
     }
 }
+
+/// The calls the Connectors page's catalog makes (MEP-79), the same routes Desktop uses. A server without
+/// them answers with one of the codes below, or 404, and the page stays out of the way.
+extension MexericaChatConnectAPI: MexericaCatalog.Server {
+    private static let unavailableCodes: Set = [
+        "composio_catalog_disabled", "composio_connections_disabled", "route_not_found", "not_found", "session_required",
+    ]
+
+    private static func unavailable(_ error: Error) -> Bool {
+        guard case AgentChatAPI.Conflict.other(let code, _, let status) = error else { return false }
+        return status == 404 || code.map(unavailableCodes.contains) == true
+    }
+
+    func services(query: String, cursor: String?) async throws -> MexericaCatalog.Page? {
+        var items: [URLQueryItem] = []
+        if !query.isEmpty { items.append(URLQueryItem(name: "q", value: query)) }
+        if let cursor { items.append(URLQueryItem(name: "cursor", value: cursor)) }
+        do {
+            return MexericaCatalog.parsePage(try await get("composio-catalog/services", query: items))
+        } catch where Self.unavailable(error) {
+            return nil
+        }
+    }
+
+    func catalogConnections(teamId: String) async throws -> [MexericaChatConnect.Connection]? {
+        do {
+            return MexericaChatConnect.parseConnections(try await get(connectionsPath(teamId)))
+        } catch where Self.unavailable(error) {
+            return nil
+        }
+    }
+
+    func start(teamId: String, toolkit: String, route: String, reconnect: String?) async throws -> (state: String, url: URL) {
+        struct Body: Encodable { let toolkit: String; let reconnect: String? }
+        guard ["start", "start-personal-key"].contains(route) else { throw NuphosAPI.Failure.invalidResponse }
+        let started = try await post("\(connectionsPath(teamId))/\(route)", Body(toolkit: toolkit, reconnect: reconnect))
+        guard let state = started?["state"]?.stringValue, !state.isEmpty,
+              let url = started?["authorizeUrl"]?.stringValue.flatMap(URL.init(string:)),
+              MexericaChatConnect.isConnectLink(url) else { throw NuphosAPI.Failure.invalidResponse }
+        return (state, url)
+    }
+
+    func remove(teamId: String, id: String) async throws {
+        guard let id = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { throw NuphosAPI.Failure.invalidResponse }
+        try await AgentChatAPI.send("DELETE", "\(connectionsPath(teamId))/\(id)", token: token, body: Optional<Int>.none)
+    }
+
+    /// An empty name is sent as `null`, which brings back the automatic name.
+    func setName(service: String, id: String, name: String?, revision: Int) async throws {
+        struct Body: Encodable {
+            let id: String
+            let name: String?
+            let revision: Int
+
+            private enum Keys: String, CodingKey { case id, name, revision }
+
+            func encode(to encoder: Encoder) throws {
+                var body = encoder.container(keyedBy: Keys.self)
+                try body.encode(id, forKey: .id)
+                if let name { try body.encode(name, forKey: .name) } else { try body.encodeNil(forKey: .name) }
+                try body.encode(revision, forKey: .revision)
+            }
+        }
+        _ = try await post("personal-credentials/connection-names/\(service)", Body(id: id, name: name, revision: revision), method: "PATCH")
+    }
+
+    func errorCode(_ error: Error) -> String? { Self.code(error) }
+}

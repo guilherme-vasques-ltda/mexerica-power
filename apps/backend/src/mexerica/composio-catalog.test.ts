@@ -462,3 +462,44 @@ test('connecting from the chat is advertised only with its flag and connections,
     config.agent.publicBackendUrl = original
   }
 })
+
+test.each([
+  [false, 'personal_key', 'personal_key', 'personal_key'],
+  [true, 'personal_key', 'personal_key', 'needs_setup'],
+])(
+  'with generic keys %p only a service that offers an API key stays connectable',
+  async (enabled, apiKey, both, bearerOnly) => {
+    const request = mock((_method: string, _path: string) =>
+      Promise.resolve({
+        ...headers,
+        items: [
+          toolkit('key-only', { auth_schemes: ['API_KEY'], composio_managed_auth_schemes: [] }),
+          toolkit('key-and-token', {
+            auth_schemes: ['bearer_token', 'api_key'],
+            composio_managed_auth_schemes: [],
+          }),
+          toolkit('token-only', {
+            auth_schemes: ['BEARER_TOKEN'],
+            composio_managed_auth_schemes: [],
+          }),
+          toolkit('sentry', {
+            auth_schemes: ['BEARER_TOKEN'],
+            composio_managed_auth_schemes: [],
+          }),
+        ],
+        next_cursor: null,
+      }),
+    )
+    const page = await createComposioCatalog(request, { genericKeys: () => enabled }).listServices(
+      {},
+    )
+
+    expect(page.items.map(({ slug, authState }) => [slug, authState])).toEqual([
+      ['key-only', apiKey],
+      ['key-and-token', both],
+      ['token-only', bearerOnly],
+      ['sentry', 'personal_key'],
+    ])
+    expect(page.items[0]).not.toHaveProperty('schemes')
+  },
+)

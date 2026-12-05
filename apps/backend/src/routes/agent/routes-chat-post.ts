@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
@@ -238,6 +239,7 @@ agent.post('/chat', async (c) => {
       isInApp: true,
       agentOrigin: 'user',
       client: requestClient(header),
+      signedIn: Boolean(c.get('sessionId')),
     }
 
     logEvent('info', 'agent.chat.start', {
