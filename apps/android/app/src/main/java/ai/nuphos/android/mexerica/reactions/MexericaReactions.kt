@@ -51,8 +51,8 @@ class MexericaReactionsStore(
 
     /**
      * Adds or takes away the person's [emoji] at once, then reads the message again ([reload]). The
-     * confirmed change stays drawn over the server's reactions until the session has read them after
-     * the confirmation; from then on only the server counts. Whether a tap adds or takes away follows
+     * confirmed change stays drawn over the server's reactions until the session takes in a read it
+     * started after the confirmation; from then on only the server counts. Whether a tap adds or takes away follows
      * what is drawn; a tap while a change to the message is on its way does nothing. A refused
      * reaction goes back; one the server does not take as an emoji (400) goes away without a word.
      */
@@ -64,7 +64,7 @@ class MexericaReactionsStore(
         pending = pending.show(PendingReactions.Change(emoji, me, adding), messageId, reads.of(sessionId))
         try {
             http(if (adding) "PUT" else "DELETE", MessageReactions.path(sessionId, messageId, emoji), token, listOf("teamId" to teamId), null)
-            pending = pending.confirm(messageId, reads.of(sessionId))
+            pending = pending.confirm(messageId, reads.begun(sessionId))
             notice = null
             try { reload() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
         } catch (e: CancellationException) { throw e }

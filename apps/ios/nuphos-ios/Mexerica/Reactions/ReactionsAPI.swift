@@ -87,8 +87,8 @@ final class MexericaReactions {
 
     /// Adds or takes away the person's `emoji` at once, then reads the message
     /// again (`reload`). The confirmed change stays drawn over the server's
-    /// reactions until the session has read them after the confirmation; from
-    /// then on only the server counts. Whether a tap adds or takes away follows
+    /// reactions until the session takes in a read it started after the
+    /// confirmation; from then on only the server counts. Whether a tap adds or takes away follows
     /// what is drawn; a tap while a change to the message is on its way does
     /// nothing. A refused reaction goes back; one the server does not take as an
     /// emoji (400) goes away without a word.
@@ -101,7 +101,7 @@ final class MexericaReactions {
         pending.show(.init(emoji: emoji, me: me, adding: adding), for: messageId, read: reads.of(sessionId))
         do {
             try await AgentChatAPI.setReaction(token: token, teamId: teamId, sessionId: sessionId, messageId: messageId, emoji: emoji, on: adding)
-            pending.confirm(messageId, read: reads.of(sessionId))
+            pending.confirm(messageId, read: reads.begun(sessionId))
             notice = nil
             await reload()
         } catch AgentChatAPI.Conflict.other(let code, _, let status) where code == "too_many_reactions" || status == 400 {

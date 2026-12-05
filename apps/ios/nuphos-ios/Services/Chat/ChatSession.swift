@@ -405,12 +405,13 @@ final class ChatSession {
         let shown = loaded ? signature() : nil
         do {
             let observedAt = ProcessInfo.processInfo.systemUptime
+            let started = ReactionReads.shared.begin(sessionId)
             let detail = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId)
             if let shown, streaming || signature() != shown { return }
             fromDevice = false
             serverTail = ServerTail(detail)
             adopt(detail)
-            ReactionReads.shared.note(sessionId)
+            ReactionReads.shared.note(sessionId, started: started)
             var msgs = detail.messages
             receiveRuntime(detail.runtimeState, observedAt: observedAt)
             Task { await refreshQueue() }
@@ -1129,10 +1130,11 @@ final class ChatSession {
         guard !transportStreaming, !submitting else { return }
         let previousSignature = signature()
         let observedAt = ProcessInfo.processInfo.systemUptime
+        let started = ReactionReads.shared.begin(sessionId)
         guard let detail = try? await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId) else { return }
         guard !transportStreaming, !submitting, signature() == previousSignature else { return }
         receiveRuntime(detail.runtimeState, observedAt: observedAt)
-        adoptTranscript(from: detail)
+        adoptTranscript(from: detail, started: started)
     }
 
     /// Replaces the transcript with the server's, even when it holds fewer
@@ -1143,7 +1145,7 @@ final class ChatSession {
         baseIndex = detail.messagesFirstIndex ?? 0
     }
 
-    private func adoptTranscript(from detail: AgentConversationDetail) {
+    private func adoptTranscript(from detail: AgentConversationDetail, started: Int) {
         serverTail = ServerTail(detail)
         fromDevice = false
         let serverTotal = (detail.messagesFirstIndex ?? 0) + detail.messages.count
@@ -1172,7 +1174,7 @@ final class ChatSession {
         // Writing it anyway redraws the whole transcript.
         if adopted != messages { messages = adopted }
         if baseIndex != serverBase { baseIndex = serverBase }
-        ReactionReads.shared.note(sessionId)
+        ReactionReads.shared.note(sessionId, started: started)
         adoptRuntime(from: detail)
         lastSyncedSignature = signature()
     }
@@ -1207,6 +1209,7 @@ final class ChatSession {
             // Most ticks find nothing new. One message answers that; the full
             // tail (hundreds of KB, decoded on the main thread) is read only
             // when the conversation moved or a run is live.
+            let started = ReactionReads.shared.begin(sessionId)
             guard let head = try? await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId, tail: 1, displayed: false) else { continue }
             let moved = (head.activeRun.map { $0.streamId != endedStreamId } ?? false) || ServerTail(head) != serverTail
             guard let detail = moved ? try? await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId) : head else { continue }
@@ -1234,7 +1237,7 @@ final class ChatSession {
             // The runtime state above and the messages it goes with land in
             // one update: a turn that starts never shows the last reply as
             // live (and unfolded) before the message that started it.
-            adoptTranscript(from: detail)
+            adoptTranscript(from: detail, started: started)
             await refreshResourcesAndDownloads()
         }
     }

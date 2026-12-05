@@ -20,9 +20,14 @@ object ReactionEmoji {
     private const val KEYCAP = 0x20E3
     private val REGIONAL = 0x1F1E6..0x1F1FF
     private val MODIFIER = 0x1F3FB..0x1F3FF
-    private val TAG = 0xE0020..0xE007E
     private const val CANCEL_TAG = 0xE007F
     private const val BLACK_FLAG = 0x1F3F4
+
+    /** The RGI tag flags: England, Scotland and Wales. */
+    private val TAG_FLAGS = listOf("gbeng", "gbsct", "gbwls").map { code ->
+        val cps = intArrayOf(BLACK_FLAG) + code.map { 0xE0000 + it.code } + CANCEL_TAG
+        String(cps, 0, cps.size)
+    }.toSet()
 
     /** The region codes whose regional indicator pair is an RGI flag. */
     private val FLAGS = """
@@ -41,8 +46,7 @@ object ReactionEmoji {
         val cps = text.codePoints().toArray()
         if (cps.size == 2 && cps.all { it in REGIONAL })
             return FLAGS.contains("${'A' + (cps[0] - REGIONAL.first)}${'A' + (cps[1] - REGIONAL.first)}")
-        if (cps.size >= 3 && cps[0] == BLACK_FLAG && cps.last() == CANCEL_TAG &&
-            cps.drop(1).dropLast(1).all { it in TAG }) return true
+        if (cps.any { it in 0xE0000..CANCEL_TAG }) return text in TAG_FLAGS
         if (cps.size == 3 && isKeycapBase(cps[0]) && cps[1] == VS16 && cps[2] == KEYCAP) return true
         if (ZWJ in cps) return text in ReactionZwj.SEQUENCES
         return isElement(cps.toList())

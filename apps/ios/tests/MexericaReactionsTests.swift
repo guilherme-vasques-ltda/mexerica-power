@@ -59,6 +59,7 @@ enum MexericaReactionsTests {
         anEmojiIsWhatTheServerTakes()
         await aReadAfterTheServerAnswersShowsOnlyTheServer()
         await aConfirmedChangeStaysUntilTheSessionReads()
+        await aReadStartedBeforeTheChangeKeepsIt()
         await anEmojiTheServerRefusesGoesAwayQuietly()
         await aPreferenceTheServerDoesNotGiveIsNoSwitch()
         reactionsGoUnderTheLastText()
@@ -201,7 +202,7 @@ enum MexericaReactionsTests {
         ReactionsBackend.status = 200
         ReactionsBackend.body = #"{"ok":true}"#
         await store.toggle("👍", messageId: "m", server: server, me: ana, token: "token", teamId: "team", sessionId: "s")
-        reads.note("s")
+        reads.note("s", started: reads.begin("s"))
         check(store.shown("m", server: server, sessionId: "s") == server && store.notice == nil, "a saved reaction read again shows as the server sends it")
         ReactionsBackend.requests = []
         let mine = [MessageReaction(emoji: "👍", by: [bot, ana])]
@@ -225,14 +226,15 @@ enum MexericaReactionsTests {
 
     /// The same cases as the server's `normalizeReactionEmoji` test, and a few more.
     private static func anEmojiIsWhatTheServerTakes() {
-        for emoji in ["👍", "👍🏽", "🧑‍💻", "🇹🇼", "1️⃣", "❤️", "©️", "🏳️‍🌈", "🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}", "👨‍👩‍👧", "🦊", "🇧🇷", "🇪🇺", "🇺🇳", "🧑🏽‍💻"] {
+        for emoji in ["👍", "👍🏽", "🧑‍💻", "🇹🇼", "1️⃣", "❤️", "©️", "🏳️‍🌈", "🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}", "👨‍👩‍👧", "🦊", "🇧🇷", "🇪🇺", "🇺🇳", "🧑🏽‍💻", "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "🏴󠁧󠁢󠁷󠁬󠁳󠁿"] {
             check(MessageReactions.single(emoji)?.unicodeScalars.elementsEqual(emoji.unicodeScalars) == true, "\(emoji) is one emoji")
         }
         check(MessageReactions.single("❤")?.unicodeScalars.map(\.value) == [0x2764, 0xFE0F], "a text-style heart takes its emoji presentation")
         check(MessageReactions.single("©")?.unicodeScalars.map(\.value) == [0xA9, 0xFE0F], "so does ©")
         for value in ["", "ok", "👍👍", "👍 ", "<script>", String(repeating: "👍", count: 20), "⌘", "a", "1", "1\u{FE0F}",
                       "🇧🇷🇧🇷", "👍\u{FE0F}", "\u{1F1E7}", "🇦🇦", "🇿🇿", "👨\u{200D}👩\u{200D}👧\u{200D}👦\u{200D}👦",
-                      "😀\u{200D}", "\u{200D}😀", "😀\u{200D}😀", "👍\u{200D}👍"] {
+                      "😀\u{200D}", "\u{200D}😀", "😀\u{200D}😀", "👍\u{200D}👍",
+                      "\u{1F3F4}\u{E0061}\u{E007F}", "\u{1F3F4}\u{E0067}\u{E0062}\u{E007F}"] {
             check(MessageReactions.single(value) == nil, "\(value.unicodeScalars.map { String($0.value, radix: 16) }) is not one emoji")
         }
         check(MessageReactions.common.count == 8 && MessageReactions.common.allSatisfy { MessageReactions.single($0) == $0 }, "the common row is eight emoji")
@@ -251,7 +253,7 @@ enum MexericaReactionsTests {
         await store.toggle("👍", messageId: "m", server: server, me: ana, token: "token", teamId: "team", sessionId: "s", reload: {
             shownBeforeReading = store.shown("m", server: server, sessionId: "s")
             server = nil
-            reads.note("s")
+            reads.note("s", started: reads.begin("s"))
         })
         check(shownBeforeReading == [MessageReaction(emoji: "👍", by: [ana])], "the change shows until the message is read again")
         check(!store.pending.sending("m") && store.shown("m", server: server, sessionId: "s") == nil, "then the desktop taking it away shows")
@@ -270,14 +272,31 @@ enum MexericaReactionsTests {
         ReactionsBackend.status = 200
         ReactionsBackend.body = #"{"ok":true}"#
         await store.toggle("👍", messageId: "m", server: server, me: ana, token: "token", teamId: "team", sessionId: "s", reload: {})
-        reads.note("other")
+        reads.note("other", started: reads.begin("other"))
         check(store.shown("m", server: server, sessionId: "s") == [MessageReaction(emoji: "👍", by: [ana])], "the confirmed 👍 stays without a read")
         ReactionsBackend.requests = []
         await store.toggle("👍", messageId: "m", server: server, me: ana, token: "token", teamId: "team", sessionId: "s", reload: {})
         check(ReactionsBackend.requests.first?.hasPrefix("DELETE ") == true, "a tap on it takes it back: \(ReactionsBackend.requests)")
         check(store.shown("m", server: server, sessionId: "s") == nil, "and it goes")
-        reads.note("s")
+        reads.note("s", started: reads.begin("s"))
         check(store.shown("m", server: server, sessionId: "s") == nil, "as the server then says")
+    }
+
+    /// A read that started before the PUT and is taken in after the 2xx leaves the confirmed 👍 alone.
+    @MainActor
+    private static func aReadStartedBeforeTheChangeKeepsIt() async {
+        let reads = ReactionReads()
+        let store = MexericaReactions(reads: reads)
+        ReactionsBackend.offline = false
+        ReactionsBackend.status = 200
+        ReactionsBackend.body = #"{"ok":true}"#
+        let early = reads.begin("s")
+        await store.toggle("👍", messageId: "m", server: nil, me: ana, token: "token", teamId: "team", sessionId: "s", reload: {})
+        reads.note("s", started: early)
+        check(store.shown("m", server: nil, sessionId: "s") == [MessageReaction(emoji: "👍", by: [ana])], "an older read keeps the confirmed 👍")
+        ReactionsBackend.requests = []
+        await store.toggle("👍", messageId: "m", server: nil, me: ana, token: "token", teamId: "team", sessionId: "s", reload: {})
+        check(ReactionsBackend.requests.first?.hasPrefix("DELETE ") == true, "and a tap takes it back: \(ReactionsBackend.requests)")
     }
 
     /// An emoji the server does not take (an older server's table) goes away without a word.

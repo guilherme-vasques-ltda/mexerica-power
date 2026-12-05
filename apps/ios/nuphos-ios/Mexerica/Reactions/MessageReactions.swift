@@ -83,9 +83,9 @@ enum MessageReactions {
 
 /// This device's own changes to a message's reactions, drawn over what the
 /// server sends: one on its way, and one the server confirmed, until the session
-/// reads its messages again after that. A change's `confirmedAt` is the session's
-/// read count (`ReactionReads`) when the server confirmed it; a later read shows
-/// only what the server says.
+/// takes in a read it started after that. A change's `confirmedAt` is the
+/// session's count of reads started (`ReactionReads.begun`) when the server
+/// confirmed it; once a later read is taken in, only the server counts.
 struct PendingReactions: Equatable, Sendable {
     struct Change: Equatable, Sendable {
         var emoji: String
@@ -126,16 +126,29 @@ struct PendingReactions: Equatable, Sendable {
     }
 }
 
-/// How many times each session (by its id) has taken its messages from the server.
+/// The reads of each session's messages (by its id): `begin` numbers a read as
+/// it starts, and `note` records that the session took in the one it numbered.
 @Observable
 final class ReactionReads {
     static let shared = ReactionReads()
 
-    private var reads: [String: Int] = [:]
+    @ObservationIgnored private var started: [String: Int] = [:]
+    private var taken: [String: Int] = [:]
 
-    func of(_ sessionId: String) -> Int { reads[sessionId] ?? 0 }
+    /// The newest read the session took in, by the number `begin` gave it.
+    func of(_ sessionId: String) -> Int { taken[sessionId] ?? 0 }
 
-    func note(_ sessionId: String) { reads[sessionId, default: 0] += 1 }
+    /// How many reads the session has started.
+    func begun(_ sessionId: String) -> Int { started[sessionId] ?? 0 }
+
+    func begin(_ sessionId: String) -> Int {
+        started[sessionId, default: 0] += 1
+        return begun(sessionId)
+    }
+
+    func note(_ sessionId: String, started read: Int) {
+        if read > of(sessionId) { taken[sessionId] = read }
+    }
 }
 
 /// One emoji the way the server's `normalizeReactionEmoji` takes it: a single
@@ -154,7 +167,11 @@ enum ReactionEmoji {
     private static let vs16: UInt32 = 0xFE0F
     private static let regional: ClosedRange<UInt32> = 0x1F1E6...0x1F1FF
     private static let modifier: ClosedRange<UInt32> = 0x1F3FB...0x1F3FF
-    private static let tag: ClosedRange<UInt32> = 0xE0020...0xE007E
+    /// The RGI tag flags: England, Scotland and Wales.
+    private static let tagFlags = Set(["gbeng", "gbsct", "gbwls"].map { code in
+        let values: [UInt32] = [0x1F3F4] + code.unicodeScalars.map { 0xE0000 + $0.value } + [0xE007F]
+        return String(String.UnicodeScalarView(values.compactMap { Unicode.Scalar($0) }))
+    })
 
     /// The region codes whose regional indicator pair is an RGI flag.
     private static let flags = Set("""
@@ -175,8 +192,7 @@ enum ReactionEmoji {
             let code = String(String.UnicodeScalarView(scalars.compactMap { Unicode.Scalar($0 - regional.lowerBound + 0x41) }))
             return flags.contains(code)
         }
-        if scalars.count >= 3, scalars.first == 0x1F3F4, scalars.last == 0xE007F,
-           scalars.dropFirst().dropLast().allSatisfy(tag.contains) { return true }
+        if scalars.contains(where: { (0xE0000...0xE007F).contains($0) }) { return tagFlags.contains(text) }
         if scalars.count == 3, isKeycapBase(scalars[0]), scalars[1] == vs16, scalars[2] == 0x20E3 { return true }
         if scalars.contains(0x200D) { return ReactionZWJ.sequences.contains(text) }
         return isElement(scalars)

@@ -92,9 +92,9 @@ object MessageReactions {
 
 /**
  * This device's own changes to a message's reactions, drawn over what the server sends: one on its
- * way, and one the server confirmed, until the session reads its messages again after that. A
- * change's [Change.confirmedAt] is the session's read count ([ReactionReads]) when the server
- * confirmed it; a later read shows only what the server says.
+ * way, and one the server confirmed, until the session takes in a read it started after that. A
+ * change's [Change.confirmedAt] is the session's count of reads started ([ReactionReads.begun])
+ * when the server confirmed it; once a later read is taken in, only the server counts.
  */
 data class PendingReactions(private val changes: Map<String, List<Change>> = emptyMap()) {
     data class Change(val emoji: String, val me: MessageReaction.Reactor, val adding: Boolean, val confirmedAt: Long? = null)
@@ -102,7 +102,7 @@ data class PendingReactions(private val changes: Map<String, List<Change>> = emp
     private fun live(messageId: String, read: Long) =
         changes[messageId].orEmpty().filter { it.confirmedAt == null || it.confirmedAt >= read }
 
-    /** The reactions to draw for [messageId]: the server's [server], read [read] times, with this device's changes. */
+    /** The reactions to draw for [messageId]: the server's [server], from the read started [read]th, with this device's changes. */
     fun reactions(messageId: String, server: List<MessageReaction>?, read: Long): List<MessageReaction>? =
         live(messageId, read).fold(server) { list, change -> MessageReactions.toggled(list, change.emoji, change.me, change.adding) }
 
@@ -122,13 +122,23 @@ data class PendingReactions(private val changes: Map<String, List<Change>> = emp
         PendingReactions(if (list.isEmpty()) changes - messageId else changes + (messageId to list))
 }
 
-/** How many times each session (by its id) has taken its messages from the server. */
+/**
+ * The reads of each session's messages (by its id): [begin] numbers a read as it starts, and [note]
+ * records that the session took in the one it numbered [started].
+ */
 class ReactionReads {
-    private val reads = mutableStateMapOf<String, Long>()
+    private val begun = mutableMapOf<String, Long>()
+    private val taken = mutableStateMapOf<String, Long>()
 
-    fun of(sessionId: String): Long = reads[sessionId] ?: 0L
+    /** The newest read the session took in, by the number [begin] gave it. */
+    fun of(sessionId: String): Long = taken[sessionId] ?: 0L
 
-    fun note(sessionId: String) { reads[sessionId] = of(sessionId) + 1 }
+    /** How many reads the session has started. */
+    @Synchronized fun begun(sessionId: String): Long = begun[sessionId] ?: 0L
+
+    @Synchronized fun begin(sessionId: String): Long = (begun(sessionId) + 1).also { begun[sessionId] = it }
+
+    fun note(sessionId: String, started: Long) { if (started > of(sessionId)) taken[sessionId] = started }
 
     companion object {
         val shared = ReactionReads()

@@ -147,7 +147,7 @@ class MexericaReactionsTest {
         s.toggle("👍", "m", server, ana, "token", "team", "s", reload = {
             shownBeforeReading = s.shown("m", server, "s")
             server = null
-            reads.note("s")
+            reads.note("s", reads.begin("s"))
         })
         assertEquals(listOf(MessageReaction("👍", listOf(ana))), shownBeforeReading)
         assertFalse(s.pending.sending("m"))
@@ -162,13 +162,25 @@ class MexericaReactionsTest {
         val s = store { _, _ -> """{"ok":true}""" }
         s.toggle("👍", "m", server, ana, "token", "team", "s", reload = {})
         assertEquals(listOf(MessageReaction("👍", listOf(ana))), s.shown("m", server, "s"))
-        reads.note("other")
+        reads.note("other", reads.begin("other"))
         assertEquals(listOf(MessageReaction("👍", listOf(ana))), s.shown("m", server, "s"))
         s.toggle("👍", "m", server, ana, "token", "team", "s", reload = {})
         assertEquals("DELETE agent/conversations/s/messages/m/reactions/👍 teamId=team", calls.last())
         assertNull(s.shown("m", server, "s"))
-        reads.note("s")
+        reads.note("s", reads.begin("s"))
         assertNull(s.shown("m", server, "s"))
+    }
+
+    /** A read that started before the PUT and is taken in after the 2xx leaves the confirmed 👍 alone. */
+    @Test fun aReadStartedBeforeTheChangeKeepsIt() = runTest {
+        val server: List<MessageReaction>? = null
+        val s = store { _, _ -> """{"ok":true}""" }
+        val early = reads.begin("s")
+        s.toggle("👍", "m", server, ana, "token", "team", "s", reload = {})
+        reads.note("s", early)
+        assertEquals(listOf(MessageReaction("👍", listOf(ana))), s.shown("m", server, "s"))
+        s.toggle("👍", "m", server, ana, "token", "team", "s", reload = {})
+        assertEquals("DELETE agent/conversations/s/messages/m/reactions/👍 teamId=team", calls.last())
     }
 
     @Test fun aTapWaitsForTheChangeOnItsWay() = runTest {
@@ -184,7 +196,7 @@ class MexericaReactionsTest {
         gate.complete(Unit)
         first.join()
         assertFalse(s.pending.sending("m"))
-        reads.note("s")
+        reads.note("s", reads.begin("s"))
         assertEquals(server, s.shown("m", server, "s"))
     }
 
@@ -202,7 +214,7 @@ class MexericaReactionsTest {
         answer = { """{"ok":true}""" }
         s.toggle("👍", "m", server, ana, "token", "team", "s")
         assertNull(s.notice)
-        reads.note("s")
+        reads.note("s", reads.begin("s"))
         assertEquals("PUT agent/conversations/s/messages/m/reactions/👍 teamId=team", calls.last())
         val mine = listOf(MessageReaction("👍", listOf(bot, ana)))
         s.toggle("👍", "m", mine, ana, "token", "team", "s")
@@ -229,12 +241,13 @@ class MexericaReactionsTest {
 
     /** The same cases as the server's `normalizeReactionEmoji` test, and a few more. */
     @Test fun anEmojiIsWhatTheServerTakes() {
-        for (emoji in listOf("👍", "👍🏽", "🧑‍💻", "🇹🇼", "1️⃣", "❤️", "©️", "🏳️‍🌈", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "👨‍👩‍👧", "🦊", "🇧🇷", "🇪🇺", "🇺🇳", "🧑🏽‍💻"))
+        for (emoji in listOf("👍", "👍🏽", "🧑‍💻", "🇹🇼", "1️⃣", "❤️", "©️", "🏳️‍🌈", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "👨‍👩‍👧", "🦊", "🇧🇷", "🇪🇺", "🇺🇳", "🧑🏽‍💻", "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "🏴󠁧󠁢󠁷󠁬󠁳󠁿"))
             assertEquals(emoji, MessageReactions.single(emoji))
         assertEquals("❤️", MessageReactions.single("❤"))
         assertEquals("©️", MessageReactions.single("©"))
         for (value in listOf("", "ok", "👍👍", "👍 ", "<script>", "👍".repeat(20), "⌘", "a", "1", "1️", "🇧🇷🇧🇷", "👍️", "🇧", "🇦🇦", "🇿🇿",
-                "👨\u200D👩\u200D👧\u200D👦\u200D👦", "😀\u200D", "\u200D😀", "😀\u200D😀", "👍\u200D👍"))
+                "👨\u200D👩\u200D👧\u200D👦\u200D👦", "😀\u200D", "\u200D😀", "😀\u200D😀", "👍\u200D👍",
+                "\uD83C\uDFF4\uDB40\uDC61\uDB40\uDC7F", "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC7F"))
             assertNull(value, MessageReactions.single(value))
         assertEquals(8, MessageReactions.COMMON.size)
         MessageReactions.COMMON.forEach { assertEquals(it, MessageReactions.single(it)) }

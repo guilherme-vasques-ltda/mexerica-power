@@ -430,6 +430,7 @@ class ChatSession(
         try {
             val observedAt = RuntimeObservation.now()
             val watchReadRevision = watchRevision
+            val started = ai.nuphos.android.mexerica.reactions.ReactionReads.shared.begin(sessionId)
             val detail = readDetail(token, teamId, sessionId)
             if (!hasAiAccess || detailGeneration != detailLoadGeneration) return
             fromDevice = false
@@ -457,7 +458,7 @@ class ChatSession(
                 loaded = true
             }
             loadError = null
-            ai.nuphos.android.mexerica.reactions.ReactionReads.shared.note(sessionId)
+            ai.nuphos.android.mexerica.reactions.ReactionReads.shared.note(sessionId, started)
             recordReadTranscript(detail)
             lastSyncedSignature = signature()
             runCatching { readBypass(token, sessionId) }.getOrNull()?.let {
@@ -1203,7 +1204,6 @@ class ChatSession(
         }
         baseIndex = serverBase
         reconcileSteeringReceipts()
-        ai.nuphos.android.mexerica.reactions.ReactionReads.shared.note(sessionId)
     }
 
     private fun reconcileAdmission(detail: AgentConversationDetail) {
@@ -1227,6 +1227,7 @@ class ChatSession(
         val generation = transportGeneration
         val observedAt = RuntimeObservation.now()
         val watchReadRevision = watchRevision
+        val started = ai.nuphos.android.mexerica.reactions.ReactionReads.shared.begin(sessionId)
         val detail = runCatching { readDetail(token, teamId, sessionId) }.getOrNull()
         if (generation != transportGeneration || movingAgent || !hasAiAccess) return
         if (detail == null) { recallRows = emptySet(); return }
@@ -1234,7 +1235,7 @@ class ChatSession(
         reconcileAdmission(detail)
         if (isStreaming) { recallRows = emptySet(); readTranscript = null; return }
         val serverTotal = (detail.messagesFirstIndex ?: 0) + detail.messages.size
-        if (isNative || serverTotal >= baseIndex + messages.size) { adoptMessages(detail.messages, detail.messagesFirstIndex ?: 0); keep(detail) }
+        if (isNative || serverTotal >= baseIndex + messages.size) { adoptMessages(detail.messages, detail.messagesFirstIndex ?: 0); keep(detail); ai.nuphos.android.mexerica.reactions.ReactionReads.shared.note(sessionId, started) }
         recordReadTranscript(detail)
         lastSyncedSignature = signature()
     }
@@ -1259,6 +1260,7 @@ class ChatSession(
                 val generation = transportGeneration
                 val observedAt = RuntimeObservation.now()
                 val watchReadRevision = watchRevision
+                val started = ai.nuphos.android.mexerica.reactions.ReactionReads.shared.begin(sessionId)
                 val detail = runCatching { readDetail(token, teamId, sessionId) }.getOrNull()
                 if (generation != transportGeneration || movingAgent || !hasAiAccess) continue
                 if (detail == null) { recallRows = emptySet(); continue }
@@ -1273,6 +1275,7 @@ class ChatSession(
                 }
                 if (!isStreaming && (isNative || (detail.messagesFirstIndex ?: 0) + detail.messages.size > baseIndex + messages.size)) {
                     adoptMessages(detail.messages, detail.messagesFirstIndex ?: 0)
+                    ai.nuphos.android.mexerica.reactions.ReactionReads.shared.note(sessionId, started)
                     recordReadTranscript(detail)
                     lastSyncedSignature = signature()
                     keep(detail)
