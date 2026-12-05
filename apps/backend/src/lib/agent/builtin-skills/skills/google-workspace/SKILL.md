@@ -59,11 +59,11 @@ For Drive and Calendar, ask them to select it with `request_user_decision` (cate
 Then retry. Do not tell them to reconnect it. If the backend reports
 `google_direct_oauth_disabled` or `google_oauth_client_not_configured`, do not
 suggest configuring a Google OAuth client. Ask the user to connect through
-Composio in Connectors. There is no team credential fallback.
+Mexerica Plugins in Connectors. There is no team credential fallback.
 
 A 409 `personal_credential_via_composio` means the member connected through
-Composio instead: there is no token, so skip the curl recipes below and run
-Composio's Gmail / Google Drive / Google Calendar tools
+Mexerica Plugins instead: there is no token, so skip the curl recipes below and run
+the Mexerica Plugins tools for Gmail, Google Drive, and Google Calendar
 (https://docs.composio.dev/toolkits/gmail,
 https://docs.composio.dev/toolkits/googledrive,
 https://docs.composio.dev/toolkits/googlecalendar) through Nuphos:
@@ -80,7 +80,7 @@ bash skills/google-workspace/scripts/composio.sh <teamId> GOOGLECALENDAR_EVENTS_
 
 `GOOGLEDRIVE_DOWNLOAD_FILE` also exports Google Docs and Sheets; `mime_type`
 (`text/plain`, `text/csv`, `text/markdown`, …) picks the format and is ignored
-for regular files. Composio's tool names and arguments do not match the REST
+for regular files. The Mexerica Plugins tool names and arguments do not match the REST
 paths below, so take any other tool's exact slug and arguments from the toolkit
 pages above rather than guessing; an unknown one fails with `Tool … not found`.
 
