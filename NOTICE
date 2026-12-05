@@ -959,15 +959,12 @@ Modified paths for the Mexeriquinha Bot faces on the phones:
 - apps/ios/nuphos-ios/Views/Home/OnboardingBoxModel.swift
 - apps/ios/tests/BotAvatarTests.swift
 
-Inherited files modified for the chat message queue (reorder, edit, and a Stop
-that pauses what waits):
+Inherited files modified for the chat message queue (reorder and edit what
+waits):
 
 - apps/backend/.env.example
 - apps/backend/src/config.ts
-- apps/backend/src/lib/agent/session-released.ts
-- apps/backend/src/lib/agent/turn-runner.ts
 - apps/backend/src/routes/agent.ts
-- apps/backend/src/routes/agent/routes-conversation-queue.ts
 - apps/backend/src/routes/route-access.json
 
 The notice below is kept as received, as section 4 of the Apache License,

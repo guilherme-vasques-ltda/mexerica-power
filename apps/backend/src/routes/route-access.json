@@ -754,8 +754,6 @@
   "POST /agent/conversations/:sessionId/secrets": "user",
   "POST /agent/conversations/:sessionId/slack-pickup": "user",
   "POST /agent/conversations/:sessionId/mexerica-queue/order": "user",
-  "POST /agent/conversations/:sessionId/mexerica-queue/resume": "user",
-  "POST /agent/conversations/:sessionId/mexerica-queue/stop": "user",
   "POST /agent/conversations/:sessionId/steer": "user",
   "POST /agent/conversations/:sessionId/tool-approvals/:toolCallId": "user",
   "POST /agent/devices/:deviceId/agents": "user",

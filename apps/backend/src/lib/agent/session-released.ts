@@ -1,9 +1,7 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
-import { queueHeldByPause } from '@/mexerica/message-queue-pause'
 
 import { enqueuePendingUserMessage } from './pending-messages'
 import {
@@ -39,11 +37,7 @@ function start(userId: string, sessionId: string, released = false): void {
   // A draining replica cannot start a run; the queue waits for the next turn.
   if (!run || isShuttingDown()) return
   void (async () => {
-    if (
-      (await hasQueuedTranscriptMessage(userId, sessionId)) &&
-      !(await queueHeldByPause(userId, sessionId))
-    )
-      await run(userId, sessionId, released)
+    if (await hasQueuedTranscriptMessage(userId, sessionId)) await run(userId, sessionId, released)
   })().catch((error: unknown) => {
     const fields = { user_id: userId, session_id: sessionId }
 

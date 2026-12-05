@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The seam every chat bridge (Slack, Lark, Discord) runs turns
 // through, instead of importing `@/routes/agent` directly.
 //
@@ -11,8 +10,6 @@
 //    module's exports at import time, so the winner is decided by load order
 //    and four suites mocking `@/routes/agent` silently stole each other's
 //    recorders.
-import { holdQueueForStart } from '@/mexerica/message-queue-pause'
-
 type AgentRoutes = typeof import('@/routes/agent')
 
 export type TurnRunner = {
@@ -38,12 +35,8 @@ export const turnRunner: TurnRunner = {
   runAgentForTrigger: async (params) => (await resolve('runAgentForTrigger'))(params),
   claimAgentRunOrEnqueue: async (args) => (await resolve('claimAgentRunOrEnqueue'))(args),
   admitChannelTurn: async (args, timing) => (await resolve('admitChannelTurn'))(args, timing),
-  claimAgentRunForSession: async (userId, sessionId) => {
-    const release = await (await resolve('claimAgentRunForSession'))(userId, sessionId)
-
-    // Mexerica (MEP-162): a paused queue starts nothing; the head starts as it was read.
-    return release && (await holdQueueForStart(userId, sessionId, release))
-  },
+  claimAgentRunForSession: async (userId, sessionId) =>
+    (await resolve('claimAgentRunForSession'))(userId, sessionId),
   hasActiveAgentRunForSession: async (userId, sessionId) =>
     (await resolve('hasActiveAgentRunForSession'))(userId, sessionId),
   launchQueuedChatTurn: async (conversation, item, release) =>
