@@ -4674,6 +4674,7 @@
   "Send into the running turn": "実行中のターンに送信",
   "Send message": "メッセージを送信",
   "Send notifications to developer’s server": "開発者のサーバーに通知を送信",
+  "Send now: it enters the running turn and may interrupt the tool in progress": "今すぐ送信: 実行中のターンに入り、実行中のツールを中断することがあります",
   "Send options": "送信オプション",
   "Send response": "回答を送信",
   "Send securely": "安全に送信",

@@ -4674,6 +4674,7 @@
   "Send into the running turn": "ส่งเข้าไปในรอบที่กำลังทำงาน",
   "Send message": "ส่งข้อความ",
   "Send notifications to developer’s server": "Send notifications to developer’s server",
+  "Send now: it enters the running turn and may interrupt the tool in progress": "ส่งตอนนี้: เข้าไปในเทิร์นที่กำลังทำงานและอาจขัดจังหวะเครื่องมือที่กำลังทำงานอยู่",
   "Send options": "ตัวเลือกการส่ง",
   "Send response": "ส่งคำตอบ",
   "Send securely": "ส่งอย่างปลอดภัย",

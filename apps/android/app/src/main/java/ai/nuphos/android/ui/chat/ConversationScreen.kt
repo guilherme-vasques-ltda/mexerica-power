@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import androidx.compose.material3.ModalBottomSheet
@@ -495,7 +496,7 @@ fun ConversationScreen(
                     var recalledFiles by remember(session, queueGeneration, queueWorkspace, queueConsent) {
                         mutableStateOf(emptyList<ai.nuphos.android.model.ComposerAttachment>())
                     }
-                    ServerQueuedMessages(session.serverQueue, writable = !session.readOnly && !session.isArchived,
+                    ServerQueuedMessages(session.serverQueue, mexerica = session.mexericaQueue, writable = !session.readOnly && !session.isArchived,
                         canSteer = session.canSteer, onRecall = { recalled ->
                             if (draft == null) false else runCatching {
                                 val files = recalled.files.map { file ->

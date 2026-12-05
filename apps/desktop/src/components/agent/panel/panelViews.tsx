@@ -6,6 +6,7 @@ import { api } from '../../../api'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
+import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { cardAsides } from '../../../views/inbox/dismissQuestion'
 import { cardAnswers } from '../../../views/inbox/useInbox'
 import { PermissionResumeContext } from '../permissionResumeContext'
@@ -25,7 +26,6 @@ import { AuthorizationActionContext } from './parts'
 import { ownsPermissionMode } from './permissionModeMenu'
 import { canStopTurn, usageHoldNotice, waitingMessages } from './queuedAutoSend'
 import { useQueuedShareApproval } from './queuedShareApproval'
-import { QueuedStrip } from './QueuedStrip'
 import { cardReplyId } from './replyTarget'
 import { serverHasConversation } from './sessionActions'
 import { TurnSwitchAgentContext } from './turnFailureActions'
@@ -137,7 +137,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const waiting = shown ? waitingMessages(shown) : []
   const usageHold = shown && usageHoldNotice(shown.queueHeld)
   const queued = shown && (waiting.length > 0 || usageHold) && (
-    <QueuedStrip
+    <MexericaQueuedStrip
+      sessionId={shown.sessionId}
+      teamId={teamId}
       items={waiting}
       approval={queuedApproval ?? usageHold}
       canSteer={runtimeAllows(shown.runtimeState, 'steer')}

@@ -192,6 +192,7 @@ final class ChatSession {
     var sendQueues: Bool { isNativeRuntime && !isNew && !allows("send") && !canReply && !canSteer && runtimeMayAcceptLater }
     /// This person's messages waiting in the session queue, in the order they run.
     private(set) var serverQueued: [AgentChatAPI.QueuedMessage] = []
+    let mexericaQueue: MexericaQueue
     /// The agent's usage limit holding the queue, as the last read of it said.
     private(set) var queueHold: AgentChatAPI.QueueHold?
     /// Queued messages being steered into the running turn.
@@ -354,6 +355,7 @@ final class ChatSession {
         observations = RuntimeObservations.forAccount(token)
         self.teamId = teamId
         self.sessionId = sessionId
+        mexericaQueue = MexericaQueue(token: token, teamId: teamId, sessionId: sessionId)
         self.title = title
         self.agentRuntime = agentRuntime
         self.runtimeLabel = runtimeLabel
@@ -520,7 +522,7 @@ final class ChatSession {
         guard !trimmed.isEmpty || !attachments.isEmpty, !readOnly else { return }
         guard canSubmit else { return }
         promptSuggestion = nil
-        if canSteer {
+        if steersOnSend {
             guard attachments.isEmpty else { error = "Send attachments after this turn; steering currently accepts text."; return }
             steeringPending = true
             Task { await steer(submission, text: trimmed) }
@@ -622,7 +624,7 @@ final class ChatSession {
     /// took back, and shows what still waits after a relaunch.
     func refreshQueue() async {
         guard isNativeRuntime, !isNew,
-              let queue = try? await AgentChatAPI.queue(token: token, teamId: teamId, sessionId: sessionId) else { return }
+              let queue = try? await mexericaQueue.read() else { return }
         let mine = queue.messages.filter(\.mine)
         if mine != serverQueued { serverQueued = mine }
         if queue.held != queueHold { queueHold = queue.held }
@@ -1051,6 +1053,7 @@ final class ChatSession {
                     if let pending = options.submission {
                         messages.removeAll { $0.id == pending.id }
                         showQueued(.init(id: pending.id, mine: true, text: pending.submission.text))
+                        mexericaQueue.noteQueued(pending.id, attachments: !pending.submission.attachments.isEmpty)
                     }
                     finishTurn(error: nil)
                     return
