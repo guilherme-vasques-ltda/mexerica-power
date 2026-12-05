@@ -96,6 +96,7 @@ export async function renameUnderCard(
         group: { $ne: true },
         title: { $in: [null, ''] },
         agentSessionIds: { $size: 1 },
+        participantIds: { $not: { $elemMatch: { $ne: userId } } },
       },
     ],
   }

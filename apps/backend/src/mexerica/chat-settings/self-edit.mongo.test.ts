@@ -36,6 +36,12 @@ describe.skipIf(!mongoEnabled)('Bot self edits under the card, on a real databas
         instructions: 'Review pull requests.',
       },
       { sessionId: id('chat'), kind: 'channel', agentSessionIds: [id('bot')] },
+      {
+        sessionId: id('group'),
+        kind: 'channel',
+        agentSessionIds: [id('bot')],
+        participantIds: [owner, new ObjectId().toHexString()],
+      },
     ]
 
     await agentConversations().insertMany(
@@ -62,6 +68,11 @@ describe.skipIf(!mongoEnabled)('Bot self edits under the card, on a real databas
     expect(await rename(id('bot'), 'Grace')).toHaveProperty('error')
     expect(await rename(id('chat'), 'Grace')).toHaveProperty('error')
     expect(await titleOf(id('bot'))).toBe('Ada')
+    expect(await rename(id('group'), 'Team room')).toEqual({
+      session_id: id('group'),
+      title: 'Team room',
+    })
+    expect(await titleOf(id('group'))).toBe('Team room')
   })
 
   test('a task that became a Bot after the check is not renamed', async () => {

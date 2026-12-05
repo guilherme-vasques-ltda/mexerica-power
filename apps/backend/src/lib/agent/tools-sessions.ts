@@ -232,7 +232,7 @@ export function createSessionTools(
           }
         }
 
-        return { updated: Object.keys(allowed) }
+        return { updated: Object.keys(update) }
       },
     }),
     updateSelfShape,
