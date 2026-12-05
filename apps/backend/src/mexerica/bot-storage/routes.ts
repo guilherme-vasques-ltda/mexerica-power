@@ -57,9 +57,11 @@ const uploadBody = z.object({
 const moveBody = z
   .object({ folder: z.string().max(1024).optional(), name: z.string().max(1024).optional() })
   .refine((body) => body.folder !== undefined || body.name !== undefined)
-
 const invalid = () => new AppError(400, 'invalid_request', 'Invalid request')
-const json = (c: Context): Promise<unknown> => c.req.json().catch(() => Promise.reject(invalid()))
+const json = (c: Context): Promise<unknown> =>
+  c.req.json().catch(() => {
+    throw invalid()
+  })
 
 function parsed<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value)
