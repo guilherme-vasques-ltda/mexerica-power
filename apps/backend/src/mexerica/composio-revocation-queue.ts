@@ -102,3 +102,17 @@ export function departureRevoker(deleteAccount: (accountId: string) => Promise<v
 
   return { processRevocations }
 }
+
+/** One part of the departure sweep: a failure is logged with only its part and kind. */
+export const sweepStep = (step: 'reconcile' | 'revoke', run: () => Promise<unknown>) =>
+  run().then(
+    () => true,
+    (error: unknown) => {
+      logEvent('warn', 'composio.departure.sweep_failed', {
+        step,
+        errorName: error instanceof Error ? error.name : 'unknown',
+      })
+
+      return false
+    },
+  )

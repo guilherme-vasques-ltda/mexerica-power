@@ -1024,6 +1024,24 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
     expect(failed).toEqual([
       ['warn', 'composio.departure.sweep_failed', { step: 'reconcile', errorName: 'Error' }],
     ])
+    expect(events.some((event) => event[1] === 'composio.departure.sweep_done')).toBe(false)
+  })
+
+  test('a sweep that finishes says so, even with no pair to clean', async () => {
+    const events: unknown[][] = []
+    const logs = spyOn(observability, 'logEvent').mockImplementation((...args: unknown[]) => {
+      events.push(args)
+    })
+
+    try {
+      await hooks.sweep()
+    } finally {
+      logs.mockRestore()
+    }
+
+    expect(
+      events.filter((event) => String(event[1]).startsWith('composio.departure.sweep')),
+    ).toEqual([['info', 'composio.departure.sweep_done', { pairs: 0, revoking: true }]])
   })
 
   test('an attempt an earlier build stored with ids in another case can still be completed', async () => {

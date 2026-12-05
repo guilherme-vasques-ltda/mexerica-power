@@ -21,7 +21,7 @@ import {
   teamMembers,
   unboundRows,
 } from './composio-departure-marks'
-import { departureRevoker, revocations } from './composio-revocation-queue'
+import { departureRevoker, revocations, sweepStep } from './composio-revocation-queue'
 
 import type { Request } from './composio-connections'
 import type { DepartureVia, Membership } from './composio-departure-marks'
@@ -163,7 +163,7 @@ export async function departTeam(teamId: string) {
  * so a member who already joined again still loses what the old membership created. A team
  * this server does not know is left alone.
  */
-export async function reconcileDepartures() {
+export async function reconcileDepartures(): Promise<number> {
   await departureIndexes()
   const pairs = new Map<string, { teamId: string; userId: string }>()
 
@@ -214,6 +214,8 @@ export async function reconcileDepartures() {
     departed++
   }
   if (departed > 0) logEvent('warn', 'composio.departure.reconciled', { pairs: departed })
+
+  return departed
 }
 
 const composioReady = () => Boolean(config.byos.composio.apiKey?.trim())
@@ -232,17 +234,6 @@ export function createComposioDepartures(
   const deleteAccount = (accountId: string) => deleteComposioAccountWith(request, accountId)
   const { processRevocations } = departureRevoker(deleteAccount)
   const { revokePending } = composioRevoker(deleteAccount, request)
-
-  const logged = (step: 'reconcile' | 'revoke', run: () => Promise<unknown>) =>
-    run().then(
-      () => undefined,
-      (error: unknown) => {
-        logEvent('warn', 'composio.departure.sweep_failed', {
-          step,
-          errorName: error instanceof Error ? error.name : 'unknown',
-        })
-      },
-    )
 
   async function settle(via: DepartureVia, run: () => Promise<Departed>) {
     try {
@@ -263,14 +254,24 @@ export function createComposioDepartures(
     memberLeft: (teamId: string, userId: string, via: 'team_leave' | 'team_removal') =>
       settle(via, () => departPair(teamId, userId, via)),
     teamDeleted: (teamId: string) => settle('team_deleted', () => departTeam(teamId)),
-    // Each part fails alone and says so: a failed reconcile never holds back the queue.
+    // Each part fails alone and says so: a failed reconcile never holds back the queue. A
+    // sweep that finished every part says so too, even with nothing to do.
     sweep: async () => {
-      await logged('reconcile', reconcileDepartures)
-      if (!available()) return
-      await logged('revoke', async () => {
-        await processRevocations()
-        await revokePending({ cancelled: true }, EXPIRED_SWEEP_BATCH)
+      let pairs = 0
+      const reconciled = await sweepStep('reconcile', async () => {
+        pairs = await reconcileDepartures()
       })
+      const revoking = available()
+      const revoked =
+        !revoking ||
+        (await sweepStep('revoke', async () => {
+          await processRevocations()
+          await revokePending({ cancelled: true }, EXPIRED_SWEEP_BATCH)
+        }))
+
+      if (reconciled && revoked) {
+        logEvent('info', 'composio.departure.sweep_done', { pairs, revoking })
+      }
     },
   }
 }

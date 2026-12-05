@@ -208,18 +208,32 @@ Para voltar, devolva o `RUNTIME_TAG` antigo ao `.env`, ponha no override uma lin
 
 `MEXERICA_COMPOSIO_GENERIC_KEYS` vem desligada. Uma versão anterior do servidor não conhece as conexões por chave própria: ela as lista no prompt do bot e pode marcá-las como `needs_reconnect`; ela não executa nada nelas, porque o status delas não é `active` para ela. Por isso o passo abaixo é obrigatório. Sair da equipe, ser removido pelo administrador ou excluir a equipe apaga as conexões do catálogo daquele par pessoa-equipe e revoga as contas no fornecedor, com fila durável (`mexerica_composio_revocations`) e nova tentativa (detalhes em `docs/mexerica/composio-generic-keys.md`).
 
-A versão anterior também não confere a entrada da conexão: se a pessoa saiu da equipe, voltou e a limpeza ainda não passou, ela usa a conexão da entrada encerrada, com a flag ligada ou desligada. Por isso as duas versões nunca atendem juntas, e a varredura roda antes de a versão anterior voltar a atender. Produção tem uma réplica só.
+A versão anterior também não confere a entrada da conexão: se a pessoa saiu da equipe, voltou e a limpeza ainda não passou, ela usa a conexão da entrada encerrada, com a flag ligada ou desligada. Por isso as duas versões nunca atendem juntas, e uma varredura desta versão termina com sucesso, com o tráfego fechado, antes de qualquer troca. Produção tem uma réplica só, e o tráfego entra pelo túnel (`cloudflared`).
+
+**Varredura confirmada.** A varredura roda pela primeira vez 30 segundos depois de o backend subir e depois a cada 5 minutos. O temporizador só a inicia: antes ela espera os índices e a limpeza das tentativas. Ela só terminou quando aparece no log o evento `composio.departure.sweep_done`, que sai a cada varredura concluída, mesmo sem nada para limpar, e traz só contagens (`pairs`, quantos pares ela limpou, e `revoking`, se os pedidos ao fornecedor rodaram). Um `composio.departure.sweep_failed` depois da subida (só a parte, `step`, e o nome do erro) quer dizer que ela não terminou: corrija a causa e espere a próxima. Para ver:
+
+```sh
+cd ~/mexerica-power/deploy/compose
+docker compose logs --since 10m backend | grep -E 'composio.departure.sweep_(done|failed)'
+```
+
+Conta só o `sweep_done` com hora depois da última subida do backend.
 
 Os passos:
 
-1. **Atualizar.** Pare o backend antigo antes de subir o novo; nunca os dois no ar ao mesmo tempo. Suba o novo e espere a primeira varredura, 30 segundos depois da subida, antes de liberar o tráfego. No log não pode aparecer `composio.departure.sweep_failed`; `composio.departure.reconciled` mostra quantos pares ela limpou. Só então ligue a flag, se for o caso.
-2. **Antes de qualquer volta de versão**, com esta versão ainda no ar:
+1. **Atualizar para esta versão.**
+   1. Feche o tráfego: `docker compose stop cloudflared`.
+   2. Pare o backend antigo e suba o novo; nunca os dois ao mesmo tempo.
+   3. Espere a varredura confirmada (acima). Com `revoking: true`, os pedidos ao fornecedor também rodaram.
+   4. Reabra o tráfego: `docker compose up -d cloudflared`. Só então ligue a flag, se for o caso.
+2. **Voltar para uma versão anterior**, com esta versão ainda no ar:
    1. Desligue a flag e reinicie o backend.
    2. Revogue as conexões por chave: peça a cada pessoa que as remova no app, ou apague as contas no painel do fornecedor e, no Mongo, os documentos de `mexerica_composio_connections` com `genericKey: true` e de `mexerica_composio_connection_pending` com `genericKey: true`.
-   3. Rode a varredura: reinicie o backend e espere 30 segundos pela primeira, sem `composio.departure.sweep_failed` no log. A fila vazia sozinha não prova que a saída foi enfileirada; a varredura é que acha o que uma saída deixou para trás.
-   4. Confira que `mexerica_composio_revocations` está vazia: a versão antiga não processa essa fila. Uma linha com `failedAt` precisa ser revogada à mão no painel do fornecedor antes de ser apagada.
-   5. Pare esta versão e só então suba a anterior.
-3. **Voltar a esta versão** depois de uma volta: o mesmo do passo 1. A anterior não revoga na saída da equipe, então a primeira varredura desta versão faz as saídas que ficaram para trás.
+   3. Feche o tráfego (`docker compose stop cloudflared`), para nenhuma saída nova acontecer depois da varredura final.
+   4. Reinicie o backend (`docker compose restart backend`) e espere a varredura confirmada. A fila vazia sozinha não prova nada: é a varredura que acha o que uma saída deixou para trás.
+   5. Confira que `mexerica_composio_revocations` está vazia: a versão antiga não processa essa fila. Uma linha com `failedAt` precisa ser revogada à mão no painel do fornecedor antes de ser apagada. Se ainda há linhas sem `failedAt`, espere a próxima varredura confirmada.
+   6. Pare esta versão, suba a anterior e só então reabra o tráfego (`docker compose up -d cloudflared`).
+3. **Voltar a esta versão** depois de uma volta: o mesmo do passo 1. A anterior não revoga na saída da equipe; a varredura confirmada desta versão faz as saídas que ficaram para trás antes de o tráfego voltar.
 4. Desligar a flag sozinha basta para esta versão parar de usar as conexões por chave, mas não protege uma versão antiga.
 5. A conversão dos ids para minúsculas, feita na subida, não é desfeita na volta. A versão anterior acha as linhas quando recebe os ids em minúsculas, a forma que o app usa.
 
