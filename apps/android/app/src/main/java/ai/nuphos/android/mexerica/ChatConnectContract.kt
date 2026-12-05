@@ -9,6 +9,9 @@ import java.nio.charset.StandardCharsets
 /** The Mexerica Plugins card a question asks for: a service slug from the search, or none. */
 data class ChatConnectAsk(val service: String? = null)
 
+/** A team MCP server as the card shows it: its id and name; header values never come back. */
+data class McpServer(val id: String, val name: String)
+
 /** What `/composio-catalog/capabilities` announces; all off on an older server. */
 data class CatalogCapabilities(
     val catalog: Boolean = false,
@@ -59,6 +62,10 @@ enum class CatalogConnectError { OtherAccount, Cancelled, Limit, PendingLimit, N
 object ChatConnectContract {
     /** The first card version the app answers itself: the server checks and publishes the answer. */
     const val VERSION = 2
+    /** The first version whose answer also selects a team MCP server for the Bots enabled. */
+    const val MCP_VERSION = 3
+    /** The most headers a team MCP server keeps. */
+    const val MCP_HEADERS = 10
     val EFFECTS = listOf("read", "create", "edit", "delete")
     val DEFAULT_EFFECTS = listOf("read", "create", "edit")
     const val NAME_LIMIT = 64
@@ -67,7 +74,9 @@ object ChatConnectContract {
     const val RETURN_HOST = "composio-connection"
 
     private val SLUG = Regex("^[a-z0-9_-]{1,100}$")
-    private val KEY = Regex("^(?:composio|mcp):[0-9a-f]{24}$")
+    private val KEY = Regex("^(?:composio:[0-9a-f]{24}|mcp:[0-9a-f]{24}(?::[0-9a-f]{64})?)$")
+    private val MCP_ID = Regex("^[0-9a-f]{24}$")
+    private val MCP_NAME = Regex("^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
     private val QUERY_MCP = setOf("context7", "context7_mcp", "firecrawl", "firecrawl_mcp", "sentry_mcp", "posthog_mcp")
     private val AUTH_STATES = setOf("composio_managed", "personal_key", "needs_setup")
     private val CONNECT_ERRORS = mapOf(
@@ -112,6 +121,28 @@ object ChatConnectContract {
     }
 
     fun ready(capabilities: CatalogCapabilities?): Boolean = (capabilities?.chatConnect ?: 0) >= VERSION
+
+    fun mcpReady(capabilities: CatalogCapabilities?): Boolean = (capabilities?.chatConnect ?: 0) >= MCP_VERSION
+
+    /** Whether a permission row is this team MCP server: by its id, or its query profile's version. */
+    fun isMcpConnectionOf(id: String, key: String): Boolean = key == "mcp:$id" || key.startsWith("mcp:$id:")
+
+    /** A team's MCP servers (`GET /teams/:teamId/mcp-servers`, administrators only): names only, never header values. */
+    fun parseMcpServers(body: JsonValue?): List<McpServer> =
+        body?.get("mcpServers")?.arrayValue.orEmpty().mapNotNull(::parseMcpServer)
+
+    fun parseMcpServer(row: JsonValue?): McpServer? {
+        val id = row?.get("id")?.stringValue?.takeIf(MCP_ID::matches) ?: return null
+        val name = row["name"]?.stringValue ?: return null
+        return McpServer(id, name)
+    }
+
+    /** What the server takes for a new server: a name it accepts, an https URL and at most ten named headers with values. */
+    fun mcpDraftReady(name: String, url: String, headers: List<Pair<String, String>>): Boolean {
+        val target = runCatching { URI(url.trim()) }.getOrNull()
+        return MCP_NAME.matches(name.trim()) && target?.scheme == "https" && !target.host.isNullOrEmpty() &&
+            headers.size <= MCP_HEADERS && headers.all { (key, value) -> key.isNotBlank() && value.isNotEmpty() }
+    }
 
     /** The route a service starts on; only `start` is drawn in the card, the rest keep their own steps. */
     fun startRoute(toolkit: String, capabilities: CatalogCapabilities?): String? {
@@ -223,11 +254,19 @@ object ChatConnectContract {
      * a conversation of another team, a request no longer open or not a card, no service named, or a service
      * with its own steps (a project, a personal key) that keeps them on its settings page.
      */
-    fun askedService(capabilities: CatalogCapabilities?, conversation: JsonValue?, teamId: String, requestId: String): String? {
+    fun askedService(capabilities: CatalogCapabilities?, conversation: JsonValue?, teamId: String, requestId: String): String? =
+        asked(capabilities, conversation, teamId, requestId)?.service
+
+    /**
+     * The card to draw, or null for the plain question: [askedService]'s rules, and a card with no service
+     * (nothing found in Mexerica Plugins) only on a server that selects a team MCP server for Bots (version 3).
+     */
+    fun asked(capabilities: CatalogCapabilities?, conversation: JsonValue?, teamId: String, requestId: String): ChatConnectAsk? {
         if (!ready(capabilities) || conversation?.get("teamId")?.stringValue != teamId) return null
         val request = openRequest(conversation, requestId) ?: return null
-        val slug = parseCard(request["category"]?.stringValue, request["mexericaConnect"])?.service ?: return null
-        return slug.takeIf { startRoute(it, capabilities) == "start" }
+        val ask = parseCard(request["category"]?.stringValue, request["mexericaConnect"]) ?: return null
+        val slug = ask.service ?: return ask.takeIf { mcpReady(capabilities) }
+        return ask.takeIf { startRoute(slug, capabilities) == "start" }
     }
 
     /** The Bot whose permissions the conversation runs with: its Bot for a Task, else itself. */

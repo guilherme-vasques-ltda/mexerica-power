@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_mcp_title">เซิร์ฟเวอร์ MCP ของคุณเอง</string>
+    <string name="mexerica_chat_connect_mcp_admin_only">ผู้ดูแลทีมเพิ่มเซิร์ฟเวอร์ MCP ได้ในการตั้งค่า</string>
+    <string name="mexerica_chat_connect_mcp_add">เพิ่มเซิร์ฟเวอร์ MCP</string>
+    <string name="mexerica_chat_connect_mcp_blocked">เปิดใช้เซิร์ฟเวอร์นี้ให้บอทจากแชทไม่ได้</string>
+    <string name="mexerica_chat_connect_mcp_all_actions">การดำเนินการทั้งหมดของเซิร์ฟเวอร์นี้ รวมถึงรายการใหม่</string>
+    <string name="mexerica_chat_connect_mcp_new">เซิร์ฟเวอร์ MCP ใหม่</string>
+    <string name="mexerica_chat_connect_mcp_name">ชื่อ</string>
+    <string name="mexerica_chat_connect_mcp_url">URL</string>
+    <string name="mexerica_chat_connect_mcp_headers">เฮดเดอร์</string>
+    <string name="mexerica_chat_connect_mcp_headers_hint">ส่งไปกับทุกคำขอ เช่น Authorization: Bearer &lt;key&gt; ค่าจะถูกเข้ารหัสเก็บไว้และจะไม่แสดงอีก</string>
+    <string name="mexerica_chat_connect_mcp_header_name">ชื่อเฮดเดอร์</string>
+    <string name="mexerica_chat_connect_mcp_header_value">ค่าเฮดเดอร์</string>
+    <string name="mexerica_chat_connect_mcp_add_header">เพิ่มเฮดเดอร์</string>
+    <string name="mexerica_chat_connect_mcp_remove_header">นำเฮดเดอร์ออก</string>
+    <string name="mexerica_chat_connect_mcp_save">บันทึก</string>
+    <string name="mexerica_chat_connect_mcp_missing">ระบุชื่อเซิร์ฟเวอร์ MCP และ URL ที่ถูกต้อง</string>
+    <string name="mexerica_chat_connect_mcp_save_failed">ไม่สามารถบันทึกเซิร์ฟเวอร์ MCP ได้</string>
+</resources>

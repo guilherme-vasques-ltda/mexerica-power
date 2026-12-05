@@ -87,6 +87,30 @@ class ChatConnectApi(
     }
 
     /** Answers the card: the server checks every fact, then tells the bot itself. */
+    /** The consent to every action of a connection whose actions are not classified, as Bot details writes it. */
+    suspend fun writeAllPolicy(teamId: String, botId: String, connection: String, revision: Long) {
+        json("PUT", "${botPath(teamId, botId)}/${segment(connection)}", body = JsonValue.obj(
+            "mode" to JsonValue.Str("all"),
+            "confirmAllActions" to JsonValue.Bool(true),
+            "revision" to JsonValue.Number(revision.toDouble()),
+        ))
+    }
+
+    /** The team's MCP servers; administrators only. */
+    suspend fun mcpServers(teamId: String): List<McpServer> =
+        ChatConnectContract.parseMcpServers(json("GET", "teams/${segment(teamId)}/mcp-servers"))
+
+    /**
+     * Adds a team MCP server. The header values go in this request's body only, to the team's encrypted
+     * store; nothing here keeps them, and the server never sends them back.
+     */
+    suspend fun addMcpServer(teamId: String, name: String, url: String, headers: List<Pair<String, String>>): McpServer =
+        ChatConnectContract.parseMcpServer(json("POST", "teams/${segment(teamId)}/mcp-servers", body = JsonValue.obj(
+            "name" to JsonValue.Str(name),
+            "url" to JsonValue.Str(url),
+            "headers" to JsonValue.Arr(headers.map { (key, value) -> JsonValue.obj("name" to JsonValue.Str(key), "value" to JsonValue.Str(value)) }),
+        ))?.get("mcpServer")) ?: throw IllegalArgumentException("Invalid MCP server response")
+
     suspend fun answer(teamId: String, sessionId: String, requestId: String, connection: String, botIds: List<String>): ChatConnectAnswered =
         ChatConnectContract.parseAnswered(json("POST", "connection-policies/${segment(teamId)}/chat-answer", body = JsonValue.obj(
             "sessionId" to JsonValue.Str(sessionId),

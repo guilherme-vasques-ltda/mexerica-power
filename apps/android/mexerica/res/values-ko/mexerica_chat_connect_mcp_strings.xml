@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_mcp_title">내 MCP 서버</string>
+    <string name="mexerica_chat_connect_mcp_admin_only">MCP 서버는 팀 관리자가 설정에서 추가합니다.</string>
+    <string name="mexerica_chat_connect_mcp_add">MCP 서버 추가</string>
+    <string name="mexerica_chat_connect_mcp_blocked">이 서버는 채팅에서 봇에 사용 설정할 수 없습니다.</string>
+    <string name="mexerica_chat_connect_mcp_all_actions">이 서버의 모든 작업(새 작업 포함)</string>
+    <string name="mexerica_chat_connect_mcp_new">새 MCP 서버</string>
+    <string name="mexerica_chat_connect_mcp_name">이름</string>
+    <string name="mexerica_chat_connect_mcp_url">URL</string>
+    <string name="mexerica_chat_connect_mcp_headers">헤더</string>
+    <string name="mexerica_chat_connect_mcp_headers_hint">모든 요청에 함께 보내집니다(예: Authorization: Bearer &lt;key&gt;). 값은 암호화되어 저장되며 다시 표시되지 않습니다.</string>
+    <string name="mexerica_chat_connect_mcp_header_name">헤더 이름</string>
+    <string name="mexerica_chat_connect_mcp_header_value">헤더 값</string>
+    <string name="mexerica_chat_connect_mcp_add_header">헤더 추가</string>
+    <string name="mexerica_chat_connect_mcp_remove_header">헤더 제거</string>
+    <string name="mexerica_chat_connect_mcp_save">저장</string>
+    <string name="mexerica_chat_connect_mcp_missing">MCP 서버 이름과 유효한 URL을 입력하세요.</string>
+    <string name="mexerica_chat_connect_mcp_save_failed">MCP 서버를 저장할 수 없습니다</string>
+</resources>

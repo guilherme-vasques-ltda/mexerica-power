@@ -53,7 +53,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** What the card needs once the server, the conversation and the catalog all agree it can be drawn. */
-internal data class ChatConnectGate(val teamId: String, val service: CatalogService, val thisBot: String)
+/** [service] is null for a card with nothing found in Mexerica Plugins: the team MCP server step. */
+internal data class ChatConnectGate(val teamId: String, val service: CatalogService?, val thisBot: String)
 
 /** Capabilities read once per account and team, kept for five minutes. */
 private object ChatConnectCapabilities {
@@ -116,7 +117,8 @@ internal fun mexericaChatConnectCard(question: BotQuestion): Boolean {
         value?.let { gates[key] = it }
     }
     val ready = gate ?: return false
-    ChatConnectCard(question, ready, ChatConnectApi(token))
+    if (ready.service == null) ChatConnectMcpCard(question, ready, ChatConnectApi(token))
+    else ChatConnectCard(question, ready, ready.service, ChatConnectApi(token))
     return true
 }
 
@@ -124,15 +126,12 @@ private suspend fun loadGate(api: ChatConnectApi, cacheKey: String, teamId: Stri
     val capabilities = ChatConnectCapabilities.read(api, cacheKey)
     if (!ChatConnectContract.ready(capabilities)) return null
     val conversation = api.conversation(teamId, question.sessionId)
-    val slug = ChatConnectContract.askedService(capabilities, conversation, teamId, question.request.id) ?: return null
-    val service = api.service(slug)?.takeIf { it.authState != "needs_setup" } ?: return null
+    val asked = ChatConnectContract.asked(capabilities, conversation, teamId, question.request.id) ?: return null
+    val service = asked.service?.let { slug -> api.service(slug)?.takeIf { it.authState != "needs_setup" } ?: return null }
     return ChatConnectGate(teamId, service, ChatConnectContract.thisBotOf(conversation, question.sessionId))
 }
 
-/**
- * The card's steps, in order. A new step (such as a server of the person's own) is one more entry
- * here and one more branch in [ChatConnectCard].
- */
+/** The catalog card's steps, in order; the team MCP server step is [ChatConnectMcpCard]. */
 internal enum class ChatConnectStep { Connect, OtherAccount, Choose, Done }
 
 internal fun ChatConnectProgress.step(): ChatConnectStep = when {
@@ -149,13 +148,12 @@ internal fun ChatConnectProgress.step(): ChatConnectStep = when {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChatConnectCard(question: BotQuestion, gate: ChatConnectGate, api: ChatConnectApi) {
+private fun ChatConnectCard(question: BotQuestion, gate: ChatConnectGate, service: CatalogService, api: ChatConnectApi) {
     val progress = remember(question.id) { ChatConnectReturns.progress("${gate.teamId}|${question.id}") }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val activity = LocalActivity.current as? ComponentActivity
-    val service = gate.service
     val teamId = gate.teamId
 
     DisposableEffect(activity) {
@@ -167,10 +165,7 @@ private fun ChatConnectCard(question: BotQuestion, gate: ChatConnectGate, api: C
     val connections by produceState<List<CatalogConnection>?>(null, teamId, progress.done) {
         value = runCatching { api.connections(teamId) }.getOrNull()
     }
-    val rows by produceState<List<ChatConnectBotRow>>(emptyList(), teamId) {
-        value = runCatching { api.botRows(teamId) }.getOrDefault(emptyList())
-    }
-    val (bots, thisBot) = ChatConnectContract.bots(rows, gate.thisBot)
+    val (bots, thisBot) = cardBots(api, gate)
     val botIds = progress.chosen ?: listOfNotNull(thisBot)
     val existing = connections.orEmpty().filter { it.toolkit == service.slug && it.status == "active" }
 
@@ -227,16 +222,8 @@ private fun ChatConnectCard(question: BotQuestion, gate: ChatConnectGate, api: C
         progress.busy = ChatConnectProgress.Busy.Finish
         scope.launch {
             try {
-                when (val result = ChatConnectFinish.run(api, teamId, question.sessionId, question.request.id, connection,
-                    progress.name, botIds, progress.effects)) {
-                    is ChatConnectFinish.Answered -> ChatConnectReturns.finish(progress, result.answered)
-                    ChatConnectFinish.TooManyBots -> progress.problem = ChatConnectProblem(R.string.mexerica_chat_connect_finish_failed,
-                        plural = R.plurals.mexerica_chat_connect_too_many_bots, count = ChatConnectContract.MAX_BOTS)
-                    ChatConnectFinish.Refused -> progress.problem = ChatConnectProblem(R.string.mexerica_chat_connect_finish_failed,
-                        R.string.mexerica_chat_connect_refused)
-                    is ChatConnectFinish.Saved -> progress.problem = ChatConnectProblem(R.string.mexerica_chat_connect_finish_failed,
-                        plural = R.plurals.mexerica_chat_connect_partial, count = result.count)
-                }
+                progress.told(ChatConnectFinish.run(api, teamId, question.sessionId, question.request.id, connection,
+                    progress.name, botIds, progress.effects))
             } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 progress.problem = ChatConnectProblem(R.string.mexerica_chat_connect_finish_failed,
                     text = (e as? AgentChatApi.Conflict.Other)?.message)
@@ -249,58 +236,17 @@ private fun ChatConnectCard(question: BotQuestion, gate: ChatConnectGate, api: C
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("mexerica-chat-connect")) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column {
-                Text(question.request.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.semantics { heading() })
-                Text(stringResource(R.string.mexerica_chat_connect_service_with, service.name, PluginsCopy.NAME),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            ChatConnectHeading(question.request.question,
+                stringResource(R.string.mexerica_chat_connect_service_with, service.name, PluginsCopy.NAME))
             when (progress.step()) {
-                ChatConnectStep.Done -> {
-                    val done = progress.done!!
-                    Text(if (done.forThisBot) pluralStringResource(R.plurals.mexerica_chat_connect_done_this, done.bots.size, done.bots.size)
-                        else stringResource(R.string.mexerica_chat_connect_done_not_this),
-                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("mexerica-chat-connect-done"))
-                }
+                ChatConnectStep.Done -> ChatConnectDoneLine(progress.done!!)
                 ChatConnectStep.Choose -> {
                     val connection = progress.connection!!
                     OutlinedTextField(progress.name, { progress.name = it.take(ChatConnectContract.NAME_LIMIT) },
                         label = { Text(stringResource(R.string.mexerica_chat_connect_name)) },
                         placeholder = { Text(connection.displayName) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Text(stringResource(R.string.mexerica_chat_connect_which_bots), style = MaterialTheme.typography.labelLarge)
-                    if (bots.isEmpty()) Text(stringResource(R.string.mexerica_chat_connect_no_bots),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    bots.forEach { bot ->
-                        val title = bot.title.ifBlank { "Bot" }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(bot.id in botIds, { on -> progress.chosen = if (on) botIds + bot.id else botIds - bot.id },
-                                enabled = bot.id in botIds || botIds.size < ChatConnectContract.MAX_BOTS,
-                                modifier = Modifier.testTag("mexerica-chat-connect-bot"))
-                            Text(if (bot.id == thisBot) stringResource(R.string.mexerica_chat_connect_this_chat, title) else title)
-                        }
-                    }
-                    if (botIds.isNotEmpty()) {
-                        Text(stringResource(R.string.mexerica_chat_connect_what_they_may_do), style = MaterialTheme.typography.labelLarge)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ChatConnectContract.EFFECTS.forEach { effect ->
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(effect in progress.effects, { on ->
-                                        progress.effects = if (on) progress.effects + effect else progress.effects - effect
-                                    })
-                                    Text(stringResource(effectLabel(effect)))
-                                }
-                            }
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                        OutlinedButton({ progress.connection = null; progress.problem = null }) {
-                            Text(stringResource(R.string.mexerica_chat_connect_back))
-                        }
-                        Button(::submit, enabled = progress.busy == null && (botIds.isEmpty() || progress.effects.isNotEmpty()),
-                            modifier = Modifier.testTag("mexerica-chat-connect-finish")) {
-                            Text(stringResource(R.string.mexerica_chat_connect_finish))
-                        }
-                    }
+                    ChatConnectAccess(progress, bots, thisBot, botIds, allActions = false,
+                        onBack = { progress.connection = null; progress.problem = null }, onDone = ::submit)
                 }
                 ChatConnectStep.OtherAccount -> {
                     val other = progress.otherAccount!!
@@ -330,15 +276,117 @@ private fun ChatConnectCard(question: BotQuestion, gate: ChatConnectGate, api: C
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            progress.problem?.let { problem ->
-                Column(Modifier.testTag("mexerica-chat-connect-problem")) {
-                    Text(stringResource(problem.title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
-                    val body = problem.plural?.let { pluralStringResource(it, problem.count ?: 0, problem.count ?: 0) }
-                        ?: problem.body?.let { stringResource(it) } ?: problem.text
-                    body?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            ChatConnectProblemText(progress.problem)
+        }
+    }
+}
+
+/** This chat's Bots the card may enable, this chat's Bot first. */
+@Composable
+internal fun cardBots(api: ChatConnectApi, gate: ChatConnectGate): Pair<List<ChatConnectBot>, String?> {
+    val rows by produceState<List<ChatConnectBotRow>>(emptyList(), gate.teamId) {
+        value = runCatching { api.botRows(gate.teamId) }.getOrDefault(emptyList())
+    }
+    return ChatConnectContract.bots(rows, gate.thisBot)
+}
+
+/** The card's question and what it connects. */
+@Composable
+internal fun ChatConnectHeading(question: String, subtitle: String) {
+    Column {
+        Text(question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() })
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The card's closing line, from what the server confirmed. */
+@Composable
+internal fun ChatConnectDoneLine(done: ChatConnectAnswered) {
+    Text(if (done.forThisBot) pluralStringResource(R.plurals.mexerica_chat_connect_done_this, done.bots.size, done.bots.size)
+        else stringResource(R.string.mexerica_chat_connect_done_not_this),
+        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("mexerica-chat-connect-done"))
+}
+
+/**
+ * The card's last step, whatever it connected: the Bots that use it (at most [ChatConnectContract.MAX_BOTS])
+ * and what they may do; for a connection whose actions are not classified, [allActions] asks the explicit
+ * consent to all of them instead, and Done waits for it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ChatConnectAccess(
+    progress: ChatConnectProgress,
+    bots: List<ChatConnectBot>,
+    thisBot: String?,
+    botIds: List<String>,
+    allActions: Boolean,
+    onBack: () -> Unit,
+    onDone: () -> Unit,
+) {
+    Text(stringResource(R.string.mexerica_chat_connect_which_bots), style = MaterialTheme.typography.labelLarge)
+    if (bots.isEmpty()) Text(stringResource(R.string.mexerica_chat_connect_no_bots),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    bots.forEach { bot ->
+        val title = bot.title.ifBlank { "Bot" }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(bot.id in botIds, { on -> progress.chosen = if (on) botIds + bot.id else botIds - bot.id },
+                enabled = bot.id in botIds || botIds.size < ChatConnectContract.MAX_BOTS,
+                modifier = Modifier.testTag("mexerica-chat-connect-bot"))
+            Text(if (bot.id == thisBot) stringResource(R.string.mexerica_chat_connect_this_chat, title) else title)
+        }
+    }
+    if (botIds.isNotEmpty() && allActions) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(progress.allActions, { progress.allActions = it }, modifier = Modifier.testTag("mexerica-chat-connect-all-actions"))
+            Text(stringResource(R.string.mexerica_chat_connect_mcp_all_actions))
+        }
+    }
+    if (botIds.isNotEmpty() && !allActions) {
+        Text(stringResource(R.string.mexerica_chat_connect_what_they_may_do), style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChatConnectContract.EFFECTS.forEach { effect ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(effect in progress.effects, { on ->
+                        progress.effects = if (on) progress.effects + effect else progress.effects - effect
+                    })
+                    Text(stringResource(effectLabel(effect)))
                 }
             }
         }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+        OutlinedButton(onBack) { Text(stringResource(R.string.mexerica_chat_connect_back)) }
+        Button(onDone, enabled = progress.busy == null &&
+            (botIds.isEmpty() || if (allActions) progress.allActions else progress.effects.isNotEmpty()),
+            modifier = Modifier.testTag("mexerica-chat-connect-finish")) {
+            Text(stringResource(R.string.mexerica_chat_connect_finish))
+        }
+    }
+}
+
+/** A failure the card tells, under its steps. */
+@Composable
+internal fun ChatConnectProblemText(problem: ChatConnectProblem?) {
+    problem ?: return
+    Column(Modifier.testTag("mexerica-chat-connect-problem")) {
+        Text(stringResource(problem.title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
+        val body = problem.plural?.let { pluralStringResource(it, problem.count ?: 0, problem.count ?: 0) }
+            ?: problem.body?.let { stringResource(it) } ?: problem.text
+        body?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+    }
+}
+
+/** How Done ended, told on the card. */
+internal fun ChatConnectProgress.told(result: ChatConnectFinish) {
+    when (result) {
+        is ChatConnectFinish.Answered -> ChatConnectReturns.finish(this, result.answered)
+        ChatConnectFinish.Refused -> problem = ChatConnectProblem(R.string.mexerica_chat_connect_finish_failed,
+            R.string.mexerica_chat_connect_refused)
+        is ChatConnectFinish.Saved -> problem = ChatConnectProblem(R.string.mexerica_chat_connect_finish_failed,
+            plural = R.plurals.mexerica_chat_connect_partial, count = result.count)
+        ChatConnectFinish.TooManyBots -> problem = ChatConnectProblem(R.string.mexerica_chat_connect_finish_failed,
+            plural = R.plurals.mexerica_chat_connect_too_many_bots, count = ChatConnectContract.MAX_BOTS)
     }
 }
 
