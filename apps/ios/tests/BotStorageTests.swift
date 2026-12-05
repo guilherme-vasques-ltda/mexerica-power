@@ -154,6 +154,12 @@ enum BotStorageTests {
         let gone = try? await api.download("gone", name: "gone.bin", into: folder)
         check(gone == nil && !FileManager.default.fileExists(atPath: folder.appendingPathComponent("gone.bin").path), "a failed ticket leaves no file")
         check(StubServer.seen.last?.value(forHTTPHeaderField: "Authorization") == nil, "the streamed ticket goes without the sign-in")
+
+        // Closing the share sheet removes the download's own folder, and never the temporary directory itself.
+        if let big { BotStorageAPI.discardExport(big) }
+        check(!FileManager.default.fileExists(atPath: folder.path), "the export folder is gone when the share sheet closes")
+        BotStorageAPI.discardExport(FileManager.default.temporaryDirectory.appendingPathComponent("loose.bin"))
+        check(FileManager.default.fileExists(atPath: FileManager.default.temporaryDirectory.path), "the temporary directory itself stays")
         try? FileManager.default.removeItem(at: folder)
 
         // Emptying the trash deletes only what the person saw, never a file that arrived after.

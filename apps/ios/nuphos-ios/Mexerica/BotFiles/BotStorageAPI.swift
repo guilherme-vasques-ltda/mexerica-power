@@ -91,4 +91,12 @@ nonisolated struct BotStorageAPI: Sendable {
         guard (200..<300).contains(response.statusCode) else { throw Failed(status: response.statusCode) }
         return target
     }
+
+    /// Removes a download's own folder in the temporary directory once the share sheet closes; never anything outside it.
+    static func discardExport(_ file: URL) {
+        let folder = file.deletingLastPathComponent().resolvingSymlinksInPath()
+        let temporary = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+        guard folder.path.hasPrefix(temporary.path + "/"), folder.path != temporary.path else { return }
+        try? FileManager.default.removeItem(at: folder)
+    }
 }

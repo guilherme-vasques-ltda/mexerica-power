@@ -124,6 +124,7 @@ struct MexericaBotFilesView: View {
     @State private var version = 0
     @State private var ask: Ask?
     @State private var saved: SavedFile?
+    @State private var exported: URL?
 
     var body: some View {
         List {
@@ -152,7 +153,10 @@ struct MexericaBotFilesView: View {
         .task(id: "\(place ?? "trash")-\(version)") { await load() }
         .refreshable { await load() }
         .alert(item: $ask) { asked in alert(asked) }
-        .sheet(item: $saved) { file in ShareFile(url: file.url) }
+        .sheet(item: $saved, onDismiss: {
+            if let exported { BotStorageAPI.discardExport(exported) }
+            exported = nil
+        }) { file in ShareFile(url: file.url) }
     }
 
     private func load() async {
@@ -302,10 +306,13 @@ struct MexericaBotFilesView: View {
 
     private func download(_ file: StoredFile) {
         Task {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
             do {
-                let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-                saved = SavedFile(url: try await api.download(file.id, name: file.name, into: folder))
+                let url = try await api.download(file.id, name: file.name, into: folder)
+                exported = url
+                saved = SavedFile(url: url)
             } catch {
+                try? FileManager.default.removeItem(at: folder)
                 failure = String(localized: "Could not download the file")
             }
         }
