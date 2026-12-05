@@ -1,0 +1,301 @@
+import { describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+
+import { parseGithubSource } from '@/lib/agent/skill-store/github/source'
+import { AppError, errorHandler } from '@/lib/errors'
+
+import {
+  checkSkillPackUpdates,
+  installSkillPack,
+  listSkillPacks,
+  previewSkillPack,
+  removeSkillPack,
+  updateSkillPack,
+} from './packs'
+import { createSkillPackRoutes, skillPackCapabilities } from './routes'
+import { SKILL_PACK_SOURCES } from './sources'
+
+import type { SkillPackDeps } from './packs'
+import type { SkillPackSource } from './sources'
+import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
+
+const SHA = 'a'.repeat(40)
+const TEAM = '64b5f1c2e4b0a1d2c3e4f501'
+const USER = '64b5f1c2e4b0a1d2c3e4f502'
+const text = (value: string) => new TextEncoder().encode(value)
+
+const pack: SkillPackSource = {
+  ...SKILL_PACK_SOURCES[0]!,
+  id: 'test-pack',
+  owner: 'acme',
+  repo: 'skills',
+  maxBytes: 10_000,
+}
+
+function archive(extra: Record<string, string> = {}) {
+  const files: Record<string, string> = {
+    LICENSE: 'MIT License\n\nPermission is hereby granted, free of charge, to any person',
+    'skills/tdd/SKILL.md': '---\nname: tdd\ndescription: Test first\n---\n',
+    'skills/tdd/scripts/run.sh': 'echo hi',
+    'skills/tdd/helper': '#!/usr/bin/env python3\nprint(1)',
+    'skills/tdd/notes.md': '# notes',
+    ...extra,
+  }
+
+  return {
+    commitSha: SHA,
+    files: new Map(Object.entries(files).map(([path, body]) => [path, text(body)])),
+    skipped: [],
+  }
+}
+
+function origin(name: string, repo = 'acme/skills'): SkillOrigin {
+  return {
+    _id: name,
+    scope: `teams/${TEAM}`,
+    name,
+    repo,
+    ref: null,
+    path: `skills/${name}`,
+    commitSha: SHA,
+    contentHash: 'x',
+    installedEtags: {},
+    installedAt: new Date('2026-12-05T00:00:00Z'),
+    installedByUserId: USER,
+  }
+}
+
+function deps(overrides: Partial<SkillPackDeps> = {}): SkillPackDeps & { downloads: string[] } {
+  const downloads: string[] = []
+
+  return {
+    downloads,
+    sources: [pack],
+    download: async (source) => {
+      downloads.push(`${source.owner}/${source.repo}`)
+
+      return archive()
+    },
+    origins: async () => [origin('tdd'), origin('other', 'someone/else')],
+    preview: async (_scope, source, download) => {
+      const read = await download(parseGithubSource(source), null)
+
+      return {
+        repo: source,
+        ref: null,
+        subpath: null,
+        commitSha: read.commitSha,
+        skills: [
+          {
+            name: 'tdd',
+            description: 'Test first',
+            path: 'skills/tdd',
+            fileCount: 4,
+            totalBytes: 10,
+            skipped: [],
+            problem: null,
+          },
+        ],
+        truncated: false,
+      }
+    },
+    install: async (_scope, input, _context, download) => {
+      await download(parseGithubSource(input.source), input.commitSha)
+
+      return []
+    },
+    checkUpdates: async (_scope, download) => {
+      const reports = []
+
+      for (const repo of ['acme/skills', 'someone/else']) {
+        try {
+          await download(parseGithubSource(repo), null)
+        } catch (err) {
+          if (!(err instanceof AppError) || err.code !== 'source_not_found') throw err
+        }
+        reports.push({
+          name: repo === 'acme/skills' ? 'tdd' : 'other',
+          repo,
+          ref: null,
+          path: 'skills/tdd',
+          installedCommit: 'b'.repeat(40),
+          latestCommit: SHA,
+          status: 'update_available' as const,
+          edited: false,
+          changes: { added: ['helper'], changed: ['scripts/run.sh', 'SKILL.md'], removed: [] },
+          problem: null,
+        })
+      }
+
+      return reports
+    },
+    update: async () => [],
+    remove: async () => ({}),
+    pendingUpdate: async (scope, packId) => ({
+      _id: `${scope}|${packId}`,
+      scope,
+      teamId: TEAM,
+      packId,
+      latestCommit: 'c'.repeat(40),
+      names: ['tdd', 'gone'],
+      userIds: [USER],
+      seenBy: [],
+      pushedFor: null,
+      checkedAt: new Date('2026-12-05T06:00:00Z'),
+    }),
+    ...overrides,
+  }
+}
+
+const context = { actor: { userId: USER, source: 'import' as const } }
+
+describe('skill packs', () => {
+  test('the list shows each pack and the skills installed from it, nothing else', async () => {
+    const [listed] = await listSkillPacks('scope', deps())
+
+    expect(listed?.repo).toBe('acme/skills')
+    expect(listed?.license).toBe('MIT')
+    expect(listed?.installed.map((skill) => skill.name)).toEqual(['tdd'])
+    expect(listed?.installed[0]?.commitSha).toBe(SHA)
+    expect(listed?.update).toEqual({
+      latestCommit: 'c'.repeat(40),
+      names: ['tdd'],
+      checkedAt: '2026-12-05T06:00:00.000Z',
+    })
+  })
+
+  test('a preview pins the commit, reads the license and flags executables', async () => {
+    const preview = await previewSkillPack('scope', 'test-pack', deps())
+
+    expect(preview.commitSha).toBe(SHA)
+    expect(preview.license).toMatchObject({ spdx: 'MIT', file: 'LICENSE', matches: true })
+    expect(preview.skills[0]?.executables).toEqual(['helper', 'scripts/run.sh'])
+  })
+
+  test('a license that changed upstream is reported', async () => {
+    const changed = deps({
+      download: async () => archive({ LICENSE: 'All rights reserved' }),
+    })
+
+    expect((await previewSkillPack('scope', 'test-pack', changed)).license.matches).toBe(false)
+  })
+
+  test('an unknown pack is refused', async () => {
+    await expect(previewSkillPack('scope', 'nope', deps())).rejects.toMatchObject({
+      code: 'skill_pack_not_found',
+    })
+  })
+
+  test('a pack larger than its limit is refused before anything is installed', async () => {
+    const big = deps({ download: async () => archive({ 'big.bin': 'x'.repeat(20_000) }) })
+
+    await expect(
+      installSkillPack('scope', 'test-pack', { commitSha: SHA, names: ['tdd'] }, context, big),
+    ).rejects.toMatchObject({ code: 'skill_pack_too_large' })
+  })
+
+  test('only the pack repository is downloaded', async () => {
+    const d = deps()
+
+    await installSkillPack('scope', 'test-pack', { commitSha: SHA, names: ['tdd'] }, context, d)
+    const updates = await checkSkillPackUpdates('scope', 'test-pack', d)
+
+    expect(d.downloads).toEqual(['acme/skills', 'acme/skills'])
+    expect(updates.map((u) => u.name)).toEqual(['tdd'])
+    expect(updates[0]?.executables).toEqual(['helper', 'scripts/run.sh'])
+  })
+
+  test('update and remove refuse skills the pack did not install', async () => {
+    const input = { names: ['other'], overwriteEdited: [], commits: { other: SHA } }
+
+    await expect(
+      updateSkillPack('scope', 'test-pack', input, context, deps()),
+    ).rejects.toMatchObject({
+      code: 'skill_not_in_pack',
+    })
+    await expect(
+      removeSkillPack('scope', 'test-pack', { names: ['other'] }, context, deps()),
+    ).rejects.toMatchObject({ code: 'skill_not_in_pack' })
+  })
+
+  test('remove without names uninstalls every skill of the pack', async () => {
+    const removed: string[] = []
+    const d = deps({ remove: async (_scope, name) => removed.push(name) })
+
+    expect(await removeSkillPack('scope', 'test-pack', {}, context, d)).toEqual({
+      removed: ['tdd'],
+    })
+    expect(removed).toEqual(['tdd'])
+  })
+})
+
+function server(enabled: boolean, role: string) {
+  const app = new Hono()
+
+  app.use('*', async (c, next) => {
+    c.set('teamId' as never, TEAM)
+    c.set('userId' as never, USER)
+    c.set('teamRole' as never, role)
+    await next()
+  })
+  app.route(
+    '/packs',
+    createSkillPackRoutes(() => enabled, deps()),
+  )
+  app.onError(errorHandler)
+
+  return app
+}
+
+describe('skill pack routes', () => {
+  test('capabilities announce packs only when the flag is on', async () => {
+    expect(skillPackCapabilities(false)).toEqual({})
+    expect(
+      await (await server(false, 'ADMINISTRATOR').request('/packs/capabilities')).json(),
+    ).toEqual({})
+    expect(
+      await (await server(true, 'ADMINISTRATOR').request('/packs/capabilities')).json(),
+    ).toEqual({
+      skillPacks: 1,
+    })
+  })
+
+  test('with the flag off every other route answers 404', async () => {
+    const app = server(false, 'ADMINISTRATOR')
+
+    expect((await app.request('/packs')).status).toBe(404)
+    expect((await app.request('/packs/test-pack/preview', { method: 'POST' })).status).toBe(404)
+  })
+
+  test('a viewer can list but not download into the team, and can into personal skills', async () => {
+    const app = server(true, 'VIEWER')
+
+    expect((await app.request('/packs')).status).toBe(200)
+    expect((await app.request('/packs/test-pack/preview', { method: 'POST' })).status).toBe(403)
+    expect(
+      (await app.request('/packs/test-pack/preview?scope=personal', { method: 'POST' })).status,
+    ).toBe(200)
+  })
+
+  test('removing team skills is for administrators', async () => {
+    const post = (role: string) =>
+      server(true, role).request('/packs/test-pack/remove', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      })
+
+    expect((await post('EDITOR')).status).toBe(403)
+    expect((await post('ADMINISTRATOR')).status).toBe(200)
+  })
+
+  test('an install needs a full commit id', async () => {
+    const response = await server(true, 'EDITOR').request('/packs/test-pack/install', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ commitSha: 'main', names: ['tdd'] }),
+    })
+
+    expect(response.status).toBe(400)
+  })
+})

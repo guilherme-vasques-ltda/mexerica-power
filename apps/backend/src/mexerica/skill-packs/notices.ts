@@ -1,0 +1,104 @@
+// The Desktop asks here which skill pack updates the signed-in person has not
+// seen yet, shows them as system notifications, then marks them seen. Mounted at
+// /mexerica-skill-packs; off (404) unless MEXERICA_SKILL_PACKS is set.
+import { Hono } from 'hono'
+import { z } from 'zod'
+
+import { listSkillOrigins } from '@/lib/agent/skill-store/github/origin'
+import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity/teams'
+import { zv } from '@/lib/validate'
+import { requireAuth } from '@/middleware/auth/core'
+
+import { skillPacksEnabled } from './flag'
+import { SKILL_PACK_SOURCES } from './sources'
+import { scopeUpdates } from './watch'
+
+import type { ScopeUpdate } from './watch'
+import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
+import type { AuthVariables } from '@/middleware/auth'
+
+export type NoticeDeps = {
+  pending: (userId: string) => Promise<ScopeUpdate[]>
+  member: (userId: string, teamId: string) => Promise<boolean>
+  origins: (scope: string) => Promise<SkillOrigin[]>
+  markSeen: (userId: string, ids: string[]) => Promise<void>
+}
+
+const defaults: NoticeDeps = {
+  pending: (userId) =>
+    scopeUpdates()
+      .find({ userIds: userId, seenBy: { $ne: userId } })
+      .limit(100)
+      .toArray(),
+  member: async (userId, teamId) => (await getTeamMembership(userId, teamId)) !== null,
+  origins: listSkillOrigins,
+  markSeen: async (userId, ids) => {
+    await scopeUpdates().updateMany(
+      { _id: { $in: ids }, userIds: userId },
+      { $addToSet: { seenBy: userId } },
+    )
+  },
+}
+
+/** Skills of `update` still behind its latest commit: an update applied meanwhile clears them. */
+export function stillBehind(
+  update: Pick<ScopeUpdate, 'names' | 'latestCommit'>,
+  origins: SkillOrigin[],
+) {
+  return origins
+    .filter((o) => update.names.includes(o.name) && o.commitSha !== update.latestCommit)
+    .map((o) => o.name)
+    .sort((a, b) => a.localeCompare(b))
+}
+
+export async function unseenNotices(userId: string, deps: NoticeDeps = defaults) {
+  const notices = []
+
+  for (const update of await deps.pending(userId)) {
+    const pack = SKILL_PACK_SOURCES.find((source) => source.id === update.packId)
+
+    if (!pack || !(await deps.member(userId, update.teamId))) continue
+    const names = stillBehind(update, await deps.origins(update.scope))
+
+    if (names.length === 0) continue
+    notices.push({
+      id: update._id,
+      teamId: update.teamId,
+      packId: pack.id,
+      title: pack.title,
+      personal: update.scope.includes('/users/'),
+      latestCommit: update.latestCommit,
+      count: names.length,
+    })
+  }
+
+  return notices
+}
+
+export function createSkillPackNoticeRoutes(
+  enabled: () => boolean = skillPacksEnabled,
+  deps: NoticeDeps = defaults,
+) {
+  const app = new Hono<{ Variables: AuthVariables }>()
+
+  app.use('*', requireAuth, async (_c, next) => {
+    if (!enabled())
+      throw new AppError(404, 'mexerica_skill_packs_disabled', 'This server does not support this')
+    await next()
+  })
+
+  app.get('/notices', async (c) => c.json({ notices: await unseenNotices(c.get('userId'), deps) }))
+
+  app.post(
+    '/notices/seen',
+    zv('json', z.object({ ids: z.array(z.string().min(1).max(300)).min(1).max(100) })),
+    async (c) => {
+      await deps.markSeen(c.get('userId'), c.req.valid('json').ids)
+
+      return c.body(null, 204)
+    },
+  )
+
+  return app
+}

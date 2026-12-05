@@ -64,22 +64,22 @@ import { startDevBackendHealthProbe } from './main/dev-backend-health'
 import { isDev } from './main/env'
 import { prepareFirstLaunch } from './main/first-launch'
 import './main/account-leave'
+import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
+import { initBrowserSessions } from './main/browser-sessions'
+import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
 import { initLocalRuntime, stopLocalRuntime } from './main/local-runtime'
 import { resumeLocalSetupSync } from './main/local-setup-watch'
-import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
 import { installApplicationMenu } from './main/menu'
-import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
+import { installTray } from './main/mexerica/tray.ts'
 import { teardownOnQuit } from './main/quit-teardown'
 import { readPersistedThemeSource } from './main/theme'
 import { initAutoUpdaterEvents, startUpdatePolling, stopUpdatePolling } from './main/updater'
-import { initBrowserSessions } from './main/browser-sessions'
 import { initWindowChannels } from './main/window-channels'
-import { installTray } from './main/mexerica/tray.ts'
-import { messageQueueChannels } from './mexerica/message-queue'
 import { markAppQuitting } from './main/window-session'
 import { focusedAppWindow, restoreWindows, showMainWindow } from './main/windows'
-import * as podExec from './pod-exec'
+import { mexericaChannels, startSkillPackNotices } from './mexerica/main-channels'
 import * as plaudInstall from './plaud-install'
+import * as podExec from './pod-exec'
 import * as posthogInstall from './posthog-install'
 import * as sentryInstall from './sentry-install'
 import { resolveShellEnv } from './shell-env'
@@ -223,6 +223,7 @@ app
     nativeTheme.themeSource = readPersistedThemeSource()
     applyAppIcon(readAppIcon())
     void installTray(showMainWindow)
+    startSkillPackNotices()
     // When the OS appearance changes while themeSource follows it ('system'), the
     // renderer's own `matchMedia('prefers-color-scheme')` change event is
     // unreliable in Electron, so forward the native signal to every window. The
@@ -270,7 +271,7 @@ app.on('window-all-closed', () => {
 const channels = {
   ...k8sChannels,
   ...appChannels,
-  ...messageQueueChannels,
+  ...mexericaChannels,
   ...localTerminalChannels,
   ...teamChannels,
   ...accountsChannels,

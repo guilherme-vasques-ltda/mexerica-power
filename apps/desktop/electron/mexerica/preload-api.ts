@@ -6,6 +6,7 @@ import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
+import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 
 type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 
@@ -64,5 +65,31 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
+    mexericaSkillPackCapabilities: (teamId: string) =>
+      ipcRenderer.invoke('mexerica:skillPackCapabilities', teamId),
+    mexericaSkillPacks: (teamId: string, scope?: SkillPackScope) =>
+      ipcRenderer.invoke('mexerica:skillPacks', teamId, scope),
+    mexericaSkillPackPreview: (teamId: string, id: string, scope?: SkillPackScope) =>
+      ipcRenderer.invoke('mexerica:skillPackPreview', teamId, id, scope),
+    mexericaSkillPackInstall: (
+      teamId: string,
+      id: string,
+      input: { commitSha: string; names: string[] },
+      scope?: SkillPackScope,
+    ) => ipcRenderer.invoke('mexerica:skillPackInstall', teamId, id, input, scope),
+    mexericaSkillPackUpdates: (teamId: string, id: string, scope?: SkillPackScope) =>
+      ipcRenderer.invoke('mexerica:skillPackUpdates', teamId, id, scope),
+    mexericaSkillPackUpdate: (
+      teamId: string,
+      id: string,
+      input: { names: string[]; overwriteEdited: string[]; commits: Record<string, string> },
+      scope?: SkillPackScope,
+    ) => ipcRenderer.invoke('mexerica:skillPackUpdate', teamId, id, input, scope),
+    mexericaSkillPackRemove: (
+      teamId: string,
+      id: string,
+      names: string[] | undefined,
+      scope?: SkillPackScope,
+    ) => ipcRenderer.invoke('mexerica:skillPackRemove', teamId, id, names, scope),
   }
 }

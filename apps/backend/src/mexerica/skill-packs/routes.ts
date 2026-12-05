@@ -1,0 +1,152 @@
+// Skill pack routes, mounted at /teams/:teamId/mexerica-skill-packs and off
+// unless MEXERICA_SKILL_PACKS is set. The flag is announced on /capabilities: an
+// app asks before showing packs, and a server without them answers 404.
+import { Hono } from 'hono'
+import { z } from 'zod'
+
+import { personalSkillsScope, teamSkillsScope } from '@/lib/agent/skill-store/service'
+import { AppError } from '@/lib/errors'
+import { parseObjectId } from '@/lib/objectid'
+import { zv } from '@/lib/validate'
+import { requireTeamRole } from '@/middleware/auth'
+
+import { skillPacksEnabled } from './flag'
+import {
+  checkSkillPackUpdates,
+  defaultSkillPackDeps,
+  installSkillPack,
+  listSkillPacks,
+  previewSkillPack,
+  removeSkillPack,
+  updateSkillPack,
+} from './packs'
+
+import type { SkillPackDeps } from './packs'
+import type { NuphosTeamRole } from '@/lib/identity'
+import type { TeamAuthVariables } from '@/middleware/auth'
+import type { Context, MiddlewareHandler } from 'hono'
+
+type Variables = TeamAuthVariables & { requestId?: string }
+type PackContext = Context<{ Variables: Variables }>
+
+/** What this server supports, the key present only when on: an old app reads nothing. */
+export const skillPackCapabilities = (enabled: boolean) => (enabled ? { skillPacks: 1 } : {})
+
+const sha = z.string().regex(/^[0-9a-f]{40}$/)
+const names = z.array(z.string().trim().min(1).max(100)).min(1).max(50)
+const installSchema = z.object({ commitSha: sha, names })
+const updateSchema = z.object({
+  names,
+  overwriteEdited: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
+  /** The latest commit the person reviewed for each named skill. */
+  commits: z.record(sha),
+})
+const removeSchema = z.object({ names: names.optional() })
+
+function isPersonal(c: PackContext): boolean {
+  const scope = c.req.query('scope')
+
+  if (scope !== undefined && scope !== 'team' && scope !== 'personal')
+    throw new AppError(400, 'invalid_input', 'scope must be team or personal')
+
+  return scope === 'personal'
+}
+
+function scopeOf(c: PackContext): string {
+  const teamId = parseObjectId(c.get('teamId'), 'teamId').toHexString()
+
+  return isPersonal(c)
+    ? personalSkillsScope(teamId, parseObjectId(c.get('userId'), 'userId').toHexString())
+    : teamSkillsScope(teamId)
+}
+
+/** The same gates as team skills: team writes are role-gated, personal skills are the member's own. */
+function requireRole(...allowed: NuphosTeamRole[]): MiddlewareHandler<{ Variables: Variables }> {
+  const teamGate = requireTeamRole(...allowed)
+
+  return (c, next) => (isPersonal(c) ? next() : teamGate(c, next))
+}
+
+function mutationContext(c: PackContext) {
+  const requestId = c.get('requestId')
+
+  return {
+    mutationId: requestId,
+    actor: { userId: c.get('userId'), source: 'import' as const, requestId },
+  }
+}
+
+export function createSkillPackRoutes(
+  enabled: () => boolean = skillPacksEnabled,
+  deps: SkillPackDeps = defaultSkillPackDeps,
+) {
+  const app = new Hono<{ Variables: Variables }>()
+
+  app.get('/capabilities', (c) => c.json(skillPackCapabilities(enabled())))
+
+  app.use('*', async (c, next) => {
+    if (!enabled())
+      throw new AppError(404, 'mexerica_skill_packs_disabled', 'This server does not support this')
+    await next()
+  })
+
+  app.get('/', async (c) => c.json({ packs: await listSkillPacks(scopeOf(c), deps) }))
+
+  /** Downloads the pack at its latest commit; gated like a write, as GitHub previews are. */
+  app.post('/:id/preview', requireRole('ADMINISTRATOR', 'EDITOR'), async (c) =>
+    c.json(await previewSkillPack(scopeOf(c), c.req.param('id'), deps)),
+  )
+
+  app.post(
+    '/:id/install',
+    requireRole('ADMINISTRATOR', 'EDITOR'),
+    zv('json', installSchema),
+    async (c) => {
+      const installed = await installSkillPack(
+        scopeOf(c),
+        c.req.param('id'),
+        c.req.valid('json'),
+        mutationContext(c),
+        deps,
+      )
+
+      return c.json({ installed }, 201)
+    },
+  )
+
+  app.post('/:id/updates', requireRole('ADMINISTRATOR', 'EDITOR'), async (c) =>
+    c.json({ updates: await checkSkillPackUpdates(scopeOf(c), c.req.param('id'), deps) }),
+  )
+
+  app.post(
+    '/:id/update',
+    requireRole('ADMINISTRATOR', 'EDITOR'),
+    zv('json', updateSchema),
+    async (c) => {
+      const updated = await updateSkillPack(
+        scopeOf(c),
+        c.req.param('id'),
+        c.req.valid('json'),
+        mutationContext(c),
+        deps,
+      )
+
+      return c.json({ updated })
+    },
+  )
+
+  /** Deleting team skills is for administrators, as on the Skills page. */
+  app.post('/:id/remove', requireRole('ADMINISTRATOR'), zv('json', removeSchema), async (c) =>
+    c.json(
+      await removeSkillPack(
+        scopeOf(c),
+        c.req.param('id'),
+        c.req.valid('json'),
+        mutationContext(c),
+        deps,
+      ),
+    ),
+  )
+
+  return app
+}

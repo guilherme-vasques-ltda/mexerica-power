@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // MUST be the first import: bootstrap.ts awaits telemetry setup at module
 // evaluation, before AWS / GCP / AI SDK imports can capture an unpatched fetch
 // and before any module caches a metric instrument from the no-op meter. It is
@@ -9,13 +10,13 @@ import { config } from '@/config'
 import { app, websocket } from '@/index-app'
 import { startBotImportCleanup } from '@/lib/agent/bot-import/cleanup'
 import { wakeOnRuntime } from '@/lib/agent/channel-missed-posts'
-import { startFreeBoxSweep } from '@/lib/agent/devices/box-free-sweep'
-import { startBoxUpdateSweep } from '@/lib/agent/devices/box-update-sweep'
-import { closeTunnelsForRestart } from '@/lib/agent/devices/local-runtime/holder'
 import {
   conversationAutoArchive,
   restoreStrandedBotChats,
 } from '@/lib/agent/conversation-auto-archive'
+import { startFreeBoxSweep } from '@/lib/agent/devices/box-free-sweep'
+import { startBoxUpdateSweep } from '@/lib/agent/devices/box-update-sweep'
+import { closeTunnelsForRestart } from '@/lib/agent/devices/local-runtime/holder'
 import { assertRegistryInvariants } from '@/lib/agent/memory-slots'
 import {
   initMemoryRetentionRollup,
@@ -24,10 +25,10 @@ import {
 import { cancelOpenAgentPlans } from '@/lib/agent/plans'
 import { drainAgentProducers, stopHttpWithDeadline } from '@/lib/agent/producer-drain'
 import { startQueuedTurn } from '@/lib/agent/queued-turn'
+import { startReminderSweeper } from '@/lib/agent/reminder-delivery'
 import { flushGuardWrites } from '@/lib/agent/run-store'
 import { installQueuedTurnStarter } from '@/lib/agent/session-released'
 import { initStuckTurnProbe, shutdownStuckTurnProbe } from '@/lib/agent/stuck-turn-probe'
-import { startReminderSweeper } from '@/lib/agent/reminder-delivery'
 import { flushTraceWrites, setupTraceIndexes } from '@/lib/agent/trace-store/store'
 import { initTriggerScheduler } from '@/lib/agent/trigger-scheduler'
 import { quiesceAgentWorkers, closeAgentWorkerQueues } from '@/lib/agent/worker-shutdown'
@@ -58,6 +59,8 @@ import { shutdownPostHog } from '@/lib/posthog'
 import { closeRedis } from '@/lib/redis'
 import { startHealthTelemetry } from '@/lib/telemetry/report'
 import { startWebhookDelivery } from '@/lib/webhooks/deliver'
+import { skillPacksEnabled } from '@/mexerica/skill-packs/flag'
+import { startSkillPackWatch } from '@/mexerica/skill-packs/watch'
 import {
   setupIndexes,
   tolerateIndexConflict,
@@ -148,6 +151,7 @@ const stopFreeBoxSweep = startFreeBoxSweep()
 const stopBoxUpdateSweep = startBoxUpdateSweep()
 const stopWebhookDelivery = startWebhookDelivery()
 const stopRuntimeHandoffAdoption = startRuntimeHandoffAdoption()
+const stopSkillPackWatch = startSkillPackWatch(skillPacksEnabled)
 
 if (await initDiscordGateway()) logEvent('info', 'backend.discord_gateway.ready')
 startHealthTelemetry()
@@ -232,6 +236,7 @@ async function shutdown(sig: string) {
   stopFreeBoxSweep()
   stopBoxUpdateSweep()
   stopWebhookDelivery()
+  stopSkillPackWatch()
   const workersStopped = Promise.allSettled([quiesceAgentWorkers(), shutdownJournalSealer()])
 
   // Let k8s see /health/ready return 503 and deregister this pod first.
