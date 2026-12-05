@@ -21,11 +21,7 @@ const fakes = ORIGIN_DOMAINS.map((domain) =>
       })
     : domain.name === 'team-boxes'
       ? boxesDomain(
-          async (userId, deviceId) => {
-            await col('agent_devices').deleteOne({ userId, deviceId })
-
-            return boxKilled
-          },
+          async () => true,
           async () => true,
           async () => boxKilled,
         )

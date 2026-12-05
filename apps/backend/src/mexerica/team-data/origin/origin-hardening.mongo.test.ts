@@ -67,7 +67,7 @@ if (process.env.TEST_MONGODB_URI) {
       const keys: string[] = []
       let confirm = false
       const boxes = boxesDomain(
-        async () => false,
+        async () => true,
         async (hash) => {
           keys.push(hash)
 

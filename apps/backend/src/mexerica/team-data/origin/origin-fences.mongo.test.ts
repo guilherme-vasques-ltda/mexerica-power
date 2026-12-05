@@ -87,7 +87,7 @@ if (process.env.TEST_MONGODB_URI) {
       const { owner, hex, id } = await teamJob()
       const killed: string[] = []
       const boxes = boxesDomain(
-        async () => false,
+        async () => true,
         async () => true,
         async (kept: BoxDeparture) => {
           killed.push(kept.deviceId)

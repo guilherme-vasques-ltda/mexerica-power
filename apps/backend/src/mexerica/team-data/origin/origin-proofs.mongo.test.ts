@@ -71,6 +71,12 @@ function racing(write: () => Promise<unknown>) {
     seen.during = seen.after
     await runSteps([{ collection: SCRATCH, filter: { id: target.id } }], session)
   }
+  // Outside any batch: the next step's check runs only once the write landed, whatever its timing.
+  second.stale = async () => {
+    await seen.done
+
+    return false
+  }
 
   return { seen, domains: [first, second] }
 }
@@ -112,6 +118,26 @@ if (process.env.TEST_MONGODB_URI) {
       expect(Object.keys((await col('teams').findOne({ _id: team }))!)).not.toContain(
         'mexericaErasureFence',
       )
+    })
+
+    test('a batch that finds its generation gone ends the job as superseded at once', async () => {
+      const { team, id } = await teamJob()
+      const restoring = stepsDomain('restoring', 'team', [], () => [], {
+        // Committed with this batch, so the next batch of the same step is the first to see it.
+        block: async (_target, _manifest, session) => {
+          await col('teams').updateOne({ _id: team }, { $unset: { deletedAt: '' } }, { session })
+        },
+      })
+      const blocked: string[] = []
+      const next = stepsDomain('next', 'team', [], () => [], {
+        block: async (target) => {
+          blocked.push(target.id)
+        },
+      })
+
+      expect((await runJob(id, plan([restoring, next]), NOW)).state).toBe('superseded')
+      expect(blocked).toEqual([])
+      expect((await jobs().findOne({ _id: id }))?.state).toBe('superseded')
     })
 
     test('a request made again during the second batch waits for it, and shows no fence', async () => {

@@ -1,8 +1,10 @@
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same replica set.
-// A key given while a Box is killed is never lost, and a team the person no longer has is not
-// this account's to revoke (MEP-183).
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+// A Box leaves under the fence, a key given or owed afterwards is revoked, the tunnel close is
+// repeated, and a team the person no longer has is not this account's to revoke (MEP-183).
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 
+import { config } from '@/config'
+import { giveBoxOpenRouterKey } from '@/lib/agent/devices/box-openrouter'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { accountTeams } from './account-teams'
@@ -10,9 +12,31 @@ import { runJob } from './executor'
 import { DAY, NOW, ago, col, count, ids, reset, seedTeam, seedUser } from './fixtures'
 import { boxesDomain } from './machines'
 import { accountParent, teamParent } from './parents'
+import { stepsDomain } from './steps'
 import { ensureJob, jobId, jobs } from './store'
 
+import type { Domain, Parent } from './types'
+
+const savedFetch = globalThis.fetch
+const plan = (domains: Domain[], parent: Parent = teamParent) => ({ domains, parent, pending: [] })
+const teamBoxesFake = () =>
+  boxesDomain(
+    async () => true,
+    async () => true,
+    async () => true,
+  )
+
+async function teamJob() {
+  const owner = ids()
+  const team = await seedTeam(owner.oid, ago(40))
+
+  await ensureJob('team', team.toHexString(), ago(40), NOW)
+
+  return { owner, team, hex: team.toHexString(), id: jobId('team', team.toHexString(), ago(40)) }
+}
+
 const COLLECTIONS = [
+  'mexerica_box_orphan_keys',
   'mexerica_box_departures',
   'mexerica_composio_connections',
   'mexerica_composio_connection_pending',
@@ -28,49 +52,44 @@ if (process.env.TEST_MONGODB_URI) {
       await reset()
       for (const name of COLLECTIONS) await col(name).deleteMany({})
     })
+    afterEach(() => {
+      globalThis.fetch = savedFetch
+      delete config.box.openRouterManagementKey
+    })
     afterAll(async () => {
       await closeDb()
     })
 
-    test('a key given to a Box while it is killed is revoked, by its giver or the erasure', async () => {
-      const owner = ids()
-      const team = await seedTeam(owner.oid, ago(40))
-      const hex = team.toHexString()
+    test('a key given once its Box left, and refused at OpenRouter, is still revoked', async () => {
+      const { owner, hex, id } = await teamJob()
       const device = { userId: owner.hex, deviceId: `b-${hex}` }
       const revoked = new Set<string>()
-      const given: string[] = []
+      const refusedDeletes: string[] = []
 
-      await ensureJob('team', hex, ago(40), NOW)
-      // As giveBoxOpenRouterKey does: the key lands on the Box's row, or is revoked when it is gone.
-      const give = async (hash: string) => {
-        given.push(hash)
-        const { matchedCount } = await col('agent_devices').updateOne(
-          { ...device, box: { $exists: true } },
-          { $set: { 'box.openRouterKeyHash': hash } },
-        )
+      config.box.openRouterManagementKey = 'mgmt'
+      // OpenRouter gives a key and refuses every revocation the giver asks for.
+      globalThis.fetch = Object.assign(
+        (input: string | URL | Request, init?: RequestInit) => {
+          if (init?.method === 'POST')
+            return Promise.resolve(Response.json({ key: 'sk-or', data: { hash: `h2-${hex}` } }))
+          refusedDeletes.push(input instanceof Request ? input.url : input.toString())
 
-        if (!matchedCount) revoked.add(hash)
-      }
-      const boxes = boxesDomain(
-        // As deleteBox does: the key is read, a key is given while the machine is killed, then
-        // the row goes and the key read first is revoked.
-        async (userId: string, deviceId: string) => {
-          const read = (await col('agent_devices').findOne({ userId, deviceId }))?.box as
-            { openRouterKeyHash?: string } | undefined
-
-          await give(`h3-${hex}`)
-          await col('agent_devices').deleteOne({ userId, deviceId })
-          if (read?.openRouterKeyHash) revoked.add(read.openRouterKeyHash)
-
-          return true
+          return Promise.resolve(new Response('', { status: 500 }))
         },
+        { preconnect: savedFetch.preconnect },
+      )
+      const boxes = boxesDomain(
+        async () => true,
         async (hash: string) => {
           revoked.add(hash)
 
           return true
         },
+        // The Box is given its key while the provider kills it.
         async () => {
-          await give(`h2-${hex}`)
+          await giveBoxOpenRouterKey(device.userId, device.deviceId, hex, () =>
+            Promise.reject(new Error('unreachable')),
+          ).catch(() => undefined)
 
           return true
         },
@@ -80,16 +99,83 @@ if (process.env.TEST_MONGODB_URI) {
         ...device,
         box: { provider: 'instabox', teamId: hex, openRouterKeyHash: `h1-${hex}` },
       })
-      const outcome = await runJob(
-        jobId('team', hex, ago(40)),
-        { domains: [boxes], parent: teamParent, pending: [] },
-        NOW,
+      expect((await runJob(id, plan([boxes]), NOW)).state).toBe('done')
+      expect(refusedDeletes).toHaveLength(1)
+      expect([...revoked].sort((a, b) => a.localeCompare(b))).toEqual([`h1-${hex}`, `h2-${hex}`])
+      expect(await count('mexerica_box_orphan_keys')).toBe(0)
+      expect(await count('agent_devices', device)).toBe(0)
+    })
+
+    test('a key owed stays until OpenRouter confirms its revocation', async () => {
+      const { owner, hex, id } = await teamJob()
+
+      await col('mexerica_box_orphan_keys').insertOne({
+        _id: `h-${hex}` as never,
+        teamId: hex,
+        userId: owner.hex,
+        deviceId: `b-${hex}`,
+        recordedAt: NOW,
+      })
+      const refusing = boxesDomain(
+        async () => true,
+        async () => false,
+        async () => true,
       )
 
-      expect(outcome.state).toBe('done')
-      expect(given.length).toBeGreaterThan(0)
-      for (const hash of [`h1-${hex}`, ...given]) expect(revoked.has(hash)).toBe(true)
-      expect(await count('agent_devices', device)).toBe(0)
+      expect((await runJob(id, plan([refusing]), NOW)).reason).toBe('waiting_provider')
+      expect(await count('mexerica_box_orphan_keys', { teamId: hex })).toBe(1)
+    })
+
+    test("the Box's tunnel is closed again on a retry until the message goes out", async () => {
+      const { owner, hex, id } = await teamJob()
+      const closes: string[] = []
+      const boxes = boxesDomain(
+        async (_userId: string, deviceId: string) => {
+          closes.push(deviceId)
+
+          return closes.length > 1
+        },
+        async () => true,
+        async () => true,
+      )
+
+      await col('agent_devices').insertOne({
+        userId: owner.hex,
+        deviceId: `b-${hex}`,
+        box: { provider: 'instabox', teamId: hex },
+      })
+      expect((await runJob(id, plan([boxes]), NOW)).reason).toBe('waiting_provider')
+      expect((await runJob(id, plan([boxes]), NOW)).state).toBe('done')
+      expect(closes).toEqual([`b-${hex}`, `b-${hex}`])
+    })
+
+    test("a team restored before its Box's effect lost the row only under the fence", async () => {
+      const { owner, team, hex, id } = await teamJob()
+      const device = { userId: owner.hex, deviceId: `b-${hex}` }
+      let rowAtRestore = -1
+      const restorer = stepsDomain('restorer', 'team', [], () => [], {
+        effects: () => [
+          {
+            key: 'restore',
+            run: async () => {
+              rowAtRestore = await count('agent_devices', device)
+              await col('teams').updateOne({ _id: team }, { $unset: { deletedAt: '' } })
+
+              return true
+            },
+          },
+        ],
+      })
+
+      await col('agent_devices').insertOne({
+        ...device,
+        box: { provider: 'instabox', teamId: hex },
+      })
+      await runJob(id, plan([restorer, teamBoxesFake()]), NOW)
+      // The row went in the block, with the lease and the team still deleted; never after the restore.
+      expect(rowAtRestore).toBe(0)
+      expect(await count('mexerica_box_departures', { deviceId: device.deviceId })).toBe(1)
+      expect((await jobs().findOne({ _id: id }))?.state).toBe('superseded')
     })
 
     test("a team transferred before the block keeps its new owner's connections", async () => {

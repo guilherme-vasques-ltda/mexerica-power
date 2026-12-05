@@ -141,6 +141,9 @@ export async function holdJob(
   })
 }
 
+/** The job's generation no longer holds: a restore, a cancellation or a new request came first. */
+export class Superseded extends Error {}
+
 export class LostLease extends Error {
   constructor(id: string) {
     super(`Lost the lease on erasure job ${id}`)

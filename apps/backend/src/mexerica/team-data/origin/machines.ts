@@ -8,16 +8,13 @@ import { agentDevices } from '@/lib/agent/devices/store'
 import { revokePairedBinding } from '@/lib/claude-code-preview/runtime-pairing-client'
 import { invalidateRuntimeSecretCache } from '@/lib/claude-code-preview/runtime-registry-credentials'
 
-import { withTransaction } from '@/lib/db'
-
-import { boxDepartures, departureId, killDepartedBox } from './box-departures'
+import { boxDepartures, departureId, killDepartedBox, orphanKeys } from './box-departures'
 
 import { collection, countSteps, runSteps, sameId } from './steps'
 
 import type { Step } from './steps'
 import type { Domain, Manifest, Ref, Target } from './types'
 import type { ClaudeCodeRuntimeDoc } from '@/lib/claude-code-preview/runtime-registry'
-import type { AgentDevice } from '@/lib/agent/devices/store'
 
 const runtimes = () => collection('claude_code_runtimes')
 
@@ -108,11 +105,16 @@ const refKey = (userId: string, deviceId: string, keyHash?: string) =>
   `${departureId(userId, deviceId)}#${keyHash ?? ''}`
 
 const boxRefs = (manifest: Manifest) => manifest.refs?.boxes ?? []
+const orphanRefs = (manifest: Manifest) => (manifest.refs?.keys ?? []).map((ref) => ref.keyHash!)
 
-/** The Box's runtime tunnel closes, as deleting a Box closes it. */
-const closeHolder = async (userId: string, deviceId: string) => {
-  await tunnelBus().publish(holderChannel(userId, deviceId), JSON.stringify({ t: 'revoke' }))
-}
+/** The Box's runtime tunnel closes, as deleting a Box closes it; true once the message went out. */
+const closeHolder = (userId: string, deviceId: string) =>
+  tunnelBus()
+    .publish(holderChannel(userId, deviceId), JSON.stringify({ t: 'revoke' }))
+    .then(
+      () => true,
+      () => false,
+    )
 
 /**
  * The team's Boxes, found by `box.teamId`, never by the user who carries the transport: a Box of
@@ -121,7 +123,7 @@ const closeHolder = async (userId: string, deviceId: string) => {
  * own account as done, and reads the key before the kill, so it is not used here.
  */
 export const boxesDomain = (
-  close: (userId: string, deviceId: string) => Promise<unknown> = closeHolder,
+  close: (userId: string, deviceId: string) => Promise<boolean> = closeHolder,
   key = revokeOpenRouterKey,
   departed = killDepartedBox,
 ): Domain => ({
@@ -137,6 +139,9 @@ export const boxesDomain = (
     const gone = await boxDepartures()
       .find({ teamId: sameId(target.id) })
       .toArray()
+    const orphans = await orphanKeys()
+      .find({ teamId: sameId(target.id) }, { projection: { _id: 1 } })
+      .toArray()
     const refs = new Map<string, Ref>()
 
     for (const { userId, deviceId, box } of [...boxes, ...gone])
@@ -151,11 +156,34 @@ export const boxesDomain = (
       counts: {
         agent_devices: boxes.length,
         mexerica_box_departures: gone.length,
+        mexerica_box_orphan_keys: orphans.length,
         ...(await countSteps(usage(target))),
       },
-      refs: { boxes: [...refs.values()] },
+      refs: { boxes: [...refs.values()], keys: orphans.map((key) => ({ keyHash: key._id })) },
     }
   },
+  // With the lease and the parent's fence: the rows leave, each with the Box it carried kept in the
+  // same write. A key given afterwards finds no row and its giver revokes it, or keeps it owed.
+  block: async (target, manifest, session) => {
+    for (const { userId, deviceId } of boxRefs(manifest)) {
+      const left = await agentDevices().findOneAndDelete(
+        { userId: userId!, deviceId: deviceId!, ...teamBox(target) },
+        { session },
+      )
+
+      if (left?.box)
+        await boxDepartures().updateOne(
+          { _id: departureId(userId!, deviceId!) },
+          {
+            $set: { box: left.box, teamId: left.box.teamId },
+            $setOnInsert: { userId: userId!, deviceId: deviceId!, recordedAt: target.now },
+          },
+          { upsert: true, session },
+        )
+    }
+  },
+  // From the departure alone, each time until all is confirmed: the tunnel closes, the provider
+  // kills the machine, and the key the Box left with is revoked.
   effects: (target, manifest) => [
     ...new Map(
       boxRefs(manifest).map(({ userId, deviceId }) => [
@@ -163,31 +191,12 @@ export const boxesDomain = (
         {
           key: `box:${userId!}:${deviceId!}`,
           run: async () => {
-            const id = departureId(userId!, deviceId!)
-            let left: AgentDevice | null = null
-
-            // The row leaves before the provider is asked, with the Box it carried kept in one
-            // write: a key given meanwhile finds no row and its giver revokes it
-            // (giveBoxOpenRouterKey), and the departure holds the key the Box left with.
-            await withTransaction(async (session) => {
-              left = await agentDevices().findOneAndDelete(
-                { userId: userId!, deviceId: deviceId!, ...teamBox(target) },
-                { session },
-              )
-              if (left?.box)
-                await boxDepartures().updateOne(
-                  { _id: id },
-                  {
-                    $set: { box: left.box, teamId: left.box.teamId },
-                    $setOnInsert: { userId: userId!, deviceId: deviceId!, recordedAt: target.now },
-                  },
-                  { upsert: true, session },
-                )
+            const kept = await boxDepartures().findOne({
+              _id: departureId(userId!, deviceId!),
+              teamId: sameId(target.id),
             })
-            if (left) await close(userId!, deviceId!)
-            const kept = await boxDepartures().findOne({ _id: id, teamId: sameId(target.id) })
 
-            if (!kept || !(await departed(kept))) return false
+            if (!kept || !(await close(userId!, deviceId!)) || !(await departed(kept))) return false
             const keyHash = kept.box.openRouterKeyHash
 
             return !keyHash || key(keyHash)
@@ -195,9 +204,12 @@ export const boxesDomain = (
         },
       ]),
     ).values(),
-    ...[...new Set(boxRefs(manifest).flatMap((ref) => (ref.keyHash ? [ref.keyHash] : [])))].map(
-      (keyHash) => ({ key: `openrouter:${keyHash}`, run: () => key(keyHash) }),
-    ),
+    ...[
+      ...new Set([
+        ...boxRefs(manifest).flatMap((ref) => (ref.keyHash ? [ref.keyHash] : [])),
+        ...orphanRefs(manifest),
+      ]),
+    ].map((keyHash) => ({ key: `openrouter:${keyHash}`, run: () => key(keyHash) })),
   ],
   // A reference goes only as the manifest names it, key included: its kill and key are confirmed.
   // Any other, or a key the Box got since, is new.
@@ -210,6 +222,10 @@ export const boxesDomain = (
 
     if (named.length)
       await boxDepartures().deleteMany({ $or: named, teamId: sameId(target.id) }, { session })
+    await orphanKeys().deleteMany(
+      { _id: { $in: orphanRefs(manifest) }, teamId: sameId(target.id) },
+      { session },
+    )
   },
   stale: async (target, manifest) => {
     const known = new Set(
@@ -222,13 +238,21 @@ export const boxesDomain = (
       .find({ teamId: sameId(target.id) })
       .toArray()
 
-    return [...rows, ...kept]
-      .map((row) => refKey(row.userId, row.deviceId, row.box?.openRouterKeyHash))
-      .some((id) => !known.has(id))
+    const owed = new Set(orphanRefs(manifest))
+    const orphans = await orphanKeys()
+      .find({ teamId: sameId(target.id) }, { projection: { _id: 1 } })
+      .toArray()
+
+    return (
+      [...rows, ...kept]
+        .map((row) => refKey(row.userId, row.deviceId, row.box?.openRouterKeyHash))
+        .some((id) => !known.has(id)) || orphans.some((orphan) => !owed.has(orphan._id))
+    )
   },
   residue: async (target) => ({
     agent_devices: await agentDevices().countDocuments(teamBox(target)),
     mexerica_box_departures: await boxDepartures().countDocuments({ teamId: sameId(target.id) }),
+    mexerica_box_orphan_keys: await orphanKeys().countDocuments({ teamId: sameId(target.id) }),
     ...(await countSteps(usage(target))),
   }),
 })

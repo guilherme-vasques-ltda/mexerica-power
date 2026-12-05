@@ -8,6 +8,8 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
+import { keepOrphanKey } from '@/mexerica/team-data/origin/box-departures'
+
 import { QUICK_TIMEOUT_MS } from './box-instabox-client'
 import { agentDevices } from './store'
 
@@ -140,7 +142,8 @@ export async function giveBoxOpenRouterKey(
   )
 
   if (!matchedCount) {
-    await revokeOpenRouterKey(gift.hash)
+    if (!(await revokeOpenRouterKey(gift.hash)))
+      await keepOrphanKey(gift.hash, teamId, userId, deviceId)
     throw new AppError(409, 'box_gone', 'The computer was deleted while it was being created')
   }
   await connect()

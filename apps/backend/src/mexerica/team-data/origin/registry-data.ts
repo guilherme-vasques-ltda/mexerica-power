@@ -25,4 +25,12 @@ export const ORIGIN_TEAM_DATA: TeamDataEntry[] = [
     keptBecause:
       "It goes in the team's erasure, once the provider confirmed the kill and the key's revocation",
   },
+  {
+    collection: 'mexerica_box_orphan_keys',
+    holds:
+      'The hash of an OpenRouter key given to a Box deleted meanwhile, whose revocation failed, with its team, owner and device',
+    exported: false,
+    why: 'Work in progress of the source server',
+    keptBecause: "It goes in the team's erasure, once OpenRouter confirmed the revocation",
+  },
 ]

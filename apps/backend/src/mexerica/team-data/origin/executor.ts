@@ -7,6 +7,7 @@ import { logError } from '@/lib/observability'
 
 import {
   LostLease,
+  Superseded,
   ackEffect,
   advance,
   claimJob,
@@ -91,11 +92,10 @@ function destroy(job: Job, token: string, plan: Plan, target: Target) {
         session,
       )
 
-      const fenced =
-        check === 'ok' &&
-        (await plan.parent.fence(target, job.generation, Boolean(job.parentsDone), session))
-
-      if (!fenced) throw new Error(`The job's generation no longer holds: ${check}`)
+      if (check === 'superseded') throw new Superseded()
+      if (check !== 'ok') throw new Error(`The job's parent is not ready: ${check}`)
+      if (!(await plan.parent.fence(target, job.generation, Boolean(job.parentsDone), session)))
+        throw new Superseded()
       await body(session)
     })
 }
@@ -270,6 +270,11 @@ export async function runJob(id: string, plan: Plan, now: Date): Promise<Outcome
       const outcome = await step(job, token, plan, target).catch(
         async (error: unknown): Promise<Outcome> => {
           if (error instanceof LostLease) throw error
+          if (error instanceof Superseded) {
+            await advance(job._id, token, job.state, 'superseded')
+
+            return { state: 'superseded' }
+          }
           logError('mexerica.origin_erasure.step_failed', error, { state: job.state })
 
           return { state: 'held', reason: 'retry' }
