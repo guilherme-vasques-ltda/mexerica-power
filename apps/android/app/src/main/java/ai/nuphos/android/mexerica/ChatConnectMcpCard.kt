@@ -55,7 +55,7 @@ internal fun ChatConnectMcpCard(question: BotQuestion, gate: ChatConnectGate, ap
     val reader = thisBot ?: bots.firstOrNull()?.id
     var draft by remember { mutableStateOf<McpServerDraft?>(null) }
     val servers by produceState<List<McpServer>>(emptyList(), teamId, isAdmin) {
-        if (isAdmin) value = runCatching { api.mcpServers(teamId) }.getOrDefault(emptyList())
+        value = runCatching { ChatConnectMcp.servers(api, teamId, isAdmin) }.getOrDefault(emptyList())
     }
 
     fun take(choice: ChatConnectMcp.Choice) {

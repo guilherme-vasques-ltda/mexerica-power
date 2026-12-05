@@ -46,6 +46,10 @@ object ChatConnectMcp {
         data object Blocked : Choice
     }
 
+    /** The team's servers to pick from; only an administrator may read them, so anyone else asks nothing. */
+    suspend fun servers(api: ChatConnectApi, teamId: String, isAdmin: Boolean): List<McpServer> =
+        if (isAdmin) api.mcpServers(teamId) else emptyList()
+
     /** Reads [reader]'s permissions (this chat's Bot, or the first one) for the row that is this server. */
     suspend fun choose(api: ChatConnectApi, teamId: String, server: McpServer, reader: String?): Choice {
         reader ?: return Choice.Chosen(McpChosen(server, "mcp:${server.id}", unclassified = false))
