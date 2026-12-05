@@ -1119,6 +1119,12 @@ apps/desktop/electron/mexerica/. Inherited files modified for them:
 - apps/desktop/src/views/SettingsPage.tsx
 - apps/desktop/src/views/settings/SettingsSectionBody.tsx
 
+Modified paths for Mexerica's own data in the team ZIP checklist and in team
+and account deletion:
+
+- apps/backend/src/lib/team-migration/export.ts
+- apps/desktop/src/views/settings/ImportTeamButton.tsx
+
 Inherited files modified for WhatsApp by bot (off unless MEXERICA_WHATSAPP is
 true; the backend package files cannot carry a notice):
 
