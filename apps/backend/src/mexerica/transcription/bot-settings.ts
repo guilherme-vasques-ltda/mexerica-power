@@ -77,13 +77,14 @@ export async function unconfirmBot(botId: string): Promise<void> {
 }
 
 /**
- * Forgets the bridge's confirmation for every bot of this owner that has a choice: whether media
- * may be kept depends on their key, so the sweep sends each choice again after it changes.
+ * Raises the revision of every bot of this owner that has a choice: whether media may be kept
+ * depends on their key, so the sweep sends each choice again, and the bridge refuses any sync
+ * that read the key before it changed.
  */
 export async function unconfirmOwnerBots(ownerId: string): Promise<void> {
   await whatsappNumberCollection().updateMany(
     { ownerId, ...ACTIVE, transcriptionRev: { $gt: 0 } },
-    { $set: { transcriptionSynced: -1 } },
+    { $inc: { transcriptionRev: 1 } },
   )
 }
 

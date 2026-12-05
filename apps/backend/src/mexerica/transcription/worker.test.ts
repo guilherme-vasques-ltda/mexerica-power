@@ -411,6 +411,21 @@ describe('the transcription worker', () => {
     expect(gone.finished).toEqual(['job-1'])
     expect(gone.provider).toEqual([])
   })
+  test('a cancelled record ends as off even with its kind on again, and sends nothing', async () => {
+    for (const step of ['queued', 'uploaded', 'transcribing'] as const) {
+      const h = harness({ answers: [UPLOAD, DONE('x')] })
+
+      await workJob(
+        h.deps,
+        job({ step, cancelled: true, uploadKey: 'in/abc', transcriptId: 't-1', keyRevision: 'r1' }),
+      )
+      expect(h.provider).toEqual([])
+      expect(h.bridgeCalls).toEqual([])
+      expect(h.writes).toEqual([{ state: 'off' }])
+      expect(h.finished).toEqual(['job-1'])
+    }
+  })
+
   test('a result saved before a crash is written on the next run, without asking the provider', async () => {
     const result = { state: 'done' as const, language: 'pt', text: 'salvo' }
     const saved = job({ step: 'writing', result: sealJobResult(keys, 'job-1', result) })

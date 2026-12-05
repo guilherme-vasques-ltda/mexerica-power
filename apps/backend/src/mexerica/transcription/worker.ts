@@ -107,6 +107,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
 
       return await write(openJobResult(deps.keys(), job) ?? { state: 'failed' })
     }
+    if (job.cancelled) return await end('off')
     const first = await allowed(deps, job, opened)
 
     if (!first.ok) return await end(first.state)
@@ -189,10 +190,10 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
 /** Polls the queue every few seconds, at most two records at once; returns its stop. */
 export function startTranscriptionWorker(deps: WorkerDeps): () => void {
   const state = { running: 0, stopped: false }
-  const tick = async () => {
+  const tick = async (onlyCancelled: boolean) => {
     while (!state.stopped && state.running < PARALLEL) {
       const job = await deps.queue
-        .claim((deps.now ?? (() => new Date()))(), LEASE_MS)
+        .claim((deps.now ?? (() => new Date()))(), LEASE_MS, { onlyCancelled })
         .catch(() => null)
 
       if (!job) return
@@ -207,8 +208,8 @@ export function startTranscriptionWorker(deps: WorkerDeps): () => void {
   const timer = setInterval(() => {
     const settings = deps.settings()
 
-    // Without upload hosts nothing can be sent: records wait instead of ending as off.
-    if (settings.enabled && settings.uploadHosts.length > 0) void tick()
+    // Without upload hosts nothing can be sent: records wait, and only cancelled ones end.
+    if (settings.enabled) void tick(settings.uploadHosts.length === 0)
   }, TICK_MS)
 
   timer.unref?.()

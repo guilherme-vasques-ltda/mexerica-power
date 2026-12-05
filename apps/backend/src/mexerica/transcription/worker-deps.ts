@@ -18,7 +18,7 @@ import type { WhatsappNumber } from '@/mexerica/whatsapp/numbers'
 import type { SessionSealKeys } from '@/mexerica/whatsapp/session-crypto'
 
 export type JobQueue = {
-  claim(now: Date, leaseMs: number): Promise<TranscriptionJob | null>
+  claim: typeof claimJob
   checkpoint: typeof checkpointJob
   release: typeof releaseJob
   finish: typeof finishJob

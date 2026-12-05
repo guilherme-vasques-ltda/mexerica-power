@@ -224,6 +224,15 @@ describe('which media the bridge may keep', () => {
     expect(await syncBotMedia(server(1, true), shared, 'bot_1')).toEqual(['audio'])
     expect(held).toEqual({ types: [], rev: 2 })
     expect(synced).toEqual([2, 2])
+    // A sync that read the key before it was removed lands after the revocation: refused.
+    const keyed = (rev: number, key: boolean) => ({
+      ...server(rev, true),
+      hasKey: () => Promise.resolve(key),
+    })
+
+    expect(await syncBotMedia(keyed(4, false), shared, 'bot_1')).toEqual([])
+    await syncBotMedia(keyed(3, true), shared, 'bot_1')
+    expect(held).toEqual({ types: [], rev: 4 })
     const outdated = { ...shared, request: () => Promise.resolve({ types: [] }) }
 
     await expect(syncBotMedia(server(3, true), outdated, 'bot_1')).rejects.toMatchObject({

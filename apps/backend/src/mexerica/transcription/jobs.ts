@@ -40,6 +40,8 @@ export type TranscriptionJob = {
   transcriptId?: string
   /** The revision of the owner's key that started the upload; the record goes on only with it. */
   keyRevision?: string
+  /** Set when its kind was turned off: the record only ends, as `off`, and sends nothing more. */
+  cancelled?: true
   result?: SealedValue
   attempts: number
   nextAt: Date
@@ -132,11 +134,16 @@ export function openJob(
  * Takes the next due record for `leaseMs` under a lease id of its own, so a worker that comes
  * back late after another took the record over can no longer touch it.
  */
-export async function claimJob(now: Date, leaseMs: number): Promise<TranscriptionJob | null> {
+export async function claimJob(
+  now: Date,
+  leaseMs: number,
+  options: { onlyCancelled?: boolean } = {},
+): Promise<TranscriptionJob | null> {
   await ensureJobIndexes()
 
   return transcriptionJobs().findOneAndUpdate(
     {
+      ...(options.onlyCancelled ? { cancelled: true as const } : {}),
       nextAt: { $lte: now },
       expiresAt: { $gt: now },
       $or: [{ leaseUntil: { $exists: false } }, { leaseUntil: { $lte: now } }],
@@ -182,10 +189,17 @@ export function openJobResult(keys: SessionSealKeys, job: TranscriptionJob): Job
 }
 
 /** Only the holder of the lease, before it ends. */
-const held = (job: TranscriptionJob, now: Date) => ({
+/**
+ * Only the holder of the lease, before it ends. Once a record is cancelled, it may only save its
+ * result or give the lease back: no step that sends anything can be saved.
+ */
+const held = (job: TranscriptionJob, now: Date, change: JobChange = {}) => ({
   _id: job._id,
   leaseBy: job.leaseBy,
   leaseUntil: { $gt: now },
+  ...(change.step === 'writing' || Object.keys(change).length === 0
+    ? {}
+    : { cancelled: { $ne: true as const } }),
 })
 
 /** Saves a step before the work it names begins, keeping the lease; false once it is lost. */
@@ -194,7 +208,9 @@ export async function checkpointJob(
   change: JobChange,
   now: Date,
 ): Promise<boolean> {
-  const { matchedCount } = await transcriptionJobs().updateOne(held(job, now), { $set: change })
+  const { matchedCount } = await transcriptionJobs().updateOne(held(job, now, change), {
+    $set: change,
+  })
 
   return matchedCount > 0
 }
@@ -206,7 +222,7 @@ export async function releaseJob(
   nextAt: Date,
   now: Date,
 ): Promise<boolean> {
-  const { matchedCount } = await transcriptionJobs().updateOne(held(job, now), {
+  const { matchedCount } = await transcriptionJobs().updateOne(held(job, now, change), {
     $set: { ...change, nextAt },
     $unset: { leaseBy: '', leaseUntil: '' },
   })
@@ -225,13 +241,13 @@ export async function finishJob(job: TranscriptionJob, now: Date): Promise<boole
 }
 
 /**
- * Makes a bot's records of the kinds turned off due now, so the worker ends each one at once: its
- * check finds the kind off, nothing more is sent, and the message reads `off` instead of staying
- * `pending`. A record mid-step stops at its next check, before anything else leaves.
+ * Cancels a bot's records of the kinds turned off and makes them due now. Turning the kind back on
+ * does not revive them: the worker ends each one as `off`, even with no upload host, and a record
+ * mid-step can no longer save a step that sends anything.
  */
 export async function endBotJobs(botId: string, types: readonly TranscriptionMedia[]) {
   await transcriptionJobs().updateMany(
     { botId, type: { $in: [...types] } },
-    { $set: { nextAt: new Date(0) } },
+    { $set: { cancelled: true, nextAt: new Date(0) } },
   )
 }

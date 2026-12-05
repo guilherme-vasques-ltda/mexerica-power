@@ -118,10 +118,15 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
     await enqueueJob(keys, newJob(), later)
     await enqueueJob(keys, newJob({ type: 'video' }), later)
     await endBotJobs(bot, ['video'])
-    const due = await claimJob(now, 60_000)
+    // Even with no upload host, the cancelled record is taken, to end it.
+    const due = await claimJob(now, 60_000, { onlyCancelled: true })
 
-    expect(due?.type).toBe('video')
+    expect(due).toMatchObject({ type: 'video', cancelled: true })
     expect(await claimJob(now, 60_000)).toBeNull()
+    // Cancelled: no step that sends anything can be saved, only the result.
+    expect(await checkpointJob(due!, { step: 'uploading', uploadKey: 'in/x' }, now)).toBe(false)
+    expect(await checkpointJob(due!, { step: 'writing' }, now)).toBe(true)
+    expect(await finishJob(due!, now)).toBe(true)
     await transcriptionJobs().deleteMany({ botId: bot })
   })
 
@@ -245,6 +250,10 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
     expect(await unsyncedBots()).not.toContain(bot)
     // A key saved or removed sends every chosen bot of the owner again.
     await unconfirmOwnerBots('owner_1')
+    expect(await unsyncedBots()).toContain(bot)
+    // A new revision: a sync that read the old key can no longer be confirmed.
+    expect(await botChoice(bot)).toMatchObject({ rev: 3 })
+    await markSynced(bot, 2)
     expect(await unsyncedBots()).toContain(bot)
   })
 })
