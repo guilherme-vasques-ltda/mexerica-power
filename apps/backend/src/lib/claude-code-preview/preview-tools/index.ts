@@ -16,6 +16,7 @@ import { createChartTool } from '@/lib/agent/tools-skilled/chart-tool'
 import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { brandModules } from '@/mexerica/model-brand'
+import { withReactionTools } from '@/mexerica/reactions/tools'
 
 import { publishPreviewFrame } from '../run-frame-bridge'
 
@@ -25,6 +26,7 @@ import { boxToolModule } from './boxes'
 import { connectorToolModule } from './connectors'
 import { decisionToolModule } from './decisions'
 import { channelToolModule } from './channels'
+import { reactionToolModule } from './reactions'
 import { meetingToolModule } from './meetings'
 import { kubeconfigToolModule } from './kubeconfig'
 import { localBrowserToolModule } from './local-browser'
@@ -178,6 +180,7 @@ const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(sessionResourceToolModule()),
   () => Promise.resolve(threadToolModule()),
   () => Promise.resolve(channelToolModule()),
+  () => Promise.resolve(reactionToolModule()),
   () => Promise.resolve(meetingToolModule()),
   (ctx) => Promise.resolve(connectorToolModule(ctx)),
   (ctx) => Promise.resolve(boxToolModule(ctx)),
@@ -213,7 +216,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
       ...Object.values(sets)
         .filter((tools) => Object.keys(tools).length > 0)
         .map((tools) => toolModuleFromAiSdkTools(tools)),
-      ...extras,
+      ...(await withReactionTools(extras, ctx)),
     ]),
     ctx.agentRuntime,
   )
