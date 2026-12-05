@@ -9,24 +9,27 @@ import { test } from 'node:test'
 
 import { runShim } from '../image/acp-shim.mjs'
 
-// Grok stand-in: answers session/new at once and reports its MCP servers connected
-// MCP_DELAY ms later (never, when it is unset); a prompt answers with how long after
-// the session opened it arrived.
+// Grok stand-in: answers session/new, load and resume at once and reports the session's MCP
+// servers connected MCP_DELAY ms later (never, when it is unset). A prompt answers with how
+// long after the session last opened it arrived and the texts of every prompt so far.
 const FAKE_GROK = `
 const rl = require('node:readline').createInterface({ input: process.stdin })
 const out = (m) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\\n')
 let opened = 0
+const texts = []
 rl.on('line', (line) => {
   const m = JSON.parse(line)
   if (m.id === undefined) return
-  if (m.method === 'session/new') {
+  if (['session/new', 'session/load', 'session/resume'].includes(m.method)) {
     opened = Date.now()
     out({ id: m.id, result: { sessionId: 's1', configOptions: [] } })
     if (process.env.MCP_DELAY)
       setTimeout(() => out({ method: '_x.ai/mcp_initialized', params: { sessionId: 's1' } }), Number(process.env.MCP_DELAY))
     return
   }
-  out({ id: m.id, result: m.method === 'session/prompt' ? { stopReason: 'end_turn', after: Date.now() - opened } : {} })
+  if (m.method !== 'session/prompt') return out({ id: m.id, result: {} })
+  texts.push(m.params.prompt[0].text)
+  out({ id: m.id, result: { stopReason: 'end_turn', after: Date.now() - opened, texts: [...texts] } })
 })
 `
 
@@ -78,20 +81,32 @@ async function withGrok(mcpDelay, run, options = {}) {
 const servers = [{ type: 'http', name: 'tools', url: 'http://127.0.0.1:9/mcp', headers: [] }]
 const prompt = { sessionId: 's1', prompt: [{ type: 'text', text: 'hi' }] }
 
-test('the first Grok prompt waits until its MCP servers are connected', async () => {
+const say = (text) => ({ sessionId: 's1', prompt: [{ type: 'text', text }] })
+
+test('the first Grok prompts wait until its MCP servers are connected, in order', async () => {
   await withGrok('300', async ({ call }) => {
     await call('session/new', { cwd: '/workspace', mcpServers: servers })
     const [first, second] = await Promise.all([
-      call('session/prompt', prompt),
-      call('session/prompt', prompt),
+      call('session/prompt', say('one')),
+      call('session/prompt', say('two')),
     ])
-    assert(
-      first.result.after >= 300,
-      `prompt reached Grok ${first.result.after} ms after session/new`,
-    )
-    assert(second.result.after >= first.result.after)
-    const later = await call('session/prompt', prompt)
-    assert.equal(later.result.stopReason, 'end_turn')
+    // Released by Grok's notice, long before the 20 s fallback.
+    assert(first.result.after >= 300 && first.result.after < 2000, `after ${first.result.after} ms`)
+    assert.deepEqual(first.result.texts, ['one'])
+    assert.deepEqual(second.result.texts, ['one', 'two'])
+    const later = await call('session/prompt', say('three'))
+    assert.deepEqual(later.result.texts, ['one', 'two', 'three'])
+  })
+})
+
+test('a prompt waiting when its session is opened again is answered once the servers connect', async () => {
+  await withGrok('300', async ({ call }) => {
+    await call('session/new', { cwd: '/workspace', mcpServers: servers })
+    const waiting = call('session/prompt', say('one'))
+    await call('session/load', { sessionId: 's1', cwd: '/workspace', mcpServers: servers })
+    const reply = await waiting
+    assert(reply.result.after >= 300 && reply.result.after < 2000, `after ${reply.result.after} ms`)
+    assert.deepEqual(reply.result.texts, ['one'])
   })
 })
 

@@ -364,12 +364,12 @@ export function runShim({
   const activityVersion = new Map()
   const sessionDirectories = new Map()
   // The prompts of sessions whose MCP servers the agent is still connecting, and the sessions
-  // it reported settled.
+  // being opened that it already reported settled.
   const mcpWaiting = new Map()
   const mcpSettled = new Set()
-  const mcpReleased = (sessionId) => {
+  const mcpReleased = (sessionId, opened) => {
     const waiting = mcpWaiting.get(sessionId)
-    if (!waiting) return
+    if (!waiting || (opened && waiting !== opened)) return
     clearTimeout(waiting.timer)
     mcpWaiting.delete(sessionId)
     for (const prompt of waiting.prompts)
@@ -542,8 +542,9 @@ export function runShim({
     }
     const kind = message.params?.update?.sessionUpdate
     if (spec.mcpReady && message.method === spec.mcpReady && sessionId) {
-      mcpSettled.add(sessionId)
-      mcpReleased(sessionId)
+      if (mcpWaiting.has(sessionId)) mcpReleased(sessionId)
+      else if (opening.has(sessionId) || !sessionDirectories.has(sessionId))
+        mcpSettled.add(sessionId)
     }
     if (message.method && held.has(sessionId)) return void held.get(sessionId).push(message)
     trace('agent', message)
@@ -748,11 +749,15 @@ export function runShim({
       // A loaded or resumed session gets the current instructions too.
       const sessionId = reply.result?.sessionId ?? params.sessionId
       if (sessionId && typeof params.cwd === 'string') sessionDirectories.set(sessionId, params.cwd)
-      if (spec.mcpReady && params.mcpServers.length > 0 && !mcpSettled.has(sessionId))
-        mcpWaiting.set(sessionId, {
-          prompts: [],
-          timer: setTimeout(() => mcpReleased(sessionId), mcpReadyMs).unref?.(),
-        })
+      // A session opened again keeps the prompts still waiting for it, in order.
+      if (spec.mcpReady && params.mcpServers.length > 0 && !mcpSettled.delete(sessionId)) {
+        const waiting = mcpWaiting.get(sessionId)
+        clearTimeout(waiting?.timer)
+        const opened = { prompts: waiting?.prompts ?? [] }
+        opened.timer = setTimeout(() => mcpReleased(sessionId, opened), mcpReadyMs)
+        opened.timer.unref?.()
+        mcpWaiting.set(sessionId, opened)
+      } else mcpReleased(sessionId)
       if (text && !spec.instruct) pendingInstructions.set(sessionId, text)
       const agentApi = {
         setSessionConfigOption: (options) => request('session/set_config_option', options),
