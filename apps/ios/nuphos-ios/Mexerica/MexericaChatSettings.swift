@@ -36,7 +36,16 @@ enum MexericaChatSettings {
         }
     }
 
+    /// The cache key: the server and a hash of the account's sign-in, never the sign-in itself.
+    static func capabilitiesKey(server: String, account: String) -> String { server + "\n" + account }
+
     // MARK: - The card
+
+    /// Who a card is for: the server, the account (a hash of its sign-in, never the sign-in), the team,
+    /// the question and the proposal. Any other of them is another card, read again from the start.
+    static func identity(server: String, account: String, teamId: String, questionId: String, proposalId: String) -> String {
+        [server, account, teamId, questionId, proposalId].joined(separator: "\n")
+    }
 
     struct Card: Equatable, Sendable {
         let proposalId: String
@@ -65,9 +74,10 @@ enum MexericaChatSettings {
 
     /// A card waits for the server's answer instead of showing the plain question, whose words would
     /// answer it without changing anything; a server without the card gets the plain question.
-    static func display(_ card: Card?, sameTeam: Bool, announced: Int?) -> Display {
+    /// A card whose person left the team, or whose proposal is gone, hides its question too.
+    static func display(_ card: Card?, sameTeam: Bool, announced: Int?, gone: Bool = false) -> Display {
         guard let card else { return .plain }
-        guard sameTeam else { return .hidden }
+        guard sameTeam, !gone else { return .hidden }
         guard let announced else { return .loading }
         return ready(announced) ? .card(card) : .plain
     }
@@ -168,12 +178,33 @@ enum MexericaChatSettings {
     /// An answer the app cannot read.
     struct Unreadable: Error, Equatable, Sendable {}
 
+    /// How a status reads: only exactly 200 is an answer. A redirect is never followed, so it, like any
+    /// other success code, is an answer the app cannot read, never a refusal.
+    enum Answer: Equatable, Sendable {
+        case ok, refused, unreadable
+    }
+
+    static func answer(status: Int) -> Answer {
+        switch status {
+        case 200: .ok
+        case 400...599: .refused
+        default: .unreadable
+        }
+    }
+
+    /// A call stopped because the card closed or moved on: nothing to show, nothing to read again.
+    static func isCancellation(_ error: Error) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled
+    }
+
     enum DecideError: Equatable, Sendable {
         case signIn, notMember, notFound, decided, busy, notOpen, changed, expired, failed
+        /// No answer came back, or one the app cannot read: the change may have been made.
+        case uncertain
     }
 
     static func decideError(_ error: Error) -> DecideError {
-        guard let refusal = error as? Refusal else { return .failed }
+        guard let refusal = error as? Refusal else { return .uncertain }
         switch (refusal.status, refusal.code) {
         case (_, "session_required"): return .signIn
         case (_, "chat_settings_not_member"): return .notMember
@@ -183,6 +214,7 @@ enum MexericaChatSettings {
         case (_, "chat_settings_changed"): return .changed
         case (_, "chat_settings_expired"), (410, _): return .expired
         case (404, _): return .notFound
+        case (500..., _): return .uncertain
         default: return .failed
         }
     }
@@ -198,7 +230,32 @@ enum MexericaChatSettings {
         case .changed: String(localized: "This setting changed since it was proposed. Nothing changed.")
         case .expired: String(localized: "This proposal expired. Nothing changed.")
         case .failed: String(localized: "Couldn't save your decision.")
+        case .uncertain: String(localized: "We could not confirm what happened to this change.")
         }
+    }
+
+    /// What the card says after a decision that was not answered: nothing that contradicts what the
+    /// server now shows, and nothing once the question is gone.
+    static func notice(_ error: DecideError, _ reloaded: Content) -> String? {
+        if reloaded == .gone { return nil }
+        if case .proposal(let proposal) = reloaded, proposal.status != .open, error == .failed || error == .uncertain { return nil }
+        return message(error)
+    }
+
+    /// After an unanswered decision the buttons stay off until a later reading shows the proposal.
+    static func staysUncertain(_ error: DecideError, _ reloaded: Content) -> Bool {
+        guard error == .uncertain else { return false }
+        if case .proposal(let proposal) = reloaded { return proposal.status == .open }
+        return reloaded != .gone
+    }
+
+    /// How long the card waits before reading a running change again; nil once it has asked enough,
+    /// and the card offers Check again instead.
+    static let followLimit = 30
+
+    static func followDelay(_ attempt: Int) -> Duration? {
+        guard attempt >= 0, attempt < followLimit else { return nil }
+        return .seconds(attempt < 5 ? 2 : 5)
     }
 
     protocol Server {
@@ -213,13 +270,25 @@ enum MexericaChatSettings {
         case loading
         case proposal(Proposal)
         case failed
+        /// The person is no longer in the team, or the proposal is gone: the question is hidden.
+        case gone
     }
 
-    /// Reads the card's proposal. One written for another conversation is a failure, never a card.
-    static func load(server: Server, card: Card, sessionId: String) async -> Content {
-        guard let proposal = try? await server.proposal(card.proposalId), proposal.id == card.proposalId,
-              proposal.sessionId == sessionId else { return .failed }
-        return .proposal(proposal)
+    /// Reads the card's proposal. One written for another conversation is a failure, never a card. Nil
+    /// when the read was cancelled or the card's team or account changed, before or during it.
+    static func load(server: Server, card: Card, sessionId: String, valid: () -> Bool = { true }) async -> Content? {
+        guard valid(), !Task.isCancelled else { return nil }
+        let content: Content
+        do {
+            let proposal = try await server.proposal(card.proposalId)
+            content = proposal.id == card.proposalId && proposal.sessionId == sessionId ? .proposal(proposal) : .failed
+        } catch {
+            if isCancellation(error) { return nil }
+            let reason = decideError(error)
+            content = reason == .notMember || reason == .notFound ? .gone : .failed
+        }
+        guard valid(), !Task.isCancelled else { return nil }
+        return content
     }
 
     enum Decided: Equatable, Sendable {
@@ -227,20 +296,29 @@ enum MexericaChatSettings {
         case decided(Proposal)
         /// Refused: the message to show and the proposal as the server now has it.
         case refused(DecideError, Content)
+        /// The card closed, or its team or account changed: nothing is shown.
+        case cancelled
     }
 
     /// Sends the person's decision. Done is only ever the server's 200 with `done`; any error is told and
     /// the card is read again, as the server now has it.
-    static func decide(server: Server, proposal: Proposal, choice: Choice, sessionId: String, requestId: String) async -> Decided {
+    static func decide(server: Server, proposal: Proposal, choice: Choice, sessionId: String, requestId: String,
+                       valid: () -> Bool = { true }) async -> Decided {
+        guard valid(), !Task.isCancelled else { return .cancelled }
+        let reason: DecideError
         do {
             let next = try await server.decide(proposal.id, choice, sessionId: sessionId, requestId: requestId)
-            guard next.id == proposal.id, next.sessionId == proposal.sessionId else {
-                return .refused(.failed, await load(server: server, card: Card(proposalId: proposal.id), sessionId: sessionId))
-            }
-            return .decided(next)
+            guard !Task.isCancelled else { return .cancelled }
+            if next.id == proposal.id, next.sessionId == proposal.sessionId { return .decided(next) }
+            reason = .uncertain
         } catch {
-            return .refused(decideError(error), await load(server: server, card: Card(proposalId: proposal.id), sessionId: sessionId))
+            if isCancellation(error) { return .cancelled }
+            reason = decideError(error)
         }
+        guard let reloaded = await load(server: server, card: Card(proposalId: proposal.id), sessionId: sessionId, valid: valid) else {
+            return .cancelled
+        }
+        return .refused(reason, reason == .notMember ? .gone : reloaded)
     }
 
     // MARK: - Tools
@@ -254,6 +332,8 @@ enum MexericaChatSettings {
         default: nil
         }
     }
+
+    static func isSettingsTool(_ toolName: String) -> Bool { settingsTool(toolName) != nil }
 
     /// The settings tool a call is, whatever prefix or server title the runtime gives it; nil for any other.
     private static func settingsTool(_ toolName: String) -> String? {

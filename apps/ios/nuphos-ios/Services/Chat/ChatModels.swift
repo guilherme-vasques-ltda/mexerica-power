@@ -476,7 +476,7 @@ enum ChatPart: Equatable, Sendable {
         /// Shell-style tools (`bash`, `local_exec`, the Claude Code runtime's
         /// `Terminal`) — anything carrying a `command` string.
         var isCommandTool: Bool { input?["command"]?.stringValue != nil }
-        var command: String? { input?["command"]?.stringValue }
+        var command: String? { input?["command"]?.stringValue.flatMap { MexericaToolLabels.shownInput("command", $0, toolName: toolName) } }
 
         var isFinished: Bool {
             switch state {

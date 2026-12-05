@@ -38,6 +38,19 @@ enum MexericaToolLabels {
         return isInternal(toolName) ? String(localized: "\(label) failed") : PluginsCopy.errorMessage(errorText)
     }
 
+    /// A call's protocol state (`output-available` and the rest) in the app's language.
+    static func stateText(_ raw: String) -> String {
+        switch raw {
+        case "input-streaming": String(localized: "Preparing")
+        case "approval-requested": String(localized: "Waiting for approval")
+        case "approval-responded": String(localized: "Answered")
+        case "output-available": String(localized: "Done")
+        case "output-error": String(localized: "Failed")
+        case "output-denied": String(localized: "Denied")
+        default: String(localized: "Running")
+        }
+    }
+
     static func plain(_ tool: String) -> String {
         let words = tool.replacingOccurrences(of: "nuphos", with: "", options: .caseInsensitive)
             .replacingOccurrences(of: "[_-]+", with: " ", options: .regularExpression)

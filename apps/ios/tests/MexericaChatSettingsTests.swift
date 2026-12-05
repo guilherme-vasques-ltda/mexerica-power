@@ -29,6 +29,8 @@ private final class FakeServer: Settings.Server {
     var current: Result<Settings.Proposal, Error>
     var decision: Result<Settings.Proposal, Error>
     var calls: [String] = []
+    /// Runs as the server answers a call, as the card would see it change meanwhile.
+    var during: () -> Void = {}
 
     init(_ proposal: Settings.Proposal) {
         current = .success(proposal)
@@ -36,9 +38,10 @@ private final class FakeServer: Settings.Server {
     }
 
     func capabilities() async -> Int { calls.append("capabilities"); return announced }
-    func proposal(_ id: String) async throws -> Settings.Proposal { calls.append("GET \(id)"); return try current.get() }
+    func proposal(_ id: String) async throws -> Settings.Proposal { calls.append("GET \(id)"); during(); return try current.get() }
     func decide(_ id: String, _ choice: Settings.Choice, sessionId: String, requestId: String) async throws -> Settings.Proposal {
         calls.append("POST \(id)/\(choice.rawValue) \(sessionId) \(requestId)")
+        during()
         return try decision.get()
     }
 }
@@ -97,6 +100,8 @@ struct MexericaChatSettingsTests {
         check(Settings.display(card, sameTeam: true, announced: 1) == .card(card), "a server with the card draws it")
         check(Settings.display(card, sameTeam: false, announced: 1) == .hidden, "another team's card shows nothing")
         check(Settings.display(card, sameTeam: false, announced: nil) == .hidden, "another team's card reads nothing")
+        check(Settings.display(card, sameTeam: true, announced: 1, gone: true) == .hidden, "a gone card hides its question")
+        check(Settings.display(nil, sameTeam: true, announced: 1, gone: true) == .plain, "a plain question is never hidden")
         check(Settings.display(nil, sameTeam: false, announced: nil) == .plain, "another team's plain question stays as it is")
 
         // The proposal, read strictly.
@@ -169,7 +174,26 @@ struct MexericaChatSettingsTests {
         server.current = .failure(Settings.Unreadable())
         check(await Settings.load(server: server, card: card, sessionId: "chat-1") == .failed, "an invalid proposal fails")
         server.current = .failure(Settings.Refusal(status: 404, code: "not_found"))
-        check(await Settings.load(server: server, card: card, sessionId: "chat-1") == .failed, "a missing proposal fails")
+        check(await Settings.load(server: server, card: card, sessionId: "chat-1") == .gone, "a missing proposal hides the question")
+        server.current = .failure(Settings.Refusal(status: 403, code: "chat_settings_not_member"))
+        check(await Settings.load(server: server, card: card, sessionId: "chat-1") == .gone, "out of the team hides the question")
+        server.current = .failure(URLError(.notConnectedToInternet))
+        check(await Settings.load(server: server, card: card, sessionId: "chat-1") == .failed, "no connection is a failure to read")
+
+        // Cancellation and context: a cancelled read shows nothing, and nothing is asked once the
+        // card's team, account or proposal changed, before or during the call.
+        server.current = .failure(CancellationError())
+        check(await Settings.load(server: server, card: card, sessionId: "chat-1") == nil, "a cancelled read is not a failure")
+        server.current = .failure(URLError(.cancelled))
+        check(await Settings.load(server: server, card: card, sessionId: "chat-1") == nil, "a cancelled request is not a failure")
+        server.current = .success(open)
+        server.calls = []
+        check(await Settings.load(server: server, card: card, sessionId: "chat-1", valid: { false }) == nil, "another context reads nothing")
+        check(server.calls.isEmpty, "not even one call")
+        var here = true
+        server.during = { here = false }
+        check(await Settings.load(server: server, card: card, sessionId: "chat-1", valid: { here }) == nil, "a context that changed meanwhile shows nothing")
+        server.during = {}
 
         // Deciding: the server's 200 is the outcome; done only when it says done.
         let done = proposal(["status": "done"])
@@ -190,8 +214,60 @@ struct MexericaChatSettingsTests {
               == .decided(refused), "kept as it is")
         check(server.calls == ["POST \(id)/refuse chat-1 req-1"], "refuse goes to refuse")
         server.decision = .success(proposal(["id": other, "status": "done"]))
-        if case .refused(.failed, _) = await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1") {
+        if case .refused(.uncertain, _) = await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1") {
         } else { check(false, "an answer for another proposal is not done") }
+
+        // A cancelled decision, or one whose context changed, shows nothing and reads nothing again.
+        server.current = .success(open)
+        server.decision = .failure(CancellationError())
+        server.calls = []
+        check(await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1") == .cancelled,
+              "a cancelled decision")
+        check(server.calls == ["POST \(id)/approve chat-1 req-1"], "a cancelled decision is not read again")
+        server.decision = .failure(URLError(.cancelled))
+        check(await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1") == .cancelled,
+              "a cancelled request")
+        server.calls = []
+        check(await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1",
+                                    valid: { false }) == .cancelled, "another context decides nothing")
+        check(server.calls.isEmpty, "no call at all")
+        server.decision = .failure(URLError(.timedOut))
+        server.calls = []
+        var still = true
+        server.during = { still = false }
+        check(await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1",
+                                    valid: { still }) == .cancelled, "a context that changed during the call")
+        check(server.calls == ["POST \(id)/approve chat-1 req-1"], "is not read again")
+        server.during = {}
+
+        // No answer is not a refusal: the result is uncertain, the card is read again and its buttons stay off.
+        server.decision = .failure(URLError(.networkConnectionLost))
+        server.calls = []
+        check(await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1")
+              == .refused(.uncertain, .proposal(open)), "a lost connection is uncertain")
+        check(server.calls == ["POST \(id)/approve chat-1 req-1", "GET \(id)"], "and reads the card again")
+        check(Settings.notice(.uncertain, .proposal(open)) == "We could not confirm what happened to this change.", "says so")
+        check(Settings.staysUncertain(.uncertain, .proposal(open)), "an open card keeps its buttons off")
+        check(Settings.staysUncertain(.uncertain, .failed), "so does a card that could not be read")
+        check(!Settings.staysUncertain(.uncertain, .proposal(proposal(["status": "done"]))), "a settled card is no longer uncertain")
+        check(!Settings.staysUncertain(.failed, .proposal(open)), "a refusal is not uncertain")
+        check(Settings.notice(.uncertain, .proposal(proposal(["status": "done"]))) == nil, "no failure next to Done")
+        check(Settings.notice(.failed, .proposal(proposal(["status": "done"]))) == nil, "not even a refusal's")
+        check(Settings.notice(.failed, .proposal(proposal(["status": "executing"]))) == nil, "nor next to Making the change")
+        check(Settings.notice(.notMember, .gone) == nil, "a hidden question says nothing")
+        check(Settings.notice(.busy, .proposal(open)) == Settings.message(.busy), "a refusal on an open card says why")
+        check(Settings.decideError(Settings.Refusal(status: 502, code: nil)) == .uncertain, "a gateway error is uncertain")
+        check(Settings.decideError(Settings.Unreadable()) == .uncertain, "an unreadable answer is uncertain")
+
+        // Only exactly 200 is an answer: a redirect or another success code is unreadable, never a refusal.
+        check(Settings.answer(status: 200) == .ok, "200")
+        for status in [201, 202, 204, 301, 302, 303, 307, 308] { check(Settings.answer(status: status) == .unreadable, "\(status) is not an answer") }
+        for status in [400, 403, 404, 409, 410, 500, 503] { check(Settings.answer(status: status) == .refused, "\(status) is a refusal") }
+
+        // Following a running change: a delay per try, up to a limit.
+        check(Settings.followDelay(0) == .seconds(2) && Settings.followDelay(5) == .seconds(5), "the delays")
+        check(Settings.followDelay(Settings.followLimit - 1) != nil && Settings.followDelay(Settings.followLimit) == nil, "the limit")
+        check(Settings.followDelay(-1) == nil, "no negative try")
 
         // Each refusal: its message, and the card read again as the server now has it.
         let errors: [(Int, String?, Settings.DecideError)] = [
@@ -205,7 +281,7 @@ struct MexericaChatSettingsTests {
             (409, "chat_settings_changed", .changed),
             (410, "chat_settings_expired", .expired),
             (410, nil, .expired),
-            (500, nil, .failed),
+            (500, nil, .uncertain),
             (400, "validation_error", .failed),
         ]
         let reloaded = proposal(["status": "failed"])
@@ -214,18 +290,23 @@ struct MexericaChatSettingsTests {
             server.decision = .failure(Settings.Refusal(status: status, code: code))
             server.calls = []
             let result = await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1")
-            check(result == .refused(expected, .proposal(reloaded)), "\(status) \(code ?? "-") is \(expected), and the card reloads")
+            check(result == .refused(expected, expected == .notMember ? .gone : .proposal(reloaded)),
+                  "\(status) \(code ?? "-") is \(expected), and the card reloads")
             check(server.calls == ["POST \(id)/approve chat-1 req-1", "GET \(id)"], "\(status) \(code ?? "-") reads the card again")
             check(!Settings.message(expected).isEmpty, "\(expected) has a message")
         }
         server.decision = .failure(Settings.Unreadable())
         check(await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1")
-              == .refused(.failed, .proposal(reloaded)), "an unreadable answer is not done")
+              == .refused(.uncertain, .proposal(reloaded)), "an unreadable answer is not done")
         server.current = .failure(Settings.Unreadable())
         check(await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1")
-              == .refused(.failed, .failed), "a reload that fails shows the failure")
+              == .refused(.uncertain, .failed), "a reload that fails shows the failure")
+        server.decision = .failure(Settings.Refusal(status: 409, code: "chat_settings_busy"))
+        server.current = .failure(Settings.Refusal(status: 404, code: nil))
+        check(await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1")
+              == .refused(.busy, .gone), "a 404 on the reread hides the question")
         check(Settings.message(.expired) == "This proposal expired. Nothing changed.", "expired message")
-        let messages = [Settings.DecideError.signIn, .notMember, .notFound, .decided, .busy, .notOpen, .changed, .expired, .failed]
+        let messages = [Settings.DecideError.signIn, .notMember, .notFound, .decided, .busy, .notOpen, .changed, .expired, .failed, .uncertain]
             .map(Settings.message)
         check(Set(messages).count == messages.count, "every error says something of its own")
         check(!messages.contains { $0.lowercased().contains("done") }, "no error says done")
@@ -253,8 +334,49 @@ struct MexericaChatSettingsTests {
         check(models.contains(": MexericaToolLabels.label(toolName)") && !models.contains(#"String(localized: "Tool") : toolName"#),
               "nor the kind's title")
         let sheet = source("nuphos-ios/Views/Chat/ToolDetailSheet.swift")
-        check(sheet.contains("code(MexericaChatSettings.detailText(toolName: part.toolName, output: output, errorText: part.errorText, failed: part.state == .outputError) ?? output.prettyPrinted)"),
+        let settingsFirst = sheet.range(of: "if MexericaChatSettings.isSettingsTool(part.toolName) {")
+        let layout = sheet.range(of: "} else if isCommand {")
+        check(settingsFirst != nil && layout != nil && settingsFirst!.lowerBound < layout!.lowerBound,
+              "the settings tools come first, by name, before the layout is chosen")
+        check(sheet.contains("if part.errorText == nil, let text = MexericaChatSettings.detailText(toolName: part.toolName, output: part.output"),
               "a settings tool's details are not its raw result")
+        check(sheet.contains("if let command = part.command {") && !sheet.contains(#"let command = part.input?["command"]"#),
+              "the command shown is the filtered one")
+        check(sheet.contains("MexericaToolLabels.stateText(part.state.rawValue)") && !sheet.contains("part.state.rawValue.replacingOccurrences"),
+              "the call's state in the app's language")
+        check(models.contains(#"var command: String? { input?["command"]?.stringValue.flatMap { MexericaToolLabels.shownInput("command", $0, toolName: toolName) } }"#),
+              "the command goes through the filter, in the row as in the sheet")
+        check(source("nuphos-ios/Views/Chat/ToolCallRow.swift").contains("private var command: String? { part.command }"), "the row shows that command")
+        let states: [(String, String)] = [
+            ("input-streaming", "Preparing"), ("input-available", "Running"), ("approval-requested", "Waiting for approval"),
+            ("approval-responded", "Answered"), ("output-available", "Done"), ("output-error", "Failed"), ("output-denied", "Denied"),
+            ("something-new", "Running"),
+        ]
+        for (raw, text) in states { check(MexericaToolLabels.stateText(raw) == text, "\(raw) is \(text)") }
+        check(MexericaToolLabels.shownInput("command", "curl mcp__x__y", toolName: "Bash") == nil, "a command with a raw mcp__ name")
+        check(MexericaToolLabels.shownInput("command", "composio login", toolName: "Bash") == nil, "or a vendor's name")
+        check(MexericaToolLabels.shownInput("command", "npm test", toolName: "Bash") == "npm test", "a plain command stays")
+        check(Settings.isSettingsTool("mcp__m__mexerica_settings_propose") && !Settings.isSettingsTool("Bash"), "a settings tool, by name")
+
+        // The card's identity: server, the account's hash, team, question and proposal; never the sign-in.
+        let a = Settings.identity(server: "https://s", account: "hash-a", teamId: "t", questionId: "q", proposalId: id)
+        check(a != Settings.identity(server: "https://s", account: "hash-a", teamId: "t", questionId: "q", proposalId: other),
+              "another proposal on the same question is another card")
+        check(a != Settings.identity(server: "https://other", account: "hash-a", teamId: "t", questionId: "q", proposalId: id), "another server")
+        check(a != Settings.identity(server: "https://s", account: "hash-b", teamId: "t", questionId: "q", proposalId: id), "another account")
+        check(a != Settings.identity(server: "https://s", account: "hash-a", teamId: "u", questionId: "q", proposalId: id), "another team")
+        check(Settings.capabilitiesKey(server: "https://s", account: "hash-a") != Settings.capabilitiesKey(server: "https://s", account: "hash-b"),
+              "the cache is per account")
+        let api = source("nuphos-ios/Mexerica/MexericaChatSettingsAPI.swift")
+        check(api.contains("let key = MexericaChatSettings.capabilitiesKey(server: Self.server(token), account: Self.account(token))")
+              && api.contains("static func account(_ token: String) -> String { LaunchCache.accountKey(token) }")
+              && !api.contains(#"+ " " + token"#), "the cache key holds a hash of the sign-in, never the sign-in")
+        check(api.contains("delegate: MexericaNoRedirect.Refuser()") && api.contains("try await Self.session.data(for: request)")
+              && !api.contains("URLSession.shared"), "a redirect is never followed")
+        check(api.contains("case .ok: return data") && api.contains("case .unreadable: throw MexericaChatSettings.Unreadable()"),
+              "only exactly 200 is an answer")
+        check(api.contains("StepUp.retrying(token: token) {\n            guard valid(), !Task.isCancelled else { throw CancellationError() }"),
+              "every try, the one after a new sign-in code included, checks the card's context first")
 
         // Any other call without a title or description of its own: a label, never the raw name.
         let labels: [(String, String)] = [
@@ -327,9 +449,18 @@ struct MexericaChatSettingsTests {
         check(!card2.contains("onAnswer") && !card2.contains("DecisionAnswer"), "the card never answers with words")
         check(card2.contains(".onDisappear { decision?.cancel(); decision = nil; sending = nil }"), "closing the card cancels its call")
         check(card2.contains("guard !Task.isCancelled else { return }"), "a cancelled call changes nothing")
-        check(card2.contains("guard card != nil, inTeam else { return }") && card2.contains("guard inTeam else { return }"),
+        check(card2.contains("guard card != nil, inTeam else { return }") && card2.contains("valid: stillHere)"),
               "outside the question's team the card reads nothing")
-        check(card2.contains("guard sending == nil, inTeam,"), "nor decides")
+        check(card2.contains("guard sending == nil, !uncertain, stillHere(),"), "nor decides")
+        check(card2.contains(".id(identity)") && card2.contains(#".task(id: "\(identity):\(inTeam)")"#),
+              "another server, account or proposal is another card, read again")
+        check(card2.contains("switch MexericaChatSettings.display(card, sameTeam: inTeam, announced: announced, gone: gone)")
+              && card2.contains("if loaded == .gone { gone = true }"), "a question whose person left or whose proposal is gone is hidden")
+        check(card2.contains(".disabled(sending != nil || uncertain)"), "an uncertain decision keeps the buttons off")
+        check(card2.contains(".task(id: followKey) { await follow() }") && card2.contains("MexericaChatSettings.followDelay(attempt)")
+              && card2.contains("stalled = true"), "a running change is read again, up to a limit")
+        check(card2.contains("case .failed, .gone:") && card2.contains("checkAgain") && card2.contains(#"String(localized: "Check again")"#),
+              "a card that could not be read offers Check again")
         check(card2.contains("case .hidden: EmptyView()"), "nor shows the question")
 
         print("MexericaChatSettingsTests passed")

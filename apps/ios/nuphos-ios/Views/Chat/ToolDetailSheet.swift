@@ -21,8 +21,12 @@ struct ToolDetailSheet: View {
 
                     if part.isProviderIntegrationRequest { integrationActions }
 
-                    if isCommand, let command = part.input?["command"]?.stringValue {
-                        section(String(localized: "Command")) { code(command) }
+                    if MexericaChatSettings.isSettingsTool(part.toolName) {
+                        if part.errorText == nil, let text = MexericaChatSettings.detailText(toolName: part.toolName, output: part.output, errorText: part.errorText, failed: part.state == .outputError) {
+                            section(String(localized: "Result")) { code(text) }
+                        }
+                    } else if isCommand {
+                        if let command = part.command { section(String(localized: "Command")) { code(command) } }
                         if let out = part.output {
                             let stdout = out["stdout"]?.stringValue ?? ""
                             let stderr = out["stderr"]?.stringValue ?? ""
@@ -34,7 +38,7 @@ struct ToolDetailSheet: View {
                         }
                     } else {
                         if let input = part.input { section(String(localized: "Parameters")) { code(input.prettyPrinted) } }
-                        if let output = part.output { section(String(localized: "Result")) { code(MexericaChatSettings.detailText(toolName: part.toolName, output: output, errorText: part.errorText, failed: part.state == .outputError) ?? output.prettyPrinted) } }
+                        if let output = part.output { section(String(localized: "Result")) { code(output.prettyPrinted) } }
                     }
                     if let error = part.errorText { section("Error") { code(MexericaToolLabels.errorText(toolName: part.toolName, errorText: error, label: part.displayLabel), tint: .red) } }
                 }
@@ -103,7 +107,7 @@ struct ToolDetailSheet: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(part.displayLabel).font(Theme.Text.body.weight(.semibold)).foregroundStyle(Theme.heading)
-            Text("\(part.kindLabel) · \(part.state.rawValue.replacingOccurrences(of: "-", with: " "))").font(Theme.Text.caption).foregroundStyle(Theme.muted)
+            Text("\(part.kindLabel) · \(MexericaToolLabels.stateText(part.state.rawValue))").font(Theme.Text.caption).foregroundStyle(Theme.muted)
         }
     }
 
