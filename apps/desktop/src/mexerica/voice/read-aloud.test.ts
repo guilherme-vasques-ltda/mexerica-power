@@ -29,6 +29,13 @@ const key = (provider: VoiceKey['provider'], status: VoiceKey['status'] = 'ok'):
   checkedAt: '2026-12-05T12:00:00.000Z',
 })
 
+test('a saved provider the server stops offering, as OpenAI from 6 January 2027, reads with this computer', () => {
+  const ended = { ...voice, tts: voice.tts.filter((provider) => provider !== 'openai') }
+
+  assert.equal(readAloudVoice('openai', voice, [key('openai')]), 'openai')
+  assert.equal(readAloudVoice('openai', ended, [key('openai')]), 'device')
+})
+
 test('a provider reads aloud only when chosen, offered and with a working key', () => {
   assert.equal(readAloudVoice('openai', voice, [key('openai')]), 'openai')
   assert.equal(readAloudVoice('device', voice, [key('openai')]), 'device')

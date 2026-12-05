@@ -21,6 +21,13 @@ class ReadAloudTextTest {
     }
 
     @Test
+    fun aSavedProviderTheServerStopsOfferingReadsWithThePhone() {
+        val ended = offered.copy(tts = listOf("google"))
+        assertEquals("openai", ReadAloudText.voice("openai", offered, listOf(openai)))
+        assertEquals("device", ReadAloudText.voice("openai", ended, listOf(openai)))
+    }
+
+    @Test
     fun codeAndLinkTargetsAreLeftOut() {
         assertEquals(
             "Pronto\nVeja o PR e rode bun test:\nfeito",
