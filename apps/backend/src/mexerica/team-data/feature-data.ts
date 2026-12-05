@@ -82,6 +82,16 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
       collection('mexerica_transcription_quotas').deleteOne({ _id: userId }),
   },
   {
+    collection: 'mexerica_transcription_jobs',
+    holds: 'Audio and video waiting to be transcribed, with the chat sealed',
+    exported: false,
+    why: 'A short-lived work queue, not data of the team',
+    eraseTeam: (teamId) => collection('mexerica_transcription_jobs').deleteMany({ teamId }),
+    eraseAccount: (userId) =>
+      collection('mexerica_transcription_jobs').deleteMany({ ownerId: userId }),
+    expiresWithin: '2 hours',
+  },
+  {
     collection: 'mexerica_storage_files',
     holds: 'The names, folders and object keys of files kept by bots',
     exported: false,

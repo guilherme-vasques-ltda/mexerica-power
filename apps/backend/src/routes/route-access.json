@@ -323,6 +323,8 @@
   "PATCH /mexerica-whatsapp/:teamId/bots/:botId/contacts/:contactId": "member",
   "DELETE /mexerica-whatsapp/:teamId/bots/:botId/contacts/:contactId": "member",
   "DELETE /mexerica-whatsapp/:teamId/bots/:botId/inbox": "member",
+  "GET /mexerica-whatsapp/:teamId/bots/:botId/transcription": "member",
+  "PUT /mexerica-whatsapp/:teamId/bots/:botId/transcription": "member",
   "GET /discord-app/configured": "public",
   "GET /discord-app/setup": "public",
   "GET /github-app/install": "public",

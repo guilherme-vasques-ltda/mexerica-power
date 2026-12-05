@@ -1,0 +1,82 @@
+// The owner's transcription choice for one bot's WhatsApp, beside its other WhatsApp settings.
+import { zValidator as zv } from '@hono/zod-validator'
+
+import { AppError } from '@/lib/errors'
+
+import { botTranscriptionSettings, saveBotTranscriptionSettings } from './bot-settings'
+import { dropBotJobs } from './jobs'
+import { syncBridgeMedia } from './media-sync'
+import { TRANSCRIPTION_MEDIA, transcriptionSettingsBody } from './settings'
+
+import type { MediaSyncDeps } from './media-sync'
+import type { BotTranscriptionSettings } from './settings'
+import type { AuthVariables } from '@/middleware/auth'
+import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
+import type { NumberStore } from '@/mexerica/whatsapp/numbers'
+import type { Owned } from '@/mexerica/whatsapp/route-guards'
+import type { Hono } from 'hono'
+
+export type TranscriptionBotRouteDeps = MediaSyncDeps & {
+  owned: Owned
+  numbers: Pick<NumberStore, 'get' | 'ensure'>
+  /** The bridge while it is linked; null otherwise. */
+  bridge(): Pick<BridgeClient, 'request' | 'features'> | null
+  read?: (botId: string) => Promise<BotTranscriptionSettings>
+  save?: typeof saveBotTranscriptionSettings
+  drop?: typeof dropBotJobs
+}
+
+/**
+ * `GET` and `PUT /:teamId/bots/:botId/transcription`, only for the bot's owner and only while
+ * transcription is on; otherwise a 404, as from an older server. `ready` says whether media can
+ * leave at all: the server lists an upload host and the owner saved a key.
+ */
+export function addTranscriptionBotRoutes(
+  app: Hono<{ Variables: AuthVariables }>,
+  deps: TranscriptionBotRouteDeps,
+): void {
+  const path = '/:teamId/bots/:botId/transcription'
+  const read = deps.read ?? botTranscriptionSettings
+  const save = deps.save ?? saveBotTranscriptionSettings
+  const drop = deps.drop ?? dropBotJobs
+  const available = () => {
+    if (!deps.settings().enabled) throw new AppError(404, 'not_found', 'Not found')
+  }
+  const view = async (userId: string, transcription: BotTranscriptionSettings) => ({
+    transcription,
+    ready: deps.settings().uploadHosts.length > 0 && (await deps.hasKey(userId)),
+  })
+
+  app.get(path, async (c) => {
+    available()
+    const { botId, userId } = await deps.owned(c)
+
+    return c.json(await view(userId, await read(botId)))
+  })
+
+  app.put(path, zv('json', transcriptionSettingsBody), async (c) => {
+    available()
+    const { teamId, botId, userId } = await deps.owned(c)
+
+    await deps.numbers.ensure({ botId, teamId, ownerId: userId })
+    const saved = await save(botId, c.req.valid('json'))
+
+    if (!saved) throw new AppError(404, 'not_found', 'Bot not found')
+    const off = TRANSCRIPTION_MEDIA.filter((media) => !saved[media])
+
+    // What was turned off stops here first: nothing queued of it is sent, whatever the bridge says.
+    if (off.length) await drop(botId, off)
+    const number = await deps.numbers.get(botId)
+    const bridge = deps.bridge()
+
+    if (bridge && (number?.state === 'connected' || number?.state === 'reconnecting')) {
+      await syncBridgeMedia(
+        { ...deps, botSettings: () => Promise.resolve(saved) },
+        bridge,
+        number,
+      ).catch(() => undefined)
+    }
+
+    return c.json(await view(userId, saved))
+  })
+}

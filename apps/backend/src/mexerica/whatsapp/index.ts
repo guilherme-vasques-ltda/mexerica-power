@@ -2,6 +2,11 @@ import { config } from '@/config'
 import { getConversation } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { getTeamMembership } from '@/lib/identity'
+import {
+  addWhatsappTranscriptionRoutes,
+  startWhatsappTranscription,
+  transcriptionServiceHooks,
+} from '@/mexerica/transcription/whatsapp-wiring'
 
 import { dialBridge } from './bridge-client'
 import { whatsappReady } from './capabilities'
@@ -14,6 +19,7 @@ import { createMexericaWhatsappRoutes, ownBotOf } from './routes'
 import { WhatsappService } from './service'
 import { sessionSealKeys } from './session-crypto'
 import { mongoReplyList } from './reply-list'
+import { ownedBy } from './route-guards'
 import { createTurnMcpRoutes } from './turn-mcp'
 import { startWakeWorker } from './wake-worker'
 import { runWakeTurn } from './wake-turn'
@@ -25,6 +31,7 @@ import type { Inbox } from './inbox'
 import type { WhatsappNumber } from './numbers'
 import type { BotToolDeps } from './reply-send'
 import type { WhatsappLink } from './routes'
+import type { SessionSealKeys } from './session-crypto'
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -68,9 +75,32 @@ function whatsappService(settings: MexericaWhatsappSettings): WhatsappService | 
     log: (event) => {
       console.info(`[mexerica-whatsapp] ${event}`)
     },
+    ...transcriptionServiceHooks(transcriptionWiring(settings)),
   })
 
   return service
+}
+
+/** What transcription needs of this area: its keys, its numbers and the bridge while linked. */
+function transcriptionWiring(settings: MexericaWhatsappSettings) {
+  let keys: SessionSealKeys | undefined
+
+  return {
+    keys: () => {
+      keys ??= sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
+
+      return keys
+    },
+    numbers: mongoNumberStore(),
+    bridge: () => {
+      try {
+        return service?.bridge() ?? null
+      } catch {
+        return null
+      }
+    },
+    log: (event: string) => console.info(`[mexerica-whatsapp] ${event}`),
+  }
 }
 
 /**
@@ -118,15 +148,24 @@ function turnsOn(settings: MexericaWhatsappSettings): boolean {
  */
 export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
   whatsappService(settings)?.start()
-  if (whatsappReady(settings)) wakeWorker(settings)
-
-  return createMexericaWhatsappRoutes(settings, {
+  if (whatsappReady(settings)) {
+    wakeWorker(settings)
+    startWhatsappTranscription(transcriptionWiring(settings))
+  }
+  const app = createMexericaWhatsappRoutes(settings, {
     numbers: mongoNumberStore(),
     link: () => whatsappService(settings) ?? offline,
     inbox: whatsappInbox(settings),
     replyList: mongoReplyList(),
     ownBot: ownBotOf,
   })
+
+  addWhatsappTranscriptionRoutes(app, {
+    ...transcriptionWiring(settings),
+    owned: ownedBy(ownBotOf),
+  })
+
+  return app
 }
 
 /** The bot is still a live bot of its owner, and the owner still on its team. */
