@@ -51,3 +51,40 @@ test('personal key capability is additive, omits config IDs and stays absent by 
     Object.assign(config.agent, { publicBackendUrl: previous })
   }
 })
+
+test('Brave discovery requires both gates and Firecrawl never falls back to generic Composio actions', async () => {
+  const previous = config.agent.publicBackendUrl
+  const flags = {
+    mexericaComposioCatalog: true,
+    composio: { apiKey: 'fixture' },
+    mexericaComposioPersonalKeyConfigs: { brave_search: 'ac_fixture' },
+  }
+  const headers = { Authorization: 'Bearer fixture-session' }
+  const servicePath = '/services/brave_search/actions'
+
+  try {
+    config.agent.publicBackendUrl = 'https://api.example.test'
+    const old = createComposioCatalogRoutes(flags)
+    const enabled = createComposioCatalogRoutes({ ...flags, mexericaComposioBraveQuery: true })
+
+    expect(await (await old.request(servicePath, { headers })).json()).toEqual({
+      items: [],
+      nextCursor: null,
+    })
+    expect(await (await enabled.request('/capabilities', { headers })).json()).toMatchObject({
+      composioBraveQuery: true,
+    })
+    expect(await (await enabled.request(servicePath, { headers })).json()).toMatchObject({
+      items: [{ slug: 'BRAVE_SEARCH_SEARCH_WEB_GET' }],
+      nextCursor: null,
+    })
+    expect(
+      await (await enabled.request('/services/firecrawl/actions', { headers })).json(),
+    ).toEqual({
+      items: [],
+      nextCursor: null,
+    })
+  } finally {
+    Object.assign(config.agent, { publicBackendUrl: previous })
+  }
+})

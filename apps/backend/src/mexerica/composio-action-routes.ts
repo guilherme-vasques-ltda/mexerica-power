@@ -14,7 +14,7 @@ import {
 } from './composio-actions'
 import { createComposioCatalog } from './composio-catalog'
 import { namedViews } from './composio-connection-routes'
-import { projectAction, projectToolSlug, trustedProject } from './composio-project-tools'
+import { restrictedCatalogTool } from './composio-restricted-tools'
 
 import type { CatalogBot } from './composio-actions'
 import type { ComposioConnection } from './composio-connections'
@@ -117,14 +117,12 @@ export function createComposioActionRoutes(
     if (!body.connection) return required(bot)
     await actions.rateLimit(bot)
     const connection = await actions.reachable(bot, body.connection)
-    const project = trustedProject(connection)
+    const restricted = restrictedCatalogTool(connection)
 
-    if (project) {
-      const slug = projectToolSlug(project)
-
+    if (restricted) {
       return c.json({
         connection: await named(bot, connection),
-        actions: [{ slug, name: slug, description: 'Read only from this connection’s project' }],
+        actions: [{ ...restricted, name: restricted.slug }],
       })
     }
     const page = await catalog.listActions(connection.toolkit, { q: body.query })
@@ -147,18 +145,19 @@ export function createComposioActionRoutes(
     await actions.rateLimit(bot)
     if (!id) return required(bot, (await actions.tool(slug)).toolkit.slug)
     const connection = await actions.reachable(bot, connectionId.parse(id))
-    const project = trustedProject(connection)
+    const restricted = restrictedCatalogTool(connection)
 
-    if (project) {
-      const action = projectAction(project, slug, {})
+    if (restricted) {
+      if (slug !== restricted.slug) {
+        throw new AppError(403, 'connection_policy_denied', 'This action is not allowed')
+      }
 
       return c.json({
         connection: await named(bot, connection),
         action: {
-          slug: action.slug,
-          name: action.slug,
-          description: 'Read only from this connection’s project',
-          inputSchema: { type: 'object', additionalProperties: false },
+          ...restricted,
+          name: restricted.slug,
+          inputSchema: restricted.inputSchema ?? { type: 'object', additionalProperties: false },
         },
       })
     }

@@ -4,6 +4,7 @@ import { composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 
 import { PAUSED_CONNECTOR_PROVIDERS } from './connector-availability'
+import { isMcpOnlyCatalogToolkit } from './connector-query-tools'
 
 const excluded = new Set([
   'gmail',
@@ -75,6 +76,7 @@ function service(row: z.infer<typeof toolkitSchema>) {
 
   if (
     excluded.has(row.slug) ||
+    isMcpOnlyCatalogToolkit(row.slug) ||
     row.type !== 'native' ||
     row.no_auth === true ||
     schemes.includes('NO_AUTH') ||
@@ -182,7 +184,7 @@ export function createComposioCatalog(request = composioRequest<unknown>) {
   }
 
   async function findService(slug: string) {
-    if (excluded.has(slug)) throw serviceNotFound()
+    if (excluded.has(slug) || isMcpOnlyCatalogToolkit(slug)) throw serviceNotFound()
     const page = await listServices({ q: slug }, lookupSize)
     const found = page.items.find((row) => row.slug === slug)
 

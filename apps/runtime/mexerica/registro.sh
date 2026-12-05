@@ -12,7 +12,7 @@ manifest_digest() {
     echo "o GHCR não deu acesso de leitura a $name" >&2
     return 1
   }
-  printf 'Authorization: Bearer %s\n' "$token" >"$dir/ghcr-read-header"
+  (umask 077 && printf 'Authorization: Bearer %s\n' "$token" >"$dir/ghcr-read-header")
   : >"$dir/manifest-headers"
   status=$(curl -sS --proto '=https' --max-redirs 0 -o /dev/null -D "$dir/manifest-headers" -w '%{http_code}' -I \
     -H @"$dir/ghcr-read-header" \

@@ -4,18 +4,13 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
 import { catalogConnectionKey, classifyTool, toolSchema } from './composio-action-parts'
+import { composioConnections, ownedComposioConnection } from './composio-connections'
+import { executeProjectAction } from './composio-project-tools'
 import {
-  activeComposioAccount,
-  composioConnections,
-  ownedComposioConnection,
-} from './composio-connections'
-import {
-  canDispatchCatalogConnection,
-  executeProjectAction,
-  projectAction,
-  trustedProject,
-  verifyProjectAccount,
-} from './composio-project-tools'
+  reachableCatalogConnection,
+  restrictedCatalogAction,
+  verifyCatalogAccount,
+} from './composio-restricted-tools'
 import { authorizeConnectionDispatch, mongoConnectionPolicyStore } from './connection-policy-store'
 
 import type { CatalogBot, CatalogTool } from './composio-action-parts'
@@ -72,6 +67,7 @@ export function createCatalogActions(
     store?: ConnectionPolicyStore
     now?: () => number
     projectConnectors?: boolean
+    braveQuery?: boolean
   } = {},
 ) {
   const request: Request = deps.request ?? composioRequest
@@ -79,7 +75,7 @@ export function createCatalogActions(
   const now = deps.now ?? Date.now
   const projectConnectors = deps.projectConnectors ?? config.byos.mexericaComposioProjectConnectors
   const reachableToolkit = (row: ComposioConnection) =>
-    canDispatchCatalogConnection(row, projectConnectors)
+    reachableCatalogConnection(row, projectConnectors, deps.braveQuery)
 
   /**
    * Every attempt takes a slot first, refused ones too, in one atomic counter that every
@@ -170,8 +166,7 @@ export function createCatalogActions(
   ) {
     await rateLimit(bot)
     const connection = await reachable(bot, args.connection)
-    const project = trustedProject(connection)
-    const restricted = project && projectAction(project, args.action, args.arguments)
+    const restricted = restrictedCatalogAction(connection, args.action, args.arguments)
     const action: CatalogTool = restricted
       ? {
           slug: restricted.slug,
@@ -194,12 +189,7 @@ export function createCatalogActions(
         'Actions without an account do not run here',
       )
     }
-    if (
-      connection.status !== 'active' ||
-      !(project
-        ? await verifyProjectAccount(request, connection, project)
-        : await activeComposioAccount(request, connection))
-    ) {
+    if (connection.status !== 'active' || !(await verifyCatalogAccount(request, connection))) {
       await composioConnections().updateOne(
         { _id: connection._id, composioAccountId: connection.composioAccountId },
         { $set: { status: 'needs_reconnect', updatedAt: new Date() } },
@@ -241,7 +231,9 @@ export function createCatalogActions(
         userId: bot.ownerUserId,
         composioAccountId: connection.composioAccountId,
         status: 'active',
-        ...(restricted ? { 'projectBinding.revision': connection.projectBinding?.revision } : {}),
+        ...(connection.projectBinding
+          ? { 'projectBinding.revision': connection.projectBinding.revision }
+          : {}),
       })
 
       if (!current) {

@@ -19,7 +19,7 @@ swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"
 # A chat's real read builds against UIKit: as Mac Catalyst, it runs here without a simulator.
 macos_sdk=$(xcrun --sdk macosx --show-sdk-path)
 chat_sources=(
-  BotAvatars/BotAvatars.swift \
+  BotAvatars/BotAvatars.swift BotAvatars/MexeriquinhaCatalog.swift \
   nuphos-ios/Services/Chat/ThreadReference.swift \
   nuphos-ios/Services/ImageAttachment.swift \
   nuphos-ios/Services/PastedFile.swift \
