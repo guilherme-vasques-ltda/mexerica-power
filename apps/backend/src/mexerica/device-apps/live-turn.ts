@@ -72,32 +72,38 @@ export function turnAuthorized(
   return isHumanTurn(last, mark.messageId, ctx.userId)
 }
 
-/** Reads the facts again from the database each time, so a wait in between never goes stale. */
-export async function authorizedTurn(
-  ctx: PreviewToolContext,
-  humanTurns: HumanTurnStore = mongoHumanTurnStore(),
-): Promise<boolean> {
-  const caller = currentRuntimeCaller()
+/** The turn a call was sent from: who, where, and the token and message it is tied to. */
+export type LiveTurn = {
+  userId: string
+  sessionId: string
+  teamId: string
+  turnKey: string
+  jti: string
+  mintedAt: number
+  messageId: string
+}
 
-  if (!caller) return false
+/** The conversation, the person's mark and the newest person message, read fresh. */
+async function turnFacts(
+  sessionId: string,
+  teamId: string,
+  userId: string,
+  humanTurns: HumanTurnStore,
+): Promise<Omit<TurnFacts, 'caller'>> {
   const [conversation, mark, [last]] = await Promise.all([
     agentConversations().findOne(
-      { sessionId: ctx.sessionId, teamId: ctx.teamId },
+      { sessionId, teamId },
       { projection: { runtimeMigration: 1, 'claudeCodePreviewContext.activeTurnKey': 1 } },
     ),
-    humanTurns.turn(ctx.sessionId, ctx.userId),
+    humanTurns.turn(sessionId, userId),
     agentMessages()
-      .find(
-        { sessionId: ctx.sessionId, role: 'user' },
-        { projection: { messageId: 1, metadata: 1 } },
-      )
+      .find({ sessionId, role: 'user' }, { projection: { messageId: 1, metadata: 1 } })
       .sort({ index: -1 })
       .limit(1)
       .toArray(),
   ])
 
-  return turnAuthorized(ctx, {
-    caller,
+  return {
     conversation: conversation
       ? {
           activeTurnKey: conversation.claudeCodePreviewContext?.activeTurnKey,
@@ -106,5 +112,46 @@ export async function authorizedTurn(
       : null,
     mark,
     last,
-  })
+  }
+}
+
+/**
+ * The turn a call was sent from still holds: the same token and the same message of the person,
+ * still tied together, and still the conversation's active turn on its current runtime.
+ */
+export function callTurnHolds(turn: LiveTurn, facts: Omit<TurnFacts, 'caller'>): boolean {
+  return (
+    facts.mark?.messageId === turn.messageId && turnAuthorized(turn, { ...facts, caller: turn })
+  )
+}
+
+/** Reads the facts again from the database each time, so a wait in between never goes stale. */
+export async function authorizedTurn(
+  ctx: PreviewToolContext,
+  humanTurns: HumanTurnStore = mongoHumanTurnStore(),
+): Promise<LiveTurn | null> {
+  const caller = currentRuntimeCaller()
+
+  if (!caller) return null
+  const facts = await turnFacts(ctx.sessionId, ctx.teamId, ctx.userId, humanTurns)
+
+  if (!ctx.turnKey || !facts.mark || !turnAuthorized(ctx, { ...facts, caller })) return null
+
+  return {
+    userId: ctx.userId,
+    sessionId: ctx.sessionId,
+    teamId: ctx.teamId,
+    turnKey: ctx.turnKey,
+    jti: caller.jti,
+    mintedAt: caller.mintedAt,
+    messageId: facts.mark.messageId,
+  }
+}
+
+/** The turn a call was sent from, checked again in the database, from any replica. */
+export async function turnStillLive(
+  turn: LiveTurn,
+  humanTurns: HumanTurnStore = mongoHumanTurnStore(),
+): Promise<boolean> {
+  return callTurnHolds(turn, await turnFacts(turn.sessionId, turn.teamId, turn.userId, humanTurns))
 }

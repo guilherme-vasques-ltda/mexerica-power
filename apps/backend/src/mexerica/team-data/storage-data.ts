@@ -9,7 +9,7 @@ import { sameTeam } from './sign-in-erasure'
 const collection = (name: string) =>
   db().collection<{ _id: string } & Record<string, unknown>>(name)
 
-const storage = (name: 'files' | 'spaces' | 'connections' | 'connection_heads') =>
+const storage = (name: 'files' | 'spaces' | 'connections' | 'connection_heads' | 'deletions') =>
   collection(`mexerica_storage_${name}`)
 const STORAGE_FIRST = 'Bot storage removes these bytes, or hands them over, first'
 
@@ -40,6 +40,12 @@ export async function eraseTeamStorage(teamId: string) {
     )
   )
     throw new Error(`Another team still points at this team's bucket. ${STORAGE_FIRST}`)
+  // A bot's open requests to delete files name the team's spaces, so they go first.
+  const spaces = await storage('spaces')
+    .find({ teamId: sameTeam(teamId) }, { projection: { _id: 1 } })
+    .toArray()
+
+  await storage('deletions').deleteMany({ spaceId: { $in: spaces.map((space) => space._id) } })
   await storage('spaces').deleteMany({ teamId: sameTeam(teamId) })
   await storage('connection_heads').deleteMany({ teamId: sameTeam(teamId) })
   await storage('connections').deleteMany({ teamId: sameTeam(teamId) })
@@ -58,11 +64,35 @@ export async function eraseAccountStorage(userId: string) {
   ).map((row) => row._id)
 
   await noteOwnBuckets(`account:${userId}`, buckets)
+  const theirs = { $or: [{ payerUserId: userId }, { 'location.connectionId': { $in: buckets } }] }
+  const spaces = await storage('spaces')
+    .find(theirs, { projection: { _id: 1 } })
+    .toArray()
+
+  // A bot's reason may name the person, and the request outlives a space handed to someone else.
+  // One write per request: the reason never stays once the fields that find it are gone.
+  await storage('deletions').updateMany(
+    {
+      $or: [
+        { spaceId: { $in: spaces.map((space) => space._id) } },
+        { payerUserId: userId },
+        { connectionId: { $in: buckets } },
+      ],
+    },
+    [
+      {
+        $set: {
+          reason: '',
+          payerUserId: { $cond: [{ $eq: ['$payerUserId', userId] }, '$$REMOVE', '$payerUserId'] },
+          connectionId: {
+            $cond: [{ $in: ['$connectionId', buckets] }, '$$REMOVE', '$connectionId'],
+          },
+        },
+      },
+    ],
+  )
   const left =
-    (await storage('spaces').findOne(
-      { $or: [{ payerUserId: userId }, { 'location.connectionId': { $in: buckets } }] },
-      { projection: { _id: 1 } },
-    )) ??
+    (await storage('spaces').findOne(theirs, { projection: { _id: 1 } })) ??
     (await storage('files').findOne(
       { $or: [{ 'createdBy.userId': userId }, { 'location.connectionId': { $in: buckets } }] },
       { projection: { _id: 1 } },

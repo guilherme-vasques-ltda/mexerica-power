@@ -79,10 +79,28 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_storage_alerts',
-    holds: 'When the operator was last told the shared storage is filling up',
+    holds: 'When the operator was last warned about storage use',
     exported: false,
-    why: "The operator's own record",
-    keptBecause: 'It holds one time for the whole server, and nothing of a team or a person',
+    why: 'A record of this server, not of a team',
+    keptBecause: 'It holds only one date',
+  },
+  {
+    collection: 'mexerica_storage_deletions',
+    holds: "A bot's requests to delete files for good, with the bot's reason",
+    exported: false,
+    why: 'A short-lived request',
+    // One already confirmed still has its files, which hold the team's erasure.
+    eraseTeam: eraseTeamStorage,
+    eraseAccount: eraseAccountStorage,
+    expiresWithin: '1 day',
+  },
+  {
+    collection: 'mexerica_storage_transfer_sweeps',
+    holds: 'Which file transfer batches were already copied into a bot space',
+    exported: false,
+    why: 'A record of this server, not of a team',
+    keptBecause: 'It holds only a batch id and dates',
+    expiresWithin: '2 days',
   },
   {
     collection: 'mexerica_storage_usage',

@@ -19,7 +19,20 @@ const ACCOUNT_RECHECK_MS = 24 * HOUR
 const MAX_BACKOFF_MS = 7 * 24 * HOUR
 const BATCH = 50
 
-type Receipt = { _id: string; erasedAt?: Date; attempts?: number; nextAttemptAt?: Date }
+type Receipt = {
+  _id: string
+  erasedAt?: Date
+  attempts?: number
+  nextAttemptAt?: Date
+  /** The registry entries whose erasers ran clean for this receipt. */
+  covered?: string[]
+  /** When an entry added after the receipt is tried again. */
+  coverAt?: Date
+}
+type Kind = 'team' | 'account'
+
+const erasersOf = (entry: TeamDataEntry, kind: Kind) =>
+  kind === 'team' ? entry.eraseTeam : entry.eraseAccount
 
 const receipts = () => db().collection<Receipt>('mexerica_data_erasures')
 const deletionRequests = () =>
@@ -36,6 +49,7 @@ async function erase(
   erasers: ((id: string) => Promise<unknown>)[],
   now: Date,
   final: () => Promise<boolean>,
+  covers: string[],
 ) {
   const errors: unknown[] = []
   const wasFinal = await final()
@@ -59,7 +73,7 @@ async function erase(
   if (wasFinal) {
     await receipts().updateOne(
       { _id: key },
-      { $set: { erasedAt: now }, $unset: { attempts: '', nextAttemptAt: '' } },
+      { $set: { erasedAt: now, covered: covers }, $unset: { attempts: '', nextAttemptAt: '' } },
       { upsert: true },
     )
 
@@ -93,6 +107,56 @@ async function pending(kind: 'team' | 'account', keys: string[], now: Date) {
     })
     .sort((a, b) => order(a) - order(b))
     .slice(0, BATCH)
+}
+
+/**
+ * A receipt issued before an entry joined the registry gets that entry's eraser, a batch of
+ * receipts per pass, until it ran clean once for each; a receipt from before `covered` gets all.
+ */
+async function coverOldReceipts(kind: Kind, entries: TeamDataEntry[], now: Date) {
+  const mine = entries.filter((entry) => erasersOf(entry, kind))
+  const all = mine.map((entry) => entry.collection)
+  const rows = await receipts()
+    .find({
+      _id: new RegExp(`^${kind}:`),
+      erasedAt: { $exists: true },
+      covered: { $not: { $all: all } },
+      $or: [{ coverAt: { $exists: false } }, { coverAt: { $lte: now } }],
+    })
+    .sort({ coverAt: 1 })
+    .limit(BATCH)
+    .toArray()
+  let failed = 0
+
+  for (const row of rows) {
+    const missing = mine.filter((entry) => !row.covered?.includes(entry.collection))
+    const id = row._id.slice(kind.length + 1)
+    const errors: unknown[] = []
+
+    for (const eraser of new Set(missing.map((entry) => erasersOf(entry, kind))))
+      await eraser?.(id).catch((error: unknown) => errors.push(error))
+    if (errors.length) {
+      failed++
+      logError(
+        `mexerica.data_erasure.${kind}_cover_failed`,
+        new AggregateError(errors, `${String(errors.length)} erasers failed`),
+      )
+      await receipts().updateOne(
+        { _id: row._id },
+        { $set: { coverAt: new Date(now.getTime() + backoff(1)) } },
+      )
+      continue
+    }
+    await receipts().updateOne(
+      { _id: row._id },
+      {
+        $addToSet: { covered: { $each: missing.map((entry) => entry.collection) } },
+        $unset: { coverAt: '' },
+      },
+    )
+  }
+
+  return failed
 }
 
 /** Erases what Mexerica keeps for teams deleted more than 30 days ago, and for due account deletions. */
@@ -131,6 +195,7 @@ export async function eraseDueMexericaData(
         entries.flatMap((entry) => entry.eraseTeam ?? []),
         now,
         () => Promise.resolve(true),
+        entries.filter((entry) => entry.eraseTeam).map((entry) => entry.collection),
       )
       erased.teams++
     } catch (error) {
@@ -148,12 +213,20 @@ export async function eraseDueMexericaData(
         entries.flatMap((entry) => entry.eraseAccount ?? []),
         now,
         () => identityGone(userId),
+        entries.filter((entry) => entry.eraseAccount).map((entry) => entry.collection),
       )
       erased.accounts++
     } catch (error) {
       erased.failed++
       logError('mexerica.data_erasure.account_failed', error)
     }
+  }
+  for (const kind of ['team', 'account'] as const) {
+    erased.failed += await coverOldReceipts(kind, entries, now).catch((error: unknown) => {
+      logError(`mexerica.data_erasure.${kind}_cover_failed`, error)
+
+      return 1
+    })
   }
   for (const sweep of new Set(entries.flatMap((entry) => entry.sweep ?? []))) {
     await sweep(new Date(now.getTime() - TEAM_RETENTION_MS)).catch((error: unknown) => {
