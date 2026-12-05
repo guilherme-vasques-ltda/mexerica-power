@@ -55,13 +55,19 @@ export type TurnDeps = {
 
 const ALLOWED = new Set(WHATSAPP_TOOLS.map((tool) => `mcp__${TURN_MCP_SERVER}__${tool}`))
 
-/** Allows the turn's own WhatsApp tools once each; denies everything else. */
+/**
+ * Allows a call of the turn's own WhatsApp tools, told by the tool's name the agent sends; the
+ * title is display text and never decides. Without a name, or for any other tool, it denies.
+ */
 export async function turnPermission(
   request: OpenAbPermissionRequest,
 ): Promise<OpenAbPermissionOutcome> {
   const pick = (kinds: string[]) =>
     request.options.find((option) => kinds.includes(option.kind))?.optionId
-  const allow = ALLOWED.has(request.toolCall.title) ? pick(['allow_once']) : undefined
+  const allow =
+    request.toolCall.name !== undefined && ALLOWED.has(request.toolCall.name)
+      ? pick(['allow_once'])
+      : undefined
   const optionId = allow ?? pick(['reject_once', 'reject_always'])
 
   return optionId

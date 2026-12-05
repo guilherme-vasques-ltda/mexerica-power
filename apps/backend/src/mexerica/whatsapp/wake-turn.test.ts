@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto'
 
 import { describe, expect, test } from 'bun:test'
 
+import { answerPermissionRequest } from '@/lib/claude-code-preview/openab-acp-permission'
+
 import { readTurnCredential } from './turn-credential'
 import { runWakeTurn, turnPermission } from './wake-turn'
 
@@ -22,8 +24,13 @@ const options = [
   { optionId: 'always', name: 'Always', kind: 'allow_always' },
   { optionId: 'no', name: 'Reject', kind: 'reject_once' },
 ]
-const ask = (title: string) =>
-  turnPermission({ sessionId: 's', toolCall: { toolCallId: 't', title }, options })
+const ask = (name: string | undefined, title = 'Use tool?') =>
+  turnPermission({
+    sessionId: 's',
+    toolCall: { toolCallId: 't', title, ...(name === undefined ? {} : { name }) },
+    options,
+  })
+const REPLY = 'mcp__mexerica-whatsapp__whatsapp_reply'
 
 const RESTRICTED = {
   agentCapabilities: {
@@ -83,10 +90,15 @@ const deps = (patch: Partial<TurnDeps>): TurnDeps => ({
 })
 
 describe('wake turn', () => {
-  test('allows only the turn’s own WhatsApp tools, once', async () => {
-    expect(await ask('mcp__mexerica-whatsapp__whatsapp_reply')).toEqual({
+  test('allows only the turn’s own WhatsApp tools, by name, once per call', async () => {
+    expect(await ask(REPLY)).toEqual({
       outcome: { outcome: 'selected', optionId: 'yes' },
     })
+    expect(await ask(REPLY, 'Bash')).toEqual({ outcome: { outcome: 'selected', optionId: 'yes' } })
+    expect(await ask(undefined, REPLY)).toEqual({
+      outcome: { outcome: 'selected', optionId: 'no' },
+    })
+    expect(await ask('Bash', REPLY)).toEqual({ outcome: { outcome: 'selected', optionId: 'no' } })
     for (const title of [
       'Bash',
       'Read',
@@ -94,7 +106,26 @@ describe('wake turn', () => {
       'mcp__mexerica-whatsapp__other',
       'mcp__mexerica-whatsapp__whatsapp_reply extra',
     ])
-      expect(await ask(title)).toEqual({ outcome: { outcome: 'selected', optionId: 'no' } })
+      expect(await ask(title, REPLY)).toEqual({ outcome: { outcome: 'selected', optionId: 'no' } })
+  })
+
+  test('the tool name the agent sends reaches the decision; the title alone never does', async () => {
+    const answers: unknown[] = []
+    const answer = (toolCall: Record<string, unknown>) =>
+      answerPermissionRequest({
+        params: { sessionId: 's', toolCall: { toolCallId: 't', ...toolCall }, options },
+        targets: [{ sessionId: 's', onPermissionRequest: turnPermission }],
+        send: (result) => answers.push(result),
+      })
+
+    await answer({ title: 'Reply on WhatsApp', name: REPLY })
+    await answer({ title: REPLY })
+    await answer({ title: REPLY, name: 42 })
+    expect(answers).toEqual([
+      { outcome: { outcome: 'selected', optionId: 'yes' } },
+      { outcome: { outcome: 'selected', optionId: 'no' } },
+      { outcome: { outcome: 'selected', optionId: 'no' } },
+    ])
   })
 
   test('opens a new session with only the turn MCP and a credential for this batch', async () => {
