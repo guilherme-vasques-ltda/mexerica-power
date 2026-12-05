@@ -9,8 +9,10 @@ import {
   onReadingChange,
   readAloud,
   readAloudVoice,
+  NoLocalVoice,
   readingId,
   savedReadAloudVoice,
+  speakableText,
   stopReading,
 } from './read-aloud'
 import { useVoiceCapabilities, useVoiceKeys } from './use-voice'
@@ -35,7 +37,7 @@ export function ReadAloudButton({ text }: { text: string }) {
     return () => window.removeEventListener('storage', refresh)
   }, [])
 
-  if (!user || !voice || !text.trim()) return null
+  if (!user || !voice || !speakableText(text)) return null
   const label = reading ? t('Stop reading') : t('Read aloud')
 
   const toggle = () => {
@@ -46,7 +48,16 @@ export function ReadAloudButton({ text }: { text: string }) {
     }
     // Read at the click, so a voice changed since this button rendered is never billed.
     readAloud(id, text, readAloudVoice(savedReadAloudVoice(user.id), voice, keys)).catch(
-      (err: unknown) => toast.apiError(t('Could not read the reply aloud'), err),
+      (err: unknown) => {
+        if (err instanceof NoLocalVoice)
+          toast.error(
+            t('Could not read the reply aloud'),
+            t(
+              'Install a voice for your language in your system settings, or choose a provider voice in Settings > Voice.',
+            ),
+          )
+        else toast.apiError(t('Could not read the reply aloud'), err)
+      },
     )
   }
 

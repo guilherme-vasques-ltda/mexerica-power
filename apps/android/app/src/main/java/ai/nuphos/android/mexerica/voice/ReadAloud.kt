@@ -107,10 +107,11 @@ object ReadAloud {
         val token = session.token
         val userId = session.user?.id
         if (readingId == id) { stop(); return }
+        val parts = ReadAloudText.chunks(ReadAloudText.speakable(text))
+        // Nothing to hear leaves whatever is playing alone.
+        if (parts.isEmpty()) return
         stop()
         val voice = ReadAloudText.voice(chosen(context, userId), VoiceOffer.capabilities, VoiceOffer.keys)
-        val parts = ReadAloudText.chunks(ReadAloudText.speakable(text))
-        if (parts.isEmpty()) return
         val app = context.applicationContext
         readingId = id
         job = scope.launch {
@@ -252,7 +253,7 @@ fun ReadAloudButton(id: String, text: String) {
     val context = LocalContext.current
     LaunchedEffect(token) { VoiceOffer.refresh(token) }
     var failure by remember { mutableStateOf<Throwable?>(null) }
-    if (VoiceOffer.capabilities == null || text.isBlank()) return
+    if (VoiceOffer.capabilities == null || ReadAloudText.speakable(text).isBlank()) return
     val reading = ReadAloud.readingId == id
     IconButton(onClick = { failure = null; ReadAloud.toggle(context, id, text, session) { failure = it } },
         modifier = Modifier.size(32.dp).testTag("mexerica-read-aloud")) {

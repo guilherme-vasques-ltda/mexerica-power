@@ -2487,6 +2487,7 @@
   "Install Nuphos in Slack, connect channels here, and choose the Bot that answers in each one.": "Slack に Nuphos をインストールし、ここでチャンネルを接続して、各チャンネルで応答する Bot を選びます。",
   "Install OpenSSH, or run the command on the machine yourself.": "OpenSSH をインストールするか、マシン上で自分でコマンドを実行してください。",
   "Install Slack App": "Slack アプリをインストール",
+  "Install a voice for your language in your system settings, or choose a provider voice in Settings > Voice.": "システム設定でお使いの言語の音声をインストールするか、設定 > 音声 でプロバイダーの音声を選んでください。",
   "Install from GitHub": "GitHub からインストール",
   "Install skills from a GitHub repository": "GitHub リポジトリからスキルをインストール",
   "Install the GitHub CLI and run `gh auth login` to comment, review or merge from here.": "GitHub CLI をインストールして `gh auth login` を実行すると、ここからコメント、レビュー、マージができます。",

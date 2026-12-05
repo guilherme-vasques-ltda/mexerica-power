@@ -2487,6 +2487,7 @@
   "Install Nuphos in Slack, connect channels here, and choose the Bot that answers in each one.": "Instale o Nuphos no Slack, conecte canais aqui e escolha o Bot que responde em cada um.",
   "Install OpenSSH, or run the command on the machine yourself.": "Instale o OpenSSH ou execute o comando você mesmo na máquina.",
   "Install Slack App": "Instalar app do Slack",
+  "Install a voice for your language in your system settings, or choose a provider voice in Settings > Voice.": "Instale uma voz para o seu idioma nas configurações do sistema ou escolha uma voz de provedor em Configurações > Voz.",
   "Install from GitHub": "Instalar do GitHub",
   "Install skills from a GitHub repository": "Instalar skills de um repositório do GitHub",
   "Install the GitHub CLI and run `gh auth login` to comment, review or merge from here.": "Instale a CLI do GitHub e execute `gh auth login` para comentar, revisar ou fazer merge daqui.",

@@ -2487,6 +2487,7 @@
   "Install Nuphos in Slack, connect channels here, and choose the Bot that answers in each one.": "在 Slack 中安装 Nuphos，在这里连接频道，并为每个频道选择负责回复的 Bot。",
   "Install OpenSSH, or run the command on the machine yourself.": "请安装 OpenSSH，或自行在该机器上运行命令。",
   "Install Slack App": "安装 Slack 应用",
+  "Install a voice for your language in your system settings, or choose a provider voice in Settings > Voice.": "请在系统设置中安装你所用语言的语音，或在“设置 > 语音”中选择服务商语音。",
   "Install from GitHub": "从 GitHub 安装",
   "Install skills from a GitHub repository": "从 GitHub 仓库安装技能",
   "Install the GitHub CLI and run `gh auth login` to comment, review or merge from here.": "请安装 GitHub CLI 并运行 `gh auth login`，即可在此评论、审阅或合并。",

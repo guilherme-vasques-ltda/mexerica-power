@@ -124,6 +124,13 @@ export function onReadingChange(listener: () => void) {
   return () => listeners.delete(listener)
 }
 
+/** This computer has no voice of its own; a network one is never used instead. */
+export class NoLocalVoice extends Error {
+  constructor() {
+    super('This computer has no voice of its own installed')
+  }
+}
+
 let listening = false
 
 /** Another window starting to read stops this one, so two voices never talk at once. */
@@ -141,10 +148,11 @@ export function stopReading() {
 
 /** Reads text aloud, stopping whatever was being read. Resolves when it ends or is stopped. */
 export async function readAloud(id: string, text: string, voice: ReadAloudVoice): Promise<void> {
-  stopReading()
   const speakable = speakableText(text)
 
+  // Nothing to hear leaves whatever is playing alone.
   if (!speakable) return
+  stopReading()
   const state: { stopped: boolean; audio: HTMLAudioElement | null; request: string | null } = {
     stopped: false,
     audio: null,
@@ -172,7 +180,7 @@ export async function readAloud(id: string, text: string, voice: ReadAloudVoice)
         const own = localVoice(await installedVoices(), lang)
 
         if (state.stopped) return
-        if (!own) throw new Error('This computer has no voice of its own installed')
+        if (!own) throw new NoLocalVoice()
         await new Promise<void>((resolve, reject) => {
           const utterance = new SpeechSynthesisUtterance(chunk)
 

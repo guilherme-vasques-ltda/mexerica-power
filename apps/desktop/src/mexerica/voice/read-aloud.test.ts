@@ -212,3 +212,14 @@ test('the computer voice interrupted from outside ends the reading', async () =>
   await reading
   assert.equal(spoken.length, 1)
 })
+
+test('a reply with nothing to hear leaves the current reading alone', async () => {
+  const fake = fakeWindow()
+  const reading = readAloud('reply', long, 'openai')
+
+  await tick()
+  await readAloud('code', '```\nconst a = 1\n```', 'openai')
+  assert.deepEqual(fake.stopped, [])
+  stopReading()
+  await reading
+})

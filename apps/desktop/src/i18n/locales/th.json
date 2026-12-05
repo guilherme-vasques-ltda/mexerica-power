@@ -2487,6 +2487,7 @@
   "Install Nuphos in Slack, connect channels here, and choose the Bot that answers in each one.": "ติดตั้ง Nuphos ใน Slack เชื่อมต่อช่องที่นี่ แล้วเลือก Bot ที่ตอบในแต่ละช่อง",
   "Install OpenSSH, or run the command on the machine yourself.": "ติดตั้ง OpenSSH หรือรันคำสั่งบนเครื่องนั้นด้วยตนเอง",
   "Install Slack App": "ติดตั้งแอป Slack",
+  "Install a voice for your language in your system settings, or choose a provider voice in Settings > Voice.": "ติดตั้งเสียงสำหรับภาษาของคุณในการตั้งค่าระบบ หรือเลือกเสียงของผู้ให้บริการใน การตั้งค่า > เสียง",
   "Install from GitHub": "ติดตั้งจาก GitHub",
   "Install skills from a GitHub repository": "ติดตั้งทักษะจากที่เก็บ GitHub",
   "Install the GitHub CLI and run `gh auth login` to comment, review or merge from here.": "ติดตั้ง GitHub CLI และรัน `gh auth login` เพื่อแสดงความคิดเห็น รีวิว หรือ merge จากที่นี่",

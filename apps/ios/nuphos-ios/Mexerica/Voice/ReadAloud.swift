@@ -39,6 +39,9 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
 
     func toggle(id: String, text: String, session: AuthSession, onError: @escaping (String) -> Void) {
         if readingID == id { stop(); return }
+        let parts = ReadAloudText.chunks(ReadAloudText.speakable(text))
+        // Nothing to hear leaves whatever is playing alone.
+        guard !parts.isEmpty else { return }
         stop()
         let token = session.token
         let userID = session.user?.id
@@ -46,8 +49,6 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
         let consent = session.aiConsentAccepted
         let voice = ReadAloudText.voice(chosen: Self.chosen(for: userID), offered: offer.capabilities(for: token, consent: consent),
                                         keys: offer.keys(for: token, consent: consent))
-        let parts = ReadAloudText.chunks(ReadAloudText.speakable(text))
-        guard !parts.isEmpty else { return }
         readingID = id
         watch(session, token: token, userID: userID, id: id)
         task = Task {
@@ -163,7 +164,8 @@ struct ReadAloudButton: View {
 
     var body: some View {
         Group {
-            if VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted) != nil {
+            if VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted) != nil,
+               !ReadAloudText.speakable(text).isEmpty {
                 let reading = reader.readingID == id
                 Button {
                     reader.toggle(id: id, text: text, session: session) { failure = $0 }
