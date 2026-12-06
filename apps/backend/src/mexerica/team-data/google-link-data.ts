@@ -8,7 +8,7 @@ export const GOOGLE_LINK_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: 'mexerica_google_links',
     holds:
-      "A person's pending request to connect Google (which sign-in session asked) and a record of each connect or disconnect, with a hash of the Google id",
+      "A person's pending request to connect Google (which sign-in session asked, with the Google id until it finishes, at most 10 minutes) and a record of each connect or disconnect, with only a hash of the Google id",
     exported: false,
     why: 'It belongs to one person and one sign-in on this server',
     eraseAccount: removeGoogleLinks,
