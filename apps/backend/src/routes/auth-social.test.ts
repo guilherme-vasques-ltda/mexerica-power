@@ -526,9 +526,10 @@ for (const native of [true, false]) {
       )
     } else {
       expect(response.status).toBe(400)
-      expect(await response.json()).toMatchObject({
-        error: { code: 'disposable_email_not_allowed' },
-      })
+      expect(response.headers.get('content-type')).toContain('text/html')
+      expect(await response.text()).toContain(
+        'Endereços de e-mail temporários não são aceitos. Use outro endereço de e-mail.',
+      )
     }
   })
 }
