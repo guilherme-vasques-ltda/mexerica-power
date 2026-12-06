@@ -294,6 +294,22 @@ export default defineConfig([
   },
 
   {
+    // These files follow the upstream layout and are not split further, so
+    // upstream changes keep merging cleanly. Keep this list the only place
+    // that relaxes the line limit for a single file.
+    files: [
+      'src/config/byos-integrations.ts',
+      'src/lib/claude-code-preview/credential-listing.ts',
+      'src/lib/mcp/session-servers.ts',
+      'src/routes/agent/chat-preview-prepare.ts',
+      'src/routes/agent/chat-preview-turn.ts',
+      'src/routes/agent/routes-devices.ts',
+      'src/routes/personal-credentials.ts',
+    ],
+    rules: { 'max-lines': 'off' },
+  },
+
+  {
     // Tests legitimately do things production code should not: long fixture
     // literals, deep describe/it nesting, repeated magic strings. The comment
     // rules are deliberately NOT waived — a test has readers too.

@@ -378,6 +378,7 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
             { $set: { figmaIntegrations: bindings } } as never,
             { upsert: true },
           )
+
           return
         }
         await databaseConnections().deleteMany({ teamId: team })
