@@ -37,7 +37,7 @@ struct ConnectorsPage: View {
                 if let id = team?.id { await connectors.load(teamId: id) }
             }
             .task(id: team?.id) {
-                if let id = team?.id { await catalog.load(token: store.token, teamId: id) }
+                if let id = team?.id { await catalog.load(token: store.token, teamId: id, isAdministrator: canConnect) }
             }
             .mexericaCatalogPrompts(catalog, teamId: team?.id ?? "")
             .refreshable {

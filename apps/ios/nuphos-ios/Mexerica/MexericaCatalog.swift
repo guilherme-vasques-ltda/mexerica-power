@@ -171,8 +171,21 @@ enum MexericaCatalog {
         server: Server, teamId: String, toolkit: String, route: String, reconnect: String? = nil,
         open: (URL) async -> Sheet
     ) async -> Outcome {
+        await connect(
+            start: { try await server.start(teamId: teamId, toolkit: toolkit, route: route, reconnect: reconnect) },
+            finish: { try await server.complete(teamId: teamId, state: $0, code: $1, asNew: $2) },
+            errorCode: server.errorCode, open: open)
+    }
+
+    /// The same sign-in through any start and complete calls (a team connection has its own).
+    static func connect(
+        start: () async throws -> (state: String, url: URL),
+        finish: (String, String, Bool) async throws -> Connect.Connection,
+        errorCode: (Error) -> String?,
+        open: (URL) async -> Sheet
+    ) async -> Outcome {
         do {
-            let started = try await server.start(teamId: teamId, toolkit: toolkit, route: route, reconnect: reconnect)
+            let started = try await start()
             switch await open(started.url) {
             case .cancelled: return .cancelled
             case .failed: return .failed(.failed)
@@ -183,20 +196,28 @@ enum MexericaCatalog {
                     let reason = Connect.connectError(code)
                     return reason == .cancelled ? .cancelled : .failed(reason == .otherAccount ? .failed : reason)
                 case .code(let code):
-                    return await complete(server: server, teamId: teamId, state: started.state, code: code, asNew: false)
+                    return await complete(state: started.state, code: code, asNew: false, with: finish, errorCode: errorCode)
                 }
             }
         } catch {
-            let reason = Connect.connectError(server.errorCode(error))
+            let reason = Connect.connectError(errorCode(error))
             return .failed(reason == .otherAccount ? .failed : reason)
         }
     }
 
     static func complete(server: Server, teamId: String, state: String, code: String, asNew: Bool) async -> Outcome {
+        await complete(state: state, code: code, asNew: asNew,
+                       with: { try await server.complete(teamId: teamId, state: $0, code: $1, asNew: $2) }, errorCode: server.errorCode)
+    }
+
+    static func complete(
+        state: String, code: String, asNew: Bool,
+        with finish: (String, String, Bool) async throws -> Connect.Connection, errorCode: (Error) -> String?
+    ) async -> Outcome {
         do {
-            return .connected(try await server.complete(teamId: teamId, state: state, code: code, asNew: asNew))
+            return .connected(try await finish(state, code, asNew))
         } catch {
-            let reason = Connect.connectError(server.errorCode(error))
+            let reason = Connect.connectError(errorCode(error))
             if reason == .otherAccount && !asNew { return .otherAccount(state: state, code: code) }
             return .failed(reason == .otherAccount ? .failed : reason)
         }
