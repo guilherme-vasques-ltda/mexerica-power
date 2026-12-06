@@ -76,8 +76,10 @@ nonisolated enum MexericaNoRedirect {
 
     /// Streams the answer to `request` into a temporary file and moves it to `target` only on a 2xx, so a
     /// large body never sits in memory; a redirect throws `Redirected` and is never followed. Cancelling the
-    /// awaiting task cancels the network task, and nothing is moved.
-    static func download(for request: URLRequest, to target: URL, session: URLSession = session) async throws -> HTTPURLResponse {
+    /// awaiting task cancels the network task, and nothing is moved. Any other answer's body goes to `errorBody`
+    /// when one is given, for its error code.
+    static func download(for request: URLRequest, to target: URL, errorBody: URL? = nil,
+                         session: URLSession = session) async throws -> HTTPURLResponse {
         let running = Running()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
@@ -94,6 +96,7 @@ nonisolated enum MexericaNoRedirect {
                                 running.finish(.success(http))
                             } catch { running.finish(.failure(error)) }
                         } else {
+                            if let errorBody { try? FileManager.default.moveItem(at: file, to: errorBody) }
                             running.finish(.success(http))
                         }
                     } else {
