@@ -122,9 +122,9 @@ class TranscriptionContractTest {
                 old = false
                 assertEquals(true, api.offer()?.managed)
                 assertEquals(5, api.usage().getOrThrow()?.usedMinutes)
-                assertEquals(listOf(VoiceKey("mamute", "WXYZ", true)), api.keys.keys())
-                assertEquals(VoiceKey("mamute", "WXYZ", true), api.keys.saveKey("mamute", "mk-test-key"))
-                assertEquals(VoiceKey("mamute", "WXYZ", true), api.keys.testKey("mamute"))
+                assertEquals(listOf(VoiceKey("mamute", "WXYZ", true, "2026-12-05T12:00:00.000Z")), api.keys.keys())
+                assertEquals(VoiceKey("mamute", "WXYZ", true, "2026-12-05T12:00:00.000Z"), api.keys.saveKey("mamute", "mk-test-key"))
+                assertEquals(VoiceKey("mamute", "WXYZ", true, "2026-12-05T12:00:00.000Z"), api.keys.testKey("mamute"))
                 api.keys.removeKey("mamute")
             }
             assertEquals(
@@ -187,7 +187,7 @@ class TranscriptionContractTest {
                 val offer = api.offer()
                 assertNull(offer)
                 assertTrue(api.keyOnlyToRemove(offer))
-                assertEquals(listOf(VoiceKey("mamute", "WXYZ", true)), VoiceKey.onlyToRemove(null, api.keys.keys()))
+                assertEquals(listOf(VoiceKey("mamute", "WXYZ", true, "x")), VoiceKey.onlyToRemove(null, api.keys.keys()))
                 api.keys.removeKey(TranscriptionOffer.KEY_PROVIDER)
             }
             assertEquals(listOf("GET /agent/mexerica-transcription/capabilities", "GET /agent/mexerica-transcription/keys",
