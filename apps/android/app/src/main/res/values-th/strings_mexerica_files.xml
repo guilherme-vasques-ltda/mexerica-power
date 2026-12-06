@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">ไฟล์</string>
+    <string name="mexerica_files_open">ไฟล์และสื่อ</string>
+    <string name="mexerica_files_takes_up">ใช้พื้นที่ %1$s</string>
+    <string name="mexerica_files_usage">ใช้ไป %1$d%% · %2$s จาก %3$s · ว่าง %4$s</string>
+    <string name="mexerica_files_usage_near">พื้นที่ใกล้เต็มแล้ว ลบไฟล์หรือล้างถังขยะเพื่อเพิ่มพื้นที่</string>
+    <string name="mexerica_files_usage_full">พื้นที่เต็มแล้ว Bot เก็บไฟล์ใหม่ไม่ได้จนกว่าคุณจะเพิ่มพื้นที่</string>
+    <string name="mexerica_files_usage_zero">บัญชีนี้ไม่มีพื้นที่สำหรับไฟล์ Bot เก็บไฟล์ใหม่ไม่ได้</string>
+    <string name="mexerica_files_biggest">สิ่งที่ใช้พื้นที่มากที่สุด</string>
+    <string name="mexerica_files_folder_received">ที่ได้รับ</string>
+    <string name="mexerica_files_folder_generated">ที่สร้าง</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">การสนทนา</string>
+    <string name="mexerica_files_folder_backups">ข้อมูลสำรอง</string>
+    <string name="mexerica_files_folder_exports">การส่งออก</string>
+    <string name="mexerica_files_trash">ถังขยะ</string>
+    <string name="mexerica_files_trash_note">ไฟล์ในถังขยะยังใช้พื้นที่อยู่ กู้คืนหรือลบถาวร</string>
+    <string name="mexerica_files_empty_trash">ล้างถังขยะ</string>
+    <string name="mexerica_files_empty_trash_title">ล้างถังขยะไหม</string>
+    <string name="mexerica_files_delete_many_title">ลบไฟล์เหล่านี้ถาวรไหม</string>
+    <string name="mexerica_files_delete_many_body">ย้อนกลับไม่ได้ %1$s (%2$s) จะถูกลบถาวรและกู้คืนไม่ได้</string>
+    <string name="mexerica_files_delete_one_title">ลบ “%1$s” ถาวรไหม</string>
+    <string name="mexerica_files_delete_one_body">ย้อนกลับไม่ได้ ไฟล์จะถูกลบถาวรและกู้คืนไม่ได้</string>
+    <string name="mexerica_files_delete_for_good">ลบถาวร</string>
+    <string name="mexerica_files_cancel">ยกเลิก</string>
+    <string name="mexerica_files_move_to_trash">ย้ายไปถังขยะ</string>
+    <string name="mexerica_files_restore">กู้คืน</string>
+    <string name="mexerica_files_download">ดาวน์โหลด</string>
+    <string name="mexerica_files_deletion_title">Bot ขอลบไฟล์ถาวร</string>
+    <string name="mexerica_files_deletion_lost">สิ่งที่จะหายไป: %1$s, %2$s ย้อนกลับไม่ได้</string>
+    <string name="mexerica_files_and_more">และอีก %1$d รายการ</string>
+    <string name="mexerica_files_already_confirmed">คุณยืนยันแล้ว การลบหยุดก่อนเสร็จ</string>
+    <string name="mexerica_files_decline">ปฏิเสธ</string>
+    <string name="mexerica_files_confirm">ยืนยัน</string>
+    <string name="mexerica_files_finish_deleting">ลบให้เสร็จ</string>
+    <string name="mexerica_files_trash_empty">ถังขยะว่างเปล่า</string>
+    <string name="mexerica_files_folder_empty">ไม่มีอะไรในโฟลเดอร์นี้</string>
+    <string name="mexerica_files_failed_load">โหลดไฟล์ไม่ได้</string>
+    <string name="mexerica_files_failed_change">เปลี่ยนไฟล์ไม่ได้</string>
+    <string name="mexerica_files_failed_download">ดาวน์โหลดไฟล์ไม่ได้</string>
+    <string name="mexerica_files_saved">บันทึกไฟล์แล้ว</string>
+    <string name="mexerica_files_not_available">ไม่พร้อมใช้งาน</string>
+    <string name="mexerica_files_purge_on">ลบถาวรวันที่ %1$s</string>
+    <string name="mexerica_files_bucket_note">หากไฟล์เหล่านี้อยู่ในบักเก็ตของคุณเอง เวอร์ชันเก่าและสำเนาที่เหลืออยู่ในนั้นจะยังอยู่ในความดูแลของเจ้าของบักเก็ต</string>
+    <string name="mexerica_files_back">กลับ</string>
+    <string name="mexerica_files_retry">ลองอีกครั้ง</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="other">%1$d ไฟล์</item>
+    </plurals>
+</resources>

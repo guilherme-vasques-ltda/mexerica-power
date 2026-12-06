@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">Ponsel ini (offline, gratis)</string>
+    <string name="mexerica_voice_stt_device_help">Ponsel ini mengubah suara Anda menjadi teks sendiri. Rekaman tidak pernah keluar dari ponsel.</string>
+    <string name="mexerica_voice_stt_device_language">Ponsel ini tidak dapat mengenali bahasa Anda secara offline. Unduh bahasanya di setelan Android, atau pilih opsi lain di Akun &gt; Suara.</string>
+    <string name="mexerica_voice_stt_device_unavailable">Ponsel ini tidak memiliki pengenalan ucapan offline. Pilih opsi lain di Akun &gt; Suara.</string>
+    <string name="mexerica_voice_stt_device_failed">Ponsel ini tidak dapat mengubah rekaman menjadi teks. Coba lagi.</string>
+</resources>

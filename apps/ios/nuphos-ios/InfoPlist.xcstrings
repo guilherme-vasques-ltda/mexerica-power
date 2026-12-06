@@ -312,6 +312,30 @@
           }
         }
       }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "comment" : "Legal text",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mexerica turns your dictation into text on this iPhone when you choose it in Account > Voice. The recording never leaves the iPhone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“账号 > 语音”中选择后，Mexerica 会在这部 iPhone 上把你的听写转成文字。录音不会离开 iPhone。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「帳號 > 語音」中選擇後，Mexerica 會在這支 iPhone 上把你的聽寫轉成文字。錄音不會離開 iPhone。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

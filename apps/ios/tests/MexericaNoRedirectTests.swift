@@ -151,6 +151,26 @@ struct MexericaNoRedirectTests {
               && request.value(forHTTPHeaderField: "x-atlas-client") == "test"
               && request.value(forHTTPHeaderField: "content-type") == "application/json", "the call's headers")
 
+        // A download through a real URLSession with the refusing delegate: the 3xx is an error, its target never asked,
+        // and nothing is written; a plain answer lands whole.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for status in [301, 302, 303, 307, 308] {
+            let path = "/redirect/\(status)/mexerica-storage/objects/t1"
+            let start = server.seen.count
+            let target = folder.appendingPathComponent("hop-\(status)")
+            var refused: Error?
+            do { _ = try await MexericaNoRedirect.download(for: URLRequest(url: server.base.appending(path: path)), to: target) } catch { refused = error }
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            check(refused as? MexericaNoRedirect.Redirected == .init(status: status), "a \(status) download fails")
+            check(server.seen.dropFirst(start).map(\.path) == [path], "after a \(status) download, the redirect's target receives nothing")
+            check(!FileManager.default.fileExists(atPath: target.path), "a \(status) download leaves no file")
+        }
+        let landed = folder.appendingPathComponent("plain")
+        let plain = try? await MexericaNoRedirect.download(for: URLRequest(url: server.base.appending(path: "/mexerica-storage/objects/t1")), to: landed)
+        check(plain?.statusCode == 201 && (try? String(contentsOf: landed, encoding: .utf8)) == #"{"ok":true}"#, "a plain download lands whole")
+        try? FileManager.default.removeItem(at: folder)
+
         if failures > 0 { exit(1) }
         print("MexericaNoRedirectTests passed")
     }
