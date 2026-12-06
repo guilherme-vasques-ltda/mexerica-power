@@ -17,10 +17,10 @@ import { createComposioConnectionStore } from './composio-connection-flow'
 import { createComposioConnectionRoutes } from './composio-connection-routes'
 import { composioConnections } from './composio-connections'
 import { departPair } from './composio-departures'
+import { mirrorFigmaRename } from './composio-binding-rename'
 import {
   FIGMA_MIGRATION_ACTOR,
   forgetMigratedFigma,
-  mirrorFigmaRename,
   removeFigmaOrigin,
 } from './composio-figma-migrated'
 import { migrateFigmaTeam } from './composio-figma-migration'
@@ -689,6 +689,21 @@ describe.skipIf(!mongoEnabled)('Figma moves to the catalog as a team connection 
     expect(await disconnectOnOlder()).toEqual({ status: 204, deletes: [] })
     expect(await bindingAccounts()).toEqual([ACCOUNT])
     expect(await movedRow()).toBeNull()
+    expect(await queued()).toEqual([])
+  })
+
+  test('the older disconnect of a binding with no moved row keeps an account another binding holds', async () => {
+    await migrate()
+    const holder = { ...(await figmaLib.findFigmaIntegration(new ObjectId(team), bindingId))! }
+    const unmoved = new ObjectId()
+
+    await teamByosBindings().updateOne(
+      { _id: new ObjectId(team) },
+      { $push: { figmaIntegrations: { ...holder, id: unmoved, figmaUserId: 'figma-2' } } },
+    )
+    expect(await disconnectOnOlder(unmoved)).toEqual({ status: 204, deletes: [] })
+    expect(await bindingAccounts()).toEqual([ACCOUNT])
+    expect(await movedRow()).not.toBeNull()
     expect(await queued()).toEqual([])
   })
 

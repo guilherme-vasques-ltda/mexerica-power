@@ -1,12 +1,16 @@
 import { personalCredentials } from '@/models/personal-credentials'
 
-import { isMigratedFigma, liveFigmaRows } from './composio-figma-live'
-import { googleToolkitOpen } from './composio-google-toolkits'
+import { isMovedBinding, liveBindingRows } from './composio-figma-live'
+import { TEAM_CATALOG_KINDS, googleToolkitOpen } from './composio-google-toolkits'
 
+import type { TeamCatalogKind } from './composio-google-toolkits'
 import type { ObjectId } from 'mongodb'
 
+/** Filters `migratedFrom.kind` to rows moved from a personal credential, never a team binding. */
+export const PERSONAL_MOVE = { $nin: TEAM_CATALOG_KINDS }
+
 type LiveFields = {
-  migratedFrom?: { kind: 'personal' | 'figma'; id: ObjectId }
+  migratedFrom?: { kind: 'personal' | TeamCatalogKind; id: ObjectId }
   composioAccountId: string
   teamId: string
 }
@@ -19,8 +23,8 @@ export async function liveCatalogRows<T extends LiveFields>(
   all: T[],
   member?: string,
 ): Promise<T[]> {
-  const rows = await liveFigmaRows(all, member)
-  const moved = rows.filter((row) => row.migratedFrom && !isMigratedFigma(row))
+  const rows = await liveBindingRows(all, member)
+  const moved = rows.filter((row) => row.migratedFrom && !isMovedBinding(row))
 
   if (!moved.length) return rows
   const sources = await personalCredentials()
@@ -34,7 +38,7 @@ export async function liveCatalogRows<T extends LiveFields>(
   return rows.filter(
     (row) =>
       !row.migratedFrom ||
-      isMigratedFigma(row) ||
+      isMovedBinding(row) ||
       live.has(`${row.migratedFrom.id.toHexString()}:${row.composioAccountId}`),
   )
 }

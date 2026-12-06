@@ -11,12 +11,8 @@ import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { composioUserId, deleteComposioAccount } from '@/lib/personal-credentials/composio'
-import {
-  disconnectBinding,
-  requireCanDisconnect,
-  requireTeamRole,
-  requireTrelloIntegration,
-} from '@/middleware/auth'
+import { disconnectTeamBinding } from '@/mexerica/composio-figma-migrated'
+import { requireCanDisconnect, requireTeamRole, requireTrelloIntegration } from '@/middleware/auth'
 import { teamByosBindings, trelloPendingOAuth } from '@/models'
 
 import type { TrelloIntegrationVariables, TeamAuthVariables } from '@/middleware/auth'
@@ -101,16 +97,16 @@ integrationScoped.delete(
   requireCanDisconnect('trelloAccess'),
   async (c) => {
     const binding = c.get('trelloBinding')
+    const unheld = await disconnectTeamBinding('trello', c, c.get('teamId'), binding)
 
-    await disconnectBinding(c, parseObjectId(c.get('teamId'), 'teamId'), 'trelloIntegrations', {
-      id: binding.id,
-    })
     // After the guarded pull, so a disconnect that loses to an access change never deletes the
     // connection the binding still uses. Best effort, like the Asana and Plaud revokes: the
     // binding is already gone, and a failure only leaves an unreferenced Composio account.
-    await deleteComposioAccount(binding.composioAccountId).catch((cause: unknown) => {
-      logEvent('warn', 'trello.disconnect_cleanup_failed', errorTelemetryProperties(cause))
-    })
+    if (unheld) {
+      await deleteComposioAccount(unheld).catch((cause: unknown) => {
+        logEvent('warn', 'trello.disconnect_cleanup_failed', errorTelemetryProperties(cause))
+      })
+    }
 
     return c.body(null, 204)
   },

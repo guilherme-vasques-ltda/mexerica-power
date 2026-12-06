@@ -32,6 +32,7 @@ export function createComposioCatalogRoutes(
     mexericaComposioCatalogGooglecalendar?: boolean
     mexericaComposioCatalogGmail?: boolean
     mexericaComposioCatalogFigma?: boolean
+    mexericaComposioCatalogTrello?: boolean
     mexericaComposioProjectConnectors?: boolean
     mexericaComposioBraveQuery?: boolean
     mexericaComposioGenericKeys?: boolean

@@ -672,6 +672,42 @@ test('the server announces Figma as moved only with its switch and team connecti
   }
 })
 
+test('the server announces Trello as moved only with its own switch and team connections on (MEP-99)', async () => {
+  const original = config.agent.publicBackendUrl
+  const flags = {
+    mexericaComposioCatalog: true,
+    mexericaComposioTeam: true,
+    mexericaComposioCatalogTrello: true,
+    composio: { apiKey: 'fixture-configured' },
+  }
+  const capabilities = async (each: Parameters<typeof createComposioCatalogRoutes>[0]) => {
+    const { app } = setup(undefined, each)
+
+    return (await (await app.request(`${base}/capabilities`, auth)).json()) as Record<
+      string,
+      unknown
+    >
+  }
+
+  try {
+    config.agent.publicBackendUrl = 'https://api.example.test'
+    expect((await capabilities(flags)).composioCatalogMigrated).toEqual(['trello'])
+    expect(
+      (await capabilities({ ...flags, mexericaComposioCatalogFigma: true }))
+        .composioCatalogMigrated,
+    ).toEqual(['figma', 'trello'])
+    // Off, or without team connections: an app keeps the older Trello screen and route.
+    expect(
+      await capabilities({ ...flags, mexericaComposioCatalogTrello: false }),
+    ).not.toHaveProperty('composioCatalogMigrated')
+    expect(await capabilities({ ...flags, mexericaComposioTeam: false })).not.toHaveProperty(
+      'composioCatalogMigrated',
+    )
+  } finally {
+    config.agent.publicBackendUrl = original
+  }
+})
+
 test('the server announces the moved Google services only with their switch and connections on', async () => {
   const original = config.agent.publicBackendUrl
   const flags = {

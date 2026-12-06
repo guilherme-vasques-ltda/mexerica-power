@@ -5,7 +5,7 @@ import { db } from '@/lib/db'
 
 import { COMPOSIO_NAME_PREFIX, composioConnections } from './composio-connections'
 import { inMembership, membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
-import { liveFigmaRows } from './composio-figma-live'
+import { liveBindingRows } from './composio-figma-live'
 
 import type { ComposioConnection } from './composio-connections'
 import type { ClientSession } from 'mongodb'
@@ -130,7 +130,7 @@ export async function listedTeamConnections(teamId: string, userId: string, tool
 
   return withoutLeaving(
     userId,
-    await liveFigmaRows(
+    await liveBindingRows(
       rows.filter((row) => usableIn(doc, userId, row)),
       userId,
     ),
@@ -147,7 +147,7 @@ export async function listedTeamConnection(teamId: string, userId: string, id: s
 
   return row &&
     (await teamRowUsable(teamId, userId, row)) &&
-    (await liveFigmaRows([row], userId)).length === 1
+    (await liveBindingRows([row], userId)).length === 1
     ? row
     : null
 }
@@ -189,7 +189,7 @@ export async function composioTeamNameSource(
         },
       )
       .toArray()
-      .then((rows) => liveFigmaRows(rows))
+      .then((rows) => liveBindingRows(rows))
   const label = (await load())[0]?.serviceName ?? toolkit
 
   return {

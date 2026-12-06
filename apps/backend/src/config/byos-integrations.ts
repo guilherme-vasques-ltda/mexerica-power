@@ -19,6 +19,7 @@ export function byosIntegrationsConfig() {
     mexericaComposioGenericKeys: bool('MEXERICA_COMPOSIO_GENERIC_KEYS', false),
     mexericaComposioTeam: bool('MEXERICA_COMPOSIO_TEAM', false),
     mexericaComposioCatalogFigma: bool('MEXERICA_COMPOSIO_CATALOG_FIGMA', false),
+    mexericaComposioCatalogTrello: bool('MEXERICA_COMPOSIO_CATALOG_TRELLO', false),
     mexericaMcpContext7Query: bool('MEXERICA_MCP_CONTEXT7_QUERY', false),
     mexericaMcpFirecrawlQuery: bool('MEXERICA_MCP_FIRECRAWL_QUERY', false),
     mexericaChatConnect: bool('MEXERICA_CHAT_CONNECT', false),
