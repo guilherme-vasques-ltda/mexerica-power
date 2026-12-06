@@ -1351,6 +1351,14 @@ comment notice):
 - packages/design-tokens/README.md
 - packages/design-tokens/package.json
 
+Inherited files modified to offer the API key first for Claude Code and Codex,
+with a custom address under Advanced:
+
+- apps/desktop/src/views/settings/BoxAgentSetup.test.tsx
+- apps/desktop/src/views/settings/BoxAgentSetup.tsx
+- apps/desktop/src/views/settings/MethodRows.tsx
+- apps/desktop/src/views/settings/RuntimeLoginBody.test.tsx
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
