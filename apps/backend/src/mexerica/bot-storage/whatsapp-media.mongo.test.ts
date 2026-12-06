@@ -28,13 +28,13 @@ import { LocalDiskProvider } from './providers/local'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from './routes'
 import { storageFiles, storageSpaces, storageUsage } from './store'
 import { whatsappMediaStore } from './whatsapp-media'
+import { storedMediaSource } from './whatsapp-media-source'
 
 import type { DeviceDeps } from './device'
 import type { BotStorageContext } from './files'
 import type { DevicePlace, DeviceStorageSocket } from './providers/device'
 import type { BotStorageRouteDeps } from './routes'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
-import type { AgentConversation } from '@/lib/agent/db'
 import type { BridgeEvents } from '@/mexerica/whatsapp/bridge-client'
 import type { BridgeMedia } from '@/mexerica/whatsapp/bridge-wire'
 import type { WhatsappNumber } from '@/mexerica/whatsapp/numbers'
@@ -407,6 +407,63 @@ describe.skipIf(!mongoEnabled)('WhatsApp media kept in the bot’s storage', () 
       state: 'removed',
     })
     expect((await remove([])).status).toBe(400)
+  })
+
+  test('a deletion already on its way is failed, and the message still points to the file', async () => {
+    const { message } = await store(bridge('12345'))
+    const fileId = message!.stored!.fileId!
+    const at = new Date()
+
+    // Another deletion holds the file: its outcome at the provider is not known yet.
+    await storageFiles().updateOne(
+      { _id: fileId },
+      { $set: { trashedAt: at, purgeAfter: at, purgingAt: at } },
+    )
+    const answer = await remove([fileId])
+
+    expect(await answer.json()).toEqual({ removed: [], failed: [fileId], freedBytes: 0 })
+    expect(await storageFiles().countDocuments({ _id: fileId })).toBe(1)
+    expect((await inboxMessages().findOne({ _id: message!._id }))?.stored).toMatchObject({
+      state: 'saved',
+      fileId,
+    })
+  })
+
+  test('with transcription on too, the media is fetched once and read back from the file', async () => {
+    const talk = bridge('voz salva')
+    const { target, message } = await store(talk)
+    const source = await storedMediaSource(context(base), target, new Date())
+
+    expect(talk.calls.filter((call) => call === 'media.fetch')).toHaveLength(1)
+    expect(source.kind).toBe('file')
+    if (source.kind !== 'file') return
+    expect(source.file.size).toBe(9)
+    expect(await new Response(await source.file.open()).text()).toBe('voz salva')
+
+    await inboxMessages().updateOne(
+      { _id: message!._id },
+      { $set: { stored: { state: 'saving', since: new Date() } } },
+    )
+    expect((await storedMediaSource(context(base), target, new Date())).kind).toBe('wait')
+  })
+
+  test('a media not saved, removed or never marked in time is not saved for the transcription', async () => {
+    announces = true
+    online = false
+    const { target } = await store(bridge('oi :)'))
+    const old = new Date(Date.now() - 16 * 60_000)
+
+    expect((await storedMediaSource(context(base), target, new Date())).kind).toBe('not_saved')
+    online = true
+    announces = false
+    const kept = await store(bridge('oi :)'))
+
+    expect((await remove([kept.message!.stored!.fileId!])).status).toBe(200)
+    expect((await storedMediaSource(context(base), kept.target, new Date())).kind).toBe('not_saved')
+    const bare = await received()
+
+    expect((await storedMediaSource(context(base), bare.target, new Date())).kind).toBe('wait')
+    expect((await storedMediaSource(context(base), bare.target, old)).kind).toBe('not_saved')
   })
 
   test.skipIf(!endpoint)('on the operator’s bucket too, the bytes go straight to it', async () => {

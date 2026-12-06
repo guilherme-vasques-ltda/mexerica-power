@@ -2,10 +2,10 @@
 // asked to transcribe, it checks again that the owner still wants this message sent. Each step is
 // saved before it starts, so one with an unknown outcome is never repeated, and only the worker
 // that still holds a record may write its result.
-import { fileByteLimit, uploadThroughBridge } from './bridge-media'
 import { openJobResult, sealJobResult } from './job-result'
 import { openJob } from './jobs'
 import { createTranscript, readTranscript, requestUpload } from './mamute'
+import { senderFor } from './media-upload'
 import { isManaged } from './usage'
 import { allowed } from './worker-deps'
 import { MAX_WAIT_MS, orphanBill } from './worker-orphan'
@@ -38,6 +38,7 @@ const TRANSIENT = new Set([
 /** Bridge answers that say the PUT never began. */
 const NOT_STARTED = new Set(['bridge_unavailable', 'not_connected', 'not_ready', 'busy'])
 
+const soon = (at: Date) => new Date(at.getTime() + 10_000)
 const codeOf = (error: unknown) =>
   typeof (error as { code?: unknown })?.code === 'string' ? (error as { code: string }).code : ''
 
@@ -178,9 +179,20 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
       if (job.attempts === 0) {
         await deps.write(target, media, { state: 'pending' }, { onlyIfAbsent: true, fence })
       }
-      const bridge = deps.bridge()
+      const send = await senderFor(deps, job, opened, target)
 
-      if (!bridge) return await retry()
+      // The bot storage is still saving the media: looked at again soon, never past its limit.
+      if (send === 'wait') {
+        await deps.queue.release(job, {}, soon(now()), now())
+
+        return
+      }
+      if (send === 'not_saved') {
+        deps.log?.('transcription.media_not_saved')
+
+        return await end('failed')
+      }
+      if (!send) return await retry()
       if (isManaged(first.key.revision) && !(await deps.usage.reserve(job, settings, now()))) {
         return await end('quota')
       }
@@ -205,17 +217,8 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
       payer = first.key.revision
       phase = 'put'
       let revoked: TranscriptState = 'off'
-      const sent = await uploadThroughBridge(
-        bridge,
-        {
-          account: job.botId,
-          generation: job.generation,
-          chat: opened.chat,
-          id: opened.waId,
-          maxBytes: fileByteLimit(settings),
-        },
+      const sent = await send(
         upload,
-        settings.uploadHosts,
         // After the download, right before the PUT: the contact, the chat and the choice again.
         async () => {
           const still = await allowed(deps, job, opened, first.key)

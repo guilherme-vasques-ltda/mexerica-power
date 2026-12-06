@@ -12,6 +12,7 @@ import {
 } from './usage'
 
 import type { TranscriptionJob } from './jobs'
+import type { StoredMediaSource } from './media-upload'
 import type { BotChoice } from './bot-settings'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { Upstream } from '@/mexerica/voice/keys'
@@ -68,6 +69,11 @@ export type WorkerDeps = {
     transcript: { state: TranscriptState; language?: string | null; text?: string },
     options?: { onlyIfAbsent?: boolean; fence?: number },
   ): Promise<boolean>
+  /**
+   * Where a media the bot storage keeps is read from, given since when it was queued; null, or
+   * missing, when the storage keeps none and the bridge sends it.
+   */
+  stored?: (target: TranscriptTarget, since: Date) => Promise<StoredMediaSource | null>
   queue: JobQueue
   /** The managed service's monthly minutes: held before a file is sent, settled when it ends. */
   usage: MinuteBook
