@@ -24,16 +24,14 @@ class BotStickerTest {
         assertNull(BotSticker.from("sticker", data(null, "uau")))
     }
 
-    @Test fun drawsTheStickerOnlyInPlaceOfItsEmoji() {
-        val message = reply(
-            ChatPart.Text(text = "Feito!"),
-            ChatPart.Text(text = "🎉"),
-            ChatPart.Data("sticker", data = data("berga", "comemorar")),
-        )
-        assertEquals(BotSticker("berga", "comemorar"), BotSticker.forRow("text.m1.1", message))
-        assertNull(BotSticker.forRow("text.m1.0", message))
-        assertNull(BotSticker.forRow("text.m2.1", message))
-        assertNull(BotSticker.forRow("text.m1.1", reply(ChatPart.Text(text = "👍"), ChatPart.Data("sticker", data = data("berga", "comemorar")))))
+    @Test fun drawsTheStickerOnlyInPlaceOfTheEmojiThatClosesTheText() {
+        val art = ChatPart.Data("sticker", data = data("berga", "comemorar"))
+        val message = reply(ChatPart.Text(text = "Antes"), ChatPart.Text(text = "Feito! 🎉"), art)
+        assertEquals(BotSticker.Closing(BotSticker("berga", "comemorar"), "Feito!"), BotSticker.closing("text.m1.1", message))
+        assertNull(BotSticker.closing("text.m1.0", message))
+        assertNull(BotSticker.closing("text.m2.1", message))
+        assertEquals("", BotSticker.closing("text.m1.0", reply(ChatPart.Text(text = "🎉"), art))?.text)
+        assertNull(BotSticker.closing("text.m1.0", reply(ChatPart.Text(text = "Feito 👍"), art)))
     }
 
     @Test fun anOldAppKeepsThePartAsData() {

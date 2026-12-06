@@ -5,11 +5,14 @@ import ai.nuphos.android.model.ChatMessage
 import ai.nuphos.android.model.ChatPart
 
 /**
- * A bot's sticker: the `data-sticker` part a Mexerica server puts on its reply, right after the
- * mood's emoji in text. This app draws the art in the emoji's place; an app that does not know the
+ * A bot's sticker: the `data-sticker` part a Mexerica server puts on its reply, right after the text
+ * its mood's emoji closes. This app draws the art in the emoji's place; an app that does not know the
  * part shows the emoji.
  */
 data class BotSticker(val art: String, val mood: String) {
+    /** A sticker and the text its emoji closed, which the row draws above the art. */
+    data class Closing(val sticker: BotSticker, val text: String)
+
     val emoji: String get() = MOODS.getValue(mood)
 
     /** The image the app ships (apps/ios/mexerica/render-figurinhas.py writes it). */
@@ -26,17 +29,19 @@ data class BotSticker(val art: String, val mood: String) {
             return if (name == "sticker" && mood in MOODS && ART.matches(art)) BotSticker(art, mood) else null
         }
 
-        /** The sticker the text row [rowId] of message [messageId] stands for, if any. */
-        fun forRow(rowId: String, messageId: String, messages: List<ChatMessage>): BotSticker? =
-            forRow(rowId, messages.firstOrNull { it.id == messageId })
+        /** The sticker that closes the text row [rowId] of message [messageId], with the row's text without its emoji. */
+        fun closing(rowId: String, messageId: String, messages: List<ChatMessage>): Closing? =
+            closing(rowId, messages.firstOrNull { it.id == messageId })
 
-        /** The sticker the text row [rowId] stands for: the mood's emoji, right before its sticker. */
-        fun forRow(rowId: String, message: ChatMessage?): BotSticker? {
+        /** The sticker that closes the text row [rowId]: its emoji ends the text, and the art follows it. */
+        fun closing(rowId: String, message: ChatMessage?): Closing? {
             if (message == null) return null
             val index = rowId.removePrefix("text.${message.id}.").takeIf { it != rowId }?.toIntOrNull() ?: return null
             val text = message.parts.getOrNull(index) as? ChatPart.Text ?: return null
             val part = message.parts.getOrNull(index + 1) as? ChatPart.Data ?: return null
-            return from(part.name, part.data)?.takeIf { it.emoji == text.text }
+            val sticker = from(part.name, part.data) ?: return null
+            if (!text.text.endsWith(sticker.emoji)) return null
+            return Closing(sticker, text.text.removeSuffix(sticker.emoji).trim())
         }
     }
 }

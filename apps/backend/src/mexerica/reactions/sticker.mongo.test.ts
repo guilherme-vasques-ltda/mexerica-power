@@ -6,7 +6,7 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
-import { STICKER_REFUSALS, STICKER_TOOL, stickerToolModule, takeTurnSticker } from './sticker'
+import { STICKER_REFUSALS, STICKER_TOOL, stickerToolModule, withTurnSticker } from './sticker'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -15,8 +15,17 @@ const BOT = new ObjectId().toHexString()
 const now = new Date()
 const ctx = (turnKey: string) =>
   ({ userId: OWNER, teamId: 't', sessionId: BOT, locale: 'pt', turnKey }) as PreviewToolContext
-const on = () => true
-const take = (turn: Parameters<typeof takeTurnSticker>[0]) => takeTurnSticker(turn, on)
+const prefs: Record<string, boolean> = {}
+const deps = (enabled = true) => ({
+  enabled: () => enabled,
+  store: {
+    botReactions: (userId: string) => Promise.resolve(prefs[userId] !== false),
+    setBotReactions: () => Promise.resolve(),
+  },
+})
+const answer = [{ type: 'text' as const, text: 'Feito.' }]
+const take = (turn: { turnKey: string; channelIds?: string[] }, settings = deps()) =>
+  withTurnSticker({ sessionId: BOT, ownerUserId: OWNER, ...turn }, answer, settings)
 const send = (turnKey: string, mood: string) =>
   stickerToolModule().handlers(ctx(turnKey))[STICKER_TOOL]!({ label: 'Figurinha', mood })
 const text = (result: unknown) =>
@@ -42,12 +51,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the turn’s sticker on MongoDB'
   test('one per turn, taken once by the reply of that same turn', async () => {
     expect(text(await send('t1', 'comemorar'))).toContain('🎉')
     expect(text(await send('t1', 'uau'))).toBe(STICKER_REFUSALS.again)
-    expect(await take({ sessionId: BOT, turnKey: 'other' })).toEqual([])
-    expect(await take({ sessionId: BOT, turnKey: 't1' })).toEqual([
-      { type: 'text', text: '🎉' },
+    expect(await take({ turnKey: 'other' })).toEqual(answer)
+    expect(await take({ turnKey: 't1' })).toEqual([
+      { type: 'text', text: 'Feito. 🎉' },
       { type: 'data-sticker', data: { art: 'base', mood: 'comemorar' } },
     ])
-    expect(await take({ sessionId: BOT, turnKey: 't1' })).toEqual([])
+    expect(await take({ turnKey: 't1' })).toEqual(answer)
     expect(
       await agentConversations().findOne({ sessionId: BOT, mexericaSticker: { $exists: true } }),
     ).toBeNull()
@@ -56,19 +65,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the turn’s sticker on MongoDB'
   test('a new turn replaces a sticker a dead turn left behind', async () => {
     await send('dead', 'pensando')
     await send('t2', 'acenar')
-    expect(await take({ sessionId: BOT, turnKey: 'dead' })).toEqual([])
-    expect(await take({ sessionId: BOT, turnKey: 't2' })).toHaveLength(2)
+    expect(await take({ turnKey: 'dead' })).toEqual(answer)
+    expect(await take({ turnKey: 't2' })).toHaveLength(2)
   })
 
   test('with the server flag off, the reply gets nothing', async () => {
     await send('t4', 'uau')
-    expect(await takeTurnSticker({ sessionId: BOT, turnKey: 't4' }, () => false)).toEqual([])
-    expect(await take({ sessionId: BOT, turnKey: 't4' })).toHaveLength(2)
+    expect(await take({ turnKey: 't4' }, deps(false))).toEqual(answer)
+    expect(await take({ turnKey: 't4' })).toHaveLength(2)
+  })
+
+  test('the owner turning reactions off before the reply lands drops it', async () => {
+    await send('t5', 'uau')
+    prefs[OWNER] = false
+    expect(await take({ turnKey: 't5' })).toEqual(answer)
+    prefs[OWNER] = true
+    expect(await take({ turnKey: 't5' })).toEqual(answer)
   })
 
   test('a turn a channel woke shows none, and clears it', async () => {
     await send('t3', 'uau')
-    expect(await take({ sessionId: BOT, turnKey: 't3', channelIds: ['room'] })).toEqual([])
-    expect(await take({ sessionId: BOT, turnKey: 't3' })).toEqual([])
+    expect(await take({ turnKey: 't3', channelIds: ['room'] })).toEqual(answer)
+    expect(await take({ turnKey: 't3' })).toEqual(answer)
   })
 })

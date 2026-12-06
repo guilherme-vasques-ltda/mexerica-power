@@ -538,10 +538,18 @@ struct ConversationView: View {
             UserBubble(text: text, images: images, sender: sender, transfers: transfers, session: session)
                 .mexericaReactions(session: session, messageId: messageId, trailing: true)
         case .assistantText(let id, let messageId, _, let streaming)
-            where BotSticker(row: id, message: session.messages.first { $0.id == messageId }) != nil:
-            BotStickerView(sticker: BotSticker(row: id, message: session.messages.first { $0.id == messageId })!)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mexericaReactions(session: session, messageId: messageId, textRow: id, shown: !streaming)
+            where BotSticker.closing(row: id, message: session.messages.first { $0.id == messageId }) != nil:
+            let closing = BotSticker.closing(row: id, message: session.messages.first { $0.id == messageId })!
+            VStack(alignment: .leading, spacing: 2) {
+                if !closing.text.isEmpty {
+                    AssistantMarkdown(text: closing.text, streaming: false, onLink: open(link:),
+                                      resolveTransfer: { try await session.transferGroup($0) })
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                BotStickerView(sticker: closing.sticker)
+                if !streaming && !closing.text.isEmpty { ReadAloudButton(id: id, text: closing.text) }
+            }
+            .mexericaReactions(session: session, messageId: messageId, textRow: id, shown: !streaming)
         case .assistantText(let id, let messageId, let text, let streaming):
             VStack(alignment: .leading, spacing: 2) {
                 AssistantMarkdown(text: text, streaming: streaming, onLink: open(link:),

@@ -2,20 +2,20 @@ import SwiftUI
 import UIKit
 
 extension BotSticker {
-    /// The sticker the text row `rowId` stands for: the mood's emoji, right before its sticker.
-    init?(row rowId: String, message: ChatMessage?) {
-        guard let message, let index = Self.rowIndex(rowId, messageId: message.id),
+    /// The sticker that closes the text row `rowId`, and the row's text without its emoji.
+    static func closing(row rowId: String, message: ChatMessage?) -> (sticker: BotSticker, text: String)? {
+        guard let message, let index = rowIndex(rowId, messageId: message.id),
               index + 1 < message.parts.count,
               case .text(let text) = message.parts[index],
               case .data(let part) = message.parts[index + 1],
               let sticker = BotSticker(name: part.name, data: part.data),
-              text.text == sticker.emoji
+              let rest = sticker.textBefore(text.text)
         else { return nil }
-        self = sticker
+        return (sticker, rest)
     }
 }
 
-/// The bot's sticker under its reply; its emoji when this build has no image for it.
+/// The bot's sticker at the end of its reply; its emoji when this build has no image for it.
 struct BotStickerView: View {
     let sticker: BotSticker
 

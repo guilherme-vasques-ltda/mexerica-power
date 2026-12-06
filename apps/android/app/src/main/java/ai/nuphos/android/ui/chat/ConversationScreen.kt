@@ -625,8 +625,11 @@ private fun ChatRowView(
             UserMessageContent(row.sender, row.text) { UserAttachments(row, session) }
             ai.nuphos.android.mexerica.reactions.MexericaReactionBar(session, row.messageId, alignEnd = true)
         }
-        is ChatRow.AssistantText if BotSticker.forRow(row.id, row.messageId, session.messages) != null -> Column {
-            BotStickerView(BotSticker.forRow(row.id, row.messageId, session.messages)!!)
+        is ChatRow.AssistantText if BotSticker.closing(row.id, row.messageId, session.messages) != null -> Column {
+            val closing = BotSticker.closing(row.id, row.messageId, session.messages)!!
+            if (closing.text.isNotBlank()) MarkdownText(closing.text, streaming = false, onLink = onLink)
+            BotStickerView(closing.sticker)
+            if (!row.streaming && closing.text.isNotBlank()) ReadAloudButton(row.id, closing.text)
             if (!row.streaming) ai.nuphos.android.mexerica.reactions.MexericaReactionBar(session, row.messageId, textRow = row.id)
         }
         is ChatRow.AssistantText -> Column {
