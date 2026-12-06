@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { inPeriod, kindOf, mediaFiles, removalBatches, shownType, totalBytes } from './media.ts'
+import {
+  inPeriod,
+  kindOf,
+  mediaFiles,
+  removalBatches,
+  removeInTurns,
+  shownType,
+  totalBytes,
+} from './media.ts'
 
 import type { StoredFile } from '../files/contract.ts'
 
@@ -79,4 +87,24 @@ test('a selection is removed in turns of 200, each id once', () => {
     [200, 200, 50],
   )
   assert.deepEqual(batches.flat(), ids)
+})
+
+test('a turn that fails after others keeps what they removed and counts the rest as not removed', async () => {
+  const ids = Array.from({ length: 450 }, (_, i) => `f${String(i)}`)
+  const turns: number[] = []
+  const answer = await removeInTurns(ids, async (batch) => {
+    turns.push(batch.length)
+    if (turns.length === 2) throw new Error('offline')
+
+    return { removed: batch.slice(1), failed: batch.slice(0, 1), freedBytes: 10 }
+  })
+
+  assert.deepEqual(turns, [200, 200])
+  assert.equal(answer.removed.length, 199)
+  assert.deepEqual(answer.failed, ['f0', ...ids.slice(200)])
+  assert.equal(answer.freedBytes, 10)
+  await assert.rejects(
+    removeInTurns(['a'], () => Promise.reject(new Error('offline'))),
+    /offline/u,
+  )
 })

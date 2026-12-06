@@ -7,7 +7,7 @@ import { queryKeys } from '../../lib/query/keys'
 import { size } from '../files/labels'
 import { useBotListing } from '../files/use-bot-files'
 
-import { mediaFiles, removalBatches } from './media'
+import { mediaFiles, removeInTurns } from './media'
 import { waText } from './texts'
 
 import type { MediaRemoval } from '../files/whatsapp-media'
@@ -17,6 +17,24 @@ export function useWhatsappMedia(teamId: string, bot: string) {
   const listing = useBotListing(teamId, bot, 'whatsapp')
 
   return { ...listing, files: mediaFiles(listing.data?.files ?? []) }
+}
+
+/** At most this many media are read at once; the others wait their turn. */
+const READS_AT_ONCE = 4
+let reading = 0
+const waiting: (() => void)[] = []
+
+async function inTurn<T>(read: () => Promise<T>): Promise<T> {
+  if (reading < READS_AT_ONCE) reading++
+  else await new Promise<void>((resolve) => waiting.push(resolve))
+  try {
+    return await read()
+  } finally {
+    const next = waiting.shift()
+
+    if (next) next()
+    else reading--
+  }
 }
 
 export type MediaShown =
@@ -48,7 +66,9 @@ export function useMediaUrl(
       .then(() => {
         if (active) setShown({ state: 'loading' })
 
-        return window.api.mexericaBotStorageBytes(teamId, bot, fileId)
+        return inTurn(() =>
+          active ? window.api.mexericaBotStorageBytes(teamId, bot, fileId) : Promise.resolve(null),
+        )
       })
       .then(
         (bytes) => {
@@ -78,22 +98,13 @@ export function useMediaUrl(
 export function useRemoveMedia(teamId: string, bot: string) {
   return useMutation(
     {
-      mutationFn: async (fileIds: string[]): Promise<MediaRemoval> => {
-        const total: MediaRemoval = { removed: [], failed: [], freedBytes: 0 }
-
-        for (const batch of removalBatches(fileIds)) {
-          const answer = await window.api.mexericaBotStorage(teamId, bot, {
+      mutationFn: (fileIds: string[]): Promise<MediaRemoval> =>
+        removeInTurns(fileIds, (batch) =>
+          window.api.mexericaBotStorage(teamId, bot, {
             kind: 'removeWhatsappMedia',
             fileIds: batch,
-          })
-
-          total.removed.push(...answer.removed)
-          total.failed.push(...answer.failed)
-          total.freedBytes += answer.freedBytes
-        }
-
-        return total
-      },
+          }),
+        ),
       onSuccess: ({ removed, failed, freedBytes }) => {
         if (removed.length)
           toast.success(waText.mediaRemovedCount(removed.length, size(freedBytes)))

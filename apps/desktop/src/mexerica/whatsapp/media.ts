@@ -3,6 +3,7 @@
 import { MEDIA_REMOVAL_MAX } from '../files/whatsapp-media.ts'
 
 import type { StoredFile } from '../files/contract.ts'
+import type { MediaRemoval } from '../files/whatsapp-media.ts'
 import type { MediaKind } from './messages.ts'
 
 export type Period = 'any' | 'week' | 'month' | 'older-month' | 'older-quarter'
@@ -73,4 +74,32 @@ export function removalBatches(fileIds: readonly string[]): string[][] {
     batches.push(unique.slice(at, at + MEDIA_REMOVAL_MAX))
 
   return batches
+}
+
+/**
+ * Removes a selection in turns. When a turn fails after others removed media, what was removed
+ * is still told and that turn and the rest count as not removed; a first turn that fails throws.
+ */
+export async function removeInTurns(
+  fileIds: readonly string[],
+  removeTurn: (fileIds: string[]) => Promise<MediaRemoval>,
+): Promise<MediaRemoval> {
+  const total: MediaRemoval = { removed: [], failed: [], freedBytes: 0 }
+  const batches = removalBatches(fileIds)
+
+  for (const [at, batch] of batches.entries()) {
+    try {
+      const answer = await removeTurn(batch)
+
+      total.removed.push(...answer.removed)
+      total.failed.push(...answer.failed)
+      total.freedBytes += answer.freedBytes
+    } catch (error) {
+      if (!total.removed.length) throw error
+      total.failed.push(...batches.slice(at).flat())
+      break
+    }
+  }
+
+  return total
 }

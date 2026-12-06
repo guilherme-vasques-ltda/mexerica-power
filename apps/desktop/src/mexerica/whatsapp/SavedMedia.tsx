@@ -1,5 +1,5 @@
 import { Download, FileText, Play } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { size as sizeText } from '../files/labels'
@@ -12,6 +12,7 @@ import { waText } from './texts'
 import { useMediaUrl } from './use-media'
 
 import type { MediaKind } from './messages'
+import type { RefObject } from 'react'
 
 export type SavedFile = {
   fileId: string
@@ -24,24 +25,64 @@ export type SavedFile = {
 const IMAGE_AUTO_MAX = 8 * 1000 * 1000
 
 /**
- * A media saved in the bot's storage: a photo shown, an audio or video played on request, a
- * document only downloaded. Its bytes come from the bot's storage and live only in memory.
+ * A media saved in the bot's storage: a photo shown while on screen, an audio or video played on
+ * request, a document only downloaded. Its bytes come from the bot's storage, only in memory.
  */
-export function SavedMedia({
-  teamId,
-  bot,
-  kind,
-  file,
-}: {
+export function SavedMedia(props: {
   teamId: string
   bot: string
   kind: MediaKind
   file: SavedFile
 }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const visible = useVisible(ref)
+
+  return (
+    <div ref={ref}>
+      <SavedMediaShown {...props} visible={visible} />
+    </div>
+  )
+}
+
+/** Whether the element is on screen, or near it; without the observer, always. */
+function useVisible(ref: RefObject<HTMLElement | null>) {
+  const [visible, setVisible] = useState(typeof IntersectionObserver === 'undefined')
+
+  useEffect(() => {
+    const element = ref.current
+
+    if (!element || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      ([entry]) => setVisible(entry?.isIntersecting ?? false),
+      { rootMargin: '200px' },
+    )
+
+    observer.observe(element)
+
+    return () => observer.disconnect()
+  }, [ref])
+
+  return visible
+}
+
+function SavedMediaShown({
+  teamId,
+  bot,
+  kind,
+  file,
+  visible,
+}: {
+  teamId: string
+  bot: string
+  kind: MediaKind
+  file: SavedFile
+  visible: boolean
+}) {
   const type = shownType(kind, file.contentType)
   const auto = kind === 'image' && (file.size ?? Infinity) <= IMAGE_AUTO_MAX
   const [asked, setAsked] = useState(false)
-  const wanted = auto || asked
+  // A photo on screen loads by itself and is let go off screen; one asked for stays.
+  const wanted = (auto && visible) || asked
   const { shown, retry } = useMediaUrl(teamId, bot, file.fileId, type, wanted)
   const name = file.name ?? waText.mediaFile()
   const download = (
