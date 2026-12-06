@@ -120,7 +120,7 @@ export function stickerToolModule(deps?: StickerDeps): PreviewToolModule {
       [STICKER_TOOL]: async (args) => {
         const parsed = input.safeParse(args)
 
-        if (!parsed.success) return toolError(`mood must be one of: ${  MOODS.join(', ')}`)
+        if (!parsed.success) return toolError(`mood must be one of: ${MOODS.join(', ')}`)
 
         return sendSticker(ctx, parsed.data.mood, deps)
       },
