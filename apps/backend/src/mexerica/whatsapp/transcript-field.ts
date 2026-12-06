@@ -5,7 +5,7 @@ export const TRANSCRIPT_STATES = ['pending', 'done', 'quota', 'too_long', 'faile
 export type TranscriptState = (typeof TRANSCRIPT_STATES)[number]
 
 /** The media of a message, without its bytes: what the bot is told even with no transcript. */
-export type MessageMedia = { type: 'audio' | 'video'; seconds: number }
+export type MessageMedia = { type: 'audio' | 'video' | 'image' | 'document'; seconds: number }
 
 /** Stored beside `sealed`; the text opens only as the transcript of this very message. */
 export type TranscriptField = {

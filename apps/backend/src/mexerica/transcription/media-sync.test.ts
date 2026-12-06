@@ -126,7 +126,7 @@ describe('which media the bridge may keep', () => {
     for (const deps of [sync(), sync({ settings: { enabled: false } }), sync({ key: false })]) {
       expect(
         await bridgeMediaTypes({ ...deps, botSettings: none, storesMedia: () => true }, number()),
-      ).toEqual(['audio', 'video'])
+      ).toEqual(['audio', 'video', 'image', 'document'])
       expect(
         await bridgeMediaTypes({ ...deps, botSettings: none, storesMedia: () => false }, number()),
       ).toEqual([])
@@ -429,6 +429,12 @@ describe('queueing received media', () => {
       number(),
       received({ media: { type: 'image', seconds: 0, bytes: 1, mimetype: 'image/png' } }),
     )
+    for (const media of [
+      { type: 'image', seconds: 0, bytes: 1, mimetype: 'image/jpeg' },
+      { type: 'document', seconds: 0, bytes: 1, mimetype: 'audio/mpeg', name: 'a.mp3' },
+    ]) {
+      await intake(choice({ audio: true, video: true }))(number(), received({ media }))
+    }
     await intake(choice())(number(), received())
     await intake(choice({ audio: true }), sync({ settings: { enabled: false } }))(
       number(),
