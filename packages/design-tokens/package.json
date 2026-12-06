@@ -2,7 +2,8 @@
   "name": "@nuphos/design-tokens",
   "private": true,
   "version": "0.0.0",
-  "description": "Semantic design tokens shared by every Nuphos surface.",
+  "description": "Semantic design tokens shared by every Mexerica surface.",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/tokens.mjs",

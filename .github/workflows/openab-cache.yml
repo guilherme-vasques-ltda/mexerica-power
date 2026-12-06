@@ -1,3 +1,4 @@
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 name: openab cache
 
 # Builds the openab binaries that release-desktop.yml and release-cli.yml ship,
@@ -26,6 +27,7 @@ permissions:
 
 jobs:
   build:
+    if: github.repository == 'nuphos/nuphos'
     permissions:
       contents: read
       id-token: write

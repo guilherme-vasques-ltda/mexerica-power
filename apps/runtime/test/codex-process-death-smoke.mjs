@@ -110,7 +110,9 @@ test('a write to a dying Codex does not crash the adapter with EPIPE', async (t)
   const closedBy = Date.now() + 10000
   while (!existsSync(closed)) {
     if (child.exitCode !== null || child.signalCode !== null)
-      throw new Error(`Adapter exited before Codex closed its stdin (${child.exitCode ?? child.signalCode})`)
+      throw new Error(
+        `Adapter exited before Codex closed its stdin (${child.exitCode ?? child.signalCode})`,
+      )
     if (Date.now() > closedBy) throw new Error('Codex did not close its stdin within 10s')
     await new Promise((resolve) => setTimeout(resolve, 20))
   }

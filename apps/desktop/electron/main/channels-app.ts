@@ -25,16 +25,10 @@ import { importLocalSession } from '../agent/local-session-import'
 
 import { listLocalAgentSessions, validateLocalSessionSource } from './local-sessions'
 import { openExternal } from './open-external'
-import * as catalog from '../mexerica/composio-connections'
-import { botStorageChannels } from '../mexerica/bot-storage'
-import { chatConnectChannels } from '../mexerica/chat-connect-channels'
-import { readConnectionNames, renameConnection } from '../mexerica/connection-names'
-import { readConnectionPolicies, writeConnectionPolicy } from '../mexerica/connection-policies'
-import { readGmailAccounts, writeGmailAccount } from '../mexerica/gmail-accounts'
-import { voiceChannels } from '../mexerica/voice-realtime'
 import { readAppIcon, setAppIcon, setDockBadge } from './app-icon'
 import { readLoginItem, writeLoginItem } from './login-item'
 import { writePersistedThemeSource } from './theme'
+import { mexericaAppChannels } from '../mexerica/app-channels'
 import { fileTransferReadChannels } from './channels-file-transfer'
 import { updaterChannels } from './channels-updater'
 import { openNotificationSettings, requestNotifications } from './notification-permission'
@@ -43,48 +37,10 @@ import { mostRecentlyFocusedVisibleAppWindow } from './windows'
 import type { PastedAttachmentPayload } from './dialogs'
 import type { ThemeSource } from './theme'
 import type { PersonalCredentialProvider } from '../../src/types/team'
-import type {
-  ConnectionNameTarget,
-  ConnectionRenameChange,
-} from '../../src/mexerica/connection-names'
-import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
-import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { IpcMainInvokeEvent } from 'electron'
 
 export const appChannels = {
-  ...voiceChannels,
-  ...botStorageChannels,
-  'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
-    readGmailAccounts(teamId, botId),
-  'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>
-    writeGmailAccount(teamId, change),
-  'atlas:catalogCapabilities': () => catalog.readCatalogCapabilities(),
-  'atlas:catalogServices': (_e: unknown, query: { q?: string; cursor?: string; team?: string }) =>
-    catalog.listCatalogServices(query),
-  'atlas:catalogConnections': (_e: unknown, teamId: string) =>
-    catalog.listCatalogConnections(teamId),
-  'atlas:startCatalogConnection': (_e: unknown, teamId: string, toolkit: string, again?: string) =>
-    catalog.startCatalogConnection(teamId, toolkit, again).then(openExternal),
-  ...chatConnectChannels,
-  'atlas:catalogConnectionAsNew': (_e: unknown, state: string) =>
-    catalog.completeCatalogConnectionAsNew(state),
-  'atlas:waitingCatalogConnections': (_e: unknown, teamId: string) =>
-    catalog.waitingCatalogConnections(teamId),
-  'atlas:forgetCatalogConnection': (_e: unknown, state: string) =>
-    catalog.forgetCatalogConnection(state),
-  'atlas:removeCatalogConnection': (_e: unknown, teamId: string, id: string) =>
-    catalog.removeCatalogConnection(teamId, id),
-  'atlas:connectionNames': (_e: unknown, target: ConnectionNameTarget) =>
-    readConnectionNames(target),
-  'atlas:renameConnection': (
-    _e: unknown,
-    target: ConnectionNameTarget,
-    change: ConnectionRenameChange,
-  ) => renameConnection(target, change),
-  'atlas:connectionPolicies': (_e: unknown, teamId: string, botId: string) =>
-    readConnectionPolicies(teamId, botId),
-  'atlas:writeConnectionPolicy': (_e: unknown, teamId: string, change: ConnectionPolicyChange) =>
-    writeConnectionPolicy(teamId, change),
+  ...mexericaAppChannels,
   'auth:updateProfile': (
     _e: unknown,
     input: { name: string; username: string; avatarURL: string },
@@ -93,12 +49,6 @@ export const appChannels = {
   'auth:setAIConsent': (_e: unknown, accepted: unknown) => saveAIConsent(accepted === true),
   'app:requestNotifications': () => requestNotifications(),
   'app:openNotificationSettings': () => openNotificationSettings(),
-  'app:openScreenRecordingSettings': () =>
-    process.platform === 'darwin'
-      ? shell.openExternal(
-          'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
-        )
-      : Promise.resolve(),
   'atlas:listPersonalCredentials': () => atlas.listPersonalCredentials(),
   'atlas:startPersonalCredential': (
     _e: unknown,

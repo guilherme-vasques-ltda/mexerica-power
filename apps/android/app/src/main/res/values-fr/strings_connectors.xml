@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="connectors_browser_failed">Impossible d’ouvrir le navigateur. Actualisez les connecteurs avant de réessayer.</string>
     <string name="connectors_select_team">Sélectionnez une équipe pour voir les connecteurs.</string>

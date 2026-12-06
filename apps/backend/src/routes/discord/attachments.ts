@@ -22,10 +22,41 @@ const MAX_INBOUND_BYTES = 25 * 1024 * 1024
 const MAX_OUTBOUND_BYTES = 10 * 1024 * 1024
 const TRANSFER_TIMEOUT_MS = 120_000
 // Attachments are served from Discord's own CDN; nothing else is fetched.
-const CDN_HOSTS = new Set(['cdn.discordapp.com', 'media.discordapp.net'])
+const CDN_HOSTS = new Map([
+  ['cdn.discordapp.com', 'cdn.discordapp.com'],
+  ['media.discordapp.net', 'media.discordapp.net'],
+])
 
-async function fetchBytes(url: string, maxBytes: number): Promise<Uint8Array | null> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(TRANSFER_TIMEOUT_MS) })
+function parseDiscordCdnUrl(raw: string): string | null {
+  try {
+    const parsed = new URL(raw)
+    const canonicalHost = CDN_HOSTS.get(parsed.hostname)
+
+    if (
+      parsed.protocol !== 'https:' ||
+      !canonicalHost ||
+      parsed.port ||
+      parsed.username ||
+      parsed.password
+    ) {
+      return null
+    }
+
+    return `https://${canonicalHost}${parsed.pathname}${parsed.search}`
+  } catch {
+    return null
+  }
+}
+
+async function fetchBytes(
+  url: string,
+  maxBytes: number,
+  redirect: 'follow' | 'error' | 'manual' = 'follow',
+): Promise<Uint8Array | null> {
+  const response = await fetch(url, {
+    redirect,
+    signal: AbortSignal.timeout(TRANSFER_TIMEOUT_MS),
+  })
 
   return response.ok ? await readBoundedBody(response, maxBytes) : null
 }
@@ -47,9 +78,8 @@ export async function ingestDiscordAttachments(args: {
 
   for (const file of attached) {
     try {
-      const bytes = CDN_HOSTS.has(new URL(file.url).hostname)
-        ? await fetchBytes(file.url, MAX_INBOUND_BYTES)
-        : null
+      const safeUrl = parseDiscordCdnUrl(file.url)
+      const bytes = safeUrl ? await fetchBytes(safeUrl, MAX_INBOUND_BYTES, 'error') : null
 
       if (bytes) {
         downloaded.push({ fileName: file.filename, contentType: file.content_type, bytes })

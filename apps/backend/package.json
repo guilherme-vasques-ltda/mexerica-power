@@ -2,6 +2,7 @@
   "name": "nuphos-backend",
   "version": "0.177.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "bun run --hot src/index.ts",
@@ -9,7 +10,7 @@
     "start": "bun run src/index.ts",
     "build": "bun build src/index.ts --outdir dist --target bun",
     "typecheck": "NODE_OPTIONS=--max-old-space-size=4096 tsc --noEmit",
-    "lint": "NODE_OPTIONS=--max-old-space-size=4096 eslint .",
+    "lint": "NODE_OPTIONS=--max-old-space-size=8192 eslint .",
     "test": "bun test",
     "generate:api": "bun scripts/generate-api-schema.ts",
     "check:api": "bun scripts/generate-api-schema.ts --check",
@@ -110,9 +111,11 @@
   },
   "overrides": {
     "axios": "^0.34.0",
+    "cross-spawn": "^7.1.2",
     "fast-xml-parser": "5.7.2",
     "fflate": "0.8.3",
-    "protobufjs": "^7.6.6"
+    "protobufjs": "^7.6.6",
+    "ws": "^8.23.1"
   },
   "trustedDependencies": []
 }

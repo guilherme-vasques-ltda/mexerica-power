@@ -1,18 +1,15 @@
 import { publicProtocol } from '../../../backend/src/mexerica/app-link.ts'
 import {
-  catalogUnavailable,
   catalogProject,
   catalogSlug,
   catalogStartRoute,
   isComposioConnectLink,
-  parseCatalogCapabilities,
   parseCatalogConnection,
-  parseCatalogConnections,
-  parseCatalogPage,
 } from '../../src/mexerica/composio/contract.ts'
 import { parseAtlasError } from '../../src/api/errors.ts'
 import { signedIn } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
+import { readCatalogCapabilities, teamPath } from './composio-catalog-reads.ts'
 
 import type { SignedIn } from '../account-request.ts'
 import type {
@@ -21,6 +18,12 @@ import type {
   CatalogProject,
   CatalogWaitingChoice,
 } from '../../src/mexerica/composio/contract.ts'
+
+export {
+  listCatalogConnections,
+  listCatalogServices,
+  readCatalogCapabilities,
+} from './composio-catalog-reads.ts'
 
 const HOST = 'composio-connection'
 const PENDING_MS = 10 * 60 * 1000
@@ -46,57 +49,12 @@ const pending = new Map<
   }
 >()
 
-const teamPath = (teamId: string) => `/teams/${encodeURIComponent(teamId)}/composio-connections`
-
 function prune() {
   const now = Date.now()
 
   for (const [state, entry] of pending) {
     if (entry.expiresAt <= now || entry.account.signal.aborted) pending.delete(state)
   }
-}
-
-async function unlessUnavailable<T>(read: () => Promise<T>, fallback: T): Promise<T> {
-  try {
-    return await read()
-  } catch (err) {
-    if (catalogUnavailable(err)) return fallback
-    throw err
-  }
-}
-
-export function readCatalogCapabilities(account?: SignedIn) {
-  return unlessUnavailable(
-    async () =>
-      parseCatalogCapabilities(
-        await call('GET', '/composio-catalog/capabilities', undefined, {
-          account,
-          noRedirect: true,
-        }),
-      ),
-    { catalog: false, connections: false },
-  )
-}
-
-export function listCatalogServices(query: { q?: string; cursor?: string; team?: string }) {
-  const params = new URLSearchParams()
-
-  if (query.q?.trim()) params.set('q', query.q.trim().slice(0, 120))
-  if (query.cursor) params.set('cursor', query.cursor)
-  if (query.team) params.set('team', query.team)
-  const search = params.size ? `?${params.toString()}` : ''
-
-  return unlessUnavailable(
-    async () => parseCatalogPage(await call('GET', `/composio-catalog/services${search}`)),
-    { items: [], nextCursor: null },
-  )
-}
-
-export function listCatalogConnections(teamId: string) {
-  return unlessUnavailable(
-    async () => parseCatalogConnections(await call('GET', teamPath(teamId))),
-    null,
-  )
 }
 
 /**

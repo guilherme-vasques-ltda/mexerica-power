@@ -21,11 +21,11 @@ the backend runs as one replica in in-memory mode.
 ```sh
 cat > values.local.yaml <<'EOF'
 backend:
-  url: https://api.nuphos.example.com
+  url: https://api.mexerica.example.com
 storage:
-  url: https://storage.nuphos.example.com
+  url: https://storage.mexerica.example.com
 runtime:
-  url: https://runtime.nuphos.example.com
+  url: https://runtime.mexerica.example.com
 ingress:
   className: nginx
   annotations:
@@ -35,9 +35,9 @@ ingress:
   tls:
     - secretName: nuphos-tls
       hosts:
-        - api.nuphos.example.com
-        - storage.nuphos.example.com
-        - runtime.nuphos.example.com
+        - api.mexerica.example.com
+        - storage.mexerica.example.com
+        - runtime.mexerica.example.com
 EOF
 helm install nuphos deploy/helm/nuphos -n nuphos --create-namespace -f values.local.yaml
 ```
@@ -136,9 +136,11 @@ With an unverified sender, sign-in codes are not delivered.
 
 ## Runtime image
 
-The runtime image `ghcr.io/guilherme-vasques-ltda/mexerica-runtime` is private
-while its repository is. Create a pull Secret with a GitHub token that has only
-`read:packages`, then name it in `runtime.imagePullSecrets`:
+The runtime image defaults to `ghcr.io/guilherme-vasques-ltda/mexerica-runtime`.
+When pulling from a public GHCR package, no pull secret is required. If you pull
+from a private registry or mirror (or want authenticated pull rate limits),
+create a pull Secret with a read-only `read:packages` token and reference it in
+`runtime.imagePullSecrets`:
 
 ```sh
 (

@@ -129,8 +129,7 @@ export function createComposioCatalog(
   request = composioRequest<unknown>,
   options: { genericKeys?: () => boolean; migrated?: () => readonly string[] } = {},
 ) {
-  const genericKeys =
-    options.genericKeys ?? (() => config.byos.mexericaComposioGenericKeys === true)
+  const genericKeys = options.genericKeys ?? (() => config.byos.mexericaComposioGenericKeys)
   const migrated = options.migrated ?? (() => migratedCatalogToolkits())
 
   type Services = { items: ReturnType<typeof service>; nextCursor: string | null }

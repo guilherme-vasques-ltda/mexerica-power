@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../../api'
 
 import { localStarterDevice, usableRuntime, waitForLocalStarter } from './starterSelection'
