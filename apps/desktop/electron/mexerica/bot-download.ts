@@ -43,3 +43,47 @@ export async function saveDownload(
     await rm(temporary, { force: true })
   }
 }
+
+/**
+ * The link's bytes in memory, for a media shown in the app, as `account` from start to finish;
+ * null when it is larger than `maxBytes`, which is then only offered as a download.
+ */
+export async function readDownload(
+  account: AccountContext,
+  url: string,
+  maxBytes: number,
+  timeoutMs = DOWNLOAD_TIMEOUT_MS,
+): Promise<Uint8Array | null> {
+  const signal = accountSignal(account, timeoutMs)
+
+  try {
+    stillCurrent(account)
+    const response = await fetchDownload(url, signal)
+
+    if (Number(response.headers.get('content-length') ?? 0) > maxBytes) {
+      await response.body?.cancel()
+
+      return null
+    }
+    const chunks: Uint8Array[] = []
+    let total = 0
+
+    for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
+      total += chunk.byteLength
+      if (total > maxBytes) return null
+      chunks.push(chunk)
+    }
+    stillCurrent(account)
+    const bytes = new Uint8Array(total)
+    let at = 0
+
+    for (const chunk of chunks) {
+      bytes.set(chunk, at)
+      at += chunk.byteLength
+    }
+
+    return bytes
+  } catch (error) {
+    throw accountFailure(account, error)
+  }
+}

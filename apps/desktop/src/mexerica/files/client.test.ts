@@ -342,3 +342,63 @@ test('a request already confirmed keeps confirmed; the others come as not confir
     ],
   )
 })
+
+test('a removal of WhatsApp media goes to the bot media route in turns of at most 200 ids', async () => {
+  const seen: { method: string; path: string; body: unknown }[] = []
+  const request: StorageRequest = (method, path, body) => {
+    seen.push({ method, path, body })
+
+    return Promise.resolve({ removed: ['a1'], failed: ['b2', 7], freedBytes: 2048 })
+  }
+  const answer = await runBotStorage(request, 't 1', 'bot', {
+    kind: 'removeWhatsappMedia',
+    fileIds: ['a1', 'b2'],
+  })
+
+  assert.deepEqual(answer, { removed: ['a1'], failed: ['b2'], freedBytes: 2048 })
+  assert.deepEqual(seen, [
+    {
+      method: 'POST',
+      path: '/agent/bots/bot/whatsapp/media/remove?teamId=t+1',
+      body: { fileIds: ['a1', 'b2'] },
+    },
+  ])
+  const many = Array.from({ length: 201 }, (_, i) => `f${String(i)}`)
+
+  await assert.rejects(
+    runBotStorage(request, 't', 'bot', { kind: 'removeWhatsappMedia', fileIds: [] }),
+  )
+  await assert.rejects(
+    runBotStorage(request, 't', 'bot', { kind: 'removeWhatsappMedia', fileIds: many }),
+  )
+  await assert.rejects(
+    runBotStorage(request, 't', 'bot', { kind: 'removeWhatsappMedia', fileIds: ['../x'] }),
+  )
+  assert.equal(seen.length, 1)
+})
+
+test('a WhatsApp file carries its message, contact and arrival; any other file does not', async () => {
+  const request: StorageRequest = () =>
+    Promise.resolve({
+      files: [
+        FILE,
+        {
+          ...FILE,
+          id: 'w1',
+          folder: 'whatsapp',
+          origin: 'whatsapp',
+          whatsapp: { messageId: 'm1', contactId: 'c1', at: '2026-12-02T10:00:00.000Z', extra: 1 },
+        },
+        { ...FILE, id: 'w2', origin: 'whatsapp', whatsapp: { messageId: 3 } },
+      ],
+    })
+  const { files } = await runBotStorage(request, 't', 'bot', { kind: 'list', folder: 'whatsapp' })
+
+  assert.equal(files[0]?.whatsapp, undefined)
+  assert.deepEqual(files[1]?.whatsapp, {
+    messageId: 'm1',
+    contactId: 'c1',
+    at: '2026-12-02T10:00:00.000Z',
+  })
+  assert.deepEqual(files[2]?.whatsapp, {})
+})

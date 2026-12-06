@@ -1,0 +1,118 @@
+import { useMutation } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+
+import { toast } from '../../components/ui/toast'
+import { queryClient } from '../../lib/query/client'
+import { queryKeys } from '../../lib/query/keys'
+import { size } from '../files/labels'
+import { useBotListing } from '../files/use-bot-files'
+
+import { mediaFiles, removalBatches } from './media'
+import { waText } from './texts'
+
+import type { MediaRemoval } from '../files/whatsapp-media'
+
+/** The bot's saved WhatsApp media, newest first; the list is read again after each removal. */
+export function useWhatsappMedia(teamId: string, bot: string) {
+  const listing = useBotListing(teamId, bot, 'whatsapp')
+
+  return { ...listing, files: mediaFiles(listing.data?.files ?? []) }
+}
+
+export type MediaShown =
+  | { state: 'idle' | 'loading' | 'too_big' }
+  | { state: 'ready'; url: string }
+  | { state: 'failed'; error: unknown }
+
+/**
+ * A media's bytes from the bot's storage as a link for an img, audio or video tag, read only
+ * once `wanted` and let go when the media leaves the screen. The bytes are given `type`,
+ * whatever the store says.
+ */
+export function useMediaUrl(
+  teamId: string,
+  bot: string,
+  fileId: string,
+  type: string | null,
+  wanted: boolean,
+) {
+  const [shown, setShown] = useState<MediaShown>({ state: 'idle' })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    if (!wanted || !type) return
+    let active = true
+    let made: string | undefined
+
+    void Promise.resolve()
+      .then(() => {
+        if (active) setShown({ state: 'loading' })
+
+        return window.api.mexericaBotStorageBytes(teamId, bot, fileId)
+      })
+      .then(
+        (bytes) => {
+          if (!active) return
+          if (!bytes) return setShown({ state: 'too_big' })
+          made = URL.createObjectURL(new Blob([bytes as BlobPart], { type }))
+          setShown({ state: 'ready', url: made })
+        },
+        (error: unknown) => {
+          if (active) setShown({ state: 'failed', error })
+        },
+      )
+
+    return () => {
+      active = false
+      if (made) URL.revokeObjectURL(made)
+    }
+  }, [teamId, bot, fileId, type, wanted, attempt])
+
+  return { shown, retry: () => setAttempt((n) => n + 1) }
+}
+
+/**
+ * Removes the chosen media from the bot's storage for good, in turns the server takes; the
+ * media list, the conversations and the quota are read again afterwards.
+ */
+export function useRemoveMedia(teamId: string, bot: string) {
+  return useMutation(
+    {
+      mutationFn: async (fileIds: string[]): Promise<MediaRemoval> => {
+        const total: MediaRemoval = { removed: [], failed: [], freedBytes: 0 }
+
+        for (const batch of removalBatches(fileIds)) {
+          const answer = await window.api.mexericaBotStorage(teamId, bot, {
+            kind: 'removeWhatsappMedia',
+            fileIds: batch,
+          })
+
+          total.removed.push(...answer.removed)
+          total.failed.push(...answer.failed)
+          total.freedBytes += answer.freedBytes
+        }
+
+        return total
+      },
+      onSuccess: ({ removed, failed, freedBytes }) => {
+        if (removed.length)
+          toast.success(waText.mediaRemovedCount(removed.length, size(freedBytes)))
+        if (failed.length) toast.error(waText.mediaNotRemoved(failed.length))
+      },
+      onError: (err) => toast.apiError(waText.mediaRemoveFailed(), err),
+      onSettled: () =>
+        Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: [...queryKeys.team(teamId), 'mexerica-files', bot],
+          }),
+          queryClient.invalidateQueries({
+            queryKey: [...queryKeys.team(teamId), 'mexerica-whatsapp', bot],
+          }),
+          queryClient.invalidateQueries({
+            predicate: ({ queryKey }) => queryKey[2] === 'mexerica-storage-quota',
+          }),
+        ]),
+    },
+    queryClient,
+  )
+}

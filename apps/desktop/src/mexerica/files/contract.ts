@@ -1,5 +1,6 @@
 // The bot's files (MEP-180), as the server announces and answers them. An app shows nothing of it
 // unless /agent/mexerica-storage/capabilities says botStorage: an old server answers 404 or {}.
+import { parseWhatsappOrigin, removalIds } from './whatsapp-media.ts'
 
 export type StorageCapabilities = {
   botStorage: boolean
@@ -36,6 +37,8 @@ export type StoredFile = {
   updatedAt: string
   trashedAt?: string
   purgeAfter?: string
+  /** A received WhatsApp media: its message, its inbox contact and when it arrived. */
+  whatsapp?: ReturnType<typeof parseWhatsappOrigin>
 }
 
 export type FileListing = { files: StoredFile[]; folders: string[]; canWrite: boolean }
@@ -69,6 +72,7 @@ export type BotStorageOp =
   | { kind: 'delete'; fileId: string }
   | { kind: 'confirmDeletion'; requestId: string }
   | { kind: 'dismissDeletion'; requestId: string }
+  | { kind: 'removeWhatsappMedia'; fileIds: string[] }
 
 type Json = Record<string, unknown>
 
@@ -111,6 +115,7 @@ export function parseFile(raw: unknown): StoredFile | null {
     updatedAt,
     ...(isText(raw.trashedAt) ? { trashedAt: raw.trashedAt } : {}),
     ...(isText(raw.purgeAfter) ? { purgeAfter: raw.purgeAfter } : {}),
+    ...(isObject(raw.whatsapp) ? { whatsapp: parseWhatsappOrigin(raw.whatsapp) } : {}),
   }
 }
 
@@ -184,17 +189,18 @@ export function safeId(value: unknown): string {
   return value
 }
 
-/** Where a bot's space lives on the server, with the team it belongs to as a query. */
+/** Where a bot's space (or another area of the bot) lives, with its team as a query. */
 export function botStoragePath(
   sessionId: string,
   rest: string,
   query: Record<string, string | undefined> = {},
+  area = 'mexerica-storage',
 ): string {
   const params = new URLSearchParams()
 
   for (const [key, value] of Object.entries(query)) if (value !== undefined) params.set(key, value)
   const search = params.toString()
-  const base = `/agent/bots/${encodeURIComponent(safeId(sessionId))}/mexerica-storage/${rest}`
+  const base = `/agent/bots/${encodeURIComponent(safeId(sessionId))}/${area}/${rest}`
 
   return search ? `${base}?${search}` : base
 }
@@ -238,6 +244,12 @@ export function botStorageRequest(
       return { method: 'POST', path: at(`${deletion(op.requestId)}/confirm`) }
     case 'dismissDeletion':
       return { method: 'POST', path: at(`${deletion(op.requestId)}/dismiss`) }
+    case 'removeWhatsappMedia':
+      return {
+        method: 'POST',
+        path: botStoragePath(sessionId, 'media/remove', { teamId }, 'whatsapp'),
+        body: { fileIds: removalIds(op.fileIds).map(safeId) },
+      }
   }
 }
 
