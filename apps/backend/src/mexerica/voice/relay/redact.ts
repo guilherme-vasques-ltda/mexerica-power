@@ -11,7 +11,7 @@ declare const redacted: unique symbol
 export type Redacted = string & { readonly [redacted]: true }
 
 /** How long each kind of text may be once redacted; an update fits one GPT-Live append. */
-export const REDACTED_MAX = { update: 1_800, message: 1_500, card: 300, request: 4_000 } as const
+export const REDACTED_MAX = { update: 1_800, message: 1_500, card: 160, request: 4_000 } as const
 export type RedactedKind = keyof typeof REDACTED_MAX
 
 const MORE = ' (the rest is in the chat)'
