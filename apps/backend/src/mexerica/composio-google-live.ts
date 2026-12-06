@@ -1,10 +1,13 @@
 import { personalCredentials } from '@/models/personal-credentials'
 
 import { isMovedBinding, liveBindingRows } from './composio-figma-live'
-import { googleToolkitOpen } from './composio-google-toolkits'
+import { TEAM_CATALOG_KINDS, googleToolkitOpen } from './composio-google-toolkits'
 
 import type { TeamCatalogKind } from './composio-google-toolkits'
 import type { ObjectId } from 'mongodb'
+
+/** Filters `migratedFrom.kind` to rows moved from a personal credential, never a team binding. */
+export const PERSONAL_MOVE = { $nin: TEAM_CATALOG_KINDS }
 
 type LiveFields = {
   migratedFrom?: { kind: 'personal' | TeamCatalogKind; id: ObjectId }

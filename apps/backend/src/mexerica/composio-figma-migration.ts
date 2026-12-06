@@ -13,12 +13,8 @@ import {
 } from './composio-connections'
 import { membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
 import { bindingLets, liveBindingRows, teamBindings } from './composio-figma-live'
-import {
-  followReconnects,
-  forgetMigratedBinding,
-  migrationActor,
-  nameStates,
-} from './composio-figma-migrated'
+import { nameStates } from './composio-binding-rename'
+import { followReconnects, forgetMigratedBinding, migrationActor } from './composio-figma-migrated'
 import {
   TEAM_CATALOG_KINDS,
   TEAM_CATALOG_SERVICES,

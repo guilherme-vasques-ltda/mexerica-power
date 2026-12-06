@@ -7,7 +7,7 @@ import { zv } from '@/lib/validate'
 import { requireAuth, requireTeamRole } from '@/middleware/auth'
 
 import { composioNameSource } from './composio-name-source'
-import { mirrorBindingRename } from './composio-figma-migrated'
+import { mirrorBindingRename } from './composio-binding-rename'
 import { isTeamCatalogKind } from './composio-google-toolkits'
 import { composioTeamNameSource } from './composio-team-connections'
 import { mcpNameSource, ownerNameSource, teamNameSource } from './connection-name-sources'

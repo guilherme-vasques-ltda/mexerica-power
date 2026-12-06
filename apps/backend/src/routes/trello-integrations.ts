@@ -12,12 +12,7 @@ import { parseObjectId } from '@/lib/objectid'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { composioUserId, deleteComposioAccount } from '@/lib/personal-credentials/composio'
 import { disconnectTeamBinding } from '@/mexerica/composio-figma-migrated'
-import {
-  disconnectBinding,
-  requireCanDisconnect,
-  requireTeamRole,
-  requireTrelloIntegration,
-} from '@/middleware/auth'
+import { requireCanDisconnect, requireTeamRole, requireTrelloIntegration } from '@/middleware/auth'
 import { teamByosBindings, trelloPendingOAuth } from '@/models'
 
 import type { TrelloIntegrationVariables, TeamAuthVariables } from '@/middleware/auth'

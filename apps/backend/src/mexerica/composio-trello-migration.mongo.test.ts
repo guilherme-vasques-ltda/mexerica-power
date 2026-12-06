@@ -605,6 +605,43 @@ describe.skipIf(!mongoEnabled)('Trello moves to the catalog as a team connection
     expect(await queued()).toEqual([])
   })
 
+  test('the older disconnect of a binding with no moved row keeps an account another binding holds', async () => {
+    await migrate()
+    const holder = (await bindingsNow())[0]!
+    const unmoved = new ObjectId()
+
+    await teamByosBindings().updateOne(
+      { _id: new ObjectId(team) },
+      { $push: { trelloIntegrations: { ...holder, id: unmoved, memberId: 'trello-2' } } },
+    )
+    expect(await disconnectOnOlder(unmoved)).toEqual({ status: 204, deletes: [] })
+    expect((await bindingsNow()).map((each) => each.id.toHexString())).toEqual([
+      bindingId.toHexString(),
+    ])
+    expect(await movedRow()).not.toBeNull()
+    expect(await queued()).toEqual([])
+  })
+
+  test('the older disconnect of the only binding, never moved, revokes its account as before', async () => {
+    expect(await disconnectOnOlder()).toEqual({ status: 204, deletes: [ACCOUNT] })
+    expect(await bindingsNow()).toEqual([])
+    expect(await queued()).toEqual([])
+  })
+
+  test('with the switch off, the older disconnect still keeps an account another binding holds', async () => {
+    const holder = (await bindingsNow())[0]!
+    const other = new ObjectId()
+
+    setFlags(false)
+    await teamByosBindings().updateOne(
+      { _id: new ObjectId(team) },
+      { $push: { trelloIntegrations: { ...holder, id: other, memberId: 'trello-2' } } },
+    )
+    expect(await disconnectOnOlder(other)).toEqual({ status: 204, deletes: [] })
+    expect(await disconnectOnOlder()).toEqual({ status: 204, deletes: [ACCOUNT] })
+    expect(await queued()).toEqual([])
+  })
+
   test('an older reconnect landing inside the older disconnect keeps the new binding', async () => {
     await migrate()
     const NEW = 'ca_trello2'
