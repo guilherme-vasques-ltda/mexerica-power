@@ -2,7 +2,6 @@
 import { getReadableConversation } from '@/lib/agent/db'
 import { recordSecretSite, siteAskedFor } from '@/lib/agent/db/pending-decision'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
-import { removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
 import { SECRET_NAME } from '@/lib/agent/tools-skilled/decision-secrets'
 import {
@@ -14,9 +13,9 @@ import { steeringMessageId, steeringReceipt } from '@/lib/claude-code-preview/st
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { resolveByReply, steeredReply } from '@/mexerica/chat-connect-reply'
+import { reserveForSteer } from '@/mexerica/steer-claim'
 
 import { agent } from './router'
-import { ownQueued } from './routes-conversation-queue'
 import { stopConversationTurn } from './run-cancel'
 import { resolveVerifiedTeamId, readTeamIdCandidate } from './team-scope'
 
@@ -96,10 +95,10 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
       'Someone else started the running turn; send your message to run after it',
     )
   }
-  const messageId = steeringMessageId(groupId)
-  // A waiting message stays queued until the runtime accepts the steer, so a
-  // refused steer has nothing to put back.
-  const claimed = queuedId ? await ownQueued(conversation, userId, queuedId) : null
+  // A waiting message is reserved for the steer, so the queue cannot also start it.
+  const reserved = queuedId ? await reserveForSteer(conversation, userId, queuedId, groupId) : null
+  const claimed = reserved?.message ?? null
+  const messageId = reserved?.messageId ?? steeringMessageId(groupId)
   const sent = await steerConversationRuntime(
     conversation,
     {
@@ -112,6 +111,7 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
     },
     messageId,
   ).catch(async (error: unknown) => {
+    await reserved?.release()
     // The adapter's own outcome (e.g. promptRequired / noRunningTurn) says why it did not inject.
     if (error instanceof AppError && error.code === 'runtime_steering_unavailable') {
       const runtime = (error.details ?? {}) as { outcome?: unknown; reason?: unknown }
@@ -121,8 +121,7 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
     throw error
   })
 
-  const removed =
-    claimed && (await removePendingUserMessage(conversation.userId, sessionId, claimed.id))
+  const removed = claimed && (await reserved?.retire())
   const answers = claimed?.chat?.decisionReplyTo
 
   // Someone else took it first, as a turn of its own: that turn resolves its request.

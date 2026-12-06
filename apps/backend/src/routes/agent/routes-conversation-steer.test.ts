@@ -12,6 +12,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { usePendingMessages } from '@/lib/test/doubles/pending-messages'
 import { usePendingQueue } from '@/lib/test/doubles/pending-queue'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
+import { useSteerClaim } from '@/lib/test/doubles/steer-claim'
 
 import { AppError, errorHandler } from '@/lib/errors'
 
@@ -47,6 +48,24 @@ useSessionExecutionState({
   },
 })
 usePendingQueue({ listPendingUserMessages: async () => waiting })
+useSteerClaim({
+  reserveForSteer: async (_conversation, _userId, queuedId) => {
+    const message = waiting.find((entry) => entry.id === queuedId)
+
+    if (!message) throw new AppError(404, 'not_found', 'This message is no longer waiting')
+
+    return {
+      message: message as never,
+      messageId: 'steer-1',
+      release: async () => true,
+      retire: async () => {
+        removed.push(queuedId)
+
+        return true
+      },
+    }
+  },
+})
 usePendingMessages({
   removePendingUserMessage: async (_userId, _sessionId, id) => {
     removed.push(id)

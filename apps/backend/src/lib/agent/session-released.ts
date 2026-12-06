@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
+import { sweepStaleClaims } from '@/mexerica/steer-claim-store'
 
 import { enqueuePendingUserMessage } from './pending-messages'
 import {
@@ -161,6 +163,12 @@ const SWEEP_CLAIM_MS = 1_500
 /** Called on a periodic tick: start one batch of the queues left waiting. */
 export async function sweepQueuedSessions(cursor: string): Promise<string> {
   const shared = await claimRun('atlas:agentrun-pending-sweep', SWEEP_CLAIM_MS)
+
+  // A steer's reservation nobody settled waits again (MEP-227).
+  if (shared)
+    await sweepStaleClaims().catch((error: unknown) =>
+      logError('agent.steer_claims.sweep_failed', error),
+    )
   const page = await scanQueuedSessions(cursor, shared)
   const now = Date.now()
 

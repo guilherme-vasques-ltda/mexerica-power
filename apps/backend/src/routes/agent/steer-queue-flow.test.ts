@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
@@ -20,6 +21,12 @@ import { useConversationComputer } from '@/lib/test/doubles/conversation-compute
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
+import {
+  claimQueued,
+  settleStaleClaims,
+  STEER_CLAIM_MS,
+  sweepStaleClaims,
+} from '@/mexerica/steer-claim-store'
 
 import { agent } from './router'
 
@@ -33,6 +40,8 @@ const queueKey = `atlas:agentrun-pending:${userId}:flow-1`
 const started: string[] = []
 let turnRunning = true
 const steered: string[] = []
+// Holds the runtime's answer, as a slow tunnel does, until the test lets it through.
+let inFlight: Promise<void> | null = null
 
 useRedis({
   withRedis: (async (op: (client: unknown) => unknown) => (redis ? op(redis) : null)) as never,
@@ -48,6 +57,7 @@ useAgentRunStore({ getActiveAgentRunForSession: async () => null })
 useSessionExecutionState({
   conversationExecutionState: async () => ({ state: 'active', actions: { steer: true } }),
   steerConversationRuntime: async (_conversation: unknown, steer: { text: string }) => {
+    await inFlight
     if (!turnRunning) throw new AppError(409, 'runtime_steering_unavailable', 'No running turn')
     steered.push(steer.text)
 
@@ -122,4 +132,85 @@ test('send now after the turn ended is refused and the message stays queued once
   await new Promise((resolve) => setTimeout(resolve, 100))
   expect(started).toEqual(['after the turn'])
   expect(await waiting()).toEqual([])
+})
+
+const settleRelease = async () => {
+  sessionReleased(userId, 'flow-1')
+  await new Promise((resolve) => setTimeout(resolve, 100))
+}
+
+test('a turn that ends while the runtime accepts the steer never also runs the message', async () => {
+  turnRunning = true
+  started.length = 0
+  let accept = () => {}
+
+  inFlight = new Promise((resolve) => {
+    accept = resolve
+  })
+  const id = await wait('accepted at the end')
+  const sending = sendNow('accepted at the end', id)
+
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  // The turn ends now: the queue looks for its next message and finds none.
+  expect(await waiting()).toEqual([])
+  await settleRelease()
+  expect(started).toEqual([])
+  accept()
+  inFlight = null
+  expect((await sending).status).toBe(200)
+  expect(steered.at(-1)).toBe('accepted at the end')
+  await settleRelease()
+  expect(started).toEqual([])
+  expect(await waiting()).toEqual([])
+})
+
+test('a steer the ended turn refuses puts the message back first, and it runs once', async () => {
+  started.length = 0
+  let answer = () => {}
+
+  inFlight = new Promise((resolve) => {
+    answer = resolve
+  })
+  const first = await wait('refused at the end')
+  const sending = sendNow('refused at the end', first)
+
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  await wait('sent after it')
+  turnRunning = false
+  answer()
+  inFlight = null
+  expect((await sending).status).toBe(409)
+  expect(await waiting()).toEqual(['refused at the end', 'sent after it'])
+  await settleRelease()
+  await settleRelease()
+  expect(started.filter((text) => text === 'refused at the end')).toEqual(['refused at the end'])
+  turnRunning = true
+})
+
+test('a reservation nobody settled goes back to the queue, unless its steer is on record', async () => {
+  started.length = 0
+  await redis?.del(queueKey)
+  const lost = await wait('reserved and lost')
+  const delivered = await wait('reserved and delivered')
+
+  await claimQueued(userId, 'flow-1', lost, 'gone-1', 'steer-lost')
+  await claimQueued(userId, 'flow-1', delivered, 'gone-2', 'steer-delivered')
+  expect(await waiting()).toEqual([])
+  const onRecord = async (_userId: string, _sessionId: string, steerId: string) =>
+    steerId === 'steer-delivered'
+
+  expect(await settleStaleClaims(userId, 'flow-1', Date.now(), onRecord)).toEqual({
+    back: 0,
+    held: true,
+  })
+  const later = Date.now() + STEER_CLAIM_MS + 1
+
+  // With Redis the queue's sweep finds it; in one process the reservation is settled in place.
+  if (redis) await sweepStaleClaims(later, onRecord)
+  else
+    expect(await settleStaleClaims(userId, 'flow-1', later, onRecord)).toEqual({
+      back: 1,
+      held: false,
+    })
+  expect(await waiting()).toEqual(['reserved and lost'])
 })

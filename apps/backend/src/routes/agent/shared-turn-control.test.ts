@@ -184,11 +184,11 @@ const steerQueued = (queuedId: string) =>
 const queuedIds = async () =>
   (await listPendingUserMessages('owner', 'shared-control')).map((message) => message.id)
 
-test('a queued message stays queued while it steers and leaves once the steer is accepted', async () => {
+test('a queued message is reserved while it steers, so the queue cannot start it, and leaves once accepted', async () => {
   const { first, second } = await queueTwo()
 
   expect((await steerQueued(second.id)).status).toBe(200)
-  expect(queuedWhileSteering).toEqual([first.id, second.id])
+  expect(queuedWhileSteering).toEqual([first.id])
   expect(await queuedIds()).toEqual([first.id])
 })
 
