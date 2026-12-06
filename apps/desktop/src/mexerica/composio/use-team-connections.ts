@@ -108,7 +108,14 @@ export function useRequestShare(teamId: string) {
     {
       mutationFn: (id: string) => api.atlasRequestShare(teamId, id),
       onSuccess: () => toast.success(t('Request sent. An administrator of the team reviews it.')),
-      onError: (err) => showTeamError(t('Could not ask to share it'), err),
+      onError: (err) => {
+        if (teamConnectionError(err) !== 'gone') {
+          showTeamError(t('Could not ask to share it'), err)
+
+          return
+        }
+        toast.error(t('Could not ask to share it'), t('Could not share this connection.'))
+      },
     },
     queryClient,
   )

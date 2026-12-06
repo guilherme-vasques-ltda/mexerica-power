@@ -9,7 +9,8 @@ import { PERSONAL_ROWS, composioConnections } from './composio-connections'
 import { currentMembership, normalizeId } from './composio-departure-marks'
 import { liveStatusOf } from './composio-generic-keys'
 import { PERSONAL_MOVE, liveCatalogRow } from './composio-google-live'
-import { revocations } from './composio-revocation-queue'
+import { closeRemovedCatalogPolicies } from './composio-removed-policies'
+import { queueRevocation } from './composio-revocation-queue'
 import {
   closeConnectionPolicy,
   connectionPolicyStoreIn,
@@ -58,27 +59,16 @@ export async function assertCurrentConnection(connection: ComposioConnection, me
   }
 }
 
-/** In the caller's transaction: the row goes and, when asked, its account joins the durable queue. */
+/**
+ * In the caller's transaction: the row goes with every bot's choice for it and, when asked, its
+ * account joins the durable queue.
+ */
 async function retireCopy(session: ClientSession, row: ComposioConnection, revoke: boolean) {
-  const now = new Date()
+  const owner = { teamId: row.teamId, userId: row.userId ?? '' }
 
-  if (revoke) {
-    await revocations().updateOne(
-      { _id: row.composioAccountId },
-      {
-        $setOnInsert: {
-          teamId: row.teamId,
-          userId: row.userId,
-          via: 'migrated_disconnect',
-          attempts: 0,
-          nextAttemptAt: now,
-          createdAt: now,
-        },
-      },
-      { upsert: true, session },
-    )
-  }
+  if (revoke) await queueRevocation(row.composioAccountId, owner, 'migrated_disconnect', session)
   await composioConnections().deleteOne({ _id: row._id }, { session })
+  await closeRemovedCatalogPolicies([row], owner.userId, session)
 }
 
 /**

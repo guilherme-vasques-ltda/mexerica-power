@@ -15,8 +15,9 @@ import { normalizeId } from '../composio-departure-marks'
 import { notHeldByBinding } from '../composio-figma-live'
 import { queueRevocation } from '../composio-revocation-queue'
 
-import { closePersonalRows, pullNames } from './personal-sign-in-closure'
+import { closePersonalRows, forgetRemovedRows, pullNames } from './personal-sign-in-closure'
 
+import type { ComposioConnection } from '../composio-connections'
 import type { ClientSession } from 'mongodb'
 
 export const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -38,7 +39,7 @@ async function revoked(filter: { teamId: RegExp } | { userId: string }) {
 
 type NameLists = { _id: string; revision: number; entries: { id: string }[] }
 
-export { pullNames }
+export { forgetRemovedRows, pullNames }
 
 /**
  * Moves the revision of the team's names for one service, created empty when there is none, in
@@ -241,7 +242,7 @@ export async function closeAuthorizedBy(userId: string) {
 
   if (!found) return queued
   await withMemberRow(id, async (session) => {
-    const closed: string[] = []
+    const closed: ComposioConnection[] = []
 
     queued.length = 0
     for (const row of await composioConnections().find(authorized, { session }).toArray()) {
@@ -256,10 +257,10 @@ export async function closeAuthorizedBy(userId: string) {
       }
       await composioConnections().deleteOne({ _id: row._id }, { session })
       await moveTeamNames(row.teamId, row.toolkit, session)
-      closed.push(row._id.toHexString())
+      closed.push(row)
     }
-    // The names they gave in the team's space go with the rows, as one removed by hand.
-    if (closed.length) await pullNames(closed, session)
+    // Their names in the team's space and every bot's choice go, as with one removed by hand.
+    if (closed.length) await forgetRemovedRows(closed, id, session)
     await composioConnections().updateMany(
       { memberAllowList: id },
       {

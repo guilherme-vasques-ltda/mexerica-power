@@ -234,11 +234,11 @@ const closedBy = (actor: string) => ({
   updatedAt: new Date(),
 })
 
-/** In the caller's transaction, closes every bot's choice for these connections. */
+/** Closes every bot's choice for these connections, in the caller's transaction when there is one. */
 export async function closeConnectionPolicies(
   connections: string[],
   actor: string,
-  session: ClientSession,
+  session?: ClientSession,
 ) {
   await collection().updateMany(
     { connection: { $in: connections }, mode: { $ne: 'none' } },

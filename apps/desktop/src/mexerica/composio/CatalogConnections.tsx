@@ -45,6 +45,13 @@ function ConnectionRow({
   busy: boolean
 }) {
   const label = rename?.displayName ?? connection.displayName
+  const account = connection.identity && connection.identity !== label ? connection.identity : null
+  const state =
+    connection.status === 'needs_reconnect'
+      ? t('Reconnect required')
+      : connection.project === 'bound'
+        ? t('Project confirmed')
+        : t('Only me')
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-2 py-2">
@@ -57,10 +64,13 @@ function ConnectionRow({
       <span className="min-w-[10rem] flex-1">
         <span className="block truncate text-[13.5px] font-medium text-main">{label}</span>
         <span className="block truncate text-[12px] text-secondary">
-          {connection.status === 'needs_reconnect'
-            ? `${connection.serviceName} · ${t('Reconnect required')}`
-            : `${connection.serviceName} · ${connection.project === 'bound' ? t('Project confirmed') : t('Only me')}`}
+          {[connection.serviceName, account, state].filter(Boolean).join(' · ')}
         </span>
+        {connection.shareable === false && (
+          <span className="block text-[12px] text-tertiary">
+            {t('Account brought over from the direct Google connection: it stays only with you.')}
+          </span>
+        )}
       </span>
       <span className="flex flex-wrap items-center gap-2">
         {onReconnect && connection.status === 'needs_reconnect' && (
@@ -74,7 +84,7 @@ function ConnectionRow({
           </Button>
         )}
         {rename && <ConnectionRename connection={rename} teamId={teamId} />}
-        {onShare && connection.status === 'active' && (
+        {onShare && connection.status === 'active' && connection.shareable !== false && (
           <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onShare}>
             {t('Share with the team')}
           </Button>
@@ -139,7 +149,7 @@ export function CatalogConnectionList({
             logoUrl={logoUrl}
             rename={names?.get(connection.id)}
             busy={remove.isPending || start.isPending || share.isPending}
-            onShare={shares ? () => setSharing(connection) : undefined}
+            onShare={shares && teamId ? () => setSharing(connection) : undefined}
             onRemove={() => setRemoving(connection)}
             onReconnect={
               catalogStartRoute(
