@@ -10,4 +10,5 @@
     <string name="mexerica_transcription_hours">%1$d 小時</string>
     <string name="mexerica_transcription_hours_minutes">%1$d 小時 %2$d 分鐘</string>
     <string name="mexerica_transcription_minutes">%1$d 分鐘</string>
+    <string name="mexerica_transcription_usage_failed">無法載入本月用量。</string>
 </resources>

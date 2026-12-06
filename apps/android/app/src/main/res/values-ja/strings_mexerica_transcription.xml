@@ -10,4 +10,5 @@
     <string name="mexerica_transcription_hours">%1$d 時間</string>
     <string name="mexerica_transcription_hours_minutes">%1$d 時間 %2$d 分</string>
     <string name="mexerica_transcription_minutes">%1$d 分</string>
+    <string name="mexerica_transcription_usage_failed">今月の使用量を読み込めませんでした。</string>
 </resources>

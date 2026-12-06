@@ -10,4 +10,5 @@
     <string name="mexerica_transcription_hours">%1$d j</string>
     <string name="mexerica_transcription_hours_minutes">%1$d j %2$d mnt</string>
     <string name="mexerica_transcription_minutes">%1$d mnt</string>
+    <string name="mexerica_transcription_usage_failed">Tidak dapat memuat pemakaian bulan ini.</string>
 </resources>

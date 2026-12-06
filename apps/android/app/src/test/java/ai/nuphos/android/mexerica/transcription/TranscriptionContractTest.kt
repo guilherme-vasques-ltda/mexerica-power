@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
@@ -39,6 +40,46 @@ class TranscriptionContractTest {
         assertEquals(true, TranscriptionUsage.parse("""{"usage":{"month":"2026-12","usedMinutes":120,"reservedMinutes":0,"limitMinutes":120,"code":"transcription_quota_exceeded"}}""")?.quotaExceeded)
         assertEquals(1 to 30, TranscriptionUsage.hoursAndMinutes(90))
         assertEquals(2 to 0, TranscriptionUsage.hoursAndMinutes(120))
+    }
+
+    @Test fun theOwnKeyIsOfferedOnlyOverHttpsOrOnThisDevice() {
+        val offer = TranscriptionOffer.parse(full)!!
+        assertEquals(true, TranscriptionApi("token", "https://api.example.test").ownKey(offer))
+        assertEquals(true, TranscriptionApi("token", "http://127.0.0.1:8787").ownKey(offer))
+        assertEquals(false, TranscriptionApi("token", "http://api.example.test").ownKey(offer))
+        assertEquals(false, TranscriptionApi("token", "https://api.example.test").ownKey(offer.copy(personalKey = false)))
+    }
+
+    @Test fun noManagedServiceIsNotAFailedUsage() {
+        var status = 200
+        var page = "{}"
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/") { exchange ->
+                exchange.requestBody.readBytes()
+                val bytes = page.toByteArray()
+                exchange.sendResponseHeaders(status, bytes.size.toLong())
+                exchange.responseBody.use { it.write(bytes) }
+                exchange.close()
+            }
+            start()
+        }
+        try {
+            val origin = "http://127.0.0.1:${server.address.port}"
+            val api = TranscriptionApi(VoiceApi("token", OkHttpClient(), origin, routes = TranscriptionApi.ROUTES), origin)
+            runBlocking {
+                assertEquals(Result.success(null), api.usage())
+                status = 404; page = """{"error":{"code":"not_found"}}"""
+                assertEquals(Result.success(null), api.usage())
+                status = 500
+                assertTrue(api.usage().isFailure)
+                status = 200; page = """{"usage":{"month":"2026-12"}}"""
+                assertTrue(api.usage().isFailure)
+                page = "<html>maintenance</html>"
+                assertTrue(api.usage().isFailure)
+            }
+        } finally {
+            server.stop(0)
+        }
     }
 
     @Test fun transcriptionKeyRefusalsReadLikeVoiceOnes() {
@@ -73,12 +114,12 @@ class TranscriptionContractTest {
         }
         try {
             val origin = "http://127.0.0.1:${server.address.port}"
-            val api = TranscriptionApi(VoiceApi("token", OkHttpClient(), origin, routes = TranscriptionApi.ROUTES, keyProviders = listOf(TranscriptionOffer.KEY_PROVIDER)))
+            val api = TranscriptionApi(VoiceApi("token", OkHttpClient(), origin, routes = TranscriptionApi.ROUTES, keyProviders = listOf(TranscriptionOffer.KEY_PROVIDER)), origin)
             runBlocking {
                 assertNull(api.offer())
                 old = false
                 assertEquals(true, api.offer()?.managed)
-                assertEquals(5, api.usage()?.usedMinutes)
+                assertEquals(5, api.usage().getOrThrow()?.usedMinutes)
                 assertEquals(listOf(VoiceKey("mamute", "WXYZ", true)), api.keys.keys())
                 assertEquals(VoiceKey("mamute", "WXYZ", true), api.keys.saveKey("mamute", "mk-test-key"))
                 assertEquals(VoiceKey("mamute", "WXYZ", true), api.keys.testKey("mamute"))

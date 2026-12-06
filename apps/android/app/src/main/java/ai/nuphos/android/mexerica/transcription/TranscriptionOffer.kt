@@ -54,6 +54,13 @@ data class TranscriptionOffer(
 /** The person's managed minutes this month (`GET /agent/mexerica-transcription/usage`); null where there is no managed service. */
 data class TranscriptionUsage(val month: String, val usedMinutes: Int, val reservedMinutes: Int, val limitMinutes: Int, val quotaExceeded: Boolean) {
     companion object {
+        /** `{}` is no managed service; any other answer that is not a usage throws, never read as "nothing used". */
+        fun read(body: String): TranscriptionUsage? {
+            val root = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject
+            if (root != null && "usage" !in root) return null
+            return parse(body) ?: throw java.io.IOException("transcription usage: unreadable answer")
+        }
+
         fun parse(body: String): TranscriptionUsage? {
             val root = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject ?: return null
             val usage = root["usage"] as? JsonObject ?: return null

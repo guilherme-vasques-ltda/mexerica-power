@@ -1,17 +1,31 @@
 package ai.nuphos.android.mexerica.transcription
 
+import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.mexerica.voice.VoiceApi
+import ai.nuphos.android.mexerica.voice.VoiceCapabilities
 
 /** The transcription routes, sent through the voice client: same sign-in, limits and key screen. */
-class TranscriptionApi(val keys: VoiceApi) {
-    constructor(token: String) : this(VoiceApi(token, routes = ROUTES, keyProviders = listOf(TranscriptionOffer.KEY_PROVIDER)))
+class TranscriptionApi(val keys: VoiceApi, private val origin: String) {
+    constructor(token: String, origin: String = BackendOrigin.forToken(token)) :
+        this(VoiceApi(token, origin = origin, routes = ROUTES, keyProviders = listOf(TranscriptionOffer.KEY_PROVIDER)), origin)
 
     companion object {
         const val ROUTES = "agent/mexerica-transcription"
     }
 
+    /** A key goes only to an HTTPS server or to this device, as for voice keys; elsewhere it is not offered. */
+    fun ownKey(offer: TranscriptionOffer): Boolean = offer.personalKey && VoiceCapabilities.originIsSafe(origin)
+
     /** Null on an older server (404 or `{}`) or on any failure: the section then stays hidden. */
     suspend fun offer(): TranscriptionOffer? = runCatching { keys.send("GET", "capabilities") }.getOrNull()?.let(TranscriptionOffer::parse)
 
-    suspend fun usage(): TranscriptionUsage? = runCatching { keys.send("GET", "usage") }.getOrNull()?.let(TranscriptionUsage::parse)
+    /** Null where there is no managed service (404 or `{}`); a failed or unreadable answer is a failure, shown with a retry. */
+    suspend fun usage(): Result<TranscriptionUsage?> = runCatching {
+        val body = try {
+            keys.send("GET", "usage")
+        } catch (refused: VoiceApi.Refused) {
+            if (refused.status == 404) return@runCatching null else throw refused
+        }
+        TranscriptionUsage.read(body)
+    }
 }

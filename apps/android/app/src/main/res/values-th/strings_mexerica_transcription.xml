@@ -10,4 +10,5 @@
     <string name="mexerica_transcription_hours">%1$d ชม.</string>
     <string name="mexerica_transcription_hours_minutes">%1$d ชม. %2$d นาที</string>
     <string name="mexerica_transcription_minutes">%1$d นาที</string>
+    <string name="mexerica_transcription_usage_failed">โหลดการใช้งานของเดือนนี้ไม่ได้</string>
 </resources>

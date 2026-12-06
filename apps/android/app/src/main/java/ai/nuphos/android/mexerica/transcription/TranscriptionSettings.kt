@@ -5,6 +5,7 @@ import ai.nuphos.android.mexerica.voice.VoiceKeys
 import ai.nuphos.android.ui.LocalAuthSession
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,14 +22,19 @@ fun TranscriptionSettings() {
     val token = LocalAuthSession.current.token ?: return
     val api = remember(token) { TranscriptionApi(token) }
     var offer by remember(token) { mutableStateOf<TranscriptionOffer?>(null) }
-    var usage by remember(token) { mutableStateOf<TranscriptionUsage?>(null) }
+    var usage by remember(token) { mutableStateOf<Result<TranscriptionUsage?>>(Result.success(null)) }
     var refresh by remember(token) { mutableStateOf(0) }
     LaunchedEffect(api) { offer = api.offer() }
-    LaunchedEffect(api, offer, refresh) { usage = if (offer?.managed == true) api.usage() else null }
+    LaunchedEffect(api, offer, refresh) { usage = if (offer?.managed == true) api.usage() else Result.success(null) }
     val current = offer ?: return
     Text(stringResource(R.string.mexerica_transcription_title), style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.testTag("mexerica-transcription-settings"))
-    usage?.let { month ->
+    if (usage.isFailure) {
+        Text(stringResource(R.string.mexerica_transcription_usage_failed), color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = { refresh++ }) { Text(stringResource(R.string.try_again)) }
+    }
+    usage.getOrNull()?.let { month ->
         Text(stringResource(R.string.mexerica_transcription_usage, duration(month.usedMinutes), duration(month.limitMinutes)),
             style = MaterialTheme.typography.bodySmall)
         if (month.quotaExceeded) Text(
@@ -37,7 +43,7 @@ fun TranscriptionSettings() {
             style = MaterialTheme.typography.bodySmall,
         )
     }
-    if (current.personalKey) VoiceKeys(
+    if (api.ownKey(current)) VoiceKeys(
         api.keys,
         listOf(TranscriptionOffer.KEY_PROVIDER),
         title = R.string.mexerica_transcription_key_title,

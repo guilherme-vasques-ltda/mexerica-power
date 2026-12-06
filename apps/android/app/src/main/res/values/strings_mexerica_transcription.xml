@@ -10,4 +10,5 @@
     <string name="mexerica_transcription_hours">%1$d h</string>
     <string name="mexerica_transcription_hours_minutes">%1$d h %2$d min</string>
     <string name="mexerica_transcription_minutes">%1$d min</string>
+    <string name="mexerica_transcription_usage_failed">Could not load this month’s usage.</string>
 </resources>
