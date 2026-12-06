@@ -17,6 +17,8 @@ struct VoiceCapabilities: Equatable, Sendable {
     var speechVoices: [String] = []
     /// Set by this app, never by the server: the server is on plain HTTP, so voice is off here.
     var insecureServer = false
+    /// Live calls through the server; absent on a server before the relay or with live calls off.
+    var relay: VoiceRelayOffer? = nil
 
     /// Whether a voice key or text read aloud may go to this server: only over HTTPS, or to this
     /// device itself. Anything else would send them in the clear.
@@ -66,7 +68,8 @@ struct VoiceCapabilities: Equatable, Sendable {
         return VoiceCapabilities(
             call: known("call", engines), keys: known("keys", providers),
             realtime: known("realtime", providers), tts: known("tts", providers), stt: known("stt", providers),
-            maxCallSeconds: maxCall, silenceSeconds: silence, speechVoices: known("speechVoices", providers)
+            maxCallSeconds: maxCall, silenceSeconds: silence, speechVoices: known("speechVoices", providers),
+            relay: VoiceRelayOffer.parse(voice["relay"])
         )
     }
 
@@ -75,6 +78,30 @@ struct VoiceCapabilities: Equatable, Sendable {
         let double = number.doubleValue
         guard double > 0, double == double.rounded(), double <= Double(Int32.max) else { return nil }
         return Int(double)
+    }
+}
+
+/// `voice.relay`: the providers a live call may use through the server. Read only for the protocol and
+/// audio this app speaks; anything else reads as no relay, so the call button stays hidden.
+nonisolated struct VoiceRelayOffer: Equatable, Sendable {
+    static let protocolVersion = 1
+    static let audio = "pcm16-24k"
+
+    let providers: [String]
+    let maxCallSeconds: Int
+    var silenceChoices: [Int] = []
+    var geminiTerms: Int?
+
+    static func parse(_ value: Any?) -> VoiceRelayOffer? {
+        guard let relay = value as? [String: Any],
+              (relay["protocol"] as? NSNumber)?.intValue == protocolVersion,
+              (relay["audio"] as? [Any])?.contains(where: { $0 as? String == audio }) == true,
+              let max = (relay["maxCallSeconds"] as? NSNumber)?.intValue, max > 0 else { return nil }
+        let offered = (relay["providers"] as? [Any] ?? []).compactMap { $0 as? String }.filter { !$0.isEmpty && $0.count <= 32 }
+        let choices = (relay["silenceChoices"] as? [Any] ?? []).compactMap { ($0 as? NSNumber)?.intValue }
+        return VoiceRelayOffer(providers: offered, maxCallSeconds: max,
+                               silenceChoices: [30, 60, 120, 300].filter(choices.contains),
+                               geminiTerms: (relay["geminiTerms"] as? NSNumber)?.intValue)
     }
 }
 
