@@ -1,5 +1,3 @@
-import { AppError } from '@/lib/errors'
-
 import { LIVE_MODELS, realtimeModelText, realtimeVoiceText } from '../../live-catalog'
 import {
   connectProviderSocket,
@@ -15,14 +13,15 @@ import {
   setupMessage,
 } from './gemini-live-messages'
 
-import type { GeminiSetupChoice, ServerMessage } from './gemini-live-messages'
+import type { GeminiSetupChoice } from './gemini-live-messages'
 import type { Upstream, UpstreamCloseReason, UpstreamEvent, UpstreamListener } from './types'
 import type { OpenProviderSocket, ProviderSocket } from '../../provider-socket'
+import type { AppError } from '@/lib/errors'
 
 export { geminiCloseError } from './gemini-live-messages'
 
 const SETUP_TIMEOUT_MS = 15_000
-const QUEUED_AUDIO_SECONDS = 5
+const BUFFERED_AUDIO_SECONDS = 5
 const DROP_LIMIT = 3
 const DROP_WINDOW_MS = 10_000
 
@@ -32,7 +31,7 @@ export type GeminiLiveOptions = GeminiSetupChoice & {
   inputRate?: number
   onEvent: UpstreamListener
   open?: OpenProviderSocket
-  /** Only for tests: the provider's address is \`googleLiveTarget\`'s. */
+  /** Only for tests: the provider's address is `googleLiveTarget`'s. */
   url?: string
   timeoutMs?: number
   signal?: AbortSignal
@@ -49,42 +48,40 @@ const closeQuietly = (socket: ProviderSocket | undefined) => {
 }
 
 class GeminiLiveSession implements Upstream {
-  private active: LiveSocket | undefined
-  private leaving: LiveSocket | undefined
-  private handle: string | undefined
-  private swapping = false
+  private socket: LiveSocket | undefined
   private done = false
-  private pending: Uint8Array[] = []
-  private pendingBytes = 0
   private drops: number[] = []
   private readonly mimeType: string
-  private readonly queueLimit: number
+  private readonly bufferedLimit: number
 
   constructor(private readonly options: GeminiLiveOptions) {
     const rate = options.inputRate ?? 16_000
 
     this.mimeType = `audio/pcm;rate=${String(rate)}`
-    this.queueLimit = rate * 2 * QUEUED_AUDIO_SECONDS
+    this.bufferedLimit = Math.ceil((rate * 2 * BUFFERED_AUDIO_SECONDS * 4) / 3)
   }
 
   async start(): Promise<void> {
-    this.active = await this.connect()
+    this.socket = await this.connect()
   }
 
   sendAudio(pcm: Uint8Array): boolean {
-    if (this.done) return false
-    if (this.swapping || !this.active) {
-      this.queue(pcm)
+    if (this.done || !this.socket) return false
+    if ((this.socket.bufferedAmount ?? 0) > this.bufferedLimit) {
+      this.dropped()
 
-      return true
+      return false
     }
+    const audio = { data: Buffer.from(pcm).toString('base64'), mimeType: this.mimeType }
 
-    return this.write(this.active, pcm)
+    this.socket.send(JSON.stringify({ realtimeInput: { audio } }))
+
+    return true
   }
 
   endAudio(): void {
-    if (this.done || this.swapping || !this.active) return
-    this.active.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }))
+    if (this.done || !this.socket) return
+    this.socket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }))
   }
 
   close(): void {
@@ -102,12 +99,8 @@ class GeminiLiveSession implements Upstream {
   private finish(reason: UpstreamCloseReason, error?: AppError) {
     if (this.done) return
     this.done = true
-    this.pending = []
-    this.pendingBytes = 0
-    closeQuietly(this.leaving)
-    closeQuietly(this.active)
-    this.leaving = undefined
-    this.active = undefined
+    closeQuietly(this.socket)
+    this.socket = undefined
     if (error) this.emit({ type: 'error', error })
     this.emit({ type: 'closed', reason })
   }
@@ -120,56 +113,8 @@ class GeminiLiveSession implements Upstream {
     if (this.drops.length > DROP_LIMIT) this.finish('dropped')
   }
 
-  private write(socket: LiveSocket, pcm: Uint8Array): boolean {
-    if ((socket.bufferedAmount ?? 0) > Math.ceil((this.queueLimit * 4) / 3)) {
-      this.dropped()
-
-      return false
-    }
-    const audio = { data: Buffer.from(pcm).toString('base64'), mimeType: this.mimeType }
-
-    socket.send(JSON.stringify({ realtimeInput: { audio } }))
-
-    return true
-  }
-
-  /** Holds the microphone while the session moves sockets, shedding the oldest past 5 s. */
-  private queue(pcm: Uint8Array) {
-    this.pending.push(pcm)
-    this.pendingBytes += pcm.byteLength
-    let shed = false
-
-    while (this.pendingBytes > this.queueLimit && this.pending.length > 1) {
-      this.pendingBytes -= this.pending.shift()?.byteLength ?? 0
-      shed = true
-    }
-    if (shed) this.dropped()
-  }
-
-  private onMessage(socket: LiveSocket, message: ServerMessage) {
-    const update = message.sessionResumptionUpdate
-
-    if (update?.resumable === false) this.handle = undefined
-    else if (typeof update?.newHandle === 'string' && update.newHandle) {
-      this.handle = update.newHandle
-    }
-    for (const event of eventsOf(message)) this.emit(event)
-    if (message.goAway !== undefined && socket === this.active) this.moveOn()
-  }
-
-  private onClose(socket: LiveSocket, code: unknown, reason: unknown) {
-    if (socket === this.leaving) {
-      this.leaving = undefined
-
-      return
-    }
-    if (socket === this.active && !this.swapping) {
-      this.finish('provider', geminiCloseError(code, reason))
-    }
-  }
-
-  /** Opens one socket with the key in the header only, sends `setup`, waits for `setupComplete`. */
-  private async connect(handle?: string): Promise<LiveSocket> {
+  /** Opens the socket with the key in the header only, sends `setup`, waits for `setupComplete`. */
+  private async connect(): Promise<LiveSocket> {
     const { options } = this
     const timeoutMs = options.timeoutMs ?? SETUP_TIMEOUT_MS
     const target = googleLiveTarget(options.key)
@@ -197,85 +142,47 @@ class GeminiLiveSession implements Upstream {
 
       if (options.signal?.aborted) cancelled()
       options.signal?.addEventListener('abort', cancelled, { once: true })
-      const live = () => socket === this.active || socket === this.leaving
 
       socket.addEventListener('message', ({ data }) => {
         const message = parseServerMessage(data)
 
-        if (message?.oversized) {
-          if (!ready) fail(providerFailed())
-          else if (live()) this.finish('provider', providerFailed())
-        } else if (message && !this.done) {
-          if (ready) {
-            if (live()) this.onMessage(socket, message)
-          } else if (message.setupComplete !== undefined) {
+        if (!message || this.done) return
+        if (!ready) {
+          if (message.oversized) fail(providerFailed())
+          else if (message.setupComplete !== undefined) {
             ready = true
             clearTimeout(timer)
             options.signal?.removeEventListener('abort', cancelled)
             resolve(socket)
           }
+
+          return
         }
+        if (message.oversized) {
+          this.finish('provider', providerFailed())
+
+          return
+        }
+        for (const event of eventsOf(message)) this.emit(event)
+        if (message.goAway !== undefined) this.finish('provider', providerFailed())
       })
       socket.addEventListener('close', (event) => {
         const { code, reason } = event as { code?: unknown; reason?: unknown }
 
-        if (ready) this.onClose(socket, code, reason)
+        if (ready) this.finish('provider', geminiCloseError(code, reason))
         else fail(geminiCloseError(code, reason))
       })
-      socket.send(JSON.stringify(setupMessage(options, handle)))
+      socket.send(JSON.stringify(setupMessage(options)))
     })
-  }
-
-  /** `goAway`: continue on a new socket with the latest handle, or end when there is none. */
-  private moveOn() {
-    if (this.done || this.swapping) return
-    if (!this.handle) {
-      this.finish(
-        'not_resumable',
-        new AppError(502, 'voice_provider_not_resumable', 'The voice session could not continue'),
-      )
-
-      return
-    }
-    this.swapping = true
-    this.leaving = this.active
-    this.connect(this.handle).then(
-      (socket) => {
-        this.swapped(socket)
-      },
-      () => {
-        this.finish(
-          'resume_failed',
-          new AppError(502, 'voice_provider_resume_failed', 'The voice session could not continue'),
-        )
-      },
-    )
-  }
-
-  private swapped(socket: LiveSocket) {
-    if (this.done) {
-      closeQuietly(socket)
-
-      return
-    }
-    this.swapping = false
-    this.active = socket
-    const queued = this.pending
-
-    this.pending = []
-    this.pendingBytes = 0
-    for (const pcm of queued) this.write(socket, pcm)
-    closeQuietly(this.leaving)
-    this.leaving = undefined
   }
 }
 
 /**
  * Opens a Gemini Live session for one call: the key goes only in the `x-goog-api-key` header,
  * never in the URL, and a refused header is never retried another way. Resolves once the
- * provider confirmed the `setup`. On `goAway` the session moves to a new socket with the
- * latest resumption handle while the call goes on; when the provider last said it is not
- * resumable it ends with `not_resumable`. Audio only: no functions are declared yet.
+ * provider confirmed the `setup`. Session resumption is never asked for, since it has the
+ * provider keep the conversation, audio included; so a `goAway` or a dropped socket ends the
+ * call with `provider` and nothing reconnects. Audio only: no functions are declared yet.
  * A failure while it opens may leave the key in doubt (see `connectProviderSocket`).
  */
 export async function startGeminiLive(options: GeminiLiveOptions): Promise<Upstream> {
