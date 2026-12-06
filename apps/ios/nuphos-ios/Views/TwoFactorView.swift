@@ -264,7 +264,7 @@ struct TwoFactorView: View {
     }
 
     /// The otpauth:// link as a QR code, dark on white so any camera reads it.
-    private static func qrCode(_ text: String) -> UIImage? {
+    static func qrCode(_ text: String) -> UIImage? {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(text.utf8)
         guard let image = filter.outputImage,

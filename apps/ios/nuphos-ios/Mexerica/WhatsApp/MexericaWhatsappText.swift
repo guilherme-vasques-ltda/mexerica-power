@@ -1,0 +1,109 @@
+import Foundation
+
+/// Every text the WhatsApp screen shows, in one place so the final wording replaces it here (MEP-174).
+/// Each is translated in `Shared/Localizable.xcstrings`.
+enum MexericaWhatsappText {
+    static let title = String(localized: "WhatsApp")
+    static let unofficial = String(localized: "Unofficial connection")
+
+    static let riskTitle = String(localized: "Before you link a number")
+    static let riskBody = String(localized: "This connection uses WhatsApp Web without an official agreement with WhatsApp. WhatsApp may limit or ban the linked number. Use a number you can afford to lose, never your main one. The bot reads only what you allow, and you can disconnect at any time.")
+    static let riskAccept = String(localized: "I understand the risks")
+    static let riskNewer = String(localized: "Update the app to read the new notice before linking a number.")
+
+    static func state(_ state: String) -> String {
+        switch state {
+        case "off": String(localized: "Not linked")
+        case "pairing": String(localized: "Linking…")
+        case "connected": String(localized: "Connected")
+        case "reconnecting": String(localized: "Reconnecting…")
+        case "needs-reconnect": String(localized: "Disconnected by WhatsApp. Link again.")
+        default: String(localized: "Unavailable")
+        }
+    }
+
+    static func pairedSince(_ date: String) -> String { String(localized: "Linked since \(date)") }
+
+    static let linkTitle = String(localized: "Link a number")
+    static let phoneLabel = String(localized: "Phone number with country code")
+    static let phoneHint = String(localized: "Digits only, for example 5511912345678.")
+    static let getCode = String(localized: "Get linking code")
+    static let codeSteps = String(localized: "On the phone with this number, open WhatsApp > Linked devices > Link a device > Link with phone number instead, and type this code.")
+    static let showQR = String(localized: "Show a QR code instead")
+    static let qrSteps = String(localized: "On another phone, open WhatsApp > Linked devices > Link a device and scan this code.")
+    static let waitingQR = String(localized: "Waiting for the QR code…")
+    static let cancelLink = String(localized: "Cancel linking")
+
+    static let settingsTitle = String(localized: "What the bot does")
+    static let wakeLabel = String(localized: "Wakes up")
+    static func wake(_ value: String) -> String {
+        switch value {
+        case "on-demand": String(localized: "Only when asked in the chat")
+        case "each-message": String(localized: "On each new message")
+        case "interval": String(localized: "Every few minutes")
+        default: value
+        }
+    }
+    static func every(_ minutes: Int) -> String { String(localized: "Every \(minutes) min") }
+    static let powerLabel = String(localized: "Can")
+    static func power(_ value: String) -> String {
+        switch value {
+        case "view": String(localized: "Only read")
+        case "reply-direct": String(localized: "Reply to people")
+        case "reply-groups": String(localized: "Reply to people and groups")
+        default: value
+        }
+    }
+    static let sendLabel = String(localized: "Before sending")
+    static func send(_ value: String) -> String {
+        switch value {
+        case "ask": String(localized: "Ask me first")
+        case "auto": String(localized: "Send on its own")
+        default: value
+        }
+    }
+    static let retentionLabel = String(localized: "Keep messages for")
+    static func days(_ days: Int) -> String { String(localized: "\(days) days") }
+
+    static let transcriptionTitle = String(localized: "Transcription")
+    static let transcribeAudio = String(localized: "Transcribe audio messages")
+    static let transcribeVideo = String(localized: "Transcribe videos")
+    static let transcriptionFooter = String(localized: "Audio and video from contacts you marked are sent to the transcription service, and the bot reads the text.")
+    static let transcriptionNotReady = String(localized: "Transcription isn't ready on this server yet. Your choice is saved and applies when it is.")
+    static let transcriptionPending = String(localized: "Saved. WhatsApp will apply it in a moment.")
+
+    static func refusal(_ reason: String) -> String {
+        switch reason {
+        case "bot_gone": String(localized: "This bot no longer exists, so it can't answer on WhatsApp.")
+        case "runtime_unpinned": String(localized: "Choose a Claude Code runtime for this bot")
+        case "runtime_unavailable": String(localized: "This bot's runtime is unavailable. Check it in the runtime settings.")
+        case "runtime_device": String(localized: "WhatsApp needs a cloud runtime, not this computer")
+        case "runtime_not_claude": String(localized: "WhatsApp works only with a Claude Code runtime")
+        case "runtime_transport": String(localized: "Couldn't reach this bot's runtime. Try again in a moment.")
+        case "runtime_signed_out": String(localized: "Sign in to your Claude account on this bot's runtime")
+        case "runtime_outdated": String(localized: "Update this bot's runtime")
+        default: String(localized: "The bot couldn't answer on WhatsApp. Check its runtime.")
+        }
+    }
+    static let refusalTitle = String(localized: "The bot didn't answer on WhatsApp")
+
+    static let disconnect = String(localized: "Disconnect number")
+    static let disconnectConfirm = String(localized: "Disconnect this number from the bot?")
+    static let disconnectBody = String(localized: "The bot stops reading and answering on WhatsApp.")
+    static let forget = String(localized: "Turn off here only")
+    static let forgetHint = String(localized: "WhatsApp can't be reached now. You can turn the number off here and remove the device on your phone.")
+    static let removeOnPhone = String(localized: "Turned off. Also remove this device in WhatsApp > Linked devices on your phone.")
+
+    static func failure(_ code: String?) -> String {
+        switch code {
+        case "risk_notice_outdated", "risk_notice_required": String(localized: "The notice changed. Read it again.")
+        case "already_linked": String(localized: "Disconnect the current number first.")
+        case "not_pairing", "pairing_expired": String(localized: "Linking took too long. Start again.")
+        case "whatsapp_unavailable": String(localized: "WhatsApp isn't available on this server right now.")
+        case "whatsapp_failed": String(localized: "WhatsApp didn't answer. Try again.")
+        case "session_required": String(localized: "Sign in to the app again to manage WhatsApp.")
+        case "phone": String(localized: "Enter the full number with country code, 8 to 15 digits.")
+        default: String(localized: "Something went wrong. Try again.")
+        }
+    }
+}
