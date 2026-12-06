@@ -102,6 +102,35 @@ test('with the announcement, a team connection starts and finishes under /team',
   capabilitiesReply = undefined
 })
 
+test('a Reconnect names the stopped connection only on a server that reconnects in place', async () => {
+  server = 'new'
+  const start = async () => {
+    await flow.startCatalogConnection('team1', 'gmail', 'c9', undefined, 'team')
+
+    return calls.at(-1)
+  }
+
+  capabilitiesReply = {
+    composioCatalog: true,
+    composioConnections: true,
+    composioTeamConnections: 1,
+  }
+  assert.deepEqual((await start())?.body, { toolkit: 'gmail' })
+  capabilitiesReply = {
+    composioCatalog: true,
+    composioConnections: true,
+    composioTeamConnections: 1,
+    composioTeamOwnership: 1,
+    composioTeamReconnect: 1,
+  }
+  assert.deepEqual(await start(), {
+    method: 'POST',
+    route: '/teams/team1/composio-connections/team/start',
+    body: { toolkit: 'gmail', reconnect: 'c9' },
+  })
+  capabilitiesReply = undefined
+})
+
 test('the member list is saved against the revision read; a changed one is refused', async () => {
   server = 'new'
   await team.setTeamConnectionMembers('team1', 'c1', ['u1'], 2)

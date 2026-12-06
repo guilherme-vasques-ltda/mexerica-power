@@ -99,7 +99,10 @@ export function listCatalogConnections(teamId: string) {
   )
 }
 
-/** `by: 'key'` is the member's own key on the hosted page; `space: 'team'` an announced team one. */
+/**
+ * `by: 'key'` is the member's own key on the hosted page; `space: 'team'` an announced team one,
+ * which names the stopped connection it reconnects only on a server that reconnects in place.
+ */
 export async function beginCatalogConnection(
   teamId: string,
   toolkit: string,
@@ -108,10 +111,10 @@ export async function beginCatalogConnection(
   space?: 'team',
 ) {
   const account = await signedIn()
+  const team = space ? await readCatalogCapabilities(account) : undefined
+  const again = space && !team?.teamReconnect ? undefined : reconnect
   const route = space
-    ? catalogStartRoute(toolkit) === 'start' &&
-      (await readCatalogCapabilities(account)).teamConnections &&
-      'team/start'
+    ? catalogStartRoute(toolkit) === 'start' && team?.teamConnections && 'team/start'
     : by === 'key'
       ? catalogStartRoute(
           toolkit,
@@ -127,7 +130,7 @@ export async function beginCatalogConnection(
   const started = await call<{ state?: unknown; authorizeUrl?: unknown }>(
     'POST',
     `${teamPath(teamId)}/${route}`,
-    reconnect ? { toolkit, reconnect } : { toolkit },
+    again ? { toolkit, reconnect: again } : { toolkit },
     { retry: false, account, noRedirect: true },
   )
 
@@ -143,7 +146,7 @@ export async function beginCatalogConnection(
     account,
     teamId,
     toolkit,
-    ...(reconnect ? { reconnect } : {}),
+    ...(again ? { reconnect: again } : {}),
     ...(space ? { space } : {}),
     expiresAt: Date.now() + PENDING_MS,
   })

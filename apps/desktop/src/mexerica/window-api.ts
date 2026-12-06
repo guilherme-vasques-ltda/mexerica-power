@@ -77,7 +77,7 @@ export type MexericaWindowApi = {
   atlasForgetCatalogConnection(state: string): Promise<void>
   atlasRemoveCatalogConnection(teamId: string, id: string): Promise<void>
   atlasTeamConnections(teamId: string): Promise<TeamConnection[] | null>
-  atlasStartTeamConnection(teamId: string, toolkit: string): Promise<void>
+  atlasStartTeamConnection(teamId: string, toolkit: string, reconnect?: string): Promise<void>
   atlasSetTeamConnectionMembers(
     teamId: string,
     id: string,
