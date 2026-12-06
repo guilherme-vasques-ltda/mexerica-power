@@ -152,7 +152,7 @@ test('a replayed callback shows a readable page with a way back, not raw JSON', 
   expect(replay.headers.get('content-type')).toContain('text/html')
   expect(body).toContain('Sign-in expired. Please try again.')
   expect(body).toContain('href="/auth/social/login"')
-  expect(body).toContain('href="nuphos://google-callback"')
+  expect(body).toContain('href="mexerica://google-callback"')
   expect(body).not.toContain('invalid_state')
 })
 

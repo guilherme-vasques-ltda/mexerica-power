@@ -56,6 +56,10 @@ export const browserCopy = {
     instructions: 'Use o mesmo provedor que você usou para criar sua conta.',
     success: 'Você entrou no Mexerica',
     return: 'Você pode voltar ao seu espaço de trabalho.',
+    failure: 'Problema ao entrar',
+    tryAgain: 'Tentar de novo',
+    backToApp: 'Voltar ao app do Mexerica',
+    failureInstructions: 'Se você começou pelo app, volte a ele e entre de novo.',
   },
   device: {
     heading: 'Aprovar entrada no Mexerica',

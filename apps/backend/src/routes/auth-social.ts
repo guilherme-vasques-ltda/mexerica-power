@@ -21,6 +21,7 @@ import {
   findPendingNativeSession,
 } from '@/lib/native-auth'
 import { generateOpaqueToken, hashToken, safeEqualStr } from '@/lib/oauth/tokens'
+import { appLink } from '@/mexerica/app-link'
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
 import { DISPOSABLE_EMAIL_CODE } from '@/mexerica/disposable-email'
 import { deviceApproval, escapeHtml, providerName, safeNext } from '@/routes/device-approval'
@@ -128,7 +129,7 @@ socialAuth.use('/:provider/callback', async (c, next) => {
   const { status, message } = c.error
 
   c.res = c.html(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sign-in problem</title><style>body{font:18px system-ui;max-width:360px;margin:15vh auto;padding:24px}a{display:block;padding:16px;margin:16px 0;border:1px solid;border-radius:8px;color:inherit;text-decoration:none}</style><h1>Sign-in problem</h1><p>${escapeHtml(message)}</p><a href="/auth/social/login">Try again</a><a href="nuphos://google-callback">Return to the Nuphos app</a><p>If you started from the app, return to it and sign in again.</p></html>`,
+    `<!doctype html><html lang="${browserLanguage}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${browserCopy.social.failure}</title><style>body{font:18px system-ui;max-width:360px;margin:15vh auto;padding:24px}a{display:block;padding:16px;margin:16px 0;border:1px solid;border-radius:8px;color:inherit;text-decoration:none}</style><h1>${browserCopy.social.failure}</h1><p>${escapeHtml(message)}</p><a href="/auth/social/login">${browserCopy.social.tryAgain}</a><a href="${appLink('google-callback')}">${browserCopy.social.backToApp}</a><p>${browserCopy.social.failureInstructions}</p></html>`,
     status,
   )
 })
