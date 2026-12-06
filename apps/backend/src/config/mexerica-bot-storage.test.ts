@@ -125,12 +125,14 @@ test('the operator bucket needs the storage on and every part of its address and
   })
 })
 
-test('the free room is only a default on the operator bucket; a server disk has no limit', () => {
+test('the free room is only a default on a server meant for the operator bucket; a disk has no limit', () => {
   for (const key of keys) delete process.env[key]
   process.env.MEXERICA_BOT_STORAGE = 'true'
 
   expect(mexericaBotStorageConfig().freeBytes).toBeNull()
   process.env.MEXERICA_BOT_STORAGE_MANAGED = 'true'
+  expect(mexericaBotStorageConfig().managed).toBeNull()
+  expect(mexericaBotStorageConfig().freeBytes).toBe(1024 * MiB)
   process.env.MEXERICA_BOT_STORAGE_MANAGED_ENDPOINT = 'https://example.r2.test'
   process.env.MEXERICA_BOT_STORAGE_MANAGED_BUCKET = 'arquivos'
   process.env.MEXERICA_BOT_STORAGE_MANAGED_REGION = 'auto'
