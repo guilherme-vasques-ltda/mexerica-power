@@ -7,13 +7,20 @@ import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import { transcriptionQuotas } from './store'
+import { monthChars } from './translation-usage'
 import { monthUsage } from './usage'
 
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { AdminVars } from '@/routes/admin/auth'
 import type { Hono } from 'hono'
 
-const quotaBody = z.object({ limitMinutes: z.number().int().min(0).max(10_000_000) }).strict()
+const quotaBody = z
+  .object({
+    limitMinutes: z.number().int().min(0).max(10_000_000).optional(),
+    limitChars: z.number().int().min(0).max(10_000_000_000).optional(),
+  })
+  .strict()
+  .refine((body) => body.limitMinutes !== undefined || body.limitChars !== undefined)
 const userIdOf = (value: string) => {
   if (!/^[\w-]{1,128}$/.test(value)) throw new AppError(400, 'bad_request', 'Invalid user id')
 
@@ -33,24 +40,29 @@ export function registerTranscriptionAdminRoutes(
   })
   admin.get(path, async (c) => {
     const userId = userIdOf(c.req.param('userId'))
+    const { translation } = settings()
     const quota = await transcriptionQuotas().findOne({ _id: userId })
 
     return c.json({
-      quota: quota ? { limitMinutes: quota.limitMinutes, source: quota.source } : null,
+      quota: quota
+        ? { limitMinutes: quota.limitMinutes, limitChars: quota.limitChars, source: quota.source }
+        : null,
       usage: await monthUsage(userId, settings(), new Date()),
+      ...(translation && { translation: await monthChars(userId, translation, new Date()) }),
     })
   })
   admin.put(path, zv('json', quotaBody), async (c) => {
     const userId = userIdOf(c.req.param('userId'))
-    const { limitMinutes } = c.req.valid('json')
-
-    await transcriptionQuotas().updateOne(
+    const limits = c.req.valid('json')
+    const quota = await transcriptionQuotas().findOneAndUpdate(
       { _id: userId },
-      { $set: { limitMinutes, source: 'admin', updatedAt: new Date() } },
-      { upsert: true },
+      { $set: { ...limits, source: 'admin', updatedAt: new Date() } },
+      { upsert: true, returnDocument: 'after' },
     )
 
-    return c.json({ quota: { limitMinutes, source: 'admin' } })
+    return c.json({
+      quota: { limitMinutes: quota?.limitMinutes, limitChars: quota?.limitChars, source: 'admin' },
+    })
   })
   admin.delete(path, async (c) => {
     await transcriptionQuotas().deleteOne({ _id: userIdOf(c.req.param('userId')) })

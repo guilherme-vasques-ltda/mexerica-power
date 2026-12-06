@@ -143,7 +143,18 @@ async function boundedJson(response: Response): Promise<{ data?: unknown } | nul
   }
 }
 
-async function call(
+/** The error for a provider status other than 2xx; the status stays on it as `details`. */
+function refusal(status: number) {
+  if (status === 401 || status === 403)
+    return new AppError(422, 'transcription_key_invalid', 'The provider did not accept this key')
+  if (status === 402)
+    return new AppError(402, 'transcription_no_balance', 'The provider account has no paid balance')
+
+  return unavailable()
+}
+
+/** One call with the provider key, bounded in time and size; the translation client shares it. */
+export async function call(
   upstream: Upstream,
   url: string,
   key: string,
@@ -166,17 +177,9 @@ async function call(
   } catch {
     throw unavailable()
   }
-  if (response.status === 401 || response.status === 403) {
-    await response.body?.cancel().catch(() => undefined)
-    throw new AppError(422, 'transcription_key_invalid', 'The provider did not accept this key')
-  }
-  if (response.status === 402) {
-    await response.body?.cancel().catch(() => undefined)
-    throw new AppError(402, 'transcription_no_balance', 'The provider account has no paid balance')
-  }
   if (response.status < 200 || response.status >= 300) {
     await response.body?.cancel().catch(() => undefined)
-    throw unavailable()
+    throw Object.assign(refusal(response.status), { details: { providerStatus: response.status } })
   }
   const body = await boundedJson(response)
   const data =

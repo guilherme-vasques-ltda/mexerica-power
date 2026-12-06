@@ -37,7 +37,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_transcription_usage',
-    holds: 'Minutes of transcription each person used per month',
+    holds: 'Transcription minutes and translation characters each person used per month',
     exported: false,
     why: PERSONAL,
     eraseAccount: (userId) => collection('mexerica_transcription_usage').deleteMany({ userId }),
@@ -45,7 +45,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_transcription_quotas',
-    holds: "Each person's transcription limit",
+    holds: "Each person's transcription and translation limits",
     exported: false,
     why: PERSONAL,
     eraseAccount: (userId) =>
@@ -54,7 +54,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_transcription_ledger',
-    holds: 'Managed transcription minutes each person used past the free ones, per month',
+    holds: 'Managed transcription minutes and translation characters past the free ones, per month',
     exported: false,
     why: PERSONAL,
     eraseAccount: (userId) => collection('mexerica_transcription_ledger').deleteMany({ userId }),

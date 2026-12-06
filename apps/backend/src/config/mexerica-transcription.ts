@@ -34,6 +34,18 @@ export type MexericaTranscriptionSettings = {
    * managed key. Without it, the ledger is never served.
    */
   ledgerToken?: string
+  /** Translation (MEP-191 T7): present only when it and transcription are both on. */
+  translation?: MexericaTranslationSettings
+}
+
+/** Translation with the same provider key, paid by a person's own key or the operator's. */
+export type MexericaTranslationSettings = {
+  /** Billed characters per person per month the managed service gives without a quota record. */
+  freeChars: number
+  /** Price per million extra characters; absent means "buy more" is not offered. */
+  overageUsdPerMChars: number | null
+  /** The longest text or WebVTT one request may send. */
+  maxChars: number
 }
 
 function price(key: string, raw: string | undefined): number | null {
@@ -152,6 +164,33 @@ export function mexericaTranscriptionConfig(): MexericaTranscriptionSettings {
       optional('MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS'),
     ),
     ...(managedKey ? ledgerToken(optional('MEXERICA_TRANSCRIPTION_LEDGER_TOKEN')) : {}),
+    ...(enabled && bool('MEXERICA_TRANSLATION', false)
+      ? { translation: translationConfig(Boolean(managedKey)) }
+      : {}),
+  }
+}
+
+/** Read only beside transcription: it shares the provider key, the vault and the usage records. */
+function translationConfig(managed: boolean): MexericaTranslationSettings {
+  return {
+    freeChars: count(
+      'MEXERICA_TRANSLATION_FREE_CHARS',
+      optional('MEXERICA_TRANSLATION_FREE_CHARS'),
+      0,
+      { min: 0, max: 1_000_000_000 },
+    ),
+    overageUsdPerMChars: managed
+      ? price(
+          'MEXERICA_TRANSLATION_OVERAGE_USD_PER_MCHARS',
+          optional('MEXERICA_TRANSLATION_OVERAGE_USD_PER_MCHARS'),
+        )
+      : null,
+    maxChars: count(
+      'MEXERICA_TRANSLATION_MAX_CHARS',
+      optional('MEXERICA_TRANSLATION_MAX_CHARS'),
+      500_000,
+      { min: 1, max: 1_000_000 },
+    ),
   }
 }
 
