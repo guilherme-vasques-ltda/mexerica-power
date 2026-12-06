@@ -1,3 +1,4 @@
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 name: CI cache
 
 # Fills the caches the CI jobs in ci.yml read, from main. A pull request can
@@ -30,6 +31,7 @@ concurrency:
 jobs:
   cli:
     name: CLI dependencies
+    if: github.repository == 'nuphos/nuphos'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -53,6 +55,7 @@ jobs:
 
   openab:
     name: openab dependencies
+    if: github.repository == 'nuphos/nuphos'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -76,6 +79,7 @@ jobs:
 
   backend-image:
     name: Backend image layers
+    if: github.repository == 'nuphos/nuphos'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -96,6 +100,7 @@ jobs:
 
   runtime-image:
     name: Runtime image layers (${{ matrix.provider }})
+    if: github.repository == 'nuphos/nuphos'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:

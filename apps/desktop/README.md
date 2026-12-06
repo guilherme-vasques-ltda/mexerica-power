@@ -6,9 +6,11 @@ Electron desktop app for Mexerica.
 
 ## Releases
 
-There are no published Desktop releases of Mexerica yet. The release process
-is described in [the release guide](../../docs/releases.md); downloads and
-update channels named there belong to the upstream project, not to Mexerica.
+There are no published Desktop installers for Mexerica yet (build from source
+below). The release process is described in
+[the release guide](../../docs/releases.md); the inherited GitHub Actions
+release workflows require repository environment and signing setup before
+publishing builds to `download.mexerica.app`.
 
 ## Develop
 
@@ -80,7 +82,7 @@ newest runtime bundle, so nothing is built or kept by hand.
 
 ```bash
 pnpm electron:build
-open release/mac-arm64/Nuphos.app
+open release/mac-arm64/Mexerica.app
 ```
 
 The unsigned `.app` works on the build machine, but macOS Gatekeeper will block
@@ -91,8 +93,9 @@ it on other users' machines. Use the signed release flow below for distribution.
 The app uses `electron-updater` (`autoUpdater.checkForUpdates()` runs on startup
 and every 6 hours). Updates are downloaded silently and installed on next quit.
 
-The steps below are the upstream project's: they upload to its bucket and name
-its files. Change the release target before you publish a Mexerica build.
+Update the publish target in `apps/desktop/package.json` (currently configured
+with the generic provider at `https://download.mexerica.app/desktop/stable`) and
+configure your signing credentials before publishing a Mexerica build.
 
 ### One-time setup
 
@@ -148,10 +151,12 @@ its files. Change the release target before you publish a Mexerica build.
    ```
 
    This signs, notarizes, builds `.dmg` + `.zip`, generates `latest-mac.yml`,
-   and uploads everything to `s3://nuphos-releases/desktop/`.
+   and publishes artifacts to your configured release target (see
+   `build.publish` in `apps/desktop/package.json`).
 
-8. **Distribute** the `.dmg` URL for first-time installs:
-   `https://nuphos-releases.s3.amazonaws.com/desktop/Nuphos-<ver>-arm64.dmg`
+8. **Distribute** the `.dmg` URL for first-time installs from your release host,
+   for example:
+   `https://download.mexerica.app/desktop/stable/Mexerica-<ver>-arm64.dmg`
 
 ### What end-users see
 

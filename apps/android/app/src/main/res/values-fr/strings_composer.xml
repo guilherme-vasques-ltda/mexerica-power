@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="composer_draft_save_failed">Impossible d’enregistrer ce brouillon. Libérez de l’espace de stockage et réessayez.</string>
     <string name="composer_voice_unavailable">Choisissez une équipe et confirmez votre choix de partage avec l’IA pour utiliser la saisie vocale.</string>

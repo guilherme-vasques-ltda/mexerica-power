@@ -53,8 +53,9 @@ services:
     #   liga gatilhos agendados, filas em segundo plano e o fechamento do diario.
     # - E-mail do codigo de login pelo Resend e conectores pelo Composio.
     #   Vazios = desligados; sem o Resend, o codigo sai pelo nuphos-admin.
-    # - Token so de leitura das releases do repositorio privado, para o app
-    #   avisar de versao nova do runtime. Vazio = sem aviso.
+    # - Token opcional so de leitura das releases no GitHub (util para evitar
+    #   limites de taxa da API ou apontar para um fork privado). Vazio = leitura
+    #   anonima em repositorio publico.
     environment:
       NODE_ENV: production
       NUPHOS_LOCAL_STACK: 'false'

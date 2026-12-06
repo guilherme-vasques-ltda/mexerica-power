@@ -41,6 +41,10 @@ QUAL ARQUIVO USAR
   foto-de-perfil-1080.png ............ opção com a mexerica plana.
   capa-compartilhamento-mascote-1200x630.png ... imagem de link (og:image), com mascote.
   capa-compartilhamento-1200x630.png ........... a mesma com a logo plana.
+  github-social-preview-1280x640.png .......... capa de pré-visualização social do GitHub (1280×640).
+  readme-hero-claro-1280x420.png .............. banner principal do README para tema claro (1280×420).
+  readme-hero-escuro-1280x420.png ............. banner principal do README para tema escuro (1280×420).
+  readme-mexeriquinhas-showcase-1280x360.png .. faixa de vitrine das Mexeriquinhas para o README (1280×360).
   favicon.ico / favicon.svg / favicon-32.png / favicon-16.png ... aba do navegador.
   apple-touch-icon-180.png ............ atalho no iPhone (ícone do app).
   icone-app-web-192.png / -512.png .... PWA / Android (ícone do app).

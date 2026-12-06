@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="convtext_downloads_refresh_failed">Impossible d’actualiser les fichiers de l’agent.</string>
     <string name="convtext_attachment_access_unavailable">Accès aux pièces jointes indisponible</string>

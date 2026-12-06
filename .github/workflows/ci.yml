@@ -77,7 +77,7 @@ jobs:
   # file past max-lines only together, and that must not reach main.
   format:
     name: Format (prettier --check)
-    if: github.event_name == 'pull_request' || github.event_name == 'push' || (inputs.nightly || inputs.ref)
+    if: github.repository == 'nuphos/nuphos' && (github.event_name == 'pull_request' || github.event_name == 'push' || (inputs.nightly || inputs.ref))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -98,7 +98,7 @@ jobs:
   # it reports success there instead of blocking the queue.
   dco:
     name: DCO
-    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    if: github.repository == 'nuphos/nuphos' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
     runs-on: ubuntu-24.04
     steps:
       - name: Skip in the merge queue
@@ -124,7 +124,7 @@ jobs:
 
   changes:
     name: Detect changed apps
-    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    if: github.repository == 'nuphos/nuphos' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
     runs-on: ubuntu-24.04
     outputs:
       # A version-only diff (a release PR) skips these; see the step below.
@@ -344,7 +344,7 @@ jobs:
     name: iOS (simulator build)
     needs: changes
     # Each PR in the merge queue already passed this; a Mac is too scarce to build it twice.
-    if: ${{ !cancelled() && ((inputs.ref || inputs.macos || github.event_name == 'schedule') || github.event_name != 'merge_group' && needs.changes.outputs.ios == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && ((inputs.ref || inputs.macos || github.event_name == 'schedule') || github.event_name != 'merge_group' && needs.changes.outputs.ios == 'true') }}
     runs-on: xcode-27
     concurrency:
       group: ${{ (github.event_name == 'schedule' || inputs.macos) && 'macos-nightly' || github.run_id }}-ios
@@ -424,7 +424,7 @@ jobs:
   ios-suites:
     name: iOS (Mac Catalyst and script suites)
     needs: changes
-    if: ${{ !cancelled() && ((inputs.ref || inputs.macos || github.event_name == 'schedule') || github.event_name != 'merge_group' && needs.changes.outputs.ios == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && ((inputs.ref || inputs.macos || github.event_name == 'schedule') || github.event_name != 'merge_group' && needs.changes.outputs.ios == 'true') }}
     runs-on: xcode-27
     concurrency:
       group: ${{ (github.event_name == 'schedule' || inputs.macos) && 'macos-nightly' || github.run_id }}-ios-suites
@@ -442,7 +442,7 @@ jobs:
   cli:
     name: CLI (fmt + clippy + test)
     needs: changes
-    if: ${{ !cancelled() && ((inputs.nightly || inputs.ref) || needs.changes.outputs.cli == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && ((inputs.nightly || inputs.ref) || needs.changes.outputs.cli == 'true') }}
     # The image ships rustup and a stable toolchain.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -482,7 +482,7 @@ jobs:
     name: CLI (macOS clippy + test)
     needs: changes
     # Not in the merge queue: each PR already passed it, and macOS runners are scarce.
-    if: ${{ !cancelled() && ((inputs.ref || inputs.macos || github.event_name == 'schedule') || github.event_name != 'merge_group' && needs.changes.outputs.cli_macos == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && ((inputs.ref || inputs.macos || github.event_name == 'schedule') || github.event_name != 'merge_group' && needs.changes.outputs.cli_macos == 'true') }}
     runs-on: macos-15
     concurrency:
       group: ${{ (github.event_name == 'schedule' || inputs.macos) && 'macos-nightly' || github.run_id }}-cli-macos
@@ -527,7 +527,7 @@ jobs:
   skill-install:
     name: Skill installers (${{ matrix.os }})
     needs: changes
-    if: ${{ !cancelled() && ((inputs.nightly || inputs.ref || inputs.macos || github.event_name == 'schedule') || needs.changes.outputs.skill_install == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && ((inputs.nightly || inputs.ref || inputs.macos || github.event_name == 'schedule') || needs.changes.outputs.skill_install == 'true') }}
     # Local runtimes run these scripts on macOS, the managed image on Linux.
     strategy:
       matrix:
@@ -552,7 +552,7 @@ jobs:
   openab:
     name: openab (clippy + test)
     needs: changes
-    if: ${{ !cancelled() && ((inputs.nightly || inputs.ref) || needs.changes.outputs.openab == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && ((inputs.nightly || inputs.ref) || needs.changes.outputs.openab == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -584,7 +584,7 @@ jobs:
   backend:
     name: Backend (typecheck + test + docker build)
     needs: changes
-    if: ${{ !cancelled() && ((inputs.nightly || inputs.ref) || needs.changes.outputs.backend == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && ((inputs.nightly || inputs.ref) || needs.changes.outputs.backend == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # The runtime-state store's compare-and-set is a Lua script; its suite runs
@@ -748,7 +748,7 @@ jobs:
     # through `ok`; on a pull request they run as advice and their result does not fail `ok`
     # (#5695). Not on main after a merge: the nightly run and the run before each release cover
     # every shard.
-    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' && (inputs.nightly || !inputs.macos) || inputs.ref || (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.e2e == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (github.event_name == 'workflow_dispatch' && (inputs.nightly || !inputs.macos) || inputs.ref || (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.e2e == 'true') }}
     runs-on: ubuntu-24.04
     # Trusted pull request runs share six lanes per part, at most 36 machines (#4152).
     # Nightly, release and merge queue runs, hosted real-disk and fork runs each get a group of
@@ -996,7 +996,7 @@ jobs:
   desktop-checks:
     name: Desktop (typecheck, tests, build)
     needs: changes
-    if: ${{ !cancelled() && ((inputs.nightly || inputs.ref) || needs.changes.outputs.desktop == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && ((inputs.nightly || inputs.ref) || needs.changes.outputs.desktop == 'true') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1059,9 +1059,10 @@ jobs:
     needs: changes
     # In full mode `changes` is skipped; !cancelled() keeps this job running.
     if: >-
-      ${{ !cancelled() && ((inputs.ref || inputs.macos || github.event_name == 'schedule') ||
-      (github.event_name != 'merge_group' && needs.changes.outputs.desktop == 'true' &&
-      needs.changes.outputs.desktop_package == 'true')) }}
+      ${{ github.repository == 'nuphos/nuphos' && !cancelled() && ((inputs.ref || inputs.macos ||
+      github.event_name == 'schedule') || (github.event_name != 'merge_group' &&
+      needs.changes.outputs.desktop == 'true' && needs.changes.outputs.desktop_package == 'true'))
+      }}
     runs-on: macos-26
     concurrency:
       group: ${{ (github.event_name == 'schedule' || inputs.macos) && 'macos-nightly' || github.run_id }}-desktop
@@ -1108,9 +1109,10 @@ jobs:
         env:
           WEBHOOK: ${{ secrets.NIGHTLY_MACOS_FAILURE_WEBHOOK }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: >-
-          curl -fsS -X POST "$WEBHOOK" -H 'content-type: application/json'
-          -d "{\"run\":\"$RUN\",\"commit\":\"$GITHUB_SHA\"}"
+        run: |
+          [ -n "$WEBHOOK" ] || exit 0
+          curl -fsS -X POST "$WEBHOOK" -H 'content-type: application/json' \
+            -d "{\"run\":\"$RUN\",\"commit\":\"$GITHUB_SHA\"}"
 
   # Type-aware ESLint is the slowest step in both apps, so it runs beside their
   # main jobs instead of after typecheck. A PR then waits for the slower of the
@@ -1119,7 +1121,7 @@ jobs:
     name: Backend lint
     needs: changes
     # On push, changes is skipped, so !cancelled() keeps this job from skipping with it.
-    if: ${{ !cancelled() && (github.event_name == 'push' || (inputs.nightly || inputs.ref) || needs.changes.outputs.backend == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (github.event_name == 'push' || (inputs.nightly || inputs.ref) || needs.changes.outputs.backend == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -1169,7 +1171,7 @@ jobs:
   desktop-lint:
     name: Desktop lint
     needs: changes
-    if: ${{ !cancelled() && (github.event_name == 'push' || (inputs.nightly || inputs.ref) || needs.changes.outputs.desktop == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (github.event_name == 'push' || (inputs.nightly || inputs.ref) || needs.changes.outputs.desktop == 'true') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1216,7 +1218,7 @@ jobs:
   dev-scripts:
     name: Dev scripts
     needs: changes
-    if: ${{ !cancelled() && ((inputs.nightly || inputs.ref) || needs.changes.outputs.dev_scripts == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && ((inputs.nightly || inputs.ref) || needs.changes.outputs.dev_scripts == 'true') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1265,7 +1267,7 @@ jobs:
   lint-config-integrity:
     name: Lint config integrity
     needs: changes
-    if: ${{ !cancelled() && ((inputs.nightly || inputs.ref) || needs.changes.outputs.lint_config == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && ((inputs.nightly || inputs.ref) || needs.changes.outputs.lint_config == 'true') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1302,7 +1304,7 @@ jobs:
   import-cycles:
     name: Import cycles
     needs: changes
-    if: ${{ !cancelled() && ((inputs.nightly || inputs.ref) || needs.changes.outputs.import_cycles == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && ((inputs.nightly || inputs.ref) || needs.changes.outputs.import_cycles == 'true') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1335,7 +1337,7 @@ jobs:
     # Nightly, not before a release: a release never ran this check before it moved into ci.yml.
     # In the merge queue too, so a pull request cannot merge beside one that broke it on main,
     # such as a locale missing the strings another one added (#5708).
-    if: ${{ !cancelled() && (inputs.nightly || needs.changes.outputs.android == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || needs.changes.outputs.android == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -1373,7 +1375,7 @@ jobs:
   android-device:
     name: Android (device tests on an emulator)
     needs: changes
-    if: ${{ !cancelled() && (inputs.nightly || github.event_name == 'pull_request' && needs.changes.outputs.android == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || github.event_name == 'pull_request' && needs.changes.outputs.android == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -1426,7 +1428,7 @@ jobs:
     name: Self-hosting (Compose, Helm, Railway)
     needs: changes
     # Nightly, not before a release: a release never ran this check before it moved into ci.yml.
-    if: ${{ !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.deploy == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.deploy == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -1475,7 +1477,7 @@ jobs:
     name: Runtime adapters
     needs: changes
     # Nightly, not before a release: a release never ran this check before it moved into ci.yml.
-    if: ${{ !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.runtime == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.runtime == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -1519,7 +1521,7 @@ jobs:
     # session/load, on the platforms Desktop runs it (#3371).
     needs: changes
     # Nightly, not before a release: a release never ran this check before it moved into ci.yml.
-    if: ${{ !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.runtime == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.runtime == 'true') }}
     strategy:
       fail-fast: false
       matrix:
@@ -1563,7 +1565,7 @@ jobs:
     name: Runtime image (${{ matrix.provider }})
     needs: changes
     # Nightly, not before a release: a release never ran this check before it moved into ci.yml.
-    if: ${{ !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.runtime == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.runtime == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -1605,7 +1607,7 @@ jobs:
     name: Desktop updates from the previous release (Linux)
     needs: changes
     # Nightly, not before a release: a release never ran this check before it moved into ci.yml.
-    if: ${{ !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.desktop_update == 'true') }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.desktop_update == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -1672,7 +1674,7 @@ jobs:
     name: Desktop on Windows (agent CLIs, Codex login, Cua Driver, screen)
     needs: changes
     # Nightly, not before a release: a release never ran this check before it moved into ci.yml.
-    if: ${{ !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && (needs.changes.outputs.windows_agent_cli == 'true' || needs.changes.outputs.windows_codex_login == 'true' || needs.changes.outputs.windows_cua == 'true' || needs.changes.outputs.windows_screen == 'true')) }}
+    if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && (needs.changes.outputs.windows_agent_cli == 'true' || needs.changes.outputs.windows_codex_login == 'true' || needs.changes.outputs.windows_cua == 'true' || needs.changes.outputs.windows_screen == 'true')) }}
     runs-on: windows-2025
     timeout-minutes: 45
     env:
@@ -1823,7 +1825,7 @@ jobs:
   # request; each earlier one is checked by the gate of its own entry, which fails it in seconds.
   ios-ui-gate:
     name: iOS UI tests passed
-    if: github.event_name == 'merge_group'
+    if: github.repository == 'nuphos/nuphos' && github.event_name == 'merge_group'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -1892,7 +1894,7 @@ jobs:
       - runtime-image
       - desktop-update
       - desktop-windows
-    if: always()
+    if: github.repository == 'nuphos/nuphos' && always()
     # It only reads the results of the jobs it waits for.
     timeout-minutes: 5
     runs-on: ubuntu-24.04

@@ -88,7 +88,7 @@ it. To add a reviewed language, translate every key and add the locale to
 The app defaults to the hosted server (`api.mexerica.app`). On the welcome screen,
 **Server settings** accepts the HTTPS origin of a self-hosted backend, including
 an optional port. Paths, credentials, queries, fragments and cleartext HTTP are
-not accepted. Use **Use Nuphos Cloud** to return to the default server.
+not accepted. Use the reset option in **Server settings** to return to the default hosted server (`api.mexerica.app`).
 
 Sign out before changing servers. Changing servers clears the previous local
 session and sign-in form; session tokens remain pinned to their issuing server.
@@ -274,7 +274,7 @@ For signed AAB artifact CI, version inputs and administrator prerequisites, see
 ### Android push development
 
 Place your Firebase Android client configuration at `app/google-services.json` (ignored by Git).
-The package must be `ai.nuphos.android`. Without this file contributor and fixture builds remain
+The package name in `google-services.json` must match the app's `applicationId` (`computer.mexerica.android`; the Kotlin `namespace` remains `ai.nuphos.android`). Without this file contributor and fixture builds remain
 available with push disabled. Only Firebase Messaging is included; Analytics is not enabled.
 
 Backend: set `FCM_PROJECT_ID` to the matching Firebase project and provide Application Default
@@ -300,7 +300,7 @@ For the full isolated backend path, debug builds accept
 `-PnuphosDebugApiBaseUrl=http://127.0.0.1:18768` and `adb reverse tcp:18768 tcp:18768`.
 The push endpoint defaults to this API origin. Release builds cannot use this override.
 Use a clean dedicated test installation and a local fixture account; do not restore a cloud
-login into this build. The browser sign-in page still targets Nuphos Cloud, so local acceptance
+login into this build. The browser sign-in page still targets the default hosted Mexerica server, so local acceptance
 must bootstrap a local account through the isolated backend's authentication APIs.
 `LocalPushBootstrapDeviceTest` is disabled unless `localPushBootstrap=true`, requires a loopback
 debug build and an `@example.test` account, verifies `/auth/me`, and refuses a different saved
@@ -514,7 +514,7 @@ unavailable; they are never sent to another app as a fallback.
 Sharing uses a read-only FileProvider URI and Android's chooser. Only the
 `image-exports` cache directory is exposed; copies expire after 24 hours and are
 pruned on a later export, with at most 20 pending copies. Saving uses a pending
-MediaStore Images entry under Pictures/Nuphos and deletes it on write failure.
+MediaStore Images entry under Pictures/Mexerica and deletes it on write failure.
 No storage permission is requested. Existing transfer Save file remains available.
 
 `ImageExportsFixtureDeviceTest` uses synthetic images to check original SHA-256, detected
@@ -529,7 +529,7 @@ validation evidence; build properties alone are not proof.
 
 ### Receive from the Android Sharesheet
 
-Share text, URLs, images or files to Nuphos, choose a workspace and a new or
+Share text, URLs, images or files to Mexerica, choose a workspace and a new or
 existing agent, then review the editable draft. Sharing never sends a message.
 Existing text is preserved and shared text is appended. The New task menu also
 lists the viewer's Bots; picking one opens the Bot's 1:1 chat with the share
@@ -651,7 +651,7 @@ app's external files directory. Never install it over the Play application.
 
 ### Website conversation handoff
 
-Android accepts the website's `nuphos://open?url=<encoded HTTPS URL>&path=<encoded path>`
+Android accepts the website's `mexerica://open?url=<encoded HTTPS URL>&path=<encoded path>`
 conversation handoff as well as verified HTTPS conversation links. The optional `path`
 must agree with the inner URL. Only one `url` and at most one `path` are accepted;
 unknown or duplicate fields, nested envelopes, fragments, external hosts and encoded

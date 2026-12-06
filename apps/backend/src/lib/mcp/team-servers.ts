@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db } from '@/lib/db'
 import { blockedUrlReason, privateHostReason } from '@/lib/net/safe-outbound'
 
