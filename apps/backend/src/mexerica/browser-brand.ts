@@ -56,6 +56,19 @@ export const browserCopy = {
     instructions: 'Use o mesmo provedor que você usou para criar sua conta.',
     success: 'Você entrou no Mexerica',
     return: 'Você pode voltar ao seu espaço de trabalho.',
+    failure: 'Problema ao entrar',
+    tryAgain: 'Tentar de novo',
+    backToApp: 'Voltar ao app do Mexerica',
+    failureInstructions: 'Se você começou pelo app, volte a ele e entre de novo.',
+    failureReason: (code: string) =>
+      ({
+        invalid_state: 'A entrada expirou. Tente de novo.',
+        invalid_handle: 'Comece a entrada de novo pelo app.',
+        sign_in_failed:
+          'Não foi possível entrar. Use o mesmo jeito de entrar da sua conta ou tente de novo.',
+        disposable_email_not_allowed:
+          'Endereços de e-mail temporários não são aceitos. Use outro endereço de e-mail.',
+      })[code] ?? 'Não foi possível entrar. Tente de novo.',
   },
   device: {
     heading: 'Aprovar entrada no Mexerica',

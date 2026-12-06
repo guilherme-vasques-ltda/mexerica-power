@@ -277,4 +277,6 @@ export const cloudOpsApi = {
     ipcRenderer.invoke('agent:listQueue', sessionId, teamId),
   agentUnqueueMessage: (sessionId: string, messageId: string, teamId?: string) =>
     ipcRenderer.invoke('agent:unqueueMessage', sessionId, messageId, teamId),
+  agentReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
+    ipcRenderer.invoke('agent:reorderQueue', sessionId, ids, teamId),
 }

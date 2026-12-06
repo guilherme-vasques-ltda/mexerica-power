@@ -138,6 +138,24 @@ test('browser correlation cookie is required; cancellation consumes state once',
   expect((await app.request(callback, { headers })).status).toBe(401)
   expect((await app.request(callback, { headers })).status).toBe(400)
 })
+test('a replayed callback shows a readable page with a way back, not raw JSON', async () => {
+  const start = await app.request('/google/start')
+  const state = new URL(start.headers.get('location')!).searchParams.get('state')!
+  const callback = `/google/callback?state=${state}&error=access_denied`
+  const headers = { cookie: `__Host-nuphos-oauth=${state}` }
+
+  await app.request(callback, { headers })
+  const replay = await app.request(callback, { headers })
+  const body = await replay.text()
+
+  expect(replay.status).toBe(400)
+  expect(replay.headers.get('content-type')).toContain('text/html')
+  expect(body).toContain('A entrada expirou. Tente de novo.')
+  expect(body).toContain('href="/auth/social/login"')
+  expect(body).toContain('href="mexerica://google-callback"')
+  expect(body).not.toContain('invalid_state')
+})
+
 test('start keeps the first-touch cookie, which a cross-site POST callback would not carry', async () => {
   const firstTouch = JSON.stringify({ channel: 'x' })
 
@@ -508,9 +526,10 @@ for (const native of [true, false]) {
       )
     } else {
       expect(response.status).toBe(400)
-      expect(await response.json()).toMatchObject({
-        error: { code: 'disposable_email_not_allowed' },
-      })
+      expect(response.headers.get('content-type')).toContain('text/html')
+      expect(await response.text()).toContain(
+        'Endereços de e-mail temporários não são aceitos. Use outro endereço de e-mail.',
+      )
     }
   })
 }

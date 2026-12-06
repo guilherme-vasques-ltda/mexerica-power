@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_tagline">Reúna suas assinaturas de IA numa mesa só\ne trabalhe com seus Bots.</string>
+    <string name="welcome_sign_in">Entrar ou criar uma conta</string>
+    <string name="welcome_own_server">Usar seu próprio servidor</string>
+    <string name="welcome_art">Ilustração de Bots sentados ao longo de uma mesa comprida</string>
+    <string name="welcome_language">Idioma</string>
+</resources>
