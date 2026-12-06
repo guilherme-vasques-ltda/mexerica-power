@@ -33,7 +33,7 @@ appendFileSync(process.argv[2], 'started\\n');
 `
 
 const run = (patched, root) => `
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createServer as createTlsServer } from 'node:https';
 import { readFileSync } from 'node:fs';
@@ -158,6 +158,18 @@ const reopened = {
 // an ordinary session in the same directory fails on it.
 const locked = { turn: await session([whatsapp], root + '/locked').then(() => true, () => false),
   ordinary: await agent.newSession({ cwd: root + '/locked', mcpServers: [] }).then(() => true, () => false) };
+// The turn's permission mode stays default: the runtime's settings do not set it, and neither
+// session/set_mode nor session/set_config_option changes it, while an ordinary session still
+// reaches the adapter's own handling.
+const refusal = (call) => call.then(() => 'changed', (error) => error.message);
+const reconfigured = {
+  initial: agent.sessions[sessionId]?.modes?.currentModeId,
+  mode: await refusal(agent.setSessionMode({ sessionId, modeId: 'bypassPermissions' })),
+  acceptEdits: await refusal(agent.setSessionMode({ sessionId, modeId: 'acceptEdits' })),
+  config: await refusal(agent.setSessionConfigOption({ sessionId, configId: 'mode', value: 'acceptEdits' })),
+  model: await refusal(agent.setSessionConfigOption({ sessionId, configId: 'model', value: 'opus' })),
+  ordinary: await refusal(agent.setSessionMode({ sessionId: 'ordinary', modeId: 'acceptEdits' })),
+};
 const result = await agent.prompt({ sessionId, prompt: [{ type: 'text', text: 'hi' }],
   _meta: { claudeCode: { options: { env: { NUPHOS_RUNTIME_SKILLS_URL: otherApi.url + '/skills' } } } } });
 await new Promise((done) => setTimeout(done, 500));
@@ -170,6 +182,8 @@ console.log(JSON.stringify({
   refused,
   reopened,
   locked,
+  reconfigured,
+  rules: existsSync(root + '/work/.claude/settings.local.json'),
   stopReason: result.stopReason,
   tools: [...new Set(main.flatMap((request) => request.tools.map((tool) => tool.name)))],
   errors: Object.fromEntries(results.map((part) => [part.tool_use_id, part.is_error === true])),
@@ -191,7 +205,7 @@ test('a WhatsApp turn on the ordinary runtime runs only the WhatsApp MCP tool', 
     t.after(() => rmSync(patched))
   }
   const root = mkdtempSync(join(tmpdir(), 'mexerica-whatsapp-turn-profile-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
   const home = join(root, 'home')
   mkdirSync(join(home, '.claude'), { recursive: true })
   mkdirSync(join(root, 'work', '.claude'), { recursive: true })
@@ -271,6 +285,17 @@ test('a WhatsApp turn on the ordinary runtime runs only the WhatsApp MCP tool', 
   // Every turn is a new session, and the directory's CLAUDE.md is never read.
   assert.deepEqual(out.reopened, { load: true, resume: true, fork: true })
   assert.deepEqual(out.locked, { turn: true, ordinary: process.getuid?.() === 0 })
+  const kept = 'A WhatsApp turn keeps its default mode and settings.'
+  assert.deepEqual(out.reconfigured, {
+    initial: 'default',
+    mode: kept,
+    acceptEdits: kept,
+    config: kept,
+    model: kept,
+    ordinary: 'Session not found',
+  })
+  // Approving the WhatsApp tool with "always" saves no rule for later sessions.
+  assert.equal(out.rules, false, 'a permission rule was saved')
   // The session's NUPHOS_SESSION_ID never makes a session home on the runtime.
   assert.equal(existsSync(join(home, '.mexerica')), false, 'a session home was made')
   assert.equal(out.stopReason, 'end_turn')

@@ -103,8 +103,19 @@ export function mexericaWhatsappTurnProfile(options, params, sessionId) {
   return options
 }
 
+/** A turn's permission answers are for this call only: no rule saved, no mode changed. */
+export function mexericaWhatsappTurnPermission(result) {
+  if (result.behavior !== 'allow') return result
+  const { updatedPermissions, ...once } = result
+
+  return { ...once, decisionClassification: 'user_temporary' }
+}
+
 const REFUSE_REOPEN =
   "    if (mexericaWhatsappTurn(params)) throw new Error('A WhatsApp turn starts a new session every time.');\n"
+
+const REFUSE_RECONFIGURE =
+  "    if (mexericaWhatsappTurn(params)) throw new Error('A WhatsApp turn keeps its default mode and settings.');\n"
 
 export function patchClaudeWhatsappTurnProfile(source) {
   const newSession = '    async newSession(params) {\n'
@@ -116,7 +127,23 @@ export function patchClaudeWhatsappTurnProfile(source) {
     '    async resumeSession(params) {\n',
     '    async unstable_forkSession(params) {\n',
   ]
-  for (const anchor of [newSession, instructions, query, ...reopen])
+  const reconfigure = [
+    '    async setSessionMode(params) {\n',
+    '    async setSessionConfigOption(params) {\n',
+  ]
+  const initialMode =
+    '        const initialPermissionMode = creationOpts.permissionMode ?? permissionMode;\n'
+  const permission =
+    '            const autoFallback = this.sessionModes.applyPermissionFallback(session, permissionResult);\n'
+  for (const anchor of [
+    newSession,
+    instructions,
+    query,
+    ...reopen,
+    ...reconfigure,
+    initialMode,
+    permission,
+  ])
     if (source.split(anchor).length !== 2)
       throw new Error(`Expected one ${anchor.trim()} in the Claude adapter.`)
 
@@ -126,6 +153,7 @@ export function patchClaudeWhatsappTurnProfile(source) {
     mexericaWhatsappTurnParams,
     mexericaWhatsappTurnServer,
     mexericaWhatsappTurnProfile,
+    mexericaWhatsappTurnPermission,
   ]
   let patched = source
     .replace(newSession, () => `${newSession}    params = mexericaWhatsappTurnParams(params);\n`)
@@ -140,6 +168,18 @@ export function patchClaudeWhatsappTurnProfile(source) {
         `        if (mexericaWhatsappTurn(params)) mexericaWhatsappTurnProfile(options, params, sessionId);\n${query}`,
     )
   for (const anchor of reopen) patched = patched.replace(anchor, () => `${anchor}${REFUSE_REOPEN}`)
+  for (const anchor of reconfigure)
+    patched = patched.replace(anchor, () => `${anchor}${REFUSE_RECONFIGURE}`)
+  patched = patched.replace(
+    initialMode,
+    () =>
+      "        const initialPermissionMode = mexericaWhatsappTurn(params) ? 'default' : (creationOpts.permissionMode ?? permissionMode);\n",
+  )
+  patched = patched.replace(
+    permission,
+    () =>
+      `            if (mexericaWhatsappTurn({ sessionId })) permissionResult = mexericaWhatsappTurnPermission(permissionResult);\n${permission}`,
+  )
 
   return [
     ...functions.map(String),
