@@ -103,7 +103,7 @@ enum BotStorageTests {
             let text = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
             check(!text.isEmpty && text.range(of: "managed", options: .caseInsensitive) == nil, "\(path) offers no managed space")
         }
-        check(sources.count == 3, "the screen's three files are checked")
+        check(sources.count == 5, "the screen's five files are checked")
 
         // A bucket of the person's own: every confirmation and card that deletes for good says what stays with its owner.
         let note = "If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket."
@@ -175,6 +175,8 @@ enum BotStorageTests {
             "/mexerica-storage/objects/t3": (200, String(repeating: "x", count: 3_000_000), [:]),
             "/files/gone/download": (200, #"{"url":"https://files.example.test/mexerica-storage/objects/t4"}"#, [:]),
             "/mexerica-storage/objects/t4": (500, "nope", [:]),
+            "/files/home/download": (200, #"{"url":"https://files.example.test/mexerica-storage/objects/t7"}"#, [:]),
+            "/mexerica-storage/objects/t7": (503, #"{"error":{"code":"storage_unavailable","message":"off"}}"#, [:]),
         ]
         let api = BotStorageAPI(token: "tok", teamId: "team", bot: "bot1", base: base, clientHeader: "test", consentVersion: "v1",
                                 session: session)
@@ -201,6 +203,16 @@ enum BotStorageTests {
         let gone = try? await api.download("gone", name: "gone.bin", into: folder)
         check(gone == nil && !FileManager.default.fileExists(atPath: folder.appendingPathComponent("gone.bin").path), "a failed ticket leaves no file")
         check(StubServer.seen.last?.value(forHTTPHeaderField: "Authorization") == nil, "the streamed ticket goes without the sign-in")
+        // A file on the person's computer while it is off (S11): told apart from a failure, and no file is left.
+        do {
+            _ = try await api.download("home", name: "home.bin", into: folder)
+            check(false, "a computer that is off gives no file")
+        } catch {
+            check((error as? BotStorageAPI.Failed)?.deviceOff == true, "a computer that is off is told apart")
+        }
+        check(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("home.bin").path), "a computer that is off leaves no file")
+        check(((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).allSatisfy { !$0.hasSuffix(".error") },
+              "the refused answer's body is not left behind")
 
         try? FileManager.default.removeItem(at: folder)
 
