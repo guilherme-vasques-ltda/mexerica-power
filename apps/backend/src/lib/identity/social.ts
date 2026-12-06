@@ -1,5 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-
 import { createPublicKey, sign, verify } from 'node:crypto'
 
 import { MongoServerError, ObjectId } from 'mongodb'
@@ -11,7 +9,6 @@ import { discoverOidc, verifyOidcIdToken } from '@/lib/identity/oidc'
 import { mapUser, users } from '@/lib/identity/shared'
 import { safeEqualStr } from '@/lib/oauth/tokens'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
-import { linksToExistingByEmail } from '@/mexerica/social-link'
 
 import type { Endpoints } from '@/lib/identity/oidc'
 import type { webcrypto } from 'node:crypto'
@@ -246,14 +243,6 @@ export async function signInSocial(provider: SocialProvider, claims: SocialClaim
       )
 
       return { user: mapUser({ ...existing, oidcID: claims.sub }) }
-    }
-    if (existing && linksToExistingByEmail(provider, claims, existing)) {
-      const linked = await users().updateOne(
-        { _id: existing._id, [field]: { $exists: false }, deletedAt: { $exists: false } },
-        { $set: { [field]: claims.sub, updatedAt: new Date() } },
-      )
-
-      if (linked.matchedCount === 1) return { user: mapUser({ ...existing, [field]: claims.sub }) }
     }
     if (existing)
       throw new AppError(

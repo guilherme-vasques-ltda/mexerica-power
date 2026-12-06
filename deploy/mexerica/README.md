@@ -214,7 +214,7 @@ O `docker-compose.override.yml` repassa ao backend todas as flags `MEXERICA_*` d
 
 Com `GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET` no `.env` (veja `env.exemplo`), o servidor anuncia o Google e os apps mostram o botão sozinhos; com as duas vazias nada muda. No Google Cloud, crie um cliente OAuth do tipo "Aplicativo da Web" com o único endereço de retorno `<NUPHOS_PUBLIC_BACKEND_URL>/auth/social/google/callback` e os escopos `openid`, `email` e `profile`. Depois de preencher, rode `docker compose up -d backend`.
 
-Quem entra com o Google, com e-mail verificado por ele, cai na conta que já tem o mesmo e-mail, e essa conta continua entrando pelo código. Conta apagada não volta por esse caminho, e Apple e SSO não juntam contas por e-mail.
+Esta etapa só liga o Google para contas novas. Quem já tem conta com o mesmo e-mail recebe a mensagem de que a conta já existe e entra pelo código; o Google não junta contas por e-mail.
 
 ## Chave própria no catálogo do Mexerica Plugins: atualizar e voltar
 

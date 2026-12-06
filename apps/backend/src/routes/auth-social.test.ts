@@ -4,7 +4,6 @@ import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 
 import { Hono } from 'hono'
-import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { errorHandler } from '@/lib/errors'
@@ -14,7 +13,6 @@ import { createUserSession, revokeUserSession } from '@/lib/identity/sessions'
 import { signInSocial } from '@/lib/identity/social'
 import { registerNativeSession, redeemNativeSession } from '@/lib/native-auth'
 import { useDb } from '@/lib/test/doubles/db'
-import { auth } from '@/routes/auth'
 import { socialAuth } from '@/routes/auth-social'
 import { createCliAuthRoutes } from '@/routes/cli-auth'
 import { createDeviceApproval } from '@/routes/device-approval'
@@ -42,13 +40,7 @@ useDb({
           toArray: async () => (docs.get(name) ?? []).filter((doc) => matches(doc, filter)),
         }),
       }),
-      updateOne: async (filter: Doc, update: { $set?: Doc }) => {
-        const doc = (docs.get(name) ?? []).find((item) => matches(item, filter))
-
-        if (doc) Object.assign(doc, update.$set)
-
-        return { matchedCount: doc ? 1 : 0, modifiedCount: doc ? 1 : 0 }
-      },
+      updateOne: async () => ({ modifiedCount: 1 }),
       deleteOne: async (filter: Doc) => {
         const list = docs.get(name) ?? []
         const index = list.findIndex((doc) => matches(doc, filter))
@@ -336,94 +328,6 @@ for (const native of [true, false]) {
         'native@example.com',
       )
       await expect(redeemNativeSession(registration.handle, verifier, code)).rejects.toThrow()
-    },
-  )
-}
-
-for (const native of [true, false]) {
-  test(
-    native
-      ? 'google joins an account with two-step sign-in and the app code still ends in mfa_required'
-      : 'google joins an account with two-step sign-in and the browser gets no session',
-    async () => {
-      const userId = new ObjectId()
-
-      docs.set('users', [
-        {
-          _id: userId,
-          email: 'mfa@example.com',
-          name: 'Ana',
-          username: 'ana',
-          avatarURL: '',
-          language: 'en-US',
-          mfa: { enabledAt: new Date(), recoveryCodes: [], totp: {} },
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      ])
-      const verifier = 'v'.repeat(43)
-      const registration = await registerNativeSession({
-        redirectUri: 'mexerica://google-callback',
-        codeChallenge: createHash('sha256').update(verifier).digest('base64url'),
-        codeChallengeMethod: 'S256',
-        clientState: 'ios-state',
-      })
-      const start = await app.request(
-        native ? `/google/start?handle=${registration.handle}` : '/google/start',
-      )
-      const authorization = new URL(start.headers.get('location')!)
-      const state = authorization.searchParams.get('state')!
-      const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 })
-      const kid = native ? 'mfa-native-key' : 'mfa-browser-key'
-      const payload = {
-        iss: 'https://accounts.google.com',
-        aud: 'test-client',
-        sub: 'mfa-subject',
-        email: 'MFA@example.com',
-        email_verified: true,
-        nonce: authorization.searchParams.get('nonce'),
-        iat: Math.floor(Date.now() / 1000),
-        exp: Math.floor(Date.now() / 1000) + 300,
-      }
-      const unsigned = `${Buffer.from(JSON.stringify({ alg: 'RS256', kid })).toString('base64url')}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}`
-      const token = `${unsigned}.${sign('RSA-SHA256', Buffer.from(unsigned), rsa.privateKey).toString('base64url')}`
-
-      globalThis.fetch = (async (url: unknown) =>
-        Response.json(
-          String(url).endsWith('/token')
-            ? { id_token: token }
-            : { keys: [{ ...rsa.publicKey.export({ format: 'jwk' }), kid, alg: 'RS256' }] },
-        )) as typeof fetch
-      const response = await app.request(`/google/callback?state=${state}&code=provider-code`, {
-        headers: { cookie: `__Host-nuphos-oauth=${state}` },
-      })
-
-      expect(docs.get('users')).toHaveLength(1)
-      expect(docs.get('users')![0]!.googleID).toBe('mfa-subject')
-      expect(docs.get('user_sessions') ?? []).toHaveLength(0)
-      if (!native) {
-        expect(response.status).toBe(401)
-        expect(
-          response.headers.getSetCookie().some((v) => v.startsWith('__Host-nuphos-social=')),
-        ).toBe(false)
-
-        return
-      }
-      const code = new URL(response.headers.get('location')!).searchParams.get('code')!
-      const redeem = await new Hono()
-        .onError(errorHandler)
-        .route('/', auth)
-        .request('/native/session/redeem', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ handle: registration.handle, codeVerifier: verifier, code }),
-        })
-      const body = (await redeem.json()) as { error?: { code?: string }; token?: string }
-
-      expect(redeem.status).toBe(401)
-      expect(JSON.stringify(body)).toContain('mfa_required')
-      expect(body.token).toBeUndefined()
-      expect(docs.get('user_sessions') ?? []).toHaveLength(0)
     },
   )
 }

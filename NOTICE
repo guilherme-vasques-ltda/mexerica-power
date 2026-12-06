@@ -1227,6 +1227,16 @@ the chat and hands the bot its full instruction in a part the chat never draws
 - apps/desktop/src/views/bind-account/cli-setup.tsx
 - apps/desktop/src/views/cloud/team-home-bind-flow.tsx
 
+Inherited files modified for Connect your AI on Desktop (the cards, their
+catalog, logos and own OpenCode runtimes are in
+apps/desktop/src/mexerica/connect-ai/ and apps/desktop/electron/mexerica/):
+
+- apps/desktop/src/components/agent/panel/RuntimeSelector.tsx
+- apps/desktop/src/components/agent/panel/SelectorBoxMenu.tsx
+- apps/desktop/src/components/agent/panel/icons.tsx
+- apps/desktop/src/components/channels/BotRuntimeSection.tsx
+- apps/desktop/src/views/settings/RuntimeInstanceCard.tsx
+
 Inherited files modified so a bot can send its Mexeriquinha sticker, which the
 reply carries as its emoji plus a part the apps draw (additions only):
 
@@ -1318,12 +1328,6 @@ computers go at once and that Mexerica erases the rest of the team's data after
 - apps/backend/src/routes/agent/steer-queue-flow.test.ts
 - apps/desktop/src/views/settings/dangerZoneCopy.test.ts
 
-Modified paths for Google sign-in on the Mexerica server (a verified Google email
-joins the account that already has it; the decision is in
-apps/backend/src/mexerica/social-link.ts):
-
-- apps/backend/src/lib/identity/social.ts
-
 Modified inherited paths for the Mexerica open-source release preparation
 (canonical Apache-2.0 LICENSE and trademark/governance alignment, removal of
 unused upstream artwork under assets/ and apps/desktop/public/, repository
@@ -1357,6 +1361,14 @@ comment notice):
 - packages/design-tokens/README.md
 - packages/design-tokens/package.json
 
+Inherited files modified to offer the API key first for Claude Code and Codex,
+with a custom address under Advanced:
+
+- apps/desktop/src/views/settings/BoxAgentSetup.test.tsx
+- apps/desktop/src/views/settings/BoxAgentSetup.tsx
+- apps/desktop/src/views/settings/MethodRows.tsx
+- apps/desktop/src/views/settings/RuntimeLoginBody.test.tsx
+
 Inherited files modified for Connect your AI on Android (the cards, their marks
 and their tests are in apps/android/app/src/main/java/ai/nuphos/android/mexerica/
 and apps/android/app/src/test/java/ai/nuphos/android/mexerica/):
@@ -1367,6 +1379,13 @@ and apps/android/app/src/test/java/ai/nuphos/android/mexerica/):
 - apps/android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimeChoiceList.kt
 - apps/android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimeSetupSheet.kt
 - apps/android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimesPage.kt
+
+Inherited files modified for Connect your AI in the agent runtime (the cards
+and their sign-in are in apps/runtime/image/mexerica/connect-ai-login.mjs):
+
+- apps/desktop/local-runtime/bundle-stamp.mjs
+- apps/desktop/local-runtime/prepare.mjs
+- apps/runtime/image/opencode-login.mjs
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
