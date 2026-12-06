@@ -95,28 +95,55 @@ test('off, the owner reads no chat a teammate brought the Bot into, open spans i
 })
 
 test('on, the sweep leaves every chat as it is', async () => {
-  expect(await dropGuestBotsWhileOff()).toBe(0)
+  expect(await dropGuestBotsWhileOff(new Date())).toBe(0)
   expect((await chat('mate-group'))?.agentSessionIds).toEqual(['bot'])
   expect(await readable('mate-group')).toEqual(['while public'])
 })
 
-test('off, the sweep takes the Bot out of chats without its owner and closes what it may read', async () => {
+test('off, the sweep takes the Bot out of chats without its owner, readable only until the server started', async () => {
   config.mexericaPublicBots.enabled = false
+  // The server starts with public Bots off; posts land before the sweep runs.
   at(2)
+  const offSince = new Date()
 
-  expect(await dropGuestBotsWhileOff()).toBe(1)
+  at(3)
+  await post('mate-group', 1, 'after start, before the sweep')
+  at(4)
+
+  expect(await dropGuestBotsWhileOff(offSince)).toBe(1)
   const group = await chat('mate-group')
 
   expect(group?.agentSessionIds).toEqual([])
   expect(group?.guestAgentIds).toEqual([])
   expect(group?.leadAgentSessionId).toBeUndefined()
-  expect(group?.guestSpans?.[0]?.to).toEqual(new Date(Date.UTC(2026, 0, 1, 0, 2)))
+  expect(group?.guestSpans?.[0]?.to).toEqual(offSince)
   // Its owner is in this one: the Bot stays.
   expect((await chat('shared-group'))?.agentSessionIds).toEqual(['bot'])
 
-  // Turned on again, what was posted while off stays unread.
+  // Turned on again, nothing posted since the server started off is read.
+  at(5)
+  await post('mate-group', 2, 'after the sweep')
+  config.mexericaPublicBots.enabled = true
+  expect(await readable('mate-group')).toEqual(['while public'])
+})
+
+test('off, a span that closed after the server started ends when it started', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  const offSince = new Date()
+
   at(3)
-  await post('mate-group', 1, 'while off')
+  await post('mate-group', 1, 'after start')
+  await agentConversations().updateOne(
+    { sessionId: 'mate-group' },
+    {
+      $set: { 'guestSpans.0.to': new Date(), agentSessionIds: [], guestAgentIds: [] },
+      $unset: { leadAgentSessionId: '' },
+    },
+  )
+
+  expect(await dropGuestBotsWhileOff(offSince)).toBe(0)
+  expect((await chat('mate-group'))?.guestSpans?.[0]?.to).toEqual(offSince)
   config.mexericaPublicBots.enabled = true
   expect(await readable('mate-group')).toEqual(['while public'])
 })
