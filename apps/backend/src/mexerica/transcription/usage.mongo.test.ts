@@ -3,7 +3,8 @@ import { randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { Collection } from 'mongodb'
 
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { MEXERICA_TEAM_DATA } from '@/mexerica/team-data/registry'
 
 import { transcriptionJobs } from './jobs'
 import {
@@ -37,6 +38,42 @@ const job = (seconds: number, userId = owner) => ({
   createdAt: now,
 })
 const usage = (userId = owner) => transcriptionUsage().findOne({ _id: usageId(userId, now) })
+const records = (name: string) => db().collection<{ _id: string } & Record<string, unknown>>(name)
+/** An account id that is a valid ObjectId and still carries this run, for the cleanup. */
+const account = () => `${run}${randomBytes(6).toString('hex')}`
+const minuteEntries = MEXERICA_TEAM_DATA.filter((entry) =>
+  entry.collection.startsWith('mexerica_transcription_'),
+)
+
+/** The account's deletion is asked for, then the registry erases it and writes the receipt. */
+async function eraseAccount(userId: string) {
+  await records('account_deletion_requests').insertOne({ _id: userId, status: 'completed' })
+  for (const entry of minuteEntries) await entry.eraseAccount?.(userId)
+  await records('mexerica_data_erasures').insertOne({ _id: `account:${userId}`, erasedAt: now })
+}
+
+/** The erasure runs right before the next ledger write, after its note was read. */
+function eraseBeforeLedger(userId: string) {
+  const write = Collection.prototype.insertOne
+  let erased = false
+
+  return spyOn(Collection.prototype, 'insertOne').mockImplementation(async function (
+    this: Collection,
+    ...args: Parameters<Collection['insertOne']>
+  ) {
+    if (this.collectionName === 'mexerica_transcription_ledger' && !erased) {
+      erased = true
+      await eraseAccount(userId)
+    }
+
+    return write.apply(this, args)
+  } as never)
+}
+
+async function expectNothingLeft(userId: string) {
+  expect(await transcriptionLedger().countDocuments({ userId })).toBe(0)
+  expect(await transcriptionUsage().countDocuments({ userId })).toBe(0)
+}
 
 describe.skipIf(!mongoEnabled)('managed transcription minutes with MongoDB', () => {
   beforeAll(async () => {
@@ -48,6 +85,8 @@ describe.skipIf(!mongoEnabled)('managed transcription minutes with MongoDB', () 
     await transcriptionLedger().deleteMany({ userId: { $regex: run } })
     await transcriptionQuotas().deleteMany({ _id: { $regex: run } })
     await transcriptionJobs().deleteMany({ _id: { $regex: `^${run}` } })
+    await records('account_deletion_requests').deleteMany({ _id: { $regex: `^${run}` } })
+    await records('mexerica_data_erasures').deleteMany({ _id: { $regex: `^account:${run}` } })
     await closeDb()
   })
 
@@ -155,6 +194,73 @@ describe.skipIf(!mongoEnabled)('managed transcription minutes with MongoDB', () 
 
     expect(left?.reserved).toBe(1)
     expect(Object.keys(left?.holds ?? {})).toEqual([running._id])
+  })
+
+  test('an account erased after its note was read keeps no ledger entry and no month', async () => {
+    const settled = account()
+    const swept = account()
+    const free = { ...settings, freeMinutes: 0 }
+    const file = job(120, settled)
+    const later = job(60, swept)
+
+    await transcriptionQuotas().insertOne({
+      _id: settled,
+      limitMinutes: 10,
+      source: 'admin',
+      updatedAt: now,
+    })
+    expect(await reserveMinutes(file, free, now)).toBe(true)
+    let erasing = eraseBeforeLedger(settled)
+
+    await settleMinutes(file, 120, free, now)
+    erasing.mockRestore()
+    await expectNothingLeft(settled)
+
+    // A note the sweep reads before the erasure is not written after it either.
+    await transcriptionUsage().insertOne({
+      _id: usageId(swept, now),
+      userId: swept,
+      month: '2026-12',
+      minutes: 1,
+      reserved: 0,
+      billed: { [later._id]: { entry: `${later._id}:1`, past: 1, at: now } },
+      updatedAt: now,
+    })
+    erasing = eraseBeforeLedger(swept)
+    await releaseStaleHolds(now)
+    erasing.mockRestore()
+    await expectNothingLeft(swept)
+
+    // Neither a retry nor the sweeps bring anything back.
+    await settleMinutes(file, 120, free, now)
+    await releaseStaleHolds(new Date(now.getTime() + 11 * 60_000))
+    // A server that stopped between its write and the check leaves rows the registry sweeps.
+    await transcriptionLedger().insertOne({
+      _id: `${file._id}:late`,
+      userId: settled,
+      month: '2026-12',
+      minutes: 2,
+      at: now,
+    })
+    await transcriptionUsage().insertOne({
+      _id: usageId(settled, now),
+      userId: settled,
+      month: '2026-12',
+      minutes: 2,
+      reserved: 0,
+      updatedAt: now,
+    })
+    for (const sweep of new Set(minuteEntries.flatMap((entry) => entry.sweep ?? [])))
+      await sweep(now)
+    for (const person of [settled, swept]) await expectNothingLeft(person)
+  })
+
+  test('an account whose deletion was asked for holds nothing and opens no month', async () => {
+    const person = account()
+
+    await records('account_deletion_requests').insertOne({ _id: person, status: 'requested' })
+    expect(await reserveMinutes(job(60, person), settings, now)).toBe(false)
+    expect(await usage(person)).toBeNull()
   })
 
   test('the operator is warned once an hour past the month’s alert', async () => {

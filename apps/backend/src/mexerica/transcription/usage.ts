@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto'
 import { MongoServerError } from 'mongodb'
 
 import { logEvent } from '@/lib/observability'
+import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import { transcriptionJobs } from './jobs'
 import {
@@ -55,7 +56,10 @@ const usageOf = (job: Job) => ({
   month: usageMonth(job.createdAt),
 })
 
-/** Holds the file's minutes; false when they do not fit whole in what is left this month. */
+/**
+ * Holds the file's minutes; false when they do not fit whole in what is left this month, or when
+ * the account's deletion was asked for.
+ */
 export async function reserveMinutes(job: Job, settings: Settings, now: Date): Promise<boolean> {
   await ensureTranscriptionIndexes()
   const { _id, month } = usageOf(job)
@@ -79,6 +83,12 @@ export async function reserveMinutes(job: Job, settings: Settings, now: Date): P
     { $inc: { reserved: minutes }, $set: { [hold]: { minutes, at: now }, updatedAt: now } },
   )
 
+  // Checked after the write, so a month opened after the account's erasure never outlives it.
+  if (await accountDeletionRequested(job.ownerId)) {
+    await transcriptionUsage().deleteMany({ userId: job.ownerId })
+
+    return false
+  }
   if (held.modifiedCount === 1) return true
 
   // A retry of the same record already holds its minutes.
@@ -152,6 +162,9 @@ async function toLedger(usage: TranscriptionUsage, jobId: string) {
       .catch((error: unknown) => {
         if (!(error instanceof MongoServerError && error.code === 11000)) throw error
       })
+    // An entry written once the account's deletion was asked for never outlives its erasure.
+    if (await accountDeletionRequested(usage.userId))
+      await transcriptionLedger().deleteOne({ _id: note.entry })
   }
   await transcriptionUsage().updateOne(
     { _id: usage._id, [`billed.${jobId}.entry`]: note.entry },
