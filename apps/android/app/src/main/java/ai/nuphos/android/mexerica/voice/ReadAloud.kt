@@ -51,6 +51,10 @@ object VoiceOffer {
         private set
     var keys by mutableStateOf<List<VoiceKey>>(emptyList())
         private set
+    /** Whether `keys` was read; after a failed read, [retryKeys] asks again. */
+    var keysRead by mutableStateOf(KeysRead.Read)
+        private set
+    enum class KeysRead { Read, Loading, Failed }
     private var session: String? = null
     private var loadedAt = 0L
     private var loading: kotlinx.coroutines.Deferred<Unit>? = null
@@ -61,11 +65,18 @@ object VoiceOffer {
      * leaves the screen. Only an answer for the current sign-in is kept, and the cache starts when it lands.
      */
     suspend fun refresh(token: String?, force: Boolean = false) {
-        if (token != session) { capabilities = null; keys = emptyList(); loadedAt = 0L; loading?.cancel(); loading = null; session = token }
+        if (token != session) { capabilities = null; keys = emptyList(); keysRead = KeysRead.Read; loadedAt = 0L; loading?.cancel(); loading = null; session = token }
         if (token == null) return
         if (!force && loadedAt != 0L && System.currentTimeMillis() - loadedAt < 300_000) return
         val running = loading?.takeIf { !force && it.isActive } ?: scope.async { load(token) }.also { loading = it }
         running.await()
+    }
+
+    /** Reads the saved keys again after a failed read; meanwhile they count as loading, never as absent. */
+    suspend fun retryKeys(token: String?) {
+        if (keysRead != KeysRead.Failed) return
+        keysRead = KeysRead.Loading
+        refresh(token, force = true)
     }
 
     /** Whether this sign-in's server answered the last read; a failed one leaves the offer unknown. */
@@ -73,11 +84,15 @@ object VoiceOffer {
 
     private suspend fun load(token: String) {
         val api = VoiceApi(token)
-        val offered = try { api.capabilities() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { return }
-        val saved = if (offered?.keys.isNullOrEmpty()) emptyList() else runCatching { api.keys() }.getOrDefault(emptyList())
+        val offered = try { api.capabilities() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+            if (session == token && keysRead == KeysRead.Loading) keysRead = KeysRead.Failed
+            return
+        }
+        val saved = if (offered?.keys.isNullOrEmpty()) emptyList() else try { api.keys() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
         if (session != token) return
         capabilities = offered
-        keys = saved
+        keys = saved.orEmpty()
+        keysRead = if (saved == null) KeysRead.Failed else KeysRead.Read
         loadedAt = System.currentTimeMillis()
     }
 }

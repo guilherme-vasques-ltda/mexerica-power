@@ -36,7 +36,7 @@ function harness(status = 200, settings = on) {
   const calls: { url: string; headers: Record<string, string> }[] = []
   const deps = memoryDeps({
     upstream: (input, init) => {
-      calls.push({ url: String(input), headers: init?.headers as Record<string, string> })
+      calls.push({ url: input, headers: init?.headers as Record<string, string> })
 
       return Promise.resolve(new Response('{"echo":"' + KEY + '"}', { status }))
     },
