@@ -284,3 +284,17 @@ export async function endBotJobs(
     { $set: { cancelled: true, nextAt: new Date(0) } },
   )
 }
+
+/** The longest a wake of the bot waits for a transcript just asked for. */
+export const WAKE_WAIT_MS = 60_000
+
+/** Whether a transcript of this bot was asked for under a minute ago and is not finished. */
+export async function transcriptJustAsked(botId: string, now: Date): Promise<boolean> {
+  const since = new Date(now.getTime() - WAKE_WAIT_MS)
+  const job = await transcriptionJobs().findOne(
+    { botId, cancelled: { $exists: false }, createdAt: { $gt: since } },
+    { projection: { _id: 1 } },
+  )
+
+  return job !== null
+}
