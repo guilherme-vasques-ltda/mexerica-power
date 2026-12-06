@@ -39,6 +39,10 @@ conversation: everyone sees the same tool calls and steers the Bot together.
 > (end-user installers are distributed via `download.mexerica.app` when
 > released).
 
+<div align="center">
+  <img alt="Mexerica Desktop — workspace compartilhado com múltiplos Bots de IA em tema escuro" src="brand/assets/logo/06-web-e-redes/readme-desktop-preview-1440x860.png" width="100%">
+</div>
+
 ## Features
 
 - **Bots that keep working.** Give a Bot a name and a face and chat with it
