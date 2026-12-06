@@ -5,6 +5,9 @@ import ai.nuphos.android.model.ConnectorBinding
 import ai.nuphos.android.model.ConnectorCatalog
 import ai.nuphos.android.ui.connectors.ConnectorLogo
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,14 +17,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -218,5 +227,79 @@ internal fun CatalogServiceHeader(card: CatalogCard, loader: ImageLoader?, onDon
                 .joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
         }
         TextButton(onDone) { Text(stringResource(R.string.done)) }
+    }
+}
+
+/** What a service's sheet may do with each account, and with one more. */
+internal class CatalogAccounts(
+    val label: (CatalogConnection) -> String,
+    val canReconnect: (CatalogConnection) -> Boolean,
+    val canRename: (CatalogConnection) -> Boolean,
+    val canShare: (CatalogConnection) -> Boolean,
+    val canAdd: Boolean,
+    /** No sign-in or change is running. */
+    val idle: Boolean,
+    val shareIdle: Boolean,
+    val reconnect: (CatalogConnection) -> Unit,
+    val rename: (CatalogConnection) -> Unit,
+    val share: (CatalogConnection) -> Unit,
+    val remove: (CatalogConnection) -> Unit,
+    val add: () -> Unit,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CatalogServiceSheet(card: CatalogCard, loader: ImageLoader?, notices: @Composable () -> Unit, onDismiss: () -> Unit, accounts: CatalogAccounts) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.background,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        CatalogServiceDetail(card, loader, notices, onDismiss, accounts)
+    }
+}
+
+/** One service's accounts: each renamed, shared with the team or removed, and another one added. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun CatalogServiceDetail(card: CatalogCard, loader: ImageLoader?, notices: @Composable () -> Unit, onDone: () -> Unit, accounts: CatalogAccounts) {
+    LazyColumn(Modifier.fillMaxWidth().testTag("mexerica-catalog-detail"), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { CatalogServiceHeader(card, loader, onDone) }
+        item { notices() }
+        items(card.accounts, key = { it.id }) { connection ->
+            val attention = connection.status == "needs_reconnect"
+            Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large,
+                modifier = Modifier.fillMaxWidth().testTag("mexerica-catalog-row-${connection.id}")) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(accounts.label(connection), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(when {
+                        attention -> R.string.mexerica_catalog_reconnect_required
+                        connection.project == "bound" -> R.string.mexerica_catalog_project_confirmed
+                        else -> R.string.mexerica_catalog_only_me
+                    }), style = MaterialTheme.typography.bodySmall,
+                        color = if (attention) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (accounts.canReconnect(connection)) TextButton({ accounts.reconnect(connection) }, enabled = accounts.idle,
+                            modifier = Modifier.testTag("mexerica-catalog-reconnect-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_reconnect)) }
+                        if (accounts.canRename(connection)) TextButton({ accounts.rename(connection) }, enabled = accounts.idle,
+                            modifier = Modifier.testTag("mexerica-catalog-rename-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_rename)) }
+                        if (accounts.canShare(connection)) TextButton({ accounts.share(connection) }, enabled = accounts.idle && accounts.shareIdle,
+                            modifier = Modifier.testTag("mexerica-team-share-${connection.id}")) { Text(stringResource(R.string.mexerica_team_share)) }
+                        TextButton({ accounts.remove(connection) }, enabled = accounts.idle,
+                            modifier = Modifier.testTag("mexerica-catalog-remove-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_remove)) }
+                    }
+                }
+            }
+        }
+        item {
+            Text(stringResource(R.string.mexerica_catalog_each_starts_empty), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (accounts.canAdd) item {
+            OutlinedButton(accounts.add, enabled = accounts.idle, modifier = Modifier.testTag("mexerica-catalog-add-account")) {
+                Icon(Icons.Default.Add, null, Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(if (card.accounts.isEmpty()) R.string.mexerica_catalog_connect else R.string.mexerica_catalog_grid_add_another))
+            }
+        }
+        item { Spacer(Modifier.size(24.dp)) }
     }
 }
