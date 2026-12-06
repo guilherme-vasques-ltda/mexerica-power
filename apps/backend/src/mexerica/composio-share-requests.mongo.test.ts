@@ -540,8 +540,8 @@ describe.skipIf(!mongoEnabled)('a member offering their own connection to the te
     let during: Promise<Response> | undefined
     const racing = createShareRequestRoutes({
       ...base,
-      async share(teamId, shareable, session) {
-        await base.share(teamId, shareable, session)
+      async share(teamId, shareable, actor, session) {
+        await base.share(teamId, shareable, actor, session)
         if (during) return
         during = Promise.resolve(
           appFor(admin, 'ADMINISTRATOR').request(
@@ -585,6 +585,89 @@ describe.skipIf(!mongoEnabled)('a member offering their own connection to the te
     expect(
       await composioConnections().countDocuments({ _id: new ObjectId(id), space: 'team' }),
     ).toBe(0)
+  })
+
+  test('race: its owner cancelling while the approval waits for the locks fails it, and nothing moves', async () => {
+    const id = await personal()
+    const base = composioShareAdapter(() => Promise.resolve(false))
+    let askAgain = false
+    const waiting = createShareRequestRoutes({
+      ...base,
+      async locked(teamId, ownerId, body) {
+        await appFor(member).request(`/r/${id}`, { method: 'DELETE' })
+        if (askAgain) await ask(id)
+        await base.locked(teamId, ownerId, body)
+      },
+    })
+    const approveWaiting = async () => {
+      await ask(id)
+      const [{ preview }] = await listed()
+
+      return appFor(admin, 'ADMINISTRATOR', team, waiting).request(
+        `/r/${id}/approve`,
+        json({ revision: preview.revision }),
+      )
+    }
+
+    expect((await approveWaiting()).status).toBe(404)
+    expect(await shareRequests().countDocuments({ teamId: team })).toBe(0)
+    askAgain = true
+    expect((await approveWaiting()).status).toBe(404)
+    expect(await shareRequests().countDocuments({ teamId: team })).toBe(1)
+    expect(await composioConnections().findOne({ _id: new ObjectId(id) })).toEqual(
+      expect.objectContaining({ space: 'personal', userId: member }),
+    )
+    expect(await names().findOne({ _id: teamScope })).toBeNull()
+  })
+
+  test('a connection from a team entry its owner already left is not brought back', async () => {
+    const id = await personal()
+
+    await composioConnections().updateOne({ _id: new ObjectId(id) }, { $set: { membership: 0 } })
+    await ask(id)
+    const [{ preview }] = await listed()
+
+    await teams().updateOne(
+      { _id: new ObjectId(team) },
+      { $set: { 'members.1.deletedAt': new Date() } },
+    )
+    await teams().updateOne({ _id: new ObjectId(team) }, {
+      $push: { members: { userId: new ObjectId(member), role: 'MEMBER', joinedAt: new Date() } },
+    } as never)
+    expect((await approve(id, { revision: preview.revision })).status).toBe(404)
+    expect(await composioConnections().findOne({ _id: new ObjectId(id) })).toEqual(
+      expect.objectContaining({ space: 'personal', userId: member, membership: 0 }),
+    )
+  })
+
+  test("race: a release another member's bot got while it was back with its owner goes when it is shared again", async () => {
+    const id = await personal()
+    const share = async () => {
+      await ask(id)
+      const [{ preview }] = await listed()
+
+      expect((await approve(id, { revision: preview.revision })).status).toBe(200)
+    }
+
+    await release(id, `${member}-bot`, member)
+    await share()
+    expect((await appFor(member).request(`/r/${id}/unshare`, json({}))).status).toBe(204)
+    // Written after the take-back read the releases, as a first release in flight would be.
+    await release(id, `${other}-bot`, other)
+    await share()
+    expect(
+      (
+        await policies()
+          .find({ connection: catalogConnectionKey(id) })
+          .sort({ botId: 1 })
+          .toArray()
+      ).map((doc) => [doc.botId as string, doc.mode as string]),
+    ).toEqual(
+      [
+        [`${member}-bot`, 'all'],
+        [`${other}-bot`, 'none'],
+      ].sort(([a = ''], [b = '']) => a.localeCompare(b)),
+    )
   })
 
   test('refusing drops the request and nothing else; only the administrator or the owner may', async () => {

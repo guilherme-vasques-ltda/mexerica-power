@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors'
 import { pluginsBrandText } from './brand'
 import { teamAtLimit, withOwnerAndTeam } from './composio-connection-slots'
 import { COMPOSIO_NAME_PREFIX, PERSONAL_ROWS, composioConnections } from './composio-connections'
-import { normalizeId, pairMembership } from './composio-departure-marks'
+import { inMembership, normalizeId, pairMembership } from './composio-departure-marks'
 import { composioTeamNameSource, leavingAmong } from './composio-team-connections'
 import { connectionNames } from './connection-names'
 import { catalogConnectionKey } from './connection-policy'
@@ -72,7 +72,7 @@ export function composioShareAdapter(ownBot: OwnBot = liveBotOf): ShareAdapter {
       if (source) await connectionNames(shareable.teamScope, source.label, source.load)
     },
     locked: (teamId, ownerId, body) => withOwnerAndTeam(ownerId, normalizeId(teamId), body),
-    async share(teamId, shareable, session) {
+    async share(teamId, shareable, actor, session) {
       const team = normalizeId(teamId)
 
       if (await teamAtLimit(team, session)) {
@@ -80,17 +80,36 @@ export function composioShareAdapter(ownBot: OwnBot = liveBotOf): ShareAdapter {
       }
       const owner = normalizeId(shareable.ownerId)
       const membership = await pairMembership(team, owner, session)
+      const own = { _id: new ObjectId(shareable.id), teamId: team, userId: owner, ...PERSONAL_ROWS }
+      const row = await composioConnections().findOne(own, {
+        session,
+        projection: { membership: 1 },
+      })
 
-      // Its owner must still be in the team, and not leaving: the row then names their entry.
-      if (membership.state !== 'active' || (await leavingAmong([owner], session)).size) {
+      // Its owner must still be in the team with the entry it was made in, and not leaving: a
+      // departure already stopped a row of an earlier entry, and moving it never brings it back.
+      if (
+        !row ||
+        membership.state !== 'active' ||
+        !inMembership(row, membership) ||
+        (await leavingAmong([owner], session)).size
+      ) {
         throw new AppError(404, 'connection_not_found', 'Connection not found')
       }
+      // A choice another member's bot got while it was back with its owner, after the take-back
+      // closed the others', goes now: only what its owner's bots were given comes along.
+      await closeConnectionPoliciesExcept(
+        catalogConnectionKey(shareable.id),
+        (pair) => ownBot(owner, pair.teamId, pair.botId),
+        actor,
+        session,
+      )
       const now = new Date()
 
       // Like every team row it names no owner, so a server without team connections never
       // reads it as its owner's own.
       const moved = await composioConnections().updateOne(
-        { _id: new ObjectId(shareable.id), teamId: team, userId: owner, ...PERSONAL_ROWS },
+        own,
         {
           $set: {
             space: 'team',

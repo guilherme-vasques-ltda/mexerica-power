@@ -20,6 +20,8 @@ export type ShareRequest = {
   teamId: string
   connectionId: string
   requestedBy: string
+  /** This offer's own id: asking again after a refusal or a cancel is another offer. */
+  offer: string
   createdAt: Date
 }
 
@@ -42,6 +44,10 @@ const changed = () =>
   new AppError(409, 'connection_names_changed', 'Connections changed; review and try again')
 const unavailable = () =>
   new AppError(409, 'connection_name_unavailable', 'This name is already used in the team')
+
+/** Deletes the request only while it is still the offer that was read; rolled back with the rest. */
+const consumed = ({ _id, offer }: ShareRequest, session: ClientSession) =>
+  shareRequests().deleteOne({ _id, offer }, { session })
 
 const nameTaken = (team: NameState | null, name: string, serviceLabel: string) => {
   const key = nameKey(name)
@@ -114,6 +120,7 @@ export function createShareRequestRoutes(adapter: ShareAdapter) {
       teamId: normalizeId(teamId),
       connectionId: shareable.id,
       requestedBy: normalizeId(userId),
+      offer: crypto.randomUUID(),
       createdAt: new Date(),
     }
 
@@ -176,12 +183,14 @@ export function createShareRequestRoutes(adapter: ShareAdapter) {
 
         return
       }
+      // One cancelled, or cancelled and made again, while this waited for the locks fails it.
+      if ((await consumed(request, session)).deletedCount !== 1) throw notFound()
       const seen = await preview(shareable, session)
       const name = chosen ?? seen.name
 
       if (seen.revision !== body.revision) throw changed()
       if (name !== null && nameTaken(seen.team, name, shareable.serviceLabel)) throw unavailable()
-      await adapter.share(teamId, shareable, session)
+      await adapter.share(teamId, shareable, c.get('userId'), session)
       const entry: NameEntry = {
         id: shareable.id,
         name,
@@ -220,7 +229,6 @@ export function createShareRequestRoutes(adapter: ShareAdapter) {
 
         if (!pulled.matchedCount) throw changed()
       } else if ((await moveSpace(shareable.personalScope, session)).matchedCount) throw changed()
-      await shareRequests().deleteOne({ _id: request._id }, { session })
     })
     if (gone) throw notFound()
 

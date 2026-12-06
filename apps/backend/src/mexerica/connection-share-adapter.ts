@@ -31,8 +31,11 @@ export type ShareAdapter = {
     ownerId: string,
     body: (session: ClientSession) => Promise<void>,
   ): Promise<void>
-  /** Moves it into the team, listed for its owner; refuses when the team is full. */
-  share(teamId: string, shareable: Shareable, session: ClientSession): Promise<void>
+  /**
+   * Moves it into the team, listed for its owner, and closes what other members' bots were
+   * given; refuses when the team is full.
+   */
+  share(teamId: string, shareable: Shareable, actor: string, session: ClientSession): Promise<void>
   /** Takes it back to its owner's space and closes what other members' bots were given. */
   unshare(
     teamId: string,
