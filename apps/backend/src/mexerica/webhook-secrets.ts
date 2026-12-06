@@ -1,3 +1,5 @@
+import type { ObjectId } from 'mongodb'
+
 export const WEBHOOK_KEY_ENV = 'MEXERICA_WEBHOOK_ENCRYPTION_KEY'
 
 /** The key variables that seal webhook headers: ours first, then the origin's shared ones. */
@@ -9,7 +11,7 @@ export function urlChanged(savedUrl: string, nextUrl: string | undefined): boole
 }
 
 /** An update lands only on the saved state it was decided from, so URL and headers change together. */
-export const savedState = (hook: { _id: unknown; url: string; updatedAt: Date }) => ({
+export const savedState = (hook: { _id: ObjectId; url: string; updatedAt: Date }) => ({
   _id: hook._id,
   url: hook.url,
   updatedAt: hook.updatedAt,

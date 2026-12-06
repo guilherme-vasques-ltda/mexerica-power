@@ -53,14 +53,14 @@ async function race(first: unknown, second: unknown, swap: boolean) {
   const id = await fresh()
   const a = () => call('PATCH', `/${id}`, first)
   const b = () => call('PATCH', `/${id}`, second)
-  const [ra, rb] = swap ? (await Promise.all([b(), a()])).reverse() : await Promise.all([a(), b()])
+  const results = swap ? (await Promise.all([b(), a()])).reverse() : await Promise.all([a(), b()])
   const doc = (await teamWebhooks().find({ teamId }).toArray()).find(
     (d) => d._id.toHexString() === id,
   )!
 
   await teamWebhooks().deleteMany({ teamId })
 
-  return { statuses: [ra.status, rb.status], doc }
+  return { statuses: results.map((r) => r.status), doc }
 }
 
 const oldSecretLeft = (doc: { headers: { value: never }[] }) =>
