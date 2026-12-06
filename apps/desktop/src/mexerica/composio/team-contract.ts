@@ -8,9 +8,13 @@ import type { CatalogCapabilities, CatalogConnection } from './contract.ts'
 /**
  * A team connection (MEP-96). An administrator also reads who may use it, the list's revision
  * to save it against, and whether it stopped because whoever connected it left the team.
+ * `viewerIsOwner` and `fromShare` come from a newer server; an older one sends neither and both
+ * read false.
  */
 export type TeamConnection = CatalogConnection & {
   stopped: boolean
+  viewerIsOwner: boolean
+  fromShare: boolean
   admin?: { memberAllowList: string[]; listRevision: number; authorizedBy: string | null }
 }
 
@@ -38,6 +42,22 @@ export const teamScreens = (caps: CatalogCapabilities | undefined) => ({
     caps?.connections === true && caps.teamConnections === true && caps.shareRequests === true,
 })
 
+/**
+ * "Make private": on a server that announces ownership, only for the member whose own connection
+ * was shared; on an older one, for anyone who sees the row, and the server refuses whoever may not.
+ */
+export function canMakePrivate(connection: TeamConnection, caps: CatalogCapabilities | undefined) {
+  if (!teamScreens(caps).shares || connection.stopped) return false
+
+  return caps?.teamOwnership !== true || (connection.viewerIsOwner && connection.fromShare)
+}
+
+/** The connection a Reconnect replaces: the same one on a server that reconnects in place, else a new one. */
+export const reconnectTarget = (
+  connection: TeamConnection,
+  caps: CatalogCapabilities | undefined,
+): string | undefined => (caps?.teamReconnect === true ? connection.id : undefined)
+
 const record = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -51,14 +71,18 @@ function teamConnection(value: unknown): TeamConnection | null {
   const base = parseCatalogConnection(value)
 
   if (!row || !base) return null
-  const stopped = typeof row.orphanedAt === 'string'
+  const flags = {
+    stopped: typeof row.orphanedAt === 'string',
+    viewerIsOwner: row.viewerIsOwner === true,
+    fromShare: row.fromShare === true,
+  }
   const list = row.memberAllowList
 
-  if (!Array.isArray(list) || !count(row.listRevision)) return { ...base, stopped }
+  if (!Array.isArray(list) || !count(row.listRevision)) return { ...base, ...flags }
 
   return {
     ...base,
-    stopped,
+    ...flags,
     admin: {
       memberAllowList: list.filter((id): id is string => typeof id === 'string'),
       listRevision: row.listRevision,
