@@ -54,6 +54,7 @@ const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { BotToolsSection } = await import('./BotToolsSection')
+const { refreshBotTranscriptions } = await import('./use-bot-tools')
 
 const viewer = { id: 'viewer', name: 'Test', username: 'test', email: '' }
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
@@ -172,6 +173,22 @@ test('a refused save puts the switch back', async () => {
     await view.toggle(0)
     assert.deepEqual(saves, [{ transcription: true, translation: false }])
     assert.deepEqual(view.switches().map(checked), [false, false])
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('a changed transcription key makes the card read the bot again', async () => {
+  offer = { translation: true }
+  const view = await render()
+
+  try {
+    assert.deepEqual(reads, ['bot'])
+    await act(async () => {
+      await refreshBotTranscriptions()
+    })
+    await settle()
+    assert.deepEqual(reads, ['bot', 'bot'])
   } finally {
     await view.unmount()
   }

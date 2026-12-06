@@ -72,3 +72,12 @@ export function useBotToolsChange(teamId: string, bot: string) {
     queryClient,
   )
 }
+
+/** After the person's own transcription key changes, every bot's switches read it again. */
+export function refreshBotTranscriptions() {
+  return queryClient.invalidateQueries({
+    predicate: ({ queryKey }) =>
+      queryKey.includes(BOT_TOOLS) ||
+      (queryKey.includes('mexerica-whatsapp') && queryKey.at(-1) === 'transcription'),
+  })
+}
