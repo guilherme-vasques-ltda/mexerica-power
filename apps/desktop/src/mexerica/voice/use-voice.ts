@@ -7,6 +7,7 @@ import { queryClient } from '../../lib/query/client'
 import { parseAtlasError } from '../../api/errors'
 
 import { keysOnlyToRemove, savedKeysAfterRead } from './contract'
+import { liveCallOptionsRoot } from './realtime-contract'
 import { withVoiceSettings } from './settings-nav'
 import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from './voice-to-text'
 
@@ -125,7 +126,12 @@ export function useVoiceKeyChange(userId: string) {
                 ...(key ? [key] : []),
               ],
         ),
-      onSettled: () => queryClient.invalidateQueries({ queryKey: [...voiceKey(userId), 'keys'] }),
+      // A key saved or removed may list other models, so its live call options are read again.
+      onSettled: () =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: [...voiceKey(userId), 'keys'] }),
+          queryClient.invalidateQueries({ queryKey: liveCallOptionsRoot(voiceKey(userId)) }),
+        ]),
     },
     queryClient,
   )

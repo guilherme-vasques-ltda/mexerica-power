@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -64,7 +65,8 @@ fun MexericaVoiceSettings() {
         style = MaterialTheme.typography.bodySmall)
     if (offer.insecureServer) Text(stringResource(R.string.mexerica_voice_insecure_server), style = MaterialTheme.typography.bodySmall)
     if (offer.tts.isNotEmpty()) ReadAloudPicker(offer, LocalAuthSession.current.user?.id, api)
-    if (offer.stt.isNotEmpty() || picked) VoiceToTextPicker(offer, account)
+    if (api != null) LiveCallSettings(api, offer, LocalAuthSession.current.user?.id)
+    if (offer.stt.isNotEmpty() || picked || OnDeviceSpeech.available(LocalContext.current)) VoiceToTextPicker(offer, account)
     if (api != null) { if (offer.keys.isNotEmpty()) VoiceKeys(api, offer.keys) { VoiceOffer.refresh(token, force = true) } else SavedVoiceKeys(api, offer) }
 }
 
@@ -100,16 +102,21 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: Voic
     Text(stringResource(R.string.mexerica_voice_read_help), style = MaterialTheme.typography.bodySmall)
 }
 
-/** Who turns dictation into text: the server's dictation, or a provider the person has a working key for. */
+/**
+ * Who turns dictation into text: the server's dictation, this phone where it recognizes speech
+ * offline, or a provider the person has a working key for.
+ */
 @Composable
 private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?) {
     val context = LocalContext.current
     var chosen by remember(account) { mutableStateOf(VoiceToText.chosen(context, account)) }
     val usable = offer?.stt.orEmpty().filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
     val lost = VoiceToText.lost(chosen, offer, VoiceOffer.keys)
+    val device = remember { OnDeviceSpeech.available(context) }
     // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
-    val options = listOf(VoiceToText.SERVER) + usable + listOfNotNull(chosen?.takeIf { lost })
-    val selected = (if (lost) chosen else VoiceToText.provider(chosen, offer, VoiceOffer.keys)) ?: VoiceToText.SERVER
+    val options = VoiceToText.options(chosen, device, usable, lost)
+    val selected = (if (lost || chosen == VoiceToText.DEVICE) chosen else VoiceToText.provider(chosen, offer, VoiceOffer.keys))
+        ?: VoiceToText.SERVER
     Text(stringResource(R.string.mexerica_voice_stt_title), style = MaterialTheme.typography.titleSmall)
     Column(Modifier.selectableGroup()) {
         options.forEach { option ->
@@ -123,7 +130,11 @@ private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?) {
             ) {
                 RadioButton(selected = selected == option, onClick = null)
                 Text(
-                    if (option == VoiceToText.SERVER) stringResource(R.string.mexerica_voice_stt_server) else VoiceKey.NAMES[option] ?: option,
+                    when (option) {
+                        VoiceToText.SERVER -> stringResource(R.string.mexerica_voice_stt_server)
+                        VoiceToText.DEVICE -> stringResource(R.string.mexerica_voice_stt_device)
+                        else -> VoiceKey.NAMES[option] ?: option
+                    },
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
@@ -135,6 +146,13 @@ private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.testTag("mexerica-voice-to-text-lost"),
+        )
+    }
+    if (selected == VoiceToText.DEVICE) {
+        Text(
+            stringResource(if (device) R.string.mexerica_voice_stt_device_help else R.string.mexerica_voice_stt_device_unavailable),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (device) Color.Unspecified else MaterialTheme.colorScheme.error,
         )
     }
     Text(stringResource(R.string.mexerica_voice_stt_help), style = MaterialTheme.typography.bodySmall)

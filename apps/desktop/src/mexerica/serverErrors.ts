@@ -1,5 +1,7 @@
 import { t } from '../i18n/index.ts'
 
+import { voiceErrorText } from './voice/live-call-errors.ts'
+
 /**
  * The text an error toast shows. The backend writes its messages in English; a code that
  * has a translation shows it in the app's language, and any other keeps the backend's text.
@@ -8,5 +10,5 @@ export function localizedServerError(code: string | undefined, message: string):
   if (code === 'disposable_email_not_allowed')
     return t('Temporary email addresses are not accepted. Use another email address.')
 
-  return message
+  return voiceErrorText(code, message) ?? message
 }

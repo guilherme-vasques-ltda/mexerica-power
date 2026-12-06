@@ -12,6 +12,10 @@ bash tests/auth-session.sh
 swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Models/OnboardingConnectors.swift tests/OnboardingConnectorsTests.swift -o "$test_dir/onboarding-connectors-tests"
 "$test_dir/onboarding-connectors-tests" Shared/Localizable.xcstrings
 swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift tests/OriginHostGuardTests.swift -o "$test_dir/origin-host-guard-tests"
+# The live call settings' pure rules: options, picks and refusals (MEP-198).
+swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/LiveCallModel.swift \
+  tests/support/LinuxLocalized.swift tests/LiveCallModelTests.swift -o "$test_dir/live-call-model-tests"
+"$test_dir/live-call-model-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift tests/VoiceCapabilitiesTests.swift -o "$test_dir/voice-capabilities-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/SpeechVoices.swift tests/SpeechVoicesTests.swift -o "$test_dir/speech-voices-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/ReadAloudText.swift tests/ReadAloudTextTests.swift -o "$test_dir/read-aloud-text-tests"
@@ -40,6 +44,10 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift tests/MexericaNoRedirectTests.swift \
   -o "$test_dir/mexerica-no-redirect-tests"
 "$test_dir/mexerica-no-redirect-tests"
+# A Bot's files: what the app reads of the server and what it refuses (MEP-180).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift nuphos-ios/Mexerica/BotFiles/BotStorage.swift \
+  nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift tests/BotStorageTests.swift -o "$test_dir/bot-storage-tests"
+"$test_dir/bot-storage-tests" nuphos-ios/Mexerica/BotFiles/*.swift
 # The iPhone's side of the device apps contract, both ways (MEP-194).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsWire.swift \
   nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsModel.swift \

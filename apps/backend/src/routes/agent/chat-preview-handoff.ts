@@ -5,7 +5,7 @@ export const HANDED_OFF = Symbol('handed-off')
 export const HANDED_OFF_TOOL_ERROR =
   'Nuphos restarted before this tool reported back. The agent kept running; its reply continues below.'
 export const CONNECTION_LOST_TOOL_ERROR =
-  'The connection to the agent dropped before this tool reported back. The agent kept running; its reply continues below once it reconnects.'
+  'The connection to the agent dropped before this tool reported back. Its result could not be confirmed.'
 
 /**
  * The runtime keeps an admitted turn running when its transport drops, and the

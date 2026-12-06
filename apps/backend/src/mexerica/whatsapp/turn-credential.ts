@@ -1,5 +1,6 @@
 // The credential of one bot turn woken by WhatsApp: the turn's MCP accepts it only while the
-// wake's lease is still held, and only for this bot, attempt of the number and batch of contacts.
+// wake's lease is still held, and only for this bot, attempt of the number, batch of contacts and
+// the runtime the turn was sent to.
 // It is signed with a key derived from the session key, so nothing is stored for it.
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
@@ -12,6 +13,8 @@ export type TurnClaims = {
   generation: number
   leaseId: string
   contactIds: string[]
+  /** The bot's runtime the turn runs on; the turn ends once the bot is no longer on it. */
+  runtimeId: string
   expiresAt: number
 }
 
@@ -43,6 +46,8 @@ const isClaims = (value: unknown): value is TurnClaims => {
     Array.isArray(c.contactIds) &&
     c.contactIds.length > 0 &&
     c.contactIds.every((id) => typeof id === 'string') &&
+    typeof c.runtimeId === 'string' &&
+    c.runtimeId.length > 0 &&
     Number.isFinite(c.expiresAt)
   )
 }

@@ -21,6 +21,7 @@ const claims = (patch: Partial<TurnClaims> = {}): TurnClaims => ({
   generation: 4,
   leaseId: 'lease',
   contactIds: ['c1'],
+  runtimeId: 'r1',
   expiresAt: NOW.getTime() + 60_000,
   ...patch,
 })
@@ -45,6 +46,7 @@ type Setup = {
   number?: () => WhatsappNumber
   held?: () => boolean
   alive?: () => boolean
+  runtime?: () => string | null
   marked?: () => boolean
   now?: () => Date
   reserve?: TurnMcpDeps['reserve']
@@ -58,6 +60,7 @@ function setup(options: Setup = {}) {
     now: options.now ?? (() => NOW),
     held: async () => options.held?.() ?? true,
     botAlive: async () => options.alive?.() ?? true,
+    runtimeLive: async (turn) => (options.runtime ? options.runtime() : 'r1') === turn.runtimeId,
     ready: () => true,
     numbers: { get: async () => options.number?.() ?? number() },
     inbox: () =>
@@ -184,6 +187,24 @@ describe('turn MCP', () => {
     ).toBeNull()
   })
 
+  test('ends once the bot is no longer on the runtime the turn was sent to', async () => {
+    let runtime: string | null = 'r1'
+    const { deps, sent } = setup({ runtime: () => runtime })
+    const turn = await turnMcp(deps, mintTurnCredential(keys, claims()))
+
+    runtime = null
+    const late = await turn?.tools.whatsapp_reply?.({ label: 'step', contactId: 'c1', text: 'oi' })
+
+    expect(late).toMatchObject({ isError: true })
+    expect(sent).toHaveLength(0)
+    expect(await turnMcp(deps, mintTurnCredential(keys, claims()))).toBeNull()
+    runtime = 'r2'
+    expect(await turnMcp(deps, mintTurnCredential(keys, claims()))).toBeNull()
+    expect(
+      readTurnCredential(keys, mintTurnCredential(keys, claims({ runtimeId: '' })), NOW),
+    ).toBeNull()
+  })
+
   test('follows the owner: unmarking, the reply list, the bot and its owner end the turn', async () => {
     const credential = mintTurnCredential(keys, claims())
     let marked = true
@@ -221,20 +242,23 @@ describe('turn MCP', () => {
   })
 
   test('a reply that waited sends nothing once the turn ended meanwhile', async () => {
-    for (const end of ['lease', 'expiry', 'unmarked'] as const) {
+    for (const end of ['lease', 'expiry', 'unmarked', 'runtime'] as const) {
       let held = true
       let marked = true
+      let runtime: string | null = 'r1'
       let now = NOW
       let reserved = 0
       const { deps, sent } = setup({
         held: () => held,
         marked: () => marked,
+        runtime: () => runtime,
         now: () => now,
         reserve: async () => (reserved++ ? { ok: true } : { ok: false, waitMs: 1000 }),
         sleep: () => {
           if (end === 'lease') held = false
           if (end === 'expiry') now = new Date(NOW.getTime() + 60_000)
           if (end === 'unmarked') marked = false
+          if (end === 'runtime') runtime = null
         },
       })
       const turn = await turnMcp(deps, mintTurnCredential(keys, claims()))

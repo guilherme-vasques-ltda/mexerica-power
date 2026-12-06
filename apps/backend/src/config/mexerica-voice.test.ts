@@ -30,6 +30,8 @@ describe('mexericaVoiceConfig', () => {
       stt: false,
       maxCallSeconds: 1800,
       silenceSeconds: 60,
+      maxCalls: 20,
+      maxCallsPerPerson: 1,
     })
   })
 

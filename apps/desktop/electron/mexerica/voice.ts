@@ -69,12 +69,22 @@ const keyPath = (provider: VoiceProvider) => `/mexerica-voice/keys/${encodeURICo
 
 const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
 
+/** The error a refused voice request shows: only a known code, never the body. */
+export function voiceErrorFor(status: number, answer: unknown) {
+  const code = (answer as { error?: { code?: unknown } } | null)?.error?.code
+  const known = typeof code === 'string' ? VOICE_ERRORS[code] : undefined
+
+  return known
+    ? buildAtlasError(known, code as string)
+    : buildAtlasError('Could not reach the server; try again', unknownVoiceFailure(status))
+}
+
 /**
  * One call to the voice routes: the AI sharing notice this build shows, no redirect, no retry.
  * Only a known error code reaches the window, never the body. Seeing and removing one's own keys
  * sends no notice: they need no AI sharing consent.
  */
-async function voiceRequest(
+export async function voiceRequest(
   method: string,
   path: string,
   body?: unknown,
@@ -111,14 +121,7 @@ async function voiceRequest(
   // A proxy page answering 200 is not the server's answer: only the status it promises counts.
   if (res.ok && expectStatus !== undefined && res.status !== expectStatus)
     throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
-  if (!res.ok) {
-    const code = (answer as { error?: { code?: unknown } } | null)?.error?.code
-    const known = typeof code === 'string' ? VOICE_ERRORS[code] : undefined
-
-    throw known
-      ? buildAtlasError(known, code as string)
-      : buildAtlasError('Could not reach the server; try again', unknownVoiceFailure(res.status))
-  }
+  if (!res.ok) throw voiceErrorFor(res.status, answer)
 
   return answer
 }

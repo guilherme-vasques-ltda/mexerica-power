@@ -149,19 +149,23 @@ export async function finishUpload(fileId: string, sha256: string, at: Date) {
  * the writer can land, so the record waits only for that removal.
  */
 export async function failUpload(fileId: string, at: Date, step: 'before' | 'sent' | 'stored') {
+  const mine = { $eq: ['$state', 'uploading'] }
+
+  // One write: the clean-up may have taken it first, and what it removes from then on is known
+  // either way; once back to pending it is another attempt's, which this never touches.
   await storageFiles().updateOne(
-    { _id: fileId, state: 'uploading' },
-    {
-      $set: { state: step === 'before' ? 'pending' : 'discarding', updatedAt: at },
-      ...(step === 'stored' && { $unset: { sending: '' } }),
-    },
+    { _id: fileId, state: step === 'sent' ? 'uploading' : { $in: ['uploading', 'discarding'] } },
+    [
+      {
+        $set: {
+          state: { $cond: [mine, step === 'before' ? 'pending' : 'discarding', '$state'] },
+          updatedAt: { $cond: [mine, at, '$updatedAt'] },
+          // Only bytes that went out without being seen stored leave their outcome open.
+          ...(step !== 'sent' && { sending: '$$REMOVE' }),
+        },
+      },
+    ],
   )
-  // The clean-up may have taken it first: what it removes from now on is known either way.
-  if (step === 'stored')
-    await storageFiles().updateOne(
-      { _id: fileId, state: 'discarding' },
-      { $unset: { sending: '' } },
-    )
 }
 
 /** Drops an upload that never finished and gives its room back, in one go. */

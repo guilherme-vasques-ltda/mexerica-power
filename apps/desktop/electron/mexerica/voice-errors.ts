@@ -5,7 +5,7 @@ export const INSECURE_SERVER =
  * since a body that echoed the request would carry the key. */
 export const VOICE_ERRORS: Record<string, string> = {
   ai_consent_required: 'Confirm your AI sharing choice before using voice',
-  account_deletion_pending: 'This account is being deleted',
+  account_deletion_pending: 'Voice cannot be used while this account is being deleted.',
   not_found: 'Voice is not available on this server',
   voice_key_missing: 'No key saved for this provider',
   voice_key_invalid: 'The provider did not accept this key',
@@ -19,4 +19,8 @@ export const VOICE_ERRORS: Record<string, string> = {
   voice_audio_invalid: 'This recording format is not supported',
   recording_too_large: 'The recording is too long to transcribe',
   voice_provider_refused: 'The provider refused voice to text for this key',
+  voice_calls_limited: 'Too many calls in the last hour; try again later',
+  voice_model_unavailable: 'This model is not available for calls with your key',
+  voice_voice_unavailable: 'This voice is not available',
+  voice_no_realtime_model: 'Your key has no model for calls',
 }

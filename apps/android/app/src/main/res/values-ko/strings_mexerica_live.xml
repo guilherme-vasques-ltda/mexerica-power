@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_error_key_missing">설정 &gt; 음성에서 이 제공업체의 작동하는 키를 저장하세요.</string>
+    <string name="mexerica_live_error_key_invalid">제공업체가 키를 받아들이지 않았습니다. 설정 &gt; 음성에서 확인하세요.</string>
+    <string name="mexerica_live_error_model">이 모델은 내 계정에서 사용할 수 없습니다. 설정 &gt; 음성에서 다른 모델을 고르세요.</string>
+    <string name="mexerica_live_error_voice">이 목소리는 사용할 수 없습니다. 설정 &gt; 음성에서 다른 목소리를 고르세요.</string>
+    <string name="mexerica_live_error_calls_limited">지금은 통화가 너무 많습니다. 나중에 다시 시도하세요.</string>
+    <string name="mexerica_live_error_provider_limited">제공업체가 바쁘거나 크레딧이 떨어졌습니다. 나중에 다시 시도하세요.</string>
+    <string name="mexerica_live_error_unreachable">음성 제공업체에 연결할 수 없습니다. 다시 시도하세요.</string>
+    <string name="mexerica_live_error_no_model">내 계정에 실시간 통화용 모델이 없습니다.</string>
+    <string name="mexerica_live_error_not_available">이 서버에서는 실시간 통화를 사용할 수 없습니다.</string>
+    <string name="mexerica_live_error_consent">전화하려면 설정에서 AI 공유를 허용하세요.</string>
+    <string name="mexerica_live_error_deleting">이 계정을 삭제하는 동안에는 음성을 사용할 수 없습니다.</string>
+    <string name="mexerica_live_error_preview">음성 미리 듣기를 재생할 수 없습니다.</string>
+    <string name="mexerica_live_error_failed">통화를 시작할 수 없습니다. 다시 시도하세요.</string>
+    <string name="mexerica_live_title">실시간</string>
+    <string name="mexerica_live_help">통화로 봇과 이야기하세요. 음성이 요청을 봇에게 전하고 답을 알려 줍니다.</string>
+    <string name="mexerica_live_cost">미리 듣기와 통화 요금은 본인의 키로 청구됩니다.</string>
+    <string name="mexerica_live_openai_text_model">음성으로 요청한 작업에는 OpenAI 텍스트 모델도 사용되며, 이 키로 함께 청구됩니다.</string>
+    <string name="mexerica_live_google_free_tier">키가 무료 등급이라면 Google이 이 대화를 자사 제품 개선에 사용할 수 있습니다.</string>
+    <string name="mexerica_live_no_key">봇에게 전화하려면 통화를 지원하는 제공업체의 작동하는 키를 저장하세요.</string>
+    <string name="mexerica_live_provider">제공업체</string>
+    <string name="mexerica_live_model">모델</string>
+    <string name="mexerica_live_voice">목소리</string>
+    <string name="mexerica_live_preview">미리 듣기</string>
+    <string name="mexerica_live_preview_stop">미리 듣기 중지</string>
+    <string name="mexerica_live_loading">불러오는 중…</string>
+</resources>

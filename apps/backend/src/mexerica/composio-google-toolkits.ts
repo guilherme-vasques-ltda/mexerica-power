@@ -34,9 +34,11 @@ export const migratedGoogleToolkits = (flags: GoogleCatalogFlags = config.byos):
 /**
  * What counts toward a member's cap of catalog connections: a moved row whose switch is off is
  * hidden and does not count while hidden. Once its switch is on again it counts again, which
- * can leave a member over the cap; new connections are then refused until under it.
+ * can leave a member over the cap; new connections are then refused until under it. A team
+ * connection counts toward its team's cap, never toward its administrator's.
  */
 export const countedCatalogRows = (migrated: readonly string[] = migratedGoogleToolkits()) => ({
+  space: { $ne: 'team' as const },
   $nor: [{ 'migratedFrom.id': { $exists: true }, toolkit: { $nin: [...migrated] } }],
 })
 
