@@ -48,7 +48,12 @@ enum VoiceCapabilitiesTests {
         check(none.keys.isEmpty && !none.offline, "a server without voice has no keys to show")
         check(VoiceKey.isOwnerRequest(method: "GET", path: "mexerica-voice/keys"), "seeing saved keys carries no AI notice")
         check(VoiceKey.isOwnerRequest(method: "DELETE", path: "mexerica-voice/keys/openai"), "removing a saved key carries no AI notice")
-        for (method, path) in [("PUT", "mexerica-voice/keys/openai"), ("POST", "mexerica-voice/keys/openai/test"),
+        for (method, path) in [("GET", "agent/mexerica-transcription/keys"), ("GET", "agent/mexerica-transcription/usage"),
+                               ("DELETE", "agent/mexerica-transcription/keys/mamute")] {
+            check(VoiceKey.isOwnerRequest(method: method, path: path), "\(method) \(path) carries no AI notice")
+        }
+        for (method, path) in [("PUT", "agent/mexerica-transcription/keys/mamute"), ("POST", "agent/mexerica-transcription/keys/mamute/test"),
+                               ("PUT", "mexerica-voice/keys/openai"), ("POST", "mexerica-voice/keys/openai/test"),
                                ("GET", "mexerica-voice/capabilities"), ("POST", "mexerica-voice/speech"),
                                ("DELETE", "mexerica-voice/keys/elevenlabs")] {
             check(!VoiceKey.isOwnerRequest(method: method, path: path), "\(method) \(path) carries the AI notice")

@@ -29,6 +29,30 @@ struct TranscriptionCapabilities: Equatable, Sendable {
     }
 }
 
+/// The transcription offer of one sign-in. A change of account clears it at once; an answer is kept,
+/// with the sign-in it was read for, only while no later read was asked.
+struct TranscriptionOfferSlot {
+    private var token: String?
+    private var offer: TranscriptionCapabilities?
+    private var generation = 0
+
+    mutating func ask(_ token: String?) -> Int {
+        generation += 1
+        if self.token != token { self.token = nil; offer = nil }
+        return generation
+    }
+
+    mutating func answer(_ offer: TranscriptionCapabilities?, token: String, generation asked: Int) {
+        guard asked == generation else { return }
+        self.token = token
+        self.offer = offer
+    }
+
+    func offer(for token: String?) -> TranscriptionCapabilities? {
+        token != nil && self.token == token ? offer : nil
+    }
+}
+
 /// The person's managed minutes this month (`GET /agent/mexerica-transcription/usage`).
 /// The server sends only numbers and a code; every word shown is this app's.
 struct TranscriptionUsage: Equatable, Sendable {

@@ -26,8 +26,8 @@ struct VoiceKey: Equatable, Sendable, Identifiable {
     /// so the server never refuses it for consent. Every other voice route carries it.
     static func isOwnerRequest(method: String, path: String) -> Bool {
         switch method {
-        case "GET": path == "mexerica-voice/keys"
-        case "DELETE": VoiceCapabilities.providers.contains { path == "mexerica-voice/keys/\($0)" }
+        case "GET": ["mexerica-voice/keys", "agent/mexerica-transcription/keys", "agent/mexerica-transcription/usage"].contains(path)
+        case "DELETE": path == "agent/mexerica-transcription/keys/mamute" || VoiceCapabilities.providers.contains { path == "mexerica-voice/keys/\($0)" }
         default: false
         }
     }

@@ -95,17 +95,17 @@ final class VoiceOffer {
     }
 
     /// What this sign-in's server offers for transcription; reading it needs no AI sharing notice.
-    private var transcriptionOffer: TranscriptionCapabilities?
-    private var transcriptionSession: String?
+    private var transcriptionOffer = TranscriptionOfferSlot()
 
     func refreshTranscription(token: String?) async {
-        transcriptionSession = token
+        let asked = transcriptionOffer.ask(token)
+        guard let token else { return }
         let offer = await TranscriptionAPI.capabilities(token: token)
-        if transcriptionSession == token { transcriptionOffer = offer }
+        transcriptionOffer.answer(offer, token: token, generation: asked)
     }
 
     func transcription(for token: String?) -> TranscriptionCapabilities? {
-        token != nil && transcriptionSession == token ? transcriptionOffer : nil
+        transcriptionOffer.offer(for: token)
     }
 
     /// The saved keys of this sign-in only.
