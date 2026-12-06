@@ -1,7 +1,8 @@
 // The bot's transcription tool (MEP-191 T8), on the WhatsApp path's client and minutes: the bot's
 // owner pays, with their own key first, else the operator's. A managed file holds the longest file's
 // minutes before anything is sent and is charged only what the provider confirmed; an outcome that
-// cannot be known (a timeout, a lost answer) gives the hold back and charges nothing.
+// cannot be known (a timeout, a lost answer, a done without its length) gives the hold back and
+// charges nothing.
 import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
@@ -151,7 +152,8 @@ export async function transcribeMedia(
     const state = await run(key, file, settings, deps, end)
 
     if (state.status === 'done') {
-      billed = state.seconds ?? hold?.seconds ?? null
+      end.unknown = state.seconds === null
+      billed = state.seconds
 
       return {
         ok: true,

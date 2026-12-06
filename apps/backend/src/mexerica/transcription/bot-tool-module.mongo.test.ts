@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
 
@@ -220,5 +220,33 @@ describe.skipIf(!mongoEnabled)("the bot's transcription and translation tools", 
 
     expect(JSON.stringify(result)).toContain('transcription_provider_unreachable')
     expect(await usage(owner)).toMatchObject({ minutes: 0, reserved: 0, holds: {} })
+  })
+
+  test('a done without its length gives the text, charges nothing and is logged', async () => {
+    const owner = person()
+    const { load, context } = module(
+      owner,
+      {},
+      {
+        answers: [
+          [200, { data: { uploadUrl: SIGNED, uploadKey: 'in/uploads/abc' } }],
+          [200, null],
+          [200, { data: { id: 't-1', status: 'done', text: 'olá', language: 'pt' } }],
+        ],
+      },
+    )
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
+    const result = await (await load()).handlers(context as PreviewToolContext).transcribe_media!({
+      fileId: 'f1',
+    })
+    const lines = warn.mock.calls.map(([line]) => String(line))
+
+    warn.mockRestore()
+    expect(result.isError).toBeFalsy()
+    expect(JSON.stringify(result)).toContain('olá')
+    expect(await usage(owner)).toMatchObject({ minutes: 0, reserved: 0, holds: {} })
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('mexerica.transcription.tool_unknown_outcome')
+    expect(lines[0]).not.toContain('olá')
   })
 })
