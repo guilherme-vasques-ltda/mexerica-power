@@ -1,0 +1,302 @@
+import assert from 'node:assert/strict'
+
+import { QueryClientProvider } from '@tanstack/react-query'
+import { mock, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+import type { CatalogCapabilities, CatalogConnection, CatalogPage } from './contract'
+
+const calls: { name: string; args: unknown[] }[] = []
+let role: string | undefined = 'MEMBER'
+let caps: CatalogCapabilities = { catalog: true, connections: true }
+
+const page: CatalogPage = {
+  items: [
+    {
+      slug: 'notion',
+      name: 'Notion',
+      description: 'Notion is a workspace.',
+      logoUrl: null,
+      authState: 'composio_managed',
+    },
+    {
+      slug: 'googlesheets',
+      name: 'Google Sheets',
+      description: 'Google Sheets is a spreadsheet app.',
+      logoUrl: null,
+      authState: 'composio_managed',
+    },
+    {
+      slug: 'hubspot',
+      name: 'HubSpot',
+      description: 'HubSpot is a CRM.',
+      logoUrl: null,
+      authState: 'composio_managed',
+    },
+    {
+      slug: 'acmeapp',
+      name: 'Acme App',
+      description: 'Acme App is a tool.',
+      logoUrl: 'https://logos.example.com/acme.png',
+      authState: 'composio_managed',
+    },
+    {
+      slug: 'someservice',
+      name: 'Some Service',
+      description: 'Some Service needs a key.',
+      logoUrl: null,
+      authState: 'needs_setup',
+    },
+  ],
+  nextCursor: null,
+}
+const connection = (id: string, displayName: string): CatalogConnection => ({
+  id,
+  toolkit: 'googlesheets',
+  serviceName: 'Google Sheets',
+  status: 'active',
+  displayName,
+  name: displayName,
+  number: null,
+})
+const connections = [connection('c1', 'Work'), connection('c2', 'Home')]
+
+const record =
+  (name: string, reply?: unknown) =>
+  async (...args: unknown[]) => {
+    calls.push({ name, args })
+
+    return reply
+  }
+
+mock.module('../../hooks/useTeamRole', () => ({ useTeamRole: () => role }))
+mock.module('../../components/ui/toast', () => ({
+  toast: {
+    error: (...args: unknown[]) => calls.push({ name: 'toast', args }),
+    apiError: (...args: unknown[]) => calls.push({ name: 'apiError', args }),
+    success: () => {},
+  },
+}))
+
+const known: Record<string, unknown> = {
+  atlasCatalogCapabilities: async () => caps,
+  atlasCatalogServices: record('services', page),
+  atlasCatalogConnections: record('connections', connections),
+  atlasStartCatalogConnection: record('start', { url: '' }),
+  atlasListPersonalCredentials: async () => [],
+  atlasWaitingCatalogConnections: async () => [],
+  onCatalogConnectionDeepLink: () => () => {},
+}
+const windowApi = new Proxy(known, {
+  get: (target, key: string) => target[key] ?? (async () => null),
+})
+
+const { CatalogCategoryCards, CatalogGrid, useCatalogGrid } = await import('./catalog-grid')
+const { queryClient } = await import('../../lib/query/client')
+const { AVAILABLE_CATALOG } = await import('../../views/addIntegrationCatalog')
+
+const native: string[] = []
+
+function Grid() {
+  const grid = useCatalogGrid({
+    teamId: 'team',
+    filter: '',
+    catalog: AVAILABLE_CATALOG,
+    rows: [],
+    onAdd: (key) => native.push(key),
+    onOpen: () => {},
+  })
+  const sentry = AVAILABLE_CATALOG.flatMap(({ items }) => items).find(({ key }) => key === 'sentry')
+  const openSentry = sentry && grid.activate(sentry, null, () => {})
+
+  return createElement(
+    'div',
+    null,
+    openSentry && createElement('button', { onClick: openSentry }, 'Native Sentry'),
+    grid
+      .categories([])
+      .map(({ id, title }) =>
+        createElement(
+          'section',
+          { key: id, 'data-category': id },
+          createElement('h2', null, title),
+          createElement(CatalogCategoryCards, { grid, category: id }),
+        ),
+      ),
+    createElement(CatalogGrid, { grid }),
+  )
+}
+
+function Harness() {
+  return createElement(QueryClientProvider, { client: queryClient }, createElement(Grid))
+}
+
+function setUpDom() {
+  const dom = new Window()
+  const values = {
+    window: Object.assign(dom, { api: windowApi }),
+    document: dom.document,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    ResizeObserver: dom.ResizeObserver,
+    MutationObserver: dom.MutationObserver,
+    getComputedStyle: dom.getComputedStyle.bind(dom),
+    requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
+    cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+
+  return dom
+}
+
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30))
+  })
+
+async function render() {
+  queryClient.clear()
+  calls.length = 0
+  const dom = setUpDom()
+  const { createRoot } = await import('react-dom/client')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(() => root.render(createElement(Harness)))
+  await settle()
+  await settle()
+  const click = async (label: string) => {
+    const button = [...dom.document.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes(label),
+    )
+
+    assert.ok(button, label)
+    await act(async () => {
+      ;(button as unknown as HTMLElement).click()
+      await new Promise((resolve) => setTimeout(resolve, 30))
+    })
+  }
+
+  return { container, click, unmount: () => act(() => root.unmount()) }
+}
+
+test('a server that does not announce the catalog shows nothing and lists no service', async () => {
+  caps = { catalog: false, connections: false }
+  const view = await render()
+
+  assert.equal(view.container.textContent, '')
+  assert.equal(view.container.querySelectorAll('section').length, 0)
+  assert.equal(calls.filter(({ name }) => name === 'services').length, 0)
+  await view.unmount()
+})
+
+test('a member sees the catalog in the grid, once per service, in their language', async () => {
+  caps = { catalog: true, connections: true, mcpQueryProfiles: ['context7'] }
+  role = 'MEMBER'
+  const view = await render()
+  const text = view.container.textContent ?? ''
+
+  const section = (id: string) =>
+    view.container.querySelector(`[data-category="${id}"]`)?.textContent ?? ''
+
+  assert.ok(section('document').includes('Google Sheets'), 'Sheets sits in Docs & knowledge')
+  assert.ok(section('document').includes('2 connections'))
+  assert.ok(section('sales').includes('Sales & CRM'), 'HubSpot gets a sales category')
+  assert.ok(section('sales').includes('HubSpot'))
+  assert.ok(section('sales').includes('Contacts, deals and marketing.'))
+  assert.ok(text.includes('More services'), 'a service with no category falls to the rest')
+  assert.ok(text.includes('Acme App'))
+  assert.ok(!text.includes('Mexerica Plugins)'))
+  assert.ok(!text.includes('Connects with sign-in'), 'no card says how it connects')
+  assert.equal(
+    view.container.querySelector('img')?.getAttribute('src'),
+    'https://logos.example.com/acme.png',
+  )
+  assert.equal(view.container.querySelector('img')?.getAttribute('referrerpolicy'), 'no-referrer')
+  assert.ok(!text.includes('Notion'), 'a service with a native card is not listed twice')
+  assert.ok(!text.includes('is a CRM'), 'the catalog English description is never shown')
+  assert.ok(!text.includes('Need setup by an administrator'))
+  assert.ok(!text.includes('Some Service'))
+  assert.ok(!text.includes('Setup guide'))
+  assert.ok(!text.includes('Not available on this server'))
+  assert.ok(!text.includes('Composio'))
+  await view.unmount()
+})
+
+test('Connect on a service with no account starts its sign-in through Mexerica Plugins', async () => {
+  caps = { catalog: true, connections: true }
+  role = 'MEMBER'
+  const view = await render()
+
+  await view.click('HubSpot')
+  assert.deepEqual(
+    calls.filter(({ name }) => name === 'start').map(({ args }) => args.slice(0, 2)),
+    [['team', 'hubspot']],
+  )
+  await view.unmount()
+})
+
+test('a connected service opens its accounts with Add another account', async () => {
+  caps = { catalog: true, connections: true }
+  role = 'MEMBER'
+  const view = await render()
+
+  await view.click('Google Sheets')
+  const text = globalThis.document.body.textContent ?? ''
+
+  assert.ok(text.includes('Work'))
+  assert.ok(text.includes('Home'))
+  assert.ok(text.includes('Add another account'))
+  assert.equal(calls.filter(({ name }) => name === 'start').length, 0)
+  await view.unmount()
+})
+
+test('an administrator gets the collapsed list of services that still need setup', async () => {
+  caps = { catalog: true, connections: true, mcpQueryProfiles: ['context7'] }
+  role = 'ADMINISTRATOR'
+  const view = await render()
+
+  assert.ok((view.container.textContent ?? '').includes('Need setup by an administrator ('))
+  await view.click('Need setup by an administrator')
+  const text = view.container.textContent ?? ''
+
+  assert.ok(text.includes('Some Service'))
+  assert.ok(text.includes('Setup guide'))
+  await view.unmount()
+})
+
+test('an administrator on a server without catalog connections gets no setup list', async () => {
+  caps = { catalog: true, connections: false, mcpQueryProfiles: ['context7'] }
+  role = 'ADMINISTRATOR'
+  const view = await render()
+
+  assert.ok(!(view.container.textContent ?? '').includes('Need setup by an administrator'))
+  await view.unmount()
+})
+
+test('Sentry stays one native card whose detail offers the Mexerica Plugins read path', async () => {
+  caps = { catalog: true, connections: true, projectConnectors: true }
+  role = 'MEMBER'
+  native.length = 0
+  const view = await render()
+
+  const sections = [...view.container.querySelectorAll('section')].map((el) => el.textContent)
+
+  assert.ok(!sections.some((text) => text?.includes('Sentry')), 'no second Sentry card')
+  assert.ok(!(view.container.textContent ?? '').includes('(read'))
+  await view.click('Native Sentry')
+  const text = globalThis.document.body.textContent ?? ''
+
+  assert.ok(text.includes('Read information from one confirmed Sentry project.'))
+  assert.ok(text.includes('Connect with Mexerica Plugins'))
+  await view.click('Set up Sentry')
+  assert.deepEqual(native, ['sentry'])
+  await view.unmount()
+})

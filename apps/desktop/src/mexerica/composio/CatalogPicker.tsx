@@ -6,6 +6,8 @@ import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import { initialHue } from './catalog-card'
+import { authLabel, catalogServiceText } from './catalog-text'
 import { isQueryCatalogCard } from './contract'
 import {
   useCatalogCapabilities,
@@ -15,26 +17,42 @@ import {
 } from './use-catalog'
 import { useStartTeamConnection } from './use-team-connections'
 
-import type { CatalogAuthState, CatalogService } from './contract'
+import type { CatalogService } from './contract'
 
-function authLabel(state: CatalogAuthState) {
-  if (state === 'composio_managed') return t('Connects with sign-in')
-  if (state === 'personal_key') return t('Connects with your key')
-
-  return t('Needs setup')
-}
-
-export function ServiceLogo({ service }: { service: Pick<CatalogService, 'name' | 'logoUrl'> }) {
+/**
+ * The service's logo from the server, or its initial on a colour of its own. With `size` it is
+ * drawn bare at that size, for a frame that already has a border.
+ */
+export function ServiceLogo({
+  service,
+  size,
+}: {
+  service: Pick<CatalogService, 'name' | 'logoUrl'>
+  size?: number
+}) {
   const [failed, setFailed] = useState(false)
+  const logo = Boolean(service.logoUrl) && !failed
 
   return (
-    <span className="flex h-9 w-9 flex-none items-center justify-center overflow-hidden rounded-lg border border-line-control/55 bg-surface text-[13px] font-medium text-secondary">
-      {service.logoUrl && !failed ? (
+    <span
+      className={
+        size
+          ? 'flex flex-none items-center justify-center overflow-hidden rounded-md font-medium'
+          : 'flex h-9 w-9 flex-none items-center justify-center overflow-hidden rounded-lg border border-line-control/55 bg-surface text-[13px] font-medium text-secondary'
+      }
+      style={{
+        ...(size ? { width: size, height: size, fontSize: Math.round(size * 0.55) } : {}),
+        ...(logo
+          ? {}
+          : { backgroundColor: `hsl(${initialHue(service.name)} 55% 45%)`, color: '#fff' }),
+      }}
+    >
+      {logo ? (
         <img
-          src={service.logoUrl}
+          src={service.logoUrl ?? undefined}
           alt=""
           referrerPolicy="no-referrer"
-          className="h-5 w-5 object-contain"
+          className={size ? 'h-full w-full object-contain' : 'h-5 w-5 object-contain'}
           onError={() => setFailed(true)}
         />
       ) : (
@@ -107,8 +125,7 @@ export function CatalogPicker({
                   {service.name}
                 </span>
                 <span className="block truncate text-[12px] text-secondary">
-                  {authLabel(service.authState)}
-                  {service.description && ` · ${service.description}`}
+                  {catalogServiceText(service) || authLabel(service.authState)}
                 </span>
               </span>
               {genericKeys && service.authState === 'needs_setup' ? (
