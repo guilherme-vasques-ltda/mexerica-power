@@ -5511,7 +5511,6 @@
   "The TKE cluster's public endpoint has a CIDR allowlist that doesn't include your current IP — add it under {path}.": "เอนด์พอยต์สาธารณะของคลัสเตอร์ TKE มีรายการอนุญาต CIDR ที่ไม่รวม IP ปัจจุบันของคุณ — เพิ่มได้ที่ {path}",
   "The TRN of the role you created in step 2.": "TRN ของบทบาทที่คุณสร้างในขั้นตอนที่ 2",
   "The YAML tab shows the read-only Helm storage record for this release revision.": "แท็บ YAML แสดงข้อมูลที่จัดเก็บของ Helm สำหรับรีวิชันนี้ของ Release แบบอ่านอย่างเดียว",
-  "The ZIP will be uploaded to your signed-in Nuphos server": "ZIP จะถูกอัปโหลดไปยังเซิร์ฟเวอร์ Nuphos ที่คุณลงชื่อเข้าใช้อยู่",
   "The account that came back is not the one you were reconnecting. Add it as a new connection?": "บัญชีที่กลับมาไม่ใช่บัญชีที่คุณกำลังเชื่อมต่อใหม่ เพิ่มเป็นการเชื่อมต่อใหม่หรือไม่",
   "The active Cloudflare connector does not currently expose D1 performance samples to the shared monitoring store.": "คอนเนกเตอร์ Cloudflare ที่ใช้งานอยู่ยังไม่ส่งตัวอย่างประสิทธิภาพของ D1 ไปยังที่เก็บข้อมูลการตรวจสอบที่ใช้ร่วมกัน",
   "The alert for \"{title}\" and all of its notification destinations will be permanently removed.": "การแจ้งเตือนของ \"{title}\" และปลายทางการแจ้งเตือนทั้งหมดจะถูกนำออกอย่างถาวร",

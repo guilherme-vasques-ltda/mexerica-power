@@ -5511,7 +5511,6 @@
   "The TKE cluster's public endpoint has a CIDR allowlist that doesn't include your current IP — add it under {path}.": "TKE 集群的公网端点设有 CIDR 白名单，其中不包含你当前的 IP，请在 {path} 下添加。",
   "The TRN of the role you created in step 2.": "你在第 2 步创建的角色的 TRN。",
   "The YAML tab shows the read-only Helm storage record for this release revision.": "YAML 标签页显示此 Release 修订版本的只读 Helm 存储记录。",
-  "The ZIP will be uploaded to your signed-in Nuphos server": "ZIP 会上传到你当前登录的 Nuphos 服务器",
   "The account that came back is not the one you were reconnecting. Add it as a new connection?": "返回的账号不是你正在重新连接的那个。要作为新连接添加吗？",
   "The active Cloudflare connector does not currently expose D1 performance samples to the shared monitoring store.": "当前启用的 Cloudflare 连接器尚未向共享监控存储提供 D1 性能样本。",
   "The alert for \"{title}\" and all of its notification destinations will be permanently removed.": "“{title}”的告警及其所有通知目标都将被永久移除。",

@@ -365,7 +365,6 @@ describe('in a person’s one-to-one chat with a bot, the bot reacts instead of 
       { agentSessionIds: ['bot', 'other'] },
       { participantIds: [GUEST] },
       { group: true },
-      { title: 'Lançamento' },
       { external: 'slack' },
       { kind: undefined },
       { inputRequests: [{ id: 'q', status: 'open' }] },

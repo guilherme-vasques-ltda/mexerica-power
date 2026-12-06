@@ -5511,7 +5511,6 @@
   "The TKE cluster's public endpoint has a CIDR allowlist that doesn't include your current IP — add it under {path}.": "TKE 클러스터의 퍼블릭 엔드포인트에 CIDR 허용 목록이 있으며 현재 IP가 포함되어 있지 않습니다. {path}에서 추가하세요.",
   "The TRN of the role you created in step 2.": "2단계에서 만든 역할의 TRN입니다.",
   "The YAML tab shows the read-only Helm storage record for this release revision.": "YAML 탭에는 이 릴리스 리비전의 읽기 전용 Helm 스토리지 레코드가 표시됩니다.",
-  "The ZIP will be uploaded to your signed-in Nuphos server": "ZIP이 현재 로그인한 Nuphos 서버에 업로드됩니다",
   "The account that came back is not the one you were reconnecting. Add it as a new connection?": "돌아온 계정은 다시 연결하던 계정이 아닙니다. 새 연결로 추가할까요?",
   "The active Cloudflare connector does not currently expose D1 performance samples to the shared monitoring store.": "활성 Cloudflare 커넥터는 현재 D1 성능 샘플을 공유 모니터링 저장소에 제공하지 않습니다.",
   "The alert for \"{title}\" and all of its notification destinations will be permanently removed.": "\"{title}\"의 알림과 모든 알림 대상이 영구적으로 제거됩니다.",

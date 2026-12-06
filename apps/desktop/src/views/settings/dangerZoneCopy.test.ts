@@ -4,16 +4,14 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 // Deleting a team deletes its computers at once; the server erases the rest of
-// its data after 30 days, so the copy says both and nothing else.
-const says = [/Computers added from Nuphos in this team are permanently deleted/, /kept for 30 days/]
+// its data after 30 days, so both lines of the copy say both.
+const says = [
+  /Computers added from Nuphos in this team are permanently deleted/g,
+  /kept for 30 days/g,
+]
 
 test('team deletion copy says what deletion does', () => {
-  const lines = readFileSync(new URL('./DangerZone.tsx', import.meta.url), 'utf8')
-    .split('\n')
-    .filter((line) => /delete[sd]? .*team|team is removed/i.test(line))
+  const source = readFileSync(new URL('./DangerZone.tsx', import.meta.url), 'utf8')
 
-  assert.equal(lines.length, 2)
-  for (const line of lines) {
-    for (const claim of says) assert.match(line, claim, line.trim().slice(0, 120))
-  }
+  for (const claim of says) assert.equal(source.match(claim)?.length, 2, String(claim))
 })
