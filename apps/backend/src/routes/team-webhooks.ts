@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { encryptWebhookSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
-import { urlChanged } from '@/mexerica/webhook-secrets'
+import { nextRevision, savedState, urlChanged } from '@/mexerica/webhook-secrets'
 import { blockedUrlReason } from '@/lib/net/safe-outbound'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
@@ -147,12 +147,12 @@ teamWebhooksRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
     return { name: h.name, value }
   })
   const updated = await teamWebhooks().findOneAndUpdate(
-    { _id: hook._id },
+    savedState(hook),
     {
       $set: {
         ...rest,
         ...(nextHeaders ? { headers: nextHeaders } : {}),
-        updatedAt: new Date(),
+        updatedAt: nextRevision(hook.updatedAt),
       },
       // Switching it back on clears why delivery switched it off.
       ...(rest.enabled ? { $unset: { disabledReason: '' as const } } : {}),
@@ -160,7 +160,14 @@ teamWebhooksRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
     { returnDocument: 'after' },
   )
 
-  return c.json({ webhook: view(updated ?? hook) })
+  if (!updated)
+    throw new AppError(
+      409,
+      'webhook_changed',
+      'The webhook changed meanwhile. Reload and try again.',
+    )
+
+  return c.json({ webhook: view(updated) })
 })
 
 teamWebhooksRoutes.delete('/:id', async (c) => {
