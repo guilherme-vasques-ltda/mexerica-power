@@ -2,9 +2,10 @@
 // file record points at the copy in one conditional write, and only then is the old copy noted
 // as one to remove. Nothing here removes a key a file record points to.
 import { providerFor } from './files'
-import { heartbeat, ours, sha256Of } from './move-beat'
+import { MoveStop, heartbeat, ours, sha256Of } from './move-beat'
+import { refusedDestination } from './move-guard'
 import { samePlace } from './move-items'
-import { MoveStop, swap } from './move-swap'
+import { swap } from './move-swap'
 import { StorageSizeError } from './provider'
 import { LocalDiskProvider } from './providers/local'
 import { storageFiles, storageMoveItems } from './store'
@@ -18,9 +19,15 @@ export const ATTEMPTS = 3
 const RETRY_MS = 5 * 60_000
 
 /** Reasons that trying again cannot change. */
-const FINAL = new Set(['file_gone', 'file_unavailable', 'already_there', 'payer_changed'])
+const FINAL = new Set([
+  'file_gone',
+  'file_unavailable',
+  'already_there',
+  'payer_changed',
+  'destination_changed',
+])
 /** Final reasons that are no failure: the file had nothing to move. */
-const SKIPPED = new Set(['file_gone', 'already_there', 'payer_changed'])
+const SKIPPED = new Set(['file_gone', 'already_there', 'payer_changed', 'destination_changed'])
 
 /** A key of the copy's own, next to the file's first one: ids only, one per move and attempt. */
 export function moveKey(
@@ -115,11 +122,16 @@ export async function copyItem(
 
   if (!taken) return false
   const { item, file } = taken
-  const beat = heartbeat(item, clock)
+  const refused = () => refusedDestination(item, file.spaceId)
+  const beat = heartbeat(item, clock, refused)
   let target: BotStorageProvider | undefined
   let wrote = false
 
   try {
+    // Asked again on every attempt, a resumed one included, before the destination is opened.
+    const before = await refused()
+
+    if (before) throw new MoveStop(before)
     const source = await providerFor(ctx, item.from!)
 
     target = await providerFor(ctx, item.to)
@@ -144,7 +156,9 @@ export async function copyItem(
 
     return true
   } catch (error) {
-    const reason = error instanceof MoveStop ? error.reason : 'copy_failed'
+    // A stop the copy asked for wins over what the provider made of it.
+    const stop = beat.signal.reason instanceof MoveStop ? beat.signal.reason : error
+    const reason = stop instanceof MoveStop ? stop.reason : 'copy_failed'
 
     if (reason === 'lost') return false
     const at = clock()

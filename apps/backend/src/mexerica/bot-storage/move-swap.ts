@@ -2,20 +2,14 @@
 import { withTransaction } from '@/lib/db'
 
 import { BotStorageError } from './files'
-import { ours } from './move-beat'
+import { MoveStop, ours } from './move-beat'
+import { refusedDestination } from './move-guard'
 import { addUsage, addWithin, counts } from './quota'
 import { storageConnections, storageFiles, storageMoveItems, storageSpaces } from './store'
 
 import type { BotStorageContext } from './files'
 import type { StorageFile, StorageLocation, StorageMoveItem } from './types'
 import type { ClientSession } from 'mongodb'
-
-/** Why a file did not move, as a code an app translates; never a provider's own message. */
-export class MoveStop extends Error {
-  constructor(readonly reason: string) {
-    super(reason)
-  }
-}
 
 /**
  * A ready file changing place, inside the caller's transaction: its bytes leave the payer's count
@@ -62,14 +56,17 @@ export async function swap(
     )
 
     if (!space) throw new MoveStop('payer_changed')
+    const refused = await refusedDestination(item, file.spaceId, session)
+
+    if (refused) throw new MoveStop(refused)
     if (item.to.provider === 's3') {
       const open = await storageConnections().findOneAndUpdate(
-        { _id: item.to.connectionId, state: 'ok' },
+        { _id: item.to.connectionId, userId: item.payerUserId, state: 'ok' },
         { $inc: { revision: 1 } },
         { session },
       )
 
-      if (!open) throw new MoveStop('destination_unavailable')
+      if (!open) throw new MoveStop('destination_changed')
     }
     // Only the exact copy that was read, still whole and not on its way out of the trash; a
     // rename or a trip to the trash touches other fields and both stand.

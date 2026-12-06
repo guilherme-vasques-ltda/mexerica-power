@@ -4,7 +4,12 @@ import { stat, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { CreateBucketCommand, GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import {
+  CreateBucketCommand,
+  GetObjectCommand,
+  ListObjectsV2Command,
+  S3Client,
+} from '@aws-sdk/client-s3'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
@@ -21,6 +26,7 @@ import { botSpace, createPendingFile, receiveFile } from './files'
 import { dropLeftovers } from './move-copy'
 import { sweepMoves } from './move-sweep'
 import { S3BucketProvider } from './providers/s3'
+import { movePayer } from './quota'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from './routes'
 import {
   storageConnectionHeads,
@@ -101,6 +107,8 @@ const settings = (): MexericaBotStorageSettings => ({
 
 /** Runs `during` right after a copy is written, before its record changes: a race, on demand. */
 let during: ((key: string) => Promise<void>) | undefined
+/** Runs as a write starts, before its body is read: a change while bytes are on their way. */
+let starting: ((key: string) => Promise<void>) | undefined
 const context = (current = settings()): BotStorageContext => {
   const ctx = storageContext(current, local)
   const hooked = (provider: BotStorageProvider): BotStorageProvider => ({
@@ -108,6 +116,7 @@ const context = (current = settings()): BotStorageContext => {
     read: (key) => provider.read(key),
     remove: (key) => provider.remove(key),
     write: async (key, body, size, signal) => {
+      if (starting) await starting(key)
       const written = await provider.write(key, body, size, signal)
 
       if (during) await during(key)
@@ -225,6 +234,7 @@ describe.skipIf(!ready)('moving files to another place', () => {
 
   beforeEach(async () => {
     during = undefined
+    starting = undefined
     agentRun = false
     freeBytes = 4096
     await settleMoves()
@@ -574,6 +584,84 @@ describe.skipIf(!ready)('moving files to another place', () => {
     expect((await call(`${moves}/${move.id}/confirm`, 'POST')).status).toBe(200)
     await sweep()
     expect((await progress(move.id)).state).toBe('done')
+  })
+
+  const OTHER = `64b5f1c2e4b0a1d2c3e6${crypto.randomUUID().slice(0, 4)}`
+  /** The keys this move wrote in the bucket for one file, found by their ids. */
+  const keysOf = async (moveId: string, fileId: string) =>
+    (
+      (await admin.send(new ListObjectsV2Command({ Bucket: bucket }))).Contents?.map(
+        (object) => object.Key ?? '',
+      ) ?? []
+    ).filter((key) => key.includes(`${fileId}-${moveId.replaceAll('-', '')}-`))
+  const handOver = async (fileId: string, payerUserId: string) =>
+    movePayer(
+      (await storageSpaces().findOne({ _id: (await row(fileId)).spaceId }))!,
+      payerUserId,
+      new Date(),
+    )
+
+  test("a space handed to someone else before its copy writes nothing in the old payer's bucket", async () => {
+    await call(connection, 'DELETE')
+    const id = await upload('antes.txt', 'antes da troca')
+
+    expect((await call(connection, 'PUT', keys)).status).toBe(200)
+    const move = await start()
+
+    try {
+      await handOver(id, OTHER)
+      // The hand-over itself takes the file out of the old payer's queue.
+      expect(await storageMoveItems().findOne({ _id: `${move.id}:${id}` })).toMatchObject({
+        state: 'skipped',
+        reason: 'payer_changed',
+      })
+      // A row read before the hand-over is asked again before the bucket is opened.
+      await storageMoveItems().updateOne(
+        { _id: `${move.id}:${id}` },
+        { $set: { state: 'queued' }, $unset: { reason: '' } },
+      )
+      await sweep()
+      expect(await progress(move.id)).toMatchObject({ state: 'done', oldCopies: 0 })
+      expect((await row(id)).location).toEqual({ provider: 'local' })
+      expect(await keysOf(move.id, id)).toEqual([])
+    } finally {
+      await handOver(id, OWNER)
+      await storageUsage().deleteOne({ _id: OTHER })
+    }
+  })
+
+  test('a hand-over while the copy is on its way aborts it, and nothing stays in the bucket', async () => {
+    await call(connection, 'DELETE')
+    const id = await upload('durante.txt', 'durante a troca')
+
+    expect((await call(connection, 'PUT', keys)).status).toBe(200)
+    const move = await start()
+
+    starting = async (key) => {
+      if (key.includes(`${id}-${move.id.replaceAll('-', '')}-`)) await handOver(id, OTHER)
+    }
+    try {
+      await sweep()
+      starting = undefined
+      const item = (await storageMoveItems().findOne({ _id: `${move.id}:${id}` }))!
+
+      // Its row stays only while what the stopped write may have left is still to be removed.
+      expect(item).toMatchObject({ state: 'skipped', reason: 'payer_changed', attempt: 1 })
+      expect(item.leftovers).toHaveLength(1)
+      expect((await row(id)).location).toEqual({ provider: 'local' })
+      expect(await download(id)).toBe('durante a troca')
+      await storageMoveItems().updateOne(
+        { _id: item._id },
+        { $set: { 'leftovers.$[].after': new Date(0) } },
+      )
+      await dropLeftovers(context(), new Date())
+      expect((await storageMoveItems().findOne({ _id: item._id }))?.leftovers ?? []).toEqual([])
+      expect(await keysOf(move.id, id)).toEqual([])
+    } finally {
+      starting = undefined
+      await handOver(id, OWNER)
+      await storageUsage().deleteOne({ _id: OTHER })
+    }
   })
 
   test("a person's erasure waits for a move's copies, then takes its rows", async () => {

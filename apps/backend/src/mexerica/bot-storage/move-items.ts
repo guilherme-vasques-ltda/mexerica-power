@@ -1,6 +1,8 @@
 // What the rows of a move (MEP-180 S6) say about bytes, for whoever must not lose sight of them.
+import { storageFiles, storageMoveItems } from './store'
+
 import type { StorageFile, StorageLocation, StorageMoveItem } from './types'
-import type { Filter } from 'mongodb'
+import type { ClientSession, Filter } from 'mongodb'
 
 /** Rows that still name bytes somewhere: a copy being written, an old copy, or a leftover. */
 export const HOLDS_BYTES: Filter<StorageMoveItem> = {
@@ -44,5 +46,25 @@ export function samePlace(a: StorageLocation, b: StorageLocation): boolean {
     a.bucket === b.bucket &&
     a.region === b.region &&
     a.endpoint === b.endpoint
+  )
+}
+
+/** A space changing payer: the old payer's move stops taking its files before it tries one. */
+export async function dropPayerItems(
+  spaceId: string,
+  payerUserId: string,
+  at: Date,
+  session: ClientSession,
+) {
+  const fileIds = await storageFiles().distinct('_id', { spaceId }, { session })
+
+  await storageMoveItems().updateMany(
+    {
+      payerUserId,
+      fileId: { $in: fileIds },
+      $or: [{ state: 'queued' }, { state: 'failed', retryAt: { $exists: true } }],
+    },
+    { $set: { state: 'skipped', reason: 'payer_changed', updatedAt: at }, $unset: { retryAt: '' } },
+    { session },
   )
 }

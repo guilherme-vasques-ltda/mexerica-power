@@ -168,12 +168,16 @@ export class S3BucketProvider implements BotStorageProvider {
       if (received !== size) stop.abort()
     }
 
+    const stream = Readable.from(counted())
+
+    // A body that fails stops the upload through `stop`; its error must not go unheard.
+    stream.on('error', () => stop.abort())
     try {
       await this.client.send(
         new PutObjectCommand({
           Bucket: this.bucket,
           Key: target,
-          Body: Readable.from(counted()),
+          Body: stream,
           ContentLength: size,
           ContentType: 'application/octet-stream',
         }),

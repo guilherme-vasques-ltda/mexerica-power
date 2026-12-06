@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { withTransaction } from '@/lib/db'
 
 import { BotStorageError } from './errors'
+import { dropPayerItems } from './move-items'
 import { LocalDiskProvider } from './providers/local'
 import { storageFiles, storageQuotas, storageSpaces, storageUsage } from './store'
 
@@ -229,6 +230,7 @@ export async function movePayer(space: StorageSpace, payerUserId: string, at: Da
       { returnDocument: 'after', session },
     )
     if (!moved) return
+    await dropPayerItems(space._id, space.payerUserId, at, session)
     let bytes = 0
     let reserved = 0
 
