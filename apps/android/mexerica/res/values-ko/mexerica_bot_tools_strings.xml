@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the bot tools card (MEP-191). -->
+<resources>
+    <string name="mexerica_bot_tools_title">봇 도구</string>
+    <string name="mexerica_bot_tools_transcription">받아쓰기 도구</string>
+    <string name="mexerica_bot_tools_translation">번역 도구</string>
+    <string name="mexerica_bot_tools_notice">봇과 대화하는 누구나 사용할 수 있으며, 비용은 내가 냅니다.</string>
+</resources>

@@ -11,26 +11,182 @@ private func object(_ text: String) -> [String: Any] {
 @main
 enum LiveCallModelTests {
     static func main() {
-        // Who sees the live call settings.
-        let offer = VoiceCapabilities(call: ["realtime"], keys: ["openai", "google"], realtime: ["openai", "google"], tts: [], stt: [],
-                                      maxCallSeconds: 1800, silenceSeconds: 60)
+        // Who sees the call button: only a server that announces the relay, for a provider with a working key.
+        let relayJSON = #"{"voice":{"version":1,"call":[],"keys":["openai","google"],"realtime":[],"tts":[],"stt":[],"limits":{"maxCallSeconds":1800,"silenceSeconds":60},"relay":{"protocol":1,"providers":["openai","google","grok"],"audio":["pcm16-24k"],"maxCallSeconds":1800,"silenceChoices":[30,60,120,300,45],"geminiTerms":1}}}"#
+        let offer = VoiceCapabilities.parse(Data(relayJSON.utf8))
+        check(offer?.relay == VoiceRelayOffer(providers: ["openai", "google", "grok"], maxCallSeconds: 1800, silenceChoices: [30, 60, 120, 300], geminiTerms: 1),
+              "the relay offer is read, with only the silences the app knows")
         let working = VoiceKey(provider: "openai", last4: "WXYZ", working: true)
-        check(LiveCallModel.providers(offer: offer, keys: [working]) == ["openai"], "a provider with a working key calls")
         let google = VoiceKey(provider: "google", last4: "GGGG", working: true)
-        check(LiveCallModel.providers(offer: offer, keys: [working, google]) == ["openai", "google"], "Gemini calls like OpenAI when offered with a key")
+        check(LiveCallModel.providers(offer: offer, keys: [working]) == ["openai"], "a provider with a working key calls")
+        check(LiveCallModel.providers(offer: offer, keys: [working, google, VoiceKey(provider: "grok", last4: "XXXX", working: true)]) == ["openai", "google"],
+              "a provider this app cannot call is never shown")
         check(LiveCallModel.providers(offer: offer, keys: [VoiceKey(provider: "google", last4: "GGGG", working: false)]).isEmpty,
-              "a Gemini key that stopped working offers no call")
-        let openaiOnly = VoiceCapabilities(call: ["realtime"], keys: ["openai", "google"], realtime: ["openai", "xai"], tts: [], stt: [],
-                                           maxCallSeconds: 1800, silenceSeconds: 60)
-        check(LiveCallModel.providers(offer: openaiOnly, keys: [working, google, VoiceKey(provider: "xai", last4: "XXXX", working: true)]) == ["openai"],
-              "a provider the server does not offer, or this app cannot call, is never shown")
-        check(LiveCallModel.providers(offer: offer, keys: [VoiceKey(provider: "openai", last4: "WXYZ", working: false)]).isEmpty,
               "a key that stopped working offers no call")
-        check(LiveCallModel.providers(offer: nil, keys: [working]).isEmpty, "an older server offers no call")
-        let noCall = VoiceCapabilities(call: [], keys: ["openai"], realtime: ["openai"], tts: [], stt: [], maxCallSeconds: 1, silenceSeconds: 1)
-        check(LiveCallModel.providers(offer: noCall, keys: [working]).isEmpty, "live calls must be announced")
-        let noRealtime = VoiceCapabilities(call: ["realtime"], keys: ["openai"], realtime: [], tts: [], stt: [], maxCallSeconds: 1, silenceSeconds: 1)
-        check(LiveCallModel.providers(offer: noRealtime, keys: [working]).isEmpty, "no live provider, no call")
+        // Gemini only with geminiTerms: with it, Gemini shows and its call asks for Google's terms first.
+        check(LiveCallModel.providers(offer: offer, keys: [google]) == ["google"] && LiveCallModel.needsGeminiTerms(provider: "google"),
+              "with geminiTerms, Gemini is offered and needs the terms")
+        check(!LiveCallModel.needsGeminiTerms(provider: "openai"), "an OpenAI call needs no Google terms")
+        // An older server offers Gemini without asking for the terms: the app never offers or calls it.
+        let noTerms = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #","geminiTerms":1"#, with: "").utf8))
+        check(noTerms?.relay != nil && noTerms?.relay?.geminiTerms == nil, "a relay without geminiTerms still reads")
+        check(LiveCallModel.providers(offer: noTerms, keys: [working, google]) == ["openai"], "without geminiTerms, only OpenAI shows")
+        check(LiveCallModel.providers(offer: noTerms, keys: [google]).isEmpty, "without geminiTerms, a Gemini key alone shows no call button")
+        let termsUser = "live-call-tests-gemini"
+        LiveCallChoice.setProvider("google", for: termsUser)
+        check(LiveCallChoice.provider(for: termsUser, offered: LiveCallModel.providers(offer: offer, keys: [working, google])) == "google",
+              "a saved Gemini choice calls Gemini where the terms are announced")
+        check(LiveCallChoice.provider(for: termsUser, offered: LiveCallModel.providers(offer: noTerms, keys: [working, google])) == "openai",
+              "without geminiTerms, a saved Gemini choice calls OpenAI instead")
+        check(LiveCallChoice.provider(for: termsUser, offered: LiveCallModel.providers(offer: noTerms, keys: [google])) == nil,
+              "without geminiTerms, a saved Gemini choice with no other key never calls")
+        UserDefaults.standard.removeObject(forKey: "mexerica.voice.live.provider.\(termsUser)")
+        // Compatibility (plan §9): an older server, or live calls off, has no relay and shows no button.
+        let mainOffer = VoiceCapabilities.parse(Data(#"{"voice":{"version":1,"call":["realtime"],"keys":["openai"],"realtime":["openai"],"tts":[],"stt":[],"limits":{"maxCallSeconds":1800,"silenceSeconds":60}}}"#.utf8))
+        check(mainOffer != nil && mainOffer?.relay == nil, "an offer without relay still reads")
+        check(LiveCallModel.providers(offer: mainOffer, keys: [working]).isEmpty, "no relay, no call button, even with the old direct call announced")
+        check(LiveCallModel.providers(offer: nil, keys: [working]).isEmpty, "a server without voice offers no call")
+        for relay in [#"{"protocol":2,"providers":["openai"],"audio":["pcm16-24k"],"maxCallSeconds":1800}"#,
+                      #"{"protocol":1,"providers":["openai"],"audio":["opus"],"maxCallSeconds":1800}"#,
+                      #"{"protocol":1,"providers":["openai"],"audio":["pcm16-24k"]}"#] {
+            check(VoiceRelayOffer.parse(object(relay)) == nil, "a relay in another protocol or audio is no relay: \(relay)")
+        }
+        check(LiveCallModel.silence(saved: 120, offer: offer?.relay) == 120, "a silence still offered is sent")
+        check(LiveCallModel.silence(saved: 900, offer: offer?.relay) == nil && LiveCallModel.silence(saved: nil, offer: offer?.relay) == nil,
+              "a silence no longer offered, or none, leaves the server's default")
+
+        // Opening a call: the body carries the chat and the picks, never a key; the answer must speak our protocol.
+        let body = LiveCallModel.callBody(sessionId: "s1", provider: "google", model: nil, voice: "Kore", language: "pt-BR", silenceSeconds: 30)
+        check(Set(body.keys) == ["sessionId", "provider", "voice", "language", "silenceSeconds"] && body["sessionId"] as? String == "s1"
+              && body["provider"] as? String == "google" && body["voice"] as? String == "Kore" && body["silenceSeconds"] as? Int == 30,
+              "the call body has only the chat, provider, voice, language and silence")
+        check(LiveCallModel.openedCall(Data(#"{"call":{"id":"abc-123","protocol":1,"audio":"pcm16-24k","limits":{"maxCallSeconds":1800,"silenceSeconds":60}}}"#.utf8)) == "abc-123",
+              "the call id is read")
+        check(LiveCallModel.openedCall(Data(#"{"call":{"id":"abc","protocol":2,"audio":"pcm16-24k"}}"#.utf8)) == nil, "another protocol is refused")
+        check(LiveCallModel.openedCall(Data(#"{"call":{"id":"../x","protocol":1,"audio":"pcm16-24k"}}"#.utf8)) == nil, "an id that is not plain is refused")
+
+        // Google's terms: a 409 asks for them; the text is the plain one.
+        check(LiveCallModel.asksForGeminiTerms(LiveCallRefusal.parse(Data(#"{"error":{"code":"voice_gemini_terms_required"}}"#.utf8), status: 409)),
+              "a call without the terms accepted asks for them")
+        check(LiveCallModel.asksForGeminiTerms(LiveCallRefusal(code: "voice_gemini_terms_changed", status: 409)), "changed terms ask again")
+        check(!LiveCallModel.asksForGeminiTerms(LiveCallRefusal(code: "voice_key_missing", status: 409)), "another 409 does not")
+        check(LiveCallModel.geminiTerms(Data(#"{"version":1,"accepted":false}"#.utf8)).map { "\($0.version)\($0.accepted)" } == "1false",
+              "the terms status is read")
+        check(LiveCallModel.geminiTerms(Data(#"{"version":"1"}"#.utf8)) == nil, "a broken status is refused")
+        check(LiveCallModel.knowsGeminiTerms(1) && !LiveCallModel.knowsGeminiTerms(2),
+              "only the version whose text this app shows may be accepted")
+        check(LiveCallRefusal(code: "voice_gemini_terms_unknown").errorDescription == "Update the app to call.",
+              "newer terms ask to update the app, never to accept words not shown")
+        check(LiveCallModel.geminiTermsText.contains("human review") && LiveCallModel.geminiTermsText.contains("paid tier"),
+              "the terms say free-tier speech may be used, with human review, and paid-tier speech is not")
+
+        // The relay protocol, app to server.
+        check(object(LiveCallAppMessage.mute(true)).count == 2 && object(LiveCallAppMessage.mute(true))["on"] as? Bool == true, "mute")
+        check(LiveCallAppMessage.played(seq: 4, ms: 120) == #"{"type":"played","seq":4,"ms":120}"#, "played")
+        check(LiveCallAppMessage.pong(3) == #"{"type":"pong","n":3}"# && LiveCallAppMessage.hangup == #"{"type":"hangup"}"#, "pong and hangup")
+        check(LiveCallAppMessage.frameBytes == 1920, "a microphone frame is 40 ms of PCM16 at 24 kHz")
+
+        // Server to app; a message this app does not know is ignored.
+        check(LiveCallServerMessage.parse(#"{"type":"ready","protocol":1,"audio":"pcm16-24k","limits":{"maxCallSeconds":1740,"silenceSeconds":60}}"#)
+              == .ready(maxCallSeconds: 1740, silenceSeconds: 60), "ready")
+        check(LiveCallServerMessage.parse(#"{"type":"ending","reason":"silence","inSeconds":10}"#) == .ending(reason: "silence", inSeconds: 10), "ending")
+        check(LiveCallServerMessage.parse(#"{"type":"ended","reason":"goodbye"}"#) == .ended(reason: "goodbye"), "ended")
+        check(LiveCallServerMessage.parse(#"{"type":"card","id":"c1","canAllowByVoice":true}"#) == .card(id: "c1", canAllowByVoice: true), "card")
+        check(LiveCallServerMessage.parse(#"{"type":"ending_cancelled","reason":"silence"}"#) == .endingCancelled, "ending cancelled")
+        for unknown in [#"{"type":"transcript","text":"hi"}"#, "not json", #"{"type":"audio","seq":-1}"#, #"{"type":"ping","n":true}"#] {
+            check(LiveCallServerMessage.parse(unknown) == nil, "ignored: \(unknown)")
+        }
+
+        // Phases.
+        var state = LiveCallState()
+        check(state.phase == .connecting, "a call starts connecting")
+        check(state.receive(.phase("connecting"), nowMs: 0).isEmpty && state.receive(.notice("new_code"), nowMs: 0).isEmpty,
+              "phase and an unknown notice change nothing")
+        check(state.receive(.ping(n: 1), nowMs: 0) == [.send(#"{"type":"pong","n":1}"#)], "a ping is answered before ready too")
+        check(state.receive(.ready(maxCallSeconds: 1800, silenceSeconds: 60), nowMs: 0) == [.startAudio] && state.phase == .live,
+              "ready opens the microphone and the call is live")
+        check(state.receive(.ready(maxCallSeconds: 1800, silenceSeconds: 60), nowMs: 0).isEmpty, "a second ready changes nothing")
+        _ = state.receive(.ending(reason: "silence", inSeconds: 10), nowMs: 0)
+        check(state.ending == "The call ends in 10 s because of silence. Speak to keep going.", "the silence warning is shown in words")
+        _ = state.receive(.endingCancelled, nowMs: 0)
+        check(state.ending == nil, "speaking cancels the warning")
+        _ = state.receive(.card(id: "c1", canAllowByVoice: true), nowMs: 0)
+        check(state.cardByVoice, "a card that may be allowed out loud is remembered")
+
+        // Played and flush.
+        _ = state.receive(.audio(seq: 1), nowMs: 0)
+        check(state.playback.frame() == 1, "the binary after audio 1 is frame 1")
+        check(state.playback.frame() == nil, "a binary without its audio is dropped")
+        _ = state.receive(.audio(seq: 2), nowMs: 0)
+        check(state.playback.frame() == 2 && state.playback.playing, "frame 2 queued")
+        check(state.playback.heard(seq: 1, ms: 40, nowMs: 1000) == #"{"type":"played","seq":1,"ms":40}"#, "the first heard frame is reported")
+        check(state.playback.heard(seq: 2, ms: 40, nowMs: 1010) == nil && state.playback.owed == 2,
+              "the last frame 10 ms later is owed, not sent: never two played within the floor")
+        check(state.playback.due(nowMs: 1100) == nil, "still too soon")
+        check(state.playback.due(nowMs: 1125) == #"{"type":"played","seq":2,"ms":80}"# && state.playback.owed == nil,
+              "the owed played goes out once 125 ms passed")
+        _ = state.receive(.audio(seq: 3), nowMs: 0); _ = state.playback.frame()
+        _ = state.receive(.audio(seq: 4), nowMs: 0); _ = state.playback.frame()
+        check(state.playback.heard(seq: 3, ms: 40, nowMs: 1200) == nil, "played waits 200 ms while more is queued")
+        check(state.receive(.flush(seq: 4), nowMs: 1260) == [.interrupt, .send(#"{"type":"played","seq":4,"ms":120}"#)],
+              "flush stops the voice and says where it stopped")
+        check(!state.playback.playing && state.playback.heard(seq: 4, ms: 40, nowMs: 1270) == nil, "a flushed frame is never heard")
+        var quick = LiveCallState()
+        _ = quick.receive(.ready(maxCallSeconds: 60, silenceSeconds: nil), nowMs: 0)
+        _ = quick.receive(.audio(seq: 1), nowMs: 0); _ = quick.playback.frame()
+        _ = quick.playback.heard(seq: 1, ms: 40, nowMs: 0)
+        _ = quick.receive(.audio(seq: 2), nowMs: 0); _ = quick.playback.frame()
+        check(quick.receive(.flush(seq: 2), nowMs: 30) == [.interrupt] && quick.playback.owed == 2,
+              "a flush right after a played owes its played instead of breaking the rate")
+
+        // The server ends a call with more than 10 played a second: frames that play one by one, each heard as soon
+        // as it is queued, with flushes in between and the owed timer firing at the floor, never pass that.
+        var burst = LiveCallState()
+        _ = burst.receive(.ready(maxCallSeconds: 60, silenceSeconds: nil), nowMs: 0)
+        var sentAt: [Int] = []
+        var seq = 0
+        var timerAt = 100
+        for now in stride(from: 0, through: 5000, by: 5) {
+            if now % 20 == 0 {
+                seq += 1
+                _ = burst.receive(.audio(seq: seq), nowMs: now)
+                if let frame = burst.playback.frame(), let played = burst.playback.heard(seq: frame, ms: 20, nowMs: now) { sentAt.append(now); _ = played }
+            }
+            if now % 370 == 0, case .send = burst.receive(.flush(seq: seq), nowMs: now).last { sentAt.append(now) }
+            if now >= timerAt {
+                timerAt = now + LiveCallPlayback.playedFloorMs
+                if burst.playback.due(nowMs: now) != nil { sentAt.append(now) }
+            }
+        }
+        let busiest = sentAt.map { start in sentAt.filter { $0 >= start && $0 < start + 1000 }.count }.max() ?? 0
+        check(!sentAt.isEmpty && busiest <= 10, "never more than 10 played in any second (busiest: \(busiest))")
+        check(zip(sentAt, sentAt.dropFirst()).allSatisfy { $1 - $0 >= LiveCallPlayback.playedFloorMs }, "played are at least the floor apart")
+        check(sentAt.count > 20, "the burst really sends played (\(sentAt.count))")
+        check(burst.playback.owed == nil || burst.playback.due(nowMs: 5000 + LiveCallPlayback.playedFloorMs) != nil,
+              "an owed played still goes out once the floor passed")
+
+        _ = state.receive(.audio(seq: 4), nowMs: 0)
+        check(state.playback.frame() == nil, "audio up to the flush is dropped")
+
+        // Ending.
+        check(state.receive(.ended(reason: "silence"), nowMs: 0) == [.close(hangUp: false)], "ended closes without a hangup")
+        check(state.phase == .ended("The call ended after a long silence."), "the reason is shown in words")
+        check(state.receive(.ping(n: 2), nowMs: 0).isEmpty && state.hangUp().isEmpty, "nothing moves after the end")
+        var hung = LiveCallState()
+        check(hung.hangUp() == [.close(hangUp: true)] && hung.phase == .ended(nil), "hanging up says hangup and shows nothing")
+        var late = LiveCallState()
+        check(late.fail(LiveCallWords.ended("unreachable")) == [.close(hangUp: true)]
+              && late.phase == .ended("Could not connect the call. Try again."), "no ready in time ends the call with a reason")
+        var deaf = LiveCallState()
+        _ = deaf.receive(.ready(maxCallSeconds: 60, silenceSeconds: nil), nowMs: 0)
+        _ = deaf.fail(LiveCallWords.ended("audio"))
+        check(deaf.phase == .ended("Could not open the microphone."), "an audio failure is told")
+        var cut = LiveCallState()
+        check(cut.dropped() == [.close(hangUp: false)] && cut.phase == .ended("The call was cut off."), "a socket that closes is a cut")
+        check(LiveCallWords.ended("goodbye") == nil && LiveCallWords.ended("hangup") == nil, "a goodbye closes quietly")
+        for reason in ["silence", "limit", "dropped", "provider", "key", "busy", "protocol", "server", "consent", "connection", "new_reason"] {
+            check(!(LiveCallWords.ended(reason) ?? "").isEmpty, "\(reason) has words")
+        }
 
         // Options and the saved model.
         let options = LiveCallOptions.parse(Data("""
@@ -58,7 +214,7 @@ enum LiveCallModelTests {
         check(gemini?.model(saved: nil) == "gemini-4-live" && gemini?.voice(saved: nil) == "Kore", "Gemini takes the model and voice the server picks")
         check(LiveCallModel.note(provider: "openai") == "Actions you ask for by voice also use an OpenAI text model, billed to this same key.",
               "an OpenAI call says its actions also bill a text model")
-        check(LiveCallModel.note(provider: "google")?.hasPrefix("If your key is on the free tier") == true, "a Gemini call always shows the free-tier note")
+        check(LiveCallModel.note(provider: "google") == LiveCallModel.geminiTermsText, "a Gemini call always shows the free-tier note")
         check(LiveCallModel.note(provider: "xai") == nil && LiveCallModel.note(provider: nil) == nil, "no other provider has a note")
 
         // A saved or removed key reads the options again, even for the same provider.
@@ -88,7 +244,8 @@ enum LiveCallModelTests {
         check(refused.code == "voice_model_unavailable", "the refusal is read by its code")
         check(refused.errorDescription?.contains("sk-") == false, "the server's text is never shown")
         for code in ["voice_key_missing", "voice_key_invalid", "voice_voice_unavailable", "voice_calls_limited", "voice_provider_limited",
-                     "voice_provider_unreachable", "voice_no_realtime_model", "not_found", "ai_consent_required"] {
+                     "voice_provider_unreachable", "voice_no_realtime_model", "not_found", "ai_consent_required",
+                     "voice_gemini_terms_required", "voice_relay_busy", "voice_relay_upgrade"] {
             check(!(LiveCallRefusal(code: code).errorDescription ?? "").isEmpty, "\(code) has its own text")
         }
         check(LiveCallRefusal.parse(Data("<html>".utf8), status: 502).code == nil, "a page that is not JSON has no code")

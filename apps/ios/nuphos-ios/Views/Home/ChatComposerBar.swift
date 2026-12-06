@@ -392,6 +392,7 @@ struct ChatComposerBar<Controls: View>: View {
     /// iOS only: the macOS build has no microphone entitlement.
     @ViewBuilder private var micButton: some View {
         #if os(iOS)
+        LiveCallComposerButton()
         if voiceTeamId != nil {
             Button(action: startDictation) {
                 LucideIcon("mic")

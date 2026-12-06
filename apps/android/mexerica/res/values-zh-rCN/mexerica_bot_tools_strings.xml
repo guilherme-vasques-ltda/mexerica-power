@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the bot tools card (MEP-191). -->
+<resources>
+    <string name="mexerica_bot_tools_title">机器人工具</string>
+    <string name="mexerica_bot_tools_transcription">转写工具</string>
+    <string name="mexerica_bot_tools_translation">翻译工具</string>
+    <string name="mexerica_bot_tools_notice">任何与机器人对话的人都可以使用，费用由你支付。</string>
+</resources>

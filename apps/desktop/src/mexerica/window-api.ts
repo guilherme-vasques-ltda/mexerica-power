@@ -1,3 +1,4 @@
+import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
 import type {
   ChatSettingsCapabilities,
@@ -40,9 +41,9 @@ import type {
   SkillPackUpdate,
 } from './skill-packs/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
-import type { SavedKey } from './voice/saved-keys'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
+import type { SavedKey } from './voice/saved-keys'
 import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
 import type {
   TranscriptionCapabilities,
@@ -256,4 +257,8 @@ export type MexericaWindowApi = {
   mexericaWhatsappPairStart(teamId: string, botId: string): Promise<void>
   mexericaWhatsappPairStop(botId: string): Promise<void>
   onMexericaWhatsappPairing(cb: (message: WhatsappPairingMessage) => void): () => void
+  mexericaBotToolsOffer(): Promise<BotToolsOffer | null>
+  /** Null on a 404: the card is not shown. */
+  mexericaBotTools(botId: string): Promise<BotTools | null>
+  mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
 }
