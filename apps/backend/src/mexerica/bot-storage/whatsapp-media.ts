@@ -174,39 +174,63 @@ async function saveOnce(attempt: Attempt): Promise<StoredMediaField | 'retry'> {
  */
 export function whatsappMediaStore(deps: WhatsappMediaDeps) {
   return async (number: WhatsappNumber, event: Received): Promise<void> => {
-    const settings = deps.settings()
-    const bridge = deps.bridge()
-    const media = event.media
-    const kind = KINDS.find((type) => type === media?.type)
+    const wanted = savable(deps, event)
 
-    if (!settings.enabled || !media || !kind || event.fromMe) return
-    if (!bridge || !bridgeUploadsMedia(bridge)) return
+    if (!wanted) return
     const target = await findTranscriptTarget(deps.keys(), number.botId, event.chat, event.id)
     const messageId = target?.messageId
 
     if (!target || !messageId) return
-    const ctx = deps.context(settings)
+    const ctx = deps.context(wanted.settings)
 
     if (!(await mark(messageId, { state: 'saving', since: now(ctx) }, true))) return
-    if (!Number.isSafeInteger(media.bytes) || media.bytes > fileByteLimit(ctx)) {
-      await mark(messageId, { state: 'not_saved' })
+    const stored = fits(wanted.media, ctx)
+      ? await saveWithRetry({
+          deps,
+          ctx,
+          bridge: wanted.bridge,
+          number,
+          event,
+          kind: wanted.kind,
+          contentType: contentTypeOf(wanted.media.mimetype),
+          target: { ...target, messageId },
+        })
+      : NOT_SAVED
 
-      return
-    }
-    const contentType = (media.mimetype.split(';')[0] ?? '').trim().toLowerCase()
-    const attempt = { deps, ctx, bridge, number, event, kind, contentType }
-    let stored: StoredMediaField = { state: 'not_saved' }
-
-    for (let tries = 0; tries < TRIES; tries++) {
-      const outcome = await saveOnce({ ...attempt, target: { ...target, messageId } })
-
-      if (outcome !== 'retry') {
-        stored = outcome
-        break
-      }
-    }
     await mark(messageId, stored)
   }
+}
+
+const NOT_SAVED: StoredMediaField = { state: 'not_saved' }
+
+/** The storage on, a received audio or video, and a bridge that can send it; null otherwise. */
+function savable(deps: WhatsappMediaDeps, event: Received) {
+  const settings = deps.settings()
+  const bridge = deps.bridge()
+  const media = event.media
+  const kind = KINDS.find((type) => type === media?.type)
+
+  if (!settings.enabled || !media || !kind || event.fromMe) return null
+  if (!bridge || !bridgeUploadsMedia(bridge)) return null
+
+  return { settings, bridge, media, kind }
+}
+
+/** Whether the size the bridge announced is one this storage takes. */
+const fits = (media: { bytes: number }, ctx: BotStorageContext) =>
+  Number.isSafeInteger(media.bytes) && media.bytes <= fileByteLimit(ctx)
+
+const contentTypeOf = (mimetype: string) => (mimetype.split(';')[0] ?? '').trim().toLowerCase()
+
+/** One try and, when it may help, one more; then not saved. */
+async function saveWithRetry(attempt: Attempt): Promise<StoredMediaField> {
+  for (let tries = 0; tries < TRIES; tries++) {
+    const outcome = await saveOnce(attempt)
+
+    if (outcome !== 'retry') return outcome
+  }
+
+  return NOT_SAVED
 }
 
 const untrash = (file: StorageFile) =>
