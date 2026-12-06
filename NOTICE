@@ -1351,6 +1351,16 @@ comment notice):
 - packages/design-tokens/README.md
 - packages/design-tokens/package.json
 
+Inherited files modified for Connect your AI on Desktop (the cards, their
+catalog, logos and own OpenCode runtimes are in
+apps/desktop/src/mexerica/connect-ai/ and apps/desktop/electron/mexerica/):
+
+- apps/desktop/src/components/agent/panel/RuntimeSelector.tsx
+- apps/desktop/src/components/agent/panel/SelectorBoxMenu.tsx
+- apps/desktop/src/components/agent/panel/icons.tsx
+- apps/desktop/src/components/channels/BotRuntimeSection.tsx
+- apps/desktop/src/views/settings/RuntimeInstanceCard.tsx
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
