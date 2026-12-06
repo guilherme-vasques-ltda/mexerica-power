@@ -31,8 +31,12 @@ export type MexericaBotStorageSettings = {
    * null to keep them on the server's disk.
    */
   managed: ManagedBucket | null
-  /** What a person may keep in the operator's places when no quota of theirs says otherwise. */
-  freeBytes: number
+  /**
+   * What a person may keep in the operator's places when no quota of theirs says otherwise; null
+   * for no limit. Unset, only the operator's bucket has one: a server's own disk is bounded by
+   * the disk alone, as on a self-hosted server.
+   */
+  freeBytes: number | null
   /** Total bytes kept in the operator's places past which the server warns; null for never. */
   alertBytes: number | null
 }
@@ -79,12 +83,13 @@ const OFF: MexericaBotStorageSettings = {
   s3Endpoints: [],
   encryptionKeyId: 'v1',
   managed: null,
-  freeBytes: 1024 * MiB,
+  freeBytes: null,
   alertBytes: null,
 }
 
 export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
   if (!bool('MEXERICA_BOT_STORAGE', false)) return OFF
+  const managed = managedBucket(true)
 
   return {
     enabled: true,
@@ -102,8 +107,12 @@ export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
       Boolean(optional('MEXERICA_BOT_STORAGE_ENCRYPTION_KEY')),
     s3Endpoints: optionalList('MEXERICA_BOT_STORAGE_S3_ENDPOINTS'),
     encryptionKeyId: optional('MEXERICA_BOT_STORAGE_ENCRYPTION_KEY_ID') ?? 'v1',
-    managed: managedBucket(true),
-    freeBytes: boundedInt('MEXERICA_BOT_STORAGE_FREE_MB', 1024, { min: 0, max: 1_048_576 }) * MiB,
+    managed,
+    freeBytes: optional('MEXERICA_BOT_STORAGE_FREE_MB')
+      ? boundedInt('MEXERICA_BOT_STORAGE_FREE_MB', 1024, { min: 0, max: 1_048_576 }) * MiB
+      : managed
+        ? 1024 * MiB
+        : null,
     alertBytes: optional('MEXERICA_BOT_STORAGE_ALERT_GB')
       ? boundedInt('MEXERICA_BOT_STORAGE_ALERT_GB', 1, { min: 1, max: 1_048_576 }) * GiB
       : null,

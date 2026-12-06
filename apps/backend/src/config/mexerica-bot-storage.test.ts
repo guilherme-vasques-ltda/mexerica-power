@@ -46,7 +46,7 @@ test('bot storage is off and has no folder of its own unless the operator sets o
     s3Endpoints: [],
     encryptionKeyId: 'v1',
     managed: null,
-    freeBytes: 1024 * MiB,
+    freeBytes: null,
     alertBytes: null,
   })
 })
@@ -123,4 +123,22 @@ test('the operator bucket needs the storage on and every part of its address and
     accessKeyId: 'id',
     secretAccessKey: 'segredo',
   })
+})
+
+test('the free room is only a default on the operator bucket; a server disk has no limit', () => {
+  for (const key of keys) delete process.env[key]
+  process.env.MEXERICA_BOT_STORAGE = 'true'
+
+  expect(mexericaBotStorageConfig().freeBytes).toBeNull()
+  process.env.MEXERICA_BOT_STORAGE_MANAGED = 'true'
+  process.env.MEXERICA_BOT_STORAGE_MANAGED_ENDPOINT = 'https://example.r2.test'
+  process.env.MEXERICA_BOT_STORAGE_MANAGED_BUCKET = 'arquivos'
+  process.env.MEXERICA_BOT_STORAGE_MANAGED_REGION = 'auto'
+  process.env.MEXERICA_BOT_STORAGE_MANAGED_ACCESS_KEY_ID = 'id'
+  process.env.MEXERICA_BOT_STORAGE_MANAGED_SECRET_ACCESS_KEY = 'segredo'
+  expect(mexericaBotStorageConfig().freeBytes).toBe(1024 * MiB)
+  process.env.MEXERICA_BOT_STORAGE_FREE_MB = '5'
+  expect(mexericaBotStorageConfig().freeBytes).toBe(5 * MiB)
+  process.env.MEXERICA_BOT_STORAGE_MANAGED = 'false'
+  expect(mexericaBotStorageConfig().freeBytes).toBe(5 * MiB)
 })
