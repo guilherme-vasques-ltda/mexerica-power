@@ -147,9 +147,8 @@ export function useCatalogGrid({
       ]
     : []
   const pending = enabled && isAdmin ? loaded.filter((service) => !connectable(service, caps)) : []
-  const adminCards = isAdmin
-    ? cards.filter((card) => !startable.includes(card)).map(({ id }) => id)
-    : []
+  const adminCards =
+    enabled && isAdmin ? cards.filter((card) => !startable.includes(card)).map(({ id }) => id) : []
   const order = categoryOrder(catalog)
   const placed = new Set<PluginCategoryId | null>(order.map(({ id }) => id))
   const byName = (a: Service, b: Service) => a.name.localeCompare(b.name)
@@ -209,7 +208,7 @@ export function useCatalogGrid({
   const pickPersonal = (provider: PersonalCredentialProvider) => {
     const route = googleRoute(provider)
 
-    if (!route || route.direct.length > 0) return false
+    if (!route || credentials === null || route.direct.length > 0) return false
     if (route.plugin.length > 0) setDetail({ slug: route.slug, name: nameOf(provider), key: false })
     else if (route.service) connect(route.slug, route.service.authState)
 

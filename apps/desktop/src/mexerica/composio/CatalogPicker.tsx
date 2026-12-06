@@ -7,7 +7,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { initialHue } from './catalog-card'
-import { catalogServiceText } from './catalog-text'
+import { authLabel, catalogServiceText } from './catalog-text'
 import { isQueryCatalogCard } from './contract'
 import {
   useCatalogCapabilities,
@@ -125,7 +125,7 @@ export function CatalogPicker({
                   {service.name}
                 </span>
                 <span className="block truncate text-[12px] text-secondary">
-                  {catalogServiceText(service)}
+                  {catalogServiceText(service) || authLabel(service.authState)}
                 </span>
               </span>
               {genericKeys && service.authState === 'needs_setup' ? (

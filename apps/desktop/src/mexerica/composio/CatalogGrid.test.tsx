@@ -272,6 +272,15 @@ test('an administrator gets the collapsed list of services that still need setup
   await view.unmount()
 })
 
+test('an administrator on a server without catalog connections gets no setup list', async () => {
+  caps = { catalog: true, connections: false, mcpQueryProfiles: ['context7'] }
+  role = 'ADMINISTRATOR'
+  const view = await render()
+
+  assert.ok(!(view.container.textContent ?? '').includes('Need setup by an administrator'))
+  await view.unmount()
+})
+
 test('Sentry stays one native card whose detail offers the Mexerica Plugins read path', async () => {
   caps = { catalog: true, connections: true, projectConnectors: true }
   role = 'MEMBER'
