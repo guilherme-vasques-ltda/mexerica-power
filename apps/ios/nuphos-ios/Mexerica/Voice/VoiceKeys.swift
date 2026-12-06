@@ -1,5 +1,23 @@
 import Foundation
 
+/// This sign-in's saved keys as the app knows them. Until they are read, or when the read failed, nothing
+/// says "no key".
+enum VoiceKeysRead {
+    case loading
+    case failed
+    case read([VoiceKey])
+
+    /// The keys read with the offer: a list, or a refusal (4xx) like a server without voice, is an answer; a server
+    /// error (5xx) or a lost connection is a failed read, never "no key".
+    static func after(read: [VoiceKey]?, refusedStatus: Int?) -> VoiceKeysRead {
+        let after = VoiceKey.afterRead(previous: [], read: read, refusedStatus: refusedStatus)
+        return after.offline ? .failed : .read(after.keys)
+    }
+
+    /// The keys once read; nil while loading or after a failed read.
+    var keys: [VoiceKey]? { if case .read(let keys) = self { keys } else { nil } }
+}
+
 /// A saved voice key as the server shows it: never the key, only its last four characters.
 struct VoiceKey: Equatable, Sendable, Identifiable {
     let provider: String

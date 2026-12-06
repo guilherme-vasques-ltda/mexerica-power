@@ -1,5 +1,10 @@
 import Foundation
 
+/// Why the live voice button cannot call now.
+nonisolated enum LiveCallBlocker: Equatable, Sendable {
+    case insecure, off, keysLoading, keysFailed, key
+}
+
 /// The pure parts of the live call settings: what the server answers and the picks saved on this phone.
 /// Nothing here touches audio, the network or the screen.
 nonisolated enum LiveCallModel {
@@ -11,11 +16,26 @@ nonisolated enum LiveCallModel {
     /// Gemini only where the server also announces `geminiTerms`: a server that does not ask for Google's
     /// terms never gets a Gemini call, even one picked before.
     static func providers(offer: VoiceCapabilities?, keys: [VoiceKey]) -> [String] {
-        guard let relay = offer?.relay else { return [] }
-        return relay.providers.filter { provider in
-            supported.contains(provider) && (provider != "google" || relay.geminiTerms != nil)
-                && keys.contains { $0.provider == provider && $0.working }
+        callable(offer).filter { provider in keys.contains { $0.provider == provider && $0.working } }
+    }
+
+    /// What keeps the live voice button from calling, nil when it can call. The button shows wherever voice is on,
+    /// so a tap says what is missing: a plain-HTTP server, a server without the relay, saved keys not read yet
+    /// (never taken as "no key"), or no working OpenAI or Google key.
+    static func blocker(offer: VoiceCapabilities?, keys: VoiceKeysRead) -> LiveCallBlocker? {
+        if offer?.insecureServer == true { return .insecure }
+        if callable(offer).isEmpty { return .off }
+        switch keys {
+        case .loading: return .keysLoading
+        case .failed: return .keysFailed
+        case .read(let keys): return providers(offer: offer, keys: keys).isEmpty ? .key : nil
         }
+    }
+
+    /// The relay's providers this app can call, whatever keys the person has.
+    private static func callable(_ offer: VoiceCapabilities?) -> [String] {
+        guard let relay = offer?.relay else { return [] }
+        return relay.providers.filter { supported.contains($0) && ($0 != "google" || relay.geminiTerms != nil) }
     }
 
     /// Whether this call must have Google's terms accepted before it opens.

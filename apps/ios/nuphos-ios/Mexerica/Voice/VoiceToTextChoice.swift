@@ -1,5 +1,25 @@
 import Foundation
 
+/// Why a chat without a team cannot dictate now.
+enum PersonalDictationHold: Equatable {
+    case insecure, keysLoading, keysFailed, noKey
+}
+
+/// The sign-in, account and team a dictation take started with; its words go only there.
+struct DictationScope: Equatable {
+    let token: String
+    let userID: String?
+    let teamId: String?
+
+    /// Where a take goes when it finishes: the scope it started with, or nil to discard it unsent when the sign-in,
+    /// the account or the team changed while it recorded. A take started without a team never reaches a team's
+    /// dictation, which is billed per team, even when a team is picked meanwhile.
+    static func finish(started: DictationScope?, now: DictationScope?) -> DictationScope? {
+        guard let started, started == now else { return nil }
+        return started
+    }
+}
+
 /// Who turns dictation into text: the server's own dictation, this iPhone alone, or a provider with the
 /// person's key.
 /// Kept free of UI so it is tested alone.
@@ -72,6 +92,27 @@ enum VoiceToTextChoice {
         let heard = Locale.Language(identifier: heard.language.maximalIdentifier)
         let asked = Locale.Language(identifier: asked.language.maximalIdentifier)
         return heard.languageCode == asked.languageCode && heard.script == asked.script
+    }
+
+    /// Why a chat without a team cannot dictate now, nil when it can. The server's own dictation is billed per
+    /// team, so there only the person's own key, or this iPhone, takes the recording: standard dictation, a lost
+    /// pick or no working key holds the microphone. Saved keys not read yet are never taken as "no key".
+    /// `confirmed`: the sign-in's account is known; until then no take is sent (see `route`), so it reads as loading.
+    static func personalHold(offered: VoiceCapabilities?, confirmed: Bool, chosen: String?, keys: VoiceKeysRead) -> PersonalDictationHold? {
+        if offered?.insecureServer == true { return .insecure }
+        guard confirmed else { return .keysLoading }
+        if chosen == device { return nil }
+        switch keys {
+        case .loading: return .keysLoading
+        case .failed: return .keysFailed
+        case .read(let keys): return provider(chosen: chosen, offered: offered, keys: keys) == nil ? .noKey : nil
+        }
+    }
+
+    /// Whether a chat without a team shows the microphone: the server transcribes with the person's own keys,
+    /// or it is on plain HTTP, where a tap says why voice is off.
+    static func personalShown(offered: VoiceCapabilities?) -> Bool {
+        offered?.stt.isEmpty == false || offered?.insecureServer == true
     }
 
     private static func usable(_ offered: VoiceCapabilities, _ keys: [VoiceKey]) -> [String] {
