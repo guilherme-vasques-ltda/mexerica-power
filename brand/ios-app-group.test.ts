@@ -30,3 +30,26 @@ test('the iOS app and its extensions keep shared data only in the Mexerica app g
   )
   assert.ok(groups.get(appGroup)?.includes('nuphos-ios/Services/BotShareSuggestions.swift'))
 })
+
+test('the iOS app and its extensions share the sign-in only in the Mexerica keychain group', () => {
+  const files = ['nuphos-ios', 'NuphosShare', 'NuphosWidgets'].flatMap((target) =>
+    readdirSync(join(ios, target))
+      .filter((name) => /\.(plist|entitlements)$/.test(name))
+      .map((name) => join(ios, target, name)),
+  )
+  const groups = files.flatMap((file) =>
+    [
+      ...readFileSync(file, 'utf8').matchAll(
+        /\$\(AppIdentifierPrefix\)([A-Za-z0-9.-]+\.shared-auth)/g,
+      ),
+    ].map(([, group]) => `${file.slice(ios.length)}: ${group}`),
+  )
+  assert.ok(
+    groups.some((entry) => entry.startsWith('NuphosWidgets/')),
+    JSON.stringify(groups),
+  )
+  assert.deepEqual(
+    groups.filter((entry) => !entry.endsWith(': computer.mexerica.appios.shared-auth')),
+    [],
+  )
+})
