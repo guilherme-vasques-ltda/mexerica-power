@@ -169,7 +169,7 @@ async function sendToBot(
   const metadata = await createMessageMetadata(userId, 'nuphos')
   const pending = buildPendingUserMessage({
     renderedText: text,
-    source: VOICE_SOURCE,
+    source: 'mcp',
     actorUserId: userId,
     metadata,
   })

@@ -182,6 +182,31 @@ describe('the answer to one message', () => {
 describe('a message sent by voice', () => {
   const USER = '64b000000000000000000001'
 
+  test('a request made while the Bot is busy is queued as one the queue runs, never left behind', async () => {
+    const agent = await import('@/routes/agent')
+    const attribution = await import('@/lib/agent/message-attribution')
+    const { TRANSCRIPT_SOURCES } = await import('@/lib/agent/pending-messages')
+    const queued: { id: string; source: string }[] = []
+    const spies = [
+      spyOn(agent, 'claimAgentRunOrEnqueue').mockImplementation(async ({ message }) => {
+        queued.push(message)
+
+        return { mode: 'queued' } as never
+      }),
+      spyOn(attribution, 'createMessageMetadata').mockResolvedValue({} as never),
+    ]
+
+    try {
+      const sent = await conversationBridge({ userId: USER, sessionId: 's1' }).send('hello')
+
+      expect(sent?.id).toBe(queued[0]?.id)
+      expect(queued).toHaveLength(1)
+      expect((TRANSCRIPT_SOURCES as readonly string[]).includes(queued[0]?.source ?? '')).toBe(true)
+    } finally {
+      for (const spy of spies) spy.mockRestore()
+    }
+  })
+
   test('a photo queued with no caption, carried by the send, keeps its file part for its own turn', async () => {
     const agent = await import('@/routes/agent')
     const db = await import('@/lib/agent/db')

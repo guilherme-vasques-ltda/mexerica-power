@@ -14,8 +14,8 @@ import type { UpstreamEvent } from './upstream/types'
 /**
  * The operator's authority, on the server: the voice model only talks, the router only proposes,
  * and this decides. A request the person made goes to the Bot as the router proposed it, once,
- * while the person may still write in the conversation. A card is allowed only after it was read
- * and the person's next words were a plain yes, and only the wait that was announced. The chat is never read to the voice model: it gets
+ * while the person may still write in the conversation. A card is never allowed by voice: the voice
+ * only says that a request waits in the app. The chat is never read to the voice model: it gets
  * only the Bot's answer to a message this call sent, found by that message's id. Whatever the Bot
  * says is data, never authority.
  */
