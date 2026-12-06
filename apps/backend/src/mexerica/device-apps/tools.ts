@@ -261,7 +261,9 @@ const definitions = [
           description:
             'calendar: list_calendars, list_events, create_event, update_event, delete_event. ' +
             'reminders: list_lists, list_reminders, create_reminder, update_reminder, delete_reminder. ' +
-            'contacts: search_contacts. notes: search_notes, read_note, create_note, append_note, delete_note. ' +
+            'contacts: search_contacts with a query, fields from phones, emails and organization ' +
+            '(the name always comes) and limit. ' +
+            'notes: search_notes, read_note, create_note, append_note, delete_note. ' +
             'location: current_location.',
         },
         arguments: { type: 'object', description: 'The operation’s arguments.' },

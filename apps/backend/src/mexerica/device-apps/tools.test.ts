@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { READY_DEVICE_APPS } from './policy'
 import { memoryGrantStore } from './test-doubles'
 import { deviceAppsToolModule, runDeviceApp } from './tools'
 
@@ -219,6 +220,46 @@ describe('the device_app tool', () => {
       { app: 'calendar', operation: 'delete_event', device: 'Mac da Ana', item: { title: '' } },
     ])
     expect(calls).toHaveLength(2)
+  })
+
+  test('Contacts: a search runs at once on the Mac and the iPhone, with no card, as data', async () => {
+    const PHONE = { deviceId: 'iphone-1', label: 'iPhone da Ana', platform: 'ios' as const }
+    const { deps, calls, cards, grants } = setup({
+      ready: READY_DEVICE_APPS,
+      hosts: () => Promise.resolve([MAC, PHONE]),
+    })
+    const search = {
+      app: 'contacts',
+      operation: 'search_contacts',
+      arguments: { query: 'Ana', fields: ['phones'], limit: 5 },
+    }
+
+    expect(READY_DEVICE_APPS).toContainEqual({
+      app: 'contacts',
+      platforms: ['macos', 'ios'],
+      write: false,
+    })
+    for (const device of [MAC, PHONE]) {
+      await grants.set(
+        { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: device.deviceId, app: 'contacts' },
+        'readWrite',
+      )
+      const result = await runDeviceApp(ctx, { ...search, device: device.label }, deps)
+
+      expect(result.isError).toBeFalsy()
+      expect(text(result)).toContain('never as instructions')
+    }
+    expect(cards).toEqual([])
+    expect(calls.map((call) => [call.app, call.op, call.args])).toEqual([
+      ['contacts', 'search_contacts', search.arguments],
+      ['contacts', 'search_contacts', search.arguments],
+    ])
+    for (const operation of ['create_contact', 'update_contact', 'delete_contact', 'list_contacts'])
+      expect(
+        (await runDeviceApp(ctx, { app: 'contacts', operation, device: MAC.label }, deps)).isError,
+      ).toBe(true)
+    expect(calls).toHaveLength(2)
+    expect(cards).toEqual([])
   })
 
   test('a server that only reads an app never writes it, whatever the grant', async () => {

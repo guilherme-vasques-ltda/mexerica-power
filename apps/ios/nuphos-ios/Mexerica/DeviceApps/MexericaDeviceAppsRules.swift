@@ -1,8 +1,10 @@
 // Mexerica: the Calendar and Reminders write rules the iPhone and the Mac share (MEP-194): the
 // person's own released calendar or list only, never a repeating reminder, the version read before a
-// change, whole days for an all-day event and one occurrence of a series. Free of EventKit so they test
-// on their own (tests/MexericaDeviceAppsTests.swift). The iPhone app builds this file with its folder,
-// and the Mac's device-apps helper builds the same file (apps/desktop/local-runtime/mexerica).
+// change, whole days for an all-day event and one occurrence of a series. And the Contacts search they
+// share: a term, never the whole address book, and only the name and the allowlisted fields, a page at
+// a time. Free of EventKit and Contacts so they test on their own (tests/MexericaDeviceAppsTests.swift).
+// The iPhone app builds this file with its folder, and the Mac's device-apps helper builds the same
+// file (apps/desktop/local-runtime/mexerica).
 import Foundation
 
 enum MexericaDeviceAppsRules {
@@ -135,4 +137,66 @@ enum MexericaDeviceAppsRules {
     static func occurrence(id: String, start: Date, among candidates: [(id: String?, start: Date)]) -> Int? {
         candidates.firstIndex { $0.id == id && abs($0.start.timeIntervalSince(start)) < 1 }
     }
+
+    // MARK: Contacts
+
+    /// All a contact search may ask for besides the id and the name. Photos, notes, birthdays and
+    /// addresses are never read.
+    static let contactFields: Set<String> = ["phones", "emails", "organization"]
+    static let defaultLimit = 20
+    static let maxLimit = 100
+    static let maxText = 4000
+
+    /// Contacts are read with full access, or with the limited access iOS gives, where the store holds
+    /// only the contacts the person picked. Any other status, an unknown one too, reads nothing.
+    static func mayReadContacts(_ status: String) -> Bool { status == "authorized" || status == "limited" }
+
+    struct ContactSearch: Equatable {
+        let query: String
+        let fields: Set<String>
+        let limit: Int
+    }
+
+    /// A search by a term, asking only for allowlisted fields and at most `maxLimit` contacts.
+    static func contactSearch(_ args: [String: Any]) throws -> ContactSearch {
+        let query = (args["query"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if query.isEmpty { throw Failure(code: "invalid", message: "query is required") }
+        guard let fields = (args["fields"] ?? [String]()) as? [String], fields.allSatisfy(contactFields.contains)
+        else { throw Failure(code: "invalid", message: "fields names an unknown field") }
+        guard let limit = (args["limit"] ?? defaultLimit) as? Int, (1...maxLimit).contains(limit)
+        else { throw Failure(code: "invalid", message: "limit must be an integer from 1 to \(maxLimit)") }
+        return ContactSearch(query: cut(query), fields: Set(fields), limit: limit)
+    }
+
+    typealias Labelled = (label: String, value: String)
+
+    /// What one contact holds of the allowlisted fields; a field not asked for stays nil, unread.
+    struct Contact {
+        let id: String
+        let name: String
+        let phones: [Labelled]?
+        let emails: [Labelled]?
+        let organization: String?
+    }
+
+    /// The first `limit` contacts found, each with its id, its name and only the fields asked for,
+    /// and whether more were found. A contact is read only when it makes the page.
+    static func contactsPage<Found>(_ found: [Found], _ search: ContactSearch, read: (Found) -> Contact)
+        -> [String: Any]
+    {
+        let labelled = { (items: [Labelled]) in items.map { ["label": cut($0.label), "value": cut($0.value)] } }
+        let contacts = found.prefix(search.limit).map { item -> [String: Any] in
+            let contact = read(item)
+            var out: [String: Any] = ["id": contact.id, "name": cut(contact.name)]
+            if search.fields.contains("phones"), let phones = contact.phones { out["phones"] = labelled(phones) }
+            if search.fields.contains("emails"), let emails = contact.emails { out["emails"] = labelled(emails) }
+            if search.fields.contains("organization"), let organization = contact.organization, !organization.isEmpty {
+                out["organization"] = cut(organization)
+            }
+            return out
+        }
+        return ["contacts": contacts, "truncated": found.count > search.limit]
+    }
+
+    private static func cut(_ text: String) -> String { text.count > maxText ? String(text.prefix(maxText)) : text }
 }

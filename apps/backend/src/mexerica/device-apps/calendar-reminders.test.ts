@@ -201,7 +201,11 @@ const createReminder = () =>
 
 describe('Calendar and Reminders through the Mac', () => {
   test('offered only with the flag on, which stays off by default', () => {
-    expect(READY_DEVICE_APPS.map((offer) => offer.app)).toEqual(['calendar', 'reminders'])
+    expect(READY_DEVICE_APPS.map((offer) => offer.app)).toEqual([
+      'calendar',
+      'reminders',
+      'contacts',
+    ])
     expect(
       deviceAppsToolModule({ enabled: () => false, ready: READY_DEVICE_APPS } as DeviceAppToolDeps)
         .definitions,
