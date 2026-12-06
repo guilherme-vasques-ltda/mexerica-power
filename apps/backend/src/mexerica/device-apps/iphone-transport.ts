@@ -2,20 +2,22 @@
 // call, the app takes it while it is open and answers once, and the tool reads that answer. If
 // nothing comes back in time the bot says so and never pretends to have a current answer. The
 // database keeps only the call's references and state; its arguments and its answer stay in this
-// replica's memory and travel only over pub/sub (bodies.ts). While it waits the tool checks again
-// that the turn, the team and the grant still hold, and an answer that arrives after they stop is
-// thrown away.
+// replica's memory and travel only over pub/sub (bodies.ts), the location's answer sealed to a key
+// of that one call (seal.ts). While it waits the tool checks again that the turn, the team and the
+// grant still hold, and an answer that arrives after they stop is thrown away.
 import { logEvent } from '@/lib/observability'
 
 import { busDeviceAppBodyRelay } from './bodies'
 import { mongoDeviceAppInstallationStore } from './installations'
 import { mongoPendingCallStore } from './pending'
+import { sealFor } from './seal'
 import { ENDED, ENDED_UNSENT, refusal } from './transport'
 import { isWrite, unknownOutcome } from './writes'
 
 import type { DeviceAppBodyRelay, HeldCall } from './bodies'
 import type { DeviceAppInstallationStore } from './installations'
 import type { PendingCallStore, PendingDeviceAppCall, PendingStatus } from './pending'
+import type { CallSeal } from './seal'
 import type {
   DeviceAppCall,
   DeviceAppResult,
@@ -91,6 +93,16 @@ async function answerOf(
   return (await still()) ? result : unknownOutcome(call, ENDED)
 }
 
+/** The location's answer, opened here; one not sealed to this call's key is never used. */
+function opened(seal: CallSeal | null, result: DeviceAppResult): DeviceAppResult {
+  if (!seal || !result.ok) return result
+  const data = seal.open(result.data)
+
+  return data === undefined
+    ? refusal('failed', 'The iPhone’s answer was not sealed for this call, so it was not used.')
+    : { ok: true, data }
+}
+
 /** Whether the tool should check the turn, team and grant again before the last check runs out. */
 const checkDue = (deps: IphoneTransportDeps, doc: PendingDeviceAppCall, checkedUntil: Date) =>
   doc.status !== 'answering' && deps.now().getTime() >= checkedUntil.getTime() - ALIVE_MS / 2
@@ -143,8 +155,17 @@ export function iphoneTransport(overrides: Partial<IphoneTransportDeps> = {}): D
           'unsupported',
           'Mexerica on this iPhone needs an update to change this. Nothing was changed.',
         )
+      const seal = call.app === 'location' ? sealFor(call.id) : null
+
+      if (seal && !install.sealsLocation)
+        return refusal(
+          'unsupported',
+          'Mexerica on this iPhone needs an update to share the location. Nothing was read.',
+        )
       // The body is ready to be asked for before the call can be taken.
-      const held = await deps.bodies.hold(call).catch(() => null)
+      const held = await deps.bodies
+        .hold(seal ? { ...call, seal: seal.key } : call)
+        .catch(() => null)
 
       if (!held)
         return refusal(
@@ -176,7 +197,10 @@ export function iphoneTransport(overrides: Partial<IphoneTransportDeps> = {}): D
           purgeAt: new Date(created.getTime() + PURGE_AFTER_MS),
         })
 
-        return await waitForAnswer(deps, call, held, still, new Date(created.getTime() + ALIVE_MS))
+        return opened(
+          seal,
+          await waitForAnswer(deps, call, held, still, new Date(created.getTime() + ALIVE_MS)),
+        )
       } finally {
         held.release()
       }

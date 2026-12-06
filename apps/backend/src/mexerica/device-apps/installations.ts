@@ -8,10 +8,6 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 
 import { db } from '@/lib/db'
 
-import { DEVICE_APP_OPERATIONS } from './policy'
-
-import type { DeviceAppId } from './types'
-
 export type DeviceAppInstallation = {
   _id: string
   userId: string
@@ -21,6 +17,8 @@ export type DeviceAppInstallation = {
   operations: string[]
   /** The app keeps each write's idempotency key; an install without it is sent no write. */
   writeKeys?: boolean
+  /** The app seals the location's answer to the call's key; an install without it is never asked. */
+  sealsLocation?: boolean
   /** SHA-256 of the install's secret; the secret itself lives only in the iPhone's Keychain. */
   credentialHash: string
   /** When the secret stops working; an install made before it had none gets one on its next call. */
@@ -42,7 +40,7 @@ export type DeviceAppInstallationStore = {
   register: (
     userId: string,
     wanted: { id: string; credential: string | undefined } | undefined,
-    fields: Pick<DeviceAppInstallation, 'label' | 'operations' | 'writeKeys'>,
+    fields: Pick<DeviceAppInstallation, 'label' | 'operations' | 'writeKeys' | 'sealsLocation'>,
     now: Date,
   ) => Promise<RegisteredInstallation | null>
   touch: (userId: string, id: string, now: Date) => Promise<void>
@@ -77,32 +75,6 @@ export type RegisteredInstallation = { install: DeviceAppInstallation; credentia
 
 /** How many installs one person keeps; the next one is refused until one is removed. */
 export const MAX_INSTALLATIONS = 20
-
-/** The apps an iPhone answers in version 1: Notes stays on the Mac. */
-export const IPHONE_APPS: readonly DeviceAppId[] = ['calendar', 'reminders', 'contacts', 'location']
-
-/** The `app.op` pairs an iPhone may announce, in a stable order. */
-export function iphoneOperations(announced: Record<string, unknown>): string[] {
-  return IPHONE_APPS.flatMap((app) => {
-    const ops = announced[app]
-
-    if (!Array.isArray(ops)) return []
-
-    return Object.keys(DEVICE_APP_OPERATIONS[app])
-      .filter((op) => ops.includes(op))
-      .map((op) => `${app}.${op}`)
-  })
-}
-
-/**
- * How an app that keeps each write's idempotency key says so: `writes: ["keyed"]` among its
- * operations, where a server from before the keys reads no app and ignores it.
- */
-export function keepsWriteKeys(announced: Record<string, unknown>): boolean {
-  const writes = announced.writes
-
-  return Array.isArray(writes) && writes.includes('keyed')
-}
 
 /** How long an install's secret works; the open app gets a new one before then. */
 export const CREDENTIAL_TTL_MS = 30 * 86_400_000

@@ -35,12 +35,13 @@ describe('the server announces device apps only when on', () => {
     expect(deviceAppsCapabilities({ enabled: false }, [calendar])).toEqual({})
   })
 
-  test('Calendar and Reminders work end to end with writing, Contacts reading only, on the Mac and the iPhone; Notes on the Mac only', () => {
+  test('Calendar and Reminders work end to end with writing, Contacts reading only, on the Mac and the iPhone; Notes on the Mac only; the location on the iPhone only', () => {
     expect(READY_DEVICE_APPS).toEqual([
       { app: 'calendar', platforms: ['macos', 'ios'], write: true },
       { app: 'reminders', platforms: ['macos', 'ios'], write: true },
       { app: 'contacts', platforms: ['macos', 'ios'], write: false },
       { app: 'notes', platforms: ['macos'], write: true },
+      { app: 'location', platforms: ['ios'], write: false },
     ])
   })
 

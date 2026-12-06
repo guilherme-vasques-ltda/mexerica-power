@@ -75,7 +75,10 @@ final class MexericaDeviceAppsClient {
                 pause = .seconds(2)
                 renewed = false
                 guard let call = Wire.call(data) else { continue }
-                _ = try await Wire.serve(call, run: { await self.runner.run(app: $0.app, op: $0.op, args: $0.args) }) {
+                _ = try await Wire.serve(
+                    call, run: { await self.runner.run(app: $0.app, op: $0.op, args: $0.args) },
+                    seal: { MexericaDeviceAppsSeal.seal($0, key: $1, call: $2) }
+                ) {
                     try await self.answer(person.token, install, call.id, $0)
                 }
             } catch {

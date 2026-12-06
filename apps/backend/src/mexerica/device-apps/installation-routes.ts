@@ -12,6 +12,7 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
+import { iphoneOperations, keepsWriteKeys, sealsLocation } from './announced'
 import {
   allowedNow,
   parseFrame,
@@ -21,12 +22,7 @@ import {
   stillTaken,
   view,
 } from './installation-calls'
-import {
-  credentialInTime,
-  credentialMatches,
-  iphoneOperations,
-  keepsWriteKeys,
-} from './installations'
+import { credentialInTime, credentialMatches } from './installations'
 import { LEASE_MS } from './iphone-transport'
 import { parseDeviceAppResult } from './transport'
 
@@ -98,14 +94,17 @@ export function mountInstallationRoutes(
 
     if (!body.success) throw new AppError(400, 'invalid_request', 'Invalid request')
     const { installationId, credential, label, operations } = body.data
-    const found = await deps
-      .installations()
-      .register(
-        c.get('userId'),
-        installationId ? { id: installationId, credential } : undefined,
-        { label, operations: iphoneOperations(operations), writeKeys: keepsWriteKeys(operations) },
-        deps.now(),
-      )
+    const found = await deps.installations().register(
+      c.get('userId'),
+      installationId ? { id: installationId, credential } : undefined,
+      {
+        label,
+        operations: iphoneOperations(operations),
+        writeKeys: keepsWriteKeys(operations),
+        sealsLocation: sealsLocation(operations),
+      },
+      deps.now(),
+    )
 
     if (!found) throw new AppError(409, 'device_app_installation_limit', 'Remove an iPhone first')
     const { registered, outcome } = await renewedIfDue(deps, found)

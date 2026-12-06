@@ -33,9 +33,10 @@ enum MexericaDeviceAppsWire {
         "location": ["status", "current_location"],
     ]
 
-    /// What the iPhone announces: its operations, and `writes: ["keyed"]` because it keeps each
-    /// write's idempotency key. A server from before the keys reads no app under `writes`.
-    static let announced: [String: [String]] = operations.merging(["writes": ["keyed"]]) { kept, _ in kept }
+    /// What the iPhone announces: its operations, `writes: ["keyed"]` because it keeps each write's
+    /// idempotency key, and `sealed: ["location"]` because it seals the location's answer to the
+    /// call's key. A server from before either reads no app under those names.
+    static let announced: [String: [String]] = operations.merging(["writes": ["keyed"], "sealed": ["location"]]) { kept, _ in kept }
 
     /// True only when the server announces an install protocol this app speaks.
     static func supportsInstallations(_ data: Data) -> Bool {
@@ -122,6 +123,8 @@ enum MexericaDeviceAppsWire {
         let app: String
         let op: String
         let args: [String: Any]
+        /// The server's key for this call, in base64, that its answer is sealed to.
+        var seal: String? = nil
     }
 
     /// The call in a `next` answer; nil for an empty answer or anything else.
@@ -133,7 +136,8 @@ enum MexericaDeviceAppsWire {
               let id = call["id"] as? String, !id.isEmpty, id.count <= 100,
               let app = call["app"] as? String, let op = call["op"] as? String
         else { return nil }
-        return Call(id: id, app: app, op: op, args: call["args"] as? [String: Any] ?? [:])
+        let seal = (call["seal"] as? String).flatMap { $0.isEmpty || $0.count > 100 ? nil : $0 }
+        return Call(id: id, app: app, op: op, args: call["args"] as? [String: Any] ?? [:], seal: seal)
     }
 
     typealias Failure = MexericaDeviceAppsRules.Failure
@@ -161,19 +165,43 @@ enum MexericaDeviceAppsWire {
         }
     }
 
+    /// Seals an answer's data to the call's key, given in base64 with the call's id; nil when it cannot.
+    typealias Sealer = ([String: Any], String, String) -> [String: Any]?
+
+    /// The apps whose answer goes back only sealed: a call for them without a key reads nothing.
+    static let sealedApps: Set<String> = ["location"]
+    static let unsealed = "this server does not seal the location; nothing was read"
+
     /// Runs one call and sends its answer, unless the wait was cancelled (the app went to the
     /// background or the account changed): then nothing runs, or its outcome is never sent.
     /// True when the answer went out.
     static func serve(
         _ call: Call,
         run: (Call) async -> Result<[String: Any], Failure>,
+        seal: Sealer = { _, _, _ in nil },
         answer: (Data) async throws -> Void
     ) async throws -> Bool {
         guard !Task.isCancelled else { return false }
-        let outcome = await run(call)
+        let outcome: Result<[String: Any], Failure>
+        if sealedApps.contains(call.app), call.seal == nil {
+            outcome = .failure(Failure(code: "unsupported", message: unsealed))
+        } else {
+            outcome = sealed(await run(call), call, seal)
+        }
         guard !Task.isCancelled else { return false }
         try await answer(result(call.id, outcome))
         return true
+    }
+
+    /// A keyed call's answer with its data sealed; a failure when sealing does not work.
+    private static func sealed(
+        _ outcome: Result<[String: Any], Failure>, _ call: Call, _ seal: Sealer
+    ) -> Result<[String: Any], Failure> {
+        guard let key = call.seal, case .success(let data) = outcome else { return outcome }
+        guard let box = seal(data, key, call.id) else {
+            return .failure(Failure(code: "failed", message: "the answer could not be sealed"))
+        }
+        return .success(box)
     }
 
     /// The one answer to a call, as the server reads it.

@@ -1,0 +1,82 @@
+// The location's answer, sealed on the iPhone to a key this replica makes for that one call
+// (MEP-194). The iPhone answers through whichever replica it reaches, and the answer comes back
+// over Redis pub/sub (bodies.ts): sealed, the coordinate is readable only in the memory of the
+// replica whose tool asked, and then in the tool's result for the model. X25519, HKDF-SHA256 with
+// the call's id as salt, and AES-256-GCM; the iPhone's side is MexericaDeviceAppsSeal.swift.
+import {
+  createDecipheriv,
+  createPublicKey,
+  diffieHellman,
+  generateKeyPairSync,
+  hkdfSync,
+} from 'node:crypto'
+
+import type { KeyObject } from 'node:crypto'
+
+export const SEAL_INFO = 'mexerica-device-apps-seal-v1'
+const KEY_BYTES = 32
+const NONCE_BYTES = 12
+const TAG_BYTES = 16
+const MAX_BOX_BYTES = 65_536
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
+
+export type CallSeal = {
+  /** The public half, raw and in base64, that goes to the iPhone with the call. */
+  key: string
+  /** The answer's data, or undefined when it is not `{ sealed: { key, box } }` for this call. */
+  open: (data: unknown) => unknown
+}
+
+const bytes = (text: unknown, max: number): Buffer | null =>
+  typeof text === 'string' && text.length <= (max * 4) / 3 + 4 && BASE64.test(text)
+    ? Buffer.from(text, 'base64')
+    : null
+
+function opened(privateKey: KeyObject, callId: string, sealed: Record<string, unknown>): unknown {
+  const theirs = bytes(sealed.key, KEY_BYTES)
+  const box = bytes(sealed.box, MAX_BOX_BYTES)
+
+  if (theirs?.length !== KEY_BYTES || !box || box.length <= NONCE_BYTES + TAG_BYTES)
+    return undefined
+  try {
+    const publicKey = createPublicKey({
+      key: { kty: 'OKP', crv: 'X25519', x: theirs.toString('base64url') },
+      format: 'jwk',
+    })
+    const shared = diffieHellman({ privateKey, publicKey })
+    const key = Buffer.from(hkdfSync('sha256', shared, callId, SEAL_INFO, KEY_BYTES))
+    const decipher = createDecipheriv('aes-256-gcm', key, box.subarray(0, NONCE_BYTES))
+
+    decipher.setAuthTag(box.subarray(box.length - TAG_BYTES))
+    const plain = Buffer.concat([
+      decipher.update(box.subarray(NONCE_BYTES, box.length - TAG_BYTES)),
+      decipher.final(),
+    ])
+
+    return JSON.parse(plain.toString('utf8')) as unknown
+  } catch {
+    return undefined
+  }
+}
+
+/** A key pair for one call; the private half never leaves this object. */
+export function sealFor(
+  callId: string,
+  pair: { privateKey: KeyObject; publicKey: KeyObject } = generateKeyPairSync('x25519'),
+): CallSeal {
+  const { privateKey } = pair
+
+  return {
+    key: Buffer.from(pair.publicKey.export({ format: 'jwk' }).x ?? '', 'base64url').toString(
+      'base64',
+    ),
+    open: (data) => {
+      const sealed =
+        data && typeof data === 'object' ? (data as Record<string, unknown>).sealed : undefined
+
+      return sealed && typeof sealed === 'object'
+        ? opened(privateKey, callId, sealed as Record<string, unknown>)
+        : undefined
+    },
+  }
+}

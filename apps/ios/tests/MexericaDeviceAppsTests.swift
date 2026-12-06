@@ -35,9 +35,11 @@ struct MexericaDeviceAppsTests {
         check(first["platform"] as? String == "ios", "platform ios")
         check(Set(first.keys) == ["label", "platform", "operations"], "only the fields the server takes: \(first.keys)")
         let operations = first["operations"] as? [String: [String]] ?? [:]
-        check(Set(operations.keys) == ["calendar", "reminders", "contacts", "location", "writes"], "no Notes on the iPhone")
+        check(Set(operations.keys) == ["calendar", "reminders", "contacts", "location", "writes", "sealed"], "no Notes on the iPhone")
         check(operations["writes"] == ["keyed"], "writes keep their idempotency key")
         check(Wire.operations["writes"] == nil, "the marker is not an app the iPhone runs")
+        check(operations["sealed"] == ["location"], "the location's answer goes back sealed")
+        check(Wire.operations["sealed"] == nil, "the seal marker is not an app the iPhone runs")
         check(operations["contacts"] == ["status", "search_contacts"], "contacts read only")
         check(operations["location"] == ["status", "current_location"], "one location reading")
         let again = json(try! encoder.encode(Wire.Registration(installationId: "ios_abc", label: "iPhone")))
@@ -137,6 +139,42 @@ struct MexericaDeviceAppsTests {
         }
         let ranDuring = try! await during.value
         check(!ranDuring && log.ran == 1 && log.sent.isEmpty, "cancelled while running: no answer is sent")
+
+        // The location goes back only sealed to the call's key; without one, nothing is read.
+        let keyed = Wire.call(Data(#"{"call":{"t":"call","v":1,"id":"c10","app":"location","op":"current_location","args":{},"seal":"S0VZ"}}"#.utf8))
+        check(keyed?.seal == "S0VZ", "the call's key is read")
+        let longKey = String(repeating: "A", count: 101)
+        check(Wire.call(Data(#"{"call":{"t":"call","v":1,"id":"c10","app":"location","op":"current_location","seal":"\#(longKey)"}}"#.utf8))?.seal == nil, "a key too long is no key")
+        check(Wire.call(Data(#"{"call":{"t":"call","v":1,"id":"c10","app":"location","op":"current_location"}}"#.utf8))?.seal == nil, "a call with no key")
+        let reading: [String: Any] = ["latitude": -23.57, "longitude": -46.69, "accuracyMeters": 1000.0, "at": "2026-12-06T10:00:00-03:00"]
+        func answered(_ call: Wire.Call, _ seal: @escaping Wire.Sealer) async -> (ran: Int, frame: [String: Any], sealedWith: [String]) {
+            var ran = 0
+            var sent = Data()
+            var sealedWith: [String] = []
+            _ = try! await Wire.serve(call, run: { _ in ran += 1; return .success(reading) }, seal: { data, key, id in
+                sealedWith = [key, id]
+                return seal(data, key, id)
+            }) { sent = $0 }
+            return (ran, json(sent), sealedWith)
+        }
+        let unkeyed = await answered(Wire.Call(id: "c11", app: "location", op: "current_location", args: [:]), { _, _, _ in ["sealed": [:]] })
+        check(unkeyed.ran == 0 && unkeyed.sealedWith.isEmpty, "a location call without a key reads nothing")
+        check(unkeyed.frame["ok"] as? Bool == false && (unkeyed.frame["error"] as? [String: Any])?["code"] as? String == "unsupported", "and answers unsupported")
+        check((unkeyed.frame["error"] as? [String: Any])?["message"] as? String == Wire.unsealed, "saying the server does not seal")
+        let status = await answered(Wire.Call(id: "c12", app: "location", op: "status", args: [:]), { _, _, _ in ["sealed": [:]] })
+        check(status.ran == 0, "the location's status is sealed too, so it needs the key")
+        let sealedAnswer = await answered(Wire.Call(id: "c13", app: "location", op: "current_location", args: [:], seal: "S0VZ"), { _, _, _ in ["sealed": ["key": "k", "box": "b"]] })
+        check(sealedAnswer.ran == 1 && sealedAnswer.sealedWith == ["S0VZ", "c13"], "sealed to this call's key and id")
+        check(sealedAnswer.frame["ok"] as? Bool == true && (sealedAnswer.frame["data"] as? [String: Any])?.keys.sorted() == ["sealed"], "only the sealed box goes back")
+        check(!String(decoding: try! JSONSerialization.data(withJSONObject: sealedAnswer.frame), as: UTF8.self).contains("-23.57"), "never the coordinate in the clear")
+        let unsealable = await answered(Wire.Call(id: "c14", app: "location", op: "current_location", args: [:], seal: "S0VZ"), { _, _, _ in nil })
+        check((unsealable.frame["error"] as? [String: Any])?["code"] as? String == "failed", "a box that cannot be made is a failure")
+        check(!String(decoding: try! JSONSerialization.data(withJSONObject: unsealable.frame), as: UTF8.self).contains("-23.57"), "and the reading is not sent")
+        var noSealer: [String: Any] = [:]
+        _ = try! await Wire.serve(Wire.Call(id: "c15", app: "location", op: "current_location", args: [:], seal: "S0VZ"), run: { _ in .success(reading) }) { noSealer = json($0) }
+        check((noSealer["error"] as? [String: Any])?["code"] as? String == "failed", "with no sealer given, nothing is sent in the clear")
+        let notLocation = await answered(Wire.Call(id: "c16", app: "calendar", op: "list_events", args: [:]), { _, _, _ in nil })
+        check(notLocation.ran == 1 && notLocation.sealedWith.isEmpty && notLocation.frame["ok"] as? Bool == true, "notLocation apps answer as before")
 
         // MARK: "This iPhone" and the card
         typealias Model = MexericaDeviceAppsModel
