@@ -22,13 +22,14 @@ export const UPLOAD_DEADLINE_MS = 5 * 60_000
 
 /**
  * What a received audio, video, photo or document carries, from the message alone: nothing is
- * downloaded. Voice notes are audio. A sticker, anything else, or a malformed field is not media
- * for the server; caption, thumbnail and quoted message never leave.
+ * downloaded. Voice notes are audio. A sticker, a view-once media, anything else, or a malformed
+ * field is not media for the server; caption, thumbnail and quoted message never leave.
  */
 export function mediaOf(content: any): IncomingMedia | undefined {
   const found = mediaPartOf(content)
 
-  if (!found) return undefined
+  // A view-once media is shown once on the phone; it is never kept, whatever its flag reads.
+  if (!found || (found.part.viewOnce != null && found.part.viewOnce !== false)) return undefined
   const timed = found.type === 'audio' || found.type === 'video'
   const seconds = timed ? toNumber(found.part.seconds) : 0
   const bytes = toNumber(found.part.fileLength)

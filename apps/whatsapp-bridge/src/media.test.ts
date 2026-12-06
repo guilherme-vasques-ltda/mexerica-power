@@ -285,6 +285,59 @@ describe('media upload', () => {
     expect(JSON.stringify(sockets[0]!.downloads)).not.toContain('contrato.pdf')
   })
 
+  const viewOnce: Array<[string, Record<string, unknown>]> = [
+    ['a photo in viewOnceMessageV2', { viewOnceMessageV2: { message: photo } }],
+    [
+      'a video in viewOnceMessage inside ephemeralMessage',
+      { ephemeralMessage: { message: { viewOnceMessage: { message: video } } } },
+    ],
+    ['an audio flagged viewOnce', { audioMessage: { ...voiceNote.audioMessage, viewOnce: true } }],
+    [
+      'an audio in viewOnceMessageV2Extension',
+      { viewOnceMessageV2Extension: { message: voiceNote } },
+    ],
+    [
+      'a photo with an odd viewOnce flag',
+      { imageMessage: { ...photo.imageMessage, viewOnce: 'yes' } },
+    ],
+    [
+      'a document in viewOnceMessage inside documentWithCaptionMessage',
+      { documentWithCaptionMessage: { message: { viewOnceMessage: { message: document } } } },
+    ],
+    [
+      'a photo under more envelopes than are read',
+      [1, 2, 3, 4, 5].reduce<Record<string, unknown>>(
+        (message) => ({ ephemeralMessage: { message } }),
+        photo,
+      ),
+    ],
+  ]
+
+  test.each(viewOnce)('%s is never announced nor kept', async (_, message) => {
+    const { accounts, open, receive, upload, sockets, events } = harness()
+    const socket = await open()
+
+    accounts.media('bot_1', 1, ['audio', 'video', 'image', 'document'], 130)
+    receive(socket, 'O1', message)
+    expect(events.at(-1)?.[1]).toMatchObject({ id: 'O1', kind: 'other' })
+    expect(events.at(-1)?.[1]).not.toHaveProperty('media')
+    await expect(upload('O1')).rejects.toMatchObject({ code: 'media_gone' })
+    expect(sockets[0]!.downloads).toEqual([])
+  })
+
+  test('the same media without view-once is still announced and kept', async () => {
+    const { accounts, open, receive, upload, events } = harness()
+    const socket = await open()
+
+    accounts.media('bot_1', 1, ['audio', 'video', 'image', 'document'], 131)
+    receive(socket, 'N1', { ephemeralMessage: { message: photo } })
+    receive(socket, 'N2', { imageMessage: { ...photo.imageMessage, viewOnce: false } })
+    expect(events.at(-2)?.[1]).toMatchObject({ id: 'N1', media: { type: 'image' } })
+    expect(events.at(-1)?.[1]).toMatchObject({ id: 'N2', media: { type: 'image' } })
+    expect(await upload('N1')).toEqual({ bytes: 4 })
+    expect(await upload('N2')).toEqual({ bytes: 4 })
+  })
+
   test('an allowed audio is downloaded in memory and PUT once to the signed address', async () => {
     const { accounts, open, receive, upload, puts } = harness()
     const socket = await open()
