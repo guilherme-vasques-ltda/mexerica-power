@@ -11,6 +11,8 @@ import { withVoiceSettings } from './settings-nav'
 import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from './voice-to-text'
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
+import type { SavedKey } from './saved-keys'
+import type { TranscriptionCapabilities, TranscriptionProvider } from './transcription'
 import type { SettingsNavGroup } from '../../views/settings/settingsNav'
 
 export const voiceKey = (userId: string) => ['user', userId, 'mexerica-voice'] as const
@@ -71,37 +73,69 @@ export function useSavedVoiceKeys(userId: string, enabled: boolean) {
 }
 
 /**
- * Settings with Voice listed where the server offers it, while a saved key remains, or while a
- * picked provider does, so the pick can always be changed.
+ * Settings with Voice listed where the server offers voice or transcription, while a saved key
+ * remains, or while a picked provider does, so the pick can always be changed.
  */
 export function useVoiceSettingsNav(groups: SettingsNavGroup[], userId: string) {
   const voice = useVoiceCapabilities(userId)
   const saved = useSavedVoiceKeys(userId, !voice?.keys.length)
+  const transcription = useTranscriptionCapabilities(userId)
 
   return withVoiceSettings(
     groups,
     voice,
-    keysOnlyToRemove(voice, saved.keys).length > 0 ||
+    Boolean(transcription) ||
+      keysOnlyToRemove(voice, saved.keys).length > 0 ||
       (!voice && saved.offline) ||
       pickedVoiceProvider(savedVoiceToText(currentVoiceToTextAccount(userId))),
   )
+}
+
+/** Where one kind of saved key lives: voice keys or the transcription key, the same way. */
+export type KeyVault<P extends string> = {
+  queryKey: (userId: string) => readonly unknown[]
+  list: () => Promise<SavedKey<P>[]>
+  save: (provider: P, key: string) => Promise<SavedKey<P>>
+  test: (provider: P) => Promise<SavedKey<P>>
+  remove: (provider: P) => Promise<void>
+  failed: () => string
+}
+
+export const VOICE_KEY_VAULT: KeyVault<VoiceProvider> = {
+  queryKey: (userId) => [...voiceKey(userId), 'keys'],
+  list: () => window.api.mexericaVoiceKeys(),
+  save: (provider, key) => window.api.mexericaSaveVoiceKey(provider, key),
+  test: (provider) => window.api.mexericaTestVoiceKey(provider),
+  remove: (provider) => window.api.mexericaRemoveVoiceKey(provider),
+  failed: () => t('Could not update the voice key'),
+}
+
+export const TRANSCRIPTION_KEY_VAULT: KeyVault<TranscriptionProvider> = {
+  queryKey: (userId) => [...voiceKey(userId), 'transcription', 'keys'],
+  list: () => window.api.mexericaTranscriptionKeys(),
+  save: (_provider, key) => window.api.mexericaSaveTranscriptionKey(key),
+  test: () => window.api.mexericaTestTranscriptionKey(),
+  remove: () => window.api.mexericaRemoveTranscriptionKey(),
+  failed: () => t('Could not update the transcription key'),
 }
 
 /**
  * A save is already on its way when it gets here: the mutation cache holds only the request, never
  * the key, even when it would pause offline.
  */
-type KeyChange =
-  | { kind: 'save'; provider: VoiceProvider; sent: Promise<VoiceKey> }
-  | { kind: 'test' | 'remove'; provider: VoiceProvider }
+type KeyChange<P extends string> =
+  | { kind: 'save'; provider: P; sent: Promise<SavedKey<P>> }
+  | { kind: 'test' | 'remove'; provider: P }
 
-export function useVoiceKeyChange(userId: string) {
+export function useVoiceKeyChange<P extends string>(userId: string, vault: KeyVault<P>) {
+  const queryKey = vault.queryKey(userId)
+
   return useMutation(
     {
-      mutationFn: async (change: KeyChange) => {
+      mutationFn: async (change: KeyChange<P>) => {
         if (change.kind === 'save') return change.sent
-        if (change.kind === 'test') return window.api.mexericaTestVoiceKey(change.provider)
-        await window.api.mexericaRemoveVoiceKey(change.provider)
+        if (change.kind === 'test') return vault.test(change.provider)
+        await vault.remove(change.provider)
 
         return null
       },
@@ -111,13 +145,13 @@ export function useVoiceKeyChange(userId: string) {
       // outcome next to the key.
       onError: (err, change) => {
         if (change.kind === 'test') return
-        toast.apiError(t('Could not update the voice key'), err, {
+        toast.apiError(vault.failed(), err, {
           fallback: t('Something went wrong'),
         })
       },
       // The confirmed answer shows at once, even if reading the list again fails.
       onSuccess: (key, change) =>
-        queryClient.setQueryData<VoiceKey[]>([...voiceKey(userId), 'keys'], (keys) =>
+        queryClient.setQueryData<SavedKey<P>[]>(queryKey, (keys) =>
           keys === undefined
             ? keys
             : [
@@ -125,8 +159,45 @@ export function useVoiceKeyChange(userId: string) {
                 ...(key ? [key] : []),
               ],
         ),
-      onSettled: () => queryClient.invalidateQueries({ queryKey: [...voiceKey(userId), 'keys'] }),
+      onSettled: () => queryClient.invalidateQueries({ queryKey }),
     },
     queryClient,
   )
+}
+
+/** Null while loading and on a server without transcription: the section is not shown. */
+export function useTranscriptionCapabilities(userId: string): TranscriptionCapabilities | null {
+  return (
+    useQuery(
+      {
+        queryKey: [...voiceKey(userId), 'transcription', 'capabilities'],
+        queryFn: () => window.api.mexericaTranscriptionCapabilities(),
+        staleTime: 5 * 60 * 1000,
+      },
+      queryClient,
+    ).data ?? null
+  )
+}
+
+export function useTranscriptionKeysQuery(userId: string, enabled: boolean) {
+  return useQuery(
+    {
+      queryKey: TRANSCRIPTION_KEY_VAULT.queryKey(userId),
+      queryFn: () => TRANSCRIPTION_KEY_VAULT.list(),
+      enabled,
+    },
+    queryClient,
+  )
+}
+
+/** This month's managed minutes; null where the server offers no managed service. */
+export function useTranscriptionUsage(userId: string, enabled: boolean) {
+  return useQuery(
+    {
+      queryKey: [...voiceKey(userId), 'transcription', 'usage'],
+      queryFn: () => window.api.mexericaTranscriptionUsage(),
+      enabled,
+    },
+    queryClient,
+  ).data
 }

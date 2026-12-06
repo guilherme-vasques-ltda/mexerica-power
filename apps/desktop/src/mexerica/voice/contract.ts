@@ -1,7 +1,14 @@
+import { parseSavedKey, parseSavedKeys } from './saved-keys.ts'
+
+import type { SavedKey } from './saved-keys.ts'
+
 export const VOICE_PROVIDERS = ['openai', 'google', 'xai'] as const
 export type VoiceProvider = (typeof VOICE_PROVIDERS)[number]
 export const VOICE_ENGINES = ['speech', 'realtime'] as const
 export type VoiceEngine = (typeof VOICE_ENGINES)[number]
+
+/** The audio and video transcription routes, beside voice and sharing its key vault. */
+export const TRANSCRIPTION_PATH = '/agent/mexerica-transcription'
 
 /** What the server offers. Null means voice is hidden and dictation stays as it is. */
 export type VoiceCapabilities = {
@@ -88,15 +95,22 @@ export function keysOnlyToRemove(voice: VoiceCapabilities | null, saved: VoiceKe
 }
 
 /**
- * Seeing or removing one's own saved voice keys is an account action: it carries no AI sharing
- * notice, so the server never refuses it for consent. Every other voice route carries it.
+ * Seeing or removing one's own saved voice or transcription keys, or the month's transcription
+ * minutes, is an account action: it carries no AI sharing notice, so the server never refuses it
+ * for consent. Every other voice route carries it.
  */
 export function isVoiceKeyOwnerRequest(method: string, path: string): boolean {
-  if (method === 'GET') return path === '/mexerica-voice/keys'
+  if (method === 'GET')
+    return [
+      '/mexerica-voice/keys',
+      `${TRANSCRIPTION_PATH}/keys`,
+      `${TRANSCRIPTION_PATH}/usage`,
+    ].includes(path)
 
   return (
     method === 'DELETE' &&
-    VOICE_PROVIDERS.some((provider) => path === `/mexerica-voice/keys/${provider}`)
+    (VOICE_PROVIDERS.some((provider) => path === `/mexerica-voice/keys/${provider}`) ||
+      path === `${TRANSCRIPTION_PATH}/keys/mamute`)
   )
 }
 
@@ -227,65 +241,8 @@ export function capabilitiesFromResponse(status: number, text: string): VoiceCap
   return offer
 }
 
-export type VoiceKey = {
-  provider: VoiceProvider
-  last4: string
-  status: 'ok' | 'invalid'
-  checkedAt: string
-}
+export type VoiceKey = SavedKey<VoiceProvider>
 
-const isProvider = (value: unknown): value is VoiceProvider =>
-  VOICE_PROVIDERS.includes(value as VoiceProvider)
+export const parseVoiceKeys = (value: unknown) => parseSavedKeys(value, VOICE_PROVIDERS)
 
-function voiceKey(value: unknown): VoiceKey | null {
-  const entry = value as Partial<Record<keyof VoiceKey, unknown>> | null
-
-  if (
-    !entry ||
-    !isProvider(entry.provider) ||
-    typeof entry.last4 !== 'string' ||
-    entry.last4.length > 4 ||
-    (entry.status !== 'ok' && entry.status !== 'invalid') ||
-    typeof entry.checkedAt !== 'string'
-  ) {
-    return null
-  }
-
-  return {
-    provider: entry.provider,
-    last4: entry.last4,
-    status: entry.status,
-    checkedAt: entry.checkedAt,
-  }
-}
-
-/**
- * The saved keys as the server shows them. A provider this app does not know is left out; a broken
- * entry for one it knows fails the whole list, so a saved key never shows as "no key".
- */
-export function parseVoiceKeys(value: unknown): VoiceKey[] {
-  const keys = (value as { keys?: unknown } | null)?.keys
-
-  // A broken answer is an error, never "no key": the person could replace a key they have.
-  if (!Array.isArray(keys)) throw new Error('Unexpected voice keys answer')
-
-  return keys.flatMap((entry) => {
-    const provider = (entry as { provider?: unknown } | null)?.provider
-
-    if (typeof provider !== 'string' || !provider) throw new Error('Unexpected voice keys answer')
-    if (!isProvider(provider)) return []
-    const key = voiceKey(entry)
-
-    if (!key) throw new Error('Unexpected voice keys answer')
-
-    return [key]
-  })
-}
-
-export function parseVoiceKey(value: unknown): VoiceKey {
-  const key = voiceKey((value as { key?: unknown } | null)?.key)
-
-  if (!key) throw new Error('Unexpected voice key answer')
-
-  return key
-}
+export const parseVoiceKey = (value: unknown) => parseSavedKey(value, VOICE_PROVIDERS)

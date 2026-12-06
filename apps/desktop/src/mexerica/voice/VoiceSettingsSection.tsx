@@ -3,6 +3,7 @@ import { SectionHeader } from '../../views/settings/shared'
 
 import { keysOnlyToRemove } from './contract'
 import { ReadAloudSetting } from './ReadAloudSetting'
+import { TranscriptionSettings } from './TranscriptionSettings'
 import { useSavedVoiceKeys, useVoiceCapabilities, useVoiceKeys } from './use-voice'
 import { SavedVoiceKeys, VoiceKeys } from './VoiceKeys'
 import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from './voice-to-text'
@@ -33,9 +34,13 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
       <div>
         <VoiceToTextSetting userId={userId} voice={null} keys={undefined} />
         {removable}
+        <TranscriptionSettings userId={userId} />
       </div>
     ) : (
-      removable
+      <div>
+        {removable}
+        <TranscriptionSettings userId={userId} />
+      </div>
     )
 
   return (
@@ -72,6 +77,7 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
       )}
       <VoiceKeys userId={userId} providers={voice.keys} />
       {removable}
+      <TranscriptionSettings userId={userId} />
     </div>
   )
 }

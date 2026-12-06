@@ -1,0 +1,99 @@
+import {
+  isVoiceKeyOwnerRequest,
+  readJsonUpTo,
+  readUpTo,
+  VOICE_ANSWER_MAX_BYTES,
+  VOICE_OFFLINE,
+  unknownVoiceFailure,
+  voiceOriginIsSafe,
+} from '../../src/mexerica/voice/contract.ts'
+import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
+import { buildAtlasError } from '../atlas/error.ts'
+import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
+import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
+
+import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
+
+/** An offer read by status, not by body, so a server without it behind any proxy leaves it hidden. */
+export async function readOffer(path: string) {
+  const account = await signedIn()
+  const res = await fetch(`${account.api}${path}`, {
+    headers: {
+      authorization: `Bearer ${account.token}`,
+      [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+      'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
+    },
+    cache: 'no-store',
+    signal: accountSignal(account, 15_000),
+  })
+
+  if (res.status === 403 || res.status === 404) {
+    await res.body?.cancel().catch(() => undefined)
+    stillCurrent(account)
+
+    return { api: account.api, status: res.status, text: '' }
+  }
+  const text = res.ok
+    ? await readUpTo(res, VOICE_ANSWER_MAX_BYTES)
+        .then((bytes) => new TextDecoder().decode(bytes))
+        .catch(() => '')
+    : ''
+
+  stillCurrent(account)
+
+  return { api: account.api, status: res.status, text }
+}
+
+/**
+ * One call to the voice routes: the AI sharing notice this build shows, no redirect, no retry.
+ * Only a known error code reaches the window, never the body. Seeing and removing one's own keys
+ * sends no notice: they need no AI sharing consent.
+ */
+export async function voiceRequest(
+  method: string,
+  path: string,
+  body?: unknown,
+  expectStatus?: number,
+): Promise<unknown> {
+  const account = await signedIn()
+  let res: Response
+
+  if (body !== undefined && !voiceOriginIsSafe(account.api))
+    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+  try {
+    res = await fetch(`${account.api}${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${account.token}`,
+        [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+        ...(isVoiceKeyOwnerRequest(method, path)
+          ? {}
+          : { 'x-nuphos-ai-consent-version': AI_CONSENT_VERSION }),
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      redirect: 'error',
+      cache: 'no-store',
+      signal: accountSignal(account, 60_000),
+    })
+  } catch {
+    stillCurrent(account)
+    throw buildAtlasError('Could not reach the server; try again', VOICE_OFFLINE)
+  }
+  stillCurrent(account)
+  const answer = await readJsonUpTo(res)
+
+  // A proxy page answering 200 is not the server's answer: only the status it promises counts.
+  if (res.ok && expectStatus !== undefined && res.status !== expectStatus)
+    throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
+  if (!res.ok) {
+    const code = (answer as { error?: { code?: unknown } } | null)?.error?.code
+    const known = typeof code === 'string' ? VOICE_ERRORS[code] : undefined
+
+    throw known
+      ? buildAtlasError(known, code as string)
+      : buildAtlasError('Could not reach the server; try again', unknownVoiceFailure(res.status))
+  }
+
+  return answer
+}

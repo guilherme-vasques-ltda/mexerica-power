@@ -10,10 +10,12 @@ import { inputClasses } from '../../views/settings/styles'
 
 import { voiceKeyPageLabel, voiceKeyTestFailed, voiceKeyTested } from './key-test'
 import { VOICE_PROVIDER_INFO, voiceKeyStatusText } from './providers'
-import { useVoiceKeyChange, useVoiceKeysQuery } from './use-voice'
+import { useVoiceKeyChange, useVoiceKeysQuery, VOICE_KEY_VAULT } from './use-voice'
 
 import type { VoiceKey, VoiceProvider } from './contract'
+import type { SavedKey } from './saved-keys'
 import type { VoiceKeyTestResult } from './key-test'
+import type { KeyVault } from './use-voice'
 
 /** One key per provider: saved after the provider accepts it, then only its last four show. */
 export function VoiceKeys({ userId, providers }: { userId: string; providers: VoiceProvider[] }) {
@@ -47,6 +49,12 @@ export function VoiceKeys({ userId, providers }: { userId: string; providers: Vo
             key={provider}
             userId={userId}
             provider={provider}
+            vault={VOICE_KEY_VAULT}
+            name={VOICE_PROVIDER_INFO[provider].name}
+            link={{
+              href: VOICE_PROVIDER_INFO[provider].keysUrl,
+              label: voiceKeyPageLabel(provider),
+            }}
             saved={keys.find((key) => key.provider === provider)}
           />
         ))}
@@ -66,7 +74,7 @@ export function SavedVoiceKeys({
   offline?: boolean
   onRetry?: () => void
 }) {
-  const change = useVoiceKeyChange(userId)
+  const change = useVoiceKeyChange(userId, VOICE_KEY_VAULT)
 
   if (keys.length === 0 && !offline) return null
 
@@ -111,19 +119,25 @@ export function SavedVoiceKeys({
   )
 }
 
-function VoiceKeyRow({
+/** One saved key: paste, save, test and remove; only its last four characters ever show. */
+export function VoiceKeyRow<P extends string>({
   userId,
   provider,
+  vault,
+  name,
+  link,
   saved,
 }: {
   userId: string
-  provider: VoiceProvider
-  saved: VoiceKey | undefined
+  provider: P
+  vault: KeyVault<P>
+  name: string
+  link?: { href: string; label: string }
+  saved: SavedKey<P> | undefined
 }) {
   const [draft, setDraft] = useState('')
   const [tested, setTested] = useState<VoiceKeyTestResult | null>(null)
-  const change = useVoiceKeyChange(userId)
-  const { name, keysUrl } = VOICE_PROVIDER_INFO[provider]
+  const change = useVoiceKeyChange(userId, vault)
   const value = draft.trim()
   const testing = change.isPending && change.variables.kind === 'test'
 
@@ -146,7 +160,7 @@ function VoiceKeyRow({
     change.mutate({
       kind: 'save',
       provider,
-      sent: window.api.mexericaSaveVoiceKey(provider, value),
+      sent: vault.save(provider, value),
     })
   }
 
@@ -210,15 +224,17 @@ function VoiceKeyRow({
           {t('Save')}
         </Button>
       </div>
-      <a
-        href={keysUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex w-fit items-center gap-1.5 text-xs text-secondary hover:text-main hover:underline"
-      >
-        <ExternalLink className="h-3.5 w-3.5" />
-        {voiceKeyPageLabel(provider)}
-      </a>
+      {link && (
+        <a
+          href={link.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex w-fit items-center gap-1.5 text-xs text-secondary hover:text-main hover:underline"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+          {link.label}
+        </a>
+      )}
     </form>
   )
 }
