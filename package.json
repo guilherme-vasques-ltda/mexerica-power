@@ -6,6 +6,9 @@
   "license": "Apache-2.0",
   "author": "Guilherme Vasques Ltda",
   "homepage": "https://github.com/guilherme-vasques-ltda/mexerica-power#readme",
+  "bugs": {
+    "url": "https://github.com/guilherme-vasques-ltda/mexerica-power/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/guilherme-vasques-ltda/mexerica-power.git"
