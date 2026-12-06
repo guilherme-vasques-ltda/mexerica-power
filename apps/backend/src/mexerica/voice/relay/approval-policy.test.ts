@@ -33,6 +33,8 @@ const SENSITIVE: Card[] = [
   ['grep', TITLE, { pattern: 'todo', path: 'src', glob: 'x=/etc/hosts' }],
   ['grep', TITLE, { pattern: 'todo', path: 'src', glob: 'a,~/b' }],
   ['grep', TITLE, { pattern: 'todo', path: 'src', glob: 'k=..' }],
+  ['grep', TITLE, { pattern: 'todo', path: 'src', glob: '｛..｝' }],
+  ['Read', TITLE, { file_path: '｛..｝/a.ts' }],
   ['grep', TITLE, { pattern: 'todo', path: '.git' }],
   ['Read', 'Read /etc/hosts', { file_path: 'src/a.ts' }],
   ['Read', 'Read the secret notes', { file_path: 'src/a.ts' }],
