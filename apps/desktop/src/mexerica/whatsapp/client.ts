@@ -9,6 +9,7 @@ import {
   parseWhatsappNumber,
   TRANSCRIPTION_CONTACTS,
 } from './contract.ts'
+import { parseMessagesPage } from './messages.ts'
 
 import type { ContactsPage, WhatsappContact } from './contacts.ts'
 import type {
@@ -20,6 +21,7 @@ import type {
   WhatsappNumber,
   WhatsappSettings,
 } from './contract.ts'
+import type { MessagesPage } from './messages.ts'
 
 /** A signed-in JSON request to the server; it throws on any refusal or lost connection. */
 export type WhatsappRequest = (method: string, path: string, body?: unknown) => Promise<unknown>
@@ -36,6 +38,8 @@ export type WhatsappOp =
   | { kind: 'setTranscription'; change: TranscriptionChange }
   | { kind: 'contacts'; cursor?: string }
   | { kind: 'markContact'; contactId: string; marked: boolean }
+  | { kind: 'messages'; contactId: string; cursor?: string }
+  | { kind: 'readContact'; contactId: string }
 
 export type TranscriptionChange = {
   audio?: boolean
@@ -54,6 +58,8 @@ type Results = {
   setTranscription: BotTranscription
   contacts: ContactsPage | null
   markContact: WhatsappContact
+  messages: MessagesPage | null
+  readContact: WhatsappContact
 }
 
 export type WhatsappResult<K extends WhatsappOp['kind'] = WhatsappOp['kind']> = Results[K]
@@ -140,14 +146,14 @@ async function transcriptionRoute(
 async function contacts(
   request: WhatsappRequest,
   path: string,
-  op: Extract<WhatsappOp, { kind: 'contacts' | 'markContact' }>,
+  op: Extract<WhatsappOp, { kind: 'contacts' | 'markContact' | 'readContact' }>,
 ): Promise<ContactsPage | WhatsappContact | null> {
-  if (op.kind === 'markContact') {
-    if (!CONTACT_ID.test(op.contactId) || typeof op.marked !== 'boolean')
+  if (op.kind === 'markContact' || op.kind === 'readContact') {
+    if (!CONTACT_ID.test(op.contactId)) throw new Error('Invalid contact change')
+    if (op.kind === 'markContact' && typeof op.marked !== 'boolean')
       throw new Error('Invalid contact change')
-    const contact = parseContact(
-      await request('PATCH', `${path}/${op.contactId}`, { marked: op.marked }),
-    )
+    const change = op.kind === 'markContact' ? { marked: op.marked } : { read: true }
+    const contact = parseContact(await request('PATCH', `${path}/${op.contactId}`, change))
 
     if (!contact) throw new Error('Invalid contact')
 
@@ -159,6 +165,27 @@ async function contacts(
     const query = op.cursor ? `?cursor=${op.cursor}` : ''
 
     return parseContactsPage(await request('GET', `${path}${query}`))
+  } catch (error) {
+    if (status(error) === 404) return null
+    throw error
+  }
+}
+
+/** One page of a conversation, newest first; null when the contact is gone (404). */
+async function messages(
+  request: WhatsappRequest,
+  path: string,
+  op: Extract<WhatsappOp, { kind: 'messages' }>,
+): Promise<MessagesPage | null> {
+  if (!CONTACT_ID.test(op.contactId)) throw new Error('Invalid contact')
+  if (op.cursor !== undefined && !CONTACTS_CURSOR.test(op.cursor)) throw new Error('Invalid page')
+  try {
+    const query = op.cursor ? `?cursor=${op.cursor}` : ''
+
+    return parseMessagesPage(
+      await request('GET', `${path}/${op.contactId}/messages${query}`),
+      CONTACTS_CURSOR,
+    )
   } catch (error) {
     if (status(error) === 404) return null
     throw error
@@ -196,7 +223,10 @@ async function run(
       return transcriptionRoute(request, path('/transcription'), op)
     case 'contacts':
     case 'markContact':
+    case 'readContact':
       return contacts(request, path('/contacts'), op)
+    case 'messages':
+      return messages(request, path('/contacts'), op)
     default:
       throw new Error('Unknown WhatsApp change')
   }
