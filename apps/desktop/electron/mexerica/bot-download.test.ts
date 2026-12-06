@@ -13,7 +13,7 @@ process.env.NUPHOS_CLI_CONFIG = path.join(dir, 'cli.yaml')
 mock.module('../analytics.ts', { namedExports: { captureMain: mock.fn() } })
 
 const { AccountChangedError } = await import('../auth-session.ts')
-const { saveDownload } = await import('./bot-download.ts')
+const { readDownload, saveDownload } = await import('./bot-download.ts')
 
 let sent: (() => void) | undefined
 const server = http.createServer((_req, res) => {
@@ -85,4 +85,32 @@ test('an account that already changed never asks for the bytes', async () => {
     AccountChangedError,
   )
   assert.deepEqual(fs.readdirSync(folder), [])
+})
+
+test('a media read into the app comes whole, and only up to its limit', async () => {
+  const bytes = await readDownload(account().context, `${wholeBase}/ok`, 10)
+
+  assert.equal(new TextDecoder().decode(bytes ?? new Uint8Array()), 'bytes')
+  assert.equal(await readDownload(account().context, `${wholeBase}/ok`, 4), null)
+  const chunked = http.createServer((_req, res) => {
+    res.write('first')
+    res.end('-rest')
+  })
+
+  await new Promise<void>((resolve) => chunked.listen(0, '127.0.0.1', resolve))
+  const at = `http://127.0.0.1:${(chunked.address() as AddressInfo).port}/ok`
+
+  try {
+    assert.equal(await readDownload(account().context, at, 7), null)
+  } finally {
+    chunked.close()
+  }
+})
+
+test('signing out mid-read drops the media bytes', async () => {
+  const { context, change } = account()
+
+  sent = change
+  await assert.rejects(readDownload(context, `${base}/slow`, 100), AccountChangedError)
+  sent = undefined
 })

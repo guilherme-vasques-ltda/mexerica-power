@@ -9,6 +9,7 @@ import {
   parseStorageCapabilities,
 } from './contract.ts'
 import { downloadUrl } from './download-url.ts'
+import { parseMediaRemoval } from './whatsapp-media.ts'
 
 import type {
   BotStorageOp,
@@ -18,6 +19,7 @@ import type {
   StorageCapabilities,
   StorageQuota,
 } from './contract.ts'
+import type { MediaRemoval } from './whatsapp-media.ts'
 
 /** A signed-in JSON request to the server; it throws on any refusal or lost connection. */
 export type StorageRequest = (method: string, path: string, body?: unknown) => Promise<unknown>
@@ -28,7 +30,9 @@ export type BotStorageResult<K extends BotStorageOp['kind']> = K extends 'list' 
     ? SpaceUsage
     : K extends 'deletions'
       ? DeletionRequest[]
-      : null
+      : K extends 'removeWhatsappMedia'
+        ? MediaRemoval
+        : null
 
 /** What the server offers; an old server (404), {} or any failure turns every screen off. */
 export async function readStorageCapabilities(
@@ -69,7 +73,9 @@ export async function runBotStorage<Op extends BotStorageOp>(
         ? parseSpaceUsage(answer)
         : op.kind === 'deletions'
           ? parseDeletions(answer)
-          : null
+          : op.kind === 'removeWhatsappMedia'
+            ? parseMediaRemoval(answer)
+            : null
 
   return parsed as BotStorageResult<Op['kind']>
 }
