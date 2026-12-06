@@ -90,35 +90,40 @@ export async function forgetMigratedFigma(teamId: string, bindingId: ObjectId) {
 /**
  * In a team connection's removal: a moved row takes its binding along, as the older disconnect
  * takes the row, and only who may disconnect that binding removes it (its owner, if private).
+ * A binding reconnected to another account meanwhile stays. Returns whether the row's account
+ * is still held elsewhere, so it must not be revoked.
  */
 export async function removeFigmaOrigin(
   row: ComposioConnection,
   userId: string,
   session: ClientSession,
 ) {
-  if (!isMigratedFigma(row)) return
+  if (!isMigratedFigma(row)) return false
   const team = normalizeId(row.teamId)
   const binding = (await figmaBindings(team, session)).get(row.migratedFrom!.id.toHexString())
 
-  if (!binding) return
-  if (!canEditAccess(binding.access, normalizeId(userId), 'ADMINISTRATOR')) {
+  if (binding && !canEditAccess(binding.access, normalizeId(userId), 'ADMINISTRATOR')) {
     throw new AppError(
       403,
       'binding_private',
       "Only its owner can disconnect another member's private binding",
     )
   }
-  await teamByosBindings().updateOne(
-    { _id: new ObjectId(team) },
-    {
-      $pull: {
-        figmaIntegrations: { id: binding.id, composioAccountId: binding.composioAccountId },
+  if (binding?.composioAccountId === row.composioAccountId) {
+    await teamByosBindings().updateOne(
+      { _id: new ObjectId(team) },
+      {
+        $pull: {
+          figmaIntegrations: { id: binding.id, composioAccountId: binding.composioAccountId },
+        },
+        $set: { updatedAt: new Date() },
       },
-      $set: { updatedAt: new Date() },
-    },
-    { session },
-  )
-  await pullNames([binding.id.toHexString()], session)
+      { session },
+    )
+    await pullNames([binding.id.toHexString()], session)
+  }
+
+  return await accountHeld(team, row.composioAccountId, row._id, session)
 }
 
 /**

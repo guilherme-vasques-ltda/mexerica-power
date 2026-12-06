@@ -263,6 +263,7 @@ export function createTeamConnectionRoutes(deps: {
     const teamId = normalizeId(c.get('teamId'))
     const id = c.req.param('id')
     let accountId: string | undefined
+    let held = false
 
     if (!ObjectId.isValid(id)) throw notFound()
     await withTeamRow(teamId, async (session) => {
@@ -275,20 +276,22 @@ export function createTeamConnectionRoutes(deps: {
       )
 
       if (!row || figmaHidden(row)) return
-      await removeFigmaOrigin(row, c.get('userId'), session)
+      held = await removeFigmaOrigin(row, c.get('userId'), session)
       accountId = row.composioAccountId
-      await queueRevocation(
-        accountId,
-        { teamId: row.teamId, userId: row.authorizedBy ?? '' },
-        'team_removed',
-        session,
-      )
+      if (!held) {
+        await queueRevocation(
+          accountId,
+          { teamId: row.teamId, userId: row.authorizedBy ?? '' },
+          'team_removed',
+          session,
+        )
+      }
       await composioConnections().deleteOne({ _id: row._id }, { session })
       await pullNames([row._id.toHexString()], session)
       await moveTeamNames(row.teamId, row.toolkit, session)
     })
     if (!accountId) throw notFound()
-    await store.revokeQueued([accountId]).catch(() => undefined)
+    if (!held) await store.revokeQueued([accountId]).catch(() => undefined)
 
     return c.body(null, 204)
   })
