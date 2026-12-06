@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica Plugins team connections and share requests (MEP-96). -->
+<resources>
+    <string name="mexerica_team_title">团队连接</string>
+    <string name="mexerica_team_connect">为团队连接</string>
+    <string name="mexerica_team_empty">为整个团队连接一个账号，然后选择谁可以使用。</string>
+    <string name="mexerica_team_stopped">已停止，需要重新连接</string>
+    <string name="mexerica_team_shared">由团队共享</string>
+    <string name="mexerica_team_no_members">还没有成员可以使用</string>
+    <string name="mexerica_team_member_count">可以使用的成员：%1$d</string>
+    <string name="mexerica_team_members">成员</string>
+    <string name="mexerica_team_members_title">谁可以使用 %1$s</string>
+    <string name="mexerica_team_members_body">只有这里选中的成员能通过他们允许的 Bot 使用此连接。</string>
+    <string name="mexerica_team_make_private">设为私人</string>
+    <string name="mexerica_team_make_private_title">将此连接设为私人？</string>
+    <string name="mexerica_team_make_private_body">%1$s 会回到共享它的成员手中。其他成员会立即停止使用。</string>
+    <string name="mexerica_team_remove_title">移除此团队连接？</string>
+    <string name="mexerica_team_remove_body">所有成员会立即失去对 %1$s 的访问权限，该账号也会在服务端断开连接。</string>
+    <string name="mexerica_team_share">与团队共享</string>
+    <string name="mexerica_team_share_title">请求与团队共享？</string>
+    <string name="mexerica_team_share_body">管理员会审核 %1$s。批准后，它会成为团队连接，你允许的 Bot 仍可继续使用。</string>
+    <string name="mexerica_team_share_confirm">请求共享</string>
+    <string name="mexerica_team_share_sent">请求已发送。团队管理员会进行审核。</string>
+    <string name="mexerica_team_requests">共享请求</string>
+    <string name="mexerica_team_requested_by_name">由 %1$s 请求</string>
+    <string name="mexerica_team_review">审阅</string>
+    <string name="mexerica_team_a_member">一位成员</string>
+    <string name="mexerica_team_approve_title">与团队共享？</string>
+    <string name="mexerica_team_requested_by">请求人</string>
+    <string name="mexerica_team_account">账号</string>
+    <string name="mexerica_team_in_the_team">在团队中</string>
+    <string name="mexerica_team_name_number">%1$s · 编号 %2$d</string>
+    <string name="mexerica_team_name_in_team">团队中的名称</string>
+    <string name="mexerica_team_name_blocked">此名称已在团队中使用。请选择其他名称后再批准。</string>
+    <string name="mexerica_team_approve_note">共享后，它会离开所有者的私人连接，只有你允许的成员能使用。</string>
+    <string name="mexerica_team_decline">拒绝</string>
+    <string name="mexerica_team_approve">批准</string>
+    <string name="mexerica_team_error_members">无法保存谁可以使用</string>
+    <string name="mexerica_team_error_remove">无法移除连接</string>
+    <string name="mexerica_team_error_share">无法请求共享</string>
+    <string name="mexerica_team_error_approve">无法批准请求</string>
+    <string name="mexerica_team_error_decline">无法拒绝请求</string>
+    <string name="mexerica_team_error_make_private">无法设为私人</string>
+    <string name="mexerica_team_reason_list_changed">在此期间有人更改了此列表。请重新查看后保存。</string>
+    <string name="mexerica_team_reason_member_unknown">只能允许团队中的人。</string>
+    <string name="mexerica_team_reason_changed">在此期间名称已更改。请重新审核该请求。</string>
+    <string name="mexerica_team_reason_name_unavailable">此名称已在团队中使用。请选择其他名称。</string>
+    <string name="mexerica_team_reason_limit">已达到目录连接的上限。</string>
+    <string name="mexerica_team_reason_forbidden">你已无法在此团队中执行此操作。</string>
+    <string name="mexerica_team_reason_gone">此连接或请求已不存在。</string>
+    <string name="mexerica_team_reason_unavailable">此服务器不支持团队连接。</string>
+    <string name="mexerica_team_reason_make_private_owner">只有从成员自己的账号共享的连接才能设回私人，由该成员或管理员操作。</string>
+</resources>

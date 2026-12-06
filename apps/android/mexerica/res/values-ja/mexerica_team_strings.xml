@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica Plugins team connections and share requests (MEP-96). -->
+<resources>
+    <string name="mexerica_team_title">チームの接続</string>
+    <string name="mexerica_team_connect">チーム用に接続</string>
+    <string name="mexerica_team_empty">チーム全体のアカウントを接続し、使用できるメンバーを選びます。</string>
+    <string name="mexerica_team_stopped">停止中、再接続が必要</string>
+    <string name="mexerica_team_shared">チームで共有</string>
+    <string name="mexerica_team_no_members">まだどのメンバーも使用できません</string>
+    <string name="mexerica_team_member_count">使用できるメンバー: %1$d</string>
+    <string name="mexerica_team_members">メンバー</string>
+    <string name="mexerica_team_members_title">%1$s を使用できるユーザー</string>
+    <string name="mexerica_team_members_body">ここで選んだメンバーだけが、許可した Bot を通じてこの接続を使用します。</string>
+    <string name="mexerica_team_make_private">個人用に戻す</string>
+    <string name="mexerica_team_make_private_title">この接続を個人用に戻しますか？</string>
+    <string name="mexerica_team_make_private_body">%1$s は共有したメンバーに戻ります。ほかのメンバーはすぐに使用できなくなります。</string>
+    <string name="mexerica_team_remove_title">このチームの接続を削除しますか？</string>
+    <string name="mexerica_team_remove_body">すべてのメンバーがすぐに %1$s を使用できなくなり、サービス側でもアカウントの接続が解除されます。</string>
+    <string name="mexerica_team_share">チームと共有</string>
+    <string name="mexerica_team_share_title">チームとの共有を依頼しますか？</string>
+    <string name="mexerica_team_share_body">管理者が %1$s を確認します。承認されるとチームの接続になり、許可した Bot は引き続き使用できます。</string>
+    <string name="mexerica_team_share_confirm">共有を依頼</string>
+    <string name="mexerica_team_share_sent">依頼を送信しました。チームの管理者が確認します。</string>
+    <string name="mexerica_team_requests">共有の依頼</string>
+    <string name="mexerica_team_requested_by_name">%1$s が依頼</string>
+    <string name="mexerica_team_review">確認</string>
+    <string name="mexerica_team_a_member">メンバー</string>
+    <string name="mexerica_team_approve_title">チームと共有しますか？</string>
+    <string name="mexerica_team_requested_by">依頼者</string>
+    <string name="mexerica_team_account">アカウント</string>
+    <string name="mexerica_team_in_the_team">チームでの名前</string>
+    <string name="mexerica_team_name_number">%1$s · 番号 %2$d</string>
+    <string name="mexerica_team_name_in_team">チームでの名前</string>
+    <string name="mexerica_team_name_blocked">この名前はチームですでに使われています。承認するには別の名前を選んでください。</string>
+    <string name="mexerica_team_approve_note">共有すると所有者の個人の接続から外れ、許可したメンバーだけが使用します。</string>
+    <string name="mexerica_team_decline">断る</string>
+    <string name="mexerica_team_approve">承認</string>
+    <string name="mexerica_team_error_members">使用できるメンバーを保存できませんでした</string>
+    <string name="mexerica_team_error_remove">接続を削除できませんでした</string>
+    <string name="mexerica_team_error_share">共有を依頼できませんでした</string>
+    <string name="mexerica_team_error_approve">依頼を承認できませんでした</string>
+    <string name="mexerica_team_error_decline">依頼を却下できませんでした</string>
+    <string name="mexerica_team_error_make_private">個人用に戻せませんでした</string>
+    <string name="mexerica_team_reason_list_changed">その間に誰かがこのリストを変更しました。もう一度確認して保存してください。</string>
+    <string name="mexerica_team_reason_member_unknown">許可できるのはチームのメンバーだけです。</string>
+    <string name="mexerica_team_reason_changed">その間に名前が変更されました。依頼をもう一度確認してください。</string>
+    <string name="mexerica_team_reason_name_unavailable">この名前はチームですでに使われています。別の名前を選んでください。</string>
+    <string name="mexerica_team_reason_limit">カタログ接続の上限に達しました。</string>
+    <string name="mexerica_team_reason_forbidden">このチームではこの操作を行えなくなりました。</string>
+    <string name="mexerica_team_reason_gone">この接続または依頼はもう存在しません。</string>
+    <string name="mexerica_team_reason_unavailable">このサーバーではチームの接続を利用できません。</string>
+    <string name="mexerica_team_reason_make_private_owner">個人用に戻せるのは、メンバー自身のアカウントから共有された接続だけです。そのメンバーか管理者が操作できます。</string>
+</resources>
