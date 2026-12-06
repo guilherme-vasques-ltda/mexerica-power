@@ -100,6 +100,7 @@ export type MexericaWindowApi = {
     listRevision: number,
   ): Promise<TeamConnection | null>
   atlasRemoveTeamConnection(teamId: string, id: string): Promise<void>
+  atlasGithubAppReady(teamId: string): Promise<boolean>
   atlasShareRequests(teamId: string): Promise<ShareRequest[] | null>
   atlasRequestShare(teamId: string, id: string): Promise<void>
   atlasApproveShare(

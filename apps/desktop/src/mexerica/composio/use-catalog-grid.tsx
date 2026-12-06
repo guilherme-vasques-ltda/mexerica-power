@@ -6,6 +6,7 @@ import { searchTerms } from '../../views/cloud/connector-suggestions'
 import { usePersonalCredentials } from '../../views/cloud/use-personal-credentials'
 import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
+import { hiddenNatives, useNativeNotReady } from '../native-readiness'
 
 import { catalogCardState, accountsLines } from './catalog-card'
 import { categoryOf, categoryOrder } from './catalog-categories'
@@ -101,10 +102,11 @@ export function useCatalogGrid({
   } as Record<string, CatalogService | null>
   const [detail, setDetail] = useState<Detail | null>(null)
 
+  const notReady = hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider)))
   const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
   const all = pages.data?.pages.flatMap((page) => page.items) ?? []
   const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl ?? null
-  const loaded = all.filter(({ slug }) => !isQueryCatalogCard(slug) && !nativeKeyOf(slug))
+  const loaded = all.filter(({ slug }) => !isQueryCatalogCard(slug) && !nativeKeyOf(slug, notReady))
   const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
   const cards = caps ? queryCatalogCards.filter(({ id, name }) => matches(`${name} ${id}`)) : []
   const startable = queryCatalogCards.filter(
@@ -116,7 +118,7 @@ export function useCatalogGrid({
     ({ toolkit, serviceName }) =>
       !listed.has(toolkit) &&
       !isQueryCatalogCard(toolkit) &&
-      !nativeKeyOf(toolkit) &&
+      !nativeKeyOf(toolkit, notReady) &&
       matches(`${serviceName} ${toolkit}`),
   )
   const filed = (service: Omit<Service, 'category'>): Service => ({

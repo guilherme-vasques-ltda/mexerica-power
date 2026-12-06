@@ -1068,6 +1068,16 @@ what waits):
 - apps/desktop/src/components/agent/panel/queuedAutoSend.ts
 - apps/desktop/src/components/agent/panel/sendRouting.ts
 - apps/desktop/src/i18n/locales/ (es, fr, id, ja, ko, pt-BR, th, zh-CN, zh-TW)
+
+Modified paths for turning off the Google code-exchange sign-in route unless
+the server turns it on (the decision is in
+apps/backend/src/mexerica/legacy-google-sign-in.ts):
+
+- apps/backend/src/routes/auth.ts
+- apps/backend/src/routes/auth-native.test.ts
+- apps/backend/src/lib/identity/mfa.test.ts
+- apps/desktop/src/views/settings/SettingsSectionBody.tsx
+- apps/desktop/src/i18n/locales/ (es, fr, id, ja, ko, pt-BR, th, zh-CN, zh-TW)
 - apps/ios/Shared/Localizable.xcstrings
 - apps/ios/nuphos-ios/Services/Chat/ChatSession.swift
 - apps/ios/nuphos-ios/Views/Chat/ConversationView.swift

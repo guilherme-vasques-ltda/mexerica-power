@@ -91,6 +91,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ),
     atlasRemoveTeamConnection: (teamId: string, id: string) =>
       ipcRenderer.invoke('atlas:removeTeamConnection', teamId, id),
+    atlasGithubAppReady: (teamId: string) => ipcRenderer.invoke('atlas:githubAppReady', teamId),
     atlasShareRequests: (teamId: string) => ipcRenderer.invoke('atlas:shareRequests', teamId),
     atlasRequestShare: (teamId: string, id: string) =>
       ipcRenderer.invoke('atlas:requestShare', teamId, id),
