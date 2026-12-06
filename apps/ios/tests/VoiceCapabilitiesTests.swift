@@ -32,6 +32,10 @@ enum VoiceCapabilitiesTests {
         check(VoiceKey.onlyToRemove(offer: full.forOrigin(URL(string: "http://api.example.test")!), saved: [savedKey]) == [savedKey],
               "on a plain HTTP server, a saved key can still be removed")
         check(VoiceKey.onlyToRemove(offer: full, saved: [savedKey]).isEmpty, "where keys are managed, they are not listed twice")
+        let mamute = Data(#"{"keys":[{"provider":"mamute","last4":"ABCD","status":"invalid","checkedAt":"2026-12-05T00:00:00.000Z"}]}"#.utf8)
+        check(VoiceKey.parseList(mamute) == [], "the transcription key is not a voice key")
+        check(VoiceKey.parseList(mamute, providers: ["mamute"]) == [VoiceKey(provider: "mamute", last4: "ABCD", working: false, checkedAt: "2026-12-05T00:00:00.000Z")],
+              "the transcription key reads like a voice key")
         let first = VoiceKey.afterRead(previous: [], read: [savedKey], refusedStatus: nil)
         check(first.keys == [savedKey] && !first.offline, "a list is an answer")
         let failed = VoiceKey.afterRead(previous: first.keys, read: nil, refusedStatus: 503)
@@ -44,7 +48,12 @@ enum VoiceCapabilitiesTests {
         check(none.keys.isEmpty && !none.offline, "a server without voice has no keys to show")
         check(VoiceKey.isOwnerRequest(method: "GET", path: "mexerica-voice/keys"), "seeing saved keys carries no AI notice")
         check(VoiceKey.isOwnerRequest(method: "DELETE", path: "mexerica-voice/keys/openai"), "removing a saved key carries no AI notice")
-        for (method, path) in [("PUT", "mexerica-voice/keys/openai"), ("POST", "mexerica-voice/keys/openai/test"),
+        for (method, path) in [("GET", "agent/mexerica-transcription/keys"), ("GET", "agent/mexerica-transcription/usage"),
+                               ("DELETE", "agent/mexerica-transcription/keys/mamute")] {
+            check(VoiceKey.isOwnerRequest(method: method, path: path), "\(method) \(path) carries no AI notice")
+        }
+        for (method, path) in [("PUT", "agent/mexerica-transcription/keys/mamute"), ("POST", "agent/mexerica-transcription/keys/mamute/test"),
+                               ("PUT", "mexerica-voice/keys/openai"), ("POST", "mexerica-voice/keys/openai/test"),
                                ("GET", "mexerica-voice/capabilities"), ("POST", "mexerica-voice/speech"),
                                ("DELETE", "mexerica-voice/keys/elevenlabs")] {
             check(!VoiceKey.isOwnerRequest(method: method, path: path), "\(method) \(path) carries the AI notice")

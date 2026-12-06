@@ -1,28 +1,33 @@
 import SwiftUI
 
-/// Settings -> Voice, listed only when the server offers voice.
+/// Settings -> Voice, listed only when the server offers voice or transcription.
 /// The offer is loaded by `mexericaVoiceOffer()` on the section that holds this link.
 struct VoiceSettingsLink: View {
     @Environment(AuthSession.self) private var session
 
     var body: some View {
         let offer = VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)
+        let transcription = VoiceOffer.shared.transcription(for: session.token)
         if let voice = offer {
             NavigationLink {
                 VoiceSettingsView(voice: voice)
             } label: {
                 Label { Text("Voice") } icon: { Image(systemName: "waveform") }
             }
-        } else if !VoiceKey.onlyToRemove(offer: nil, saved: VoiceOffer.shared.savedKeys(for: session.token)).isEmpty
-                    || VoiceOffer.shared.savedKeysOffline(for: session.token) || VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)) {
+        } else if TranscriptionCapabilities.opensVoiceEntry(
+                    savedVoice: !VoiceKey.onlyToRemove(offer: nil, saved: VoiceOffer.shared.savedKeys(for: session.token)).isEmpty
+                        || VoiceOffer.shared.savedKeysOffline(for: session.token) || VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)),
+                    transcription: transcription, keyToRemove: VoiceOffer.shared.transcriptionKeyToRemove(for: session.token)) {
             NavigationLink {
                 List {
+                    if let transcription { TranscriptionSettingsSection(offer: transcription) }
                     // A provider picked earlier keeps the choice reachable, so the person can go back to
                     // standard dictation even where the server no longer offers voice to text.
                     if VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)) {
                         VoiceToTextPicker(voice: nil, keys: [], account: VoiceToText.account(session.user?.id, token: session.token)).listRowBackground(Theme.surface)
                     }
                     SavedVoiceKeysSection()
+                    SavedTranscriptionKeySection()
                 }
                     .scrollContentBackground(.hidden)
                     .background(Theme.canvas)
@@ -99,6 +104,11 @@ struct VoiceSettingsView: View {
                         .listRowBackground(Theme.surface)
                 }
             }
+
+            if let transcription = VoiceOffer.shared.transcription(for: session.token) {
+                TranscriptionSettingsSection(offer: transcription)
+            }
+            SavedTranscriptionKeySection()
         }
         .scrollContentBackground(.hidden)
         .background(Theme.canvas)
@@ -115,36 +125,12 @@ struct VoiceSettingsView: View {
     private func keySection(_ provider: String, saved: VoiceKey?) -> some View {
         let name = VoiceKey.names[provider] ?? provider
         Section {
-            if let saved {
-                Text(saved.working ? "Key ending in \(saved.last4)" : "Key ending in \(saved.last4) stopped working")
-                    .foregroundStyle(saved.working ? Theme.body : Theme.attention)
-                if let result = tested[provider] {
-                    Text(result.text).foregroundStyle(result.ok ? Theme.success : Theme.attention)
-                }
-                HStack {
-                    Button(testing == provider ? "Testing…" : "Test") { test(provider) }
-                        .disabled(busy)
-                    Spacer()
-                    Button("Remove", role: .destructive) { run(provider) { try await VoiceAPI.removeKey(provider: provider, token: $0); return nil } }
-                        .disabled(busy)
-                }
-                .buttonStyle(.borderless)
-            } else {
-                Text("No key").foregroundStyle(.secondary)
-            }
-            SecureField(saved == nil ? "Paste a key" : "Replace the key", text: Binding(
-                get: { drafts[provider] ?? "" }, set: { drafts[provider] = $0 }))
-                #if os(iOS)
-                .textInputAutocapitalization(.never)
-                #endif
-                .autocorrectionDisabled()
-                .privacySensitive()
-            Button("Save") {
-                let key = (drafts[provider] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                drafts[provider] = nil
-                run(provider) { try await VoiceAPI.saveKey(key, provider: provider, token: $0) }
-            }
-            .disabled(busy || (drafts[provider] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            VoiceKeyRows(
+                saved: saved, tested: tested[provider], testing: testing == provider, busy: busy,
+                draft: Binding(get: { drafts[provider] ?? "" }, set: { drafts[provider] = $0.isEmpty ? nil : $0 }),
+                onTest: { test(provider) },
+                onRemove: { run(provider) { try await VoiceAPI.removeKey(provider: provider, token: $0); return nil } },
+                onSave: { key in run(provider) { try await VoiceAPI.saveKey(key, provider: provider, token: $0) } })
             if let page = VoiceKey.keyPages[provider] {
                 Link(keyPageLabel(provider), destination: page)
             }

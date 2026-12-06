@@ -28,15 +28,15 @@ struct VoiceKey: Equatable, Sendable, Identifiable {
     /// so the server never refuses it for consent. Every other voice route carries it.
     static func isOwnerRequest(method: String, path: String) -> Bool {
         switch method {
-        case "GET": path == "mexerica-voice/keys"
-        case "DELETE": VoiceCapabilities.providers.contains { path == "mexerica-voice/keys/\($0)" }
+        case "GET": ["mexerica-voice/keys", "agent/mexerica-transcription/keys", "agent/mexerica-transcription/usage"].contains(path)
+        case "DELETE": path == "agent/mexerica-transcription/keys/mamute" || VoiceCapabilities.providers.contains { path == "mexerica-voice/keys/\($0)" }
         default: false
         }
     }
 
-    static func parse(_ value: Any?) -> VoiceKey? {
+    static func parse(_ value: Any?, providers: [String] = VoiceCapabilities.providers) -> VoiceKey? {
         guard let entry = value as? [String: Any],
-              let provider = entry["provider"] as? String, VoiceCapabilities.providers.contains(provider),
+              let provider = entry["provider"] as? String, providers.contains(provider),
               let last4 = entry["last4"] as? String, last4.count <= 4,
               let status = entry["status"] as? String, status == "ok" || status == "invalid",
               let checkedAt = entry["checkedAt"] as? String else { return nil }
@@ -45,21 +45,21 @@ struct VoiceKey: Equatable, Sendable, Identifiable {
 
     /// Nil for a broken answer, which is never shown as "no key". A provider this app does not know
     /// is left out; a broken entry for one it knows fails the whole list.
-    static func parseList(_ data: Data) -> [VoiceKey]? {
+    static func parseList(_ data: Data, providers: [String] = VoiceCapabilities.providers) -> [VoiceKey]? {
         let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         guard let entries = root?["keys"] as? [Any] else { return nil }
         var keys: [VoiceKey] = []
         for entry in entries {
             guard let provider = (entry as? [String: Any])?["provider"] as? String, !provider.isEmpty else { return nil }
-            guard VoiceCapabilities.providers.contains(provider) else { continue }
-            guard let key = parse(entry) else { return nil }
+            guard providers.contains(provider) else { continue }
+            guard let key = parse(entry, providers: providers) else { return nil }
             keys.append(key)
         }
         return keys
     }
 
-    static func parseOne(_ data: Data) -> VoiceKey? {
-        parse(((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["key"])
+    static func parseOne(_ data: Data, providers: [String] = VoiceCapabilities.providers) -> VoiceKey? {
+        parse(((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["key"], providers: providers)
     }
 
     /// How each provider is named and where a person gets a key. ElevenLabs fits here as a fourth.
