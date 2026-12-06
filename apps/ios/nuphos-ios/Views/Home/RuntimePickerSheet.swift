@@ -243,7 +243,7 @@ struct SelectorAgentRow: View {
     @ScaledMetric(relativeTo: .footnote) private var detailSize = 13.0
     var body: some View {
         HStack(spacing: 12) {
-            BrandLogo(name: RuntimeInstance.Provider.logo(runtime.provider.rawValue), size: 20).frame(width: 28).foregroundStyle(Theme.heading)
+            RuntimeOrCardLogo(runtime: runtime, size: 20).frame(width: 28).foregroundStyle(Theme.heading)
             VStack(alignment: .leading, spacing: 5) {
                 Text(SelectorBox.agentName(runtime)).font(.system(size: titleSize, weight: .medium)).foregroundStyle(Theme.heading).fixedSize(horizontal: false, vertical: true)
                 ViewThatFits(in: .horizontal) {
@@ -257,7 +257,7 @@ struct SelectorAgentRow: View {
             .accessibilityElement(children: .combine)
     }
     @ViewBuilder private var details: some View {
-        if SelectorBox.agentName(runtime) != runtime.providerName { Text(runtime.providerName).font(.system(size: detailSize)).foregroundStyle(Theme.muted) }
+        if SelectorBox.agentName(runtime) != ConnectAiCards.kindName(runtime) { Text(ConnectAiCards.kindName(runtime)).font(.system(size: detailSize)).foregroundStyle(Theme.muted) }
         if runtime.status != .active {
             Text("Disabled").font(.system(size: detailSize)).foregroundStyle(Theme.muted)
         } else if runtime.local?.online == false {
