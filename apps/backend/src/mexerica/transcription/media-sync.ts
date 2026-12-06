@@ -1,6 +1,6 @@
 // Which received media the bridge may keep for each number: only the kinds its owner turned on,
 // only while the server can send media and the owner has a key to pay with.
-import { allowBridgeMedia } from './bridge-media'
+import { allowBridgeMedia, BRIDGE_MEDIA } from './bridge-media'
 import {
   botChoice,
   botTranscriptionSettings,
@@ -15,7 +15,8 @@ import { enqueueJob } from './jobs'
 import { transcribes, TRANSCRIPTION_MEDIA } from './settings'
 
 import type { BotChoice } from './bot-settings'
-import type { BotTranscriptionSettings, TranscriptionMedia } from './settings'
+import type { BridgeMediaType } from './bridge-media'
+import type { BotTranscriptionSettings } from './settings'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { BridgeClient, BridgeEvents } from '@/mexerica/whatsapp/bridge-client'
 import type { WhatsappNumber } from '@/mexerica/whatsapp/numbers'
@@ -66,8 +67,8 @@ export async function bridgeMediaTypes(
   deps: MediaSyncDeps,
   number: Pick<WhatsappNumber, 'botId' | 'ownerId'>,
   settings?: BotTranscriptionSettings,
-): Promise<TranscriptionMedia[]> {
-  if (deps.storesMedia?.()) return [...TRANSCRIPTION_MEDIA]
+): Promise<BridgeMediaType[]> {
+  if (deps.storesMedia?.()) return [...BRIDGE_MEDIA]
   const server = deps.settings()
 
   if (!server.enabled || server.uploadHosts.length === 0) return []
@@ -104,7 +105,7 @@ export function syncBotMedia(
   bridge: Bridge,
   botId: string,
   options: { generation?: number } = {},
-): Promise<TranscriptionMedia[] | null> {
+): Promise<BridgeMediaType[] | null> {
   return serialized(botId, async () => {
     const number = await deps.numbers.get(botId)
 

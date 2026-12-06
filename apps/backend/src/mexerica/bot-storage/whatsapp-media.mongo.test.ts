@@ -36,6 +36,7 @@ import type { BotStorageRouteDeps } from './routes'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { BridgeEvents } from '@/mexerica/whatsapp/bridge-client'
+import type { BridgeMedia } from '@/mexerica/whatsapp/bridge-wire'
 import type { WhatsappNumber } from '@/mexerica/whatsapp/numbers'
 
 // Needs Mongo; the operator-bucket case also needs an S3-compatible server (see providers/s3.test.ts).
@@ -167,7 +168,7 @@ function bridge(bytes: string, features = [MEDIA_REVISION_FEATURE, MEDIA_STAGED_
   }
 }
 
-async function received(botId = BOT, type = 'audio') {
+async function received(botId = BOT, type = 'audio', extra: Partial<BridgeMedia> = {}) {
   const id = `WA${randomBytes(4).toString('hex')}`
   const event: BridgeEvents['message.received'] = {
     account: botId,
@@ -178,7 +179,7 @@ async function received(botId = BOT, type = 'audio') {
     fromMe: false,
     group: false,
     kind: 'other',
-    media: { type, seconds: 3, bytes: 5, mimetype: `${type}/ogg; codecs=opus` },
+    media: { type, seconds: 3, bytes: 5, mimetype: `${type}/ogg; codecs=opus`, ...extra },
     timestamp: Math.floor(Date.now() / 1000),
   }
 
@@ -188,8 +189,13 @@ async function received(botId = BOT, type = 'audio') {
   return { event, target: target! }
 }
 
-async function store(talk: ReturnType<typeof bridge>, botId = BOT, type = 'audio') {
-  const { event, target } = await received(botId, type)
+async function store(
+  talk: ReturnType<typeof bridge>,
+  botId = BOT,
+  type = 'audio',
+  extra: Partial<BridgeMedia> = {},
+) {
+  const { event, target } = await received(botId, type, extra)
 
   await whatsappMediaStore({
     settings,
@@ -272,6 +278,52 @@ describe.skipIf(!mongoEnabled)('WhatsApp media kept in the bot’s storage', () 
     expect(
       publicFile({ ...file!, origin: { kind: 'whatsapp', messageId: 'm1' } }).whatsapp,
     ).toEqual({ messageId: 'm1' })
+  })
+
+  test('a photo is named by its time, and a document keeps its own valid name', async () => {
+    const photo = await store(bridge('foto!'), BOT, 'image', { seconds: 0, mimetype: 'image/jpeg' })
+    const photoFile = await storageFiles().findOne({ _id: photo.message!.stored!.fileId! })
+
+    expect(photoFile).toMatchObject({
+      folder: 'whatsapp',
+      state: 'ready',
+      contentType: 'image/jpeg',
+    })
+    expect(photoFile!.name).toMatch(/^image \d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}\.jpg$/u)
+
+    const doc = { seconds: 0, mimetype: 'application/pdf', name: 'Contrato final.pdf' }
+    const first = await store(bridge('doc!'), BOT, 'document', doc)
+    const again = await store(bridge('doc!'), BOT, 'document', doc)
+    const names = await storageFiles()
+      .find({ _id: { $in: [first, again].map(({ message }) => message!.stored!.fileId!) } })
+      .map((file) => file.name)
+      .toArray()
+
+    expect(names.toSorted((a, b) => a.localeCompare(b))).toEqual([
+      'Contrato final (2).pdf',
+      'Contrato final.pdf',
+    ])
+  })
+
+  test('a document whose name is not a valid file name is named by its time', async () => {
+    for (const name of ['a:b?.pdf', 'fim.', ' espaço.pdf', '', undefined]) {
+      const { message } = await store(bridge('doc!'), BOT, 'document', {
+        seconds: 0,
+        mimetype: 'application/pdf',
+        ...(name === undefined ? {} : { name }),
+      })
+      const file = await storageFiles().findOne({ _id: message!.stored!.fileId! })
+
+      expect(file!.name).toMatch(/^document \d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}( \(\d+\))?\.pdf$/u)
+    }
+  })
+
+  test('a type the server does not know, like a sticker, is never fetched or kept', async () => {
+    const talk = bridge('x')
+    const { message } = await store(talk, BOT, 'sticker', { mimetype: 'image/webp' })
+
+    expect(talk.calls).toEqual([])
+    expect(message?.stored).toBeUndefined()
   })
 
   test('a place that is not there ends as not saved after one more try; the message stays', async () => {

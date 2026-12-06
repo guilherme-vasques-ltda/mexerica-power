@@ -25,18 +25,23 @@ export type Frame = Request | Response | Event
 
 export type AccountState = 'connecting' | 'open' | 'closed' | 'logged-out'
 
-export type MediaType = 'audio' | 'video'
+export type MediaType = 'audio' | 'video' | 'image' | 'document'
 
-/** What a received audio or video declares; the bytes stay on WhatsApp until the server asks. */
+/** What a received media declares; the bytes stay on WhatsApp until the server asks. */
 export type IncomingMedia = {
   type: MediaType
   seconds: number
   bytes: number
   mimetype: string
+  /** Only on a document: its file name, cleaned, when it has one. */
+  name?: string
 }
 
-/** What this bridge can do beyond protocol 2, announced in the \`hello\` answer. */
-export const FEATURES = ['media.revision', 'media.staged'] as const
+/**
+ * What this bridge can do beyond protocol 2, announced in the \`hello\` answer. \`media.files\`: it
+ * takes \`image\` and \`document\` among the media types, so an older bridge is never sent them.
+ */
+export const FEATURES = ['media.revision', 'media.staged', 'media.files'] as const
 
 export type IncomingMessage = {
   account: string
@@ -50,7 +55,7 @@ export type IncomingMessage = {
   pushName?: string
   kind: 'text' | 'other'
   text?: string
-  /** Only on an audio or video; \`kind\` stays \`other\` so an older server reads it as before. */
+  /** Only on a media; \`kind\` stays \`other\` so an older server reads it as before. */
   media?: IncomingMedia
   timestamp: number
 }

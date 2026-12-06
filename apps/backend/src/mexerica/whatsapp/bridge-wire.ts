@@ -95,7 +95,14 @@ export function dialBridge(url: string): BridgeDial {
   }
 }
 
-export type BridgeMedia = { type: string; seconds: number; bytes: number; mimetype: string }
+export type BridgeMedia = {
+  type: string
+  seconds: number
+  bytes: number
+  mimetype: string
+  /** Only on a document from a newer bridge: its file name, already without path. */
+  name?: string
+}
 
 /** What a bridge announced in its \`hello\`; an older bridge announces nothing. */
 export function featuresOf(value: unknown): ReadonlySet<string> {

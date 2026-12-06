@@ -163,7 +163,7 @@ export class Accounts {
   private readonly pendingClear = new Map<string, number>()
   /** Start, stop and logout of one number run one at a time, in the order they arrived. */
   private readonly queues = new Map<string, Promise<unknown>>()
-  /** The media types the server lets each running number keep for transcription; none by default. */
+  /** The media types the server lets each running number keep; none by default. */
   private readonly mediaTypes = new Map<string, Set<MediaType>>()
   /** The newest choice revision each number's attempt applied. */
   private readonly mediaRevs = new Map<string, { generation: number; rev: number }>()
@@ -388,7 +388,7 @@ export class Accounts {
   }
 
   /**
-   * Downloads one received audio or video into memory and holds it for a short while under a
+   * Downloads one received media into memory and holds it for a short while under a
    * one-time token. Nothing leaves yet: the server checks again that its owner still wants it sent,
    * then calls `media.put`, or `media.drop`.
    */

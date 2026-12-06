@@ -5,7 +5,9 @@ import { createDecipheriv, createHmac, timingSafeEqual } from 'node:crypto'
 
 import { ProtocolError, type IncomingMedia, type MediaType } from './protocol'
 
-export const MEDIA_TYPES: readonly MediaType[] = ['audio', 'video']
+export const MEDIA_TYPES: readonly MediaType[] = ['audio', 'video', 'image', 'document']
+/** The longest document name passed on, in characters. */
+export const MAX_NAME_LENGTH = 200
 /** How long a received media stays reachable for the server's `media.upload`. */
 export const MEDIA_TTL_MS = 15 * 60_000
 /** Media references kept at once across every account; the oldest goes first. */
@@ -19,29 +21,39 @@ export const UPLOAD_MEMORY_BYTES = 256 * 1024 * 1024
 export const UPLOAD_DEADLINE_MS = 5 * 60_000
 
 /**
- * What a received audio or video carries, from the message alone: nothing is downloaded. Voice
- * notes are audio. Anything else, or a malformed field, is not media for the server.
+ * What a received audio, video, photo or document carries, from the message alone: nothing is
+ * downloaded. Voice notes are audio. A sticker, anything else, or a malformed field is not media
+ * for the server; caption, thumbnail and quoted message never leave.
  */
 export function mediaOf(content: any): IncomingMedia | undefined {
-  const audio = content?.audioMessage
-  const video = content?.videoMessage ?? content?.ptvMessage
-  const found = audio
-    ? { type: 'audio' as const, part: audio }
-    : video
-      ? { type: 'video' as const, part: video }
-      : undefined
+  const found = mediaPartOf(content)
 
   if (!found) return undefined
-  const seconds = toNumber(found.part.seconds)
+  const timed = found.type === 'audio' || found.type === 'video'
+  const seconds = timed ? toNumber(found.part.seconds) : 0
   const bytes = toNumber(found.part.fileLength)
   const mimetype = typeof found.part.mimetype === 'string' ? found.part.mimetype.slice(0, 128) : ''
+  const name = found.type === 'document' ? documentName(found.part.fileName) : undefined
 
   return {
     type: found.type,
     seconds: seconds !== undefined && seconds >= 0 ? Math.ceil(seconds) : 0,
     bytes: bytes !== undefined && bytes >= 0 ? bytes : 0,
     mimetype,
+    ...(name ? { name } : {}),
   }
+}
+
+// Control characters, and the marks that reorder text so a name could read as another.
+const UNSAFE = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu
+
+/** A document's name as sent: its last path part, no control characters, at most MAX_NAME_LENGTH. */
+export function documentName(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const base = value.split(/[/\\]/).at(-1) ?? ''
+  const name = Array.from(base.replace(UNSAFE, '').trim()).slice(0, MAX_NAME_LENGTH).join('').trim()
+
+  return name && name !== '.' && name !== '..' ? name : undefined
 }
 
 function toNumber(value: unknown): number | undefined {
@@ -71,7 +83,13 @@ export function mediaTypesOf(value: unknown): Set<MediaType> {
   return types
 }
 
-const PARTS = { audioMessage: 'audio', videoMessage: 'video', ptvMessage: 'video' } as const
+const PARTS = {
+  audioMessage: 'audio',
+  videoMessage: 'video',
+  ptvMessage: 'video',
+  imageMessage: 'image',
+  documentMessage: 'document',
+} as const
 /** The fields WhatsApp needs to fetch and decrypt a media; nothing else is kept. */
 const DOWNLOAD_FIELDS = [
   'url',
@@ -83,7 +101,7 @@ const DOWNLOAD_FIELDS = [
   'mimetype',
 ] as const
 
-/** The audio or video part of a message and the key family that decrypts it. */
+/** The media part of a message and the key family that decrypts it. */
 export function mediaPartOf(
   content: any,
 ): { name: keyof typeof PARTS; type: MediaType; part: any } | undefined {
@@ -97,8 +115,8 @@ export function mediaPartOf(
 }
 
 /**
- * Only what a download needs from a received message: its key and the listed fields of the audio
- * or video part. Caption, thumbnail, quoted message, labels and any other text stay out.
+ * Only what a download needs from a received message: its key and the listed fields of the media
+ * part. Caption, thumbnail, quoted message, labels and any other text stay out.
  */
 export function downloadableOf(message: any, content: any): unknown {
   const key = message?.key ?? {}

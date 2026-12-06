@@ -1,7 +1,8 @@
-// The audio and video a bot's WhatsApp receives, kept in its own space (MEP-180 S7). The bridge
+// The audio, video, photos and documents a bot's WhatsApp receives, kept in its own space (MEP-180 S7). The bridge
 // sends the bytes to the file's own upload ticket, so they reach the space's place, disk, bucket
 // or computer, without a copy on this server. The message records where its media went.
 import {
+  BRIDGE_MEDIA,
   bridgeUploadsMedia,
   fileByteLimit,
   sendBridgeMedia,
@@ -11,6 +12,7 @@ import { findTranscriptTarget } from '@/mexerica/whatsapp/inbox-transcript'
 
 import { botSpace, BotStorageError, createPendingFile, now } from './files'
 import { objectUrl } from './http'
+import { fileName } from './names'
 import { discardUpload } from './quota'
 import { storageFiles } from './store'
 import { signStorageTicket } from './ticket'
@@ -40,10 +42,10 @@ export type WhatsappMediaDeps = {
   address?: (fileId: string) => string
 }
 
-const KINDS = ['audio', 'video'] as const
 /** One more try after a failed one, then the media is not saved. */
 const TRIES = 2
 const EXTENSIONS: Record<string, string> = {
+  'application/pdf': '.pdf',
   'audio/aac': '.aac',
   'audio/amr': '.amr',
   'audio/mp4': '.m4a',
@@ -51,6 +53,11 @@ const EXTENSIONS: Record<string, string> = {
   'audio/ogg': '.ogg',
   'audio/wav': '.wav',
   'audio/webm': '.webm',
+  'image/gif': '.gif',
+  'image/heic': '.heic',
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
   'video/3gpp': '.3gp',
   'video/mp4': '.mp4',
   'video/quicktime': '.mov',
@@ -59,8 +66,14 @@ const EXTENSIONS: Record<string, string> = {
 
 const ticketUrl = (fileId: string) => objectUrl(signStorageTicket(fileId, 'put').ticket)
 
-/** "audio YYYY-MM-DD HH-MM-SS.ogg": the kind and the message's time, nothing of the contact. */
-function mediaName(kind: string, contentType: string, at: Date) {
+/**
+ * A document keeps its own name when it is a valid file name. Anything else is named "image
+ * YYYY-MM-DD HH-MM-SS.jpg": the kind and the message's time, nothing of the contact.
+ */
+function mediaName(kind: string, contentType: string, at: Date, name?: string) {
+  const own = kind === 'document' ? fileName(name) : null
+
+  if (own) return own
   const stamp = at.toISOString().slice(0, 19).replace('T', ' ').replaceAll(':', '-')
 
   return `${kind} ${stamp}${EXTENSIONS[contentType] ?? ''}`
@@ -127,7 +140,7 @@ async function saveOnce(attempt: Attempt): Promise<StoredMediaField | 'retry'> {
 
         file = await createPendingFile(ctx, space, {
           folder: 'whatsapp',
-          name: mediaName(attempt.kind, attempt.contentType, at),
+          name: mediaName(attempt.kind, attempt.contentType, at, event.media?.name),
           size: bytes,
           contentType: attempt.contentType,
           origin: {
@@ -167,7 +180,7 @@ async function saveOnce(attempt: Attempt): Promise<StoredMediaField | 'retry'> {
 }
 
 /**
- * Saves a stored message's audio or video in the bot's `whatsapp/` folder, when the storage is on
+ * Saves a stored message's audio, video, photo or document in the bot's `whatsapp/` folder, when the storage is on
  * and the bridge can send media; an older bridge leaves the message as it was. Only the copy that
  * marks the message first saves it. A media that does not fit, or a place that is not there, ends
  * as not saved, and the message stays whatever happens.
@@ -177,7 +190,7 @@ export function whatsappMediaStore(deps: WhatsappMediaDeps) {
     const settings = deps.settings()
     const bridge = deps.bridge()
     const media = event.media
-    const kind = KINDS.find((type) => type === media?.type)
+    const kind = BRIDGE_MEDIA.find((type) => type === media?.type)
 
     if (!settings.enabled || !media || !kind || event.fromMe) return
     if (!bridge || !bridgeUploadsMedia(bridge)) return
