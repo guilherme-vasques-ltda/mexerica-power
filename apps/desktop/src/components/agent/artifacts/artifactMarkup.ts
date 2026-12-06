@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Small readers and writers for artifact markup and CSS, shared by the
 // inliner. No DOM: they run in the renderer and under node --test alike.
 import type { FetchedAsset } from './artifactExport.ts'
@@ -70,11 +71,14 @@ export function renderAttributes(attributes: Attributes, drop: readonly string[]
     .join('')
 }
 
+const HTML_ENTITIES: Record<string, string> = {
+  '&amp;': '&',
+  '&quot;': '"',
+  '&#39;': "'",
+}
+
 export function decodeEntities(value: string): string {
-  return value
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+  return value.replace(/&(?:amp|quot|#39);/g, (entity) => HTML_ENTITIES[entity] ?? entity)
 }
 
 export function escapeAttribute(value: string): string {

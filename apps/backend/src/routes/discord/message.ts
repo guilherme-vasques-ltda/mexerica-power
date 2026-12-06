@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 
 import type { DiscordAttachment } from './attachments'
@@ -54,7 +55,10 @@ export function discordMessageText(
   botUserId: string,
   joiningThread: boolean,
 ): string {
-  const text = (event.content ?? '').replace(new RegExp(`<@!?${botUserId}>`, 'g'), '').trim()
+  const text = (event.content ?? '')
+    .replaceAll(`<@${botUserId}>`, '')
+    .replaceAll(`<@!${botUserId}>`, '')
+    .trim()
 
   if (text) return text
   if (event.attachments?.length) return 'See the attached file(s).'
