@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { sweepSkillNotices } from '../live-teams'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
+import { ORIGIN_TEAM_DATA } from './origin/registry-data'
 import { escape, sameTeam } from './sign-in-erasure'
 import { eraseAccountStorage, eraseTeamStorage, sweepErasedStorage } from './storage-data'
 
@@ -20,6 +21,7 @@ const PERSONAL = 'A personal record of use, not of the team'
 const PUBLIC_PACK = 'It holds only a public pack id and what its source repository showed'
 
 export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
+  ...ORIGIN_TEAM_DATA,
   {
     collection: 'mexerica_transcription_keys',
     holds: "Each person's sealed transcription keys",
