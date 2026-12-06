@@ -40,8 +40,6 @@ export const DEVICE_APP_OPERATIONS: Record<DeviceAppId, Readonly<Record<string, 
     search_notes: 'read',
     read_note: 'read',
     create_note: 'create',
-    append_note: 'change',
-    delete_note: 'change',
   },
   location: { status: 'read', current_location: 'location' },
 }

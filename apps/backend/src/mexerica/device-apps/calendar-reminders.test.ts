@@ -8,9 +8,9 @@ import { attachRuntimeTunnel } from '@/lib/agent/devices/local-runtime/holder'
 import { createMemoryPresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { UNSUPPORTED_CLOSE_CODE } from '@/lib/agent/devices/local-runtime/socket'
 
-import { contactsBudget } from './contacts-budget'
 import { macTransport } from './mac-transport'
 import { READY_DEVICE_APPS } from './policy'
+import { searchBudget } from './search-budget'
 import { memoryGrantStore } from './test-doubles'
 import { deviceAppsToolModule, runDeviceApp } from './tools'
 import { writeKey } from './writes'
@@ -154,7 +154,7 @@ async function setup(answer: Reply = ok({})) {
       return Promise.resolve(true)
     },
     transport: device.transport,
-    contacts: contactsBudget(),
+    searches: searchBudget(),
   }
 
   for (const app of ['calendar', 'reminders'] as const)
@@ -560,50 +560,17 @@ describe('Notes through the Mac only', () => {
     expect(w.sent[0]?.args.idempotencyKey).not.toBe('mine-1234')
   })
 
-  test('adding to or deleting a note asks a card with its title and last change, sent as read', async () => {
+  test('a note is never changed or deleted: append_note and delete_note are unknown, no card, nothing sent', async () => {
     const w = await notesSetup()
 
     for (const [operation, args] of [
       ['append_note', { id: 'n1', expected: NOTE_READ, text: 'pão' }],
       ['delete_note', { id: 'n1', expected: NOTE_READ }],
-    ] as const)
-      expect(
-        (await runDeviceApp(ctx, { app: 'notes', operation, arguments: args }, w.deps)).isError,
-      ).toBeFalsy()
-
-    expect(w.cards).toEqual(
-      ['append_note', 'delete_note'].map((operation) => ({
-        app: 'notes',
-        operation,
-        device: MAC.label,
-        item: { title: 'Mercado', start: NOTE_READ.modified },
-      })),
-    )
-    expect(w.sent.map((frame) => [frame.v, frame.op, frame.args.expected])).toEqual([
-      [3, 'append_note', NOTE_READ],
-      [3, 'delete_note', NOTE_READ],
-    ])
-    expect(new Set(w.sent.map((frame) => frame.args.idempotencyKey)).size).toBe(2)
-  })
-
-  test('a change that does not name the title and last change it read asks nothing and sends nothing', async () => {
-    const w = await notesSetup()
-
-    for (const expected of [
-      undefined,
-      { modified: NOTE_READ.modified },
-      { title: 'Mercado' },
-      { title: 'Mercado', modified: 'yesterday' },
-      { title: 7, modified: NOTE_READ.modified },
-    ]) {
-      const result = await runDeviceApp(
-        ctx,
-        { app: 'notes', operation: 'delete_note', arguments: { id: 'n1', expected } },
-        w.deps,
-      )
+    ] as const) {
+      const result = await runDeviceApp(ctx, { app: 'notes', operation, arguments: args }, w.deps)
 
       expect(result.isError).toBe(true)
-      expect(text(result)).toContain('expected.title and expected.modified')
+      expect(text(result)).toContain('Unknown operation for notes')
     }
     expect(w.cards).toEqual([])
     expect(w.sent).toEqual([])
@@ -624,15 +591,11 @@ describe('Notes through the Mac only', () => {
     expect(device.sent.map((frame) => frame.v)).toEqual([3, 3])
   })
 
-  test('a Notes change the Mac never answered is unconfirmed and never repeated', async () => {
+  test('a new note the Mac never answered is unconfirmed and never repeated', async () => {
     const w = await notesSetup('silent')
     const result = await runDeviceApp(
       ctx,
-      {
-        app: 'notes',
-        operation: 'append_note',
-        arguments: { id: 'n1', expected: NOTE_READ, text: 'pão' },
-      },
+      { app: 'notes', operation: 'create_note', arguments: { title: 'Mercado', text: 'leite' } },
       w.deps,
     )
 

@@ -54,8 +54,6 @@ export function operationLabel(operation: string): string {
     update_reminder: t('Change or complete a reminder'),
     delete_reminder: t('Delete a reminder'),
     create_note: t('Add a note'),
-    append_note: t('Change a note'),
-    delete_note: t('Delete a note'),
     current_location: t('Read your approximate location once'),
   }
 
@@ -189,10 +187,7 @@ function cardItem(value: unknown): DeviceAppCardView['item'] {
 
 const itemDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
-/**
- * The item a card's change touches, in one line: its title and its date, an event's start or the
- * last change of a note.
- */
+/** The item a removal deletes, in one line: its title and, for an event, when it starts. */
 export function cardItemText(item: DeviceAppCardView['item']): string {
   if (!item) return ''
 

@@ -564,44 +564,6 @@ let notesSource = """
     end tell
   end listfolders
 
-  -- What the helper checks before a change. Anything Notes does not answer stays missing value,
-  -- which counts as not writable; a locked note's HTML is never read.
-  on notestate(noteId)
-    tell application id "com.apple.Notes"
-      set n to note id noteId
-      set locked to missing value
-      set isShared to missing value
-      set attachmentCount to missing value
-      set noteBody to ""
-      try
-        set locked to password protected of n
-      end try
-      try
-        set isShared to shared of n
-      end try
-      try
-        set attachmentCount to count of attachments of n
-      end try
-      if locked is false then set noteBody to body of n
-      return {name of n, modification date of n, my folderstate(container of n), locked, isShared, attachmentCount, noteBody}
-    end tell
-  end notestate
-
-  -- In the same call as the write: the note is still the one the helper checked, with the same
-  -- title, version, folder and HTML, and still not locked, shared or with attachments.
-  on checkunchanged(n, theTitle, theDate, folderId, oldBody)
-    tell application id "com.apple.Notes"
-      set writable to false
-      try
-        set writable to (password protected of n) is false and (shared of n) is false and (count of attachments of n) is 0
-      end try
-      if not writable then error "unsupported" number 7001
-      considering case
-        if (name of n) is not theTitle or (modification date of n) is not theDate or (id of container of n) is not folderId or (body of n) is not oldBody then error "conflict" number 7002
-      end considering
-    end tell
-  end checkunchanged
-
   on createnote(theTitle, theBody, folderId)
     tell application id "com.apple.Notes"
       set f to folder id folderId
@@ -611,27 +573,13 @@ let notesSource = """
       end try
       if isShared is not false then error "shared" number 7003
       set n to make new note at f with properties {name:theTitle, body:theBody}
-      return my noteRecord(n, true)
+      try
+        return my noteRecord(n, true)
+      on error
+        error "created" number 7004
+      end try
     end tell
   end createnote
-
-  on appendnote(noteId, theTitle, theDate, folderId, oldBody, newBody)
-    tell application id "com.apple.Notes"
-      set n to note id noteId
-      my checkunchanged(n, theTitle, theDate, folderId, oldBody)
-      set body of n to newBody
-      return my noteRecord(n, true)
-    end tell
-  end appendnote
-
-  on deletenote(noteId, theTitle, theDate, folderId, oldBody)
-    tell application id "com.apple.Notes"
-      set n to note id noteId
-      my checkunchanged(n, theTitle, theDate, folderId, oldBody)
-      delete n
-    end tell
-    return true
-  end deletenote
   """
 
 let notesScript: NSAppleScript? = NSAppleScript(source: notesSource)
@@ -641,7 +589,6 @@ func descriptor(_ value: Any) -> NSAppleEventDescriptor {
   case let value as String: return NSAppleEventDescriptor(string: value)
   case let value as Int: return NSAppleEventDescriptor(int32: Int32(clamping: value))
   case let value as Bool: return NSAppleEventDescriptor(boolean: value)
-  case let value as Date: return NSAppleEventDescriptor(date: value)
   default: return NSAppleEventDescriptor.null()
   }
 }
@@ -662,9 +609,8 @@ func runNotes(_ handler: String, _ params: [Any], write: Bool = false) throws ->
   let result = script.executeAppleEvent(event, error: &error)
   if let error {
     switch error[NSAppleScript.errorNumber] as? Int ?? 0 {
-    case 7001: throw fail("unsupported", Rules.notPlainNote)
-    case 7002: throw fail("conflict", Rules.changedSinceRead)
     case 7003: throw fail("unsupported", Rules.sharedFolder)
+    case 7004: throw fail("unconfirmed", "the note was created, but reading it back failed; search for it before making it again")
     case -1743, -1744: throw fail("not_authorized", "macOS has not given this app access to Notes")
     case -1728, -1719: throw fail("not_found", "no such note or folder")
     case _ where write: throw fail("unconfirmed", "whether this change was saved could not be confirmed")
@@ -684,12 +630,6 @@ func flag(_ value: NSAppleEventDescriptor?) -> Bool? {
   guard let value, [DescType(typeTrue), DescType(typeFalse), DescType(typeBoolean)].contains(value.descriptorType)
   else { return nil }
   return value.booleanValue
-}
-
-/// A whole number Notes answered; nil for missing value or anything else.
-func number(_ value: NSAppleEventDescriptor?) -> Int? {
-  guard let value, value.descriptorType == DescType(typeSInt32) else { return nil }
-  return Int(value.int32Value)
 }
 
 func noteJSON(_ record: NSAppleEventDescriptor, text: Bool, snippetOf query: String? = nil) -> [String: Any] {
@@ -727,15 +667,6 @@ func noteFolder(_ record: NSAppleEventDescriptor?) throws -> NoteFolder {
     title: item(record, 4)?.stringValue ?? "")
 }
 
-func noteState(_ record: NSAppleEventDescriptor) throws -> Rules.NoteState {
-  guard let modified = item(record, 2)?.dateValue else { throw fail("failed", "Notes could not do this") }
-  let folder = try noteFolder(item(record, 3))
-  return Rules.NoteState(
-    title: item(record, 1)?.stringValue ?? "", modified: modified, folderId: folder.id,
-    folderIsDefault: folder.isDefault, folderShared: folder.shared, locked: flag(item(record, 4)),
-    shared: flag(item(record, 5)), attachments: number(item(record, 6)), body: item(record, 7)?.stringValue ?? "")
-}
-
 /// The folders a note may go to, for Desktop's own screen only: never a bot's call, never a prompt,
 /// and Notes is not started for it. With Notes closed or without access the list is empty, with
 /// what macOS says. A shared folder is never offered.
@@ -751,7 +682,7 @@ func noteFolders() throws -> [String: Any] {
 
 func notesOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   if op == "list_destinations" { return try noteFolders() }
-  let known = ["search_notes", "read_note", "create_note", "append_note", "delete_note"]
+  let known = ["search_notes", "read_note", "create_note"]
   guard known.contains(op) else { throw fail("unsupported", "unknown operation") }
   try launchNotes()
   // Asking here would raise the system prompt on a bot's call.
@@ -760,7 +691,7 @@ func notesOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   }
   switch op {
   case "search_notes":
-    let query = string(args, "query") ?? ""
+    let query = try Rules.searchTerm(args)
     let limit = limitOf(args)
     let result = try runNotes("searchnotes", [query, string(args, "folderId") ?? "", limit])
     let total = Int(item(result, 1)?.int32Value ?? 0)
@@ -779,16 +710,7 @@ func notesOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
     let body = Rules.newNoteBody(title: title, text: string(args, "text") ?? "")
     return ["note": noteJSON(try runNotes("createnote", [title, body, folder.id], write: true), text: true)]
   default:
-    let id = string(args, "id") ?? ""
-    let note = try noteState(runNotes("notestate", [id]))
-    try Rules.checkNoteChange(note, expected: object(args, "expected"), released: released(args))
-    let checked: [Any] = [id, note.title, note.modified, note.folderId, note.body]
-    if op == "delete_note" {
-      _ = try runNotes("deletenote", checked, write: true)
-      return ["deleted": true]
-    }
-    let body = note.body + Rules.noteHTML(string(args, "text") ?? "")
-    return ["note": noteJSON(try runNotes("appendnote", checked + [body], write: true), text: true)]
+    throw fail("unsupported", "unknown operation")
   }
 }
 

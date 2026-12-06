@@ -9,8 +9,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
 
 import { approveDeviceAppCall, DEVICE_APP_TOOL } from './approval'
-import { namedItem } from './cards'
-import { contactsBudget } from './contacts-budget'
+import { removedItem } from './cards'
 import { deviceAppDefinitions } from './definition'
 import { deviceAppHosts } from './devices'
 import { mongoDeviceAppGrantStore } from './grants'
@@ -18,15 +17,16 @@ import { iphoneTransport } from './iphone-transport'
 import { authorizedTurn } from './live-turn'
 import { macTransport } from './mac-transport'
 import { decideAccess, operationKind, READY_DEVICE_APPS } from './policy'
+import { searchBudget } from './search-budget'
 import { platformTransport } from './transport'
 import { withWriteKey } from './writes'
 
 import type { DeviceAppCard } from './approval'
-import type { ContactsBudget } from './contacts-budget'
 import type { DeviceAppHost } from './devices'
 import type { DeviceAppGrantStore } from './grants'
 import type { LiveTurn } from './live-turn'
 import type { OperationKind } from './policy'
+import type { SearchBudget } from './search-budget'
 import type { DeviceAppsTransport } from './transport'
 import type { DeviceAppOffer } from './types'
 import type {
@@ -50,11 +50,11 @@ export type DeviceAppToolDeps = {
     card: DeviceAppCard,
   ) => Promise<boolean>
   transport: DeviceAppsTransport
-  /** How many contacts each turn may still read. */
-  contacts: ContactsBudget
+  /** How many contacts or notes each turn may still find. */
+  searches: SearchBudget
 }
 
-const processContacts = contactsBudget()
+const processSearches = searchBudget()
 
 const defaults = (): DeviceAppToolDeps => ({
   enabled: () => config.mexericaDeviceApps.enabled,
@@ -65,7 +65,7 @@ const defaults = (): DeviceAppToolDeps => ({
   member: async (ctx) => Boolean(await getTeamMembership(ctx.userId, ctx.teamId)),
   approve: (ctx, target, card) => approveDeviceAppCall(ctx, target, card),
   transport: platformTransport({ macos: macTransport(), ios: iphoneTransport() }),
-  contacts: processContacts,
+  searches: processSearches,
 })
 
 const ALLOW_HINT =
@@ -142,12 +142,10 @@ async function cardRefusal(
   },
 ): Promise<string | null> {
   const { offer, operation, kind, host, key, args } = call
-  const item = namedItem(operation, args)
+  const item = removedItem(operation, args)
 
   if (item === null)
-    return operation.endsWith('_note')
-      ? 'To change or delete a note, pass expected.title and expected.modified as you read them, so the person sees which note. Nothing was changed.'
-      : 'To delete, pass expected.title as you read it, so the person sees what goes. Nothing was changed.'
+    return 'To delete, pass expected.title as you read it, so the person sees what goes. Nothing was changed.'
   const card = { app: offer.app, operation, device: host.label, ...(item ? { item } : {}) }
 
   if (!(await deps.approve(ctx, { deviceId: host.deviceId }, card)))
@@ -234,10 +232,7 @@ export async function runDeviceApp(
       },
       stillValid,
     )
-  const result =
-    operation === 'search_contacts'
-      ? await deps.contacts.search(`${ctx.sessionId}/${turn.turnKey}`, args, send)
-      : await send(args)
+  const result = await deps.searches.send(`${ctx.sessionId}/${turn.turnKey}`, operation, args, send)
 
   logEvent('info', 'mexerica.device_app.call', {
     session_id: ctx.sessionId,

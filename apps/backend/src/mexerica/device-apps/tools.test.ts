@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import { namedItem, shownTitle } from './cards'
-import { CONTACTS_PER_TURN, contactsBudget } from './contacts-budget'
+import { removedItem, shownTitle } from './cards'
 import { READY_DEVICE_APPS } from './policy'
+import { CONTACTS_PER_TURN, NOTES_PER_TURN, searchBudget } from './search-budget'
 import { memoryGrantStore } from './test-doubles'
 import { deviceAppsToolModule, runDeviceApp } from './tools'
 
@@ -74,7 +74,7 @@ function setup(over: Partial<DeviceAppToolDeps> = {}, approve = true) {
         return Promise.resolve({ ok: true, data: { events: [] } })
       },
     },
-    contacts: contactsBudget(),
+    searches: searchBudget(),
     ...over,
   }
 
@@ -323,6 +323,51 @@ describe('the device_app tool', () => {
     expect(calls.slice(9).map((call) => call.args.limit)).toEqual([100, 100])
   })
 
+  test('Notes: one turn finds at most 100 notes, counted apart from contacts', async () => {
+    const { deps, calls, grants } = setup({
+      ready: [
+        { app: 'contacts', platforms: ['macos'], write: false },
+        { app: 'notes', platforms: ['macos'], write: true },
+      ],
+      transport: {
+        call: (_target, call) => {
+          calls.push(call)
+          const list = found(call.args.limit)
+
+          return Promise.resolve({
+            ok: true,
+            data: call.app === 'notes' ? { notes: list } : { contacts: list },
+          })
+        },
+      },
+    })
+    const run = (app: string, operation: string, args: Record<string, unknown>) =>
+      runDeviceApp(ctx, { app, operation, arguments: args }, deps)
+
+    for (const app of ['contacts', 'notes'] as const)
+      await grants.set(
+        { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: MAC.deviceId, app },
+        'read',
+      )
+    expect(NOTES_PER_TURN).toBe(100)
+    for (const limit of [60, 60])
+      expect((await run('notes', 'search_notes', { query: 'mercado', limit })).isError).toBeFalsy()
+    const spent = await run('notes', 'search_notes', { query: 'feira' })
+
+    expect(spent.isError).toBe(true)
+    expect(text(spent)).toContain('100 notes')
+    expect((await run('notes', 'read_note', { id: 'n1' })).isError).toBeFalsy()
+    expect(
+      (await run('contacts', 'search_contacts', { query: 'An', limit: 100 })).isError,
+    ).toBeFalsy()
+    expect(calls.map((call) => [call.op, call.args.limit])).toEqual([
+      ['search_notes', 60],
+      ['search_notes', 40],
+      ['read_note', undefined],
+      ['search_contacts', 100],
+    ])
+  })
+
   test('a card title loses control and bidi characters, and is cut without splitting one', () => {
     expect(shownTitle('Pay\u202Etxt.exe\u2066\u200F')).toBe('Paytxt.exe')
     expect(shownTitle('Buy\nmilk\u0000\u007F\t')).toBe('Buy milk   ')
@@ -331,7 +376,7 @@ describe('the device_app tool', () => {
     expect(shownTitle(`${'a'.repeat(119)}😀`)).toBe(`${'a'.repeat(119)}😀`)
     expect(shownTitle('😀'.repeat(200))).toBe('😀'.repeat(120))
     expect(
-      namedItem('delete_event', {
+      removedItem('delete_event', {
         expected: { title: 'Dentist\u202Egpj.exe\n', start: '2026-12-08T10:00:00-03:00' },
       }),
     ).toEqual({ title: 'Dentistgpj.exe ', start: '2026-12-08T10:00:00-03:00' })

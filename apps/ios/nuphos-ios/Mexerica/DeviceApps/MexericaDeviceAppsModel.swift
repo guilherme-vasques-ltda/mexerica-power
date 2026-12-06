@@ -98,8 +98,7 @@ enum MexericaDeviceAppsModel {
         let app: String
         let operation: String
         let device: String
-        /// For a removal or a note's change: the title and the date (an event's start, a note's last
-        /// change) the device checks before it writes.
+        /// For a removal: the title and start the device checks before it deletes.
         var item: Item? = nil
     }
 

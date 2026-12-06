@@ -157,7 +157,7 @@ nonisolated extension MexericaDeviceAppsRules {
     static let defaultLimit = 20
     static let maxLimit = 100
     static let maxText = 4000
-    /// A shorter term would match most of the address book.
+    /// A shorter term would match most of the address book or of the notes.
     static let minQuery = 2
 
     /// Contacts are read with full access, or with the limited access iOS gives, where the store holds
@@ -170,18 +170,24 @@ nonisolated extension MexericaDeviceAppsRules {
         let limit: Int
     }
 
-    /// A search by a term, asking only for allowlisted fields and at most `maxLimit` contacts.
-    static func contactSearch(_ args: [String: Any]) throws -> ContactSearch {
+    /// The term a contacts or notes search needs: at least `minQuery` characters, trimmed and cut.
+    static func searchTerm(_ args: [String: Any]) throws -> String {
         let query = (args["query"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if query.isEmpty { throw Failure(code: "invalid", message: "query is required") }
         if query.count < minQuery {
             throw Failure(code: "invalid", message: "query needs at least \(minQuery) characters")
         }
+        return cut(query)
+    }
+
+    /// A search by a term, asking only for allowlisted fields and at most `maxLimit` contacts.
+    static func contactSearch(_ args: [String: Any]) throws -> ContactSearch {
+        let query = try searchTerm(args)
         guard let fields = (args["fields"] ?? [String]()) as? [String], fields.allSatisfy(contactFields.contains)
         else { throw Failure(code: "invalid", message: "fields names an unknown field") }
         guard let limit = (args["limit"] ?? defaultLimit) as? Int, (1...maxLimit).contains(limit)
         else { throw Failure(code: "invalid", message: "limit must be an integer from 1 to \(maxLimit)") }
-        return ContactSearch(query: cut(query), fields: Set(fields), limit: limit)
+        return ContactSearch(query: query, fields: Set(fields), limit: limit)
     }
 
     struct Labelled: Equatable, Sendable {
@@ -251,44 +257,12 @@ nonisolated extension MexericaDeviceAppsRules {
 
 // MARK: Notes
 
-// Only the Mac's helper uses these: the iPhone has no Notes access. Notes can only write a note's
-// whole HTML, so a change adds plain text at the end of a note that holds plain text alone: written
-// back, its HTML loses nothing. Any other note is left as it is, and the bot offers a new one.
+// Only the Mac's helper uses these: the iPhone has no Notes access. A note is searched, read and
+// created, never changed or deleted: Notes checks and writes in separate commands, so a change
+// could land on a version the person did not see.
 extension MexericaDeviceAppsRules {
     static let folderNotReleased = "folder_not_released"
-    static let notPlainNote =
-        "only a plain-text note, not locked or shared and without attachments, is changed here; offer to create a new note instead"
     static let sharedFolder = "a shared folder is not written here; offer a new note in a folder of the person's own"
-
-    /// What the helper reads of a note before it changes or deletes it. What Notes did not answer
-    /// is nil, which counts as not writable.
-    struct NoteState {
-        let title: String
-        let modified: Date
-        let folderId: String
-        let folderIsDefault: Bool
-        let folderShared: Bool?
-        let locked: Bool?
-        let shared: Bool?
-        let attachments: Int?
-        let body: String
-    }
-
-    /// The only markup a plain-text note has: its lines, its empty lines and its title.
-    private static let plainTags: Set<String> = ["div", "/div", "br", "h1", "/h1"]
-
-    /// Whether a note's HTML holds plain text alone: lines in `div`s, an empty line as `br` and the
-    /// title as `h1`, none with an attribute. A style, a link, a list, a table or an image is not.
-    static func isPlainBody(_ html: String) -> Bool {
-        var rest = Substring(html)
-        while let open = rest.firstIndex(of: "<") {
-            guard let close = rest[open...].firstIndex(of: ">"),
-                plainTags.contains(rest[rest.index(after: open)..<close].lowercased())
-            else { return false }
-            rest = rest[rest.index(after: close)...]
-        }
-        return true
-    }
 
     /// Text as a note's HTML: each line a `div`, an empty one a `br`, with `&`, `<`, `>` and `"`
     /// escaped, so nothing the bot sends becomes markup.
@@ -316,17 +290,5 @@ extension MexericaDeviceAppsRules {
         if !isReleased(id: id, isDefault: isDefault, writable: true, released: released) {
             throw Failure(code: "unsupported", message: folderNotReleased)
         }
-    }
-
-    /// A change or removal runs only on the note the caller read, under the title and version it
-    /// read; then only on a plain-text note, not locked or shared and without attachments, in a
-    /// folder the person released.
-    static func checkNoteChange(_ note: NoteState, expected: [String: Any], released: Set<String>) throws {
-        try checkTitle(have: note.title, expected: expected)
-        try checkVersion(have: note.modified, expected: expected)
-        if note.locked != false || note.shared != false || note.attachments != 0 || !isPlainBody(note.body) {
-            throw Failure(code: "unsupported", message: notPlainNote)
-        }
-        try checkFolder(id: note.folderId, isDefault: note.folderIsDefault, shared: note.folderShared, released: released)
     }
 }

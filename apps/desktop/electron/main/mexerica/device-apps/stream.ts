@@ -20,11 +20,11 @@ export type DeviceAppsDeps = {
 
 const MAX_ID = 200
 const DEFAULT_MAX_RUNNING = 4
-const NOTES_WRITES = new Set(['create_note', 'append_note', 'delete_note'])
+const NOTES_WRITES = new Set(['create_note'])
 let running = 0
 let notesWrites: Promise<unknown> = Promise.resolve()
 
-/** Notes changes run one at a time, each after the one before has finished. */
+/** New notes are created one at a time, each after the one before has finished. */
 function runQueued(request: HelperRequest, deps: DeviceAppsDeps): Promise<unknown> {
   if (request.app !== 'notes' || !NOTES_WRITES.has(request.op)) return deps.run(request)
   const next = notesWrites.then(() => deps.run(request))

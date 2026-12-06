@@ -48,8 +48,6 @@ enum MexericaDeviceAppsLabels {
         case "update_reminder": String(localized: "Change or complete a reminder")
         case "delete_reminder": String(localized: "Delete a reminder")
         case "create_note": String(localized: "Add a note")
-        case "append_note": String(localized: "Change a note")
-        case "delete_note": String(localized: "Delete a note")
         case "current_location": String(localized: "Read your approximate location once")
         default: String(localized: "Change something in this app")
         }
@@ -86,8 +84,7 @@ enum MexericaDeviceAppsLabels {
             : String(localized: "If this list is shared, whoever has access sees what the Bot creates.")
     }
 
-    /// The item a card's change touches, in one line: its title and its date, an event's start or
-    /// the last change of a note.
+    /// The item a removal deletes, in one line: its title and, for an event, when it starts.
     static func item(_ item: MexericaDeviceAppsModel.Item) -> String {
         [item.title, item.start?.formatted(date: .abbreviated, time: .shortened) ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")

@@ -229,61 +229,59 @@ test('a conflict from the device is passed on, and a read is never held as a wri
   assert.equal(calls.length, 3)
 })
 
-const NOTE_READ = { title: 'Mercado', modified: '2026-12-05T12:00:00.000-03:00' }
-const note = (id: string, op: string, args: Record<string, unknown>) =>
-  call(id, 'notes', op, { idempotencyKey: `w_${op}_0001`, ...args })
-const newNote = (id: string) => note(id, 'create_note', { title: 'Mercado', text: 'leite' })
-const appendNote = (id: string) =>
-  note(id, 'append_note', { id: 'n1', expected: NOTE_READ, text: 'pão' })
-const deleteNote = (id: string) => note(id, 'delete_note', { id: 'n1', expected: NOTE_READ })
+const note = (id: string, args: Record<string, unknown>) =>
+  call(id, 'notes', 'create_note', { idempotencyKey: `w_${id}_note01`, ...args })
+const newNote = (id: string) => note(id, { title: 'Mercado', text: 'leite' })
 
-test('every Notes write needs its key and, to change or delete, the title and version it read', async () => {
+test('every new note needs its key, a title and, when it names one, a folder id', async () => {
   const { value, calls } = deps(() => Promise.resolve({ ok: true, data: {} }))
   const refused = [
     call('c1', 'notes', 'create_note', { title: 'Mercado', text: 'leite' }),
-    call('c2', 'notes', 'append_note', { id: 'n1', expected: NOTE_READ, text: 'pão' }),
-    call('c3', 'notes', 'delete_note', { id: 'n1', expected: NOTE_READ }),
-    note('c4', 'append_note', {
-      id: 'n1',
-      expected: { modified: NOTE_READ.modified },
-      text: 'pão',
-    }),
-    note('c5', 'delete_note', { id: 'n1', expected: { title: 'Mercado' } }),
-    note('c6', 'append_note', { id: 'n1', expected: NOTE_READ, text: ' ' }),
-    note('c7', 'create_note', { title: 'Mercado', text: 'leite', folderId: '' }),
+    note('c2', { text: 'leite' }),
+    note('c3', { title: ' ', text: 'leite' }),
+    note('c4', { title: 'Mercado', text: 'leite', folderId: '' }),
   ]
 
   for (const raw of refused) assert.equal(code(await answerCall(raw, value)), 'invalid', raw)
   assert.equal(calls.length, 0)
 })
 
-test('a Notes write runs once by its key; one whose outcome is unknown never runs again', async () => {
+test('a new note is created once by its key; one whose outcome is unknown never runs again', async () => {
   const outcomes: Record<string, () => Promise<unknown>> = {
-    create_note: () => Promise.resolve({ ok: true, data: { note: { id: 'n9' } } }),
-    append_note: () =>
+    Mercado: () => Promise.resolve({ ok: true, data: { note: { id: 'n9' } } }),
+    Feira: () =>
       Promise.resolve({ ok: false, error: { code: 'unconfirmed', message: 'Notes timed out' } }),
-    delete_note: () => Promise.reject(new Error('the helper hung')),
+    Farmácia: () => Promise.reject(new Error('the helper hung')),
   }
-  const { value, calls } = deps((request) => outcomes[request.op]())
+  const { value, calls } = deps((request) => outcomes[request.args.title as string]())
+  const again = (id: string, title: string, key: string) =>
+    call(id, 'notes', 'create_note', { idempotencyKey: key, title, text: 'x' })
 
   assert.equal(code(await answerCall(newNote('c1'), value)), 'ok')
-  assert.deepEqual(await answerCall(newNote('c2'), value), {
-    t: 'result',
-    v: 1,
-    id: 'c2',
-    ok: true,
-    data: { note: { id: 'n9' }, repeated: true },
-  })
-  for (const ask of [appendNote, deleteNote]) {
-    assert.equal(code(await answerCall(ask('c3'), value)), 'unconfirmed')
-    assert.equal(code(await answerCall(ask('c4'), value)), 'unconfirmed')
+  assert.deepEqual(
+    await answerCall(
+      call('c2', 'notes', 'create_note', {
+        idempotencyKey: 'w_c1_note01',
+        title: 'Mercado',
+        text: 'leite',
+      }),
+      value,
+    ),
+    { t: 'result', v: 1, id: 'c2', ok: true, data: { note: { id: 'n9' }, repeated: true } },
+  )
+  for (const [title, key] of [
+    ['Feira', 'w_feira_once'],
+    ['Farmácia', 'w_farmacia_once'],
+  ]) {
+    assert.equal(code(await answerCall(again('c3', title, key), value)), 'unconfirmed')
+    assert.equal(code(await answerCall(again('c4', title, key), value)), 'unconfirmed')
   }
   assert.deepEqual(
-    calls.map((request) => request.op),
-    ['create_note', 'append_note', 'delete_note'],
+    calls.map((request) => request.args.title),
+    ['Mercado', 'Feira', 'Farmácia'],
   )
   assert.ok(calls.every((request) => request.args.idempotencyKey === undefined))
-  assert.deepEqual(calls[1]?.args, { id: 'n1', expected: NOTE_READ, text: 'pão' })
+  assert.deepEqual(calls[0]?.args, { title: 'Mercado', text: 'leite' })
 })
 
 const pay = (key: string): HelperRequest => ({
