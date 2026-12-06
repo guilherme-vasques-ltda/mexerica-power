@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-import { isStickerEmoji, readStickerPart, stickerUrl } from './sticker.ts'
+import { readStickerPart, stickerUrl, textBeforeSticker } from './sticker.ts'
 
 describe('the bot’s sticker on its reply', () => {
   test('reads a stored part, and only one it can draw', () => {
@@ -20,13 +20,14 @@ describe('the bot’s sticker on its reply', () => {
     assert.equal(readStickerPart({ type: 'data-sticker' }), null)
   })
 
-  test('hides only the emoji right before its sticker', () => {
+  test('drops only the emoji that closes the text right before its sticker', () => {
     const sticker = { type: 'data-sticker', data: { art: 'berga', mood: 'comemorar' } }
-    const parts = [{ type: 'text', text: 'Feito!' }, { type: 'text', text: '🎉' }, sticker]
+    const parts = [{ type: 'text', text: 'Antes' }, { type: 'text', text: 'Feito! 🎉' }, sticker]
 
-    assert.equal(isStickerEmoji(parts, 0), false)
-    assert.equal(isStickerEmoji(parts, 1), true)
-    assert.equal(isStickerEmoji([{ type: 'text', text: '👍' }, sticker], 0), false)
-    assert.equal(isStickerEmoji([{ type: 'text', text: '🎉' }], 0), false)
+    assert.equal(textBeforeSticker(parts, 0), null)
+    assert.equal(textBeforeSticker(parts, 1), 'Feito!')
+    assert.equal(textBeforeSticker([{ type: 'text', text: '🎉' }, sticker], 0), '')
+    assert.equal(textBeforeSticker([{ type: 'text', text: 'Feito 👍' }, sticker], 0), null)
+    assert.equal(textBeforeSticker([{ type: 'text', text: 'Feito 🎉' }], 0), null)
   })
 })

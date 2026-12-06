@@ -55,7 +55,7 @@ export function renderPartRange(
 ): ReactNode[] {
   return segmentParts(parts, from, to).map((segment) =>
     segment.kind === 'part'
-      ? withSticker(parts, segment.index, () => renderPart(parts[segment.index], segment.index))
+      ? withSticker(parts, segment.index, (part) => renderPart(part, segment.index))
       : renderToolRun(parts, segment.indices, renderPart, now),
   )
 }

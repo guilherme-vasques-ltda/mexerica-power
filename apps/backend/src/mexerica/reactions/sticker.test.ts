@@ -2,16 +2,16 @@ import { describe, expect, test } from 'bun:test'
 
 import {
   STICKER_REFUSALS,
-  STICKER_TOOL,
-  stickerArt,
-  stickerParts,
   stickerToolModule,
-} from './sticker'
+} from '@/lib/claude-code-preview/preview-tools/sticker'
+
+import { STICKER_TOOL, stickerArt, withSticker } from './sticker'
 import { REACTIONS_OFF, withReactionTools } from './tools'
 
 import type { TurnSticker } from './sticker'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+import type { UIMessage } from 'ai'
 
 const ANA = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const chat = { sessionId: 'bot', userId: ANA, avatar: 'pomarca' } as AgentConversation
@@ -49,7 +49,12 @@ describe('send_sticker', () => {
     const result = await module.handlers(ctx())[STICKER_TOOL]!({ label: 'Figurinha', mood: 'uau' })
 
     expect(text(result)).toContain('😮')
-    expect(marked.get('bot')).toEqual({ turnKey: 'turn-1', art: 'pomarca', mood: 'uau' })
+    expect(marked.get('bot')).toEqual({
+      turnKey: 'turn-1',
+      art: 'pomarca',
+      mood: 'uau',
+      actorUserId: ANA,
+    })
   })
 
   test('at most one per turn', async () => {
@@ -96,7 +101,7 @@ describe('send_sticker', () => {
 
     expect(
       text(await module.handlers(ctx())[STICKER_TOOL]!({ label: 'x', mood: 'raiva' })),
-    ).toContain('mood must be one of')
+    ).toContain('mood:')
     expect(marked.size).toBe(0)
   })
 
@@ -106,11 +111,67 @@ describe('send_sticker', () => {
     expect(stickerArt({ sessionId: 'x' })).toMatch(/^[a-z]+$/)
   })
 
-  test('an old app sees the emoji: it comes first, as plain text', () => {
-    expect(stickerParts({ art: 'berga', mood: 'comemorar' })).toEqual([
-      { type: 'text', text: '🎉' },
-      { type: 'data-sticker', data: { art: 'berga', mood: 'comemorar' } },
-    ])
+  test('an old app sees the emoji closing the answer, which stays the answer', () => {
+    const sticker = { art: 'berga', mood: 'comemorar' } as const
+    const art = { type: 'data-sticker', data: sticker }
+    const parts = (value: unknown[]) => value as UIMessage['parts']
+
+    expect(withSticker(parts([{ type: 'text', text: '```ts\nx\n```\n' }]), sticker)).toEqual(
+      parts([{ type: 'text', text: '```ts\nx\n```\n\n🎉' }, art]),
+    )
+    expect(
+      withSticker(
+        parts([
+          {
+            type: 'text',
+            text: 'Aqui:\n![f](https://nuphos.ai/_reply-images/0123456789abcdef01234567)',
+          },
+        ]),
+        sticker,
+      ),
+    ).toEqual(
+      parts([
+        {
+          type: 'text',
+          text: 'Aqui:\n![f](https://nuphos.ai/_reply-images/0123456789abcdef01234567)\n\n🎉',
+        },
+        art,
+      ]),
+    )
+    expect(withSticker(parts([{ type: 'text', text: 'Pronto!\n' }]), sticker)).toEqual(
+      parts([{ type: 'text', text: 'Pronto! 🎉' }, art]),
+    )
+    const tool = { type: 'tool-send_sticker', toolCallId: 'c', state: 'output-available' }
+
+    expect(
+      withSticker(
+        parts([
+          { type: 'text', text: 'Pronto!' },
+          { type: 'text', text: 'Vou mandar.', phase: 'commentary' },
+          tool,
+        ]),
+        sticker,
+      ),
+    ).toEqual(
+      parts([
+        { type: 'text', text: 'Pronto! 🎉' },
+        art,
+        { type: 'text', text: 'Vou mandar.', phase: 'commentary' },
+        tool,
+      ]),
+    )
+    expect(withSticker([], sticker)).toEqual(parts([{ type: 'text', text: '🎉' }, art]))
+    expect(withSticker(parts([{ type: 'step-start' }]), sticker)).toEqual(
+      parts([{ type: 'step-start' }, { type: 'text', text: '🎉' }, art]),
+    )
+  })
+
+  test('a bad call says which field is wrong', async () => {
+    const { module } = harness()
+    const send = module.handlers(ctx())[STICKER_TOOL]!
+
+    expect(text(await send({ mood: 'uau' }))).toContain('label')
+    expect(text(await send({ label: 'x', mood: 'uau', extra: 1 }))).not.toContain('mood')
   })
 })
 

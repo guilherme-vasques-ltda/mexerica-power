@@ -19,7 +19,7 @@ import {
   LOCAL_TURN_DISCONNECT_NOTICE,
   localTurnDisconnectNotice,
 } from '@/mexerica/local-turn-disconnect'
-import { takeTurnSticker } from '@/mexerica/reactions/sticker'
+import { withTurnSticker } from '@/mexerica/reactions/sticker'
 
 import { finishPreviewTurnMemory } from './chat-preview-memory'
 import { traceAgentChatError } from './trace'
@@ -81,14 +81,10 @@ export async function finishPreviewTurn(args: {
     {
       id: replyMessageId(run),
       role: 'assistant' as const,
-      parts: [
-        ...parts,
-        ...(await takeTurnSticker({
-          sessionId,
-          turnKey: args.requestId,
-          channelIds: run.channelIds,
-        }).catch(() => [])),
-      ],
+      parts: await withTurnSticker(
+        { sessionId, ownerUserId: userId, turnKey: args.requestId, channelIds: run.channelIds },
+        parts,
+      ).catch(() => parts),
     },
   ]
   const transcriptMessages = uiMessagesToTranscript([...args.messages, ...tail])
