@@ -29,7 +29,7 @@ final class MexericaCatalogModel {
     /// The one search of the Connectors list, over native connectors and catalog services (MEP-280).
     var query = ""
     /// The service whose accounts sheet is open.
-    var opened: String?
+    var opened: MexericaCatalogGrid.Card?
     private(set) var services: [MexericaCatalog.Entry] = []
     private(set) var servicesCursor: String?
     private(set) var servicesFailed = false
@@ -94,6 +94,11 @@ final class MexericaCatalogModel {
         opened = nil
     }
 
+    /// The open service as it is now, kept while it has no account left so the sheet can add one again.
+    var openedCard: MexericaCatalogGrid.Card? {
+        opened.map { MexericaCatalogGrid.current($0, in: cards, rows: overview?.rows ?? []) }
+    }
+
     /// The list's catalog cards for the current search.
     var cards: [MexericaCatalogGrid.Card] {
         guard let overview else { return [] }
@@ -108,13 +113,13 @@ final class MexericaCatalogModel {
         defer { loadingServices = false }
         do {
             let page = try await api.services(query: search, cursor: nil)
-            guard !Task.isCancelled, teamId == team else { return }
+            guard !Task.isCancelled, teamId == team, search == MexericaCatalog.trimmedQuery(query) else { return }
             guard let page else { return unavailable() }
             services = MexericaCatalog.appending(page, to: [])
             servicesCursor = page.nextCursor
             servicesFailed = false
         } catch {
-            guard !Task.isCancelled, teamId == team else { return }
+            guard !Task.isCancelled, teamId == team, search == MexericaCatalog.trimmedQuery(query) else { return }
             servicesFailed = true
         }
     }
@@ -124,10 +129,18 @@ final class MexericaCatalogModel {
         let team = teamId, search = MexericaCatalog.trimmedQuery(query)
         loadingServices = true
         defer { loadingServices = false }
-        guard let page = try? await api.services(query: search, cursor: next),
-              teamId == team, search == MexericaCatalog.trimmedQuery(query), servicesCursor == next else { return }
+        let page: MexericaCatalog.Page?
+        do {
+            page = try await api.services(query: search, cursor: next)
+        } catch {
+            if teamId == team, search == MexericaCatalog.trimmedQuery(query), servicesCursor == next { servicesFailed = true }
+            return
+        }
+        guard teamId == team, search == MexericaCatalog.trimmedQuery(query), servicesCursor == next else { return }
+        guard let page else { return unavailable() }
         services = MexericaCatalog.appending(page, to: services)
         servicesCursor = page.nextCursor
+        servicesFailed = false
     }
 
     /// Connects one more account of a service through the same sign-in as the chat card.

@@ -153,6 +153,15 @@ enum MexericaCatalogGridTests {
                                cards: Grid.cards(services: [entry("todoist")], rows: [], query: "jira"), query: "jira")
         check(found.map(\.id) == ["native:jira:j1"], "the search narrows the native rows too")
 
+        // An open service keeps its card when its last account goes, and follows the list while it is there.
+        let gone = Grid.current(sentry, in: Grid.cards(services: [], rows: [], query: ""), rows: [])
+        check(gone.slug == "sentry" && gone.name == "Sentry" && gone.accounts.isEmpty && gone.place == .native(.observability),
+              "the sheet keeps the service with no account left")
+        let left = Grid.current(sentry, in: [], rows: [account("a", "sentry"), account("z", "zoom")])
+        check(left.accounts.map(\.id) == ["a"], "the sheet shows the accounts the service has left")
+        let fresh = Grid.current(sentry, in: cards, rows: accounts)
+        check(fresh == cards.first { $0.slug == "sentry" }, "the sheet follows the list's card")
+
         // Cards are sorted by name.
         check(Grid.cards(services: [entry("zoom"), entry("calendly"), entry("cal", "Cal.com")], rows: [], query: "").map(\.name) == ["Cal.com", "Calendly", "Zoom"],
               "cards are sorted by name")

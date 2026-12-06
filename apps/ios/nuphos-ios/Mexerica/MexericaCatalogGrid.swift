@@ -108,6 +108,14 @@ enum MexericaCatalogGrid {
             .sorted { $0.name.lowercased() < $1.name.lowercased() }
     }
 
+    /// `opened` as the list has it now; a service whose last account went keeps its card, with the accounts
+    /// it has left, so its sheet still shows it and can add one again.
+    static func current(_ opened: Card, in cards: [Card], rows: [Catalog.Row]) -> Card {
+        cards.first { $0.slug == opened.slug }
+            ?? Card(slug: opened.slug, name: opened.name, logoURL: opened.logoURL, place: opened.place, nativeKey: opened.nativeKey,
+                    accounts: rows.filter { $0.connection.toolkit == opened.slug })
+    }
+
     /// What a card says about its accounts, as Desktop's `catalogCardState`.
     struct CardState: Equatable, Sendable {
         enum Action: Equatable, Sendable { case connect, manage, reconnect }

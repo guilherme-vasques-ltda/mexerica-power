@@ -45,7 +45,7 @@ struct MexericaCatalogGridSections<NativeRow: View>: View {
         if !more.isEmpty || model.servicesCursor != nil || model.servicesFailed {
             Section(MexericaCatalogGrid.title(.more, enabled: true)) {
                 ForEach(more) { MexericaCatalogCardRow(model: model, card: $0) }
-                if model.servicesFailed && model.services.isEmpty {
+                if model.servicesFailed {
                     Text("Could not load the catalog. Try again.").font(Theme.Text.caption).foregroundStyle(Theme.muted)
                 }
                 if model.servicesCursor != nil {
@@ -109,7 +109,7 @@ struct MexericaCatalogCardRow: View {
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
-        .onTapGesture { if state.accounts > 0 { model.opened = card.slug } }
+        .onTapGesture { if state.accounts > 0 { model.opened = card } }
         .accessibilityIdentifier("mexericaCatalog.card.\(card.slug)")
     }
 
@@ -140,7 +140,7 @@ struct MexericaCatalogCardRow: View {
                         .accessibilityIdentifier("mexericaCatalog.connect.\(card.slug)")
                 }
             case .manage:
-                Button("Manage") { model.opened = card.slug }
+                Button("Manage") { model.opened = card }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     .accessibilityIdentifier("mexericaCatalog.manage.\(card.slug)")
@@ -149,7 +149,7 @@ struct MexericaCatalogCardRow: View {
                     if card.accounts.count == 1, card.accounts[0].canReconnect {
                         Task { await model.reconnect(card.accounts[0]) }
                     } else {
-                        model.opened = card.slug
+                        model.opened = card
                     }
                 }
                 .buttonStyle(.bordered)
@@ -191,7 +191,7 @@ struct MexericaCatalogServiceSheet: View {
     let model: MexericaCatalogModel
 
     var body: some View {
-        let card = model.cards.first { $0.slug == model.opened }
+        let card = model.openedCard
         NavigationStack {
             List {
                 if let card {
