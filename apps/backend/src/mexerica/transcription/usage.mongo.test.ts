@@ -52,23 +52,17 @@ async function eraseAccount(userId: string) {
   await records('mexerica_data_erasures').insertOne({ _id: `account:${userId}`, erasedAt: now })
 }
 
-/** The erasure runs right before the next ledger write, after its note was read. */
-function eraseBeforeLedger(userId: string) {
-  const write = Collection.prototype.insertOne
-  let erased = false
-
-  return spyOn(Collection.prototype, 'insertOne').mockImplementation(async function (
+/** The erasure runs right before the next write, the ledger's, after its note was read. */
+const eraseBeforeLedger = (userId: string) =>
+  spyOn(Collection.prototype, 'insertOne').mockImplementationOnce(async function (
     this: Collection,
     ...args: Parameters<Collection['insertOne']>
   ) {
-    if (this.collectionName === 'mexerica_transcription_ledger' && !erased) {
-      erased = true
-      await eraseAccount(userId)
-    }
+    expect(this.collectionName).toBe('mexerica_transcription_ledger')
+    await eraseAccount(userId)
 
-    return write.apply(this, args)
+    return this.insertOne(...args)
   } as never)
-}
 
 async function expectNothingLeft(userId: string) {
   expect(await transcriptionLedger().countDocuments({ userId })).toBe(0)
