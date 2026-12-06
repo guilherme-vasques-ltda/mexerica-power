@@ -1,4 +1,4 @@
-import { COMPOSIO_NAME_PREFIX, composioConnections } from './composio-connections'
+import { COMPOSIO_NAME_PREFIX, PERSONAL_ROWS, composioConnections } from './composio-connections'
 import { inUseCatalogRows } from './composio-google-live'
 import { deletedTeams } from './live-teams'
 import { pullNames } from './team-data/sign-in-erasure'
@@ -15,7 +15,7 @@ export async function composioNameSource(service: string, userId: string) {
   const load = () =>
     composioConnections()
       .find(
-        { userId, toolkit },
+        { userId, toolkit, ...PERSONAL_ROWS },
         {
           projection: {
             serviceName: 1,

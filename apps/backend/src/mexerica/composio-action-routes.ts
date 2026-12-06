@@ -15,7 +15,7 @@ import {
   resolveCatalogBot,
 } from './composio-actions'
 import { createComposioCatalog } from './composio-catalog'
-import { namedViews } from './composio-connection-routes'
+import { namedViews } from './composio-connection-views'
 import { restrictedCatalogTool } from './composio-restricted-tools'
 
 import type { CatalogBot } from './composio-actions'

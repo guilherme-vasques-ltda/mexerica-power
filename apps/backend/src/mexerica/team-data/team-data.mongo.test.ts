@@ -409,7 +409,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       updatedAt: new Date(now),
     })
     await eraseDueMexericaData(new Date(now + DAY), entries)
-    expect(await accountRows(owner)).toEqual([1, 1, 1, 1, 1, 1, 1])
+    // Only its own sign-ins close on the request: the sweep queues their revocation.
+    expect(await accountRows(owner)).toEqual([0, 1, 1, 1, 1, 1, 1])
 
     expect(await eraseDueMexericaData(at(1), entries)).toMatchObject({ failed: 0 })
     // Everything but the mark that keeps new sign-ins out while the account can sign in.

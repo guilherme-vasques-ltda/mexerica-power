@@ -16,7 +16,7 @@ import { chatConnectAvailable } from './chat-connect'
 import { answerChatConnect, chatAnswerBody, defaultChatAnswerDeps } from './chat-connect-answer'
 import { chatConnectPublisher } from './chat-connect-publisher'
 import { catalogConnectionKey } from './composio-action-parts'
-import { namedViews } from './composio-connection-routes'
+import { catalogRowsOf, namedViews } from './composio-connection-views'
 import { closingMigratedStore } from './composio-google-migrated'
 import { visibleCatalogRows } from './composio-google-migration'
 import { reachableCatalogConnection } from './composio-restricted-tools'
@@ -48,6 +48,8 @@ export type ManagedConnection = {
   readOnly?: boolean
   /** False while a catalog connection waits to be reconnected. */
   active?: boolean
+  /** A team connection that lists the member (MEP-96); only an app that asks gets these. */
+  space?: 'team'
 }
 
 export type ConnectionPolicyDeps = {
@@ -56,7 +58,7 @@ export type ConnectionPolicyDeps = {
   role(userId: string, teamId: string): Promise<string | null>
   /** Whether `botId` is a live bot of this member in this team. */
   ownBot(userId: string, teamId: string, botId: string): Promise<boolean>
-  managedConnections(userId: string, teamId: string, role: string): Promise<ManagedConnection[]>
+  managedConnections: typeof managedConnections
   /** Brings older per bot choices over before this bot's permissions are read or saved. */
   prepareBot?(userId: string, teamId: string, botId: string): Promise<void>
   /** How a Mexerica Plugins card's answer reads the conversation and answers it; none, no answers. */
@@ -71,6 +73,7 @@ export async function managedConnections(
   userId: string,
   teamId: string,
   role: string,
+  options: { team?: boolean } = {},
 ): Promise<ManagedConnection[]> {
   const personal = await personalCredentials()
     .find(
@@ -81,8 +84,9 @@ export async function managedConnections(
   const catalog = config.byos.mexericaComposioCatalog
     ? await namedViews(
         userId,
-        (await visibleCatalogRows(teamId, userId)).filter((row) => reachableCatalogConnection(row)),
+        await catalogRowsOf(teamId, userId, options.team),
         config.byos.mexericaConnectionNames,
+        role,
       )
     : []
   const gmailNames = gmailGenericEnabled()
@@ -109,6 +113,7 @@ export async function managedConnections(
       reach: 'dispatch',
       classified: true,
       active: row.status === 'active',
+      ...(row.space === 'team' ? { space: 'team' as const } : {}),
     })),
     ...servers.flatMap((server): ManagedConnection[] => {
       const boundary = queryServerBoundary(server)
@@ -237,7 +242,9 @@ export function createConnectionPolicyRoutes(
 
   app.get('/:teamId/bots/:botId/connections', async (c) => {
     const { teamId, botId } = c.req.param()
-    const connections = await deps.managedConnections(c.get('userId'), teamId, c.get('teamRole'))
+    const connections = await deps.managedConnections(c.get('userId'), teamId, c.get('teamRole'), {
+      team: c.req.query('spaces') === 'team',
+    })
 
     return c.json({
       version: 1,
@@ -254,7 +261,7 @@ export function createConnectionPolicyRoutes(
       const ref = connectionRef.safeParse(c.req.param('connection'))
       const connection =
         ref.success &&
-        (await deps.managedConnections(userId, teamId, c.get('teamRole'))).find(
+        (await deps.managedConnections(userId, teamId, c.get('teamRole'), { team: true })).find(
           (each) => each.connection === ref.data.key,
         )
 

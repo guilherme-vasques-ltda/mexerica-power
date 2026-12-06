@@ -150,6 +150,7 @@ describe('WhatsApp routes', () => {
       pairedAt: null,
       settings: { ...DEFAULT_SETTINGS, retentionDays: 30, replyLimits: DEFAULT_REPLY_LIMITS },
       riskAccepted: false,
+      turnRefusal: null,
     })
   })
 

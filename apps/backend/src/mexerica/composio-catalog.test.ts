@@ -433,6 +433,28 @@ test('connecting is advertised only with an https public address; a catalog-only
   }
 })
 
+test('team connections are advertised only with their switch and connections, so an older server keeps apps off them', async () => {
+  const original = config.agent.publicBackendUrl
+  const flags = { mexericaComposioCatalog: true, composio: { apiKey: 'fixture-configured' } }
+  const team = async (extra: object) =>
+    (
+      (await (
+        await setup(undefined, { ...flags, ...extra }).app.request(`${base}/capabilities`, auth)
+      ).json()) as Record<string, unknown>
+    ).composioTeamConnections
+
+  try {
+    config.agent.publicBackendUrl = 'https://api.example.test'
+    expect(await team({ mexericaComposioTeam: true })).toBe(1)
+    expect(await team({ mexericaComposioTeam: false })).toBeUndefined()
+    expect(await team({})).toBeUndefined()
+    config.agent.publicBackendUrl = 'http://api.example.test'
+    expect(await team({ mexericaComposioTeam: true })).toBeUndefined()
+  } finally {
+    config.agent.publicBackendUrl = original
+  }
+})
+
 test('connecting from the chat is advertised only with its flag and connections, so an older server keeps apps on the old card', async () => {
   const original = config.agent.publicBackendUrl
   const flags = {
