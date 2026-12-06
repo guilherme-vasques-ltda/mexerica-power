@@ -30,15 +30,20 @@ import type {
 import type { BotStorageResult } from './files/client'
 import type { BotStorageOp, StorageCapabilities, StorageQuota } from './files/contract'
 import type { QueueCapabilities } from './queue/contract'
+import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type {
   SkillPack,
   SkillPackPreview,
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
-import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
+import type { WhatsappOp, WhatsappResult } from './whatsapp/client'
+import type { PairingEvent, WhatsappCapabilities } from './whatsapp/contract'
+
+/** One event of a bot's pairing stream, as the main process passes it on. */
+export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
@@ -185,4 +190,14 @@ export type MexericaWindowApi = {
     targets: string[],
     on: boolean,
   ): Promise<boolean>
+  mexericaWhatsappCapabilities(): Promise<WhatsappCapabilities | null>
+  mexericaWhatsapp<Op extends WhatsappOp>(
+    teamId: string,
+    botId: string,
+    op: Op,
+  ): Promise<WhatsappResult<Op['kind']>>
+  /** Follows the bot's pairing; events arrive through `onMexericaWhatsappPairing`. */
+  mexericaWhatsappPairStart(teamId: string, botId: string): Promise<void>
+  mexericaWhatsappPairStop(botId: string): Promise<void>
+  onMexericaWhatsappPairing(cb: (message: WhatsappPairingMessage) => void): () => void
 }

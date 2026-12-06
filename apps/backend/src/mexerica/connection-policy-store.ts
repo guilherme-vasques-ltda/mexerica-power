@@ -217,6 +217,26 @@ export async function inheritConnectionPolicies(
   )
 }
 
+const closedBy = (actor: string) => ({
+  mode: 'none' as const,
+  effects: [],
+  updatedBy: actor,
+  updatedAt: new Date(),
+})
+
+/** In the caller's transaction, closes every bot's choice for these connections. */
+export async function closeConnectionPolicies(
+  connections: string[],
+  actor: string,
+  session: ClientSession,
+) {
+  await collection().updateMany(
+    { connection: { $in: connections }, mode: { $ne: 'none' } },
+    { $set: closedBy(actor), $inc: { revision: 1 } },
+    { session },
+  )
+}
+
 /**
  * In the caller's transaction, closes one bot's choice for `connection` when it has one that
  * is not closed already; with `create`, a pair with no choice gets a closed one, which applies
@@ -228,7 +248,7 @@ export async function closeConnectionPolicy(
   session: ClientSession,
   options: { create?: boolean } = {},
 ): Promise<void> {
-  const fields = { mode: 'none' as const, effects: [], updatedBy: actor, updatedAt: new Date() }
+  const fields = closedBy(actor)
 
   await collection().updateOne(
     { ...pairFilter(pair), mode: { $ne: 'none' } },

@@ -8,11 +8,13 @@ import { teams } from '@/lib/identity/shared'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
 
+import { originErasurePass } from './origin/run'
 import { MEXERICA_TEAM_DATA, identityGone } from './registry'
+import { TEAM_RETENTION_MS } from './retention'
 
 import type { TeamDataEntry } from './registry'
 
-export const TEAM_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
+export { TEAM_RETENTION_MS }
 const HOUR = 60 * 60 * 1000
 const SWEEP_MS = HOUR
 const ACCOUNT_RECHECK_MS = 24 * HOUR
@@ -250,6 +252,7 @@ export function startMexericaDataErasure() {
 
       if (erased.teams || erased.accounts || erased.failed)
         logEvent('info', 'mexerica.data_erasure.swept', erased)
+      await originErasurePass()
     } catch (error) {
       logError('mexerica.data_erasure.sweep_failed', error)
     } finally {

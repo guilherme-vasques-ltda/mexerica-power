@@ -307,3 +307,26 @@ test('the voice key list never shows the transcription key, and voice routes can
   expect((await voice.request('/keys/mamute', { method: 'DELETE', headers })).status).toBe(404)
   expect(deps.keys.size).toBe(1)
 })
+
+test('a person sees their managed minutes only where the operator offers them', async () => {
+  const { call, deps, set } = setup()
+  const asked: string[] = []
+  const month = (usedMinutes: number) => (userId: string) => {
+    asked.push(userId)
+
+    return Promise.resolve({ month: '2026-12', usedMinutes, reservedMinutes: 1, limitMinutes: 120 })
+  }
+
+  Object.assign(deps, { monthUsage: month(30) })
+  expect((await call('GET', '/usage')).body).toEqual({})
+  set({ ...on, managedKey: 'operator-key' })
+  expect((await call('GET', '/usage')).body).toEqual({
+    usage: { month: '2026-12', usedMinutes: 30, reservedMinutes: 1, limitMinutes: 120 },
+  })
+  Object.assign(deps, { monthUsage: month(119) })
+  expect((await call('GET', '/usage')).body).toMatchObject({
+    usage: { code: 'transcription_quota_exceeded' },
+  })
+  expect((await call('GET', '/usage', undefined, 'fixture-agent-run')).status).toBe(403)
+  expect(asked).toEqual([owner.id, owner.id])
+})

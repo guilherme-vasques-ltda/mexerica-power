@@ -9,6 +9,7 @@ import type {
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
+import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
 
 type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 
@@ -169,5 +170,27 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaDeviceAppsOpenSettings: (app: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsOpenSettings', app),
     ...destinationsApi,
+    ...whatsappPreloadApi(),
+  }
+}
+
+function whatsappPreloadApi() {
+  return {
+    mexericaWhatsappCapabilities: () => ipcRenderer.invoke('mexerica:whatsappCapabilities'),
+    mexericaWhatsapp: (teamId: string, botId: string, op: WhatsappOp) =>
+      ipcRenderer.invoke('mexerica:whatsapp', teamId, botId, op),
+    mexericaWhatsappPairStart: (teamId: string, botId: string) =>
+      ipcRenderer.invoke('mexerica:whatsappPairStart', teamId, botId),
+    mexericaWhatsappPairStop: (botId: string) =>
+      ipcRenderer.invoke('mexerica:whatsappPairStop', botId),
+    onMexericaWhatsappPairing: (cb: (message: unknown) => void) => {
+      const handler = (_e: unknown, message: unknown) => cb(message)
+
+      ipcRenderer.on('mexerica:whatsappPairing', handler)
+
+      return () => {
+        ipcRenderer.removeListener('mexerica:whatsappPairing', handler)
+      }
+    },
   }
 }

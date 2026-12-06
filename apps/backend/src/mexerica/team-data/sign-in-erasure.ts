@@ -5,7 +5,18 @@ import { db } from '@/lib/db'
 import { teams, users } from '@/lib/identity/shared'
 
 import { PLUGINS_BRAND_NAME } from '../brand'
-import { composioConnections, pendingConnections } from '../composio-connections'
+import { withMemberRow } from '../composio-connection-slots'
+import {
+  COMPOSIO_NAME_PREFIX,
+  composioConnections,
+  pendingConnections,
+} from '../composio-connections'
+import { normalizeId } from '../composio-departure-marks'
+import { queueRevocation } from '../composio-revocation-queue'
+
+import { closePersonalRows, pullNames } from './personal-sign-in-closure'
+
+import type { ClientSession } from 'mongodb'
 
 export const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 export const prefix = (value: string) => new RegExp(`^${escape(value)}`)
@@ -26,18 +37,20 @@ async function revoked(filter: { teamId: RegExp } | { userId: string }) {
 
 type NameLists = { _id: string; revision: number; entries: { id: string }[] }
 
-/**
- * Takes names out of every person's names list. The revision moves, so a rename that read the
- * list before cannot write the names back.
- */
-export async function pullNames(ids: RegExp | string[]) {
-  const entry = { id: ids instanceof RegExp ? ids : { $in: ids } }
+export { pullNames }
 
+/**
+ * Moves the revision of the team's names for one service, created empty when there is none, in
+ * the transaction that removes one of its connections: a rename that read the space before the
+ * removal, even the first one there, can then no longer write a name for it.
+ */
+export async function moveTeamNames(teamId: string, toolkit: string, session: ClientSession) {
   await db()
-    .collection<NameLists>('mexerica_connection_names')
-    .updateMany(
-      { entries: { $elemMatch: entry } },
-      { $pull: { entries: entry }, $inc: { revision: 1 } },
+    .collection<NameLists & { nextNumber: number }>('mexerica_connection_names')
+    .updateOne(
+      { _id: `team:${normalizeId(teamId)}:shared:${COMPOSIO_NAME_PREFIX}${toolkit}` },
+      { $inc: { revision: 1 }, $setOnInsert: { entries: [], nextNumber: 1 } },
+      { upsert: true, session },
     )
 }
 
@@ -141,7 +154,14 @@ export const signInErasers = (
     await removeAll(userId)
     await revoked({ userId })
   },
+  sweep: closeRequestedDeletions,
 })
+
+/** The team's own row next to its members', the lock its team connections take (MEP-96). */
+export const eraseTeamLock = (teamId: string) =>
+  db()
+    .collection<{ _id: string }>('mexerica_composio_members')
+    .deleteOne({ _id: `team:${teamId.trim().toLowerCase()}` })
 
 /**
  * A team's departure marks, and the sign-in counter of each person in them whose account is gone:
@@ -180,19 +200,19 @@ export async function noRevocationLeft(filter: Record<string, RegExp>) {
 }
 
 /**
- * A team deletion that ran alongside an account's erasure can write the person's departure marks
- * and sign-in counter after the account's receipt: each pass takes them back.
+ * Takes back, on each pass, the rows a late writer left for accounts already erased: each pair
+ * names a collection and the field that holds the person's id.
  */
-export async function sweepErasedAccounts() {
-  const marks = db().collection('mexerica_composio_departures')
-  const members = db().collection<{ _id: string }>('mexerica_composio_members')
+export const sweepErasedAccountRows = (rows: [collection: string, field: string][]) => async () => {
   const receipts = db()
     .collection<{ _id: string }>('mexerica_data_erasures')
     .find({ _id: /^account:/, erasedAt: { $exists: true } }, { projection: { _id: 1 } })
   let erased: string[] = []
   const takeBack = async () => {
-    await marks.deleteMany({ userId: { $in: erased } })
-    await members.deleteMany({ _id: { $in: erased } })
+    for (const [name, field] of rows)
+      await db()
+        .collection(name)
+        .deleteMany({ [field]: { $in: erased } })
     erased = []
   }
 
@@ -202,3 +222,76 @@ export async function sweepErasedAccounts() {
   }
   if (erased.length) await takeBack()
 }
+
+/**
+ * Closes the team connections a person authorized and takes them off every team list, with no
+ * call to the provider (MEP-96): in one transaction each row goes and its account is queued, so
+ * a provider that fails leaves no bot a way in and the queue revokes it later. Account deletion
+ * runs it when asked, and the erasure sweep again while the request is open.
+ */
+export async function closeAuthorizedBy(userId: string) {
+  const id = normalizeId(userId)
+  const authorized = { authorizedBy: id }
+  const queued: string[] = []
+  const found = await composioConnections().findOne(
+    { $or: [authorized, { memberAllowList: id }] },
+    { projection: { _id: 1 } },
+  )
+
+  if (!found) return queued
+  await withMemberRow(id, async (session) => {
+    const closed: string[] = []
+
+    queued.length = 0
+    for (const row of await composioConnections()
+      .find(authorized, { session, projection: { teamId: 1, toolkit: 1, composioAccountId: 1 } })
+      .toArray()) {
+      await queueRevocation(
+        row.composioAccountId,
+        { teamId: row.teamId, userId: id },
+        'account_deleted',
+        session,
+      )
+      await composioConnections().deleteOne({ _id: row._id }, { session })
+      await moveTeamNames(row.teamId, row.toolkit, session)
+      queued.push(row.composioAccountId)
+      closed.push(row._id.toHexString())
+    }
+    // The names they gave in the team's space go with the rows, as one removed by hand.
+    if (closed.length) await pullNames(closed, session)
+    await composioConnections().updateMany(
+      { memberAllowList: id },
+      {
+        $pull: { memberAllowList: id },
+        $unset: { [`listedAs.${id}`]: '' },
+        $inc: { listRevision: 1 },
+      },
+      { session },
+    )
+  })
+
+  return queued
+}
+
+/**
+ * Account deletions still open: what their first pass may not have closed is closed again.
+ * It sets no removal mark: the request itself already refuses every new attempt, completion
+ * and Google move, personal or team, and an account with nothing left gets no row written.
+ */
+export async function closeRequestedDeletions() {
+  for await (const { _id } of db()
+    .collection<{ _id: string }>('account_deletion_requests')
+    .find({ status: { $ne: 'completed' } }, { projection: { _id: 1 } })) {
+    await closeAuthorizedBy(_id)
+    await closePersonalRows(_id)
+  }
+}
+
+/**
+ * A team deletion that ran alongside an account's erasure can write the person's departure marks
+ * and sign-in counter after the account's receipt: each pass takes them back.
+ */
+export const sweepErasedAccounts = sweepErasedAccountRows([
+  ['mexerica_composio_departures', 'userId'],
+  ['mexerica_composio_members', '_id'],
+])

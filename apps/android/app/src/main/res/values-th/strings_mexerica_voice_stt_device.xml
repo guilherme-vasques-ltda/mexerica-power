@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">โทรศัพท์เครื่องนี้ (ออฟไลน์ ฟรี)</string>
+    <string name="mexerica_voice_stt_device_help">โทรศัพท์เครื่องนี้แปลงเสียงของคุณเป็นข้อความเอง การบันทึกเสียงจะไม่ออกจากเครื่อง</string>
+    <string name="mexerica_voice_stt_device_language">โทรศัพท์เครื่องนี้ไม่สามารถจดจำภาษาของคุณแบบออฟไลน์ได้ ดาวน์โหลดภาษาในการตั้งค่า Android หรือเลือกตัวเลือกอื่นใน บัญชี &gt; เสียง</string>
+    <string name="mexerica_voice_stt_device_unavailable">โทรศัพท์เครื่องนี้ไม่มีการจดจำเสียงพูดแบบออฟไลน์ เลือกตัวเลือกอื่นใน บัญชี &gt; เสียง</string>
+    <string name="mexerica_voice_stt_device_failed">โทรศัพท์เครื่องนี้แปลงการบันทึกเสียงเป็นข้อความไม่สำเร็จ ลองอีกครั้ง</string>
+</resources>

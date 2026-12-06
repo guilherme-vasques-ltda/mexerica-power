@@ -63,6 +63,8 @@ export type VoiceRouteDeps = {
   upstream: Upstream
   now: () => Date
   consented: VoiceConsent
+  /** What this build offers; tests of the read-aloud code kept off turn it on here. */
+  implemented: typeof VOICE_IMPLEMENTED
   /** An account being deleted keeps no voice key, even one saved while the request was made. */
   deletionPending: (userId: string) => Promise<boolean>
   removeAll: (userId: string) => Promise<void>
@@ -83,6 +85,7 @@ const defaultDeps = (): VoiceRouteDeps => ({
   upstream: fetch,
   now: () => new Date(),
   consented: savedConsent,
+  implemented: VOICE_IMPLEMENTED,
   deletionPending: accountDeletionPending,
   removeAll: deleteAllVoiceKeys,
 })
@@ -147,7 +150,7 @@ export function createMexericaVoiceRoutes(
   const offer = () =>
     voiceCapabilities(
       settings,
-      canSeal(deps.sealer) ? VOICE_IMPLEMENTED : { ...VOICE_IMPLEMENTED, keys: [] },
+      canSeal(deps.sealer) ? deps.implemented : { ...deps.implemented, keys: [] },
       deps.now(),
     )
 

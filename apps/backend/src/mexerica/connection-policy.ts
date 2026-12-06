@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import type { ObjectId } from 'mongodb'
+
 /** What an action does outside Mexerica. Every effect an action has must be allowed for it to run. */
 export const CONNECTION_EFFECTS = ['read', 'create', 'edit', 'delete'] as const
 export type ConnectionEffect = (typeof CONNECTION_EFFECTS)[number]
@@ -148,3 +150,7 @@ export const connectionRef = z
     return { key: value, source, id }
   })
 export type ConnectionRef = z.output<typeof connectionRef>
+
+/** The key a bot's permission names a catalog connection by. */
+export const catalogConnectionKey = (id: ObjectId | string) =>
+  `composio:${typeof id === 'string' ? id : id.toHexString()}`

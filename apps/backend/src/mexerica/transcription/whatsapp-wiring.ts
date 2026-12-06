@@ -9,8 +9,8 @@ import { botChoice, botTranscriptionSettings } from './bot-settings'
 import { transcriptJustAsked } from './jobs'
 import { mongoTranscriptionKeyStore } from './key-store'
 import { TRANSCRIPTION_KEY_PROVIDER } from './keys'
-import { mediaOnOpen, resyncBridgeMedia, transcriptionIntake } from './media-sync'
-import { mongoJobQueue, startTranscriptionWorker } from './worker'
+import { mediaOnOpen, resyncBridgeMedia, someonePays, transcriptionIntake } from './media-sync'
+import { mongoJobQueue, mongoMinuteBook, startTranscriptionWorker } from './worker'
 
 import type { MediaSyncDeps } from './media-sync'
 import type { OwnerKey } from './worker'
@@ -40,7 +40,10 @@ async function ownerKey(userId: string): Promise<OwnerKey | null> {
 
 const syncDeps: MediaSyncDeps = {
   settings,
-  hasKey: async (userId) => Boolean(await keyStore().get(userId, TRANSCRIPTION_KEY_PROVIDER)),
+  // Whether a month's minutes are left is the worker's to check, before anything is downloaded.
+  canPay: someonePays(settings, async (userId) =>
+    Boolean(await keyStore().get(userId, TRANSCRIPTION_KEY_PROVIDER)),
+  ),
   botSettings: botTranscriptionSettings,
 }
 
@@ -98,6 +101,7 @@ export function startWhatsappTranscription(wiring: Wiring): void {
     write: (target, media, transcript, options) =>
       writeTranscript(wiring.keys(), target, media, transcript, new Date(), options),
     queue: mongoJobQueue,
+    usage: mongoMinuteBook,
     log: wiring.log,
   })
 

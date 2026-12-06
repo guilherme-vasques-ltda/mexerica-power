@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isValidElement } from 'react'
 
 import { t } from '../../../i18n'
+import { withSticker } from '../../../mexerica/reactions/withSticker'
 
 import { CollapsedWorkView } from './partChrome'
 import { getToolLabel } from './toolPartUtils'
@@ -53,7 +55,7 @@ export function renderPartRange(
 ): ReactNode[] {
   return segmentParts(parts, from, to).map((segment) =>
     segment.kind === 'part'
-      ? renderPart(parts[segment.index], segment.index)
+      ? withSticker(parts, segment.index, () => renderPart(parts[segment.index], segment.index))
       : renderToolRun(parts, segment.indices, renderPart, now),
   )
 }

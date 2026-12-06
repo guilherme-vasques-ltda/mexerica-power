@@ -18,6 +18,7 @@ struct ConnectorsPage: View {
         @Bindable var connectors = connectors
 
         content
+            .mexericaSkillPacks(team: team)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.canvas)
             .sheet(isPresented: $adding) {

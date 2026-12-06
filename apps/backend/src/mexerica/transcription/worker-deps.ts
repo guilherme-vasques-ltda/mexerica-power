@@ -3,6 +3,13 @@
 import { fileByteLimit } from './bridge-media'
 import { checkpointJob, claimJob, finishJob, releaseJob } from './jobs'
 import { transcribes } from './settings'
+import {
+  isManaged,
+  managedRevision,
+  releaseStaleHolds,
+  reserveMinutes,
+  settleMinutes,
+} from './usage'
 
 import type { TranscriptionJob } from './jobs'
 import type { BotChoice } from './bot-settings'
@@ -33,6 +40,18 @@ export const mongoJobQueue: JobQueue = {
 
 export type OwnerKey = { key: string; revision: string }
 
+export type MinuteBook = {
+  reserve: typeof reserveMinutes
+  settle: typeof settleMinutes
+  releaseStale: typeof releaseStaleHolds
+}
+
+export const mongoMinuteBook: MinuteBook = {
+  reserve: reserveMinutes,
+  settle: settleMinutes,
+  releaseStale: releaseStaleHolds,
+}
+
 export type WorkerDeps = {
   settings: () => MexericaTranscriptionSettings
   keys: () => SessionSealKeys
@@ -50,6 +69,8 @@ export type WorkerDeps = {
     options?: { onlyIfAbsent?: boolean; fence?: number },
   ): Promise<boolean>
   queue: JobQueue
+  /** The managed service's monthly minutes: held before a file is sent, settled when it ends. */
+  usage: MinuteBook
   upstream?: Upstream
   now?: () => Date
   log?: (event: string) => void
@@ -96,9 +117,14 @@ export async function allowed(
   if (job.seconds > settings.maxFileMinutes * 60 || job.bytes > fileByteLimit(settings)) {
     return { ok: false, state: 'too_long' }
   }
-  const key = await deps.ownerKey(job.ownerId)
-  // Past the first step, the record goes on only with the key that started it.
+  // Past the first step, the record goes on only with the key that started it. The owner's own
+  // key pays first; without it, the operator's, where the operator offers it.
   const started = job.step === 'queued' ? sameKey?.revision : job.keyRevision
+  const own = isManaged(started) ? null : await deps.ownerKey(job.ownerId)
+  const managed = settings.managedKey
+    ? { key: settings.managedKey, revision: managedRevision(settings.managedKey) }
+    : null
+  const key = isManaged(started) ? managed : (own ?? (started ? null : managed))
 
   if (!key || (job.step !== 'queued' && !job.keyRevision)) return { ok: false, state: 'off' }
   if (started !== undefined && key.revision !== started) return { ok: false, state: 'off' }
