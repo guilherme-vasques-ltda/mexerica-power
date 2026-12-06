@@ -29,11 +29,13 @@ export type ServerMessage = {
   }
   usageMetadata?: { totalTokenCount?: unknown }
   goAway?: unknown
-  sessionResumptionUpdate?: { newHandle?: unknown; resumable?: unknown }
 }
 
-/** The one `setup` a session sends: audio out, both transcripts, compression and resumption. */
-export function setupMessage(choice: GeminiSetupChoice, handle?: string) {
+/**
+ * The one `setup` a session sends: audio out, both transcripts and context compression. Never
+ * `sessionResumption`, which has the provider keep the conversation, audio included.
+ */
+export function setupMessage(choice: GeminiSetupChoice) {
   return {
     setup: {
       model: `models/${choice.model}`,
@@ -50,7 +52,6 @@ export function setupMessage(choice: GeminiSetupChoice, handle?: string) {
       inputAudioTranscription: {},
       outputAudioTranscription: {},
       contextWindowCompression: { slidingWindow: {} },
-      sessionResumption: handle ? { handle } : {},
     },
   }
 }

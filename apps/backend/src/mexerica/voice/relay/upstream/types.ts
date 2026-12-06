@@ -1,8 +1,7 @@
 import type { AppError } from '@/lib/errors'
 
 /** Why a provider session ended, as the relay reports it; never the provider's own text. */
-export type UpstreamCloseReason =
-  'client' | 'provider' | 'dropped' | 'resume_failed' | 'not_resumable'
+export type UpstreamCloseReason = 'client' | 'provider' | 'dropped'
 
 /** What a provider's live session tells the relay, the same for every provider. */
 export type UpstreamEvent =
