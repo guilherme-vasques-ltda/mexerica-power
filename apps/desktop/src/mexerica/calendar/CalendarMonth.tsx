@@ -13,6 +13,7 @@ import { dayFormat, dayLabel, isRecord, occurrenceLabel } from './calendarData'
 import { StatusMark } from './StatusMark'
 
 import type { CalendarOccurrence } from './calendarData'
+import type { ReactNode } from 'react'
 
 const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' })
 
@@ -24,7 +25,7 @@ type Props = {
   botName: (row: CalendarOccurrence) => string | undefined
   openDay: (date: Date) => void
   openOccurrence: (key: string) => void
-  empty?: string
+  empty?: ReactNode
 }
 
 export function CalendarMonth({ days, events, empty, ...cell }: Props) {
@@ -52,12 +53,9 @@ export function CalendarMonth({ days, events, empty, ...cell }: Props) {
         ))}
       </div>
       {empty && (
-        <p
-          role="status"
-          className="absolute left-1/2 top-24 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-line-control bg-surface-raised px-4 py-3 text-sm text-secondary shadow-sm"
-        >
+        <div className="absolute left-1/2 top-24 z-10 w-max max-w-[90%] -translate-x-1/2">
           {empty}
-        </p>
+        </div>
       )}
     </div>
   )
@@ -69,7 +67,7 @@ function Dot({ row }: { row: CalendarOccurrence }) {
       aria-hidden
       className={clsx(
         'size-1.5 shrink-0 rounded-full',
-        eventDotClasses(row.trigger.id, row.status !== 'paused'),
+        eventDotClasses(row.color, row.status !== 'paused'),
         isRecord(row) && 'opacity-50',
       )}
     />

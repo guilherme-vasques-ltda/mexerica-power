@@ -15,6 +15,7 @@ import { BLOCK_HEIGHT, timeGrid } from './calendarPeriod'
 import { StatusMark } from './StatusMark'
 
 import type { CalendarOccurrence } from './calendarData'
+import type { ReactNode } from 'react'
 
 const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' })
 
@@ -33,7 +34,7 @@ export function CalendarTimeGrid({
   botName: (row: CalendarOccurrence) => string | undefined
   openDay: (date: Date) => void
   openOccurrence: (key: string) => void
-  empty?: string
+  empty?: ReactNode
 }) {
   const single = days.length === 1
   const columns = days.map((date) => events.get(dayKey(date)) ?? [])
@@ -113,12 +114,9 @@ export function CalendarTimeGrid({
           </div>
         ))}
         {empty && (
-          <p
-            role="status"
-            className="absolute left-1/2 top-16 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-line-control bg-surface-raised px-4 py-3 text-sm text-secondary shadow-sm"
-          >
+          <div className="absolute left-1/2 top-16 z-10 w-max max-w-[90%] -translate-x-1/2">
             {empty}
-          </p>
+          </div>
         )}
       </div>
     </div>
@@ -218,14 +216,14 @@ function Occurrence({
           'relative flex size-full min-w-0 flex-col justify-center overflow-hidden rounded-md pl-1.5 pr-0.5 text-left text-[10.5px] leading-4 @2xl:text-[11px] outline-none transition-shadow hover:z-10 hover:shadow-md focus-visible:ring-2 focus-visible:ring-line-focus @2xl:pl-2.5 @2xl:pr-1.5',
           past && 'bg-state-hover',
           paused && 'border border-dashed border-line-control bg-surface-sheet',
-          !past && !paused && eventChipClasses(row.trigger.id, true),
+          !past && !paused && eventChipClasses(row.color, true),
         )}
       >
         <span
           aria-hidden
           className={clsx(
             'absolute inset-y-0 left-0 w-[3px]',
-            eventDotClasses(row.trigger.id, true),
+            eventDotClasses(row.color, true),
             (past || paused) && 'opacity-45',
           )}
         />

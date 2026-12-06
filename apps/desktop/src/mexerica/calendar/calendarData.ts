@@ -32,6 +32,8 @@ export type CalendarOccurrence = {
   trigger: AgentTrigger
   start: Date
   status: Status
+  /** The key its colour comes from: its Bot or channel, so the filters show the same colour. */
+  color: string
 }
 
 export function calendarOccurrences(
@@ -39,11 +41,13 @@ export function calendarOccurrences(
   start: Date,
   end: Date,
   now: Date,
+  colorOf: (trigger: AgentTrigger) => string = (trigger) => trigger.id,
 ): CalendarOccurrence[] {
   const rows: CalendarOccurrence[] = []
   const projectionStart = now > start ? now : start
 
   for (const trigger of triggers) {
+    const color = colorOf(trigger)
     const expiry = trigger.expiresAt ? new Date(trigger.expiresAt) : end
     const projectionEnd = expiry < end ? expiry : end
 
@@ -54,6 +58,7 @@ export function calendarOccurrences(
           trigger,
           start: event.start,
           status: event.enabled ? 'scheduled' : 'paused',
+          color,
         })
       }
     }
@@ -75,6 +80,7 @@ export function calendarOccurrences(
           trigger,
           start: instant,
           status,
+          color,
         })
       }
     }
