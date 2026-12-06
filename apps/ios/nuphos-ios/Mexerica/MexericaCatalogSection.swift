@@ -34,6 +34,10 @@ final class MexericaCatalogModel {
     private(set) var servicesCursor: String?
     private(set) var servicesFailed = false
     private(set) var loadingServices = false
+    /// The search \`services\` and \`servicesCursor\` belong to.
+    private var servicesSearch: String?
+    /// The latest services request: only it clears \`loadingServices\`.
+    private var servicesLoad = 0
     /// The team's connections and the requests to share (MEP-96), read with the same announcement.
     let team = MexericaTeamModel()
 
@@ -56,6 +60,7 @@ final class MexericaCatalogModel {
             query = ""
             services = []
             servicesCursor = nil
+            servicesSearch = nil
         }
         self.token = token
         self.teamId = teamId
@@ -115,8 +120,10 @@ final class MexericaCatalogModel {
     func loadServices() async {
         guard overview != nil else { return }
         let team = teamId, search = MexericaCatalog.trimmedQuery(query)
+        servicesLoad += 1
+        let load = servicesLoad
         loadingServices = true
-        defer { loadingServices = false }
+        defer { if servicesLoad == load { loadingServices = false } }
         do {
             let page = try await api.services(query: search, cursor: nil)
             guard !Task.isCancelled, teamId == team, search == MexericaCatalog.trimmedQuery(query) else { return }
@@ -124,18 +131,27 @@ final class MexericaCatalogModel {
             MexericaCatalogLogos.shared.remember(page.items)
             services = MexericaCatalog.appending(page, to: [])
             servicesCursor = page.nextCursor
+            servicesSearch = search
             servicesFailed = false
         } catch {
             guard !Task.isCancelled, teamId == team, search == MexericaCatalog.trimmedQuery(query) else { return }
+            if servicesSearch != search {
+                services = []
+                servicesCursor = nil
+                servicesSearch = search
+            }
             servicesFailed = true
         }
     }
 
     func moreServices() async {
-        guard let next = servicesCursor, !loadingServices else { return }
-        let team = teamId, search = MexericaCatalog.trimmedQuery(query)
+        let search = MexericaCatalog.trimmedQuery(query)
+        guard let next = servicesCursor, !loadingServices, servicesSearch == search else { return }
+        let team = teamId
+        servicesLoad += 1
+        let load = servicesLoad
         loadingServices = true
-        defer { loadingServices = false }
+        defer { if servicesLoad == load { loadingServices = false } }
         let page: MexericaCatalog.Page?
         do {
             page = try await api.services(query: search, cursor: next)
