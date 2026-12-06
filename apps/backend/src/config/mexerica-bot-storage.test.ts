@@ -21,6 +21,7 @@ const keys = [
   'MEXERICA_BOT_STORAGE_MANAGED_SECRET_ACCESS_KEY',
   'MEXERICA_BOT_STORAGE_FREE_MB',
   'MEXERICA_BOT_STORAGE_ALERT_GB',
+  'MEXERICA_BOT_STORAGE_DEVICE',
 ] as const
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 const MiB = 1024 * 1024
@@ -43,6 +44,7 @@ test('bot storage is off and has no folder of its own unless the operator sets o
     trashDays: 30,
     concurrentUploads: 4,
     s3: false,
+    device: false,
     s3Endpoints: [],
     encryptionKeyId: 'v1',
     managed: null,
@@ -74,6 +76,7 @@ test('the operator turns it on, points it at a folder and sets the limits', () =
   process.env.MEXERICA_BOT_STORAGE_ENCRYPTION_KEY_ID = 'k2'
   process.env.MEXERICA_BOT_STORAGE_FREE_MB = '0'
   process.env.MEXERICA_BOT_STORAGE_ALERT_GB = '50'
+  process.env.MEXERICA_BOT_STORAGE_DEVICE = 'true'
 
   expect(mexericaBotStorageConfig()).toEqual({
     enabled: true,
@@ -83,6 +86,7 @@ test('the operator turns it on, points it at a folder and sets the limits', () =
     trashDays: 7,
     concurrentUploads: 2,
     s3: true,
+    device: true,
     s3Endpoints: ['https://minio.example.test', 'http://10.0.0.5:9000'],
     encryptionKeyId: 'k2',
     managed: null,
