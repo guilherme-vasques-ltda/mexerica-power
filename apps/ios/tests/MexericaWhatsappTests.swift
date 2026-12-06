@@ -4,7 +4,6 @@ private func check(_ condition: Bool, _ message: String) {
     if !condition { print("FAIL: \(message)"); exit(1) }
 }
 
-private typealias W = MexericaWhatsapp
 private func json(_ text: String) -> JSONValue? { JSONValue.parse(text) }
 
 private let offer = #"{"version":1,"official":false,"riskNoticeVersion":1,"pairing":["qr","code"],"wake":["on-demand","each-message","interval"],"power":["view","reply-direct","reply-groups"],"sendModes":["ask","auto"],"intervalMinutes":{"min":15,"max":1440},"defaults":{},"disconnect":{"result":true,"local":true},"inbox":{"retentionDays":[7,30,90],"defaultRetentionDays":30}}"#
@@ -12,87 +11,6 @@ private let offer = #"{"version":1,"official":false,"riskNoticeVersion":1,"pairi
 private func numberJSON(state: String = "off", risk: Bool = true, refusal: String? = nil) -> String {
     let tail = refusal.map { #","turnRefusal":\#($0)"# } ?? ""
     return #"{"state":"\#(state)","maskedNumber":"+55 •• ••••-••50","pairedAt":"2026-12-01T10:00:00.000Z","settings":{"wake":"on-demand","intervalMinutes":60,"power":"view","sendMode":"ask","retentionDays":30,"replyLimits":{}},"riskAccepted":\#(risk)\#(tail)}"#
-}
-
-/// A server that answers as a test asks and records every call.
-private final class FakeServer: MexericaWhatsappServer {
-    var offer: W.Capabilities?
-    var current: W.Number
-    var transcriptionOffer: W.TranscriptionOffer?
-    var transcriptionAnswer: Result<W.Transcription?, Error> = .success(nil)
-    var savePending = false
-    var disconnectAnswer: Result<String, Error> = .success("unlinked")
-    var events: [W.PairingEvent] = []
-    var calls: [String] = []
-
-    init(offer: W.Capabilities?, number: W.Number) { self.offer = offer; current = number }
-
-    var offerError: Error?
-    func capabilities() async throws -> W.Capabilities? {
-        calls.append("capabilities")
-        if let offerError { throw offerError }
-        return offer
-    }
-    func number() async throws -> W.Number { calls.append("GET"); return current }
-    func acceptRisk(version: Int) async throws -> W.Number { calls.append("risk \(version)"); current.riskAccepted = true; return current }
-    var pairError: Error?
-    func startPairing() async throws -> W.Number {
-        calls.append("pair")
-        if let pairError { throw pairError }
-        current.state = "pairing"
-        return current
-    }
-    func pairingCode(phone: String) async throws -> String { calls.append("code \(phone)"); return "ABCD-EFGH" }
-    func pairingEvents() -> AsyncThrowingStream<W.PairingEvent, Error> {
-        calls.append("events")
-        let events = events
-        return AsyncThrowingStream { continuation in
-            for event in events { continuation.yield(event) }
-            continuation.finish()
-        }
-    }
-    func saveSettings(_ patch: [String: Any]) async throws -> W.Number {
-        calls.append("settings \(patch.keys.sorted())")
-        if let wake = patch["wake"] as? String { current.settings.wake = wake }
-        return current
-    }
-    func transcriptionOffer() async -> W.TranscriptionOffer? { calls.append("transcription offer"); return transcriptionOffer }
-    func transcription() async throws -> W.Transcription? { calls.append("transcription"); return try transcriptionAnswer.get() }
-    func saveTranscription(_ patch: [String: Any]) async throws -> W.Transcription {
-        calls.append("transcribe \(patch.keys.sorted())")
-        var saved = try transcriptionAnswer.get()!
-        if let audio = patch["audio"] as? Bool { saved.audio = audio }
-        if let video = patch["video"] as? Bool { saved.video = video }
-        if let contacts = patch["contacts"] as? String { saved.contacts = contacts }
-        saved.pending = savePending
-        return saved
-    }
-    func disconnect(local: Bool) async throws -> (number: W.Number, result: String) {
-        calls.append("disconnect \(local)")
-        let result = try disconnectAnswer.get()
-        current.state = "off"
-        return (current, result)
-    }
-}
-
-private final class FakeContacts: MexericaWhatsappContactsServer {
-    var pages: [String: W.ContactPage]?
-    var calls: [String] = []
-
-    init(pages: [String: W.ContactPage]?) { self.pages = pages }
-
-    func contacts(cursor: String?) async throws -> W.ContactPage? {
-        calls.append("GET \(cursor ?? "-")")
-        guard let pages else { return nil }
-        guard let page = pages[cursor ?? "-"] else { throw W.Refused(status: 500, code: nil) }
-        return page
-    }
-    func markContact(_ id: String, marked: Bool) async throws -> W.Contact {
-        calls.append("PATCH \(id) \(marked)")
-        guard var found = pages?.values.flatMap(\.contacts).first(where: { $0.id == id }) else { throw W.Refused(status: 404, code: nil) }
-        found.marked = marked
-        return found
-    }
 }
 
 @main
@@ -202,9 +120,14 @@ struct MexericaWhatsappTests {
         await qrModel.follower?.value
         check(qrModel.showingQR == false && qrModel.error == MexericaWhatsappText.failure("pairing_expired"), "window closed: linking ends")
         let pairs = qrServer.calls.filter { $0 == "pair" }.count
-        qrServer.events = []
+        qrServer.events = [.qr("Q")]
+        qrServer.streamError = W.Refused(status: 503, code: "whatsapp_unavailable")
         await qrModel.requestQR()
         check(qrServer.calls.filter { $0 == "pair" }.count == pairs + 1 && qrModel.showingQR, "a new window is opened")
+        await qrModel.follower?.value
+        check(qrModel.error == MexericaWhatsappText.failure("whatsapp_unavailable") && !qrModel.showingQR && qrModel.qr == nil, "stream error: kept, not expired")
+        await qrModel.requestQR()
+        check(qrServer.calls.filter { $0 == "pair" }.count == pairs + 1 && qrModel.showingQR, "retry reuses the open window")
         qrModel.stop()
 
         // A newer notice than this app can show is never accepted.
@@ -219,6 +142,16 @@ struct MexericaWhatsappTests {
         // Settings and transcription, with the route: 202 says pending.
         await model.save(["wake": "each-message"])
         check(model.number?.settings.wake == "each-message", "settings saved")
+        let range = caps!.intervalMinutes
+        let saves = server.calls.count
+        await model.saveInterval(String(range.upperBound + 1))
+        check(model.error == MexericaWhatsappText.intervalRange(range) && server.calls.count == saves, "interval out of range: not sent")
+        await model.saveInterval(String(range.lowerBound))
+        check(model.number?.settings.intervalMinutes == range.lowerBound, "any interval in range")
+        server.current.state = "unlinked"
+        await model.refresh()
+        check(model.number?.state == "unlinked", "refresh shows the server's state")
+        server.current.state = "connected"
         let withRoute = FakeServer(offer: caps, number: W.number(json(numberJSON(state: "connected")))!)
         // Offer but the bot's route answers 404: no switches.
         let noRoute = FakeServer(offer: caps, number: W.number(json(numberJSON(state: "connected")))!)
@@ -230,6 +163,16 @@ struct MexericaWhatsappTests {
         noRoute.transcriptionAnswer = .failure(W.Refused(status: 500, code: nil))
         await noRouteModel.loadTranscription()
         check(noRouteModel.transcriptionFailed && noRouteModel.transcription == nil, "other errors: try again offered")
+        noRoute.transcriptionOfferError = W.Refused(status: 500, code: nil)
+        noRoute.transcriptionAnswer = .success(W.Transcription(audio: false, video: false, contacts: "marked", ready: true, pending: false))
+        await noRouteModel.loadTranscription()
+        check(noRouteModel.transcriptionFailed && noRouteModel.transcriptionOffer == nil, "failed discovery: try again offered")
+        noRoute.transcriptionOfferError = nil
+        await noRouteModel.loadTranscription()
+        check(!noRouteModel.transcriptionFailed && noRouteModel.transcription != nil, "try again repeats discovery")
+        noRoute.transcriptionOffer = nil
+        await noRouteModel.loadTranscription()
+        check(noRouteModel.transcription == nil && !noRouteModel.transcriptionFailed, "no offer: switches hidden")
         withRoute.transcriptionOffer = transcriptionOffer
         withRoute.transcriptionAnswer = .success(W.Transcription(audio: false, video: false, contacts: "marked", ready: true, pending: false))
         withRoute.savePending = true

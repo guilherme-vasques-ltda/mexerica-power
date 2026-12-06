@@ -48,12 +48,18 @@ struct MexericaWhatsappScreen: View {
         .navigationTitle(T.title)
         .disabled(model.busy)
         .task(id: showsContacts) { if showsContacts { await contacts?.load() } }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                await model.refresh()
+            }
+        }
         .onAppear { model.follow() }
         .onDisappear { model.stop() }
     }
 
     private var showsContacts: Bool {
-        model.number?.riskAccepted == true && model.number?.linked == true && model.capabilities?.inbox == true
+        model.number?.riskAccepted == true && model.capabilities?.inbox == true
     }
 
     private func status(_ number: MexericaWhatsapp.Number) -> some View {

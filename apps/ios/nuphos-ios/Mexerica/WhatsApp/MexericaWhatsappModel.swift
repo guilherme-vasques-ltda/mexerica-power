@@ -13,7 +13,7 @@ protocol MexericaWhatsappServer {
     func pairingEvents() -> AsyncThrowingStream<MexericaWhatsapp.PairingEvent, Error>
     func saveSettings(_ patch: [String: Any]) async throws -> MexericaWhatsapp.Number
     /// Nil on a server without transcription (`{}`, 404, an older server).
-    func transcriptionOffer() async -> MexericaWhatsapp.TranscriptionOffer?
+    func transcriptionOffer() async throws -> MexericaWhatsapp.TranscriptionOffer?
     /// Nil on a server without the bot's transcription route (404).
     func transcription() async throws -> MexericaWhatsapp.Transcription?
     func saveTranscription(_ patch: [String: Any]) async throws -> MexericaWhatsapp.Transcription
@@ -68,15 +68,20 @@ final class MexericaWhatsappModel {
             phase = .failed
             return
         }
-        transcriptionOffer = await server.transcriptionOffer()
         await loadTranscription()
     }
 
     func loadTranscription() async {
         transcriptionFailed = false
-        guard transcriptionOffer != nil else { transcription = nil; return }
-        do { transcription = try await server.transcription() } catch is CancellationError {
-        } catch { transcriptionFailed = true }
+        do {
+            transcriptionOffer = try await server.transcriptionOffer()
+            transcription = transcriptionOffer == nil ? nil : try await server.transcription()
+        } catch is CancellationError {
+        } catch {
+            transcriptionOffer = nil
+            transcription = nil
+            transcriptionFailed = true
+        }
     }
 
     func acceptRisk() async {
@@ -107,6 +112,23 @@ final class MexericaWhatsappModel {
         follower = Task { await watch() }
     }
 
+    /// Re-reads the number while the screen is open, so an unlink or a refusal shows up.
+    func refresh() async {
+        guard phase == .ready, !busy, !watching else { return }
+        await reload()
+    }
+
+    /// Saves a wake interval typed by hand, inside the range the server offers.
+    func saveInterval(_ text: String) async {
+        guard let range = capabilities?.intervalMinutes else { return }
+        guard let minutes = Int(text), range.contains(minutes) else {
+            error = MexericaWhatsappText.intervalRange(range)
+            return
+        }
+        guard minutes != number?.settings.intervalMinutes else { return }
+        await save(["intervalMinutes": minutes])
+    }
+
     func stop() {
         follower?.cancel()
         follower = nil
@@ -125,7 +147,13 @@ final class MexericaWhatsappModel {
                 case .closed: break events
                 }
             }
-        } catch {}
+        } catch {
+            guard !Task.isCancelled, !(error is CancellationError) else { return }
+            qr = nil
+            showingQR = false
+            self.error = MexericaWhatsappText.failure((error as? MexericaWhatsapp.Refused)?.code)
+            return
+        }
         guard !Task.isCancelled else { return }
         await reload()
         if number?.state == "pairing" {

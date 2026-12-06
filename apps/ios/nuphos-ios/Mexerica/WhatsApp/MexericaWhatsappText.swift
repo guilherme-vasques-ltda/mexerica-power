@@ -44,7 +44,10 @@ enum MexericaWhatsappText {
         default: value
         }
     }
-    static func every(_ minutes: Int) -> String { String(localized: "Every \(minutes) min") }
+    static let intervalLabel = String(localized: "Every how many minutes")
+    static func intervalRange(_ range: ClosedRange<Int>) -> String {
+        String(localized: "Between \(range.lowerBound) and \(range.upperBound) minutes.")
+    }
     static let powerLabel = String(localized: "Can")
     static func power(_ value: String) -> String {
         switch value {

@@ -52,8 +52,12 @@ struct MexericaWhatsappAPI: MexericaWhatsappServer, MexericaWhatsappContactsServ
         try Self.number(await send("PATCH", "\(bot)/settings", patch).body)
     }
 
-    func transcriptionOffer() async -> MexericaWhatsapp.TranscriptionOffer? {
-        MexericaWhatsapp.transcriptionOffer(try? await send("GET", "agent/mexerica-transcription/capabilities").body)
+    func transcriptionOffer() async throws -> MexericaWhatsapp.TranscriptionOffer? {
+        do {
+            return MexericaWhatsapp.transcriptionOffer(try await send("GET", "agent/mexerica-transcription/capabilities").body)
+        } catch let refused as MexericaWhatsapp.Refused where refused.status == 404 {
+            return nil
+        }
     }
 
     func transcription() async throws -> MexericaWhatsapp.Transcription? {

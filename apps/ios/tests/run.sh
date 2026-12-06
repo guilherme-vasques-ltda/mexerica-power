@@ -58,7 +58,7 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
   nuphos-ios/Mexerica/WhatsApp/MexericaWhatsappWire.swift nuphos-ios/Mexerica/WhatsApp/MexericaWhatsappText.swift \
   nuphos-ios/Mexerica/WhatsApp/MexericaWhatsappModel.swift \
   nuphos-ios/Mexerica/WhatsApp/MexericaWhatsappContacts.swift tests/support/LinuxLocalized.swift \
-  tests/MexericaWhatsappTests.swift -o "$test_dir/mexerica-whatsapp-tests"
+  tests/support/MexericaWhatsappFakes.swift tests/MexericaWhatsappTests.swift -o "$test_dir/mexerica-whatsapp-tests"
 "$test_dir/mexerica-whatsapp-tests"
 swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"
 "$test_dir/string-catalog-tests" Shared/Localizable.xcstrings

@@ -6,7 +6,6 @@ struct MexericaWhatsappSettingsSection: View {
     let model: MexericaWhatsappModel
     let number: MexericaWhatsapp.Number
     private typealias T = MexericaWhatsappText
-    private static let intervals = [15, 30, 60, 120, 240, 720, 1440]
 
     var body: some View {
         if let offer = model.capabilities {
@@ -15,12 +14,7 @@ struct MexericaWhatsappSettingsSection: View {
                 picker(T.wakeLabel, settings.wake, MexericaWhatsapp.offered(offer.wake, known: ["on-demand", "each-message", "interval"]),
                        label: T.wake) { ["wake": $0] }
                 if settings.wake == "interval" {
-                    let options = Self.intervals.filter(offer.intervalMinutes.contains)
-                    Picker(T.wakeLabel, selection: binding(settings.intervalMinutes) { ["intervalMinutes": $0] }) {
-                        ForEach(options.contains(settings.intervalMinutes) ? options : options + [settings.intervalMinutes], id: \.self) {
-                            Text(T.every($0)).tag($0)
-                        }
-                    }.labelsHidden()
+                    IntervalField(model: model, minutes: settings.intervalMinutes)
                 }
                 picker(T.powerLabel, settings.power, MexericaWhatsapp.offered(offer.power, known: ["view", "reply-direct", "reply-groups"]),
                        label: T.power) { ["power": $0] }
@@ -91,5 +85,31 @@ struct MexericaWhatsappSettingsSection: View {
             guard new != value else { return }
             if let save { save(patch(new)) } else { Task { await model.save(patch(new)) } }
         })
+    }
+}
+
+/// Any whole number of minutes in the server's range, like Desktop; saved when the field loses focus.
+private struct IntervalField: View {
+    let model: MexericaWhatsappModel
+    let minutes: Int
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        LabeledContent(MexericaWhatsappText.intervalLabel) {
+            TextField(MexericaWhatsappText.intervalLabel, text: $text)
+                .keyboardType(.numberPad).multilineTextAlignment(.trailing).focused($focused)
+                .accessibilityIdentifier("whatsapp-interval")
+        }
+        .onAppear { text = String(minutes) }
+        .onChange(of: minutes) { text = String(minutes) }
+        .onChange(of: focused) {
+            guard !focused else { return }
+            Task {
+                await model.saveInterval(text)
+                text = String(model.number?.settings.intervalMinutes ?? minutes)
+            }
+        }
+        .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button(String(localized: "Done")) { focused = false } } }
     }
 }
