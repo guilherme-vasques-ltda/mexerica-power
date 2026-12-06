@@ -50,6 +50,33 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:forgetCatalogConnection', state),
     atlasRemoveCatalogConnection: (teamId: string, id: string) =>
       ipcRenderer.invoke('atlas:removeCatalogConnection', teamId, id),
+    atlasTeamConnections: (teamId: string) => ipcRenderer.invoke('atlas:teamConnections', teamId),
+    atlasStartTeamConnection: (teamId: string, toolkit: string) =>
+      ipcRenderer.invoke('atlas:startTeamConnection', teamId, toolkit),
+    atlasSetTeamConnectionMembers: (
+      teamId: string,
+      id: string,
+      memberAllowList: string[],
+      listRevision: number,
+    ) =>
+      ipcRenderer.invoke(
+        'atlas:setTeamConnectionMembers',
+        teamId,
+        id,
+        memberAllowList,
+        listRevision,
+      ),
+    atlasRemoveTeamConnection: (teamId: string, id: string) =>
+      ipcRenderer.invoke('atlas:removeTeamConnection', teamId, id),
+    atlasShareRequests: (teamId: string) => ipcRenderer.invoke('atlas:shareRequests', teamId),
+    atlasRequestShare: (teamId: string, id: string) =>
+      ipcRenderer.invoke('atlas:requestShare', teamId, id),
+    atlasApproveShare: (teamId: string, connectionId: string, revision: number, name?: string) =>
+      ipcRenderer.invoke('atlas:approveShare', teamId, connectionId, revision, name),
+    atlasDeclineShare: (teamId: string, connectionId: string) =>
+      ipcRenderer.invoke('atlas:declineShare', teamId, connectionId),
+    atlasUnshareConnection: (teamId: string, connectionId: string) =>
+      ipcRenderer.invoke('atlas:unshareConnection', teamId, connectionId),
     onCatalogConnectionDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:catalog-connection', cb),
     atlasConnectionNames: (target: ConnectionNameTarget) =>

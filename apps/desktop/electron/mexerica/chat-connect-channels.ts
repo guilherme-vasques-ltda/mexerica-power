@@ -5,6 +5,7 @@ import { openExternal } from '../main/open-external'
 import { connectCatalogInWindow } from './catalog-in-window'
 import { chatSettingsChannels } from './chat-settings'
 import { catalogProjectChannels, startCatalogConnection } from './composio-connections'
+import { teamConnectionChannels } from './composio-team'
 import { openConnectWindow } from './connect-window'
 import { answerChatConnect } from './connection-policies'
 
@@ -13,11 +14,14 @@ import type { IpcMainInvokeEvent } from 'electron'
 
 /**
  * The Mexerica Plugins card in the chat: connecting in a window over the app, then its answer. It
- * carries a project's binding and the settings card too, so the app's channel list spreads one entry.
+ * carries a project's binding, the settings card and team connections too, so the app's channel list spreads one entry.
  */
 export const chatConnectChannels = {
   ...catalogProjectChannels,
   ...chatSettingsChannels,
+  ...teamConnectionChannels,
+  'atlas:startTeamConnection': (_e: unknown, teamId: string, toolkit: string) =>
+    startCatalogConnection(teamId, toolkit, undefined, undefined, 'team').then(openExternal),
   'atlas:connectCatalogInWindow': (e: IpcMainInvokeEvent, teamId: string, toolkit: string) =>
     connectCatalogInWindow(
       teamId,

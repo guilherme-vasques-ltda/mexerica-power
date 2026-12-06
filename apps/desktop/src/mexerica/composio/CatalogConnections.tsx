@@ -10,6 +10,8 @@ import { CatalogPicker, ServiceLogo } from './CatalogPicker'
 import { CatalogProjectDialog } from './CatalogProjectDialog'
 import { CatalogQueryCards } from './CatalogQueryCards'
 import { catalogNameService, catalogStartRoute } from './contract'
+import { teamScreens } from './team-contract'
+import { TeamConnections } from './TeamConnections'
 import {
   useCatalogCapabilities,
   useCatalogConnectionReturn,
@@ -17,6 +19,7 @@ import {
   useRemoveCatalogConnection,
   useStartCatalogConnection,
 } from './use-catalog'
+import { useRequestShare } from './use-team-connections'
 
 import type { ConnectionNameTarget } from '../connection-names'
 import type { CatalogConnection } from './contract'
@@ -28,6 +31,7 @@ function ConnectionRow({
   onRemove,
   onReconnect,
   onProject,
+  onShare,
   busy,
 }: {
   teamId: string
@@ -36,6 +40,7 @@ function ConnectionRow({
   onRemove: () => void
   onReconnect?: () => void
   onProject?: () => void
+  onShare?: () => void
   busy: boolean
 }) {
   const label = rename?.displayName ?? connection.displayName
@@ -62,6 +67,11 @@ function ConnectionRow({
         </Button>
       )}
       {rename && <ConnectionRename connection={rename} teamId={teamId} />}
+      {onShare && connection.status === 'active' && (
+        <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onShare}>
+          {t('Share with the team')}
+        </Button>
+      )}
       <Button
         type="button"
         size="sm"
@@ -87,6 +97,9 @@ export function CatalogConnections({ teamId }: { teamId: string }) {
   const [picking, setPicking] = useState(false)
   const [removing, setRemoving] = useState<CatalogConnection | null>(null)
   const [project, setProject] = useState<CatalogConnection | null>(null)
+  const [sharing, setSharing] = useState<CatalogConnection | null>(null)
+  const share = useRequestShare(teamId)
+  const shares = teamScreens(capabilities).shares
   const start = useStartCatalogConnection(teamId)
   const remove = useRemoveCatalogConnection(teamId)
   const back = useCatalogConnectionReturn(teamId, enabled)
@@ -143,7 +156,8 @@ export function CatalogConnections({ teamId }: { teamId: string }) {
                   teamId={teamId}
                   connection={connection}
                   rename={names?.get(connection.id)}
-                  busy={remove.isPending || start.isPending}
+                  busy={remove.isPending || start.isPending || share.isPending}
+                  onShare={shares ? () => setSharing(connection) : undefined}
                   onRemove={() => setRemoving(connection)}
                   onReconnect={
                     catalogStartRoute(
@@ -175,6 +189,7 @@ export function CatalogConnections({ teamId }: { teamId: string }) {
             </p>
           </>
         ))}
+      {showConnections && <TeamConnections teamId={teamId} capabilities={capabilities} />}
       {picking && showConnections && (
         <CatalogPicker teamId={teamId} open onClose={() => setPicking(false)} />
       )}
@@ -201,6 +216,22 @@ export function CatalogConnections({ teamId }: { teamId: string }) {
 
           setRemoving(null)
           if (target) remove.mutate(target.id)
+        }}
+      />
+      <ConfirmDialog
+        open={sharing !== null}
+        title={t('Ask to share with the team?')}
+        description={t(
+          'An administrator reviews {name}. Once approved, it becomes a team connection, and the Bots you allowed keep it.',
+          { name: sharing?.displayName ?? '' },
+        )}
+        confirmLabel={t('Ask to share')}
+        onClose={() => setSharing(null)}
+        onConfirm={() => {
+          const target = sharing
+
+          setSharing(null)
+          if (target) share.mutate(target.id)
         }}
       />
       <ConfirmDialog

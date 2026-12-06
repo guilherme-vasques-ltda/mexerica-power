@@ -18,7 +18,8 @@ import type {
   SetupRequestError,
 } from './contract'
 
-const catalogKey = (teamId: string) => [...queryKeys.team(teamId), 'composio-catalog'] as const
+export const catalogKey = (teamId: string) =>
+  [...queryKeys.team(teamId), 'composio-catalog'] as const
 
 /** Old servers, self-hosted ones without the flag or the key: no catalog and no error. */
 export function useCatalogCapabilities(teamId: string) {
