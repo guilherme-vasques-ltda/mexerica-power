@@ -70,6 +70,7 @@ export function MiniMonth({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const step = steps[event.key]
     const months = pages[event.key]
     let next: Date | undefined
