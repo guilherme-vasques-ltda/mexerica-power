@@ -27,6 +27,12 @@ export function atPlace(location: StorageLocation): Filter<StorageFile> {
   if (location.provider === 'local') return { 'location.provider': 'local' }
   if (location.provider === 's3')
     return { 'location.provider': 's3', 'location.connectionId': location.connectionId }
+  if (location.provider === 'device')
+    return {
+      'location.provider': 'device',
+      'location.userId': location.userId,
+      'location.deviceId': location.deviceId,
+    }
 
   return {
     'location.provider': 'managed',
@@ -38,6 +44,14 @@ export function atPlace(location: StorageLocation): Filter<StorageFile> {
 
 export function samePlace(a: StorageLocation, b: StorageLocation): boolean {
   if (a.provider === 'local' || b.provider === 'local') return a.provider === b.provider
+  if (a.provider === 'device' || b.provider === 'device')
+    return (
+      a.provider === 'device' &&
+      b.provider === 'device' &&
+      a.userId === b.userId &&
+      a.deviceId === b.deviceId &&
+      a.teamId === b.teamId
+    )
   if (a.provider === 's3' || b.provider === 's3')
     return a.provider === b.provider && a.connectionId === b.connectionId
 

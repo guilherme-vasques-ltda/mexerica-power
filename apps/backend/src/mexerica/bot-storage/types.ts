@@ -29,6 +29,8 @@ export type StorageLocation =
       /** The operator's endpoint, for a managed file: the bucket name alone is not its place. */
       endpoint?: string
     }
+  /** The computer the bot's owner runs it on: reachable only while that computer is on. */
+  | { provider: 'device'; teamId: string; userId: string; deviceId: string }
 
 export type StorageSpace = {
   _id: string

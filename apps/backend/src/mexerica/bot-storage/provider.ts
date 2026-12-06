@@ -3,7 +3,7 @@
  * provider (later) signs links so the server stays out of the way. A key is made of ids alone.
  */
 export type BotStorageProvider = {
-  readonly kind: 'local' | 's3' | 'managed'
+  readonly kind: 'local' | 's3' | 'managed' | 'device'
   /** Stores exactly `size` bytes from the stream, or throws and keeps nothing. */
   /** `signal` stops the write, and a write it stopped publishes nothing. */
   write(

@@ -14,3 +14,16 @@ export async function noteOwnBuckets(key: string, buckets: unknown[]) {
     .collection<{ _id: string; notes?: string[] }>('mexerica_data_erasures')
     .updateOne({ _id: key }, { $addToSet: { notes: OWN_BUCKETS_KEPT_BY_OWNER } }, { upsert: true })
 }
+
+/**
+ * Files a bot kept on a computer that was off were left there (under ~/.mexerica/storage); only
+ * their records went. A stable code, like the one above.
+ */
+export const DEVICE_FILES_KEPT_BY_OWNER = 'device_files_kept_by_owner'
+
+export async function noteDeviceFiles(key: string, kept: number) {
+  if (!kept) return
+  await db()
+    .collection<{ _id: string; notes?: string[] }>('mexerica_data_erasures')
+    .updateOne({ _id: key }, { $addToSet: { notes: DEVICE_FILES_KEPT_BY_OWNER } }, { upsert: true })
+}

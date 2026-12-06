@@ -39,6 +39,11 @@ export type MexericaBotStorageSettings = {
   freeBytes: number | null
   /** Total bytes kept in the operator's places past which the server warns; null for never. */
   alertBytes: number | null
+  /**
+   * A bot's private files may stay on the computer its owner runs it on, when neither the
+   * operator's bucket nor one of the person's own takes them.
+   */
+  device?: boolean
 }
 
 export type ManagedBucket = {
@@ -85,6 +90,7 @@ const OFF: MexericaBotStorageSettings = {
   managed: null,
   freeBytes: null,
   alertBytes: null,
+  device: false,
 }
 
 export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
@@ -115,5 +121,6 @@ export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
     alertBytes: optional('MEXERICA_BOT_STORAGE_ALERT_GB')
       ? boundedInt('MEXERICA_BOT_STORAGE_ALERT_GB', 1, { min: 1, max: 1_048_576 }) * GiB
       : null,
+    device: bool('MEXERICA_BOT_STORAGE_DEVICE', false),
   }
 }

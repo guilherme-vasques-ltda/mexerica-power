@@ -11,8 +11,8 @@ import type { BotStorageProvider } from './provider'
 import type { StorageFile, StorageLocation, StorageSpace } from './types'
 import type { ClientSession, Filter } from 'mongodb'
 
-/** Files in a person's own bucket are theirs to pay for; only the operator's places count. */
-export const counts = (location: StorageLocation) => location.provider !== 's3'
+/** Files in a person's own bucket or on their computer are theirs; only the operator's count. */
+export const counts = (location: StorageLocation) => !['s3', 'device'].includes(location.provider)
 
 export async function addUsage(userId: string, bytes: number, at: Date, session?: ClientSession) {
   await storageUsage().updateOne(

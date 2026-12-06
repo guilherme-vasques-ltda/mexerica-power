@@ -13,6 +13,7 @@ import { requireAuth } from '@/middleware/auth'
 import { agent } from '@/routes/agent/router'
 
 import { storageObjectKey } from './object-key'
+import { counts } from './quota'
 import { botStorageRoot } from './root'
 import { botStorageCapabilities, createBotStorageRoutes } from './routes'
 
@@ -139,4 +140,18 @@ test('moving files is announced only with own buckets on, so an old app or serve
     botStorageS3: true,
     botStorageMove: true,
   })
+})
+
+test('the computer option is announced only where the operator turned it on', () => {
+  expect(botStorageCapabilities({ enabled: true, device: true })).toMatchObject({
+    botStorageDevice: true,
+  })
+  expect(botStorageCapabilities({ enabled: true })).not.toHaveProperty('botStorageDevice')
+  expect(botStorageCapabilities({ enabled: true, device: false })).not.toHaveProperty(
+    'botStorageDevice',
+  )
+  expect(botStorageCapabilities({ enabled: false, device: true })).toEqual({})
+  // A file on a person's computer takes none of the room the operator gives.
+  expect(counts({ provider: 'device', teamId: 't', userId: 'u', deviceId: 'd' })).toBe(false)
+  expect(counts({ provider: 'local' })).toBe(true)
 })

@@ -27,6 +27,7 @@ export function botStorageCapabilities(
     shared?: boolean
     s3?: boolean
     managed?: MexericaBotStorageSettings['managed']
+    device?: boolean
   },
 ) {
   if (!settings.enabled) return {}
@@ -39,6 +40,7 @@ export function botStorageCapabilities(
     // Only a server whose operator set up their own bucket offers the free space in it; a server
     // run by anyone else never gets those keys, so the apps never show the option there.
     ...(settings.managed ? { botStorageManaged: true } : {}),
+    ...(settings.device ? { botStorageDevice: true } : {}),
   }
 }
 
