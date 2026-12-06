@@ -30,6 +30,9 @@ const CLAIMED_SESSIONS_KEY = 'atlas:agentrun-steer-claimed-sessions'
 
 export const localClaims = new Map<string, Map<string, Claim>>()
 
+// Without Redis, the sessions holding a reservation in this process.
+const localClaimedSessions = new Set<string>()
+
 async function tryRedis<T>(op: (client: Redis) => Promise<T>): Promise<T | null> {
   try {
     return await withRedis(op)
@@ -107,6 +110,7 @@ export async function claimQueued(
 
     claims.set(messageId, { raw: JSON.stringify(message), owner, steerId, untilMs })
     localClaims.set(key, claims)
+    localClaimedSessions.add(queuedSession(userId, sessionId))
 
     return message ?? null
   }
@@ -236,16 +240,19 @@ export async function settleStaleClaims(
 }
 
 /**
- * Called on the queue's periodic sweep: settles every stale reservation. A
- * reservation lives in this process only without Redis, and settles with it.
+ * Called on the queue's periodic sweep: settles every stale reservation, in
+ * Redis and in this process.
  */
 export async function sweepStaleClaims(now = Date.now(), onRecord = steerOnRecord) {
-  const members = (await tryRedis((c) => c.smembers(CLAIMED_SESSIONS_KEY))) ?? []
+  const shared = (await tryRedis((c) => c.smembers(CLAIMED_SESSIONS_KEY))) ?? []
+  const members = new Set([...shared, ...localClaimedSessions])
 
   for (const member of members) {
     const [userId = '', ...rest] = member.split(':')
     const sessionId = rest.join(':')
     const { held } = await settleStaleClaims(userId, sessionId, now, onRecord)
+
+    if (!localClaims.has(pendingKey(userId, sessionId))) localClaimedSessions.delete(member)
 
     if (!held)
       await tryRedis((c) =>

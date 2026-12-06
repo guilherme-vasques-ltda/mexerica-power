@@ -208,13 +208,7 @@ test('a reservation nobody settled goes back to the queue, unless its steer is o
   })
   const later = Date.now() + STEER_CLAIM_MS + 1
 
-  // With Redis the queue's sweep finds it; in one process the reservation is settled in place.
-  if (redis) await sweepStaleClaims(later, onRecord)
-  else
-    expect(await settleStaleClaims(userId, 'flow-1', later, onRecord)).toEqual({
-      back: 1,
-      held: false,
-    })
+  await sweepStaleClaims(later, onRecord)
   expect(await waiting()).toEqual(['reserved and lost'])
 })
 
@@ -234,8 +228,7 @@ const lostAnswer = async (text: string, onRecord: boolean) => {
   const later = Date.now() + STEER_CLAIM_MS + 1
   const record = async () => onRecord
 
-  if (redis) await sweepStaleClaims(later, record)
-  else await settleStaleClaims(userId, 'flow-1', later, record)
+  await sweepStaleClaims(later, record)
   await settleRelease()
   await settleRelease()
 }
