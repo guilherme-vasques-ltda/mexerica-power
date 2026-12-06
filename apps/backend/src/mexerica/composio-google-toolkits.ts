@@ -31,6 +31,23 @@ export const migratedGoogleServices = (flags: GoogleCatalogFlags = config.byos) 
 export const migratedGoogleToolkits = (flags: GoogleCatalogFlags = config.byos): string[] =>
   migratedGoogleServices(flags).map(({ toolkit }) => toolkit)
 
+export type CatalogMigrationFlags = GoogleCatalogFlags & {
+  mexericaComposioTeam?: boolean
+  mexericaComposioCatalogFigma?: boolean
+}
+
+/** Figma moves as a team connection (MEP-99), so its switch needs team connections on too. */
+export const figmaCatalogOn = (flags: CatalogMigrationFlags = config.byos) =>
+  flags.mexericaComposioCatalog &&
+  flags.mexericaComposioTeam === true &&
+  flags.mexericaComposioCatalogFigma === true
+
+/** Every older service whose switch is on: the Google ones and Figma. */
+export const migratedCatalogToolkits = (flags: CatalogMigrationFlags = config.byos): string[] => [
+  ...migratedGoogleToolkits(flags),
+  ...(figmaCatalogOn(flags) ? ['figma'] : []),
+]
+
 /**
  * What counts toward a member's cap of catalog connections: a moved row whose switch is off is
  * hidden and does not count while hidden. Once its switch is on again it counts again, which
@@ -42,14 +59,14 @@ export const countedCatalogRows = (migrated: readonly string[] = migratedGoogleT
   $nor: [{ 'migratedFrom.id': { $exists: true }, toolkit: { $nin: [...migrated] } }],
 })
 
-const isGoogleCatalogToolkit = (toolkit: string) =>
-  GOOGLE_CATALOG_SERVICES.some((service) => service.toolkit === toolkit)
+const isSwitchedToolkit = (toolkit: string) =>
+  toolkit === 'figma' || GOOGLE_CATALOG_SERVICES.some((service) => service.toolkit === toolkit)
 
-/** A Google service runs on the catalog only while its switch is on; any other service is not held here. */
+/** A Google service or Figma runs on the catalog only while its switch is on; any other is not held here. */
 export const googleToolkitOpen = (
   toolkit: string,
-  migrated: readonly string[] = migratedGoogleToolkits(),
-) => !isGoogleCatalogToolkit(toolkit) || migrated.includes(toolkit)
+  migrated: readonly string[] = migratedCatalogToolkits(),
+) => !isSwitchedToolkit(toolkit) || migrated.includes(toolkit)
 
 /**
  * Permanently deleting mail stays refused on the catalog too: a migrated Gmail connection

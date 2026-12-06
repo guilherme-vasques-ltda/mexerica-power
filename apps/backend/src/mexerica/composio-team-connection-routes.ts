@@ -11,6 +11,9 @@ import { toolkitSlug } from './composio-catalog'
 import { holdMemberRows, withTeamRow } from './composio-connection-slots'
 import { composioConnections } from './composio-connections'
 import { membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
+import { figmaHidden } from './composio-figma-live'
+import { removeFigmaOrigin } from './composio-figma-migrated'
+import { adminTeamRows } from './composio-figma-migration'
 import { queueRevocation } from './composio-revocation-queue'
 import { composioShareAdapter } from './composio-share-requests'
 import {
@@ -157,10 +160,7 @@ export function createTeamConnectionRoutes(deps: {
     if ((await leavingAmong([userId])).size) return c.json({ version: 1 as const, connections: [] })
     const rows =
       role === 'ADMINISTRATOR'
-        ? await composioConnections()
-            .find({ teamId: normalizeId(teamId), space: 'team' })
-            .sort({ createdAt: 1, _id: 1 })
-            .toArray()
+        ? await adminTeamRows(teamId)
         : await listedTeamConnections(teamId, userId)
 
     return c.json({ version: 1 as const, connections: await viewsOf(teamId, userId, rows, role) })
@@ -218,7 +218,7 @@ export function createTeamConnectionRoutes(deps: {
         { session },
       )
 
-      if (!row) return
+      if (!row || figmaHidden(row)) return
       if ((row.listRevision ?? 0) !== body.listRevision) {
         throw new AppError(409, 'composio_team_list_changed', 'The list changed; read it again')
       }
@@ -274,7 +274,8 @@ export function createTeamConnectionRoutes(deps: {
         { session },
       )
 
-      if (!row) return
+      if (!row || figmaHidden(row)) return
+      await removeFigmaOrigin(row, c.get('userId'), session)
       accountId = row.composioAccountId
       await queueRevocation(
         accountId,

@@ -640,6 +640,38 @@ test('a Google service joins the catalog only while its own switch is on (MEP-99
   expect(actions.items.map(({ slug }) => slug)).toEqual(['GMAIL_MOVE_TO_TRASH'])
 })
 
+test('the server announces Figma as moved only with its switch and team connections on (MEP-99)', async () => {
+  const original = config.agent.publicBackendUrl
+  const flags = {
+    mexericaComposioCatalog: true,
+    mexericaComposioTeam: true,
+    mexericaComposioCatalogFigma: true,
+    composio: { apiKey: 'fixture-configured' },
+  }
+  const capabilities = async (each: Parameters<typeof createComposioCatalogRoutes>[0]) => {
+    const { app } = setup(undefined, each)
+
+    return (await (await app.request(`${base}/capabilities`, auth)).json()) as Record<
+      string,
+      unknown
+    >
+  }
+
+  try {
+    config.agent.publicBackendUrl = 'https://api.example.test'
+    expect((await capabilities(flags)).composioCatalogMigrated).toEqual(['figma'])
+    // Off, or without team connections: an app keeps the older Figma screen and route.
+    expect(
+      await capabilities({ ...flags, mexericaComposioCatalogFigma: false }),
+    ).not.toHaveProperty('composioCatalogMigrated')
+    expect(await capabilities({ ...flags, mexericaComposioTeam: false })).not.toHaveProperty(
+      'composioCatalogMigrated',
+    )
+  } finally {
+    config.agent.publicBackendUrl = original
+  }
+})
+
 test('the server announces the moved Google services only with their switch and connections on', async () => {
   const original = config.agent.publicBackendUrl
   const flags = {

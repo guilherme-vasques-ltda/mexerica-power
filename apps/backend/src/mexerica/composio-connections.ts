@@ -28,8 +28,11 @@ export type ComposioConnection = {
   genericKey?: true
   projectBinding?: { revision: string; project: ComposioProject }
   membership?: number // Its team entry (see `membershipIn`); absent on earlier rows.
-  /** The older personal record this row was moved from; that record stays for triggers and the profile. */
-  migratedFrom?: { kind: 'personal'; id: ObjectId }
+  /**
+   * The older record this row was moved from, which stays: a member's personal record (for
+   * triggers and the profile), or a team's Figma binding (MEP-99), still served by its own route.
+   */
+  migratedFrom?: { kind: 'personal' | 'figma'; id: ObjectId }
   /** The name and number the older record had, taken once by the names API. */
   migratedName?: { name?: string; number?: number }
   /** A team connection's members whose bots may use it; empty or missing: no one. */

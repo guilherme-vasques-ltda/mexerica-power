@@ -7,6 +7,7 @@ import { zv } from '@/lib/validate'
 import { requireAuth, requireTeamRole } from '@/middleware/auth'
 
 import { composioNameSource } from './composio-name-source'
+import { mirrorFigmaRename } from './composio-figma-migrated'
 import { composioTeamNameSource } from './composio-team-connections'
 import { mcpNameSource, ownerNameSource, teamNameSource } from './connection-name-sources'
 import { connectionNames, connectionRename } from './connection-names'
@@ -120,16 +121,22 @@ teamConnectionNameRoutes.get('/:service', async (c) =>
   ),
 )
 teamConnectionNameRoutes.patch('/:service', zv('json', connectionRename), async (c) => {
+  const space = c.req.query('space')
+
   await rename(
     await teamSource(
       c.req.param('service'),
       c.get('teamId'),
       c.get('userId'),
       c.get('teamRole'),
-      c.req.query('space'),
+      space,
     ),
     c.req.valid('json'),
   )
+  // The older Figma name follows to its moved catalog row (MEP-99).
+  if (c.req.param('service') === 'figma' && space !== 'mine') {
+    await mirrorFigmaRename(c.get('teamId'), c.get('userId'), c.req.valid('json'))
+  }
 
   return c.body(null, 204)
 })

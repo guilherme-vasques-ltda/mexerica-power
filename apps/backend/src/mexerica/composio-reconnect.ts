@@ -12,6 +12,8 @@ export const stoppedTeamRow = (teamId: string, id: ObjectId, toolkit: string) =>
   space: 'team' as const,
   toolkit,
   orphanedAt: { $exists: true },
+  // A moved Figma row follows its binding, reconnected on the older screen (MEP-99).
+  migratedFrom: { $exists: false },
 })
 
 const teamConnection = (teamId: string, id: string, toolkit: string) =>
