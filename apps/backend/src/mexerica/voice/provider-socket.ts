@@ -20,7 +20,7 @@ export const providerFailed = () =>
 const doubted = new WeakSet<object>()
 
 /** A failure that may come from a key the provider no longer takes, but did not say so over HTTP. */
-function doubtedFailure(): AppError {
+export function doubtedFailure(): AppError {
   const error = providerFailed()
 
   doubted.add(error)
@@ -77,10 +77,30 @@ export function providerSocketError(event: {
  * `open` may be a key it refused (401), a model it does not give (403) or the network, so it leaves
  * the key in doubt.
  */
-export function connectProviderSocket(
+export const connectProviderSocket = (
   open: OpenProviderSocket,
   key: string,
   model: string,
+  timeoutMs = CONNECT_TIMEOUT_MS,
+  signal?: AbortSignal,
+): Promise<ProviderSocket> =>
+  connectProviderTarget(
+    open,
+    {
+      url: `wss://api.openai.com/v1/realtime?model=${encodeURIComponent(model)}`,
+      headers: { Authorization: `Bearer ${key}` },
+    },
+    timeoutMs,
+    signal,
+  )
+
+/** Where a provider's live socket opens; the key only ever goes in a header. */
+export type ProviderTarget = { url: string; headers: Record<string, string> }
+
+/** `connectProviderSocket` for any provider's socket address. */
+export function connectProviderTarget(
+  open: OpenProviderSocket,
+  target: ProviderTarget,
   timeoutMs = CONNECT_TIMEOUT_MS,
   signal?: AbortSignal,
 ): Promise<ProviderSocket> {
@@ -111,9 +131,7 @@ export function connectProviderSocket(
     signal?.addEventListener('abort', cancelled, { once: true })
 
     try {
-      socket = open(`wss://api.openai.com/v1/realtime?model=${encodeURIComponent(model)}`, {
-        Authorization: `Bearer ${key}`,
-      })
+      socket = open(target.url, target.headers)
     } catch {
       fail(doubtedFailure())
 
