@@ -2,6 +2,8 @@
 <resources>
     <string name="mexerica_transcription_title">Transcripción de audio y video</string>
     <string name="mexerica_transcription_usage">%1$s de %2$s usados este mes</string>
+    <string name="mexerica_translation_usage">Traducción: %1$s de %2$s caracteres</string>
+    <string name="mexerica_translation_quota_exceeded">Usaste los caracteres de traducción de este mes.</string>
     <string name="mexerica_transcription_quota_exceeded">Usaste tus %1$s de transcripción gratis de este mes. Usa tu propia clave.</string>
     <string name="mexerica_transcription_quota_exceeded_buy">Usaste tus %1$s de transcripción gratis de este mes. Usa tu propia clave o contrata más.</string>
     <string name="mexerica_transcription_key_title">Tu propia clave de transcripción</string>

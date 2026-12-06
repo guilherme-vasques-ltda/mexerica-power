@@ -5,7 +5,7 @@
 const LANGS: [&str; 9] = ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW"];
 
 #[rustfmt::skip]
-const TEXTS: [(&str, [&str; 9]); 63] = [
+const TEXTS: [(&str, [&str; 9]); 65] = [
     ("{percent}% used · {used} of {limit} · {free} free", [
         "{percent}% usado · {used} de {limit} · {free} livres",
         "{percent}% usado · {used} de {limit} · {free} libres",
@@ -412,6 +412,28 @@ const TEXTS: [(&str, [&str; 9]); 63] = [
         "ใช้ไป {used} จาก {limit} ในเดือนนี้",
         "本月已用 {used}，共 {limit}",
         "本月已用 {used}，共 {limit}",
+    ]),
+    ("Translation: {used} of {limit} characters", [
+        "Tradução: {used} de {limit} caracteres",
+        "Traducción: {used} de {limit} caracteres",
+        "Traduction : {used} sur {limit} caractères",
+        "Terjemahan: {used} dari {limit} karakter",
+        "翻訳: {limit} 文字中 {used} 文字",
+        "번역: {limit}자 중 {used}자",
+        "การแปล: {used} จาก {limit} อักขระ",
+        "翻译：已用 {used} / {limit} 个字符",
+        "翻譯：已用 {used} / {limit} 個字元",
+    ]),
+    ("You used this month's translation characters.", [
+        "Você usou os caracteres de tradução deste mês.",
+        "Usaste los caracteres de traducción de este mes.",
+        "Vous avez utilisé les caractères de traduction de ce mois-ci.",
+        "Anda telah memakai karakter terjemahan bulan ini.",
+        "今月の翻訳文字数を使い切りました。",
+        "이번 달 번역 글자 수를 모두 사용했습니다.",
+        "คุณใช้จำนวนอักขระสำหรับการแปลของเดือนนี้หมดแล้ว",
+        "你已用完本月的翻译字符数。",
+        "你已用完本月的翻譯字元數。",
     ]),
     ("You used your {limit} of free transcription this month.", [
         "Você usou as {limit} de transcrição grátis deste mês.",

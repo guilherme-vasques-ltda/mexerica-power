@@ -2,6 +2,8 @@
 <resources>
     <string name="mexerica_transcription_title">Audio and video transcription</string>
     <string name="mexerica_transcription_usage">%1$s of %2$s used this month</string>
+    <string name="mexerica_translation_usage">Translation: %1$s of %2$s characters</string>
+    <string name="mexerica_translation_quota_exceeded">You used this month\'s translation characters.</string>
     <string name="mexerica_transcription_quota_exceeded">You used your %1$s of free transcription this month. Use your own key.</string>
     <string name="mexerica_transcription_quota_exceeded_buy">You used your %1$s of free transcription this month. Use your own key or buy more.</string>
     <string name="mexerica_transcription_key_title">Your own transcription key</string>

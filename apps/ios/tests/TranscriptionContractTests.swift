@@ -66,6 +66,20 @@ enum TranscriptionContractTests {
         let full2 = usage(#"{"usage":{"month":"2026-12","usedMinutes":120,"reservedMinutes":0,"limitMinutes":120,"code":"transcription_quota_exceeded"}}"#)
         check(full2?.quotaExceeded == true, "the quota code decodes")
 
+        check(month?.translation == nil, "an older server, or translation off, shows no translation line")
+        let minutes = #""usage":{"month":"2026-12","usedMinutes":90,"reservedMinutes":0,"limitMinutes":120}"#
+        let chars = #""month":"2026-12","usedChars":1200,"reservedChars":300,"limitChars":50000"#
+        let read = usage("{\(minutes),\"translation\":{\(chars)}}")?.translation
+        check(read == TranslationUsage(usedChars: 1200, reservedChars: 300, limitChars: 50000, quotaExceeded: false),
+              "the month's translation decodes")
+        check(TranscriptionText.translation(read!, locale: Locale(identifier: "en_US")) == "Translation: 1,500 of 50,000 characters",
+              "translation line counts what is held, grouped for the locale")
+        check(TranscriptionText.translation(read!, locale: Locale(identifier: "pt_BR")).contains("1.500"), "Brazilian grouping")
+        check(usage("{\(minutes),\"translation\":{\(chars),\"code\":\"translation_quota_exceeded\"}}")?.translation?.quotaExceeded == true,
+              "the translation quota code decodes")
+        check(TranscriptionText.translationExceeded == "You used this month's translation characters.", "translation notice, nothing to buy")
+        let broken = usage("{\(minutes),\"translation\":{\"month\":\"2026-12\",\"usedChars\":-1}}")
+        check(broken?.usedMinutes == 90 && broken?.translation == nil, "a malformed translation is left out, the minutes stay")
         check(TranscriptionText.duration(minutes: 0) == "0 min", "minutes alone")
         check(TranscriptionText.duration(minutes: 120) == "2 h", "whole hours")
         check(TranscriptionText.used(month!) == "1 h 30 min of 2 h used this month", "usage line")
