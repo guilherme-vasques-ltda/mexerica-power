@@ -27,6 +27,8 @@ export type TurnMcpDeps = Omit<BotToolDeps, 'inbox'> & {
   keys: () => SessionSealKeys
   /** The bot is still a live bot of its owner, and the owner still on its team. */
   botAlive: (number: WhatsappNumber) => Promise<boolean>
+  /** The bot still runs on the runtime the turn was sent to, and that runtime is still usable. */
+  runtimeLive: (claims: TurnClaims) => Promise<boolean>
   held?: (botId: string, leaseId: string, now: Date) => Promise<boolean>
   now?: () => Date
 }
@@ -73,7 +75,8 @@ async function liveTurn(deps: TurnMcpDeps, credential: string): Promise<LiveTurn
     number.generation !== claims.generation ||
     number.teamId !== claims.teamId ||
     number.ownerId !== claims.ownerId ||
-    !(await deps.botAlive(number))
+    !(await deps.botAlive(number)) ||
+    !(await deps.runtimeLive(claims))
   )
     return null
   const allowed = await allowedNow(inbox, number, claims.contactIds)

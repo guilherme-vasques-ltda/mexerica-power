@@ -13,7 +13,7 @@ enum VoiceToText {
         VoiceToTextChoice.chosen(for: account, in: .standard)
     }
 
-    /// Whether the person picked a provider, not standard dictation.
+    /// Whether the person picked a provider or this iPhone, not standard dictation.
     static func pickedProvider(for account: String?) -> Bool {
         guard let chosen = chosen(for: account) else { return false }
         return chosen != VoiceToTextChoice.server
@@ -23,10 +23,11 @@ enum VoiceToText {
         VoiceToTextChoice.choose(provider, for: account, in: .standard)
     }
 
-    /// The text from the chosen provider, or nil to keep the server's own dictation.
-    /// The recording is sent once and never kept.
+    /// The text from the chosen provider or this iPhone, or nil to keep the server's own dictation.
+    /// The recording is sent once and never kept; picked "this iPhone", it is never sent at all.
     static func transcribe(_ file: URL, token: String, prompt: String) async throws -> String? {
         guard let provider = try await VoiceOffer.shared.dictationProvider(for: token) else { return nil }
+        if provider == VoiceToTextChoice.device { return try await OnDeviceSpeech.transcribe(file) }
         return try await VoiceAPI.transcribe(try Data(contentsOf: file), provider: provider, prompt: prompt, token: token)
     }
 
@@ -48,15 +49,20 @@ struct VoiceToTextPicker: View {
         let chosen = saved ?? VoiceToText.chosen(for: account)
         let lost = VoiceToTextChoice.lost(chosen: chosen, offered: voice, keys: keys)
         let usable = (voice?.stt ?? []).filter { provider in keys.contains { $0.provider == provider && $0.working } }
+        let device = OnDeviceSpeech.available
         // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
         let listed = lost ? usable + [chosen].compactMap { $0 } : usable
-        let shown = (lost ? chosen : VoiceToTextChoice.provider(chosen: chosen, offered: voice, keys: keys)) ?? VoiceToTextChoice.server
+        let shown = (lost || chosen == VoiceToTextChoice.device ? chosen : VoiceToTextChoice.provider(chosen: chosen, offered: voice, keys: keys))
+            ?? VoiceToTextChoice.server
         Section {
             Picker("Voice to text", selection: Binding(get: { shown }, set: { value in
                 VoiceToText.choose(value, for: account)
                 saved = value
             })) {
                 Text("Standard dictation").tag(VoiceToTextChoice.server)
+                if device || chosen == VoiceToTextChoice.device {
+                    Text("This iPhone (offline, free)").tag(VoiceToTextChoice.device)
+                }
                 ForEach(listed, id: \.self) { provider in
                     Text(VoiceKey.names[provider] ?? provider).tag(provider)
                 }
@@ -64,6 +70,13 @@ struct VoiceToTextPicker: View {
         } footer: {
             if lost {
                 Text("The voice key you chose is not working. Change it in Account > Voice.").foregroundStyle(.red)
+            }
+            if shown == VoiceToTextChoice.device {
+                if device {
+                    Text("This iPhone turns your voice into text by itself. The recording never leaves it.")
+                } else {
+                    Text("This iPhone cannot recognize your language offline. Pick another option in Account > Voice.").foregroundStyle(.red)
+                }
             }
             Text("Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.")
         }

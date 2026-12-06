@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 
 import type { WhatsappSettings } from './settings'
+import type { TurnRefusal } from './turn-runtime'
 
 /**
  * One bot's WhatsApp number. `off`: nothing linked. `pairing`: a QR or code is open. `connected`
@@ -38,6 +39,8 @@ export type WhatsappNumber = {
   policyRev?: number
   /** Contacts the bot may answer on its own (`reply-list.ts`); none while it is missing. */
   replyTo?: string[]
+  /** Why the bot's last WhatsApp turn did not run (`turn-runtime.ts`); cleared once one runs. */
+  turnRefusal?: { reason: TurnRefusal; at: Date } | null
   updatedAt: Date
 }
 

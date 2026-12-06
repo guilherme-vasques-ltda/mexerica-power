@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">这部手机（离线，免费）</string>
+    <string name="mexerica_voice_stt_device_help">这部手机自行把语音转成文字。录音不会离开手机。</string>
+    <string name="mexerica_voice_stt_device_language">这部手机无法离线识别你的语言。请在 Android 设置中下载，或在“账号 &gt; 语音”中选择其他选项。</string>
+    <string name="mexerica_voice_stt_device_unavailable">这部手机没有离线语音识别。请在“账号 &gt; 语音”中选择其他选项。</string>
+    <string name="mexerica_voice_stt_device_failed">这部手机无法把录音转成文字。请重试。</string>
+</resources>

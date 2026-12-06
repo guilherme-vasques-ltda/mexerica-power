@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">このスマートフォン（オフライン、無料）</string>
+    <string name="mexerica_voice_stt_device_help">このスマートフォンが自分で音声をテキストにします。録音が端末の外に出ることはありません。</string>
+    <string name="mexerica_voice_stt_device_language">このスマートフォンはオフラインであなたの言語を認識できません。Android の設定でダウンロードするか、アカウント &gt; 音声 で別の方法を選んでください。</string>
+    <string name="mexerica_voice_stt_device_unavailable">このスマートフォンにはオフラインの音声認識がありません。アカウント &gt; 音声 で別の方法を選んでください。</string>
+    <string name="mexerica_voice_stt_device_failed">このスマートフォンで録音をテキストにできませんでした。もう一度お試しください。</string>
+</resources>
