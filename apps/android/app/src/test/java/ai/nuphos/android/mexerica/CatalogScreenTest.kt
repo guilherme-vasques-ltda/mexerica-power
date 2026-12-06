@@ -210,11 +210,21 @@ class CatalogScreenTest {
     }
 
     @Test fun onlyManagedServicesConnectAndTheOthersExplainWhy() {
-        val shown = CatalogScreenContract.listed(CatalogScreenContract.parsePage(json(page)).items)
+        val shown = CatalogScreenContract.listed(CatalogScreenContract.parsePage(json(page)).items, showSetup = true)
         assertEquals(listOf("gmail", "stripe", "acme"), shown.map { it.slug })
         assertEquals(listOf(true, false, false), shown.map(CatalogScreenContract::canConnect))
         assertTrue(CatalogScreenContract.needsPreparation(shown))
         assertFalse(CatalogScreenContract.needsPreparation(shown.take(1)))
+    }
+
+    @Test fun servicesWaitingOnServerSetupAreHiddenByDefault() {
+        assertFalse(CatalogScreenContract.SHOW_SETUP_SERVICES)
+        val items = CatalogScreenContract.parsePage(json(page)).items
+        val shown = CatalogScreenContract.listed(items)
+        assertEquals(listOf("gmail", "stripe"), shown.map { it.slug })
+        assertTrue(shown.none { it.authState == CatalogScreenContract.NEEDS_SETUP })
+        val grid = CatalogGridContract.cards(items, emptyList(), "", CatalogGridContract.order(ai.nuphos.android.model.ConnectorCatalog.categoryOrder, enabled = true))
+        assertTrue(grid.none { it.slug == "acme" || ChatConnectContract.isQueryCard(it.slug) })
     }
 
     @Test fun showMoreAddsThePageWithoutRepeatingAService() {

@@ -3,6 +3,7 @@ package ai.nuphos.android.mexerica
 import ai.nuphos.android.data.AgentChatApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
@@ -184,6 +185,25 @@ internal class CatalogPickerModel(private val api: ChatConnectApi) {
             if (mine == generation) failed = true
         } finally {
             if (mine == generation) loadingMore = false
+        }
+    }
+}
+
+/** Each service's catalog entry, asked once per toolkit (again only after a failure) and kept for the screen, so a saved account shows the card's logo and rules. */
+class CatalogEntries(private val lookup: suspend (String) -> CatalogEntry?) {
+    val known = mutableStateMapOf<String, CatalogEntry?>()
+    private val asked = HashSet<String>()
+
+    val logos: Map<String, String?> get() = known.mapValues { it.value?.logoUrl }
+
+    fun seen(entries: List<CatalogEntry>) {
+        entries.forEach { known[it.slug] = it; asked += it.slug }
+    }
+
+    suspend fun resolve(slugs: Collection<String>) {
+        for (slug in slugs) {
+            if (!asked.add(slug)) continue
+            try { known[slug] = lookup(slug) } catch (e: Exception) { asked -= slug; if (e is CancellationException) throw e }
         }
     }
 }
