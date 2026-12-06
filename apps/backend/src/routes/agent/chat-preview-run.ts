@@ -146,7 +146,7 @@ export async function requeueUnsent(
 }
 
 /** Set when the runtime connection dropped mid-turn and the turn was left to it. */
-export type TurnEnd = 'connection-lost' | undefined
+export type TurnEnd = 'connection-lost' | 'local-connection-lost' | undefined
 
 export type PreviewRunState = {
   current: () => AgentRun
