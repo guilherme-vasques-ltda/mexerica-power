@@ -73,16 +73,20 @@ export async function keepSentReply(
 
     return false
   }
-  await inboxContacts().updateOne(
-    { _id: contact._id },
-    { $max: { lastAt: sent.at }, $set: { touchedAt: now } },
-  )
   const kept =
     (await sent.stillLive()) &&
     (await inboxIsLive(contact.inboxId)) &&
     Boolean(await inboxContacts().findOne({ _id: contact._id }, { projection: { _id: 1 } }))
 
-  if (!kept) await inboxMessages().deleteOne({ _id: messageId })
+  if (!kept) {
+    await inboxMessages().deleteOne({ _id: messageId })
 
-  return kept
+    return false
+  }
+  await inboxContacts().updateOne(
+    { _id: contact._id },
+    { $max: { lastAt: sent.at }, $set: { touchedAt: now } },
+  )
+
+  return true
 }

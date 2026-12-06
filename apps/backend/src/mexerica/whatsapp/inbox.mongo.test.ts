@@ -481,6 +481,7 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
       await inbox.keepSent(bot, next!.id, sent('número trocado', { stillLive: async () => false })),
     ).toBe(false)
     expect(await inboxMessages().countDocuments({ botId: bot, fromMe: true })).toBe(0)
+    expect((await inbox.contact(bot, next!.id))?.lastAt).toBe(next?.lastAt)
   })
 
   test('the bot’s replies go with the retention and the conversation', async () => {
