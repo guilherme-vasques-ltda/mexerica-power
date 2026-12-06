@@ -7,6 +7,7 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logEvent } from '@/lib/observability'
+import { sessionIsLive } from '@/mexerica/session-tunnels'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { voiceCapabilities } from '../capabilities'
@@ -44,7 +45,7 @@ export type RelayDeps = {
   /**
    * Refuses unless the person owns the conversation and may write in it; answers the team it was
    * checked in. The socket checks again with the team the call was opened in, and so does every
-   * write to the conversation during the call.
+   * read and write of the conversation during the call.
    */
   conversation: (
     c: AuthContext,
@@ -58,6 +59,8 @@ export type RelayDeps = {
   slots?: RelaySlots
   /** How a GPT-Live call reaches the conversation; a test passes a double. */
   chat: (call: { userId: string; sessionId: string; teamId?: string }) => ChatBridge
+  /** Whether the sign-in the call was opened with is still live: not revoked, not expired. */
+  signedIn: (userId: string, signInId: string) => Promise<boolean>
 }
 
 const defaultRelayDeps: RelayDeps = {
@@ -75,6 +78,7 @@ const defaultRelayDeps: RelayDeps = {
   },
   shuttingDown: isShuttingDown,
   chat: conversationBridge,
+  signedIn: sessionIsLive,
   log: (entry) => {
     logEvent('info', 'mexerica.voice.relay.call_ended', entry)
   },
@@ -171,14 +175,19 @@ export function mountRelayRoutes(
       const check = () =>
         listRealtimeModels(ticket.provider, key, deps.upstream, deps.now()).catch(markInvalid)
       const consent = c.req.header('x-nuphos-ai-consent-version')
+      const signInId = c.get('sessionId')
+      const signedIn = () => (signInId ? relay.signedIn(userId, signInId) : Promise.resolve(false))
       const allowed = async () =>
-        (await deps.consented(userId, consent)) && !(await deps.deletionPending(userId))
-      const mayWrite = () =>
+        (await deps.consented(userId, consent)) &&
+        !(await deps.deletionPending(userId)) &&
+        (await signedIn())
+      const mayUse = async () =>
+        (await signedIn()) &&
         relay.conversation(c, ticket.sessionId, ticket).then(
           () => true,
           () => false,
         )
-      const response = await upgradeWebSocket(c, callEvents(ticket, key, check, allowed, mayWrite))
+      const response = await upgradeWebSocket(c, callEvents(ticket, key, check, allowed, mayUse))
 
       if (!response) slots.release(ticket.id)
 
@@ -194,13 +203,13 @@ export function mountRelayRoutes(
     key: string,
     check: () => Promise<unknown>,
     allowed: () => Promise<boolean>,
-    mayWrite: () => Promise<boolean>,
+    mayUse: () => Promise<boolean>,
   ) {
     let call: RelayCall | undefined
     const operator =
       ticket.provider === 'openai'
         ? new LiveOperator({
-            chat: guarded(relay.chat(ticket), mayWrite, () => call?.end('consent')),
+            chat: guarded(relay.chat(ticket), mayUse, () => call?.end('consent')),
             router: openAIRouter(key, deps.upstream),
             owner: { userId: ticket.userId, sessionId: ticket.sessionId },
             language: ticket.language,

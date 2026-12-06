@@ -5,7 +5,7 @@ import { AppError } from '@/lib/errors'
 import { OUT_QUEUE_BYTES, RelayCall } from './call'
 
 import type { CallSummary } from './call'
-import type { Upstream, UpstreamListener } from './upstream/types'
+import type { CallWatch, Upstream, UpstreamListener } from './upstream/types'
 
 const FRAME = new Uint8Array(1920)
 
@@ -16,6 +16,7 @@ function harness(
     fail?: boolean
     hold?: boolean
     allowed?: () => Promise<boolean>
+    watch?: CallWatch
   } = {},
 ) {
   const opening: { signal?: AbortSignal; settle?: (error?: Error) => void } = {}
@@ -68,6 +69,7 @@ function harness(
     onEnd: (summary) => ends.push(summary),
     shuttingDown: () => shutting,
     ...(options.allowed ? { allowed: options.allowed } : {}),
+    ...(options.watch ? { watch: options.watch } : {}),
     now: () => now,
   })
   const advance = (seconds: number) => {
@@ -181,6 +183,25 @@ describe('a relay call', () => {
     h.advance(6)
     expect(h.ended()).toBe('dropped')
     expect(h.ends[0]).toMatchObject({ droppedOut: 1 })
+  })
+
+  test('the watch sees each audio with the number the app got; a dropped frame keeps the last', async () => {
+    const seen: number[] = []
+    const h = harness({
+      watch: {
+        upstream: (event, seq) => event.type === 'audio' && seen.push(seq),
+        played: () => undefined,
+        sent: () => undefined,
+      },
+    })
+
+    await h.call.open()
+    h.emit({ type: 'audio', pcm: FRAME })
+    h.app.buffered = OUT_QUEUE_BYTES
+    h.emit({ type: 'audio', pcm: FRAME })
+    h.app.buffered = 0
+    h.emit({ type: 'audio', pcm: FRAME })
+    expect(seen).toEqual([1, 1, 2])
   })
 
   test('more than 75 frames a second are dropped, however small', async () => {

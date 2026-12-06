@@ -20,7 +20,7 @@ const PONG_MS = 20_000
 const WARN_SECONDS = 60
 /** A draining server tells its calls, then ends them after this long. */
 const DRAIN_SECONDS = 5
-/** Every this many ticks the server checks the person still consents and keeps the account. */
+/** Every this many ticks the server checks consent, the account and the sign-in again. */
 const ALLOWED_TICKS = 5
 
 /** The app's side of a call: a WebSocket in production. */
@@ -51,7 +51,7 @@ export type RelayCallOptions = {
   /** Once, when the call is over on both sides. */
   onEnd: (summary: CallSummary) => void
   shuttingDown: () => boolean
-  /** Whether the person still consents and keeps the account; false or a failure ends the call. */
+  /** Whether consent, the account and the sign-in still hold; false or a failure ends the call. */
   allowed?: () => Promise<boolean>
   watch?: CallWatch
   now?: () => number

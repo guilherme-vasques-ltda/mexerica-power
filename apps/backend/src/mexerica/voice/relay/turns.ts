@@ -49,14 +49,22 @@ type Announcing = {
   appended: boolean
   spoke: boolean
   lastSeq: number
-  /** What names the card, from the server: its id and its tool. */
-  names: string[]
+  /** What names the card, from the server, word by word: its id and its tool. */
+  names: string[][]
   /** The operator's transcript since the provider took the note. */
   words: string
 }
 
-/** Letters and digits only, so "card 1" names "card-1". */
-const compact = (text: string) => voiceNormalize(text).replace(/[^\p{L}\p{N}]/gu, '')
+/**
+ * Whole words: runs of Latin letters, runs of digits, and every other letter alone, so "card 1",
+ * "card-1" and "card1" are the same words, and "card10" or "already" hold no "card 1" or "read".
+ */
+const wordsOf = (text: string) =>
+  voiceNormalize(text).match(/\p{Script=Latin}+|\p{N}+|\p{L}/gu) ?? []
+
+/** Whether every word of `name` is said, whole and in order. */
+const named = (words: string[], name: string[]) =>
+  name.length > 0 && words.some((_, at) => name.every((word, i) => words[at + i] === word))
 
 export class TurnLedger {
   private pieces: string[] = []
@@ -132,10 +140,14 @@ export class TurnLedger {
     this.check()
   }
 
-  /** The provider sent operator audio, numbered `seq` to the app. */
+  /**
+   * The provider sent operator audio, numbered `seq` to the app. A number that did not move is
+   * audio the app never got: what it heard is not the announcement, so the card is not announced.
+   */
   spoke(seq: number) {
     const last = this.talks.at(-1)
 
+    if (seq <= this.seq) this.forget()
     if (!last || last.to !== Infinity)
       this.talks = [...this.talks.slice(-20), { from: this.clock.now(), to: Infinity }]
     this.seq = seq
@@ -169,7 +181,7 @@ export class TurnLedger {
       appended: false,
       spoke: false,
       lastSeq: 0,
-      names: names.map(compact).filter(Boolean),
+      names: names.map(wordsOf),
       words: '',
     }
   }
@@ -214,9 +226,9 @@ export class TurnLedger {
 
     if (!a?.spoke || this.playedSeq < a.lastSeq || this.seq !== a.lastSeq) return
     if (now - this.operatorAudioAt < SPEECH_GAP_MS) return
-    const words = compact(a.words)
+    const words = wordsOf(a.words)
 
-    if (!a.names.some((name) => words.includes(name))) return
+    if (!a.names.some((name) => named(words, name))) return
     this.announced = { cardId: a.cardId, at: this.talks.at(-1)?.to ?? now }
     this.announcing = undefined
   }

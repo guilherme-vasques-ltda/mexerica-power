@@ -53,25 +53,42 @@ const TOKEN_SECONDS = 60 * 60 * 8
 const VOICE_SOURCE = 'mexerica.voice'
 
 /**
- * The bridge, checked again before anything reaches the conversation: the person must still be in
- * the team, own the conversation and be able to write in it. When that is gone, nothing is sent
- * and `lost` ends the call.
+ * The bridge, checked again before every read and every write: the sign-in must still be live, and
+ * the person still in the team, owning the conversation and able to write in it. When that is
+ * gone, nothing is read or sent, and `lost` ends the call. Checks asked at once share one look.
  */
 export function guarded(
   bridge: ChatBridge,
-  mayWrite: () => Promise<boolean>,
+  mayUse: () => Promise<boolean>,
   lost: () => void,
 ): ChatBridge {
+  let looking: Promise<boolean> | undefined
+  const check = () => {
+    looking ??= mayUse()
+      .catch(() => false)
+      .finally(() => {
+        looking = undefined
+      })
+
+    return looking
+  }
   const checked =
-    <T extends unknown[]>(act: (...args: T) => Promise<boolean>) =>
+    <T extends unknown[], R>(act: (...args: T) => Promise<R>, otherwise: R) =>
     async (...args: T) => {
-      if (await mayWrite().catch(() => false)) return act(...args)
+      if (await check()) return act(...args)
       lost()
 
-      return false
+      return otherwise
     }
 
-  return { ...bridge, allowOnce: checked(bridge.allowOnce), send: checked(bridge.send) }
+  return {
+    recent: checked(bridge.recent, []),
+    working: checked(bridge.working, false),
+    waiting: checked(bridge.waiting, { count: 0, ids: [], card: null }),
+    find: checked(bridge.find, null),
+    allowOnce: checked(bridge.allowOnce, false),
+    send: checked(bridge.send, false),
+  }
 }
 
 /** The real bridge for one person's own conversation, checked when the call opened. */

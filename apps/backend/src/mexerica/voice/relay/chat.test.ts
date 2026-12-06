@@ -49,14 +49,30 @@ describe('the card the server knows', () => {
   })
 })
 
-describe('every write checks access again', () => {
+describe('every read and write checks access again', () => {
   function bridge() {
     const done: string[] = []
     const inner: ChatBridge = {
-      recent: () => Promise.resolve([]),
-      working: () => Promise.resolve(false),
-      waiting: () => Promise.resolve({ count: 0, ids: [], card: null }),
-      find: () => Promise.resolve(null),
+      recent: () => {
+        done.push('recent')
+
+        return Promise.resolve([{ role: 'bot', text: 'hello' }])
+      },
+      working: () => {
+        done.push('working')
+
+        return Promise.resolve(true)
+      },
+      waiting: () => {
+        done.push('waiting')
+
+        return Promise.resolve({ count: 1, ids: ['wait-1'], card: null })
+      },
+      find: () => {
+        done.push('find')
+
+        return Promise.resolve({ waitId: 'wait-1', userId: 'person', sessionId: 'conv-1' })
+      },
       allowOnce: (waitId) => {
         done.push(`allow ${waitId}`)
 
@@ -71,8 +87,16 @@ describe('every write checks access again', () => {
 
     return { inner, done }
   }
+  const everything = async (chat: ChatBridge) => [
+    await chat.recent(1),
+    await chat.working(),
+    await chat.waiting(),
+    await chat.find('call-1'),
+    await chat.allowOnce('wait-1'),
+    await chat.send('oi'),
+  ]
 
-  test('with access, the message and the decision go through', async () => {
+  test('with access, every read and write goes through', async () => {
     const { inner, done } = bridge()
     let lost = 0
     const chat = guarded(
@@ -81,25 +105,49 @@ describe('every write checks access again', () => {
       () => lost++,
     )
 
-    expect(await chat.send('oi')).toBe(true)
-    expect(await chat.allowOnce('wait-1')).toBe(true)
-    expect(done).toEqual(['send oi', 'allow wait-1'])
+    await everything(chat)
+    expect(done).toEqual(['recent', 'working', 'waiting', 'find', 'allow wait-1', 'send oi'])
     expect(lost).toBe(0)
   })
 
-  test('access lost, or a check that fails: nothing reaches the Bot and the call ends', async () => {
-    for (const mayWrite of [
+  test('access lost, or a check that fails: nothing is read or sent, and the call ends', async () => {
+    for (const mayUse of [
       () => Promise.resolve(false),
       () => Promise.reject(new Error('team gone')),
     ]) {
       const { inner, done } = bridge()
       let lost = 0
-      const chat = guarded(inner, mayWrite, () => lost++)
+      const chat = guarded(inner, mayUse, () => lost++)
 
-      expect(await chat.send('oi')).toBe(false)
-      expect(await chat.allowOnce('wait-1')).toBe(false)
+      expect(await everything(chat)).toEqual([
+        [],
+        false,
+        { count: 0, ids: [], card: null },
+        null,
+        false,
+        false,
+      ])
       expect(done).toEqual([])
-      expect(lost).toBe(2)
+      expect(lost).toBe(6)
     }
+  })
+
+  test('reads asked at once share one check, and a later read checks again', async () => {
+    const { inner } = bridge()
+    let checks = 0
+    const chat = guarded(
+      inner,
+      () => {
+        checks++
+
+        return Promise.resolve(true)
+      },
+      () => undefined,
+    )
+
+    await Promise.all([chat.working(), chat.waiting()])
+    expect(checks).toBe(1)
+    await chat.recent(1)
+    expect(checks).toBe(2)
   })
 })

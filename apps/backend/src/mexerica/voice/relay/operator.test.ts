@@ -251,6 +251,40 @@ describe('voice approvals', () => {
     expect(h.allowed).toEqual([])
   })
 
+  test('a word that only holds the card id or the tool name does not name the card', async () => {
+    for (const words of ['Cartão card 10: pronto.', 'Already done, cardinal.']) {
+      const h = harness({ proposal: allow() })
+
+      await h.announce(words)
+      await h.say('sim')
+      expect(h.allowed).toEqual([])
+    }
+  })
+
+  test('the card id said as words names the card', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce('Cartão card 1, o Bot quer ler um arquivo.')
+    await h.say('sim')
+    expect(h.allowed).toEqual(['wait-1'])
+  })
+
+  test('operator audio the app never got voids the announcement', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.advance(2_000)
+    const note = h.told.at(-1)
+
+    if (note) h.operator.upstream({ type: 'appended', clientEventId: note.id }, 0)
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, 1)
+    h.operator.upstream({ type: 'transcript', speaker: 'operator', text: 'Cartão card 1.' }, 1)
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, 1)
+    await h.advance(900)
+    h.operator.played(1)
+    await h.say('sim')
+    expect(h.allowed).toEqual([])
+  })
+
   test('the announcement names the card by its tool, from the server', async () => {
     const h = harness({ proposal: allow() })
 

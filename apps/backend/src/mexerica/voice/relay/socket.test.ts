@@ -49,7 +49,14 @@ afterEach(() => {
 
 function harness(
   settings = on,
-  state = { consent: true, deleting: false, shutting: false, writable: true },
+  state = {
+    consent: true,
+    deleting: false,
+    shutting: false,
+    writable: true,
+    member: true,
+    signedIn: true,
+  },
   answers = gptLiveEcho,
   extra: { chat?: RelayDeps['chat']; upstream?: VoiceRouteDeps['upstream'] } = {},
 ) {
@@ -69,11 +76,19 @@ function harness(
   }
   const logs: unknown[] = []
   const slots = new RelaySlots(() => settings)
+  const signIns: string[] = []
   const relay: Partial<RelayDeps> = {
     conversation: () =>
-      state.writable
-        ? Promise.resolve(undefined)
-        : Promise.reject(new AppError(403, 'conversation_read_only', 'Read only')),
+      !state.member
+        ? Promise.reject(new AppError(404, 'not_found', 'Conversation not found'))
+        : state.writable
+          ? Promise.resolve(undefined)
+          : Promise.reject(new AppError(403, 'conversation_read_only', 'Read only')),
+    signedIn: (_userId, signInId) => {
+      signIns.push(signInId)
+
+      return Promise.resolve(state.signedIn)
+    },
     shuttingDown: () => state.shutting,
     log: (entry) => logs.push(entry),
     slots,
@@ -140,6 +155,7 @@ function harness(
     slots,
     logs,
     state,
+    signIns,
     saveKey,
     send,
     openCall,
@@ -168,8 +184,8 @@ function connect(port: number, id: string, token = 'fixture-person') {
   return { socket, got }
 }
 
-const until = async (check: () => boolean) => {
-  for (let i = 0; i < 200 && !check(); i++) await Bun.sleep(10)
+const until = async (check: () => boolean, tries = 200) => {
+  for (let i = 0; i < tries && !check(); i++) await Bun.sleep(10)
   expect(check()).toBe(true)
 }
 
@@ -402,35 +418,57 @@ describe('relay routes', () => {
     expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
   }, 15_000)
 
-  test('access to the conversation lost mid-call: nothing reaches the Bot and the call ends', async () => {
-    const sent: string[] = []
-    const chat: ChatBridge = {
-      recent: () => Promise.resolve([]),
+  /** A GPT-Live call whose router always proposes `proposal`; each app frame is a new request. */
+  function botCall(proposal: object) {
+    const chat = { sent: [] as string[], reads: 0, latest: 'MESSAGE-ONE' }
+    const bridge: ChatBridge = {
+      recent: () => {
+        chat.reads++
+
+        return Promise.resolve([{ role: 'bot', text: chat.latest }])
+      },
       working: () => Promise.resolve(false),
       waiting: () => Promise.resolve({ count: 0, ids: [], card: null }),
       find: () => Promise.resolve(null),
       allowOnce: () => Promise.resolve(false),
       send: (text) => {
-        sent.push(text)
+        chat.sent.push(text)
 
         return Promise.resolve(true)
       },
     }
-    const proposal = {
-      output: [{ type: 'function_call', name: 'send_to_bot', arguments: '{"text":"say hi"}' }],
-    }
+    let asks = 0
     const h = harness(
       on,
       undefined,
       (event) =>
         event.type === 'session.input_audio.append'
           ? [
-              { type: 'session.input_transcript.delta', delta: 'manda um oi' },
-              { type: 'session.delegation.created', delegation: { id: 'del-1', target: 'client' } },
+              { type: 'session.input_transcript.delta', delta: 'o que o Bot disse?' },
+              {
+                type: 'session.delegation.created',
+                delegation: { id: `del-${++asks}`, target: 'client' },
+              },
             ]
           : gptLiveEcho(event),
-      { chat: () => chat, upstream: () => Promise.resolve(Response.json(proposal)) },
+      {
+        chat: () => bridge,
+        upstream: () => Promise.resolve(Response.json({ output: [proposal] })),
+      },
     )
+    const toProvider = () => JSON.stringify(h.provider.opened.sent)
+
+    return { h, chat, toProvider }
+  }
+
+  const call = (name: string, args: object) => ({
+    type: 'function_call',
+    name,
+    arguments: JSON.stringify(args),
+  })
+
+  test('access to the conversation lost mid-call: nothing reaches the Bot and the call ends', async () => {
+    const { h, chat } = botCall(call('send_to_bot', { text: 'say hi' }))
 
     await h.saveKey()
     const { id } = await h.openCall()
@@ -441,7 +479,60 @@ describe('relay routes', () => {
     socket.send(new Uint8Array(1920))
     await got.closed
     expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
-    expect(sent).toEqual([])
+    expect(chat.sent).toEqual([])
+  }, 15_000)
+
+  test('a sign-in revoked mid-call: nothing reaches the Bot and the call ends', async () => {
+    const { h, chat } = botCall(call('send_to_bot', { text: 'say hi' }))
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    h.state.signedIn = false
+    socket.send(new Uint8Array(1920))
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+    expect(chat.sent).toEqual([])
+    expect(new Set(h.signIns)).toEqual(new Set(['fixture-app']))
+  }, 15_000)
+
+  test('a sign-in revoked mid-call ends even a Gemini call, which reads and sends nothing', async () => {
+    const h = harness(on, undefined, geminiLiveSays([]))
+
+    await h.saveKey(person, 'google')
+    const res = await h.send('POST', '/relay/calls', { sessionId: 'conv-1', provider: 'google' })
+    const { id } = ((await res.json()) as { call: { id: string } }).call
+    const { got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    h.state.signedIn = false
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+    await until(() => h.logs.length === 1)
+    expect(h.logs[0]).toMatchObject({ reason: 'consent' })
+  }, 15_000)
+
+  test('removed from the team mid-call: no message of the conversation reaches the provider after', async () => {
+    const { h, chat, toProvider } = botCall(call('recent_messages', { count: 1 }))
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    socket.send(new Uint8Array(1920))
+    await until(() => toProvider().includes('MESSAGE-ONE'), 800)
+    const reads = chat.reads
+
+    h.state.member = false
+    chat.latest = 'MESSAGE-TWO'
+    socket.send(new Uint8Array(1920))
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+    expect(chat.reads).toBe(reads)
+    expect(toProvider()).not.toContain('MESSAGE-TWO')
   }, 15_000)
 
   test('Gemini hears the app audio labelled at the relay rate, 24 kHz', async () => {
