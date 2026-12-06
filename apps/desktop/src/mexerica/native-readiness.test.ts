@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beforeEach, test } from 'node:test'
+import { beforeEach, mock, test } from 'node:test'
 
 import { nativeKeyOf } from './composio/catalog-dedupe.ts'
 import {
@@ -70,4 +70,16 @@ test('a readiness check overrides the starting list: ready brings the card back,
   assert.equal(nativeNotReady().has('github'), true)
   noteNativeProbe('discord', false)
   assert.equal(nativeNotReady().has('discord'), true)
+})
+
+test('a learned hide lapses inside the same session, and a ready check wins over it', () => {
+  mock.timers.enable({ apis: ['Date'], now: 1_000_000 })
+  noteNativeNotReady('discord_not_configured')
+  assert.equal(nativeNotReady().has('discord'), true)
+  mock.timers.tick(61 * 60 * 1000)
+  assert.equal(nativeNotReady().has('discord'), false)
+  noteNativeNotReady('linear_oauth_not_configured')
+  noteNativeProbe('linear', true)
+  assert.equal(nativeNotReady().has('linear'), false)
+  mock.timers.reset()
 })

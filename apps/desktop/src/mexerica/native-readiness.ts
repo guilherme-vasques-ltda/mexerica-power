@@ -28,8 +28,6 @@ export const NATIVE_NOT_READY_DEFAULT: readonly string[] = ['github']
 const STORAGE_KEY = 'mexerica.native-not-ready'
 const LEARNED_FOR_MS = 60 * 60 * 1000
 
-type Learned = Record<string, number>
-
 const listeners = new Set<() => void>()
 let snapshot: ReadonlySet<string> | null = null
 
@@ -39,29 +37,36 @@ export const isNotConfiguredCode = (code: string | undefined): boolean =>
 /** What the server answered to a check made before any attempt: true ready, false not prepared. */
 const probed = new Map<string, boolean>()
 
-function readLearned(now: number): Learned {
-  try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Learned
+const learned = new Map<string, number>()
+let loaded = false
+let expiresAt = Infinity
 
-    return Object.fromEntries(
-      Object.entries(stored).filter(
-        ([, at]) => typeof at === 'number' && now - at < LEARNED_FOR_MS,
-      ),
-    )
+function loadLearned(): void {
+  if (loaded) return
+  loaded = true
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Record<string, unknown>
+
+    for (const [key, at] of Object.entries(stored)) if (typeof at === 'number') learned.set(key, at)
   } catch {
-    return {}
+    // Nothing learned in an earlier run.
   }
 }
 
 const probedNotReady = () => [...probed].filter(([, ready]) => !ready).map(([key]) => key)
 
+/** The services to hide. Learned ones lapse after an hour, whenever it is read; a check wins over both. */
 export function nativeNotReady(): ReadonlySet<string> {
-  snapshot ??= new Set(
-    [
-      ...NATIVE_NOT_READY_DEFAULT,
-      ...Object.keys(readLearned(Date.now())),
-      ...probedNotReady(),
-    ].filter((key) => probed.get(key) !== true),
+  const now = Date.now()
+
+  if (snapshot && now < expiresAt) return snapshot
+  loadLearned()
+  for (const [key, at] of learned) if (now - at >= LEARNED_FOR_MS) learned.delete(key)
+  expiresAt = Math.min(Infinity, ...[...learned.values()].map((at) => at + LEARNED_FOR_MS))
+  snapshot = new Set(
+    [...NATIVE_NOT_READY_DEFAULT, ...learned.keys(), ...probedNotReady()].filter(
+      (key) => probed.get(key) !== true,
+    ),
   )
 
   return snapshot
@@ -74,13 +79,15 @@ export function noteNativeNotReady(code: string | undefined, now = Date.now()): 
       ? NOT_CONFIGURED_CODES[code]
       : null
 
-  if (!key || nativeNotReady().has(key)) return
+  if (!key) return
+  loadLearned()
+  learned.set(key, now)
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...readLearned(now), [key]: now }))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(learned)))
   } catch {
     // The card still goes away for this session.
   }
-  snapshot = new Set([...nativeNotReady(), key])
+  snapshot = null
   for (const listener of listeners) listener()
 }
 
@@ -94,6 +101,8 @@ export function noteNativeProbe(key: string, ready: boolean): void {
 
 export function resetNativeReadiness(): void {
   snapshot = null
+  loaded = false
+  learned.clear()
   probed.clear()
 }
 

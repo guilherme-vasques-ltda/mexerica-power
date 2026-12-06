@@ -11,7 +11,7 @@ import { Modal } from '../components/Modal'
 import { SearchBox } from '../components/Toolbar'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
-import { useConnectorCatalog } from '../mexerica/box-connector-catalog'
+import { useConnectorCatalog } from '../mexerica/use-connector-catalog'
 import { DeviceAppsSection } from '../mexerica/device-apps/DeviceAppsSection'
 import { PRODUCT_SITE_URL } from '../mexerica/product-urls.ts'
 
