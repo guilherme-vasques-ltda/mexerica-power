@@ -9,6 +9,7 @@ import type {
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
 import type { BotStorageOp } from '../../src/mexerica/files/contract'
+import type { StoragePlaceOp } from '../../src/mexerica/files/places'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
 
@@ -182,6 +183,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaStorageQuota: () => ipcRenderer.invoke('mexerica:storageQuota'),
     mexericaBotStorage: (teamId: string | undefined, sessionId: string, op: BotStorageOp) =>
       ipcRenderer.invoke('mexerica:botStorage', teamId, sessionId, op),
+    mexericaStoragePlace: (teamId: string, op: StoragePlaceOp) =>
+      ipcRenderer.invoke('mexerica:storagePlace', teamId, op),
     mexericaBotStorageDownload: (...args: [string | undefined, string, string, string]) =>
       ipcRenderer.invoke('mexerica:botStorageDownload', ...args),
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),

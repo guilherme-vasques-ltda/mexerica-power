@@ -31,6 +31,7 @@ import type {
 } from './device-apps/contract'
 import type { BotStorageResult } from './files/client'
 import type { BotStorageOp, StorageCapabilities, StorageQuota } from './files/contract'
+import type { StoragePlaceOp, StoragePlaceResult } from './files/places'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type {
@@ -170,6 +171,10 @@ export type MexericaWindowApi = {
     sessionId: string,
     op: Op,
   ): Promise<BotStorageResult<Op['kind']>>
+  mexericaStoragePlace<Op extends StoragePlaceOp>(
+    teamId: string,
+    op: Op,
+  ): Promise<StoragePlaceResult<Op['kind']>>
   mexericaBotStorageDownload(
     teamId: string | undefined,
     sessionId: string,

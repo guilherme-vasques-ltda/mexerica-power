@@ -7,6 +7,7 @@ import {
   runBotStorage,
 } from '../../src/mexerica/files/client.ts'
 import { safeId } from '../../src/mexerica/files/contract.ts'
+import { runStoragePlace } from '../../src/mexerica/files/places.ts'
 import { stillCurrent } from '../account-request.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
 
@@ -14,6 +15,7 @@ import { saveDownload } from './bot-download.ts'
 
 import type { StorageRequest } from '../../src/mexerica/files/client.ts'
 import type { BotStorageOp } from '../../src/mexerica/files/contract.ts'
+import type { StoragePlaceOp } from '../../src/mexerica/files/places.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 const request: StorageRequest = (method, path, body) => callJson(method, path, body)
@@ -70,6 +72,8 @@ export const botStorageChannels = {
     sessionId: string,
     op: BotStorageOp,
   ) => runBotStorage(request, teamId, sessionId, op),
+  'mexerica:storagePlace': (_e: unknown, teamId: string, op: StoragePlaceOp) =>
+    runStoragePlace(request, teamId, op),
   'mexerica:botStorageDownload': (
     e: IpcMainInvokeEvent,
     teamId: string | undefined,
