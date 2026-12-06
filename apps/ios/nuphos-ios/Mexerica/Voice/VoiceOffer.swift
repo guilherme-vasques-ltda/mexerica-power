@@ -94,6 +94,20 @@ final class VoiceOffer {
         if let userID, let token, !userID.isEmpty { account = (token, userID) } else { account = nil }
     }
 
+    /// What this sign-in's server offers for transcription; reading it needs no AI sharing notice.
+    private var transcriptionOffer: TranscriptionCapabilities?
+    private var transcriptionSession: String?
+
+    func refreshTranscription(token: String?) async {
+        transcriptionSession = token
+        let offer = await TranscriptionAPI.capabilities(token: token)
+        if transcriptionSession == token { transcriptionOffer = offer }
+    }
+
+    func transcription(for token: String?) -> TranscriptionCapabilities? {
+        token != nil && transcriptionSession == token ? transcriptionOffer : nil
+    }
+
     /// The saved keys of this sign-in only.
     func keys(for token: String?, consent: Bool) -> [VoiceKey] {
         capabilities(for: token, consent: consent) == nil ? [] : keys
@@ -130,6 +144,7 @@ private struct VoiceOfferLoader: ViewModifier {
             await VoiceOffer.shared.refresh(token: session.token, consent: session.aiConsentAccepted)
             let offer = VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)
             if offer?.keys.isEmpty != false { await VoiceOffer.shared.refreshSaved(token: session.token) }
+            await VoiceOffer.shared.refreshTranscription(token: session.token)
         }
     }
 }

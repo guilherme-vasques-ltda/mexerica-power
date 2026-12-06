@@ -12,6 +12,12 @@ struct TranscriptionCapabilities: Equatable, Sendable {
     /// The operator sells more minutes than the free ones.
     let overage: Bool
 
+    /// The Voice entry in Settings opens where voice was used before or where only transcription is
+    /// offered, then with just what is left to manage. With voice offered, it opens the voice screen.
+    static func opensVoiceEntry(savedVoice: Bool, transcription: TranscriptionCapabilities?) -> Bool {
+        savedVoice || transcription != nil
+    }
+
     static func parse(_ data: Data) -> TranscriptionCapabilities? {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let offer = root["transcription"] as? [String: Any],

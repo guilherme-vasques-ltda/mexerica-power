@@ -1,22 +1,26 @@
 import SwiftUI
 
-/// Settings -> Voice, listed only when the server offers voice.
+/// Settings -> Voice, listed only when the server offers voice or transcription.
 /// The offer is loaded by `mexericaVoiceOffer()` on the section that holds this link.
 struct VoiceSettingsLink: View {
     @Environment(AuthSession.self) private var session
 
     var body: some View {
         let offer = VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)
+        let transcription = VoiceOffer.shared.transcription(for: session.token)
         if let voice = offer {
             NavigationLink {
                 VoiceSettingsView(voice: voice)
             } label: {
                 Label { Text("Voice") } icon: { Image(systemName: "waveform") }
             }
-        } else if !VoiceKey.onlyToRemove(offer: nil, saved: VoiceOffer.shared.savedKeys(for: session.token)).isEmpty
-                    || VoiceOffer.shared.savedKeysOffline(for: session.token) || VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)) {
+        } else if TranscriptionCapabilities.opensVoiceEntry(
+                    savedVoice: !VoiceKey.onlyToRemove(offer: nil, saved: VoiceOffer.shared.savedKeys(for: session.token)).isEmpty
+                        || VoiceOffer.shared.savedKeysOffline(for: session.token) || VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)),
+                    transcription: transcription) {
             NavigationLink {
                 List {
+                    if let transcription { TranscriptionSettingsSection(offer: transcription) }
                     // A provider picked earlier keeps the choice reachable, so the person can go back to
                     // standard dictation even where the server no longer offers voice to text.
                     if VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)) {
@@ -46,8 +50,6 @@ struct VoiceSettingsView: View {
     /// The outcome of the last test of each key, shown under it.
     @State private var tested: [String: VoiceKeyTest] = [:]
     @State private var testing: String?
-    /// Nil on a server without transcription, where it is off, or before it answers.
-    @State private var transcription: TranscriptionCapabilities?
 
     var body: some View {
         List {
@@ -98,7 +100,7 @@ struct VoiceSettingsView: View {
                 }
             }
 
-            if let transcription {
+            if let transcription = VoiceOffer.shared.transcription(for: session.token) {
                 TranscriptionSettingsSection(offer: transcription)
             }
         }
@@ -106,7 +108,6 @@ struct VoiceSettingsView: View {
         .background(Theme.canvas)
         .navigationTitle("Voice")
         .task { if !voice.keys.isEmpty { await reload() } }
-        .task { transcription = await TranscriptionAPI.capabilities(token: session.token) }
         .alert("Could not update the voice key", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {

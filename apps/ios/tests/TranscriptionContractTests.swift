@@ -29,6 +29,11 @@ enum TranscriptionContractTests {
         check(offer(#"{"transcription":{"version":1,"personalKey":true,"overage":true}}"#)?.overage == false,
               "more minutes are only sold with the managed service")
 
+        check(!TranscriptionCapabilities.opensVoiceEntry(savedVoice: false, transcription: offer("{}")),
+              "an older server without voice keeps the Voice entry hidden")
+        check(TranscriptionCapabilities.opensVoiceEntry(savedVoice: false, transcription: offer(full)),
+              "a server with transcription and no voice still opens the Voice entry")
+        check(TranscriptionCapabilities.opensVoiceEntry(savedVoice: true, transcription: nil), "saved voice keys still open it")
         check(usage("{}") == nil, "no managed service shows no usage")
         check(usage(#"{"usage":{"month":"2026-12"}}"#) == nil, "usage without its numbers is no answer")
         let month = usage(#"{"usage":{"month":"2026-12","usedMinutes":90,"reservedMinutes":3,"limitMinutes":120}}"#)
