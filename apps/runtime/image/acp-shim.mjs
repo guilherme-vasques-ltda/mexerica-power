@@ -76,8 +76,9 @@ export const PROVIDERS = {
     }),
     // Appended to Grok's own system prompt.
     instruct: (meta, text) => ({ ...meta, rules: text }),
-    // Grok connects a session's MCP servers after it answers session/new, and a prompt sent
-    // before they are up runs without their tools. This notice says they have all settled.
+    // Grok answers before it connects a session's MCP servers. It reports the connecting
+    // (also on a load whose servers changed) and then that they have all settled.
+    mcpConnecting: '_x.ai/mcp/init_progress',
     mcpReady: '_x.ai/mcp_initialized',
   },
   antigravity: {
@@ -341,7 +342,7 @@ export function runShim({
   refusalPollMs = 1500,
   refusalQuietMs = 15_000,
   readOpenCodeRefusal = openCodeRefusal,
-  // How long a session's first prompt waits for its MCP servers (spec.mcpReady).
+  // How long a prompt waits for its session's MCP servers (spec.mcpReady).
   mcpReadyMs = 20_000,
   // Where a turn the agent has gone quiet in is described, and after how long (#4521).
   log = (line) => process.stderr.write(`acp-shim: ${line}\n`),
@@ -374,42 +375,23 @@ export function runShim({
   const heard = new Map()
   const activityVersion = new Map()
   const sessionDirectories = new Map()
-  // The prompts of sessions whose MCP servers the agent is still connecting, and how many of
-  // each session's openings it has yet to report settled: every new session, and every load
-  // or resume with MCP servers, gets one notice. The notice names no opening, so one that
-  // times out still counts, and a late notice cannot release a later opening early.
+  // Prompts held, by session, while the agent connects the session's MCP servers.
   const mcpWaiting = new Map()
-  const mcpOwed = new Map()
-  // How many openings of each session the agent has yet to answer.
-  const mcpOpening = new Map()
-  const mcpOwe = (sessionId, change) => {
-    const owed = (mcpOwed.get(sessionId) ?? 0) + change
-    if (owed) mcpOwed.set(sessionId, owed)
-    else mcpOwed.delete(sessionId)
-    if (owed <= 0) mcpReleased(sessionId)
+  const mcpWait = (sessionId) => {
+    if (mcpWaiting.has(sessionId)) return
+    const timer = setTimeout(() => mcpRelease(sessionId), mcpReadyMs)
+    timer.unref?.()
+    mcpWaiting.set(sessionId, { prompts: [], timer })
   }
-  const mcpReleased = (sessionId, opened) => {
+  const mcpRelease = (sessionId) => {
     const waiting = mcpWaiting.get(sessionId)
-    if (!waiting || (opened && waiting !== opened) || mcpOpening.has(sessionId)) return
+    if (!waiting) return
     clearTimeout(waiting.timer)
     mcpWaiting.delete(sessionId)
-    for (const prompt of waiting.prompts.splice(0))
+    for (const prompt of waiting.prompts)
       handle(prompt).catch((error) =>
         write({ jsonrpc: '2.0', id: prompt.id, error: { code: -32603, message: error.message } }),
       )
-  }
-  // An opening without MCP servers waits for nothing.
-  const mcpOpened = (sessionId, connects) => {
-    if (mcpOpening.has(sessionId)) return
-    if (connects && mcpOwed.get(sessionId) > 0) mcpWait(sessionId)
-    else mcpReleased(sessionId)
-  }
-  const mcpWait = (sessionId) => {
-    const waiting = mcpWaiting.get(sessionId) ?? { prompts: [] }
-    clearTimeout(waiting.timer)
-    waiting.timer = setTimeout(() => mcpReleased(sessionId, waiting), mcpReadyMs)
-    waiting.timer.unref?.()
-    mcpWaiting.set(sessionId, waiting)
   }
   // The last frames each way and the open tool calls, structure only, for a turn that stalls.
   const frames = []
@@ -575,14 +557,9 @@ export function runShim({
       activityVersion.set(sessionId, (activityVersion.get(sessionId) ?? 0) + 1)
     }
     const kind = message.params?.update?.sessionUpdate
-    if (spec.mcpReady && message.method === spec.mcpReady && sessionId) {
-      // Before the agent answers a new session, the notice is that opening's own.
-      if (
-        mcpOwed.get(sessionId) > 0 ||
-        opening.has(sessionId) ||
-        !sessionDirectories.has(sessionId)
-      )
-        mcpOwe(sessionId, -1)
+    if (sessionId && spec.mcpReady && message.method === spec.mcpReady) mcpRelease(sessionId)
+    if (sessionId && spec.mcpConnecting && message.method === spec.mcpConnecting) {
+      if (message.params.connected < message.params.total) mcpWait(sessionId)
     }
     if (message.method && held.has(sessionId)) return void held.get(sessionId).push(message)
     trace('agent', message)
@@ -781,32 +758,14 @@ export function runShim({
     }
     spec.mcpServers?.(agentEnvironment, params.mcpServers)
     if (params.sessionId) opening.add(params.sessionId)
-    const connects = Boolean(spec.mcpReady) && params.mcpServers.length > 0
-    if (params.sessionId)
-      mcpOpening.set(params.sessionId, (mcpOpening.get(params.sessionId) ?? 0) + 1)
-    // Opened again: its prompts wait, with no deadline until the agent answers this opening.
-    if (connects && params.sessionId)
-      mcpOwed.set(params.sessionId, (mcpOwed.get(params.sessionId) ?? 0) + 1)
-    if (params.sessionId && (connects || mcpWaiting.has(params.sessionId))) {
-      const waiting = mcpWaiting.get(params.sessionId) ?? { prompts: [] }
-      clearTimeout(waiting.timer)
-      mcpWaiting.set(params.sessionId, waiting)
-    }
     transforms.set(message.id, async (reply) => {
       opening.delete(params.sessionId)
-      if (params.sessionId && mcpOpening.get(params.sessionId) > 1)
-        mcpOpening.set(params.sessionId, mcpOpening.get(params.sessionId) - 1)
-      else mcpOpening.delete(params.sessionId)
-      if (reply.error && connects && params.sessionId) mcpOwe(params.sessionId, -1)
-      if (reply.error && params.sessionId)
-        mcpOpened(params.sessionId, mcpWaiting.has(params.sessionId))
       if (reply.error) return reply
       // A loaded or resumed session gets the current instructions too.
       const sessionId = reply.result?.sessionId ?? params.sessionId
       if (sessionId && typeof params.cwd === 'string') sessionDirectories.set(sessionId, params.cwd)
-      // A session opened again keeps the prompts still waiting for it, in order.
-      if (spec.mcpReady && !params.sessionId) mcpOwe(sessionId, 1)
-      mcpOpened(sessionId, connects)
+      // A new session's first prompt can come before the agent reports it is connecting.
+      if (spec.mcpReady && !params.sessionId && params.mcpServers.length) mcpWait(sessionId)
       if (text && !spec.instruct) pendingInstructions.set(sessionId, text)
       const agentApi = {
         setSessionConfigOption: (options) => request('session/set_config_option', options),

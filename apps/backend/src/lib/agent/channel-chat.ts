@@ -136,6 +136,8 @@ export async function postAsAgent(
   replyTo?: number,
   /** The Bot token a script posted with, kept for audit. */
   cliTokenId?: string,
+  /** The Task that wrote the post in the Bot's name. */
+  via?: string,
 ): Promise<string | undefined> {
   const channel = await getConversationBySessionId(channelId)
 
@@ -166,7 +168,7 @@ export async function postAsAgent(
           ...(agent.agentRuntime ? { agentRuntime: agent.agentRuntime } : {}),
         },
         source: 'agent.thread',
-        sourceSessionId: agent.sessionId,
+        sourceSessionId: via ?? agent.sessionId,
         sentAt: new Date().toISOString(),
         ...(shown ? { replyTo: quote } : {}),
         ...(createdTriggers.length > 0 ? { createdTriggers } : {}),

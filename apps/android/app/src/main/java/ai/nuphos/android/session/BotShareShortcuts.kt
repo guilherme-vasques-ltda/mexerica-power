@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import android.content.Context
@@ -43,7 +42,7 @@ object BotShareShortcuts {
     fun bot(botId: String?, bots: List<AgentConversation>): AgentConversation? =
         botId?.let { id -> bots.firstOrNull { it.sessionId == id && it.isBot } }
 
-    /** The link a shortcut opens: the app's own chat link for the configured server, as its link parser reads it. */
+    /** The link a shortcut opens: the app's own chat link for the selected server, as its link parser reads it. */
     fun chatLink(teamId: String, chatId: String): String = ConversationLink(teamId, chatId).url
 
     /**

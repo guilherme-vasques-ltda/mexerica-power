@@ -74,8 +74,6 @@ final class ChatSession {
     private(set) var timelineEvents: [AgentConversationDetail.TimelineEvent] = []
     /// What each answered question still waits for, by request id, already phrased by the backend.
     private(set) var waitingAnswers: [String: String] = [:]
-    /// The session is a chat, found on loading it from a link.
-    private(set) var isChannel = false
     private(set) var isBot = false
     /// Offered Share: a Task a person opened, as the server decides it.
     private(set) var shareable = false
@@ -461,8 +459,6 @@ final class ChatSession {
     /// What a read says about the conversation, short of acting on it: the read
     /// itself and the last one kept on this device both show it so.
     private func adopt(_ detail: AgentConversationDetail) {
-        // A link can name a chat; the app shows it as one, not as an agent.
-        isChannel = detail.isChannel
         isBot = detail.avatar != nil && !detail.isChannel
         shareable = detail.shareable ?? !isBot
         baseIndex = detail.messagesFirstIndex ?? 0
@@ -1335,7 +1331,9 @@ final class ChatSession {
                     if type == "error" {
                         let code = frame["errorCode"]?.stringValue
                         if code == "stream_unresumable" { endedStreamId = options.streamId }
-                        if code == "stream_unresumable", sawTurnComplete { continue }
+                        // The stream is gone, not failed: the server holds what the run did, so the turn ends
+                        // quietly and the transcript is read, as for a run that completed.
+                        if code == "stream_unresumable", sawTurnComplete || isNativeRuntime { continue }
                         lastErrorText = frame["errorText"]?.stringValue ?? "The agent hit an error."
                         // A signed-out or out-of-usage agent runtime is not transient:
                         // every fresh retry re-hits the same refusal, so fail with the
@@ -1430,6 +1428,10 @@ final class ChatSession {
                     rejectUnadmittedSubmission(options.submission)
                     await adoptServerTranscript()
                     return .failed("This task changed elsewhere and was reloaded. Retry to send your message.")
+                // As with an expired stream frame: the run is gone, not failed, so the turn ends quietly.
+                case .streamNotResumable where isNativeRuntime:
+                    endedStreamId = options.streamId
+                    return .completed(sawTurnComplete: true, paused: nil)
                 default:
                     if case .streamNotResumable = conflict { endedStreamId = options.streamId }
                     // Only a send the server refused, never one it queued or already runs.

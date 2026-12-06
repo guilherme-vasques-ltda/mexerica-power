@@ -200,10 +200,12 @@ export async function withChannelPosts<
     messages: kept,
     /**
      * Marks the posts read; what it returns takes that back. Given the messages
-     * of a turn a restart cut off, it leaves read each channel the agent posted
-     * in since, as the restart came after its answer (#5554), and returns those
-     * messages without that channel's wake. A page containing an attachment
-     * retries: a later post alone does not prove the attachment was answered.
+     * of a turn a restart or a refusal cut off, it leaves read each channel the
+     * agent posted in since, as that came after its answer (#5554), and returns
+     * those messages without that channel's wake. A channel it cannot look in
+     * counts as unanswered, so its wake is asked again rather than lost. A page
+     * containing an attachment retries: a later post alone does not prove the
+     * attachment was answered.
      */
     markRead: async () => {
       for (const { channel, upTo } of read)
@@ -212,26 +214,36 @@ export async function withChannelPosts<
       return async (cutOff: M[] = []) => {
         const answered = new Set<string>()
 
-        for (const { channel, from, upTo, count, hasUploads } of read) {
-          const replied =
+        for (const { channel, from, upTo, count, hasUploads } of read)
+          if (
             !hasUploads &&
             cutOff.length > 0 &&
-            (await postedSince(channel, agentSessionId, count).catch((error: unknown) => {
-              logError('agent.channel.wake_reply_lookup_failed', error, {
-                channel_id: channel.sessionId,
-                session_id: agentSessionId,
-              })
-
-              return false
-            }))
-
-          if (replied) answered.add(channel.sessionId)
+            (await answeredSince(channel, agentSessionId, count))
+          )
+            answered.add(channel.sessionId)
           else await unmarkChannelRead(channel.sessionId, agentSessionId, from, upTo)
-        }
 
         return cutOff.filter((message) => !answered.has(channelIdOf(message) ?? ''))
       }
     },
+  }
+}
+
+/** postedSince, where a failed lookup counts as no answer. */
+async function answeredSince(
+  channel: AgentConversation,
+  agentSessionId: string,
+  count: number,
+): Promise<boolean> {
+  try {
+    return await postedSince(channel, agentSessionId, count)
+  } catch (error) {
+    logError('agent.channel.wake_reply_lookup_failed', error, {
+      channel_id: channel.sessionId,
+      session_id: agentSessionId,
+    })
+
+    return false
   }
 }
 

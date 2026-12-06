@@ -69,7 +69,7 @@ export function CloudTour({
           {page === 3 && <NotificationsPage boxAvailable={boxAvailable} onNext={next} />}
           {page === 4 && (
             <FirstBotPage
-              boxAvailable={boxCapability}
+              boxAvailable={boxAvailable}
               picks={picks}
               onCreateWorkspace={onCreateWorkspace}
               onStarted={() => setStarted(true)}

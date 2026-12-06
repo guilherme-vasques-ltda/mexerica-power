@@ -1125,6 +1125,43 @@ mod tests {
     }
 
     #[test]
+    fn a_late_rejection_keeps_a_newer_sign_in() {
+        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = tempfile::tempdir().unwrap();
+        std::env::set_var("NUPHOS_CLI_CONFIG", dir.path().join("cli.yaml"));
+        let rejected = Session { token: Some("old".into()), ..Session::default() };
+        // `nuphos login` in another terminal while the rejected request was in flight.
+        write_private(&dir.path().join("cli.yaml"), b"token: new\n").unwrap();
+
+        let result = forget_rejected(&rejected);
+        let saved = read_session_file();
+        std::env::remove_var("NUPHOS_CLI_CONFIG");
+        result.unwrap();
+        assert_eq!(saved.token.as_deref(), Some("new"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_save_replaces_the_file_instead_of_truncating_it() {
+        use std::io::Read;
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cli.yaml");
+        write_private(&path, b"token: first\n").unwrap();
+        // Another CLI process reading the file while this one saves it.
+        let mut reader = std::fs::File::open(&path).unwrap();
+        write_private(&path, b"token: second\n").unwrap();
+
+        let mut seen = String::new();
+        reader.read_to_string(&mut seen).unwrap();
+        assert_eq!(seen, "token: first\n");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "token: second\n");
+        assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
     fn full_access_defaults_on_but_keeps_an_explicit_auto_mode_choice() {
         assert!(Prefs::default().full_access);
         assert!(serde_json::from_str::<Prefs>("{}").unwrap().full_access);

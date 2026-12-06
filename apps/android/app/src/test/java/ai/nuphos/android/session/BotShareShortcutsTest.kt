@@ -1,6 +1,6 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
+import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.model.AgentConversation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -33,9 +33,13 @@ class BotShareShortcutsTest {
         assertNull(BotShareShortcuts.bot(null, bots))
     }
 
-    @Test fun aShortcutOpensTheChatThroughTheAppsOwnLink() {
+    @Test fun aShortcutOpensItsChatOnTheSelectedServer() {
         val team = "69e989027ab63e8d6a0ffcb6"
-        val link = BotShareShortcuts.chatLink(team, "chat-1")
-        assertEquals(ConversationLink(team, "chat-1"), ConversationLink.parseIncoming(link))
+        try {
+            for (origin in listOf(BackendOrigin.DEFAULT, "https://nuphos.example.test:8443")) {
+                BackendOrigin.select(origin)
+                assertEquals(origin, ConversationLink(team, "chat-1"), ConversationLink.parseIncoming(BotShareShortcuts.chatLink(team, "chat-1")))
+            }
+        } finally { BackendOrigin.select(BackendOrigin.DEFAULT) }
     }
 }

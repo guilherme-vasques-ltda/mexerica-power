@@ -303,6 +303,7 @@ impl App {
     }
 
     /// Checks the session and picks the team while the screen is already up.
+    /// `session` is the sign-in the client's token came from.
     fn boot(&mut self, start: Start, wanted: Option<String>, session: config::Session) {
         let api = self.api.clone();
         self.background(true, async move {
@@ -314,7 +315,7 @@ impl App {
                         app.failure = Some(if e.is_rejected_token() {
                             match config::forget_rejected(&session) {
                                 Ok(true) => "your sign-in has expired; run `mexerica` again to sign in".into(),
-                                Ok(false) => "your sign-in was rejected; run `mexerica` again".into(),
+                                Ok(false) => "your sign-in changed while starting; run `mexerica` again".into(),
                                 Err(e) => e.to_string(),
                             }
                         } else {

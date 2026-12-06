@@ -23,6 +23,7 @@ import { BotDetailsPanel } from './BotDetails'
 import { ChannelEmptyState } from './ChannelEmptyState'
 import { ChannelMessages } from './ChannelMessages'
 import { ReplyingBanner } from './channelParts'
+import { consumeChannelSeed, useChannelSeed } from './channelSeed'
 import { ChannelTitlebar } from './ChannelTitlebar'
 import { OnboardingConnectorActions } from './OnboardingConnectorActions'
 import { sendingPost, stillSending } from './sendingPosts'
@@ -87,9 +88,11 @@ export function ChannelPane({
   const lent = { manage: onOpenAgentSettings, agents }
   const controls = useBotComposerControls(teamId, bot, botOwned, user, refresh, lent)
   // An agent's visualizations and follow-up chips seed this chat's composer.
+  // So does a page that opens this chat to ask something, such as a dashboard panel.
+  const asked = useChannelSeed(channelId)
   const prompt = useLocalPromptSeed(
-    restore,
-    () => setRestore(null),
+    restore ?? asked,
+    () => (restore ? setRestore(null) : consumeChannelSeed(channelId)),
     Boolean(detail && !detail.readOnly),
     JSON.stringify([teamId, channelId]),
   )
@@ -102,7 +105,14 @@ export function ChannelPane({
   if (pending !== sending) setSending(pending)
   const messages = [...stored, ...pending]
   const stickToBottom = useStickToBottom(scrollRef, composer)
-  const questions = useBotChatQuestions(teamId, bot, botOwned, onOpenSession, !messages.length)
+  const questions = useBotChatQuestions(
+    teamId,
+    bot,
+    botOwned,
+    detail?.questionsBotId ?? bot,
+    onOpenSession,
+    !messages.length,
+  )
   const approvals = toolApprovalRows(teamId, bot, botOwned, botState)
   const cards = useBotChatCards(teamId, channelId, bot, canOpenTask, onOpenNuphosLink)
   const send: ComposerSend = (text, filePaths, mentions, options) => {
