@@ -1,3 +1,5 @@
+import { withTransaction } from '@/lib/db'
+
 import { markMemberRemoved } from './composio-connection-slots'
 import { composioConnections, composioUserIdFor, pendingConnections } from './composio-connections'
 import { findPersonalKeyAttemptAccount, permitsAttemptRevocation } from './composio-personal-key'
@@ -226,13 +228,14 @@ export function composioRevoker(
     for (const row of rows) {
       await deleteAccount(row.composioAccountId)
       // Only the row as it was read: one that got another account meanwhile keeps it.
-      const { deletedCount } = await composioConnections().deleteOne({
-        _id: row._id,
-        ...filter,
-        composioAccountId: row.composioAccountId,
-      })
+      await withTransaction(async (session) => {
+        const { deletedCount } = await composioConnections().deleteOne(
+          { _id: row._id, ...filter, composioAccountId: row.composioAccountId },
+          { session },
+        )
 
-      if (deletedCount) await closeRemovedCatalogPolicies([row], actor)
+        if (deletedCount) await closeRemovedCatalogPolicies([row], actor, session)
+      })
     }
     await revokePending(filter)
   }
