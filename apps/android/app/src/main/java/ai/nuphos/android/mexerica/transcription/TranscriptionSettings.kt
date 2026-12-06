@@ -1,0 +1,57 @@
+package ai.nuphos.android.mexerica.transcription
+
+import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.voice.VoiceKeys
+import ai.nuphos.android.ui.LocalAuthSession
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+
+/** Settings -> Voice -> transcription of received audio and video, shown only when the server offers it. */
+@Composable
+fun TranscriptionSettings() {
+    val token = LocalAuthSession.current.token ?: return
+    val api = remember(token) { TranscriptionApi(token) }
+    var offer by remember(token) { mutableStateOf<TranscriptionOffer?>(null) }
+    var usage by remember(token) { mutableStateOf<TranscriptionUsage?>(null) }
+    var refresh by remember(token) { mutableStateOf(0) }
+    LaunchedEffect(api) { offer = api.offer() }
+    LaunchedEffect(api, offer, refresh) { usage = if (offer?.managed == true) api.usage() else null }
+    val current = offer ?: return
+    Text(stringResource(R.string.mexerica_transcription_title), style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.testTag("mexerica-transcription-settings"))
+    usage?.let { month ->
+        Text(stringResource(R.string.mexerica_transcription_usage, duration(month.usedMinutes), duration(month.limitMinutes)),
+            style = MaterialTheme.typography.bodySmall)
+        if (month.quotaExceeded) Text(
+            stringResource(if (current.overage) R.string.mexerica_transcription_quota_exceeded_buy else R.string.mexerica_transcription_quota_exceeded, duration(month.limitMinutes)),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+    if (current.personalKey) VoiceKeys(
+        api.keys,
+        listOf(TranscriptionOffer.KEY_PROVIDER),
+        title = R.string.mexerica_transcription_key_title,
+        help = R.string.mexerica_transcription_key_privacy,
+        unreachableText = R.string.mexerica_transcription_key_unreachable,
+    ) { refresh++ }
+}
+
+@Composable
+private fun duration(minutes: Int): String {
+    val (hours, rest) = TranscriptionUsage.hoursAndMinutes(minutes)
+    return when {
+        hours > 0 && rest > 0 -> stringResource(R.string.mexerica_transcription_hours_minutes, hours, rest)
+        hours > 0 -> stringResource(R.string.mexerica_transcription_hours, hours)
+        else -> stringResource(R.string.mexerica_transcription_minutes, rest)
+    }
+}

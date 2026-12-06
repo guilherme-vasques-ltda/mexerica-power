@@ -37,9 +37,15 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** Settings -> Voice, shown only when the server offers voice. */
+/** Settings -> Voice: the voice offer, then transcription of received media, each only where the server offers it. */
 @Composable
 fun MexericaVoiceSettings() {
+    VoiceSection()
+    ai.nuphos.android.mexerica.transcription.TranscriptionSettings()
+}
+
+@Composable
+private fun VoiceSection() {
     val token = LocalAuthSession.current.token
     var voice by remember(token) { mutableStateOf<VoiceCapabilities?>(null) }
     LaunchedEffect(token) {
@@ -189,7 +195,14 @@ private fun SavedVoiceKeys(api: VoiceApi, offer: VoiceCapabilities?) {
 }
 
 @Composable
-private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend () -> Unit) {
+internal fun VoiceKeys(
+    api: VoiceApi,
+    providers: List<String>,
+    title: Int = R.string.mexerica_voice_keys_title,
+    help: Int = R.string.mexerica_voice_keys_help,
+    unreachableText: Int = R.string.mexerica_voice_key_unreachable,
+    onChanged: suspend () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     var keys by remember(api) { mutableStateOf<List<VoiceKey>?>(null) }
     var failed by remember(api) { mutableStateOf(false) }
@@ -201,12 +214,12 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
     val tested = remember(api) { mutableStateMapOf<String, Pair<Boolean, Int>>() }
     var testing by remember { mutableStateOf<String?>(null) }
     val refusals = mapOf(
-        "voice_key_invalid" to stringResource(R.string.mexerica_voice_key_invalid),
-        "voice_key_malformed" to stringResource(R.string.mexerica_voice_key_malformed),
-        "voice_key_checks_limited" to stringResource(R.string.mexerica_voice_key_limited),
-        "voice_provider_limited" to stringResource(R.string.mexerica_voice_provider_limited),
+        "key_invalid" to stringResource(R.string.mexerica_voice_key_invalid),
+        "key_malformed" to stringResource(R.string.mexerica_voice_key_malformed),
+        "key_checks_limited" to stringResource(R.string.mexerica_voice_key_limited),
+        "provider_limited" to stringResource(R.string.mexerica_voice_provider_limited),
     )
-    val unreachable = stringResource(R.string.mexerica_voice_key_unreachable)
+    val unreachable = stringResource(unreachableText)
     LaunchedEffect(api, attempt) {
         failed = false
         val fresh = runCatching { api.keys() }.getOrNull()
@@ -222,7 +235,7 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
         scope.launch {
             runCatching { action() }
                 .onSuccess { confirmed -> keys = keys?.let { list -> list.filter { it.provider != provider } + listOfNotNull(confirmed) } }
-                .onFailure { error = refusals[(it as? VoiceApi.Refused)?.code] ?: unreachable }
+                .onFailure { error = refusals[(it as? VoiceApi.Refused)?.reason] ?: unreachable }
             val fresh = runCatching { api.keys() }.getOrNull()
             if (fresh != null) keys = fresh
             failed = fresh == null
@@ -241,7 +254,7 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
             val result = runCatching { api.testKey(provider) }
             (result.exceptionOrNull() as? CancellationException)?.let { throw it }
             result.onSuccess { confirmed -> keys = keys?.let { list -> list.filter { it.provider != provider } + confirmed } }
-            tested[provider] = VoiceKeyTest.outcome(result)
+            tested[provider] = VoiceKeyTest.outcome(result, unreachableText)
             val fresh = runCatching { api.keys() }.getOrNull()
             if (fresh != null) keys = fresh
             failed = fresh == null
@@ -251,8 +264,8 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
         }
     }
     val uri = LocalUriHandler.current
-    Text(stringResource(R.string.mexerica_voice_keys_title), style = MaterialTheme.typography.titleSmall)
-    Text(stringResource(R.string.mexerica_voice_keys_help), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(help), style = MaterialTheme.typography.bodySmall)
     val loaded = keys
     if (failed) {
         Text(stringResource(R.string.mexerica_voice_keys_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)

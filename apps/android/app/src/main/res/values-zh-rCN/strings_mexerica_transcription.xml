@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_transcription_title">音频和视频转写</string>
+    <string name="mexerica_transcription_usage">本月已用 %1$s，共 %2$s</string>
+    <string name="mexerica_transcription_quota_exceeded">你已用完本月 %1$s 的免费转写。请使用你自己的密钥。</string>
+    <string name="mexerica_transcription_quota_exceeded_buy">你已用完本月 %1$s 的免费转写。请使用你自己的密钥或购买更多。</string>
+    <string name="mexerica_transcription_key_title">你自己的转写密钥</string>
+    <string name="mexerica_transcription_key_privacy">Mamute 会将音频和文本保存 7 天后自动删除；无法提前删除。</string>
+    <string name="mexerica_transcription_key_unreachable">无法连接转写服务提供商。请重试。</string>
+    <string name="mexerica_transcription_hours">%1$d 小时</string>
+    <string name="mexerica_transcription_hours_minutes">%1$d 小时 %2$d 分钟</string>
+    <string name="mexerica_transcription_minutes">%1$d 分钟</string>
+</resources>

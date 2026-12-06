@@ -27,7 +27,7 @@ data class VoiceKey(val provider: String, val last4: String, val working: Boolea
         }
 
         /** How each provider is named and where a person gets a key. ElevenLabs fits as a fourth. */
-        val NAMES = mapOf("openai" to "OpenAI", "google" to "Google", "xai" to "Grok (xAI)")
+        val NAMES = mapOf("openai" to "OpenAI", "google" to "Google", "xai" to "Grok (xAI)", "mamute" to "Mamute")
         val KEY_PAGES = mapOf(
             "openai" to "https://platform.openai.com/api-keys",
             "google" to "https://aistudio.google.com/apikey",
@@ -38,23 +38,24 @@ data class VoiceKey(val provider: String, val last4: String, val working: Boolea
          * Null for a broken answer, which is never shown as "no key". A provider this app does not
          * know is left out; a broken entry for one it knows fails the whole list.
          */
-        fun parseList(body: String): List<VoiceKey>? {
+        fun parseList(body: String, providers: List<String> = VoiceCapabilities.PROVIDERS): List<VoiceKey>? {
             val entries = root(body)?.get("keys") as? JsonArray ?: return null
             return entries.mapNotNull { entry ->
                 val provider = ((entry as? JsonObject)?.get("provider") as? JsonPrimitive)
                     ?.takeIf { it.isString && it.content.isNotEmpty() }?.content ?: return null
-                if (provider !in VoiceCapabilities.PROVIDERS) null else parse(entry) ?: return null
+                if (provider !in providers) null else parse(entry, providers) ?: return null
             }
         }
 
-        fun parseOne(body: String): VoiceKey? = root(body)?.get("key")?.let(::parse)
+        fun parseOne(body: String, providers: List<String> = VoiceCapabilities.PROVIDERS): VoiceKey? =
+            root(body)?.get("key")?.let { parse(it, providers) }
 
         private fun root(body: String) = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject
 
-        private fun parse(value: JsonElement): VoiceKey? {
+        private fun parse(value: JsonElement, providers: List<String>): VoiceKey? {
             val entry = value as? JsonObject ?: return null
             fun text(key: String) = (entry[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-            val provider = text("provider")?.takeIf(VoiceCapabilities.PROVIDERS::contains) ?: return null
+            val provider = text("provider")?.takeIf(providers::contains) ?: return null
             val last4 = text("last4")?.takeIf { it.length <= 4 } ?: return null
             val status = text("status")?.takeIf { it == "ok" || it == "invalid" } ?: return null
             text("checkedAt") ?: return null

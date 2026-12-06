@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_transcription_title">Transcripción de audio y video</string>
+    <string name="mexerica_transcription_usage">%1$s de %2$s usados este mes</string>
+    <string name="mexerica_transcription_quota_exceeded">Usaste tus %1$s de transcripción gratis de este mes. Usa tu propia clave.</string>
+    <string name="mexerica_transcription_quota_exceeded_buy">Usaste tus %1$s de transcripción gratis de este mes. Usa tu propia clave o contrata más.</string>
+    <string name="mexerica_transcription_key_title">Tu propia clave de transcripción</string>
+    <string name="mexerica_transcription_key_privacy">Mamute guarda el audio y el texto durante 7 días y los borra sola; no se pueden borrar antes.</string>
+    <string name="mexerica_transcription_key_unreachable">No se pudo contactar con el proveedor de transcripción. Inténtalo de nuevo.</string>
+    <string name="mexerica_transcription_hours">%1$d h</string>
+    <string name="mexerica_transcription_hours_minutes">%1$d h %2$d min</string>
+    <string name="mexerica_transcription_minutes">%1$d min</string>
+</resources>

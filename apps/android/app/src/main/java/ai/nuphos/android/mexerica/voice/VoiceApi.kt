@@ -25,7 +25,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** The voice routes of a Mexerica server. Kept apart from the app's other clients. */
-class VoiceApi(private val token: String, private val client: OkHttpClient = Http.client, private val origin: String = BackendOrigin.forToken(token), private val maxSpeechBytes: Long = MAX_SPEECH_BYTES) {
+class VoiceApi(private val token: String, private val client: OkHttpClient = Http.client, private val origin: String = BackendOrigin.forToken(token), private val maxSpeechBytes: Long = MAX_SPEECH_BYTES, private val routes: String = "mexerica-voice", private val keyProviders: List<String> = VoiceCapabilities.PROVIDERS) {
     companion object {
         /** The most audio one read-aloud answer may carry, the same 32 MiB the server allows. */
         const val MAX_SPEECH_BYTES = 32L * 1024 * 1024
@@ -34,7 +34,10 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
     }
 
     /** Why the server refused; only its code and HTTP status, never what a provider said. */
-    class Refused(val code: String?, val status: Int = 400) : IOException("voice: ${code ?: "failed"}")
+    class Refused(val code: String?, val status: Int = 400) : IOException("voice: ${code ?: "failed"}") {
+        /** The code without its feature prefix, the same for a voice key and a transcription key. */
+        val reason: String? get() = code?.removePrefix("voice_")?.removePrefix("transcription_")
+    }
 
     /** Null on a server without voice (404) or where it is off; throws only on real failures. */
     suspend fun capabilities(): VoiceCapabilities? = withContext(Dispatchers.IO) {
@@ -47,18 +50,18 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         }
     }
 
-    suspend fun keys(): List<VoiceKey> = VoiceKey.parseList(send("GET", "keys")) ?: throw java.io.IOException("unexpected voice keys answer")
+    suspend fun keys(): List<VoiceKey> = VoiceKey.parseList(send("GET", "keys"), keyProviders) ?: throw java.io.IOException("unexpected voice keys answer")
 
     /**
      * The key goes to the server once, to be checked and sealed there; it never comes back. A broken
      * answer throws, so it is never taken for a removed key.
      */
     suspend fun saveKey(provider: String, key: String): VoiceKey =
-        VoiceKey.parseOne(send("PUT", "keys/$provider", buildJsonObject { put("key", key) }.toString()))
+        VoiceKey.parseOne(send("PUT", "keys/$provider", buildJsonObject { put("key", key) }.toString()), keyProviders)
             ?: throw java.io.IOException("unexpected voice key answer")
 
     suspend fun testKey(provider: String): VoiceKey =
-        VoiceKey.parseOne(send("POST", "keys/$provider/test", "")) ?: throw java.io.IOException("unexpected voice key answer")
+        VoiceKey.parseOne(send("POST", "keys/$provider/test", ""), keyProviders) ?: throw java.io.IOException("unexpected voice key answer")
 
     suspend fun removeKey(provider: String) { send("DELETE", "keys/$provider", expect = 204) }
 
@@ -163,10 +166,10 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         return (error?.get("code") as? JsonPrimitive)?.content
     }
 
-    private suspend fun send(method: String, path: String, body: String? = null, expect: Int? = null): String = withContext(Dispatchers.IO) {
+    internal suspend fun send(method: String, path: String, body: String? = null, expect: Int? = null): String = withContext(Dispatchers.IO) {
         if (!body.isNullOrEmpty() && !VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
         val request = Request.Builder()
-            .url("$origin/mexerica-voice/$path")
+            .url("$origin/$routes/$path")
             .method(method, body?.let(::oneShot))
             .header("Authorization", "Bearer $token")
             .header("Accept", "application/json")
