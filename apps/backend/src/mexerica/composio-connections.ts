@@ -10,8 +10,6 @@ import { canonicalIds } from './composio-id-case'
 import { requirePersonalKeyMasking } from './composio-personal-key'
 
 import type { createComposioCatalog } from './composio-catalog'
-import type { TeamCatalogKind } from './composio-google-toolkits'
-import type { ComposioProject } from './composio-project-tools'
 
 import type { ComposioConnection, PendingConnection } from './composio-connection-types'
 

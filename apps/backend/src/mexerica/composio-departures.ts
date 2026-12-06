@@ -4,7 +4,6 @@ import type { Departed } from './composio-departure-pair'
 
 import { config } from '@/config'
 import { composioRequest } from '@/lib/composio'
-import { db } from '@/lib/db'
 import { logEvent } from '@/lib/observability'
 import { composioRevoker } from './composio-connection-revoke'
 import {
@@ -12,7 +11,6 @@ import {
   deleteComposioAccountWith,
   EXPIRED_SWEEP_BATCH,
   pendingConnections,
-  ready,
 } from './composio-connections'
 import {
   ANY_CASE,
@@ -24,7 +22,7 @@ import {
   unboundRows,
 } from './composio-departure-marks'
 import { queueOrphanedCopies } from './composio-google-migrated'
-import { departureRevoker, revocations, sweepStep } from './composio-revocation-queue'
+import { departureRevoker, sweepStep } from './composio-revocation-queue'
 import { notErased } from './live-teams'
 import type { Request } from './composio-connections'
 import type { DepartureVia } from './composio-departure-marks'

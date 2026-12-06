@@ -1,7 +1,5 @@
 import { randomBytes } from 'node:crypto'
 
-import { ObjectId } from 'mongodb'
-
 import { config } from '@/config'
 import { pauseComposioTriggersForAccount } from '@/lib/agent/trigger-service/composio'
 import { composioAuthConfigId, composioRequest } from '@/lib/composio'
@@ -11,7 +9,7 @@ import { personalCredentials } from '@/models'
 
 import { createComposioCatalog } from './composio-catalog'
 import { composioRevoker } from './composio-connection-revoke'
-import { adoptSlot, releaseSlot, reserveSlot } from './composio-connection-slots'
+import { reserveSlot } from './composio-connection-slots'
 import {
   EXPIRED_SWEEP_BATCH,
   PENDING_TTL_MS,
@@ -23,28 +21,16 @@ import {
   discardReservation,
   mintCompletionCode,
   ownedComposioConnection,
-  pendingConnections,
   ready,
-  sha256,
   validComposioAccountId,
-  verifiedComposioAccount,
 } from './composio-connections'
 import { completeConnection } from './composio-connection-complete'
-import { normalizeId } from './composio-departure-marks'
-import {
-  canCompleteGenericKey,
-  genericKeyConfigFor,
-  genericKeyToolkit,
-  genericKeysEnabled,
-  isGenericKeyPending,
-} from './composio-generic-keys'
+import { genericKeyConfigFor, genericKeyToolkit, genericKeysEnabled } from './composio-generic-keys'
 import { googleToolkitOpen } from './composio-google-toolkits'
 import { reconnectComposioId } from './composio-reconnect'
-import { teamAdoption } from './composio-team-reconnect'
 import { departureRevoker } from './composio-revocation-queue'
 import { deleteSetupRequestsOf } from './composio-setup-requests'
 import {
-  canCompletePersonalKey,
   definitivePersonalKeyRefusal,
   personalKeyNeedsSetup,
   preparedPersonalKeyConfig,
@@ -53,14 +39,8 @@ import {
 } from './composio-personal-key'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { leavingAmong } from './composio-team-connections'
-import { closeAuthorizedBy } from './team-data/sign-in-erasure'
 
-import type {
-  Catalog,
-  ComposioConnection,
-  PendingConnection,
-  Request,
-} from './composio-connections'
+import type { Catalog, PendingConnection, Request } from './composio-connections'
 import type { PersonalKeyConfigs } from './composio-personal-key'
 
 export function createComposioConnectionStore(
