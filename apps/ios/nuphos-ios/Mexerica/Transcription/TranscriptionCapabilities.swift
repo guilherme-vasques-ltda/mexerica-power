@@ -66,6 +66,8 @@ struct TranscriptionUsage: Equatable, Sendable {
     let usedMinutes: Int
     let limitMinutes: Int
     let quotaExceeded: Bool
+    /// Absent on an older server or with translation off.
+    var translation: TranslationUsage? = nil
 
     /// Nil for `{}`, where there is no managed service, and for an answer outside the contract.
     static func parse(_ data: Data) -> TranscriptionUsage? {
@@ -74,7 +76,25 @@ struct TranscriptionUsage: Equatable, Sendable {
               let used = usage["usedMinutes"] as? Int, used >= 0,
               let limit = usage["limitMinutes"] as? Int, limit >= 0 else { return nil }
         return TranscriptionUsage(usedMinutes: used, limitMinutes: limit,
-                                  quotaExceeded: usage["code"] as? String == "transcription_quota_exceeded")
+                                  quotaExceeded: usage["code"] as? String == "transcription_quota_exceeded",
+                                  translation: TranslationUsage.parse(root["translation"]))
+    }
+}
+
+/// The translated characters of this month, next to the minutes; anything malformed is left out.
+struct TranslationUsage: Equatable, Sendable {
+    let usedChars: Int
+    let reservedChars: Int
+    let limitChars: Int
+    let quotaExceeded: Bool
+
+    static func parse(_ value: Any?) -> TranslationUsage? {
+        guard let chars = value as? [String: Any], chars["month"] is String,
+              let used = chars["usedChars"] as? Int, used >= 0,
+              let reserved = chars["reservedChars"] as? Int, reserved >= 0,
+              let limit = chars["limitChars"] as? Int, limit >= 0 else { return nil }
+        return TranslationUsage(usedChars: used, reservedChars: reserved, limitChars: limit,
+                                quotaExceeded: chars["code"] as? String == "translation_quota_exceeded")
     }
 }
 
@@ -90,6 +110,19 @@ enum TranscriptionText {
     static func used(_ usage: TranscriptionUsage) -> String {
         String(localized: "\(duration(minutes: usage.usedMinutes)) of \(duration(minutes: usage.limitMinutes)) used this month")
     }
+
+    /// "Translation: 1,500 of 50,000 characters", counting what a translation under way holds.
+    static func translation(_ usage: TranslationUsage, locale: Locale = .current) -> String {
+        let format = NumberFormatter()
+        format.numberStyle = .decimal
+        format.locale = locale
+        let number = { (count: Int) in format.string(from: NSNumber(value: count)) ?? String(count) }
+        let used = number(usage.usedChars + usage.reservedChars), limit = number(usage.limitChars)
+        return String(localized: "Translation: \(used) of \(limit) characters")
+    }
+
+    /// Nothing is offered to buy: the server sells no more translation characters.
+    static let translationExceeded = String(localized: "You used this month's translation characters.")
 
     /// "Your own key" only where the server takes one; "get more" only where the operator sells more minutes.
     static func quotaExceeded(_ usage: TranscriptionUsage, offer: TranscriptionCapabilities) -> String {

@@ -7,6 +7,8 @@ import {
   durationText,
   quotaExceededText,
   transcriptionErrorText,
+  translationExceededText,
+  translationUsageText,
   usageText,
 } from './transcription-text.ts'
 import {
@@ -132,6 +134,37 @@ test('the month minutes are read, and a server without the managed service shows
   )
   assert.equal(parseTranscriptionUsage({}), null)
   assert.equal(parseTranscriptionUsage({ usage: { ...usage, usedMinutes: -1 } }), null)
+})
+
+test('the month translation characters are read only when the server sends them', () => {
+  const translation = { month: '2026-12', usedChars: 1200, reservedChars: 300, limitChars: 50000 }
+  const read = parseTranscriptionUsage({ usage, translation })
+
+  assert.deepEqual(read, {
+    ...usage,
+    exceeded: false,
+    translation: { ...translation, exceeded: false },
+  })
+  assert.equal(translationUsageText(read!.translation!), 'Translation: 1,500 of 50,000 characters')
+  assert.equal(
+    translationUsageText(read!.translation!, 'pt-BR'),
+    'Translation: 1.500 of 50.000 characters',
+  )
+  assert.equal(translationExceededText(read!.translation!), null)
+  const full = parseTranscriptionUsage({
+    usage,
+    translation: { ...translation, code: 'translation_quota_exceeded' },
+  })!.translation!
+
+  assert.equal(translationExceededText(full), "You used this month's translation characters.")
+  assert.deepEqual(parseTranscriptionUsage({ usage }), { ...usage, exceeded: false })
+  assert.deepEqual(
+    parseTranscriptionUsage({ usage, translation: { ...translation, usedChars: -1 } }),
+    {
+      ...usage,
+      exceeded: false,
+    },
+  )
 })
 
 test('the month minutes read as hours and minutes', () => {

@@ -2,6 +2,8 @@
 <resources>
     <string name="mexerica_transcription_title">音訊和影片轉寫</string>
     <string name="mexerica_transcription_usage">本月已用 %1$s，共 %2$s</string>
+    <string name="mexerica_translation_usage">翻譯：已用 %1$s / %2$s 個字元</string>
+    <string name="mexerica_translation_quota_exceeded">你已用完本月的翻譯字元數。</string>
     <string name="mexerica_transcription_quota_exceeded">你已用完本月 %1$s 的免費轉寫。請使用你自己的金鑰。</string>
     <string name="mexerica_transcription_quota_exceeded_buy">你已用完本月 %1$s 的免費轉寫。請使用你自己的金鑰或購買更多。</string>
     <string name="mexerica_transcription_key_title">你自己的轉寫金鑰</string>

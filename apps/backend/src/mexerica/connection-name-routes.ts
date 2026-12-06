@@ -7,6 +7,8 @@ import { zv } from '@/lib/validate'
 import { requireAuth, requireTeamRole } from '@/middleware/auth'
 
 import { composioNameSource } from './composio-name-source'
+import { mirrorBindingRename } from './composio-binding-rename'
+import { isTeamCatalogKind } from './composio-google-toolkits'
 import { composioTeamNameSource } from './composio-team-connections'
 import { mcpNameSource, ownerNameSource, teamNameSource } from './connection-name-sources'
 import { connectionNames, connectionRename } from './connection-names'
@@ -120,16 +122,24 @@ teamConnectionNameRoutes.get('/:service', async (c) =>
   ),
 )
 teamConnectionNameRoutes.patch('/:service', zv('json', connectionRename), async (c) => {
+  const space = c.req.query('space')
+
   await rename(
     await teamSource(
       c.req.param('service'),
       c.get('teamId'),
       c.get('userId'),
       c.get('teamRole'),
-      c.req.query('space'),
+      space,
     ),
     c.req.valid('json'),
   )
+  // The older Figma or Trello name follows to its moved catalog row (MEP-99).
+  const service = c.req.param('service')
+
+  if (isTeamCatalogKind(service) && space !== 'mine') {
+    await mirrorBindingRename(service, c.get('teamId'), c.get('userId'), c.req.valid('json'))
+  }
 
   return c.body(null, 204)
 })

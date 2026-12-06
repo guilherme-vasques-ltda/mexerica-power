@@ -2,6 +2,8 @@
 <resources>
     <string name="mexerica_transcription_title">오디오 및 동영상 받아쓰기</string>
     <string name="mexerica_transcription_usage">이번 달 %2$s 중 %1$s 사용</string>
+    <string name="mexerica_translation_usage">번역: %2$s자 중 %1$s자</string>
+    <string name="mexerica_translation_quota_exceeded">이번 달 번역 글자 수를 모두 사용했습니다.</string>
     <string name="mexerica_transcription_quota_exceeded">이번 달 무료 받아쓰기 %1$s을(를) 모두 사용했습니다. 본인 키를 사용하세요.</string>
     <string name="mexerica_transcription_quota_exceeded_buy">이번 달 무료 받아쓰기 %1$s을(를) 모두 사용했습니다. 본인 키를 사용하거나 추가로 구매하세요.</string>
     <string name="mexerica_transcription_key_title">본인 받아쓰기 키</string>

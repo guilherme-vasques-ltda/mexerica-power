@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 
@@ -48,6 +49,7 @@ fun TranscriptionSettings() {
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodySmall,
         )
+        month.translation?.let { TranslationUsageLines(it) }
     }
     if (api.ownKey(current)) VoiceKeys(
         api.keys,
@@ -56,6 +58,24 @@ fun TranscriptionSettings() {
         help = R.string.mexerica_transcription_key_privacy,
         unreachableText = R.string.mexerica_transcription_key_unreachable,
     ) { refresh++ } else SavedKeyToRemove(api)
+}
+
+@Composable
+private fun TranslationUsageLines(chars: TranslationUsage) {
+    val locale = LocalConfiguration.current.locales[0]
+    Text(
+        stringResource(
+            R.string.mexerica_translation_usage,
+            TranslationUsage.number(chars.shownChars, locale),
+            TranslationUsage.number(chars.limitChars, locale),
+        ),
+        style = MaterialTheme.typography.bodySmall,
+    )
+    if (chars.quotaExceeded) Text(
+        stringResource(R.string.mexerica_translation_quota_exceeded),
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 @Composable

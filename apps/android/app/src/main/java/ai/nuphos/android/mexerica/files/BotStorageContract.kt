@@ -16,14 +16,27 @@ import java.net.URLEncoder
  * What the server offers for a Bot's files (MEP-180), from `GET /agent/mexerica-storage/capabilities`.
  * Each key counts only when exactly true: an old server answers 404 or {} and nothing is shown.
  */
-data class StorageCapabilities(val botStorage: Boolean, val shared: Boolean, val quota: Boolean) {
+data class StorageCapabilities(
+    val botStorage: Boolean,
+    val shared: Boolean,
+    val quota: Boolean,
+    /** Moving the person's files to where new files go now (S6): only with a bucket of one's own on offer. */
+    val move: Boolean = false,
+    /** A copy of the Bot and an export of its conversations (S10). */
+    val backup: Boolean = false,
+    /** Files that may live on the person's own computer (S11). */
+    val device: Boolean = false,
+) {
     companion object {
         val NONE = StorageCapabilities(botStorage = false, shared = false, quota = false)
 
         fun parse(body: String?): StorageCapabilities {
             val root = body?.let(::objectOf) ?: return NONE
             if (!root.isTrue("botStorage")) return NONE
-            return StorageCapabilities(true, root.isTrue("botStorageShared"), root.isTrue("botStorageQuota"))
+            return StorageCapabilities(true, root.isTrue("botStorageShared"), root.isTrue("botStorageQuota"),
+                move = root.isTrue("botStorageS3") && root.isTrue("botStorageMove"),
+                backup = root.isTrue("botStorageBackup"),
+                device = root.isTrue("botStorageDevice"))
         }
     }
 }
@@ -169,6 +182,10 @@ object BotStoragePaths {
 
     fun file(fileId: String) = "files/${safeId(fileId)}"
     fun deletion(requestId: String) = "deletions/${safeId(requestId)}"
+
+    /** The person's own routes in a team: where new files go and the moves of the old ones (S6). */
+    fun team(teamId: String, rest: String) = "/agent/teams/${safeId(teamId)}/mexerica-storage/$rest"
+    fun move(moveId: String) = "moves/${safeId(moveId)}"
 
     const val CAPABILITIES = "/agent/mexerica-storage/capabilities"
     const val QUOTA = "/agent/mexerica-storage/usage"
