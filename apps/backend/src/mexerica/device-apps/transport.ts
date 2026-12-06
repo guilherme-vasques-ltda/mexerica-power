@@ -29,6 +29,16 @@ export type DeviceAppErrorCode =
 export type DeviceAppResult =
   { ok: true; data: unknown } | { ok: false; error: { code: DeviceAppErrorCode; message: string } }
 
+/** A device app result that refuses or fails, with the message the bot reads. */
+export const refusal = (code: DeviceAppErrorCode, message: string): DeviceAppResult => ({
+  ok: false,
+  error: { code, message },
+})
+
+/** Why a device's answer was not used: the turn, team or grant ended while it was on its way. */
+export const ENDED =
+  'This turn, the person’s team or the permission ended meanwhile, so the device’s answer was not used.'
+
 export type DeviceAppTarget = {
   userId: string
   teamId: string

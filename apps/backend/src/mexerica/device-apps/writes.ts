@@ -4,7 +4,9 @@
 import { createHash } from 'node:crypto'
 
 import { operationKind } from './policy'
+import { refusal } from './transport'
 
+import type { DeviceAppCall, DeviceAppResult } from './transport'
 import type { DeviceAppId } from './types'
 
 export const UNCONFIRMED =
@@ -15,6 +17,19 @@ export function isWrite(app: DeviceAppId, op: string): boolean {
   const kind = operationKind(app, op)
 
   return kind === 'create' || kind === 'change'
+}
+
+/**
+ * What a call answers once the device may have run it but no usable answer came back: a write is
+ * `unconfirmed` and must not be repeated, a read is a plain failure.
+ */
+export function unknownOutcome(
+  call: Pick<DeviceAppCall, 'app' | 'op'>,
+  message: string,
+): DeviceAppResult {
+  return isWrite(call.app, call.op)
+    ? refusal('unconfirmed', UNCONFIRMED)
+    : refusal('failed', message)
 }
 
 function canonical(value: unknown): unknown {

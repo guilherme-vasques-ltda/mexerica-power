@@ -33,10 +33,17 @@ function replay(id: string, result: DeviceAppsResult): DeviceAppsResult {
 
 export function createWriteLedger(now: () => number = Date.now): WriteLedger {
   const entries = new Map<string, Entry>()
+  /** Drops what is past its day, then the oldest answered keys; an unknown outcome stays its day. */
   const prune = () => {
-    for (const [key, entry] of entries)
-      if (entry.state !== 'running' && (now() - entry.at > KEEP_MS || entries.size > MAX_KEYS))
+    for (const [key, entry] of entries) {
+      const expired = now() - entry.at > KEEP_MS
+
+      if (
+        entry.state !== 'running' &&
+        (expired || (entry.state === 'done' && entries.size > MAX_KEYS))
+      )
         entries.delete(key)
+    }
   }
 
   return {

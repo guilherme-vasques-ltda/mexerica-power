@@ -918,6 +918,62 @@ describe('the grant, the team and the turn are checked again on taking and on an
     expect(JSON.stringify(result)).not.toContain(PRIVATE)
     expect(w.held()).toBe(0)
   })
+
+  test('the turn ends before the iPhone takes a change: a plain failure, nothing ran', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    let live = true
+    const result = await tool(w, (tick) => {
+      if (tick === 1) live = false
+
+      return Promise.resolve()
+    }).call(target(phone.id), call('create_event'), () => Promise.resolve(live))
+
+    expect(result).toMatchObject({ ok: false, error: { code: 'failed' } })
+    expect(w.pending.docs).toEqual([])
+  })
+
+  test('the turn ends while the iPhone works on a change: unconfirmed, never a plain failure', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    let live = true
+    const result = await tool(w, async (tick) => {
+      if (tick !== 1) return
+      await take(root, phone)
+      live = false
+    }).call(target(phone.id), call('create_event'), () => Promise.resolve(live))
+
+    expect(result).toMatchObject({ ok: false, error: { code: 'unconfirmed' } })
+    expect(result.ok ? '' : result.error.message).toContain('Do not repeat it')
+    expect(w.pending.docs).toEqual([])
+  })
+
+  test('the turn ends right after the iPhone saved a change: unconfirmed, its answer unused', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    let live = true
+    let status = 0
+    const transport = tool(w, async (tick) => {
+      if (tick !== 1) return
+      const taken = await take(root, phone)
+
+      live = false
+      status = (await answer(root, phone, taken.id)).status
+    })
+    const result = await transport.call(target(phone.id), call('create_event'), () =>
+      Promise.resolve(live),
+    )
+
+    await transport.idle()
+
+    expect(status).toBe(200)
+    expect(result).toMatchObject({ ok: false, error: { code: 'unconfirmed' } })
+    expect(JSON.stringify(result)).not.toContain(PRIVATE)
+    expect(w.held()).toBe(0)
+  })
 })
 
 describe('the limit of iPhones holds under any race', () => {

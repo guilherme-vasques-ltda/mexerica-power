@@ -154,7 +154,7 @@ export async function runDeviceApp(
         : `This bot may not use ${offer.app} on ${host.label}. ${ALLOW_HINT}`,
     )
   const args = withWriteKey(
-    { session: ctx.sessionId, turn: String(ctx.turnKey), app: offer.app, op: operation },
+    { session: ctx.sessionId, turn: turn.turnKey, app: offer.app, op: operation },
     record(raw.arguments),
   )
 

@@ -10,7 +10,8 @@ import { logEvent } from '@/lib/observability'
 import { busDeviceAppBodyRelay } from './bodies'
 import { mongoDeviceAppInstallationStore } from './installations'
 import { mongoPendingCallStore } from './pending'
-import { isWrite, UNCONFIRMED } from './writes'
+import { ENDED, refusal } from './transport'
+import { unknownOutcome } from './writes'
 
 import type { DeviceAppBodyRelay, HeldCall } from './bodies'
 import type { DeviceAppInstallationStore } from './installations'
@@ -49,14 +50,7 @@ const defaults = (): IphoneTransportDeps => ({
   pollMs: 500,
 })
 
-const refusal = (code: 'busy' | 'failed' | 'unsupported', message: string): DeviceAppResult => ({
-  ok: false,
-  error: { code, message },
-})
-
 const OPEN_HINT = 'Mexerica may need to be open on the iPhone. Nothing was read or changed.'
-const ENDED =
-  'This turn, the person’s team or the permission ended meanwhile, so the iPhone’s answer was not used.'
 
 function timedOut(call: DeviceAppCall, stage: PendingStatus): DeviceAppResult {
   logEvent('info', 'mexerica.device_app.iphone_timeout', {
@@ -69,13 +63,15 @@ function timedOut(call: DeviceAppCall, stage: PendingStatus): DeviceAppResult {
   if (stage === 'pending')
     return refusal('busy', `The iPhone did not pick this up in time. ${OPEN_HINT}`)
 
-  return isWrite(call.app, call.op)
-    ? { ok: false, error: { code: 'unconfirmed', message: UNCONFIRMED } }
-    : refusal(
-        'failed',
-        'The iPhone took this but did not answer in time, so whether it ran is unknown. Do not repeat a change without checking first.',
-      )
+  return unknownOutcome(
+    call,
+    'The iPhone took this but did not answer in time, so whether it ran is unknown. Do not repeat a change without checking first.',
+  )
 }
+
+/** Why the call stopped when the turn, team or grant ended: once taken, a change may have run. */
+const endedAt = (call: DeviceAppCall, stage: PendingStatus): DeviceAppResult =>
+  stage === 'pending' ? refusal('failed', ENDED) : unknownOutcome(call, ENDED)
 
 /** When waiting on this record ends. */
 const deadline = (doc: PendingDeviceAppCall) =>
@@ -92,7 +88,7 @@ async function answerOf(
 
   await deps.pending.drop(call.id, 'answering')
 
-  return (await still()) ? result : refusal('failed', ENDED)
+  return (await still()) ? result : unknownOutcome(call, ENDED)
 }
 
 /** Whether the tool should check the turn, team and grant again before the last check runs out. */
@@ -120,7 +116,7 @@ async function waitForAnswer(
     }
     if (checkDue(deps, doc, checkedUntil)) {
       if (!(await still())) {
-        if (await deps.pending.drop(call.id, doc.status)) return refusal('failed', ENDED)
+        if (await deps.pending.drop(call.id, doc.status)) return endedAt(call, doc.status)
         continue
       }
       checkedUntil = new Date(deps.now().getTime() + ALIVE_MS)

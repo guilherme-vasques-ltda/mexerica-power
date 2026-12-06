@@ -56,24 +56,14 @@ final class MexericaDeviceAppsRunner {
         formatter.timeZone = TimeZone.current
         return formatter
     }()
-    private static let isoFraction: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
-    private static let isoPlain: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter
-    }()
 
     private func iso(_ date: Date) -> String { Self.isoOut.string(from: date) }
 
     private func date(_ value: Any?) throws -> Date? {
         guard let value else { return nil }
-        guard let text = value as? String,
-              let parsed = Self.isoPlain.date(from: text) ?? Self.isoFraction.date(from: text)
-        else { throw fail("invalid", "not an ISO 8601 date") }
+        guard let text = value as? String, let parsed = MexericaDeviceAppsWire.date(text) else {
+            throw fail("invalid", "not an ISO 8601 date")
+        }
         return parsed
     }
 
@@ -343,9 +333,9 @@ final class MexericaDeviceAppsRunner {
 
     private func reminder(_ op: String, _ args: Args) throws -> EKReminder {
         let expected = try MexericaDeviceAppsWire.expected(op, args)
-        guard let found = store.calendarItem(withIdentifier: string(args, "id") ?? "") as? EKReminder else {
-            throw fail("not_found", "no such reminder")
-        }
+        guard let found = store.calendarItem(withIdentifier: string(args, "id") ?? "") as? EKReminder,
+              found.refresh()
+        else { throw fail("not_found", "no such reminder") }
         if cut(found.title ?? "") != expected["title"] as? String {
             throw fail("conflict", MexericaDeviceAppsWire.changedSinceRead)
         }

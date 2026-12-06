@@ -215,10 +215,18 @@ extension MexericaDeviceAppsWire {
         formatter.formatOptions = [.withInternetDateTime]
         return formatter
     }()
+    private static let isoFraction: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+
+    /// An ISO 8601 date with its offset, with or without fractions of a second.
+    static func date(_ text: String) -> Date? { isoPlain.date(from: text) ?? isoFraction.date(from: text) }
 
     /// A change runs only on the version the caller read: the same last change, to the second.
     static func checkVersion(have: Date?, expected: [String: Any]) throws {
-        guard let text = expected["modified"] as? String, let want = isoPlain.date(from: text) else {
+        guard let text = expected["modified"] as? String, let want = date(text) else {
             throw invalid("expected.modified is required")
         }
         guard let have, abs(have.timeIntervalSince(want)) < 1 else {

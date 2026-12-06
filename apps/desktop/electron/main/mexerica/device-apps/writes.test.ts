@@ -126,6 +126,46 @@ test('the same key again gets the first answer and never writes twice', async ()
   })
 })
 
+test('the same key twice at once: the second is busy and the helper runs once', async () => {
+  const saved = { ok: true, data: { event: { id: 'e9' } } }
+  const { value, calls } = deps(
+    () => new Promise((resolve) => setTimeout(() => resolve(saved), 20)),
+  )
+  const first = answerCall(create('c1'), value)
+  const second = await answerCall(create('c2'), value)
+
+  assert.equal(code(second), 'busy')
+  assert.equal(code(await first), 'ok')
+  assert.equal(calls.length, 1)
+})
+
+test('the oldest answered keys make room; an unknown outcome is kept for its whole day', async () => {
+  let at = 0
+  const ledger = createWriteLedger(() => at)
+  let runs = 0
+  const ask = (key: string, outcome: 'ok' | 'lost' = 'ok') =>
+    ledger.run('c', { app: 'calendar', op: 'create_event', args: { idempotencyKey: key } }, () => {
+      runs += 1
+
+      return outcome === 'ok'
+        ? Promise.resolve({ t: 'result', v: 1, id: 'c', ok: true, data: {} })
+        : Promise.reject(new Error('the helper was killed'))
+    })
+
+  await ask('w_unknown001', 'lost')
+  for (let index = 0; index < 1002; index++) await ask(`w_done${String(index).padStart(6, '0')}`)
+  runs = 0
+  assert.equal(code(await ask('w_unknown001')), 'unconfirmed')
+  assert.equal(code(await ask('w_done000999')), 'ok')
+  assert.equal(runs, 0)
+  await ask('w_done000000')
+  assert.equal(runs, 1)
+  at = 24 * 60 * 60 * 1000 + 1
+  await ask('w_other00001')
+  assert.equal(code(await ask('w_unknown001')), 'ok')
+  assert.equal(runs, 3)
+})
+
 test('a write whose helper never answered is unconfirmed, and its key is never run again', async () => {
   const { value, calls } = deps(() => Promise.reject(new Error('the helper was killed')))
 

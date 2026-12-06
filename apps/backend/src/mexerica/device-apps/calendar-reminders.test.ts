@@ -54,8 +54,11 @@ type Frame = {
 }
 type Answer = (frame: Frame) => unknown
 
-/** A Mac on a real tunnel; its Desktop answers each call frame with `answer`, or not at all. */
-async function mac(answer: Answer | 'close' | 'silent') {
+/**
+ * A Mac on a real tunnel; its Desktop answers each call frame with `answer`, or not at all, and
+ * with `thenClose` closes the stream right after answering, as the real Desktop does.
+ */
+async function mac(answer: Answer | 'close' | 'silent', thenClose = false) {
   const bus = createLocalTunnelBus()
   const presence = createMemoryPresenceStore()
   const sent: Frame[] = []
@@ -71,7 +74,10 @@ async function mac(answer: Answer | 'close' | 'silent') {
     sent.push(call)
     if (answer === 'close') setTimeout(() => reply({ t: 'close', s: body.s, reason: 'gone' }), 1)
     else if (answer !== 'silent')
-      setTimeout(() => reply({ t: 'data', s: body.s, d: JSON.stringify(answer(call)) }), 1)
+      setTimeout(() => {
+        reply({ t: 'data', s: body.s, d: JSON.stringify(answer(call)) })
+        if (thenClose) reply({ t: 'close', s: body.s, reason: 'done' })
+      }, 1)
   }
 
   holder.tunnel = await attachRuntimeTunnel(
@@ -131,6 +137,23 @@ const event = {
   start: '2026-12-08T10:00:00-03:00',
   end: '2026-12-08T11:00:00-03:00',
 }
+
+const slowCheck = () => new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 30))
+const target = {
+  userId: ANA,
+  teamId: 'team-1',
+  deviceId: MAC.deviceId,
+  platform: 'macos' as const,
+  turn: TURN,
+}
+const frameOf = (app: 'calendar' | 'reminders', op: string, args: Record<string, unknown>) => ({
+  id: `call-${op}`,
+  session: 'bot-1',
+  turn: 'turn-1',
+  app,
+  op,
+  args,
+})
 
 describe('Calendar and Reminders through the Mac', () => {
   test('offered only with the flag on, which stays off by default', () => {
@@ -213,6 +236,28 @@ describe('Calendar and Reminders through the Mac', () => {
     expect(new Set(w.sent.map((frame) => frame.args.idempotencyKey)).size).toBe(5)
   })
 
+  test('the same change asked twice in a turn takes a card each time and goes out with one key', async () => {
+    const w = await setup()
+    const asked = {
+      app: 'calendar',
+      operation: 'delete_event',
+      arguments: { id: 'e1', expected: READ },
+    }
+
+    await runDeviceApp(ctx, asked, w.deps)
+    await runDeviceApp(ctx, asked, w.deps)
+    await runDeviceApp({ ...ctx, turnKey: 'turn-2' }, asked, {
+      ...w.deps,
+      liveTurn: () => Promise.resolve({ ...TURN, turnKey: 'turn-2' }),
+    })
+
+    expect(w.cards).toHaveLength(3)
+    const [first, again, later] = w.sent.map((frame) => frame.args.idempotencyKey)
+
+    expect(again).toBe(first)
+    expect(later).not.toBe(first)
+  })
+
   test('an item changed after the card comes back as a conflict that asks for a new proposal', async () => {
     const w = await setup((frame) => ({
       t: 'result',
@@ -248,6 +293,36 @@ describe('Calendar and Reminders through the Mac', () => {
       expect(text(result)).toContain('unconfirmed: ')
       expect(text(result)).toContain('Do not repeat it')
     }
+  })
+
+  test('the turn ends after the Mac saved a change: unconfirmed and unused; a read, a plain failure', async () => {
+    const saved = ok({ reminder: { id: 'r1', title: 'Pagar' } })
+    const write = await (
+      await mac(saved)
+    ).transport.call(
+      target,
+      frameOf('reminders', 'create_reminder', { title: 'Pagar', idempotencyKey: 'w_12345678' }),
+      () => Promise.resolve(false),
+    )
+    const read = await (
+      await mac(saved)
+    ).transport.call(target, frameOf('reminders', 'list_lists', {}), () => Promise.resolve(false))
+
+    expect(write).toMatchObject({ ok: false, error: { code: 'unconfirmed' } })
+    expect(JSON.stringify(write)).not.toContain('Pagar')
+    expect(read).toMatchObject({ ok: false, error: { code: 'failed' } })
+    expect(read.ok ? '' : read.error.message).toContain('not used')
+  })
+
+  test('the stream closing while the answer is checked does not change the answer', async () => {
+    const device = await mac(ok({ reminder: { id: 'r1' } }), true)
+    const result = await device.transport.call(
+      target,
+      frameOf('reminders', 'create_reminder', { title: 'Pagar', idempotencyKey: 'w_12345678' }),
+      slowCheck,
+    )
+
+    expect(result).toEqual({ ok: true, data: { reminder: { id: 'r1' } } })
   })
 
   test('a read the Mac never answered is a plain failure; a Mac offline reads nothing', async () => {
