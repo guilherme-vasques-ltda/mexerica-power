@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
@@ -199,7 +200,19 @@ test('an admitted local trigger is not queued again when the runtime comes back 
   expect(await listPendingUserMessages('owner', 'child')).toEqual([])
 })
 
-test('a reattach that did not bring the session back reports nothing', async () => {
+// A child Task whose runtime never got back on stopped, and its parent never heard.
+test('a thread turn whose runtime could not be reached again tells its sender, once', async () => {
+  attach(Promise.reject(new Error('Failed to connect')))
+  await (
+    await startThreadTurn(data)
+  ).run
+  await settle()
+
+  expect(runs.map((run) => run.sessionId)).toEqual(['child', 'parent'])
+  expect(JSON.stringify(runs[1]?.messages.at(-1)?.parts)).toContain('was cut off')
+})
+
+test('a reattach another holder took over reports nothing', async () => {
   attach(false)
   await (
     await startThreadTurn(data)

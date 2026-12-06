@@ -1235,5 +1235,9 @@
   "GET /teams/:teamId/composio-catalog-actions/actions/:action": "member",
   "GET /teams/:teamId/composio-catalog-actions/services": "member",
   "POST /teams/:teamId/composio-catalog-actions/search": "member",
-  "POST /teams/:teamId/composio-catalog-actions/execute": "member"
+  "POST /teams/:teamId/composio-catalog-actions/execute": "member",
+  "GET /agent/conversations/:sessionId/guest-chats": "user",
+  "GET /agent/conversations/:sessionId/guest-chats/:chatId": "user",
+  "GET /agent/team-directory": "user",
+  "PATCH /agent/conversations/:sessionId/visibility": "user"
 }

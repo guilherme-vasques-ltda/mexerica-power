@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import { resolveNewConversationRuntime } from '@/lib/claude-code-preview/conversation-chat-route'
 import { gmailAccountsEnabled, legacyGmailAccount } from '@/mexerica/gmail-accounts'
+import { publicBotsEnabled } from '@/mexerica/public-bots'
 import { defaultCredentialAccess } from '@/routes/agent/credential-access'
 
 import { initializeSessionBypass } from './auto-mode/store'
@@ -25,6 +26,8 @@ export type NewBot = {
   /** A face from either catalog (see isBotAvatar); left out, the one its id selects. */
   avatar?: BotAvatar
   background?: BotAvatarBackground
+  /** Any teammate may find it and bring it into a chat (#5683). Left out, it is private. */
+  public?: boolean
   agentRuntime?: NonNullable<AgentConversation['agentRuntime']>
   runtimeId?: string
   runtimeLabel?: string
@@ -53,6 +56,7 @@ export async function createBot(
   const avatar = bot.avatar ?? derivedAvatar(sessionId)
   const title = bot.title ?? 'New Bot'
   const { source } = bot
+  const isPublic = Boolean(bot.public) && publicBotsEnabled()
   // Stored on its runtime before its first turn, so every list shows the right mark.
   const { agentRuntime, runtimeId, runtimeLabel } = bot.agentRuntime
     ? bot
@@ -79,6 +83,7 @@ export async function createBot(
     bot: {
       avatar,
       ...(background ? { background } : {}),
+      ...(isPublic ? { public: true } : {}),
       change: botChange({ actorId: userId, ...source }, avatar),
     },
     ...(bot.onboarding || bot.starter ? { instructions: botStarterInstructions(bot.starter) } : {}),
@@ -89,5 +94,11 @@ export async function createBot(
   })
   await initializeSessionBypass(sessionId, userId, bypass)
 
-  return { sessionId, title, avatar, ...(background ? { avatarBackground: background } : {}) }
+  return {
+    sessionId,
+    title,
+    avatar,
+    public: isPublic,
+    ...(background ? { avatarBackground: background } : {}),
+  }
 }

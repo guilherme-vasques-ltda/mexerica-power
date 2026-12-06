@@ -21,7 +21,6 @@
     <string name="agent_watch_failed">Falha ao atualizar o acompanhamento</string>
     <string name="agent_refresh_failed">Não foi possível atualizar as tarefas. Mostrando o último histórico carregado.</string>
     <string name="agent_retry_history">Tentar histórico de novo</string>
-    <string name="agent_no_search_matches">Nenhuma tarefa corresponde à pesquisa.</string>
     <string name="agent_start_task_beside">Inicie uma tarefa no painel ao lado desta lista.</string>
     <string name="agent_load_more_tasks">Carregar mais tarefas</string>
     <string name="agent_load_more">Carregar mais</string>

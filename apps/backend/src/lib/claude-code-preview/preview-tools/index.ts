@@ -30,6 +30,7 @@ import { dispatcherModule } from './antigravity-dispatcher'
 import { boxToolModule } from './boxes'
 import { connectorToolModule } from './connectors'
 import { decisionToolModule } from './decisions'
+import { channelInviteToolModule } from './channel-invites'
 import { channelToolModule } from './channels'
 import { reactionToolModule } from './reactions'
 import { stickerToolModule } from './sticker'
@@ -187,6 +188,7 @@ const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(threadToolModule()),
   () => Promise.resolve(channelToolModule()),
   () => Promise.resolve(reactionToolModule()),
+  () => Promise.resolve(channelInviteToolModule()),
   () => Promise.resolve(meetingToolModule()),
   (ctx) => Promise.resolve(connectorToolModule(ctx)),
   (ctx) => Promise.resolve(boxToolModule(ctx)),

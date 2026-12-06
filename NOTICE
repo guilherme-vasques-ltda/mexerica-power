@@ -1256,6 +1256,37 @@ turn runner that the voice relay now reaches; it cannot carry a notice:
 
 - scripts/import-cycles.baseline.json
 
+Modified paths for the Nuphos v0.154.0 update (public Bots stay off unless the
+server sets MEXERICA_PUBLIC_BOTS, an agent's own sign-in stays apart from the
+macOS login Keychain, and Mexerica's reactions, queue, device apps and session
+checks are kept beside the new code). The switch and its tests are in
+apps/backend/src/mexerica/public-bots*.ts and the Bot an agent makes in
+apps/backend/src/mexerica/bot-from-maker.ts:
+
+- apps/backend/.env.example
+- apps/backend/src/lib/agent/bots.ts
+- apps/backend/src/lib/agent/channel-chat.ts
+- apps/backend/src/lib/agent/channel-chat.test.ts
+- apps/backend/src/lib/agent/db/bot-guests.ts
+- apps/backend/src/lib/agent/db/bot-membership.ts
+- apps/backend/src/lib/agent/db/bot-membership-public.test.ts
+- apps/backend/src/lib/agent/db/channel-notes.ts
+- apps/backend/src/lib/agent/team-directory.ts
+- apps/backend/src/lib/agent/thread-turn-lost.test.ts
+- apps/backend/src/lib/agent/tools-sessions.ts
+- apps/backend/src/lib/agent/tools-sessions.test.ts
+- apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/channels.test.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/index.ts
+- apps/backend/src/routes/agent/routes-channels.test.ts
+- apps/backend/src/routes/route-access.json
+- apps/desktop/electron/main/local-runtime/agent-cli-usage.ts
+- apps/desktop/electron/main/local-runtime/agent-home.test.ts
+- apps/desktop/electron/main/local-runtime/vault-token.test.ts
+- apps/desktop/electron/main/local-runtime/vault-token.ts
+- apps/ios/nuphos-ios/Services/Chat/ChatSession.swift
+- apps/ios/nuphos-ios/Views/Chat/ChannelView.swift
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
