@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict'
+
+import { QueryClientProvider } from '@tanstack/react-query'
+import { test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+import type { CatalogPage } from './contract'
+
+const lookups: unknown[] = []
+const page: CatalogPage = {
+  items: [
+    {
+      slug: 'miro',
+      name: 'Miro',
+      description: 'Miro is a whiteboard.',
+      logoUrl: 'https://logos.example.com/miro.svg',
+      authState: 'composio_managed',
+    },
+  ],
+  nextCursor: null,
+}
+const windowApi = {
+  atlasCatalogServices: async (query: unknown) => {
+    lookups.push(query)
+
+    return page
+  },
+}
+
+const { ConnectionLogo } = await import('./ConnectionLogo')
+const { queryClient } = await import('../../lib/query/client')
+
+function setUpDom() {
+  const dom = new Window()
+  const values = {
+    window: Object.assign(dom, { api: windowApi }),
+    document: dom.document,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+
+  return dom
+}
+
+async function render(rows: { toolkit: string; name: string }[]) {
+  queryClient.clear()
+  lookups.length = 0
+  const dom = setUpDom()
+  const { createRoot } = await import('react-dom/client')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(() =>
+    root.render(
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        rows.map((row, index) =>
+          createElement(
+            'div',
+            { key: index, 'data-row': row.toolkit },
+            createElement(ConnectionLogo, { teamId: 'team', ...row }),
+          ),
+        ),
+      ),
+    ),
+  )
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30))
+  })
+
+  return { container, unmount: () => act(() => root.unmount()) }
+}
+
+test('a connection row without a logo gets the catalog logo, looked up once per service', async () => {
+  const view = await render([
+    { toolkit: 'miro', name: 'Miro' },
+    { toolkit: 'miro', name: 'Miro' },
+  ])
+  const images = [...view.container.querySelectorAll('img')]
+
+  assert.equal(images.length, 2)
+  for (const image of images) {
+    assert.equal(image.getAttribute('src'), 'https://logos.example.com/miro.svg')
+    assert.equal(image.getAttribute('referrerpolicy'), 'no-referrer')
+  }
+  assert.equal(lookups.length, 1)
+  await view.unmount()
+})
+
+test('a service with a native card gets the app logo, with no catalog lookup', async () => {
+  const view = await render([{ toolkit: 'gmail', name: 'Gmail' }])
+
+  assert.equal(view.container.querySelector('img')?.getAttribute('src'), '/gmail.svg')
+  assert.equal(lookups.length, 0)
+  await view.unmount()
+})
+
+test('an image that fails to load falls back to the initial', async () => {
+  const view = await render([{ toolkit: 'miro', name: 'Miro' }])
+  const image = view.container.querySelector('img')
+
+  assert.ok(image)
+  await act(async () => {
+    image.dispatchEvent(new view.container.ownerDocument.defaultView!.Event('error'))
+  })
+  assert.equal(view.container.querySelector('img'), null)
+  assert.equal(view.container.textContent, 'M')
+  await view.unmount()
+})
