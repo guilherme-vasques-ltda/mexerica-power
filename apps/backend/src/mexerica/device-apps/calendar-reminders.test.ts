@@ -8,7 +8,7 @@ import { createMemoryPresenceStore } from '@/lib/agent/devices/local-runtime/pre
 import { UNSUPPORTED_CLOSE_CODE } from '@/lib/agent/devices/local-runtime/socket'
 
 import { macTransport } from './mac-transport'
-import { READY_DEVICE_APPS } from './routes'
+import { READY_DEVICE_APPS } from './policy'
 import { memoryGrantStore } from './test-doubles'
 import { deviceAppsToolModule, runDeviceApp } from './tools'
 import { writeKey } from './writes'

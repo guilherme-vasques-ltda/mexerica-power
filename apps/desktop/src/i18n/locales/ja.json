@@ -2725,6 +2725,7 @@
   "Item values are encrypted on your enrolled devices, and the Nuphos server never holds a key that can decrypt them. Item names are not encrypted.": "アイテムの値は登録済みのデバイス上で暗号化され、Nuphos のサーバーが復号できる鍵を持つことはありません。アイテム名は暗号化されません。",
   "Items": "項目",
   "Items are not re-encrypted: a copy that device already kept stays readable to it.": "項目は再暗号化されません。そのデバイスが保持していたコピーは引き続き読めます。",
+  "Item|deviceApps": "項目",
   "Its Bots and Tasks use the fallback, {name}, until the reset.": "リセットまで、Bot と Task はフォールバックの {name} を使います。",
   "Its chat is archived with it. Unarchive either one to bring both back.": "チャットも一緒にアーカイブされます。どちらかをアーカイブ解除すると両方が戻ります。",
   "Its computer is offline": "ランタイムのコンピュータがオフラインです",

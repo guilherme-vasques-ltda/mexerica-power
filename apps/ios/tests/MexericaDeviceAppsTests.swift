@@ -165,6 +165,13 @@ struct MexericaDeviceAppsTests {
         let card = Model.card(toolName: "device_app", input: input)
         check(card?.cardId == "c1" && card?.app == "calendar" && card?.device == "iPhone" && card?.operation == "delete_event", "card fields")
         check(String(describing: card!).contains("Dentist") == false, "the card never keeps the call's arguments")
+        check(card?.item == nil, "a card without an item names none")
+        let removal = Data(#"{"mexericaDeviceApp":{"cardId":"c2","expiresAt":"2026-12-05T12:02:00Z","app":"calendar","operation":"delete_event","device":"iPhone","item":{"title":"Dentist","start":"2026-12-08T10:00:00-03:00","notes":"private"}}}"#.utf8)
+        let removed = Model.card(toolName: "device_app", input: removal)
+        check(removed?.item == .init(title: "Dentist", start: ISO8601DateFormatter().date(from: "2026-12-08T13:00:00Z")), "a removal's card names its title and start")
+        check(!String(describing: removed!).contains("private"), "and nothing else of the item")
+        let untimed = Data(#"{"mexericaDeviceApp":{"cardId":"c3","expiresAt":"2026-12-05T12:02:00Z","app":"reminders","operation":"delete_reminder","device":"iPhone","item":{"title":"Pagar"}}}"#.utf8)
+        check(Model.card(toolName: "device_app", input: untimed)?.item == .init(title: "Pagar", start: nil), "a reminder's card names its title")
         check(Model.card(toolName: "device_app", input: Data(#"{"app":"calendar","operation":"x"}"#.utf8)) == nil, "the Bot's own call is not a card")
         check(Model.card(toolName: "other", input: input) == nil, "another tool is not a card")
         let expiry = card!.expiresAt!
@@ -205,6 +212,17 @@ struct MexericaDeviceAppsTests {
         check(moved?.start == at("2026-12-04T00:00:00-03:00") && moved?.end == at("2026-12-07T00:00:00-03:00") && moved?.allDay == true, "dates a change names are whole days again")
         let timed = try! Rules.changedEventDates(start: nil, end: nil, allDay: false, stored: threeDays, calendar: saoPaulo)
         check(timed?.allDay == false && timed?.start == threeDays.start && timed?.end == threeDays.end, "all-day turned off keeps the stored instants")
+        let startOnly = try! Rules.changedEventDates(start: at("2026-12-04T10:00:00-03:00"), end: nil, allDay: nil, stored: threeDays, calendar: saoPaulo)
+        check(startOnly?.start == at("2026-12-04T00:00:00-03:00") && startOnly?.end == threeDays.end && startOnly?.allDay == true, "a new start alone keeps the last day of an all-day event")
+        let lateEnd: (start: Date?, end: Date?, allDay: Bool) = (threeDays.start, at("2026-12-07T23:59:59-03:00"), true)
+        let laterStart = try! Rules.changedEventDates(start: at("2026-12-06T08:00:00-03:00"), end: nil, allDay: true, stored: lateEnd, calendar: saoPaulo)
+        check(laterStart?.start == at("2026-12-06T00:00:00-03:00") && laterStart?.end == lateEnd.end, "whatever form the stored end has")
+        do {
+            _ = try Rules.changedEventDates(start: at("2026-12-08T10:00:00-03:00"), end: nil, allDay: nil, stored: threeDays, calendar: saoPaulo)
+            check(false, "a start after the last day must not be saved")
+        } catch let failure as Wire.Failure {
+            check(failure.code == "invalid", "a start after the last day: invalid")
+        } catch { check(false, "unexpected error") }
         do {
             _ = try Rules.changedEventDates(start: nil, end: at("2026-12-05T10:00:00Z"), allDay: nil, stored: (nil, nil, false), calendar: saoPaulo)
             check(false, "a new event without a start must not be saved")
@@ -268,6 +286,16 @@ struct MexericaDeviceAppsTests {
         let busy = await ledger.run(key: "w_busy00001") { .failure(.init(code: "busy", message: "x")) }
         let retried = await ledger.run(key: "w_busy00001") { ran += 1; return .success([:]) }
         check(busy.isFailure && !retried.isFailure && ran == 3, "a busy answer did not write, so it may run again")
+        var freed = 0
+        for reason in ["calendar_not_released: not for Bots", "list_not_released"] {
+            let key = "w_free\(reason.prefix(4))01"
+            let refused = await ledger.run(key: key) { .failure(.init(code: "unsupported", message: reason)) }
+            let released = await ledger.run(key: key) { freed += 1; return .success([:]) }
+            check(refused.isFailure && !released.isFailure, "not released ran nothing, so once released the same key runs: \(reason)")
+        }
+        let repeating = await ledger.run(key: "w_repeat001") { .failure(.init(code: "unsupported", message: "a repeating reminder")) }
+        let repeatingAgain = await ledger.run(key: "w_repeat001") { freed += 1; return .success([:]) }
+        check(repeating.isFailure && repeatingAgain.isFailure && freed == 2, "any other refusal is the first answer again")
 
         var afterRestart: MexericaDeviceAppsWrites.Outcome?
         _ = await MexericaDeviceAppsWrites(file: file, hash: opaque).run(key: "w_killed001") {

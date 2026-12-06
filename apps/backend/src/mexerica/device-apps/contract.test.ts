@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
-import { createDeviceAppsRoutes, deviceAppsCapabilities, READY_DEVICE_APPS } from './routes'
+import { READY_DEVICE_APPS } from './policy'
+import { createDeviceAppsRoutes, deviceAppsCapabilities } from './routes'
 import { DEVICE_APP_IDS, DEVICE_APP_PLATFORMS } from './types'
 
 import type { DeviceAppOffer } from './types'

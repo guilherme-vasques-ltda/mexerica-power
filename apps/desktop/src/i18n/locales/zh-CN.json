@@ -2725,6 +2725,7 @@
   "Item values are encrypted on your enrolled devices, and the Nuphos server never holds a key that can decrypt them. Item names are not encrypted.": "条目的值会在你已加入的设备上加密，Nuphos 服务器从不持有能解密它们的密钥。条目名称不加密。",
   "Items": "条目",
   "Items are not re-encrypted: a copy that device already kept stays readable to it.": "条目不会重新加密：该设备之前保留的副本仍可读取。",
+  "Item|deviceApps": "项目",
   "Its Bots and Tasks use the fallback, {name}, until the reset.": "在重置前，它的 Bot 和 Task 会使用备用 {name}。",
   "Its chat is archived with it. Unarchive either one to bring both back.": "它的聊天会一起归档。取消归档任意一个，两者都会恢复。",
   "Its computer is offline": "其所在电脑已离线",

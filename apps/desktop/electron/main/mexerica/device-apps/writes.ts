@@ -18,6 +18,8 @@ const UNCONFIRMED = 'whether this change was saved could not be confirmed; it wa
 const NOT_RESERVED =
   'this computer could not note the change before running it; nothing was changed'
 const NOT_READ = 'this computer could not read its record of earlier changes; nothing was changed'
+/** A calendar or list not released, as destinations.ts words it: `<code>` or `<code>: <words>`. */
+const NOT_RELEASED = /^(?:calendar|list)_not_released(?::|$)/u
 
 /** What the file keeps of one key, under its hash: whether it was answered, and when. */
 export type WriteRecord = { at: number; state: 'reserved' | 'answered' }
@@ -84,6 +86,12 @@ export function memoryStore(): WriteStore {
     },
   }
 }
+
+/** A refusal that ran nothing and may pass later: its key is let go, so the same write runs. */
+const ranNothing = (result: DeviceAppsResult) =>
+  !result.ok &&
+  (result.error.code === 'busy' ||
+    (result.error.code === 'unsupported' && NOT_RELEASED.test(result.error.message)))
 
 /** What a repeat of an answered key gets: the same answer, under its own call id. */
 function replay(id: string, result: DeviceAppsResult): DeviceAppsResult {
@@ -159,7 +167,7 @@ export function createWriteLedger(
       } catch {
         result = failure(id, 'unconfirmed', UNCONFIRMED)
       }
-      if (!result.ok && result.error.code === 'busy') entries().delete(hash)
+      if (ranNothing(result)) entries().delete(hash)
       else if (!result.ok && result.error.code === 'unconfirmed')
         entries().set(hash, { at: now(), state: 'reserved' })
       else entries().set(hash, { at: now(), state: 'answered', result })

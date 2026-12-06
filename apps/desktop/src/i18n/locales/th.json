@@ -2725,6 +2725,7 @@
   "Item values are encrypted on your enrolled devices, and the Nuphos server never holds a key that can decrypt them. Item names are not encrypted.": "ค่าของรายการจะถูกเข้ารหัสบนอุปกรณ์ที่ลงทะเบียนไว้ของคุณ และเซิร์ฟเวอร์ Nuphos ไม่มีคีย์ที่ถอดรหัสได้เลย ชื่อรายการไม่ได้ถูกเข้ารหัส",
   "Items": "รายการ",
   "Items are not re-encrypted: a copy that device already kept stays readable to it.": "รายการจะไม่ถูกเข้ารหัสใหม่ สำเนาที่อุปกรณ์นั้นเก็บไว้แล้วยังคงอ่านได้",
+  "Item|deviceApps": "รายการ",
   "Its Bots and Tasks use the fallback, {name}, until the reset.": "Bot และ Task จะใช้รันไทม์สำรอง {name} จนถึงการรีเซ็ต",
   "Its chat is archived with it. Unarchive either one to bring both back.": "แชทของบอทจะถูกเก็บถาวรไปด้วย ยกเลิกการเก็บถาวรอันใดอันหนึ่งเพื่อนำทั้งสองกลับมา",
   "Its computer is offline": "คอมพิวเตอร์ของรันไทม์นี้ออฟไลน์อยู่",

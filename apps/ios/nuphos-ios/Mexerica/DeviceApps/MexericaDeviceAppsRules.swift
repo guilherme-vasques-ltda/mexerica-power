@@ -19,11 +19,19 @@ enum MexericaDeviceAppsRules {
     /// default stays released.
     static let defaultDestination = "default"
 
-    enum Destination: String {
+    enum Destination: String, CaseIterable {
         case calendar, list
 
         /// The reason a write outside the released ones answers with, put in words by the app.
         var notReleased: String { "\(rawValue)_not_released" }
+    }
+
+    /// A write refused because its calendar or list is not released changed nothing, so its key is
+    /// not kept: once the person releases it, the same write runs.
+    static func isNotReleased(_ failure: Failure) -> Bool {
+        failure.code == "unsupported" && Destination.allCases.contains {
+            failure.message == $0.notReleased || failure.message.hasPrefix("\($0.notReleased):")
+        }
     }
 
     /// A write goes only to a writable calendar or list the person released on the Device apps
@@ -105,6 +113,7 @@ enum MexericaDeviceAppsRules {
 
     /// The dates a change gives an event, or nil when it names none of start, end and all-day: a
     /// change of title alone leaves the dates as they are, every day of an all-day event included.
+    /// A new start alone on an all-day event keeps its stored end, which already closes its last day.
     static func changedEventDates(
         start: Date?, end: Date?, allDay: Bool?, stored: (start: Date?, end: Date?, allDay: Bool), calendar: Calendar
     ) throws -> (start: Date, end: Date, allDay: Bool)? {
@@ -113,6 +122,11 @@ enum MexericaDeviceAppsRules {
             throw Failure(code: "invalid", message: "start and end are required")
         }
         let isAllDay = allDay ?? stored.allDay
+        if isAllDay, stored.allDay, end == nil {
+            let first = calendar.startOfDay(for: from)
+            if calendar.startOfDay(for: to) < first { throw Failure(code: "invalid", message: "end is before start") }
+            return (first, to, true)
+        }
         let (first, last) = try eventDates(start: from, end: to, allDay: isAllDay, calendar: calendar)
         return (first, last, isAllDay)
     }

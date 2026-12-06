@@ -241,7 +241,8 @@ extension MexericaDeviceAppsWire {
 }
 
 /// The writes this iPhone already ran, by idempotency key: the same key again gets the first
-/// answer, never a second write, and one still running answers `busy`. A key is reserved in a file
+/// answer, never a second write, and one still running answers `busy`; a `busy` answer or a calendar
+/// or list not released ran nothing, so its key is let go and may run again. A key is reserved in a file
 /// before its write runs, so after the app restarts it never runs again: reserved but not answered,
 /// or answered before, it answers `unconfirmed`. A file that is there but cannot be read or decoded
 /// runs no write and is never replaced; only a missing file is an empty record. The file keeps only
@@ -308,7 +309,7 @@ final class MexericaDeviceAppsWrites {
             return .failure(.init(code: "failed", message: Self.notNoted))
         }
         let outcome = await execute()
-        if case let .failure(failure) = outcome, failure.code == "busy" {
+        if case let .failure(failure) = outcome, failure.code == "busy" || MexericaDeviceAppsRules.isNotReleased(failure) {
             entries?[id] = nil
         } else {
             entries?[id] = Entry(record: Record(state: .answered, at: now()), outcome: outcome)
