@@ -190,12 +190,12 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
         }
     }
     val categories = CatalogGridContract.order(ConnectorCatalog.categoryOrder, enabled = true)
-    val logos = remember(api) { CatalogLogos { slug -> api.servicesPage(slug, null).items.firstOrNull { it.slug == slug }?.logoUrl } }
-    val all = if (enabled) CatalogGridContract.cards(pages.items, model.connections.orEmpty(), "", categories, logos.known) else emptyList()
-    val missing = CatalogGridContract.missingLogos(all)
-    LaunchedEffect(missing, pages.loading) {
-        logos.seen(pages.items)
-        if (!pages.loading) logos.resolve(missing)
+    val entries = remember(api) { CatalogEntries { slug -> api.servicesPage(slug, null).items.firstOrNull { it.slug == slug } } }
+    val all = if (enabled) CatalogGridContract.cards(pages.items, model.connections.orEmpty(), "", categories, entries.logos) else emptyList()
+    val unknown = CatalogGridContract.unknown(all, entries.known.keys + pages.items.map { it.slug })
+    LaunchedEffect(unknown, pages.loading) {
+        entries.seen(pages.items)
+        if (!pages.loading) entries.resolve(unknown)
     }
     val shownDetail = detail?.let { slug -> all.firstOrNull { it.slug == slug } }
     LaunchedEffect(detail, shownDetail) { if (detail != null && shownDetail == null) detail = null }
@@ -206,7 +206,7 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
             canRename = { model.renamable(it) != null },
             canShare = { team.screens.shares && it.status == "active" },
             canAdd = ChatConnectContract.startRoute(card.slug, model.capabilities) == "start" &&
-                pages.items.any { it.slug == card.slug && CatalogScreenContract.canConnect(it) },
+                (pages.items.firstOrNull { it.slug == card.slug } ?: entries.known[card.slug])?.let(CatalogScreenContract::canConnect) == true,
             idle = progress.busy == null && !model.busy,
             shareIdle = !team.busy,
             reconnect = { connect(it.toolkit, it.id) },

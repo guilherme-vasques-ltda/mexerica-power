@@ -111,8 +111,11 @@ object CatalogGridContract {
         return (listed + connectedOnly).filter { matches(query, it.name, it.slug) }.sortedBy { it.name.lowercase() }
     }
 
-    /** The services whose card still has no logo to show: no catalog logo and no native one. */
-    fun missingLogos(cards: List<CatalogCard>): List<String> = cards.filter { it.logoUrl == null && it.nativeKey == null }.map { it.slug }.distinct()
+    /** The services with accounts whose catalog entry the screen has not read yet. */
+    fun unknown(cards: List<CatalogCard>, known: Set<String>): List<String> = cards.map { it.slug }.filter { it !in known }.distinct()
+
+    /** A card whose native connector already has a row in the block is that row; the service is listed once. */
+    fun withoutNativeRows(cards: List<CatalogCard>, providers: Set<String>): List<CatalogCard> = cards.filter { it.nativeKey == null || it.nativeKey !in providers }
 
     fun state(accounts: List<Pair<String, Boolean>>): CatalogCardState =
         CatalogCardState(accounts.size, accounts.count { it.second }, accounts.singleOrNull()?.first)
@@ -196,13 +199,15 @@ object CatalogGridContract {
     fun initialHue(name: String): Int = name.fold(0) { hash, char -> (hash * 31 + char.code) % 360 }
 }
 
-/** Each service's catalog logo, asked once per toolkit and kept for the screen, so a saved account shows the card's logo. */
-class CatalogLogos(private val lookup: suspend (String) -> String?) {
-    val known = mutableStateMapOf<String, String?>()
+/** Each service's catalog entry, asked once per toolkit and kept for the screen, so a saved account shows the card's logo and rules. */
+class CatalogEntries(private val lookup: suspend (String) -> CatalogEntry?) {
+    val known = mutableStateMapOf<String, CatalogEntry?>()
     private val asked = HashSet<String>()
 
+    val logos: Map<String, String?> get() = known.mapValues { it.value?.logoUrl }
+
     fun seen(entries: List<CatalogEntry>) {
-        entries.forEach { if (it.logoUrl != null) { known[it.slug] = it.logoUrl; asked += it.slug } }
+        entries.forEach { known[it.slug] = it; asked += it.slug }
     }
 
     suspend fun resolve(slugs: Collection<String>) {

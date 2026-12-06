@@ -95,18 +95,26 @@ class CatalogGridTest {
 
     @Test fun aSavedAccountShowsTheCardsLogoAskedOncePerService() = runTest {
         val asked = mutableListOf<String>()
-        val logos = CatalogLogos { slug -> asked += slug; if (slug == "broken") error("offline") else "https://logos.example/$slug.svg" }
-        logos.seen(listOf(entry("zoom")))
-        val accounts = listOf(account("a", "zoom"), account("b", "airtable"), account("c", "airtable"), account("d", "sentry"), account("e", "broken"))
-        val before = CatalogGridContract.cards(emptyList(), accounts, "", categories, logos.known)
+        val entries = CatalogEntries { slug -> asked += slug; if (slug == "broken") error("offline") else entry(slug) }
+        entries.seen(listOf(entry("zoom")))
+        val accounts = listOf(account("a", "zoom"), account("b", "airtable"), account("c", "airtable"), account("d", "slackbot"), account("e", "broken"))
+        val before = CatalogGridContract.cards(emptyList(), accounts, "", categories, entries.logos)
         assertEquals("https://logos.example/zoom.svg", before.single { it.slug == "zoom" }.logoUrl)
-        assertEquals(listOf("airtable", "broken"), CatalogGridContract.missingLogos(before).sorted())
-        logos.resolve(CatalogGridContract.missingLogos(before))
-        logos.resolve(listOf("airtable", "broken", "zoom"))
-        assertEquals(listOf("airtable", "broken"), asked.sorted())
-        val after = CatalogGridContract.cards(emptyList(), accounts, "airt", categories, logos.known)
+        val unknown = CatalogGridContract.unknown(before, entries.known.keys)
+        assertEquals(listOf("airtable", "broken", "slackbot"), unknown.sorted())
+        entries.resolve(unknown)
+        entries.resolve(listOf("airtable", "broken", "zoom"))
+        assertEquals(listOf("airtable", "broken", "slackbot"), asked.sorted())
+        val after = CatalogGridContract.cards(emptyList(), accounts, "airt", categories, entries.logos)
         assertEquals("https://logos.example/airtable.svg", after.single().logoUrl)
-        assertNull(CatalogGridContract.cards(emptyList(), accounts, "", categories, logos.known).single { it.slug == "broken" }.logoUrl)
+        assertTrue(CatalogScreenContract.canConnect(entries.known.getValue("slackbot")!!))
+        assertNull(CatalogGridContract.cards(emptyList(), accounts, "", categories, entries.logos).single { it.slug == "broken" }.logoUrl)
+    }
+
+    @Test fun aServiceWithANativeRowIsNotRepeatedAsACard() {
+        val cards = CatalogGridContract.cards(emptyList(), listOf(account("a", "posthog"), account("b", "slack"), account("c", "zoom")), "", categories)
+        assertEquals(listOf("slack", "zoom"), CatalogGridContract.withoutNativeRows(cards, setOf("posthog")).map { it.slug }.sorted())
+        assertEquals(3, CatalogGridContract.withoutNativeRows(cards, emptySet()).size)
     }
 
     @Test fun aCardKeepsTheCatalogsHttpsLogo() {

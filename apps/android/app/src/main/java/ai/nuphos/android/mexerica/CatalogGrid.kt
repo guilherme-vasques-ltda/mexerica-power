@@ -88,7 +88,8 @@ class CatalogGridState internal constructor(
 
     /** A category's native connectors and catalog cards as one block; each entry is a [ConnectorBinding] or a [CatalogCard]. */
     fun merge(category: String, rows: List<ConnectorBinding>): List<Any> =
-        if (!enabled) rows else CatalogGridContract.merge(rows, { ConnectorCatalog.named(it.provider)?.title ?: it.provider }, cards.filter { it.category == category })
+        if (!enabled) rows else CatalogGridContract.merge(rows, { ConnectorCatalog.named(it.provider)?.title ?: it.provider },
+            CatalogGridContract.withoutNativeRows(cards.filter { it.category == category }, rows.mapTo(HashSet()) { it.provider }))
 
     fun keyOf(entry: Any): Any = (entry as? CatalogCard)?.let { "mexerica-catalog:${it.slug}" } ?: (entry as ConnectorBinding).key
 
