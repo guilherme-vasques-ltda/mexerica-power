@@ -4,6 +4,7 @@ import ai.nuphos.android.mexerica.voice.ReadAloudText
 import ai.nuphos.android.mexerica.voice.VoiceCapabilities
 import ai.nuphos.android.mexerica.voice.VoiceKey
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -18,6 +19,29 @@ class ReadAloudTextTest {
         assertEquals("device", ReadAloudText.voice("xai", offered, listOf(VoiceKey("xai", "ABCD", true))))
         assertEquals("device", ReadAloudText.voice("google", offered, listOf(VoiceKey("google", "ABCD", false))))
         assertEquals("device", ReadAloudText.voice("openai", null, listOf(openai)))
+    }
+
+    @Test
+    fun aSavedProviderTheServerStopsOfferingReadsWithThePhone() {
+        val ended = offered.copy(tts = listOf("google"))
+        assertEquals("openai", ReadAloudText.voice("openai", offered, listOf(openai)))
+        assertEquals("device", ReadAloudText.voice("openai", ended, listOf(openai)))
+    }
+
+    @Test
+    fun aServerThatReadsWithNoProviderLeavesOnlyThePhone() {
+        val phoneOnly = offered.copy(tts = emptyList(), speechVoices = emptyList())
+        listOf("openai", "google", "xai").forEach { provider ->
+            assertEquals("device", ReadAloudText.voice(provider, phoneOnly, listOf(VoiceKey(provider, "ABCD", true))))
+        }
+    }
+
+    @Test
+    fun aReplyRefusedByTheServerGoesOnWithThePhoneButAPreviewDoesNot() {
+        assertTrue(ReadAloudText.goesOnWithDevice("not_found", preview = false))
+        assertFalse(ReadAloudText.goesOnWithDevice("not_found", preview = true))
+        assertFalse(ReadAloudText.goesOnWithDevice("voice_key_invalid", preview = false))
+        assertFalse(ReadAloudText.goesOnWithDevice(null, preview = false))
     }
 
     @Test

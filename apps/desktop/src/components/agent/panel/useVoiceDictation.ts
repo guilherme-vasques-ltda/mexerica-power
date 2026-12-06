@@ -1,8 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { api } from '../../../api'
 import { useTeamRole } from '../../../hooks/useTeamRole'
 import { locale, t } from '../../../i18n'
+import {
+  useDictationTranscriber,
+  useOwnKeyDictation,
+} from '../../../mexerica/voice/use-dictation-transcriber'
 import { toast } from '../../ui/toast'
 
 import {
@@ -91,6 +96,8 @@ export function useVoiceDictation({
   meter?: boolean
 }) {
   const [phase, setPhase] = useState<VoicePhase>({ kind: 'idle' })
+  const transcribe = useDictationTranscriber()
+  const ownKey = useOwnKeyDictation()
   const [now, setNow] = useState(() => Date.now())
   const [levels, setLevels] = useState<number[]>([])
   const recorder = useRef<MediaRecorder | null>(null)
@@ -137,7 +144,7 @@ export function useVoiceDictation({
     opening.current = true
     discard.current = false
     // Refused before: ask the plan again, since a teammate may have subscribed since.
-    if (needsVoiceSubscription(teamId) && !(await planAllowsVoice(teamId))) {
+    if (needsVoiceSubscription(teamId) && !(await ownKey()) && !(await planAllowsVoice(teamId))) {
       opening.current = false
       voiceSubscriptionToast(teamId, canSubscribe.current)
 
@@ -203,10 +210,11 @@ export function useVoiceDictation({
       void new Blob(chunks, { type })
         .arrayBuffer()
         .then((buffer) =>
-          api.voiceTranscribe(
+          transcribe(
             teamId,
             { filename: recordingFilename(type), bytes: new Uint8Array(buffer), contentType: type },
             VOICE_PROMPT,
+            () => !takes.isCurrent(id),
           ),
         )
         .then((reply) => dictationText(reply, locale))
@@ -234,7 +242,7 @@ export function useVoiceDictation({
     media.start(1000)
     setNow(Date.now())
     setPhase({ kind: 'recording', startedAt: Date.now() })
-  }, [teamId, meter, takes])
+  }, [teamId, meter, takes, transcribe])
 
   const toggle = useCallback(() => {
     if (phase.kind === 'recording') stop()

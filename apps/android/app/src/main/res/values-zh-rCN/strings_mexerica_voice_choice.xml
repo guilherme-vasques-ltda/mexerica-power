@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_model">模型</string>
+    <string name="mexerica_voice_voice">语音</string>
+    <string name="mexerica_voice_preview">试听</string>
+    <string name="mexerica_voice_preview_stop">停止试听</string>
+    <string name="mexerica_voice_preview_text">你好！这是为你朗读回复的声音。</string>
+    <string name="mexerica_voice_choice_failed">无法保存语音</string>
+    <string name="mexerica_voice_choices_failed">无法加载语音</string>
+    <string name="mexerica_voice_choices_retry">重试</string>
+    <string name="mexerica_voice_preview_failed">无法播放试听</string>
+</resources>

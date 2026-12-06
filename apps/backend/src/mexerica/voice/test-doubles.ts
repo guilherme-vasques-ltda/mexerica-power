@@ -1,22 +1,43 @@
+import { VOICE_IMPLEMENTED, VOICE_PROVIDERS } from './capabilities'
+
 import type { VoiceRouteDeps } from './routes'
 import type { StagedKeyStore, StoredVoiceKey } from './keys'
+import type { SpeechChoice } from './speech-voices'
+
+/** This build's offer with the read-aloud code kept off turned back on, for its own tests. */
+export const READ_ALOUD_KEPT: typeof VOICE_IMPLEMENTED = {
+  ...VOICE_IMPLEMENTED,
+  tts: VOICE_PROVIDERS,
+  speechVoices: VOICE_PROVIDERS,
+}
 
 /** Keys kept in memory and a sealer that only marks the text, for route tests. */
 export function memoryDeps(
-  overrides: Partial<Omit<VoiceRouteDeps, 'store'>> = {},
+  overrides: Partial<Omit<VoiceRouteDeps, 'store' | 'choices'>> = {},
 ): VoiceRouteDeps & {
   keys: Map<string, StoredVoiceKey>
   staged: Map<string, StoredVoiceKey>
+  chosen: Map<string, Record<string, SpeechChoice>>
   store: StagedKeyStore
 } {
   const keys = new Map<string, StoredVoiceKey>()
   const staged = new Map<string, StoredVoiceKey>()
   const counts = new Map<string, number>()
+  const chosen = new Map<string, Record<string, SpeechChoice>>()
   const id = (userId: string, provider: string) => `${userId}:${provider}`
 
   return {
     keys,
     staged,
+    chosen,
+    choices: {
+      saved: (userId) => Promise.resolve({ ...chosen.get(userId) }),
+      save: (userId, provider, choice) => {
+        chosen.set(userId, { ...chosen.get(userId), [provider]: choice })
+
+        return Promise.resolve()
+      },
+    },
     store: {
       list: (userId) =>
         Promise.resolve([...keys.values()].filter((entry) => entry.userId === userId)),
@@ -75,6 +96,7 @@ export function memoryDeps(
     upstream: () => Promise.resolve(new Response('{}', { status: 200 })),
     now: () => new Date('2026-12-05T12:00:00Z'),
     consented: () => Promise.resolve(true),
+    implemented: READ_ALOUD_KEPT,
     deletionPending: () => Promise.resolve(false),
     removeAll: () => Promise.resolve(),
     ...overrides,

@@ -1,0 +1,550 @@
+#if os(iOS) && !NUPHOS_SHARE_EXTENSION
+import Contacts
+import CoreLocation
+import EventKit
+import Foundation
+
+/// Answers device app calls on this iPhone: Calendar and Reminders through EventKit, Contacts read
+/// only, and one reduced-accuracy location reading (MEP-194). The same operations, limits and
+/// expected/conflict/read_only rules as the Mac's helper. It never raises a system permission
+/// prompt: without access the answer is `not_authorized`, and asking is the app's own screen.
+@MainActor
+final class MexericaDeviceAppsRunner {
+    typealias Failure = MexericaDeviceAppsWire.Failure
+    typealias Args = [String: Any]
+
+    private let store = EKEventStore()
+    private let maxText = 4000
+    private let noAccess = "iOS has not given Mexerica access"
+
+    func run(app: String, op: String, args: Args) async -> Result<[String: Any], Failure> {
+        do {
+            guard MexericaDeviceAppsWire.operations[app]?.contains(op) == true else {
+                throw fail("unsupported", "unknown operation")
+            }
+            if op == "status" { return .success(status()) }
+            switch app {
+            case "calendar": return .success(try calendarOp(op, args))
+            case "reminders": return .success(try await remindersOp(op, args))
+            case "contacts": return .success(try contactsOp(op, args))
+            case "location": return .success(try await locationOp())
+            default: throw fail("unsupported", "unknown app")
+            }
+        } catch let failure as Failure {
+            return .failure(failure)
+        } catch {
+            return .failure(fail("failed", "the request failed"))
+        }
+    }
+
+    private func fail(_ code: String, _ message: String) -> Failure { Failure(code: code, message: message) }
+
+    private func cut(_ text: String) -> String { text.count > maxText ? String(text.prefix(maxText)) : text }
+
+    private static let isoOut: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        formatter.timeZone = TimeZone.current
+        return formatter
+    }()
+    private static let isoFraction: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+    private static let isoPlain: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
+
+    private func iso(_ date: Date) -> String { Self.isoOut.string(from: date) }
+
+    private func date(_ value: Any?) throws -> Date? {
+        guard let value else { return nil }
+        guard let text = value as? String,
+              let parsed = Self.isoPlain.date(from: text) ?? Self.isoFraction.date(from: text)
+        else { throw fail("invalid", "not an ISO 8601 date") }
+        return parsed
+    }
+
+    private func string(_ args: Args, _ key: String) -> String? { args[key] as? String }
+
+    private func limitOf(_ args: Args) -> Int { min(max(args["limit"] as? Int ?? 20, 1), 100) }
+
+    // MARK: Status
+
+    private func eventKitStatus(_ type: EKEntityType) -> String {
+        switch EKEventStore.authorizationStatus(for: type) {
+        case .fullAccess: return "authorized"
+        case .writeOnly: return "write_only"
+        case .denied: return "denied"
+        case .restricted: return "restricted"
+        case .notDetermined: return "not_determined"
+        @unknown default: return "restricted"
+        }
+    }
+
+    private func contactsStatus() -> String {
+        switch CNContactStore.authorizationStatus(for: .contacts) {
+        case .authorized: return "authorized"
+        case .limited: return "limited"
+        case .denied: return "denied"
+        case .restricted: return "restricted"
+        case .notDetermined: return "not_determined"
+        @unknown default: return "restricted"
+        }
+    }
+
+    private func locationStatus() -> String {
+        switch CLLocationManager().authorizationStatus {
+        case .authorizedWhenInUse, .authorizedAlways: return "authorized"
+        case .denied: return "denied"
+        case .restricted: return "restricted"
+        case .notDetermined: return "not_determined"
+        @unknown default: return "restricted"
+        }
+    }
+
+    private func status() -> [String: Any] {
+        [
+            "apps": [
+                "calendar": eventKitStatus(.event),
+                "reminders": eventKitStatus(.reminder),
+                "contacts": contactsStatus(),
+                "notes": "unsupported",
+                "location": locationStatus(),
+            ]
+        ]
+    }
+
+    /// What iOS allows for each app, read without ever asking.
+    func systemStatus() -> [String: String] {
+        (status()["apps"] as? [String: String]) ?? [:]
+    }
+
+    /// The system prompt, only from the screen's own button with the app in front; a Bot's call
+    /// never reaches here. iOS shows it once: after that the answer comes back without a prompt.
+    func requestAccess(_ app: String) async -> String {
+        switch app {
+        case "calendar":
+            _ = try? await store.requestFullAccessToEvents()
+            return eventKitStatus(.event)
+        case "reminders":
+            _ = try? await store.requestFullAccessToReminders()
+            return eventKitStatus(.reminder)
+        case "contacts":
+            _ = try? await CNContactStore().requestAccess(for: .contacts)
+            return contactsStatus()
+        case "location":
+            await MexericaLocationAsk().ask()
+            return locationStatus()
+        default:
+            return "unsupported"
+        }
+    }
+
+    // MARK: Calendar and Reminders
+
+    private func requireFull(_ type: EKEntityType) throws {
+        if EKEventStore.authorizationStatus(for: type) != .fullAccess { throw fail("not_authorized", noAccess) }
+    }
+
+    private func requireWrite(_ type: EKEntityType) throws {
+        let status = EKEventStore.authorizationStatus(for: type)
+        if status != .fullAccess && status != .writeOnly { throw fail("not_authorized", noAccess) }
+    }
+
+    /// Subscribed, birthday and read-only calendars never take a write.
+    private func writable(_ calendar: EKCalendar) -> Bool {
+        calendar.allowsContentModifications && !calendar.isSubscribed && !calendar.isImmutable
+            && calendar.type != .birthday
+    }
+
+    private func calendarJSON(_ calendar: EKCalendar) -> [String: Any] {
+        ["id": calendar.calendarIdentifier, "title": cut(calendar.title), "writable": writable(calendar)]
+    }
+
+    private func eventJSON(_ event: EKEvent) -> [String: Any] {
+        var out: [String: Any] = [
+            "id": event.eventIdentifier ?? event.calendarItemIdentifier,
+            "calendarId": event.calendar?.calendarIdentifier ?? "",
+            "title": cut(event.title ?? ""),
+            "start": iso(event.startDate),
+            "end": iso(event.endDate),
+            "allDay": event.isAllDay,
+            "recurring": event.hasRecurrenceRules,
+        ]
+        if let location = event.location, !location.isEmpty { out["location"] = cut(location) }
+        if let notes = event.notes, !notes.isEmpty { out["notes"] = cut(notes) }
+        return out
+    }
+
+    private func matches(_ query: String?, _ fields: [String?]) -> Bool {
+        guard let query, !query.isEmpty else { return true }
+        return fields.contains { $0?.localizedCaseInsensitiveContains(query) == true }
+    }
+
+    private func calendars(_ ids: Any?, _ type: EKEntityType) -> [EKCalendar]? {
+        guard let ids = ids as? [String] else { return nil }
+        return ids.compactMap { store.calendar(withIdentifier: $0) }.filter {
+            $0.allowedEntityTypes.contains(type == .event ? .event : .reminder)
+        }
+    }
+
+    private func saveError(_ error: Error) -> Failure {
+        let error = error as NSError
+        if error.domain == EKErrorDomain, let code = EKError.Code(rawValue: error.code),
+           [.calendarReadOnly, .calendarDoesNotAllowEvents, .calendarDoesNotAllowReminders].contains(code) {
+            return fail("read_only", "the calendar or list cannot be changed")
+        }
+        if error.domain == EKErrorDomain, let code = EKError.Code(rawValue: error.code),
+           code == .datesInverted || code == .durationGreaterThanRecurrence || code == .noStartDate
+            || code == .noEndDate {
+            return fail("invalid", "the dates do not fit this item")
+        }
+        return fail("failed", "the change could not be saved")
+    }
+
+    /// The one occurrence the caller read: same id and start, and the title it saw.
+    private func occurrence(_ op: String, _ args: Args) throws -> EKEvent {
+        let expected = try MexericaDeviceAppsWire.expected(op, args)
+        let id = string(args, "id") ?? ""
+        guard let start = try date(expected["start"]) else { throw fail("invalid", "expected.start is required") }
+        guard let any = store.event(withIdentifier: id) else { throw fail("not_found", "no such event") }
+        let predicate = store.predicateForEvents(
+            withStart: start.addingTimeInterval(-1), end: start.addingTimeInterval(1),
+            calendars: any.calendar.map { [$0] })
+        guard let event = store.events(matching: predicate).first(where: {
+            $0.eventIdentifier == id && abs($0.startDate.timeIntervalSince(start)) < 1
+        }) else { throw fail("conflict", "the event changed since it was read") }
+        if cut(event.title ?? "") != expected["title"] as? String {
+            throw fail("conflict", "the event changed since it was read")
+        }
+        return event
+    }
+
+    private func applyEvent(_ event: EKEvent, _ args: Args) throws {
+        if let title = string(args, "title") { event.title = title }
+        if let start = try date(args["start"]) { event.startDate = start }
+        if let end = try date(args["end"]) { event.endDate = end }
+        if let allDay = args["allDay"] as? Bool { event.isAllDay = allDay }
+        if let location = string(args, "location") { event.location = location.isEmpty ? nil : location }
+        if let notes = string(args, "notes") { event.notes = notes.isEmpty ? nil : notes }
+        guard let start = event.startDate, let end = event.endDate else { throw fail("invalid", "start and end are required") }
+        if end < start { throw fail("invalid", "end is before start") }
+    }
+
+    private func calendarOp(_ op: String, _ args: Args) throws -> [String: Any] {
+        switch op {
+        case "list_calendars":
+            try requireFull(.event)
+            return ["calendars": store.calendars(for: .event).map(calendarJSON)]
+        case "list_events":
+            try requireFull(.event)
+            guard let from = try date(args["from"]), let to = try date(args["to"]) else {
+                throw fail("invalid", "from and to are required")
+            }
+            try MexericaDeviceAppsWire.checkRange(from: from, to: to)
+            let query = string(args, "query")
+            let predicate = store.predicateForEvents(withStart: from, end: to, calendars: calendars(args["calendarIds"], .event))
+            let found = store.events(matching: predicate)
+                .filter { matches(query, [$0.title, $0.location, $0.notes]) }
+                .sorted { $0.startDate < $1.startDate }
+            let limit = limitOf(args)
+            return ["events": found.prefix(limit).map(eventJSON), "truncated": found.count > limit]
+        case "create_event":
+            try requireWrite(.event)
+            let calendar = try string(args, "calendarId").map {
+                guard let found = store.calendar(withIdentifier: $0) else { throw fail("not_found", "no such calendar") }
+                return found
+            } ?? store.defaultCalendarForNewEvents
+            guard let calendar else { throw fail("not_found", "no calendar to add the event to") }
+            if !writable(calendar) { throw fail("read_only", "the calendar cannot be changed") }
+            let event = EKEvent(eventStore: store)
+            event.calendar = calendar
+            try applyEvent(event, args)
+            do { try store.save(event, span: .thisEvent, commit: true) } catch { throw saveError(error) }
+            return ["event": eventJSON(event)]
+        case "update_event", "delete_event":
+            try requireFull(.event)
+            let event = try occurrence(op, args)
+            if let calendar = event.calendar, !writable(calendar) { throw fail("read_only", "the calendar cannot be changed") }
+            if op == "delete_event" {
+                do { try store.remove(event, span: .thisEvent, commit: true) } catch { throw saveError(error) }
+                return ["deleted": true]
+            }
+            try applyEvent(event, args)
+            do { try store.save(event, span: .thisEvent, commit: true) } catch { throw saveError(error) }
+            return ["event": eventJSON(event)]
+        default:
+            throw fail("unsupported", "unknown operation")
+        }
+    }
+
+    private func dueDate(_ reminder: EKReminder) -> Date? {
+        guard let components = reminder.dueDateComponents else { return nil }
+        return (components.calendar ?? Calendar.current).date(from: components)
+    }
+
+    private func reminderJSON(_ reminder: EKReminder) -> [String: Any] {
+        var out: [String: Any] = [
+            "id": reminder.calendarItemIdentifier,
+            "listId": reminder.calendar?.calendarIdentifier ?? "",
+            "title": cut(reminder.title ?? ""),
+            "completed": reminder.isCompleted,
+            "priority": reminder.priority,
+        ]
+        if let due = dueDate(reminder) { out["due"] = iso(due) }
+        if let notes = reminder.notes, !notes.isEmpty { out["notes"] = cut(notes) }
+        return out
+    }
+
+    private func reminder(_ op: String, _ args: Args) throws -> EKReminder {
+        let expected = try MexericaDeviceAppsWire.expected(op, args)
+        guard let found = store.calendarItem(withIdentifier: string(args, "id") ?? "") as? EKReminder else {
+            throw fail("not_found", "no such reminder")
+        }
+        if cut(found.title ?? "") != expected["title"] as? String {
+            throw fail("conflict", "the reminder changed since it was read")
+        }
+        return found
+    }
+
+    private func applyReminder(_ reminder: EKReminder, _ args: Args) throws {
+        if let title = string(args, "title") { reminder.title = title }
+        if let due = try date(args["due"]) {
+            reminder.dueDateComponents = Calendar.current.dateComponents(
+                [.calendar, .timeZone, .year, .month, .day, .hour, .minute, .second], from: due)
+        }
+        if let notes = string(args, "notes") { reminder.notes = notes.isEmpty ? nil : notes }
+        if let completed = args["completed"] as? Bool { reminder.isCompleted = completed }
+        if let priority = args["priority"] as? Int { reminder.priority = priority }
+    }
+
+    private func fetchReminders(_ predicate: NSPredicate) async -> [EKReminder] {
+        await withCheckedContinuation { done in
+            store.fetchReminders(matching: predicate) { done.resume(returning: $0 ?? []) }
+        }
+    }
+
+    private func remindersOp(_ op: String, _ args: Args) async throws -> [String: Any] {
+        switch op {
+        case "list_lists":
+            try requireFull(.reminder)
+            return ["lists": store.calendars(for: .reminder).map(calendarJSON)]
+        case "list_reminders":
+            try requireFull(.reminder)
+            let completed = args["completed"] as? Bool
+            let before = try date(args["dueBefore"])
+            let query = string(args, "query")
+            let all = await fetchReminders(store.predicateForReminders(in: calendars(args["listIds"], .reminder)))
+            let found = all.filter { item in
+                (completed == nil || item.isCompleted == completed)
+                    && (before.map { limit in dueDate(item).map { $0 < limit } == true } ?? true)
+                    && matches(query, [item.title, item.notes])
+            }.sorted { left, right in
+                switch (dueDate(left), dueDate(right)) {
+                case let (l?, r?): return l < r
+                case (.some, nil): return true
+                case (nil, .some): return false
+                default: return (left.title ?? "") < (right.title ?? "")
+                }
+            }
+            let limit = limitOf(args)
+            return ["reminders": found.prefix(limit).map(reminderJSON), "truncated": found.count > limit]
+        case "create_reminder":
+            try requireWrite(.reminder)
+            let list = try string(args, "listId").map {
+                guard let found = store.calendar(withIdentifier: $0) else { throw fail("not_found", "no such list") }
+                return found
+            } ?? store.defaultCalendarForNewReminders()
+            guard let list else { throw fail("not_found", "no list to add the reminder to") }
+            if !writable(list) { throw fail("read_only", "the list cannot be changed") }
+            let item = EKReminder(eventStore: store)
+            item.calendar = list
+            try applyReminder(item, args)
+            do { try store.save(item, commit: true) } catch { throw saveError(error) }
+            return ["reminder": reminderJSON(item)]
+        case "update_reminder", "delete_reminder":
+            try requireFull(.reminder)
+            let item = try reminder(op, args)
+            if let list = item.calendar, !writable(list) { throw fail("read_only", "the list cannot be changed") }
+            if op == "delete_reminder" {
+                do { try store.remove(item, commit: true) } catch { throw saveError(error) }
+                return ["deleted": true]
+            }
+            try applyReminder(item, args)
+            do { try store.save(item, commit: true) } catch { throw saveError(error) }
+            return ["reminder": reminderJSON(item)]
+        default:
+            throw fail("unsupported", "unknown operation")
+        }
+    }
+
+    // MARK: Contacts
+
+    private func contactsOp(_ op: String, _ args: Args) throws -> [String: Any] {
+        guard op == "search_contacts" else { throw fail("unsupported", "unknown operation") }
+        // Fetching before the person decided would raise the system prompt.
+        let access = CNContactStore.authorizationStatus(for: .contacts)
+        if access != .authorized && access != .limited { throw fail("not_authorized", noAccess) }
+        guard let query = string(args, "query"), !query.isEmpty else { throw fail("invalid", "query is required") }
+        let fields = Set(args["fields"] as? [String] ?? [])
+        var keys: [CNKeyDescriptor] = [
+            CNContactFormatter.descriptorForRequiredKeys(for: .fullName), CNContactIdentifierKey as CNKeyDescriptor,
+        ]
+        if fields.contains("phones") { keys.append(CNContactPhoneNumbersKey as CNKeyDescriptor) }
+        if fields.contains("emails") { keys.append(CNContactEmailAddressesKey as CNKeyDescriptor) }
+        if fields.contains("birthday") { keys.append(CNContactBirthdayKey as CNKeyDescriptor) }
+        if fields.contains("organization") { keys.append(CNContactOrganizationNameKey as CNKeyDescriptor) }
+        if fields.contains("addresses") { keys.append(CNContactPostalAddressesKey as CNKeyDescriptor) }
+        let found: [CNContact]
+        do {
+            found = try CNContactStore().unifiedContacts(
+                matching: CNContact.predicateForContacts(matchingName: query), keysToFetch: keys)
+        } catch {
+            let error = error as NSError
+            if error.domain == CNErrorDomain && error.code == CNError.Code.authorizationDenied.rawValue {
+                throw fail("not_authorized", noAccess)
+            }
+            throw fail("failed", "contacts could not be searched")
+        }
+        let limit = limitOf(args)
+        let label = { (raw: String?) -> String in raw.map { CNLabeledValue<NSString>.localizedString(forLabel: $0) } ?? "" }
+        let contacts = found.prefix(limit).map { contact -> [String: Any] in
+            var out: [String: Any] = [
+                "id": contact.identifier, "name": cut(CNContactFormatter.string(from: contact, style: .fullName) ?? ""),
+            ]
+            if fields.contains("phones") {
+                out["phones"] = contact.phoneNumbers.map { ["label": label($0.label), "value": $0.value.stringValue] }
+            }
+            if fields.contains("emails") {
+                out["emails"] = contact.emailAddresses.map { ["label": label($0.label), "value": $0.value as String] }
+            }
+            if fields.contains("birthday"), let birthday = contact.birthday, let month = birthday.month, let day = birthday.day {
+                out["birthday"] = birthday.year.map { String(format: "%04d-%02d-%02d", $0, month, day) }
+                    ?? String(format: "--%02d-%02d", month, day)
+            }
+            if fields.contains("organization"), !contact.organizationName.isEmpty {
+                out["organization"] = cut(contact.organizationName)
+            }
+            if fields.contains("addresses") {
+                out["addresses"] = contact.postalAddresses.map {
+                    [
+                        "label": label($0.label),
+                        "value": cut(CNPostalAddressFormatter.string(from: $0.value, style: .mailingAddress)
+                            .split(separator: "\n").joined(separator: ", ")),
+                    ]
+                }
+            }
+            return out
+        }
+        return ["contacts": contacts, "truncated": found.count > limit]
+    }
+
+    // MARK: Location
+
+    /// One reading, never tracking: an approximate place, its age and its uncertainty.
+    private func locationOp() async throws -> [String: Any] {
+        let reading = MexericaOneLocation()
+        let location = try await reading.read()
+        let accuracy = max(location.horizontalAccuracy, MexericaOneLocation.coarsestMeters)
+        return [
+            "latitude": (location.coordinate.latitude * 100).rounded() / 100,
+            "longitude": (location.coordinate.longitude * 100).rounded() / 100,
+            "accuracyMeters": accuracy.rounded(),
+            "at": iso(location.timestamp),
+        ]
+    }
+}
+
+/// A single `requestLocation` at reduced accuracy, only when access was already given.
+@MainActor
+private final class MexericaOneLocation: NSObject, CLLocationManagerDelegate {
+    static let coarsestMeters: CLLocationDistance = 1000
+    nonisolated static let maxAge: TimeInterval = 60
+    static let timeout: Duration = .seconds(20)
+
+    private let manager = CLLocationManager()
+    private var waiting: CheckedContinuation<CLLocation, Error>?
+
+    func read() async throws -> CLLocation {
+        try Task.checkCancellation()
+        let status = manager.authorizationStatus
+        guard status == .authorizedWhenInUse || status == .authorizedAlways else {
+            throw MexericaDeviceAppsWire.Failure(code: "not_authorized", message: "iOS has not given Mexerica access")
+        }
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyReduced
+        let timer = Task { [weak self] in
+            try? await Task.sleep(for: Self.timeout)
+            self?.finish(.failure(MexericaDeviceAppsWire.Failure(code: "busy", message: "no location in time")))
+        }
+        defer { timer.cancel() }
+        // The wait cancelled (background, another account): the reading stops and nothing comes back.
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                waiting = continuation
+                if Task.isCancelled {
+                    finish(.failure(CancellationError()))
+                } else {
+                    manager.requestLocation()
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in self?.finish(.failure(CancellationError())) }
+        }
+    }
+
+    private func finish(_ outcome: Result<CLLocation, Error>) {
+        guard let waiting else { return }
+        self.waiting = nil
+        manager.stopUpdatingLocation()
+        waiting.resume(with: outcome)
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        let fresh = locations.last(where: { $0.horizontalAccuracy >= 0 && -$0.timestamp.timeIntervalSinceNow <= Self.maxAge })
+        Task { @MainActor in
+            if let fresh { self.finish(.success(fresh)) } else {
+                self.finish(.failure(MexericaDeviceAppsWire.Failure(code: "failed", message: "no recent location")))
+            }
+        }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        let denied = (error as? CLError)?.code == .denied
+        Task { @MainActor in
+            self.finish(.failure(MexericaDeviceAppsWire.Failure(
+                code: denied ? "not_authorized" : "failed",
+                message: denied ? "iOS has not given Mexerica access" : "no location")))
+        }
+    }
+}
+
+/// The When In Use prompt, waiting for iOS's answer.
+@MainActor
+private final class MexericaLocationAsk: NSObject, CLLocationManagerDelegate {
+    private let manager = CLLocationManager()
+    private var waiting: CheckedContinuation<Void, Never>?
+
+    func ask() async {
+        guard manager.authorizationStatus == .notDetermined else { return }
+        manager.delegate = self
+        await withCheckedContinuation { continuation in
+            waiting = continuation
+            manager.requestWhenInUseAuthorization()
+        }
+    }
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let status = manager.authorizationStatus
+        Task { @MainActor in
+            guard status != .notDetermined, let waiting = self.waiting else { return }
+            self.waiting = nil
+            waiting.resume()
+        }
+    }
+}
+#endif

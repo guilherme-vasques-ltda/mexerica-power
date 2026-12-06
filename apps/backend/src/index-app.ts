@@ -16,8 +16,9 @@ import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
+import { createTranscriptionLedgerRoutes } from '@/mexerica/transcription/ledger-routes'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
-import { createWhatsappRoutes } from '@/mexerica/whatsapp'
+import { createWhatsappRoutes, createWhatsappTurnRoutes } from '@/mexerica/whatsapp'
 import { analyticsMiddleware } from '@/middleware/analytics'
 import { responseCompression } from '@/middleware/compression'
 import { jsonEtag } from '@/middleware/etag'
@@ -134,6 +135,8 @@ app.route(
   createChatSettingsRoutes(async (path, init) => await app.request(path, init)),
 )
 app.route('/mexerica-whatsapp', createWhatsappRoutes())
+app.route('/mexerica-whatsapp-turn', createWhatsappTurnRoutes())
+app.route('/mexerica-transcription-ledger', createTranscriptionLedgerRoutes())
 app.route('/mexerica-skill-packs', createSkillPackNoticeRoutes())
 startMexericaDataErasure()
 app.route('/feedback', feedbackRoutes)

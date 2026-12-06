@@ -200,19 +200,19 @@ export async function noRevocationLeft(filter: Record<string, RegExp>) {
 }
 
 /**
- * A team deletion that ran alongside an account's erasure can write the person's departure marks
- * and sign-in counter after the account's receipt: each pass takes them back.
+ * Takes back, on each pass, the rows a late writer left for accounts already erased: each pair
+ * names a collection and the field that holds the person's id.
  */
-export async function sweepErasedAccounts() {
-  const marks = db().collection('mexerica_composio_departures')
-  const members = db().collection<{ _id: string }>('mexerica_composio_members')
+export const sweepErasedAccountRows = (rows: [collection: string, field: string][]) => async () => {
   const receipts = db()
     .collection<{ _id: string }>('mexerica_data_erasures')
     .find({ _id: /^account:/, erasedAt: { $exists: true } }, { projection: { _id: 1 } })
   let erased: string[] = []
   const takeBack = async () => {
-    await marks.deleteMany({ userId: { $in: erased } })
-    await members.deleteMany({ _id: { $in: erased } })
+    for (const [name, field] of rows)
+      await db()
+        .collection(name)
+        .deleteMany({ [field]: { $in: erased } })
     erased = []
   }
 
@@ -286,3 +286,12 @@ export async function closeRequestedDeletions() {
     await closePersonalRows(_id)
   }
 }
+
+/**
+ * A team deletion that ran alongside an account's erasure can write the person's departure marks
+ * and sign-in counter after the account's receipt: each pass takes them back.
+ */
+export const sweepErasedAccounts = sweepErasedAccountRows([
+  ['mexerica_composio_departures', 'userId'],
+  ['mexerica_composio_members', '_id'],
+])

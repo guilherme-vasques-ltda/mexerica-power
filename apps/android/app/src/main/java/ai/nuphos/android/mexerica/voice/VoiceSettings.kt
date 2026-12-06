@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Settings -> Voice, shown only when the server offers voice. */
@@ -46,7 +48,12 @@ fun MexericaVoiceSettings() {
     }
     val api = remember(token) { token?.let(::VoiceApi) }
     val offer = voice
+    val account = VoiceToText.accountFor(LocalAuthSession.current.user?.id, token)
+    // A provider picked earlier keeps the choice reachable, so the person can go back to standard
+    // dictation even where the server no longer offers voice to text.
+    val picked = VoiceToText.chosen(LocalContext.current, account).let { it != null && it != VoiceToText.SERVER }
     if (offer == null) {
+        if (picked) VoiceToTextPicker(null, account)
         if (api != null) SavedVoiceKeys(api, null)
         return
     }
@@ -56,13 +63,14 @@ fun MexericaVoiceSettings() {
     Text(stringResource(R.string.mexerica_voice_limits, maxOf(1, offer.maxCallSeconds / 60), offer.silenceSeconds),
         style = MaterialTheme.typography.bodySmall)
     if (offer.insecureServer) Text(stringResource(R.string.mexerica_voice_insecure_server), style = MaterialTheme.typography.bodySmall)
-    if (offer.tts.isNotEmpty()) ReadAloudPicker(offer, LocalAuthSession.current.user?.id)
+    if (offer.tts.isNotEmpty()) ReadAloudPicker(offer, LocalAuthSession.current.user?.id, api)
+    if (offer.stt.isNotEmpty() || picked) VoiceToTextPicker(offer, account)
     if (api != null) { if (offer.keys.isNotEmpty()) VoiceKeys(api, offer.keys) { VoiceOffer.refresh(token, force = true) } else SavedVoiceKeys(api, offer) }
 }
 
 /** Who reads replies aloud on this phone: its own voice, or a provider the person has a working key for. */
 @Composable
-private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?) {
+private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: VoiceApi?) {
     val context = LocalContext.current
     var chosen by remember(userId) { mutableStateOf(ReadAloud.chosen(context, userId)) }
     val usable = offer.tts.filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
@@ -86,7 +94,50 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?) {
             }
         }
     }
+    val shown = chosen.takeIf { it in options } ?: ReadAloudText.DEVICE
+    // One picker per provider, so a save still on its way for the previous one never shows under the next.
+    if (api != null && shown != ReadAloudText.DEVICE && shown in offer.speechVoices) key(shown) { SpeechVoicePicker(api, shown) }
     Text(stringResource(R.string.mexerica_voice_read_help), style = MaterialTheme.typography.bodySmall)
+}
+
+/** Who turns dictation into text: the server's dictation, or a provider the person has a working key for. */
+@Composable
+private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?) {
+    val context = LocalContext.current
+    var chosen by remember(account) { mutableStateOf(VoiceToText.chosen(context, account)) }
+    val usable = offer?.stt.orEmpty().filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
+    val lost = VoiceToText.lost(chosen, offer, VoiceOffer.keys)
+    // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
+    val options = listOf(VoiceToText.SERVER) + usable + listOfNotNull(chosen?.takeIf { lost })
+    val selected = (if (lost) chosen else VoiceToText.provider(chosen, offer, VoiceOffer.keys)) ?: VoiceToText.SERVER
+    Text(stringResource(R.string.mexerica_voice_stt_title), style = MaterialTheme.typography.titleSmall)
+    Column(Modifier.selectableGroup()) {
+        options.forEach { option ->
+            Row(
+                Modifier.fillMaxWidth().selectable(
+                    selected = selected == option,
+                    role = Role.RadioButton,
+                    onClick = { chosen = option; VoiceToText.choose(context, account, option) },
+                ).testTag("mexerica-voice-to-text-$option"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = selected == option, onClick = null)
+                Text(
+                    if (option == VoiceToText.SERVER) stringResource(R.string.mexerica_voice_stt_server) else VoiceKey.NAMES[option] ?: option,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+    }
+    if (lost) {
+        Text(
+            stringResource(R.string.mexerica_voice_stt_key_lost),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("mexerica-voice-to-text-lost"),
+        )
+    }
+    Text(stringResource(R.string.mexerica_voice_stt_help), style = MaterialTheme.typography.bodySmall)
 }
 
 /**
@@ -146,6 +197,9 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
     val drafts = remember(api) { mutableStateMapOf<String, String>() }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // The outcome of the last test of each key, shown under it, and the key being tested.
+    val tested = remember(api) { mutableStateMapOf<String, Pair<Boolean, Int>>() }
+    var testing by remember { mutableStateOf<String?>(null) }
     val refusals = mapOf(
         "voice_key_invalid" to stringResource(R.string.mexerica_voice_key_invalid),
         "voice_key_malformed" to stringResource(R.string.mexerica_voice_key_malformed),
@@ -164,6 +218,7 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
         if (busy) return
         busy = true
         error = null
+        tested.remove(provider)
         scope.launch {
             runCatching { action() }
                 .onSuccess { confirmed -> keys = keys?.let { list -> list.filter { it.provider != provider } + listOfNotNull(confirmed) } }
@@ -173,6 +228,26 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
             failed = fresh == null
             onChanged()
             busy = false
+        }
+    }
+    /** "Testing…" while the provider is asked, then whether the key works or why it could not be told. */
+    fun test(provider: String) {
+        if (busy) return
+        busy = true
+        testing = provider
+        error = null
+        tested.remove(provider)
+        scope.launch {
+            val result = runCatching { api.testKey(provider) }
+            (result.exceptionOrNull() as? CancellationException)?.let { throw it }
+            result.onSuccess { confirmed -> keys = keys?.let { list -> list.filter { it.provider != provider } + confirmed } }
+            tested[provider] = VoiceKeyTest.outcome(result)
+            val fresh = runCatching { api.keys() }.getOrNull()
+            if (fresh != null) keys = fresh
+            failed = fresh == null
+            onChanged()
+            busy = false
+            testing = null
         }
     }
     val uri = LocalUriHandler.current
@@ -197,6 +272,14 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
                 color = if (saved?.working == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
+            if (saved != null) tested[provider]?.let { (works, text) ->
+                Text(
+                    stringResource(text),
+                    color = if (works) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("mexerica-voice-key-tested-$provider"),
+                )
+            }
             OutlinedTextField(
                 value = drafts[provider].orEmpty(),
                 onValueChange = { drafts[provider] = it },
@@ -212,14 +295,24 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
                     run(provider) { api.saveKey(provider, key) }
                 }) { Text(stringResource(R.string.mexerica_voice_key_save)) }
                 if (saved != null) {
-                    TextButton(enabled = !busy, onClick = { run(provider) { api.testKey(provider) } }) { Text(stringResource(R.string.mexerica_voice_key_test)) }
+                    TextButton(enabled = !busy, onClick = { test(provider) }) {
+                        Text(stringResource(if (testing == provider) R.string.mexerica_voice_key_testing else R.string.mexerica_voice_key_test))
+                    }
                     TextButton(enabled = !busy, onClick = { run(provider) { api.removeKey(provider); null } }) { Text(stringResource(R.string.mexerica_voice_key_remove)) }
                 }
             }
             VoiceKey.KEY_PAGES[provider]?.let { page ->
-                TextButton(onClick = { uri.openUri(page) }) { Text(stringResource(R.string.mexerica_voice_key_get, name)) }
+                TextButton(onClick = { uri.openUri(page) }) { Text(stringResource(VoiceKeyTest.pageLabel(provider))) }
             }
         }
     }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+}
+
+/** Next to the dictation notice: a working voice key sends recordings to its provider instead. */
+@Composable
+fun DictationProviderNote() {
+    val offer = VoiceOffer.capabilities ?: return
+    if (offer.stt.isEmpty()) return
+    Text(stringResource(R.string.mexerica_voice_stt_dictation_note), style = MaterialTheme.typography.bodySmall)
 }

@@ -1,8 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createContext } from 'react'
 
 import { t } from '../../../i18n/index.ts'
 
 import type { AgentMemoryIngestEventItem } from '../../../api'
+import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
+import type { StickerPart } from '../../../mexerica/reactions/sticker.ts'
 import type { AgentMessageMetadata } from '../../../api/agent-types'
 
 export type TextPart = {
@@ -213,11 +216,16 @@ export type SteeringPart = {
   type: 'data-steering'
   data: { id: string; text: string; upload?: TransferUploadPart; metadata?: AgentMessageMetadata }
 }
+// Text for the model that the chat never draws (see mexerica/cloud-setup-handoff.ts).
+export type ModelContextPart = { type: 'data-model-context'; data: { text: string } }
 export type Part =
   | SteeringPart
+  | ModelContextPart
+  | StickerPart
   | TextPart
   | ReasoningPart
   | LocalFilePart
+  | CloudSetupHandoffPart
   | ImageAttachmentPart
   | TransferUploadPart
   | ToolPart

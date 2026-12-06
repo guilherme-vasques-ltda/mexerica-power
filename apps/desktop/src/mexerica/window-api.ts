@@ -17,7 +17,14 @@ import type {
   ConnectionRenameChange,
   NamedConnection,
 } from './connection-names'
-import type { DeviceAppsCapabilities } from './device-apps/contract'
+import type {
+  DeviceAppAccess,
+  DeviceAppDecision,
+  DeviceAppGrant,
+  DeviceAppId,
+  DeviceAppsCapabilities,
+  ThisMac,
+} from './device-apps/contract'
 import type { BotStorageResult } from './files/client'
 import type { BotStorageOp, StorageCapabilities, StorageQuota } from './files/contract'
 import type { QueueCapabilities } from './queue/contract'
@@ -29,6 +36,7 @@ import type {
 } from './skill-packs/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
+import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
@@ -61,11 +69,38 @@ export type MexericaWindowApi = {
   mexericaSaveVoiceKey(provider: VoiceProvider, key: string): Promise<VoiceKey>
   mexericaTestVoiceKey(provider: VoiceProvider): Promise<VoiceKey>
   mexericaRemoveVoiceKey(provider: VoiceProvider): Promise<void>
+  /** With a choice, reads in that model and voice without saving it, as the preview does. */
   mexericaSpeak(
     requestId: string,
     provider: VoiceProvider,
     text: string,
+    choice?: SpeechChoice,
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
+  mexericaSpeechVoices(): Promise<Partial<Record<VoiceProvider, SpeechVoiceOffer>>>
+  mexericaSaveSpeechVoice(provider: VoiceProvider, choice: SpeechChoice): Promise<SpeechChoice>
+  /** Refused when `account` is no longer the signed-in one: a take never goes out under another. */
+  mexericaTranscribe(
+    account: string,
+    provider: VoiceProvider,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ): Promise<{ text: string; language: string | null }>
+  /** The server's own dictation, under `account` only, with the AI sharing notice and no redirect. */
+  mexericaTranscribeOnServer(
+    account: string,
+    teamId: string,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ): Promise<{ text: string; language: string | null }>
+  /** Nuphos' own dictation request on plain HTTP, refused when `account` is no longer signed in. */
+  mexericaTranscribeAsNuphos(
+    account: string,
+    teamId: string,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ): Promise<{ text: string; language: string | null }>
+  /** `<user>@<server>` of the signed-in account, which a take is sent under. */
+  mexericaDictationAccount(): Promise<{ account: string; safe: boolean } | null>
   mexericaStopSpeaking(requestId: string): Promise<void>
   mexericaReadingStarted(): Promise<void>
   onMexericaStopReading(cb: () => void): () => void
@@ -127,4 +162,17 @@ export type MexericaWindowApi = {
   mexericaBotReactions(): Promise<BotReactionsPreference>
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>
+  mexericaDeviceAppsGrants(botId: string): Promise<DeviceAppGrant[]>
+  mexericaDeviceAppsSetGrant(input: {
+    botId: string
+    deviceId: string
+    app: DeviceAppId
+    access: DeviceAppAccess
+  }): Promise<{ app: DeviceAppId; access: DeviceAppAccess }>
+  mexericaDeviceAppsDecide(cardId: string, decision: DeviceAppDecision): Promise<{ ok: boolean }>
+  /** Null on Windows, Linux, an older macOS or before the local runtime started. */
+  mexericaDeviceAppsThisMac(): Promise<ThisMac | null>
+  /** The system prompt; `not_in_front` when the window is not the one in front. */
+  mexericaDeviceAppsRequestAccess(app: DeviceAppId): Promise<string>
+  mexericaDeviceAppsOpenSettings(app: DeviceAppId): Promise<boolean>
 }

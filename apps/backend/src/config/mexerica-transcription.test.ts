@@ -11,6 +11,8 @@ const keys = [
   'MEXERICA_TRANSCRIPTION_MAX_FILE_MB',
   'MEXERICA_TRANSCRIPTION_ALERT_HOURS',
   'MEXERICA_TRANSCRIPTION_API_URL',
+  'MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS',
+  'MEXERICA_TRANSCRIPTION_LEDGER_TOKEN',
   'NODE_ENV',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
@@ -39,6 +41,7 @@ describe('mexericaTranscriptionConfig', () => {
       maxFileBytes: 100 * 1024 * 1024,
       alertMinutes: null,
       apiUrl: 'https://api.mamutecloud.com',
+      uploadHosts: [],
     })
   })
 
@@ -58,6 +61,20 @@ describe('mexericaTranscriptionConfig', () => {
       managedKey: 'key',
       overageUsdPerHour: 1.5,
     })
+  })
+
+  test('the ledger token counts only beside the managed key, and only a long one', () => {
+    clear()
+    process.env.MEXERICA_TRANSCRIPTION = 'true'
+    process.env.MEXERICA_TRANSCRIPTION_LEDGER_TOKEN = 'x'.repeat(40)
+
+    expect(mexericaTranscriptionConfig().ledgerToken).toBeUndefined()
+    process.env.MEXERICA_TRANSCRIPTION_MANAGED_KEY = 'key'
+    expect(mexericaTranscriptionConfig().ledgerToken).toBe('x'.repeat(40))
+    process.env.MEXERICA_TRANSCRIPTION_LEDGER_TOKEN = 'short'
+    expect(() => mexericaTranscriptionConfig()).toThrow(
+      'MEXERICA_TRANSCRIPTION_LEDGER_TOKEN must be 32 to 512 characters',
+    )
   })
 
   test('a price without the managed key is never offered', () => {
@@ -106,6 +123,7 @@ describe('mexericaTranscriptionConfig', () => {
       'MEXERICA_TRANSCRIPTION_ALERT_HOURS',
       'MEXERICA_TRANSCRIPTION_MAX_FILE_MINUTES',
       'MEXERICA_TRANSCRIPTION_MAX_FILE_MB',
+      'MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS',
     ]) {
       clear()
       process.env.MEXERICA_TRANSCRIPTION = 'true'
@@ -120,6 +138,20 @@ describe('mexericaTranscriptionConfig', () => {
       }
       expect(message).toContain(key)
       expect(message).not.toContain(pasted)
+    }
+  })
+
+  test('upload hosts are exact names, lower-cased, without wildcard, port or scheme', () => {
+    clear()
+    process.env.MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS =
+      ' Uploads.Example.test , cdn.example.test,uploads.example.test'
+    expect(mexericaTranscriptionConfig().uploadHosts).toEqual([
+      'uploads.example.test',
+      'cdn.example.test',
+    ])
+    for (const bad of ['*.example.test', 'example.test:443', 'https://example.test', 'localhost']) {
+      process.env.MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS = bad
+      expect(() => mexericaTranscriptionConfig()).toThrow('MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS')
     }
   })
 })

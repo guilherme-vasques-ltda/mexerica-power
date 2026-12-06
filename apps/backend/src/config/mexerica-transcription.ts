@@ -24,6 +24,16 @@ export type MexericaTranscriptionSettings = {
   alertMinutes: number | null
   /** The provider's API; only a test double replaces it. */
   apiUrl: string
+  /**
+   * The hosts the provider's signed upload links may point to. Empty means no media is ever sent:
+   * the server checks each link against this list before the bridge may PUT anything.
+   */
+  uploadHosts: string[]
+  /**
+   * The token the commercial server reads the ledger of managed minutes with, only beside the
+   * managed key. Without it, the ledger is never served.
+   */
+  ledgerToken?: string
 }
 
 function price(key: string, raw: string | undefined): number | null {
@@ -58,6 +68,23 @@ function apiUrl(raw: string | undefined, test: boolean): string {
   }
 
   return url.origin
+}
+
+const HOST =
+  /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/
+
+/** Exact host names, comma separated; the error names the setting, never the value typed. */
+function hosts(key: string, raw: string | undefined): string[] {
+  const list = (raw ?? '')
+    .split(',')
+    .map((host) => host.trim().toLowerCase())
+    .filter(Boolean)
+
+  if (list.length > 10 || list.some((host) => !HOST.test(host))) {
+    throw new TypeError(`${key} must be up to 10 host names, comma separated`)
+  }
+
+  return [...new Set(list)]
 }
 
 /** A whole number of minutes or hours; the error names the setting, never the value typed. */
@@ -120,5 +147,22 @@ export function mexericaTranscriptionConfig(): MexericaTranscriptionSettings {
       optional('MEXERICA_TRANSCRIPTION_API_URL')?.trim(),
       optional('NODE_ENV') === 'test',
     ),
+    uploadHosts: hosts(
+      'MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS',
+      optional('MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS'),
+    ),
+    ...(managedKey ? ledgerToken(optional('MEXERICA_TRANSCRIPTION_LEDGER_TOKEN')) : {}),
   }
+}
+
+/** A long random secret; the error names the setting, never the value typed. */
+function ledgerToken(raw: string | undefined): { ledgerToken?: string } {
+  const token = raw?.trim()
+
+  if (!token) return {}
+  if (token.length < 32 || token.length > 512) {
+    throw new TypeError('MEXERICA_TRANSCRIPTION_LEDGER_TOKEN must be 32 to 512 characters')
+  }
+
+  return { ledgerToken: token }
 }

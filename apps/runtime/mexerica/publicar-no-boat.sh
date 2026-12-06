@@ -12,6 +12,8 @@ umask 077
 
 IMAGE=${MEXERICA_RUNTIME_IMAGE:-ghcr.io/guilherme-vasques-ltda/mexerica-runtime}
 ALL_VARIANTS='claude-code codex grok antigravity opencode hermes dsh'
+# Published only when --variantes names it: the runtime of bots woken by WhatsApp.
+EXTRA_VARIANTS='claude-code-whatsapp'
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(git -C "$HERE" rev-parse --show-toplevel)
 
@@ -40,7 +42,7 @@ done
 
 [[ "$IMAGE" =~ ^ghcr\.io/[a-z0-9-]+/[a-z0-9._-]+$ ]] || fail "imagem inválida: $IMAGE"
 for variant in $variants; do
-  [[ " $ALL_VARIANTS " == *" $variant "* ]] || fail "variante desconhecida: $variant"
+  [[ " $ALL_VARIANTS $EXTRA_VARIANTS " == *" $variant "* ]] || fail "variante desconhecida: $variant"
 done
 [[ "$platforms" =~ ^linux/(amd64|arm64)(,linux/(amd64|arm64))?$ ]] || fail "plataformas inválidas: $platforms"
 [[ "$size" =~ ^(default|large|xlarge)$ ]] || fail "tamanho inválido: $size"

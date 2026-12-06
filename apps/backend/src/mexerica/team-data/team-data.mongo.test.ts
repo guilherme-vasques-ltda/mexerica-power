@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { strFromU8, unzipSync } from 'fflate'
 import { Hono } from 'hono'
-import { ObjectId } from 'mongodb'
+import { Collection, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
@@ -521,6 +521,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
         attempts: 1,
         nextAttemptAt: new Date(now + 400 * DAY),
       } as never)
+    // Its own bucket goes on this failing pass: the receipt's note must outlive the retry.
+    await named('mexerica_storage_connections').insertOne({
+      _id: `${failing.teamId}-c`,
+      teamId: failing.teamId,
+      userId: failing.owner,
+    })
     for (const team of [failing, next]) await deleteTeam(team.teamId, team.owner)
     const due = new Date(now + TEAM_RETENTION_MS + DAY)
 
@@ -541,7 +547,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       .collection('mexerica_composio_connection_pending')
       .deleteOne({ _id: `state-${failing.teamId}` } as never)
     await eraseDueMexericaData(new Date(due.getTime() + 2 * DAY), entries)
-    expect(await receipt(`team:${failing.teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    expect(await receipt(`team:${failing.teamId}`)).toMatchObject({
+      erasedAt: expect.any(Date),
+      notes: ['own_buckets_kept_by_owner'],
+    })
+    expect(await receipt(`team:${next.teamId}`)).not.toHaveProperty('notes')
   })
 
   test('an account that goes during a run gets one more full pass before it is final', async () => {
@@ -1023,9 +1033,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       { _id: `${teamId}-c`, teamId, userId: other.owner },
       { _id: `${other.teamId}-c`, teamId: other.teamId, userId: other.owner },
     ])
+    await named('mexerica_storage_connection_heads').insertMany([
+      { _id: `${teamId}:${other.owner}`, teamId, userId: other.owner, connectionId: `${teamId}-c` },
+      {
+        _id: `${other.teamId}:${other.owner}`,
+        teamId: other.teamId,
+        userId: other.owner,
+        connectionId: `${other.teamId}-c`,
+      },
+    ])
     await named('mexerica_transcription_usage').insertMany([
       { _id: `${owner}:2026-12`, userId: owner },
       { _id: `${other.owner}:2026-12`, userId: other.owner },
+    ])
+    for (const botId of [bot, otherBot]) {
+      await named('mexerica_whatsapp_pace').insertOne({ _id: botId, v: 1, recent: [], chats: {} })
+      await named('mexerica_whatsapp_wakes').insertOne({ _id: botId, nextWakeAt: null })
+    }
+    await named('mexerica_storage_deletions').insertMany([
+      { _id: `${teamId}-d`, spaceId: `${teamId}-s`, fileIds: [`${teamId}-f`] },
+      { _id: `${other.teamId}-d`, spaceId: `${other.teamId}-s`, fileIds: [], reason: 'r' },
+      {
+        _id: `${other.teamId}-d2`,
+        spaceId: `${other.teamId}-s2`,
+        fileIds: [],
+        reason: 'r',
+        payerUserId: other.owner,
+      },
+      {
+        _id: `${other.teamId}-d3`,
+        spaceId: `${other.teamId}-gone`,
+        fileIds: [],
+        reason: 'r',
+        payerUserId: owner,
+      },
+    ])
+    for (const app of ['cards', 'grants'])
+      await named(`mexerica_device_app_${app}`).insertMany([
+        { _id: `${teamId}-${app}`, teamId, userId: owner },
+        { _id: `${other.teamId}-${app}`, teamId: other.teamId, userId: other.owner },
+      ])
+    await named('mexerica_device_app_human_turns').insertMany([
+      { _id: `${owner}/s`, userId: owner },
+      { _id: `${other.owner}/s`, userId: other.owner },
     ])
 
     expect(await deleteTeam(teamId, owner)).toBe('deleted')
@@ -1036,6 +1086,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_whatsapp_messages', { botId: bot })).toBe(1)
     expect(await count('mexerica_storage_spaces', { teamId })).toBe(1)
     expect(await count('mexerica_storage_connections', { teamId })).toBe(1)
+    expect(await count('mexerica_storage_connection_heads', { teamId })).toBe(1)
     expect(await count('mexerica_chat_setting_proposals', { teamId })).toBe(0)
     // A pack round begun before the deletion writes nothing for the deleted team.
     await defaultWatchDeps.write({
@@ -1057,15 +1108,50 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       { retired: true, generation: 2 },
     )
     await named('mexerica_storage_files').deleteOne({ _id: `${teamId}-f` })
-    expect((await eraseDueMexericaData(new Date(due.getTime() + 30 * DAY), entries)).failed).toBe(0)
-    expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    // The bucket's row may go before the next pass (a retired one is cleaned up): the note stays.
+    await named('mexerica_storage_connection_heads').deleteOne({ _id: `${teamId}:${other.owner}` })
+    await named('mexerica_storage_connections').deleteOne({ _id: `${teamId}-c` })
+    // The bots' pace and wake records were still there: one more pass must find none.
+    expect((await eraseDueMexericaData(new Date(due.getTime() + 30 * DAY), entries)).failed).toBe(1)
+    expect(await receipt(`team:${teamId}`)).not.toMatchObject({ erasedAt: expect.anything() })
+    expect((await eraseDueMexericaData(new Date(due.getTime() + 31 * DAY), entries)).failed).toBe(0)
+    // The team kept files in a bucket of its own: what is left there stays with its owner.
+    expect(await receipt(`team:${teamId}`)).toMatchObject({
+      erasedAt: expect.any(Date),
+      notes: ['own_buckets_kept_by_owner'],
+    })
     for (const name of ['inboxes', 'contacts', 'messages']) {
       expect(await count(`mexerica_whatsapp_${name}`, { botId: bot })).toBe(0)
       expect(await count(`mexerica_whatsapp_${name}`, { botId: otherBot })).toBe(1)
     }
+    for (const name of ['pace', 'wakes']) {
+      expect(await count(`mexerica_whatsapp_${name}`, { _id: bot })).toBe(0)
+      expect(await count(`mexerica_whatsapp_${name}`, { _id: otherBot })).toBe(1)
+    }
+    expect(await count('mexerica_storage_deletions', { spaceId: `${teamId}-s` })).toBe(0)
+    expect(await count('mexerica_storage_deletions', { spaceId: `${other.teamId}-s` })).toBe(1)
+    expect(await count('mexerica_storage_deletions', { reason: 'r' })).toBe(3)
+    // A first use that ran past the receipt leaves a space and a bot's request: the next pass takes
+    // the request before the space that finds it.
+    await named('mexerica_storage_spaces').insertOne({ _id: `${teamId}-late-s`, teamId })
+    await named('mexerica_storage_deletions').insertOne({
+      _id: `${teamId}-late-d`,
+      spaceId: `${teamId}-late-s`,
+      reason: 'tarde',
+    })
+    await eraseDueMexericaData(new Date(due.getTime() + 32 * DAY), entries)
+    expect(await count('mexerica_storage_spaces', { _id: `${teamId}-late-s` })).toBe(0)
+    expect(await count('mexerica_storage_deletions', { _id: `${teamId}-late-d` })).toBe(0)
+    for (const app of ['cards', 'grants']) {
+      expect(await count(`mexerica_device_app_${app}`, { teamId })).toBe(0)
+      expect(await count(`mexerica_device_app_${app}`, { teamId: other.teamId })).toBe(1)
+    }
     expect(await count('mexerica_storage_spaces', { teamId })).toBe(0)
     expect(await count('mexerica_storage_connections', { teamId })).toBe(0)
     expect(await count('mexerica_storage_connections', { userId: other.owner })).toBe(1)
+    expect(await count('mexerica_storage_connection_heads', { teamId })).toBe(0)
+    expect(await count('mexerica_storage_connection_heads', { userId: other.owner })).toBe(1)
+    expect(await count('mexerica_storage_connection_heads', { teamId: other.teamId })).toBe(1)
     expect(await count('mexerica_skill_pack_installs', { _id: { $regex: `^${ours}` } })).toBe(0)
     expect(await count('mexerica_skill_pack_updates', { teamId })).toBe(0)
 
@@ -1091,6 +1177,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       teamId: other.teamId,
       userId: owner,
     })
+    await named('mexerica_storage_connection_heads').insertOne({
+      _id: `${other.teamId}:${owner}`,
+      teamId: other.teamId,
+      userId: owner,
+      connectionId: `${owner}-c`,
+    })
+    await named('mexerica_storage_usage').insertMany([
+      { _id: owner, bytes: 5, reserved: 0 },
+      { _id: other.owner, bytes: 7, reserved: 0 },
+    ])
     const rows: [string, { _id: string } & Record<string, unknown>][] = [
       ['files', { _id: `${other.teamId}-f`, teamId: other.teamId, createdBy: { userId: owner } }],
       [
@@ -1102,6 +1198,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
           location: { provider: 's3', connectionId: `${owner}-c` },
         },
       ],
+      [
+        'connection_heads',
+        {
+          _id: `${other.teamId}:${other.owner}-x`,
+          teamId: other.teamId,
+          userId: other.owner,
+          connectionId: `${owner}-c`,
+        },
+      ],
     ]
 
     for (const [at, [name, row]] of rows.entries()) {
@@ -1109,11 +1214,53 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + (1 + at * 9) * DAY), entries)
       expect(await receipt(`account:${owner}`)).not.toMatchObject({ erasedAt: expect.anything() })
       expect(await count('mexerica_storage_connections', { userId: owner })).toBe(1)
+      expect(await count('mexerica_storage_connection_heads', { userId: owner })).toBe(1)
+      // Still counted for the person: a space they pay for would write it back.
+      expect(await count('mexerica_storage_usage', { _id: owner })).toBe(1)
       await named(`mexerica_storage_${name}`).deleteOne({ _id: row._id })
     }
+    // A bot's reason in a space on the person's bucket is blanked; another space's stays.
+    expect(
+      await count('mexerica_storage_deletions', { _id: `${other.teamId}-d`, reason: '' }),
+    ).toBe(1)
+    expect(
+      await count('mexerica_storage_deletions', { _id: `${other.teamId}-d2`, reason: 'r' }),
+    ).toBe(1)
+    expect(
+      await count('mexerica_storage_deletions', { _id: `${other.teamId}-d3`, reason: '' }),
+    ).toBe(1)
+    expect(await count('mexerica_storage_deletions', { payerUserId: owner })).toBe(0)
+    expect(await count('mexerica_storage_deletions', { payerUserId: other.owner })).toBe(1)
     await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + 30 * DAY), entries)
     expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
     expect(await count('mexerica_storage_connections', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_connection_heads', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_usage', { _id: owner })).toBe(0)
+    expect(await count('mexerica_storage_usage', { _id: other.owner })).toBe(1)
+    // A storage write already running when the receipt was given leaves rows; the next pass takes them.
+    await named('mexerica_storage_connections').insertOne({
+      _id: `${owner}-late`,
+      teamId: other.teamId,
+      userId: owner,
+    })
+    await named('mexerica_storage_connection_heads').insertOne({
+      _id: `${other.teamId}:${owner}`,
+      teamId: other.teamId,
+      userId: owner,
+      connectionId: `${owner}-late`,
+    })
+    await named('mexerica_storage_spaces').insertOne({
+      _id: `${owner}-late-s`,
+      teamId: other.teamId,
+      payerUserId: owner,
+    })
+    await named('mexerica_storage_usage').insertOne({ _id: owner, bytes: 0, reserved: 3 })
+    await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + 31 * DAY), entries)
+    expect(await count('mexerica_storage_connections', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_connection_heads', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_spaces', { payerUserId: owner })).toBe(0)
+    expect(await count('mexerica_storage_usage', { _id: owner })).toBe(0)
+    expect(await count('mexerica_storage_connections', { userId: other.owner })).toBe(1)
     // A pack round begun before writes neither the person's notice nor their id in a shared one.
     const late = {
       packId: 'late',
@@ -1164,6 +1311,175 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       await named('mexerica_chat_setting_proposals').findOne({ _id: `${other.teamId}-p` }),
     ).not.toHaveProperty('decidedBy')
     expect(await count('mexerica_transcription_usage', { userId: owner })).toBe(0)
+    expect(await count('mexerica_device_app_human_turns', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_connection_heads', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_connection_heads', { userId: other.owner })).toBe(1)
+    expect(await count('mexerica_device_app_human_turns', { userId: other.owner })).toBe(1)
+    expect(await count('mexerica_device_app_grants', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_transcription_usage', { userId: other.owner })).toBe(1)
+  }, 30_000)
+
+  test('a receipt from before an entry joined the registry gets that eraser once, and no one else is touched', async () => {
+    const team = new ObjectId().toHexString()
+    const other = new ObjectId().toHexString()
+    const user = new ObjectId().toHexString()
+    const now = new Date()
+    const teamWide = entries.filter((entry) => entry.eraseTeam).map((entry) => entry.collection)
+
+    await named('mexerica_data_erasures').insertMany([
+      { _id: `team:${team}`, erasedAt: now },
+      { _id: `team:${other}`, erasedAt: now, covered: teamWide },
+      { _id: `account:${user}`, erasedAt: now, covered: ['mexerica_transcription_keys'] },
+    ])
+    await named('mexerica_device_app_cards').insertMany([
+      { _id: `${team}-old`, teamId: team, userId: user },
+      { _id: `${other}-old`, teamId: other, userId: 'someone' },
+    ])
+    await named('mexerica_device_app_human_turns').insertOne({ _id: `${user}/old`, userId: user })
+
+    expect((await eraseDueMexericaData(now, entries)).failed).toBe(0)
+    expect(await count('mexerica_device_app_cards', { teamId: team })).toBe(0)
+    expect(await count('mexerica_device_app_cards', { teamId: other })).toBe(1)
+    expect(await count('mexerica_device_app_human_turns', { userId: user })).toBe(0)
+    expect(
+      (await named('mexerica_data_erasures').findOne({ _id: `team:${team}` }))?.covered,
+    ).toEqual(expect.arrayContaining(teamWide))
+    // Once covered, a receipt is not swept again by this pass.
+    await named('mexerica_device_app_cards').insertOne({ _id: `${team}-new`, teamId: team })
+    expect((await eraseDueMexericaData(now, entries)).failed).toBe(0)
+    expect(await count('mexerica_device_app_cards', { teamId: team })).toBe(1)
+  })
+
+  test("a team bot's reply or wake holds the receipt until a pass finds none; another's never does", async () => {
+    const { owner, teamId } = await ownedTeam()
+    const mine = `bot${new ObjectId().toHexString()}`
+    const foreign = `bot${new ObjectId().toHexString()}`
+    const live = `bot${new ObjectId().toHexString()}`
+    const pace = (botId: string, by: string) => ({ _id: botId, v: 1, by, recent: [], chats: {} })
+
+    await db()
+      .collection('agent_conversations')
+      .insertOne({ sessionId: mine, teamId, userId: owner })
+    await named('mexerica_whatsapp_numbers').insertMany([
+      { _id: mine, retired: true, generation: 1 },
+      { _id: foreign, retired: true, generation: 1 },
+      { _id: live, teamId: 'elsewhere', ownerId: 'someone', state: 'connected', generation: 0 },
+    ])
+    await named('mexerica_whatsapp_pace').insertMany([pace(mine, 'late'), pace(live, 'kept')])
+    await named('mexerica_whatsapp_wakes').insertOne({ _id: mine, nextWakeAt: null, lease: null })
+    expect(await deleteTeam(teamId, owner)).toBe('deleted')
+    const due = new Date(Date.now() + TEAM_RETENTION_MS + DAY)
+
+    expect((await eraseDueMexericaData(due, entries)).failed).toBeGreaterThan(0)
+    expect(await receipt(`team:${teamId}`)).not.toMatchObject({ erasedAt: expect.anything() })
+    expect(await count('mexerica_whatsapp_pace', { _id: mine })).toBe(0)
+    expect(await count('mexerica_whatsapp_wakes', { _id: mine })).toBe(0)
+
+    // Another bot's leftover goes with the sweep, but does not hold this team's receipt.
+    await named('mexerica_whatsapp_pace').insertOne(pace(foreign, 'other'))
+    expect((await eraseDueMexericaData(new Date(due.getTime() + 30 * DAY), entries)).failed).toBe(0)
+    expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    expect(await count('mexerica_whatsapp_pace', { _id: foreign })).toBe(0)
+    // One left after the receipt by a writer that stopped goes on the next pass.
+    await named('mexerica_whatsapp_pace').insertOne(pace(mine, 'later'))
+    await eraseDueMexericaData(new Date(due.getTime() + 31 * DAY), entries)
+    expect(await count('mexerica_whatsapp_pace', { _id: mine })).toBe(0)
+    expect(await count('mexerica_whatsapp_pace', { _id: live })).toBe(1)
+  })
+
+  test("a person's reason and the fields that find it go in one write", async () => {
+    const user = new ObjectId().toHexString()
+    const eraseAccount = entries.find(
+      (entry) => entry.collection === 'mexerica_storage_deletions',
+    )?.eraseAccount
+    const write = Object.getOwnPropertyDescriptor(Collection.prototype, 'updateMany')?.value as (
+      ...args: never[]
+    ) => unknown
+    let writes = 0
+
+    await named('mexerica_storage_deletions').insertMany([
+      { _id: `${user}-d`, spaceId: 'gone', reason: 'r', payerUserId: user, connectionId: 'c' },
+      { _id: `${user}-o`, spaceId: 'gone', reason: 'r', payerUserId: 'someone' },
+    ])
+    Collection.prototype.updateMany = function (this: Collection, ...args: never[]) {
+      if (this.collectionName === 'mexerica_storage_deletions') writes++
+
+      return write.apply(this, args)
+    } as never
+    try {
+      await eraseAccount?.(user)
+    } finally {
+      Collection.prototype.updateMany = write as never
+    }
+    expect(writes).toBe(1)
+    expect(await named('mexerica_storage_deletions').findOne({ _id: `${user}-d` })).toEqual({
+      _id: `${user}-d`,
+      spaceId: 'gone',
+      reason: '',
+      connectionId: 'c',
+    })
+    expect(await named('mexerica_storage_deletions').findOne({ _id: `${user}-o` })).toMatchObject({
+      reason: 'r',
+      payerUserId: 'someone',
+    })
+  })
+
+  test('the sweep never deletes a wake schedule written while it looked', async () => {
+    const botId = `bot${new ObjectId().toHexString()}`
+    const read = Object.getOwnPropertyDescriptor(Collection.prototype, 'findOne')?.value as (
+      ...args: never[]
+    ) => Promise<unknown>
+
+    await named('mexerica_whatsapp_numbers').insertOne({ _id: botId, retired: true, generation: 1 })
+    await named('mexerica_whatsapp_wakes').insertOne({
+      _id: botId,
+      nextWakeAt: null,
+      lease: null,
+      updatedAt: new Date(0),
+    })
+    Collection.prototype.findOne = async function (this: Collection, ...args: never[]) {
+      const found = await read.apply(this, args)
+
+      if (
+        this.collectionName === 'mexerica_whatsapp_numbers' &&
+        (args[0] as { _id?: unknown } | undefined)?._id === botId
+      )
+        await named('mexerica_whatsapp_wakes').updateOne(
+          { _id: botId },
+          { $set: { nextWakeAt: new Date(), updatedAt: new Date() } },
+        )
+
+      return found
+    } as never
+    try {
+      await eraseDueMexericaData(new Date(), entries)
+    } finally {
+      Collection.prototype.findOne = read as never
+    }
+    expect(await count('mexerica_whatsapp_wakes', { _id: botId })).toBe(1)
+    await eraseDueMexericaData(new Date(), entries)
+    expect(await count('mexerica_whatsapp_wakes', { _id: botId })).toBe(0)
+  })
+
+  test('a failing look at old receipts still lets the sweeps run', async () => {
+    const botId = `bot${new ObjectId().toHexString()}`
+    const find = Object.getOwnPropertyDescriptor(Collection.prototype, 'find')?.value as (
+      ...args: never[]
+    ) => unknown
+
+    await named('mexerica_whatsapp_numbers').insertOne({ _id: botId, retired: true, generation: 1 })
+    await named('mexerica_whatsapp_pace').insertOne({ _id: botId, v: 1, by: 'late', recent: [] })
+    Collection.prototype.find = function (this: Collection, ...args: never[]) {
+      if (this.collectionName === 'mexerica_data_erasures' && 'covered' in (args[0] ?? {}))
+        throw new Error('receipts unreadable')
+
+      return find.apply(this, args)
+    } as never
+    const { failed } = await eraseDueMexericaData(new Date(), entries).finally(() => {
+      Collection.prototype.find = find as never
+    })
+
+    expect(failed).toBe(2)
+    expect(await count('mexerica_whatsapp_pace', { _id: botId })).toBe(0)
   })
 })

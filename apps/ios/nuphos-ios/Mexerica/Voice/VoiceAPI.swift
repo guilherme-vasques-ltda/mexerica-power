@@ -14,6 +14,10 @@ enum VoiceAPI {
             case "voice_insecure_server": String(localized: "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.")
             case "voice_provider_limited": String(localized: "The provider is limiting requests. Wait a few minutes and try again.")
             case "voice_speech_limited": String(localized: "The voice provider is busy. Try again later.")
+            case "voice_transcription_limited": String(localized: "Too many voice-to-text requests. Try again later.")
+            case "voice_audio_invalid": String(localized: "This recording format is not supported.")
+            case "recording_too_large": String(localized: "The recording is too long to transcribe.")
+            case "voice_provider_refused": String(localized: "This key cannot turn voice into text at its provider. Pick another in Account > Voice.")
             default: String(localized: "Could not reach the voice provider. Try again.")
             }
         }
@@ -24,7 +28,7 @@ enum VoiceAPI {
         let (data, status) = try await send("GET", "mexerica-voice/capabilities", token: token)
         if status == 404 || status == 403 { return nil }
         guard (200..<300).contains(status) else { throw NuphosAPI.Failure.http(status, message: nil) }
-        return VoiceCapabilities.parse(data)?.forOrigin(NuphosAPI.baseURL(for: token))
+        return try VoiceCapabilities.read(data)?.forOrigin(NuphosAPI.baseURL(for: token))
     }
 
     static func keys(token: String) async throws -> [VoiceKey] {
@@ -55,15 +59,43 @@ enum VoiceAPI {
         _ = try await checked("DELETE", "mexerica-voice/keys/\(provider)", token: token, expect: 204)
     }
 
+    /// The models and voices each provider offers to read aloud, and the one the person picked.
+    static func speechVoices(token: String) async throws -> [String: SpeechVoiceOffer] {
+        guard let offers = SpeechVoices.parse(try await checked("GET", "mexerica-voice/speech/voices", token: token, expect: 200)) else {
+            throw NuphosAPI.Failure.invalidResponse
+        }
+        return offers
+    }
+
+    static func saveSpeechVoice(_ choice: SpeechChoice, provider: String, token: String) async throws -> SpeechChoice {
+        let body = try JSONSerialization.data(withJSONObject: choice.json)
+        let answer = try await checked("PUT", "mexerica-voice/speech/voices/\(provider)", token: token, body: body, expect: 200)
+        guard let chosen = SpeechVoices.parseChoice(answer) else { throw NuphosAPI.Failure.invalidResponse }
+        return chosen
+    }
+
     /// The audio of `text` in the provider's voice, made with the person's own key. Kept in memory only.
-    static func speech(text: String, provider: String, token: String) async throws -> Data {
-        let body = try JSONSerialization.data(withJSONObject: ["provider": provider, "text": text])
+    /// With a `choice`, reads in that model and voice without saving it, as the preview does.
+    static func speech(text: String, provider: String, token: String, choice: SpeechChoice? = nil) async throws -> Data {
+        var fields: [String: Any] = ["provider": provider, "text": text]
+        if let choice { fields.merge(choice.json) { _, new in new } }
+        let body = try JSONSerialization.data(withJSONObject: fields)
         return try await checked("POST", "mexerica-voice/speech", token: token, body: body, timeout: 90, audio: true)
     }
 
+    /// Dictation through the provider the person picked, with their key. The recording is sent once and never kept.
+    static func transcribe(_ audio: Data, provider: String, prompt: String, token: String) async throws -> String {
+        let boundary = "mexerica-\(UUID().uuidString)"
+        let body = VoiceToTextChoice.form(boundary: boundary, provider: provider, prompt: prompt, audio: audio)
+        let answer = try await checked("POST", "mexerica-voice/transcription", token: token, body: body, timeout: 90,
+                                       contentType: "multipart/form-data; boundary=\(boundary)")
+        guard let text = VoiceToTextChoice.transcript(answer) else { throw NuphosAPI.Failure.invalidResponse }
+        return text
+    }
+
     private static func checked(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
-                                expect: Int? = nil, audio: Bool = false) async throws -> Data {
-        let (data, status) = try await send(method, path, token: token, body: body, timeout: timeout, audio: audio)
+                                expect: Int? = nil, audio: Bool = false, contentType: String = "application/json") async throws -> Data {
+        let (data, status) = try await send(method, path, token: token, body: body, timeout: timeout, audio: audio, contentType: contentType)
         guard (200..<300).contains(status) else {
             let error = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? [String: Any]
             throw Refused(code: error?["code"] as? String, status: status)
@@ -74,7 +106,7 @@ enum VoiceAPI {
     }
 
     static func send(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
-                     audio: Bool = false) async throws -> (Data, Int) {
+                     audio: Bool = false, contentType: String = "application/json") async throws -> (Data, Int) {
         let origin = NuphosAPI.baseURL(for: token)
         if body != nil, !VoiceCapabilities.originIsSafe(origin) { throw Refused(code: "voice_insecure_server") }
         var request = URLRequest(url: origin.appending(path: path))
@@ -88,7 +120,7 @@ enum VoiceAPI {
             request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
         }
         if let body {
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
             request.httpBody = body
         }
         let (bytes, response) = try await URLSession.shared.bytes(for: request, delegate: NoRedirect.shared)

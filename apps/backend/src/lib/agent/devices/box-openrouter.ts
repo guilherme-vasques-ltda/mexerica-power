@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A new account's free Box comes with OpenCode ready to chat: on a deployment with an
 // OpenRouter management key, the Box gets an OpenRouter key of its own, capped at GIFT_USD,
 // and its OpenCode uses it with a DeepSeek model by default. The key lives as long as the
@@ -55,7 +56,7 @@ export async function giftOpenRouterKey(
 }
 
 /** Revokes a gifted key. Never throws: a key OpenRouter keeps is logged with its hash. */
-export async function revokeOpenRouterKey(hash: string): Promise<void> {
+export async function revokeOpenRouterKey(hash: string): Promise<boolean> {
   try {
     const management = managementKey()
 
@@ -69,8 +70,12 @@ export async function revokeOpenRouterKey(hash: string): Promise<void> {
     // Already gone is revoked.
     if (!response.ok && response.status !== 404)
       throw new Error(`OpenRouter refused the revoke with ${String(response.status)}`)
+
+    return true
   } catch (error) {
     logError('agent.box.openrouter_revoke_failed', error, { openrouter_key_hash: hash })
+
+    return false
   }
 }
 

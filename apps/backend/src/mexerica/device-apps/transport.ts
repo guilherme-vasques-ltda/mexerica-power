@@ -1,7 +1,8 @@
 // How one call reaches a device and its single answer comes back (protocol v1, see the plan's
-// protocolo.md). The Mac answers through its tunnel and the iPhone through its own route, each
-// in the change that brings it; until then a call answers `unsupported`.
-import type { DeviceAppId } from './types'
+// protocolo.md). The Mac answers through its tunnel, in the change that brings it; until then it
+// answers `unsupported`. The iPhone answers through pending calls (iphone-transport.ts).
+import type { LiveTurn } from './live-turn'
+import type { DeviceAppId, DeviceAppPlatform } from './types'
 
 export type DeviceAppCall = {
   id: string
@@ -27,10 +28,23 @@ export type DeviceAppErrorCode =
 export type DeviceAppResult =
   { ok: true; data: unknown } | { ok: false; error: { code: DeviceAppErrorCode; message: string } }
 
+export type DeviceAppTarget = {
+  userId: string
+  teamId: string
+  deviceId: string
+  platform: DeviceAppPlatform
+  /** The person's turn the call is sent from. */
+  turn: LiveTurn
+}
+
+/** Whether the turn, the person's team and the grant still hold; asked again while waiting. */
+export type DeviceAppStillValid = () => Promise<boolean>
+
 export type DeviceAppsTransport = {
   call: (
-    target: { userId: string; deviceId: string },
+    target: DeviceAppTarget,
     call: DeviceAppCall,
+    still?: DeviceAppStillValid,
   ) => Promise<DeviceAppResult>
 }
 
@@ -40,6 +54,16 @@ export const unavailableTransport: DeviceAppsTransport = {
       ok: false,
       error: { code: 'unsupported', message: 'This device does not answer device apps yet.' },
     }),
+}
+
+/** Each call goes the way its device's platform answers; a platform without one is unsupported. */
+export function platformTransport(
+  by: Partial<Record<DeviceAppPlatform, DeviceAppsTransport>>,
+): DeviceAppsTransport {
+  return {
+    call: (target, call, still) =>
+      (by[target.platform] ?? unavailableTransport).call(target, call, still),
+  }
 }
 
 const CODES: readonly DeviceAppErrorCode[] = [

@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import type { AdminVars } from '@/routes/admin/auth'
 
 import { listDeletionRequests, updateDeletionRequest } from '@/lib/identity/account-deletion'
+import { registerTranscriptionAdminRoutes } from '@/mexerica/transcription/admin-routes'
 import { registerAdminAgentRoutes } from '@/routes/admin/agent'
 import { requireAdmin } from '@/routes/admin/auth'
 import { registerAdminDirectoryRoutes } from '@/routes/admin/directory'
@@ -40,3 +41,4 @@ registerAdminDirectoryRoutes(adminRoutes)
 registerAdminFinopsRoutes(adminRoutes)
 registerAdminOverviewRoutes(adminRoutes)
 registerAdminTelemetryRoutes(adminRoutes)
+registerTranscriptionAdminRoutes(adminRoutes)

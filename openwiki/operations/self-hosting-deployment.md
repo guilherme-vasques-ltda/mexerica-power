@@ -24,12 +24,12 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 
 A self-hosted Nuphos is one team per deployment, built from these services:
 
-| Service | Purpose |
-| --- | --- |
-| **MongoDB** | single-node replica set (`rs0`) — a replica set is required because the backend uses transactions |
-| **S3-compatible storage** | file transfer, attachments, skills; RustFS in the provided stacks |
-| **Backend** | the released image `ghcr.io/nuphos/backend:<version>` (or built from `apps/backend/Dockerfile`), **one replica** |
-| **Runtime** | at least one agent runtime, e.g. `ghcr.io/nuphos/runtime:<version>-claude-code` |
+| Service                   | Purpose                                                                                                          |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **MongoDB**               | single-node replica set (`rs0`) — a replica set is required because the backend uses transactions                |
+| **S3-compatible storage** | file transfer, attachments, skills; RustFS in the provided stacks                                                |
+| **Backend**               | the released image `ghcr.io/nuphos/backend:<version>` (or built from `apps/backend/Dockerfile`), **one replica** |
+| **Runtime**               | at least one agent runtime, e.g. `ghcr.io/nuphos/runtime:<version>-claude-code`                                  |
 
 There is no Redis in the self-hosted stacks, so the backend runs in
 single-replica in-memory mode: cross-replica coordination (see

@@ -84,7 +84,7 @@ clients. In order it:
    (`claimAgentRunForSession` in `lib/agent/run-admission.ts`). Newer runtimes
    report their own execution state (schema version 2) and own admission; a
    message for a busy session is queued for the live turn.
-6. Stores a brand-new conversation *before* accepting the run, because clients
+6. Stores a brand-new conversation _before_ accepting the run, because clients
    treat the run's first frame as proof the chat exists.
 7. Creates the run, launches the turn in the background and returns its SSE
    stream.

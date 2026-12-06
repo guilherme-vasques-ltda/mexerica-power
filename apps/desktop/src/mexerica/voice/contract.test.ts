@@ -19,6 +19,7 @@ import {
   VoiceAnswerTooLarge,
   voiceOriginIsSafe,
 } from './contract.ts'
+import { parseTranscript } from './transcript.ts'
 
 const offer = {
   version: 1,
@@ -27,11 +28,26 @@ const offer = {
   realtime: [],
   tts: [],
   stt: [],
+  speechVoices: [],
   limits: { maxCallSeconds: 1800, silenceSeconds: 60 },
 }
 
 test('reads the version 1 offer of a server with voice on', () => {
   assert.deepEqual(parseVoiceCapabilities({ voice: offer }), offer)
+})
+
+test('the read-aloud voice choice is offered only where the server says, never on an older one', () => {
+  const { speechVoices: _, ...older } = offer
+
+  assert.deepEqual(parseVoiceCapabilities({ voice: older })?.speechVoices, [])
+  assert.deepEqual(
+    parseVoiceCapabilities({ voice: { ...offer, speechVoices: ['xai', 'elevenlabs'] } })
+      ?.speechVoices,
+    ['xai'],
+  )
+  assert.throws(() =>
+    capabilitiesFromResponse(200, JSON.stringify({ voice: { ...offer, speechVoices: 'xai' } })),
+  )
 })
 
 test('a server with voice off or without voice leaves it hidden', () => {
@@ -73,7 +89,33 @@ test('an old server or a refused sign-in leaves voice hidden, whatever the body'
   assert.equal(capabilitiesFromResponse(404, ''), null)
   assert.equal(capabilitiesFromResponse(403, '{"error":{"code":"session_required"}}'), null)
   assert.equal(capabilitiesFromResponse(200, '{}'), null)
-  assert.equal(capabilitiesFromResponse(200, 'not json'), null)
+  assert.throws(
+    () => capabilitiesFromResponse(200, '{"voice":{"version":1,"stt":["google"]}}'),
+    /Unreadable/,
+  )
+  assert.throws(() => capabilitiesFromResponse(200, '{"error":{"code":"x"}}'), /Unreadable/)
+  const limits = '"limits":{"maxCallSeconds":1800,"silenceSeconds":60}'
+
+  assert.throws(
+    () => capabilitiesFromResponse(200, `{"voice":{"version":1,"stt":"google",${limits}}}`),
+    /Unreadable/,
+  )
+  assert.throws(
+    () => capabilitiesFromResponse(200, `{"voice":{"version":1,"stt":["google",7],${limits}}}`),
+    /Unreadable/,
+  )
+  assert.deepEqual(
+    capabilitiesFromResponse(200, `{"voice":{"version":1,"stt":[],${limits}}}`)?.stt,
+    [],
+  )
+  assert.deepEqual(
+    capabilitiesFromResponse(200, `{"voice":{"version":1,"stt":["google","next"],${limits}}}`)?.stt,
+    ['google'],
+  )
+  assert.throws(() => capabilitiesFromResponse(200, 'not json'), /Unreadable/)
+  assert.throws(() => capabilitiesFromResponse(200, '<html>Sign in</html>'), /Unreadable/)
+  assert.throws(() => capabilitiesFromResponse(200, '{"voice":{"vers'), /Unreadable/)
+  assert.throws(() => capabilitiesFromResponse(200, ''), /Unreadable/)
   assert.deepEqual(capabilitiesFromResponse(200, JSON.stringify({ voice: offer })), offer)
   assert.throws(() => capabilitiesFromResponse(502, '<html>Bad Gateway</html>'), /HTTP 502/)
 })
@@ -122,7 +164,14 @@ test('voice keys and text go only to an HTTPS server or to this computer', () =>
 
 test('on a plain HTTP server the offer only says why voice is off, with nothing to use', () => {
   const full = parseVoiceCapabilities({
-    voice: { ...offer, call: ['speech'], keys: ['openai'], tts: ['openai'], stt: ['openai'] },
+    voice: {
+      ...offer,
+      call: ['speech'],
+      keys: ['openai'],
+      tts: ['openai'],
+      stt: ['openai'],
+      speechVoices: ['openai'],
+    },
   })
 
   assert.deepEqual(offerForOrigin('https://api.example.test', full), full)
@@ -230,4 +279,15 @@ test('seeing and removing saved keys carry no AI sharing notice; every other voi
     ['DELETE', '/mexerica-voice/keys/openai/extra'],
   ])
     assert.equal(isVoiceKeyOwnerRequest(method, path), false, `${method} ${path}`)
+})
+
+test('a transcript is only the server’s text and language', () => {
+  assert.deepEqual(parseTranscript({ text: 'Olá', language: 'pt' }), {
+    text: 'Olá',
+    language: 'pt',
+  })
+  assert.deepEqual(parseTranscript({ text: '', language: '' }), { text: '', language: null })
+  assert.equal(parseTranscript({ language: 'pt' }), null)
+  assert.equal(parseTranscript('<html>'), null)
+  assert.equal(parseTranscript(null), null)
 })

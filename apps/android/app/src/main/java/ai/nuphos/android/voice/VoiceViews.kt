@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.voice
 
 import androidx.compose.foundation.Canvas
@@ -77,5 +78,6 @@ fun VoiceSettingsSection(services: VoiceServices) {
             .onFailure { error = saveFailed }
     }) { Text(stringResource(R.string.shell_voice_reset_prompt)) }
     Text(stringResource(R.string.shell_voice_prompt_help))
+    ai.nuphos.android.mexerica.voice.DictationProviderNote()
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }

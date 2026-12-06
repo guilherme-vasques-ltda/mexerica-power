@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">音声をテキストに</string>
+    <string name="mexerica_voice_stt_server">標準の音声入力</string>
+    <string name="mexerica_voice_stt_help">メッセージ欄のマイクで使われます。プロバイダーの料金はあなたのキーに請求され、録音はこのサーバー経由で届きます。サーバーには何も保存されません。</string>
+    <string name="mexerica_voice_stt_needs_key">マイクを使うには、アカウント &gt; 音声 で音声キーを追加してください。</string>
+    <string name="mexerica_voice_stt_key_broken">音声キーが使えなくなりました。アカウント &gt; 音声 で確認してください。</string>
+    <string name="mexerica_voice_stt_key_lost">選んだ音声キーが使えません。アカウント &gt; 音声 で変更してください。</string>
+    <string name="mexerica_voice_stt_limited">音声をテキストにする要求が多すぎます。しばらくしてからもう一度お試しください。</string>
+    <string name="mexerica_voice_stt_audio_invalid">この録音形式には対応していません。</string>
+    <string name="mexerica_voice_stt_too_large">録音が長すぎて文字起こしできません。</string>
+    <string name="mexerica_voice_stt_refused">このキーはプロバイダーで音声をテキストにできません。アカウント &gt; 音声 で別のキーを選んでください。</string>
+    <string name="mexerica_voice_stt_dictation_note">音声入力が アカウント &gt; 音声 の音声キーを使うときは、録音はこのサーバー経由でそのキーのプロバイダーに送られます。サーバーには何も保存されません。</string>
+</resources>

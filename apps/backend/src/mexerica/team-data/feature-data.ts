@@ -4,7 +4,9 @@ import { db } from '@/lib/db'
 import { sweepSkillNotices } from '../live-teams'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
-import { escape, sameTeam } from './sign-in-erasure'
+import { ORIGIN_TEAM_DATA } from './origin/registry-data'
+import { escape, sameTeam, sweepErasedAccountRows } from './sign-in-erasure'
+import { eraseAccountStorage, eraseTeamStorage, sweepErasedStorage } from './storage-data'
 
 import type { TeamDataEntry } from './registry'
 
@@ -15,50 +17,17 @@ const collection = (name: string) =>
 const teamScope = (teamId: string) => new RegExp(`^teams/${escape(teamId)}[/|]`, 'i')
 const personScope = (userId: string) => new RegExp(`^teams/[^/|]+/users/${escape(userId)}[/|]`)
 
-const storage = (name: 'files' | 'spaces' | 'connections') => collection(`mexerica_storage_${name}`)
-const STORAGE_FIRST = 'Bot storage removes these bytes, or hands them over, first'
-
-/**
- * A stored file goes with its bytes, which only bot storage can remove from where they are; until
- * it does, the team's erasure stays pending and nothing of its storage goes, not even the bucket
- * secret the bytes need. The spaces and the team's buckets go once no file is left.
- */
-async function eraseTeamStorage(teamId: string) {
-  if (await storage('files').findOne({ teamId: sameTeam(teamId) }, { projection: { _id: 1 } })) {
-    throw new Error(`A team's stored files are left. ${STORAGE_FIRST}`)
-  }
-  await storage('spaces').deleteMany({ teamId: sameTeam(teamId) })
-  await storage('connections').deleteMany({ teamId: sameTeam(teamId) })
-}
-
-/**
- * A person's buckets go once nothing of theirs is left in a team's storage: no space they pay for,
- * no file that names them as its author, and no space or file that needs one of their buckets.
- */
-async function eraseAccountStorage(userId: string) {
-  const buckets = (
-    await storage('connections')
-      .find({ userId }, { projection: { _id: 1 } })
-      .toArray()
-  ).map((row) => row._id)
-  const left =
-    (await storage('spaces').findOne(
-      { $or: [{ payerUserId: userId }, { 'location.connectionId': { $in: buckets } }] },
-      { projection: { _id: 1 } },
-    )) ??
-    (await storage('files').findOne(
-      { $or: [{ 'createdBy.userId': userId }, { 'location.connectionId': { $in: buckets } }] },
-      { projection: { _id: 1 } },
-    ))
-
-  if (left) throw new Error(`A team's storage still holds this person's data. ${STORAGE_FIRST}`)
-  await storage('connections').deleteMany({ userId })
-}
-
 const PERSONAL = 'A personal record of use, not of the team'
+/** A file that ends as its account is erased, or a limit set later, can write after the receipt. */
+const sweepErasedMinutes = sweepErasedAccountRows([
+  ['mexerica_transcription_usage', 'userId'],
+  ['mexerica_transcription_ledger', 'userId'],
+  ['mexerica_transcription_quotas', '_id'],
+])
 const PUBLIC_PACK = 'It holds only a public pack id and what its source repository showed'
 
 export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
+  ...ORIGIN_TEAM_DATA,
   {
     collection: 'mexerica_transcription_keys',
     holds: "Each person's sealed transcription keys",
@@ -72,6 +41,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: PERSONAL,
     eraseAccount: (userId) => collection('mexerica_transcription_usage').deleteMany({ userId }),
+    sweep: sweepErasedMinutes,
   },
   {
     collection: 'mexerica_transcription_quotas',
@@ -80,6 +50,33 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     why: PERSONAL,
     eraseAccount: (userId) =>
       collection('mexerica_transcription_quotas').deleteOne({ _id: userId }),
+    sweep: sweepErasedMinutes,
+  },
+  {
+    collection: 'mexerica_transcription_ledger',
+    holds: 'Managed transcription minutes each person used past the free ones, per month',
+    exported: false,
+    why: PERSONAL,
+    eraseAccount: (userId) => collection('mexerica_transcription_ledger').deleteMany({ userId }),
+    sweep: sweepErasedMinutes,
+  },
+  {
+    collection: 'mexerica_transcription_alerts',
+    holds: 'When the operator was last warned about managed transcription minutes',
+    exported: false,
+    why: 'A record of this server, not of a team',
+    keptBecause: 'It holds only one date',
+  },
+  {
+    collection: 'mexerica_transcription_jobs',
+    holds: 'Audio and video waiting to be transcribed, with the chat sealed',
+    exported: false,
+    why: 'A short-lived work queue, not data of the team',
+    eraseTeam: (teamId) =>
+      collection('mexerica_transcription_jobs').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) =>
+      collection('mexerica_transcription_jobs').deleteMany({ ownerId: userId }),
+    expiresWithin: '2 hours',
   },
   {
     collection: 'mexerica_storage_files',
@@ -96,6 +93,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     why: 'Files are not part of the team ZIP',
     eraseTeam: eraseTeamStorage,
     eraseAccount: eraseAccountStorage,
+    sweep: sweepErasedStorage,
   },
   {
     collection: 'mexerica_storage_connections',
@@ -104,13 +102,53 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     why: 'A bucket secret is a credential',
     eraseTeam: eraseTeamStorage,
     eraseAccount: eraseAccountStorage,
+    sweep: sweepErasedStorage,
+  },
+  {
+    collection: 'mexerica_storage_connection_heads',
+    holds: "Which of a person's or team's buckets new files go to",
+    exported: false,
+    why: 'A bucket secret is a credential',
+    eraseTeam: eraseTeamStorage,
+    eraseAccount: eraseAccountStorage,
+    sweep: sweepErasedStorage,
+  },
+  {
+    collection: 'mexerica_storage_alerts',
+    holds: 'When the operator was last warned about storage use',
+    exported: false,
+    why: 'A record of this server, not of a team',
+    keptBecause: 'It holds only one date',
+  },
+  {
+    collection: 'mexerica_storage_deletions',
+    holds: "A bot's requests to delete files for good, with the bot's reason",
+    exported: false,
+    why: 'A short-lived request',
+    // One already confirmed still has its files, which hold the team's erasure.
+    eraseTeam: eraseTeamStorage,
+    eraseAccount: eraseAccountStorage,
+    expiresWithin: '1 day',
+  },
+  {
+    collection: 'mexerica_storage_transfer_sweeps',
+    holds: 'Which file transfer batches were already copied into a bot space',
+    exported: false,
+    why: 'A record of this server, not of a team',
+    keptBecause: 'It holds only a batch id and dates',
+    expiresWithin: '2 days',
   },
   {
     collection: 'mexerica_storage_usage',
     holds: 'Bytes each person pays for',
     exported: false,
     why: PERSONAL,
-    eraseAccount: (userId) => collection('mexerica_storage_usage').deleteOne({ _id: userId }),
+    // A space or file still on the person's count would write it back, so those go first.
+    eraseAccount: async (userId) => {
+      await eraseAccountStorage(userId)
+      await collection('mexerica_storage_usage').deleteOne({ _id: userId })
+    },
+    sweep: sweepErasedStorage,
   },
   {
     collection: 'mexerica_storage_quotas',

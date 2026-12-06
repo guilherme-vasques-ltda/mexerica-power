@@ -12,8 +12,8 @@ import {
   deleteTeamComposioConnections,
 } from '../composio-connection-flow'
 import { composioConnections } from '../composio-connections'
-import { deleteAllVoiceKeys } from '../voice/key-store'
 
+import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import {
   eraseDepartureMarks,
@@ -27,6 +27,7 @@ import {
   sweepErasedAccounts,
   teamPrefix,
 } from './sign-in-erasure'
+import { VOICE_TEAM_DATA } from './voice-data'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
 
 import type { Exclusion } from '@/lib/team-migration/report'
@@ -233,28 +234,6 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     expiresWithin: '2 days',
   },
   {
-    collection: 'mexerica_voice_keys',
-    holds: "Each person's sealed voice keys",
-    exported: false,
-    why: 'A key is a secret, and it belongs to the person, not the team',
-    reconnect: () =>
-      Promise.resolve([
-        {
-          category: 'mexerica:voice-keys',
-          reason: 'Voice keys are personal secrets and stay with each account on the source server',
-          nextAction: 'On another server, each member adds their voice keys again in Settings',
-        },
-      ]),
-    eraseAccount: deleteAllVoiceKeys,
-  },
-  {
-    collection: 'mexerica_voice_counters',
-    holds: 'Per-person voice usage counters',
-    exported: false,
-    why: 'Rate limit state',
-    expiresWithin: 'two of its counting windows',
-  },
-  {
     collection: 'mexerica_reaction_preferences',
     holds: "Each person's choice for the bot's reactions and emoji",
     exported: false,
@@ -278,8 +257,10 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     why: 'A setting of this server, not of a team',
     keptBecause: "It holds only a service name and the server's own setup id",
   },
+  ...VOICE_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,
   ...FEATURE_TEAM_DATA,
+  ...DEVICE_APPS_TEAM_DATA,
   {
     collection: 'mexerica_data_erasures',
     holds: 'Which deleted team or account already had this data erased, and when',
