@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -72,6 +72,29 @@ test(
       file: '/bin/bash',
       args: ['-c', 'curl -fsSL https://antigravity.google/cli/install.sh | bash'],
     })
+  },
+)
+
+test(
+  'Requests that arrive during an install of the same CLI share it',
+  { skip: process.platform === 'win32' },
+  async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'install-once-'))
+
+    try {
+      const runs = path.join(dir, 'runs')
+      const installer = path.join(dir, 'installer.sh')
+
+      writeFileSync(installer, `#!/bin/sh\necho "$1" >> '${runs}'\nsleep 0.3\n`)
+      const env = { PATH: process.env.PATH ?? '', NUPHOS_E2E_AGENT_INSTALLER: installer }
+
+      await Promise.all([installAgentCli('pi', env), installAgentCli('pi', env)])
+      assert.equal(readFileSync(runs, 'utf8'), 'pi\n')
+      await installAgentCli('pi', env)
+      assert.equal(readFileSync(runs, 'utf8'), 'pi\npi\n')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   },
 )
 
