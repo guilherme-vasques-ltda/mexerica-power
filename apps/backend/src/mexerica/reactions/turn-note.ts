@@ -16,7 +16,7 @@ const SNIPPET = 80
 const MAX_NOTE = 2000
 
 export const EMOJI_ON_NOTE =
-  'Emoji reactions are on for this person. You may use a few emoji in your replies where they fit, and react to their messages with message_react when a reaction says it all.'
+  'Emoji reactions are on for this person. You may use a few emoji in your replies where they fit, and react to their messages with message_react when a reaction says it all. After a light reply, or when they ask, you may send your own sticker with send_sticker, at most one per turn.'
 export const EMOJI_OFF_NOTE =
   "This person turned off the bot's reactions and emoji: write your replies without emoji and do not react to messages."
 
