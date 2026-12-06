@@ -398,6 +398,12 @@ Additional inherited files modified to disable direct Google OAuth by default:
 - apps/backend/src/lib/personal-credentials/google.ts
 - apps/backend/src/lib/personal-credentials/handout.test.ts
 - apps/backend/src/lib/personal-credentials/handout.ts
+
+Additional inherited files modified to give webhook headers their own key and
+keep them with the address they were saved for:
+
+- apps/backend/src/lib/byos/secrets.ts
+- apps/backend/src/routes/team-webhooks.ts
 - apps/backend/src/routes/google-oauth-client.test.ts
 - apps/backend/src/routes/google-oauth-client.ts
 - apps/desktop/electron/atlas/personal-credentials.ts

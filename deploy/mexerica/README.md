@@ -116,7 +116,7 @@ cd ~/mexerica-power/deploy/compose
 cp ../mexerica/docker-compose.override.yml .
 ```
 
-Acrescente ao `.env` as linhas de [`env.exemplo`](env.exemplo), com os seus valores. Num servidor novo, gere `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` com `openssl rand -base64 32` e `REDIS_PASSWORD` com `openssl rand -hex 32`. Gere também `LINODE_BYOK_ENCRYPTION_KEY` com `openssl rand -hex 32` e guarde-a: sem ela, salvar um webhook de saída com cabeçalho falha com erro 503, e trocá-la depois deixa ilegíveis os cabeçalhos e os segredos já gravados (veja o comentário em [`env.exemplo`](env.exemplo)). Em `NUPHOS_PUBLIC_BACKEND_URL`, ponha o endereço público que o túnel vai servir, por exemplo `https://api.example.com`; sem ele, o `docker compose` para com erro. Em `NUPHOS_EMAIL_FROM`, use um remetente de um domínio seu verificado no Resend, por exemplo `Mexerica <no-reply@example.com>`. Sem o Resend, o código de login sai só pelo `nuphos-admin sign-in-code` (veja [producao.md](producao.md#antes-do-dia)).
+Acrescente ao `.env` as linhas de [`env.exemplo`](env.exemplo), com os seus valores. Num servidor novo, gere `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` com `openssl rand -base64 32` e `REDIS_PASSWORD` com `openssl rand -hex 32`. Para webhooks de saída com cabeçalho, gere também `MEXERICA_WEBHOOK_ENCRYPTION_KEY` (veja [Chave dos cabeçalhos de webhook](#chave-dos-cabeçalhos-de-webhook)). Em `NUPHOS_PUBLIC_BACKEND_URL`, ponha o endereço público que o túnel vai servir, por exemplo `https://api.example.com`; sem ele, o `docker compose` para com erro. Em `NUPHOS_EMAIL_FROM`, use um remetente de um domínio seu verificado no Resend, por exemplo `Mexerica <no-reply@example.com>`. Sem o Resend, o código de login sai só pelo `nuphos-admin sign-in-code` (veja [producao.md](producao.md#antes-do-dia)).
 
 ### Acesso à imagem do runtime
 
@@ -203,6 +203,16 @@ Servidor que ainda usa `ghcr.io/nuphos/runtime`: a troca passa para a imagem mon
 6. Opcional: em repositório público, o backend já lê as releases `runtime-vX.Y.Z` anonimamente; se quiser aumentar o limite de taxa da API do GitHub ou apontar `MEXERICA_RELEASES_REPOSITORY` para um fork privado, crie um token fine-grained com **Contents: read-only** nesse repositório, ponha em `MEXERICA_RELEASES_TOKEN` no `.env` e rode `docker compose up -d backend`.
 
 Para voltar, devolva o `RUNTIME_TAG` antigo ao `.env`, ponha no override uma linha `image: ghcr.io/nuphos/runtime:${RUNTIME_TAG}` no serviço `runtime` e repita o passo 4. Cada versão nova do runtime é a mesma troca: mude o `RUNTIME_TAG`, faça o `podman pull` e o passo 4.
+
+## Chave dos cabeçalhos de webhook
+
+`MEXERICA_WEBHOOK_ENCRYPTION_KEY` cifra só os valores dos cabeçalhos dos webhooks de saída (Ajustes › Webhooks). Nenhum outro recurso a usa. Sem ela, salvar ou testar um webhook com cabeçalho dá erro 503; um webhook sem cabeçalho funciona sem ela.
+
+- **Gerar** (uma vez, no servidor): `openssl rand -hex 32`. Tem de ter 32 bytes: 64 caracteres hexadecimais ou base64 de 32 bytes; outro tamanho dá erro 503. Ponha no `.env`, na linha `MEXERICA_WEBHOOK_ENCRYPTION_KEY=`, e recrie o backend (`docker compose up -d backend`).
+- **Cópia de segurança:** guarde o valor no cofre de senhas, fora do servidor. O backup da pilha já leva o `.env` (veja [backup](backup/README.md)), então a restauração traz a chave junto; o pacote do backup é cifrado e deve ser tratado como segredo.
+- **Restaurar:** ao restaurar em outra máquina, o `.env` do backup devolve a mesma chave. Se restaurar só o banco, ponha a mesma chave no `.env` novo antes de subir o backend.
+- **Se for trocada ou perdida:** os cabeçalhos já salvos não abrem mais. As entregas desses webhooks falham (e o botão de teste também) até alguém editar o webhook e digitar os cabeçalhos de novo; nada mais é afetado. Para trocar de propósito, ponha a nova chave em `MEXERICA_WEBHOOK_ENCRYPTION_KEY` e a antiga em `MEXERICA_WEBHOOK_ENCRYPTION_KEY_PREVIOUS` (não passada pela receita por padrão: acrescente-a ao override), e rode o script de reencriptação do backend, ou digite os cabeçalhos de novo.
+- **Mudou a URL do webhook:** os cabeçalhos salvos são descartados e é preciso digitá-los de novo na edição.
 
 ## Funções ligáveis
 

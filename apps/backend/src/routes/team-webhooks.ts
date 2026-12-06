@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { encryptWebhookSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
+import { urlChanged } from '@/mexerica/webhook-secrets'
 import { blockedUrlReason } from '@/lib/net/safe-outbound'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
@@ -134,8 +136,9 @@ teamWebhooksRoutes.post('/', zv('json', createSchema), async (c) => {
 teamWebhooksRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
   const { headers, ...rest } = c.req.valid('json')
   const hook = await findHook(c.get('teamId'), c.req.param('id'))
-  const stored = new Map(hook.headers.map((h) => [h.name.toLowerCase(), h.value]))
-  const nextHeaders = headers?.map((h) => {
+  const moved = urlChanged(hook.url, rest.url)
+  const stored = new Map(moved ? [] : hook.headers.map((h) => [h.name.toLowerCase(), h.value]))
+  const nextHeaders = (moved ? (headers ?? []) : headers)?.map((h) => {
     const value =
       h.value === undefined ? stored.get(h.name.toLowerCase()) : encryptWebhookSecret(h.value)
 
