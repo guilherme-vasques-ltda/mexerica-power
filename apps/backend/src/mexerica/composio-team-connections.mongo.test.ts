@@ -382,6 +382,21 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     expect(JSON.stringify(await res.json())).toContain('composio_team_connections_disabled')
   })
 
+  test('with names off no member can offer a connection to the team', async () => {
+    flags.mexericaConnectionNames = false
+    try {
+      const res = await teamApp(member, 'EDITOR').request(
+        '/c/team/requests',
+        json({ id: new ObjectId().toHexString() }),
+      )
+
+      expect(res.status).toBe(404)
+      expect(JSON.stringify(await res.json())).toContain('composio_share_requests_disabled')
+    } finally {
+      flags.mexericaConnectionNames = true
+    }
+  })
+
   test('whoever is being deleted reads and changes no request to share a connection', async () => {
     const requests = db().collection('account_deletion_requests')
 

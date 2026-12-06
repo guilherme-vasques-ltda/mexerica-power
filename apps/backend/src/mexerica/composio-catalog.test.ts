@@ -455,9 +455,13 @@ test('team connections are advertised only with their switch and connections, so
   }
 })
 
-test('share requests are advertised only with team connections, so an older server keeps apps off them', async () => {
+test('share requests are advertised only with team connections and names, so an older server keeps apps off them', async () => {
   const original = config.agent.publicBackendUrl
-  const flags = { mexericaComposioCatalog: true, composio: { apiKey: 'fixture-configured' } }
+  const flags = {
+    mexericaComposioCatalog: true,
+    mexericaConnectionNames: true,
+    composio: { apiKey: 'fixture-configured' },
+  }
   const shares = async (extra: object) =>
     (
       (await (
@@ -469,6 +473,9 @@ test('share requests are advertised only with team connections, so an older serv
     config.agent.publicBackendUrl = 'https://api.example.test'
     expect(await shares({ mexericaComposioTeam: true })).toBe(1)
     expect(await shares({ mexericaComposioTeam: false })).toBeUndefined()
+    expect(
+      await shares({ mexericaComposioTeam: true, mexericaConnectionNames: false }),
+    ).toBeUndefined()
     config.agent.publicBackendUrl = 'http://api.example.test'
     expect(await shares({ mexericaComposioTeam: true })).toBeUndefined()
   } finally {

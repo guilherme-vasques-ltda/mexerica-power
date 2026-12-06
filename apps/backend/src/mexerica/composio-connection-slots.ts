@@ -102,18 +102,21 @@ export async function teamAtLimit(teamId: string, session: ClientSession) {
   )
 }
 
-/** Whether one more connection fits: a team's own cap for a team attempt, else the member's. */
-async function atLimit(slot: PendingConnection, session: ClientSession) {
-  const teamId = normalizeId(slot.teamId)
-  const userId = normalizeId(slot.userId)
-
-  return slot.space === 'team'
-    ? await teamAtLimit(teamId, session)
-    : (await composioConnections().countDocuments(
-        { teamId, userId, ...countedCatalogRows() },
-        { session },
-      )) >= MAX_CONNECTIONS_PER_MEMBER
+/** Whether the member already has all the connections of their own that one may have. */
+export async function memberAtLimit(teamId: string, userId: string, session: ClientSession) {
+  return (
+    (await composioConnections().countDocuments(
+      { teamId: normalizeId(teamId), userId: normalizeId(userId), ...countedCatalogRows() },
+      { session },
+    )) >= MAX_CONNECTIONS_PER_MEMBER
+  )
 }
+
+/** Whether one more connection fits: a team's own cap for a team attempt, else the member's. */
+const atLimit = (slot: PendingConnection, session: ClientSession) =>
+  slot.space === 'team'
+    ? teamAtLimit(slot.teamId, session)
+    : memberAtLimit(slot.teamId, slot.userId, session)
 
 /**
  * Runs body in a transaction that holds the user's row, so the counts it reads and the

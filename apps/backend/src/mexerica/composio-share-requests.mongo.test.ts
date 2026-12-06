@@ -8,7 +8,11 @@ import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 
 import { createComposioConnectionStore } from './composio-connection-flow'
-import { MAX_CONNECTIONS_PER_TEAM, composioConnections } from './composio-connections'
+import {
+  MAX_CONNECTIONS_PER_MEMBER,
+  MAX_CONNECTIONS_PER_TEAM,
+  composioConnections,
+} from './composio-connections'
 import { composioNameSource, removeNamed } from './composio-name-source'
 import { composioShareAdapter } from './composio-share-requests'
 import { composioTeamNameSource, teamRowUsable } from './composio-team-connections'
@@ -668,6 +672,43 @@ describe.skipIf(!mongoEnabled)('a member offering their own connection to the te
         [`${other}-bot`, 'none'],
       ].sort(([a = ''], [b = '']) => a.localeCompare(b)),
     )
+  })
+
+  test("taking it back never passes its owner's own limit", async () => {
+    const id = await personal()
+
+    await ask(id)
+    const [{ preview }] = await listed()
+
+    expect((await approve(id, { revision: preview.revision })).status).toBe(200)
+    const now = new Date()
+
+    await composioConnections().insertMany(
+      Array.from({ length: MAX_CONNECTIONS_PER_MEMBER }, (_, at) => ({
+        _id: new ObjectId(),
+        teamId: team,
+        userId: member,
+        space: 'personal' as const,
+        toolkit: 'linear',
+        serviceName: 'Linear',
+        composioUserId: `${team}:${member}`,
+        composioAccountId: `ca_own${String(at)}`,
+        authConfigId: 'ac_linear',
+        identity: null,
+        status: 'active' as const,
+        createdAt: now,
+        updatedAt: now,
+      })),
+    )
+    const full = await appFor(member).request(`/r/${id}/unshare`, json({}))
+
+    expect(full.status).toBe(409)
+    expect(await codeOf(full)).toBe('composio_connection_limit')
+    expect(await composioConnections().findOne({ _id: new ObjectId(id) })).toEqual(
+      expect.objectContaining({ space: 'team', authorizedBy: member }),
+    )
+    await composioConnections().deleteOne({ teamId: team, userId: member, toolkit: 'linear' })
+    expect((await appFor(member).request(`/r/${id}/unshare`, json({}))).status).toBe(204)
   })
 
   test('refusing drops the request and nothing else; only the administrator or the owner may', async () => {

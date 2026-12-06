@@ -5,7 +5,7 @@ import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 
 import { pluginsBrandText } from './brand'
-import { teamAtLimit, withOwnerAndTeam } from './composio-connection-slots'
+import { memberAtLimit, teamAtLimit, withOwnerAndTeam } from './composio-connection-slots'
 import { COMPOSIO_NAME_PREFIX, PERSONAL_ROWS, composioConnections } from './composio-connections'
 import { inMembership, normalizeId, pairMembership } from './composio-departure-marks'
 import { composioTeamNameSource, leavingAmong } from './composio-team-connections'
@@ -34,6 +34,8 @@ const shareableOf = (row: ComposioConnection, ownerId: string): Shareable => {
     view: { toolkit: row.toolkit, serviceName: pluginsBrandText(row.serviceName) },
   }
 }
+
+const tooMany = () => new AppError(409, 'composio_connection_limit', 'Too many catalog connections')
 
 const rowOf = (teamId: string, id: string) =>
   ObjectId.isValid(id) ? { _id: new ObjectId(id), teamId: normalizeId(teamId) } : null
@@ -75,9 +77,7 @@ export function composioShareAdapter(ownBot: OwnBot = liveBotOf): ShareAdapter {
     async share(teamId, shareable, actor, session) {
       const team = normalizeId(teamId)
 
-      if (await teamAtLimit(team, session)) {
-        throw new AppError(409, 'composio_connection_limit', 'Too many catalog connections')
-      }
+      if (await teamAtLimit(team, session)) throw tooMany()
       const owner = normalizeId(shareable.ownerId)
       const membership = await pairMembership(team, owner, session)
       const own = { _id: new ObjectId(shareable.id), teamId: team, userId: owner, ...PERSONAL_ROWS }
@@ -132,7 +132,10 @@ export function composioShareAdapter(ownBot: OwnBot = liveBotOf): ShareAdapter {
     },
     async unshare(teamId, shareable, actor, session) {
       const team = normalizeId(teamId)
+      const owner = normalizeId(shareable.ownerId)
 
+      // Back with its owner it counts as theirs, under the same cap as one they connect now.
+      if (await memberAtLimit(team, owner, session)) throw tooMany()
       // Only its owner's bots keep what they were given; every other bot's choice is closed.
       await closeConnectionPoliciesExcept(
         catalogConnectionKey(shareable.id),
@@ -140,7 +143,6 @@ export function composioShareAdapter(ownBot: OwnBot = liveBotOf): ShareAdapter {
         actor,
         session,
       )
-      const owner = normalizeId(shareable.ownerId)
       const back = await composioConnections().updateOne(
         {
           _id: new ObjectId(shareable.id),

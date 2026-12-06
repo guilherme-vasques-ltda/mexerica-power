@@ -624,6 +624,10 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
       204,
     )
     expect((await list(names)).find(({ id }) => id === current.id)?.number).toBe(current.number)
+    // The automatic "Service N" form stays the service's, in any case.
+    expect((await request(names, bob, { id: current.id, name: 'mcp 9', revision: 2 })).status).toBe(
+      409,
+    )
     const legacy = (await (await request(mcp)).json()) as { mcpServers: { name: string }[] }
 
     expect(legacy.mcpServers.map(({ name }: { name: string }) => name)).toEqual(['two', 'three'])

@@ -7,7 +7,7 @@ import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth/core'
 
 import { normalizeId } from './composio-departure-marks'
-import { nameKey, normalizeName } from './connection-names'
+import { nameTaken, normalizeName } from './connection-names'
 
 import type { ShareAdapter, Shareable } from './connection-share-adapter'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -49,26 +49,16 @@ const unavailable = () =>
 const consumed = ({ _id, offer }: ShareRequest, session: ClientSession) =>
   shareRequests().deleteOne({ _id, offer }, { session })
 
-const nameTaken = (team: NameState | null, name: string, serviceLabel: string) => {
-  const key = nameKey(name)
-  const prefix = `${nameKey(serviceLabel)} `
-
-  return (
-    (key.startsWith(prefix) && /^\d+$/u.test(key.slice(prefix.length))) ||
-    (team?.entries ?? []).some((entry) => entry.name !== null && nameKey(entry.name) === key)
-  )
-}
-
 /**
- * The name and number it will have in the team: its own name when it has one, else the team's
- * next free number. `revision` adds the team space's and the owner's, which only grow, so a
- * rename in either changes it; approving must still match it.
+ * The name and number it will have in the team: the name chosen, else its own when it has one,
+ * else the team's next free number. `revision` adds the team space's and the owner's, which only
+ * grow, so a rename in either changes it; approving must still match it.
  */
-async function preview(shareable: Shareable, session?: ClientSession) {
+async function preview(shareable: Shareable, session?: ClientSession, chosen?: string | null) {
   const team = await names().findOne({ _id: shareable.teamScope }, { session })
   const personal = await names().findOne({ _id: shareable.personalScope }, { session })
   const own = personal?.entries.find((entry) => entry.id === shareable.id)
-  const name = own?.name ?? null
+  const name = chosen ?? own?.name ?? null
   const number = team?.nextNumber ?? 1
 
   return {
@@ -78,7 +68,7 @@ async function preview(shareable: Shareable, session?: ClientSession) {
     name,
     number,
     displayName: name ?? `${shareable.serviceLabel} ${String(number)}`,
-    nameAvailable: name === null || !nameTaken(team, name, shareable.serviceLabel),
+    nameAvailable: name === null || !nameTaken(name, shareable.serviceLabel, team?.entries ?? []),
     revision: (team?.revision ?? 0) + (personal?.revision ?? 0),
   }
 }
@@ -185,11 +175,11 @@ export function createShareRequestRoutes(adapter: ShareAdapter) {
       }
       // One cancelled, or cancelled and made again, while this waited for the locks fails it.
       if ((await consumed(request, session)).deletedCount !== 1) throw notFound()
-      const seen = await preview(shareable, session)
-      const name = chosen ?? seen.name
+      const seen = await preview(shareable, session, chosen)
+      const { name } = seen
 
       if (seen.revision !== body.revision) throw changed()
-      if (name !== null && nameTaken(seen.team, name, shareable.serviceLabel)) throw unavailable()
+      if (!seen.nameAvailable) throw unavailable()
       await adapter.share(teamId, shareable, c.get('userId'), session)
       const entry: NameEntry = {
         id: shareable.id,

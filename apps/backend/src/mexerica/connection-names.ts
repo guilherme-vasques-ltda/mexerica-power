@@ -56,7 +56,16 @@ export function normalizeName(name: string) {
   return normalized
 }
 
-export const nameKey = (value: string) => value.toLowerCase().normalize('NFC')
+const nameKey = (value: string) => value.toLowerCase().normalize('NFC')
+
+/** Whether a name reads as the service's automatic "Service N" or another connection has it. */
+export function nameTaken(name: string, serviceLabel: string, others: { name: string | null }[]) {
+  const key = nameKey(name)
+  const prefix = `${nameKey(serviceLabel)} `
+  const automatic = key.startsWith(prefix) && /^\d+$/u.test(key.slice(prefix.length))
+
+  return automatic || others.some((other) => other.name !== null && nameKey(other.name) === key)
+}
 
 function renameEntry(
   entries: Map<string, Entry>,
@@ -76,19 +85,10 @@ function renameEntry(
   const name = rename.name === null ? null : normalizeName(rename.name)
 
   if (entry.name === name) return
-  if (name) {
-    const key = nameKey(name)
-    const prefix = `${nameKey(serviceLabel)} `
-    const reserved = key.startsWith(prefix) && /^\d+$/u.test(key.slice(prefix.length))
+  const others = [...entries.values()].filter((other) => other !== entry)
 
-    if (
-      reserved ||
-      [...entries.values()].some(
-        (other) => other !== entry && other.name !== null && nameKey(other.name) === key,
-      )
-    ) {
-      throw new AppError(409, 'connection_name_unavailable', 'This name is not available')
-    }
+  if (name && nameTaken(name, serviceLabel, others)) {
+    throw new AppError(409, 'connection_name_unavailable', 'This name is not available')
   }
   entry.name = name
   entry.revision++

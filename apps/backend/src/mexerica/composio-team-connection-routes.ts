@@ -81,6 +81,9 @@ async function refuseLeaving(userId: string, session?: ClientSession) {
   }
 }
 
+const sharesOff = () =>
+  new AppError(404, 'composio_share_requests_disabled', 'Share requests are not available')
+
 /**
  * Team connections (MEP-96), under the member routes, which already require a signed-in
  * session. Only an administrator connects, lists members and removes one; a member lists
@@ -136,9 +139,10 @@ export function createTeamConnectionRoutes(deps: {
       await next()
     }),
   )
-  // A member's own connection offered to the team (MEP-96, plan 8.3). Whoever is being deleted
-  // reads and changes no request, as on the team's own list.
+  // A member's own connection offered to the team (MEP-96, plan 8.3). It shows and moves names,
+  // so it needs them on. Whoever is being deleted reads and changes no request, as on the list.
   app.use('/requests/*', async (c, next) => {
+    if (!flags.mexericaConnectionNames) throw sharesOff()
     await refuseLeaving(c.get('userId'))
     await next()
   })

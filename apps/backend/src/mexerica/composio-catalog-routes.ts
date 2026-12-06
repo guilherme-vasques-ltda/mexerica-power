@@ -35,6 +35,7 @@ export function createComposioCatalogRoutes(
     mexericaComposioBraveQuery?: boolean
     mexericaComposioGenericKeys?: boolean
     mexericaComposioTeam?: boolean
+    mexericaConnectionNames?: boolean
     mexericaChatConnect?: boolean
     mexericaComposioPersonalKeyConfigs?: PersonalKeyConfigs
     mexericaMcpContext7Query?: boolean
@@ -85,7 +86,10 @@ export function createComposioCatalogRoutes(
               : {}),
             ...(connections && chatConnectAvailable(flags) ? { chatConnect: 3 } : {}),
             ...(connections && teamConnectionsOn(flags)
-              ? { composioTeamConnections: 1, composioShareRequests: 1 }
+              ? {
+                  composioTeamConnections: 1,
+                  ...(flags.mexericaConnectionNames ? { composioShareRequests: 1 } : {}),
+                }
               : {}),
             ...(connections && migratedGoogleToolkits(flags).length
               ? { composioCatalogMigrated: migratedGoogleToolkits(flags) }
