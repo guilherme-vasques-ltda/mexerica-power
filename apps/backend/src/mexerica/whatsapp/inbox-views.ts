@@ -3,6 +3,7 @@ import { maskNumber } from './settings'
 
 import type { ContactDoc, ContactSecret, MessageDoc, MessageSecret } from './inbox-docs'
 import type { SessionSealKeys } from './session-crypto'
+import type { StoredMediaView } from './stored-media'
 import type { MessageMedia, TranscriptState } from './transcript-field'
 
 /** What the inbox routes and the bot's tools show of a contact and a message. */
@@ -53,6 +54,8 @@ export type MessageView = {
     /** The text goes on in the next page. */
     more?: true
   }
+  /** Where its audio or video went in the bot's own storage. */
+  stored?: StoredMediaView
 }
 
 export const authorOf = (doc: Pick<MessageDoc, 'fromMe' | 'by'>): MessageAuthor =>

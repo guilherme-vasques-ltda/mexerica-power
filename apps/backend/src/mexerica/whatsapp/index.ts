@@ -2,6 +2,8 @@ import { config } from '@/config'
 import { getConversation } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { getTeamMembership } from '@/lib/identity'
+import { storageContext } from '@/mexerica/bot-storage/context'
+import { whatsappMediaStore } from '@/mexerica/bot-storage/whatsapp-media'
 import {
   addWhatsappTranscriptionRoutes,
   startWhatsappTranscription,
@@ -79,6 +81,11 @@ function whatsappService(settings: MexericaWhatsappSettings): WhatsappService | 
       console.info(`[mexerica-whatsapp] ${event}`)
     },
     ...transcriptionServiceHooks(transcriptionWiring(settings)),
+    store: whatsappMediaStore({
+      ...transcriptionWiring(settings),
+      settings: () => config.mexericaBotStorage,
+      context: (storage) => storageContext(storage),
+    }),
   })
 
   return service

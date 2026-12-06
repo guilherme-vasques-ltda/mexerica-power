@@ -13,8 +13,9 @@ import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import { mongoTranscriptionKeyStore } from './key-store'
 import { TRANSCRIPTION_KEY_PROVIDER } from './keys'
-import { createTranscript, issuedUploadUrl, readTranscript, requestUpload } from './mamute'
+import { createTranscript, readTranscript, requestUpload } from './mamute'
 import { refusedByProvider } from './mamute-translations'
+import { putMediaFile } from './media-upload'
 import { reserveMinutes, settleMinutes } from './usage'
 
 import type { MediaFile } from './media-source'
@@ -77,17 +78,14 @@ async function run(
   const now = deps.now ?? (() => new Date())
   const sleep = deps.sleep ?? ((ms: number) => new Promise((done) => setTimeout(done, ms)))
   const upload = await requestUpload(settings.apiUrl, key, settings.uploadHosts, upstream)
-  const put = await upstream(issuedUploadUrl(upload, settings.uploadHosts).toString(), {
-    method: 'PUT',
-    body: await file.open(),
-    headers: { 'Content-Length': String(file.size) },
-    redirect: 'error',
-    duplex: 'half',
-    signal: AbortSignal.timeout(UPLOAD_MS),
-  } as RequestInit)
 
-  await put.body?.cancel().catch(() => undefined)
-  if (!put.ok) throw new AppError(502, 'transcription_provider_unreachable', 'Upload failed')
+  await putMediaFile(
+    upstream,
+    upload,
+    settings.uploadHosts,
+    { size: file.size, body: await file.open() },
+    AbortSignal.timeout(UPLOAD_MS),
+  )
   let state
 
   try {

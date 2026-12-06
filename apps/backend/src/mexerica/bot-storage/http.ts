@@ -1,4 +1,3 @@
-import { config } from '@/config'
 import { getReadableConversation } from '@/lib/agent/db'
 import { conversationAccess, isBot } from '@/lib/agent/db/access'
 import { AppError } from '@/lib/errors'
@@ -56,10 +55,4 @@ export function personOnly(c: Context<{ Variables: AuthVariables }>) {
     c.get('previewConversationOwnerUserId')
   )
     throw new AppError(403, 'storage_person_only', 'Only the person can do this')
-}
-
-export function objectUrl(ticket: string): string {
-  const base = config.agent.publicBackendUrl ?? config.auth.publicBaseUrl
-
-  return `${base.replace(/\/$/u, '')}/mexerica-storage/objects/${ticket}`
 }
