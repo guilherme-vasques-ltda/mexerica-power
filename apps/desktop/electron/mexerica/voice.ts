@@ -22,6 +22,8 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.t
 import { transcriptionChannels } from './transcription.ts'
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 import { readOffer, voiceRequest } from './voice-request.ts'
+
+export { voiceErrorFor, voiceRequest } from './voice-request.ts'
 import {
   dictationAccount,
   transcribeAsNuphos,
