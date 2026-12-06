@@ -1362,6 +1362,13 @@ and apps/android/app/src/test/java/ai/nuphos/android/mexerica/):
 - apps/android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimeSetupSheet.kt
 - apps/android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimesPage.kt
 
+Inherited files modified for Connect your AI in the agent runtime (the cards
+and their sign-in are in apps/runtime/image/mexerica/connect-ai-login.mjs):
+
+- apps/desktop/local-runtime/bundle-stamp.mjs
+- apps/desktop/local-runtime/prepare.mjs
+- apps/runtime/image/opencode-login.mjs
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
