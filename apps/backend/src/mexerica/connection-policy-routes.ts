@@ -17,7 +17,6 @@ import { answerChatConnect, chatAnswerBody, defaultChatAnswerDeps } from './chat
 import { chatConnectPublisher } from './chat-connect-publisher'
 import { catalogConnectionKey } from './composio-action-parts'
 import { catalogRowsOf, namedViews } from './composio-connection-views'
-import { closingMigratedStore } from './composio-google-migrated'
 import { visibleCatalogRows } from './composio-google-migration'
 import { reachableCatalogConnection } from './composio-restricted-tools'
 import {
@@ -26,6 +25,7 @@ import {
   connectionRef,
   policyFromWrite,
 } from './connection-policy'
+import { botScreenStore } from './connection-policy-scope'
 import { gmailDisplayNames, gmailGenericEnabled } from './gmail-generic'
 import { migrateGmailBotOf } from './gmail-migration'
 import { queryServerBoundary } from './mcp-query-profile'
@@ -137,7 +137,7 @@ export async function managedConnections(
 }
 
 export const defaultConnectionPolicyDeps: ConnectionPolicyDeps = {
-  store: closingMigratedStore,
+  store: botScreenStore,
   role: async (userId, teamId) => (await getTeamMembership(userId, teamId))?.role ?? null,
   ownBot: async (userId, teamId, botId) =>
     isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId),

@@ -2,6 +2,8 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
+import { withTeamRow } from './composio-connection-slots'
+import { teamConnectionsOn } from './composio-team-connections'
 import { decideConnectionAction } from './connection-policy'
 
 import type {
@@ -197,24 +199,32 @@ export async function inheritConnectionPolicies(
   botId: string,
   actor: string,
 ): Promise<void> {
-  const choices = await collection()
-    .find({ teamId, botId: makerId }, { projection: { connection: 1, mode: 1, effects: 1 } })
-    .toArray()
+  const copy = async (session?: ClientSession) => {
+    const choices = await collection()
+      .find(
+        { teamId, botId: makerId },
+        { projection: { connection: 1, mode: 1, effects: 1 }, session },
+      )
+      .toArray()
 
-  if (!choices.length) return
+    if (!choices.length) return
+    if (!session) await ensureIndexes()
+    const updatedAt = new Date()
+
+    await collection().insertMany(
+      choices.map(({ connection, mode, effects }) => {
+        const pair = { teamId, botId, connection }
+
+        return { ...pair, mode, effects, revision: 1, updatedBy: actor, updatedAt }
+      }),
+      { session },
+    )
+  }
+
+  if (!teamConnectionsOn()) return copy()
   await ensureIndexes()
-  await collection().insertMany(
-    choices.map(({ connection, mode, effects }) => ({
-      teamId,
-      botId,
-      connection,
-      mode,
-      effects,
-      revision: 1,
-      updatedBy: actor,
-      updatedAt: new Date(),
-    })),
-  )
+  // Under the team's row, as a change of space is: a choice it closed is never copied open after.
+  await withTeamRow(teamId, copy)
 }
 
 const closedBy = (actor: string) => ({
@@ -235,6 +245,23 @@ export async function closeConnectionPolicies(
     { $set: closedBy(actor), $inc: { revision: 1 } },
     { session },
   )
+}
+
+/** In the caller's transaction, closes the choices for `connection` of the bots `keep` turns down. */
+export async function closeConnectionPoliciesExcept(
+  connection: string,
+  keep: (pair: ConnectionPair) => Promise<boolean>,
+  actor: string,
+  session: ClientSession,
+) {
+  for (const pair of await collection()
+    .find(
+      { connection, mode: { $ne: 'none' } },
+      { session, projection: { _id: 0, teamId: 1, botId: 1, connection: 1 } },
+    )
+    .toArray()) {
+    if (!(await keep(pair))) await closeConnectionPolicy(pair, actor, session)
+  }
 }
 
 /**
