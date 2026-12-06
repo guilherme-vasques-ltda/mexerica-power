@@ -1,4 +1,4 @@
-import { expect, jest, test } from 'bun:test'
+import { expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { errorHandler } from '@/lib/errors'
@@ -495,6 +495,40 @@ test('a Gemini socket refused while opening is never retried with the key in the
   }
 })
 
+function manualClock() {
+  const realSet = globalThis.setTimeout
+  const realClear = globalThis.clearTimeout
+  const due = new Map<number, { at: number; run: () => void }>()
+  let now = 0
+  let next = 1
+
+  globalThis.setTimeout = ((run: () => void, ms = 0) => {
+    due.set(next, { at: now + ms, run })
+
+    return next++
+  }) as unknown as typeof setTimeout
+  globalThis.clearTimeout = ((id: number) => due.delete(id)) as unknown as typeof clearTimeout
+
+  return {
+    advance(ms: number) {
+      const until = now + ms
+      let first = [...due].sort((a, b) => a[1].at - b[1].at)[0]
+
+      while (first && first[1].at <= until) {
+        due.delete(first[0])
+        now = first[1].at
+        first[1].run()
+        first = [...due].sort((a, b) => a[1].at - b[1].at)[0]
+      }
+      now = until
+    },
+    restore() {
+      globalThis.setTimeout = realSet
+      globalThis.clearTimeout = realClear
+    },
+  }
+}
+
 test('no audio goes before the session is up, and a preview with no sound in 6 s fails cleanly', async () => {
   const { send, deps } = harness()
   const openai = fakeLiveSocket(() => [])
@@ -505,7 +539,8 @@ test('no audio goes before the session is up, and a preview with no sound in 6 s
   await send('PUT', '/keys/google', { key: KEY })
   deps.openProviderSocket = (url, headers) =>
     (url.includes('generativelanguage') ? google : openai).open(url, headers)
-  jest.useFakeTimers()
+  const clock = manualClock()
+
   try {
     const answers = [
       send('POST', '/realtime/openai/preview', {}),
@@ -521,10 +556,10 @@ test('no audio goes before the session is up, and a preview with no sound in 6 s
     }
     expect(openai.opened.sent.map((event) => event.type)).toEqual(['session.start'])
     expect(google.opened.sent.map((event) => Object.keys(event))).toEqual([['setup']])
-    jest.advanceTimersByTime(5_999)
+    clock.advance(5_999)
     await Promise.resolve()
     expect(settled).toBe(0)
-    jest.advanceTimersByTime(2)
+    clock.advance(2)
     for (const res of await Promise.all(answers)) {
       expect(res.status).toBe(503)
       expect(await res.text()).toContain('voice_provider_unreachable')
@@ -532,7 +567,7 @@ test('no audio goes before the session is up, and a preview with no sound in 6 s
     expect(openai.opened.sent.map((event) => event.type)).toEqual(['session.start'])
     expect(google.opened.sent).toHaveLength(1)
   } finally {
-    jest.useRealTimers()
+    clock.restore()
   }
 })
 
