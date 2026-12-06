@@ -1,0 +1,222 @@
+package ai.nuphos.android.mexerica
+
+import ai.nuphos.android.R
+import ai.nuphos.android.model.ConnectorBinding
+import ai.nuphos.android.model.ConnectorCatalog
+import ai.nuphos.android.ui.connectors.ConnectorLogo
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.ImageLoader
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.launch
+
+/** What the Connectors list draws of Mexerica Plugins; [Off] leaves the list as it is on a server without the catalog. */
+class CatalogGridState internal constructor(
+    internal val enabled: Boolean,
+    internal val query: String,
+    internal val onQuery: (String) -> Unit,
+    internal val cards: List<CatalogCard>,
+    internal val pages: CatalogPickerModel?,
+    internal val loader: ImageLoader?,
+    internal val label: (CatalogConnection) -> String,
+    internal val open: (CatalogCard) -> Unit,
+    internal val notices: @Composable () -> Unit,
+    internal val team: @Composable () -> Unit,
+) {
+    /** A native connector stays listed when every word of the search names it. */
+    fun matches(row: ConnectorBinding): Boolean =
+        !enabled || CatalogGridContract.matches(query, row.label, row.detail, ConnectorCatalog.named(row.provider)?.title, row.provider)
+
+    fun order(native: List<String>): List<String> = CatalogGridContract.order(native, enabled)
+
+    fun has(category: String): Boolean = cards.any { it.category == category }
+
+    /** The list's parts, called from its builder as `plugins.run { catalogHeader() }`. */
+    fun LazyListScope.catalogHeader() = mexericaCatalogHeader(this@CatalogGridState)
+    fun LazyListScope.catalogCategory(category: String, afterNative: Boolean) = mexericaCatalogCategory(this@CatalogGridState, category, afterNative)
+    fun LazyListScope.catalogMore() = mexericaCatalogMore(this@CatalogGridState)
+
+    internal companion object {
+        val Off = CatalogGridState(false, "", {}, emptyList(), null, null, { it.displayName }, {}, {}, {})
+    }
+}
+
+/** The search over native connectors and catalog services, with the catalog's notices. */
+internal fun LazyListScope.mexericaCatalogHeader(grid: CatalogGridState) {
+    item(key = "mexerica-catalog-header") {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (grid.enabled) OutlinedTextField(grid.query, grid.onQuery, singleLine = true,
+                placeholder = { Text(stringResource(R.string.mexerica_catalog_grid_search)) },
+                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                trailingIcon = {
+                    if (grid.query.isNotEmpty()) IconButton({ grid.onQuery("") }) { Icon(Icons.Outlined.Close, stringResource(R.string.connectors_clear_search)) }
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("mexerica-catalog-grid-search"))
+            grid.notices()
+        }
+    }
+}
+
+/** A category's title: ours for the categories the native list has no place for, else the native one. */
+@Composable
+fun MexericaCategoryTitle(category: String, native: @Composable () -> Unit) {
+    val ours = CatalogGridContract.titleOf(category) ?: return native()
+    Text(stringResource(ours), Modifier.padding(start = 12.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
+        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** The catalog services filed in [category], right after its native connectors. */
+internal fun LazyListScope.mexericaCatalogCategory(grid: CatalogGridState, category: String, afterNative: Boolean) {
+    val cards = grid.cards.filter { it.category == category }
+    if (cards.isEmpty()) return
+    if (afterNative) item(key = "mexerica-catalog-gap:$category") { Spacer(Modifier.height(8.dp)) }
+    itemsIndexed(cards, key = { _, card -> "mexerica-catalog:${card.slug}" }) { index, card -> CatalogServiceCard(grid, card, index, cards.size) }
+}
+
+/** "More services": the rest of the catalog and its next page. */
+internal fun LazyListScope.mexericaCatalogMore(grid: CatalogGridState) {
+    if (grid.enabled) {
+        if (grid.has(CatalogGridContract.MORE)) item(key = "mexerica-catalog-category-more") { MexericaCategoryTitle(CatalogGridContract.MORE) {} }
+        mexericaCatalogCategory(grid, CatalogGridContract.MORE, afterNative = false)
+        val pages = grid.pages
+        if (pages != null) item(key = "mexerica-catalog-pages") {
+            val scope = rememberCoroutineScope()
+            when {
+                pages.loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                pages.failed -> Column(Modifier.padding(top = 8.dp)) {
+                    Text(stringResource(R.string.mexerica_catalog_load_failed), Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.error)
+                    TextButton({ scope.launch { pages.search(grid.query.trim()) } }) { Text(stringResource(R.string.connectors_retry)) }
+                }
+                pages.nextCursor != null -> Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+                    OutlinedButton({ scope.launch { pages.more() } }, enabled = !pages.loadingMore, modifier = Modifier.testTag("mexerica-catalog-more")) {
+                        Text(stringResource(R.string.mexerica_catalog_show_more))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CatalogServiceCard(grid: CatalogGridState, card: CatalogCard, index: Int, size: Int) {
+    val state = CatalogGridContract.state(card.accounts.map { grid.label(it) to (it.status == "needs_reconnect") })
+    val shape = RoundedCornerShape(
+        topStart = if (index == 0) 20.dp else 0.dp, topEnd = if (index == 0) 20.dp else 0.dp,
+        bottomStart = if (index == size - 1) 20.dp else 0.dp, bottomEnd = if (index == size - 1) 20.dp else 0.dp)
+    Surface(onClick = { grid.open(card) }, color = MaterialTheme.colorScheme.surface, shape = shape,
+        modifier = Modifier.fillMaxWidth().testTag("mexerica-catalog-card-${card.slug}")) {
+        Column {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 36.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CatalogLogo(card, grid.loader)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(card.name, fontSize = 15.sp, lineHeight = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    CatalogCardLine(card, state)
+                }
+                Text(stringResource(when (state.action) {
+                    CatalogCardState.Action.Connect -> R.string.mexerica_catalog_connect
+                    CatalogCardState.Action.Manage -> R.string.mexerica_catalog_grid_manage
+                    CatalogCardState.Action.Reconnect -> R.string.mexerica_catalog_reconnect
+                }), fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+            }
+            if (index < size - 1) HorizontalDivider(Modifier.padding(start = 48.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+        }
+    }
+}
+
+/** "● Only me · account" or "● 2 connections" once connected, else our short line, or nothing. */
+@Composable
+private fun CatalogCardLine(card: CatalogCard, state: CatalogCardState) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    if (state.accounts == 0) {
+        val text = CatalogGridContract.textOf(card.slug, card.category) ?: return
+        Text(stringResource(text), fontSize = 12.sp, lineHeight = 16.sp, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        return
+    }
+    val summary = when {
+        state.accounts == 1 -> "${stringResource(if (state.needing > 0) R.string.mexerica_catalog_reconnect_required else R.string.mexerica_catalog_only_me)} · ${state.label}"
+        state.needing > 0 -> stringResource(R.string.mexerica_catalog_grid_attention, state.needing, state.accounts)
+        else -> stringResource(R.string.mexerica_catalog_grid_connections, state.accounts)
+    }
+    val dot = if (state.needing > 0) MaterialTheme.colorScheme.error else Color(0xFF2E9E5B)
+    Text(buildAnnotatedString {
+        withStyle(SpanStyle(color = dot)) { append("● ") }
+        append(summary)
+    }, Modifier.testTag("mexerica-catalog-card-state-${card.slug}"), fontSize = 12.sp, lineHeight = 16.sp,
+        color = if (state.needing > 0) MaterialTheme.colorScheme.error else muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+/** The catalog's logo (https only, through the screen's guarded loader), the native one, else a coloured initial. */
+@Composable
+internal fun CatalogLogo(card: CatalogCard, loader: ImageLoader?, size: Dp = 20.dp) {
+    var failed by remember(card.logoUrl) { mutableStateOf(false) }
+    when {
+        card.logoUrl != null && loader != null && !failed ->
+            AsyncImage(model = card.logoUrl, imageLoader = loader, contentDescription = null, modifier = Modifier.size(size), onError = { failed = true })
+        card.nativeKey != null && loader != null -> ConnectorLogo(card.nativeKey, loader)
+        else -> Surface(shape = CircleShape, color = Color.hsl(CatalogGridContract.initialHue(card.name).toFloat(), 0.55f, 0.45f), modifier = Modifier.size(size)) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(card.name.take(1).uppercase(), color = Color.White, fontSize = (size.value * 0.55f).sp, lineHeight = (size.value * 0.6f).sp)
+            }
+        }
+    }
+}
+
+/** The top of a service's sheet: its logo, its name, where it connects through, and Done. */
+@Composable
+internal fun CatalogServiceHeader(card: CatalogCard, loader: ImageLoader?, onDone: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        CatalogLogo(card, loader, 28.dp)
+        Column(Modifier.weight(1f)) {
+            Text(card.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(listOfNotNull(stringResource(R.string.mexerica_catalog_grid_plugins), CatalogGridContract.textOf(card.slug, card.category)?.let { stringResource(it) })
+                .joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        }
+        TextButton(onDone) { Text(stringResource(R.string.done)) }
+    }
+}

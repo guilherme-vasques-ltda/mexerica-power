@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_grid_meetings">Reuniones y agenda</string>
+    <string name="mexerica_catalog_grid_sales">Ventas y CRM</string>
+    <string name="mexerica_catalog_grid_research">Búsqueda y datos</string>
+    <string name="mexerica_catalog_grid_more">Más servicios</string>
+    <string name="mexerica_catalog_grid_line_messaging">Mensajes y correo.</string>
+    <string name="mexerica_catalog_grid_line_tasks">Tareas y proyectos.</string>
+    <string name="mexerica_catalog_grid_line_document">Archivos y documentos.</string>
+    <string name="mexerica_catalog_grid_line_design">Diseños e imágenes.</string>
+    <string name="mexerica_catalog_grid_line_meetings">Reuniones y calendario.</string>
+    <string name="mexerica_catalog_grid_line_sales">Clientes y ventas.</string>
+    <string name="mexerica_catalog_grid_line_research">Búsqueda web y datos.</string>
+    <string name="mexerica_catalog_grid_line_code">Código y repositorios.</string>
+    <string name="mexerica_catalog_grid_line_cloud">Servicios en la nube.</string>
+    <string name="mexerica_catalog_grid_line_observability">Errores y métricas.</string>
+    <string name="mexerica_catalog_grid_line_data">Datos y bases de datos.</string>
+    <string name="mexerica_catalog_grid_text_gmail">Lee, redacta y envía tu correo.</string>
+    <string name="mexerica_catalog_grid_text_calendar">Consulta tu agenda y programa eventos.</string>
+    <string name="mexerica_catalog_grid_text_drive">Busca, lee y guarda tus propios archivos.</string>
+    <string name="mexerica_catalog_grid_text_sheets">Hojas de cálculo en la nube.</string>
+    <string name="mexerica_catalog_grid_text_docs">Documentos en la nube.</string>
+    <string name="mexerica_catalog_grid_text_slides">Presentaciones en la nube.</string>
+    <string name="mexerica_catalog_grid_text_video">Reuniones por video.</string>
+    <string name="mexerica_catalog_grid_text_outlook">Correo y calendario de Microsoft.</string>
+    <string name="mexerica_catalog_grid_text_teams">Chat y reuniones de Microsoft.</string>
+    <string name="mexerica_catalog_grid_text_files_cloud">Archivos y carpetas en la nube.</string>
+    <string name="mexerica_catalog_grid_text_hubspot">Contactos, negocios y marketing.</string>
+    <string name="mexerica_catalog_grid_text_pipeline">Clientes y embudo de ventas.</string>
+    <string name="mexerica_catalog_grid_text_tables">Tablas y bases de datos sencillas.</string>
+    <string name="mexerica_catalog_grid_text_scheduling">Enlaces de agenda y reuniones.</string>
+    <string name="mexerica_catalog_grid_text_videos">Videos y canales.</string>
+    <string name="mexerica_catalog_grid_text_store">Tienda en línea, pedidos y productos.</string>
+    <string name="mexerica_catalog_grid_text_payments">Pagos y clientes.</string>
+    <string name="mexerica_catalog_grid_text_customer_messages">Mensajes con clientes.</string>
+    <string name="mexerica_catalog_grid_text_notes">Notas y documentos.</string>
+    <string name="mexerica_catalog_grid_connections">%1$d conexiones</string>
+    <string name="mexerica_catalog_grid_attention">%1$d de %2$d conexiones requieren atención</string>
+    <string name="mexerica_catalog_grid_manage">Gestionar</string>
+    <string name="mexerica_catalog_grid_add_another">Añadir otra cuenta</string>
+    <string name="mexerica_catalog_grid_search">Buscar conectores</string>
+</resources>

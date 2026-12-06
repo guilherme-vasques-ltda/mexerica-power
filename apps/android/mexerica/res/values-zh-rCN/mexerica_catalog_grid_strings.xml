@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_grid_meetings">会议与日程</string>
+    <string name="mexerica_catalog_grid_sales">销售与 CRM</string>
+    <string name="mexerica_catalog_grid_research">搜索与数据</string>
+    <string name="mexerica_catalog_grid_more">更多服务</string>
+    <string name="mexerica_catalog_grid_line_messaging">消息和邮件。</string>
+    <string name="mexerica_catalog_grid_line_tasks">任务和项目。</string>
+    <string name="mexerica_catalog_grid_line_document">文件和文档。</string>
+    <string name="mexerica_catalog_grid_line_design">设计和图片。</string>
+    <string name="mexerica_catalog_grid_line_meetings">会议和日历。</string>
+    <string name="mexerica_catalog_grid_line_sales">客户和销售。</string>
+    <string name="mexerica_catalog_grid_line_research">网页搜索和数据。</string>
+    <string name="mexerica_catalog_grid_line_code">代码和仓库。</string>
+    <string name="mexerica_catalog_grid_line_cloud">云服务。</string>
+    <string name="mexerica_catalog_grid_line_observability">错误和指标。</string>
+    <string name="mexerica_catalog_grid_line_data">数据和数据库。</string>
+    <string name="mexerica_catalog_grid_text_gmail">读取、草拟并发送你的邮件。</string>
+    <string name="mexerica_catalog_grid_text_calendar">查看你的日程并安排活动。</string>
+    <string name="mexerica_catalog_grid_text_drive">搜索、读取并保存你自己的文件。</string>
+    <string name="mexerica_catalog_grid_text_sheets">云端电子表格。</string>
+    <string name="mexerica_catalog_grid_text_docs">云端文档。</string>
+    <string name="mexerica_catalog_grid_text_slides">云端演示文稿。</string>
+    <string name="mexerica_catalog_grid_text_video">视频会议。</string>
+    <string name="mexerica_catalog_grid_text_outlook">Microsoft 的邮件和日历。</string>
+    <string name="mexerica_catalog_grid_text_teams">Microsoft 的聊天和会议。</string>
+    <string name="mexerica_catalog_grid_text_files_cloud">云端文件和文件夹。</string>
+    <string name="mexerica_catalog_grid_text_hubspot">联系人、商机和营销。</string>
+    <string name="mexerica_catalog_grid_text_pipeline">客户和销售管道。</string>
+    <string name="mexerica_catalog_grid_text_tables">表格和简单数据库。</string>
+    <string name="mexerica_catalog_grid_text_scheduling">预约链接和会议。</string>
+    <string name="mexerica_catalog_grid_text_videos">视频和频道。</string>
+    <string name="mexerica_catalog_grid_text_store">网店、订单和商品。</string>
+    <string name="mexerica_catalog_grid_text_payments">支付和客户。</string>
+    <string name="mexerica_catalog_grid_text_customer_messages">与客户的消息。</string>
+    <string name="mexerica_catalog_grid_text_notes">笔记和文档。</string>
+    <string name="mexerica_catalog_grid_connections">%1$d 个连接</string>
+    <string name="mexerica_catalog_grid_attention">%2$d 个连接中有 %1$d 个需要关注</string>
+    <string name="mexerica_catalog_grid_manage">管理</string>
+    <string name="mexerica_catalog_grid_add_another">添加另一个账号</string>
+    <string name="mexerica_catalog_grid_search">搜索连接器</string>
+</resources>

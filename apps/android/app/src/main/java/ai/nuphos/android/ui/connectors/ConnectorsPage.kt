@@ -49,6 +49,7 @@ fun ConnectorsPage() {
     val context = LocalContext.current
     val browserFailed = stringResource(R.string.connectors_browser_failed)
     val logoLoader = rememberConnectorImageLoader()
+    val plugins = ai.nuphos.android.mexerica.rememberCatalogGrid(store.team?.id, logoLoader)
     val scope = rememberCoroutineScope()
     var catalog by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -91,6 +92,7 @@ fun ConnectorsPage() {
                     TextButton(onClick = { scope.launch { store.refresh() } }) { Text(stringResource(R.string.connectors_retry)) }
                 }
             }
+            plugins.run { catalogHeader() }
             if (store.phase == ConnectorsStore.Phase.Loading && store.inventory.rows.isEmpty()) item {
                 Box(Modifier.fillMaxWidth().height(320.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
@@ -107,12 +109,12 @@ fun ConnectorsPage() {
                 }
             }
             val providerOrder = ConnectorCatalog.all.mapIndexed { index, provider -> provider.key to index }.toMap()
-            val groups = store.inventory.rows.sortedBy { providerOrder[it.provider] ?: Int.MAX_VALUE }
+            val groups = store.inventory.rows.filter(plugins::matches).sortedBy { providerOrder[it.provider] ?: Int.MAX_VALUE }
                 .groupBy { ConnectorCatalog.named(it.provider)?.category ?: "Other" }
-            ConnectorCatalog.categoryOrder.forEach { category ->
+            plugins.order(ConnectorCatalog.categoryOrder).forEach { category ->
                 val rows = groups[category].orEmpty()
-                if (rows.isNotEmpty()) {
-                    item(key = "category:$category") { ConnectorCategoryTitle(category) }
+                if (rows.isNotEmpty() || plugins.has(category)) {
+                    item(key = "category:$category") { ai.nuphos.android.mexerica.MexericaCategoryTitle(category) { ConnectorCategoryTitle(category) } }
                     itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
                         val copyId = stringResource(R.string.connectors_copy_id)
                         Surface(color = MaterialTheme.colorScheme.surface, shape = connectorRowShape(index, rows.size),
@@ -137,8 +139,10 @@ fun ConnectorsPage() {
                             }
                         }
                     }
+                    plugins.run { catalogCategory(category, afterNative = rows.isNotEmpty()) }
                 }
             }
+            plugins.run { catalogMore() }
             if (store.inventory.rows.isNotEmpty() && store.team?.isAdministrator == true) item {
                 Spacer(Modifier.height(20.dp))
                 Surface(onClick = ::openCatalog, enabled = store.canAdd, color = MaterialTheme.colorScheme.surface,
@@ -149,7 +153,7 @@ fun ConnectorsPage() {
                     }
                 }
             }
-            item { ai.nuphos.android.mexerica.MexericaCatalogSection(store.team?.id) }
+            item { plugins.team() }
             item { ai.nuphos.android.mexerica.skillpacks.MexericaSkillPacksSection(store.team) }
             item { Spacer(Modifier.height(24.dp)) }
         }

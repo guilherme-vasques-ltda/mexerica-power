@@ -3,6 +3,7 @@ package ai.nuphos.android.mexerica
 import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.NuphosApi
+import ai.nuphos.android.model.ConnectorCatalog
 import ai.nuphos.android.ui.LocalAgentStore
 import ai.nuphos.android.ui.LocalAuthSession
 import android.content.Intent
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -60,25 +62,28 @@ import androidx.core.net.toUri
 import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import coil3.ImageLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * "My catalog connections" and "Add from the catalog" on the Connectors screen (MEP-79), the Android side of
- * Desktop's `CatalogConnections.tsx` and `CatalogPicker.tsx`. It draws nothing until the server announces
+ * The member's Mexerica Plugins services on the Connectors screen (MEP-79, MEP-279), the Android side of Desktop's
+ * `use-catalog-grid.tsx`, `CatalogServiceRow.tsx` and `CatalogConnections.tsx`: each service is a card in its category
+ * of the list, and a service's accounts are managed in its own sheet. Kept above the list, so scrolling never drops a
+ * sign-in in progress; the sheets and dialogs it opens are drawn here. It shows nothing until the server announces
  * `composioCatalog` and `composioConnections`, and an older server is never asked anything beyond the capabilities.
  * The sign-in opens in a Custom Tab and returns by `<scheme>://composio-connection`, routed as the chat card's is.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun MexericaCatalogSection(teamId: String?) {
-    teamId ?: return
+internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogGridState {
+    teamId ?: return CatalogGridState.Off
     val auth = LocalAuthSession.current
     ChatConnectSession.watch(auth)
-    val token = auth.token ?: return
-    ChatConnectSession.account(auth.signedInId() ?: return)
+    val token = auth.token ?: return CatalogGridState.Off
+    ChatConnectSession.account(auth.signedInId() ?: return CatalogGridState.Off)
     val api = remember(token) { ChatConnectApi(token) }
     val model = remember(api, teamId) { CatalogModel(api, teamId) }
     val progress = remember(api, teamId) { ChatConnectReturns.progress("catalog|$teamId") }
@@ -89,7 +94,9 @@ fun MexericaCatalogSection(teamId: String?) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val activity = LocalActivity.current as? ComponentActivity
-    var picking by remember(model) { mutableStateOf(false) }
+    val pages = remember(api) { CatalogPickerModel(api) }
+    var query by remember(model) { mutableStateOf("") }
+    var detail by remember(model) { mutableStateOf<String?>(null) }
     var pickingTeam by remember(model) { mutableStateOf(false) }
     var sharing by remember(model) { mutableStateOf<CatalogConnection?>(null) }
     var shareProblem by remember(model) { mutableStateOf<ChatConnectProblem?>(null) }
@@ -159,88 +166,94 @@ fun MexericaCatalogSection(teamId: String?) {
     }
 
     LaunchedEffect(model.visible) {
-        if (!model.visible) { picking = false; pickingTeam = false; removing = null; renaming = null; sharing = null }
+        if (!model.visible) { detail = null; pickingTeam = false; removing = null; renaming = null; sharing = null }
     }
-    if (!model.visible) {
-        if (progress.problem != null || connected != null) Column(Modifier.fillMaxWidth().padding(top = 20.dp).testTag("mexerica-catalog-notice-only")) {
+    val enabled = model.visible && !model.loadFailed
+    LaunchedEffect(pages.edits, enabled) {
+        if (!enabled) return@LaunchedEffect
+        if (query.isNotEmpty()) delay(300)
+        pages.search(query.trim())
+    }
+    val notices: @Composable () -> Unit = {
+        if (!model.visible) {
+            if (progress.problem != null || connected != null) Column(Modifier.fillMaxWidth().padding(top = 8.dp).testTag("mexerica-catalog-notice-only")) {
+                connected?.let { Text(stringResource(R.string.mexerica_catalog_connected, it), Modifier.padding(horizontal = 12.dp).testTag("mexerica-catalog-notice")) }
+                ChatConnectProblemText(progress.problem)
+            }
+        } else Column(Modifier.fillMaxWidth().testTag("mexerica-catalog"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             connected?.let { Text(stringResource(R.string.mexerica_catalog_connected, it), Modifier.padding(horizontal = 12.dp).testTag("mexerica-catalog-notice")) }
             ChatConnectProblemText(progress.problem)
+            ChatConnectProblemText(shareProblem)
+            if (shareSent) Text(stringResource(R.string.mexerica_team_share_sent), Modifier.padding(horizontal = 12.dp).testTag("mexerica-team-share-sent"))
+            if (progress.busy == ChatConnectProgress.Busy.Connect || teamProgress.busy == ChatConnectProgress.Busy.Connect) {
+                Text(stringResource(R.string.mexerica_catalog_waiting), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (model.loadFailed) {
+                Text(stringResource(R.string.mexerica_catalog_load_failed), Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.error)
+                TextButton({ scope.launch { model.load() } }) { Text(stringResource(R.string.connectors_retry)) }
+            }
         }
-        return
     }
-    val rows = model.connections.orEmpty()
-    Column(Modifier.fillMaxWidth().padding(top = 20.dp).testTag("mexerica-catalog"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.mexerica_catalog_my_connections), Modifier.padding(start = 12.dp).semantics { heading() },
-            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        connected?.let { Text(stringResource(R.string.mexerica_catalog_connected, it), Modifier.padding(horizontal = 12.dp).testTag("mexerica-catalog-notice")) }
-        ChatConnectProblemText(progress.problem)
-        ChatConnectProblemText(shareProblem)
-        if (shareSent) Text(stringResource(R.string.mexerica_team_share_sent), Modifier.padding(horizontal = 12.dp).testTag("mexerica-team-share-sent"))
-        if (progress.busy == ChatConnectProgress.Busy.Connect || teamProgress.busy == ChatConnectProgress.Busy.Connect) {
-            Text(stringResource(R.string.mexerica_catalog_waiting), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (model.loadFailed) {
-            Text(stringResource(R.string.mexerica_catalog_load_failed), Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.error)
-            TextButton({ scope.launch { model.load() } }) { Text(stringResource(R.string.connectors_retry)) }
-        } else if (rows.isEmpty()) {
-            Text(stringResource(R.string.mexerica_catalog_empty), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        rows.forEach { connection ->
-            Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth().testTag("mexerica-catalog-row-${connection.id}")) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CatalogInitial(connection.serviceName)
-                        Column(Modifier.weight(1f)) {
-                            Text(model.label(connection), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                when {
-                                    connection.status == "needs_reconnect" -> "${connection.serviceName} · ${stringResource(R.string.mexerica_catalog_reconnect_required)}"
-                                    connection.project == "bound" -> "${connection.serviceName} · ${stringResource(R.string.mexerica_catalog_project_confirmed)}"
-                                    else -> "${connection.serviceName} · ${stringResource(R.string.mexerica_catalog_only_me)}"
-                                },
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val categories = CatalogGridContract.order(ConnectorCatalog.categoryOrder, enabled = true)
+    val all = if (enabled) CatalogGridContract.cards(pages.items, model.connections.orEmpty(), "", categories) else emptyList()
+    detail?.let { slug -> all.firstOrNull { it.slug == slug } }?.let { card ->
+        ModalBottomSheet(onDismissRequest = { detail = null }, containerColor = MaterialTheme.colorScheme.background,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            LazyColumn(Modifier.fillMaxWidth().testTag("mexerica-catalog-detail"), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { CatalogServiceHeader(card, loader) { detail = null } }
+                item { notices() }
+                items(card.accounts, key = { it.id }) { connection ->
+                    Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth().testTag("mexerica-catalog-row-${connection.id}")) {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column {
+                                Text(model.label(connection), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    when {
+                                        connection.status == "needs_reconnect" -> stringResource(R.string.mexerica_catalog_reconnect_required)
+                                        connection.project == "bound" -> stringResource(R.string.mexerica_catalog_project_confirmed)
+                                        else -> stringResource(R.string.mexerica_catalog_only_me)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (connection.status == "needs_reconnect") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (CatalogScreenContract.canReconnect(connection, model.capabilities)) {
+                                    TextButton({ connect(connection.toolkit, connection.id) }, enabled = progress.busy == null && !model.busy,
+                                        modifier = Modifier.testTag("mexerica-catalog-reconnect-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_reconnect)) }
+                                }
+                                if (model.renamable(connection) != null) {
+                                    TextButton({ renameError = null; renaming = connection }, enabled = progress.busy == null && !model.busy,
+                                        modifier = Modifier.testTag("mexerica-catalog-rename-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_rename)) }
+                                }
+                                if (team.screens.shares && connection.status == "active") {
+                                    TextButton({ sharing = connection }, enabled = progress.busy == null && !model.busy && !team.busy,
+                                        modifier = Modifier.testTag("mexerica-team-share-${connection.id}")) { Text(stringResource(R.string.mexerica_team_share)) }
+                                }
+                                TextButton({ removing = connection }, enabled = progress.busy == null && !model.busy,
+                                    modifier = Modifier.testTag("mexerica-catalog-remove-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_remove)) }
+                            }
                         }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (CatalogScreenContract.canReconnect(connection, model.capabilities)) {
-                            TextButton({ connect(connection.toolkit, connection.id) }, enabled = progress.busy == null && !model.busy,
-                                modifier = Modifier.testTag("mexerica-catalog-reconnect-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_reconnect)) }
-                        }
-                        if (model.renamable(connection) != null) {
-                            TextButton({ renameError = null; renaming = connection }, enabled = progress.busy == null && !model.busy,
-                                modifier = Modifier.testTag("mexerica-catalog-rename-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_rename)) }
-                        }
-                        if (team.screens.shares && connection.status == "active") {
-                            TextButton({ sharing = connection }, enabled = progress.busy == null && !model.busy && !team.busy,
-                                modifier = Modifier.testTag("mexerica-team-share-${connection.id}")) { Text(stringResource(R.string.mexerica_team_share)) }
-                        }
-                        TextButton({ removing = connection }, enabled = progress.busy == null && !model.busy,
-                            modifier = Modifier.testTag("mexerica-catalog-remove-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_remove)) }
                     }
                 }
-            }
-        }
-        if (rows.isNotEmpty()) {
-            Text(stringResource(R.string.mexerica_catalog_each_starts_empty), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Surface(onClick = { picking = true }, color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large,
-            modifier = Modifier.fillMaxWidth().testTag("mexerica-catalog-add")) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Default.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Text(stringResource(R.string.mexerica_catalog_add), color = MaterialTheme.colorScheme.primary)
+                item {
+                    Text(stringResource(R.string.mexerica_catalog_each_starts_empty), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (ChatConnectContract.startRoute(card.slug, model.capabilities) == "start") item {
+                    OutlinedButton({ connect(card.slug) }, enabled = progress.busy == null && !model.busy, modifier = Modifier.testTag("mexerica-catalog-add-account")) {
+                        Icon(Icons.Default.Add, null, Modifier.size(18.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringResource(if (card.accounts.isEmpty()) R.string.mexerica_catalog_connect else R.string.mexerica_catalog_grid_add_another))
+                    }
+                }
+                item { Spacer(Modifier.size(24.dp)) }
             }
         }
     }
-    MexericaTeamSection(team, signInBusy = progress.busy != null || teamProgress.busy != null || model.busy, problem = teamProgress.problem,
-        onConnect = { teamProgress.problem = null; pickingTeam = true },
-        onReconnect = { row -> connect(row.connection.toolkit, TeamContract.reconnectTarget(row, team.capabilities), toTeam = true) })
-
-    if (picking) CatalogPicker(api, busy = model.busy || progress.busy != null, onDismiss = { picking = false }, onConnect = { entry -> if (connect(entry.slug)) picking = false })
     if (pickingTeam && team.isAdmin) CatalogPicker(api, busy = model.busy || team.busy || teamProgress.busy != null, onDismiss = { pickingTeam = false },
         onConnect = { entry -> if (connect(entry.slug, toTeam = true)) pickingTeam = false })
 
@@ -337,6 +350,22 @@ fun MexericaCatalogSection(teamId: String?) {
             },
             dismissButton = { TextButton({ progress.otherAccount = null }) { Text(stringResource(R.string.mexerica_chat_connect_cancel)) } })
     }
+    return CatalogGridState(
+        enabled = enabled,
+        query = query,
+        onQuery = { text -> CatalogScreenContract.acceptedQuery(query, text)?.let { query = it; pages.typing() } },
+        cards = all.filter { CatalogGridContract.matches(query, it.name, it.slug) },
+        pages = pages,
+        loader = loader,
+        label = model::label,
+        open = { card -> if (card.accounts.isEmpty()) connect(card.slug) else detail = card.slug },
+        notices = notices,
+        team = {
+            if (model.visible) MexericaTeamSection(team, signInBusy = progress.busy != null || teamProgress.busy != null || model.busy, problem = teamProgress.problem,
+                onConnect = { teamProgress.problem = null; pickingTeam = true },
+                onReconnect = { row -> connect(row.connection.toolkit, TeamContract.reconnectTarget(row, team.capabilities), toTeam = true) })
+        },
+    )
 }
 
 private val STALE_NAMES = setOf("connection_name_changed", "connection_identity_changed", "connection_names_changed")
