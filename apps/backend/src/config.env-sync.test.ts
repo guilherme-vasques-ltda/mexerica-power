@@ -356,10 +356,10 @@ test('the remote file program reads only the selected runtime environment', () =
     readFileSync(join(SRC_DIR, 'lib/claude-code-preview/runtime-file-program.ts'), 'utf8'),
   ).trim()
   const match =
-    /^export const RUNTIME_FILE_LIMIT = \d+ \* \d+\s+export const RUNTIME_FILE_PROGRAM = String\.raw`([^`]*)`$/su.exec(
+    /^export const RUNTIME_FILE_LIMIT = \d+ \* \d+\s+export const RUNTIME_FILE_OUTPUT_MAX = \d+ \* \d+\s+export const RUNTIME_FILE_PROGRAM = String\.raw`([^`]*)`$/su.exec(
       source,
     )
 
   expect(match).not.toBeNull()
-  expect(match?.[1]).not.toContain('${')
+  expect(match?.[1]?.replaceAll('${RUNTIME_FILE_LIMIT}', '')).not.toContain('${')
 })

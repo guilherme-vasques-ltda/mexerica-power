@@ -3,7 +3,7 @@
 
 import { randomUUID } from 'node:crypto'
 
-import { agentConversations, appendConversationMessages } from './db'
+import { agentConversations, appendConversationMessages, getConversationBySessionId } from './db'
 import { conversationParticipantIds } from './db/participants'
 
 import type { AgentConversation } from './db'
@@ -45,6 +45,24 @@ function privateBotChat(botId: string, owner: string): Filter<AgentConversation>
     external: { $exists: false },
     archivedAt: { $exists: false },
   }
+}
+
+/**
+ * The Bot whose open questions this chat shows its viewer: set only on the chat `ownerBotChat`
+ * asks them in, named or not, so every client shows a card where its push opens.
+ */
+export async function questionsBotField(
+  chat: Pick<AgentConversation, 'sessionId' | 'kind' | 'userId' | 'agentSessionIds'>,
+  viewerId: string,
+): Promise<{ questionsBotId?: string }> {
+  const bot = chat.agentSessionIds?.length === 1 ? chat.agentSessionIds[0] : undefined
+
+  if (chat.kind !== 'channel' || chat.userId !== viewerId || !bot) return {}
+  const owner = (await getConversationBySessionId(bot))?.userId
+
+  return owner === viewerId && (await ownerBotChat(bot, owner)) === chat.sessionId
+    ? { questionsBotId: bot }
+    : {}
 }
 
 /** The person answering, as their posts name them. */

@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
-import { isPublicBot } from '@/mexerica/public-bots'
+import { isPublicBot, publicBotsEnabled } from '@/mexerica/public-bots'
 
 import { agentConversations } from './shared'
 
@@ -19,6 +19,16 @@ export const guestOf = (
   agentSessionId: string,
   ownerId: string,
 ) => Boolean(chat.guestAgentIds?.includes(agentSessionId)) && ownerAbsent(chat, ownerId)
+
+/** Off, a Bot posts nowhere it is only a guest, even before the sweep takes it out (MEP-207). */
+export function assertGuestPostAllowed(
+  chat: Pick<AgentConversation, 'userId' | 'participantIds' | 'guestAgentIds'>,
+  agentSessionId: string,
+  ownerId: string,
+) {
+  if (!publicBotsEnabled() && guestOf(chat, agentSessionId, ownerId))
+    throw new AppError(403, 'public_bots_disabled', 'Public Bots are turned off on this server')
+}
 
 /** Whether a Bot is still in any chat a teammate brought it into without its owner. */
 export async function guestSomewhere(agentSessionId: string, ownerId: string, teamId: string) {

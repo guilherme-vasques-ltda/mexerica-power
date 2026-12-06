@@ -161,6 +161,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
       (await agentConversations().findOne({ sessionId: BOT }))!,
       [
         {
+          id: 'resource-post',
           source: 'agent.resource',
           metadata: sender('agent', `${CHANNEL_SENDER_PREFIX}${CHAT}`) as never,
         },

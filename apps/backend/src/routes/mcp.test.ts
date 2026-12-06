@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -19,6 +20,7 @@ const credentialChecks: { id: string; issuedAt: Date }[] = []
 
 useDb({ db: () => ({ collection: store.collection }) })
 useIdentity({
+  getTeamMembership: async () => ({ role: 'MEMBER' }) as never,
   getNuphosUserForCredential: async (id, issuedAt) => {
     credentialChecks.push({ id, issuedAt })
 
@@ -97,6 +99,9 @@ test("a Bot's agent token signs in to /mcp and reaches its own team only", async
 })
 
 test("a token bound to one Bot cannot use /mcp, only its Bot's channels", async () => {
+  store.rows.agent_conversations = [
+    { sessionId: 'bot-a', userId: USER.id, teamId: 't1', avatar: 'x' },
+  ]
   const response = await listTeams(BOUND)
 
   expect(response.status).toBe(403)

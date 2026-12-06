@@ -727,7 +727,7 @@ async fn sign_in_with(
             // Expired or signed out elsewhere.
             Err(e) if e.is_rejected_token() => {
                 if !config::forget_rejected(&session)? {
-                    bail!("your sign-in was rejected; run the command again");
+                    bail!("your sign-in changed while this command ran; run it again");
                 }
             }
             Err(e) => return Err(e.into()),

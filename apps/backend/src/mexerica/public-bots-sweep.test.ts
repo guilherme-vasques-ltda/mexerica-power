@@ -11,6 +11,7 @@ let memory = portabilityDb()
 
 useDb({ db: (() => memory) as unknown as typeof dbActual.db })
 useIdentity({
+  getTeamMembership: async () => ({ role: 'MEMBER' }) as never,
   getTeamMembers: async () =>
     [
       { id: 'owner', name: 'Olive', email: 'olive@example.com', avatarURL: '' },
@@ -22,6 +23,8 @@ const { botGuestChatMessages, botGuestChats } = await import('@/lib/agent/bot-gu
 const { addChannelAgent } = await import('@/lib/agent/db/channels')
 const { agentConversations, agentMessages } = await import('@/lib/agent/db/shared')
 const { dropGuestBotsWhileOff } = await import('./public-bots-sweep')
+const { postAsAgent } = await import('@/lib/agent/channel-chat')
+const { speakerIn } = await import('@/lib/claude-code-preview/preview-tools/channel-members')
 
 const saved = config.mexericaPublicBots.enabled
 
@@ -146,4 +149,27 @@ test('off, a span that closed after the server started ends when it started', as
   expect((await chat('mate-group'))?.guestSpans?.[0]?.to).toEqual(offSince)
   config.mexericaPublicBots.enabled = true
   expect(await readable('mate-group')).toEqual(['while public'])
+})
+
+const BOT = { sessionId: 'bot', title: 'bot' }
+const AS_BOT = { sessionId: 'bot', teamId: 'team' } as never
+const posts = (chatId: string) => agentMessages().countDocuments({ sessionId: chatId })
+
+test('off, the Bot posts nothing where it is only a guest, before any sweep', async () => {
+  config.mexericaPublicBots.enabled = false
+  const before = await posts('mate-group')
+
+  expect((await chat('mate-group'))?.guestAgentIds).toEqual(['bot'])
+  await expect(postAsAgent('mate-group', BOT, 'hello')).rejects.toMatchObject({
+    code: 'public_bots_disabled',
+  })
+  await expect(speakerIn(AS_BOT, 'mate-group')).rejects.toMatchObject({
+    code: 'public_bots_disabled',
+  })
+  expect(await posts('mate-group')).toBe(before)
+  expect((await speakerIn(AS_BOT, 'shared-group')).channel.sessionId).toBe('shared-group')
+})
+
+test('on, the Bot may post where a teammate brought it', async () => {
+  expect((await speakerIn(AS_BOT, 'mate-group')).channel.sessionId).toBe('mate-group')
 })
