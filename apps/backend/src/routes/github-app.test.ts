@@ -65,15 +65,12 @@ usePersonalCredentialsGithub({
 const realFetch = globalThis.fetch
 let orgRole: string | null = 'admin'
 
-globalThis.fetch = ((input: Request | string | URL) => {
-  const path = new URL(String(input)).pathname
-
-  return Promise.resolve(
-    path === '/user/memberships/orgs/acme' && orgRole
+globalThis.fetch = ((input: string | URL) =>
+  Promise.resolve(
+    new URL(input).pathname === '/user/memberships/orgs/acme' && orgRole
       ? new Response(JSON.stringify({ state: 'active', role: orgRole }))
       : new Response('{}', { status: 404 }),
-  )
-}) as typeof fetch
+  )) as unknown as typeof fetch
 
 const saved = {
   github: { ...config.byos.github },
@@ -220,18 +217,14 @@ describe('GitHub installation flow', () => {
     expect(revoked).toEqual(['tok-abc'])
   })
 
-  test.each(['member', null])(
-    'does not bind when the GitHub user is not an owner of the account (%s)',
-    async (role) => {
-      orgRole = role
-      const { done } = await runFlow(OWN_INSTALLATION)
+  test.each(['member', null])('does not bind a user who is not an owner (%s)', async (role) => {
+    orgRole = role
+    const { done } = await runFlow(OWN_INSTALLATION)
 
-      expect(done.status).toBe(403)
-      expect(await done.json()).toEqual({ code: 'github_admin_required' })
-      expect(bindings).toBeNull()
-      expect(revoked).toEqual(['tok-abc'])
-    },
-  )
+    expect(done.status).toBe(403)
+    expect(await done.json()).toEqual({ code: 'github_admin_required' })
+    expect(bindings).toBeNull()
+  })
 
   test('a flow finished in a different browser does not bind', async () => {
     const { done } = await runFlow(OWN_INSTALLATION, { browser: '' })

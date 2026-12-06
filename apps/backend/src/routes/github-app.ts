@@ -1,10 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { publicProtocol } from '@/mexerica/app-link'
-import {
-  GITHUB_ADMIN_REQUIRED_MESSAGE,
-  userAdministersAccount,
-} from '@/mexerica/github-installation-admin'
-
 import { createHash } from 'node:crypto'
 
 import { Hono } from 'hono'
@@ -44,6 +38,8 @@ import {
   githubUserInstallationIds,
   revokeGithubToken,
 } from '@/lib/personal-credentials/github'
+import { publicProtocol } from '@/mexerica/app-link'
+import { requireInstallationAdmin } from '@/mexerica/github-installation-admin'
 
 import type { InstallFlowState } from '@/lib/byos/github-install-flow'
 import type { Context } from 'hono'
@@ -162,17 +158,7 @@ githubAppRoutes.get('/setup', async (c) => {
 
       return returnToClient(c, state)
     }
-    const { account } = await getInstallation(installationId)
-
-    if (!(await userAdministersAccount(accessToken, account))) {
-      logEvent('warn', 'github.install.admin_rejected', {
-        team_id: state.t,
-        user_id: state.u,
-        installation_id: installationId,
-      })
-
-      throw new AppError(403, 'github_admin_required', GITHUB_ADMIN_REQUIRED_MESSAGE)
-    }
+    await requireInstallationAdmin(accessToken, installationId, state)
   } finally {
     await revokeGithubToken(accessToken).catch(() => null)
   }

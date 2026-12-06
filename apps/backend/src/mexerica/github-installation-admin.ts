@@ -1,4 +1,7 @@
+import { getInstallation } from '@/lib/byos/github'
 import { GITHUB_API, githubFetch, USER_AGENT } from '@/lib/byos/github-http'
+import { AppError } from '@/lib/errors'
+import { logEvent } from '@/lib/observability'
 
 type InstallationAccount = { id: number; login: string; type: string }
 
@@ -42,5 +45,22 @@ export async function userAdministersAccount(
   }
 }
 
-export const GITHUB_ADMIN_REQUIRED_MESSAGE =
+const GITHUB_ADMIN_REQUIRED_MESSAGE =
   'Só quem administra essa conta no GitHub pode ligá-la ao Mexerica.'
+
+/** Refuses the link unless the person behind `token` administers the installation's account. */
+export async function requireInstallationAdmin(
+  token: string,
+  installationId: number,
+  flow: { t: string; u: string },
+): Promise<void> {
+  const { account } = await getInstallation(installationId)
+
+  if (await userAdministersAccount(token, account)) return
+  logEvent('warn', 'github.install.admin_rejected', {
+    team_id: flow.t,
+    user_id: flow.u,
+    installation_id: installationId,
+  })
+  throw new AppError(403, 'github_admin_required', GITHUB_ADMIN_REQUIRED_MESSAGE)
+}

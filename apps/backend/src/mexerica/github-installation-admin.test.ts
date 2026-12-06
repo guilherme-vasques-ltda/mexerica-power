@@ -7,8 +7,8 @@ const realFetch = globalThis.fetch
 function stubGithub(routes: Record<string, { status?: number; body: unknown }>) {
   const seen: string[] = []
 
-  globalThis.fetch = ((input: Request | string | URL) => {
-    const path = new URL(String(input)).pathname
+  globalThis.fetch = ((input: string | URL) => {
+    const path = new URL(input).pathname
 
     seen.push(path)
     const hit = routes[path]
@@ -18,7 +18,7 @@ function stubGithub(routes: Record<string, { status?: number; body: unknown }>) 
         ? new Response(JSON.stringify(hit.body), { status: hit.status ?? 200 })
         : new Response('{}', { status: 404 }),
     )
-  }) as typeof fetch
+  }) as unknown as typeof fetch
 
   return seen
 }
