@@ -192,10 +192,9 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
     val categories = CatalogGridContract.order(ConnectorCatalog.categoryOrder, enabled = true)
     val entries = remember(api) { CatalogEntries { slug -> api.servicesPage(slug, null).items.firstOrNull { it.slug == slug } } }
     val all = if (enabled) CatalogGridContract.cards(pages.items, model.connections.orEmpty(), "", categories, entries.logos) else emptyList()
-    val unknown = CatalogGridContract.unknown(all, entries.known.keys + pages.items.map { it.slug })
-    LaunchedEffect(unknown, pages.loading) {
+    LaunchedEffect(all.mapTo(HashSet()) { it.slug }, pages.loading) {
         entries.seen(pages.items)
-        if (!pages.loading) entries.resolve(unknown)
+        if (!pages.loading) entries.resolve(CatalogGridContract.unknown(all, entries.known.keys))
     }
     val shownDetail = detail?.let { slug -> all.firstOrNull { it.slug == slug } }
     LaunchedEffect(detail, shownDetail) { if (detail != null && shownDetail == null) detail = null }
