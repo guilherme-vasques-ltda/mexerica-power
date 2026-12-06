@@ -59,8 +59,12 @@ export function withSticker(
   const last = parts.at(-1)
   const art = { type: 'data-sticker' as const, data: { art: sticker.art, mood: sticker.mood } }
 
-  if (last?.type === 'text' && last.text.trim())
-    return [...parts.slice(0, -1), { ...last, text: `${last.text.trimEnd()} ${emoji}` }, art]
+  if (last?.type === 'text' && last.text.trim()) {
+    const text = last.text.trimEnd()
+    const gap = /(^|\n) {0,3}(`{3,}|~{3,})$/.test(text) ? '\n\n' : ' '
+
+    return [...parts.slice(0, -1), { ...last, text: `${text}${gap}${emoji}` }, art]
+  }
 
   return [...parts, { type: 'text', text: emoji }, art]
 }

@@ -111,6 +111,9 @@ describe('send_sticker', () => {
     const art = { type: 'data-sticker', data: sticker }
     const parts = (value: unknown[]) => value as UIMessage['parts']
 
+    expect(withSticker(parts([{ type: 'text', text: '```ts\nx\n```\n' }]), sticker)).toEqual(
+      parts([{ type: 'text', text: '```ts\nx\n```\n\n🎉' }, art]),
+    )
     expect(withSticker(parts([{ type: 'text', text: 'Pronto!\n' }]), sticker)).toEqual(
       parts([{ type: 'text', text: 'Pronto! 🎉' }, art]),
     )
