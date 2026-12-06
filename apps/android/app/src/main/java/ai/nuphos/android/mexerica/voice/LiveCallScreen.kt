@@ -1,0 +1,232 @@
+package ai.nuphos.android.mexerica.voice
+
+import ai.nuphos.android.R
+import ai.nuphos.android.session.ChatSession
+import ai.nuphos.android.ui.LocalAuthSession
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.CallEnd
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.MicOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Popup
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+
+/**
+ * The phone button beside the composer's microphone: only where the server's relay offers calls
+ * and the person has a working key for one of its providers. An older server shows nothing.
+ */
+@Composable
+fun LiveCallButton(session: ChatSession) {
+    val token = LocalAuthSession.current.token
+    val context = LocalContext.current
+    LaunchedEffect(token) { VoiceOffer.refresh(token) }
+    var micRefused by remember { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        micRefused = !granted
+        if (granted) LiveCallRequest.sessionId = session.sessionId
+    }
+    if (token == null || LiveCallChoice.usable(VoiceOffer.capabilities, VoiceOffer.keys).isEmpty()) return
+    IconButton(
+        onClick = {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) LiveCallRequest.sessionId = session.sessionId
+            else permission.launch(Manifest.permission.RECORD_AUDIO)
+        },
+        modifier = Modifier.size(36.dp).testTag("mexerica-live-call"),
+    ) { Icon(Icons.Outlined.Call, contentDescription = stringResource(R.string.mexerica_live_call)) }
+    if (micRefused) AlertDialog(
+        onDismissRequest = { micRefused = false },
+        text = { Text(stringResource(R.string.mexerica_live_error_microphone)) },
+        confirmButton = { TextButton(onClick = { micRefused = false }) { Text(stringResource(R.string.mexerica_live_close)) } },
+    )
+}
+
+/** Which conversation asked for a call; the composer's button sets it and the screen's host shows it. */
+private object LiveCallRequest {
+    var sessionId by mutableStateOf<String?>(null)
+}
+
+/** Holds the call at the conversation's level, so the composer changing layout never drops it. Leaving ends it. */
+@Composable
+fun LiveCallHost(session: ChatSession) {
+    val auth = LocalAuthSession.current
+    val token = auth.token
+    val context = LocalContext.current
+    val language = LocalConfiguration.current.locales[0].toLanguageTag()
+    DisposableEffect(session.sessionId) { onDispose { if (LiveCallRequest.sessionId == session.sessionId) LiveCallRequest.sessionId = null } }
+    if (LiveCallRequest.sessionId != session.sessionId) return
+    val offer = VoiceOffer.capabilities?.relay
+    val userId = auth.user?.id
+    val provider = LiveCallChoice.provider(LiveCallChoice.saved(context, userId, LiveCallChoice.providerKey()),
+        LiveCallChoice.usable(VoiceOffer.capabilities, VoiceOffer.keys))
+    if (token == null || offer == null || provider == null) { LiveCallRequest.sessionId = null; return }
+    val api = remember(token) { VoiceApi(token) }
+    var attempt by remember { mutableIntStateOf(0) }
+    // A new sign-in, account or attempt is a new call: the old one closes with its screen.
+    key(token, userId, attempt) {
+        val call = remember { LiveCall(api, { frame -> LiveCallAudio(context, frame) }) }
+        LaunchedEffect(call) {
+            ReadAloud.stop()
+            call.start(RelayCallRequest(
+                sessionId = session.sessionId, provider = provider, language = language,
+                model = LiveCallChoice.saved(context, userId, LiveCallChoice.modelKey(provider)),
+                voice = LiveCallChoice.saved(context, userId, LiveCallChoice.voiceKey(provider)),
+                silenceSeconds = LiveCallChoice.silence(LiveCallChoice.saved(context, userId, LiveCallChoice.silenceKey()), offer),
+            ))
+        }
+        val close = { call.hangUp(); LiveCallRequest.sessionId = null }
+        if (call.problem == LiveCallProblem.GeminiTerms) GeminiTermsDialog(api, onAccepted = { attempt++ }, onDismiss = close)
+        else LiveCallScreen(session, call, close)
+    }
+}
+
+@Composable
+private fun LiveCallScreen(session: ChatSession, call: LiveCall, close: () -> Unit) {
+    DisposableEffect(call) { onDispose { call.hangUp() } }
+    // Leaving the app ends the call: the microphone never stays open in the background.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) close() }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(call.phase, call.problem, call.endReason) {
+        if (call.phase == LiveCall.Phase.Ended && call.problem == null && call.endReason == "hangup") close()
+    }
+    var expanded by remember { mutableStateOf(true) }
+    // A card waits in the conversation: the call steps aside so the person can see it.
+    LaunchedEffect(call.card) { if (call.card != null) expanded = false }
+    val status = status(call)
+    if (!expanded) {
+        Popup(alignment = Alignment.TopCenter) {
+            Surface(shape = RoundedCornerShape(24.dp), tonalElevation = 6.dp, shadowElevation = 6.dp,
+                modifier = Modifier.padding(top = 8.dp).widthIn(max = 420.dp).testTag("mexerica-live-call-bar")) {
+                Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(status, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
+                    TextButton(onClick = { expanded = true }) { Text(stringResource(R.string.mexerica_live_show)) }
+                    Controls(call, close, 40)
+                }
+            }
+        }
+        return
+    }
+    Dialog(onDismissRequest = { expanded = false }, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
+        Surface(Modifier.fillMaxSize().testTag("mexerica-live-call-screen"), color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                ai.nuphos.android.ui.components.AgentAvatar(session.sessionId, session.agentRuntime, 96.dp)
+                Spacer(Modifier.height(16.dp))
+                Text(session.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Text(status, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center, modifier = Modifier.testTag("mexerica-live-call-status"))
+                Spacer(Modifier.height(48.dp))
+                if (call.phase == LiveCall.Phase.Ended) TextButton(onClick = close) { Text(stringResource(R.string.mexerica_live_close)) }
+                else {
+                    Controls(call, close, 64)
+                    Spacer(Modifier.height(16.dp))
+                    TextButton(onClick = { expanded = false }) { Text(stringResource(R.string.mexerica_live_show_chat)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Controls(call: LiveCall, close: () -> Unit, size: Int) {
+    if (call.phase == LiveCall.Phase.Ended) { TextButton(onClick = close) { Text(stringResource(R.string.mexerica_live_close)) }; return }
+    Row(horizontalArrangement = Arrangement.spacedBy((size / 2).dp), verticalAlignment = Alignment.CenterVertically) {
+        FilledTonalIconToggleButton(checked = call.muted, onCheckedChange = { call.toggleMute() }, modifier = Modifier.size(size.dp)) {
+            Icon(if (call.muted) Icons.Outlined.MicOff else Icons.Outlined.Mic,
+                contentDescription = stringResource(if (call.muted) R.string.mexerica_live_unmute else R.string.mexerica_live_mute))
+        }
+        FilledIconButton(
+            onClick = close,
+            modifier = Modifier.size(size.dp).testTag("mexerica-live-hang-up"),
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFFD32F2F), contentColor = Color.White),
+        ) { Icon(Icons.Outlined.CallEnd, contentDescription = stringResource(R.string.mexerica_live_hang_up)) }
+    }
+}
+
+@Composable
+private fun status(call: LiveCall): String {
+    call.problem?.let { return stringResource(problemText(it)) }
+    call.warning?.takeIf { call.phase != LiveCall.Phase.Ended }?.let { return stringResource(endingText(it.reason), it.inSeconds) }
+    return when {
+        call.phase == LiveCall.Phase.Ended -> stringResource(endedText(call.endReason))
+        call.phase == LiveCall.Phase.Connecting -> stringResource(R.string.mexerica_live_connecting)
+        call.card != null -> stringResource(if (call.card?.canAllowByVoice == true) R.string.mexerica_live_card_voice else R.string.mexerica_live_card)
+        call.speaking -> stringResource(R.string.mexerica_live_speaking)
+        call.muted -> stringResource(R.string.mexerica_live_muted)
+        else -> stringResource(R.string.mexerica_live_listening)
+    }
+}
+
+/** The server's end codes, as the app says them; a code this app does not know reads as a plain end. */
+internal fun endedText(reason: String?): Int = when (reason) {
+    "silence" -> R.string.mexerica_live_ended_silence
+    "goodbye" -> R.string.mexerica_live_ended_goodbye
+    "limit" -> R.string.mexerica_live_ended_limit
+    "dropped" -> R.string.mexerica_live_error_connection
+    "provider" -> R.string.mexerica_live_ended_provider
+    "key" -> R.string.mexerica_live_error_key_invalid
+    "busy" -> R.string.mexerica_live_ended_busy
+    "protocol" -> R.string.mexerica_live_error_update
+    "server" -> R.string.mexerica_live_ended_server
+    "consent" -> R.string.mexerica_live_ended_consent
+    "connection" -> R.string.mexerica_live_ended_connection
+    else -> R.string.mexerica_live_ended
+}
+
+internal fun endingText(reason: String): Int = when (reason) {
+    "silence" -> R.string.mexerica_live_ending_silence
+    "limit" -> R.string.mexerica_live_ending_limit
+    "server" -> R.string.mexerica_live_ending_server
+    "connection" -> R.string.mexerica_live_ending_connection
+    else -> R.string.mexerica_live_ending
+}
