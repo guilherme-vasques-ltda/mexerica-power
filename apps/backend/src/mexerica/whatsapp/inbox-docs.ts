@@ -7,7 +7,7 @@ import { db } from '@/lib/db'
 import { openSessionValue, SessionKeyError, sealSessionValue } from './session-crypto'
 
 import type { SealedValue, SessionSealKeys } from './session-crypto'
-import type { MessageMedia, TranscriptField, TranscriptState } from './transcript-field'
+import type { MessageMedia, TranscriptField } from './transcript-field'
 
 /** The inbox's stored shapes and helpers; the reads and writes are in `inbox.ts`. */
 export type InboxIncoming = {
@@ -20,36 +20,6 @@ export type InboxIncoming = {
   kind: 'text' | 'other'
   text?: string
   timestamp: number
-}
-
-export type ContactView = {
-  id: string
-  name: string | null
-  maskedNumber: string | null
-  group: boolean
-  marked: boolean
-  unread: number
-  lastAt: string
-}
-
-export type MessageView = {
-  id: string
-  fromMe: boolean
-  kind: 'text' | 'other'
-  text: string | null
-  senderName: string | null
-  at: string
-  /** An audio or video; with its transcript when the owner turned transcription on. */
-  media?: MessageMedia
-  transcript?: {
-    state: TranscriptState
-    language: string | null
-    text?: string
-    /** Where `text` starts in the whole transcript, when it is not the beginning. */
-    from?: number
-    /** The text goes on in the next page. */
-    more?: true
-  }
 }
 
 /**
@@ -133,6 +103,8 @@ export type MessageDoc = {
   at: Date
   receivedAt: Date
   wake?: WakeIntent
+  by?: 'bot'
+  delivery?: 'unknown'
   media?: MessageMedia
   transcript?: TranscriptField
 }

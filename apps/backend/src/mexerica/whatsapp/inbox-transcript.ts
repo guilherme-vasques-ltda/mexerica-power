@@ -5,7 +5,8 @@ import { contactKey, cursorOf, inboxContacts, inboxMessages, open, PAGE_LIMIT } 
 import { sealSessionValue } from './session-crypto'
 import { TRANSCRIPT_STATES } from './transcript-field'
 
-import type { Cursor, MessageDoc, MessageView } from './inbox-docs'
+import type { Cursor, MessageDoc } from './inbox-docs'
+import type { MessageView } from './inbox-views'
 import type { SessionSealKeys } from './session-crypto'
 import type { MessageMedia, TranscriptField, TranscriptState } from './transcript-field'
 import type { ObjectId } from 'mongodb'

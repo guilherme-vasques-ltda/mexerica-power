@@ -69,6 +69,7 @@ function setup(settings = on, withInbox = true) {
               {
                 id: 'm1',
                 fromMe: false,
+                by: 'contact',
                 kind: 'text',
                 text: 'oi',
                 senderName: null,
