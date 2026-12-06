@@ -1,6 +1,7 @@
 import { config } from '@/config'
 
 import { connectionProvider, placeFile } from './connections'
+import { deviceProvider } from './device'
 import { BotStorageError } from './errors'
 import { S3BucketProvider } from './providers/s3'
 import { LocalDiskProvider } from './providers/local'
@@ -47,12 +48,15 @@ export function storageContext(
 
   return {
     provider: new LocalDiskProvider(botStorageRoot(settings.dir)),
-    providers: async (location) =>
-      location.provider === 'managed'
-        ? managedProvider(settings, location)
-        : await connectionProvider(settings, location, deps),
-    ...(settings.s3 || settings.managed
-      ? { place: (space, session) => placeFile(settings, space, session) }
+    providers: async (location) => {
+      if (location.provider === 'managed') return managedProvider(settings, location)
+      if (location.provider === 'device')
+        return deviceProvider(location, settings.maxFileBytes, deps.device)
+
+      return await connectionProvider(settings, location, deps)
+    },
+    ...(settings.s3 || settings.managed || settings.device
+      ? { place: (space, session) => placeFile(settings, space, session, deps.device) }
       : {}),
     limit: (userId) => limitFor(userId, free),
     maxFileBytes: settings.maxFileBytes,

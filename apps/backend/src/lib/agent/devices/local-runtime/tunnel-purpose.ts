@@ -15,3 +15,4 @@ export type TunnelPurpose =
   | 'vnc'
   | 'instances'
   | 'deviceApps'
+  | 'storage'

@@ -7,11 +7,13 @@ import { withTransaction } from '@/lib/db'
 
 import { testBucket } from './bucket-test'
 import { connectionTarget } from './connection-target'
+import { devicePlace } from './device'
 import { BotStorageError } from './files'
 import { S3BucketProvider } from './providers/s3'
 import { ensureBotStorageIndexes, storageConnectionHeads, storageConnections } from './store'
 
 import type { ConnectionInput } from './connection-target'
+import type { DeviceDeps } from './device'
 import type { BotStorageProvider } from './provider'
 import type { S3BucketOptions } from './providers/s3'
 import type { StorageConnection, StorageLocation, StorageSpace } from './types'
@@ -21,7 +23,7 @@ import type { ClientSession } from 'mongodb'
 type Settings = Pick<
   MexericaBotStorageSettings,
   's3' | 's3Endpoints' | 'encryptionKeyId' | 'managed'
->
+> & { device?: boolean }
 
 const sealer = (settings: Settings) =>
   createSealer({
@@ -62,6 +64,7 @@ export type ConnectionDeps = {
   /** Builds the bucket client; tests swap it. */
   open?: (options: S3BucketOptions) => BotStorageProvider
   now?: () => Date
+  device?: DeviceDeps
 }
 
 const openBucket = (options: S3BucketOptions) => new S3BucketProvider(options)
@@ -237,23 +240,25 @@ export async function connectionProvider(
 
 /**
  * Where a new file goes: the payer's bucket in the space's team, else the operator's bucket when
- * there is one, else the space's own place.
+ * there is one, else a bot's own computer when the operator allows it, else the space's own place.
  */
 export async function placeFile(
   settings: Settings,
   space: StorageSpace,
   session?: ClientSession,
+  device: DeviceDeps = {},
 ): Promise<StorageLocation> {
-  const fallback: StorageLocation = settings.managed
-    ? {
-        provider: 'managed',
-        bucket: settings.managed.bucket,
-        region: settings.managed.region,
-        endpoint: settings.managed.endpoint,
-      }
-    : space.location
+  const fallback = async (): Promise<StorageLocation> =>
+    settings.managed
+      ? {
+          provider: 'managed',
+          bucket: settings.managed.bucket,
+          region: settings.managed.region,
+          endpoint: settings.managed.endpoint,
+        }
+      : (settings.device && (await devicePlace(space, device))) || space.location
 
-  if (!settings.s3) return fallback
+  if (!settings.s3) return fallback()
   const head = await storageConnectionHeads().findOne(
     { _id: headId(space.teamId, space.payerUserId) },
     { session },
@@ -268,7 +273,7 @@ export async function placeFile(
       { returnDocument: 'after', session },
     ))
 
-  if (!connection) return fallback
+  if (!connection) return fallback()
 
   return {
     provider: 's3',
