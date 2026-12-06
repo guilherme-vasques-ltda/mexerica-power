@@ -115,6 +115,7 @@ services:
       MEXERICA_TRANSCRIPTION_MAX_FILE_MB: ${MEXERICA_TRANSCRIPTION_MAX_FILE_MB:-}
       MEXERICA_TRANSCRIPTION_ALERT_HOURS: ${MEXERICA_TRANSCRIPTION_ALERT_HOURS:-}
       MEXERICA_TRANSCRIPTION_API_URL: ${MEXERICA_TRANSCRIPTION_API_URL:-}
+      MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS: ${MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS:-}
       <<: *arquivos
     # Arquivos dos bots (MEXERICA_BOT_STORAGE): volume proprio, para nao sumirem
     # quando o backend e recriado. Num volume novo, passe a posse da pasta ao usuario
