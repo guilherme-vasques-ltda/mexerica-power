@@ -113,8 +113,7 @@ private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?) {
     val lost = VoiceToText.lost(chosen, offer, VoiceOffer.keys)
     val device = remember { OnDeviceSpeech.available(context) }
     // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
-    val options = listOf(VoiceToText.SERVER) + listOfNotNull(VoiceToText.DEVICE.takeIf { device || chosen == it }) +
-        usable + listOfNotNull(chosen?.takeIf { lost })
+    val options = VoiceToText.options(chosen, device, usable, lost)
     val selected = (if (lost || chosen == VoiceToText.DEVICE) chosen else VoiceToText.provider(chosen, offer, VoiceOffer.keys))
         ?: VoiceToText.SERVER
     Text(stringResource(R.string.mexerica_voice_stt_title), style = MaterialTheme.typography.titleSmall)

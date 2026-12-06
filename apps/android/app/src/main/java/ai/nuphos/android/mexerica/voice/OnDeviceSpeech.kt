@@ -34,7 +34,13 @@ class OnDeviceFailure(val error: Int) : IOException("on-device speech: $error") 
  * recording, so the audio never reaches the network, the server or a provider.
  */
 object OnDeviceSpeech {
-    fun available(context: Context): Boolean = SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+    /**
+     * Off on Android for now: a recognizer that cannot read the file may open the microphone, so
+     * this phone is neither listed nor used, and a saved pick of it reads as never picked.
+     */
+    const val OFFERED = false
+
+    fun available(context: Context): Boolean = OFFERED && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
 
     suspend fun transcribe(context: Context, file: File, language: Locale = Locale.getDefault()): Transcript {
         if (!available(context)) throw OnDeviceFailure(SpeechRecognizer.ERROR_CLIENT)

@@ -57,22 +57,19 @@ object VoiceToText {
 
     /** Saved per account, so a paid provider one person picked is never used for another. Null: never picked. */
     fun chosen(context: Context, account: String?): String? =
-        keyFor(account)?.let { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(it, null) }
+        keyFor(account)?.let { offered(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(it, null)) }
+
+    /** A saved pick this app offers: "this phone" reads as never picked while it is not offered. */
+    fun offered(chosen: String?): String? = chosen.takeUnless { it == DEVICE && !OnDeviceSpeech.OFFERED }
+
+    /** The picks Settings lists: the server's dictation, this phone, the usable providers and a lost pick. */
+    fun options(chosen: String?, device: Boolean, usable: List<String>, lost: Boolean): List<String> =
+        listOf(SERVER) + listOfNotNull(DEVICE.takeIf { device || chosen == it }) + usable + listOfNotNull(chosen?.takeIf { lost })
 
     fun choose(context: Context, account: String?, choice: String) {
         val key = keyFor(account) ?: return
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key, choice).apply()
     }
-
-    /**
-     * Whether a take may go to the chat as soon as it is text. This phone's recognizer can fall back
-     * to the microphone and hear the room, so its text only lands in the draft for the person to read.
-     */
-    fun sendsDirectly(chosen: String?): Boolean = chosen != DEVICE
-
-    /** The same, for the pick of the account `token` signs in to. */
-    fun sendsDirectly(context: Context, userId: String?, token: String): Boolean =
-        sendsDirectly(chosen(context, accountFor(userId, token)))
 
     /**
      * The provider actually used, only while the server transcribes with it and the person's key for

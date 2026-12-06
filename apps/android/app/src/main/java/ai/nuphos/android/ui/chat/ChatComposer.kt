@@ -809,7 +809,7 @@ fun ChatComposer(
                 ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (voice.active) VoiceRecordingBar(voice, canSend = canSubmit && effectiveDraftingEnabled && !savingSend && !picking && ai.nuphos.android.mexerica.voice.VoiceToText.sendsDirectly(context, voiceAccount, voiceToken), onSendReady = { voiceSendRequested = true }) else BasicTextField(
+                if (voice.active) VoiceRecordingBar(voice, canSend = canSubmit && effectiveDraftingEnabled && !savingSend && !picking, onSendReady = { voiceSendRequested = true }) else BasicTextField(
                     state = fieldState,
                     inputTransformation = InputTransformation {
                         if (!effectiveDraftingEnabled || savingSend) revertAllChanges()

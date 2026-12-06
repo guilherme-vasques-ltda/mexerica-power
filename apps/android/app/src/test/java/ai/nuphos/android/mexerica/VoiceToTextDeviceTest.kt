@@ -16,7 +16,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.util.Locale
@@ -33,11 +32,28 @@ class VoiceToTextDeviceTest {
         assertFalse(VoiceToText.lost(VoiceToText.DEVICE, null, emptyList()))
     }
 
-    @Test fun onlyThisPhonesTextWaitsInTheDraftInsteadOfBeingSent() {
-        assertFalse(VoiceToText.sendsDirectly(VoiceToText.DEVICE))
-        assertTrue(VoiceToText.sendsDirectly(VoiceToText.SERVER))
-        assertTrue(VoiceToText.sendsDirectly("openai"))
-        assertTrue(VoiceToText.sendsDirectly(null))
+    @Test fun androidNeverOffersThisPhoneEvenWhereItsRecognizerWouldAnswer() {
+        assertFalse(OnDeviceSpeech.OFFERED)
+        val saved = VoiceToText.offered(VoiceToText.DEVICE)
+        assertNull(saved)
+        assertEquals(VoiceToText.SERVER, VoiceToText.offered(VoiceToText.SERVER))
+        assertEquals("openai", VoiceToText.offered("openai"))
+        assertEquals(listOf(VoiceToText.SERVER, "openai"), VoiceToText.options(saved, OnDeviceSpeech.OFFERED, listOf("openai"), false))
+
+        var recognized = 0
+        var provider = 0
+        val server = object : WhisperTransport {
+            override suspend fun transcribe(file: File, token: String, teamId: String, prompt: String) = Transcript("server", null)
+        }
+        val transport = ChosenVoiceTransport(
+            server,
+            { saved },
+            { offer to emptyList() },
+            { provider++; VoiceApi(it) },
+            device = { recognized++; Transcript("Olá do celular", null) },
+        )
+        runBlocking { assertEquals(Transcript("server", null), transport.transcribe(recording(), "token", "team", "")) }
+        assertEquals(listOf(0, 0), listOf(recognized, provider))
     }
 
     @Test fun thisPhoneTranscribesAloneAndNothingReachesTheServerOrAProvider() {
