@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the bot tools card (MEP-191). -->
+<resources>
+    <string name="mexerica_bot_tools_title">ボットのツール</string>
+    <string name="mexerica_bot_tools_transcription">文字起こしツール</string>
+    <string name="mexerica_bot_tools_translation">翻訳ツール</string>
+    <string name="mexerica_bot_tools_notice">ボットと話す人は誰でも使えます。費用はあなたが支払います。</string>
+</resources>

@@ -1,13 +1,14 @@
 import { ipcRenderer } from 'electron'
 
+import type { BotTools } from '../../src/mexerica/bot-tools/client'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { ChatSettingsDecision } from '../../src/mexerica/chat-settings/contract'
 import type { CatalogProject } from '../../src/mexerica/composio/contract'
-import type { BotStorageOp } from '../../src/mexerica/files/contract'
 import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
+import type { BotStorageOp } from '../../src/mexerica/files/contract'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
 
@@ -248,6 +249,10 @@ function whatsappPreloadApi() {
       ipcRenderer.invoke('mexerica:whatsappPairStart', teamId, botId),
     mexericaWhatsappPairStop: (botId: string) =>
       ipcRenderer.invoke('mexerica:whatsappPairStop', botId),
+    mexericaBotToolsOffer: () => ipcRenderer.invoke('mexerica:botToolsOffer'),
+    mexericaBotTools: (botId: string) => ipcRenderer.invoke('mexerica:botTools', botId),
+    mexericaSaveBotTools: (botId: string, tools: BotTools) =>
+      ipcRenderer.invoke('mexerica:saveBotTools', botId, tools),
     onMexericaWhatsappPairing: (cb: (message: unknown) => void) => {
       const handler = (_e: unknown, message: unknown) => cb(message)
 
