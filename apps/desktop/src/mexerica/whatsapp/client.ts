@@ -62,7 +62,8 @@ const PHONE = /^\d{8,15}$/u
 
 const status = (error: unknown) => (error as { status?: unknown } | null)?.status
 
-const offer = (request: WhatsappRequest, path: string) => request('GET', path).catch(() => null)
+export const offer = (request: WhatsappRequest, path: string) =>
+  request('GET', path).catch(() => null)
 
 /**
  * What the server offers; an old server (404), the area off or any failure hides the screen.
