@@ -40,6 +40,7 @@ const strings = (value: unknown): string[] => {
 const outsidePath = (text: string) =>
   text
     .split(' ')
+    .map((word) => word.replace(/^["'`(<]+/u, ''))
     .some(
       (word) =>
         /^[/\\~]|^[a-z]:/u.test(word) || word.split(/[/\\]/u).some((part) => part.startsWith('.')),
@@ -47,17 +48,18 @@ const outsidePath = (text: string) =>
 
 const PATH_FIELDS = ['file_path', 'path']
 const WILDCARD = /[*?[\]{}]/u
+/** Braces and brackets can spell `..` or a dot file a check part by part cannot see: never by voice. */
+const GROUPS = /[{}[\]]/u
 
-/** A plain relative path: not empty, not absolute, from home or a drive, no part empty or dotted. */
+/** A plain relative path: not empty, not absolute, from home, a drive or a URI, nothing escaped, no part empty or dotted. */
 const plainPath = (value: unknown) => {
   if (typeof value !== 'string') return false
   const parts = voiceNormalize(value).trim().split(/[/\\]/u)
 
   while (parts.length > 1 && parts.at(-1) === '') parts.pop()
 
-  return (
-    !/^[a-z]:/u.test(parts[0] ?? '') &&
-    parts.every((part) => part !== '' && !part.startsWith('.') && !part.startsWith('~'))
+  return parts.every(
+    (part) => part !== '' && !part.startsWith('.') && !part.startsWith('~') && !/[:%]/u.test(part),
   )
 }
 
@@ -79,8 +81,8 @@ const explicitPlainTarget = (tool: string, input: unknown) => {
 
 /**
  * Whether the card stays in the app: a tool not known to only read, a read without an explicit
- * plain relative target, or a sensitive word or a path outside the plain relative ones in its
- * name, its title or anything in its input.
+ * plain relative target, or a sensitive word, a brace or bracket, or a path outside the plain
+ * relative ones in its name, its title or anything in its input.
  */
 export function sensitive(card: { tool: string; title: string; input: unknown }): boolean {
   const tool = voiceNormalize(card.tool).trim()
@@ -90,11 +92,13 @@ export function sensitive(card: { tool: string; title: string; input: unknown })
   const fragments = [...named, JSON.stringify(card.input) ?? '']
 
   return (
+    named.some((fragment) => GROUPS.test(fragment)) ||
     fragments.some((fragment) => {
       const text = voiceNormalize(fragment)
 
       return policy.sensitive.some((word) => text.includes(word))
-    }) || named.some((fragment) => outsidePath(voiceNormalize(fragment).trim()))
+    }) ||
+    named.some((fragment) => outsidePath(voiceNormalize(fragment).trim()))
   )
 }
 

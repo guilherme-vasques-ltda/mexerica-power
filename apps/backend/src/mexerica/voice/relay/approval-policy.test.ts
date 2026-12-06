@@ -55,6 +55,13 @@ const SENSITIVE: Card[] = [
   ['Read', TITLE, { file_path: 'src/a.ts', path: '/etc' }],
   ['Read', TITLE, { file_path: 5 }],
   ['Read', TITLE, ['src/a.ts']],
+  ['glob', TITLE, { pattern: 'src/{..,x}/{..,x}/{..,x}/*' }],
+  ['glob', TITLE, { pattern: '{..,x}/{..,x}/*', path: 'src' }],
+  ['glob', TITLE, { pattern: 'src/[.]git/*' }],
+  ['grep', TITLE, { pattern: '[A-Z_]+=', path: 'apps', glob: '[.]e*' }],
+  ['Read', TITLE, { file_path: 'file:/etc/hosts' }],
+  ['Read', TITLE, { file_path: 'src/%2e%2e/x' }],
+  ['Read', TITLE, { file_path: 'src/a.ts', other: '"/etc/hosts"' }],
 ]
 
 const PLAIN: Card[] = [
