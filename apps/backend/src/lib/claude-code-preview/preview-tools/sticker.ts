@@ -52,7 +52,12 @@ async function sendSticker(ctx: PreviewToolContext, mood: StickerMood, deps: Sti
     conversation.kind === 'channel'
   )
     return toolError(STICKER_REFUSALS.elsewhere)
-  const sticker = { turnKey: ctx.turnKey, art: stickerArt(conversation), mood }
+  const sticker = {
+    turnKey: ctx.turnKey,
+    art: stickerArt(conversation),
+    mood,
+    actorUserId: ctx.userId,
+  }
 
   if (!(await (deps.mark ?? markSticker)(ctx.sessionId, sticker)))
     return toolError(STICKER_REFUSALS.again)

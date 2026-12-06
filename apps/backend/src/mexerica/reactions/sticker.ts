@@ -25,7 +25,13 @@ export const STICKER_MOODS = {
 
 export type StickerMood = keyof typeof STICKER_MOODS
 
-export type TurnSticker = { turnKey: string; art: string; mood: StickerMood }
+/** `actorUserId`: who sent the turn's message, whose own opt-out the reply checks again. */
+export type TurnSticker = {
+  turnKey: string
+  art: string
+  mood: StickerMood
+  actorUserId?: string
+}
 
 /** Where the turn's sticker waits for the reply, on the conversation itself. */
 const FIELD = 'mexericaSticker'
@@ -62,7 +68,7 @@ export function withSticker(
 
   if (answer?.type !== 'text') return [...parts, { type: 'text', text: emoji }, art]
   const text = answer.text.trimEnd()
-  const gap = /(^|\n) {0,3}(`{3,}|~{3,})$/.test(text) ? '\n\n' : ' '
+  const gap = CLOSING_FENCE.test(text) || FILE_CITATION.test(text) ? '\n\n' : ' '
 
   return [
     ...parts.slice(0, at),
@@ -71,6 +77,13 @@ export function withSticker(
     ...parts.slice(at + 1),
   ]
 }
+
+/**
+ * A last line the emoji must not join: a closing code fence, or a file citation a client draws as a
+ * download card.
+ */
+const CLOSING_FENCE = /(^|\n) {0,3}(`{3,}|~{3,})$/
+const FILE_CITATION = /!\[[^\]\n]*\]\(https:\/\/nuphos\.ai\/_reply-images\/[0-9a-f]{24}\)$/
 
 /** Text the person reads as the answer: not blank, and not the progress commentary before it. */
 function isAnswer(part: UIMessage['parts'][number]): boolean {
@@ -83,7 +96,7 @@ function isAnswer(part: UIMessage['parts'][number]): boolean {
 
 /**
  * The reply with the sticker the turn marked, taken once. None when reactions are off for the
- * conversation's owner now, for a turn a channel woke (its reply is not what the channel sees), or
+ * conversation's owner or the turn's sender now, for a turn a channel woke (its reply is not what the channel sees), or
  * for a turn with no answer: a sticker never stands in for one.
  */
 export async function withTurnSticker(
@@ -101,7 +114,11 @@ export async function withTurnSticker(
 
   if (!sticker || turn.channelIds?.length || !(sticker.mood in STICKER_MOODS)) return parts
   if (!parts.some(isAnswer)) return parts
-  if ((await turnReactionMode(turn.ownerUserId, turn.ownerUserId, deps)) !== 'on') return parts
+  if (
+    (await turnReactionMode(turn.ownerUserId, sticker.actorUserId ?? turn.ownerUserId, deps)) !==
+    'on'
+  )
+    return parts
 
   return withSticker(parts, sticker)
 }

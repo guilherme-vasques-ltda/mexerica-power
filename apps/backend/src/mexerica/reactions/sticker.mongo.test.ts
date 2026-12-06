@@ -18,8 +18,9 @@ import type { UIMessage } from 'ai'
 const OWNER = new ObjectId().toHexString()
 const BOT = new ObjectId().toHexString()
 const now = new Date()
-const ctx = (turnKey: string) =>
-  ({ userId: OWNER, teamId: 't', sessionId: BOT, locale: 'pt', turnKey }) as PreviewToolContext
+const MATE = new ObjectId().toHexString()
+const ctx = (turnKey: string, userId = OWNER) =>
+  ({ userId, teamId: 't', sessionId: BOT, locale: 'pt', turnKey }) as PreviewToolContext
 const prefs: Record<string, boolean> = {}
 const deps = (enabled = true) => ({
   enabled: () => enabled,
@@ -31,8 +32,8 @@ const deps = (enabled = true) => ({
 const answer = [{ type: 'text' as const, text: 'Feito.' }]
 const take = (turn: { turnKey: string; channelIds?: string[] }, settings = deps()) =>
   withTurnSticker({ sessionId: BOT, ownerUserId: OWNER, ...turn }, answer, settings)
-const send = (turnKey: string, mood: string) =>
-  stickerToolModule().handlers(ctx(turnKey))[STICKER_TOOL]!({ label: 'Figurinha', mood })
+const send = (turnKey: string, mood: string, userId?: string) =>
+  stickerToolModule().handlers(ctx(turnKey, userId))[STICKER_TOOL]!({ label: 'Figurinha', mood })
 const text = (result: unknown) =>
   (result as { content: { text: string }[] }).content.map((item) => item.text).join('')
 
@@ -100,6 +101,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the turn’s sticker on MongoDB'
     expect(await take({ turnKey: 't5' })).toEqual(answer)
     prefs[OWNER] = true
     expect(await take({ turnKey: 't5' })).toEqual(answer)
+  })
+
+  test('the turn’s sender turning reactions off before the reply lands drops it', async () => {
+    await send('t6', 'uau', MATE)
+    prefs[MATE] = false
+    expect(await take({ turnKey: 't6' })).toEqual(answer)
+    prefs[MATE] = true
   })
 
   test('a turn a channel woke shows none, and clears it', async () => {

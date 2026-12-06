@@ -49,7 +49,12 @@ describe('send_sticker', () => {
     const result = await module.handlers(ctx())[STICKER_TOOL]!({ label: 'Figurinha', mood: 'uau' })
 
     expect(text(result)).toContain('😮')
-    expect(marked.get('bot')).toEqual({ turnKey: 'turn-1', art: 'pomarca', mood: 'uau' })
+    expect(marked.get('bot')).toEqual({
+      turnKey: 'turn-1',
+      art: 'pomarca',
+      mood: 'uau',
+      actorUserId: ANA,
+    })
   })
 
   test('at most one per turn', async () => {
@@ -113,6 +118,25 @@ describe('send_sticker', () => {
 
     expect(withSticker(parts([{ type: 'text', text: '```ts\nx\n```\n' }]), sticker)).toEqual(
       parts([{ type: 'text', text: '```ts\nx\n```\n\n🎉' }, art]),
+    )
+    expect(
+      withSticker(
+        parts([
+          {
+            type: 'text',
+            text: 'Aqui:\n![f](https://nuphos.ai/_reply-images/0123456789abcdef01234567)',
+          },
+        ]),
+        sticker,
+      ),
+    ).toEqual(
+      parts([
+        {
+          type: 'text',
+          text: 'Aqui:\n![f](https://nuphos.ai/_reply-images/0123456789abcdef01234567)\n\n🎉',
+        },
+        art,
+      ]),
     )
     expect(withSticker(parts([{ type: 'text', text: 'Pronto!\n' }]), sticker)).toEqual(
       parts([{ type: 'text', text: 'Pronto! 🎉' }, art]),
