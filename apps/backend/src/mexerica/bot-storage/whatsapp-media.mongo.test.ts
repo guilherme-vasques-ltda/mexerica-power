@@ -387,11 +387,13 @@ describe.skipIf(!mongoEnabled)('WhatsApp media kept in the bot’s storage', () 
     if (source.kind !== 'file') return
     expect(source.file.size).toBe(9)
     expect(await new Response(await source.file.open()).text()).toBe('voz salva')
+    expect(await source.still()).toBe(true)
 
     await inboxMessages().updateOne(
       { _id: message!._id },
       { $set: { stored: { state: 'saving', since: new Date() } } },
     )
+    expect(await source.still()).toBe(false)
     expect((await storedMediaSource(context(base), target, new Date())).kind).toBe('wait')
   })
 
