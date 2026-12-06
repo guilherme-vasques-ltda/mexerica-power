@@ -137,30 +137,50 @@ class PersonalCredentialSignInTest {
         assertNull(store.personalOutcome)
     }
 
-    @Test fun aReturnForAnotherStateIsIgnoredAndTheSignInStaysPending() = runTest {
-        assertNull(signIn("mexerica://personal-credential?provider=gmail&state=other&code=c1"))
-        assertFalse(calls.any { it.contains("/complete") })
+    /** Starts, then an unrelated return, which leaves the sign-in pending for the real one. */
+    private suspend fun ignored(returnUri: String) {
+        store.startPersonal("gmail", "team1")
+        store.handlePersonalCallback(returnUri)
+        assertNull(store.personalOutcome)
+        assertEquals("s1", store.personalPending?.state)
+        store.handlePersonalCallback("mexerica://personal-credential?provider=gmail&state=s1&code=c1")
+        assertEquals(PersonalSignIn.Saved, store.personalOutcome?.result)
+        assertEquals(1, calls.count { it.contains("/complete") })
+    }
+
+    @Test fun aSignInStaysUpAfterAnUnrelatedReturnResumedTheApp() = runTest {
+        store.startPersonal("gmail", "team1")
+        store.handlePersonalCallback("mexerica://personal-credential?provider=gmail&state=other&code=x")
+        store.settlePersonal()
+        assertNull(store.personalOutcome)
         assertEquals("s1", store.personalPending?.state)
     }
 
-    @Test fun anUnrelatedReturnDoesNotStopTheRealOneFromCompleting() = runTest {
-        assertNull(signIn("mexerica://personal-credential?provider=gmail&error=access_denied"))
-        store.handlePersonalCallback("mexerica://personal-credential?provider=gmail&state=other&error=exchange_failed")
-        store.handlePersonalCallback("mexerica://personal-credential?provider=gmail&state=other&code=c9")
-        assertNull(store.personalOutcome)
-        store.handlePersonalCallback("mexerica://personal-credential?provider=gmail&state=s1&code=c1")
-        assertEquals(PersonalSignIn.Saved, store.personalOutcome?.result)
-        assertEquals(listOf("POST personal-credentials/gmail/complete {code=c1,state=s1}"), calls.filter { it.contains("/complete") })
+    @Test fun aSignInWithNoReturnAtAllIsCancelledOnceTheAppIsBack() = runTest {
+        store.startPersonal("gmail", "team1")
+        store.settlePersonal()
+        assertEquals(PersonalSignIn.Cancelled, store.personalOutcome?.result)
+        assertNull(store.personalPending)
     }
 
-    @Test fun aReturnForAnotherProviderIsIgnoredWithoutClaiming() = runTest {
-        assertNull(signIn("mexerica://personal-credential?provider=google-drive&state=s1&code=c1"))
-        assertFalse(calls.any { it.contains("/complete") })
+    @Test fun aReturnForAnotherStateIsIgnored() = runTest {
+        ignored("mexerica://personal-credential?provider=gmail&state=other&code=c1")
+    }
+
+    @Test fun aReturnForAnotherProviderIsIgnored() = runTest {
+        ignored("mexerica://personal-credential?provider=google-drive&state=s1&code=c1")
     }
 
     @Test fun aRepeatedKeyIsIgnored() = runTest {
-        assertNull(signIn("mexerica://personal-credential?provider=gmail&state=s1&state=s2&code=c1"))
-        assertFalse(calls.any { it.contains("/complete") })
+        ignored("mexerica://personal-credential?provider=gmail&state=s1&state=s2&code=c1")
+    }
+
+    @Test fun anErrorForAnotherStateIsIgnored() = runTest {
+        ignored("mexerica://personal-credential?provider=gmail&state=other&error=access_denied")
+    }
+
+    @Test fun anErrorWithoutStateIsIgnored() = runTest {
+        ignored("mexerica://personal-credential?provider=gmail&error=access_denied")
     }
 
     @Test fun aReturnWithoutCodeSaysSo() = runTest {

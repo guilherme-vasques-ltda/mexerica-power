@@ -2,9 +2,7 @@
 import { getReadableConversation } from '@/lib/agent/db'
 import { recordSecretSite, siteAskedFor } from '@/lib/agent/db/pending-decision'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
-import { requeuePendingAtHead } from '@/lib/agent/pending-queue'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
-import { sessionReleased } from '@/lib/agent/session-released'
 import { SECRET_NAME } from '@/lib/agent/tools-skilled/decision-secrets'
 import {
   conversationExecutionState,
@@ -15,9 +13,9 @@ import { steeringMessageId, steeringReceipt } from '@/lib/claude-code-preview/st
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { resolveByReply, steeredReply } from '@/mexerica/chat-connect-reply'
+import { reserveForSteer } from '@/mexerica/steer-claim'
 
 import { agent } from './router'
-import { takeOwnQueued } from './routes-conversation-queue'
 import { stopConversationTurn } from './run-cancel'
 import { resolveVerifiedTeamId, readTeamIdCandidate } from './team-scope'
 
@@ -97,10 +95,10 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
       'Someone else started the running turn; send your message to run after it',
     )
   }
-  const messageId = steeringMessageId(groupId)
-  // A waiting message leaves the queue before it steers, so the queue cannot
-  // also start it; a refused steer puts it back at the front.
-  const claimed = queuedId ? await takeOwnQueued(conversation, userId, queuedId) : null
+  // A waiting message is reserved for the steer, so the queue cannot also start it.
+  const reserved = queuedId ? await reserveForSteer(conversation, userId, queuedId, groupId) : null
+  const claimed = reserved?.message ?? null
+  const messageId = reserved?.messageId ?? steeringMessageId(groupId)
   const sent = await steerConversationRuntime(
     conversation,
     {
@@ -118,17 +116,21 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
       const runtime = (error.details ?? {}) as { outcome?: unknown; reason?: unknown }
 
       refused('not_injected', { outcome: runtime.outcome, outcome_reason: runtime.reason })
-    }
-    if (claimed) {
-      await requeuePendingAtHead(conversation.userId, sessionId, [claimed])
-      sessionReleased(conversation.userId, sessionId)
+      // Only a refusal says it was not delivered; after any other failure the
+      // reservation stays until the queue's sweep reads the transcript.
+      await reserved?.release()
     }
     throw error
   })
+
+  const removed = claimed && (await reserved?.retire())
   const answers = claimed?.chat?.decisionReplyTo
 
+  // Someone else took it first, as a turn of its own: that turn resolves its request.
+  if (claimed && !removed)
+    logEvent('warn', 'agent.steer.queued_message_taken', { session_id: sessionId })
   // A waiting answer steered in has reached the agent: no turn of its own will resolve it.
-  if (claimed && answers)
+  else if (claimed && answers)
     await resolveByReply(
       sessionId,
       conversation.userId,

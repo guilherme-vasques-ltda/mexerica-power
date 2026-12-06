@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Run-side state for one Claude Code preview turn: the run frames go to, the
 // tool steps seen so far, and the stream handoff when a blocking decision
 // parks the turn (the desktop needs the SSE stream to END, then re-attaches
@@ -145,8 +146,12 @@ export async function requeueUnsent(
   return Boolean(queued)
 }
 
-/** Set when the runtime connection dropped mid-turn and the turn was left to it. */
-export type TurnEnd = 'connection-lost' | 'local-connection-lost' | undefined
+/**
+ * Set when the runtime connection dropped mid-turn and the turn was left to it; `-after-tools`
+ * when the turn had already run a tool, which sending it again would run a second time.
+ */
+export type TurnEnd =
+  'connection-lost' | 'connection-lost-after-tools' | 'local-connection-lost' | undefined
 
 export type PreviewRunState = {
   current: () => AgentRun

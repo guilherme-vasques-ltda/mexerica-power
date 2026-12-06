@@ -1304,6 +1304,19 @@ Mexerica's OpenCode bridge beside Grok's wait for its MCP servers):
 - apps/backend/src/routes/mcp.test.ts
 - apps/runtime/image/acp-shim.mjs
 
+Modified paths for the Nuphos v0.176.0 update (a turn whose own computer
+dropped keeps its own end, a waiting message sent now as a steer is reserved so
+the queue cannot also run it, and the team deletion copy says both that
+computers go at once and that Mexerica erases the rest of the team's data after
+30 days):
+
+- apps/backend/src/lib/agent/session-released.ts
+- apps/backend/src/routes/agent/chat-preview-run.ts
+- apps/backend/src/routes/agent/routes-conversation-runtime.ts
+- apps/backend/src/routes/agent/shared-turn-control.test.ts
+- apps/backend/src/routes/agent/steer-queue-flow.test.ts
+- apps/desktop/src/views/settings/dangerZoneCopy.test.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

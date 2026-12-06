@@ -247,7 +247,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       await clearActiveTurn()
       state.finish()
 
-      return args.endpoint.local ? 'local-connection-lost' : 'connection-lost'
+      if (args.endpoint.local) return 'local-connection-lost'
+
+      return toolLog.list().length ? 'connection-lost-after-tools' : 'connection-lost'
     }
     await noteOutdated(err, args.endpoint.local)
     const resent = resentAfter(err, args, { ...acc, tools: toolLog.list().length })

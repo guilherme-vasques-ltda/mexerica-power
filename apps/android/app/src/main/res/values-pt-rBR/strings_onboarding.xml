@@ -81,6 +81,7 @@
     <string name="onboarding_claim_detail_offer">O OpenCode já está pronto nele, então seus Bots começam na hora. Você também pode conectar o seu próprio computador quando quiser.</string>
     <string name="onboarding_claim_detail_claimed">Preparando o seu computador…</string>
     <string name="onboarding_claim_detail_starting">Enquanto ele liga, escolha um rosto para o seu primeiro Bot.</string>
+    <string name="onboarding_claim_detail_slow">Você já pode continuar. O seu computador termina de ligar em segundo plano.</string>
     <string name="onboarding_claim_detail_ready">Agora, dê um nome ao seu primeiro Bot.</string>
     <string name="onboarding_claim_detail_naming">Você pode mudar o rosto e o nome quando quiser.</string>
     <string name="onboarding_claim_detail_created">Seu primeiro Bot está no seu computador, pronto para trabalhar.</string>
@@ -101,6 +102,7 @@
     <string name="onboarding_claim_check_allocating">Separando o seu computador</string>
     <string name="onboarding_claim_check_installing">Instalando o OpenCode</string>
     <string name="onboarding_claim_check_connecting">Conectando ao Mexerica</string>
+    <string name="onboarding_claim_slow">Demorando mais que o normal</string>
     <string name="onboarding_claim_ready">Pronto</string>
     <string name="onboarding_claim_instabox_body">A InstaBox mantém computadores na nuvem. O seu computador Mexerica é um deles, então seus Bots guardam arquivos e ferramentas num só lugar e continuam trabalhando com o celular bloqueado.</string>
     <string name="onboarding_claim_instabox_visit">Visitar instabox.sh</string>

@@ -13,7 +13,9 @@ import {
 import { askableInOwnerBotChat } from './owner-bot-chat'
 import { allowedUnattended, unattendedDeniedText, unattendedTurn } from './unattended-permission'
 
-import type { PreviewDecision, PreviewWait } from './decision-waiter'
+import { previewToolCall } from './decision-waiter'
+
+import type { PreviewDecision, PreviewToolCall, PreviewWait } from './decision-waiter'
 import type {
   OpenAbPermissionOption,
   OpenAbPermissionOutcome,
@@ -40,6 +42,7 @@ type PermissionBridgeDeps = {
     waitId?: string
     kind: 'agent-permission'
     ref: string
+    toolCall: PreviewToolCall
   }) => Promise<PreviewWait>
   awaitDecision: (args: {
     userId: string
@@ -207,10 +210,10 @@ export async function handleOpenAbPermissionRequest(
     sessionId: args.conversationId,
     kind: 'agent-permission',
     ref: toolCallId,
+    toolCall: previewToolCall(request.toolCall.title, request.toolCall.rawInput),
   })
 
   rememberPermissionCard(wait.waitId, request.toolCall)
-
   // Close both sides of the enqueue/register race. If the message arrived
   // first, this check resolves the wait we just registered. If the wait was
   // already visible first, the Slack enqueue path resolves it. In neither
