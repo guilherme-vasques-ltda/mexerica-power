@@ -1,6 +1,6 @@
 import { helperAnswer } from './helper.ts'
 import { parseCall } from './ops.ts'
-import { CallError, failure, PROTOCOL_VERSION, WRITE_VERSION } from './protocol.ts'
+import { CallError, failure, NOTES_VERSION, PROTOCOL_VERSION, WRITE_VERSION } from './protocol.ts'
 
 import type { DeviceAppsResult, HelperRequest } from './protocol.ts'
 import type { WriteLedger } from './writes.ts'
@@ -20,11 +20,11 @@ export type DeviceAppsDeps = {
 
 const MAX_ID = 200
 const DEFAULT_MAX_RUNNING = 4
-const NOTES_WRITES = new Set(['create_note', 'append_note', 'delete_note'])
+const NOTES_WRITES = new Set(['create_note'])
 let running = 0
 let notesWrites: Promise<unknown> = Promise.resolve()
 
-/** Notes changes run one at a time, each after the one before has finished. */
+/** New notes are created one at a time, each after the one before has finished. */
 function runQueued(request: HelperRequest, deps: DeviceAppsDeps): Promise<unknown> {
   if (request.app !== 'notes' || !NOTES_WRITES.has(request.op)) return deps.run(request)
   const next = notesWrites.then(() => deps.run(request))
@@ -33,6 +33,12 @@ function runQueued(request: HelperRequest, deps: DeviceAppsDeps): Promise<unknow
 
   return next
 }
+
+/** A Notes call comes only as version 3, from a backend that knows its rules; any other as 1 or 2. */
+const versionFits = (frame: Record<string, unknown>) =>
+  frame.app === 'notes'
+    ? frame.v === NOTES_VERSION
+    : frame.v === PROTOCOL_VERSION || frame.v === WRITE_VERSION
 
 function readFrame(raw: string): Record<string, unknown> | undefined {
   try {
@@ -57,8 +63,7 @@ function requestOf(
   const id = typeof frame.id === 'string' && frame.id.length <= MAX_ID ? frame.id : ''
 
   if (frame.t !== 'call') return failure(id, 'invalid', 'expected a call frame')
-  if (frame.v !== PROTOCOL_VERSION && frame.v !== WRITE_VERSION)
-    return failure(id, 'unsupported', 'unsupported protocol version')
+  if (!versionFits(frame)) return failure(id, 'unsupported', 'unsupported protocol version')
   if (!id) return failure(id, 'invalid', 'id is required')
   const unsupported = deps.unsupported()
 

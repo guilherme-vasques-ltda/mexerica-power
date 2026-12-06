@@ -18,8 +18,8 @@ const UNCONFIRMED = 'whether this change was saved could not be confirmed; it wa
 const NOT_RESERVED =
   'this computer could not note the change before running it; nothing was changed'
 const NOT_READ = 'this computer could not read its record of earlier changes; nothing was changed'
-/** A calendar or list not released, as destinations.ts words it: `<code>` or `<code>: <words>`. */
-const NOT_RELEASED = /^(?:calendar|list)_not_released(?::|$)/u
+/** A calendar, list or Notes folder not released, as destinations.ts words it: `<code>` or `<code>: <words>`. */
+const NOT_RELEASED = /^(?:calendar|list|folder)_not_released(?::|$)/u
 
 /** What the file keeps of one key, under its hash: whether it was answered, and when. */
 export type WriteRecord = { at: number; state: 'reserved' | 'answered' }

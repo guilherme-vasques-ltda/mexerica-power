@@ -18,7 +18,11 @@ import {
 
 import { readDeviceAppsCapabilities } from './device-apps.ts'
 
-import type { DeviceDestinations, ThisMac } from '../../src/mexerica/device-apps/contract.ts'
+import type {
+  DeviceDestinationApp,
+  DeviceDestinations,
+  ThisMac,
+} from '../../src/mexerica/device-apps/contract.ts'
 import type { AccessApp } from '../main/mexerica/device-apps/index.ts'
 
 const ASKABLE: ReadonlySet<string> = new Set(['calendar', 'reminders', 'contacts', 'notes'])
@@ -45,9 +49,9 @@ export type LocalDeps = {
   requestAccess: typeof requestDeviceAppAccess
   readDestinations: (
     root: string,
-    app: 'calendar' | 'reminders',
+    app: DeviceDestinationApp,
   ) => ReturnType<typeof readDeviceAppDestinations>
-  release: (app: 'calendar' | 'reminders', targets: string[], on: boolean) => Promise<boolean>
+  release: (app: DeviceDestinationApp, targets: string[], on: boolean) => Promise<boolean>
   /** Whether the window that asked is the one in front. */
   inFront: (sender: unknown) => boolean
   /** The apps the server offers on a Mac right now. */
@@ -144,7 +148,7 @@ export function deviceAppsLocalChannels(deps: LocalDeps = liveDeps) {
 
       return await deps.requestAccess(root, app)
     },
-    /** This Mac's writable calendars or lists with their names, for this screen only; no prompt. */
+    /** This Mac's writable calendars, lists or Notes folders, for this screen only; no prompt. */
     'agent:mexericaDeviceAppsDestinations': async (
       _e: unknown,
       app: unknown,
@@ -155,7 +159,7 @@ export function deviceAppsLocalChannels(deps: LocalDeps = liveDeps) {
 
       return deps.readDestinations(root, app)
     },
-    /** Which calendars or lists Bots may write to; only ids and the `default` marker are kept. */
+    /** Which calendars, lists or Notes folders Bots may write to; only ids and `default` stay. */
     'agent:mexericaDeviceAppsRelease': async (
       _e: unknown,
       app: unknown,

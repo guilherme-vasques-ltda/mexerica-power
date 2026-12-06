@@ -273,9 +273,7 @@ final class MexericaDeviceAppsRunner {
             id: id, start: start, among: found.map { ($0.eventIdentifier, $0.startDate) })
         else { throw fail("conflict", MexericaDeviceAppsRules.changedSinceRead) }
         let event = found[index]
-        if cut(event.title ?? "") != expected["title"] as? String {
-            throw fail("conflict", MexericaDeviceAppsRules.changedSinceRead)
-        }
+        try MexericaDeviceAppsRules.checkTitle(have: event.title, expected: expected)
         try MexericaDeviceAppsRules.checkVersion(have: version(event), expected: expected)
         if event.hasAttendees { throw fail("read_only", "an event with invitees is not changed here") }
         return event
@@ -365,9 +363,7 @@ final class MexericaDeviceAppsRunner {
               found.refresh()
         else { throw fail("not_found", "no such reminder") }
         try MexericaDeviceAppsRules.checkReminderChange(repeats: found.hasRecurrenceRules)
-        if cut(found.title ?? "") != expected["title"] as? String {
-            throw fail("conflict", MexericaDeviceAppsRules.changedSinceRead)
-        }
+        try MexericaDeviceAppsRules.checkTitle(have: found.title, expected: expected)
         try MexericaDeviceAppsRules.checkVersion(have: version(found), expected: expected)
         return found
     }

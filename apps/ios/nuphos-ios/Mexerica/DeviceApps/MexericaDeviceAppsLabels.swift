@@ -48,8 +48,6 @@ enum MexericaDeviceAppsLabels {
         case "update_reminder": String(localized: "Change or complete a reminder")
         case "delete_reminder": String(localized: "Delete a reminder")
         case "create_note": String(localized: "Add a note")
-        case "append_note": String(localized: "Change a note")
-        case "delete_note": String(localized: "Delete a note")
         case "current_location": String(localized: "Read your approximate location once")
         default: String(localized: "Change something in this app")
         }

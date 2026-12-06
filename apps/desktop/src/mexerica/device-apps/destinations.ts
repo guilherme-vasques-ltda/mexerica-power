@@ -19,14 +19,19 @@ export const destinationApps = (offers: readonly DeviceAppOffer[]): DeviceDestin
   offers.flatMap((offer) => (offer.write && isDestinationApp(offer.app) ? [offer.app] : []))
 
 export function destinationsTitle(app: DeviceDestinationApp) {
+  if (app === 'notes') return t('Notes folders where Bots can write')
+
   return app === 'calendar'
     ? t('Calendars where Bots can write')
     : t('Reminder lists where Bots can write')
 }
 
-/** The line under a calendar or list that is not kept on this device alone; none otherwise. */
+/**
+ * The line under a calendar or list that is not kept on this device alone; none otherwise. A
+ * shared Notes folder is never listed nor written to, so a folder gets none.
+ */
 export function sharedLine(app: DeviceDestinationApp, item: DeviceDestination): string | null {
-  if (item.local) return null
+  if (item.local || app === 'notes') return null
 
   return app === 'calendar'
     ? t('If this calendar is shared, whoever has access sees what the Bot creates.')

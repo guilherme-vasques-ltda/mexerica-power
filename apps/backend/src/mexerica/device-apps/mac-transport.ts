@@ -1,7 +1,8 @@
 // The Mac's side of a device app call (MEP-194): one `deviceApps` stream through the computer's
 // tunnel, one `call` frame out and one `result` back. A stream closed before it opens reads as
 // offline, or as unsupported when the computer refuses the stream itself. A write goes out as
-// version 2, which a Desktop from before idempotency keys refuses unread. A write sent but never
+// version 2, which a Desktop from before idempotency keys refuses unread, and every Notes call as
+// version 3, which a Desktop from before its Notes rules refuses unread. A write sent but never
 // answered is `unconfirmed`, and so is a write whose answer cannot be used because the turn, team
 // or grant ended meanwhile.
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
@@ -41,10 +42,23 @@ const WRITES_NEED_UPDATE = refusal(
   'unsupported',
   'Mexerica on this Mac needs an update to change this. Nothing was changed.',
 )
+const NOTES_NEED_UPDATE = refusal(
+  'unsupported',
+  'Mexerica on this Mac needs an update to use Notes. Nothing was read or changed.',
+)
 /** A write's call frame; a Desktop that knows only version 1 does not run it. */
 const WRITE_VERSION = 2
+/** A Notes call's frame; a Desktop from before the Notes write rules does not run it. */
+const NOTES_VERSION = 3
 /** What a Desktop answers to a version it does not know, before reading anything else. */
 const UNKNOWN_VERSION = 'unsupported protocol version'
+
+/** The version a call goes out as: a Notes call as 3, any other write as 2, a read as 1. */
+function versionOf(call: DeviceAppCall): number {
+  if (call.app === 'notes') return NOTES_VERSION
+
+  return isWrite(call.app, call.op) ? WRITE_VERSION : 1
+}
 
 /**
  * One call over one stream. The turn, team and grant are checked again once the stream is open,
@@ -63,7 +77,7 @@ function callOverTunnel(
   )
   const frame = JSON.stringify({
     t: 'call',
-    v: isWrite(call.app, call.op) ? WRITE_VERSION : 1,
+    v: versionOf(call),
     id: call.id,
     app: call.app,
     op: call.op,
@@ -128,7 +142,7 @@ function callOverTunnel(
       answer.error.code === 'unsupported' &&
       answer.error.message === UNKNOWN_VERSION
     )
-      finish(WRITES_NEED_UPDATE)
+      finish(call.app === 'notes' ? NOTES_NEED_UPDATE : WRITES_NEED_UPDATE)
     else void use(answer)
   })
   socket.addEventListener('close', (event) => {

@@ -2,7 +2,8 @@
 // person's own released calendar or list only, never a repeating reminder, the version read before a
 // change, whole days for an all-day event and one occurrence of a series. And the Contacts search they
 // share: a term, never the whole address book, and only the name and the allowlisted fields, a page at
-// a time. Free of EventKit and Contacts so they test on their own (tests/MexericaDeviceAppsTests.swift).
+// a time. And, for the Mac alone, the Notes rules: a plain-text note, as it was read, in a released
+// folder. Free of EventKit, Contacts and Notes so they test on their own (tests/MexericaDeviceAppsTests.swift).
 // The iPhone app builds this file with its folder, and the Mac's device-apps helper builds the same
 // file (apps/desktop/local-runtime/mexerica).
 import Foundation
@@ -93,6 +94,12 @@ enum MexericaDeviceAppsRules {
         return String(whole[..<cut]) + "." + String(repeating: "0", count: 3 - fraction.count) + fraction + whole[cut...]
     }
 
+    /// A change or removal runs only on the item the caller read under this title, as it was given:
+    /// a title missing from `expected` matches none.
+    static func checkTitle(have: String?, expected: [String: Any]) throws {
+        if cut(have ?? "") != expected["title"] as? String { throw Failure(code: "conflict", message: changedSinceRead) }
+    }
+
     /// A change or removal runs only on the version the caller read: the very same millisecond.
     static func checkVersion(have: Date?, expected: [String: Any]) throws {
         guard let text = expected["modified"] as? String, let want = date(text) else {
@@ -150,6 +157,8 @@ nonisolated extension MexericaDeviceAppsRules {
     static let defaultLimit = 20
     static let maxLimit = 100
     static let maxText = 4000
+    /// A shorter term would match most of the address book or of the notes.
+    static let minQuery = 2
 
     /// Contacts are read with full access, or with the limited access iOS gives, where the store holds
     /// only the contacts the person picked. Any other status, an unknown one too, reads nothing.
@@ -161,15 +170,24 @@ nonisolated extension MexericaDeviceAppsRules {
         let limit: Int
     }
 
-    /// A search by a term, asking only for allowlisted fields and at most `maxLimit` contacts.
-    static func contactSearch(_ args: [String: Any]) throws -> ContactSearch {
+    /// The term a contacts or notes search needs: at least `minQuery` characters, trimmed and cut.
+    static func searchTerm(_ args: [String: Any]) throws -> String {
         let query = (args["query"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if query.isEmpty { throw Failure(code: "invalid", message: "query is required") }
+        if query.count < minQuery {
+            throw Failure(code: "invalid", message: "query needs at least \(minQuery) characters")
+        }
+        return cut(query)
+    }
+
+    /// A search by a term, asking only for allowlisted fields and at most `maxLimit` contacts.
+    static func contactSearch(_ args: [String: Any]) throws -> ContactSearch {
+        let query = try searchTerm(args)
         guard let fields = (args["fields"] ?? [String]()) as? [String], fields.allSatisfy(contactFields.contains)
         else { throw Failure(code: "invalid", message: "fields names an unknown field") }
         guard let limit = (args["limit"] ?? defaultLimit) as? Int, (1...maxLimit).contains(limit)
         else { throw Failure(code: "invalid", message: "limit must be an integer from 1 to \(maxLimit)") }
-        return ContactSearch(query: cut(query), fields: Set(fields), limit: limit)
+        return ContactSearch(query: query, fields: Set(fields), limit: limit)
     }
 
     struct Labelled: Equatable, Sendable {
@@ -235,4 +253,42 @@ nonisolated extension MexericaDeviceAppsRules {
     }
 
     private static func cut(_ text: String) -> String { text.count > maxText ? String(text.prefix(maxText)) : text }
+}
+
+// MARK: Notes
+
+// Only the Mac's helper uses these: the iPhone has no Notes access. A note is searched, read and
+// created, never changed or deleted: Notes checks and writes in separate commands, so a change
+// could land on a version the person did not see.
+extension MexericaDeviceAppsRules {
+    static let folderNotReleased = "folder_not_released"
+    static let sharedFolder = "a shared folder is not written here; offer a new note in a folder of the person's own"
+
+    /// Text as a note's HTML: each line a `div`, an empty one a `br`, with `&`, `<`, `>` and `"`
+    /// escaped, so nothing the bot sends becomes markup.
+    static func noteHTML(_ text: String) -> String {
+        text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map { line in
+            line.isEmpty ? "<div><br></div>" : "<div>\(escaped(line))</div>"
+        }.joined()
+    }
+
+    /// A new note's HTML: its title, on one line, as the heading Notes gives a title, then its text.
+    static func newNoteBody(title: String, text: String) -> String {
+        let line = title.split(whereSeparator: \.isNewline).joined(separator: " ")
+        return "<div><h1>\(escaped(line))</h1></div>" + noteHTML(text)
+    }
+
+    private static func escaped<Text: StringProtocol>(_ text: Text) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
+    }
+
+    /// A note is written only in a folder the person released, by its id or as the default, and
+    /// never in a shared one, nor in one Notes did not say is unshared.
+    static func checkFolder(id: String, isDefault: Bool, shared: Bool?, released: Set<String>) throws {
+        if shared != false { throw Failure(code: "unsupported", message: sharedFolder) }
+        if !isReleased(id: id, isDefault: isDefault, writable: true, released: released) {
+            throw Failure(code: "unsupported", message: folderNotReleased)
+        }
+    }
 }

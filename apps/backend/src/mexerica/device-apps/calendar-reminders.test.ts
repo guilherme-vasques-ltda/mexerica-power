@@ -1,5 +1,6 @@
-// Calendar and Reminders end to end on the server's side (MEP-194): the bot's tool, the grant, the
-// card, the idempotency key and the Mac's tunnel up to the frame the Desktop reads, with fixtures.
+// Calendar, Reminders and Notes end to end on the server's side (MEP-194): the bot's tool, the
+// grant, the card, the idempotency key and the Mac's tunnel up to the frame the Desktop reads, with
+// fixtures.
 import { describe, expect, test } from 'bun:test'
 
 import { createLocalTunnelBus } from '@/lib/agent/devices/local-runtime/bus'
@@ -9,6 +10,7 @@ import { UNSUPPORTED_CLOSE_CODE } from '@/lib/agent/devices/local-runtime/socket
 
 import { macTransport } from './mac-transport'
 import { READY_DEVICE_APPS } from './policy'
+import { searchBudget } from './search-budget'
 import { memoryGrantStore } from './test-doubles'
 import { deviceAppsToolModule, runDeviceApp } from './tools'
 import { writeKey } from './writes'
@@ -54,17 +56,15 @@ type Frame = {
   args: Record<string, unknown>
 }
 type Answer = (frame: Frame) => unknown
+/** An answer, the stream closed without one, or no answer at all. */
+type Reply = Answer | 'close' | 'silent'
 
 /**
  * A Mac on a real tunnel; its Desktop answers each call frame with `answer` (a list goes out as
  * one frame each), or not at all, and with `thenClose` closes the stream right after answering, as
  * the real Desktop does. With `refuse` it closes each stream before it opens, with that code.
  */
-async function mac(
-  answer: Answer | 'close' | 'silent',
-  thenClose = false,
-  refuse?: { code?: number },
-) {
+async function mac(answer: Reply, thenClose = false, refuse?: { code?: number }) {
   const bus = createLocalTunnelBus()
   const presence = createMemoryPresenceStore()
   const sent: Frame[] = []
@@ -137,7 +137,7 @@ const oldDesktop = (frame: Frame) =>
         error: { code: 'unsupported', message: 'unsupported protocol version' },
       }
 
-async function setup(answer: Answer | 'close' | 'silent' = ok({})) {
+async function setup(answer: Reply = ok({})) {
   const device = await mac(answer)
   const cards: DeviceAppCard[] = []
   const grants = memoryGrantStore()
@@ -154,6 +154,7 @@ async function setup(answer: Answer | 'close' | 'silent' = ok({})) {
       return Promise.resolve(true)
     },
     transport: device.transport,
+    searches: searchBudget(),
   }
 
   for (const app of ['calendar', 'reminders'] as const)
@@ -188,7 +189,11 @@ const target = {
   platform: 'macos' as const,
   turn: TURN,
 }
-const frameOf = (app: 'calendar' | 'reminders', op: string, args: Record<string, unknown>) => ({
+const frameOf = (
+  app: 'calendar' | 'reminders' | 'notes',
+  op: string,
+  args: Record<string, unknown>,
+) => ({
   id: `call-${op}`,
   session: 'bot-1',
   turn: 'turn-1',
@@ -205,6 +210,7 @@ describe('Calendar and Reminders through the Mac', () => {
       'calendar',
       'reminders',
       'contacts',
+      'notes',
     ])
     expect(
       deviceAppsToolModule({ enabled: () => false, ready: READY_DEVICE_APPS } as DeviceAppToolDeps)
@@ -504,5 +510,116 @@ describe('Calendar and Reminders through the Mac', () => {
     })
     expect(w.sent).toHaveLength(1)
     expect(w.cards).toEqual([])
+  })
+})
+
+const NOTE_READ = { title: 'Mercado', modified: '2026-12-05T12:00:00Z' }
+const IPHONE = { deviceId: 'phone-1', label: 'iPhone da Ana', platform: 'ios' as const }
+
+/** The Desktop one version behind: versions 1 and 2 run, any other is refused unread. */
+const lastDesktop = (frame: Frame) =>
+  frame.v === 1 || frame.v === 2
+    ? ok({ notes: [] })(frame)
+    : {
+        t: 'result',
+        v: 1,
+        id: frame.id,
+        ok: false,
+        error: { code: 'unsupported', message: 'unsupported protocol version' },
+      }
+
+async function notesSetup(answer: Reply = ok({})) {
+  const w = await setup(answer)
+
+  await w.deps.grants.set(
+    { userId: ANA, teamId: 'team-1', botId: 'bot-1', deviceId: MAC.deviceId, app: 'notes' },
+    'readWrite',
+  )
+
+  return w
+}
+
+describe('Notes through the Mac only', () => {
+  test('creating a note runs at once, as version 3 with a server key, and asks no card', async () => {
+    const w = await notesSetup(ok({ note: { id: 'n1', title: 'Mercado' } }))
+    const result = await runDeviceApp(
+      ctx,
+      {
+        app: 'notes',
+        operation: 'create_note',
+        arguments: { title: 'Mercado', text: 'leite', idempotencyKey: 'mine-1234' },
+      },
+      w.deps,
+    )
+
+    expect(result.isError).toBeFalsy()
+    expect(w.cards).toEqual([])
+    expect(w.sent).toHaveLength(1)
+    expect(w.sent[0]).toMatchObject({ t: 'call', v: 3, app: 'notes', op: 'create_note' })
+    expect(String(w.sent[0]?.args.idempotencyKey)).toMatch(KEY)
+    expect(w.sent[0]?.args.idempotencyKey).not.toBe('mine-1234')
+  })
+
+  test('a note is never changed or deleted: append_note and delete_note are unknown, no card, nothing sent', async () => {
+    const w = await notesSetup()
+
+    for (const [operation, args] of [
+      ['append_note', { id: 'n1', expected: NOTE_READ, text: 'pão' }],
+      ['delete_note', { id: 'n1', expected: NOTE_READ }],
+    ] as const) {
+      const result = await runDeviceApp(ctx, { app: 'notes', operation, arguments: args }, w.deps)
+
+      expect(result.isError).toBe(true)
+      expect(text(result)).toContain('Unknown operation for notes')
+    }
+    expect(w.cards).toEqual([])
+    expect(w.sent).toEqual([])
+  })
+
+  test('the Desktop one version behind refuses every Notes call unread: an update, nothing ran', async () => {
+    const device = await mac(lastDesktop)
+
+    for (const [op, args] of [
+      ['search_notes', { query: 'mercado' }],
+      ['create_note', { title: 'Mercado', text: 'leite', idempotencyKey: 'w_12345678' }],
+    ] as const) {
+      const result = await device.transport.call(target, frameOf('notes', op, args))
+
+      expect(result).toMatchObject({ ok: false, error: { code: 'unsupported' } })
+      expect(result.ok ? '' : result.error.message).toContain('needs an update to use Notes')
+    }
+    expect(device.sent.map((frame) => frame.v)).toEqual([3, 3])
+  })
+
+  test('a new note the Mac never answered is unconfirmed and never repeated', async () => {
+    const w = await notesSetup('silent')
+    const result = await runDeviceApp(
+      ctx,
+      { app: 'notes', operation: 'create_note', arguments: { title: 'Mercado', text: 'leite' } },
+      w.deps,
+    )
+
+    expect(w.sent).toHaveLength(1)
+    expect(text(result)).toContain('unconfirmed: ')
+    expect(text(result)).toContain('Do not repeat it')
+  })
+
+  test('an iPhone is never asked about Notes, even with a grant for it', async () => {
+    const w = await notesSetup()
+
+    await w.deps.grants.set(
+      { userId: ANA, teamId: 'team-1', botId: 'bot-1', deviceId: IPHONE.deviceId, app: 'notes' },
+      'readWrite',
+    )
+    const onlyPhone = { ...w.deps, hosts: () => Promise.resolve([IPHONE]) }
+    const result = await runDeviceApp(
+      ctx,
+      { app: 'notes', operation: 'search_notes', arguments: { query: 'mercado' } },
+      onlyPhone,
+    )
+
+    expect(result.isError).toBe(true)
+    expect(w.sent).toEqual([])
+    expect(READY_DEVICE_APPS.find((offer) => offer.app === 'notes')?.platforms).toEqual(['macos'])
   })
 })

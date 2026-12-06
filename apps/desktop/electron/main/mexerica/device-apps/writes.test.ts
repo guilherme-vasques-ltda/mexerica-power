@@ -30,7 +30,7 @@ function deps(run: (request: HelperRequest) => Promise<unknown>) {
 }
 
 const call = (id: string, app: string, op: string, args: Record<string, unknown>) =>
-  JSON.stringify({ t: 'call', v: 1, id, app, op, args })
+  JSON.stringify({ t: 'call', v: app === 'notes' ? 3 : 1, id, app, op, args })
 
 const create = (id: string) =>
   call(id, 'calendar', 'create_event', {
@@ -142,8 +142,8 @@ test('the same key twice at once: the second is busy and the helper runs once', 
   assert.equal(calls.length, 1)
 })
 
-test('a calendar or list not released is not kept: once released, the same key runs', async () => {
-  for (const reason of ['calendar_not_released', 'list_not_released']) {
+test('a calendar, list or Notes folder not released is not kept: once released, the same key runs', async () => {
+  for (const reason of ['calendar_not_released', 'list_not_released', 'folder_not_released']) {
     let released = false
     const { value, calls } = deps(() =>
       Promise.resolve(
@@ -227,6 +227,61 @@ test('a conflict from the device is passed on, and a read is never held as a wri
   await answerCall(list, value)
   await answerCall(list, value)
   assert.equal(calls.length, 3)
+})
+
+const note = (id: string, args: Record<string, unknown>) =>
+  call(id, 'notes', 'create_note', { idempotencyKey: `w_${id}_note01`, ...args })
+const newNote = (id: string) => note(id, { title: 'Mercado', text: 'leite' })
+
+test('every new note needs its key, a title and, when it names one, a folder id', async () => {
+  const { value, calls } = deps(() => Promise.resolve({ ok: true, data: {} }))
+  const refused = [
+    call('c1', 'notes', 'create_note', { title: 'Mercado', text: 'leite' }),
+    note('c2', { text: 'leite' }),
+    note('c3', { title: ' ', text: 'leite' }),
+    note('c4', { title: 'Mercado', text: 'leite', folderId: '' }),
+  ]
+
+  for (const raw of refused) assert.equal(code(await answerCall(raw, value)), 'invalid', raw)
+  assert.equal(calls.length, 0)
+})
+
+test('a new note is created once by its key; one whose outcome is unknown never runs again', async () => {
+  const outcomes: Record<string, () => Promise<unknown>> = {
+    Mercado: () => Promise.resolve({ ok: true, data: { note: { id: 'n9' } } }),
+    Feira: () =>
+      Promise.resolve({ ok: false, error: { code: 'unconfirmed', message: 'Notes timed out' } }),
+    Farmácia: () => Promise.reject(new Error('the helper hung')),
+  }
+  const { value, calls } = deps((request) => outcomes[request.args.title as string]())
+  const again = (id: string, title: string, key: string) =>
+    call(id, 'notes', 'create_note', { idempotencyKey: key, title, text: 'x' })
+
+  assert.equal(code(await answerCall(newNote('c1'), value)), 'ok')
+  assert.deepEqual(
+    await answerCall(
+      call('c2', 'notes', 'create_note', {
+        idempotencyKey: 'w_c1_note01',
+        title: 'Mercado',
+        text: 'leite',
+      }),
+      value,
+    ),
+    { t: 'result', v: 1, id: 'c2', ok: true, data: { note: { id: 'n9' }, repeated: true } },
+  )
+  for (const [title, key] of [
+    ['Feira', 'w_feira_once'],
+    ['Farmácia', 'w_farmacia_once'],
+  ]) {
+    assert.equal(code(await answerCall(again('c3', title, key), value)), 'unconfirmed')
+    assert.equal(code(await answerCall(again('c4', title, key), value)), 'unconfirmed')
+  }
+  assert.deepEqual(
+    calls.map((request) => request.args.title),
+    ['Mercado', 'Feira', 'Farmácia'],
+  )
+  assert.ok(calls.every((request) => request.args.idempotencyKey === undefined))
+  assert.deepEqual(calls[0]?.args, { title: 'Mercado', text: 'leite' })
 })
 
 const pay = (key: string): HelperRequest => ({

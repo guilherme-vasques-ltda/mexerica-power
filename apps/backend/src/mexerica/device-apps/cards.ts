@@ -19,6 +19,16 @@ export type DeviceAppCard = {
 
 const REMOVALS = new Set(['delete_event', 'delete_reminder'])
 const ITEM_TITLE_MAX = 120
+const CONTROL = /\p{Cc}/gu
+const BIDI = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu
+
+/**
+ * A title as the card shows it: a control character turns into a space and a bidi mark is
+ * dropped, so neither hides nor reorders what the person reads; at most `ITEM_TITLE_MAX`.
+ */
+export function shownTitle(title: string): string {
+  return Array.from(title.replace(CONTROL, ' ').replace(BIDI, '')).slice(0, ITEM_TITLE_MAX).join('')
+}
 
 /**
  * What a removal's card names: the title the device compares before it deletes and, for an event,
@@ -36,7 +46,7 @@ export function removedItem(
   const start = expected.start
 
   return {
-    title: expected.title.slice(0, ITEM_TITLE_MAX),
+    title: shownTitle(expected.title),
     ...(typeof start === 'string' && !Number.isNaN(Date.parse(start)) ? { start } : {}),
   }
 }

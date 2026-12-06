@@ -33,6 +33,14 @@ const anyChange = (args: Record<string, unknown>, keys: string[]) => {
   if (!keys.some((key) => args[key] !== undefined)) throw invalid('nothing to change')
 }
 
+/** A shorter term would match most of the address book or of the notes. */
+const MIN_QUERY = 2
+
+const searchTerm = (args: Record<string, unknown>) => {
+  if (Array.from((args.query as string).trim()).length < MIN_QUERY)
+    throw invalid(`query needs at least ${String(MIN_QUERY)} characters`)
+}
+
 const EVENT_CHANGES = ['title', 'start', 'end', 'allDay', 'location', 'notes']
 const REMINDER_CHANGES = ['title', 'due', 'notes', 'completed', 'priority']
 
@@ -133,22 +141,19 @@ const OPS: Partial<Record<DeviceApp, Record<string, Spec>>> = {
     search_contacts: {
       fields: { query: text(true), fields: contactFields, limit },
       required: ['query'],
+      check: searchTerm,
     },
   },
   notes: {
-    search_notes: { fields: { query: text(true), folder: text(true), limit }, required: ['query'] },
+    search_notes: {
+      fields: { query: text(true), folderId: id, limit },
+      required: ['query'],
+      check: searchTerm,
+    },
     read_note: { fields: { id }, required: ['id'] },
     create_note: {
-      fields: { title: text(true), text: text(false), folder: text(true) },
-      required: ['title', 'text'],
-    },
-    append_note: {
-      fields: { id, expected: expected({ modified: date }), text: text(true) },
-      required: ['id', 'expected', 'text'],
-    },
-    delete_note: {
-      fields: { id, expected: expected({ modified: date }) },
-      required: ['id', 'expected'],
+      fields: { idempotencyKey: writeKey, title: text(true), text: text(false), folderId: id },
+      required: ['idempotencyKey', 'title', 'text'],
     },
   },
 }

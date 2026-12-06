@@ -39,8 +39,16 @@ function deps(answer: unknown = { ok: true, data: {} }) {
   return { value, calls }
 }
 
+/** As a backend sends it: a Notes call as version 3, any other as version 1. */
 const call = (fields: Record<string, unknown>) =>
-  JSON.stringify({ t: 'call', v: 1, id: 'c1', session: 's', turn: 't', ...fields })
+  JSON.stringify({
+    t: 'call',
+    v: fields.app === 'notes' ? 3 : 1,
+    id: 'c1',
+    session: 's',
+    turn: 't',
+    ...fields,
+  })
 
 const listEvents = (args: Record<string, unknown>) =>
   call({
@@ -86,6 +94,21 @@ test('another protocol version answers unsupported', async () => {
     assert.equal(result.id, 'c1')
   }
   assert.equal(calls.length, 0)
+})
+
+test('a Notes call runs only in version 3, which no other app takes', async () => {
+  const { value, calls } = deps({ ok: true, data: { notes: [] } })
+  const search = { app: 'notes', op: 'search_notes', args: { query: 'Mercado' } }
+
+  for (const v of [1, 2, 4])
+    assert.equal(errorCode(await answerCall(call({ ...search, v }), value)), 'unsupported')
+  assert.equal(
+    errorCode(await answerCall(call({ app: 'calendar', op: 'list_calendars', v: 3 }), value)),
+    'unsupported',
+  )
+  assert.equal(calls.length, 0)
+  assert.equal(errorCode(await answerCall(call(search), value)), 'ok')
+  assert.equal(calls.length, 1)
 })
 
 test('a call in version 2, as a backend sends each write, runs like one in version 1', async () => {
@@ -164,16 +187,48 @@ test('arguments outside the protocol limits answer invalid', async () => {
     call({ app: 'contacts', op: 'search_contacts', args: { query: 'Ana', fields: 'phones' } }),
     call({ app: 'contacts', op: 'search_contacts', args: { query: 'Ana', limit: 101 } }),
     call({ app: 'contacts', op: 'search_contacts', args: { query: ' ' } }),
+    ...['a', ' a ', 'é', '👍'].map((query) =>
+      call({ app: 'contacts', op: 'search_contacts', args: { query } }),
+    ),
     call({ app: 'contacts', op: 'search_contacts', args: {} }),
     call({ app: 'notes', op: 'read_note', args: { id: 'x'.repeat(600) } }),
-    call({
-      app: 'notes',
-      op: 'append_note',
-      args: { id: 'n1', expected: { modified: 'yesterday' }, text: 'x' },
-    }),
+    ...['a', ' a ', 'é', '👍'].map((query) =>
+      call({ app: 'notes', op: 'search_notes', args: { query } }),
+    ),
+    call({ app: 'notes', op: 'search_notes', args: {} }),
   ]
 
   for (const raw of cases) assert.equal(errorCode(await answerCall(raw, value)), 'invalid', raw)
+  assert.equal(calls.length, 0)
+})
+
+test('a contact or note search of two characters or more reaches the helper', async () => {
+  const { value, calls } = deps()
+
+  for (const [app, op] of [
+    ['contacts', 'search_contacts'],
+    ['notes', 'search_notes'],
+  ])
+    for (const query of ['Al', ' Al ', '李明'])
+      await answerCall(call({ app, op, args: { query } }), value)
+  assert.deepEqual(
+    calls.map((asked) => asked.args.query),
+    ['Al', ' Al ', '李明', 'Al', ' Al ', '李明'],
+  )
+})
+
+test('a note is never changed or deleted: append_note and delete_note answer unsupported', async () => {
+  const { value, calls } = deps()
+  const expected = { title: 'Mercado', modified: '2026-12-01T10:00:00-03:00' }
+
+  for (const [op, args] of [
+    ['append_note', { idempotencyKey: 'w_append0001', id: 'n1', expected, text: 'pão' }],
+    ['delete_note', { idempotencyKey: 'w_delete0001', id: 'n1', expected }],
+  ] as const)
+    assert.equal(
+      errorCode(await answerCall(call({ app: 'notes', op, args }), value)),
+      'unsupported',
+    )
   assert.equal(calls.length, 0)
 })
 
@@ -345,7 +400,7 @@ test('too many calls at once answer busy', async () => {
   assert.equal(errorCode(await first), 'ok')
 })
 
-test('Notes changes run one at a time, and a read does not wait for them', async () => {
+test('new notes are created one at a time, and a read does not wait for them', async () => {
   const order: string[] = []
   const releases: (() => void)[] = []
   const queued: DeviceAppsDeps = {
@@ -357,22 +412,24 @@ test('Notes changes run one at a time, and a read does not wait for them', async
         await new Promise<void>((resolve) => releases.push(resolve))
       order.push(`end ${request.op}`)
 
-      return request.op === 'append_note'
-        ? { ok: false, error: { code: 'conflict', message: 'x' } }
+      return request.args.title === 'Feira'
+        ? { ok: false, error: { code: 'not_authorized', message: 'x' } }
         : { ok: true, data: {} }
     },
   }
-  const expected = { modified: '2026-12-01T10:00:00-03:00' }
-  const append = answerCall(
-    call({ app: 'notes', op: 'append_note', args: { id: 'n1', text: 'a', expected } }),
-    queued,
-  )
-  const remove = answerCall(
-    call({ app: 'notes', op: 'delete_note', args: { id: 'n1', expected } }),
-    queued,
-  )
+  const create = (key: string, title: string) =>
+    answerCall(
+      call({
+        app: 'notes',
+        op: 'create_note',
+        args: { idempotencyKey: key, title, text: 'leite' },
+      }),
+      queued,
+    )
+  const first = create('w_create0001', 'Feira')
+  const second = create('w_create0002', 'Mercado')
   const search = answerCall(
-    call({ app: 'notes', op: 'search_notes', args: { query: 'q' } }),
+    call({ app: 'notes', op: 'search_notes', args: { query: 'Mercado' } }),
     queued,
   )
 
@@ -380,15 +437,15 @@ test('Notes changes run one at a time, and a read does not wait for them', async
   await tick()
   assert.deepEqual([...order].sort(), [
     'end search_notes',
-    'start append_note',
+    'start create_note',
     'start search_notes',
   ])
   releases.shift()?.()
-  assert.equal(errorCode(await append), 'conflict')
+  assert.equal(errorCode(await first), 'not_authorized')
   await tick()
-  assert.deepEqual(order.slice(3), ['end append_note', 'start delete_note'])
+  assert.deepEqual(order.slice(3), ['end create_note', 'start create_note'])
   releases.shift()?.()
-  assert.equal(errorCode(await remove), 'ok')
+  assert.equal(errorCode(await second), 'ok')
 })
 
 test('request_access runs only through Desktop, for the apps that have a system prompt', async () => {

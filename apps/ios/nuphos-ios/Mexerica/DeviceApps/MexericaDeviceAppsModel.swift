@@ -123,7 +123,7 @@ enum MexericaDeviceAppsModel {
         return Card(cardId: cardId, expiresAt: expires, app: app, operation: operation, device: device, item: item)
     }
 
-    private static func isoDate(_ text: String) -> Date? {
+    private nonisolated static func isoDate(_ text: String) -> Date? {
         ISO8601DateFormatter().date(from: text)
             ?? { let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f.date(from: text) }()
     }

@@ -13,6 +13,7 @@ export const READY_DEVICE_APPS: readonly DeviceAppOffer[] = [
   { app: 'calendar', platforms: ['macos', 'ios'], write: true },
   { app: 'reminders', platforms: ['macos', 'ios'], write: true },
   { app: 'contacts', platforms: ['macos', 'ios'], write: false },
+  { app: 'notes', platforms: ['macos'], write: true },
 ]
 
 /** Every operation of protocol version 1, by app. Anything else is refused before any device. */
@@ -39,8 +40,6 @@ export const DEVICE_APP_OPERATIONS: Record<DeviceAppId, Readonly<Record<string, 
     search_notes: 'read',
     read_note: 'read',
     create_note: 'create',
-    append_note: 'change',
-    delete_note: 'change',
   },
   location: { status: 'read', current_location: 'location' },
 }

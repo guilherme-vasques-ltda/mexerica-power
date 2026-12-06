@@ -54,8 +54,6 @@ export function operationLabel(operation: string): string {
     update_reminder: t('Change or complete a reminder'),
     delete_reminder: t('Delete a reminder'),
     create_note: t('Add a note'),
-    append_note: t('Change a note'),
-    delete_note: t('Delete a note'),
     current_location: t('Read your approximate location once'),
   }
 

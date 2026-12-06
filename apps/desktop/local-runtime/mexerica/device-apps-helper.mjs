@@ -1,6 +1,6 @@
 // How prepare.mjs builds the device-apps helper (device-apps-helper.swift) for one Mac target, with
-// the Calendar and Reminders write rules and the Contacts search it shares with the iPhone app
-// (MexericaDeviceAppsRules.swift).
+// the Calendar and Reminders write rules and the Contacts search it shares with the iPhone app, and
+// the Notes rules only the Mac uses (MexericaDeviceAppsRules.swift).
 // macOS 14 is the first with EventKit's full-access API; Desktop answers `unsupported` below it.
 import { join } from 'node:path'
 

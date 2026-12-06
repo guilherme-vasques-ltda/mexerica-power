@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
+import { removedItem, shownTitle } from './cards'
 import { READY_DEVICE_APPS } from './policy'
+import { CONTACTS_PER_TURN, NOTES_PER_TURN, searchBudget } from './search-budget'
 import { memoryGrantStore } from './test-doubles'
 import { deviceAppsToolModule, runDeviceApp } from './tools'
 
@@ -72,6 +74,7 @@ function setup(over: Partial<DeviceAppToolDeps> = {}, approve = true) {
         return Promise.resolve({ ok: true, data: { events: [] } })
       },
     },
+    searches: searchBudget(),
     ...over,
   }
 
@@ -80,6 +83,10 @@ function setup(over: Partial<DeviceAppToolDeps> = {}, approve = true) {
 
 const text = (result: { content: { type: string; text?: string }[] }) =>
   result.content.map((part) => part.text ?? '').join('')
+
+/** A contacts answer as long as the page asked for. */
+const found = (limit: unknown) =>
+  Array.from({ length: Number(limit) }, (_, i) => ({ id: `c${String(i)}`, name: 'Ana' }))
 
 describe('the device_app tool', () => {
   test('absent while the flag is off or before any app works', () => {
@@ -260,6 +267,119 @@ describe('the device_app tool', () => {
       ).toBe(true)
     expect(calls).toHaveLength(2)
     expect(cards).toEqual([])
+  })
+
+  test('Contacts: one turn reads at most 300 contacts, each search cut to what is left', async () => {
+    let answer = (limit: unknown) => found(limit)
+    const { deps, calls, grants } = setup({
+      liveTurn: (at) => Promise.resolve({ ...TURN, turnKey: at.turnKey ?? '' }),
+      transport: {
+        call: (_target, call) => {
+          calls.push(call)
+
+          return Promise.resolve({ ok: true, data: { contacts: answer(call.args.limit) } })
+        },
+      },
+    })
+    const search = (args: Record<string, unknown>, at = ctx) =>
+      runDeviceApp(at, { app: 'contacts', operation: 'search_contacts', arguments: args }, deps)
+
+    await grants.set(
+      { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: MAC.deviceId, app: 'contacts' },
+      'read',
+    )
+    expect(CONTACTS_PER_TURN).toBe(300)
+    for (const limit of [100, 100, 50])
+      expect((await search({ query: 'An', limit })).isError).toBeFalsy()
+    expect((await search({ query: 'Bo' })).isError).toBeFalsy()
+    expect((await search({ query: 'Cy', limit: 100 })).isError).toBeFalsy()
+    expect(calls.map((call) => call.args.limit)).toEqual([100, 100, 50, 20, 30])
+    const spent = await search({ query: 'Di', limit: 1 })
+
+    expect(spent.isError).toBe(true)
+    expect(text(spent)).toContain('300 contacts')
+    expect(calls).toHaveLength(5)
+
+    const next = { ...ctx, turnKey: 'turn-2' }
+
+    answer = () => []
+    for (const limit of [100, 100, 100]) await search({ query: 'An', limit }, next)
+    answer = found
+    await search({ query: 'An', limit: 100 }, next)
+    expect(calls.slice(5).map((call) => call.args.limit)).toEqual([100, 100, 100, 100])
+    deps.transport = {
+      call: () => Promise.resolve({ ok: false, error: { code: 'failed', message: 'x' } }),
+    }
+    for (const limit of [100, 100, 100]) await search({ query: 'An', limit }, next)
+    deps.transport = {
+      call: (_target, call) => {
+        calls.push(call)
+
+        return Promise.resolve({ ok: true, data: { contacts: found(call.args.limit) } })
+      },
+    }
+    for (const limit of [100, 100]) await search({ query: 'An', limit }, next)
+    expect((await search({ query: 'An', limit: 100 }, next)).isError).toBe(true)
+    expect(calls.slice(9).map((call) => call.args.limit)).toEqual([100, 100])
+  })
+
+  test('Notes: one turn finds at most 100 notes, counted apart from contacts', async () => {
+    const { deps, calls, grants } = setup({
+      ready: [
+        { app: 'contacts', platforms: ['macos'], write: false },
+        { app: 'notes', platforms: ['macos'], write: true },
+      ],
+      transport: {
+        call: (_target, call) => {
+          calls.push(call)
+          const list = found(call.args.limit)
+
+          return Promise.resolve({
+            ok: true,
+            data: call.app === 'notes' ? { notes: list } : { contacts: list },
+          })
+        },
+      },
+    })
+    const run = (app: string, operation: string, args: Record<string, unknown>) =>
+      runDeviceApp(ctx, { app, operation, arguments: args }, deps)
+
+    for (const app of ['contacts', 'notes'] as const)
+      await grants.set(
+        { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: MAC.deviceId, app },
+        'read',
+      )
+    expect(NOTES_PER_TURN).toBe(100)
+    for (const limit of [60, 60])
+      expect((await run('notes', 'search_notes', { query: 'mercado', limit })).isError).toBeFalsy()
+    const spent = await run('notes', 'search_notes', { query: 'feira' })
+
+    expect(spent.isError).toBe(true)
+    expect(text(spent)).toContain('100 notes')
+    expect((await run('notes', 'read_note', { id: 'n1' })).isError).toBeFalsy()
+    expect(
+      (await run('contacts', 'search_contacts', { query: 'An', limit: 100 })).isError,
+    ).toBeFalsy()
+    expect(calls.map((call) => [call.op, call.args.limit])).toEqual([
+      ['search_notes', 60],
+      ['search_notes', 40],
+      ['read_note', undefined],
+      ['search_contacts', 100],
+    ])
+  })
+
+  test('a card title loses control and bidi characters, and is cut without splitting one', () => {
+    expect(shownTitle('Pay\u202Etxt.exe\u2066\u200F')).toBe('Paytxt.exe')
+    expect(shownTitle('Buy\nmilk\u0000\u007F\t')).toBe('Buy milk   ')
+    expect(shownTitle('\u061CDentist\u200E')).toBe('Dentist')
+    expect(shownTitle('Café 👍🏽 ok')).toBe('Café 👍🏽 ok')
+    expect(shownTitle(`${'a'.repeat(119)}😀`)).toBe(`${'a'.repeat(119)}😀`)
+    expect(shownTitle('😀'.repeat(200))).toBe('😀'.repeat(120))
+    expect(
+      removedItem('delete_event', {
+        expected: { title: 'Dentist\u202Egpj.exe\n', start: '2026-12-08T10:00:00-03:00' },
+      }),
+    ).toEqual({ title: 'Dentistgpj.exe ', start: '2026-12-08T10:00:00-03:00' })
   })
 
   test('a server that only reads an app never writes it, whatever the grant', async () => {
