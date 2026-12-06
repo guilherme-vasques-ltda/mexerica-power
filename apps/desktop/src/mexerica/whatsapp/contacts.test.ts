@@ -261,4 +261,9 @@ test('search looks at the name, the masked number and the newest message, withou
     assert.ok(contactMatches(ana, query), query)
   for (const query of ['maria', '99', 'piscina']) assert.ok(!contactMatches(ana, query), query)
   assert.ok(!contactMatches({ ...ana, last: null }, 'jardim'))
+  const [long] = parseContactsPage({
+    contacts: [{ id: ID, last: { by: 'contact', text: 'x'.repeat(300) } }],
+  }).contacts
+
+  assert.equal(long?.last?.text?.length, 200)
 })

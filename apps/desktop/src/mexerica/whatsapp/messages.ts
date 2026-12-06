@@ -38,6 +38,8 @@ const MEDIA: readonly MediaKind[] = ['audio', 'video', 'image', 'document']
 const STORED: readonly StoredState[] = ['saving', 'saved', 'not_saved', 'removed']
 const MESSAGE_ID = /^[a-f0-9]{24}$/u
 const FILE_ID = /^[\w-]{1,128}$/u
+/** The contact list shows at most this much of the newest message. */
+const LAST_TEXT = 200
 /** The server keeps at most this much text of one message. */
 const MAX_TEXT = 16_384
 
@@ -74,7 +76,7 @@ export function parseLast(value: unknown): LastMessage | null {
 
   return {
     by: authorOf(body),
-    text: text(body.text, 200),
+    text: typeof body.text === 'string' ? body.text.slice(0, LAST_TEXT) : null,
     media: oneOf(MEDIA, body.media),
   }
 }

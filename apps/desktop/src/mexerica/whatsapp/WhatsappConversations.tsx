@@ -99,7 +99,7 @@ export function WhatsappConversations({
   const open = contacts.find((contact) => contact.id === openId)
   const unread = contacts.filter(FILTERS.unread).length
 
-  if (list.isError)
+  if (list.isError && !list.data)
     return <ReadFailed text={waText.conversationsFailed()} onRetry={() => void list.refetch()} />
 
   return (
