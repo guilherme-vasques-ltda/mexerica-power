@@ -66,6 +66,17 @@ export async function accountDeletionRequested(userId: string): Promise<boolean>
   return request !== null
 }
 
+/** Of these people, the ones who ever asked to delete the account, in one query. */
+export async function accountsWithDeletionRequested(userIds: string[]): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set()
+  const requests = await db()
+    .collection<{ _id: string }>('account_deletion_requests')
+    .find({ _id: { $in: [...new Set(userIds)] } }, { projection: { _id: 1 } })
+    .toArray()
+
+  return new Set(requests.map((request) => request._id))
+}
+
 /** One sealed key per person and provider, in a collection of Mexerica's own. */
 export function mongoVoiceKeyStore(keys = voiceKeyCollection): VoiceKeyStore {
   const counters = keyCheckCounters

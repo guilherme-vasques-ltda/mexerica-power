@@ -1,7 +1,7 @@
 // The transcript fields a message may carry, apart from the inbox so both sides share them.
 import type { SealedValue } from './session-crypto'
 
-export const TRANSCRIPT_STATES = ['pending', 'done', 'too_long', 'failed', 'off'] as const
+export const TRANSCRIPT_STATES = ['pending', 'done', 'quota', 'too_long', 'failed', 'off'] as const
 export type TranscriptState = (typeof TRANSCRIPT_STATES)[number]
 
 /** The media of a message, without its bytes: what the bot is told even with no transcript. */

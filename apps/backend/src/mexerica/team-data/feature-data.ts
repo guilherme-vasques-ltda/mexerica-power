@@ -5,7 +5,7 @@ import { sweepSkillNotices } from '../live-teams'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
 import { ORIGIN_TEAM_DATA } from './origin/registry-data'
-import { escape, sameTeam } from './sign-in-erasure'
+import { escape, sameTeam, sweepErasedAccountRows } from './sign-in-erasure'
 import { eraseAccountStorage, eraseTeamStorage, sweepErasedStorage } from './storage-data'
 
 import type { TeamDataEntry } from './registry'
@@ -18,6 +18,12 @@ const teamScope = (teamId: string) => new RegExp(`^teams/${escape(teamId)}[/|]`,
 const personScope = (userId: string) => new RegExp(`^teams/[^/|]+/users/${escape(userId)}[/|]`)
 
 const PERSONAL = 'A personal record of use, not of the team'
+/** A file that ends as its account is erased, or a limit set later, can write after the receipt. */
+const sweepErasedMinutes = sweepErasedAccountRows([
+  ['mexerica_transcription_usage', 'userId'],
+  ['mexerica_transcription_ledger', 'userId'],
+  ['mexerica_transcription_quotas', '_id'],
+])
 const PUBLIC_PACK = 'It holds only a public pack id and what its source repository showed'
 
 export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
@@ -35,6 +41,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: PERSONAL,
     eraseAccount: (userId) => collection('mexerica_transcription_usage').deleteMany({ userId }),
+    sweep: sweepErasedMinutes,
   },
   {
     collection: 'mexerica_transcription_quotas',
@@ -43,6 +50,22 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     why: PERSONAL,
     eraseAccount: (userId) =>
       collection('mexerica_transcription_quotas').deleteOne({ _id: userId }),
+    sweep: sweepErasedMinutes,
+  },
+  {
+    collection: 'mexerica_transcription_ledger',
+    holds: 'Managed transcription minutes each person used past the free ones, per month',
+    exported: false,
+    why: PERSONAL,
+    eraseAccount: (userId) => collection('mexerica_transcription_ledger').deleteMany({ userId }),
+    sweep: sweepErasedMinutes,
+  },
+  {
+    collection: 'mexerica_transcription_alerts',
+    holds: 'When the operator was last warned about managed transcription minutes',
+    exported: false,
+    why: 'A record of this server, not of a team',
+    keptBecause: 'It holds only one date',
   },
   {
     collection: 'mexerica_transcription_jobs',

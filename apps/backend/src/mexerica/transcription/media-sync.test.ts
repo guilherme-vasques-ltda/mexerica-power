@@ -8,6 +8,7 @@ import {
   bridgeMediaTypes,
   mediaOnOpen,
   resyncBridgeMedia,
+  someonePays,
   syncBotMedia,
   transcriptionIntake,
 } from './media-sync'
@@ -82,7 +83,7 @@ const choiceAt =
 
 const sync = (over: { settings?: Partial<MexericaTranscriptionSettings>; key?: boolean } = {}) => ({
   settings: () => ({ ...SETTINGS, ...over.settings }),
-  hasKey: () => Promise.resolve(over.key ?? true),
+  canPay: () => Promise.resolve(over.key ?? true),
 })
 
 const received = (
@@ -116,6 +117,28 @@ describe('which media the bridge may keep', () => {
     ]) {
       expect(await bridgeMediaTypes({ ...deps, botSettings: audio }, number())).toEqual([])
     }
+  })
+
+  test('an owner without a key of their own is paid for where the operator offers it', async () => {
+    const audio = choice({ audio: true })
+    const asked: string[] = []
+    const ownKey = (userId: string) => {
+      asked.push(userId)
+
+      return Promise.resolve(false)
+    }
+    const keep = (managedKey?: string) => {
+      const settings = () => ({ ...SETTINGS, managedKey })
+
+      return bridgeMediaTypes(
+        { settings, canPay: someonePays(settings, ownKey), botSettings: audio },
+        number(),
+      )
+    }
+
+    expect(await keep('operator-key')).toEqual(['audio'])
+    expect(await keep()).toEqual([])
+    expect(asked).toEqual([number().ownerId])
   })
 
   const state = (over: Partial<BridgeEvents['account.state']> = {}) => ({
@@ -234,7 +257,7 @@ describe('which media the bridge may keep', () => {
     // A sync that read the key before it was removed lands after the revocation: refused.
     const keyed = (rev: number, key: boolean) => ({
       ...server(rev, true),
-      hasKey: () => Promise.resolve(key),
+      canPay: () => Promise.resolve(key),
     })
 
     expect(await syncBotMedia(keyed(4, false), shared, 'bot_1')).toEqual([])
