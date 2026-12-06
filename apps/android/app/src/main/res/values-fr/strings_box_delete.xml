@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="box_delete">Supprimer l’ordinateur</string>
     <string name="box_delete_named">Supprimer %1$s ?</string>

@@ -4,7 +4,14 @@
 import { describe, expect, test } from 'bun:test'
 
 import { Accounts, toIncoming, type SocketLike } from './accounts'
-import { MAX_UPLOADS, MediaCache, mediaOf, uploadUrlOf } from './media'
+import {
+  documentName,
+  MAX_NAME_LENGTH,
+  MAX_UPLOADS,
+  MediaCache,
+  mediaOf,
+  uploadUrlOf,
+} from './media'
 import { encodeFrame, ProtocolError } from './protocol'
 import { Bridge, handshakeProof, type Connection } from './server'
 import { SessionKeys } from './session'
@@ -130,6 +137,10 @@ function harness() {
 const voiceNote = {
   audioMessage: { seconds: 42, fileLength: 2048, mimetype: 'audio/ogg; codecs=opus', ptt: true },
 }
+const photo = { imageMessage: { fileLength: 512, mimetype: 'image/jpeg' } }
+const document = {
+  documentMessage: { fileLength: 3000, mimetype: 'application/pdf', fileName: '/tmp/contrato.pdf' },
+}
 const video = {
   videoMessage: {
     seconds: { toNumber: () => 61.2 },
@@ -160,9 +171,73 @@ describe('media metadata', () => {
     ).toMatchObject({ kind: 'other', media: { type: 'audio', seconds: 42 } })
   })
 
-  test('images, documents and text are not media for transcription', () => {
-    expect(mediaOf({ imageMessage: {} })).toBeUndefined()
-    expect(mediaOf({ documentMessage: { mimetype: 'audio/mpeg' } })).toBeUndefined()
+  test('a photo and a document carry type, size and mime; a document also its clean name', () => {
+    expect(mediaOf(photo)).toEqual({
+      type: 'image',
+      seconds: 0,
+      bytes: 512,
+      mimetype: 'image/jpeg',
+    })
+    expect(mediaOf(document)).toEqual({
+      type: 'document',
+      seconds: 0,
+      bytes: 3000,
+      mimetype: 'application/pdf',
+      name: 'contrato.pdf',
+    })
+    expect(mediaOf({ documentMessage: { mimetype: 'text/plain' } })).toEqual({
+      type: 'document',
+      seconds: 0,
+      bytes: 0,
+      mimetype: 'text/plain',
+    })
+  })
+
+  test('a document with a caption is read as the document; caption and thumbnail never leave', () => {
+    const incoming = toIncoming('a', {
+      key: { remoteJid: '5511@s.whatsapp.net', id: 'D1' },
+      message: {
+        documentWithCaptionMessage: {
+          message: {
+            documentMessage: {
+              ...document.documentMessage,
+              caption: 'segredo',
+              jpegThumbnail: 'x',
+            },
+          },
+        },
+      },
+    })
+
+    expect(incoming).toMatchObject({
+      kind: 'other',
+      media: { type: 'document', name: 'contrato.pdf' },
+    })
+    expect(JSON.stringify(incoming)).not.toContain('segredo')
+    expect(
+      JSON.stringify(
+        toIncoming('a', {
+          key: { remoteJid: '5511@s.whatsapp.net', id: 'I1' },
+          message: { imageMessage: { ...photo.imageMessage, caption: 'segredo' } },
+        }),
+      ),
+    ).not.toContain('segredo')
+  })
+
+  test('a document name loses its path, control characters and anything past the limit', () => {
+    expect(documentName('../../etc/passwd')).toBe('passwd')
+    expect(documentName('C:\\Users\\x\\nota.txt')).toBe('nota.txt')
+    expect(documentName('rel\u0000at\u001fo\u202egpj.exe')).toBe('relatogpj.exe')
+    expect(documentName('a'.repeat(500))).toHaveLength(MAX_NAME_LENGTH)
+    expect(documentName('..')).toBeUndefined()
+    expect(documentName('pasta/')).toBeUndefined()
+    expect(documentName('   ')).toBeUndefined()
+    expect(documentName(7)).toBeUndefined()
+  })
+
+  test('stickers, unknown parts and text are not media', () => {
+    expect(mediaOf({ stickerMessage: { mimetype: 'image/webp', fileLength: 10 } })).toBeUndefined()
+    expect(mediaOf({ contactMessage: { displayName: 'x' } })).toBeUndefined()
     expect(
       toIncoming('a', {
         key: { remoteJid: '5511@s.whatsapp.net', id: 'T1' },
@@ -191,6 +266,76 @@ describe('media upload', () => {
     await expect(upload('A1')).rejects.toMatchObject({ code: 'media_gone' })
     expect(sockets[0]!.downloads).toEqual([])
     expect(puts).toEqual([])
+  })
+
+  test('a photo and a document go up only once their type is allowed', async () => {
+    const { accounts, open, receive, upload, sockets, puts } = harness()
+    const socket = await open()
+
+    receive(socket, 'I1', photo)
+    receive(socket, 'D1', document)
+    accounts.media('bot_1', 1, ['audio', 'video'], 120)
+    await expect(upload('I1')).rejects.toMatchObject({ code: 'media_gone' })
+    accounts.media('bot_1', 1, ['image', 'document'], 121)
+    receive(socket, 'I2', photo)
+    receive(socket, 'D2', document)
+    expect(await upload('I2')).toEqual({ bytes: 4 })
+    expect(await upload('D2')).toEqual({ bytes: 4 })
+    expect(puts).toHaveLength(2)
+    expect(JSON.stringify(sockets[0]!.downloads)).not.toContain('contrato.pdf')
+  })
+
+  const viewOnce: Array<[string, Record<string, unknown>]> = [
+    ['a photo in viewOnceMessageV2', { viewOnceMessageV2: { message: photo } }],
+    [
+      'a video in viewOnceMessage inside ephemeralMessage',
+      { ephemeralMessage: { message: { viewOnceMessage: { message: video } } } },
+    ],
+    ['an audio flagged viewOnce', { audioMessage: { ...voiceNote.audioMessage, viewOnce: true } }],
+    [
+      'an audio in viewOnceMessageV2Extension',
+      { viewOnceMessageV2Extension: { message: voiceNote } },
+    ],
+    [
+      'a photo with an odd viewOnce flag',
+      { imageMessage: { ...photo.imageMessage, viewOnce: 'yes' } },
+    ],
+    [
+      'a document in viewOnceMessage inside documentWithCaptionMessage',
+      { documentWithCaptionMessage: { message: { viewOnceMessage: { message: document } } } },
+    ],
+    [
+      'a photo under more envelopes than are read',
+      [1, 2, 3, 4, 5].reduce<Record<string, unknown>>(
+        (message) => ({ ephemeralMessage: { message } }),
+        photo,
+      ),
+    ],
+  ]
+
+  test.each(viewOnce)('%s is never announced nor kept', async (_, message) => {
+    const { accounts, open, receive, upload, sockets, events } = harness()
+    const socket = await open()
+
+    accounts.media('bot_1', 1, ['audio', 'video', 'image', 'document'], 130)
+    receive(socket, 'O1', message)
+    expect(events.at(-1)?.[1]).toMatchObject({ id: 'O1', kind: 'other' })
+    expect(events.at(-1)?.[1]).not.toHaveProperty('media')
+    await expect(upload('O1')).rejects.toMatchObject({ code: 'media_gone' })
+    expect(sockets[0]!.downloads).toEqual([])
+  })
+
+  test('the same media without view-once is still announced and kept', async () => {
+    const { accounts, open, receive, upload, events } = harness()
+    const socket = await open()
+
+    accounts.media('bot_1', 1, ['audio', 'video', 'image', 'document'], 131)
+    receive(socket, 'N1', { ephemeralMessage: { message: photo } })
+    receive(socket, 'N2', { imageMessage: { ...photo.imageMessage, viewOnce: false } })
+    expect(events.at(-2)?.[1]).toMatchObject({ id: 'N1', media: { type: 'image' } })
+    expect(events.at(-1)?.[1]).toMatchObject({ id: 'N2', media: { type: 'image' } })
+    expect(await upload('N1')).toEqual({ bytes: 4 })
+    expect(await upload('N2')).toEqual({ bytes: 4 })
   })
 
   test('an allowed audio is downloaded in memory and PUT once to the signed address', async () => {
@@ -247,7 +392,7 @@ describe('media upload', () => {
     expect(accounts.media('bot_1', 1, ['audio'], 6)).toEqual({ types: ['audio'], rev: 6 })
     expect(accounts.media('bot_1', 1, ['video'], 3)).toEqual({ types: ['audio'], rev: 6 })
     expect(() => accounts.media('bot_1', 1, [], -1)).toThrow('invalid revision')
-    expect(() => accounts.media('bot_1', 1, ['image'], 9)).toThrow('invalid media')
+    expect(() => accounts.media('bot_1', 1, ['sticker'], 9)).toThrow('invalid media')
     expect(accounts.media('bot_1', 1, ['video'], 8)).toEqual({ types: ['video'], rev: 8 })
     expect(() => accounts.media('bot_1', 1, ['audio'])).toThrow('revision required')
     receive(socket, 'A2', voiceNote)
@@ -349,11 +494,15 @@ describe('media upload', () => {
     expect(puts).toHaveLength(1)
   })
 
-  test('the media list accepts only audio and video', async () => {
+  test('the media list accepts audio, video, image and document, and nothing else', async () => {
     const { accounts, open } = harness()
 
     await open()
-    expect(() => accounts.media('bot_1', 1, ['image'], 111)).toThrow('invalid media')
+    expect(accounts.media('bot_1', 1, ['audio', 'video', 'image', 'document'], 110)).toEqual({
+      types: ['audio', 'video', 'image', 'document'],
+      rev: 110,
+    })
+    expect(() => accounts.media('bot_1', 1, ['sticker'], 111)).toThrow('invalid media')
     expect(() => accounts.media('bot_1', 1, 'audio', 112)).toThrow('invalid media')
   })
 
@@ -476,6 +625,6 @@ test('the hello answer announces media upload with ordered choices', () => {
       encodeFrame({ t: 'req', id: 1, m: 'hello', p: { client: 'c'.repeat(64), protocol: 2 } }),
     ),
   )
-  expect(JSON.parse(out[0]!).r.features).toEqual(['media.revision', 'media.staged'])
+  expect(JSON.parse(out[0]!).r.features).toEqual(['media.revision', 'media.staged', 'media.files'])
   expect(handshakeProof).toBeDefined()
 })

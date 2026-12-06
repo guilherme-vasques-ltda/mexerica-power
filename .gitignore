@@ -1,3 +1,4 @@
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 # Environment
 .env
 .env.*
@@ -43,3 +44,18 @@ Thumbs.db
 # Python bytecode from the skills' helper scripts
 __pycache__/
 *.pyc
+
+# Local AI agent state and teamwork metadata
+.agents/
+
+# Local keys, certificates, mobile secrets and deployment allowlists
+*.pem
+!apps/runtime/openab/crates/openab-gateway/testdata/lineworks_test_key.pem
+*.key
+*.p12
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+credenciais.json
+arquivos-origens-aprovadas

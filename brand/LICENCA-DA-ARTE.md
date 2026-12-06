@@ -33,9 +33,9 @@ Grupo coberto pela regra B:
 
 | Grupo | Caminho | Arquivos |
 | --- | --- | ---: |
-| Logo, mascote, símbolo, ícone do app e versões para web e redes | `brand/assets/logo/` | 90 |
+| Logo, mascote, símbolo, ícone do app e versões para web e redes | `brand/assets/logo/` | 115 |
 
-Os textos que descrevem os arquivos dentro dessa pasta (`LEIA-ME.txt`) seguem a mesma regra. Eles vêm do pacote de origem e citam pastas que não foram copiadas para cá, como `pdf/` e `png-grande-2400px/`.
+Inclui 114 arquivos de imagem (90 do pacote base da logo, 20 ícones opcionais em `05-icone-app/opcoes/` e 4 banners para o repositório em `06-web-e-redes/`) mais o guia `LEIA-ME.txt`, totalizando 115 entradas em `brand/ARTE-HASHES.tsv` (`05-icone-app/macos/AppIcon.icon/icon.json` é metadado do Xcode). Os textos que descrevem os arquivos dentro dessa pasta (`LEIA-ME.txt`) seguem a mesma regra; eles vêm do pacote de origem e citam pastas que não foram copiadas para cá, como `pdf/` e `png-grande-2400px/`.
 
 ## Arte das boas-vindas do iPhone (cena de feltro)
 
@@ -54,9 +54,9 @@ O `OnboardingSharedWork` está só em 1x (2172 x 724 px): a origem entregou o 3x
 
 ## Origem
 
-- A logo (`brand/assets/logo/`) e as Mexeriquinhas do acervo (`brand/assets/mexeriquinhas/`) vieram do repositório `mexerica-agents`, revisão `17e4b493` de 20/11/2026: a logo de `brand/assets/logo/` e as Mexeriquinhas de `apps/desktop/src/renderer/lib/mexeriquinhas/assets/`. A arte de feltro gerada depois pelo Antigravity tem a procedência descrita nas seções acima.
+- A logo (`brand/assets/logo/`) e as Mexeriquinhas do acervo (`brand/assets/mexeriquinhas/`) vieram do repositório `mexerica-agents`, revisão `17e4b493` de 20/11/2026: a logo de `brand/assets/logo/` e as Mexeriquinhas de `apps/desktop/src/renderer/lib/mexeriquinhas/assets/` (os 20 ícones opcionais em `05-icone-app/opcoes/` e o `AppIcon.icon` vieram da revisão `079d91c7`). Os 4 banners de repositório em `brand/assets/logo/06-web-e-redes/` (`github-social-preview-1280x640.png`, `readme-hero-claro-1280x420.png`, `readme-hero-escuro-1280x420.png` e `readme-mexeriquinhas-showcase-1280x360.png`) foram compostos neste repositório a partir dos arquivos oficiais de `brand/assets/` e seguem a **Regra B**. A arte de feltro gerada depois pelo Antigravity tem a procedência descrita nas seções acima.
 - As duas regras repetem as regras A e B do `LICENCA-DA-ARTE.md` daquele repositório, definidas pelo dono em 19/11/2026: as Mexeriquinhas ficam livres para reuso, e logo, mascote, símbolo e ícone do app ficam reservados como marca.
-- Não vieram para cá: os arquivos de impressão em PDF, os PNG de 2400 px, os fundos de chat, os dez personagens por papel em PNG, as variantes do ícone e o código que desenha as Mexeriquinhas no app.
+- Não vieram para cá: os arquivos de impressão em PDF, os PNG de 2400 px, os fundos de chat, os dez personagens por papel em PNG e o código que desenha as Mexeriquinhas no app.
 
 ## Arte de feltro 3D gerada pelo Antigravity (instalador e entrada do Desktop)
 
@@ -89,4 +89,4 @@ Cinco arquivos, todos pela **regra B** (direitos reservados, uso só dentro da M
 
 ## Procedência
 
-`brand/ARTE-HASHES.tsv` lista cada arquivo com o grupo, a regra de uso, se o original trazia credenciais C2PA, e o SHA-256 e o tamanho da origem e do arquivo atual. São as linhas do arquivo de mesmo nome do repositório de origem, filtradas para o que foi copiado. Os 711 arquivos conferem com o SHA-256 registrado.
+`brand/ARTE-HASHES.tsv` lista cada arquivo com o grupo, a regra de uso, se o original trazia credenciais C2PA, e o SHA-256 e o tamanho da origem e do arquivo atual. São as linhas do arquivo de mesmo nome do repositório de origem, filtradas para o que foi copiado, mais as artes adicionadas neste repositório. Os 825 arquivos conferem com o SHA-256 registrado.

@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -51,7 +53,7 @@ test('the release path tags main and publishes that tag', () => {
 
   assert.match(
     release,
-    /^ {2}tag:\n {4}if: github\.ref == 'refs\/heads\/main' && vars\.RUNTIME_PUBLISH_ENABLED == 'true'$/mu,
+    /^ {2}tag:\n {4}if: github\.repository == 'nuphos\/nuphos' && github\.ref == 'refs\/heads\/main' && vars\.RUNTIME_PUBLISH_ENABLED == 'true'$/mu,
   )
   // A dispatch made with GITHUB_TOKEN would not start a run, so the release
   // must call the build rather than trigger it.

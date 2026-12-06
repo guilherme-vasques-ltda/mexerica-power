@@ -1148,12 +1148,13 @@ true; the backend package files cannot carry a notice):
 - apps/backend/src/routes/route-access.json
 
 apps/whatsapp-bridge is a separate program under the GNU General Public License,
-version 3 only (apps/whatsapp-bridge/LICENSE), Copyright 2026 Guilherme Vasques
-Ltda. It is the only part of this repository that uses the Baileys library (MIT,
-WhiskeySockets/Baileys), which depends on libsignal (GPL-3.0,
-WhiskeySockets/libsignal-node). It runs as its own process and talks to the
-server over a local socket; the server and the rest of this repository stay
-under the Apache License, Version 2.0 and never import the bridge.
+version 3 only (GPL-3.0-only, apps/whatsapp-bridge/LICENSE), Copyright 2026
+Guilherme Vasques Ltda. It is the only part of this repository that uses the
+Baileys library (MIT, WhiskeySockets/Baileys), which depends on libsignal-node
+(GPL-3.0, WhiskeySockets/libsignal-node). It runs as its own separate process
+and talks to the Mexerica server over a local Unix socket; the server and the
+rest of this repository stay under the Apache License, Version 2.0 and never
+import the bridge.
 
 Modified inherited paths for the Mexerica download site (download.mexerica.app),
 where Desktop updates and CLI releases are published:
@@ -1316,6 +1317,39 @@ computers go at once and that Mexerica erases the rest of the team's data after
 - apps/backend/src/routes/agent/shared-turn-control.test.ts
 - apps/backend/src/routes/agent/steer-queue-flow.test.ts
 - apps/desktop/src/views/settings/dangerZoneCopy.test.ts
+
+Modified inherited paths for the Mexerica open-source release preparation
+(canonical Apache-2.0 LICENSE and trademark/governance alignment, removal of
+unused upstream artwork under assets/ and apps/desktop/public/, repository
+gating of inherited workflows, Dependabot/manifest metadata normalization, and
+documentation updates; package.json files and apps/runtime/NOTICE cannot carry a
+comment notice):
+
+- .github/ISSUE_TEMPLATE/config.yml
+- .github/dependabot.yml
+- .github/workflows/ci-cache.yml
+- .github/workflows/desktop-deps-cache.yml
+- .github/workflows/ios-ui.yml
+- .github/workflows/openab-cache.yml
+- .github/workflows/release-failure-alert.yml
+- .github/workflows/runtime-release.yml
+- .gitignore
+- CONTRIBUTING.md
+- TRADEMARK.md
+- apps/android/RELEASE.md
+- apps/android/package.json
+- apps/desktop/README.md
+- apps/desktop/scripts/render-app-icons.mjs
+- apps/ios/package.json
+- apps/runtime/NOTICE
+- apps/runtime/README.md
+- apps/runtime/package.json
+- apps/runtime/test/publish-gate.test.mjs
+- deploy/helm/nuphos/Chart.yaml
+- deploy/railway/package.json
+- docs/releases.md
+- packages/design-tokens/README.md
+- packages/design-tokens/package.json
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

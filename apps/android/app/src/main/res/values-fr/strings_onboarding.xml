@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <!-- Copied verbatim from iOS apps/ios/Shared/Localizable.xcstrings (CloudOnboardingTour, MobileOnboardingEntry, OnboardingConnectorActions, NubieOnboardingImport). -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="onboarding_more">Plus</string>

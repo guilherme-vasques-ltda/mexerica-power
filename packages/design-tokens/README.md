@@ -1,6 +1,8 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # @nuphos/design-tokens
 
-Semantic design tokens for every Nuphos surface. Tokens are named for what they
+Semantic design tokens for every Mexerica surface. Tokens are named for what they
 do (`surface.sheet`, `status.attention`), never for how they look, so a palette
 change never means renaming code.
 

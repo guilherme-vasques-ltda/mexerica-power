@@ -105,22 +105,31 @@ function toSeconds(value: unknown): number {
   return Math.floor(Date.now() / 1000)
 }
 
-function unwrap(message: any): any {
-  let content = message
+const VIEW_ONCE = ['viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension'] as const
+const ENVELOPES = ['ephemeralMessage', ...VIEW_ONCE, 'documentWithCaptionMessage', 'editedMessage']
+const MAX_ENVELOPES = 4
 
-  for (let depth = 0; depth < 4 && content; depth++) {
-    const inner =
-      content.ephemeralMessage?.message ??
-      content.viewOnceMessage?.message ??
-      content.viewOnceMessageV2?.message ??
-      content.documentWithCaptionMessage?.message ??
-      content.editedMessage?.message
+/**
+ * The message inside its envelopes, and whether it is private: any view-once envelope on the way,
+ * or envelopes nested deeper than read. A private message never carries media to the server.
+ */
+function unwrap(message: any): { content: any; viewOnce: boolean } {
+  let content = message
+  let viewOnce = false
+
+  for (let depth = 0; content; depth++) {
+    const name = ENVELOPES.find((envelope) => content[envelope] != null)
+
+    if (VIEW_ONCE.some((envelope) => content[envelope] != null)) viewOnce = true
+    if (!name) break
+    if (depth === MAX_ENVELOPES) return { content, viewOnce: true }
+    const inner = content[name]?.message
 
     if (!inner) break
     content = inner
   }
 
-  return content
+  return { content, viewOnce }
 }
 
 /** Maps a WhatsApp Web message to what the server needs; status updates are dropped. */
@@ -132,11 +141,11 @@ export function toIncoming(account: string, message: any): IncomingMessage | und
   if (chat === 'status@broadcast' || chat.endsWith('@broadcast') || chat.endsWith('@newsletter')) {
     return undefined
   }
-  const content = unwrap(message.message)
+  const { content, viewOnce } = unwrap(message.message)
 
   if (!content || content.protocolMessage || content.reactionMessage) return undefined
   const text: unknown = content.conversation ?? content.extendedTextMessage?.text
-  const media = mediaOf(content)
+  const media = viewOnce ? undefined : mediaOf(content)
   const group = chat.endsWith('@g.us')
   const sender = group ? key.participant : chat
 
@@ -163,7 +172,7 @@ export class Accounts {
   private readonly pendingClear = new Map<string, number>()
   /** Start, stop and logout of one number run one at a time, in the order they arrived. */
   private readonly queues = new Map<string, Promise<unknown>>()
-  /** The media types the server lets each running number keep for transcription; none by default. */
+  /** The media types the server lets each running number keep; none by default. */
   private readonly mediaTypes = new Map<string, Set<MediaType>>()
   /** The newest choice revision each number's attempt applied. */
   private readonly mediaRevs = new Map<string, { generation: number; rev: number }>()
@@ -388,7 +397,7 @@ export class Accounts {
   }
 
   /**
-   * Downloads one received audio or video into memory and holds it for a short while under a
+   * Downloads one received media into memory and holds it for a short while under a
    * one-time token. Nothing leaves yet: the server checks again that its owner still wants it sent,
    * then calls `media.put`, or `media.drop`.
    */
@@ -637,7 +646,7 @@ export class Accounts {
             chat: incoming.chat,
             generation: account.generation,
             id: incoming.id,
-            message: downloadableOf(message, unwrap(message.message)),
+            message: downloadableOf(message, unwrap(message.message).content),
             media: incoming.media,
           })
         }

@@ -1,5 +1,6 @@
 {
   "name": "nuphos-ios",
   "version": "0.66.4",
-  "private": true
+  "private": true,
+  "license": "Apache-2.0"
 }

@@ -187,6 +187,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:storagePlace', teamId, op),
     mexericaBotStorageDownload: (...args: [string | undefined, string, string, string]) =>
       ipcRenderer.invoke('mexerica:botStorageDownload', ...args),
+    mexericaBotStorageBytes: (...args: [string | undefined, string, string]) =>
+      ipcRenderer.invoke('mexerica:botStorageBytes', ...args),
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),

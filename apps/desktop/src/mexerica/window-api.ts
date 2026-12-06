@@ -183,6 +183,12 @@ export type MexericaWindowApi = {
     fileId: string,
     name: string,
   ): Promise<boolean>
+  /** A media's bytes to show it in the app; null when it is too large and only downloads. */
+  mexericaBotStorageBytes(
+    teamId: string | undefined,
+    sessionId: string,
+    fileId: string,
+  ): Promise<Uint8Array | null>
   mexericaQueueCapabilities(): Promise<QueueCapabilities>
   mexericaReorderQueue(
     sessionId: string,

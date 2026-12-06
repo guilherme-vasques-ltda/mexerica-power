@@ -9,6 +9,12 @@ several people, several machines and whatever accounts the team has connected,
 so a change that looks local often is not — credential handling, team scoping
 and agent permissions all have blast radius past the file you are editing.
 
+For usage questions, self-hosting help, or early design discussions, use
+[GitHub Discussions](https://github.com/guilherme-vasques-ltda/mexerica-power/discussions)
+and check [SUPPORT.md](SUPPORT.md) first. All participation in this repository
+and its community spaces is governed by our
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
 If you are fixing something that is clearly broken, just send the pull request.
 
 ## Getting it running
@@ -20,22 +26,62 @@ If you want the whole thing rather than a dev loop, `deploy/compose` brings it
 up with one `docker compose up` — see
 [`deploy/compose/README.md`](deploy/compose/README.md).
 
-## Checks to run before a pull request
+## Checks and CI for pull requests
 
-Pull requests in this repository do not run CI today. Before you open one, run
-typecheck, tests, lint, format and the import-cycle check for the apps your
-change touches on your own machine:
+Pull requests targeting `main` run automated CI on GitHub-hosted `ubuntu-24.04`
+runners via
+[`.github/workflows/mexerica-pr-checks.yml`](.github/workflows/mexerica-pr-checks.yml)
+(**Mexerica PR checks**):
+
+- **`changes` (Detect changed areas):** inspects changed paths with
+  `scripts/mexerica/changed-areas.sh` from the base branch.
+- **`dco` (DCO):** checks `Signed-off-by` trailers on all non-merge commits via
+  `scripts/check-dco.sh`.
+- **`format` (Format):** runs Prettier formatting ratchet
+  (`scripts/mexerica/format-ratchet.mjs`) on changed files (files already
+  unformatted on `main` only warn).
+- **`scripts` (Scripts — tests + lint):** runs
+  `bash scripts/mexerica/pr-checks.test.sh` and `bun run lint`.
+- **`backend` (Backend — typecheck + lint):** runs `bun run typecheck` and
+  `bun run lint` when backend files change.
+- **`desktop` (Desktop — typecheck + lint):** runs `pnpm typecheck` and
+  `pnpm lint` when desktop files change.
+- **`ok` (Mexerica PR checks ok):** aggregate verdict job required for merge.
+- **`heavy-tests` (Heavy tests — optional):** runs `apps/backend` `bun test` and
+  `apps/desktop` `pnpm test` only when `MEXERICA_HEAVY_TESTS_RUNNER` is
+  configured for same-repository PRs (never runs on fork PRs and is not part of
+  `ok`).
+
+Static security analysis also runs on pushes and pull requests to `main` (and
+weekly) via
+[`.github/workflows/mexerica-codeql.yml`](.github/workflows/mexerica-codeql.yml).
+Inherited upstream workflows (`ci.yml`, `ios-ui.yml`, etc.) are repository-gated
+and do not run on `guilherme-vasques-ltda/mexerica-power`.
+
+Because the default PR check workflow runs typecheck, lint, format, and script
+checks without full component unit test suites, run the local checks for every
+workspace your change touches before opening a pull request:
 
 ```sh
-(cd apps/backend && bun run typecheck && bun test)      # backend
-(cd apps/desktop && pnpm typecheck && pnpm test)        # desktop
-bun run check:cycles                                     # import cycles
+bun run test                                                         # root tests (brand, scripts, eslint-rules, packages)
+bun run lint                                                         # root lint (scripts/, eslint-rules/)
+bun run check:cycles                                                 # import cycles
+bun run format:check                                                 # Prettier check (or npx prettier --check <files>)
+bash scripts/mexerica/pr-checks.test.sh                              # PR check script tests
+node --test scripts/mexerica/oss-readiness.test.mjs                  # open-source readiness E2E suite
+(cd apps/backend && bun run typecheck && bun run lint && bun test)   # backend
+(cd apps/desktop && pnpm typecheck && pnpm lint && pnpm test)        # desktop
+(cd apps/runtime && node --test test/*.test.mjs)                     # runtime
+(cd apps/whatsapp-bridge && bun run typecheck && bun test)           # WhatsApp bridge (GPL-3.0-only)
+(cd apps/cli && cargo test --locked)                                 # CLI (Rust)
 ```
 
-Formatting is Prettier, configured once at the repository root: run
-`bun run format:check` there and compare its list with the one from `main` (see
-the README). Lint is per-app, because each app has a different package manager
-and framework preset.
+If you modify the vendored OpenAB gateway under `apps/runtime/openab`, also run
+`cargo test --locked` inside `apps/runtime/openab`.
+
+Formatting is Prettier, configured once at the repository root (`.prettierrc.json`).
+Lint is per-app, because each app has a different package manager and framework
+preset.
 
 Two lint rules surprise people, so they are worth stating up front:
 
@@ -107,11 +153,14 @@ That appends a `Signed-off-by: Your Name <you@example.com>` trailer built from
 your Git `user.name` and `user.email`. The name and email must match the commit
 author exactly, except for Dependabot as noted below.
 
-Pull requests do not run CI here today. Before merging, a maintainer runs the
-check from a trusted checkout of `main` with full Git history, without
-checking out the pull request. If `git rev-parse --is-shallow-repository`
-prints `true`, run `git fetch --unshallow origin` first. Run the following
-from the repository root, replacing `15` with the pull request number:
+The `dco` job in `mexerica-pr-checks.yml` runs `scripts/check-dco.sh`
+automatically on every non-merge commit in pull requests targeting `main`. When
+checking locally before pushing, when CI is unavailable, or when auditing merge
+commits on a pull request branch, a maintainer can run the check manually from a
+trusted checkout of `main` with full Git history (without checking out the pull
+request). If `git rev-parse --is-shallow-repository` prints `true`, run
+`git fetch --unshallow origin` first. Run the following from the repository
+root, replacing `15` with the pull request number:
 
 ```sh
 pr=15
@@ -178,8 +227,9 @@ Every project commits its lockfile and CI installs from it (`--frozen-lockfile`,
 A new release is not used until it is seven days old. Most compromised packages
 are found and pulled within days of publication, and the delay keeps them out of
 this repository while that happens. The package managers enforce it for anything
-you add or update: `bunfig.toml` (root) and `apps/backend/bunfig.toml` set Bun's
-`minimumReleaseAge`; `apps/desktop/.npmrc` sets pnpm's `minimum-release-age`;
+you add or update: `bunfig.toml` (root), `apps/backend/bunfig.toml`, and
+`apps/whatsapp-bridge/bunfig.toml` set Bun's `minimumReleaseAge`;
+`apps/desktop/.npmrc` sets pnpm's `minimum-release-age`;
 `deploy/railway/.npmrc` sets npm's `min-release-age` (npm 11 or later; `npm ci`
 installs the lockfile either way). Versions already in a lockfile still install.
 
@@ -206,7 +256,7 @@ Bun's version lives in `.bun-version` (every CI job reads it) and in
 `apps/backend/Dockerfile`; CI fails if they differ, so update both together.
 
 No dependency runs install scripts unless it is listed: `trustedDependencies` is
-empty in both Bun projects, which also turns off Bun's built-in allowlist, and
+empty in the Bun projects, which also turns off Bun's built-in allowlist, and
 the desktop allows only `pnpm.onlyBuiltDependencies`. Adding an entry needs a
 reason in the pull request.
 
@@ -217,10 +267,12 @@ at least seven days old.
 
 Dependabot security updates are the only automated dependency updater. When an
 advisory affects a locked dependency, Dependabot opens a pull request with the
-patched version. `.github/dependabot.yml` only declares the Bun projects, which
-Dependabot would otherwise treat as npm, and sets `open-pull-requests-limit: 0`
-so it opens no routine version updates. Security updates still cover every
-project with a supported lockfile; routine version updates are made by hand.
+patched version. `.github/dependabot.yml` declares the Bun projects (`/`,
+`/apps/backend`, `/apps/whatsapp-bridge`), which Dependabot would otherwise
+treat as npm, plus `github-actions` (`/`), and sets
+`open-pull-requests-limit: 0` so it opens no routine version updates. Security
+updates still cover every project with a supported lockfile; routine version
+updates are made by hand.
 
 Dependabot cannot update a dependency that a parent package pins below the
 patched version, or a crate in a Cargo workspace member; its run then fails
@@ -231,6 +283,15 @@ request: `bun update <pkg> --minimum-release-age=0`,
 `pnpm update <pkg> --config.minimum-release-age=0` or
 `npm update <pkg> --min-release-age=0`. Cargo needs no override.
 
+## Community and support
+
+- **Code of Conduct:** all contributors and maintainers follow
+  [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) (Contributor Covenant v2.1).
+- **Support & routing:** see [SUPPORT.md](SUPPORT.md) for where to ask usage or
+  self-hosting questions
+  ([GitHub Discussions](https://github.com/guilherme-vasques-ltda/mexerica-power/discussions)),
+  file bugs or feature requests (GitHub Issues), and report vulnerabilities.
+
 ## Security
 
 Do not open a pull request for a vulnerability. See [SECURITY.md](SECURITY.md) —
@@ -239,9 +300,19 @@ before the details are public.
 
 ## Licence and naming
 
-Contributions are under Apache-2.0, the same as the rest of the repository. The
-Mexerica name, logo, mascot, symbol and app icon are trademarks and are handled
-separately — see [TRADEMARK.md](TRADEMARK.md). The images in `brand/` have
-their own usage rules in [`brand/LICENCA-DA-ARTE.md`](brand/LICENCA-DA-ARTE.md).
+Contributions are under [Apache-2.0](LICENSE), the same as the rest of the
+repository, **except**:
+
+- **`apps/whatsapp-bridge`:** licensed under
+  [**GPL-3.0-only**](apps/whatsapp-bridge/LICENSE) because its WhatsApp library
+  depends on GPL-3.0 code. **Isolation boundary:** `apps/whatsapp-bridge` runs
+  as a separate process that communicates with the server over a local Unix
+  socket; never import code from `apps/whatsapp-bridge` into Apache-2.0
+  packages (`apps/backend`, `apps/desktop`, etc.).
+- **`apps/runtime/openab`:** vendored under [MIT](apps/runtime/openab/LICENSE).
+
+The Mexerica name, logo, mascot, symbol and app icon are trademarks and are
+handled separately — see [TRADEMARK.md](TRADEMARK.md). The images in `brand/`
+have their own usage rules in [`brand/LICENCA-DA-ARTE.md`](brand/LICENCA-DA-ARTE.md).
 In short: fork freely; if you ship it as your own product, rename it and
 replace the logo, mascot, symbol and app icon.

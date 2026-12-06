@@ -11,7 +11,7 @@ import { runStoragePlace } from '../../src/mexerica/files/places.ts'
 import { stillCurrent } from '../account-request.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
 
-import { saveDownload } from './bot-download.ts'
+import { readDownload, saveDownload } from './bot-download.ts'
 
 import type { StorageRequest } from '../../src/mexerica/files/client.ts'
 import type { BotStorageOp } from '../../src/mexerica/files/contract.ts'
@@ -61,6 +61,23 @@ async function download(
   return true
 }
 
+/** The most bytes of one media read into the app to be shown; a larger one is only downloaded. */
+export const MEDIA_SHOWN_MAX = 64 * 1024 * 1024
+/** A media read never hangs: the app reads only a few at once and the others wait for it. */
+const LINK_TIMEOUT_MS = 30_000
+const MEDIA_READ_TIMEOUT_MS = 2 * 60_000
+
+/** One file's bytes, to show a WhatsApp media inside the app; null when too large to show. */
+async function readBytes(teamId: string | undefined, sessionId: string, fileId: string) {
+  safeId(fileId)
+  const account = await agentAccount()
+  const asAccount: StorageRequest = (method, path, body) =>
+    callJson(method, path, body, LINK_TIMEOUT_MS, account)
+  const url = await botDownloadLink(asAccount, account.api, teamId, sessionId, fileId)
+
+  return readDownload(account, url, MEDIA_SHOWN_MAX, MEDIA_READ_TIMEOUT_MS)
+}
+
 /** The bot files' IPC channels, spread into the app's (channels-app.ts). */
 export const botStorageChannels = {
   'mexerica:storageCapabilities': () => readStorageCapabilities(request),
@@ -81,4 +98,10 @@ export const botStorageChannels = {
     fileId: string,
     name: string,
   ) => download(e, teamId, sessionId, fileId, name),
+  'mexerica:botStorageBytes': (
+    _e: unknown,
+    teamId: string | undefined,
+    sessionId: string,
+    fileId: string,
+  ) => readBytes(teamId, sessionId, fileId),
 }

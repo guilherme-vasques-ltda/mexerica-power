@@ -1,15 +1,20 @@
 import { AppError } from '@/lib/errors'
 
 import { issuedUploadUrl } from './mamute'
+import { TRANSCRIPTION_MEDIA } from './settings'
 
 import type { SignedUpload } from './mamute'
-import type { TranscriptionMedia } from './settings'
 import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
 
 /** The bridge orders media choices by revision; without it, media is never turned on. */
 export const MEDIA_REVISION_FEATURE = 'media.revision'
 /** The bridge downloads first and sends only on a second call, after the server checked again. */
 export const MEDIA_STAGED_FEATURE = 'media.staged'
+/** The bridge also takes photos and documents; an older one refuses a list that names them. */
+export const MEDIA_FILES_FEATURE = 'media.files'
+/** Every kind of media the bridge may keep: what is transcribed, then photos and documents. */
+export const BRIDGE_MEDIA = [...TRANSCRIPTION_MEDIA, 'image', 'document'] as const
+export type BridgeMediaType = (typeof BRIDGE_MEDIA)[number]
 /** The most the bridge downloads for one media. */
 export const BRIDGE_MAX_BYTES = 100 * 1024 * 1024
 
@@ -40,14 +45,15 @@ export async function allowBridgeMedia(
   bridge: Bridge,
   account: string,
   generation: number,
-  types: readonly TranscriptionMedia[],
+  types: readonly BridgeMediaType[],
   rev: number,
 ): Promise<number> {
   if (!bridgeUploadsMedia(bridge)) return rev
+  const files = bridge.features.has(MEDIA_FILES_FEATURE)
   const answer = (await bridge.request('account.media', {
     account,
     generation,
-    types: [...types],
+    types: types.filter((type) => files || TRANSCRIPTION_MEDIA.some((media) => media === type)),
     rev,
   })) as { rev?: unknown } | null
   const applied = answer?.rev
