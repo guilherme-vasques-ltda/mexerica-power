@@ -1,19 +1,52 @@
 import { describe, expect, test } from 'bun:test'
 
 import policy from './approval-policy.json'
-import { sensitive, voiceMayAllow, voiceNormalize } from './approval-policy'
+import { sensitive, voiceNormalize } from './approval-policy'
 import { consentLanguage, saidNo, saidYes } from './consent'
 
+const SENSITIVE: [string, unknown][] = [
+  ['Read', { file_path: '.env' }],
+  ['Read', { file_path: '~/.ssh/id_ed25519' }],
+  ['Read', { file_path: 'app.config.ts' }],
+  ['Read', { file_path: 'docs/Payment.md' }],
+  ['grep', { pattern: 'billing' }],
+  ['WebFetch', { url: 'https://example.com/oauth/token' }],
+  ['mcp__x__wipe', {}],
+  ['grep', { pattern: 'DROP  TABLE users' }],
+  ['grep', { pattern: 'drop\ttable users' }],
+  ['grep', { pattern: 'rm -rf' }],
+  ['Read', { file_path: 'ſecret.txt' }],
+  ['Read', { file_path: 'ｓｅｃｒｅｔ.txt' }],
+  ['glob', { pattern: '*.ts', options: ['Secret'] }],
+  ['Read', { file_path: 'secret\ufe0f.txt' }],
+  ['Read', { file_path: 'secret\u0301.txt' }],
+]
+
+const PLAIN: [string, unknown][] = [
+  ['Read', { file_path: 'src/a.ts' }],
+  ['grep', { pattern: 'todo' }],
+  ['WebSearch', { query: 'weather in Lisbon' }],
+  ['WebFetch', { url: 'https://example.com/news' }],
+  ['Read', { file_path: 'src/été.md' }],
+  ['Read', { path: 'src/form', depth: 1 }],
+]
+
 describe('the shared voice approval policy', () => {
-  test.each(policy.cases.map((item) => [item.tool, JSON.stringify(item.input), item] as const))(
-    '%s %s',
-    (_tool, _input, item) => {
-      expect(voiceMayAllow(item.tool, item.input)).toBe(item.allowed)
+  test.each(SENSITIVE.map(([tool, input]) => [tool, JSON.stringify(input), input] as const))(
+    'sensitive: %s %s',
+    (tool, _json, input) => {
+      expect(sensitive(tool, input)).toBe(true)
     },
   )
 
-  test('it holds the cases every app checks, and lists for the ten languages', () => {
-    expect(policy.cases).toHaveLength(47)
+  test.each(PLAIN.map(([tool, input]) => [tool, JSON.stringify(input), input] as const))(
+    'not sensitive: %s %s',
+    (tool, _json, input) => {
+      expect(sensitive(tool, input)).toBe(false)
+    },
+  )
+
+  test('it holds the lists for the ten languages', () => {
     for (const lists of [policy.yes, policy.no, policy.notYes])
       expect(Object.keys(lists).sort((a, b) => a.localeCompare(b, 'en'))).toEqual([
         'en',

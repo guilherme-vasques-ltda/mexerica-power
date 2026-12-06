@@ -1,13 +1,10 @@
 import policy from './approval-policy.json'
 
 /**
- * What voice may allow once in a live call, read from approval-policy.json, the one list the apps
- * check against too: only a known reading tool, with the input it takes, a plain relative path
- * and nothing sensitive. Anything else, or anything unclear, is approved in the app.
+ * What voice may allow once in a live call, read from approval-policy.json: a card with nothing
+ * sensitive in its tool name or input. Anything else, or anything unclear, is approved in the app.
  */
 
-const TOOLS = new Map<string, readonly string[]>(Object.entries(policy.tools))
-const PATHS = new Map<string, readonly string[]>(Object.entries(policy.paths))
 const SPACE = new Set(policy.spaces)
 
 /** NFKC, lower case, then every listed space as one space: the same steps on every app. */
@@ -42,32 +39,6 @@ export function sensitive(toolName: string, input: unknown): boolean {
 
     return policy.sensitive.some((word) => text.includes(word))
   })
-}
-
-const unsafePath = (value: unknown) => {
-  if (typeof value !== 'string') return true
-  const path = voiceNormalize(value).trim()
-
-  return /^[/\\~]|^[a-z]:/u.test(path) || path.split(/[/\\]/u).some((part) => part.startsWith('.'))
-}
-
-/** Whether voice may allow this tool call once. */
-export function voiceMayAllow(toolName: string, input: unknown): boolean {
-  const name = toolName.toLowerCase()
-  const fields = TOOLS.get(name)
-
-  if (!fields || !input || typeof input !== 'object' || Array.isArray(input)) return false
-  const record = input as Record<string, unknown>
-  const named = fields.some((field) => {
-    const value = record[field]
-
-    return typeof value === 'string' && voiceNormalize(value).trim() !== ''
-  })
-
-  if ((PATHS.get(name) ?? []).some((field) => field in record && unsafePath(record[field])))
-    return false
-
-  return named && !sensitive(toolName, input)
 }
 
 const sortedKeys = (value: unknown): unknown => {
