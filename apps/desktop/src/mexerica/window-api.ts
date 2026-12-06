@@ -37,6 +37,7 @@ import type {
 } from './skill-packs/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 import type { SavedKey } from './voice/saved-keys'
+import type { RealtimeOptions } from './voice/realtime-contract'
 import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
 import type {
   TranscriptionCapabilities,
@@ -120,6 +121,16 @@ export type MexericaWindowApi = {
   mexericaDictationAccount(): Promise<{ account: string; safe: boolean } | null>
   mexericaStopSpeaking(requestId: string): Promise<void>
   mexericaReadingStarted(): Promise<void>
+  mexericaLiveCallOptions(provider: VoiceProvider): Promise<RealtimeOptions>
+  /** `requestId` lets the window stop the preview with `mexericaStopLiveCallPreview`. */
+  mexericaLiveCallPreview(
+    requestId: string,
+    provider: VoiceProvider,
+    voice: string,
+    language: string,
+    model?: string,
+  ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
+  mexericaStopLiveCallPreview(requestId: string): Promise<void>
   onMexericaStopReading(cb: () => void): () => void
   mexericaStorageCapabilities(): Promise<StorageCapabilities>
   mexericaStorageQuota(): Promise<StorageQuota | null>

@@ -88,7 +88,7 @@ class VoiceApiTest {
         }
         try {
             val api = VoiceApi("token", OkHttpClient(), "http://127.0.0.1:${server.address.port}")
-            val saved = listOf(VoiceKey("openai", "WXYZ", true))
+            val saved = listOf(VoiceKey("openai", "WXYZ", true, "2026-12-05T12:00:00.000Z"))
             runBlocking {
                 val first = VoiceKey.afterRead(emptyList(), runCatching { api.keys() })
                 assertEquals(saved to false, first)

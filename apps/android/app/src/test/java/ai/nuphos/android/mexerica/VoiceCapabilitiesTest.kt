@@ -43,7 +43,7 @@ class VoiceCapabilitiesTest {
         val list = VoiceKey.parseList("{\"keys\":[$key,{\"provider\":\"elevenlabs\",\"last4\":\"ABCD\",\"status\":\"ok\",\"checkedAt\":\"x\"}]}")
         assertNull(VoiceKey.parseList("{\"keys\":[$key,{\"provider\":\"xai\",\"last4\":\"sk-whole-key\",\"status\":\"ok\",\"checkedAt\":\"x\"}]}"))
         listOf("null", "{}", "7", "{\"provider\":\"\"}", "{\"provider\":1}").forEach { assertNull(it, VoiceKey.parseList("{\"keys\":[$it]}")) }
-        assertEquals(listOf(VoiceKey("openai", "WXYZ", true)), list)
+        assertEquals(listOf(VoiceKey("openai", "WXYZ", true, "2026-12-05T12:00:00.000Z")), list)
         assertEquals(false, VoiceKey.parseOne("{\"key\":${key.replace("\"ok\"", "\"invalid\"")}}")?.working)
         assertNull(VoiceKey.parseOne("{}"))
         assertNull(VoiceKey.parseList("{}"))

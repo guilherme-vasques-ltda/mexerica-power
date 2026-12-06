@@ -103,21 +103,34 @@ export class LocalDiskProvider implements BotStorageProvider {
    * deadline, so a partial untouched since `before` is one of those, record or not.
    */
   async dropAbandonedPartials(before: Date): Promise<number> {
-    const entries = await readdir(join(this.root, 'mexerica', 'v1'), {
-      recursive: true,
-      withFileTypes: true,
-    }).catch(() => [])
+    const unread: unknown[] = []
     let dropped = 0
+    const failed =
+      <T>(instead: T) =>
+      (error: unknown): T => {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') unread.push(error)
 
-    for (const entry of entries) {
-      if (!entry.isFile() || !PARTIAL.test(entry.name)) continue
-      const path = join(entry.parentPath, entry.name)
-      const info = await stat(path).catch(() => null)
+        return instead
+      }
+    // What cannot be read or removed is reported once the rest is looked at; what is gone is fine.
+    const walk = async (folder: string): Promise<void> => {
+      const entries = await readdir(folder, { withFileTypes: true }).catch(failed([]))
 
-      if (!info || info.mtimeMs >= before.getTime()) continue
-      await rm(path, { force: true })
-      dropped++
+      for (const entry of entries) {
+        const path = join(folder, entry.name)
+
+        if (entry.isDirectory()) await walk(path)
+        if (!entry.isFile() || !PARTIAL.test(entry.name)) continue
+        const info = await stat(path).catch(failed(null))
+
+        if (!info || info.mtimeMs >= before.getTime()) continue
+        if (await rm(path).then(() => true, failed(false))) dropped++
+      }
     }
+
+    await walk(join(this.root, 'mexerica', 'v1'))
+    if (unread.length > 0)
+      throw new AggregateError(unread, 'some partial files could not be read or removed')
 
     return dropped
   }

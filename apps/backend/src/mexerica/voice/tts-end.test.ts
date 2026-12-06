@@ -26,6 +26,8 @@ const on: MexericaVoiceSettings = {
   stt: true,
   maxCallSeconds: 1800,
   silenceSeconds: 60,
+  maxCalls: 20,
+  maxCallsPerPerson: 1,
 }
 const lastDay = new Date('2027-01-05T23:59:59Z')
 const shutdown = new Date('2027-01-06T00:00:00Z')
