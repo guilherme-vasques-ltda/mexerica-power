@@ -1,0 +1,680 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { errorHandler, notFoundHandler } from '@/lib/errors'
+import { teams } from '@/lib/identity/shared'
+
+import { createComposioConnectionStore } from './composio-connection-flow'
+import { MAX_CONNECTIONS_PER_TEAM, composioConnections } from './composio-connections'
+import { composioNameSource, removeNamed } from './composio-name-source'
+import { composioShareAdapter } from './composio-share-requests'
+import { composioTeamNameSource, teamRowUsable } from './composio-team-connections'
+import { connectionNames } from './connection-names'
+import { catalogConnectionKey } from './connection-policy'
+import { createShareRequestRoutes, shareRequests } from './connection-share-requests'
+import { mongoConnectionPolicyStore } from './connection-policy-store'
+import { MEXERICA_TEAM_DATA } from './team-data/registry'
+
+import type { TeamAuthVariables } from '@/middleware/auth'
+
+const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
+const team = new ObjectId().toHexString()
+const admin = new ObjectId().toHexString()
+const member = new ObjectId().toHexString()
+const other = new ObjectId().toHexString()
+const original = { ...config.byos }
+const names = () =>
+  db().collection<{
+    _id: string
+    entries: { id: string; number: number; name: string | null; revision?: number }[]
+    revision: number
+    nextNumber: number
+  }>('mexerica_connection_names')
+const policies = () => db().collection('mexerica_connection_policies')
+const personalScope = (owner = member) => `personal:${owner}:composio-notion`
+const teamScope = `team:${team}:shared:composio-notion`
+
+/** A bot is its owner's when its id starts with theirs. */
+const routes = createShareRequestRoutes(
+  composioShareAdapter((userId, _teamId, botId) => Promise.resolve(botId.startsWith(userId))),
+)
+
+function appFor(
+  userId: string,
+  role: 'ADMINISTRATOR' | 'EDITOR' = 'EDITOR',
+  teamId = team,
+  shares = routes,
+) {
+  const app = new Hono<{ Variables: TeamAuthVariables }>()
+
+  app.onError(errorHandler)
+  app.notFound(notFoundHandler)
+  app.use('*', async (c, next) => {
+    c.set('userId', userId)
+    c.set('teamId', teamId)
+    c.set('teamRole', role)
+    await next()
+  })
+  app.route('/r', shares)
+
+  return app
+}
+
+const json = (body: unknown, method = 'POST') => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+const ask = (id: string, by = member) => appFor(by).request('/r', json({ id }))
+const approve = (id: string, body: object) =>
+  appFor(admin, 'ADMINISTRATOR').request(`/r/${id}/approve`, json(body))
+const codeOf = async (res: Response) =>
+  ((await res.json()) as { error?: { code?: string } }).error?.code
+
+type Preview = {
+  name: string | null
+  number: number
+  displayName: string
+  nameAvailable: boolean
+  revision: number
+}
+
+type ShareRequest = {
+  connectionId: string
+  requestedBy: string
+  identity: string
+  preview: Preview
+}
+
+async function listed() {
+  const res = await appFor(admin, 'ADMINISTRATOR').request('/r')
+
+  expect(res.status).toBe(200)
+
+  return (
+    (await res.json()) as {
+      requests: [ShareRequest, ...ShareRequest[]]
+    }
+  ).requests
+}
+
+async function seedMembers(ended: string[] = []) {
+  await teams().deleteOne({ _id: new ObjectId(team) })
+  await teams().insertOne({
+    _id: new ObjectId(team),
+    name: 'Team',
+    avatarUrl: '',
+    ownerID: new ObjectId(),
+    contactEmails: [],
+    members: [admin, member, other].map((userId) => ({
+      userId: new ObjectId(userId),
+      role: 'MEMBER' as const,
+      joinedAt: new Date(0),
+      ...(ended.includes(userId) ? { deletedAt: new Date() } : {}),
+    })),
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  } as never)
+}
+
+async function personal(owner = member, name?: string) {
+  const _id = new ObjectId()
+  const now = new Date()
+
+  await composioConnections().insertOne({
+    _id,
+    teamId: team,
+    userId: owner,
+    space: 'personal',
+    toolkit: 'notion',
+    serviceName: 'Notion',
+    composioUserId: `${team}:${owner}`,
+    composioAccountId: `ca_${_id.toHexString()}`,
+    authConfigId: 'ac_notion',
+    identity: `${owner}@example.test`,
+    status: 'active',
+    createdAt: now,
+    updatedAt: now,
+  })
+  const id = _id.toHexString()
+
+  if (name !== undefined) {
+    await names().updateOne(
+      { _id: personalScope(owner) },
+      {
+        $push: { entries: { id, number: 1, name, revision: 1 } },
+        $inc: { revision: 1 },
+        $max: { nextNumber: 2 },
+      },
+      { upsert: true },
+    )
+  }
+
+  return id
+}
+
+async function release(id: string, botId: string, actor: string) {
+  await mongoConnectionPolicyStore.save(
+    { teamId: team, botId, connection: catalogConnectionKey(id) },
+    { mode: 'all', effects: [] },
+    0,
+    actor,
+  )
+}
+
+async function clean() {
+  await teams().deleteOne({ _id: new ObjectId(team) })
+  await composioConnections().deleteMany({ teamId: team })
+  await shareRequests().deleteMany({ teamId: team })
+  await policies().deleteMany({ teamId: team })
+  await names().deleteMany({
+    _id: {
+      $in: [
+        teamScope,
+        personalScope(member),
+        personalScope(other),
+        `team:${team}:shared:composio-linear`,
+        `personal:${other}:composio-linear`,
+      ],
+    },
+  } as never)
+  await db()
+    .collection('mexerica_composio_members')
+    .deleteMany({ _id: { $in: [admin, member, other, `team:${team}`] } } as never)
+  await db()
+    .collection('account_deletion_requests')
+    .deleteMany({ _id: { $in: [member] } } as never)
+}
+
+describe.skipIf(!mongoEnabled)('a member offering their own connection to the team (C6b)', () => {
+  beforeAll(async () => {
+    await connectDb()
+  })
+
+  beforeEach(async () => {
+    Object.assign(config.byos, {
+      mexericaComposioCatalog: true,
+      mexericaComposioTeam: true,
+      mexericaConnectionNames: true,
+    })
+    await clean()
+    await seedMembers()
+  })
+
+  afterAll(async () => {
+    Object.assign(config.byos, original)
+    await clean()
+    await closeDb()
+  })
+
+  test('only its owner asks, once; only an administrator sees the request, nothing moves yet', async () => {
+    const id = await personal()
+
+    expect((await ask(id, other)).status).toBe(404)
+    expect((await ask(id)).status).toBe(201)
+    expect((await ask(id)).status).toBe(201)
+    expect(await shareRequests().countDocuments({ teamId: team })).toBe(1)
+    expect((await appFor(member).request('/r')).status).toBe(403)
+    const [request, ...rest] = await listed()
+
+    expect(rest).toEqual([])
+    expect(request).toEqual(
+      expect.objectContaining({
+        connectionId: id,
+        requestedBy: member,
+        identity: `${member}@example.test`,
+        preview: expect.objectContaining({ name: null, number: 1, displayName: 'Notion 1' }),
+      }),
+    )
+    expect(await composioConnections().findOne({ _id: new ObjectId(id) })).toEqual(
+      expect.objectContaining({ space: 'personal', userId: member }),
+    )
+    const moved = await personal()
+
+    await composioConnections().updateOne(
+      { _id: new ObjectId(moved) },
+      { $set: { migratedFrom: { kind: 'personal', id: new ObjectId() } } },
+    )
+    expect((await ask(moved)).status).toBe(404)
+  })
+
+  test('only an administrator of its own team decides it', async () => {
+    const id = await personal()
+    const elsewhere = new ObjectId().toHexString()
+
+    await ask(id)
+    const [{ preview }] = await listed()
+    const decide = (by: ReturnType<typeof appFor>) =>
+      Promise.all([
+        by.request(`/r/${id}/approve`, json({ revision: preview.revision })),
+        by.request(`/r/${id}`, { method: 'DELETE' }),
+      ]).then((all) => all.map((res) => res.status))
+
+    expect(await decide(appFor(member))).toEqual([403, 204])
+    await ask(id)
+    expect(await decide(appFor(admin, 'ADMINISTRATOR', elsewhere))).toEqual([404, 404])
+    expect(await shareRequests().countDocuments({ teamId: team })).toBe(1)
+    expect(await composioConnections().findOne({ _id: new ObjectId(id) })).toEqual(
+      expect.objectContaining({ space: 'personal', userId: member }),
+    )
+  })
+
+  test('approving moves it under the same id, listed for its owner, numbered in the team', async () => {
+    const id = await personal()
+
+    await release(id, `${member}-bot`, member)
+    await ask(id)
+    const [{ preview }] = await listed()
+    const res = await approve(id, { revision: preview.revision })
+
+    expect(res.status).toBe(200)
+    const row = await composioConnections().findOne({ _id: new ObjectId(id) })
+
+    expect(row).toEqual(
+      expect.objectContaining({
+        space: 'team',
+        authorizedBy: member,
+        memberAllowList: [member],
+        listedAs: { [member]: 0 },
+        membership: 0,
+        sharedAt: expect.any(Date),
+        listRevision: 1,
+      }),
+    )
+    expect(row!.userId).toBeUndefined()
+    expect(await shareRequests().countDocuments({ teamId: team })).toBe(0)
+    expect((await names().findOne({ _id: teamScope }))?.entries).toEqual([
+      expect.objectContaining({ id, number: 1, name: null }),
+    ])
+    expect(await policies().countDocuments({ connection: catalogConnectionKey(id) })).toBe(1)
+    expect(await teamRowUsable(team, member, row!)).toBe(true)
+    expect(await teamRowUsable(team, other, row!)).toBe(false)
+
+    const next = await personal(other)
+
+    await ask(next, other)
+    const [{ preview: second }] = await listed()
+
+    expect(second).toEqual(expect.objectContaining({ number: 2, displayName: 'Notion 2' }))
+    expect((await approve(next, { revision: second.revision })).status).toBe(200)
+    const numbered = await names().findOne({ _id: teamScope })
+
+    expect(numbered?.entries.map((entry) => entry.number)).toEqual([1, 2])
+    expect(numbered?.nextNumber).toBe(3)
+  })
+
+  test('its own name moves with it and its private number is retired', async () => {
+    const id = await personal(member, 'Ops')
+    const kept = await personal(member)
+
+    await names().updateOne({ _id: personalScope() }, { $set: { nextNumber: 5 } })
+    await ask(id)
+    const [{ preview }] = await listed()
+
+    expect(preview).toEqual(expect.objectContaining({ name: 'Ops', nameAvailable: true }))
+    expect((await approve(id, { revision: preview.revision })).status).toBe(200)
+    const inTeam = await names().findOne({ _id: teamScope })
+    const own = await names().findOne({ _id: personalScope() })
+
+    expect(inTeam?.entries).toEqual([expect.objectContaining({ id, name: 'Ops' })])
+    expect((own?.entries as { id: string }[]).map((entry) => entry.id)).not.toContain(id)
+    expect(own?.nextNumber).toBe(5)
+    expect(kept).toBeString()
+    // The team's lists show the name it brought, to the administrator and to its owner.
+    for (const [userId, role] of [
+      [admin, 'ADMINISTRATOR'],
+      [member, 'EDITOR'],
+    ] as const) {
+      const source = (await composioTeamNameSource('composio-notion', team, userId, role))!
+      const views = await connectionNames(teamScope, source.label, source.load)
+
+      expect(views).toEqual([expect.objectContaining({ id, displayName: 'Ops', name: 'Ops' })])
+    }
+  })
+
+  test('a name already used in the team holds the approval until another is chosen', async () => {
+    const first = await personal(other, 'Ops')
+
+    await ask(first, other)
+    let [{ preview }] = await listed()
+
+    expect((await approve(first, { revision: preview.revision })).status).toBe(200)
+    const id = await personal(member, 'ops')
+
+    await ask(id)
+    ;[{ preview }] = await listed()
+    expect(preview.nameAvailable).toBe(false)
+    const held = await approve(id, { revision: preview.revision })
+
+    expect(held.status).toBe(409)
+    expect(await codeOf(held)).toBe('connection_name_unavailable')
+    const numbered = await approve(id, { revision: preview.revision, name: 'Notion 7' })
+
+    expect(await codeOf(numbered)).toBe('connection_name_unavailable')
+    expect((await approve(id, { revision: preview.revision, name: 'Ops two' })).status).toBe(200)
+    expect(
+      ((await names().findOne({ _id: teamScope }))?.entries as { name: string }[]).map(
+        (entry) => entry.name,
+      ),
+    ).toEqual(['Ops', 'Ops two'])
+  })
+
+  test('race: a rename in either space after the preview sends the administrator back to it', async () => {
+    const id = await personal(member, 'Ops')
+
+    await ask(id)
+    const [{ preview }] = await listed()
+
+    await names().updateOne(
+      { _id: personalScope(), 'entries.id': id },
+      { $set: { 'entries.$.name': 'Sales' }, $inc: { revision: 1 } },
+    )
+    const stale = await approve(id, { revision: preview.revision })
+
+    expect(stale.status).toBe(409)
+    expect(await codeOf(stale)).toBe('connection_names_changed')
+    const [{ preview: fresh }] = await listed()
+
+    expect(fresh.name).toBe('Sales')
+    await names().updateOne(
+      { _id: teamScope },
+      { $inc: { revision: 1 }, $setOnInsert: { entries: [], nextNumber: 1 } },
+      { upsert: true },
+    )
+    expect(await codeOf(await approve(id, { revision: fresh.revision }))).toBe(
+      'connection_names_changed',
+    )
+    expect(
+      await composioConnections().countDocuments({ _id: new ObjectId(id), space: 'team' }),
+    ).toBe(0)
+  })
+
+  test('race: a first rename in flight in the space it leaves writes no name there', async () => {
+    const codeOrRan = (promise: Promise<unknown>) =>
+      promise.then(
+        () => 'ran',
+        (error: unknown) => (error as { code?: string }).code ?? String(error),
+      )
+
+    for (const named of [false, true]) {
+      const id = await personal()
+
+      if (named) await personal(member, 'Other')
+      await ask(id)
+      const [{ preview }] = await listed()
+      const source = (await composioNameSource('composio-notion', member))!
+      let moved = false
+      const load = async () => {
+        const rows = await source.load()
+
+        if (!moved) {
+          moved = true
+          expect((await approve(id, { revision: preview.revision })).status).toBe(200)
+        }
+
+        return rows
+      }
+
+      expect(
+        await codeOrRan(
+          connectionNames(personalScope(), source.label, load, { id, name: 'Mine', revision: 0 }),
+        ),
+      ).toBe('connection_not_found')
+      expect(await names().countDocuments({ _id: personalScope(), 'entries.id': id })).toBe(0)
+
+      const shared = (await composioTeamNameSource(
+        'composio-notion',
+        team,
+        admin,
+        'ADMINISTRATOR',
+      ))!
+      let back = false
+      const teamLoad = async () => {
+        const rows = await shared.load()
+
+        if (!back) {
+          back = true
+          await names().updateOne({ _id: teamScope }, { $pull: { entries: { id } } } as never)
+          expect(
+            (await appFor(member).request(`/r/${id}/unshare`, { method: 'POST' })).status,
+          ).toBe(204)
+        }
+
+        return rows
+      }
+
+      expect(
+        await codeOrRan(
+          connectionNames(teamScope, shared.label, teamLoad, { id, name: 'Ops', revision: 0 }),
+        ),
+      ).toBe('connection_not_found')
+      expect(await names().countDocuments({ _id: teamScope, 'entries.id': id })).toBe(0)
+      await clean()
+      await seedMembers()
+    }
+  })
+
+  test('race: a connection its owner removed after asking is not approved, and the request goes', async () => {
+    const id = await personal()
+
+    await ask(id)
+    const [{ preview }] = await listed()
+
+    await composioConnections().deleteOne({ _id: new ObjectId(id) })
+    expect((await approve(id, { revision: preview.revision })).status).toBe(404)
+    expect(await shareRequests().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('race: its owner removing it while it is approved takes it out of the team as well', async () => {
+    const id = await personal()
+
+    await ask(id)
+    const [{ preview }] = await listed()
+    let approved = 0
+    const store = createComposioConnectionStore({
+      request: async <T>(method: string) => {
+        if (method === 'DELETE' && !approved) {
+          approved = (await approve(id, { revision: preview.revision })).status
+        }
+
+        return {} as T
+      },
+    })
+
+    await removeNamed(store, team, member, id)
+    expect(approved).toBe(200)
+    expect(await composioConnections().countDocuments({ _id: new ObjectId(id) })).toBe(0)
+    expect(await names().countDocuments({ 'entries.id': id })).toBe(0)
+
+    const shared = await personal()
+
+    await ask(shared)
+    const [{ preview: next }] = await listed()
+
+    expect((await approve(shared, { revision: next.revision })).status).toBe(200)
+    await expect(removeNamed(store, team, member, shared)).rejects.toMatchObject({
+      code: 'composio_connection_not_found',
+    })
+    expect(
+      await composioConnections().countDocuments({ _id: new ObjectId(shared), space: 'team' }),
+    ).toBe(1)
+  })
+
+  test('race: two approvals for a team one connection short of full: only one gets in', async () => {
+    const now = new Date()
+
+    await composioConnections().insertMany(
+      Array.from({ length: MAX_CONNECTIONS_PER_TEAM - 1 }, (_, at) => ({
+        _id: new ObjectId(),
+        teamId: team,
+        space: 'team' as const,
+        authorizedBy: admin,
+        toolkit: 'notion',
+        serviceName: 'Notion',
+        composioUserId: `${team}:${admin}`,
+        composioAccountId: `ca_full${String(at)}`,
+        authConfigId: 'ac_notion',
+        identity: null,
+        status: 'active' as const,
+        createdAt: now,
+        updatedAt: now,
+      })),
+    )
+    const first = await personal()
+    const second = await personal(other)
+
+    // Another service, so its names are another space and only the team's limit is shared.
+    await composioConnections().updateOne(
+      { _id: new ObjectId(second) },
+      { $set: { toolkit: 'linear', serviceName: 'Linear', authConfigId: 'ac_linear' } },
+    )
+    await ask(first)
+    await ask(second, other)
+    const previews = Object.fromEntries(
+      (await listed()).map((request) => [request.connectionId, request.preview.revision]),
+    )
+    const base = composioShareAdapter(() => Promise.resolve(false))
+    let during: Promise<Response> | undefined
+    const racing = createShareRequestRoutes({
+      ...base,
+      async share(teamId, shareable, session) {
+        await base.share(teamId, shareable, session)
+        if (during) return
+        during = Promise.resolve(
+          appFor(admin, 'ADMINISTRATOR').request(
+            `/r/${second}/approve`,
+            json({ revision: previews[second] }),
+          ),
+        )
+        await new Promise((resolve) => setTimeout(resolve, 300))
+      },
+    })
+    const res = await appFor(admin, 'ADMINISTRATOR', team, racing).request(
+      `/r/${first}/approve`,
+      json({ revision: previews[first] }),
+    )
+
+    expect(res.status).toBe(200)
+    const late = await during!
+
+    expect(late.status).toBe(409)
+    expect(await codeOf(late)).toBe('composio_connection_limit')
+    expect(await composioConnections().countDocuments({ teamId: team, space: 'team' })).toBe(
+      MAX_CONNECTIONS_PER_TEAM,
+    )
+  })
+
+  test('an owner who left, or is leaving, is not approved', async () => {
+    const id = await personal()
+
+    await ask(id)
+    const [{ preview }] = await listed()
+
+    await db()
+      .collection('account_deletion_requests')
+      .insertOne({ _id: member, status: 'requested' } as never)
+    expect((await approve(id, { revision: preview.revision })).status).toBe(404)
+    await db()
+      .collection('account_deletion_requests')
+      .deleteOne({ _id: member } as never)
+    await seedMembers([member])
+    expect((await approve(id, { revision: preview.revision })).status).toBe(404)
+    expect(
+      await composioConnections().countDocuments({ _id: new ObjectId(id), space: 'team' }),
+    ).toBe(0)
+  })
+
+  test('refusing drops the request and nothing else; only the administrator or the owner may', async () => {
+    const id = await personal()
+
+    await ask(id)
+    expect((await appFor(other).request(`/r/${id}`, { method: 'DELETE' })).status).toBe(404)
+    expect(
+      (await appFor(admin, 'ADMINISTRATOR').request(`/r/${id}`, { method: 'DELETE' })).status,
+    ).toBe(204)
+    expect(await shareRequests().countDocuments({ teamId: team })).toBe(0)
+    expect(await composioConnections().findOne({ _id: new ObjectId(id) })).toEqual(
+      expect.objectContaining({ space: 'personal', userId: member }),
+    )
+  })
+
+  test("taking it back returns it to its owner and drops other members' releases", async () => {
+    const id = await personal()
+
+    await ask(id)
+    const [{ preview }] = await listed()
+
+    await approve(id, { revision: preview.revision })
+    await composioConnections().updateOne(
+      { _id: new ObjectId(id) },
+      { $push: { memberAllowList: other } },
+    )
+    await release(id, `${member}-bot`, member)
+    await release(id, `${other}-bot`, other)
+    expect((await appFor(other).request(`/r/${id}/unshare`, { method: 'POST' })).status).toBe(404)
+    expect((await appFor(member).request(`/r/${id}/unshare`, { method: 'POST' })).status).toBe(204)
+    const row = await composioConnections().findOne({ _id: new ObjectId(id) })
+
+    expect(row).toEqual(expect.objectContaining({ space: 'personal', userId: member }))
+    expect(row!.authorizedBy).toBeUndefined()
+    expect(row!.memberAllowList).toBeUndefined()
+    expect(row!.listedAs).toBeUndefined()
+    expect(row!.sharedAt).toBeUndefined()
+    expect(row!.listRevision).toBe(2)
+    expect(
+      (
+        await policies()
+          .find({ connection: catalogConnectionKey(id) })
+          .sort({ botId: 1 })
+          .toArray()
+      ).map((doc) => [doc.botId as string, doc.mode as string, doc.updatedBy as string]),
+    ).toEqual(
+      [
+        [`${member}-bot`, 'all', member],
+        [`${other}-bot`, 'none', member],
+      ].sort(([a = ''], [b = '']) => a.localeCompare(b)),
+    )
+    expect(
+      (await names().findOne({ _id: teamScope }))?.entries as { id: string }[],
+    ).not.toContainEqual(expect.objectContaining({ id }))
+    expect((await appFor(member).request(`/r/${id}/unshare`, { method: 'POST' })).status).toBe(404)
+
+    const next = await personal(other)
+
+    await ask(next, other)
+    expect((await listed())[0].preview).toEqual(expect.objectContaining({ number: 2 }))
+  })
+
+  test('a team connection made by an administrator is never taken back through here', async () => {
+    const id = await personal()
+
+    await composioConnections().updateOne(
+      { _id: new ObjectId(id) },
+      {
+        $set: { space: 'team', authorizedBy: admin, memberAllowList: [] },
+        $unset: { userId: '' },
+      },
+    )
+    expect(
+      (await appFor(admin, 'ADMINISTRATOR').request(`/r/${id}/unshare`, { method: 'POST' })).status,
+    ).toBe(404)
+  })
+
+  test('the requests go with the team and with the account of who asked', async () => {
+    const entry = MEXERICA_TEAM_DATA.find(
+      (each) => each.collection === 'mexerica_connection_share_requests',
+    )!
+
+    await ask(await personal())
+    await ask(await personal(other), other)
+    await entry.eraseAccount!(member.toUpperCase())
+    expect(
+      (await shareRequests().find({ teamId: team }).toArray()).map((each) => each.requestedBy),
+    ).toEqual([other])
+    await entry.eraseTeam!(team.toUpperCase())
+    expect(await shareRequests().countDocuments({ teamId: team })).toBe(0)
+  })
+})

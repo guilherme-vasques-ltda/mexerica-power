@@ -42,7 +42,7 @@ export type ConnectionRename = z.infer<typeof connectionRename>
 
 const characters = new Intl.Segmenter()
 
-function normalizeName(name: string) {
+export function normalizeName(name: string) {
   const normalized = name.normalize('NFC').trim().replace(/\s+/gu, ' ')
 
   if (
@@ -56,7 +56,7 @@ function normalizeName(name: string) {
   return normalized
 }
 
-const nameKey = (value: string) => value.toLowerCase().normalize('NFC')
+export const nameKey = (value: string) => value.toLowerCase().normalize('NFC')
 
 function renameEntry(
   entries: Map<string, Entry>,

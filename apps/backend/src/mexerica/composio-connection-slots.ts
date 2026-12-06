@@ -130,6 +130,19 @@ export async function withMemberLock(
   })
 }
 
+/** The owner's lock and then the team's, the order a team attempt takes them in. */
+export async function withOwnerAndTeam(
+  userId: string,
+  teamId: string,
+  body: (session: ClientSession) => Promise<void>,
+) {
+  await ensureTeamRow({ space: 'team', teamId })
+  await withMemberLock(userId, async (session) => {
+    await holdTeamRow(teamId, session)
+    await body(session)
+  })
+}
+
 /** Recorded before the user's connections are removed; no slot is taken or adopted after. */
 export async function markMemberRemoved(userId: string) {
   await members().updateOne(

@@ -237,6 +237,23 @@ export async function closeConnectionPolicies(
   )
 }
 
+/** In the caller's transaction, closes the choices for `connection` of the bots `keep` turns down. */
+export async function closeConnectionPoliciesExcept(
+  connection: string,
+  keep: (pair: ConnectionPair) => Promise<boolean>,
+  actor: string,
+  session: ClientSession,
+) {
+  for (const pair of await collection()
+    .find(
+      { connection, mode: { $ne: 'none' } },
+      { session, projection: { _id: 0, teamId: 1, botId: 1, connection: 1 } },
+    )
+    .toArray()) {
+    if (!(await keep(pair))) await closeConnectionPolicy(pair, actor, session)
+  }
+}
+
 /**
  * In the caller's transaction, closes one bot's choice for `connection` when it has one that
  * is not closed already; with `create`, a pair with no choice gets a closed one, which applies

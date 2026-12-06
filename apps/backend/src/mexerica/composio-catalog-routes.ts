@@ -84,7 +84,9 @@ export function createComposioCatalogRoutes(
               ? { composioBraveQuery: true }
               : {}),
             ...(connections && chatConnectAvailable(flags) ? { chatConnect: 3 } : {}),
-            ...(connections && teamConnectionsOn(flags) ? { composioTeamConnections: 1 } : {}),
+            ...(connections && teamConnectionsOn(flags)
+              ? { composioTeamConnections: 1, composioShareRequests: 1 }
+              : {}),
             ...(connections && migratedGoogleToolkits(flags).length
               ? { composioCatalogMigrated: migratedGoogleToolkits(flags) }
               : {}),

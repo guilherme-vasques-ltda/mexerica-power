@@ -226,4 +226,16 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     why: 'A record of this server, not of a team',
     keptBecause: PUBLIC_PACK,
   },
+  {
+    collection: 'mexerica_connection_share_requests',
+    holds: "A member's own connection offered to the team, until an administrator decides",
+    exported: false,
+    why: 'A short-lived request',
+    eraseTeam: (teamId) =>
+      collection('mexerica_connection_share_requests').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) =>
+      collection('mexerica_connection_share_requests').deleteMany({
+        requestedBy: sameTeam(userId),
+      }),
+  },
 ]
