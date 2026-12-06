@@ -34,7 +34,7 @@ enum VoiceCapabilitiesTests {
         check(VoiceKey.onlyToRemove(offer: full, saved: [savedKey]).isEmpty, "where keys are managed, they are not listed twice")
         let mamute = Data(#"{"keys":[{"provider":"mamute","last4":"ABCD","status":"invalid","checkedAt":"2026-12-05T00:00:00.000Z"}]}"#.utf8)
         check(VoiceKey.parseList(mamute) == [], "the transcription key is not a voice key")
-        check(VoiceKey.parseList(mamute, providers: ["mamute"]) == [VoiceKey(provider: "mamute", last4: "ABCD", working: false)],
+        check(VoiceKey.parseList(mamute, providers: ["mamute"]) == [VoiceKey(provider: "mamute", last4: "ABCD", working: false, checkedAt: "2026-12-05T00:00:00.000Z")],
               "the transcription key reads like a voice key")
         let first = VoiceKey.afterRead(previous: [], read: [savedKey], refusedStatus: nil)
         check(first.keys == [savedKey] && !first.offline, "a list is an answer")
