@@ -59,7 +59,7 @@ export async function allowBridgeMedia(
   return applied
 }
 
-type BridgeMediaRef = {
+export type BridgeMediaRef = {
   account: string
   generation: number
   chat: string

@@ -239,10 +239,33 @@ const untrash = (file: StorageFile) =>
     { $unset: { trashedAt: '', purgeAfter: '' } },
   )
 
+const exists = async (fileId: string) =>
+  (await storageFiles().countDocuments({ _id: fileId }, { limit: 1 })) > 0
+
+/**
+ * Deletes one file for good and says whether it is gone. Any failure, another deletion on its way
+ * included, leaves it: a file this call put in the trash goes back where it was.
+ */
+async function deleteMedia(ctx: BotStorageContext, file: StorageFile) {
+  let trashed: StorageFile | null = null
+
+  try {
+    trashed = await trashFile(ctx, file)
+    await deleteForever(ctx, trashed)
+  } catch {
+    if (!file.trashedAt && trashed?.trashedAt) await untrash(trashed).catch(() => null)
+
+    return false
+  }
+
+  return !(await exists(file._id))
+}
+
 /**
  * Deletes for good WhatsApp media of this bot's space, each where its bytes are, and marks their
- * messages removed. An id that is not this bot's WhatsApp media, or is already gone, is answered
- * as removed and changes nothing; a file whose place is not there now is left as it was.
+ * messages removed only once the file is confirmed gone. An id of something else is answered as
+ * removed and changes nothing; a file that could not be deleted now is failed, and its messages
+ * still point to it.
  */
 export async function removeWhatsappMedia(
   ctx: BotStorageContext,
@@ -254,32 +277,18 @@ export async function removeWhatsappMedia(
   let freedBytes = 0
 
   for (const fileId of new Set(fileIds)) {
-    const file = await storageFiles().findOne({
-      _id: fileId,
-      spaceId: space._id,
-      'origin.kind': 'whatsapp',
-    })
+    const file = await storageFiles().findOne({ _id: fileId })
+    const ours = file?.spaceId === space._id && file.origin.kind === 'whatsapp'
 
-    let trashed: StorageFile | null = null
-
-    try {
-      if (file) {
-        trashed = await trashFile(ctx, file)
-        await deleteForever(ctx, trashed)
-      }
-    } catch (error) {
-      if (!(error instanceof BotStorageError && error.code === 'storage_being_deleted')) {
-        // A file this call put in the trash goes back where it was when its place is not there.
-        if (file && !file.trashedAt && trashed?.trashedAt) await untrash(trashed).catch(() => null)
-        failed.push(fileId)
-        continue
-      }
+    if (file && !ours) {
+      removed.push(fileId)
+      continue
     }
-    const gone = file
-      ? !(await storageFiles().countDocuments({ _id: fileId }, { limit: 1 }))
-      : false
-
-    if (file && gone && file.state === 'ready') freedBytes += file.size
+    if (file && !(await deleteMedia(ctx, file))) {
+      failed.push(fileId)
+      continue
+    }
+    if (file?.state === 'ready') freedBytes += file.size
     await inboxMessages().updateMany(
       { botId: space.ref, 'stored.fileId': fileId },
       { $set: { stored: { state: 'removed' } } },

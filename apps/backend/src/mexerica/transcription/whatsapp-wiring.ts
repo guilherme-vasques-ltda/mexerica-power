@@ -2,6 +2,8 @@
 // a hook each. Nothing here runs a request while transcription is off.
 import { config } from '@/config'
 import { decryptLinearSecret } from '@/lib/byos/secrets'
+import { storageContext } from '@/mexerica/bot-storage/context'
+import { storedMediaSource } from '@/mexerica/bot-storage/whatsapp-media-source'
 import { findTranscriptTarget, writeTranscript } from '@/mexerica/whatsapp/inbox-transcript'
 
 import { addTranscriptionBotRoutes } from './bot-routes'
@@ -104,6 +106,10 @@ export function startWhatsappTranscription(wiring: Wiring): void {
     target: (botId, chat, waId) => findTranscriptTarget(wiring.keys(), botId, chat, waId),
     write: (target, media, transcript, options) =>
       writeTranscript(wiring.keys(), target, media, transcript, new Date(), options),
+    stored: (target, since) =>
+      config.mexericaBotStorage.enabled
+        ? storedMediaSource(storageContext(), target, since)
+        : Promise.resolve(null),
     queue: mongoJobQueue,
     usage: mongoMinuteBook,
     log: wiring.log,
