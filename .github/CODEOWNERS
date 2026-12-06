@@ -1,0 +1,12 @@
+# Default code owner for all files in this repository.
+#
+# Order matters: the last matching pattern takes precedence. As the team grows,
+# add path-specific rules below using @username or @guilherme-vasques-ltda/<team>
+# (every listed user or team must have explicit write access to the repository):
+#
+#   /apps/backend/   @guilherme-vasques-ltda/backend
+#   /apps/desktop/   @guilherme-vasques-ltda/desktop
+#   /brand/          @gavasques
+#   /.github/        @gavasques
+
+* @gavasques

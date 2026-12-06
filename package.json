@@ -3,10 +3,15 @@
   "private": true,
   "version": "0.0.0",
   "description": "Mexerica monorepo \u2014 `bun run dev` boots backend + desktop with a live dashboard.",
+  "license": "Apache-2.0",
+  "author": "Guilherme Vasques Ltda",
   "homepage": "https://github.com/guilherme-vasques-ltda/mexerica-power#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/guilherme-vasques-ltda/mexerica-power.git"
+  },
+  "bugs": {
+    "url": "https://github.com/guilherme-vasques-ltda/mexerica-power/issues"
   },
   "scripts": {
     "dev": "bun scripts/dev.ts",

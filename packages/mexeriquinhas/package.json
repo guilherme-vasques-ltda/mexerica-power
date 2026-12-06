@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "description": "The catalog of Mexeriquinha roles shared by the Desktop and the server.",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/catalog.json"

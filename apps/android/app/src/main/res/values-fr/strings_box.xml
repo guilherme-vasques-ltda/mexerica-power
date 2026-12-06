@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="box_title">Ordinateur Mexerica</string>
     <string name="box_setup">Configuration de l’environnement d’exécution</string>

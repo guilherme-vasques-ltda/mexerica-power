@@ -75,14 +75,14 @@ Three things, in layers:
    background process therefore only holds that conversation's token and
    connector credentials, and exits 30 seconds after the conversation's agent
    stops. Profiles share the login in `~/.hermes`. Hermes's own long-term memory
-   is off; Nuphos memory is the only one.
+   is off; Mexerica memory is the only one.
    DeepSeek Harness (`dsh --profile acp`) is open source and speaks ACP too, and
    runs behind the same shim. It needs Node 24, so the `dsh` image installs the
    pinned npm release at build time with its own Node 24 binary; everything else
    keeps the image's Node 22. It signs in with a DeepSeek API key or a DeepSeek
    account. DSH has no `session/load`, so the shim turns OpenAB's load into a
    `session/resume`, which restores the session without replaying it.
-3. **The Nuphos toolset layer**, built from [`image/`](image) in this
+3. **The Mexerica toolset layer**, built from [`image/`](image) in this
    repository: a set of patches to the adapters, a handful of helper programs,
    and the command-line tools an agent is expected to be able to reach for.
 
@@ -92,26 +92,26 @@ The adapters are patched at build time rather than forked. Each patch pins the
 SHA-256 of the upstream bundle it edits, so an adapter upgrade fails the build
 until someone re-reviews the patch.
 
-| Path in the image                           | What it does                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/opt/nuphos-claude-agent-acp`              | Claude adapter (0.74.0, Agent SDK 0.3.337), patched to publish session state and to bridge HTTP MCP servers                                                                                                                                                                                                                                                    |
-| `/opt/nuphos-codex-acp`                     | Codex adapter (1.1.4, Codex CLI 0.174.0), patched for per-session instructions and environment, MCP bridging, and steering an active turn                                                                                                                                                                                                                      |
-| `/usr/local/bin/nuphos-runtime-start`       | The entrypoint: checks a password set in the environment and derives the operator key from it, points openab's console at a password file from an earlier version, lays out `/workspace` the way a provisioned pod does, then becomes openab                                                                                                                   |
-| `/etc/openab/config.toml`                   | The gateway config openab reads, so the container starts with nothing mounted; a mount at this path replaces it                                                                                                                                                                                                                                                |
-| `/opt/runtime-defaults.mjs`                 | Applies a model, reasoning effort and fast-mode default to a new session                                                                                                                                                                                                                                                                                       |
-| `/opt/nuphos-runtime/mcp-http-bridge.mjs`   | Relays a stdio MCP server to a bearer-authenticated HTTP endpoint, re-reading the token per request                                                                                                                                                                                                                                                            |
-| `/opt/nuphos-runtime/runtime-guard.sh`      | Sourced via `BASH_ENV`; refreshes per-turn credentials into the shell environment                                                                                                                                                                                                                                                                              |
-| `/opt/nuphos-runtime/panel-job.mjs`         | The `panel` job OpenAB runs for `_openab/runtime/job`: writes the panel runner, script and params into a fresh directory and runs `node runner.mjs <dir>`, passing stdout and the exit code through                                                                                                                                                            |
-| `/opt/nuphos-runtime/codex-login.mjs`       | Drives Codex's device-code login in an isolated `CODEX_HOME`                                                                                                                                                                                                                                                                                                   |
-| `/opt/acp-shim.mjs`                         | The Nuphos layer for Grok Build, Antigravity, OpenCode, Hermes Agent and DeepSeek Harness: respawns the agent with the conversation's environment and CLI home, syncs skills, applies runtime defaults, bridges MCP credentials, and hands over Nuphos's instructions (Grok's `_meta.rules`; otherwise ahead of the first prompt after each session is opened) |
-| `/opt/nuphos-runtime/grok-login.mjs`        | Drives `grok login --device-auth` and reports the xAI device code                                                                                                                                                                                                                                                                                              |
-| `/opt/nuphos-runtime/opencode-login.mjs`    | Drives OpenCode's own server through every sign-in it offers: reports the provider, method and field choices, then an API key prompt or the provider's page, and passes back what the user picks, types or pastes                                                                                                                                              |
-| `/opt/nuphos-runtime/hermes-login.mjs`      | Drives `hermes auth add` for the provider and method the user picks: an API key on stdin, a device page and its code, or a page whose code is pasted back. Then makes that provider and its model Hermes's default                                                                                                                                             |
-| `/opt/nuphos-runtime/dsh-login.mjs`         | Signs DeepSeek Harness in with an API key or a DeepSeek account: boots the `acp` profile with a `--patch` overlay that swaps the ACP server for DSH's web server on loopback and `dsh-sign-in.mjs`, which asks DSH's own services to store the key or run the browser sign-in; the user pastes back the loopback address the browser lands on                  |
-| `/opt/nuphos-runtime/antigravity-login.mjs` | Runs the official `agy acp --login`: reports its Google authorize URL and passes the code or callback URL back over stdin; the CLI owns the credential store                                                                                                                                                                                                   |
-| `/opt/nuphos-runtime/claude-login.mjs`      | Drives `claude auth login`: reports the authorize URL, passes back the code the user pastes, and leaves the credential in `~/.claude`                                                                                                                                                                                                                          |
-| `/usr/local/bin/nuphos-sync-skills`         | Fetches the workspace's skill bundle and swaps it in atomically — pushed by the provisioner for a managed pod, run per session by `runtime-defaults.mjs` for a self-hosted one                                                                                                                                                                                 |
-| `/usr/local/bin/nuphos-seed-codex-auth`     | Seeds Codex credentials from a mounted secret, once per credential revision                                                                                                                                                                                                                                                                                    |
+| Path in the image                           | What it does                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/opt/nuphos-claude-agent-acp`              | Claude adapter (0.74.0, Agent SDK 0.3.337), patched to publish session state and to bridge HTTP MCP servers                                                                                                                                                                                                                                                        |
+| `/opt/nuphos-codex-acp`                     | Codex adapter (1.1.4, Codex CLI 0.174.0), patched for per-session instructions and environment, MCP bridging, and steering an active turn                                                                                                                                                                                                                          |
+| `/usr/local/bin/nuphos-runtime-start`       | The entrypoint: checks a password set in the environment and derives the operator key from it, points openab's console at a password file from an earlier version, lays out `/workspace` the way a provisioned pod does, then becomes openab                                                                                                                       |
+| `/etc/openab/config.toml`                   | The gateway config openab reads, so the container starts with nothing mounted; a mount at this path replaces it                                                                                                                                                                                                                                                    |
+| `/opt/runtime-defaults.mjs`                 | Applies a model, reasoning effort and fast-mode default to a new session                                                                                                                                                                                                                                                                                           |
+| `/opt/nuphos-runtime/mcp-http-bridge.mjs`   | Relays a stdio MCP server to a bearer-authenticated HTTP endpoint, re-reading the token per request                                                                                                                                                                                                                                                                |
+| `/opt/nuphos-runtime/runtime-guard.sh`      | Sourced via `BASH_ENV`; refreshes per-turn credentials into the shell environment                                                                                                                                                                                                                                                                                  |
+| `/opt/nuphos-runtime/panel-job.mjs`         | The `panel` job OpenAB runs for `_openab/runtime/job`: writes the panel runner, script and params into a fresh directory and runs `node runner.mjs <dir>`, passing stdout and the exit code through                                                                                                                                                                |
+| `/opt/nuphos-runtime/codex-login.mjs`       | Drives Codex's device-code login in an isolated `CODEX_HOME`                                                                                                                                                                                                                                                                                                       |
+| `/opt/acp-shim.mjs`                         | The Mexerica layer for Grok Build, Antigravity, OpenCode, Hermes Agent and DeepSeek Harness: respawns the agent with the conversation's environment and CLI home, syncs skills, applies runtime defaults, bridges MCP credentials, and hands over Mexerica's instructions (Grok's `_meta.rules`; otherwise ahead of the first prompt after each session is opened) |
+| `/opt/nuphos-runtime/grok-login.mjs`        | Drives `grok login --device-auth` and reports the xAI device code                                                                                                                                                                                                                                                                                                  |
+| `/opt/nuphos-runtime/opencode-login.mjs`    | Drives OpenCode's own server through every sign-in it offers: reports the provider, method and field choices, then an API key prompt or the provider's page, and passes back what the user picks, types or pastes                                                                                                                                                  |
+| `/opt/nuphos-runtime/hermes-login.mjs`      | Drives `hermes auth add` for the provider and method the user picks: an API key on stdin, a device page and its code, or a page whose code is pasted back. Then makes that provider and its model Hermes's default                                                                                                                                                 |
+| `/opt/nuphos-runtime/dsh-login.mjs`         | Signs DeepSeek Harness in with an API key or a DeepSeek account: boots the `acp` profile with a `--patch` overlay that swaps the ACP server for DSH's web server on loopback and `dsh-sign-in.mjs`, which asks DSH's own services to store the key or run the browser sign-in; the user pastes back the loopback address the browser lands on                      |
+| `/opt/nuphos-runtime/antigravity-login.mjs` | Runs the official `agy acp --login`: reports its Google authorize URL and passes the code or callback URL back over stdin; the CLI owns the credential store                                                                                                                                                                                                       |
+| `/opt/nuphos-runtime/claude-login.mjs`      | Drives `claude auth login`: reports the authorize URL, passes back the code the user pastes, and leaves the credential in `~/.claude`                                                                                                                                                                                                                              |
+| `/usr/local/bin/nuphos-sync-skills`         | Fetches the workspace's skill bundle and swaps it in atomically — pushed by the provisioner for a managed pod, run per session by `runtime-defaults.mjs` for a self-hosted one                                                                                                                                                                                     |
+| `/usr/local/bin/nuphos-seed-codex-auth`     | Seeds Codex credentials from a mounted secret, once per credential revision                                                                                                                                                                                                                                                                                        |
 
 `OPENAB_AGENT_COMMAND` names the patched adapter, and `claude` on `PATH` is the
 same native CLI the Claude adapter runs.
@@ -168,7 +168,7 @@ ahead of time.
 Tools install under `/home/node/.nuphos-runtime/tools` (override with
 `NUPHOS_TOOLS_DIR`), so they last exactly as long as the home directory does:
 
-- **Nuphos-provisioned pods** mount a persistent volume at `/home/node`, so a
+- **Mexerica-provisioned pods** mount a persistent volume at `/home/node`, so a
   tool is fetched once per runtime and survives restarts and image upgrades. An
   image that pins a newer version installs it on first use and removes the old one.
 - **A self-hosted container** keeps them across restarts only with a volume at
@@ -195,8 +195,8 @@ else on `node:22-trixie-slim`. `BASE_IMAGE` must be set — there is no
 default, so nothing bakes a registry path into the published image.
 
 ```sh
-git clone https://github.com/nuphos/nuphos.git
-cd nuphos/apps/runtime
+git clone https://github.com/guilherme-vasques-ltda/mexerica-power.git
+cd mexerica-power/apps/runtime
 
 docker build -t openab-base:local openab
 
@@ -217,17 +217,19 @@ reaches users through a rebuild of both.
 
 ## Running one
 
-The following example uses an existing historical release. For a newly published
-monorepo version, use `ghcr.io/nuphos/runtime:<version>-codex` instead.
-Give it a persistent home and start it:
+Mexerica publishes runtime images to
+`ghcr.io/guilherme-vasques-ltda/mexerica-runtime:<version>-<provider>`.
+Give it a persistent home and start it (replace `<version>` with a published
+tag such as `0.1.89`):
 
 ```sh
 docker run -d --name nuphos-runtime -p 8080:8080 \
   -v nuphos-runtime-home:/home/node \
-  ghcr.io/zeabur/nuphos-runtime:0.0.12-codex
+  ghcr.io/guilherme-vasques-ltda/mexerica-runtime:<version>-codex
 ```
 
-Use `0.0.12-claude-code` for a Claude Code runtime.
+Use `<version>-claude-code` for a Claude Code runtime (or `grok`, `antigravity`,
+`opencode`, `hermes`, `dsh`).
 
 Then open its base URL in a browser (`http://<host>:8080/`, or its `https://`
 address once TLS is in front). A fresh volume shows a setup page: choose a console
@@ -274,7 +276,7 @@ shorter one stops the container at startup with an error.
 
 `OPENAB_RUNTIME_CONSOLE=false` restores the behaviour of 0.0.x. On first boot the
 runtime generates a password, stores it in `/home/node/.nuphos-runtime/auth-key`
-(mode `0600`) and prints it once. Every Nuphos team connects with that one password.
+(mode `0600`) and prints it once. Every Mexerica team connects with that one password.
 `OPENAB_ACP_AUTH_KEY_FILE` moves the file. With the console on,
 `NUPHOS_RUNTIME_AUTOGEN_PASSWORD=true` still generates that file on first boot (the
 local compose stack uses it), and the console takes it as its password and as a
@@ -284,7 +286,7 @@ The volume also keeps the account the runtime signs in with
 (`/home/node/.claude` for Claude Code, `/home/node/.codex` for Codex) and the
 command-line tools it installs on first use across container replacement.
 
-ACP is then served at `ws://<host>:8080/acp`, and Nuphos connects to it over
+ACP is then served at `ws://<host>:8080/acp`, and Mexerica connects to it over
 **`wss://`** — put TLS in front of the port. Most hosts terminate TLS for you
 (Zeabur, for one, gives every service an HTTPS domain), so this is usually
 nothing more than using the address they hand you; on a bare VPS, a reverse
@@ -321,7 +323,7 @@ container's limits. The agent command itself is not pinned there: it stays on
 
 ### What each provider needs beyond the password
 
-Each runtime owns its own login. Nuphos never stores the account and never sends
+Each runtime owns its own login. Mexerica never stores the account and never sends
 one to a runtime it did not provision; it only shows what the runtime reports.
 
 | Variant       | Sign in on the host                                                                            | Credential                                     |
@@ -363,10 +365,10 @@ connects to** in the console, or with `OPENAB_RUNTIME_PUBLIC_URL`. The local com
 stack is one example: your browser uses `127.0.0.1`, but the backend uses
 `ws://runtime:8080/acp`.
 
-A team's connection shows as waiting until Nuphos first uses it. Revoking it in the
-console closes its sessions at once, and Nuphos then reports the connection as
+A team's connection shows as waiting until Mexerica first uses it. Revoking it in the
+console closes its sessions at once, and Mexerica then reports the connection as
 revoked until someone connects the runtime again. Removing the runtime from a team in
-Nuphos revokes that team's key on the runtime as well.
+Mexerica revokes that team's key on the runtime as well.
 
 Each team only sees its own conversations on the runtime: its session list, stop,
 steering and approvals cover the sessions it started, and it cannot resume another
@@ -378,7 +380,7 @@ filesystem (an agent working for one team can read and change files another team
 agent wrote), one provider sign-in and account, and the same installed tools. Connect
 it only to teams that may share them.
 
-Nuphos conversations have separate CLI homes under
+Mexerica conversations have separate CLI homes under
 `~/.nuphos/session-homes/<sha256-conversation-id>`. Both adapters give shell tools
 that conversation's `HOME`, XDG directories, and explicit config paths for gcloud,
 gh, AWS, Kubernetes, Azure, Docker, Git, npm and GPG. Exactly nine caches stay in
@@ -417,8 +419,8 @@ settings is possible but strongly discouraged unless the user understands the
 impact on other sessions and explicitly requests that scope. Use separate runtimes
 when a filesystem security boundary is required.
 
-Everything else a Nuphos-provisioned pod has always had is already in the image,
-so the agent reaches Nuphos' own tools as soon as it is connected — the container
+Everything else a Mexerica-provisioned pod has always had is already in the image,
+so the agent reaches Mexerica's own tools as soon as it is connected — the container
 only has to be able to resolve and reach the backend they are served from. The
 team's skills arrive the same way: for a runtime it did not provision, the backend
 hands each session a short-lived bundle address, and the runtime fetches the bundle
@@ -439,13 +441,13 @@ are denied instead.
 
 To rotate a team's key, revoke it in the console and connect again. A runtime
 without the console rotates its password by changing `OPENAB_ACP_AUTH_KEY` (or
-replacing the stored file and restarting) and then updating it in Nuphos.
+replacing the stored file and restarting) and then updating it in Mexerica.
 
 #### Separate operator key
 
 The operator credential is derived from the password unless you set
 `OPENAB_ACP_CONTROL_KEY` yourself, in which case the runtime uses yours. Only a
-Nuphos-provisioned pod needs that: the provisioner issues both keys from its own
+Mexerica-provisioned pod needs that: the provisioner issues both keys from its own
 Secret. A self-hosted runtime gains nothing from a second value — anyone holding
 the password can already run code in the container through the agent.
 
@@ -456,15 +458,15 @@ the password can already run code in the container through the agent.
 console password, and every team already connected with it keeps working. The
 console lists them together as "Connected with the runtime password". To give each
 team its own key, press **Connect to Mexerica**, choose to update the existing
-connection in Nuphos, then revoke the password connection in the console. The
+connection in Mexerica, then revoke the password connection in the console. The
 `auth-key` file is left in place and never rewritten. One-click connect needs a
-Nuphos release that supports pairing codes; the password keeps working with earlier
+Mexerica release that supports pairing codes; the password keeps working with earlier
 ones.
 
 #### Upgrading from 0.0.6 or earlier
 
 Those images need more than the password. 0.0.5 and earlier carry none of the ACP
-environment, so without `OPENAB_ACP_MCP_SERVERS=true` the agent gets no Nuphos
+environment, so without `OPENAB_ACP_MCP_SERVERS=true` the agent gets no Mexerica
 tools, and without `GATEWAY_ALLOWED_USERS=acp_client` the runtime accepts a session
 and then refuses its first prompt. Before 0.0.7 none of them derive the operator
 key, so a runtime connected with only its password gets no status and no Codex
@@ -473,8 +475,8 @@ no change to how the runtime is connected.
 
 #### Upgrading a Claude Code runtime from 0.0.12 or earlier
 
-Nuphos used to store a pasted Claude Code token and send it with every session. It
-no longer does. Before upgrading Nuphos, sign the runtime in with one of the options
+Mexerica used to store a pasted Claude Code token and send it with every session. It
+no longer does. Before upgrading Mexerica, sign the runtime in with one of the options
 above, or its sessions will fail with "sign in required".
 
 ### Signing in from the app
@@ -482,7 +484,7 @@ above, or its sessions will fail with "sign in required".
 Once a runtime is connected, press **Sign in** on its card, or use **Agent sign-in**
 in the runtime's console. Either way the provider's own sign-in runs inside the
 container, so you don't need a shell on the host. Only one sign-in runs at a time:
-starting one, in the console or from Nuphos, stops any sign-in already running.
+starting one, in the console or from Mexerica, stops any sign-in already running.
 
 - **Codex:** the app shows a device code to enter on the ChatGPT page.
 - **Grok Build:** the app shows a device code to confirm on the xAI page.
@@ -530,7 +532,11 @@ and the credential path. A hand-built image has to pass them itself:
 --build-arg RUNTIME_AUTH_FILE=/home/node/.dsh/.credentials.yaml
 ```
 
-Self-hosting the rest of Nuphos is in progress and not documented here.
+To self-host the rest of Mexerica, see
+[`deploy/compose/README.md`](../../deploy/compose/README.md),
+[`deploy/helm/README.md`](../../deploy/helm/README.md),
+[`deploy/railway/README.md`](../../deploy/railway/README.md), and
+[`deploy/mexerica/README.md`](../../deploy/mexerica/README.md).
 
 ## Versions and tags
 
@@ -560,10 +566,10 @@ get distinct tags even when OpenAB is unchanged. Base revision tags name the git
 tree of `openab/`, so they change only with the gateway source. A blank `release_tag` publishes only revision tags; only
 a matching `runtime-vX.Y.Z` publishes semantic version tags.
 
-Nuphos pins runtimes by immutable digest, never by tag:
+Mexerica pins runtimes by immutable digest, never by tag:
 
 ```text
-ghcr.io/nuphos/runtime@sha256:...
+ghcr.io/guilherme-vasques-ltda/mexerica-runtime@sha256:...
 ```
 
 Publishing an image rolls nothing out. Each runtime is moved to a new digest
@@ -650,13 +656,13 @@ workflow's own checks are the gate. That setting is off in this repository, so
 the step that opens the pull request fails; put the update in the runtime
 release pull request instead. If publication fails after tagging, rerun the
 failed jobs, or run **Build runtime image** with that tag; do not create another
-version merely to retry. Publishing does not update Nuphos's configured runtime
+version merely to retry. Publishing does not update Mexerica's configured runtime
 version or the Desktop's pinned runtime commit; those remain separate deployment
 steps.
 
 ### Release changelogs
 
-[GitHub Releases](https://github.com/nuphos/nuphos/releases?q=runtime-v) is the runtime
+[GitHub Releases](https://github.com/guilherme-vasques-ltda/mexerica-power/releases?q=runtime-v) is the runtime
 changelog. Tagged builds publish a release only after all requested provider images
 succeed. Notes include commits since the previous tag (including automated SDK
 updates), bundled SDK/CLI and adapter versions, image tags and a full comparison
@@ -673,7 +679,7 @@ with a runtime patch bump; merging it releases. No change opens nothing; major C
 changes require manual review. If both update pull requests are open, they bump
 the same version: merge one, then run the other again to rebase it.
 
-Both ACP adapters remain pinned: Nuphos patches their bundles, so adapter upgrades
+Both ACP adapters remain pinned: Mexerica patches their bundles, so adapter upgrades
 require a reviewed patch port and compatibility tests. CLI/SDK updates are scripted;
 ACP adapter updates are not. Deployment to existing runtimes remains separate.
 
@@ -692,18 +698,22 @@ Runtime versions remain independent of Backend and Desktop versions. Runtime
 releases use `--latest=false` so they do not take over the repository-wide
 latest release used by other components.
 
-Publishing is disabled until the repository variable `RUNTIME_PUBLISH_ENABLED`
-is `true`. Before enabling it:
+In Mexerica, the inherited `runtime-release.yml` workflow is repo-gated and
+disabled; images are published to
+`ghcr.io/guilherme-vasques-ltda/mexerica-runtime` via
+[`mexerica/README.md`](mexerica/README.md). If you adapt the inherited GitHub
+Actions workflow for a fork, update its repository gate and GHCR package target
+before setting `RUNTIME_PUBLISH_ENABLED=true`, and ensure the package is public
+so runtime hosts can resolve manifests and pull images anonymously:
 
 1. Finish the runtime CI (both provider images and adapter smoke tests).
-2. The image-build job uses its `GITHUB_TOKEN` with `packages: write` to publish
-   `ghcr.io/nuphos/runtime`; no separate GHCR username or token is required.
-   If the package already exists, grant `nuphos/nuphos` Actions access to it.
-   Make the package public before enabling managed-agent updates or documenting
-   pulls: runtime hosts resolve manifests and pull images anonymously.
-3. Freeze the old repository's manual and scheduled releases, wait for active
+2. Configure the image-build job to publish with `GITHUB_TOKEN` (`packages: write`)
+   to your target GHCR package, grant your repository's Actions access if the
+   package already exists, and make the package public before enabling
+   managed-agent updates or documenting pulls.
+3. Freeze any older repository's manual and scheduled releases, wait for active
    publishes to finish, and reconcile `package.json` with its final version.
-   Never run both repositories' publishers concurrently. Before tagging or publishing
+   Never run two repositories' publishers concurrently. Before tagging or publishing
    a semantic version, every workflow checks the public legacy tags and refuses
    a version that is not strictly newer than all legacy stable versions. Lookup
    failures stop the release. For example, legacy `v0.1.10` reserves `0.1.10`;
@@ -713,14 +723,14 @@ is `true`. Before enabling it:
    Deploying those images to existing runtimes is a separate operation.
 
 Backend update discovery filters stable `runtime-vX.Y.Z` releases and follows
-pagination past other components' releases. Until the first such release exists,
-it uses the old repository's latest release. Existing image references and
-self-hosted Compose installs keep their existing pinned legacy images. New
-monorepo releases resolve only from `ghcr.io/nuphos/runtime`; explicit historical
-version pins can still resolve from the legacy package. CI and candidate builds
-retain their existing published gateway base until a new base is available.
-Desktop's local adapter bundle retains its existing pinned source commit during
-this migration; changing that bundle is a separate runtime upgrade.
+pagination past other components' releases. Mexerica releases resolve from
+`ghcr.io/guilherme-vasques-ltda/mexerica-runtime` (configured via
+`MEXERICA_RELEASES_REPOSITORY` and `MEXERICA_RUNTIME_IMAGE_REPOSITORY`);
+existing image references and explicit historical version pins can still resolve
+from legacy packages. CI and candidate builds retain their existing published
+gateway base until a new base is available. Desktop's local adapter bundle
+retains its existing pinned source commit during this migration; changing that
+bundle is a separate runtime upgrade.
 
 The initial source snapshot is imported from
 [`zeabur/nuphos-runtime@ce0cfc0`](https://github.com/zeabur/nuphos-runtime/commit/ce0cfc06112cacff63365d7cd0953f8ebc32e64c); its original
@@ -764,13 +774,13 @@ seven-day dependency wait: 1.5.3 fixed terminal-sandbox isolation issues, and
 approval and for preserving a reloaded/resumed session’s mode; older versions
 can hang those ordinary turns or silently reset their mode. It uses `agy acp --process-per-session`; the worker
 flag is required for HTTP MCP servers. The explicit `--gemini-dir` flag keeps
-the runtime-owned CLI directory stable when a conversation changes HOME. The shim keeps Nuphos turns sequential,
+the runtime-owned CLI directory stable when a conversation changes HOME. The shim keeps Mexerica turns sequential,
 forwards the advertised ACP capabilities, and uses the same load/resume, cancel
 and process-exit handling as the other native ACP providers.
 
-Sign in from Nuphos or run `agy acp --login` in the runtime. Google shows an
+Sign in from Mexerica or run `agy acp --login` in the runtime. Google shows an
 authorization code (or callback URL) to paste back. The CLI writes and refreshes
-its own credentials (including its native OS keyring on desktop hosts); Nuphos neither copies OAuth tokens nor uses them in HTTP
+its own credentials (including its native OS keyring on desktop hosts); Mexerica neither copies OAuth tokens nor uses them in HTTP
 requests. Existing standalone ACP-server sign-ins are not migrated: sign in once
 with the official CLI after updating this image.
 
@@ -778,13 +788,13 @@ with the official CLI after updating this image.
 `OPENAB_RUNTIME_AUTH_COMMAND` runs the status helper and accepts only a JSON
 boolean; failures report unknown, not signed out. Antigravity does not expose
 account usage through this integration. Native scheduling and autonomous wakeups
-are not guaranteed; use Nuphos triggers for durable scheduled work.
+are not guaranteed; use Mexerica triggers for durable scheduled work.
 
 Desktop hosts with Antigravity CLI 1.5.0 or newer can add it using the existing
-New runtime menu. Nuphos discovers `agy` on PATH and in the standard local bin
+New runtime menu. Mexerica discovers `agy` on PATH and in the standard local bin
 locations. Its native ACP adapter, login wrapper and model catalog reuse the
 existing host and device tunnel. Install and update the CLI with Google's own
-installer; Nuphos does not install or update it on a personal computer.
+installer; Mexerica does not install or update it on a personal computer.
 
 Real account sign-in, inference, and OS keyring isolation across multiple local
 instances need manual verification on each supported desktop platform. The
@@ -800,5 +810,5 @@ Google identity. Desktop supports the computer's default AGY runtime, not additi
 independently signed-in AGY instances. It refuses default-runtime removal rather than
 claiming directory deletion logs out the keyring. Use the official CLI for logout; it may
 also affect other Antigravity apps. Separate containers only isolate authentication when
-operators also keep their OS keyrings, homes and mounts separate; Nuphos does not verify
+operators also keep their OS keyrings, homes and mounts separate; Mexerica does not verify
 that deployment property. No real-account cross-app login/logout has been tested.

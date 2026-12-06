@@ -2,7 +2,7 @@
   "name": "nuphos-runtime",
   "private": true,
   "version": "0.1.94",
-  "description": "Container image for the Nuphos agent runtime.",
+  "description": "Container image for the Mexerica agent runtime.",
   "license": "Apache-2.0",
   "scripts": {
     "test": "node --test test/*.test.mjs"

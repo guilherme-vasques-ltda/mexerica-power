@@ -120,7 +120,7 @@ Acrescente ao `.env` as linhas de [`env.exemplo`](env.exemplo), com os seus valo
 
 ### Acesso à imagem do runtime
 
-O runtime vem de `ghcr.io/guilherme-vasques-ltda/mexerica-runtime`, publicado pela Mexerica (veja [apps/runtime/mexerica](../../apps/runtime/mexerica/README.md)). Enquanto o pacote for privado, o servidor precisa de um token do GitHub só de leitura: token clássico com **só** `read:packages`, guardado no cofre. Como `mexerica`, uma vez:
+O runtime vem de `ghcr.io/guilherme-vasques-ltda/mexerica-runtime`, publicado pela Mexerica (veja [apps/runtime/mexerica](../../apps/runtime/mexerica/README.md)). Com o pacote público no GHCR, o `podman pull` funciona sem autenticação; se usar um registro privado ou quiser evitar limites de taxa, autentique com um token só de leitura (`read:packages`) guardado no cofre. Como `mexerica`, uma vez:
 
 ```sh
 podman login ghcr.io -u <usuario-do-github> --authfile ~/.config/containers/auth.json   # cole o token e tecle Enter
@@ -200,7 +200,7 @@ Servidor que ainda usa `ghcr.io/nuphos/runtime`: a troca passa para a imagem mon
    ```
 
 5. No app, abra um agente desse runtime e mande uma mensagem.
-6. Opcional, para o app avisar de versão nova do runtime enquanto o repositório for privado: crie um token fine-grained com **Contents: read-only** só no repositório do Mexerica, ponha em `MEXERICA_RELEASES_TOKEN` no `.env` e rode `docker compose up -d backend`. É outro token, não o do `podman login`: o de pacotes não lê releases, e um token clássico que lê releases de repositório privado escreveria em todos os repositórios. Sem ele, o card do runtime fica sem aviso de atualização, sem erro.
+6. Opcional: em repositório público, o backend já lê as releases `runtime-vX.Y.Z` anonimamente; se quiser aumentar o limite de taxa da API do GitHub ou apontar `MEXERICA_RELEASES_REPOSITORY` para um fork privado, crie um token fine-grained com **Contents: read-only** nesse repositório, ponha em `MEXERICA_RELEASES_TOKEN` no `.env` e rode `docker compose up -d backend`.
 
 Para voltar, devolva o `RUNTIME_TAG` antigo ao `.env`, ponha no override uma linha `image: ghcr.io/nuphos/runtime:${RUNTIME_TAG}` no serviço `runtime` e repita o passo 4. Cada versão nova do runtime é a mesma troca: mude o `RUNTIME_TAG`, faça o `podman pull` e o passo 4.
 

@@ -11,13 +11,13 @@ One `docker compose up` brings up a complete, minimal Mexerica:
 | `backend` | built from `apps/backend/Dockerfile`                             | Mexerica backend, one replica                             |
 | `runtime` | `ghcr.io/guilherme-vasques-ltda/mexerica-runtime:${RUNTIME_TAG}` | Claude Code agent runtime                                 |
 
-Mexerica publishes the `runtime` image (see [`apps/runtime/mexerica`](../../apps/runtime/mexerica/README.md)). While the package is private, run `docker login ghcr.io` with a token that has only `read:packages` before `docker compose up`.
+Mexerica publishes the `runtime` image (see [`apps/runtime/mexerica`](../../apps/runtime/mexerica/README.md)). Once the GHCR package is public, `docker compose up` pulls it without authentication; if pulling from a private mirror or avoiding rate limits, run `docker login ghcr.io` with a read-only `read:packages` token.
 
 All data lives in local volumes and **never touches production Mongo, Redis or S3**. There is no Redis: the backend runs in single-replica in-memory mode.
 
 Mongo sits only on the internal `data` network, reachable by services on that network. The `runtime`, which executes agent code, is not on that network.
 
-The runtime is connected the same way as any self-hosted agent: from its console, which hands Nuphos a single-use pairing code. The runtime signs in to Claude itself, once; the login lives on its `runtime-home` volume.
+The runtime is connected the same way as any self-hosted agent: from its console, which hands Mexerica a single-use pairing code. The runtime signs in to Claude itself, once; the login lives on its `runtime-home` volume.
 
 This page covers the full stack with no dev server. `bun run dev` at the repository root reuses the same service definitions through `docker-compose.dev.yml`: it starts only `mongo`, `rustfs` and `runtime` (compose project `nuphos-dev`, with volumes separate from this stack), publishes Mongo and the runtime on `127.0.0.1`, runs the backend on the host with hot reload, and never connects the runtime to a team: add it in Settings with the address `ws://localhost:18180/acp` and the password from `bun run dev:runtime-password`. Stop one stack before starting the other, since both bind RustFS to port 9000 (`bun run dev:stop` stops the dev one). See the root README.
 
@@ -85,19 +85,19 @@ It joins as the team owner's computer. On the server, run the command it prints
 
 Desktop accepts plain http on localhost, so no TLS or self-signed CA is needed.
 
-The simplest way is on the sign-in screen: click **Self-hosted? Set API endpoint**, enter `http://localhost:3000` and save; the app switches to the stack immediately and remembers it until you choose **Use Nuphos Cloud**. Alternatively, set the variable at launch:
+The simplest way is on the sign-in screen: click **Self-hosted? Set API endpoint**, enter `http://localhost:3000` and save; the app switches to the stack immediately and remembers it until you reset back to the default hosted server. Alternatively, set the variable at launch:
 
 Installed app (macOS):
 
 ```sh
-NUPHOS_API_URL=http://localhost:3000 /Applications/Nuphos.app/Contents/MacOS/Nuphos
+NUPHOS_API_URL=http://localhost:3000 /Applications/Mexerica.app/Contents/MacOS/Mexerica
 ```
 
 For development from source, run `bun run dev` from the repository root.
 The development launcher starts and connects its own complete local stack;
 it does not attach Desktop to this separately started compose stack.
 
-The desktop app's sign-in is stored in `~/.config/nuphos/desktop.yaml` (on macOS the token itself is in the login keychain), which the local stack shares with production. After signing in locally, you need to sign in again when switching back to production.
+The desktop app's sign-in is stored in `~/.config/mexerica/desktop.yaml` (on macOS the token itself is in the login keychain), which the local stack shares with production. After signing in locally, you need to sign in again when switching back to production.
 
 ## Connect the runtime
 
@@ -171,21 +171,21 @@ File uploads and downloads use presigned URLs that Desktop and the runtime fetch
 echo '127.0.0.1 rustfs' | sudo tee -a /etc/hosts
 ```
 
-When Desktop runs on another machine, set `RUSTFS_PUBLIC_URL` in `.env` to an origin it can reach, for example `http://nuphos-host.lan:9000`, and run `docker compose up -d backend`. Presigned URLs then use that origin. RustFS must be reachable there by Desktop and by the runtime container, so publish it beyond `127.0.0.1` (edit the `rustfs` port mapping or put a proxy in front of it). Presigned URLs carry their own short-lived signature, but the port is then open, so serve it over TLS or limit it to the networks Desktop and the runtime use.
+When Desktop runs on another machine, set `RUSTFS_PUBLIC_URL` in `.env` to an origin it can reach, for example `http://mexerica-host.lan:9000`, and run `docker compose up -d backend`. Presigned URLs then use that origin. RustFS must be reachable there by Desktop and by the runtime container, so publish it beyond `127.0.0.1` (edit the `rustfs` port mapping or put a proxy in front of it). Presigned URLs carry their own short-lived signature, but the port is then open, so serve it over TLS or limit it to the networks Desktop and the runtime use.
 
 To check, replace the example origin with yours and run both commands. Each should print `200`:
 
 ```sh
-curl -s -o /dev/null -w '%{http_code}\n' http://nuphos-host.lan:9000/health   # on the Desktop machine
-docker compose exec runtime curl -s -o /dev/null -w '%{http_code}\n' http://nuphos-host.lan:9000/health   # on the stack's host
+curl -s -o /dev/null -w '%{http_code}\n' http://mexerica-host.lan:9000/health   # on the Desktop machine
+docker compose exec runtime curl -s -o /dev/null -w '%{http_code}\n' http://mexerica-host.lan:9000/health   # on the stack's host
 ```
 
 ## Health telemetry (optional, off by default)
 
-An instance can send Nuphos a small health report every 5 minutes, so we learn
-when a self-hosted install breaks. Nothing is collected or sent unless
-`NUPHOS_TELEMETRY_KEY` is set; leave it unset and the instance never contacts
-`telemetry.nuphos.ai`.
+An instance can send an optional health report every 5 minutes to an
+operator-configured collector. Mexerica ships with **no default collector URL**:
+nothing is collected or sent unless both `NUPHOS_TELEMETRY_KEY` and
+`MEXERICA_TELEMETRY_URL` are explicitly configured.
 
 **What is sent** (numbers only; the full allowlist is `REPORT_FIELDS` in
 [`apps/backend/src/lib/telemetry/report.ts`](../../apps/backend/src/lib/telemetry/report.ts)):
@@ -201,15 +201,16 @@ when a self-hosted install breaks. Nothing is collected or sent unless
 prompts or error messages. The payload contains no hostnames or IP addresses,
 but like any HTTPS request, the receiver sees the source IP of the connection.
 
-**Enable:** add the key Nuphos issued for your instance to `.env` and restart
-the backend:
+**Enable:** add both your collector key and collector URL to `.env` (and expose
+`MEXERICA_TELEMETRY_URL` to the backend container) and restart the backend:
 
 ```sh
 echo 'NUPHOS_TELEMETRY_KEY=<key>' >> .env
+echo 'MEXERICA_TELEMETRY_URL=https://<collector-host>/v1/health' >> .env
 docker compose up -d backend
 ```
 
-With the Helm chart, add it to `backend.extraEnv`.
+With the Helm chart, add both variables to `backend.extraEnv`.
 
 **See the last report and switch it off or on** without a restart:
 
@@ -221,14 +222,14 @@ docker compose exec backend nuphos-admin telemetry on    # resume
 
 Admins can do the same over HTTP with `GET /admin/telemetry` and
 `PUT /admin/telemetry` (`{"enabled": false}`); switching it on without
-`NUPHOS_TELEMETRY_KEY` set is refused. To stop for good, remove
-`NUPHOS_TELEMETRY_KEY`; Nuphos can also revoke a key. A report that cannot be
-delivered is retried twice, then dropped with one `backend.telemetry.send_failed`
-log line; it never blocks a request.
+`NUPHOS_TELEMETRY_KEY` and `MEXERICA_TELEMETRY_URL` set is refused. To stop for
+good, remove those variables (or revoke the key on your collector). A report
+that cannot be delivered is retried twice, then dropped with one
+`backend.telemetry.send_failed` log line; it never blocks a request.
 
-The Desktop and iOS apps send usage analytics only while they are connected to
-Nuphos Cloud. Connected to your instance they send none, and Desktop crash
-reports go to your own backend.
+The Desktop and iOS apps do not send product usage analytics to third-party
+hosted services when connected to your self-hosted instance, and Desktop crash
+reports go only to your own backend.
 
 ## Reset
 

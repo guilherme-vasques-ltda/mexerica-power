@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="agent_choose_available_runtime">Choisissez un environnement d’exécution disponible</string>
     <string name="agent_choose_runtime">Choisir le runtime</string>

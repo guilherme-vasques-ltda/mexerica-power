@@ -1,4 +1,12 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Android release artifacts
+
+> **Mexerica status:** `.github/workflows/android-release.yml` and the
+> `nuphos/nuphos`, `ai.nuphos.android`, and GCP/Firebase settings documented
+> below are inherited upstream templates. Before publishing Mexerica Android
+> releases, adapt the workflow and signing/Play/Firebase configuration to
+> `guilherme-vasques-ltda/mexerica-power` and `computer.mexerica.android`.
 
 Android ships like the other apps. The version lives in
 `apps/android/package.json` and is bumped in the release PR; after merge the

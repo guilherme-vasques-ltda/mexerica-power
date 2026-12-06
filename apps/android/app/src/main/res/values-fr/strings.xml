@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="chat_bot_settings_owner_only">Seul le propriétaire peut modifier les paramètres du modèle.</string>
     <string name="welcome_body">Connectez-vous ou créez un compte.</string>
