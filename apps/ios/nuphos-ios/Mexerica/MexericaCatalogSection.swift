@@ -137,7 +137,10 @@ final class MexericaCatalogModel {
             return
         }
         guard teamId == team, search == MexericaCatalog.trimmedQuery(query), servicesCursor == next else { return }
-        guard let page else { return unavailable() }
+        guard let page else {
+            servicesCursor = nil
+            return
+        }
         services = MexericaCatalog.appending(page, to: services)
         servicesCursor = page.nextCursor
         servicesFailed = false
