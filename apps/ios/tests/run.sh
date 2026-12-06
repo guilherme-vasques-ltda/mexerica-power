@@ -45,10 +45,11 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Device
   nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsModel.swift \
   tests/MexericaDeviceAppsTests.swift -o "$test_dir/mexerica-device-apps-tests"
 "$test_dir/mexerica-device-apps-tests"
-# A bot's WhatsApp screen, against servers with and without WhatsApp, turnRefusal and transcription (MEP-174).
+# A bot's WhatsApp screen, against servers with and without WhatsApp, turnRefusal, transcription and contacts (MEP-174).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift \
   nuphos-ios/Mexerica/WhatsApp/MexericaWhatsappWire.swift nuphos-ios/Mexerica/WhatsApp/MexericaWhatsappText.swift \
-  nuphos-ios/Mexerica/WhatsApp/MexericaWhatsappModel.swift tests/support/LinuxLocalized.swift \
+  nuphos-ios/Mexerica/WhatsApp/MexericaWhatsappModel.swift \
+  nuphos-ios/Mexerica/WhatsApp/MexericaWhatsappContacts.swift tests/support/LinuxLocalized.swift \
   tests/MexericaWhatsappTests.swift -o "$test_dir/mexerica-whatsapp-tests"
 "$test_dir/mexerica-whatsapp-tests"
 swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"

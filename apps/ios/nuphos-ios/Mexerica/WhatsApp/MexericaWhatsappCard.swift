@@ -6,13 +6,14 @@ struct MexericaWhatsappCard: View {
     let bot: ChatSession
     @Environment(AuthSession.self) private var session
     @State private var model: MexericaWhatsappModel?
+    @State private var contacts: MexericaWhatsappContacts?
 
     var body: some View {
         Group {
             if let model, model.phase == .ready || model.phase == .failed {
                 SummaryCard(LocalizedStringKey(MexericaWhatsappText.title)) {
                     NavigationLink {
-                        MexericaWhatsappScreen(model: model)
+                        MexericaWhatsappScreen(model: model, contacts: contacts)
                     } label: { row(model) }
                     .accessibilityIdentifier("bot-details-whatsapp")
                 }
@@ -20,10 +21,12 @@ struct MexericaWhatsappCard: View {
             }
         }
         .task(id: "\(LaunchCache.accountKey(session.token ?? ""))|\(bot.sessionId)|\(bot.ownsChat)") {
-            guard bot.ownsChat, let token = session.token else { model = nil; return }
-            let fresh = MexericaWhatsappModel(server: MexericaWhatsappAPI(token: token, teamId: bot.teamId, botId: bot.sessionId))
+            guard bot.ownsChat, let token = session.token else { model = nil; contacts = nil; return }
+            let api = MexericaWhatsappAPI(token: token, teamId: bot.teamId, botId: bot.sessionId)
+            let fresh = MexericaWhatsappModel(server: api)
             await fresh.load()
             guard !Task.isCancelled else { return }
+            contacts = MexericaWhatsappContacts(server: api)
             model = fresh
         }
     }

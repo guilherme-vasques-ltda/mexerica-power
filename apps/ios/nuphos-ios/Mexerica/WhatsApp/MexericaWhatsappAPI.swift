@@ -2,7 +2,7 @@ import Foundation
 
 /// The bot's WhatsApp calls under `/mexerica-whatsapp`, with the app's own sign-in: the server refuses a
 /// CLI, bot or run token, so a bot never links its own number. Redirects are refused, never followed.
-struct MexericaWhatsappAPI: MexericaWhatsappServer {
+struct MexericaWhatsappAPI: MexericaWhatsappServer, MexericaWhatsappContactsServer {
     let token: String
     let teamId: String
     let botId: String
@@ -66,6 +66,29 @@ struct MexericaWhatsappAPI: MexericaWhatsappServer {
             throw MexericaWhatsapp.Refused(status: answer.status, code: nil)
         }
         return saved
+    }
+
+    func contacts(cursor: String?) async throws -> MexericaWhatsapp.ContactPage? {
+        let query = cursor.map { "?cursor=\(Self.encoded($0))" } ?? ""
+        do {
+            guard let page = MexericaWhatsapp.contactPage(try await send("GET", "\(bot)/contacts\(query)").body) else {
+                throw MexericaWhatsapp.Refused(status: 200, code: nil)
+            }
+            return page
+        } catch let refused as MexericaWhatsapp.Refused where refused.status == 404 {
+            return nil
+        }
+    }
+
+    func markContact(_ id: String, marked: Bool) async throws -> MexericaWhatsapp.Contact {
+        guard let contact = MexericaWhatsapp.contact(try await send("PATCH", "\(bot)/contacts/\(Self.encoded(id))", ["marked": marked]).body) else {
+            throw MexericaWhatsapp.Refused(status: 200, code: nil)
+        }
+        return contact
+    }
+
+    private static func encoded(_ value: String) -> String {
+        value.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? value
     }
 
     func disconnect(local: Bool) async throws -> (number: MexericaWhatsapp.Number, result: String) {

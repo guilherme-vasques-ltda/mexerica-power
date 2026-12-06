@@ -15,6 +15,8 @@ enum MexericaWhatsapp {
         var intervalMinutes: ClosedRange<Int>
         var retentionDays: [Int]
         var localDisconnect: Bool
+        /// The bot's contacts list (`/contacts`) exists on this server.
+        var inbox: Bool
     }
 
     /// Why the bot's last WhatsApp turn did not run; the reasons the app does not know read as `other`.
@@ -85,7 +87,7 @@ enum MexericaWhatsapp {
             riskNoticeVersion: notice, pairing: pairing, wake: strings(body["wake"]) ?? [], power: strings(body["power"]) ?? [],
             sendModes: strings(body["sendModes"]) ?? [], intervalMinutes: min...max,
             retentionDays: (body["inbox"]?["retentionDays"]?.arrayValue ?? []).compactMap(int),
-            localDisconnect: body["disconnect"]?["local"]?.boolValue == true)
+            localDisconnect: body["disconnect"]?["local"]?.boolValue == true, inbox: body["inbox"]?.objectValue != nil)
     }
 
     static func number(_ body: JSONValue?) -> Number? {

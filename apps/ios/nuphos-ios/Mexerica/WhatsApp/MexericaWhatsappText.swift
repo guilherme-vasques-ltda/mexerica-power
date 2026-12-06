@@ -96,6 +96,11 @@ enum MexericaWhatsappText {
     }
     static let refusalTitle = String(localized: "The bot didn't answer on WhatsApp")
 
+    static let contactsEmpty = String(localized: "No contacts yet. A contact shows up here after sending a message to this number.")
+    static let contactsFailed = String(localized: "Could not load contacts")
+    static let contactUnnamed = String(localized: "Unnamed contact")
+    static let contactWakes = String(localized: "Wakes the bot")
+
     static let disconnect = String(localized: "Disconnect number")
     static let disconnectConfirm = String(localized: "Disconnect this number from the bot?")
     static let disconnectBody = String(localized: "The bot stops reading and answering on WhatsApp.")

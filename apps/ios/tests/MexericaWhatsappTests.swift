@@ -64,6 +64,26 @@ private final class FakeServer: MexericaWhatsappServer {
     }
 }
 
+private final class FakeContacts: MexericaWhatsappContactsServer {
+    var pages: [String: W.ContactPage]?
+    var calls: [String] = []
+
+    init(pages: [String: W.ContactPage]?) { self.pages = pages }
+
+    func contacts(cursor: String?) async throws -> W.ContactPage? {
+        calls.append("GET \(cursor ?? "-")")
+        guard let pages else { return nil }
+        guard let page = pages[cursor ?? "-"] else { throw W.Refused(status: 500, code: nil) }
+        return page
+    }
+    func markContact(_ id: String, marked: Bool) async throws -> W.Contact {
+        calls.append("PATCH \(id) \(marked)")
+        guard var found = pages?.values.flatMap(\.contacts).first(where: { $0.id == id }) else { throw W.Refused(status: 404, code: nil) }
+        found.marked = marked
+        return found
+    }
+}
+
 @main
 struct MexericaWhatsappTests {
     static func main() async {
@@ -197,6 +217,34 @@ struct MexericaWhatsappTests {
         await transcribing.disconnect(local: true)
         check(withRoute.calls.last == "disconnect true" && !transcribing.canForget && transcribing.number?.state == "off", "turned off here")
         check(transcribing.notice == MexericaWhatsappText.removeOnPhone, "asks to remove the device on the phone")
+        // Contacts: listed only where the offer has `inbox`; a 404 also hides them. Never messages or deleting.
+        check(caps?.inbox == true, "inbox offered")
+        let noInbox = W.capabilities(json(offer.replacingOccurrences(of: #","inbox":{"retentionDays":[7,30,90],"defaultRetentionDays":30}"#, with: "")))
+        check(noInbox != nil && noInbox?.inbox == false, "an older offer has no contacts")
+        let ana = W.contact(json(#"{"id":"c1","name":" Ana ","maskedNumber":"+55 •• ••••-••21","marked":false,"lastAt":"2026-12-05T12:00:00.000Z"}"#))
+        check(ana == W.Contact(id: "c1", name: "Ana", maskedNumber: "+55 •• ••••-••21", marked: false), "contact read")
+        check(W.contact(json(#"{"name":"x"}"#)) == nil && W.contactPage(json("{}")) == nil, "a contact needs an id, a page its list")
+        let unnamed = W.contact(json(#"{"id":"c2","name":"","maskedNumber":null,"marked":true}"#))!
+        let fake = FakeContacts(pages: ["-": W.ContactPage(contacts: [ana!], next: "1.abc"),
+                                        "1.abc": W.ContactPage(contacts: [ana!, unnamed], next: nil)])
+        let list = MexericaWhatsappContacts(server: fake)
+        await list.load()
+        check(list.list == [ana!] && list.next == "1.abc", "first page")
+        await list.more()
+        check(list.list == [ana!, unnamed] && list.next == nil && !list.failed, "next page, no repeats")
+        await list.mark("c1", true)
+        check(list.list?.first?.marked == true && fake.calls.last == "PATCH c1 true", "a switch marks the contact")
+        check(!fake.calls.contains { $0.hasPrefix("DELETE") || $0.contains("messages") }, "no messages, no deleting")
+        let gone = MexericaWhatsappContacts(server: FakeContacts(pages: nil))
+        await gone.load()
+        check(gone.list == nil && !gone.failed, "404: no list")
+        let empty = MexericaWhatsappContacts(server: FakeContacts(pages: ["-": W.ContactPage(contacts: [], next: nil)]))
+        await empty.load()
+        check(empty.list == [] && MexericaWhatsappText.contactsEmpty.hasPrefix("No contacts yet"), "empty list says how a contact shows up")
+        let failing = MexericaWhatsappContacts(server: FakeContacts(pages: [:]))
+        await failing.load()
+        check(failing.failed && failing.list == [], "a failed read shows the error")
+
         print("mexerica whatsapp tests passed")
     }
 }

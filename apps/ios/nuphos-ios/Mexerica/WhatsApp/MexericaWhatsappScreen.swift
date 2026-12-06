@@ -1,9 +1,10 @@
 import SwiftUI
 
 /// The bot's WhatsApp, as Desktop's screen has it: the risk notice, linking, the number's state, what
-/// the bot does with it, transcription, why the last turn did not run, and disconnecting.
+/// the bot does with it, transcription, the contacts that wake it, why the last turn did not run, and disconnecting.
 struct MexericaWhatsappScreen: View {
     @Bindable var model: MexericaWhatsappModel
+    let contacts: MexericaWhatsappContacts?
     @State private var confirmDisconnect = false
     private typealias T = MexericaWhatsappText
 
@@ -30,6 +31,9 @@ struct MexericaWhatsappScreen: View {
                 if !number.riskAccepted { risk } else {
                     if !number.linked { MexericaWhatsappPairing(model: model) }
                     MexericaWhatsappSettingsSection(model: model, number: number)
+                    if showsContacts, let contacts {
+                        MexericaWhatsappContactsSection(contacts: contacts)
+                    }
                 }
                 if number.state != "off" { disconnect }
             }
@@ -44,8 +48,13 @@ struct MexericaWhatsappScreen: View {
         .background(Theme.canvas)
         .navigationTitle(T.title)
         .disabled(model.busy)
+        .task(id: showsContacts) { if showsContacts { await contacts?.load() } }
         .onAppear { model.follow() }
         .onDisappear { model.stop() }
+    }
+
+    private var showsContacts: Bool {
+        model.number?.riskAccepted == true && model.number?.linked == true && model.capabilities?.inbox == true
     }
 
     private func status(_ number: MexericaWhatsapp.Number) -> some View {
