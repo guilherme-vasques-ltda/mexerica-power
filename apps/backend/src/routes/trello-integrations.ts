@@ -11,7 +11,7 @@ import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { composioUserId, deleteComposioAccount } from '@/lib/personal-credentials/composio'
-import { forgetMigratedBinding } from '@/mexerica/composio-figma-migrated'
+import { refuseReconnected, revocableOnDisconnect } from '@/mexerica/composio-figma-migrated'
 import {
   disconnectBinding,
   requireCanDisconnect,
@@ -102,17 +102,24 @@ integrationScoped.delete(
   requireCanDisconnect('trelloAccess'),
   async (c) => {
     const binding = c.get('trelloBinding')
-
-    await disconnectBinding(c, parseObjectId(c.get('teamId'), 'teamId'), 'trelloIntegrations', {
+    const teamId = parseObjectId(c.get('teamId'), 'teamId')
+    // Pulled only with the account read here: a reconnect meanwhile keeps its new binding.
+    const pulled = await disconnectBinding(c, teamId, 'trelloIntegrations', {
       id: binding.id,
+      composioAccountId: binding.composioAccountId,
     })
+
+    if (!pulled.matchedCount) await refuseReconnected('trello', teamId, binding.id)
     // After the guarded pull, so a disconnect that loses to an access change never deletes the
     // connection the binding still uses. Best effort, like the Asana and Plaud revokes: the
     // binding is already gone, and a failure only leaves an unreferenced Composio account.
-    await deleteComposioAccount(binding.composioAccountId).catch((cause: unknown) => {
-      logEvent('warn', 'trello.disconnect_cleanup_failed', errorTelemetryProperties(cause))
-    })
-    await forgetMigratedBinding('trello', c.get('teamId'), binding.id)
+    else if (
+      await revocableOnDisconnect('trello', c.get('teamId'), binding.id, binding.composioAccountId)
+    ) {
+      await deleteComposioAccount(binding.composioAccountId).catch((cause: unknown) => {
+        logEvent('warn', 'trello.disconnect_cleanup_failed', errorTelemetryProperties(cause))
+      })
+    }
 
     return c.body(null, 204)
   },

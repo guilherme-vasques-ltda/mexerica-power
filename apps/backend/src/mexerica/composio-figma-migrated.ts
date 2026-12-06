@@ -39,7 +39,7 @@ async function accountHeld(
   kind: TeamCatalogKind,
   team: string,
   accountId: string,
-  rowId: ObjectId,
+  rowId: ObjectId | undefined,
   session: ClientSession,
 ) {
   const bindings = [...(await teamBindings(kind, team, session)).values()]
@@ -48,7 +48,7 @@ async function accountHeld(
 
   return (
     (await composioConnections().countDocuments(
-      { composioAccountId: accountId, _id: { $ne: rowId } },
+      { composioAccountId: accountId, ...(rowId ? { _id: { $ne: rowId } } : {}) },
       { session },
     )) > 0
   )
@@ -94,6 +94,57 @@ export async function forgetMigratedBinding(
 
 export const forgetMigratedFigma = (teamId: string, bindingId: ObjectId) =>
   forgetMigratedBinding('figma', teamId, bindingId)
+
+/** An older disconnect that pulled nothing: the binding still there holds another account now. */
+export async function refuseReconnected(
+  kind: TeamCatalogKind,
+  teamId: ObjectId,
+  bindingId: ObjectId,
+) {
+  const kept = await teamByosBindings().countDocuments({
+    _id: teamId,
+    [`${TEAM_CATALOG_SERVICES[kind].bindings}.id`]: bindingId,
+  })
+
+  if (kept) {
+    throw new AppError(
+      409,
+      'binding_reconnected',
+      'This connection was reconnected while you were disconnecting it. Reload and try again.',
+    )
+  }
+}
+
+/**
+ * The older disconnect, once it pulled the binding with the account it read: the moved row goes,
+ * and the account may be revoked only when no binding or catalog row still holds it, read under
+ * the team's lock. A failed read keeps the account while the switch is on; off, nothing on the
+ * catalog reaches it, so the older route revokes as it always did.
+ */
+export async function revocableOnDisconnect(
+  kind: TeamCatalogKind,
+  teamId: string,
+  bindingId: ObjectId,
+  accountId: string,
+) {
+  const team = normalizeId(teamId)
+  let held = true
+
+  await forgetMigratedBinding(kind, team, bindingId)
+  try {
+    await withTeamRow(team, async (session) => {
+      held = await accountHeld(kind, team, accountId, undefined, session)
+    })
+  } catch (error) {
+    logEvent('warn', `composio_${kind}_migration.held_check_failed`, {
+      reason: error instanceof Error ? error.name : 'unknown',
+    })
+
+    return !teamCatalogOn(kind)
+  }
+
+  return !held
+}
 
 /**
  * In a team connection's removal: a moved row takes its binding along, as the older disconnect
