@@ -63,7 +63,7 @@ describe('the GPT-Live router', () => {
       { role: 'developer', content: 'Announced card: card-3.' },
       { role: 'user', content: expect.not.stringContaining(secret) },
     ])
-    expect(body?.tools as unknown[]).toHaveLength(5)
+    expect(body?.tools as unknown[]).toHaveLength(4)
   })
 
   test('only one known function with valid arguments is a proposal', () => {
@@ -71,10 +71,7 @@ describe('the GPT-Live router', () => {
       name: 'send_to_bot',
       text: 'run it',
     })
-    expect(proposalOf({ output: [call('recent_messages', { count: 99 })] })).toEqual({
-      name: 'recent_messages',
-      count: 20,
-    })
+    expect(proposalOf({ output: [call('recent_messages', { count: 1 })] })).toBeNull()
     expect(proposalOf({ output: [call('answer_approval', { card: 'card-1' })] })).toEqual({
       name: 'answer_approval',
       card: 'card-1',
@@ -99,11 +96,10 @@ describe('the GPT-Live router', () => {
     expect(JSON.stringify(error)).not.toContain(KEY)
   })
 
-  test('the five tools are strict functions', () => {
+  test('the four tools are strict functions, and none reads the chat', () => {
     expect(ROUTER_TOOLS.map((tool) => tool.name)).toEqual([
       'send_to_bot',
       'bot_status',
-      'recent_messages',
       'answer_approval',
       'end_call',
     ])

@@ -420,13 +420,8 @@ describe('relay routes', () => {
 
   /** A GPT-Live call whose router always proposes `proposal`; each app frame is a new request. */
   function botCall(proposal: object) {
-    const chat = { sent: [] as string[], reads: 0, latest: 'MESSAGE-ONE' }
+    const chat = { sent: [] as string[] }
     const bridge: ChatBridge = {
-      recent: () => {
-        chat.reads++
-
-        return Promise.resolve([{ role: 'bot', text: chat.latest }])
-      },
       working: () => Promise.resolve(false),
       waiting: () => Promise.resolve({ count: 0, ids: [], card: null }),
       find: () => Promise.resolve(null),
@@ -434,8 +429,9 @@ describe('relay routes', () => {
       send: (text) => {
         chat.sent.push(text)
 
-        return Promise.resolve(true)
+        return Promise.resolve({ id: 'msg-1' })
       },
+      reply: () => Promise.resolve(null),
     }
     let asks = 0
     const h = harness(
@@ -514,8 +510,8 @@ describe('relay routes', () => {
     expect(h.logs[0]).toMatchObject({ reason: 'consent' })
   }, 15_000)
 
-  test('removed from the team mid-call: no message of the conversation reaches the provider after', async () => {
-    const { h, chat, toProvider } = botCall(call('recent_messages', { count: 1 }))
+  test('a request the router proposes is read back, and is not sent without the yes of the person', async () => {
+    const { h, chat, toProvider } = botCall(call('send_to_bot', { text: 'say hi' }))
 
     await h.saveKey()
     const { id } = await h.openCall()
@@ -523,16 +519,27 @@ describe('relay routes', () => {
 
     await until(() => got.texts.some((text) => text.type === 'ready'))
     socket.send(new Uint8Array(1920))
-    await until(() => toProvider().includes('MESSAGE-ONE'), 800)
-    const reads = chat.reads
-
-    h.state.member = false
-    chat.latest = 'MESSAGE-TWO'
+    await until(() => toProvider().includes('REQUEST TO CONFIRM'), 800)
     socket.send(new Uint8Array(1920))
+    await until(() => toProvider().split('REQUEST TO CONFIRM').length > 2, 800)
+    expect(chat.sent).toEqual([])
+    socket.close()
+  }, 15_000)
+
+  test('removed from the team mid-call: the call ends and nothing more reaches the provider', async () => {
+    const { h, chat, toProvider } = botCall(call('send_to_bot', { text: 'say hi' }))
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    socket.send(new Uint8Array(1920))
+    await until(() => toProvider().includes('REQUEST TO CONFIRM'), 800)
+    h.state.member = false
     await got.closed
     expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
-    expect(chat.reads).toBe(reads)
-    expect(toProvider()).not.toContain('MESSAGE-TWO')
+    expect(chat.sent).toEqual([])
   }, 15_000)
 
   test('Gemini hears the app audio labelled at the relay rate, 24 kHz', async () => {

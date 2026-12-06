@@ -3,7 +3,7 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { agentRuns } from '@/lib/agent/run-admission'
 import * as waiter from '@/lib/claude-code-preview/decision-waiter'
 
-import { conversationBridge, guarded } from './chat'
+import { conversationBridge, guarded, replyTo } from './chat'
 
 import type { ChatBridge } from './chat'
 
@@ -53,10 +53,10 @@ describe('every read and write checks access again', () => {
   function bridge() {
     const done: string[] = []
     const inner: ChatBridge = {
-      recent: () => {
-        done.push('recent')
+      reply: (messageId) => {
+        done.push(`reply ${messageId}`)
 
-        return Promise.resolve([{ role: 'bot', text: 'hello' }])
+        return Promise.resolve('hello')
       },
       working: () => {
         done.push('working')
@@ -81,14 +81,14 @@ describe('every read and write checks access again', () => {
       send: (text) => {
         done.push(`send ${text}`)
 
-        return Promise.resolve(true)
+        return Promise.resolve({ id: 'msg-1' })
       },
     }
 
     return { inner, done }
   }
   const everything = async (chat: ChatBridge) => [
-    await chat.recent(1),
+    await chat.reply('msg-1'),
     await chat.working(),
     await chat.waiting(),
     await chat.find('call-1'),
@@ -106,7 +106,7 @@ describe('every read and write checks access again', () => {
     )
 
     await everything(chat)
-    expect(done).toEqual(['recent', 'working', 'waiting', 'find', 'allow wait-1', 'send oi'])
+    expect(done).toEqual(['reply msg-1', 'working', 'waiting', 'find', 'allow wait-1', 'send oi'])
     expect(lost).toBe(0)
   })
 
@@ -120,12 +120,12 @@ describe('every read and write checks access again', () => {
       const chat = guarded(inner, mayUse, () => lost++)
 
       expect(await everything(chat)).toEqual([
-        [],
+        null,
         false,
         { count: 0, ids: [], card: null },
         null,
         false,
-        false,
+        null,
       ])
       expect(done).toEqual([])
       expect(lost).toBe(6)
@@ -147,7 +147,34 @@ describe('every read and write checks access again', () => {
 
     await Promise.all([chat.working(), chat.waiting()])
     expect(checks).toBe(1)
-    await chat.recent(1)
+    await chat.reply('msg-1')
     expect(checks).toBe(2)
+  })
+})
+
+describe('the answer to one message', () => {
+  const message = (messageId: string, role: string, text: string) => ({
+    messageId,
+    role,
+    parts: [{ type: 'text', text }],
+  })
+  const chat = [
+    message('u-0', 'user', 'an older request'),
+    message('a-0', 'assistant', 'ANOTHER TURN BEFORE'),
+    message('u-1', 'user', 'run the tests'),
+    message('a-1', 'assistant', 'Running.'),
+    message('a-2', 'assistant', 'All 12 pass.'),
+    message('u-2', 'user', 'someone else asks'),
+    message('a-3', 'assistant', 'ANOTHER TURN AFTER'),
+  ]
+
+  test('is the Bot text right after it, up to the next message of a person', () => {
+    expect(replyTo(chat, 'u-1')).toBe('Running.\nAll 12 pass.')
+  })
+
+  test('is nothing for an id that is not there, or with no answer yet', () => {
+    expect(replyTo(chat, 'u-9')).toBeNull()
+    expect(replyTo(chat.slice(0, 3), 'u-1')).toBeNull()
+    expect(replyTo([...chat.slice(0, 3), chat[5], chat[6]] as typeof chat, 'u-1')).toBeNull()
   })
 })

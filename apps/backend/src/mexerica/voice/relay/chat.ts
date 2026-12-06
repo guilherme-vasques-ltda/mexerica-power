@@ -20,8 +20,6 @@ import type { UIMessage } from 'ai'
  * reads, waits and turns the chat and `nuphos_ask` use. Small and injected, so tests use a double.
  */
 
-export type ChatLine = { role: 'person' | 'bot'; text: string }
-
 /** A card waiting in the conversation, with its tool's name and input read on the server. */
 export type CardFacts = {
   waitId: string
@@ -34,8 +32,13 @@ export type CardFacts = {
 /** How many cards wait and their wait ids, and the one card when only it waits and is known. */
 export type Waiting = { count: number; ids: string[]; card: CardFacts | null }
 
+/**
+ * A message the chat took, by the id it was created with. `done` settles when the turn it started
+ * is over; a message handed to a turn already running has none.
+ */
+export type Sent = { id: string; done?: Promise<void> }
+
 export type ChatBridge = {
-  recent: (count: number) => Promise<ChatLine[]>
   working: () => Promise<boolean>
   waiting: () => Promise<Waiting>
   /** The wait still pending for this tool call now, or null. */
@@ -44,11 +47,17 @@ export type ChatBridge = {
   ) => Promise<{ waitId: string; userId: string; sessionId: string } | null>
   /** Allows that one wait once; false when another decision won or it expired. */
   allowOnce: (waitId: string) => Promise<boolean>
-  /** False when the chat did not take the message. */
-  send: (text: string) => Promise<boolean>
+  /** Null when the chat did not take the message. */
+  send: (text: string) => Promise<Sent | null>
+  /**
+   * What the Bot answered to that one message: the Bot's text right after it and before anyone
+   * else's next message. Null when there is none; never another turn's answer.
+   */
+  reply: (messageId: string) => Promise<string | null>
 }
 
-export const RECENT_MAX = 20
+/** The answer is looked for among this many latest messages. */
+const REPLY_TAIL = 30
 const TOKEN_SECONDS = 60 * 60 * 8
 const VOICE_SOURCE = 'mexerica.voice'
 
@@ -82,12 +91,12 @@ export function guarded(
     }
 
   return {
-    recent: checked(bridge.recent, []),
     working: checked(bridge.working, false),
     waiting: checked(bridge.waiting, { count: 0, ids: [], card: null }),
     find: checked(bridge.find, null),
     allowOnce: checked(bridge.allowOnce, false),
-    send: checked(bridge.send, false),
+    send: checked(bridge.send, null),
+    reply: checked(bridge.reply, null),
   }
 }
 
@@ -102,14 +111,6 @@ export function conversationBridge(call: {
     (await getConversationWithMessages(sessionId, userId, teamId, { tail }))?.messages ?? []
 
   return {
-    recent: async (count) =>
-      (await history(Math.min(Math.max(1, count), RECENT_MAX))).flatMap((message) => {
-        const text = partsToText(message.parts)
-
-        if (!text || (message.role !== 'user' && message.role !== 'assistant')) return []
-
-        return [{ role: message.role === 'user' ? 'person' : 'bot', text } as ChatLine]
-      }),
     working: async () =>
       conversationTurnInFlight(sessionId) ||
       (await activeRunForSession(userId, sessionId)) !== null,
@@ -133,7 +134,23 @@ export function conversationBridge(call: {
     allowOnce: (waitId) =>
       resolvePreviewDecision({ userId, sessionId, waitId, payload: { decision: 'approved' } }),
     send: (text) => sendToBot(call, text, history),
+    reply: async (messageId) => replyTo(await history(REPLY_TAIL), messageId),
   }
+}
+
+/** The Bot's text that follows the message with this id, up to the next message of a person. */
+export function replyTo(
+  messages: { messageId: string; role: string; parts: unknown[] }[],
+  messageId: string,
+): string | null {
+  const at = messages.findIndex((message) => message.messageId === messageId)
+  const after = at < 0 ? [] : messages.slice(at + 1)
+  const next = after.findIndex((message) => message.role !== 'assistant')
+  const texts = (next < 0 ? after : after.slice(0, next))
+    .map((message) => partsToText(message.parts))
+    .filter(Boolean)
+
+  return texts.length ? texts.join('\n') : null
 }
 
 /** The person's words as their own chat message, through the same turn `nuphos_ask` starts. */
@@ -141,23 +158,22 @@ async function sendToBot(
   call: { userId: string; sessionId: string; teamId?: string },
   text: string,
   history: () => Promise<{ messageId: string; role: string; parts: unknown[] }[]>,
-): Promise<boolean> {
+): Promise<Sent | null> {
   const { userId, sessionId, teamId } = call
   const { claimAgentRunOrEnqueue, runAgentForTrigger } = await import('@/routes/agent')
   const metadata = await createMessageMetadata(userId, 'nuphos')
-  const claim = await claimAgentRunOrEnqueue({
-    userId,
-    sessionId,
-    message: buildPendingUserMessage({
-      renderedText: text,
-      source: VOICE_SOURCE,
-      actorUserId: userId,
-      metadata,
-    }),
+  const pending = buildPendingUserMessage({
+    renderedText: text,
+    source: VOICE_SOURCE,
+    actorUserId: userId,
+    metadata,
   })
+  const claim = await claimAgentRunOrEnqueue({ userId, sessionId, message: pending })
 
-  if (claim.mode === 'dropped') return false
-  if (claim.mode === 'queued') return true
+  if (claim.mode === 'dropped') return null
+  if (claim.mode === 'queued') return { id: pending.id }
+  const id = randomUUID()
+
   try {
     const prior = (await history())
       .map(persistedMessageToUiMessage)
@@ -170,10 +186,9 @@ async function sendToBot(
         metadata: message.metadata,
         parts: [{ type: 'text', text: message.renderedText }],
       })),
-      { id: randomUUID(), role: 'user', metadata, parts: [{ type: 'text', text }] },
+      { id, role: 'user', metadata, parts: [{ type: 'text', text }] },
     ]
-
-    void runAgentForTrigger({
+    const done = runAgentForTrigger({
       userId,
       conversationOwnerUserId: userId,
       nuphosToken: signNuphosToken(userId, TOKEN_SECONDS),
@@ -183,14 +198,17 @@ async function sendToBot(
       firstMessage: text,
       source: VOICE_SOURCE,
     })
-      .catch((error: unknown) => {
-        logError('mexerica.voice.relay.send_failed', error, { session_id: sessionId })
-      })
+      .then(
+        () => undefined,
+        (error: unknown) => {
+          logError('mexerica.voice.relay.send_failed', error, { session_id: sessionId })
+        },
+      )
       .finally(claim.release)
+
+    return { id, done }
   } catch (error) {
     claim.release()
     throw error
   }
-
-  return true
 }

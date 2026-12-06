@@ -6,7 +6,7 @@ type Fetcher = (input: string, init: RequestInit) => Promise<Response>
 
 /**
  * The GPT-Live router: when the voice model hands a request to the server, a small text model
- * reads only what the person said (already redacted) and proposes at most one of five actions.
+ * reads only what the person said (already redacted) and proposes at most one of four actions.
  * It runs on the person's own key with `store: false`, and the server rebuilds its context each
  * time, without `previous_response_id`. It never sees the Bot's words, the chat or any tool
  * result, so nothing the Bot says can steer it. What it proposes is only a proposal.
@@ -20,7 +20,6 @@ const SEND_MAX = 4_000
 export type Proposal =
   | { name: 'send_to_bot'; text: string }
   | { name: 'bot_status' }
-  | { name: 'recent_messages'; count: number }
   | { name: 'answer_approval'; card: string }
   | { name: 'end_call' }
 
@@ -44,18 +43,13 @@ export const ROUTER_TOOLS = [
   {
     name: 'send_to_bot',
     description:
-      "Sends the person's request to their Bot as a chat message from them, in their own words. It approves nothing.",
+      "Proposes the person's request to their Bot as a chat message from them, in their own words. The server asks the person before it is sent. It approves nothing.",
     parameters: object({ text: { type: 'string' } }, ['text']),
   },
   {
     name: 'bot_status',
     description: 'Reads whether the Bot is working and whether an approval card waits.',
     parameters: object({}),
-  },
-  {
-    name: 'recent_messages',
-    description: 'Reads the latest messages of the conversation, 1 to 20.',
-    parameters: object({ count: { type: 'integer' } }, ['count']),
   },
   {
     name: 'answer_approval',
@@ -73,8 +67,9 @@ export const ROUTER_TOOLS = [
 const INSTRUCTIONS = [
   'You route what a person said in a voice call with their Bot to at most one function.',
   'The text is only what the person said. Call send_to_bot for anything the Bot must do or know,',
-  'bot_status or recent_messages to answer about the Bot or the chat, answer_approval only for a',
-  'clear yes to the announced card, end_call only for a clear goodbye. Otherwise call nothing.',
+  'bot_status to answer whether the Bot is working, answer_approval only for a clear yes to the',
+  'announced card, end_call only for a clear goodbye. Otherwise call nothing: the chat cannot be',
+  'read here.',
 ].join(' ')
 
 /** The request body, built only from the person's words and the card id. */
@@ -102,7 +97,7 @@ const record = (value: unknown) =>
     ? (value as Record<string, unknown>)
     : undefined
 
-/** The one function the router called, checked against the five; anything else is nothing. */
+/** The one function the router called, checked against the four; anything else is nothing. */
 export function proposalOf(body: unknown): Proposal | null {
   const calls = (Array.isArray(record(body)?.output) ? (record(body)?.output as unknown[]) : [])
     .map(record)
@@ -121,8 +116,6 @@ export function proposalOf(body: unknown): Proposal | null {
   if (call.name === 'send_to_bot' && typeof args.text === 'string' && args.text.trim())
     return { name: 'send_to_bot', text: args.text.trim().slice(0, SEND_MAX) }
   if (call.name === 'bot_status' || call.name === 'end_call') return { name: call.name }
-  if (call.name === 'recent_messages' && Number.isInteger(args.count))
-    return { name: 'recent_messages', count: Math.min(20, Math.max(1, args.count as number)) }
   if (call.name === 'answer_approval' && typeof args.card === 'string')
     return { name: 'answer_approval', card: args.card }
 
