@@ -176,8 +176,8 @@ export const storedSender =
 
 /**
  * How this job's media goes out: from the saved file when the bot storage keeps it, else from the
- * bridge. `wait` while the storage is still saving it, `not_saved` when it could not, and null
- * when neither can send it now.
+ * bridge, also when the storage could not save it. `wait` while the storage is still saving it,
+ * `not_saved` when it could not and there is no bridge, and null when neither can send it now.
  */
 export async function senderFor(
   deps: {
@@ -194,7 +194,8 @@ export async function senderFor(
   const source = await deps.stored?.(target, job.createdAt)
 
   if (source?.kind === 'file') return storedSender(source, settings.uploadHosts, deps.upstream)
-  if (source) return source.kind
+  if (source?.kind === 'wait') return 'wait'
+  // Not saved: the bridge may still hold the media; if the storage took it, the bridge says gone.
   const bridge = deps.bridge()
   const media = {
     account: job.botId,
@@ -204,5 +205,7 @@ export async function senderFor(
     maxBytes: fileByteLimit(settings),
   }
 
-  return bridge ? bridgeSender(bridge, media, settings.uploadHosts) : null
+  if (bridge) return bridgeSender(bridge, media, settings.uploadHosts)
+
+  return source ? 'not_saved' : null
 }

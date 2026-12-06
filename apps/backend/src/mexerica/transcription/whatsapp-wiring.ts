@@ -11,7 +11,13 @@ import { botChoice, botTranscriptionSettings } from './bot-settings'
 import { transcriptJustAsked } from './jobs'
 import { mongoTranscriptionKeyStore } from './key-store'
 import { TRANSCRIPTION_KEY_PROVIDER } from './keys'
-import { mediaOnOpen, resyncBridgeMedia, someonePays, transcriptionIntake } from './media-sync'
+import {
+  mediaOnOpen,
+  mediaSyncDue,
+  resyncBridgeMedia,
+  someonePays,
+  transcriptionIntake,
+} from './media-sync'
 import { mongoJobQueue, mongoMinuteBook, startTranscriptionWorker } from './worker'
 
 import type { MediaSyncDeps } from './media-sync'
@@ -50,9 +56,6 @@ const syncDeps: MediaSyncDeps = {
   storesMedia: () => config.mexericaBotStorage.enabled,
 }
 
-/** The bridge's media list is kept up while transcription or the bot storage wants media. */
-const wantsMedia = () => settings().enabled || config.mexericaBotStorage.enabled
-
 /** The hooks the WhatsApp service calls: queue a received media, and re-allow it on open. */
 export function transcriptionServiceHooks(wiring: Wiring) {
   const onOpen = mediaOnOpen({ ...syncDeps, numbers: wiring.numbers })
@@ -60,9 +63,9 @@ export function transcriptionServiceHooks(wiring: Wiring) {
   return {
     transcribe: transcriptionIntake({ ...syncDeps, keys: wiring.keys }),
     onAccountState: (bridge: BridgeClient, event: Parameters<typeof onOpen>[1]) => {
-      if (wantsMedia()) {
-        void onOpen(bridge, event).catch(() => wiring.log?.('transcription.media_sync_failed'))
-      }
+      void mediaSyncDue(syncDeps)
+        .then((due) => (due ? onOpen(bridge, event) : undefined))
+        .catch(() => wiring.log?.('transcription.media_sync_failed'))
     },
   }
 }
@@ -88,11 +91,12 @@ export function startWhatsappTranscription(wiring: Wiring): void {
   const resync = setInterval(() => {
     const bridge = wiring.bridge()
 
-    if (wantsMedia() && bridge) {
-      void resyncBridgeMedia({ ...syncDeps, numbers: wiring.numbers }, bridge).catch(() =>
-        wiring.log?.('transcription.media_resync_failed'),
+    if (!bridge) return
+    void mediaSyncDue(syncDeps)
+      .then((due) =>
+        due ? resyncBridgeMedia({ ...syncDeps, numbers: wiring.numbers }, bridge) : undefined,
       )
-    }
+      .catch(() => wiring.log?.('transcription.media_resync_failed'))
   }, RESYNC_MS)
 
   resync.unref?.()

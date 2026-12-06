@@ -10,10 +10,10 @@ import { inboxMessages } from '@/mexerica/whatsapp/inbox-docs'
 import { findTranscriptTarget } from '@/mexerica/whatsapp/inbox-transcript'
 
 import { botSpace, BotStorageError, createPendingFile, now } from './files'
-import { objectUrl } from './http'
 import { discardUpload } from './quota'
+import { roomFor } from './room'
 import { storageFiles } from './store'
-import { signStorageTicket } from './ticket'
+import { objectUrl, signStorageTicket } from './ticket'
 import { deleteForever, trashFile } from './trash'
 
 import type { BotStorageContext } from './files'
@@ -184,7 +184,7 @@ export function whatsappMediaStore(deps: WhatsappMediaDeps) {
     const ctx = deps.context(wanted.settings)
 
     if (!(await mark(messageId, { state: 'saving', since: now(ctx) }, true))) return
-    const stored = fits(wanted.media, ctx)
+    const stored = (await roomFor(ctx, number, wanted.media.bytes))
       ? await saveWithRetry({
           deps,
           ctx,
@@ -215,10 +215,6 @@ function savable(deps: WhatsappMediaDeps, event: Received) {
 
   return { settings, bridge, media, kind }
 }
-
-/** Whether the size the bridge announced is one this storage takes. */
-const fits = (media: { bytes: number }, ctx: BotStorageContext) =>
-  Number.isSafeInteger(media.bytes) && media.bytes <= fileByteLimit(ctx)
 
 const contentTypeOf = (mimetype: string) => (mimetype.split(';')[0] ?? '').trim().toLowerCase()
 

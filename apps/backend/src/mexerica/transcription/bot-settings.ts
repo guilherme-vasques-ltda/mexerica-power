@@ -153,6 +153,16 @@ export async function markStorageMedia(on: boolean, botId?: string): Promise<voi
   )
 }
 
+/** Whether some number still holds the list the bot storage asked for. */
+export async function storageMediaLeft(): Promise<boolean> {
+  return (
+    (await whatsappNumberCollection().countDocuments(
+      { ...ACTIVE, mediaStored: true },
+      { limit: 1 },
+    )) > 0
+  )
+}
+
 /** One page of linked numbers whose choice the bridge has not confirmed, by id after `after`. */
 export const UNSYNCED_PAGE = 200
 

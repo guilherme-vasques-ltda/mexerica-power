@@ -897,10 +897,30 @@ describe('a media the bot storage keeps', () => {
     expect(h.writes).toEqual([{ state: 'pending' }])
   })
 
-  test('not saved ends the transcript as failed, with its reason, and nothing sent', async () => {
+  test('not saved, with the bridge still holding the media, is sent by the bridge', async () => {
+    const h = harness({ answers: [UPLOAD, DONE('oi')] })
+
+    // No room in the storage: it never fetched the media, so the bridge still has it.
+    h.deps.stored = () => Promise.resolve({ kind: 'not_saved' })
+    await workJob(h.deps, job())
+    expect(h.bridgeCalls).toEqual(['media.fetch', 'media.put'])
+    expect(h.writes.at(-1)).toEqual({ state: 'done', language: 'pt', text: 'oi' })
+  })
+
+  test('not saved, with the media already taken from the bridge, ends as failed', async () => {
+    const h = harness({ answers: [UPLOAD], bridgeError: 'media_gone' })
+
+    h.deps.stored = () => Promise.resolve({ kind: 'not_saved' })
+    await workJob(h.deps, job())
+    expect(h.bridgeCalls).toEqual(['media.fetch'])
+    expect(h.writes.at(-1)).toEqual({ state: 'failed' })
+  })
+
+  test('not saved and no bridge ends the transcript as failed, with its reason, and nothing sent', async () => {
     const h = harness({ answers: [UPLOAD] })
     const logged: string[] = []
 
+    h.deps.bridge = () => null
     h.deps.stored = () => Promise.resolve({ kind: 'not_saved' })
     h.deps.log = (event) => logged.push(event)
     await workJob(h.deps, job())

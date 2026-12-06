@@ -7,6 +7,7 @@ import { addTranscriptionBotRoutes } from './bot-routes'
 import {
   bridgeMediaTypes,
   mediaOnOpen,
+  mediaSyncDue,
   resyncBridgeMedia,
   someonePays,
   syncBotMedia,
@@ -162,6 +163,41 @@ describe('which media the bridge may keep', () => {
       [true, undefined],
       [false, undefined],
       [true, 'bot_1'],
+    ])
+  })
+
+  test('the storage turned off with transcription off still sends the bridge an empty list', async () => {
+    let stores = true
+    let left = false
+    const marked: boolean[] = []
+    const deps = {
+      ...sync({ settings: { enabled: false } }),
+      storesMedia: () => stores,
+      storedLeft: () => Promise.resolve(left),
+      markStorage: (on: boolean) => {
+        marked.push(on)
+        left = on
+
+        return Promise.resolve()
+      },
+      unsynced: () => Promise.resolve(['bot_1']),
+      numbers: { get: () => Promise.resolve(number()) },
+      choice: choiceAt(2),
+      markSynced: () => Promise.resolve(),
+    }
+    const sent = bridge()
+    const tick = async () => {
+      if (await mediaSyncDue(deps)) await resyncBridgeMedia(deps, sent)
+    }
+
+    await tick()
+    stores = false
+    await tick()
+    await tick()
+    expect(marked).toEqual([true, false])
+    expect(sent.calls.map((call) => (call.params as { types: string[] }).types)).toEqual([
+      ['audio', 'video'],
+      [],
     ])
   })
 
