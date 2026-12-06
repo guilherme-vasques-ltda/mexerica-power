@@ -9,7 +9,11 @@ import type { CatalogCapabilities } from './contract'
 const calls: { name: string; args: unknown[] }[] = []
 let role: string | undefined = 'ADMINISTRATOR'
 
-const ids = { gmail: '64b5f1c2e4b0a1d2c3e4f5c1', drive: '64b5f1c2e4b0a1d2c3e4f5c2' }
+const ids = {
+  gmail: '64b5f1c2e4b0a1d2c3e4f5c1',
+  drive: '64b5f1c2e4b0a1d2c3e4f5c2',
+  notion: '64b5f1c2e4b0a1d2c3e4f5c4',
+}
 const team = {
   version: 1,
   connections: [
@@ -24,6 +28,22 @@ const team = {
       memberAllowList: ['u1'],
       listRevision: 4,
       authorizedBy: 'u9',
+      viewerIsOwner: true,
+      fromShare: true,
+    },
+    {
+      id: ids.notion,
+      toolkit: 'notion',
+      serviceName: 'Notion',
+      status: 'active',
+      displayName: 'Notion 1',
+      name: null,
+      number: 1,
+      memberAllowList: [],
+      listRevision: 1,
+      authorizedBy: 'u2',
+      viewerIsOwner: false,
+      fromShare: true,
     },
     {
       id: ids.drive,
@@ -253,4 +273,56 @@ test('a request whose name is taken cannot be approved until another name is cho
     'Docs team',
   ])
   await view.unmount()
+})
+
+const shares = { catalog: true, connections: true, teamConnections: true, shareRequests: true }
+const privateButtons = (view: Awaited<ReturnType<typeof render>>) =>
+  [...view.container.querySelectorAll('button')].filter(
+    (b) => b.textContent?.trim() === 'Make private',
+  ).length
+
+test('a server without ownership: "Make private" shows on every active row, as before', async () => {
+  const view = await render(shares)
+
+  assert.equal(privateButtons(view), 2)
+  await view.unmount()
+})
+
+test('a server with ownership: "Make private" shows only on what the reader shared', async () => {
+  const view = await render({ ...shares, teamOwnership: true })
+
+  assert.equal(privateButtons(view), 1)
+  const row = [...view.container.querySelectorAll('button')]
+    .find((b) => b.textContent?.trim() === 'Make private')
+    ?.closest('div')
+
+  assert.ok(row?.textContent?.includes('Gmail 1'))
+  await view.unmount()
+})
+
+test('Reconnect opens a new connection unless the server reconnects in place', async () => {
+  const before = await render({ catalog: true, connections: true, teamConnections: true })
+
+  await before.click('Reconnect')
+  assert.deepEqual(calls.find(({ name }) => name === 'start')?.args, [
+    'team',
+    'googledrive',
+    undefined,
+  ])
+  await before.unmount()
+
+  const after = await render({
+    catalog: true,
+    connections: true,
+    teamConnections: true,
+    teamReconnect: true,
+  })
+
+  await after.click('Reconnect')
+  assert.deepEqual(calls.find(({ name }) => name === 'start')?.args, [
+    'team',
+    'googledrive',
+    ids.drive,
+  ])
+  await after.unmount()
 })

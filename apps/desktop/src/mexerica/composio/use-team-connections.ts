@@ -65,7 +65,8 @@ export function useShareRequests(teamId: string, enabled: boolean) {
 export function useStartTeamConnection(teamId: string) {
   return useMutation(
     {
-      mutationFn: (toolkit: string) => api.atlasStartTeamConnection(teamId, toolkit),
+      mutationFn: ({ toolkit, reconnect }: { toolkit: string; reconnect?: string }) =>
+        api.atlasStartTeamConnection(teamId, toolkit, reconnect),
       onError: () => showConnectError('failed'),
     },
     queryClient,

@@ -24,6 +24,11 @@ data class CatalogCapabilities(
     val projectConnectors: Boolean = false,
     val personalKeys: Set<String> = emptySet(),
     val braveQuery: Boolean = false,
+    /** Team connections and share requests (MEP-96), and what a newer server adds to them; an older one announces none. */
+    val teamConnections: Boolean = false,
+    val shareRequests: Boolean = false,
+    val teamOwnership: Boolean = false,
+    val teamReconnect: Boolean = false,
 )
 
 data class CatalogService(val slug: String, val name: String, val authState: String)
@@ -116,6 +121,8 @@ object ChatConnectContract {
         val personalKeys = if (connections) listOf("posthog", "brave_search").filter { it in hosted }.toSet() else emptySet()
         val version = json["chatConnect"]?.numberValue
             ?.takeIf { connections && it > 0 && it == Math.floor(it) && it <= 9_007_199_254_740_991.0 }
+        fun one(key: String) = json[key]?.numberValue == 1.0
+        val team = connections && one("composioTeamConnections")
         return CatalogCapabilities(
             catalog = catalog,
             connections = connections,
@@ -123,6 +130,10 @@ object ChatConnectContract {
             projectConnectors = connections && json["composioProjectConnectors"]?.boolValue == true,
             personalKeys = personalKeys,
             braveQuery = "brave_search" in personalKeys && json["composioBraveQuery"]?.boolValue == true,
+            teamConnections = team,
+            shareRequests = team && one("composioShareRequests"),
+            teamOwnership = team && one("composioTeamOwnership"),
+            teamReconnect = team && one("composioTeamReconnect"),
         )
     }
 

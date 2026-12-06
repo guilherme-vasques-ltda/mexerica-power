@@ -3,8 +3,10 @@ import { test } from 'node:test'
 
 import { parseCatalogCapabilities } from './contract.ts'
 import {
+  canMakePrivate,
   parseShareRequests,
   parseTeamConnections,
+  reconnectTarget,
   teamConnectionError,
   teamScreens,
   teamUnavailable,
@@ -122,4 +124,89 @@ test('every documented refusal becomes a hand-written reason', () => {
   assert.equal(teamUnavailable(apiError('composio_team_connections_disabled')), true)
   assert.equal(teamUnavailable(apiError('route_not_found')), true)
   assert.equal(teamUnavailable(apiError('forbidden')), false)
+})
+
+const servers = {
+  old: current,
+  mep218: { ...current, composioTeamConnections: 1, composioShareRequests: 1 },
+  owned: {
+    ...current,
+    composioTeamConnections: 1,
+    composioShareRequests: 1,
+    composioTeamOwnership: 1,
+    composioTeamReconnect: 1,
+  },
+}
+
+test('ownership and reconnect in place are read only as announced, under team connections', () => {
+  for (const body of [
+    servers.old,
+    servers.mep218,
+    { ...current, composioTeamOwnership: 1, composioTeamReconnect: 1 },
+    { ...servers.mep218, composioTeamOwnership: 2, composioTeamReconnect: true },
+  ]) {
+    const caps = parseCatalogCapabilities(body)
+
+    assert.equal(caps.teamOwnership, undefined)
+    assert.equal(caps.teamReconnect, undefined)
+  }
+  const caps = parseCatalogCapabilities(servers.owned)
+
+  assert.equal(caps.teamOwnership, true)
+  assert.equal(caps.teamReconnect, true)
+})
+
+test('who shared it reads false when an older server sends nothing, or anything but true', () => {
+  const [plain, shared, odd] = parseTeamConnections({
+    version: 1,
+    connections: [
+      row,
+      { ...row, id: 'c2', viewerIsOwner: true, fromShare: true },
+      { ...row, id: 'c3', viewerIsOwner: 'yes', fromShare: 1 },
+    ],
+  })!
+
+  assert.deepEqual([plain?.viewerIsOwner, plain?.fromShare], [false, false])
+  assert.deepEqual([shared?.viewerIsOwner, shared?.fromShare], [true, true])
+  assert.deepEqual([odd?.viewerIsOwner, odd?.fromShare], [false, false])
+})
+
+test('"Make private" is for whoever shared it only on a server that announces ownership', () => {
+  const [plain, owned, sharedByOther, stopped] = parseTeamConnections({
+    version: 1,
+    connections: [
+      row,
+      { ...row, id: 'c2', viewerIsOwner: true, fromShare: true },
+      { ...row, id: 'c3', viewerIsOwner: false, fromShare: true },
+      {
+        ...row,
+        id: 'c4',
+        viewerIsOwner: true,
+        fromShare: true,
+        orphanedAt: '2026-12-01T00:00:00.000Z',
+      },
+    ],
+  })!
+  const old = parseCatalogCapabilities(servers.old)
+  const mep218 = parseCatalogCapabilities(servers.mep218)
+  const ownedCaps = parseCatalogCapabilities(servers.owned)
+
+  for (const connection of [plain!, owned!, sharedByOther!]) {
+    assert.equal(canMakePrivate(connection, old), false)
+    assert.equal(canMakePrivate(connection, mep218), true)
+  }
+  assert.equal(canMakePrivate(plain!, ownedCaps), false)
+  assert.equal(canMakePrivate(owned!, ownedCaps), true)
+  assert.equal(canMakePrivate(sharedByOther!, ownedCaps), false)
+  assert.equal(canMakePrivate(stopped!, ownedCaps), false)
+  assert.equal(canMakePrivate(stopped!, mep218), false)
+})
+
+test('Reconnect names the same connection only on a server that reconnects in place', () => {
+  const [connection] = parseTeamConnections({ version: 1, connections: [row] })!
+
+  assert.equal(reconnectTarget(connection!, parseCatalogCapabilities(servers.old)), undefined)
+  assert.equal(reconnectTarget(connection!, parseCatalogCapabilities(servers.mep218)), undefined)
+  assert.equal(reconnectTarget(connection!, parseCatalogCapabilities(servers.owned)), 'c1')
+  assert.equal(reconnectTarget(connection!, undefined), undefined)
 })

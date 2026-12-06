@@ -46,6 +46,11 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
   tests/MexericaCatalogTests.swift -o "$test_dir/mexerica-catalog-tests"
 "$test_dir/mexerica-catalog-tests"
 "$test_dir/mexerica-chat-connect-tests"
+# Team connections and requests to share, against servers with and without each announcement (MEP-96).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+  nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift nuphos-ios/Mexerica/MexericaTeam.swift \
+  tests/support/LinuxLocalized.swift tests/MexericaTeamTests.swift -o "$test_dir/mexerica-team-tests"
+"$test_dir/mexerica-team-tests"
 # Calls that carry a secret refuse redirects, against a local server (MEP-159).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift tests/MexericaNoRedirectTests.swift \
   -o "$test_dir/mexerica-no-redirect-tests"

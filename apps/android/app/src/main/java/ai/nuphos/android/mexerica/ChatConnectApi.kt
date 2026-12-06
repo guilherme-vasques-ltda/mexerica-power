@@ -40,8 +40,8 @@ class ChatConnectApi(
     }
 
     /** Starts a sign-in on the `start` route; the page it opens is checked before it leaves the app. */
-    suspend fun start(teamId: String, toolkit: String, reconnect: String? = null): Pair<String, String> {
-        val started = json("POST", "${teamPath(teamId)}/start", body = JsonValue.Obj(buildMap {
+    suspend fun start(teamId: String, toolkit: String, reconnect: String? = null, team: Boolean = false): Pair<String, String> {
+        val started = json("POST", "${teamPath(teamId)}${if (team) "/team" else ""}/start", body = JsonValue.Obj(buildMap {
             put("toolkit", JsonValue.Str(toolkit))
             if (reconnect != null) put("reconnect", JsonValue.Str(reconnect))
         }))
@@ -51,13 +51,14 @@ class ChatConnectApi(
         return state to url
     }
 
-    suspend fun complete(teamId: String, state: String, code: String, asNew: Boolean): CatalogConnection {
+    /** [team] completes a team connection (MEP-96) on its own route. */
+    suspend fun complete(teamId: String, state: String, code: String, asNew: Boolean, team: Boolean = false): CatalogConnection {
         val body = JsonValue.Obj(buildMap {
             put("state", JsonValue.Str(state))
             put("code", JsonValue.Str(code))
             if (asNew) put("asNew", JsonValue.Bool(true))
         })
-        return ChatConnectContract.parseConnection(json("POST", "${teamPath(teamId)}/complete", body = body))
+        return ChatConnectContract.parseConnection(json("POST", "${teamPath(teamId)}${if (team) "/team" else ""}/complete", body = body))
             ?: throw NuphosApi.Failure.InvalidResponse
     }
 
@@ -91,8 +92,9 @@ class ChatConnectApi(
         ))
     }
 
-    suspend fun names(toolkit: String): List<NamedConnection>? {
-        val path = namesPath(toolkit) ?: return null
+    /** [teamId] reads the team's space (MEP-96) instead of the member's own names. */
+    suspend fun names(toolkit: String, teamId: String? = null): List<NamedConnection>? {
+        val path = namesPath(toolkit, teamId) ?: return null
         return try {
             ChatConnectContract.parseNames(json("GET", path))
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
@@ -101,8 +103,8 @@ class ChatConnectApi(
     }
 
     /** An empty or null [name] gives the connection its automatic, numbered name back. */
-    suspend fun rename(toolkit: String, id: String, name: String?, revision: Long) {
-        val path = namesPath(toolkit) ?: return
+    suspend fun rename(toolkit: String, id: String, name: String?, revision: Long, teamId: String? = null) {
+        val path = namesPath(toolkit, teamId) ?: return
         json("PATCH", path, body = JsonValue.obj("id" to JsonValue.Str(id), "name" to (name?.takeIf { it.isNotEmpty() }?.let(JsonValue::Str) ?: JsonValue.Null),
             "revision" to JsonValue.Number(revision.toDouble())))
     }
@@ -148,8 +150,10 @@ class ChatConnectApi(
         json("GET", "agent/conversations", NuphosApi.conversationQuery(teamId, limit = 100, bots = true))
             ?.get("conversations")?.arrayValue.orEmpty().mapNotNull(ChatConnectContract::botRow)
 
-    private fun namesPath(toolkit: String): String? =
-        ChatConnectContract.nameService(toolkit).takeIf { NAME_SERVICE.matches(it) }?.let { "personal-credentials/connection-names/$it" }
+    private fun namesPath(toolkit: String, teamId: String? = null): String? =
+        ChatConnectContract.nameService(toolkit).takeIf { NAME_SERVICE.matches(it) }?.let {
+            if (teamId == null) "personal-credentials/connection-names/$it" else "teams/${segment(teamId)}/connection-names/$it"
+        }
 
     private fun segment(value: String): String {
         require(value.isNotEmpty() && '/' !in value)

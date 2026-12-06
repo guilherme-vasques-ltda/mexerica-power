@@ -384,6 +384,10 @@ Desktop:
 - apps/desktop/src/views/settings/McpServerCard.tsx
 - apps/desktop/src/views/settings/McpServersSection.tsx
 
+Additional inherited files modified to offer a live voice call from the Android conversation:
+
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ChatComposer.kt
+
 Additional inherited files modified to disable direct Google OAuth by default:
 
 - apps/backend/src/lib/personal-credentials/google.ts
@@ -1229,6 +1233,23 @@ reply carries as its emoji plus a part the apps draw (additions only):
 - apps/desktop/src/components/agent/panel/toUiMessages.ts
 - apps/ios/nuphos-ios/Views/Chat/ConversationView.swift
 - apps/ios/tests/run.sh
+
+Additional inherited files modified so a live voice call ends at once when the
+person withdraws AI sharing consent or asks to delete the account:
+
+- apps/backend/src/lib/identity/account-deletion.ts
+- apps/backend/src/lib/identity/account-readiness.test.ts
+- apps/backend/src/lib/identity/ai-consent.ts
+
+Additional inherited file modified so a live voice call can read the permission
+card it approves exactly as it was asked:
+
+- apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts
+
+Additional inherited file modified to record import cycles of the inherited
+turn runner that the voice relay now reaches; it cannot carry a notice:
+
+- scripts/import-cycles.baseline.json
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

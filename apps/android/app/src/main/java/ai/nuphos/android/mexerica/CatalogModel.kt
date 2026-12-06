@@ -83,8 +83,8 @@ internal class CatalogModel(private val api: ChatConnectApi, private val teamId:
     }
 
     /** Starts a sign-in; null when another change is running, so a second start never replaces the first one's state. */
-    suspend fun start(toolkit: String, reconnect: String? = null): Pair<String, String>? =
-        exclusive { api.start(teamId, toolkit, reconnect) }
+    suspend fun start(toolkit: String, reconnect: String? = null, team: Boolean = false): Pair<String, String>? =
+        exclusive { api.start(teamId, toolkit, reconnect, team) }
 
     /**
      * Renames and answers how it ended; a refusal is told by its code, never by the server's words. [onResult] hears
