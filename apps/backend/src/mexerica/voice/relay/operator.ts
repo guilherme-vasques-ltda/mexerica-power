@@ -1,9 +1,10 @@
 import { consumeAnnounced } from './approval-consume'
 import { cardSignature, sensitive, voiceMayAllow } from './approval-policy'
 import { saidYes } from './consent'
+import { afterGoodbye } from './ending'
 import { fixedText, forProvider } from './redact'
 import { TurnLedger, systemClock } from './turns'
-import { APP_ONLY_WHAT, SAID, UPDATE_PREFIX } from './words'
+import { APP_ONLY_WHAT, SAID, UPDATE_PREFIX, botStatus } from './words'
 
 import type { ChatBridge, Waiting } from './chat'
 import type { Redacted } from './redact'
@@ -39,7 +40,7 @@ export type OperatorOptions = {
   language: string
   /** Tells the app a card waits, by the id voice knows it by. */
   card: (message: { id: string; canAllowByVoice: boolean }) => void
-  end: (reason: 'protocol') => void
+  end: (reason: 'protocol' | 'goodbye') => void
   clock?: Clock
 }
 
@@ -59,6 +60,8 @@ export class LiveOperator {
   private last: Utterance | undefined
   private routed = 0
   private refusals = 0
+  /** Requests routed now, and turns of the Bot this call started that are not over. */
+  private working = 0
   private stop: (() => void) | undefined
   private done = false
 
@@ -151,12 +154,19 @@ export class LiveOperator {
     if (task || this.ledger.announcedCard()) await this.route(utterance, task ?? null)
   }
 
+  /** Whether a request of this call is open or the Bot works on one it sent: no silence then. */
+  busy() {
+    return this.waitingTask !== undefined || this.working > 0
+  }
+
   private async route(utterance: Utterance, task: string | null) {
     this.routed = utterance.revision
+    this.working++
     const said = await forProvider(utterance.text, 'request')
     const proposal = await this.options
       .router({ said: [said], card: this.ledger.announcedCard()?.cardId ?? null })
       .catch(() => null)
+      .finally(() => this.working--)
 
     if (this.done || utterance.revision !== this.ledger.revision || !proposal) return
     await this.act(proposal, utterance, task)
@@ -166,19 +176,20 @@ export class LiveOperator {
     const { chat } = this.options
 
     if (proposal.name === 'send_to_bot') {
+      if (!utterance.endProven || utterance.overlapped) {
+        this.say(SAID.unclear, 'commentary', task)
+
+        return
+      }
       const sent = await chat.send(proposal.text)
 
       this.say(sent ? (sent.done ? SAID.sent : SAID.queued) : SAID.notSent, 'commentary', task)
-      if (sent?.done) void sent.done.then(() => this.botAnswered(sent.id)).catch(() => undefined)
+      if (sent?.done) void this.botAnswered(sent.done).catch(() => undefined)
     } else if (proposal.name === 'bot_status') {
       const [working, waiting] = await Promise.all([chat.working(), chat.waiting()])
-      const card =
-        this.card && waiting.count === 1
-          ? `card ${this.card.id} waits`
-          : `${waiting.count} cards wait`
 
       this.sayData(
-        fixedText(`${UPDATE_PREFIX}The Bot is ${working ? 'working' : 'idle'}; ${card}.`),
+        botStatus(working, this.card && waiting.count === 1 ? this.card.id : waiting.count),
         task,
       )
     } else if (proposal.name === 'answer_approval') {
@@ -187,22 +198,24 @@ export class LiveOperator {
       if (result === 'allowed') this.say(SAID.allowed, 'commentary', task)
       else if (result === 'app_only') this.refuse(SAID.appOnly, task)
       else await this.watchCards(await chat.waiting(), true)
-    } else if (proposal.name !== 'end_call') this.refuse(undefined, task)
+    } else if (proposal.name === 'end_call') this.goodbye(utterance, task)
+    else this.refuse(undefined, task)
+  }
+
+  /** A goodbye counts only as the person's own words (rule 4.3); it ends once its sentence played. */
+  private goodbye(utterance: Utterance, task: string | null) {
+    if (!this.ledger.ownWords(utterance)) {
+      this.say(SAID.stays, 'thinking', task)
+
+      return
+    }
+    this.done = true
+    afterGoodbye(this.clock, this.ledger, () => this.options.end('goodbye'))
   }
 
   private refuse(text: Redacted | undefined, task: string | null) {
     if (text) this.say(text, 'commentary', task)
     if (++this.refusals >= MAX_REFUSALS) this.options.end('protocol')
-  }
-
-  /** The person's own finished words, after `after`, not over the operator, no data told since `after`. */
-  private firsthand(utterance: Utterance, after: number) {
-    return (
-      utterance.endProven &&
-      !utterance.overlapped &&
-      utterance.startedAt > after &&
-      this.ledger.dataAt < Math.min(after, utterance.startedAt)
-    )
   }
 
   /** Every rule of a voice approval, then the one wait announced, consumed by its id. */
@@ -211,7 +224,7 @@ export class LiveOperator {
     const card = this.card
 
     if (!announced || !card || announced.cardId !== card.id || cardId !== card.id) return 'app_only'
-    if (!this.firsthand(utterance, announced.at) || !card.voice) return 'app_only'
+    if (!this.ledger.firsthand(utterance, announced.at) || !card.voice) return 'app_only'
     if (!saidYes(utterance.text, this.options.language)) return 'app_only'
     const result = await consumeAnnounced(this.options.chat, card, this.options.owner)
 
@@ -262,9 +275,11 @@ export class LiveOperator {
     if (eventId) this.ledger.announce(id, eventId, [id, facts.toolName])
   }
 
-  /** The Bot's answer to the one message this call sent, once its turn is over. */
-  private async botAnswered(messageId: string) {
-    const answer = this.done ? null : await this.options.chat.reply(messageId)
+  /** The Bot's answer in the run this call's message started, once that run is over. */
+  private async botAnswered(done: Promise<string | null>) {
+    this.working++
+    const runId = await done.finally(() => this.working--)
+    const answer = this.done || !runId ? null : await this.options.chat.reply(runId)
 
     if (answer) this.sayData(await forProvider(`${UPDATE_PREFIX}${answer}`, 'update'), null)
   }

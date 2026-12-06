@@ -4,7 +4,12 @@ import { getConversationWithMessages } from '@/lib/agent/db'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
 import { requeuePendingAtHead } from '@/lib/agent/pending-queue'
-import { activeRunForSession, conversationTurnInFlight } from '@/lib/agent/run-admission'
+import {
+  activeRunForSession,
+  conversationTurnInFlight,
+  getLocalActiveAgentRun,
+} from '@/lib/agent/run-admission'
+import { turnRunner } from '@/lib/agent/turn-runner'
 import {
   findPreviewWaitByRef,
   listPendingPreviewWaits,
@@ -35,9 +40,10 @@ export type Waiting = { count: number; ids: string[]; card: CardFacts | null }
 
 /**
  * A message the chat took, by the id it was created with. `done` settles when the turn it started
- * is over; a message handed to a turn already running has none.
+ * is over, with the id the run that turn ran stores its reply under, or null when no run started;
+ * a message handed to a turn already running has none.
  */
-export type Sent = { id: string; done?: Promise<void> }
+export type Sent = { id: string; done?: Promise<string | null> }
 
 export type ChatBridge = {
   working: () => Promise<boolean>
@@ -51,10 +57,10 @@ export type ChatBridge = {
   /** Null when the chat did not take the message. */
   send: (text: string) => Promise<Sent | null>
   /**
-   * What the Bot answered to that one message: the Bot's text right after it and before anyone
-   * else's next message. Null when there is none; never another turn's answer.
+   * What the Bot answered in the run a send started, by the run's reply id. Null when there is
+   * none; never another run's answer.
    */
-  reply: (messageId: string) => Promise<string | null>
+  reply: (runId: string) => Promise<string | null>
 }
 
 /** The answer is looked for among this many latest messages. */
@@ -135,23 +141,20 @@ export function conversationBridge(call: {
     allowOnce: (waitId) =>
       resolvePreviewDecision({ userId, sessionId, waitId, payload: { decision: 'approved' } }),
     send: (text) => sendToBot(call, text, history),
-    reply: async (messageId) => replyTo(await history(REPLY_TAIL), messageId),
+    reply: async (runId) => runReply(await history(REPLY_TAIL), runId),
   }
 }
 
-/** The Bot's text that follows the message with this id, up to the next message of a person. */
-export function replyTo(
+/** The Bot's text the run stored under its reply id, whatever came before or after it. */
+export function runReply(
   messages: { messageId: string; role: string; parts: unknown[] }[],
-  messageId: string,
+  runId: string,
 ): string | null {
-  const at = messages.findIndex((message) => message.messageId === messageId)
-  const after = at < 0 ? [] : messages.slice(at + 1)
-  const next = after.findIndex((message) => message.role !== 'assistant')
-  const texts = (next < 0 ? after : after.slice(0, next))
-    .map((message) => partsToText(message.parts))
-    .filter(Boolean)
+  const reply = messages.find(
+    (message) => message.messageId === runId && message.role === 'assistant',
+  )
 
-  return texts.length ? texts.join('\n') : null
+  return (reply && partsToText(reply.parts)) || null
 }
 
 /**
@@ -165,7 +168,6 @@ async function sendToBot(
   history: () => Promise<{ messageId: string; role: string; parts: unknown[] }[]>,
 ): Promise<Sent | null> {
   const { userId, sessionId, teamId } = call
-  const { claimAgentRunOrEnqueue, runAgentForTrigger } = await import('@/routes/agent')
   const metadata = await createMessageMetadata(userId, 'nuphos')
   const pending = buildPendingUserMessage({
     renderedText: text,
@@ -173,18 +175,30 @@ async function sendToBot(
     actorUserId: userId,
     metadata,
   })
-  const claim = await claimAgentRunOrEnqueue({ userId, sessionId, message: pending })
+  const claim = await turnRunner.claimAgentRunOrEnqueue({ userId, sessionId, message: pending })
 
   if (claim.mode === 'dropped') return null
   if (claim.mode === 'queued') return { id: pending.id }
   const id = randomUUID()
+  const requeued = await requeuePendingAtHead(
+    userId,
+    sessionId,
+    claim.carried.filter((message) => message.id !== pending.id),
+  ).then(
+    () => true,
+    (error: unknown) => {
+      logError('mexerica.voice.relay.requeue_failed', error, { session_id: sessionId })
 
+      return false
+    },
+  )
+
+  if (!requeued) {
+    claim.release()
+
+    return null
+  }
   try {
-    await requeuePendingAtHead(
-      userId,
-      sessionId,
-      claim.carried.filter((message) => message.id !== pending.id),
-    )
     const prior = (await history())
       .map(persistedMessageToUiMessage)
       .filter((message): message is UIMessage => message !== null)
@@ -192,20 +206,30 @@ async function sendToBot(
       ...prior,
       { id, role: 'user', metadata, parts: [{ type: 'text', text }] },
     ]
-    const done = runAgentForTrigger({
-      userId,
-      conversationOwnerUserId: userId,
-      nuphosToken: signNuphosToken(userId, TOKEN_SECONDS),
-      teamId,
-      sessionId,
-      messages,
-      firstMessage: text,
-      source: VOICE_SOURCE,
-    })
+    let runId: string | null = null
+    const done = turnRunner
+      .runAgentForTrigger({
+        userId,
+        conversationOwnerUserId: userId,
+        nuphosToken: signNuphosToken(userId, TOKEN_SECONDS),
+        teamId,
+        sessionId,
+        messages,
+        firstMessage: text,
+        source: VOICE_SOURCE,
+        frameSink: {
+          frame: () => {
+            runId ??= getLocalActiveAgentRun(userId, sessionId)?.streamId ?? null
+          },
+          done: () => undefined,
+        },
+      })
       .then(
-        () => undefined,
+        () => runId,
         (error: unknown) => {
           logError('mexerica.voice.relay.send_failed', error, { session_id: sessionId })
+
+          return runId
         },
       )
       .finally(claim.release)

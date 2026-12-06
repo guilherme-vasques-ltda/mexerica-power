@@ -2,7 +2,7 @@ import type { Redacted } from '../redact'
 import type { AppError } from '@/lib/errors'
 
 /** Why a provider session ended, as the relay reports it; never the provider's own text. */
-export type UpstreamCloseReason = 'client' | 'provider' | 'dropped'
+export type UpstreamCloseReason = 'client' | 'provider' | 'dropped' | 'expired'
 
 /** What a provider's live session tells the relay, the same for every provider. */
 export type UpstreamEvent =
@@ -24,6 +24,8 @@ export type UpstreamEvent =
   /** Gemini counts tokens; GPT-Live counts the session's billed seconds, already summed. */
   | { type: 'usage'; totalTokens?: number; seconds?: number }
   | { type: 'error'; error: AppError }
+  /** The provider will end its connection soon (Gemini's `goAway`); nothing reconnects. */
+  | { type: 'going'; inSeconds: number }
   | { type: 'closed'; reason: UpstreamCloseReason }
 
 /** One live voice session with a provider, opened and configured once by the server. */
@@ -43,6 +45,8 @@ export type Upstream = {
     how: 'commentary' | 'thinking',
     delegationId: string | null,
   ) => string | undefined
+  /** Asks the voice model to say a fixed server sentence; never anyone's words. */
+  instruct?: (text: Redacted) => void
   /** When the provider itself ends the session (GPT-Live says so); the call ends before it. */
   readonly expiresAt?: Date
 }
@@ -57,5 +61,7 @@ export type CallWatch = {
   upstream: (event: UpstreamEvent, seq: number) => void
   played: (seq: number) => void
   /** Bytes of microphone audio that reached the provider, in order. */
-  sent: (bytes: number) => void
+  sent: (bytes: number, pcm?: Uint8Array) => void
+  /** Every second of a live call, from the server's clock. */
+  tick?: () => void
 }

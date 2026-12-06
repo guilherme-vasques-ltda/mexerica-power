@@ -10,7 +10,10 @@ export type MexericaVoiceSettings = {
   tts: boolean
   stt: boolean
   maxCallSeconds: number
+  /** Silence before a call ends when the person picked nothing. */
   silenceSeconds: number
+  /** The longest silence a person may pick. */
+  silenceMaxSeconds: number
   /** Live calls this process carries at once; 0 turns the relay off. */
   maxCalls: number
   /** Live calls one person may have open at once. */
@@ -29,6 +32,10 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
       Math.floor(boundedInt('MEXERICA_VOICE_MAX_CALL_SECONDS', 1800, { min: 60, max: 7200 }) / 60) *
       60,
     silenceSeconds: boundedInt('MEXERICA_VOICE_SILENCE_SECONDS', 60, { min: 10, max: 900 }),
+    silenceMaxSeconds: boundedInt('MEXERICA_VOICE_SILENCE_MAX_SECONDS', 300, {
+      min: 30,
+      max: 900,
+    }),
     maxCalls: boundedInt('MEXERICA_VOICE_MAX_CALLS', 20, { min: 0, max: 1000 }),
     maxCallsPerPerson: boundedInt('MEXERICA_VOICE_MAX_CALLS_PER_PERSON', 1, { min: 1, max: 10 }),
   }

@@ -71,7 +71,7 @@ function harness(
   const allowed: string[] = []
   const sent: string[] = []
   const replyReads: string[] = []
-  const turns: (() => void)[] = []
+  const turns: ((runId: string | null) => void)[] = []
   const asks: RouterAsk[] = []
   const told: { text: string; how: string; delegation: string | null; id: string }[] = []
   const appCards: { id: string; canAllowByVoice: boolean }[] = []
@@ -103,13 +103,15 @@ function harness(
       const id = `msg-${sent.length}`
 
       return Promise.resolve(
-        state.busy ? { id } : { id, done: new Promise<void>((resolve) => turns.push(resolve)) },
+        state.busy
+          ? { id }
+          : { id, done: new Promise<string | null>((resolve) => turns.push(resolve)) },
       )
     },
-    reply: (messageId) => {
-      replyReads.push(messageId)
+    reply: (runId) => {
+      replyReads.push(runId)
 
-      return Promise.resolve(state.replies[messageId] ?? null)
+      return Promise.resolve(state.replies[runId] ?? null)
     },
   }
   const chat = guarded(
@@ -173,9 +175,9 @@ function harness(
     allowed,
     sent,
     replyReads,
-    /** The turn the last message started is over. */
-    turnOver: async () => {
-      turns.shift()?.()
+    /** The turn the last message started is over, after the run with this reply id, or none. */
+    turnOver: async (runId: string | null = 'run-1') => {
+      turns.shift()?.(runId)
       await advance(0)
     },
     asks,
@@ -512,6 +514,25 @@ describe('the operator and the Bot', () => {
     expect(h.sent).toEqual(['run the tests'])
   })
 
+  test('a request whose end the server cannot place never goes to the Bot', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot', text: 'run the tests' } })
+
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('roda os testes', false)
+    expect(h.sent).toEqual([])
+    expect(h.told.at(-1)?.text).toContain('did not go to the Bot')
+  })
+
+  test('a request said over the operator, maybe its echo, never goes to the Bot', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot', text: 'run the tests' } })
+
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, h.seq() + 1)
+    await h.say('roda os testes')
+    expect(h.sent).toEqual([])
+    expect(h.told.at(-1)?.text).toContain('did not go to the Bot')
+  })
+
   test('without access, nothing goes to the Bot and the call ends', async () => {
     const h = await proposed('run the tests', false)
 
@@ -520,16 +541,20 @@ describe('the operator and the Bot', () => {
     expect(JSON.stringify(h.told)).not.toContain('now with the Bot')
   })
 
-  test('the voice model gets only the answer to the message this call sent, by its id, as data', async () => {
+  test('the voice model gets only the answer of the run this call started, by its run id, as data', async () => {
     const h = await proposed()
 
-    h.state.replies = { 'msg-1': 'All 12 tests pass. Key [redacted]', 'msg-0': 'ANOTHER TURN' }
+    h.state.replies = {
+      'run-1': 'All 12 tests pass. Key [redacted]',
+      'msg-1': 'ANOTHER TURN BY POSITION',
+      'run-0': 'ANOTHER TURN',
+    }
     const before = h.told.length
 
     await h.advance(4_000)
     expect(h.told).toHaveLength(before)
     await h.turnOver()
-    expect(h.replyReads).toEqual(['msg-1'])
+    expect(h.replyReads).toEqual(['run-1'])
     const update = h.told.at(-1)?.text ?? ''
 
     expect(update.startsWith(UPDATE_PREFIX)).toBe(true)
@@ -548,7 +573,7 @@ describe('the operator and the Bot', () => {
     expect(h.told.at(-1)?.text).toContain('will be in the app')
     const before = h.told.length
 
-    h.state.replies = { 'msg-1': 'ANSWER OF THE RUNNING TURN' }
+    h.state.replies = { 'run-1': 'ANSWER OF THE RUNNING TURN' }
     await h.advance(2_000)
     h.state.working = false
     await h.advance(4_000)
@@ -556,10 +581,21 @@ describe('the operator and the Bot', () => {
     expect(h.told).toHaveLength(before)
   })
 
+  test('a send whose turn started no run reads no answer at all', async () => {
+    const h = await proposed()
+
+    h.state.replies = { 'msg-1': 'AN ANSWER FOUND BY POSITION' }
+    const before = h.told.length
+
+    await h.turnOver(null)
+    expect(h.replyReads).toEqual([])
+    expect(h.told).toHaveLength(before)
+  })
+
   test('access lost before the Bot answered: the answer never reaches the voice model and the call ends', async () => {
     const h = await proposed()
 
-    h.state.replies = { 'msg-1': 'MESSAGE AFTER LEAVING THE TEAM' }
+    h.state.replies = { 'run-1': 'MESSAGE AFTER LEAVING THE TEAM' }
     h.state.access = false
     await h.turnOver()
     expect(h.replyReads).toEqual([])
@@ -600,15 +636,41 @@ describe('the operator and the Bot', () => {
     expect(h.sent).toEqual([])
   })
 
-  test('end_call is not acted on before slice 3, and is not counted as a refusal', async () => {
+  test("the person's own goodbye ends the call once its sentence played, and sends nothing", async () => {
     const h = harness({ cards: [], proposal: { name: 'end_call' } })
 
-    for (const id of ['del-1', 'del-2', 'del-3', 'del-4']) {
-      h.operator.upstream({ type: 'delegation', id, client: true }, h.seq())
-      await h.say('tchau')
-    }
-    expect(h.ended).toEqual([])
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('tchau, pode desligar')
+    await h.advance(5_000)
+    expect(h.ended).toEqual(['goodbye'])
     expect(h.sent).toEqual([])
+  })
+
+  test('a goodbye whose end the server cannot place keeps the call going', async () => {
+    const h = harness({ cards: [], proposal: { name: 'end_call' } })
+
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('tchau', false)
+    await h.advance(6_000)
+    expect(h.ended).toEqual([])
+    expect(h.told.at(-1)?.text).toContain('The call goes on')
+  })
+
+  test('news from the Bot while the person spoke: that goodbye never ends the call', async () => {
+    const h = await proposed()
+
+    h.state.proposal = { name: 'end_call' }
+    h.state.replies = { 'run-1': 'All 12 tests pass.' }
+    h.operator.upstream({ type: 'delegation', id: 'del-2', client: true }, h.seq())
+    await h.advance(200)
+    const at = h.speak(600)
+
+    await h.advance(100)
+    await h.turnOver()
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'obrigado', ...at }, h.seq())
+    await h.advance(8_000)
+    expect(h.ended).toEqual([])
+    expect(h.told.at(-1)?.text).toContain('The call goes on')
   })
 
   test('the card signature covers the call, the approval, the tool and the input, keys sorted', () => {

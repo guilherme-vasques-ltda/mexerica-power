@@ -150,6 +150,8 @@ export type SpeechChoiceStore = {
 type PreferenceDoc = {
   _id: string
   speech?: Partial<Record<VoiceProvider, SpeechChoice>>
+  /** Google's terms for Gemini calls, accepted by the person (relay/gemini-terms.ts). */
+  geminiTerms?: { version: number; acceptedAt: Date }
   updatedAt: Date
 }
 

@@ -2,36 +2,33 @@ import { bodyLimit } from 'hono/body-limit'
 import { upgradeWebSocket } from 'hono/bun'
 import { createMiddleware } from 'hono/factory'
 
-import { getReadableConversation } from '@/lib/agent/db'
-import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
-import { isShuttingDown } from '@/lib/lifecycle'
-import { logEvent } from '@/lib/observability'
-import { sessionIsLive } from '@/mexerica/session-tunnels'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { voiceCapabilities } from '../capabilities'
+import { holdLiveCall } from '../live-calls'
 import { listRealtimeModels } from '../realtime'
 
 import { RelayCall } from './call'
+import { mountGeminiTerms, requireGeminiTerms } from './gemini-terms'
+import { silenceFor, watchAll } from './ending'
 import { RelaySlots } from './limits'
 import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE } from './protocol'
-import { conversationBridge, guarded } from './chat'
+import { guarded } from './chat'
 import { LiveOperator } from './operator'
-import { callRequest, endReasonOf, instructions, operatorInstructions, sameTeam } from './requests'
+import { defaultRelayDeps, watchSignIn } from './relay-deps'
+import { callRequest, endReasonOf, instructions, operatorInstructions } from './requests'
 import { openAIRouter } from './router'
 import { startGeminiLive } from './upstream/gemini-live'
 import { startOpenAILive } from './upstream/openai-live'
 
 import type { VoiceProvider } from '../capabilities'
 import type { VoiceRouteDeps } from '../routes'
-import type { CallSummary } from './call'
-import type { ChatBridge } from './chat'
 import type { CallTicket } from './limits'
+import type { RelayDeps } from './relay-deps'
 import type { UpstreamListener } from './upstream/types'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
-import type { Context, Hono } from 'hono'
+import type { Hono } from 'hono'
 import type { WSContext } from 'hono/ws'
 
 /** Live calls one person may open per hour, each billed to their own key. */
@@ -39,50 +36,7 @@ export const VOICE_RELAY_CALLS_PER_HOUR = 60
 const HOUR_MS = 60 * 60 * 1000
 const CALL_REQUEST_MAX_BYTES = 4 * 1024
 
-type AuthContext = Context<{ Variables: AuthVariables }>
-
-export type RelayDeps = {
-  /**
-   * Refuses unless the person owns the conversation and may write in it; answers the team it was
-   * checked in. The socket checks again with the team the call was opened in, and so does every
-   * read and write of the conversation during the call.
-   */
-  conversation: (
-    c: AuthContext,
-    sessionId: string,
-    opened?: { teamId?: string },
-  ) => Promise<string | undefined>
-  shuttingDown: () => boolean
-  /** One line per call: ids, counts, durations and codes, never words, audio or a key. */
-  log: (entry: CallSummary & { callId: string; provider: VoiceProvider; model: string }) => void
-  /** The places for calls; a test passes its own to watch them. */
-  slots?: RelaySlots
-  /** How a GPT-Live call reaches the conversation; a test passes a double. */
-  chat: (call: { userId: string; sessionId: string; teamId?: string }) => ChatBridge
-  /** Whether the sign-in the call was opened with is still live: not revoked, not expired. */
-  signedIn: (userId: string, signInId: string) => Promise<boolean>
-}
-
-const defaultRelayDeps: RelayDeps = {
-  conversation: async (c, sessionId, opened) => {
-    const userId = c.get('userId')
-    const teamId = await resolveVerifiedTeamId(c, opened ? opened.teamId : readTeamIdCandidate(c))
-    const conversation = await getReadableConversation(sessionId, userId, teamId)
-
-    if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
-    sameTeam(conversation.teamId ?? undefined, teamId, opened)
-    if (conversation.userId !== userId || !(await canReplyIn(conversation, userId)))
-      throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
-
-    return teamId
-  },
-  shuttingDown: isShuttingDown,
-  chat: conversationBridge,
-  signedIn: sessionIsLive,
-  log: (entry) => {
-    logEvent('info', 'mexerica.voice.relay.call_ended', entry)
-  },
-}
+export type { RelayDeps } from './relay-deps'
 
 const callBodyLimit = bodyLimit({
   maxSize: CALL_REQUEST_MAX_BYTES,
@@ -128,13 +82,18 @@ export function mountRelayRoutes(
     return stored
   }
 
+  mountGeminiTerms(app, relayOn, relay.terms)
   app.post('/relay/calls', relayOn, callBodyLimit, async (c) => {
     if (relay.shuttingDown())
       throw new AppError(503, 'voice_relay_busy', 'The server has no room for another call')
     const userId = c.get('userId')
     const offered = voiceCapabilities(settings, deps.implemented, deps.now())?.relay?.providers
-    const choice = callRequest(await c.req.json().catch(() => null), offered ?? [])
+    const choice = callRequest(await c.req.json().catch(() => null), offered ?? [], {
+      seconds: settings.silenceSeconds,
+      maxSeconds: settings.silenceMaxSeconds,
+    })
 
+    if (choice.provider === 'google') await requireGeminiTerms(relay.terms, userId)
     const teamId = await relay.conversation(c, choice.sessionId)
 
     await savedKey(userId, choice.provider)
@@ -150,7 +109,7 @@ export function mountRelayRoutes(
         id: ticket.id,
         protocol: RELAY_PROTOCOL,
         audio: RELAY_AUDIO,
-        limits: { maxCallSeconds: settings.maxCallSeconds },
+        limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: ticket.silenceSeconds },
       },
     })
   })
@@ -182,12 +141,15 @@ export function mountRelayRoutes(
         !(await deps.deletionPending(userId)) &&
         (await signedIn())
       const mayUse = async () =>
-        (await signedIn()) &&
+        (await allowed()) &&
         relay.conversation(c, ticket.sessionId, ticket).then(
           () => true,
           () => false,
         )
-      const response = await upgradeWebSocket(c, callEvents(ticket, key, check, allowed, mayUse))
+      const response = await upgradeWebSocket(
+        c,
+        callEvents(ticket, key, check, allowed, mayUse, signInId),
+      )
 
       if (!response) slots.release(ticket.id)
 
@@ -204,8 +166,12 @@ export function mountRelayRoutes(
     check: () => Promise<unknown>,
     allowed: () => Promise<boolean>,
     mayUse: () => Promise<boolean>,
+    signInId: string | undefined,
   ) {
     let call: RelayCall | undefined
+    let releaseSignIn = () => {}
+    let releaseLive = () => {}
+    let over = false
     const operator =
       ticket.provider === 'openai'
         ? new LiveOperator({
@@ -217,6 +183,11 @@ export function mountRelayRoutes(
             end: (reason) => call?.end(reason),
           })
         : undefined
+    const silence = silenceFor(
+      ticket.silenceSeconds,
+      () => call,
+      () => operator?.busy() ?? false,
+    )
     const connect = (onEvent: UpstreamListener, signal: AbortSignal) =>
       ticket.provider === 'google'
         ? startGeminiLive({
@@ -262,6 +233,9 @@ export function mountRelayRoutes(
           connect,
           failed: (error) => endReasonOf(error, check),
           onEnd: (summary) => {
+            over = true
+            releaseSignIn()
+            releaseLive()
             operator?.close()
             slots.release(ticket.id)
             relay.log({
@@ -273,14 +247,25 @@ export function mountRelayRoutes(
           },
           shuttingDown: relay.shuttingDown,
           allowed,
-          ...(operator ? { watch: operator } : {}),
+          silenceSeconds: ticket.silenceSeconds,
+          watch: operator ? watchAll(operator, silence) : silence,
         })
-        void call.open()
+        releaseLive = holdLiveCall(ticket.userId, () => call?.end('consent'))
+        releaseSignIn = watchSignIn(relay, ticket.userId, signInId, (reason) => call?.end(reason))
+        void allowed().then(
+          (ok) => {
+            if (!ok) call?.end('consent')
+            else if (!over) void call?.open()
+          },
+          () => call?.end('consent'),
+        )
       },
       onMessage: (event: MessageEvent) => {
         call?.receive(event.data)
       },
       onClose: () => {
+        releaseSignIn()
+        releaseLive()
         if (call) call.appGone()
         else slots.release(ticket.id)
       },

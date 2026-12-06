@@ -148,7 +148,9 @@ export function fakeLiveSocket(
         const sent = JSON.parse(data) as SentEvent
 
         opened.sent.push(sent)
-        for (const answer of answers(sent)) emit('message', frame(answer))
+        queueMicrotask(() => {
+          for (const answer of answers(sent)) emit('message', frame(answer))
+        })
       },
       close: () => emit('close'),
     }

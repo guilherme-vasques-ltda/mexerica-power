@@ -19,6 +19,9 @@ export const SKIPPED = new Set([
 
 export type LiveEvent = Record<string, unknown>
 
+/** A note to the voice model: said, kept in mind, or a fixed server instruction. */
+export type Note = 'commentary' | 'thinking' | 'instructions'
+
 export const objectOf = (value: unknown): LiveEvent | undefined =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as LiveEvent)

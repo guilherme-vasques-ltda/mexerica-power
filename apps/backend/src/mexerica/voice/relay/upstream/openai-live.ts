@@ -19,7 +19,7 @@ import {
   SKIPPED,
 } from './openai-live-messages'
 
-import type { LiveEvent as Event } from './openai-live-messages'
+import type { LiveEvent as Event, Note } from './openai-live-messages'
 import type { Redacted } from '../redact'
 import type { Upstream, UpstreamCloseReason, UpstreamEvent, UpstreamListener } from './types'
 import type { OpenProviderSocket, ProviderSocket } from '../../provider-socket'
@@ -95,7 +95,9 @@ class OpenAILiveSession implements Upstream {
     this.send({ type: 'session.input_audio.mute' })
   }
 
-  tell(text: Redacted, how: 'commentary' | 'thinking', delegationId: string | null) {
+  readonly instruct = (text: Redacted) => this.tell(text, 'instructions', null)
+
+  tell(text: Redacted, how: Note, delegationId: string | null) {
     if (this.done || this.closing) return undefined
     const id = `evt_${randomUUID()}`
 
@@ -266,11 +268,10 @@ function started(
 }
 
 /**
- * Opens a GPT-Live session for one call: the key only in the `Authorization` header of the
- * socket to `/v1/live/sessions`, one fixed `session.start` with `store: false`, and nothing
- * that changes instructions or tools afterwards. Resolves once the provider confirmed the start.
- * Audio only: delegation is the client's and nothing is delegated yet. The provider's text is
- * never read; its errors become our codes. A failure while it opens may leave the key in doubt.
+ * Opens a GPT-Live session for one call: the key only in the `Authorization` header of the socket
+ * to `/v1/live/sessions`, one fixed `session.start` with `store: false`, then only fixed notes.
+ * Resolves once the provider confirmed the start. Its errors become our codes, never its text;
+ * a failure while it opens may leave the key in doubt.
  */
 export async function startOpenAILive(options: OpenAILiveOptions): Promise<Upstream> {
   const timeoutMs = options.timeoutMs ?? START_TIMEOUT_MS

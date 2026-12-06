@@ -10,7 +10,7 @@ import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { accountDeletionRequested, deleteAllVoiceKeys } from '@/mexerica/voice/key-store'
 import { canSeal, voiceKeyView } from '@/mexerica/voice/keys'
-import { requireKeyOwner } from '@/mexerica/voice/routes'
+import { requireKeyOwner } from '@/mexerica/voice/key-owner'
 
 import { unconfirmOwnerBots } from './bot-settings'
 import { mongoTranscriptionKeyStore, startCandidateSweep } from './key-store'
