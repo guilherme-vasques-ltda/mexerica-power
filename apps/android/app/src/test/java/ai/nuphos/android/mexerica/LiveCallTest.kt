@@ -25,6 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 class LiveCallTest {
     private class FakeSound(val opens: Boolean = true) : LiveCallSound {
@@ -202,15 +203,16 @@ class LiveCallTest {
 
     @Test fun aGeminiCallWithoutTheTermsAsksForThemAndTheAcceptanceSendsTheVersionRead() {
         val puts = CopyOnWriteArrayList<String>()
+        val current = AtomicInteger(1)
         FakeRelayServer({ method, path, body ->
             when {
                 path.endsWith("/relay/calls") -> 409 to """{"error":{"code":"voice_gemini_terms_required"}}"""
                 method == "PUT" -> {
                     puts += body
-                    if (body == """{"version":1}""") 409 to """{"error":{"code":"voice_gemini_terms_changed"}}"""
-                    else 200 to """{"version":2,"accepted":true}"""
+                    if (body != """{"version":${current.get()}}""") 409 to """{"error":{"code":"voice_gemini_terms_changed"}}"""
+                    else 200 to """{"version":${current.get()},"accepted":true}"""
                 }
-                else -> 200 to """{"version":2,"accepted":false}"""
+                else -> 200 to """{"version":${current.get()},"accepted":false}"""
             }
         }).use { server ->
             val call = call(server, FakeSound())
@@ -220,13 +222,53 @@ class LiveCallTest {
             assertEquals(LiveCallProblem.GeminiTerms, LiveCallProblem.of("voice_gemini_terms_changed"))
 
             val api = VoiceApi("token", OkHttpClient(), server.origin)
+            assertTrue(runBlocking { GeminiTerms.accept(api, 1) }.accepted)
             // A version that changed meanwhile is never taken as accepted: the newer one is read again.
+            current.set(2)
             val changed = runBlocking { GeminiTerms.accept(api, 1) }
             assertEquals(2, changed.version)
             assertFalse(changed.accepted)
-            assertTrue(runBlocking { GeminiTerms.accept(api, changed.version) }.accepted)
-            assertEquals(listOf("""{"version":1}""", """{"version":2}"""), puts.toList())
+            // A version whose text this app does not show is never accepted from here.
+            assertFalse(runBlocking { GeminiTerms.accept(api, changed.version) }.accepted)
+            assertEquals(listOf("""{"version":1}""", """{"version":1}"""), puts.toList())
             assertTrue(server.requests.any { it.startsWith("GET /mexerica-voice/relay/gemini-terms") })
+        }
+    }
+
+    @Test fun geminiIsOfferedOnlyWhereTheServerAsksForItsTermsInAKnownVersion() {
+        val keys = listOf(VoiceKey("openai", "abcd", true), VoiceKey("google", "abcd", true))
+        val relay = VoiceCapabilities.Relay(listOf("google", "openai"), 900, listOf(60), null)
+        val offer = VoiceCapabilities(emptyList(), listOf("openai", "google"), emptyList(), emptyList(), emptyList(), 1800, 60, relay = relay)
+        // An older server that does not ask for the terms never gets the voice, even with Gemini saved.
+        assertEquals(listOf("openai"), LiveCallChoice.usable(offer, keys))
+        assertEquals("openai", LiveCallChoice.provider("google", LiveCallChoice.usable(offer, keys)))
+        assertEquals(emptyList<String>(), LiveCallChoice.usable(offer, keys.drop(1)))
+        val asks = offer.copy(relay = relay.copy(geminiTerms = 1))
+        assertEquals(listOf("google", "openai"), LiveCallChoice.usable(asks, keys))
+        assertEquals("google", LiveCallChoice.provider("google", LiveCallChoice.usable(asks, keys)))
+        assertNull(LiveCallChoice.refusal("google", asks.relay!!))
+        // Terms in a version this app cannot show ask for an update instead of a call.
+        assertEquals(LiveCallProblem.UpdateApp, LiveCallChoice.refusal("google", relay.copy(geminiTerms = 2)))
+        assertNull(LiveCallChoice.refusal("openai", relay.copy(geminiTerms = 2)))
+    }
+
+    @Test fun playedIsNeverSentMoreThanTenTimesASecond() {
+        val sound = FakeSound()
+        FakeRelayServer({ _, _, _ -> 200 to ticket }) { sendText(ready) }.use { server ->
+            val call = call(server, sound)
+            call.start(request)
+            waitFor("live") { call.phase == LiveCall.Phase.Live }
+            val started = System.nanoTime()
+            for (seq in 1..40) server.sendText("""{"type":"flush","seq":$seq}""")
+            sound.heard = 60
+            waitFor("last played") { """{"type":"played","seq":60,"ms":0}""" in server.texts }
+            val elapsedMs = (System.nanoTime() - started) / 1_000_000
+            val seqs = server.texts.filter { it.contains("\"played\"") }
+                .map { Json.parseToJsonElement(it).jsonObject["seq"]!!.jsonPrimitive.content.toInt() }
+            assertEquals(seqs.sorted().distinct(), seqs)
+            assertTrue("$seqs in $elapsedMs ms", seqs.size <= elapsedMs / LiveCall.PLAYED_GAP_MS + 1)
+            assertTrue("$seqs", seqs.size < 40)
+            call.hangUp()
         }
     }
 

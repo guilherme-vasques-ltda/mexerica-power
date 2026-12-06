@@ -27,12 +27,23 @@ import kotlinx.coroutines.launch
  * carries a Gemini call. Accepting sends only the version read here; a newer one is read again.
  */
 object GeminiTerms {
-    /** Accepts [version]; when the server has a newer one, answers it so the person reads again. */
-    suspend fun accept(api: VoiceApi, version: Int): GeminiTermsState = try {
-        api.acceptGeminiTerms(version)
-    } catch (refused: VoiceApi.Refused) {
-        if (refused.code != "voice_gemini_terms_changed") throw refused
-        api.geminiTerms()
+    /** The version whose text this app shows; another one asks for an app update. */
+    const val VERSION = 1
+
+    fun known(version: Int?) = version == VERSION
+
+    /**
+     * Accepts [version] when it is the one this app shows; another is never sent. When the server
+     * has a newer one, answers it so the person reads again.
+     */
+    suspend fun accept(api: VoiceApi, version: Int): GeminiTermsState {
+        if (!known(version)) return GeminiTermsState(version, false)
+        return try {
+            api.acceptGeminiTerms(version)
+        } catch (refused: VoiceApi.Refused) {
+            if (refused.code != "voice_gemini_terms_changed") throw refused
+            api.geminiTerms()
+        }
     }
 }
 
@@ -54,14 +65,15 @@ fun GeminiTermsDialog(api: VoiceApi, onAccepted: () -> Unit, onDismiss: () -> Un
         title = { Text(stringResource(R.string.mexerica_live_gemini_title)) },
         text = {
             Column {
-                Text(stringResource(R.string.mexerica_live_gemini_terms))
+                val unknown = terms?.let { !GeminiTerms.known(it.version) } == true
+                Text(stringResource(if (unknown) R.string.mexerica_live_error_update else R.string.mexerica_live_gemini_terms))
                 if (changed) { Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.mexerica_live_gemini_changed), style = MaterialTheme.typography.bodySmall) }
                 problem?.let { Spacer(Modifier.height(8.dp)); Text(stringResource(problemText(it)), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
         confirmButton = {
             val shown = terms
-            TextButton(enabled = shown != null && !busy, modifier = Modifier.testTag("mexerica-gemini-accept"), onClick = {
+            TextButton(enabled = shown != null && GeminiTerms.known(shown.version) && !busy, modifier = Modifier.testTag("mexerica-gemini-accept"), onClick = {
                 shown ?: return@TextButton
                 busy = true
                 problem = null

@@ -113,6 +113,7 @@ fun LiveCallHost(session: ChatSession) {
         val call = remember { LiveCall(api, { frame -> LiveCallAudio(context, frame) }) }
         LaunchedEffect(call) {
             ReadAloud.stop()
+            LiveCallChoice.refusal(provider, offer)?.let { call.refuse(it); return@LaunchedEffect }
             call.start(RelayCallRequest(
                 sessionId = session.sessionId, provider = provider, language = language,
                 model = LiveCallChoice.saved(context, userId, LiveCallChoice.modelKey(provider)),

@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -70,6 +71,8 @@ class LiveCall(
     private var audio: LiveCallSound? = null
     private var pendingSeq: Int? = null
     private var reportedSeq = 0
+    private var lastPlayedAt: Long? = null
+    private var heldPlayed: Job? = null
 
     fun start(request: RelayCallRequest) {
         scope.launch {
@@ -145,7 +148,7 @@ class LiveCall(
                 pendingSeq = null
                 audio?.flush()
                 // Nothing of it will be heard now: the server stops waiting for it.
-                if (message.seq > reportedSeq) { reportedSeq = message.seq; socket?.send(RelayControl.played(message.seq, 0)) }
+                reportPlayed(message.seq)
             }
             is RelayMessage.Ping -> socket?.send(RelayControl.pong(message.n))
             is RelayMessage.Ending -> warning = Warning(message.reason, message.inSeconds)
@@ -163,13 +166,28 @@ class LiveCall(
             delay(PLAYED_EVERY_MS)
             val sound = audio ?: continue
             speaking = sound.playing()
-            val seq = sound.playedSeq()
-            if (seq > reportedSeq) {
-                reportedSeq = seq
-                socket?.send(RelayControl.played(seq, 0))
-            }
+            reportPlayed(sound.playedSeq())
         }
     }
+
+    /**
+     * The server ends a call told `played` more than 10 times a second, so sends are at least
+     * [PLAYED_GAP_MS] apart: a newer seq inside the gap waits, and only the last one goes when it ends.
+     */
+    private fun reportPlayed(seq: Int) {
+        if (seq <= reportedSeq) return
+        reportedSeq = seq
+        val wait = lastPlayedAt?.let { it + PLAYED_GAP_MS - nowMs() } ?: 0
+        if (wait <= 0) sendPlayed()
+        else if (heldPlayed?.isActive != true) heldPlayed = scope.launch { delay(wait); sendPlayed() }
+    }
+
+    private fun sendPlayed() {
+        lastPlayedAt = nowMs()
+        socket?.send(RelayControl.played(reportedSeq, 0))
+    }
+
+    private fun nowMs() = System.nanoTime() / 1_000_000
 
     fun toggleMute() {
         if (phase == Phase.Ended) return
@@ -177,6 +195,9 @@ class LiveCall(
         mutedNow = muted
         if (live) socket?.send(RelayControl.mute(muted))
     }
+
+    /** Ends a call that must not start here, with the reason it shows. */
+    fun refuse(reason: LiveCallProblem) = fail(reason)
 
     /** The person hangs up: the server is told, then everything closes. */
     fun hangUp() {
@@ -236,6 +257,7 @@ class LiveCall(
         /** The server has this long to say `ready` after the socket opens. */
         const val READY_WITHIN_MS = 15_000L
         private const val PLAYED_EVERY_MS = 250L
+        const val PLAYED_GAP_MS = 125L
         private const val MAX_PENDING_EVENTS = 256
     }
 }
