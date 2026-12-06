@@ -16,10 +16,14 @@ export const SAID = {
     "The request did not go to the Bot: the server could not tell it was the person's own words, finished. Ask them to say it again.",
   ),
   allowed: fixedText('The card was allowed once.'),
+  denied: fixedText('The card was refused.'),
   stays: fixedText('The call goes on: the server did not take that as a goodbye from the person.'),
   appOnly: fixedText('Ask the person to answer this request in the app. Voice did not allow it.'),
   many: fixedText('More than one request waits. Ask the person to answer them in the app.'),
 }
+
+/** A card's title as plain words: one line, without underscores. */
+export const plainTitle = (title: string) => title.replaceAll('_', ' ').replace(/\s+/gu, ' ').trim()
 
 /** The Bot's state for the voice model: working or idle, and the one card by id or how many wait. */
 export function botStatus(working: boolean, card: string | number) {

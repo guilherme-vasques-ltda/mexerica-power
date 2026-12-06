@@ -504,6 +504,7 @@ describe('relay routes', () => {
       waiting: () => Promise.resolve({ count: 0, ids: [], card: null }),
       find: () => Promise.resolve(null),
       allowOnce: () => Promise.resolve(false),
+      denyOnce: () => Promise.resolve(false),
       send: (text) => {
         chat.sent.push(text)
 
