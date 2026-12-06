@@ -78,12 +78,21 @@ enum BotWidgetFeed {
 
     /// The snapshot as the server has it now, else the one the app and pushes last wrote.
     /// The widget never writes it: the app's own rule stays the one that does.
+    /// A list fetched for a sign-in that changed meanwhile is dropped: it belongs to another account.
     static func snapshot(
         session: SharedShareSession.Record? = try? SharedShareSession.read(), get: Get = live,
+        current: () -> SharedShareSession.Record? = { try? SharedShareSession.read() },
         file: () -> BotWidgetSnapshot? = { BotWidgetSnapshot.load() }
     ) async -> BotWidgetSnapshot? {
-        if let session, let bots = await fetch(session: session, get: get) { return BotWidgetSnapshot(bots: bots) }
+        if let session, let bots = await fetch(session: session, get: get) {
+            guard let now = current(), sameSignIn(now, session) else { return nil }
+            return BotWidgetSnapshot(bots: bots)
+        }
         return file()
+    }
+
+    static func sameSignIn(_ a: SharedShareSession.Record, _ b: SharedShareSession.Record) -> Bool {
+        a.loginID == b.loginID && a.accountID == b.accountID && a.backend == b.backend && a.context == b.context
     }
 
     /// Lists the signed-in viewer's Bots the way the app does. Nil when a list fails.

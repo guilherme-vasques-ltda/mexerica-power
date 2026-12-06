@@ -59,14 +59,23 @@ enum BotWidgetFeedTests {
 
         // What the timeline shows: the server's list over a stale file, the file only when the list fails or nobody is signed in.
         let staleFile = BotWidgetSnapshot(bots: stale)
-        let shown = await BotWidgetFeed.snapshot(session: session, get: { request in
+        let adaList: BotWidgetFeed.Get = { request in
             Data((request.url!.query!.contains("bots=true") ? #"{"conversations":[{"sessionId":"ada","title":"Ada","avatar":"05-rembrandt","activitySeq":2,"readSeq":1}]}"# : #"{"conversations":[]}"#).utf8)
-        }, file: { staleFile })
+        }
+        let shown = await BotWidgetFeed.snapshot(session: session, get: adaList, current: { session }, file: { staleFile })
         precondition(shown?.bots.first?.state == .unread, "the widget showed a stale snapshot: \(String(describing: shown?.bots.first?.state))")
         let offline = await BotWidgetFeed.snapshot(session: session, get: { _ in nil }, file: { staleFile })
         precondition(offline == staleFile)
         let signedOut = await BotWidgetFeed.snapshot(session: nil, get: { _ in nil }, file: { nil })
         precondition(signedOut == nil)
+        // A list fetched while the account changed or signed out is never shown.
+        var other = session
+        other.loginID = UUID()
+        other.accountID = "someone-else"
+        let switched = await BotWidgetFeed.snapshot(session: session, get: adaList, current: { other }, file: { staleFile })
+        precondition(switched == nil, "the widget showed the previous account's Bots")
+        let gone = await BotWidgetFeed.snapshot(session: session, get: adaList, current: { nil }, file: { staleFile })
+        precondition(gone == nil)
         print("BotWidgetFeedTests passed")
     }
 }
