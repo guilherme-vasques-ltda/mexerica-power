@@ -11,6 +11,7 @@ import { composioConnectionCallbackUrl } from './composio-connections'
 import { genericKeysEnabled } from './composio-generic-keys'
 import { migratedGoogleToolkits } from './composio-google-toolkits'
 import { configuredPersonalKeyToolkits } from './composio-personal-key'
+import { teamConnectionsOn } from './composio-team-connections'
 import { requestedToolkits } from './composio-setup-requests'
 import { braveInputSchema, braveToolSlug, isMcpOnlyCatalogToolkit } from './connector-query-tools'
 
@@ -33,6 +34,7 @@ export function createComposioCatalogRoutes(
     mexericaComposioProjectConnectors?: boolean
     mexericaComposioBraveQuery?: boolean
     mexericaComposioGenericKeys?: boolean
+    mexericaComposioTeam?: boolean
     mexericaChatConnect?: boolean
     mexericaComposioPersonalKeyConfigs?: PersonalKeyConfigs
     mexericaMcpContext7Query?: boolean
@@ -82,6 +84,7 @@ export function createComposioCatalogRoutes(
               ? { composioBraveQuery: true }
               : {}),
             ...(connections && chatConnectAvailable(flags) ? { chatConnect: 3 } : {}),
+            ...(connections && teamConnectionsOn(flags) ? { composioTeamConnections: 1 } : {}),
             ...(connections && migratedGoogleToolkits(flags).length
               ? { composioCatalogMigrated: migratedGoogleToolkits(flags) }
               : {}),

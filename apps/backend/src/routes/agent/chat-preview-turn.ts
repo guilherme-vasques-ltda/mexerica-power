@@ -236,6 +236,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     if (lostToReattach(err, state.signal)) {
       await persistHandedOffPreviewTurn({
         ...args,
+        onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
         run: state.current(),
         provider: args.endpoint.provider ?? 'claude-code',
         orderedParts: orderedParts.materialize(
@@ -246,7 +247,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       await clearActiveTurn()
       state.finish()
 
-      return 'connection-lost'
+      return args.endpoint.local ? 'local-connection-lost' : 'connection-lost'
     }
     await noteOutdated(err, args.endpoint.local)
     const resent = resentAfter(err, args, { ...acc, tools: toolLog.list().length })

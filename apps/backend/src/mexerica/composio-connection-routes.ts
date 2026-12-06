@@ -22,7 +22,9 @@ import { sweepComposioDepartures } from './composio-departures'
 import { genericKeysEnabled } from './composio-generic-keys'
 import { visibleCatalogRows } from './composio-google-migration'
 import { canonicalPair } from './composio-id-case'
+import { namedViews } from './composio-connection-views'
 import { composioNameSource, removeNamed } from './composio-name-source'
+import { createTeamConnectionRoutes } from './composio-team-connection-routes'
 import { bindComposioProject, composioProject } from './composio-project-tools'
 import { createSetupRequestRoutes } from './composio-setup-requests'
 import { connectionNames } from './connection-names'
@@ -35,6 +37,7 @@ type Flags = {
   mexericaConnectionNames: boolean
   mexericaComposioProjectConnectors?: boolean
   mexericaComposioGenericKeys?: boolean
+  mexericaComposioTeam?: boolean
   composio: { apiKey?: string }
 }
 type Sweeps = { sweep: () => Promise<void>; departures?: () => Promise<void> }
@@ -58,63 +61,6 @@ export function composioConnectionsAvailable(flags: Flags = config.byos) {
     Boolean(flags.composio.apiKey?.trim()) &&
     composioConnectionCallbackUrl() !== null
   )
-}
-
-export async function namedViews(userId: string, rows: ComposioConnection[], names: boolean) {
-  const byToolkit = Map.groupBy(rows, (row) => row.toolkit)
-  const views = new Map<
-    string,
-    { displayName: string; name: string | null; number: number | null }
-  >()
-
-  for (const [toolkit, group] of byToolkit) {
-    const service = `${COMPOSIO_NAME_PREFIX}${toolkit}`
-    const source = names ? await composioNameSource(service, userId) : undefined
-
-    if (source) {
-      for (const view of await connectionNames(
-        `personal:${userId}:${service}`,
-        source.label,
-        source.load,
-      )) {
-        const displayName =
-          view.name === null && view.number !== null
-            ? `${pluginsBrandText(source.label)} ${String(view.number)}`
-            : view.displayName
-
-        views.set(view.id, { displayName, name: view.name, number: view.number })
-      }
-    }
-    for (const row of group) {
-      const id = row._id.toHexString()
-
-      if (!views.has(id)) {
-        views.set(id, {
-          displayName: row.identity ?? pluginsBrandText(row.serviceName),
-          name: null,
-          number: null,
-        })
-      }
-    }
-  }
-
-  return rows.map((row) => {
-    const id = row._id.toHexString()
-
-    return {
-      id,
-      toolkit: row.toolkit,
-      serviceName: pluginsBrandText(row.serviceName),
-      identity: row.identity,
-      status: row.status === 'active_key' ? ('active' as const) : row.status,
-      createdAt: row.createdAt.toISOString(),
-      ...((row.toolkit === 'sentry' || row.toolkit === 'posthog') && row.projectCandidate
-        ? { project: row.projectBinding ? ('bound' as const) : ('pending' as const) }
-        : {}),
-      ...(row.genericKey ? { key: true as const } : {}),
-      ...views.get(id)!,
-    }
-  })
 }
 
 export function createComposioConnectionRoutes(
@@ -143,6 +89,7 @@ export function createComposioConnectionRoutes(
   const team = new Hono<{ Variables: TeamAuthVariables }>()
 
   team.use('*', requireAvailable)
+  team.route('/team', createTeamConnectionRoutes({ flags, store, views: namedViews }))
 
   team.get('/', async (c) => {
     const userId = c.get('userId')

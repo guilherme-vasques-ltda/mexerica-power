@@ -1,6 +1,7 @@
 import { markMemberRemoved } from './composio-connection-slots'
 import { composioConnections, composioUserIdFor, pendingConnections } from './composio-connections'
 import { findPersonalKeyAttemptAccount, permitsAttemptRevocation } from './composio-personal-key'
+import { closeAuthorizedBy } from './team-data/sign-in-erasure'
 
 import type { PendingConnection, Request } from './composio-connections'
 import type { Filter } from 'mongodb'
@@ -194,7 +195,12 @@ export function composioRevoker(
     // The user is marked first, so no request still in flight takes a slot or adopts
     // one; then attempts are stopped, and a late account is revoked by its start.
     await markMemberRemoved(userId)
+    // Before any call to the provider: other members' bots must not keep their account.
+    const queued = await closeAuthorizedBy(userId)
+
     await removeWhere({ userId })
+
+    return queued
   }
 
   /** Every connection made in a team, when the deleted team's data is erased. */
@@ -217,7 +223,12 @@ export function composioRevoker(
 
     for (const row of rows) {
       await deleteAccount(row.composioAccountId)
-      await composioConnections().deleteOne({ _id: row._id })
+      // Only the row as it was read: one that got another account meanwhile keeps it.
+      await composioConnections().deleteOne({
+        _id: row._id,
+        ...filter,
+        composioAccountId: row.composioAccountId,
+      })
     }
     await revokePending(filter)
   }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">이 휴대폰(오프라인, 무료)</string>
+    <string name="mexerica_voice_stt_device_help">이 휴대폰이 직접 음성을 텍스트로 바꿉니다. 녹음은 휴대폰 밖으로 나가지 않습니다.</string>
+    <string name="mexerica_voice_stt_device_language">이 휴대폰은 오프라인에서 사용자의 언어를 인식할 수 없습니다. Android 설정에서 다운로드하거나 계정 &gt; 음성에서 다른 옵션을 선택하세요.</string>
+    <string name="mexerica_voice_stt_device_unavailable">이 휴대폰에는 오프라인 음성 인식이 없습니다. 계정 &gt; 음성에서 다른 옵션을 선택하세요.</string>
+    <string name="mexerica_voice_stt_device_failed">이 휴대폰에서 녹음을 텍스트로 바꾸지 못했습니다. 다시 시도하세요.</string>
+</resources>
