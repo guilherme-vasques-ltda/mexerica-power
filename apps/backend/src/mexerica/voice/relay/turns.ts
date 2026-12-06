@@ -216,6 +216,21 @@ export class TurnLedger {
     return this.talks.some((talk) => from <= talk.to && to >= talk.from)
   }
 
+  /** The person's own finished words, not over the operator, with no data told since they began. */
+  ownWords(utterance: Utterance) {
+    return utterance.endProven && !utterance.overlapped && this.dataAt < utterance.startedAt
+  }
+
+  /** The person's own words, begun after `after`, with no data told since `after` either. */
+  firsthand(utterance: Utterance, after: number) {
+    return this.ownWords(utterance) && utterance.startedAt > after && this.dataAt < after
+  }
+
+  /** Whether the operator is talking now, until the app played its last audio. */
+  talking() {
+    return this.operatorTalking(this.clock.now())
+  }
+
   private operatorTalking(now: number) {
     return now - this.operatorAudioAt < SPEECH_GAP_MS || this.playedSeq < this.seq
   }

@@ -121,3 +121,16 @@ export function eventsOf(message: ServerMessage): UpstreamEvent[] {
 
   return events
 }
+
+/** Seconds before the provider ends the connection, from `goAway.timeLeft` ("12.5s"), 0 to 60. */
+export function goAwaySeconds(goAway: unknown): number {
+  const left = (goAway as { timeLeft?: unknown } | null)?.timeLeft
+  const seconds = typeof left === 'string' ? Number(/^(\d+(?:\.\d+)?)s$/u.exec(left)?.[1]) : NaN
+
+  return Number.isFinite(seconds) ? Math.min(60, Math.floor(seconds)) : 0
+}
+
+/** A fixed server sentence for the model to say, as a turn of its own. */
+export const spokenTurn = (text: string) => ({
+  clientContent: { turns: [{ role: 'user', parts: [{ text }] }], turnComplete: true },
+})

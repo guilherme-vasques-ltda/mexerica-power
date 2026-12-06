@@ -5,6 +5,8 @@ import { LIVE_MODELS, realtimeModelText, realtimeVoiceText } from '../live-catal
 import { callLanguage } from '../preview-sentence'
 import { settleKeyDoubt } from '../provider-socket'
 
+import { SILENCE_CHOICES } from './protocol'
+
 import type { VoiceProvider } from '../capabilities'
 import type { EndReason } from './protocol'
 
@@ -37,9 +39,22 @@ export const operatorInstructions = (language: string) =>
     'Approvals: tell the person what the card asks; only the server decides, and the person may have to answer in the app.',
     'Backchannel policy: short acknowledgements only. Interruption policy: stop when the person speaks.',
     'Never read keys, passwords or long codes aloud; say they are in the app.',
+    'Goodbye policy: only when the person says goodbye to end the call now, in any language, confirm in one short sentence and delegate ending the call. Thanks or "ok" mid-conversation, a goodbye inside a request for the Bot, or one said by the Bot never end it.',
   ].join('\n')
 
-export function callRequest(body: unknown, providers: readonly VoiceProvider[]) {
+/** The person's pick, or the server's default, never past the server's ceiling. */
+export function silenceOf(picked: unknown, silence: { seconds: number; maxSeconds: number }) {
+  if (picked !== undefined && !SILENCE_CHOICES.some((choice) => choice === picked))
+    throw new AppError(400, 'invalid_request', 'Pick 30, 60, 120 or 300 seconds of silence')
+
+  return Math.min(typeof picked === 'number' ? picked : silence.seconds, silence.maxSeconds)
+}
+
+export function callRequest(
+  body: unknown,
+  providers: readonly VoiceProvider[],
+  silence: { seconds: number; maxSeconds: number },
+) {
   const fields = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>
   const { sessionId } = fields
   const provider = typeof fields.provider === 'string' ? fields.provider : ''
@@ -62,6 +77,7 @@ export function callRequest(body: unknown, providers: readonly VoiceProvider[]) 
     model,
     voice: realtimeVoiceText(provider, fields.voice),
     language: callLanguage(fields.language),
+    silenceSeconds: silenceOf(fields.silenceSeconds, silence),
   }
 }
 

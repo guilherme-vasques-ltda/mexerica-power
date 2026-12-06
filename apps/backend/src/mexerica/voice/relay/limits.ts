@@ -19,6 +19,8 @@ export type CallTicket = {
   model: string
   voice: string
   language: string
+  /** Silence before the call ends, already within the server's ceiling. */
+  silenceSeconds: number
 }
 
 type Place = CallTicket & { connected: boolean; expiresAt: number }

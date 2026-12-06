@@ -12,7 +12,18 @@ export const SAID = {
   notSent: fixedText(
     'The request could not reach the Bot. Ask the person to try again in the app.',
   ),
+  unclear: fixedText(
+    "The request did not go to the Bot: the server could not tell it was the person's own words, finished. Ask them to say it again.",
+  ),
   allowed: fixedText('The card was allowed once.'),
+  stays: fixedText('The call goes on: the server did not take that as a goodbye from the person.'),
   appOnly: fixedText('Ask the person to answer this request in the app. Voice did not allow it.'),
   many: fixedText('More than one request waits. Ask the person to answer them in the app.'),
+}
+
+/** The Bot's state for the voice model: working or idle, and the one card by id or how many wait. */
+export function botStatus(working: boolean, card: string | number) {
+  const waits = typeof card === 'string' ? `card ${card} waits` : `${card} cards wait`
+
+  return fixedText(`${UPDATE_PREFIX}The Bot is ${working ? 'working' : 'idle'}; ${waits}.`)
 }

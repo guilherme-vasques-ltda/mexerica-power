@@ -30,6 +30,7 @@ const on: MexericaVoiceSettings = {
   stt: false,
   maxCallSeconds: 1800,
   silenceSeconds: 60,
+  silenceMaxSeconds: 300,
   maxCalls: 20,
   maxCallsPerPerson: 1,
 }

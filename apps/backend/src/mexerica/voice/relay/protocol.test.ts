@@ -48,6 +48,7 @@ describe('the call slots', () => {
     model: 'gpt-live-1.1',
     voice: 'marin',
     language: 'en',
+    silenceSeconds: 60,
   })
 
   test('one call per person and the process total, both from the settings', () => {

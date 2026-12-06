@@ -1,4 +1,9 @@
-import { RELAY_AUDIO, RELAY_PROTOCOL } from './relay/protocol'
+import {
+  GEMINI_TERMS_VERSION,
+  RELAY_AUDIO,
+  RELAY_PROTOCOL,
+  SILENCE_CHOICES,
+} from './relay/protocol'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
@@ -53,7 +58,16 @@ export type VoiceCapabilities = {
   speechVoices: VoiceProvider[]
   limits: { maxCallSeconds: number; silenceSeconds: number }
   /** Live calls through the server; absent with the live switch off or no room for calls. */
-  relay?: { protocol: number; providers: VoiceProvider[]; audio: string[]; maxCallSeconds: number }
+  relay?: {
+    protocol: number
+    providers: VoiceProvider[]
+    audio: string[]
+    maxCallSeconds: number
+    /** The silences a call may pick, in seconds, up to the server's ceiling. */
+    silenceChoices?: number[]
+    /** The version of Google's terms a Gemini call needs accepted, when Gemini is offered. */
+    geminiTerms?: number
+  }
 }
 
 /**
@@ -99,6 +113,10 @@ export function voiceCapabilities(
             providers: relay,
             audio: [RELAY_AUDIO],
             maxCallSeconds: settings.maxCallSeconds,
+            silenceChoices: SILENCE_CHOICES.filter(
+              (seconds) => seconds <= settings.silenceMaxSeconds,
+            ),
+            ...(relay.includes('google') ? { geminiTerms: GEMINI_TERMS_VERSION } : {}),
           },
         }
       : {}),

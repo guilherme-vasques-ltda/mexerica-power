@@ -24,7 +24,7 @@ function harness(
   let shutting = false
   let listener: UpstreamListener | undefined
   const app = { texts: [] as Record<string, unknown>[], binary: 0, closed: 0, buffered: 0 }
-  const upstream = { audio: 0, endAudio: 0, closes: 0 }
+  const upstream = { audio: 0, endAudio: 0, closes: 0, told: [] as string[] }
   const ends: CallSummary[] = []
   const provider: Upstream = {
     sendAudio: () => {
@@ -34,6 +34,9 @@ function harness(
     },
     endAudio: () => {
       upstream.endAudio++
+    },
+    instruct: (text) => {
+      upstream.told.push(text)
     },
     close: () => {
       upstream.closes++
@@ -284,6 +287,17 @@ describe('a relay call', () => {
     expect(h.ended()).toBeUndefined()
     h.live(1)
     expect(h.ended()).toBe('limit')
+  })
+
+  test("the provider's own connection limit is warned on screen and aloud, then ends the call", async () => {
+    const h = harness()
+
+    await h.call.open()
+    h.emit({ type: 'going', inSeconds: 30 })
+    expect(h.app.texts).toContainEqual({ type: 'ending', reason: 'connection', inSeconds: 30 })
+    expect(h.upstream.told.at(-1)).toContain('about 10 minutes')
+    h.emit({ type: 'closed', reason: 'expired' })
+    expect(h.ended()).toBe('connection')
   })
 
   test('the maximum call time wins when it is shorter', async () => {

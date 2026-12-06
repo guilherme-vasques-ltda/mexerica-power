@@ -2,10 +2,12 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { websocket } from 'hono/bun'
 import { ObjectId } from 'mongodb'
 
+import { createLocalTunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { AppError, errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { createMexericaVoiceRoutes } from '../routes'
+import { GEMINI_TERMS_VERSION } from './protocol'
 import { RelaySlots } from './limits'
 import { fakeLiveSocket, geminiLiveSays, gptLiveEcho, memoryDeps } from '../test-doubles'
 
@@ -37,6 +39,7 @@ const on: MexericaVoiceSettings = {
   stt: false,
   maxCallSeconds: 1800,
   silenceSeconds: 60,
+  silenceMaxSeconds: 300,
   maxCalls: 20,
   maxCallsPerPerson: 1,
 }
@@ -77,6 +80,9 @@ function harness(
   const logs: unknown[] = []
   const slots = new RelaySlots(() => settings)
   const signIns: string[] = []
+  const signIn = { hangs: false }
+  const terms = new Map<string, number>([[person, GEMINI_TERMS_VERSION]])
+  const bus = createLocalTunnelBus()
   const relay: Partial<RelayDeps> = {
     conversation: () =>
       !state.member
@@ -86,10 +92,20 @@ function harness(
           : Promise.reject(new AppError(403, 'conversation_read_only', 'Read only')),
     signedIn: (_userId, signInId) => {
       signIns.push(signInId)
+      if (signIn.hangs) return new Promise<boolean>(() => undefined)
 
       return Promise.resolve(state.signedIn)
     },
     shuttingDown: () => state.shutting,
+    tunnel: { bus, recheckMs: 50, maxUnverifiedMs: 400 },
+    terms: {
+      accepted: (userId) => Promise.resolve(terms.get(userId) ?? null),
+      accept: (userId, version) => {
+        terms.set(userId, version)
+
+        return Promise.resolve()
+      },
+    },
     log: (entry) => logs.push(entry),
     slots,
     ...(extra.chat ? { chat: extra.chat } : {}),
@@ -156,6 +172,9 @@ function harness(
     logs,
     state,
     signIns,
+    signIn,
+    bus,
+    terms,
     saveKey,
     send,
     openCall,
@@ -201,7 +220,16 @@ describe('relay routes', () => {
     expect(await read(on)).toMatchObject({
       call: [],
       realtime: [],
-      relay: { protocol: 1, providers: ['openai', 'google'], audio: ['pcm16-24k'] },
+      relay: {
+        protocol: 1,
+        providers: ['openai', 'google'],
+        audio: ['pcm16-24k'],
+        silenceChoices: [30, 60, 120, 300],
+        geminiTerms: GEMINI_TERMS_VERSION,
+      },
+    })
+    expect((await read({ ...on, silenceMaxSeconds: 60 })).relay).toMatchObject({
+      silenceChoices: [30, 60],
     })
     expect((await read({ ...on, realtime: false })).relay).toBeUndefined()
     expect((await read({ ...on, maxCalls: 0 })).relay).toBeUndefined()
@@ -440,7 +468,12 @@ describe('relay routes', () => {
       (event) =>
         event.type === 'session.input_audio.append'
           ? [
-              { type: 'session.input_transcript.delta', delta: 'o que o Bot disse?' },
+              {
+                type: 'session.input_transcript.delta',
+                delta: 'o que o Bot disse?',
+                start_ms: 5,
+                end_ms: 35,
+              },
               {
                 type: 'session.delegation.created',
                 delegation: { id: `del-${++asks}`, target: 'client' },
@@ -478,6 +511,35 @@ describe('relay routes', () => {
     expect(chat.sent).toEqual([])
   }, 15_000)
 
+  for (const [what, lose] of [
+    [
+      'consent withdrawn',
+      (state: { consent: boolean }) => {
+        state.consent = false
+      },
+    ],
+    [
+      'the account being deleted',
+      (state: { deleting: boolean }) => {
+        state.deleting = true
+      },
+    ],
+  ] as const)
+    test(`${what} mid-call: nothing reaches the Bot and the call ends`, async () => {
+      const { h, chat } = botCall(call('send_to_bot', { text: 'say hi' }))
+
+      await h.saveKey()
+      const { id } = await h.openCall()
+      const { socket, got } = connect(h.serve().port ?? 0, id)
+
+      await until(() => got.texts.some((text) => text.type === 'ready'))
+      lose(h.state)
+      socket.send(new Uint8Array(1920))
+      await got.closed
+      expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+      expect(chat.sent).toEqual([])
+    }, 15_000)
+
   test('a sign-in revoked mid-call: nothing reaches the Bot and the call ends', async () => {
     const { h, chat } = botCall(call('send_to_bot', { text: 'say hi' }))
 
@@ -510,6 +572,35 @@ describe('relay routes', () => {
     expect(h.logs[0]).toMatchObject({ reason: 'consent' })
   }, 15_000)
 
+  test('a sign-in revoked elsewhere ends the call at once, with no audio or Bot read', async () => {
+    const h = harness()
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    await h.bus.publish(
+      `mexerica:sessions-revoked:${person}`,
+      JSON.stringify({ sessionIds: ['fixture-app'] }),
+    )
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+  }, 15_000)
+
+  test('a sign-in the server cannot confirm in time ends the call, to call again', async () => {
+    const h = harness()
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    h.signIn.hangs = true
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'server' })
+  }, 15_000)
+
   test('a request the router proposes goes to the Bot once, as proposed', async () => {
     const { h, chat, toProvider } = botCall(call('send_to_bot', { text: 'say hi' }))
 
@@ -540,6 +631,58 @@ describe('relay routes', () => {
     expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
     expect(chat.sent).toEqual(['say hi'])
   }, 15_000)
+
+  test("a Gemini call is refused with its own code until the person accepted Google's terms", async () => {
+    const h = harness()
+
+    h.terms.clear()
+    await h.saveKey(person, 'google')
+    const ask = () => h.send('POST', '/relay/calls', { sessionId: 'conv-1', provider: 'google' })
+    const refused = await ask()
+
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toMatchObject({ error: { code: 'voice_gemini_terms_required' } })
+    const before = await h.send('GET', '/relay/gemini-terms')
+
+    expect(await before.json()).toEqual({ version: GEMINI_TERMS_VERSION, accepted: false })
+    const stale = await h.send('PUT', '/relay/gemini-terms', { version: GEMINI_TERMS_VERSION + 1 })
+
+    expect(stale.status).toBe(409)
+    expect(h.terms.size).toBe(0)
+    const accepted = await h.send('PUT', '/relay/gemini-terms', { version: GEMINI_TERMS_VERSION })
+
+    expect(await accepted.json()).toEqual({ version: GEMINI_TERMS_VERSION, accepted: true })
+    expect((await ask()).status).toBe(200)
+  })
+
+  test("an OpenAI call never needs Google's terms", async () => {
+    const h = harness()
+
+    h.terms.clear()
+    await h.saveKey()
+    expect((await h.openCall()).res.status).toBe(200)
+  })
+
+  test('a call keeps the silence the person picked, never past the server ceiling', async () => {
+    const h = harness({ ...on, silenceMaxSeconds: 120 })
+
+    await h.saveKey()
+    const pick = (silenceSeconds: unknown) =>
+      h.send('POST', '/relay/calls', { sessionId: 'conv-1', provider: 'openai', silenceSeconds })
+    const limits = async (silenceSeconds: unknown) => {
+      const res = await pick(silenceSeconds)
+      const { call } = (await res.json()) as { call: { id: string; limits: unknown } }
+
+      h.slots.release(call.id)
+
+      return call.limits
+    }
+
+    expect(await limits(30)).toMatchObject({ silenceSeconds: 30 })
+    expect(await limits(300)).toMatchObject({ silenceSeconds: 120 })
+    expect(await limits(undefined)).toMatchObject({ silenceSeconds: 60 })
+    expect((await pick(45)).status).toBe(400)
+  })
 
   test('Gemini hears the app audio labelled at the relay rate, 24 kHz', async () => {
     const h = harness(on, undefined, geminiLiveSays([]))
