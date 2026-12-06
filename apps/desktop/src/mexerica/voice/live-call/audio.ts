@@ -38,6 +38,7 @@ export function pcm16ToFloat(pcm: Uint8Array): Float32Array {
 
 /** How far ahead the next chunk starts. */
 const LEAD_S = 0.05
+
 /** The least time between two played reports: the server ends a call that sends more than 10/s. */
 export const REPORT_MS = 125
 
