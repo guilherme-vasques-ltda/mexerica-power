@@ -5,6 +5,8 @@
     <string name="mx_tool_read_conversation">会話を読む</string>
     <string name="mx_tool_update_self">このBotを更新</string>
     <string name="mx_tool_create_bot">Botを作成</string>
+    <string name="mx_tool_transcribe_media">音声または動画を文字起こし</string>
+    <string name="mx_tool_translate_text">テキストを翻訳</string>
     <string name="mx_step_naming_this_task">このタスクに名前を付けています</string>
     <string name="mx_tool_failed">%1$sに失敗しました</string>
 </resources>

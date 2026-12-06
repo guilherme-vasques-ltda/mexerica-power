@@ -155,6 +155,8 @@ enum MexericaToolLabels {
         case "read_conversation": String(localized: "Read conversation")
         case "update_self": String(localized: "Update this Bot")
         case "create_bot": String(localized: "Create a Bot")
+        case "transcribe_media": String(localized: "Transcribe audio or video")
+        case "translate_text": String(localized: "Translate text")
         default: nil
         }
     }

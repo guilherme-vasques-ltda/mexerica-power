@@ -45,6 +45,10 @@ function known(tool: string): string | null {
       return t('Create a Bot')
     case 'device_app':
       return t('Use an app on your device')
+    case 'transcribe_media':
+      return t('Transcribe audio or video')
+    case 'translate_text':
+      return t('Translate text')
     default:
       return null
   }

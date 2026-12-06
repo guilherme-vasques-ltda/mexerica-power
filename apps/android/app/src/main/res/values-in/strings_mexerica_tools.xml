@@ -5,6 +5,8 @@
     <string name="mx_tool_read_conversation">Baca percakapan</string>
     <string name="mx_tool_update_self">Perbarui Bot ini</string>
     <string name="mx_tool_create_bot">Buat Bot</string>
+    <string name="mx_tool_transcribe_media">Transkripsikan audio atau video</string>
+    <string name="mx_tool_translate_text">Terjemahkan teks</string>
     <string name="mx_step_naming_this_task">Memberi nama tugas ini</string>
     <string name="mx_tool_failed">%1$s gagal</string>
 </resources>
