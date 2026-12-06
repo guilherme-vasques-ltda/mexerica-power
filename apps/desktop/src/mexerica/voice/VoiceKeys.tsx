@@ -17,21 +17,13 @@ import type { SavedKey } from './saved-keys'
 import type { VoiceKeyTestResult } from './key-test'
 import type { KeyVault } from './use-voice'
 
-/** One key per provider: saved after the provider accepts it, then only its last four show. */
-export function VoiceKeys({ userId, providers }: { userId: string; providers: VoiceProvider[] }) {
-  const query = useVoiceKeysQuery(userId, providers.length > 0)
+/** The engine's key: saved after the provider accepts it, then only its last four show. */
+export function VoiceKeys({ userId, provider }: { userId: string; provider: VoiceProvider }) {
+  const query = useVoiceKeysQuery(userId, true)
   const keys = query.data
 
-  if (providers.length === 0) return null
-
   return (
-    <div className="mt-8 space-y-4">
-      <SubHeader title={t('Your voice keys')} />
-      <p className="text-[12px] text-tertiary">
-        {t(
-          'Live calls and provider voices use your own key, billed by the provider to you. The key is checked, then stored encrypted on the server; it is never shown again, and never reaches your Bots or the chat.',
-        )}
-      </p>
+    <div className="space-y-2 px-4 py-3">
       {query.isError && (
         <div className="flex items-center gap-3">
           <p className="text-[12px] text-error">{t('Could not load your saved keys.')}</p>
@@ -43,21 +35,21 @@ export function VoiceKeys({ userId, providers }: { userId: string; providers: Vo
       {keys === undefined && !query.isError && (
         <p className="text-[12px] text-tertiary">{t('Loading your saved keys…')}</p>
       )}
-      {keys !== undefined &&
-        providers.map((provider) => (
-          <VoiceKeyRow
-            key={provider}
-            userId={userId}
-            provider={provider}
-            vault={VOICE_KEY_VAULT}
-            name={VOICE_PROVIDER_INFO[provider].name}
-            link={{
-              href: VOICE_PROVIDER_INFO[provider].keysUrl,
-              label: voiceKeyPageLabel(provider),
-            }}
-            saved={keys.find((key) => key.provider === provider)}
-          />
-        ))}
+      {keys !== undefined && (
+        <VoiceKeyRow
+          key={provider}
+          bare
+          userId={userId}
+          provider={provider}
+          vault={VOICE_KEY_VAULT}
+          name={VOICE_PROVIDER_INFO[provider].name}
+          link={{
+            href: VOICE_PROVIDER_INFO[provider].keysUrl,
+            label: voiceKeyPageLabel(provider),
+          }}
+          saved={keys.find((key) => key.provider === provider)}
+        />
+      )}
     </div>
   )
 }
@@ -127,6 +119,7 @@ export function VoiceKeyRow<P extends string>({
   name,
   link,
   saved,
+  bare = false,
 }: {
   userId: string
   provider: P
@@ -134,6 +127,8 @@ export function VoiceKeyRow<P extends string>({
   name: string
   link?: { href: string; label: string }
   saved: SavedKey<P> | undefined
+  /** Inside a card that already names the provider: no frame and no name. */
+  bare?: boolean
 }) {
   const [draft, setDraft] = useState('')
   const [tested, setTested] = useState<VoiceKeyTestResult | null>(null)
@@ -165,10 +160,13 @@ export function VoiceKeyRow<P extends string>({
   }
 
   return (
-    <form className="space-y-2 rounded-lg border border-main p-3" onSubmit={save}>
+    <form
+      className={clsx('space-y-2', !bare && 'rounded-lg border border-main p-3')}
+      onSubmit={save}
+    >
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="text-[13px] font-medium text-main">{name}</div>
+          {!bare && <div className="text-[13px] font-medium text-main">{name}</div>}
           <div
             className={clsx(
               'text-[12px]',
