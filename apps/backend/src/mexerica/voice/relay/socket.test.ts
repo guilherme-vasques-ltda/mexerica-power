@@ -510,7 +510,7 @@ describe('relay routes', () => {
     expect(h.logs[0]).toMatchObject({ reason: 'consent' })
   }, 15_000)
 
-  test('a request the router proposes is read back, and is not sent without the yes of the person', async () => {
+  test('a request the router proposes goes to the Bot once, as proposed', async () => {
     const { h, chat, toProvider } = botCall(call('send_to_bot', { text: 'say hi' }))
 
     await h.saveKey()
@@ -519,14 +519,12 @@ describe('relay routes', () => {
 
     await until(() => got.texts.some((text) => text.type === 'ready'))
     socket.send(new Uint8Array(1920))
-    await until(() => toProvider().includes('REQUEST TO CONFIRM'), 800)
-    socket.send(new Uint8Array(1920))
-    await until(() => toProvider().split('REQUEST TO CONFIRM').length > 2, 800)
-    expect(chat.sent).toEqual([])
+    await until(() => toProvider().includes('with the Bot'), 800)
+    expect(chat.sent).toEqual(['say hi'])
     socket.close()
   }, 15_000)
 
-  test('removed from the team mid-call: the call ends and nothing more reaches the provider', async () => {
+  test('removed from the team mid-call: the call ends and nothing more goes to the Bot', async () => {
     const { h, chat, toProvider } = botCall(call('send_to_bot', { text: 'say hi' }))
 
     await h.saveKey()
@@ -535,11 +533,12 @@ describe('relay routes', () => {
 
     await until(() => got.texts.some((text) => text.type === 'ready'))
     socket.send(new Uint8Array(1920))
-    await until(() => toProvider().includes('REQUEST TO CONFIRM'), 800)
+    await until(() => toProvider().includes('with the Bot'), 800)
     h.state.member = false
+    socket.send(new Uint8Array(1920))
     await got.closed
     expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
-    expect(chat.sent).toEqual([])
+    expect(chat.sent).toEqual(['say hi'])
   }, 15_000)
 
   test('Gemini hears the app audio labelled at the relay rate, 24 kHz', async () => {

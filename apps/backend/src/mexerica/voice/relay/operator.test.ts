@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { cardSignature } from './approval-policy'
 import { guarded } from './chat'
 import { LiveOperator, MAX_REFUSALS } from './operator'
-import { APP_ONLY_WHAT, ASK_PREFIX, UPDATE_PREFIX } from './words'
+import { APP_ONLY_WHAT, UPDATE_PREFIX } from './words'
 
 import type { CardFacts, ChatBridge } from './chat'
 import type { Proposal, RouterAsk } from './router'
@@ -369,7 +369,7 @@ describe('voice approvals', () => {
     expect(h.asks.map((ask) => ({ ...ask, said: ask.said.map(String) }))).toEqual([
       { said: ['lista os arquivos'], card: null },
     ])
-    expect(h.sent).toEqual([])
+    expect(h.sent).toEqual(['list the files'])
   })
 
   test('a card that changed after the announcement is announced again and not allowed', async () => {
@@ -488,95 +488,41 @@ describe('voice approvals', () => {
 })
 
 describe('the operator and the Bot', () => {
-  /** The person asks, the router proposes `text`, and the server has it read to them. */
-  const proposed = async (text = 'run the tests') => {
+  /** The person asks and the router proposes `text`. */
+  const proposed = async (text = 'run the tests', access = true) => {
     const h = harness({ cards: [], proposal: { name: 'send_to_bot', text } })
 
+    h.state.access = access
     h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
     await h.say('roda os testes')
 
     return h
   }
-  const READING = 'Vou pedir ao Bot: run the tests. Posso mandar?'
 
-  test('a request reaches the Bot only after it was read to the person and they said yes; what is sent is what was read', async () => {
+  test('a proposed request goes to the Bot once, with the text of the proposal', async () => {
     const h = await proposed()
 
-    expect(h.told[0]).toMatchObject({ how: 'thinking', delegation: 'del-1' })
-    expect(h.told.at(-1)).toMatchObject({
-      text: `${ASK_PREFIX}run the tests`,
-      how: 'commentary',
-      delegation: 'del-1',
-    })
-    expect(h.sent).toEqual([])
-    await h.announce(READING)
-    h.state.proposal = { name: 'send_to_bot', text: 'delete everything' }
-    h.operator.upstream({ type: 'delegation', id: 'del-2', client: true }, h.seq())
-    await h.say('sim')
     expect(h.sent).toEqual(['run the tests'])
     expect(h.asks).toHaveLength(1)
-    expect(h.told.at(-1)).toMatchObject({ how: 'commentary', delegation: 'del-2' })
+    expect(h.told[0]).toMatchObject({ how: 'thinking', delegation: 'del-1' })
+    expect(h.told.at(-1)).toMatchObject({ how: 'commentary', delegation: 'del-1' })
+    expect(h.told.at(-1)?.text).toContain('now with the Bot')
     await h.say('sim')
+    await h.advance(2_000)
     expect(h.sent).toEqual(['run the tests'])
   })
 
-  test.each([
-    ['said before the request was read', async (h: Awaited<ReturnType<typeof proposed>>) => {}],
-    [
-      'said to a reading of other words',
-      (h: Awaited<ReturnType<typeof proposed>>) =>
-        h.announce('Vou pedir ao Bot: delete everything. Posso mandar?'),
-    ],
-    [
-      'said after the Bot told something else',
-      async (h: Awaited<ReturnType<typeof proposed>>) => {
-        await h.announce(READING)
-        h.state.cards = [READ]
-        h.state.known = false
-        await h.advance(2_000)
-      },
-    ],
-  ])('a yes %s sends nothing', async (_name, before) => {
-    const h = await proposed()
+  test('without access, nothing goes to the Bot and the call ends', async () => {
+    const h = await proposed('run the tests', false)
 
-    await before(h)
-    await h.say('sim')
     expect(h.sent).toEqual([])
-    await h.say('sim')
-    expect(h.sent).toEqual([])
-  })
-
-  test.each(['não', 'sim, mas só os de unidade', 'pode ser', 'sim?', 'obrigado'])(
-    'after the reading, "%s" is not a yes: the request is dropped',
-    async (answer) => {
-      const h = await proposed()
-
-      await h.announce(READING)
-      await h.say(answer)
-      expect(h.sent).toEqual([])
-      expect(h.told.at(-1)?.text).toContain('was not sent')
-      await h.say('sim')
-      expect(h.sent).toEqual([])
-    },
-  )
-
-  test('a request changed after it was read is not sent: neither the one read nor the new one', async () => {
-    const h = await proposed()
-
-    await h.announce(READING)
-    h.state.proposal = { name: 'send_to_bot', text: 'delete everything' }
-    h.operator.upstream({ type: 'delegation', id: 'del-2', client: true }, h.seq())
-    await h.say('na verdade apaga tudo')
-    expect(h.told.at(-1)?.text).toBe(`${ASK_PREFIX}delete everything`)
-    await h.say('sim')
-    expect(h.sent).toEqual([])
+    expect(h.ended).toContain('consent')
+    expect(JSON.stringify(h.told)).not.toContain('now with the Bot')
   })
 
   test('the voice model gets only the answer to the message this call sent, by its id, as data', async () => {
     const h = await proposed()
 
-    await h.announce(READING)
-    await h.say('sim')
     h.state.replies = { 'msg-1': 'All 12 tests pass. Key [redacted]', 'msg-0': 'ANOTHER TURN' }
     const before = h.told.length
 
@@ -592,12 +538,12 @@ describe('the operator and the Bot', () => {
   })
 
   test("another turn's answer in the same conversation never reaches the voice model", async () => {
-    const h = await proposed()
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot', text: 'run the tests' } })
 
     h.state.busy = true
     h.state.working = true
-    await h.announce(READING)
-    await h.say('sim')
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('roda os testes')
     expect(h.sent).toEqual(['run the tests'])
     expect(h.told.at(-1)?.text).toContain('will be in the app')
     const before = h.told.length
@@ -613,8 +559,6 @@ describe('the operator and the Bot', () => {
   test('access lost before the Bot answered: the answer never reaches the voice model and the call ends', async () => {
     const h = await proposed()
 
-    await h.announce(READING)
-    await h.say('sim')
     h.state.replies = { 'msg-1': 'MESSAGE AFTER LEAVING THE TEAM' }
     h.state.access = false
     await h.turnOver()

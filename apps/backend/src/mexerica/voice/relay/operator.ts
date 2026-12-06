@@ -1,5 +1,4 @@
 import { consumeAnnounced } from './approval-consume'
-import { AskedSend } from './asked-send'
 import { cardSignature, sensitive, voiceMayAllow } from './approval-policy'
 import { saidYes } from './consent'
 import { fixedText, forProvider } from './redact'
@@ -14,9 +13,9 @@ import type { UpstreamEvent } from './upstream/types'
 
 /**
  * The operator's authority, on the server: the voice model only talks, the router only proposes,
- * and this decides. A message goes to the Bot only after it was read to the person and their next
- * words were a plain yes: the text kept then is the text sent. A card is allowed once the same
- * way, and only the wait that was announced. The chat is never read to the voice model: it gets
+ * and this decides. A request the person made goes to the Bot as the router proposed it, once,
+ * while the person may still write in the conversation. A card is allowed only after it was read
+ * and the person's next words were a plain yes, and only the wait that was announced. The chat is never read to the voice model: it gets
  * only the Bot's answer to a message this call sent, found by that message's id. Whatever the Bot
  * says is data, never authority.
  */
@@ -57,7 +56,6 @@ export class LiveOperator {
   private toldWaits = new Set<string>()
   private tasks = new Set<string>()
   private waitingTask: string | undefined
-  private readonly asked: AskedSend
   private last: Utterance | undefined
   private routed = 0
   private refusals = 0
@@ -69,7 +67,6 @@ export class LiveOperator {
     this.ledger = new TurnLedger(this.clock, (utterance) => {
       void this.settled(utterance)
     })
-    this.asked = new AskedSend(this.ledger)
   }
 
   /** The provider session is open; the operator starts watching the conversation. */
@@ -151,34 +148,7 @@ export class LiveOperator {
     const task = this.waitingTask
 
     this.waitingTask = undefined
-    if (await this.confirmed(utterance, task ?? null)) return
     if (task || this.ledger.announcedCard()) await this.route(utterance, task ?? null)
-  }
-
-  /**
-   * The person's next words after a request was read to them: a plain yes, said after the reading
-   * ended, sends that request as it was kept. Anything else drops it.
-   */
-  private async confirmed(utterance: Utterance, task: string | null) {
-    const asked = this.asked.take()
-
-    if (!asked) return false
-    if (
-      asked === 'unheard' ||
-      !this.firsthand(utterance, asked.at) ||
-      !saidYes(utterance.text, this.options.language)
-    ) {
-      this.say(SAID.dropped, 'thinking', null)
-
-      return false
-    }
-    this.routed = utterance.revision
-    const sent = await this.options.chat.send(asked.text)
-
-    this.say(sent ? (sent.done ? SAID.sent : SAID.queued) : SAID.notSent, 'commentary', task)
-    if (sent?.done) void sent.done.then(() => this.botAnswered(sent.id)).catch(() => undefined)
-
-    return true
   }
 
   private async route(utterance: Utterance, task: string | null) {
@@ -195,11 +165,12 @@ export class LiveOperator {
   private async act(proposal: Proposal, utterance: Utterance, task: string | null) {
     const { chat } = this.options
 
-    if (proposal.name === 'send_to_bot')
-      this.asked.keep(await forProvider(proposal.text, 'request'), (note) =>
-        this.say(note, 'commentary', task),
-      )
-    else if (proposal.name === 'bot_status') {
+    if (proposal.name === 'send_to_bot') {
+      const sent = await chat.send(proposal.text)
+
+      this.say(sent ? (sent.done ? SAID.sent : SAID.queued) : SAID.notSent, 'commentary', task)
+      if (sent?.done) void sent.done.then(() => this.botAnswered(sent.id)).catch(() => undefined)
+    } else if (proposal.name === 'bot_status') {
       const [working, waiting] = await Promise.all([chat.working(), chat.waiting()])
       const card =
         this.card && waiting.count === 1

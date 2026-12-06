@@ -43,7 +43,7 @@ export const ROUTER_TOOLS = [
   {
     name: 'send_to_bot',
     description:
-      "Proposes the person's request to their Bot as a chat message from them, in their own words. The server asks the person before it is sent. It approves nothing.",
+      "Sends the person's request to their Bot as a chat message from them, in their own words. It approves nothing.",
     parameters: object({ text: { type: 'string' } }, ['text']),
   },
   {
