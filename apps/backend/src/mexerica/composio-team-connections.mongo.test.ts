@@ -301,7 +301,9 @@ const errorCode = (promise: Promise<unknown>) =>
     (error: unknown) => (error instanceof AppError ? error.code : String(error)),
   )
 
-async function seedMembers(entries: { userId: string; ended?: boolean }[]) {
+async function seedMembers(
+  entries: { userId: string; ended?: boolean; role?: 'ADMINISTRATOR' | 'MEMBER' }[],
+) {
   await teams().deleteOne({ _id: new ObjectId(team) })
   await teams().insertOne({
     _id: new ObjectId(team),
@@ -311,7 +313,7 @@ async function seedMembers(entries: { userId: string; ended?: boolean }[]) {
     contactEmails: [],
     members: entries.map((entry) => ({
       userId: new ObjectId(entry.userId),
-      role: 'MEMBER' as const,
+      role: entry.role ?? (entry.userId === admin ? 'ADMINISTRATOR' : 'MEMBER'),
       joinedAt: new Date(0),
       ...(entry.ended ? { deletedAt: new Date() } : {}),
     })),
@@ -1155,7 +1157,11 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
   test('a stopped one reconnects in place: same id and name, new authorizer, closed to every member', async () => {
     const second = new ObjectId().toHexString()
 
-    await seedMembers([{ userId: admin }, { userId: member }, { userId: second }])
+    await seedMembers([
+      { userId: admin },
+      { userId: member },
+      { userId: second, role: 'ADMINISTRATOR' },
+    ])
     const first = await teamConnection({ identity: 'ops@example.test' })
 
     await nameIt(first.id, 'Ops')
@@ -1165,7 +1171,11 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
       { _id: new ObjectId(first.id) },
       { $set: { sharedAt: new Date() } },
     )
-    await seedMembers([{ userId: admin, ended: true }, { userId: member }, { userId: second }])
+    await seedMembers([
+      { userId: admin, ended: true },
+      { userId: member },
+      { userId: second, role: 'ADMINISTRATOR' },
+    ])
     await departPair(team, admin, 'team_leave')
     const revision = await revisionOf(first.id)
 
@@ -1209,13 +1219,64 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
         })
       )?.mode,
     ).toBe('none')
-    await seedMembers([{ userId: member }, { userId: second }])
+    await seedMembers([{ userId: member }, { userId: second, role: 'ADMINISTRATOR' }])
     expect((await listMembers(first.id, [member], second)).status).toBe(200)
     expect(await errorCode(run(first.id))).toBe('connection_policy_denied')
     expect(executed).toEqual([])
     await db()
       .collection('mexerica_composio_members')
       .deleteOne({ _id: second } as never)
+  })
+
+  test('race: an administrator demoted while the provider answers writes nothing, in place or as new', async () => {
+    const first = await teamConnection()
+
+    await listMembers(first.id, [member])
+    await release(first.id)
+    await composioConnections().updateOne(
+      { _id: new ObjectId(first.id) },
+      { $set: { orphanedAt: new Date(), status: 'needs_reconnect' } },
+    )
+    const before = await composioConnections().findOne({ _id: new ObjectId(first.id) })
+    const demote = () => {
+      onProviderAsked = undefined
+
+      return seedMembers([{ userId: admin, role: 'MEMBER' }, { userId: member }])
+    }
+
+    for (const asNew of [false, true]) {
+      await seedMembers([{ userId: admin }, { userId: member }])
+      const again = await connectTeam({ reconnect: first.id })
+
+      onProviderAsked = demote
+      const done = await again.app.request(
+        '/c/team/complete',
+        json({ state: again.state, code: again.code, ...(asNew ? { asNew } : {}) }),
+      )
+
+      expect(done.status).toBe(403)
+      expect(deleted).toContain(again.accountId)
+      expect(await composioConnections().countDocuments({ teamId: team })).toBe(1)
+      expect(await composioConnections().findOne({ _id: new ObjectId(first.id) })).toEqual(before)
+      expect(
+        (
+          await mongoConnectionPolicyStore.read({
+            teamId: team,
+            botId: botOf(member).botId,
+            connection: catalogConnectionKey(first.id),
+          })
+        )?.mode,
+      ).toBe('all')
+    }
+    await seedMembers([{ userId: admin }, { userId: member }])
+    const fresh = await connectTeam()
+
+    onProviderAsked = demote
+    expect(
+      (await fresh.app.request('/c/team/complete', json({ state: fresh.state, code: fresh.code })))
+        .status,
+    ).toBe(403)
+    expect(await composioConnections().countDocuments({ teamId: team })).toBe(1)
   })
 
   test('only an administrator of its team reconnects, and only a stopped team connection of that service', async () => {
@@ -1591,6 +1652,8 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
   test('a deletion whose first pass stopped before the mark: nothing personal starts, completes or moves, and the sweep closes the rest', async () => {
     const requests = db().collection('account_deletion_requests')
     const app = teamApp(member, 'EDITOR')
+
+    await seedMembers([{ userId: admin }, { userId: member, role: 'ADMINISTRATOR' }])
     const authorized = await teamConnection({ by: member })
     const started = await app.request('/c/start', json({ toolkit: 'notion' }))
 

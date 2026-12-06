@@ -227,7 +227,7 @@ export async function reserveSlot(slot: PendingConnection) {
  * Turns a claimed attempt into the connection in one transaction under the member's
  * lock: the limit holds for parallel completions and a crash leaves one or the other.
  * Returns why it was refused; the attempt is then left for the caller to retire. `write`, when
- * given, writes the connection in place of inserting it.
+ * given, writes the connection instead of a plain insert.
  */
 export async function adoptSlot(
   pending: PendingConnection,

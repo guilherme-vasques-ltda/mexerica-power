@@ -39,7 +39,7 @@ import {
 } from './composio-generic-keys'
 import { googleToolkitOpen } from './composio-google-toolkits'
 import { reconnectComposioId } from './composio-reconnect'
-import { teamReconnectWrite } from './composio-team-reconnect'
+import { teamAdoption } from './composio-team-reconnect'
 import { departureRevoker } from './composio-revocation-queue'
 import { deleteSetupRequestsOf } from './composio-setup-requests'
 import {
@@ -316,7 +316,7 @@ export function createComposioConnectionStore(
     }
     // A personal reconnection never touches the record it replaces: only the member removes it.
     // A team one takes the place of the stopped row it names, unless asked for as a new one.
-    const write = await teamReconnectWrite(pending, connection, args.asNew)
+    const write = await teamAdoption(pending, connection, args.asNew)
     const refused = await adoptSlot(pending, connection, write).catch(async (error: unknown) => {
       await releaseSlot(pending)
       throw error
