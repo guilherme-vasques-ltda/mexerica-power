@@ -190,6 +190,11 @@ enum Command {
         #[command(subcommand)]
         command: FilesCommand,
     },
+    /// Transcription of received audio and video, on servers that offer it: status and your own key.
+    Transcription {
+        #[command(subcommand)]
+        command: mexerica::transcription::TranscriptionCommand,
+    },
 }
 
 #[derive(Subcommand)]
@@ -363,6 +368,9 @@ async fn run(args: Args) -> Result<i32> {
                 VoiceCommand::Remove { provider } => voice::remove(&api, provider, args.json).await,
             };
         }
+        Some(Command::Transcription { command }) => {
+            return mexerica::transcription::command(&sign_in(false).await?.0, command, args.json).await
+        }
         Some(Command::Auth { command }) => return auth(command, args.json).await,
         Some(Command::Agent { join }) => {
             agent::validate_paths()?;
@@ -487,6 +495,7 @@ async fn run(args: Args) -> Result<i32> {
             | Command::Auth { .. }
             | Command::Update
             | Command::Voice { .. }
+            | Command::Transcription { .. }
             | Command::Resume { .. },
         )
         | None => Ok(0),
