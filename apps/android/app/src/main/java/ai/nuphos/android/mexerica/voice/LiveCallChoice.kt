@@ -10,13 +10,24 @@ object LiveCallChoice {
     val SUPPORTED = listOf(LiveCallOptions.OPENAI, LiveCallOptions.GOOGLE)
 
     /**
-     * Providers a call can use now: offered for live calls by the server, placed by this app and
-     * with a working key. A provider the server offers but this app cannot call is never shown.
+     * Providers a call can use now: offered by the server's relay, placed by this app and with a
+     * working key. A server without `relay` (older, or calls off) offers none, so no call button shows.
+     * Gemini needs the server to announce its terms too: one that does not ask for them never gets the voice.
      */
     fun usable(offer: VoiceCapabilities?, keys: List<VoiceKey>): List<String> {
-        if (offer == null || "realtime" !in offer.call) return emptyList()
-        return offer.realtime.filter { provider -> provider in SUPPORTED && keys.any { it.provider == provider && it.working } }
+        val relay = offer?.relay ?: return emptyList()
+        return relay.providers.filter { provider ->
+            provider in SUPPORTED && keys.any { it.provider == provider && it.working } &&
+                (provider != LiveCallOptions.GOOGLE || relay.geminiTerms != null)
+        }
     }
+
+    /** Why a call with [provider] cannot start here: Gemini terms in a version this app cannot show. */
+    fun refusal(provider: String, offer: VoiceCapabilities.Relay): LiveCallProblem? =
+        LiveCallProblem.UpdateApp.takeIf { provider == LiveCallOptions.GOOGLE && !GeminiTerms.known(offer.geminiTerms) }
+
+    /** The saved silence while the server still offers it; otherwise none, and the server's default applies. */
+    fun silence(saved: String?, offer: VoiceCapabilities.Relay): Int? = saved?.toIntOrNull()?.takeIf(offer.silenceChoices::contains)
 
     /** What the options are read for: the provider's saved key and when it was saved or checked, so saving one again reads them again. */
     fun optionsLoad(provider: String, keys: List<VoiceKey>): VoiceKey? = keys.firstOrNull { it.provider == provider }
@@ -34,6 +45,7 @@ object LiveCallChoice {
     fun providerKey() = "provider"
     fun modelKey(provider: String) = "model.$provider"
     fun voiceKey(provider: String) = "voice.$provider"
+    fun silenceKey() = "silence"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }
