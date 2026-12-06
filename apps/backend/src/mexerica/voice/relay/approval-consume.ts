@@ -6,16 +6,17 @@ import type { ChatBridge } from './chat'
 export type AnnouncedCard = { waitId: string; toolCallId: string; signature: string }
 
 /**
- * Allows the announced card once, and only that card: the one card waiting must still be the same
- * wait with the same signature, the wait found for its tool call must be that wait, and the
+ * Answers the announced card once, and only that card: the one card waiting must still be the
+ * same wait with the same signature, the wait found for its tool call must be that wait, and the
  * decision goes to that wait by its id. Any change, or another decision first, is `changed` and
- * nothing is allowed; the operator announces the card that waits now.
+ * nothing is decided; the operator announces the card that waits now.
  */
 export async function consumeAnnounced(
-  chat: Pick<ChatBridge, 'waiting' | 'find' | 'allowOnce'>,
+  chat: Pick<ChatBridge, 'waiting' | 'find' | 'allowOnce' | 'denyOnce'>,
   announced: AnnouncedCard,
   owner: { userId: string; sessionId: string },
-): Promise<'allowed' | 'changed'> {
+  answer: 'allow' | 'deny' = 'allow',
+): Promise<'allowed' | 'denied' | 'changed'> {
   const { count, card } = await chat.waiting()
 
   if (count !== 1 || !card || card.waitId !== announced.waitId) return 'changed'
@@ -24,6 +25,8 @@ export async function consumeAnnounced(
 
   if (!wait || wait.waitId !== announced.waitId) return 'changed'
   if (wait.userId !== owner.userId || wait.sessionId !== owner.sessionId) return 'changed'
+
+  if (answer === 'deny') return (await chat.denyOnce(announced.waitId)) ? 'denied' : 'changed'
 
   return (await chat.allowOnce(announced.waitId)) ? 'allowed' : 'changed'
 }

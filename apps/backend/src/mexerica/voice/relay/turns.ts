@@ -49,7 +49,7 @@ type Announcing = {
   appended: boolean
   spoke: boolean
   lastSeq: number
-  /** What names the card, from the server, word by word: its id and its tool. */
+  /** What names the card, from the server, word by word: its id and its title. */
   names: string[][]
   /** The operator's transcript since the provider took the note. */
   words: string

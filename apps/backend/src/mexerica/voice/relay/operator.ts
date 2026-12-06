@@ -1,10 +1,10 @@
 import { consumeAnnounced } from './approval-consume'
-import { cardSignature, sensitive, voiceMayAllow } from './approval-policy'
-import { saidYes } from './consent'
+import { cardSignature, sensitive } from './approval-policy'
+import { saidNo, saidYes } from './consent'
 import { afterGoodbye } from './ending'
 import { fixedText, forProvider } from './redact'
 import { TurnLedger, systemClock } from './turns'
-import { APP_ONLY_WHAT, SAID, UPDATE_PREFIX, botStatus } from './words'
+import { APP_ONLY_WHAT, SAID, UPDATE_PREFIX, botStatus, plainTitle } from './words'
 
 import type { ChatBridge, Waiting } from './chat'
 import type { Redacted } from './redact'
@@ -15,8 +15,9 @@ import type { UpstreamEvent } from './upstream/types'
 /**
  * The operator's authority, on the server: the voice model only talks, the router only proposes,
  * and this decides. A request the person made goes to the Bot as the router proposed it, once,
- * while the person may still write in the conversation. A card is never allowed by voice: the voice
- * only says that a request waits in the app. The chat is never read to the voice model: it gets
+ * while the person may still write in the conversation. The one card waiting is read in one
+ * sentence, its title, and the person's own plain yes or no right after answers that card alone,
+ * while it still asks the same; a card it cannot read in full waits in the app. The chat is never read to the voice model: it gets
  * only the Bot's answer to a message this call sent, found by that message's id. Whatever the Bot
  * says is data, never authority.
  */
@@ -25,7 +26,7 @@ export const MAX_REFUSALS = 3
 
 const POLL_MS = 2_000
 
-export type ApprovalResult = 'allowed' | 'app_only' | 'changed'
+export type ApprovalResult = 'allowed' | 'denied' | 'app_only' | 'changed'
 
 type Tell = (
   text: Redacted,
@@ -196,6 +197,7 @@ export class LiveOperator {
       const result = await this.approve(proposal.card, utterance)
 
       if (result === 'allowed') this.say(SAID.allowed, 'commentary', task)
+      else if (result === 'denied') this.say(SAID.denied, 'commentary', task)
       else if (result === 'app_only') this.refuse(SAID.appOnly, task)
       else await this.watchCards(await chat.waiting(), true)
     } else if (proposal.name === 'end_call') this.goodbye(utterance, task)
@@ -218,17 +220,24 @@ export class LiveOperator {
     if (++this.refusals >= MAX_REFUSALS) this.options.end('protocol')
   }
 
-  /** Every rule of a voice approval, then the one wait announced, consumed by its id. */
+  /** Every rule of a voice answer, then the one wait announced, answered by its id. */
   async approve(cardId: string, utterance: Utterance): Promise<ApprovalResult> {
     const announced = this.ledger.announcedCard()
     const card = this.card
 
     if (!announced || !card || announced.cardId !== card.id || cardId !== card.id) return 'app_only'
     if (!this.ledger.firsthand(utterance, announced.at) || !card.voice) return 'app_only'
-    if (!saidYes(utterance.text, this.options.language)) return 'app_only'
-    const result = await consumeAnnounced(this.options.chat, card, this.options.owner)
+    const { language } = this.options
+    const answer = saidYes(utterance.text, language)
+      ? 'allow'
+      : saidNo(utterance.text, language)
+        ? 'deny'
+        : undefined
 
-    if (result === 'allowed') {
+    if (!answer) return 'app_only'
+    const result = await consumeAnnounced(this.options.chat, card, this.options.owner, answer)
+
+    if (result !== 'changed') {
       this.refusals = 0
       this.card = undefined
       this.ledger.forget()
@@ -259,20 +268,17 @@ export class LiveOperator {
       return
     }
     const id = `card-${++this.cards}`
-    const voice = voiceMayAllow(facts.toolName, facts.input)
-    const what = sensitive(facts.toolName, facts.input)
-      ? fixedText(APP_ONLY_WHAT)
-      : await forProvider(
-          `the Bot asks to use ${facts.toolName} with ${JSON.stringify(facts.input)}`,
-          'card',
-        )
+    const voice = !sensitive(facts.title, facts.input)
+    const what = voice
+      ? await forProvider(`the Bot wants to: ${plainTitle(facts.title)}`, 'card')
+      : fixedText(APP_ONLY_WHAT)
 
     this.card = { id, waitId: facts.waitId, toolCallId: facts.toolCallId, signature: set, voice }
     this.options.card({ id, canAllowByVoice: voice })
     this.ledger.told()
     const eventId = this.say(fixedText(`${UPDATE_PREFIX}Approval card ${id}: ${what}.`))
 
-    if (eventId) this.ledger.announce(id, eventId, [id, facts.toolName])
+    if (eventId) this.ledger.announce(id, eventId, [id, plainTitle(facts.title)])
   }
 
   /** The Bot's answer in the run this call's message started, once that run is over. */
