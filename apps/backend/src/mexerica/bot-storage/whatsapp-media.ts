@@ -12,7 +12,7 @@ import { findTranscriptTarget } from '@/mexerica/whatsapp/inbox-transcript'
 
 import { botSpace, BotStorageError, createPendingFile, now } from './files'
 import { objectUrl } from './http'
-import { fileName } from './names'
+import { mediaName } from './whatsapp-media-name'
 import { discardUpload } from './quota'
 import { storageFiles } from './store'
 import { signStorageTicket } from './ticket'
@@ -44,40 +44,7 @@ export type WhatsappMediaDeps = {
 
 /** One more try after a failed one, then the media is not saved. */
 const TRIES = 2
-const EXTENSIONS: Record<string, string> = {
-  'application/pdf': '.pdf',
-  'audio/aac': '.aac',
-  'audio/amr': '.amr',
-  'audio/mp4': '.m4a',
-  'audio/mpeg': '.mp3',
-  'audio/ogg': '.ogg',
-  'audio/wav': '.wav',
-  'audio/webm': '.webm',
-  'image/gif': '.gif',
-  'image/heic': '.heic',
-  'image/jpeg': '.jpg',
-  'image/png': '.png',
-  'image/webp': '.webp',
-  'video/3gpp': '.3gp',
-  'video/mp4': '.mp4',
-  'video/quicktime': '.mov',
-  'video/webm': '.webm',
-}
-
 const ticketUrl = (fileId: string) => objectUrl(signStorageTicket(fileId, 'put').ticket)
-
-/**
- * A document keeps its own name when it is a valid file name. Anything else is named "image
- * YYYY-MM-DD HH-MM-SS.jpg": the kind and the message's time, nothing of the contact.
- */
-function mediaName(kind: string, contentType: string, at: Date, name?: string) {
-  const own = kind === 'document' ? fileName(name) : null
-
-  if (own) return own
-  const stamp = at.toISOString().slice(0, 19).replace('T', ' ').replaceAll(':', '-')
-
-  return `${kind} ${stamp}${EXTENSIONS[contentType] ?? ''}`
-}
 
 async function mark(messageId: ObjectId, stored: StoredMediaField, first = false) {
   const { matchedCount } = await inboxMessages().updateOne(
