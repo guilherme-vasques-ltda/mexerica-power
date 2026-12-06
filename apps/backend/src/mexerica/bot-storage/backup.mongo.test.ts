@@ -20,7 +20,7 @@ import { requireAuth } from '@/middleware/auth'
 
 import { LocalDiskProvider } from './providers/local'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from './routes'
-import { copySlot } from './backup-routes'
+import { EXPORT_MAX_BYTES, copySlot, exportCap } from './backup-routes'
 import { storageFiles, storageSpaces, storageUsage } from './store'
 
 import type { BotStorageRouteDeps } from './routes'
@@ -460,4 +460,12 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
     }
     expect((await post('backup')).status).toBe(200)
   })
+})
+
+test('an export never writes more than its own bound, whatever a file may be', () => {
+  const MiB = 1024 * 1024
+
+  expect(EXPORT_MAX_BYTES).toBe(256 * MiB)
+  expect(exportCap(5120 * MiB)).toBe(256 * MiB)
+  expect(exportCap(100 * MiB)).toBe(100 * MiB)
 })

@@ -30,6 +30,12 @@ const exportRequest = z.object({ conversationId: z.string().min(1).max(200).opti
 const stamp = (at: Date) => at.toISOString().slice(0, 16).replace(':', 'h')
 
 /** Two copies at a time on this server, one per person; anyone past that is asked to wait. */
+/** An export goes through the server's scratch disk before the quota sees it, so it has a bound of its own. */
+export const EXPORT_MAX_BYTES = 256 * 1024 * 1024
+
+/** The most one export writes: its own bound, or a file's, whichever is smaller. */
+export const exportCap = (maxFileBytes: number) => Math.min(EXPORT_MAX_BYTES, maxFileBytes)
+
 const server = new Semaphore(2)
 const people = new Set<string>()
 
@@ -131,7 +137,7 @@ export function registerBackupRoutes(
         const out = await open(path, 'wx', 0o600)
         const result = await exportConversations(bot, userId, out, {
           only: conversationId,
-          maxBytes: ctx.maxFileBytes,
+          maxBytes: exportCap(ctx.maxFileBytes),
           at,
         })
           .finally(() => out.close())
