@@ -47,7 +47,7 @@ and each attempt keeps its own session.
 | server → bridge | `account.logout`                                  | unlink the device and clear the session                 |
 | server → bridge | `message.send`                                    | one text (≤ 4096 chars) to one chat, optionally quoting |
 | server → bridge | `account.media`                                   | audio/video types the server may ask for (none default) |
-| server → bridge | `media.upload`                                    | download one allowed media and PUT it to a signed https |
+| server → bridge | `media.fetch`, `media.put`, `media.drop`          | hold one allowed media, then PUT it or forget it        |
 | server → bridge | `stats`                                           | memory and account states                               |
 | bridge → server | `auth.read`, `auth.write`, `auth.clear`           | session values                                          |
 | bridge → server | `account.qr`, `account.state`, `message.received` | events                                                  |
@@ -59,19 +59,27 @@ and each attempt keeps its own session.
 Only for the types the server set with `account.media` does the bridge keep the
 message key and media part (no caption or quoted text), in memory, per chat and
 message id, for 15 minutes and at most 500 of them; expired ones are dropped on
-time; `account.media` and `media.upload` are refused without the `generation`. On
-`media.upload {account, generation, chat, id, uploadUrl, maxBytes}` it
-fetches that one media itself, only over https from a WhatsApp media host
-and with no redirect, decrypts it in memory checking its MAC, refuses more
-than `maxBytes` (100 MiB at most), answers `media_expired` when WhatsApp no
-longer has it (no re-upload is asked), and PUTs it once to the signed https address the server got from its
-provider; the address and the bytes are never logged or written to disk. At
-most two transfers run at once (`busy` otherwise), each within 5 minutes from
-download to PUT. A stopped number, another attempt or a type turned off forgets
-what was kept and cancels transfers in flight; the permission is checked again
-right before the PUT. The
-`hello` answer lists `features: ["media.upload"]`; an older bridge does not, and
-the server then offers no transcription.
+time. `account.media {account, generation, types, rev}` always needs the choice
+revision: an older `rev` changes nothing, the same `rev` with another list is
+refused (`stale`), and the same `rev` with the same list answers again. Every
+media call is refused without the `generation`.
+
+Sending is in two steps, so the server can check the contact and the chat again
+after the download. `media.fetch {account, generation, chat, id, maxBytes}`
+fetches that one media itself, only over https from a WhatsApp media host and
+with no redirect, decrypts it in memory checking its MAC, refuses more than
+`maxBytes` (100 MiB at most), answers `media_expired` when WhatsApp no longer
+has it (no re-upload is asked), and holds the bytes in memory for 60 seconds
+under a one-time `token`. `media.put {account, generation, token, uploadUrl}`
+PUTs it once to the signed https address the server got from its provider;
+`media.drop {account, generation, token}` forgets it. The address and the bytes
+are never logged or written to disk. At most two transfers run or are held at
+once (`busy` otherwise), each within 5 minutes from download to PUT. A stopped
+number, another attempt or a type turned off forgets what was kept or held and
+cancels transfers in flight; the permission is checked again right before and
+after the PUT. The `hello` answer lists
+`features: ["media.revision", "media.staged"]`; a bridge without both is never
+asked for media, and the server then offers no transcription.
 
 ## Run
 

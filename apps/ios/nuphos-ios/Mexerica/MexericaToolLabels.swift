@@ -86,6 +86,7 @@ enum MexericaToolLabels {
 
     private static func one(_ item: String) -> String {
         if let settings = MexericaChatSettings.toolLabel(item) { return settings }
+        if item == "device_app" { return String(localized: "Using an app on your device") }
         if let tool = tools(item)?.first, let known = known(tool) { return known }
         let lower = item.lowercased()
         if lower.hasPrefix("mcp__") || server(lower) != nil {

@@ -18,7 +18,7 @@ import {
 import { openSessionValue, sealSessionValue } from './session-crypto'
 
 import type { InboxDoc } from './inbox-docs'
-import type { SessionSealKeys } from './session-crypto'
+import type { SealedValue, SessionSealKeys } from './session-crypto'
 
 /** A bot's live inbox and its opened hash key. */
 export type LiveInbox = { id: ObjectId; key: Buffer }
@@ -147,6 +147,10 @@ export async function cleanRetired(now: Date): Promise<void> {
   }
 }
 
+/** The transcript of a received message opens only as that message's transcript. */
+export const transcriptContext = (botId: string, contactId: ObjectId, waId: string) =>
+  `${messageContext(botId, contactId, waId)}:transcript`
+
 /**
  * After a session key rotation, re-seals what the previous key still seals: the inbox's own hash
  * key (whose value does not change, so no contact moves), each contact and each message. Run by
@@ -187,6 +191,28 @@ export async function rekeyInbox(keys: SessionSealKeys, botId: string): Promise<
     await inboxMessages().updateOne(
       { _id: message._id, sealed: message.sealed },
       { $set: { sealed: sealSessionValue(keys, context, JSON.stringify(secret)) } },
+    )
+  }
+  await rekeyTranscripts(keys, botId)
+}
+
+async function rekeyTranscripts(keys: SessionSealKeys, botId: string): Promise<void> {
+  const current = keys.current.id
+
+  for await (const message of inboxMessages().find({
+    botId,
+    'transcript.sealed.keyId': { $exists: true, $ne: current },
+  } as never)) {
+    const sealed = (message as { transcript?: { sealed?: SealedValue } }).transcript?.sealed
+    const context = transcriptContext(botId, message.contactId, message.waId)
+    const secret = open<unknown>(keys, context, sealed ?? null)
+
+    if (secret === null) continue
+    await inboxMessages().updateOne(
+      { _id: message._id, 'transcript.sealed': sealed } as never,
+      {
+        $set: { 'transcript.sealed': sealSessionValue(keys, context, JSON.stringify(secret)) },
+      } as never,
     )
   }
 }

@@ -1,7 +1,16 @@
+import { VOICE_IMPLEMENTED, VOICE_PROVIDERS } from './capabilities'
+
 import type { OpenProviderSocket } from './provider-socket'
 import type { VoiceRouteDeps } from './routes'
 import type { StagedKeyStore, StoredVoiceKey } from './keys'
 import type { SpeechChoice } from './speech-voices'
+
+/** This build's offer with the read-aloud code kept off turned back on, for its own tests. */
+export const READ_ALOUD_KEPT: typeof VOICE_IMPLEMENTED = {
+  ...VOICE_IMPLEMENTED,
+  tts: VOICE_PROVIDERS,
+  speechVoices: VOICE_PROVIDERS,
+}
 
 /** Keys kept in memory and a sealer that only marks the text, for route tests. */
 export function memoryDeps(
@@ -91,6 +100,7 @@ export function memoryDeps(
     },
     now: () => new Date('2026-12-05T12:00:00Z'),
     consented: () => Promise.resolve(true),
+    implemented: READ_ALOUD_KEPT,
     deletionPending: () => Promise.resolve(false),
     removeAll: () => Promise.resolve(),
     ...overrides,

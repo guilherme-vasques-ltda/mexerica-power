@@ -15,7 +15,7 @@ import {
   speakableText,
   stopReading,
 } from './read-aloud'
-import { useVoiceCapabilities, useVoiceKeys } from './use-voice'
+import { refreshVoiceCapabilities, useVoiceCapabilities, useVoiceKeys } from './use-voice'
 
 /** "Listen" under a Bot's reply, shown only while the server offers voice. */
 export function ReadAloudButton({ text }: { text: string }) {
@@ -47,18 +47,18 @@ export function ReadAloudButton({ text }: { text: string }) {
       return
     }
     // Read at the click, so a voice changed since this button rendered is never billed.
-    readAloud(id, text, readAloudVoice(savedReadAloudVoice(user.id), voice, keys)).catch(
-      (err: unknown) => {
-        if (err instanceof NoLocalVoice)
-          toast.error(
-            t('Could not read the reply aloud'),
-            t(
-              'Install a voice for your language in your system settings, or choose a provider voice in Settings > Voice.',
-            ),
-          )
-        else toast.apiError(t('Could not read the reply aloud'), err)
-      },
-    )
+    readAloud(id, text, readAloudVoice(savedReadAloudVoice(user.id), voice, keys), undefined, () =>
+      refreshVoiceCapabilities(user.id),
+    ).catch((err: unknown) => {
+      if (err instanceof NoLocalVoice)
+        toast.error(
+          t('Could not read the reply aloud'),
+          t(
+            'Install a voice for your language in your system settings, or choose a provider voice in Settings > Voice.',
+          ),
+        )
+      else toast.apiError(t('Could not read the reply aloud'), err)
+    })
   }
 
   return (

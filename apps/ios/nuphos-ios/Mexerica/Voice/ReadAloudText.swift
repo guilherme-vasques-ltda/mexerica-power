@@ -15,6 +15,10 @@ enum ReadAloudText {
     }
 
     /// Markdown reduced to what is worth hearing: no code blocks, links read by their text.
+    /// Whether a reply goes on with the phone's voice after the server refused its provider, as it does
+    /// from the day a provider stops reading aloud. A preview keeps its voice and shows the error instead.
+    static func goesOnWithDevice(code: String?, preview: Bool) -> Bool { !preview && code == "not_found" }
+
     static func speakable(_ markdown: String) -> String {
         var text = markdown
         let rules: [(String, String)] = [

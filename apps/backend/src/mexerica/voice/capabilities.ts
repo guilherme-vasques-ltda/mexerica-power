@@ -14,13 +14,20 @@ export const VOICE_IMPLEMENTED: {
   tts: readonly VoiceProvider[]
   stt: readonly VoiceProvider[]
   speechVoices: readonly VoiceProvider[]
+  /** The moment a provider stops reading aloud, when it shuts down the models this build calls. */
+  ttsEnds?: Partial<Record<VoiceProvider, Date>>
 } = {
   call: [],
   keys: VOICE_PROVIDERS,
   realtime: [],
-  tts: VOICE_PROVIDERS,
+  // Replies are read aloud with the device's own voice only: Google, Grok and OpenAI's speech models
+  // are no longer offered. The code that reads with them stays, off, for OpenAI's live model.
+  tts: [],
   stt: VOICE_PROVIDERS,
-  speechVoices: VOICE_PROVIDERS,
+  speechVoices: [],
+  // OpenAI shuts down tts-1, tts-1-hd and gpt-4o-mini-tts on this day, with no replacement on its
+  // speech endpoint; the apps read with the device's voice from then on.
+  ttsEnds: { openai: new Date('2027-01-06T00:00:00Z') },
 }
 
 /**
@@ -44,27 +51,33 @@ export type VoiceCapabilities = {
 
 /**
  * The offer the apps read before showing anything. Absent when the area is off, so an app sees
- * the same answer as from a server that predates voice. Lists only ever grow within version 1.
+ * the same answer as from a server that predates voice. Lists only grow within version 1, except a
+ * provider that stops reading aloud: the apps then read with the device's voice, as they always
+ * did for a provider the offer does not list.
  */
 export function voiceCapabilities(
   settings: MexericaVoiceSettings,
   implemented = VOICE_IMPLEMENTED,
+  now = new Date(),
 ): VoiceCapabilities | undefined {
   if (!settings.enabled) return undefined
   const call = implemented.call.filter((engine) => engine === 'speech' || settings.realtime)
   const withKey = (providers: readonly VoiceProvider[]) =>
     providers.filter((provider) => implemented.keys.includes(provider))
+  const reads = (provider: VoiceProvider) => {
+    const end = implemented.ttsEnds?.[provider]
+
+    return implemented.tts.includes(provider) && !(end && now >= end)
+  }
 
   return {
     version: 1,
     call,
     keys: [...implemented.keys],
     realtime: settings.realtime ? withKey(implemented.realtime) : [],
-    tts: settings.tts ? withKey(implemented.tts) : [],
+    tts: settings.tts ? withKey(implemented.tts).filter(reads) : [],
     stt: settings.stt ? withKey(implemented.stt) : [],
-    speechVoices: settings.tts
-      ? withKey(implemented.speechVoices).filter((provider) => implemented.tts.includes(provider))
-      : [],
+    speechVoices: settings.tts ? withKey(implemented.speechVoices).filter(reads) : [],
     limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: settings.silenceSeconds },
   }
 }

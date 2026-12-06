@@ -10,6 +10,7 @@ import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
 
 import { createTranscriptionRoutes } from './routes'
 
+import type { TranscriptionKeyDeps } from './routes'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { Upstream } from '@/mexerica/voice/keys'
 
@@ -115,6 +116,20 @@ describe("a person's own transcription key", () => {
 
     expect(stored?.secret.ciphertext).toBe(Buffer.from(KEY).toString('base64'))
     expect((await call('GET', '/keys')).body).toEqual({ keys: [saved.body?.key] })
+  })
+
+  test("saving or removing the key has the owner's bots send their media choice again", async () => {
+    const { call, deps } = setup()
+    const changed: string[] = []
+
+    ;(deps as TranscriptionKeyDeps).keyChanged = (userId) => {
+      changed.push(userId)
+
+      return Promise.resolve()
+    }
+    expect((await call('PUT', '/keys/mamute', { key: KEY })).status).toBe(200)
+    expect((await call('DELETE', '/keys/mamute')).status).toBe(204)
+    expect(changed).toEqual([owner.id, owner.id])
   })
 
   test('a key the provider refuses is never stored', async () => {
@@ -291,4 +306,27 @@ test('the voice key list never shows the transcription key, and voice routes can
   expect(await (await voice.request('/keys', { headers })).json()).toEqual({ keys: [] })
   expect((await voice.request('/keys/mamute', { method: 'DELETE', headers })).status).toBe(404)
   expect(deps.keys.size).toBe(1)
+})
+
+test('a person sees their managed minutes only where the operator offers them', async () => {
+  const { call, deps, set } = setup()
+  const asked: string[] = []
+  const month = (usedMinutes: number) => (userId: string) => {
+    asked.push(userId)
+
+    return Promise.resolve({ month: '2026-12', usedMinutes, reservedMinutes: 1, limitMinutes: 120 })
+  }
+
+  Object.assign(deps, { monthUsage: month(30) })
+  expect((await call('GET', '/usage')).body).toEqual({})
+  set({ ...on, managedKey: 'operator-key' })
+  expect((await call('GET', '/usage')).body).toEqual({
+    usage: { month: '2026-12', usedMinutes: 30, reservedMinutes: 1, limitMinutes: 120 },
+  })
+  Object.assign(deps, { monthUsage: month(119) })
+  expect((await call('GET', '/usage')).body).toMatchObject({
+    usage: { code: 'transcription_quota_exceeded' },
+  })
+  expect((await call('GET', '/usage', undefined, 'fixture-agent-run')).status).toBe(403)
+  expect(asked).toEqual([owner.id, owner.id])
 })

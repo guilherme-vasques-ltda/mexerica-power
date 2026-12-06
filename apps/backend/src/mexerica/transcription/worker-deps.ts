@@ -1,0 +1,133 @@
+// What the transcription worker needs, and the check it runs before each step that sends
+// anything: whether the owner still wants this message sent, right now.
+import { fileByteLimit } from './bridge-media'
+import { checkpointJob, claimJob, finishJob, releaseJob } from './jobs'
+import { transcribes } from './settings'
+import {
+  isManaged,
+  managedRevision,
+  releaseStaleHolds,
+  reserveMinutes,
+  settleMinutes,
+} from './usage'
+
+import type { TranscriptionJob } from './jobs'
+import type { BotChoice } from './bot-settings'
+import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
+import type { Upstream } from '@/mexerica/voice/keys'
+import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
+import type {
+  MessageMedia,
+  TranscriptState,
+  TranscriptTarget,
+} from '@/mexerica/whatsapp/inbox-transcript'
+import type { WhatsappNumber } from '@/mexerica/whatsapp/numbers'
+import type { SessionSealKeys } from '@/mexerica/whatsapp/session-crypto'
+
+export type JobQueue = {
+  claim: typeof claimJob
+  checkpoint: typeof checkpointJob
+  release: typeof releaseJob
+  finish: typeof finishJob
+}
+
+export const mongoJobQueue: JobQueue = {
+  claim: claimJob,
+  checkpoint: checkpointJob,
+  release: releaseJob,
+  finish: finishJob,
+}
+
+export type OwnerKey = { key: string; revision: string }
+
+export type MinuteBook = {
+  reserve: typeof reserveMinutes
+  settle: typeof settleMinutes
+  releaseStale: typeof releaseStaleHolds
+}
+
+export const mongoMinuteBook: MinuteBook = {
+  reserve: reserveMinutes,
+  settle: settleMinutes,
+  releaseStale: releaseStaleHolds,
+}
+
+export type WorkerDeps = {
+  settings: () => MexericaTranscriptionSettings
+  keys: () => SessionSealKeys
+  numbers: { get(botId: string): Promise<WhatsappNumber | null> }
+  choice(botId: string): Promise<BotChoice>
+  /** The owner's own provider key, opened, with its revision; null when they saved none. */
+  ownerKey(userId: string): Promise<OwnerKey | null>
+  /** The bridge while it is linked; null otherwise. */
+  bridge(): Pick<BridgeClient, 'request' | 'features'> | null
+  target(botId: string, chat: string, waId: string): Promise<TranscriptTarget | null>
+  write(
+    target: TranscriptTarget,
+    media: MessageMedia,
+    transcript: { state: TranscriptState; language?: string | null; text?: string },
+    options?: { onlyIfAbsent?: boolean; fence?: number },
+  ): Promise<boolean>
+  queue: JobQueue
+  /** The managed service's monthly minutes: held before a file is sent, settled when it ends. */
+  usage: MinuteBook
+  upstream?: Upstream
+  now?: () => Date
+  log?: (event: string) => void
+}
+
+export type Allowed = { ok: true; key: OwnerKey } | { ok: false; state: TranscriptState }
+
+/**
+ * Whether the owner still wants this message sent right now: transcription on, the message still
+ * there, the same number attempt and owner, the kind on, the contact allowed, the file within
+ * limits and the same key.
+ */
+export async function allowed(
+  deps: WorkerDeps,
+  job: TranscriptionJob,
+  message: { chat: string; waId: string },
+  sameKey?: OwnerKey,
+): Promise<Allowed> {
+  const settings = deps.settings()
+  // Read again each time: the owner may have unmarked the contact or deleted the message.
+  const target = await deps.target(job.botId, message.chat, message.waId)
+
+  if (!target) return { ok: false, state: 'off' }
+  const number = await deps.numbers.get(job.botId)
+  const { settings: choice, off } = await deps.choice(job.botId)
+  const linked = number?.state === 'connected' || number?.state === 'reconnecting'
+  const contact =
+    choice.contacts === 'all' ||
+    (target.marked && (number?.replyTo ?? []).includes(target.contactId.toHexString()))
+
+  if (
+    !settings.enabled ||
+    settings.uploadHosts.length === 0 ||
+    !linked ||
+    number.generation !== job.generation ||
+    number.ownerId !== job.ownerId ||
+    !transcribes(choice, job.type) ||
+    // Let in under a choice that was turned off since: never sent, even if turned on again.
+    (job.choiceRev ?? -1) < (off[job.type] ?? 0) ||
+    !contact
+  ) {
+    return { ok: false, state: 'off' }
+  }
+  if (job.seconds > settings.maxFileMinutes * 60 || job.bytes > fileByteLimit(settings)) {
+    return { ok: false, state: 'too_long' }
+  }
+  // Past the first step, the record goes on only with the key that started it. The owner's own
+  // key pays first; without it, the operator's, where the operator offers it.
+  const started = job.step === 'queued' ? sameKey?.revision : job.keyRevision
+  const own = isManaged(started) ? null : await deps.ownerKey(job.ownerId)
+  const managed = settings.managedKey
+    ? { key: settings.managedKey, revision: managedRevision(settings.managedKey) }
+    : null
+  const key = isManaged(started) ? managed : (own ?? (started ? null : managed))
+
+  if (!key || (job.step !== 'queued' && !job.keyRevision)) return { ok: false, state: 'off' }
+  if (started !== undefined && key.revision !== started) return { ok: false, state: 'off' }
+
+  return { ok: true, key }
+}

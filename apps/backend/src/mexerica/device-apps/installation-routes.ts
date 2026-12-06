@@ -5,37 +5,32 @@
 // the iPhone. Before a call is handed out and again before its answer is taken, the grant, the
 // person's team, the turn it was sent from and the waiting tool are checked; a call that fails any
 // of them is closed. Its arguments and its answer go to and from the replica whose tool sent it.
+// Past the secret's deadline waiting, answering and registering with it get 401; near it,
+// registering again rotates it.
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
-import { credentialMatches, iphoneOperations } from './installations'
+import {
+  allowedNow,
+  parseFrame,
+  removeInstallation,
+  renewedIfDue,
+  sameCredential,
+  stillTaken,
+  view,
+} from './installation-calls'
+import { credentialInTime, credentialMatches, iphoneOperations } from './installations'
 import { LEASE_MS } from './iphone-transport'
-import { decideAccess, operationKind } from './policy'
 import { parseDeviceAppResult } from './transport'
 
-import type { DeviceAppBodyRelay } from './bodies'
-import type { DeviceAppGrantStore } from './grants'
-import type { DeviceAppInstallation, DeviceAppInstallationStore } from './installations'
-import type { LiveTurn } from './live-turn'
-import type { PendingCallStore, PendingDeviceAppCall } from './pending'
+import type { InstallationRouteDeps } from './installation-calls'
+import type { PendingDeviceAppCall } from './pending'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Hono, MiddlewareHandler } from 'hono'
 
-export type InstallationRouteDeps = {
-  installations: () => DeviceAppInstallationStore
-  pending: () => PendingCallStore
-  bodies: () => DeviceAppBodyRelay
-  store: () => DeviceAppGrantStore
-  /** Whether the person still belongs to this team. */
-  member: (userId: string, teamId: string) => Promise<boolean>
-  /** Whether the turn a call was sent from is still the conversation's active one, still tied. */
-  turnLive: (turn: LiveTurn) => Promise<boolean>
-  now: () => Date
-  sleep: (ms: number) => Promise<void>
-  pollMs: number
-}
+export type { InstallationRouteDeps } from './installation-calls'
 
 /** The longest a wait for the next call is held open. */
 export const MAX_WAIT_SECONDS = 25
@@ -54,35 +49,6 @@ const registerBody = z
   })
   .strict()
 
-const view = ({ _id, label, platform, operations, lastSeenAt }: DeviceAppInstallation) => ({
-  installationId: _id,
-  label,
-  platform,
-  operations,
-  lastSeenAt: lastSeenAt.toISOString(),
-})
-
-/** The call, read again: still taken by this install, within its lease, and still allowed. */
-async function stillTaken(
-  deps: InstallationRouteDeps,
-  { userId, id, callId }: { userId: string; id: string; callId: string },
-  allowed: (doc: PendingDeviceAppCall) => Promise<boolean>,
-): Promise<PendingDeviceAppCall | null> {
-  const doc = await deps.pending().get(callId)
-
-  if (
-    doc?.userId !== userId ||
-    doc.installationId !== id ||
-    doc.status !== 'claimed' ||
-    !doc.leaseUntil ||
-    doc.leaseUntil <= deps.now() ||
-    !(await deps.installations().get(userId, id))
-  )
-    return null
-
-  return (await allowed(doc)) ? doc : null
-}
-
 export function mountInstallationRoutes(
   app: Hono<{ Variables: AuthVariables }>,
   guard: MiddlewareHandler<{ Variables: AuthVariables }>,
@@ -96,33 +62,18 @@ export function mountInstallationRoutes(
 
     return install
   }
-  /** The person's install, and the request carries its secret. */
+  /** The person's install, and the request carries its secret, still within its deadline. */
   const proven = async (userId: string, id: string, credential: string | undefined) => {
     const install = await own(userId, id)
 
     if (!credentialMatches(install, credential))
       throw new AppError(403, 'device_credential_invalid', 'Register this iPhone again')
+    if (!(await credentialInTime(deps.installations(), install, deps.now())))
+      throw new AppError(401, 'device_credential_expired', 'Register this iPhone again')
 
     return install
   }
-  /** The tool still waits, its turn still holds, the person is in the team and the grant allows it. */
-  const stillAllowed = async (doc: PendingDeviceAppCall) => {
-    if (doc.aliveUntil <= deps.now()) return false
-    const kind = operationKind(doc.app, doc.op)
-
-    if (!kind || !(await deps.member(doc.userId, doc.teamId))) return false
-    if (!(await deps.turnLive({ ...doc.turn, userId: doc.userId, teamId: doc.teamId })))
-      return false
-    const access = await deps.store().access({
-      userId: doc.userId,
-      teamId: doc.teamId,
-      botId: doc.botId,
-      deviceId: doc.installationId,
-      app: doc.app,
-    })
-
-    return decideAccess(kind, access).decision !== 'deny'
-  }
+  const stillAllowed = (doc: PendingDeviceAppCall) => allowedNow(deps, doc)
   const closeCall = async (doc: PendingDeviceAppCall) => {
     await deps.pending().drop(doc._id, doc.status)
   }
@@ -142,7 +93,7 @@ export function mountInstallationRoutes(
 
     if (!body.success) throw new AppError(400, 'invalid_request', 'Invalid request')
     const { installationId, credential, label, operations } = body.data
-    const registered = await deps
+    const found = await deps
       .installations()
       .register(
         c.get('userId'),
@@ -151,12 +102,12 @@ export function mountInstallationRoutes(
         deps.now(),
       )
 
-    if (!registered)
-      throw new AppError(409, 'device_app_installation_limit', 'Remove an iPhone first')
+    if (!found) throw new AppError(409, 'device_app_installation_limit', 'Remove an iPhone first')
+    const { registered, outcome } = await renewedIfDue(deps, found)
     const { install } = registered
 
     logEvent('info', 'mexerica.device_app.installation', {
-      outcome: registered.credential ? 'created' : 'kept',
+      outcome,
       operations: install.operations.length,
     })
     c.header('Cache-Control', 'no-store')
@@ -174,9 +125,7 @@ export function mountInstallationRoutes(
     const id = c.req.param('installationId')
 
     await own(userId, id)
-    await deps.installations().revoke(userId, id)
-    await deps.pending().dropInstallation(userId, id)
-    await deps.store().forgetDevice(userId, id)
+    await removeInstallation(deps, userId, id)
     logEvent('info', 'mexerica.device_app.installation', { outcome: 'revoked' })
 
     return c.json({ ok: true })
@@ -187,10 +136,8 @@ export function mountInstallationRoutes(
     available()
     const userId = c.get('userId')
     const id = c.req.param('installationId')
+    const { credentialHash } = await proven(userId, id, c.req.header(CREDENTIAL_HEADER))
 
-    const credential = c.req.header(CREDENTIAL_HEADER)
-
-    await proven(userId, id, credential)
     await deps.installations().touch(userId, id, deps.now())
     const asked = Number(c.req.query('wait') ?? MAX_WAIT_SECONDS)
     const wait = Number.isFinite(asked) ? Math.min(Math.max(asked, 0), MAX_WAIT_SECONDS) : 0
@@ -199,8 +146,12 @@ export function mountInstallationRoutes(
 
     c.header('Cache-Control', 'no-store')
     for (;;) {
-      // Revoked while waiting: the app learns it on this answer.
-      if (!(await deps.installations().get(userId, id))) return c.body(null, 404)
+      // Revoked while waiting: the app learns it on this answer. A secret rotated or past its
+      // deadline meanwhile gets nothing; its next request is refused.
+      const install = await deps.installations().get(userId, id)
+
+      if (!install) return c.body(null, 404)
+      if (!sameCredential(install, credentialHash, deps.now())) return c.body(null, 204)
       const doc = await deps.pending().claim(userId, id, deps.now(), LEASE_MS)
 
       if (doc) {
@@ -212,7 +163,11 @@ export function mountInstallationRoutes(
           continue
         }
         // Anything may have ended while the body was on its way: check it all again first.
-        const fresh = await stillTaken(deps, { userId, id, callId: doc._id }, stillAllowed)
+        const fresh = await stillTaken(
+          deps,
+          { userId, id, callId: doc._id, credentialHash },
+          stillAllowed,
+        )
 
         if (fresh) return c.json({ call: { t: 'call', v: 1, ...call } })
         await closeCall(doc)
@@ -233,7 +188,7 @@ export function mountInstallationRoutes(
       const id = c.req.param('installationId')
       const callId = c.req.param('callId')
 
-      await proven(userId, id, c.req.header(CREDENTIAL_HEADER))
+      const { credentialHash } = await proven(userId, id, c.req.header(CREDENTIAL_HEADER))
       const text = await c.req.text()
 
       if (callId.length > 100 || text.length > MAX_RESULT_BYTES)
@@ -256,7 +211,14 @@ export function mountInstallationRoutes(
       if (!(await deps.pending().reserve(userId, id, callId, deps.now()))) throw closed()
       const reserved = { ...doc, status: 'answering' as const }
 
-      if (!(await stillAllowed(reserved)) || !(await deps.bodies().deliver(callId, result))) {
+      // The secret may have been rotated or run out while the result was on its way.
+      const install = await deps.installations().get(userId, id)
+
+      if (
+        !sameCredential(install, credentialHash, deps.now()) ||
+        !(await stillAllowed(reserved)) ||
+        !(await deps.bodies().deliver(callId, result))
+      ) {
         await closeCall(reserved)
         throw closed()
       }
@@ -264,12 +226,4 @@ export function mountInstallationRoutes(
       return c.json({ ok: true })
     },
   )
-}
-
-function parseFrame(text: string): unknown {
-  try {
-    return JSON.parse(text) as unknown
-  } catch {
-    throw new AppError(400, 'invalid_request', 'Invalid request')
-  }
 }

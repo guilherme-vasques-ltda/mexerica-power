@@ -19,6 +19,7 @@ import type { BindMode } from './connector-actions'
 import type { BindProvider } from './team-home-bind'
 import type { FocusedConnector } from './team-home-dialogs'
 import type { AddIntegrationKey } from '../AddIntegrationModal'
+import type { CloudSetupHandoffPart } from '../../mexerica/cloud-setup-handoff'
 
 export type TeamHomeBindFlowHandle = {
   openIntegration: (key: AddIntegrationKey, mode?: BindMode) => void
@@ -28,7 +29,10 @@ export const TeamHomeBindFlow = forwardRef<
   TeamHomeBindFlowHandle,
   {
     teamId: string
-    onOpenAgentChat?: (prompt: string) => void
+    onOpenAgentChat?: (
+      prompt: string,
+      options?: { send?: boolean; handoff?: CloudSetupHandoffPart },
+    ) => void
     onOpenSettingsSection?: (section: string) => void
     onChanged: () => void
     onFocusConnector?: (detail: FocusedConnector) => void
@@ -176,6 +180,7 @@ export const TeamHomeBindFlow = forwardRef<
         open={addOpen}
         onClose={() => setAddOpen(false)}
         onPick={(key) => handlePickIntegration(key)}
+        teamId={teamId}
       />
       <TeamHomeBindDialogs
         teamId={teamId}

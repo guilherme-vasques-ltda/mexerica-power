@@ -17,7 +17,7 @@ import { BotStorageError, createPendingFile, receiveFile } from './files'
 import { fileName } from './names'
 import { warnPastAlert } from './operator-usage'
 import { discardUpload } from './quota'
-import { dropStaleUploads } from './stale-uploads'
+import { dropAbandonedPartials, dropStaleUploads } from './stale-uploads'
 import { ensureBotStorageIndexes, storageFiles, storageTransferSweeps } from './store'
 import { targetOf } from './sweep-target'
 import { purgeExpiredTrash } from './trash'
@@ -242,6 +242,7 @@ export function startBotStorageSweep(
         () => sweepTransfers(sweep),
         () => purgeExpiredTrash(sweep.context),
         () => dropStaleUploads(sweep.context),
+        () => dropAbandonedPartials(sweep.context),
         () => dropRetiredConnections(),
         () => warnPastAlert(config.mexericaBotStorage.alertBytes),
       ])
