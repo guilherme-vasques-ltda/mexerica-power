@@ -1,0 +1,113 @@
+import { t } from '../../i18n'
+
+import type {
+  NumberState,
+  Power,
+  SendMode,
+  TranscriptionContacts,
+  TurnRefusalReason,
+  WakeMode,
+} from './contract'
+
+/**
+ * Every text of the WhatsApp screen, in one place. The transcription copy is final; the rest is
+ * provisional and will be swapped here when the final copy arrives.
+ */
+export const waText = {
+  title: () => t('WhatsApp'),
+  number: () => t('Number'),
+  riskTitle: () => t('Before linking WhatsApp'),
+  riskBody: () =>
+    t(
+      'This connection uses WhatsApp Web through an unofficial client, not an official WhatsApp product. WhatsApp may limit or block the number. Use a number you can afford to lose.',
+    ),
+  riskBodyMore: () =>
+    t(
+      'By default the bot only reads, wakes when asked in the chat and asks before sending. Only contacts you mark can wake it.',
+    ),
+  riskAccept: () => t('I understand, continue'),
+  riskOutdated: () => t('Update the app to read the current notice before linking WhatsApp.'),
+  pairQr: () => t('Link with QR code'),
+  pairCode: () => t('Link with a code'),
+  qrHelp: () =>
+    t('On your phone, open WhatsApp, go to Linked devices, tap Link a device and scan this code.'),
+  qrWaiting: () => t('Waiting for the QR code…'),
+  qrLabel: () => t('QR code to link WhatsApp'),
+  phoneLabel: () => t('Phone number with country code, digits only'),
+  getCode: () => t('Get code'),
+  codeHelp: () =>
+    t(
+      'On your phone, open WhatsApp, go to Linked devices, tap Link with phone number and type this code.',
+    ),
+  phoneInvalid: () => t('Type 8 to 15 digits, starting with the country code.'),
+  cancel: () => t('Cancel'),
+  wake: () => t('When the bot wakes'),
+  interval: () => t('Every how many minutes'),
+  intervalRange: (min: number, max: number) => t('Between {min} and {max} minutes.', { min, max }),
+  power: () => t('What the bot may do'),
+  sendMode: () => t('Sending'),
+  transcription: () => t('Transcription'),
+  transcribeAudio: () => t('Transcribe audio'),
+  transcribeAudioHint: () => t('Includes voice notes. The bot gets the text along with the audio.'),
+  transcribeVideo: () => t('Transcribe videos'),
+  transcribeVideoHint: () => t('Only the sound of the video becomes text.'),
+  transcribeContacts: () => t('Whose messages to transcribe'),
+  transcriptionNotReady: () => t('Set up your transcription key in the voice settings'),
+  transcriptionPending: () => t('Applying to WhatsApp…'),
+  transcriptionNotice: () =>
+    t(
+      'Audio leaves your server for the transcription provider only from these chats, and is deleted there within 7 days.',
+    ),
+  refusalTitle: () => t('The bot could not answer on WhatsApp'),
+  disconnect: () => t('Disconnect'),
+  disconnectTitle: () => t('Disconnect WhatsApp?'),
+  disconnectBody: () => t('The bot stops reading and sending messages on this number.'),
+  disconnected: () => t('WhatsApp disconnected'),
+  removeOnPhone: () =>
+    t('Also remove this device on your phone, in WhatsApp under Linked devices.'),
+  changeFailed: () => t('Could not change WhatsApp'),
+  linkFailed: () => t('Could not link WhatsApp'),
+}
+
+export const stateText: Record<NumberState | 'unknown', () => string> = {
+  off: () => t('Not linked|whatsapp'),
+  pairing: () => t('Linking…|whatsapp'),
+  connected: () => t('Linked'),
+  reconnecting: () => t('Reconnecting…'),
+  'needs-reconnect': () => t('Link again'),
+  unknown: () => t('Unknown state'),
+}
+
+export const wakeText: Record<WakeMode, () => string> = {
+  'on-demand': () => t('Only when asked in the chat'),
+  'each-message': () => t('On each new message'),
+  interval: () => t('At a fixed interval'),
+}
+
+export const powerText: Record<Power, () => string> = {
+  view: () => t('Only read'),
+  'reply-direct': () => t('Reply in direct chats'),
+  'reply-groups': () => t('Reply in direct chats and groups'),
+}
+
+export const sendModeText: Record<SendMode, () => string> = {
+  ask: () => t('Ask before sending'),
+  auto: () => t('Send on its own'),
+}
+
+export const refusalText: Record<TurnRefusalReason, () => string> = {
+  bot_gone: () => t('This bot no longer exists'),
+  runtime_unpinned: () => t('Choose a Claude Code runtime for this bot'),
+  runtime_unavailable: () => t("This bot's runtime is not available"),
+  runtime_device: () => t('WhatsApp needs a cloud runtime, not this computer'),
+  runtime_not_claude: () => t('WhatsApp needs a Claude Code runtime'),
+  runtime_transport: () => t("Could not reach this bot's runtime"),
+  runtime_signed_out: () => t("Sign in to Claude in this bot's runtime"),
+  runtime_outdated: () => t("Update this bot's runtime"),
+  unknown: () => t("Check this bot's runtime"),
+}
+
+export const contactsText: Record<TranscriptionContacts, () => string> = {
+  marked: () => t('Only marked contacts'),
+  all: () => t('All contacts'),
+}

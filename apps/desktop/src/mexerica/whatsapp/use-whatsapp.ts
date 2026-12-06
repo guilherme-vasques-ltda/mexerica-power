@@ -1,0 +1,119 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+
+import { toast } from '../../components/ui/toast'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { queryClient } from '../../lib/query/client'
+import { queryKeys } from '../../lib/query/keys'
+
+import { waText } from './texts'
+
+import type { WhatsappOp } from './client'
+import type { PairingEvent, WhatsappNumber } from './contract'
+
+const CAPABILITIES_MS = 5 * 60 * 1000
+
+const whatsappKey = (teamId: string, bot: string) =>
+  [...queryKeys.team(teamId), 'mexerica-whatsapp', bot] as const
+
+/** The server's WhatsApp offer; null (no screen at all) until it announces one. */
+export function useWhatsappCapabilities() {
+  const user = useCurrentUser()
+
+  return (
+    useQuery(
+      {
+        queryKey: ['user', user?.id, 'mexerica-whatsapp-capabilities'] as const,
+        queryFn: () => window.api.mexericaWhatsappCapabilities(),
+        staleTime: CAPABILITIES_MS,
+        refetchInterval: CAPABILITIES_MS,
+        retry: false,
+        enabled: Boolean(user?.id),
+      },
+      queryClient,
+    ).data ?? null
+  )
+}
+
+export function useWhatsappNumber(teamId: string, bot: string, enabled: boolean) {
+  return useQuery(
+    {
+      queryKey: [...whatsappKey(teamId, bot), 'number'] as const,
+      queryFn: () => window.api.mexericaWhatsapp(teamId, bot, { kind: 'number' }),
+      enabled,
+      refetchInterval: 60_000,
+    },
+    queryClient,
+  )
+}
+
+export function useBotTranscription(teamId: string, bot: string, enabled: boolean) {
+  return useQuery(
+    {
+      queryKey: [...whatsappKey(teamId, bot), 'transcription'] as const,
+      queryFn: () => window.api.mexericaWhatsapp(teamId, bot, { kind: 'transcription' }),
+      enabled,
+      retry: false,
+    },
+    queryClient,
+  )
+}
+
+/** Any change to the bot's number; the answer replaces what is on screen, then it reads again. */
+export function useWhatsappChange(teamId: string, bot: string) {
+  return useMutation(
+    {
+      mutationFn: (op: WhatsappOp) => window.api.mexericaWhatsapp(teamId, bot, op),
+      onSuccess: (answer, op) => {
+        if (op.kind === 'transcription' || op.kind === 'setTranscription')
+          queryClient.setQueryData([...whatsappKey(teamId, bot), 'transcription'], answer)
+        else if (op.kind === 'disconnect') {
+          const { number, result } = answer as { number: WhatsappNumber; result: string }
+
+          queryClient.setQueryData([...whatsappKey(teamId, bot), 'number'], number)
+          toast.success(waText.disconnected())
+          if (result === 'stopped' || result === 'forgotten') toast.info(waText.removeOnPhone())
+        } else if (op.kind !== 'pairCode')
+          queryClient.setQueryData([...whatsappKey(teamId, bot), 'number'], answer)
+      },
+      onError: (err, op) =>
+        toast.apiError(
+          op.kind === 'pair' || op.kind === 'pairCode'
+            ? waText.linkFailed()
+            : waText.changeFailed(),
+          err,
+        ),
+      onSettled: () => queryClient.invalidateQueries({ queryKey: whatsappKey(teamId, bot) }),
+    },
+    queryClient,
+  )
+}
+
+/** The QR of an open pairing, followed while `open`; the stream ends when linking ends. */
+export function usePairingQr(teamId: string, bot: string, open: boolean) {
+  const [qr, setQr] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const stop = window.api.onMexericaWhatsappPairing(({ botId, event }) => {
+      if (botId !== bot) return
+      if (event.type === 'qr') setQr(event.qr)
+      else ended(event)
+    })
+    const ended = (event: PairingEvent) => {
+      if (event.type === 'state' && event.state === 'pairing') return
+      setQr(null)
+      void queryClient.invalidateQueries({ queryKey: whatsappKey(teamId, bot) })
+    }
+
+    void window.api.mexericaWhatsappPairStart(teamId, bot)
+
+    return () => {
+      stop()
+      setQr(null)
+      void window.api.mexericaWhatsappPairStop(bot)
+    }
+  }, [teamId, bot, open])
+
+  return qr
+}

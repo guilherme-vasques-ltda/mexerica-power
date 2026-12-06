@@ -1,0 +1,124 @@
+import { AlertTriangle } from 'lucide-react'
+import { useState } from 'react'
+
+import { AppAlertDialog } from '../../components/ui/alert-dialog'
+import { Button } from '../../components/ui/button'
+
+import { isLinked, KNOWN_RISK_NOTICE } from './contract'
+import { refusalText, stateText, waText } from './texts'
+import { useWhatsappChange, useWhatsappNumber } from './use-whatsapp'
+import { WhatsappPairing } from './WhatsappPairing'
+import { WhatsappSettings } from './WhatsappSettings'
+
+import type { WhatsappCapabilities, WhatsappNumber } from './contract'
+
+function RefusalNotice({ refusal }: { refusal: NonNullable<WhatsappNumber['turnRefusal']> }) {
+  return (
+    <div role="alert" className="flex gap-2 rounded-lg border border-line-control px-3 py-2.5">
+      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" strokeWidth={1.8} />
+      <div className="space-y-0.5 text-[13px]">
+        <p className="font-medium text-main">{waText.refusalTitle()}</p>
+        <p className="text-secondary">{refusalText[refusal.reason]()}</p>
+      </div>
+    </div>
+  )
+}
+
+function RiskNotice({
+  version,
+  pending,
+  onAccept,
+}: {
+  version: number
+  pending: boolean
+  onAccept: () => void
+}) {
+  return (
+    <div className="space-y-2 rounded-lg border border-line-control px-3 py-3 text-[13px]">
+      <p className="font-medium text-main">{waText.riskTitle()}</p>
+      {version === KNOWN_RISK_NOTICE ? (
+        <>
+          <p className="text-secondary">{waText.riskBody()}</p>
+          <p className="text-secondary">{waText.riskBodyMore()}</p>
+          <Button size="sm" variant="primary" disabled={pending} onClick={onAccept}>
+            {waText.riskAccept()}
+          </Button>
+        </>
+      ) : (
+        <p className="text-secondary">{waText.riskOutdated()}</p>
+      )}
+    </div>
+  )
+}
+
+/** The whole WhatsApp screen of one Bot: notice, linking, the number, its choices and disconnect. */
+export function WhatsappView({
+  teamId,
+  bot,
+  capabilities,
+}: {
+  teamId: string
+  bot: string
+  capabilities: WhatsappCapabilities
+}) {
+  const number = useWhatsappNumber(teamId, bot, true).data
+  const change = useWhatsappChange(teamId, bot)
+  const [confirming, setConfirming] = useState(false)
+
+  if (!number) return null
+  const linked = isLinked(number)
+
+  return (
+    <div className="space-y-4 px-4 py-3">
+      {number.turnRefusal && <RefusalNotice refusal={number.turnRefusal} />}
+      {!number.riskAccepted ? (
+        <RiskNotice
+          version={capabilities.riskNoticeVersion}
+          pending={change.isPending}
+          onAccept={() =>
+            change.mutate({ kind: 'acceptRisk', version: capabilities.riskNoticeVersion })
+          }
+        />
+      ) : (
+        <>
+          <div className="flex items-center justify-between gap-3 text-[13px]">
+            <div className="min-w-0">
+              <p className="text-secondary">{waText.number()}</p>
+              <p className="truncate text-main">
+                {number.maskedNumber ?? stateText[number.state]()}
+                {number.maskedNumber && (
+                  <span className="text-secondary"> · {stateText[number.state]()}</span>
+                )}
+              </p>
+            </div>
+            {(linked || number.state === 'needs-reconnect') && (
+              <Button size="sm" variant="secondary" onClick={() => setConfirming(true)}>
+                {waText.disconnect()}
+              </Button>
+            )}
+          </div>
+          {!linked && (
+            <WhatsappPairing
+              teamId={teamId}
+              bot={bot}
+              number={number}
+              capabilities={capabilities}
+            />
+          )}
+          <WhatsappSettings teamId={teamId} bot={bot} number={number} capabilities={capabilities} />
+        </>
+      )}
+      <AppAlertDialog
+        open={confirming}
+        destructive
+        title={waText.disconnectTitle()}
+        description={waText.disconnectBody()}
+        confirmLabel={waText.disconnect()}
+        onConfirm={async () => {
+          await change.mutateAsync({ kind: 'disconnect', local: capabilities.disconnectLocal })
+        }}
+        onClose={() => setConfirming(false)}
+      />
+    </div>
+  )
+}
