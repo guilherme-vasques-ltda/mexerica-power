@@ -1295,9 +1295,11 @@ apps/backend/src/mexerica/bot-from-maker.ts:
 - apps/ios/nuphos-ios/Views/Chat/ChannelView.swift
 
 Modified paths for the Nuphos v0.155.0 update (a token bound to one Bot stays
-limited to its Bot's channels and is refused at /mcp, and the runtime keeps
+limited to its Bot's channels and is refused at /mcp, a Bot posts nowhere it is
+only a teammate's guest while public Bots are off, and the runtime keeps
 Mexerica's OpenCode bridge beside Grok's wait for its MCP servers):
 
+- apps/backend/src/lib/claude-code-preview/preview-tools/channel-members.ts
 - apps/backend/src/routes/mcp.ts
 - apps/backend/src/routes/mcp.test.ts
 - apps/runtime/image/acp-shim.mjs

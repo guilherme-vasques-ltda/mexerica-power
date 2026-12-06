@@ -1,7 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { guestSomewhere, mayAddChannelAgent, ownerAbsent } from '@/lib/agent/db/bot-guests'
+import {
+  assertGuestPostAllowed,
+  guestSomewhere,
+  mayAddChannelAgent,
+  ownerAbsent,
+} from '@/lib/agent/db/bot-guests'
 import { assertBot, speakingBot } from '@/lib/agent/db/bot-membership'
 import { isChannel } from '@/lib/agent/db/channels'
 import { getActiveAgentRunForSession, knownRunChannels } from '@/lib/agent/run-store'
@@ -49,6 +55,7 @@ export async function speakerIn(ctx: PreviewToolContext, id: string) {
     !channel.agentSessionIds?.includes(speaker.sessionId)
   )
     throw new Error('This conversation is not in that channel.')
+  assertGuestPostAllowed(channel, speaker.sessionId, self.userId)
 
   return { channel, self, speaker }
 }

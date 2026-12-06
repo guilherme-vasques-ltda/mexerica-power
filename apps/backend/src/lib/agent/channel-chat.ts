@@ -13,7 +13,7 @@ import { channelNoticeSender, steerQueuedNotice, steerRunningTurn } from './chan
 import { noteReplyFailed } from './reply-failed'
 import { replyQuote } from './channel-reply'
 import { slackPost } from './channel-slack-post'
-import { guestOf } from './db/bot-guests'
+import { assertGuestPostAllowed, guestOf } from './db/bot-guests'
 import { isChannel } from './db/channels'
 import { bumpConversationActivity } from './db/read-state'
 import { clearReplyFailed } from './db/participants'
@@ -143,6 +143,11 @@ export async function postAsAgent(
 
   if (!channel || !isChannel(channel) || !channel.agentSessionIds?.includes(agent.sessionId))
     return undefined
+  if (channel.guestAgentIds?.includes(agent.sessionId)) {
+    const bot = await getConversationBySessionId(agent.sessionId)
+
+    assertGuestPostAllowed(channel, agent.sessionId, bot?.userId ?? '')
+  }
   const quote = await replyQuote(channel, replyTo)
   // Under the newest post a quote only repeats it. Slack threads by the quote, so keeps it.
   const later = { sessionId: channel.sessionId, userId: channel.userId, index: { $gt: replyTo } }
