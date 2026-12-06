@@ -19,6 +19,8 @@ export type DeviceAppInstallation = {
   platform: 'ios'
   /** `app.op` pairs of protocol v1 this install can run. */
   operations: string[]
+  /** The app keeps each write's idempotency key; an install without it is sent no write. */
+  writeKeys?: boolean
   /** SHA-256 of the install's secret; the secret itself lives only in the iPhone's Keychain. */
   credentialHash: string
   /** When the secret stops working; an install made before it had none gets one on its next call. */
@@ -40,7 +42,7 @@ export type DeviceAppInstallationStore = {
   register: (
     userId: string,
     wanted: { id: string; credential: string | undefined } | undefined,
-    fields: Pick<DeviceAppInstallation, 'label' | 'operations'>,
+    fields: Pick<DeviceAppInstallation, 'label' | 'operations' | 'writeKeys'>,
     now: Date,
   ) => Promise<RegisteredInstallation | null>
   touch: (userId: string, id: string, now: Date) => Promise<void>
@@ -90,6 +92,16 @@ export function iphoneOperations(announced: Record<string, unknown>): string[] {
       .filter((op) => ops.includes(op))
       .map((op) => `${app}.${op}`)
   })
+}
+
+/**
+ * How an app that keeps each write's idempotency key says so: `writes: ["keyed"]` among its
+ * operations, where a server from before the keys reads no app and ignores it.
+ */
+export function keepsWriteKeys(announced: Record<string, unknown>): boolean {
+  const writes = announced.writes
+
+  return Array.isArray(writes) && writes.includes('keyed')
 }
 
 /** How long an install's secret works; the open app gets a new one before then. */

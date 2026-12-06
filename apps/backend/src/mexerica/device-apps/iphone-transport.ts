@@ -11,7 +11,7 @@ import { busDeviceAppBodyRelay } from './bodies'
 import { mongoDeviceAppInstallationStore } from './installations'
 import { mongoPendingCallStore } from './pending'
 import { ENDED, ENDED_UNSENT, refusal } from './transport'
-import { unknownOutcome } from './writes'
+import { isWrite, unknownOutcome } from './writes'
 
 import type { DeviceAppBodyRelay, HeldCall } from './bodies'
 import type { DeviceAppInstallationStore } from './installations'
@@ -138,6 +138,11 @@ export function iphoneTransport(overrides: Partial<IphoneTransportDeps> = {}): D
       if (!install) return refusal('failed', 'This iPhone is no longer connected.')
       if (!install.operations.includes(`${call.app}.${call.op}`))
         return refusal('unsupported', 'This iPhone does not offer this.')
+      if (isWrite(call.app, call.op) && !install.writeKeys)
+        return refusal(
+          'unsupported',
+          'Mexerica on this iPhone needs an update to change this. Nothing was changed.',
+        )
       // The body is ready to be asked for before the call can be taken.
       const held = await deps.bodies.hold(call).catch(() => null)
 

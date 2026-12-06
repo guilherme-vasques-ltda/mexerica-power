@@ -79,13 +79,24 @@ test('a frame that is not a JSON call answers invalid without running the helper
 test('another protocol version answers unsupported', async () => {
   const { value, calls } = deps()
 
-  for (const v of [2, 0, '1', undefined]) {
+  for (const v of [3, 0, '1', '2', undefined]) {
     const result = await answerCall(call({ v, app: 'calendar', op: 'list_calendars' }), value)
 
     assert.equal(errorCode(result), 'unsupported')
     assert.equal(result.id, 'c1')
   }
   assert.equal(calls.length, 0)
+})
+
+test('a call in version 2, as a backend sends each write, runs like one in version 1', async () => {
+  const { value, calls } = deps({ ok: true, data: { calendars: [] } })
+
+  for (const v of [1, 2]) {
+    const result = await answerCall(call({ v, app: 'calendar', op: 'list_calendars' }), value)
+
+    assert.deepEqual(result, { t: 'result', v: 1, id: 'c1', ok: true, data: { calendars: [] } })
+  }
+  assert.equal(calls.length, 2)
 })
 
 test('an unknown app or operation answers unsupported, request_access and location included', async () => {

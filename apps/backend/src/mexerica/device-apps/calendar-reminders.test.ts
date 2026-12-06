@@ -5,6 +5,7 @@ import { describe, expect, test } from 'bun:test'
 import { createLocalTunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { attachRuntimeTunnel } from '@/lib/agent/devices/local-runtime/holder'
 import { createMemoryPresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { UNSUPPORTED_CLOSE_CODE } from '@/lib/agent/devices/local-runtime/socket'
 
 import { macTransport } from './mac-transport'
 import { READY_DEVICE_APPS } from './routes'
@@ -55,10 +56,15 @@ type Frame = {
 type Answer = (frame: Frame) => unknown
 
 /**
- * A Mac on a real tunnel; its Desktop answers each call frame with `answer`, or not at all, and
- * with `thenClose` closes the stream right after answering, as the real Desktop does.
+ * A Mac on a real tunnel; its Desktop answers each call frame with `answer` (a list goes out as
+ * one frame each), or not at all, and with `thenClose` closes the stream right after answering, as
+ * the real Desktop does. With `refuse` it closes each stream before it opens, with that code.
  */
-async function mac(answer: Answer | 'close' | 'silent', thenClose = false) {
+async function mac(
+  answer: Answer | 'close' | 'silent',
+  thenClose = false,
+  refuse?: { code?: number },
+) {
   const bus = createLocalTunnelBus()
   const presence = createMemoryPresenceStore()
   const sent: Frame[] = []
@@ -67,7 +73,16 @@ async function mac(answer: Answer | 'close' | 'silent', thenClose = false) {
   const onFrame = (frame: BackendFrame) => {
     const body = frame as { t: string; s?: string; d?: string }
 
-    if (body.t === 'open') setTimeout(() => reply({ t: 'opened', s: body.s }), 1)
+    if (body.t === 'open')
+      setTimeout(
+        () =>
+          reply(
+            refuse
+              ? { t: 'close', s: body.s, ...refuse, reason: 'unknown stream' }
+              : { t: 'opened', s: body.s },
+          ),
+        1,
+      )
     if (body.t !== 'data' || !body.d) return
     const call = JSON.parse(body.d) as Frame
 
@@ -75,7 +90,10 @@ async function mac(answer: Answer | 'close' | 'silent', thenClose = false) {
     if (answer === 'close') setTimeout(() => reply({ t: 'close', s: body.s, reason: 'gone' }), 1)
     else if (answer !== 'silent')
       setTimeout(() => {
-        reply({ t: 'data', s: body.s, d: JSON.stringify(answer(call)) })
+        const frames = answer(call)
+
+        for (const one of Array.isArray(frames) ? frames : [frames])
+          reply({ t: 'data', s: body.s, d: JSON.stringify(one) })
         if (thenClose) reply({ t: 'close', s: body.s, reason: 'done' })
       }, 1)
   }
@@ -100,6 +118,24 @@ const ok = (data: unknown) => (frame: Frame) => ({
   ok: true,
   data,
 })
+
+/** Answers for another call or another version only. */
+const stray = (frame: Frame) => [
+  { t: 'result', v: 1, id: 'call-other', ok: true, data: { reminder: { id: 'stray' } } },
+  { t: 'result', v: 2, id: frame.id, ok: true, data: { reminder: { id: 'stray' } } },
+]
+
+/** A Desktop from before idempotency keys: version 1 runs, any other is refused unread. */
+const oldDesktop = (frame: Frame) =>
+  frame.v === 1
+    ? ok({ lists: [] })(frame)
+    : {
+        t: 'result',
+        v: 1,
+        id: frame.id,
+        ok: false,
+        error: { code: 'unsupported', message: 'unsupported protocol version' },
+      }
 
 async function setup(answer: Answer | 'close' | 'silent' = ok({})) {
   const device = await mac(answer)
@@ -160,6 +196,8 @@ const frameOf = (app: 'calendar' | 'reminders', op: string, args: Record<string,
   op,
   args,
 })
+const createReminder = () =>
+  frameOf('reminders', 'create_reminder', { title: 'Pagar', idempotencyKey: 'w_12345678' })
 
 describe('Calendar and Reminders through the Mac', () => {
   test('offered only with the flag on, which stays off by default', () => {
@@ -188,7 +226,7 @@ describe('Calendar and Reminders through the Mac', () => {
     expect(w.sent).toHaveLength(1)
     const frame = w.sent[0]!
 
-    expect(frame).toMatchObject({ t: 'call', v: 1, app: 'calendar', op: 'create_event' })
+    expect(frame).toMatchObject({ t: 'call', v: 2, app: 'calendar', op: 'create_event' })
     expect(frame.args.idempotencyKey).not.toBe('mine-1234')
     expect(String(frame.args.idempotencyKey)).toMatch(KEY)
     expect(JSON.parse(text(result))).toMatchObject({ data: { event: { id: 'e1' } } })
@@ -342,6 +380,76 @@ describe('Calendar and Reminders through the Mac', () => {
     )
 
     expect(result).toEqual({ ok: true, data: { reminder: { id: 'r1' } } })
+  })
+
+  test('a stream closed before it opens is offline; only the old Desktop’s 4400 is unsupported', async () => {
+    for (const [code, expected] of [
+      [undefined, 'device_offline'],
+      [1006, 'device_offline'],
+      [UNSUPPORTED_CLOSE_CODE, 'unsupported'],
+    ] as const) {
+      const device = await mac(ok({ reminder: { id: 'r1' } }), false, { code })
+      const result = await device.transport.call(target, createReminder())
+
+      expect(device.sent).toHaveLength(0)
+      expect(result).toMatchObject({ ok: false, error: { code: expected } })
+    }
+  })
+
+  test('a frame for another call or version is ignored, and the right one after it counts', async () => {
+    const device = await mac((frame) => [
+      { t: 'result', v: 1, id: 'call-other', ok: false, error: { code: 'failed', message: 'x' } },
+      { t: 'result', v: 2, id: frame.id, ok: false, error: { code: 'failed', message: 'x' } },
+      { t: 'call', v: 1, id: frame.id },
+      'not a frame',
+      ok({ reminder: { id: 'r1' } })(frame),
+    ])
+
+    expect(await device.transport.call(target, createReminder())).toEqual({
+      ok: true,
+      data: { reminder: { id: 'r1' } },
+    })
+  })
+
+  test('only frames for something else: a change is unconfirmed and a read fails, never data', async () => {
+    const change = await (await mac(stray)).transport.call(target, createReminder())
+    const read = await (
+      await mac(stray)
+    ).transport.call(target, frameOf('reminders', 'list_lists', {}))
+
+    expect(change).toMatchObject({ ok: false, error: { code: 'unconfirmed' } })
+    expect(read).toMatchObject({ ok: false, error: { code: 'failed' } })
+    expect(JSON.stringify([change, read])).not.toContain('stray')
+  })
+
+  test('a change goes out as version 2, which a Desktop from before the keys refuses unread', async () => {
+    const device = await mac(oldDesktop)
+    const change = await device.transport.call(target, createReminder())
+    const read = await device.transport.call(target, frameOf('reminders', 'list_lists', {}))
+
+    expect(device.sent.map((frame) => [frame.op, frame.v])).toEqual([
+      ['create_reminder', 2],
+      ['list_lists', 1],
+    ])
+    expect(change).toMatchObject({ ok: false, error: { code: 'unsupported' } })
+    expect(change.ok ? '' : change.error.message).toContain('needs an update')
+    expect(read).toEqual({ ok: true, data: { lists: [] } })
+  })
+
+  test('another reason a Desktop gives for not running a change reaches the bot as it is', async () => {
+    const device = await mac((frame) => ({
+      t: 'result',
+      v: 1,
+      id: frame.id,
+      ok: false,
+      error: { code: 'unsupported', message: 'Calendar needs macOS' },
+    }))
+    const result = await device.transport.call(target, createReminder())
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: 'unsupported', message: 'Calendar needs macOS' },
+    })
   })
 
   test('a read the Mac never answered is a plain failure; a Mac offline reads nothing', async () => {

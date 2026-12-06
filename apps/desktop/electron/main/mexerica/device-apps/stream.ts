@@ -1,6 +1,6 @@
 import { helperAnswer } from './helper.ts'
 import { parseCall } from './ops.ts'
-import { CallError, failure, PROTOCOL_VERSION } from './protocol.ts'
+import { CallError, failure, PROTOCOL_VERSION, WRITE_VERSION } from './protocol.ts'
 
 import type { DeviceAppsResult, HelperRequest } from './protocol.ts'
 import type { WriteLedger } from './writes.ts'
@@ -57,7 +57,7 @@ function requestOf(
   const id = typeof frame.id === 'string' && frame.id.length <= MAX_ID ? frame.id : ''
 
   if (frame.t !== 'call') return failure(id, 'invalid', 'expected a call frame')
-  if (frame.v !== PROTOCOL_VERSION)
+  if (frame.v !== PROTOCOL_VERSION && frame.v !== WRITE_VERSION)
     return failure(id, 'unsupported', 'unsupported protocol version')
   if (!id) return failure(id, 'invalid', 'id is required')
   const unsupported = deps.unsupported()

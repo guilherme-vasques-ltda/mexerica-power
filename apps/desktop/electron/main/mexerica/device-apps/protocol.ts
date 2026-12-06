@@ -1,7 +1,9 @@
-// The device-apps protocol v1 a backend stream carries: one `call` frame in, one `result` out.
-// ops.ts holds the closed list of operations and fields a call is checked against.
+// The device-apps protocol a backend stream carries: one `call` frame in, one `result` out, in v1;
+// a backend sends each write, with its idempotency key, as v2, which a Desktop from before the keys
+// refuses unread. ops.ts holds the closed list of operations and fields a call is checked against.
 
 export const PROTOCOL_VERSION = 1
+export const WRITE_VERSION = 2
 export const DEFAULT_LIMIT = 20
 export const MAX_LIMIT = 100
 export const MAX_RANGE_DAYS = 92

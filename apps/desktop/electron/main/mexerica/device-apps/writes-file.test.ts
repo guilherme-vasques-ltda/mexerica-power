@@ -54,6 +54,31 @@ test('a records file that is there but corrupt runs no write and is left as it w
   rmSync(dir, { recursive: true, force: true })
 })
 
+test('a records file naming a key by anything but its SHA-256 in hex is unreadable: no write', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'device-app-writes-'))
+  const file = path.join(dir, 'writes.json')
+  const record = { state: 'answered', at: 1 }
+  const unreadable = ['w_file000001', 'a1', 'A'.repeat(64), 'a'.repeat(63), `${'a'.repeat(64)}\n`]
+
+  for (const key of unreadable) {
+    const text = JSON.stringify({ [key]: record })
+
+    writeFileSync(file, text)
+    const { runs, execute } = counted()
+    const result = await createWriteLedger(fileStore(file)).run('c1', pay, execute)
+
+    assert.ok(notRead(result), key)
+    assert.equal(runs.count, 0, key)
+    assert.equal(readFileSync(file, 'utf8'), text)
+  }
+  writeFileSync(file, JSON.stringify({ ['0123456789abcdef'.repeat(4)]: record }))
+  const { runs, execute } = counted()
+
+  assert.equal((await createWriteLedger(fileStore(file)).run('c1', pay, execute)).ok, true)
+  assert.equal(runs.count, 1)
+  rmSync(dir, { recursive: true, force: true })
+})
+
 test('a records file that cannot be read runs no write; only a missing file is an empty record', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'device-app-writes-'))
   const file = path.join(dir, 'writes.json')

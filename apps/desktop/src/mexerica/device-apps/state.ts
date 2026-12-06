@@ -7,7 +7,12 @@ import { queryClient } from '../../lib/query/client'
 
 import { NO_DEVICE_APPS } from './contract'
 
-import type { DeviceAppAccess, DeviceAppDecision, DeviceAppId } from './contract'
+import type {
+  DeviceAppAccess,
+  DeviceAppDecision,
+  DeviceAppId,
+  DeviceDestinationApp,
+} from './contract'
 
 const CAPABILITIES_MS = 5 * 60 * 1000
 
@@ -18,6 +23,8 @@ const keys = {
     ['user', userId, 'mexerica-device-apps', 'this-mac'] as const,
   grants: (userId: string | undefined, botId: string) =>
     ['user', userId, 'mexerica-device-apps', 'grants', botId] as const,
+  destinations: (userId: string | undefined, app: DeviceDestinationApp) =>
+    ['user', userId, 'mexerica-device-apps', 'destinations', app] as const,
 }
 
 /** What the server announces; none from an old server, one with it off, or until it answers. */
@@ -94,6 +101,40 @@ export function useAskSystem() {
       },
       onError: (err) => toast.apiError(t('Could not ask macOS'), err),
       onSettled: () => queryClient.invalidateQueries({ queryKey: keys.thisMac(user?.id) }),
+    },
+    queryClient,
+  )
+}
+
+/** This Mac's writable calendars or lists, read again when the window comes back to the front. */
+export function useDeviceDestinations(app: DeviceDestinationApp) {
+  const user = useCurrentUser()
+
+  return useQuery(
+    {
+      queryKey: keys.destinations(user?.id, app),
+      queryFn: () => window.api.mexericaDeviceAppsDestinations(app),
+      enabled: Boolean(user?.id),
+      staleTime: 0,
+      refetchOnWindowFocus: 'always',
+      retry: false,
+    },
+    queryClient,
+  )
+}
+
+export function useReleaseDestination(app: DeviceDestinationApp) {
+  const user = useCurrentUser()
+
+  return useMutation(
+    {
+      mutationFn: async ({ targets, on }: { targets: string[]; on: boolean }) => {
+        if (!(await window.api.mexericaDeviceAppsRelease(app, targets, on)))
+          throw new Error(t('Could not change this access'))
+      },
+      onError: (err) => toast.apiError(t('Could not change this access'), err),
+      onSettled: () =>
+        queryClient.invalidateQueries({ queryKey: keys.destinations(user?.id, app) }),
     },
     queryClient,
   )

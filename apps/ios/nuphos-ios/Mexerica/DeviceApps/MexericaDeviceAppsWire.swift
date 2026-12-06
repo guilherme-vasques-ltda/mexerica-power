@@ -33,6 +33,10 @@ enum MexericaDeviceAppsWire {
         "location": ["status", "current_location"],
     ]
 
+    /// What the iPhone announces: its operations, and `writes: ["keyed"]` because it keeps each
+    /// write's idempotency key. A server from before the keys reads no app under `writes`.
+    static let announced: [String: [String]] = operations.merging(["writes": ["keyed"]]) { kept, _ in kept }
+
     /// True only when the server announces an install protocol this app speaks.
     static func supportsInstallations(_ data: Data) -> Bool {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -76,7 +80,7 @@ enum MexericaDeviceAppsWire {
         var credential: String?
         var label: String
         var platform = "ios"
-        var operations: [String: [String]] = MexericaDeviceAppsWire.operations
+        var operations: [String: [String]] = MexericaDeviceAppsWire.announced
     }
 
     /// The id the server gave this install, or nil when the answer is not one.
@@ -132,10 +136,7 @@ enum MexericaDeviceAppsWire {
         return Call(id: id, app: app, op: op, args: call["args"] as? [String: Any] ?? [:])
     }
 
-    struct Failure: Error, Equatable {
-        let code: String
-        let message: String
-    }
+    typealias Failure = MexericaDeviceAppsRules.Failure
 
     private static func invalid(_ message: String) -> Failure { Failure(code: "invalid", message: message) }
 
@@ -191,14 +192,12 @@ enum MexericaDeviceAppsWire {
     }
 }
 
-/// The write rules of Calendar and Reminders, the same as the Mac's helper: an idempotency key on
-/// every write, the version read before a change, the person's own calendar or list only, whole
-/// days for an all-day event, one occurrence of a series. Free of EventKit so it tests on its own.
+/// The iPhone's side of the Calendar and Reminders writes: an idempotency key on every write and the
+/// Device apps screen's switches. The rules the Mac shares are in MexericaDeviceAppsRules.swift.
 extension MexericaDeviceAppsWire {
     static let writes: Set<String> = [
         "create_event", "update_event", "delete_event", "create_reminder", "update_reminder", "delete_reminder",
     ]
-    static let changedSinceRead = "the item changed since it was read; read it again and propose the change anew"
     static let unconfirmed = "whether this change was saved could not be confirmed; it was not run again"
 
     /// The key a write carries, set by the server; nil for a read, `invalid` when a write has none.
@@ -210,60 +209,29 @@ extension MexericaDeviceAppsWire {
         return key
     }
 
-    private static let isoPlain: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter
-    }()
-    private static let isoFraction: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
+    /// A writable calendar or list for the Device apps screen; it never leaves this iPhone.
+    struct DestinationItem: Equatable {
+        let id: String
+        let title: String
+        let isDefault: Bool
+        /// Kept on this iPhone alone; any other may be shared with other people.
+        let local: Bool
+        let released: Bool
 
-    /// An ISO 8601 date with its offset, with or without fractions of a second.
-    static func date(_ text: String) -> Date? { isoPlain.date(from: text) ?? isoFraction.date(from: text) }
-
-    /// A change runs only on the version the caller read: the same last change, to the second.
-    static func checkVersion(have: Date?, expected: [String: Any]) throws {
-        guard let text = expected["modified"] as? String, let want = date(text) else {
-            throw invalid("expected.modified is required")
-        }
-        guard let have, abs(have.timeIntervalSince(want)) < 1 else {
-            throw Failure(code: "conflict", message: changedSinceRead)
-        }
+        /// Not kept on this iPhone alone, so the screen says who else may see what a Bot adds.
+        var mayBeShared: Bool { !local }
     }
 
-    static let notPrivate =
-        "a write goes only to a calendar or list kept on this device alone: one in an account may be shared, and that cannot be checked"
-    static let repeatingReminder =
-        "a repeating reminder is one item for all its repeats, so it is not changed, completed or deleted here"
-
-    /// Only a calendar or list kept on this device alone is shown to be private. One in an account
-    /// (iCloud, CalDAV, Exchange) may be shared or published, which EventKit does not tell, so it
-    /// takes no write; nor does a read-only, subscribed or birthday one.
-    static func provenPrivate(writable: Bool, calendarIsLocal: Bool, sourceIsLocal: Bool) -> Bool {
-        writable && calendarIsLocal && sourceIsLocal
+    /// The offered apps a Bot may write in whose writes go only where the person released.
+    static func destinationApps(_ offers: [MexericaDeviceAppsModel.Offer]) -> [String] {
+        offers.filter { $0.write && MexericaDeviceAppsDestinations.apps.contains($0.app) }.map(\.app)
     }
 
-    /// A change to a repeating reminder would reach every repeat, so it is refused.
-    static func checkReminderChange(repeats: Bool) throws {
-        if repeats { throw Failure(code: "unsupported", message: repeatingReminder) }
-    }
-
-    /// An all-day event covers whole days where it is, an end at midnight closing the day before;
-    /// a timed event keeps its exact instants, whatever the clock change between them.
-    static func eventDates(start: Date, end: Date, allDay: Bool, calendar: Calendar) throws -> (Date, Date) {
-        if end < start { throw invalid("end is before start") }
-        guard allDay else { return (start, end) }
-        let first = calendar.startOfDay(for: start)
-        let last = calendar.startOfDay(for: end.addingTimeInterval(-1))
-        return (first, max(first, last))
-    }
-
-    /// The one occurrence of a series the caller read: its id and its start, to the second.
-    static func occurrence(id: String, start: Date, among candidates: [(id: String?, start: Date)]) -> Int? {
-        candidates.firstIndex { $0.id == id && abs($0.start.timeIntervalSince(start)) < 1 }
+    /// What one switch changes. The default one goes by the marker, so a new default stays released;
+    /// turning it off takes back its own id too.
+    static func releaseTargets(_ item: DestinationItem, on: Bool) -> [String] {
+        if !item.isDefault { return [item.id] }
+        return on ? [MexericaDeviceAppsRules.defaultDestination] : [MexericaDeviceAppsRules.defaultDestination, item.id]
     }
 
     /// At most `limit` items, and whether there were more.
@@ -356,6 +324,77 @@ final class MexericaDeviceAppsWrites {
             try FileManager.default.createDirectory(
                 at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(entries.mapValues(\.record)).write(to: file, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
+    }
+}
+
+/// The calendars and lists the person released to Bots on this iPhone's Device apps screen, in
+/// Application Support: only ids and the `default` marker, never a title. With no file the default
+/// calendar and the default list are released; a file that cannot be read releases nothing until
+/// the person chooses again. Only the runner reads it for a write: a Bot's call never carries it.
+@MainActor
+final class MexericaDeviceAppsDestinations {
+    struct Released: Codable, Equatable {
+        var calendar: [String]
+        var reminders: [String]
+    }
+
+    static let byDefault = Released(
+        calendar: [MexericaDeviceAppsRules.defaultDestination], reminders: [MexericaDeviceAppsRules.defaultDestination])
+    static let nothing = Released(calendar: [], reminders: [])
+    static let apps = ["calendar", "reminders"]
+    static var standardFile: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("Mexerica/device-app-destinations.json")
+    }
+
+    private let file: URL?
+
+    init(file: URL?) { self.file = file }
+
+    static func isId(_ id: String) -> Bool { !id.isEmpty && id.count <= 300 }
+
+    private static func valid(_ released: Released) -> Bool {
+        [released.calendar, released.reminders].allSatisfy { $0.count <= 200 && $0.allSatisfy(isId) }
+    }
+
+    func read() -> Released {
+        guard let file else { return Self.nothing }
+        let data: Data
+        do { data = try Data(contentsOf: file) } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return Self.byDefault
+        } catch { return Self.nothing }
+        guard let released = try? JSONDecoder().decode(Released.self, from: data), Self.valid(released) else {
+            return Self.nothing
+        }
+        return released
+    }
+
+    func released(_ app: String) -> Set<String> {
+        let now = read()
+        return Set(app == "calendar" ? now.calendar : app == "reminders" ? now.reminders : [])
+    }
+
+    /// Adds or removes one id, or the default with the marker; false when it was not saved.
+    @discardableResult
+    func set(_ app: String, _ targets: [String], on: Bool) -> Bool {
+        guard let file, Self.apps.contains(app), (1...2).contains(targets.count), targets.allSatisfy(Self.isId) else {
+            return false
+        }
+        var now = read()
+        var ids = app == "calendar" ? now.calendar : now.reminders
+        for target in targets {
+            ids.removeAll { $0 == target }
+            if on { ids.append(target) }
+        }
+        if app == "calendar" { now.calendar = ids } else { now.reminders = ids }
+        guard Self.valid(now) else { return false }
+        do {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(now).write(to: file, options: .atomic)
             return true
         } catch {
             return false

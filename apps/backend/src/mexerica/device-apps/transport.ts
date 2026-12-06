@@ -95,11 +95,21 @@ const CODES: readonly DeviceAppErrorCode[] = [
   'unconfirmed',
 ]
 
+const bodyOf = (frame: unknown) =>
+  frame && typeof frame === 'object' ? (frame as Record<string, unknown>) : {}
+
+/** Whether a frame is the result of version 1 for this call, the only one that answers it. */
+export function isDeviceAppResult(frame: unknown, id: string): boolean {
+  const body = bodyOf(frame)
+
+  return body.t === 'result' && body.v === 1 && body.id === id
+}
+
 /** Reads a device's result frame for one call; anything else is a failure, never data. */
 export function parseDeviceAppResult(frame: unknown, id: string): DeviceAppResult {
-  const body = frame && typeof frame === 'object' ? (frame as Record<string, unknown>) : {}
+  const body = bodyOf(frame)
 
-  if (body.t !== 'result' || body.v !== 1 || body.id !== id)
+  if (!isDeviceAppResult(body, id))
     return { ok: false, error: { code: 'failed', message: 'The device answered something else.' } }
   if (body.ok === true) return { ok: true, data: body.data ?? null }
   const error =

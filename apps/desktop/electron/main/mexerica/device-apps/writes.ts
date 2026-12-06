@@ -5,10 +5,9 @@
 // record of keys runs no write and is never replaced; only a missing file is an empty record. The
 // file holds only a hash of each key, its state and when it was set; the answers stay in memory.
 
-import { createHash, randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import path from 'node:path'
+import { createHash } from 'node:crypto'
 
+import { readIfThere, saveAtomically } from './json-file.ts'
 import { failure } from './protocol.ts'
 
 import type { DeviceAppsResult, HelperRequest } from './protocol.ts'
@@ -43,21 +42,14 @@ const isRecord = (value: unknown): value is WriteRecord => {
   )
 }
 
+/** How the file names a key: its SHA-256, in lowercase hex. */
+const HASH = /^[0-9a-f]{64}$/u
+
 const isRecords = (value: unknown): value is WriteRecords =>
   typeof value === 'object' &&
   value !== null &&
   !Array.isArray(value) &&
-  Object.values(value).every(isRecord)
-
-/** The text of a file, or none when it is not there; any other read error throws. */
-function readIfThere(file: string): string | undefined {
-  try {
-    return readFileSync(file, 'utf8')
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
-    throw error
-  }
-}
+  Object.entries(value).every(([hash, record]) => HASH.test(hash) && isRecord(record))
 
 /**
  * The records in one file, replaced whole and atomically on every save. A missing file is empty;
@@ -76,15 +68,7 @@ export function fileStore(file: string): WriteStore {
       return parsed
     },
     save: (records) => {
-      mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
-      const temp = `${file}.${randomUUID()}.tmp`
-
-      try {
-        writeFileSync(temp, JSON.stringify(records), { mode: 0o600, flag: 'wx' })
-        renameSync(temp, file)
-      } finally {
-        rmSync(temp, { force: true })
-      }
+      saveAtomically(file, records)
     },
   }
 }

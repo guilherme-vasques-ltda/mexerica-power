@@ -35,7 +35,9 @@ struct MexericaDeviceAppsTests {
         check(first["platform"] as? String == "ios", "platform ios")
         check(Set(first.keys) == ["label", "platform", "operations"], "only the fields the server takes: \(first.keys)")
         let operations = first["operations"] as? [String: [String]] ?? [:]
-        check(Set(operations.keys) == ["calendar", "reminders", "contacts", "location"], "no Notes on the iPhone")
+        check(Set(operations.keys) == ["calendar", "reminders", "contacts", "location", "writes"], "no Notes on the iPhone")
+        check(operations["writes"] == ["keyed"], "writes keep their idempotency key")
+        check(Wire.operations["writes"] == nil, "the marker is not an app the iPhone runs")
         check(operations["contacts"] == ["status", "search_contacts"], "contacts read only")
         check(operations["location"] == ["status", "current_location"], "one location reading")
         let again = json(try! encoder.encode(Wire.Registration(installationId: "ios_abc", label: "iPhone")))
@@ -180,6 +182,7 @@ struct MexericaDeviceAppsTests {
     /// one occurrence, conflict, an item changed after the card, a cut list and hostile text.
     static func writeRules() async {
         typealias Wire = MexericaDeviceAppsWire
+        typealias Rules = MexericaDeviceAppsRules
         let iso = ISO8601DateFormatter()
         func at(_ text: String) -> Date { iso.date(from: text)! }
         var newYork = Calendar(identifier: .gregorian)
@@ -187,29 +190,54 @@ struct MexericaDeviceAppsTests {
         var saoPaulo = Calendar(identifier: .gregorian)
         saoPaulo.timeZone = TimeZone(identifier: "America/Sao_Paulo")!
 
-        let dst = try! Wire.eventDates(start: at("2026-03-08T01:30:00-05:00"), end: at("2026-03-08T03:30:00-04:00"), allDay: false, calendar: newYork)
+        let dst = try! Rules.eventDates(start: at("2026-03-08T01:30:00-05:00"), end: at("2026-03-08T03:30:00-04:00"), allDay: false, calendar: newYork)
         check(dst.1.timeIntervalSince(dst.0) == 3600, "a timed event across the clock change keeps its real hour")
-        let dstDay = try! Wire.eventDates(start: at("2026-03-08T00:00:00-05:00"), end: at("2026-03-09T00:00:00-04:00"), allDay: true, calendar: newYork)
+        let dstDay = try! Rules.eventDates(start: at("2026-03-08T00:00:00-05:00"), end: at("2026-03-09T00:00:00-04:00"), allDay: true, calendar: newYork)
         check(dstDay.0 == at("2026-03-08T00:00:00-05:00") && dstDay.1 == dstDay.0, "the 23-hour day is one all-day day")
-        let days = try! Wire.eventDates(start: at("2026-12-05T09:00:00-03:00"), end: at("2026-12-08T00:00:00-03:00"), allDay: true, calendar: saoPaulo)
+        let days = try! Rules.eventDates(start: at("2026-12-05T09:00:00-03:00"), end: at("2026-12-08T00:00:00-03:00"), allDay: true, calendar: saoPaulo)
         check(days.0 == at("2026-12-05T00:00:00-03:00") && days.1 == at("2026-12-07T00:00:00-03:00"), "all-day: whole days, a midnight end closes the day before")
-        check((try? Wire.eventDates(start: at("2026-12-05T10:00:00Z"), end: at("2026-12-05T09:00:00Z"), allDay: false, calendar: saoPaulo)) == nil, "an end before the start is refused")
+        check((try? Rules.eventDates(start: at("2026-12-05T10:00:00Z"), end: at("2026-12-05T09:00:00Z"), allDay: false, calendar: saoPaulo)) == nil, "an end before the start is refused")
+        let threeDays: (start: Date?, end: Date?, allDay: Bool) = (at("2026-12-05T00:00:00-03:00"), at("2026-12-07T00:00:00-03:00"), true)
+        let titleOnly = try! Rules.changedEventDates(start: nil, end: nil, allDay: nil, stored: threeDays, calendar: saoPaulo)
+        check(titleOnly == nil, "a change of title alone keeps every day of an all-day event")
+        let moved = try! Rules.changedEventDates(
+            start: at("2026-12-04T10:00:00-03:00"), end: at("2026-12-08T00:00:00-03:00"), allDay: nil, stored: threeDays, calendar: saoPaulo)
+        check(moved?.start == at("2026-12-04T00:00:00-03:00") && moved?.end == at("2026-12-07T00:00:00-03:00") && moved?.allDay == true, "dates a change names are whole days again")
+        let timed = try! Rules.changedEventDates(start: nil, end: nil, allDay: false, stored: threeDays, calendar: saoPaulo)
+        check(timed?.allDay == false && timed?.start == threeDays.start && timed?.end == threeDays.end, "all-day turned off keeps the stored instants")
+        do {
+            _ = try Rules.changedEventDates(start: nil, end: at("2026-12-05T10:00:00Z"), allDay: nil, stored: (nil, nil, false), calendar: saoPaulo)
+            check(false, "a new event without a start must not be saved")
+        } catch let failure as Wire.Failure {
+            check(failure.code == "invalid", "a new event without a start: invalid")
+        } catch { check(false, "unexpected error") }
 
         let series: [(id: String?, start: Date)] = [
             ("e1", at("2026-12-01T10:00:00Z")), ("e1", at("2026-12-08T10:00:00Z")), ("e1", at("2026-12-15T10:00:00Z")),
         ]
-        check(Wire.occurrence(id: "e1", start: at("2026-12-08T10:00:00Z"), among: series) == 1, "only the occurrence that was read")
-        check(Wire.occurrence(id: "e1", start: at("2026-12-09T10:00:00Z"), among: series) == nil, "a moved occurrence is not guessed")
+        check(Rules.occurrence(id: "e1", start: at("2026-12-08T10:00:00Z"), among: series) == 1, "only the occurrence that was read")
+        check(Rules.occurrence(id: "e1", start: at("2026-12-09T10:00:00Z"), among: series) == nil, "a moved occurrence is not guessed")
 
         let read = ["title": "Dentist", "modified": "2026-12-05T12:00:00Z"]
-        check((try? Wire.checkVersion(have: at("2026-12-05T12:00:00Z"), expected: read)) != nil, "the same version runs")
+        check((try? Rules.checkVersion(have: at("2026-12-05T12:00:00Z"), expected: read)) != nil, "the same version runs")
         do {
-            try Wire.checkVersion(have: at("2026-12-05T12:05:00Z"), expected: read)
+            try Rules.checkVersion(have: at("2026-12-05T12:05:00Z"), expected: read)
             check(false, "an item changed after the card must not run")
         } catch let failure as Wire.Failure {
             check(failure.code == "conflict" && failure.message.contains("propose"), "changed after the card: conflict, propose anew")
         } catch { check(false, "unexpected error") }
-        check((try? Wire.checkVersion(have: nil, expected: read)) == nil, "no version known, no change")
+        check((try? Rules.checkVersion(have: nil, expected: read)) == nil, "no version known, no change")
+        let changedAt = Date(timeIntervalSince1970: 1_796_472_000.123_6)
+        let written = Rules.versionText(changedAt)
+        check(written.range(of: #"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.124(Z|[+-]\d{2}:\d{2})$"#, options: .regularExpression) != nil, "a version is written to the millisecond: \(written)")
+        check((try? Rules.checkVersion(have: changedAt, expected: ["modified": written])) != nil, "the version written is the version read")
+        check((try? Rules.checkVersion(have: changedAt.addingTimeInterval(0.4), expected: ["modified": written])) == nil, "a change in the same second is another version")
+        check((try? Rules.checkVersion(have: changedAt.addingTimeInterval(0.001), expected: ["modified": written])) == nil, "a millisecond apart is another version")
+        check((try? Rules.checkVersion(have: changedAt, expected: ["modified": "2026-12-05T12:00:00Z"])) == nil, "a version without its milliseconds is not the one read")
+        for raw in [0.0, 0.0004, 0.9996, 1_796_472_000.999_9, -1.5] {
+            let at = Date(timeIntervalSince1970: raw)
+            check((try? Rules.checkVersion(have: at, expected: ["modified": Rules.versionText(at)])) != nil, "every version reads back as itself: \(raw)")
+        }
         check((try? Wire.expected("delete_event", ["id": "e1", "expected": ["start": "x", "title": "y"]])) == nil, "a change without the version read is invalid")
 
         check((try? Wire.writeKey("list_events", [:])) == .some(nil), "a read needs no key")
@@ -217,13 +245,10 @@ struct MexericaDeviceAppsTests {
         check((try? Wire.writeKey("delete_reminder", ["idempotencyKey": "w_1; drop"])) == nil, "a malformed key is refused")
         check((try? Wire.writeKey("update_reminder", ["idempotencyKey": "w_0123456789"])) == "w_0123456789", "a key")
 
-        check(Wire.provenPrivate(writable: true, calendarIsLocal: true, sourceIsLocal: true), "a calendar kept on this iPhone alone")
-        check(!Wire.provenPrivate(writable: true, calendarIsLocal: false, sourceIsLocal: false), "the person's own iCloud calendar may be shared: not proven private")
-        check(!Wire.provenPrivate(writable: true, calendarIsLocal: true, sourceIsLocal: false), "a calendar in an account is not proven private")
-        check(!Wire.provenPrivate(writable: false, calendarIsLocal: true, sourceIsLocal: true), "read-only, subscribed or birthday never")
-        check((try? Wire.checkReminderChange(repeats: false)) != nil, "a one-time reminder may change")
+        await destinationRules()
+        check((try? Rules.checkReminderChange(repeats: false)) != nil, "a one-time reminder may change")
         do {
-            try Wire.checkReminderChange(repeats: true)
+            try Rules.checkReminderChange(repeats: true)
             check(false, "a repeating reminder must not be changed, completed or deleted")
         } catch let failure as Wire.Failure {
             check(failure.code == "unsupported" && failure.message.contains("repeat"), "a repeating reminder: unsupported")
@@ -289,6 +314,62 @@ struct MexericaDeviceAppsTests {
         let events = (frame["data"] as? [String: Any])?["events"] as? [[String: Any]]
         check(events?.first?["title"] as? String == hostile, "hostile text goes back as a plain field, as data")
         print("Mexerica device apps write rules passed")
+    }
+
+    /// The calendars and lists a Bot may write to: only the ones the person released on this iPhone.
+    static func destinationRules() async {
+        typealias Wire = MexericaDeviceAppsWire
+        typealias Rules = MexericaDeviceAppsRules
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mexerica-destinations-\(UUID().uuidString)")
+        let file = folder.appendingPathComponent("destinations.json")
+        let store = MexericaDeviceAppsDestinations(file: file)
+        let released = { store.released("calendar") }
+        let refusal = { (id: String, isDefault: Bool, writable: Bool, kind: Rules.Destination) -> Wire.Failure? in
+            do {
+                try Rules.checkDestination(kind, id: id, isDefault: isDefault, writable: writable, released: store.released(kind == .calendar ? "calendar" : "reminders"))
+                return nil
+            } catch let failure as Wire.Failure { return failure } catch { return Wire.Failure(code: "?", message: "?") }
+        }
+
+        check(store.read() == MexericaDeviceAppsDestinations.byDefault, "nothing saved: the default calendar and list are released")
+        check(refusal("cal-home", true, true, .calendar) == nil, "the default calendar is released by default")
+        check(refusal("list-home", true, true, .list) == nil, "the default list is released by default")
+        let notChecked = refusal("cal-work", false, true, .calendar)
+        check(notChecked?.code == "unsupported" && notChecked?.message == "calendar_not_released", "a calendar not checked: unsupported, its reason code")
+        check(refusal("list-work", false, true, .list)?.message == "list_not_released", "a list not checked: its own reason code")
+        check(store.set("calendar", ["cal-work"], on: true), "checking a calendar is saved")
+        check(refusal("cal-work", false, true, .calendar) == nil, "a checked calendar takes a write")
+        check(Rules.isReleased(id: "cal-family", isDefault: true, writable: true, released: released()), "a new default stays released by the marker")
+        check(!Rules.isReleased(id: "cal-home", isDefault: false, writable: true, released: released()), "the old default is no longer released")
+        check(Rules.isReleased(id: "cal-work", isDefault: false, writable: true, released: released()), "a checked calendar stays released once it is not the default")
+        let signed = refusal("cal-work", true, false, .calendar)
+        check(signed?.code == "read_only", "subscribed, birthday or read-only never takes a write, checked and default")
+        check(!Rules.isReleased(id: "cal-work", isDefault: true, writable: false, released: released()), "not writable is never released")
+        check(store.set("calendar", ["cal-work"], on: false), "unchecking is saved")
+        check(refusal("cal-work", false, true, .calendar)?.code == "unsupported", "unchecked: refused again")
+        check(store.set("calendar", [Rules.defaultDestination, "cal-home"], on: false) && released().isEmpty, "nothing released, nothing passes")
+        check(!Rules.isReleased(id: "cal-home", isDefault: true, writable: true, released: released()), "the default without its marker is not released")
+        check(refusal("list-home", true, true, .list) == nil, "the lists keep their own choice")
+
+        let item = { (isDefault: Bool, local: Bool) in
+            Wire.DestinationItem(id: "cal-1", title: "Família", isDefault: isDefault, local: local, released: false)
+        }
+        check(Wire.releaseTargets(item(true, true), on: true) == [Rules.defaultDestination], "checking the default keeps the marker, not its id")
+        check(Wire.releaseTargets(item(true, true), on: false) == [Rules.defaultDestination, "cal-1"], "unchecking the default takes back both")
+        check(Wire.releaseTargets(item(false, true), on: true) == ["cal-1"], "any other goes by its id")
+        check(item(false, false).mayBeShared && !item(false, true).mayBeShared, "only one not kept on this iPhone alone shows the shared line")
+        check(Wire.destinationApps([.init(app: "calendar", write: true), .init(app: "reminders", write: false), .init(app: "contacts", write: true)]) == ["calendar"], "only Calendar and Reminders offered with writes get a list")
+
+        check(store.set("reminders", ["list-family"], on: true), "a list is saved")
+        let kept = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        check(!kept.contains("Família") && !kept.contains("title") && kept.contains("list-family"), "the saved list keeps ids only, never a title")
+        check(!store.set("calendar", [""], on: true) && !store.set("contacts", ["x"], on: true) && !store.set("calendar", [], on: true), "only one id or the default with its marker")
+        for text in [#"{"calendar": ["default"]"#, "[]", #"{"calendar": "default", "reminders": []}"#] {
+            try? Data(text.utf8).write(to: file)
+            check(store.read() == MexericaDeviceAppsDestinations.nothing, "a file that cannot be read releases nothing: \(text)")
+        }
+        try? FileManager.default.removeItem(at: folder)
+        check(MexericaDeviceAppsDestinations(file: nil).read() == MexericaDeviceAppsDestinations.nothing, "no place to keep it releases nothing")
     }
 }
 

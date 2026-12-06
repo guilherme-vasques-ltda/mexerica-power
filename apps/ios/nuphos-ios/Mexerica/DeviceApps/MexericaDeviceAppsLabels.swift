@@ -64,6 +64,28 @@ enum MexericaDeviceAppsLabels {
         }
     }
 
+    /// The reason a write outside the released calendars or lists answers with: its code, then words.
+    static func notReleased(_ kind: MexericaDeviceAppsRules.Destination) -> String {
+        let text = switch kind {
+        case .calendar: String(localized: "This calendar is not released to Bots")
+        case .list: String(localized: "This list is not released to Bots")
+        }
+        return "\(kind.notReleased): \(text)"
+    }
+
+    static func destinationsTitle(_ app: String) -> String {
+        app == "calendar"
+            ? String(localized: "Calendars where Bots can write") : String(localized: "Reminder lists where Bots can write")
+    }
+
+    /// The line under a calendar or list not kept on this iPhone alone; none otherwise.
+    static func sharedLine(_ app: String, _ item: MexericaDeviceAppsWire.DestinationItem) -> String? {
+        if !item.mayBeShared { return nil }
+        return app == "calendar"
+            ? String(localized: "If this calendar is shared, whoever has access sees what the Bot creates.")
+            : String(localized: "If this list is shared, whoever has access sees what the Bot creates.")
+    }
+
     static func summary(_ card: MexericaDeviceAppsModel.Card, bot: String) -> String {
         String(localized: "\(bot) asks to use \(app(card.app)) on \(card.device): \(operation(card.operation)).")
     }

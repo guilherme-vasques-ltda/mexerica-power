@@ -127,5 +127,27 @@ export type ThisMac = {
   apps: Partial<Record<DeviceAppId, DeviceAppSystemStatus>>
 }
 
+/** The apps whose writes go only to the calendars or lists the person released on this device. */
+export const DESTINATION_APPS = ['calendar', 'reminders'] as const
+export type DeviceDestinationApp = (typeof DESTINATION_APPS)[number]
+export const isDestinationApp = (value: unknown): value is DeviceDestinationApp =>
+  known(DESTINATION_APPS, value)
+
+/** Stands for whichever calendar or list is the person's default when a Bot writes. */
+export const DEFAULT_DESTINATION = 'default'
+
+/** A calendar or list a Bot could write to, for this device's own screen; it never leaves it. */
+export type DeviceDestination = {
+  id: string
+  title: string
+  isDefault: boolean
+  /** Kept on this device alone; any other may be shared with other people. */
+  local: boolean
+  released: boolean
+}
+
+/** What the system allows for the app, and its writable calendars or lists: none without access. */
+export type DeviceDestinations = { status: DeviceAppSystemStatus; items: DeviceDestination[] }
+
 /** Answering a card, or asking the system, may only come from the person in the app. */
 export type DeviceAppDecision = 'approve' | 'reject'
