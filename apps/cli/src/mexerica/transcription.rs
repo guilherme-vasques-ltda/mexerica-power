@@ -76,6 +76,18 @@ pub fn parse_offer(answer: &Value) -> Option<Offer> {
     (found.personal_key || found.managed).then_some(found)
 }
 
+/// `{}` is no managed service (None); a usage that cannot be read is an error, never "nothing used".
+pub fn read_usage(answer: &Value, language: Option<&str>) -> Result<Option<Usage>> {
+    if answer.get("usage").is_none() && answer.is_object() {
+        return Ok(None);
+    }
+    parse_usage(answer).map(Some).ok_or_else(|| unreadable(language))
+}
+
+fn unreadable(language: Option<&str>) -> anyhow::Error {
+    anyhow!(lang::tr_in(language, "Something went wrong. Try again.", &[]))
+}
+
 pub fn parse_usage(answer: &Value) -> Option<Usage> {
     let usage = &answer["usage"];
     Some(Usage {
@@ -120,10 +132,14 @@ pub fn usage_lines(usage: &Usage, overage: bool, language: Option<&str>) -> Vec<
     lines
 }
 
-/// The saved key as the server shows it: only its last four characters and whether it works.
-pub fn saved_key(keys: &Value) -> Option<(String, bool)> {
-    let key = keys["keys"].as_array()?.iter().find(|key| key["provider"] == PROVIDER)?;
-    key_view(key)
+/// The saved key as the server shows it: only its last four characters and whether it works. A
+/// valid list without it is None; a broken answer is an error, never shown as "no key".
+pub fn saved_key(keys: &Value, language: Option<&str>) -> Result<Option<(String, bool)>> {
+    let list = keys["keys"].as_array().ok_or_else(|| unreadable(language))?;
+    match list.iter().find(|key| key["provider"] == PROVIDER) {
+        None => Ok(None),
+        Some(key) => key_view(key).map(Some).ok_or_else(|| unreadable(language)),
+    }
 }
 
 fn key_view(key: &Value) -> Option<(String, bool)> {
@@ -184,11 +200,7 @@ pub async fn command(api: &Api, command: &TranscriptionCommand, json: bool) -> R
             print_key(&tested, json, language, "The key ending in {last4} works.")
         }
         TranscriptionCommand::Key { command: KeyCommand::Remove } => {
-            let answer = api.call(Method::DELETE, &format!("{BASE}/keys/{PROVIDER}"), &[], None).await.map_err(fail)?;
-            // Only an empty 204 confirms it; a page answering 200 is not the server's answer.
-            if !answer.is_null() {
-                bail!(lang::tr_in(language, "Something went wrong. Try again.", &[]));
-            }
+            api.remove(&format!("{BASE}/keys/{PROVIDER}")).await.map_err(fail)?;
             if json {
                 println!("{}", json!({ "removed": true }));
             } else {
@@ -224,7 +236,11 @@ fn print_key(answer: &Value, json: bool, language: Option<&str>, works: &str) ->
 async fn status(api: &Api, json: bool, language: Option<&str>) -> Result<i32> {
     let Some(offer) = offer(api).await else { return not_available(json, language) };
     let usage = if offer.managed {
-        api.call(Method::GET, &format!("{BASE}/usage"), &[], None).await.ok().as_ref().and_then(parse_usage)
+        let answer = api
+            .call(Method::GET, &format!("{BASE}/usage"), &[], None)
+            .await
+            .map_err(|e| anyhow!(refusal(&e, language)))?;
+        read_usage(&answer, language)?
     } else {
         None
     };
@@ -237,7 +253,10 @@ async fn status(api: &Api, json: bool, language: Option<&str>) -> Result<i32> {
     } else {
         None
     };
-    let saved = key.as_ref().and_then(saved_key);
+    let saved = match &key {
+        Some(keys) => saved_key(keys, language)?,
+        None => None,
+    };
     if json {
         let usage = usage.as_ref().map(|u| {
             json!({ "month": u.month, "usedMinutes": u.used_minutes, "reservedMinutes": u.reserved_minutes,
@@ -356,9 +375,22 @@ mod tests {
     #[test]
     fn a_saved_key_shows_only_its_last_four() {
         let keys = json!({ "keys": [{ "provider": "mamute", "last4": "AB\u{1b}[2J", "status": "invalid", "checkedAt": "x" }] });
-        assert_eq!(saved_key(&keys), Some(("AB2J".to_string(), false)));
-        assert_eq!(key_line(saved_key(&keys).as_ref(), None), "Your own key: ending in AB2J, stopped working.");
-        assert_eq!(saved_key(&json!({ "keys": [] })), None);
+        assert_eq!(saved_key(&keys, None).unwrap(), Some(("AB2J".to_string(), false)));
+        assert_eq!(
+            key_line(saved_key(&keys, None).unwrap().as_ref(), None),
+            "Your own key: ending in AB2J, stopped working."
+        );
+        assert_eq!(saved_key(&json!({ "keys": [] }), None).unwrap(), None);
+    }
+
+    #[test]
+    fn a_broken_answer_is_an_error_never_no_key_or_no_usage() {
+        for broken in [json!({}), json!({ "keys": "x" }), json!({ "keys": [{ "provider": "mamute" }] })] {
+            assert_eq!(saved_key(&broken, Some("pt-BR")).unwrap_err().to_string(), "Algo deu errado. Tente de novo.");
+        }
+        assert_eq!(read_usage(&json!({}), None).unwrap(), None);
+        assert!(read_usage(&json!({ "usage": { "month": "2026-12" } }), None).is_err());
+        assert!(read_usage(&Value::Null, None).is_err());
     }
 
     #[test]
