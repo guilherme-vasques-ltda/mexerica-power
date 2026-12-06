@@ -1,0 +1,49 @@
+import Foundation
+
+/// Connect your AI on the phone: the cards OpenCode's sign-in offers on a computer
+/// (apps/runtime/image/mexerica/connect-ai-login.mjs), drawn with each card's mark and name.
+/// A card's own OpenCode runtime is the one added under the card's name.
+enum ConnectAiCards {
+    struct Card: Equatable {
+        let id: String
+        /// Nil for "Other compatible AI", whose name is translated.
+        let name: String?
+        /// The color behind the initial, for a card without a published mark.
+        let initial: UInt32?
+        /// The asset of a published mark, used as its brand page gives it.
+        let asset: String?
+
+        var displayName: String { name ?? String(localized: "Other compatible AI") }
+    }
+
+    static let prefix = "mexerica-card:"
+    static let cards: [Card] = [
+        Card(id: "maritaca", name: "Maritaca AI", initial: 0x1F8A4C, asset: nil),
+        Card(id: "fireworks", name: "Fireworks", initial: 0x6720FF, asset: nil),
+        Card(id: "kimi", name: "Kimi", initial: nil, asset: "connect-ai-kimi"),
+        Card(id: "glm", name: "GLM", initial: 0x2D5BFF, asset: nil),
+        Card(id: "openrouter", name: "OpenRouter", initial: nil, asset: "connect-ai-openrouter"),
+        Card(id: "other", name: nil, initial: nil, asset: nil),
+    ]
+
+    /// The card a sign-in option stands for.
+    static func option(_ value: String) -> Card? { cards.first { prefix + $0.id == value } }
+
+    /// The card an OpenCode runtime was added for: it carries the card's name, maybe numbered.
+    static func of(provider: String?, label: String?, otherName: String = String(localized: "Other compatible AI")) -> Card? {
+        guard provider == "opencode", let text = label?.trimmingCharacters(in: .whitespaces) else { return nil }
+        return cards.first { card in
+            let name = card.name ?? otherName
+            guard text.hasPrefix(name) else { return false }
+            let rest = text.dropFirst(name.count)
+            return rest.isEmpty || (rest.first == " " && rest.dropFirst().allSatisfy(\.isNumber) && rest.count > 1)
+        }
+    }
+
+    /// The option a card's own runtime answers by itself, when its sign-in offers it.
+    static func answer(_ card: Card?, options: [String]) -> String? {
+        guard let card else { return nil }
+        let value = prefix + card.id
+        return options.contains(value) ? value : nil
+    }
+}

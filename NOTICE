@@ -1173,6 +1173,13 @@ Modified paths for skill packs from official sources:
 - apps/backend/src/lib/agent/tools-team-skills.e2e.test.ts
 - apps/backend/src/lib/agent/tools-team-skills.ts
 
+Inherited files modified for Connect your AI on iOS (the cards, their marks and
+their tests are in apps/ios/nuphos-ios/Mexerica/ConnectAiCards.swift,
+apps/ios/nuphos-ios/Mexerica/ConnectAiMark.swift and
+apps/ios/tests/ConnectAiCardsTests.swift):
+
+- apps/ios/nuphos-ios/Views/Home/NewRuntimeSheet.swift
+
 Inherited files modified for emoji reactions on the phones:
 
 - apps/android/app/src/main/java/ai/nuphos/android/model/Channel.kt
