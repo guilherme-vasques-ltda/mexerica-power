@@ -108,7 +108,7 @@ async function listed() {
   ).requests
 }
 
-async function seedMembers(ended: string[] = []) {
+async function seedMembers(ended: string[] = [], admins = [admin]) {
   await teams().deleteOne({ _id: new ObjectId(team) })
   await teams().insertOne({
     _id: new ObjectId(team),
@@ -118,7 +118,7 @@ async function seedMembers(ended: string[] = []) {
     contactEmails: [],
     members: [admin, member, other].map((userId) => ({
       userId: new ObjectId(userId),
-      role: 'MEMBER' as const,
+      role: admins.includes(userId) ? ('ADMINISTRATOR' as const) : 'MEMBER',
       joinedAt: new Date(0),
       ...(ended.includes(userId) ? { deletedAt: new Date() } : {}),
     })),
@@ -193,7 +193,7 @@ async function clean() {
     .deleteMany({ _id: { $in: [admin, member, other, `team:${team}`] } } as never)
   await db()
     .collection('account_deletion_requests')
-    .deleteMany({ _id: { $in: [member] } } as never)
+    .deleteMany({ _id: { $in: [member, admin] } } as never)
 }
 
 describe.skipIf(!mongoEnabled)('a member offering their own connection to the team (C6b)', () => {
@@ -533,6 +533,9 @@ describe.skipIf(!mongoEnabled)('a member offering their own connection to the te
     const first = await personal()
     const second = await personal(other)
 
+    // Two administrators, so nothing but the team's own lock is between the two approvals.
+    await seedMembers([], [admin, other])
+
     // Another service, so its names are another space and only the team's limit is shared.
     await composioConnections().updateOne(
       { _id: new ObjectId(second) },
@@ -551,7 +554,7 @@ describe.skipIf(!mongoEnabled)('a member offering their own connection to the te
         await base.share(teamId, shareable, actor, session)
         if (during) return
         during = Promise.resolve(
-          appFor(admin, 'ADMINISTRATOR').request(
+          appFor(other, 'ADMINISTRATOR').request(
             `/r/${second}/approve`,
             json({ revision: previews[second] }),
           ),
@@ -796,6 +799,102 @@ describe.skipIf(!mongoEnabled)('a member offering their own connection to the te
     )
     expect((await appFor(member).request(`/r/${id}`, { method: 'DELETE' })).status).toBe(204)
     expect(await shareRequests().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  /** The routes with something happening while a request waits for the locks. */
+  const waitingRoutes = (meanwhile: () => Promise<unknown>) => {
+    const base = composioShareAdapter(() => Promise.resolve(false))
+
+    return createShareRequestRoutes({
+      ...base,
+      async locked(teamId, ownerId, body) {
+        await meanwhile()
+        await base.locked(teamId, ownerId, body)
+      },
+    })
+  }
+
+  test('race: an administrator demoted while the approval waits for the locks approves nothing', async () => {
+    const id = await personal()
+
+    await ask(id)
+    const [{ preview }] = await listed()
+    const demote = waitingRoutes(() => seedMembers([], []))
+    const res = await appFor(admin, 'ADMINISTRATOR', team, demote).request(
+      `/r/${id}/approve`,
+      json({ revision: preview.revision }),
+    )
+
+    expect(res.status).toBe(403)
+    expect(await shareRequests().countDocuments({ teamId: team })).toBe(1)
+    expect(await composioConnections().findOne({ _id: new ObjectId(id) })).toEqual(
+      expect.objectContaining({ space: 'personal', userId: member }),
+    )
+    expect(await names().findOne({ _id: teamScope })).toBeNull()
+    await seedMembers()
+    const leaving = waitingRoutes(() =>
+      db()
+        .collection('account_deletion_requests')
+        .insertOne({ _id: admin, status: 'requested' } as never),
+    )
+
+    try {
+      expect(
+        (
+          await appFor(admin, 'ADMINISTRATOR', team, leaving).request(
+            `/r/${id}/approve`,
+            json({ revision: preview.revision }),
+          )
+        ).status,
+      ).toBe(403)
+    } finally {
+      await db()
+        .collection('account_deletion_requests')
+        .deleteOne({ _id: admin } as never)
+    }
+    expect(
+      await composioConnections().countDocuments({ _id: new ObjectId(id), space: 'team' }),
+    ).toBe(0)
+    expect((await approve(id, { revision: preview.revision })).status).toBe(200)
+  })
+
+  test('race: an administrator demoted while the take-back waits takes nothing back; its owner still may', async () => {
+    const id = await personal()
+
+    await ask(id)
+    const [{ preview }] = await listed()
+
+    expect((await approve(id, { revision: preview.revision })).status).toBe(200)
+    const demote = waitingRoutes(() => seedMembers([], []))
+    const unshare = (userId: string, role: 'ADMINISTRATOR' | 'EDITOR') =>
+      appFor(userId, role, team, demote).request(`/r/${id}/unshare`, json({}))
+
+    expect((await unshare(admin, 'ADMINISTRATOR')).status).toBe(403)
+    expect(
+      await composioConnections().countDocuments({ _id: new ObjectId(id), space: 'team' }),
+    ).toBe(1)
+    expect((await unshare(member, 'EDITOR')).status).toBe(204)
+  })
+
+  test('race: an account whose deletion is asked while its request waits records none', async () => {
+    const id = await personal()
+    const leaving = waitingRoutes(() =>
+      db()
+        .collection('account_deletion_requests')
+        .insertOne({ _id: member, status: 'requested' } as never),
+    )
+
+    try {
+      expect(
+        (await appFor(member, 'EDITOR', team, leaving).request('/r', json({ id }))).status,
+      ).toBe(403)
+    } finally {
+      await db()
+        .collection('account_deletion_requests')
+        .deleteOne({ _id: member } as never)
+    }
+    expect(await shareRequests().countDocuments({ teamId: team })).toBe(0)
+    expect((await ask(id)).status).toBe(201)
   })
 
   test("taking it back never passes its owner's own limit", async () => {

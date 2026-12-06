@@ -7,6 +7,8 @@ import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth/core'
 
 import { normalizeId } from './composio-departure-marks'
+import { administratorNow } from './composio-connection-slots'
+import { leavingAmong } from './composio-team-connections'
 import { nameTaken, normalizeName } from './connection-names'
 
 import type { ShareAdapter, Shareable } from './connection-share-adapter'
@@ -42,6 +44,7 @@ const names = () => db().collection<NameState>('mexerica_connection_names')
 const notFound = () => new AppError(404, 'connection_not_found', 'Connection not found')
 const changed = () =>
   new AppError(409, 'connection_names_changed', 'Connections changed; review and try again')
+const forbidden = () => new AppError(403, 'forbidden', 'Not allowed any more')
 const unavailable = () =>
   new AppError(409, 'connection_name_unavailable', 'This name is already used in the team')
 
@@ -114,11 +117,16 @@ export function createShareRequestRoutes(adapter: ShareAdapter) {
       createdAt: new Date(),
     }
 
-    await shareRequests().updateOne(
-      { _id: request._id },
-      { $setOnInsert: request },
-      { upsert: true },
-    )
+    await adapter.locked(teamId, userId, async (session) => {
+      // Under its owner's lock, the one an account's removal takes: none is recorded after it.
+      if (!(await adapter.privateOne(teamId, id, session))) throw notFound()
+      if ((await leavingAmong([userId], session)).size) throw forbidden()
+      await shareRequests().updateOne(
+        { _id: request._id },
+        { $setOnInsert: request },
+        { upsert: true, session },
+      )
+    })
 
     return c.json({ connectionId: shareable.id }, 201)
   })
@@ -165,6 +173,7 @@ export function createShareRequestRoutes(adapter: ShareAdapter) {
 
     await adapter.locked(teamId, request.requestedBy, async (session) => {
       gone = false
+      if (!(await administratorNow(teamId, c.get('userId'), session))) throw forbidden()
       const shareable = await adapter.privateOne(teamId, connectionId, session)
 
       if (!shareable || !same(shareable.ownerId, request.requestedBy)) {
@@ -254,6 +263,10 @@ export function createShareRequestRoutes(adapter: ShareAdapter) {
 
     await adapter.locked(teamId, found.ownerId, async (session) => {
       gone = false
+      // Its owner takes it back as a member; anyone else only while still an administrator.
+      if (!same(found.ownerId, userId) && !(await administratorNow(teamId, userId, session))) {
+        throw forbidden()
+      }
       const shareable = await adapter.sharedOne(teamId, connectionId, session)
 
       if (!shareable) {

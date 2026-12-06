@@ -8,7 +8,7 @@ import {
   composioConnections,
   pendingConnections,
 } from './composio-connections'
-import { inMembership, normalizeId, pairMembership } from './composio-departure-marks'
+import { inMembership, normalizeId, pairMembership, teamMembers } from './composio-departure-marks'
 import { countedCatalogRows } from './composio-google-toolkits'
 import { canonicalIds } from './composio-id-case'
 import { leavingAmong } from './composio-team-connections'
@@ -144,6 +144,22 @@ export async function withOwnerAndTeam(
     await holdTeamRow(teamId, session)
     await body(session)
   })
+}
+
+/**
+ * Inside the caller's transaction, holding their own row: whether they administer the team now
+ * and their account is not on its way out. The role read at the door is older than the wait for
+ * the locks, and someone demoted meanwhile decides nothing.
+ */
+export async function administratorNow(teamId: string, userId: string, session: ClientSession) {
+  await holdMemberRows([userId], session)
+  const user = normalizeId(userId)
+  const doc = await teamMembers(teamId, session)
+  const mine = doc?.deletedAt
+    ? undefined
+    : doc?.members.find((member) => member.userId.toHexString() === user && !member.deletedAt)
+
+  return mine?.role === 'ADMINISTRATOR' && !(await leavingAmong([user], session)).size
 }
 
 /** Recorded before the user's connections are removed; no slot is taken or adopted after. */
