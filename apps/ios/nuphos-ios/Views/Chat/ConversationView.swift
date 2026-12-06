@@ -537,6 +537,11 @@ struct ConversationView: View {
         case .user(_, let messageId, let text, let images, let sender, let transfers):
             UserBubble(text: text, images: images, sender: sender, transfers: transfers, session: session)
                 .mexericaReactions(session: session, messageId: messageId, trailing: true)
+        case .assistantText(let id, let messageId, _, let streaming)
+            where BotSticker(row: id, message: session.messages.first { $0.id == messageId }) != nil:
+            BotStickerView(sticker: BotSticker(row: id, message: session.messages.first { $0.id == messageId })!)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mexericaReactions(session: session, messageId: messageId, textRow: id, shown: !streaming)
         case .assistantText(let id, let messageId, let text, let streaming):
             VStack(alignment: .leading, spacing: 2) {
                 AssistantMarkdown(text: text, streaming: streaming, onLink: open(link:),

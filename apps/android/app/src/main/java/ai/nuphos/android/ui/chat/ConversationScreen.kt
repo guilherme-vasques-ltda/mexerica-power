@@ -99,6 +99,8 @@ import ai.nuphos.android.model.ChatRow
 import ai.nuphos.android.model.ChatTime
 import ai.nuphos.android.model.MessageAttribution
 import ai.nuphos.android.session.ChatSession
+import ai.nuphos.android.mexerica.reactions.BotSticker
+import ai.nuphos.android.mexerica.reactions.BotStickerView
 import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.LocalAgentStore
 import ai.nuphos.android.ui.components.MarkdownText
@@ -622,6 +624,10 @@ private fun ChatRowView(
         is ChatRow.User -> Column {
             UserMessageContent(row.sender, row.text) { UserAttachments(row, session) }
             ai.nuphos.android.mexerica.reactions.MexericaReactionBar(session, row.messageId, alignEnd = true)
+        }
+        is ChatRow.AssistantText if BotSticker.forRow(row.id, row.messageId, session.messages) != null -> Column {
+            BotStickerView(BotSticker.forRow(row.id, row.messageId, session.messages)!!)
+            if (!row.streaming) ai.nuphos.android.mexerica.reactions.MexericaReactionBar(session, row.messageId, textRow = row.id)
         }
         is ChatRow.AssistantText -> Column {
             MarkdownText(row.text, streaming = row.streaming, onLink = onLink)

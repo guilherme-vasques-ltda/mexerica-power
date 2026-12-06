@@ -1,0 +1,43 @@
+package ai.nuphos.android.mexerica.reactions
+
+import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.model.ChatMessage
+import ai.nuphos.android.model.ChatPart
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class BotStickerTest {
+    private fun data(art: String?, mood: String?) = JsonValue.Obj(buildMap {
+        art?.let { put("art", JsonValue.Str(it)) }
+        mood?.let { put("mood", JsonValue.Str(it)) }
+    })
+
+    private fun reply(vararg parts: ChatPart) = ChatMessage(id = "m1", role = ChatMessage.Role.Assistant, parts = parts.toList())
+
+    @Test fun readsOnlyAStickerItCanDraw() {
+        assertEquals(BotSticker("berga", "uau"), BotSticker.from("sticker", data("berga", "uau")))
+        assertEquals("file:///android_asset/figurinhas/berga/uau.webp", BotSticker("berga", "uau").asset)
+        assertNull(BotSticker.from("steering", data("berga", "uau")))
+        assertNull(BotSticker.from("sticker", data("../x", "uau")))
+        assertNull(BotSticker.from("sticker", data("berga", "raiva")))
+        assertNull(BotSticker.from("sticker", data(null, "uau")))
+    }
+
+    @Test fun drawsTheStickerOnlyInPlaceOfItsEmoji() {
+        val message = reply(
+            ChatPart.Text(text = "Feito!"),
+            ChatPart.Text(text = "🎉"),
+            ChatPart.Data("sticker", data = data("berga", "comemorar")),
+        )
+        assertEquals(BotSticker("berga", "comemorar"), BotSticker.forRow("text.m1.1", message))
+        assertNull(BotSticker.forRow("text.m1.0", message))
+        assertNull(BotSticker.forRow("text.m2.1", message))
+        assertNull(BotSticker.forRow("text.m1.1", reply(ChatPart.Text(text = "👍"), ChatPart.Data("sticker", data = data("berga", "comemorar")))))
+    }
+
+    @Test fun anOldAppKeepsThePartAsData() {
+        val part = ChatPart.from(JsonValue.Obj(mapOf("type" to JsonValue.Str("data-sticker"), "data" to data("berga", "uau"))))
+        assertEquals(ChatPart.Data("sticker", data = data("berga", "uau")), part)
+    }
+}
