@@ -122,9 +122,13 @@ async function untilEnded(
 const complete = (texts: TranslatedText[]): texts is { language: string; content: string }[] =>
   texts.every((text) => text.content !== null)
 
+/** How a translation ended for billing: what the provider confirmed it billed, or not known. */
+type End = { chars: number | null; unknown: boolean }
+
 /**
- * What the provider ended with, as the service's answer. `billed` is set only when it ended done
- * and said what it billed; any other end gives the whole hold back.
+ * What the provider ended with, as the service's answer. `end.chars` is set only when it ended done
+ * and said what it billed. Any end it did not confirm after the request was sent, except a refusal
+ * of the request itself, is marked unknown; both give the whole hold back.
  */
 async function run(
   key: string,
@@ -132,19 +136,31 @@ async function run(
   payment: TranscriptionPayment,
   settings: MexericaTranscriptionSettings,
   deps: TranslateDeps,
-  billed: { chars: number | null },
+  end: End,
 ): Promise<TranslateResult> {
   const read = (id: string) => readTranslation(settings.apiUrl, key, id, deps.upstream)
-  const first = await createTranslation(settings.apiUrl, key, request, deps.upstream)
+  let first: TranslationState
+
+  try {
+    first = await createTranslation(settings.apiUrl, key, request, deps.upstream)
+  } catch (error) {
+    end.unknown = !refusedByProvider(error)
+    throw error
+  }
+  end.unknown = true
   const state = await untilEnded(first, read, deps)
 
   if (state.status === 'pending') return fail('translation_timeout')
   if (state.status === 'failed') {
+    end.unknown = false
+
     return fail(
       state.reason === 'insufficient_balance' ? 'translation_no_balance' : 'translation_failed',
     )
   }
-  billed.chars = state.billedCharacters ?? request.maxBilled
+  if (state.billedCharacters === null) return fail('translation_provider_unreachable')
+  end.unknown = false
+  end.chars = state.billedCharacters
   if (!complete(state.translations)) return fail('translation_result_too_large')
   const { translations, characters, billedCharacters, expiresAt } = state
 
@@ -196,24 +212,16 @@ export async function translate(
     }
     hold = reserved.held
   }
-  const billed = { chars: null as number | null }
-
-  let unknown = false
+  const end: End = { chars: null, unknown: false }
 
   try {
-    const result = await run(key, request, own ? 'personal' : 'managed', settings, deps, billed)
-
-    unknown = !result.ok && result.code === 'translation_timeout'
-
-    return result
+    return await run(key, request, own ? 'personal' : 'managed', settings, deps, end)
   } catch (error) {
-    unknown = !refusedByProvider(error)
-
     return fail(codeOf(error))
   } finally {
-    if (hold) await settleChars(hold, billed.chars, translation, now())
-    if (hold && unknown) {
+    if (hold && end.unknown) {
       logEvent('warn', 'mexerica.translation.unknown_outcome', { heldChars: request.maxBilled })
     }
+    if (hold) await settleChars(hold, end.chars, translation, now())
   }
 }

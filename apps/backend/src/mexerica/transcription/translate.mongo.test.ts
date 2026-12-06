@@ -135,11 +135,26 @@ describe.skipIf(!mongoEnabled)('the translate service with MongoDB', () => {
     expect(await translate(input, lost.deps)).toEqual(unreachable)
     expect(await translate(input, answering([[503, null]]).deps)).toEqual(unreachable)
     expect(await translate(input, lostAfter.deps)).toEqual(unreachable)
+    expect(
+      await translate(
+        input,
+        answering([
+          [202, { data: { id: 'abc', status: 'queued' } }],
+          [429, null],
+        ]).deps,
+      ),
+    ).toEqual(unreachable)
+    expect(
+      await translate(
+        input,
+        answering([[200, { data: { ...done(30).data, billedCharacters: null } }]]).deps,
+      ),
+    ).toEqual(unreachable)
     expect(await usage(userId)).toMatchObject({ chars: 0, charsReserved: 0, charHolds: {} })
     const lines = warn.mock.calls.map(([line]) => String(line))
 
     warn.mockRestore()
-    expect(lines).toHaveLength(3)
+    expect(lines).toHaveLength(5)
     for (const line of lines) {
       expect(JSON.parse(line)).toMatchObject({
         event: 'mexerica.translation.unknown_outcome',
