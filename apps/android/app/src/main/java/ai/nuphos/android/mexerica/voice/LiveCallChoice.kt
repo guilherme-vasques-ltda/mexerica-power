@@ -25,12 +25,20 @@ object LiveCallChoice {
     /** Why a live call cannot start yet; saved keys not read yet are never taken as "no key". */
     enum class Blocker { Off, KeysUnread, Key }
 
-    /** What is missing for a call: null when one can start. [keys] is null while they are not read. */
-    fun blocker(offer: VoiceCapabilities?, keys: List<VoiceKey>?): Blocker? = when {
-        offer?.relay?.providers.orEmpty().none { it in SUPPORTED } -> Blocker.Off
-        keys == null -> Blocker.KeysUnread
-        usable(offer, keys).isEmpty() -> Blocker.Key
-        else -> null
+    /**
+     * What is missing for a call: null when one can start. [keys] is null while they are not read.
+     * A working key the server still cannot carry (Gemini on a server that does not announce its
+     * terms) is not a missing key: this server does not offer that call.
+     */
+    fun blocker(offer: VoiceCapabilities?, keys: List<VoiceKey>?): Blocker? {
+        val offered = offer?.relay?.providers.orEmpty().filter { it in SUPPORTED }
+        return when {
+            offered.isEmpty() -> Blocker.Off
+            keys == null -> Blocker.KeysUnread
+            usable(offer, keys).isNotEmpty() -> null
+            keys.any { it.working && it.provider in offered } -> Blocker.Off
+            else -> Blocker.Key
+        }
     }
 
     /** Why a call with [provider] cannot start here: Gemini terms in a version this app cannot show. */

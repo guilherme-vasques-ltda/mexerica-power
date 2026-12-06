@@ -27,8 +27,15 @@ class LiveCallBlockerTest {
         assertEquals(Blocker.Key, LiveCallChoice.blocker(offer, emptyList()))
         assertEquals(Blocker.Key, LiveCallChoice.blocker(offer, listOf(openai.copy(working = false))))
         assertEquals(Blocker.Key, LiveCallChoice.blocker(offer, listOf(VoiceKey("xai", "abcd", true))))
-        assertEquals(Blocker.Key, LiveCallChoice.blocker(offer.copy(relay = relay.copy(providers = listOf("google"), geminiTerms = null)),
-            listOf(VoiceKey("google", "abcd", true))))
+    }
+
+    @Test fun aWorkingGoogleKeyOnAServerWithoutGeminiTermsIsNotAskedForAKey() {
+        val google = VoiceKey("google", "abcd", true)
+        val noTerms = offer.copy(relay = relay.copy(geminiTerms = null))
+        assertEquals(Blocker.Off, LiveCallChoice.blocker(noTerms, listOf(google)))
+        assertEquals(Blocker.Off, LiveCallChoice.blocker(noTerms.copy(relay = noTerms.relay!!.copy(providers = listOf("google"))), listOf(google)))
+        assertEquals(Blocker.Key, LiveCallChoice.blocker(noTerms, listOf(google.copy(working = false))))
+        assertNull(LiveCallChoice.blocker(noTerms, listOf(google, openai)))
     }
 
     @Test fun aWorkingKeyForAnOfferedProviderLetsTheCallStart() {
