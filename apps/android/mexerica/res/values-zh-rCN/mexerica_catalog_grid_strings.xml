@@ -34,6 +34,16 @@
     <string name="mexerica_catalog_grid_text_payments">支付和客户。</string>
     <string name="mexerica_catalog_grid_text_customer_messages">与客户的消息。</string>
     <string name="mexerica_catalog_grid_text_notes">笔记和文档。</string>
+    <string name="mexerica_catalog_grid_title_messaging">沟通</string>
+    <string name="mexerica_catalog_grid_title_tasks">项目与任务</string>
+    <string name="mexerica_catalog_grid_title_document">文档与知识</string>
+    <string name="mexerica_catalog_grid_title_design">设计</string>
+    <string name="mexerica_catalog_grid_title_code">代码</string>
+    <string name="mexerica_catalog_grid_title_cloud">云端</string>
+    <string name="mexerica_catalog_grid_title_observability">监控</string>
+    <string name="mexerica_catalog_grid_title_data">数据库</string>
+    <string name="mexerica_catalog_grid_title_network">网络</string>
+    <string name="mexerica_catalog_grid_title_compliance">安全与合规</string>
     <string name="mexerica_catalog_grid_connections">%1$d 个连接</string>
     <string name="mexerica_catalog_grid_attention">%2$d 个连接中有 %1$d 个需要关注</string>
     <string name="mexerica_catalog_grid_manage">管理</string>

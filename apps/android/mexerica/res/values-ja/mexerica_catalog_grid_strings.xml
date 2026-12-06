@@ -34,6 +34,16 @@
     <string name="mexerica_catalog_grid_text_payments">支払いと顧客。</string>
     <string name="mexerica_catalog_grid_text_customer_messages">顧客とのメッセージ。</string>
     <string name="mexerica_catalog_grid_text_notes">メモとドキュメント。</string>
+    <string name="mexerica_catalog_grid_title_messaging">コミュニケーション</string>
+    <string name="mexerica_catalog_grid_title_tasks">プロジェクトとタスク</string>
+    <string name="mexerica_catalog_grid_title_document">ドキュメントとナレッジ</string>
+    <string name="mexerica_catalog_grid_title_design">デザイン</string>
+    <string name="mexerica_catalog_grid_title_code">コード</string>
+    <string name="mexerica_catalog_grid_title_cloud">クラウド</string>
+    <string name="mexerica_catalog_grid_title_observability">モニタリング</string>
+    <string name="mexerica_catalog_grid_title_data">データベース</string>
+    <string name="mexerica_catalog_grid_title_network">ネットワーク</string>
+    <string name="mexerica_catalog_grid_title_compliance">セキュリティとコンプライアンス</string>
     <string name="mexerica_catalog_grid_connections">%1$d 件の接続</string>
     <string name="mexerica_catalog_grid_attention">%2$d 件中 %1$d 件の接続に対応が必要です</string>
     <string name="mexerica_catalog_grid_manage">管理</string>

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -85,9 +86,24 @@ class CatalogGridState internal constructor(
 
     fun has(category: String): Boolean = cards.any { it.category == category }
 
+    /** A category's native connectors and catalog cards as one block; each entry is a [ConnectorBinding] or a [CatalogCard]. */
+    fun merge(category: String, rows: List<ConnectorBinding>): List<Any> =
+        if (!enabled) rows else CatalogGridContract.merge(rows, { ConnectorCatalog.named(it.provider)?.title ?: it.provider }, cards.filter { it.category == category })
+
+    fun keyOf(entry: Any): Any = (entry as? CatalogCard)?.let { "mexerica-catalog:${it.slug}" } ?: (entry as ConnectorBinding).key
+
+    @Composable
+    fun Card(entry: Any, index: Int, size: Int) = CatalogServiceCard(this, entry as CatalogCard, index, size)
+
+    /** The category's title: ours, else the Desktop's name while the catalog is on, else the native one. */
+    @Composable
+    fun Title(category: String, native: @Composable () -> Unit) {
+        val title = CatalogGridContract.titleOf(category) ?: CatalogGridContract.desktopTitleOf(category)?.takeIf { enabled } ?: return native()
+        MexericaCategoryText(title)
+    }
+
     /** The list's parts, called from its builder as `plugins.run { catalogHeader() }`. */
     fun LazyListScope.catalogHeader() = mexericaCatalogHeader(this@CatalogGridState)
-    fun LazyListScope.catalogCategory(category: String, afterNative: Boolean) = mexericaCatalogCategory(this@CatalogGridState, category, afterNative)
     fun LazyListScope.catalogMore() = mexericaCatalogMore(this@CatalogGridState)
 
     internal companion object {
@@ -111,27 +127,30 @@ internal fun LazyListScope.mexericaCatalogHeader(grid: CatalogGridState) {
     }
 }
 
-/** A category's title: ours for the categories the native list has no place for, else the native one. */
 @Composable
-fun MexericaCategoryTitle(category: String, native: @Composable () -> Unit) {
-    val ours = CatalogGridContract.titleOf(category) ?: return native()
-    Text(stringResource(ours), Modifier.padding(start = 12.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
+private fun MexericaCategoryText(@StringRes title: Int) {
+    Text(stringResource(title), Modifier.padding(start = 12.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** The catalog services filed in [category], right after its native connectors. */
-internal fun LazyListScope.mexericaCatalogCategory(grid: CatalogGridState, category: String, afterNative: Boolean) {
-    val cards = grid.cards.filter { it.category == category }
-    if (cards.isEmpty()) return
-    if (afterNative) item(key = "mexerica-catalog-gap:$category") { Spacer(Modifier.height(8.dp)) }
-    itemsIndexed(cards, key = { _, card -> "mexerica-catalog:${card.slug}" }) { index, card -> CatalogServiceCard(grid, card, index, cards.size) }
+/** A native connector's logo: the bundled one the native list has no entry for (Slack, Discord), else the native list's. */
+@Composable
+fun MexericaConnectorLogo(provider: String, loader: ImageLoader) {
+    val bundled = when (provider) {
+        "slack" -> "logo-slack-light.svg"
+        "discord" -> "logo-discord-light.svg"
+        else -> return ConnectorLogo(provider, loader)
+    }
+    AsyncImage(model = "file:///android_asset/connector-logos/$bundled", imageLoader = loader,
+        contentDescription = ConnectorCatalog.named(provider)?.title ?: provider, modifier = Modifier.size(20.dp))
 }
 
 /** "More services": the rest of the catalog and its next page. */
 internal fun LazyListScope.mexericaCatalogMore(grid: CatalogGridState) {
     if (grid.enabled) {
-        if (grid.has(CatalogGridContract.MORE)) item(key = "mexerica-catalog-category-more") { MexericaCategoryTitle(CatalogGridContract.MORE) {} }
-        mexericaCatalogCategory(grid, CatalogGridContract.MORE, afterNative = false)
+        val more = grid.cards.filter { it.category == CatalogGridContract.MORE }
+        if (more.isNotEmpty()) item(key = "mexerica-catalog-category-more") { MexericaCategoryText(R.string.mexerica_catalog_grid_more) }
+        itemsIndexed(more, key = { _, card -> "mexerica-catalog:${card.slug}" }) { index, card -> CatalogServiceCard(grid, card, index, more.size) }
         val pages = grid.pages
         if (pages != null) item(key = "mexerica-catalog-pages") {
             val scope = rememberCoroutineScope()

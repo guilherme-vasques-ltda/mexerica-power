@@ -34,6 +34,16 @@
     <string name="mexerica_catalog_grid_text_payments">Paiements et clients.</string>
     <string name="mexerica_catalog_grid_text_customer_messages">Messages avec les clients.</string>
     <string name="mexerica_catalog_grid_text_notes">Notes et documents.</string>
+    <string name="mexerica_catalog_grid_title_messaging">Communication</string>
+    <string name="mexerica_catalog_grid_title_tasks">Projets et tâches</string>
+    <string name="mexerica_catalog_grid_title_document">Docs et connaissances</string>
+    <string name="mexerica_catalog_grid_title_design">Design</string>
+    <string name="mexerica_catalog_grid_title_code">Code</string>
+    <string name="mexerica_catalog_grid_title_cloud">Cloud</string>
+    <string name="mexerica_catalog_grid_title_observability">Supervision</string>
+    <string name="mexerica_catalog_grid_title_data">Bases de données</string>
+    <string name="mexerica_catalog_grid_title_network">Réseau</string>
+    <string name="mexerica_catalog_grid_title_compliance">Sécurité et conformité</string>
     <string name="mexerica_catalog_grid_connections">%1$d connexions</string>
     <string name="mexerica_catalog_grid_attention">%1$d connexions sur %2$d nécessitent votre attention</string>
     <string name="mexerica_catalog_grid_manage">Gérer</string>

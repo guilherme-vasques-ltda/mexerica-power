@@ -30,7 +30,7 @@ class CatalogGridTest {
         assertEquals(CatalogGridContract.RESEARCH, CatalogGridContract.categoryOf("exa"))
         assertEquals("Source control", CatalogGridContract.categoryOf("bitbucket"))
         assertEquals("Observability", CatalogGridContract.categoryOf("datadog"))
-        assertEquals("Email", CatalogGridContract.categoryOf("gmail"))
+        assertEquals("Messaging", CatalogGridContract.categoryOf("gmail"))
         assertEquals("Observability", CatalogGridContract.categoryOf("sentry"))
         assertNull(CatalogGridContract.categoryOf("some_new_service"))
         val cards = CatalogGridContract.cards(listOf(entry("zoom"), entry("some_new_service")), emptyList(), "", categories)
@@ -48,6 +48,21 @@ class CatalogGridTest {
         assertFalse(CatalogGridContract.MORE in order)
         assertEquals(R.string.mexerica_catalog_grid_more, CatalogGridContract.titleOf(CatalogGridContract.MORE))
         assertNull(CatalogGridContract.titleOf("Messaging"))
+    }
+
+    @Test fun nativeConnectorsAndCardsShareOneBlockByName() {
+        val cards = CatalogGridContract.cards(listOf(entry("airtable"), entry("dropbox")), emptyList(), "", categories)
+        val merged = CatalogGridContract.merge(listOf("Notion"), { it }, cards)
+        assertEquals(listOf("airtable", "dropbox", "Notion"), merged.map { (it as? CatalogCard)?.slug ?: it })
+        assertEquals(listOf("Notion"), CatalogGridContract.merge(listOf("Notion"), { it }, emptyList()))
+    }
+
+    @Test fun nativeCategoriesTakeTheDesktopsNames() {
+        assertEquals(R.string.mexerica_catalog_grid_title_document, CatalogGridContract.desktopTitleOf("Document"))
+        assertEquals(R.string.mexerica_catalog_grid_title_messaging, CatalogGridContract.desktopTitleOf("Messaging"))
+        assertEquals(R.string.mexerica_catalog_grid_title_observability, CatalogGridContract.desktopTitleOf("Observability"))
+        assertNull(CatalogGridContract.desktopTitleOf("Email"))
+        assertNull(CatalogGridContract.desktopTitleOf(CatalogGridContract.MEETINGS))
     }
 
     @Test fun aServiceWithANativeCardIsListedOnce() {
@@ -80,7 +95,7 @@ class CatalogGridTest {
     }
 
     @Test fun theTextIsOursOrTheCategorysNeverTheCatalogs() {
-        assertEquals(R.string.mexerica_catalog_grid_text_gmail, CatalogGridContract.textOf("gmail", "Email"))
+        assertEquals(R.string.mexerica_catalog_grid_text_gmail, CatalogGridContract.textOf("gmail", "Messaging"))
         assertEquals(R.string.mexerica_catalog_grid_line_sales, CatalogGridContract.textOf("mailchimp", CatalogGridContract.SALES))
         assertEquals(R.string.mexerica_catalog_grid_line_research, CatalogGridContract.textOf("exa", CatalogGridContract.RESEARCH))
         assertNull(CatalogGridContract.textOf("some_new_service", CatalogGridContract.MORE))
@@ -97,7 +112,7 @@ class CatalogGridTest {
             val translated = strings(locale)
             assertEquals(locale, english.keys - "mexerica_catalog_grid_plugins", translated.keys)
             for ((key, text) in translated) {
-                assertFalse("$locale $key is English", text == english[key] && key != "mexerica_catalog_grid_sales")
+                assertFalse("$locale $key is English", text == english[key] && key.removePrefix("mexerica_catalog_grid_") !in setOf("sales", "title_design", "title_cloud", "title_code", "title_messaging"))
                 assertFalse("$locale $key names the vendor", text.contains("Composio", ignoreCase = true))
             }
         }

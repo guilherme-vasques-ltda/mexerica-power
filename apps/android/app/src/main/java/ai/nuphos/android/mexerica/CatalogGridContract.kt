@@ -55,7 +55,7 @@ object CatalogGridContract {
         "bitbucket" to "Source control",
         "datadog" to "Observability",
         // The Connectors list on Android has no direct Google card, so these are catalog cards here.
-        "gmail" to "Email", "googlecalendar" to MEETINGS, "googledrive" to "Document",
+        "gmail" to "Messaging", "googlecalendar" to MEETINGS, "googledrive" to "Document",
     )
 
     /** Catalog services the native list already has a card for (Desktop's dedupe map, Google aside). */
@@ -162,6 +162,26 @@ object CatalogGridContract {
         MORE -> R.string.mexerica_catalog_grid_more
         else -> null
     }
+
+    /** The Desktop's name for a native category, shown while the catalog is on; null keeps the native one. */
+    @StringRes
+    fun desktopTitleOf(category: String): Int? = when (category) {
+        "Messaging" -> R.string.mexerica_catalog_grid_title_messaging
+        "Project management" -> R.string.mexerica_catalog_grid_title_tasks
+        "Document" -> R.string.mexerica_catalog_grid_title_document
+        "Design" -> R.string.mexerica_catalog_grid_title_design
+        "Source control" -> R.string.mexerica_catalog_grid_title_code
+        "Infrastructure" -> R.string.mexerica_catalog_grid_title_cloud
+        "Observability" -> R.string.mexerica_catalog_grid_title_observability
+        "Databases" -> R.string.mexerica_catalog_grid_title_data
+        "Networking" -> R.string.mexerica_catalog_grid_title_network
+        "Compliance" -> R.string.mexerica_catalog_grid_title_compliance
+        else -> null
+    }
+
+    /** Native connectors and catalog cards of one category as one block, by the name each shows first. */
+    fun <T> merge(native: List<T>, nativeName: (T) -> String, cards: List<CatalogCard>): List<Any> =
+        (native.map { it as Any to nativeName(it) } + cards.map { it to it.name }).sortedBy { it.second.lowercase() }.map { it.first }
 
     /** A steady hue per service name, so services without a logo still tell apart at a glance. */
     fun initialHue(name: String): Int = name.fold(0) { hash, char -> (hash * 31 + char.code) % 360 }

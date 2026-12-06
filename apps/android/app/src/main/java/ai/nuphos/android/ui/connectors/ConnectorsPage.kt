@@ -114,16 +114,18 @@ fun ConnectorsPage() {
             plugins.order(ConnectorCatalog.categoryOrder).forEach { category ->
                 val rows = groups[category].orEmpty()
                 if (rows.isNotEmpty() || plugins.has(category)) {
-                    item(key = "category:$category") { ai.nuphos.android.mexerica.MexericaCategoryTitle(category) { ConnectorCategoryTitle(category) } }
-                    itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
+                    item(key = "category:$category") { plugins.Title(category) { ConnectorCategoryTitle(category) } }
+                    val entries = plugins.merge(category, rows)
+                    itemsIndexed(entries, key = { _, entry -> plugins.keyOf(entry) }) { index, entry ->
+                        val row = entry as? ConnectorBinding ?: return@itemsIndexed plugins.Card(entry, index, entries.size)
                         val copyId = stringResource(R.string.connectors_copy_id)
-                        Surface(color = MaterialTheme.colorScheme.surface, shape = connectorRowShape(index, rows.size),
+                        Surface(color = MaterialTheme.colorScheme.surface, shape = connectorRowShape(index, entries.size),
                             modifier = Modifier.fillMaxWidth().pointerInput(row.key) { detectTapGestures(onLongPress = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(row.bindingId)) }) }
                                 .semantics { customActions = listOf(CustomAccessibilityAction(copyId) { clipboard.setText(androidx.compose.ui.text.AnnotatedString(row.bindingId)); true }) }) {
                             Column {
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 36.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    ConnectorLogo(row.provider, logoLoader)
+                                    ai.nuphos.android.mexerica.MexericaConnectorLogo(row.provider, logoLoader)
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(row.label, fontSize = 15.sp, lineHeight = 20.sp)
                                         Text(when (row.detail.takeIf { row.provider == "github" }) {
@@ -135,11 +137,10 @@ fun ConnectorsPage() {
                                             maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                                     }
                                 }
-                                if (index < rows.lastIndex) HorizontalDivider(Modifier.padding(start = 48.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                                if (index < entries.lastIndex) HorizontalDivider(Modifier.padding(start = 48.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                             }
                         }
                     }
-                    plugins.run { catalogCategory(category, afterNative = rows.isNotEmpty()) }
                 }
             }
             plugins.run { catalogMore() }

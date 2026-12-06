@@ -34,6 +34,16 @@
     <string name="mexerica_catalog_grid_text_payments">Pembayaran dan pelanggan.</string>
     <string name="mexerica_catalog_grid_text_customer_messages">Pesan dengan pelanggan.</string>
     <string name="mexerica_catalog_grid_text_notes">Catatan dan dokumen.</string>
+    <string name="mexerica_catalog_grid_title_messaging">Komunikasi</string>
+    <string name="mexerica_catalog_grid_title_tasks">Proyek &amp; tugas</string>
+    <string name="mexerica_catalog_grid_title_document">Dokumen &amp; pengetahuan</string>
+    <string name="mexerica_catalog_grid_title_design">Desain</string>
+    <string name="mexerica_catalog_grid_title_code">Kode</string>
+    <string name="mexerica_catalog_grid_title_cloud">Cloud</string>
+    <string name="mexerica_catalog_grid_title_observability">Pemantauan</string>
+    <string name="mexerica_catalog_grid_title_data">Database</string>
+    <string name="mexerica_catalog_grid_title_network">Jaringan</string>
+    <string name="mexerica_catalog_grid_title_compliance">Keamanan &amp; kepatuhan</string>
     <string name="mexerica_catalog_grid_connections">%1$d koneksi</string>
     <string name="mexerica_catalog_grid_attention">%1$d dari %2$d koneksi perlu perhatian</string>
     <string name="mexerica_catalog_grid_manage">Kelola</string>

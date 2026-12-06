@@ -34,6 +34,16 @@
     <string name="mexerica_catalog_grid_text_payments">결제와 고객.</string>
     <string name="mexerica_catalog_grid_text_customer_messages">고객과의 메시지.</string>
     <string name="mexerica_catalog_grid_text_notes">메모와 문서.</string>
+    <string name="mexerica_catalog_grid_title_messaging">커뮤니케이션</string>
+    <string name="mexerica_catalog_grid_title_tasks">프로젝트 및 작업</string>
+    <string name="mexerica_catalog_grid_title_document">문서 및 지식</string>
+    <string name="mexerica_catalog_grid_title_design">디자인</string>
+    <string name="mexerica_catalog_grid_title_code">코드</string>
+    <string name="mexerica_catalog_grid_title_cloud">클라우드</string>
+    <string name="mexerica_catalog_grid_title_observability">모니터링</string>
+    <string name="mexerica_catalog_grid_title_data">데이터베이스</string>
+    <string name="mexerica_catalog_grid_title_network">네트워크</string>
+    <string name="mexerica_catalog_grid_title_compliance">보안 및 규정 준수</string>
     <string name="mexerica_catalog_grid_connections">연결 %1$d개</string>
     <string name="mexerica_catalog_grid_attention">연결 %2$d개 중 %1$d개에 조치가 필요합니다</string>
     <string name="mexerica_catalog_grid_manage">관리</string>

@@ -34,6 +34,16 @@
     <string name="mexerica_catalog_grid_text_payments">การชำระเงินและลูกค้า</string>
     <string name="mexerica_catalog_grid_text_customer_messages">ข้อความกับลูกค้า</string>
     <string name="mexerica_catalog_grid_text_notes">โน้ตและเอกสาร</string>
+    <string name="mexerica_catalog_grid_title_messaging">การสื่อสาร</string>
+    <string name="mexerica_catalog_grid_title_tasks">โปรเจกต์และงาน</string>
+    <string name="mexerica_catalog_grid_title_document">เอกสารและความรู้</string>
+    <string name="mexerica_catalog_grid_title_design">การออกแบบ</string>
+    <string name="mexerica_catalog_grid_title_code">โค้ด</string>
+    <string name="mexerica_catalog_grid_title_cloud">คลาวด์</string>
+    <string name="mexerica_catalog_grid_title_observability">การตรวจสอบ</string>
+    <string name="mexerica_catalog_grid_title_data">ฐานข้อมูล</string>
+    <string name="mexerica_catalog_grid_title_network">เครือข่าย</string>
+    <string name="mexerica_catalog_grid_title_compliance">ความปลอดภัยและการปฏิบัติตามข้อกำหนด</string>
     <string name="mexerica_catalog_grid_connections">%1$d การเชื่อมต่อ</string>
     <string name="mexerica_catalog_grid_attention">%1$d จาก %2$d การเชื่อมต่อต้องตรวจสอบ</string>
     <string name="mexerica_catalog_grid_manage">จัดการ</string>
