@@ -51,14 +51,13 @@ const WILDCARD = /[*?[\]{}]/u
 /** A plain relative path: not empty, not absolute, from home or a drive, no part empty or dotted. */
 const plainPath = (value: unknown) => {
   if (typeof value !== 'string') return false
-  const path = voiceNormalize(value)
-    .trim()
-    .replace(/[/\\]+$/u, '')
+  const parts = voiceNormalize(value).trim().split(/[/\\]/u)
+
+  while (parts.length > 1 && parts.at(-1) === '') parts.pop()
 
   return (
-    path !== '' &&
-    !/^[/\\~]|^[a-z]:/u.test(path) &&
-    path.split(/[/\\]/u).every((part) => part !== '' && !part.startsWith('.'))
+    !/^[a-z]:/u.test(parts[0] ?? '') &&
+    parts.every((part) => part !== '' && !part.startsWith('.') && !part.startsWith('~'))
   )
 }
 
