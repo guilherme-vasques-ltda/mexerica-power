@@ -16,7 +16,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.LoadingIndicator
@@ -59,6 +64,8 @@ internal sealed interface ProviderOptions {
 @Composable
 fun LoginScreen(
     modifier: Modifier = Modifier,
+    /** Back to the welcome the form came from; without it, adding an account goes back to the current one. */
+    onBack: (() -> Unit)? = null,
     loadProviders: suspend () -> List<NuphosWeb.Provider> = { withContext(Dispatchers.IO) { NuphosWeb.availableProviders() } },
 ) {
     val auth = LocalAuthSession.current
@@ -91,6 +98,7 @@ fun LoginScreen(
                 ),
         )
         val challenge = auth.mfaChallenge
+        val back = onBack ?: if (auth.addingFrom != null) auth::cancelAddAccount else null
         if (challenge != null) MfaLoginContent(auth) else key(origin) {
             EmailLoginContent(
                 busy = busy,
@@ -114,9 +122,6 @@ fun LoginScreen(
                             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
                                 ai.nuphos.android.ui.profile.SavedAccountsList(auth, allowAdding = false)
                             }
-                        }
-                        if (auth.addingFrom != null) TextButton(onClick = auth::cancelAddAccount, enabled = !busy) {
-                            Text(stringResource(R.string.shell_cancel_adding_account))
                         }
                     }
                 },
@@ -143,6 +148,9 @@ fun LoginScreen(
                     }
                 },
             )
+        }
+        if (challenge == null && back != null) IconButton(onClick = back, enabled = !busy, modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 12.dp, top = 8.dp)) {
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.chats_back))
         }
         if (showServer && !busy) ServerSettings(origin, auth::selectServer, onDismiss = { showServer = false })
     }
