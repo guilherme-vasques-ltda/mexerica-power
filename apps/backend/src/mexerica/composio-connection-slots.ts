@@ -226,9 +226,14 @@ export async function reserveSlot(slot: PendingConnection) {
 /**
  * Turns a claimed attempt into the connection in one transaction under the member's
  * lock: the limit holds for parallel completions and a crash leaves one or the other.
- * Returns why it was refused; the attempt is then left for the caller to retire.
+ * Returns why it was refused; the attempt is then left for the caller to retire. `write`, when
+ * given, writes the connection in place of inserting it.
  */
-export async function adoptSlot(pending: PendingConnection, connection: ComposioConnection) {
+export async function adoptSlot(
+  pending: PendingConnection,
+  connection: ComposioConnection,
+  write?: (session: ClientSession) => Promise<AppError | undefined>,
+) {
   let refused: AppError | undefined
 
   await ensureTeamRow(pending)
@@ -276,7 +281,9 @@ export async function adoptSlot(pending: PendingConnection, connection: Composio
 
       return
     }
-    await composioConnections().insertOne(connection, { session })
+    refused = write ? await write(session) : undefined
+    if (refused) return
+    if (!write) await composioConnections().insertOne(connection, { session })
     await pendingConnections().deleteOne({ _id: pending._id }, { session })
   })
 

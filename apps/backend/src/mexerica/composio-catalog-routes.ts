@@ -88,6 +88,8 @@ export function createComposioCatalogRoutes(
             ...(connections && teamConnectionsOn(flags)
               ? {
                   composioTeamConnections: 1,
+                  composioTeamOwnership: 1,
+                  composioTeamReconnect: 1,
                   ...(flags.mexericaConnectionNames ? { composioShareRequests: 1 } : {}),
                 }
               : {}),

@@ -17,6 +17,7 @@ import {
   leavingAmong,
   listedNowIn,
   listedTeamConnections,
+  ownershipOf,
   teamConnectionsOn,
 } from './composio-team-connections'
 import { createShareRequestRoutes } from './connection-share-requests'
@@ -31,8 +32,9 @@ import type { ClientSession } from 'mongodb'
 const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/u)
 const MAX_LISTED = 1000
 
-// Nothing the provider returns proves an account is the same one, so a reconnection asked for
-// is a new connection, closed to every member.
+// A reconnection names a stopped team connection: it keeps that id, name and number, but
+// nothing the provider returns proves the account is the same one, so it is closed to every
+// member again. An earlier server ignored it and made a new connection, closed the same way.
 const startBody = z
   .object({ toolkit: toolkitSlug, reconnect: z.string().min(1).max(64).optional() })
   .strict()
@@ -54,16 +56,12 @@ const membersBody = z
 
 const notFound = () => new AppError(404, 'composio_connection_not_found', 'Connection not found')
 
+type TeamArgs = { teamId: string; userId: string; space: 'team' }
 type TeamStore = {
-  start(args: { teamId: string; userId: string; toolkit: string; space: 'team' }): Promise<unknown>
-  complete(args: {
-    teamId: string
-    userId: string
-    state: string
-    code: string
-    asNew?: boolean
-    space: 'team'
-  }): Promise<ComposioConnection>
+  start(args: TeamArgs & { toolkit: string; reconnect?: string }): Promise<unknown>
+  complete(
+    args: TeamArgs & { state: string; code: string; asNew?: boolean },
+  ): Promise<ComposioConnection>
   /** Sends the queued revocations of these accounts now; what fails waits for the sweep. */
   revokeQueued(accountIds: string[]): Promise<void>
 }
@@ -104,7 +102,9 @@ export function createTeamConnectionRoutes(deps: {
     rows: ComposioConnection[],
     role: string | undefined,
   ) => {
-    const named = await views(userId, rows, flags.mexericaConnectionNames, role)
+    const named = (await views(userId, rows, flags.mexericaConnectionNames, role)).map(
+      (view, index) => ({ ...view, ...ownershipOf(rows[index]!, userId) }),
+    )
 
     if (role !== 'ADMINISTRATOR') return named
     const doc = await teamMembers(teamId)
@@ -167,7 +167,7 @@ export function createTeamConnectionRoutes(deps: {
   })
 
   app.post('/start', admin, zv('json', startBody), async (c) => {
-    const { toolkit } = c.req.valid('json')
+    const { toolkit, reconnect } = c.req.valid('json')
 
     await refuseLeaving(c.get('userId'))
 
@@ -176,6 +176,7 @@ export function createTeamConnectionRoutes(deps: {
         teamId: c.get('teamId'),
         userId: c.get('userId'),
         toolkit,
+        ...(reconnect === undefined ? {} : { reconnect }),
         space: 'team',
       }),
     )
