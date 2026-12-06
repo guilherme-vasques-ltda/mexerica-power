@@ -16,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -29,6 +30,13 @@ class VoiceToTextDeviceTest {
         assertNull(VoiceToText.provider(VoiceToText.DEVICE, offer, keys))
         assertFalse(VoiceToText.lost(VoiceToText.DEVICE, offer, keys))
         assertFalse(VoiceToText.lost(VoiceToText.DEVICE, null, emptyList()))
+    }
+
+    @Test fun onlyThisPhonesTextWaitsInTheDraftInsteadOfBeingSent() {
+        assertFalse(VoiceToText.sendsDirectly(VoiceToText.DEVICE))
+        assertTrue(VoiceToText.sendsDirectly(VoiceToText.SERVER))
+        assertTrue(VoiceToText.sendsDirectly("openai"))
+        assertTrue(VoiceToText.sendsDirectly(null))
     }
 
     @Test fun thisPhoneTranscribesAloneAndNothingReachesTheServerOrAProvider() {

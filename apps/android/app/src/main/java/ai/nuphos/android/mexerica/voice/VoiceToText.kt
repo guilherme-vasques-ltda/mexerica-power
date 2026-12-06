@@ -65,6 +65,16 @@ object VoiceToText {
     }
 
     /**
+     * Whether a take may go to the chat as soon as it is text. This phone's recognizer can fall back
+     * to the microphone and hear the room, so its text only lands in the draft for the person to read.
+     */
+    fun sendsDirectly(chosen: String?): Boolean = chosen != DEVICE
+
+    /** The same, for the pick of the account `token` signs in to. */
+    fun sendsDirectly(context: Context, userId: String?, token: String): Boolean =
+        sendsDirectly(chosen(context, accountFor(userId, token)))
+
+    /**
      * The provider actually used, only while the server transcribes with it and the person's key for
      * it works. Until the person picks, a saved key that works is used, since the server's own
      * dictation needs a key the server may not have; "Standard dictation" picked keeps the server's.
