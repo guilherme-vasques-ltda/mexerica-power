@@ -283,9 +283,7 @@ func occurrence(_ id: String, _ expected: [String: Any]) throws -> EKEvent {
       id: id, start: start, among: found.map { ($0.eventIdentifier, $0.startDate) })
   else { throw fail("conflict", "the event changed since it was read") }
   let event = found[index]
-  if let title = expected["title"] as? String, cut(event.title ?? "") != title {
-    throw fail("conflict", Rules.changedSinceRead)
-  }
+  try Rules.checkTitle(have: event.title, expected: expected)
   try Rules.checkVersion(have: version(event), expected: expected)
   if event.hasAttendees { throw fail("read_only", "an event with invitees is not changed here") }
   return event
@@ -380,9 +378,7 @@ func reminder(_ id: String, _ expected: [String: Any]) throws -> EKReminder {
     throw fail("not_found", "no such reminder")
   }
   try Rules.checkReminderChange(repeats: found.hasRecurrenceRules)
-  if let title = expected["title"] as? String, cut(found.title ?? "") != title {
-    throw fail("conflict", Rules.changedSinceRead)
-  }
+  try Rules.checkTitle(have: found.title, expected: expected)
   try Rules.checkVersion(have: version(found), expected: expected)
   return found
 }

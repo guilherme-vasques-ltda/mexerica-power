@@ -164,6 +164,9 @@ test('arguments outside the protocol limits answer invalid', async () => {
     call({ app: 'contacts', op: 'search_contacts', args: { query: 'Ana', fields: 'phones' } }),
     call({ app: 'contacts', op: 'search_contacts', args: { query: 'Ana', limit: 101 } }),
     call({ app: 'contacts', op: 'search_contacts', args: { query: ' ' } }),
+    ...['a', ' a ', 'é', '👍'].map((query) =>
+      call({ app: 'contacts', op: 'search_contacts', args: { query } }),
+    ),
     call({ app: 'contacts', op: 'search_contacts', args: {} }),
     call({ app: 'notes', op: 'read_note', args: { id: 'x'.repeat(600) } }),
     call({
@@ -175,6 +178,17 @@ test('arguments outside the protocol limits answer invalid', async () => {
 
   for (const raw of cases) assert.equal(errorCode(await answerCall(raw, value)), 'invalid', raw)
   assert.equal(calls.length, 0)
+})
+
+test('a contact search of two characters or more reaches the helper', async () => {
+  const { value, calls } = deps()
+
+  for (const query of ['Al', ' Al ', '李明'])
+    await answerCall(call({ app: 'contacts', op: 'search_contacts', args: { query } }), value)
+  assert.deepEqual(
+    calls.map((asked) => asked.args.query),
+    ['Al', ' Al ', '李明'],
+  )
 })
 
 test('the helper gets only the fields the operation names, texts cut and the default limit set', async () => {

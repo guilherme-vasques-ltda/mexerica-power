@@ -93,6 +93,12 @@ enum MexericaDeviceAppsRules {
         return String(whole[..<cut]) + "." + String(repeating: "0", count: 3 - fraction.count) + fraction + whole[cut...]
     }
 
+    /// A change or removal runs only on the item the caller read under this title, as it was given:
+    /// a title missing from `expected` matches none.
+    static func checkTitle(have: String?, expected: [String: Any]) throws {
+        if cut(have ?? "") != expected["title"] as? String { throw Failure(code: "conflict", message: changedSinceRead) }
+    }
+
     /// A change or removal runs only on the version the caller read: the very same millisecond.
     static func checkVersion(have: Date?, expected: [String: Any]) throws {
         guard let text = expected["modified"] as? String, let want = date(text) else {
@@ -150,6 +156,8 @@ nonisolated extension MexericaDeviceAppsRules {
     static let defaultLimit = 20
     static let maxLimit = 100
     static let maxText = 4000
+    /// A shorter term would match most of the address book.
+    static let minQuery = 2
 
     /// Contacts are read with full access, or with the limited access iOS gives, where the store holds
     /// only the contacts the person picked. Any other status, an unknown one too, reads nothing.
@@ -165,6 +173,9 @@ nonisolated extension MexericaDeviceAppsRules {
     static func contactSearch(_ args: [String: Any]) throws -> ContactSearch {
         let query = (args["query"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if query.isEmpty { throw Failure(code: "invalid", message: "query is required") }
+        if query.count < minQuery {
+            throw Failure(code: "invalid", message: "query needs at least \(minQuery) characters")
+        }
         guard let fields = (args["fields"] ?? [String]()) as? [String], fields.allSatisfy(contactFields.contains)
         else { throw Failure(code: "invalid", message: "fields names an unknown field") }
         guard let limit = (args["limit"] ?? defaultLimit) as? Int, (1...maxLimit).contains(limit)

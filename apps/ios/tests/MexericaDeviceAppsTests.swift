@@ -203,6 +203,10 @@ struct MexericaDeviceAppsTests {
         check(refused(["query": "Ana", "fields": "phones"]) == "invalid", "fields is a list")
         for query: Any in ["", "   ", 7] { check(refused(["query": query]) == "invalid", "no term, no search: \(query)") }
         check(refused([:]) == "invalid", "the whole address book is never listed")
+        for query in ["a", " a ", "\n7\t", "é", "👍🏽"] {
+            check(refused(["query": query]) == "invalid", "one character would match most of the book: \(query)")
+        }
+        for query in ["Al", " Al ", "李明", "e\u{301}x"] { check(search(["query": query]) != nil, "two characters search: \(query)") }
         for limit: Any in [0, 101, -1, "5", 2.5] { check(refused(["query": "Ana", "limit": limit]) == "invalid", "limit \(limit)") }
         check(search(["query": String(repeating: "a", count: 5000)])?.query.count == Rules.maxText, "a long term is cut")
 
@@ -255,7 +259,7 @@ struct MexericaDeviceAppsTests {
         check(contacts.count == 20 && plain["truncated"] as? Bool == true, "20 of 25, truncated, on the wire")
         check(contacts.allSatisfy { Set($0.keys) == ["id", "name"] }, "no field asked, only the id and the name")
 
-        let all: [String: Any] = ["query": "x", "fields": ["phones", "emails", "organization"]]
+        let all: [String: Any] = ["query": "xy", "fields": ["phones", "emails", "organization"]]
         let asked = Rules.contactsPage(search(all)!, enumerate: { visit in _ = visit(hostile) && visit(long) }) {
             .init(id: "c1", name: $0, phones: [.init(label: long, value: long)], emails: [.init(label: "home", value: long)],
                   organization: $0 == hostile ? "" : long)
@@ -337,6 +341,22 @@ struct MexericaDeviceAppsTests {
             check(failure.code == "conflict" && failure.message.contains("propose"), "changed after the card: conflict, propose anew")
         } catch { check(false, "unexpected error") }
         check((try? Rules.checkVersion(have: nil, expected: read)) == nil, "no version known, no change")
+        check((try? Rules.checkTitle(have: "Dentist", expected: read)) != nil, "the title read runs")
+        for (have, label) in [("Dentist ", "a space"), ("dentist", "another case"), ("", "no title"), (nil, "none")] as [(String?, String)] {
+            check((try? Rules.checkTitle(have: have, expected: read)) == nil, "a title changed by \(label) does not run")
+        }
+        for asked: [String: Any] in [[:], ["title": 7], ["modified": "2026-12-05T12:00:00Z"]] {
+            check((try? Rules.checkTitle(have: "Dentist", expected: asked)) == nil, "no title read, no change: \(asked)")
+        }
+        check((try? Rules.checkTitle(have: "", expected: ["title": ""])) != nil, "an untitled item read as untitled runs")
+        let longTitle = String(repeating: "t", count: 5000)
+        check((try? Rules.checkTitle(have: longTitle, expected: ["title": String(longTitle.prefix(Rules.maxText))])) != nil,
+              "a long title compares as it was shown, cut")
+        do {
+            try Rules.checkTitle(have: "Other", expected: read)
+        } catch let failure as Wire.Failure {
+            check(failure.code == "conflict" && failure.message == Rules.changedSinceRead, "another title: conflict")
+        } catch { check(false, "unexpected error") }
         let changedAt = Date(timeIntervalSince1970: 1_796_472_000.123_6)
         let written = Rules.versionText(changedAt)
         check(written.range(of: #"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.124(Z|[+-]\d{2}:\d{2})$"#, options: .regularExpression) != nil, "a version is written to the millisecond: \(written)")

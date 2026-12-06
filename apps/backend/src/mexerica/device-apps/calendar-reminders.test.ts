@@ -7,6 +7,7 @@ import { attachRuntimeTunnel } from '@/lib/agent/devices/local-runtime/holder'
 import { createMemoryPresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { UNSUPPORTED_CLOSE_CODE } from '@/lib/agent/devices/local-runtime/socket'
 
+import { contactsBudget } from './contacts-budget'
 import { macTransport } from './mac-transport'
 import { READY_DEVICE_APPS } from './policy'
 import { memoryGrantStore } from './test-doubles'
@@ -154,6 +155,7 @@ async function setup(answer: Answer | 'close' | 'silent' = ok({})) {
       return Promise.resolve(true)
     },
     transport: device.transport,
+    contacts: contactsBudget(),
   }
 
   for (const app of ['calendar', 'reminders'] as const)

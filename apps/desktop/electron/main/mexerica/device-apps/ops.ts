@@ -33,6 +33,9 @@ const anyChange = (args: Record<string, unknown>, keys: string[]) => {
   if (!keys.some((key) => args[key] !== undefined)) throw invalid('nothing to change')
 }
 
+/** A shorter term would match most of the address book. */
+const MIN_CONTACT_QUERY = 2
+
 const EVENT_CHANGES = ['title', 'start', 'end', 'allDay', 'location', 'notes']
 const REMINDER_CHANGES = ['title', 'due', 'notes', 'completed', 'priority']
 
@@ -133,6 +136,10 @@ const OPS: Partial<Record<DeviceApp, Record<string, Spec>>> = {
     search_contacts: {
       fields: { query: text(true), fields: contactFields, limit },
       required: ['query'],
+      check: (args) => {
+        if (Array.from((args.query as string).trim()).length < MIN_CONTACT_QUERY)
+          throw invalid(`query needs at least ${String(MIN_CONTACT_QUERY)} characters`)
+      },
     },
   },
   notes: {
