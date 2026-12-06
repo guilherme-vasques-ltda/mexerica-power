@@ -36,9 +36,9 @@ export async function publicBotsOffSince(started: Date): Promise<Date> {
   )
 
   if (kept?.since && kept.since <= started) return kept.since
-  await offState().updateOne({ _id: 'off' }, { $set: { since: started } })
+  await offState().updateOne({ _id: 'off', since: { $gt: started } }, { $set: { since: started } })
 
-  return started
+  return (await offState().findOne({ _id: 'off' }))?.since ?? started
 }
 
 /** When public Bots went off, while a server still has to close what its owners may read. */
@@ -98,7 +98,11 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
       drop ? { ...span, to: endBy(span, offSince) } : cutBefore(span, offSince),
     )
     const lead = chat.leadAgentSessionId && leaving.includes(chat.leadAgentSessionId)
+    const moved = spans.some(
+      (span, at) => span.to?.getTime() !== chat.guestSpans?.[at]?.to?.getTime(),
+    )
 
+    if (!moved && !leaving.length) continue
     await agentConversations().updateOne(
       { sessionId: chat.sessionId },
       {
