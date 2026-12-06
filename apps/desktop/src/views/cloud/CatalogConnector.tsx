@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 
 import { Tooltip } from '../../components/ui/tooltip'
@@ -9,6 +10,7 @@ import { OverflowMarquee } from './overflow-marquee'
 
 import type { IntegrationPlatformRow } from './team-home-bind'
 import type { AddIntegrationKey, CatalogItem } from '../addIntegrationCatalog'
+import type { ReactNode } from 'react'
 
 type ConnectedSummary = { text: string; attention: boolean }
 
@@ -21,8 +23,12 @@ export function CatalogConnector({
   onAdd,
   onOpen,
   onActivate,
+  logo,
+  actionLabel,
 }: {
   onActivate?: () => void
+  logo?: ReactNode
+  actionLabel?: string
   item: CatalogItem
   installed: IntegrationPlatformRow[]
   connectedSummary: ConnectedSummary | null
@@ -53,7 +59,7 @@ export function CatalogConnector({
         className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:shadow-none focus-visible:!outline-none"
       >
         <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg border border-line-control/55 bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-          <CatalogLogo provider={item.key} />
+          {logo ?? <CatalogLogo provider={item.key} />}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13.5px] font-medium text-main">{item.name}</span>
@@ -81,7 +87,7 @@ export function CatalogConnector({
         </span>
       </button>
       <span className="flex h-7 w-[76px] flex-none items-center justify-center rounded-lg border border-line-control bg-surface-sheet text-[12px] font-medium text-secondary transition-colors group-hover:border-line-control group-hover:text-main">
-        {connected ? t('Manage') : t('Add')}
+        {actionLabel ?? (connected ? t('Manage') : t('Add'))}
       </span>
     </div>
   )

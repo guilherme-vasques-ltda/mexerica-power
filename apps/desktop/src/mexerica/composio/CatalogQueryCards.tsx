@@ -4,24 +4,11 @@ import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import { queryCardDetail } from './catalog-text'
 import { catalogStartRoute, queryCatalogCards } from './contract'
 
+import type { QueryCardId } from './catalog-text'
 import type { CatalogCapabilities } from './contract'
-
-function detail(id: (typeof queryCatalogCards)[number]['id']) {
-  switch (id) {
-    case 'sentry':
-      return t('Read information from one confirmed Sentry project.')
-    case 'posthog':
-      return t('Read insights from one confirmed PostHog project.')
-    case 'brave_search':
-      return t('Search the public web. Does not generate answers or change data.')
-    case 'context7':
-      return t('Find a library and read its documentation.')
-    case 'firecrawl':
-      return t('Search the public web or extract one public HTTPS page as Markdown.')
-  }
-}
 
 const endpoint = {
   context7: 'https://mcp.context7.com/mcp',
@@ -32,10 +19,13 @@ export function CatalogQueryCards({
   caps,
   busy,
   connect,
+  ids,
 }: {
   caps: CatalogCapabilities
   busy: boolean
   connect: (toolkit: string) => void
+  /** The cards to show; all of them when absent. */
+  ids?: readonly QueryCardId[]
 }) {
   const [guide, setGuide] = useState<'context7' | 'firecrawl' | null>(null)
 
@@ -48,54 +38,56 @@ export function CatalogQueryCards({
         </p>
       </div>
       <ul className="grid gap-2 sm:grid-cols-2">
-        {queryCatalogCards.map(({ id, name }) => {
-          const mcp = id === 'context7' || id === 'firecrawl' ? id : null
-          const ready = mcp
-            ? caps.mcpQueryProfiles?.includes(mcp)
-            : Boolean(catalogStartRoute(id, caps))
+        {queryCatalogCards
+          .filter(({ id }) => !ids || ids.includes(id))
+          .map(({ id, name }) => {
+            const mcp = id === 'context7' || id === 'firecrawl' ? id : null
+            const ready = mcp
+              ? caps.mcpQueryProfiles?.includes(mcp)
+              : Boolean(catalogStartRoute(id, caps))
 
-          return (
-            <li
-              key={id}
-              className="flex min-h-28 flex-col gap-2 rounded-lg border border-line-control/55 bg-surface p-3"
-            >
-              <div className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line-control/55 bg-surface-sheet text-xs font-medium text-secondary"
-                >
-                  {name[0]}
-                </span>
-                <h4 className="min-w-0 flex-1 text-[13px] font-medium text-main">{name}</h4>
-                <span className="rounded-full border border-line-control/55 px-2 py-0.5 text-[11px] text-secondary">
-                  {t('Read only')}
-                </span>
-              </div>
-              <p className="flex-1 text-xs text-secondary">{detail(id)}</p>
-              <div className="flex min-h-7 items-center justify-between gap-2">
-                <span className="text-[11px] text-tertiary">
-                  {ready
-                    ? mcp
-                      ? t('Setup by an administrator')
-                      : t('Available to connect')
-                    : t('Not available on this server')}
-                </span>
-                {ready && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={busy}
-                    aria-label={mcp ? t('Set up {name}', { name }) : undefined}
-                    onClick={() => (mcp ? setGuide(mcp) : connect(id))}
+            return (
+              <li
+                key={id}
+                className="flex min-h-28 flex-col gap-2 rounded-lg border border-line-control/55 bg-surface p-3"
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line-control/55 bg-surface-sheet text-xs font-medium text-secondary"
                   >
-                    {mcp ? t('Setup guide') : t('Connect {name}', { name })}
-                  </Button>
-                )}
-              </div>
-            </li>
-          )
-        })}
+                    {name[0]}
+                  </span>
+                  <h4 className="min-w-0 flex-1 text-[13px] font-medium text-main">{name}</h4>
+                  <span className="rounded-full border border-line-control/55 px-2 py-0.5 text-[11px] text-secondary">
+                    {t('Read only')}
+                  </span>
+                </div>
+                <p className="flex-1 text-xs text-secondary">{queryCardDetail(id)}</p>
+                <div className="flex min-h-7 items-center justify-between gap-2">
+                  <span className="text-[11px] text-tertiary">
+                    {ready
+                      ? mcp
+                        ? t('Setup by an administrator')
+                        : t('Available to connect')
+                      : t('Not available on this server')}
+                  </span>
+                  {ready && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={busy}
+                      aria-label={mcp ? t('Set up {name}', { name }) : undefined}
+                      onClick={() => (mcp ? setGuide(mcp) : connect(id))}
+                    >
+                      {mcp ? t('Setup guide') : t('Connect {name}', { name })}
+                    </Button>
+                  )}
+                </div>
+              </li>
+            )
+          })}
       </ul>
       {guide && (
         <Modal

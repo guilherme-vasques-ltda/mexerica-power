@@ -6,6 +6,7 @@ import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { boxConnectorCatalog } from '../../mexerica/box-connector-catalog'
+import { CatalogGrid, CatalogPersonal, useCatalogGrid } from '../../mexerica/composio/catalog-grid'
 import { credentialsFor } from '../settings/personalAccounts'
 import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
 import { useBoxAvailable } from '../settings/useAgentDevices'
@@ -89,6 +90,7 @@ export function IntegrationCatalog({
   const terms = useMemo(() => searchTerms(filter), [filter])
   const personal = useMemo(() => matchingPersonalConnectors(terms), [terms])
   const visibleCategories = withVisibleConnectors(catalog, terms, personal)
+  const plugins = useCatalogGrid(teamId, filter)
   const [personalProvider, setPersonalProvider] = useState<PersonalCredentialProvider | null>(null)
   const credentialsQuery = useQuery({
     queryKey: ['catalog-personal-credentials', personalProvider],
@@ -177,7 +179,7 @@ export function IntegrationCatalog({
                 item.provider === 'google-drive' ||
                 item.provider === 'google-calendar',
             )}
-            onPickPersonal={openPersonalCredentials}
+            {...plugins.searchProps(openPersonalCredentials)}
             onPick={(item) => {
               const installed = rows.filter((row) => row.provider === item.key)
 
@@ -228,7 +230,8 @@ export function IntegrationCatalog({
         )}
         {loading && <InstalledList loading rows={[]} filter={filter} onOpen={onOpen} />}
 
-        {catalogTab === 'browse' && (visibleCategories.length > 0 || personal.length > 0) ? (
+        {catalogTab === 'browse' &&
+        (visibleCategories.length > 0 || personal.length > 0 || plugins.hasRows) ? (
           <div className="space-y-8 pt-4">
             {visibleCategories.map((category) => (
               <section key={category.id}>
@@ -274,7 +277,8 @@ export function IntegrationCatalog({
                   })}
                 </div>
                 {category.personalItems.length > 0 && (
-                  <PersonalConnectors
+                  <CatalogPersonal
+                    grid={plugins}
                     hideHeading
                     teamId={teamId}
                     items={category.personalItems}
@@ -283,6 +287,7 @@ export function IntegrationCatalog({
                 )}
               </section>
             ))}
+            <CatalogGrid grid={plugins} />
           </div>
         ) : catalogTab === 'browse' ? (
           <div className="flex min-h-44 items-center justify-center text-[12.5px] text-tertiary">
