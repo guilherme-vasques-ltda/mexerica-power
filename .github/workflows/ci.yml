@@ -923,6 +923,14 @@ jobs:
         run: |
           mkdir -p "$E2E_ARTIFACTS"
           bun scripts/e2e/run-steer-ack.ts
+      # A linked PR wakes its Task once per CI result, and unlinks once the Task's runtime is gone.
+      - name: A linked pull request wakes its Task
+        if: steps.plan.outputs.run == 'true' && (matrix.part == 'standalone' && (github.event_name != 'workflow_dispatch' || !inputs.real_disk))
+        env:
+          E2E_ARTIFACTS: ${{ runner.temp }}/e2e-ci-wake
+        run: |
+          mkdir -p "$E2E_ARTIFACTS"
+          bun run e2e:ci-wake
       # Logs and a screenshot after each scenario; the database and the app's sign-in files are left out.
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always() && steps.plan.outputs.run == 'true'
@@ -956,6 +964,9 @@ jobs:
             ${{ runner.temp }}/e2e-host-cli
             !${{ runner.temp }}/e2e-host-cli/mongo
             !${{ runner.temp }}/e2e-host-cli/sign-in
+            ${{ runner.temp }}/e2e-ci-wake
+            !${{ runner.temp }}/e2e-ci-wake/mongo
+            !${{ runner.temp }}/e2e-ci-wake/sign-in
           retention-days: 7
 
   # Typecheck, tests and the bundles do not depend on macOS, so a PR gets them
@@ -1798,11 +1809,18 @@ jobs:
           REF: ${{ github.event.merge_group.head_ref }}
         run: |
           pr=$(sed -nE 's#.*/pr-([0-9]+)-[0-9a-f]+$#\1#p' <<< "$REF")
+          # A fork's approval run waits for a maintainer and lists no jobs, so a pull request that
+          # changes none of the files the suite watches (`paths` in ios-ui.yml) passes here.
+          paths=$(sed -nE "s/^ *paths='(.+)'$/\1/p" .github/workflows/ios-ui.yml)
+          files=$(gh api --paginate "repos/$GH_REPO/pulls/$pr/files" --jq '.[].filename')
+          if ! grep -qE "$paths" <<< "$files"; then
+            echo "No iOS UI change in #$pr."; exit 0
+          fi
           sha=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
           # An approval decides within seconds whether the suite runs.
           for _ in $(seq 30); do
             for run in $(gh api "repos/$GH_REPO/actions/workflows/ios-ui.yml/runs?head_sha=$sha&event=pull_request_review&per_page=100" --jq '.workflow_runs[].id'); do
-              gh api "repos/$GH_REPO/actions/runs/$run/jobs" --jq ".jobs[] | {run: $run, name, status, conclusion}"
+              gh api "repos/$GH_REPO/actions/runs/$run/jobs" --jq "if .jobs == [] then {run: $run} else .jobs[] | {run: $run, name, status, conclusion} end"
             done > "$RUNNER_TEMP/jobs.jsonl"
             status=0
             node scripts/ios-ui-merge-gate.mjs < "$RUNNER_TEMP/jobs.jsonl" || status=$?
