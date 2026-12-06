@@ -5231,6 +5231,7 @@
   "Sign out": "로그아웃",
   "Sign out all other devices": "다른 모든 기기에서 로그아웃",
   "Sign out and sign in again": "로그아웃 후 다시 로그인",
+  "Sign out and sign in again to connect or disconnect Google.": "Google을 연결하거나 해제하려면 로그아웃한 후 다시 로그인하세요.",
   "Sign out {device}": "{device} 로그아웃",
   "Sign-in asks only for your email, password or Google account.": "로그인 시 이메일, 비밀번호 또는 Google 계정만 사용합니다.",
   "Sign-in did not finish": "로그인이 완료되지 않음",

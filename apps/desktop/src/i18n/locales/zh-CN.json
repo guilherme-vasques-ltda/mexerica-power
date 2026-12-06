@@ -5231,6 +5231,7 @@
   "Sign out": "退出登录",
   "Sign out all other devices": "退出所有其他设备",
   "Sign out and sign in again": "退出并重新登录",
+  "Sign out and sign in again to connect or disconnect Google.": "请退出并重新登录，以连接或断开 Google。",
   "Sign out {device}": "退出 {device}",
   "Sign-in asks only for your email, password or Google account.": "登录时只需要邮箱、密码或 Google 账号。",
   "Sign-in did not finish": "登录未完成",

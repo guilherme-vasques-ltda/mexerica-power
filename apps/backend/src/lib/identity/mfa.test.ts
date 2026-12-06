@@ -103,6 +103,8 @@ async function enroll() {
   return { secret, recoveryCodes }
 }
 
+process.env.MEXERICA_LEGACY_GOOGLE_SIGN_IN = 'true'
+
 beforeEach(() => {
   collections.clear()
   sessionsStarted.length = 0

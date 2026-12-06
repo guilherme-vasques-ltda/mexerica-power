@@ -5231,6 +5231,7 @@
   "Sign out": "サインアウト",
   "Sign out all other devices": "他のすべてのデバイスからサインアウト",
   "Sign out and sign in again": "サインアウトして再度サインイン",
+  "Sign out and sign in again to connect or disconnect Google.": "Google を接続または切断するには、サインアウトして再度サインインしてください。",
   "Sign out {device}": "{device} からサインアウト",
   "Sign-in asks only for your email, password or Google account.": "サインインにはメール、パスワード、または Google アカウントのみを使います。",
   "Sign-in did not finish": "サインインが完了しませんでした",

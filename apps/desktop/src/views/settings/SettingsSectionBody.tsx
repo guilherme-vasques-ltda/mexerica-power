@@ -51,7 +51,9 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
     <ProfileSection user={user} onSignOut={onSignOut} onUserUpdated={onUserUpdated} />
   ),
   'account.devices': ({ onSignOut }) => <SignedInDevicesSection onSignOut={onSignOut} />,
-  'account.google': ({ user }) => <GoogleAccountSection email={user.email} />,
+  'account.google': ({ user, onSignOut }) => (
+    <GoogleAccountSection email={user.email} onSignOut={onSignOut} />
+  ),
   'account.mfa': ({ onSignOut }) => <TwoFactorSection onSignOut={onSignOut} />,
   'account.vault': ({ user }) => <VaultSection userId={user.id} />,
   'account.voice': ({ user }) => <VoiceSettingsSection userId={user.id} />,
