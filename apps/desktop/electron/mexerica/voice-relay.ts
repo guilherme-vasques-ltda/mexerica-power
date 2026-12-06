@@ -1,0 +1,187 @@
+import {
+  parseGeminiTerms,
+  parseOpenedCall,
+  parseRelayText,
+  relayWire,
+  RELAY_PROVIDERS,
+  SILENCE_CHOICES,
+} from '../../src/mexerica/voice/relay-contract.ts'
+import { voiceOriginIsSafe } from '../../src/mexerica/voice/contract.ts'
+import { signedIn } from '../account-request.ts'
+import { buildAtlasError } from '../atlas/error.ts'
+import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
+import { dialBackend } from '../backend-socket.ts'
+import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
+
+import { voiceRequest } from './voice.ts'
+import { INSECURE_SERVER } from './voice-errors.ts'
+
+import type { RelayCallRequest, RelayEvent } from '../../src/mexerica/voice/relay-contract.ts'
+
+const RELAY = '/mexerica-voice/relay'
+/** A hang-up the server does not close within this long closes from this side. */
+const HANGUP_CLOSE_MS = 3000
+
+/** The few parts of a WebSocket a call uses, so a test can stand in for the server. */
+export type RelaySocketLike = {
+  binaryType: string
+  readyState: number
+  send: (data: string | Uint8Array) => void
+  close: (code?: number) => void
+  addEventListener(
+    type: 'message' | 'close' | 'error',
+    listener: (event: { data?: unknown }) => void,
+  ): void
+}
+
+/**
+ * One call's socket, kept in the main process with the session token. It answers ping, pairs each
+ * `audio {seq}` with the frame after it, ignores what it does not know, and hands the window only
+ * the messages the call shows. Only allowlisted messages leave for the server.
+ */
+export class RelaySocket {
+  private seq: number | undefined
+  private over = false
+  private hangupTimer: ReturnType<typeof setTimeout> | undefined
+  private readonly socket: RelaySocketLike
+  private readonly emit: (event: RelayEvent) => void
+
+  constructor(socket: RelaySocketLike, emit: (event: RelayEvent) => void) {
+    this.socket = socket
+    this.emit = emit
+    socket.binaryType = 'arraybuffer'
+    socket.addEventListener('message', (event) => this.received(event.data))
+    socket.addEventListener('close', () => this.finish('dropped'))
+    socket.addEventListener('error', () => this.finish('dropped'))
+  }
+
+  send(message: unknown) {
+    if (this.over || this.socket.readyState !== 1) return
+    const wire = relayWire(message)
+
+    if (wire !== undefined) this.socket.send(wire)
+  }
+
+  /** The person hung up: the server ends the call and closes; this side closes if it does not. */
+  hangup() {
+    if (this.over) return
+    this.send({ type: 'hangup' })
+    this.hangupTimer ??= setTimeout(() => this.finish('hangup'), HANGUP_CLOSE_MS)
+  }
+
+  private received(data: unknown) {
+    if (this.over) return
+    if (typeof data !== 'string') {
+      const seq = this.seq
+
+      this.seq = undefined
+      if (seq !== undefined && data instanceof ArrayBuffer)
+        this.emit({ type: 'audio', seq, pcm: new Uint8Array(data) })
+
+      return
+    }
+    const message = parseRelayText(data)
+
+    if (!message) return
+    if (message.type === 'ping') {
+      if (this.socket.readyState === 1)
+        this.socket.send(JSON.stringify({ type: 'pong', n: message.n }))
+    } else if (message.type === 'audio') this.seq = message.seq
+    else if (message.type === 'ended') this.finish(message.reason)
+    else this.emit(message)
+  }
+
+  private finish(reason: Extract<RelayEvent, { type: 'ended' }>['reason']) {
+    if (this.over) return
+    this.over = true
+    clearTimeout(this.hangupTimer)
+    this.emit({ type: 'ended', reason })
+    this.socket.close(1000)
+  }
+}
+
+const text = (value: unknown, max: number) =>
+  typeof value === 'string' && value.length > 0 && value.length <= max ? value : undefined
+
+/** The call the window asks for, with only the fields the server reads and each one checked. */
+function callRequestOf(value: unknown): RelayCallRequest {
+  const fields = (value ?? {}) as Record<string, unknown>
+  const provider = RELAY_PROVIDERS.find((entry) => entry === fields.provider)
+  const sessionId = text(fields.sessionId, 200)
+
+  if (!provider || !sessionId)
+    throw buildAtlasError('Voice is not available on this server', 'not_found')
+  const silenceSeconds = SILENCE_CHOICES.find((choice) => choice === fields.silenceSeconds)
+  const language = text(fields.language, 35)
+
+  return {
+    sessionId,
+    provider,
+    model: text(fields.model, 100),
+    voice: text(fields.voice, 100),
+    language: language && /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/u.test(language) ? language : 'en',
+    ...(silenceSeconds ? { silenceSeconds } : {}),
+  }
+}
+
+async function dialCall(id: string) {
+  const account = await signedIn()
+
+  if (!voiceOriginIsSafe(account.api))
+    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+
+  return dialBackend(`${account.api}${RELAY}/calls/${encodeURIComponent(id)}/socket`, {
+    authorization: `Bearer ${account.token}`,
+    [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+    'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
+  }) as unknown as RelaySocketLike
+}
+
+type Sender = {
+  send: (channel: string, ...args: unknown[]) => void
+  isDestroyed: () => boolean
+  once: (event: 'destroyed', listener: () => void) => void
+}
+
+/** Calls in progress, by the window's own id for each, so events reach it before the id returns. */
+const calls = new Map<string, RelaySocket>()
+const keyOf = (value: unknown) => text(value, 100)
+
+/** Opens a call: the place on the server, then its socket. The token never reaches the window. */
+export async function startRelayCall(sender: Sender, key: unknown, request: unknown) {
+  const callKey = keyOf(key)
+
+  if (!callKey) throw buildAtlasError('Voice is not available on this server', 'not_found')
+  calls.get(callKey)?.hangup()
+  const opened = parseOpenedCall(
+    await voiceRequest('POST', `${RELAY}/calls`, callRequestOf(request)),
+  )
+
+  if (!opened) throw buildAtlasError('Update the app to call your Bot', 'voice_relay_upgrade')
+  const socket = await dialCall(opened.id)
+  const call = new RelaySocket(socket, (event) => {
+    if (event.type === 'ended' && calls.get(callKey) === call) calls.delete(callKey)
+    if (!sender.isDestroyed()) sender.send('mexerica:liveCallEvent', callKey, event)
+  })
+
+  calls.set(callKey, call)
+  // A window that closes mid-call leaves no microphone open on the server.
+  sender.once('destroyed', () => call.hangup())
+}
+
+type Invoke = { sender: Sender }
+
+export const relayChannels = {
+  'mexerica:liveCallStart': (e: Invoke, key: unknown, request: unknown) =>
+    startRelayCall(e.sender, key, request),
+  'mexerica:liveCallSend': (_e: unknown, key: unknown, message: unknown) => {
+    calls.get(keyOf(key) ?? '')?.send(message)
+  },
+  'mexerica:liveCallHangup': (_e: unknown, key: unknown) => {
+    calls.get(keyOf(key) ?? '')?.hangup()
+  },
+  'mexerica:geminiTerms': async () =>
+    parseGeminiTerms(await voiceRequest('GET', `${RELAY}/gemini-terms`)),
+  'mexerica:acceptGeminiTerms': async (_e: unknown, version: unknown) =>
+    parseGeminiTerms(await voiceRequest('PUT', `${RELAY}/gemini-terms`, { version })),
+}

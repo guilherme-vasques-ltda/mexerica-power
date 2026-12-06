@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { capabilitiesFromResponse, parseVoiceCapabilities } from './contract.ts'
+import { liveCallProviders } from './realtime-contract.ts'
+import {
+  parseGeminiTerms,
+  parseOpenedCall,
+  parseRelayOffer,
+  parseRelayText,
+  relayWire,
+} from './relay-contract.ts'
+
+const base = {
+  version: 1,
+  call: [],
+  keys: ['openai', 'google', 'xai'],
+  realtime: [],
+  tts: [],
+  stt: ['openai'],
+  speechVoices: [],
+  limits: { maxCallSeconds: 1800, silenceSeconds: 60 },
+}
+/** The relay part exactly as the server's capabilities.ts writes it. */
+const serverRelay = {
+  protocol: 1,
+  providers: ['openai', 'google'],
+  audio: ['pcm16-24k'],
+  maxCallSeconds: 1800,
+  silenceChoices: [30, 60, 120, 300],
+  geminiTerms: 1,
+}
+const okKeys = [
+  { provider: 'openai' as const, last4: 'abcd', status: 'ok' as const, checkedAt: null },
+  { provider: 'google' as const, last4: 'efgh', status: 'ok' as const, checkedAt: null },
+]
+
+test('a server without the relay (the main of today, or the flag off) shows no call button', () => {
+  const offer = capabilitiesFromResponse(200, JSON.stringify({ voice: base }))
+
+  assert.equal(offer?.relay, undefined)
+  assert.deepEqual(liveCallProviders(offer, okKeys), [])
+})
+
+test('the relay the server announces is read whole, and the call button shows', () => {
+  const offer = parseVoiceCapabilities({ voice: { ...base, relay: serverRelay } })
+
+  assert.deepEqual(offer?.relay, {
+    protocol: 1,
+    providers: ['openai', 'google'],
+    maxCallSeconds: 1800,
+    silenceChoices: [30, 60, 120, 300],
+    geminiTerms: 1,
+  })
+  assert.deepEqual(liveCallProviders(offer, okKeys), ['openai', 'google'])
+})
+
+test('a relay this app cannot speak is dropped, and the rest of the offer stays', () => {
+  for (const relay of [
+    { ...serverRelay, protocol: 2 },
+    { ...serverRelay, audio: ['g711'] },
+    { ...serverRelay, providers: ['xai'] },
+    { ...serverRelay, maxCallSeconds: 0 },
+    'yes',
+  ])
+    assert.equal(parseRelayOffer(relay), undefined)
+  // Fields a newer server adds within version 1 are ignored.
+  assert.deepEqual(parseRelayOffer({ ...serverRelay, silenceChoices: [30, 45], video: true }), {
+    protocol: 1,
+    providers: ['openai', 'google'],
+    maxCallSeconds: 1800,
+    silenceChoices: [30],
+    geminiTerms: 1,
+  })
+  const offer = parseVoiceCapabilities({ voice: { ...base, relay: { protocol: 9 } } })
+
+  assert.equal(offer?.relay, undefined)
+  assert.deepEqual(offer?.stt, ['openai'])
+})
+
+test('every server message of protocol 1 is read; one this app does not know is ignored', () => {
+  const read = (message: unknown) => parseRelayText(JSON.stringify(message))
+
+  assert.deepEqual(read({ type: 'phase', name: 'live' }), { type: 'phase', name: 'live' })
+  assert.deepEqual(read({ type: 'audio', seq: 7 }), { type: 'audio', seq: 7 })
+  assert.deepEqual(read({ type: 'flush', seq: 7 }), { type: 'flush', seq: 7 })
+  assert.deepEqual(read({ type: 'ping', n: 2 }), { type: 'ping', n: 2 })
+  assert.deepEqual(read({ type: 'card', id: 'c', canAllowByVoice: true }), {
+    type: 'card',
+    id: 'c',
+    canAllowByVoice: true,
+  })
+  assert.deepEqual(read({ type: 'ending', reason: 'limit', inSeconds: 60 }), {
+    type: 'ending',
+    reason: 'limit',
+    inSeconds: 60,
+  })
+  assert.deepEqual(read({ type: 'ended', reason: 'consent' }), { type: 'ended', reason: 'consent' })
+  assert.equal(read({ type: 'notice', code: 'something' }), undefined)
+  assert.equal(read({ type: 'subtitle', text: 'hi' }), undefined)
+  assert.equal(read({ type: 'phase', name: 'dancing' }), undefined)
+  assert.equal(parseRelayText('null'), undefined)
+})
+
+test('what this app sends matches the server allowlist exactly', () => {
+  assert.equal(relayWire({ type: 'hangup', why: 'x' }), '{"type":"hangup"}')
+  assert.equal(relayWire({ type: 'mute', on: 'yes' }), undefined)
+  assert.equal(relayWire({ type: 'pong', n: 1 }), undefined)
+  assert.equal(relayWire({ type: 'audio', pcm: new Uint8Array(8194) }), undefined)
+  assert.equal(relayWire({ type: 'audio', pcm: new Uint8Array(0) }), undefined)
+})
+
+test('an opened call needs this protocol and audio; Google terms need a version', () => {
+  assert.deepEqual(
+    parseOpenedCall({ call: { id: 'a-1', protocol: 1, audio: 'pcm16-24k', limits: {} } }),
+    { id: 'a-1' },
+  )
+  assert.equal(
+    parseOpenedCall({ call: { id: '../x', protocol: 1, audio: 'pcm16-24k' } }),
+    undefined,
+  )
+  assert.equal(parseOpenedCall({ call: { id: 'a', protocol: 2, audio: 'pcm16-24k' } }), undefined)
+  assert.deepEqual(parseGeminiTerms({ version: 1, accepted: true }), { version: 1, accepted: true })
+  assert.throws(() => parseGeminiTerms({ accepted: true }))
+})

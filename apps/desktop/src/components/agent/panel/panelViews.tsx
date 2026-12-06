@@ -7,6 +7,7 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
+import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
 import { cardAsides } from '../../../views/inbox/dismissQuestion'
 import { cardAnswers } from '../../../views/inbox/useInbox'
 import { PermissionResumeContext } from '../permissionResumeContext'
@@ -223,6 +224,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
             <div ref={setComposer} className="col-start-1 row-start-2 z-10">
               {shown && (
                 <ChatColumn key={shown.sessionId} sidebar={isSidebarMode}>
+                  <MexericaLiveCall tab={shown} panel={c} />
                   {shown.messages.length === 0 ? (
                     <DelayedPanelReveal>
                       <Composer

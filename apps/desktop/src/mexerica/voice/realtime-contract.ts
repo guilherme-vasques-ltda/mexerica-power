@@ -1,4 +1,5 @@
 import { VOICE_PROVIDERS } from './contract.ts'
+import { RELAY_PROVIDERS, SILENCE_CHOICES } from './relay-contract.ts'
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
 
@@ -39,19 +40,17 @@ export function parseRealtimeOptions(value: unknown): RealtimeOptions {
 }
 
 /** The providers this app can place a live call with; the main process opens no other. */
-export const LIVE_CALL_PROVIDERS: readonly VoiceProvider[] = ['openai', 'google']
+export const LIVE_CALL_PROVIDERS = RELAY_PROVIDERS
 
 /**
- * The providers this person can call now: offered by the server, placed by this app and with a
- * key that works. A provider the server offers but this app cannot call is never shown.
+ * The providers this person can call now: carried by the server's relay, placed by this app and
+ * with a key that works. A server without the relay offers none, so no call button shows.
  */
 export function liveCallProviders(
   voice: VoiceCapabilities | null | undefined,
   keys: VoiceKey[] | undefined,
 ): VoiceProvider[] {
-  if (!voice?.call.includes('realtime')) return []
-
-  return voice.realtime.filter(
+  return (voice?.relay?.providers ?? []).filter(
     (provider) =>
       LIVE_CALL_PROVIDERS.includes(provider) &&
       keys?.some((key) => key.provider === provider && key.status === 'ok'),
@@ -59,7 +58,12 @@ export function liveCallProviders(
 }
 
 /** The person's live call picks on this computer, per account. */
-export type LiveCallPicks = { provider?: VoiceProvider; model?: string; voice?: string }
+export type LiveCallPicks = {
+  provider?: VoiceProvider
+  model?: string
+  voice?: string
+  silenceSeconds?: number
+}
 
 const PICKS = 'mexerica.voice.liveCall'
 
@@ -75,6 +79,7 @@ export function savedLiveCallPicks(userId: string | undefined): LiveCallPicks {
       provider: VOICE_PROVIDERS.find((provider) => provider === saved.provider),
       model: typeof saved.model === 'string' && ID.test(saved.model) ? saved.model : undefined,
       voice: typeof saved.voice === 'string' && ID.test(saved.voice) ? saved.voice : undefined,
+      silenceSeconds: SILENCE_CHOICES.find((choice) => choice === saved.silenceSeconds),
     }
   } catch {
     return {}
@@ -92,6 +97,12 @@ export function pickedProvider(
 ): VoiceProvider | undefined {
   return picks.provider && providers.includes(picks.provider) ? picks.provider : providers[0]
 }
+
+/** The silence the person picked while the server still offers it; else the server's default. */
+export const pickedSilence = (choices: readonly number[] | undefined, picks: LiveCallPicks) =>
+  picks.silenceSeconds !== undefined && choices?.includes(picks.silenceSeconds)
+    ? picks.silenceSeconds
+    : undefined
 
 /** The model and voice to ask for: the saved ones while the provider still lists them. */
 export function pickedChoice(options: RealtimeOptions | undefined, picks: LiveCallPicks) {
