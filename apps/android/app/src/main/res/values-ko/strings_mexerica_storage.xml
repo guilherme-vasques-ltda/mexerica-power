@@ -29,7 +29,6 @@
     <string name="mexerica_storage_export_make">대화 내보내기</string>
     <string name="mexerica_storage_backup_done">백업이 백업 폴더에 저장되었습니다.</string>
     <string name="mexerica_storage_backup_left">백업에 들어가지 못한 항목: %1$d개.</string>
-    <string name="mexerica_storage_export_left">대화 %1$d개가 들어가지 못해 제외되었습니다.</string>
     <string name="mexerica_storage_open_folder">폴더 열기</string>
     <string name="mexerica_storage_busy">다른 사본을 만드는 중입니다. 잠시 후 다시 시도하세요.</string>
     <string name="mexerica_storage_device_off">이 항목은 내 컴퓨터에 있는데 컴퓨터가 꺼져 있습니다. 컴퓨터에서 Mexerica를 켜고 다시 시도하세요.</string>
@@ -37,5 +36,8 @@
     <string name="mexerica_storage_cancel">취소</string>
     <plurals name="mexerica_storage_exported">
         <item quantity="other">대화 %1$d개를 대화 폴더에 저장했습니다.</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="other">대화 %1$d개가 들어가지 못해 제외되었습니다.</item>
     </plurals>
 </resources>

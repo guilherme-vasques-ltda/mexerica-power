@@ -29,7 +29,6 @@
     <string name="mexerica_storage_export_make">Exportar conversas</string>
     <string name="mexerica_storage_backup_done">Backup salvo em Backups.</string>
     <string name="mexerica_storage_backup_left">Alguns itens não couberam no backup: %1$d.</string>
-    <string name="mexerica_storage_export_left">%1$d conversas não couberam e ficaram de fora.</string>
     <string name="mexerica_storage_open_folder">Abrir pasta</string>
     <string name="mexerica_storage_busy">Outra cópia está sendo feita. Tente de novo daqui a pouco.</string>
     <string name="mexerica_storage_device_off">Isto está no seu computador, e ele está desligado. Ligue o Mexerica no seu computador e tente de novo.</string>
@@ -37,6 +36,12 @@
     <string name="mexerica_storage_cancel">Cancelar</string>
     <plurals name="mexerica_storage_exported">
         <item quantity="one">%1$d conversa salva em Conversas.</item>
+        <item quantity="many">%1$d conversas salvas em Conversas.</item>
         <item quantity="other">%1$d conversas salvas em Conversas.</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="one">%1$d conversa não coube e ficou de fora.</item>
+        <item quantity="many">%1$d conversas não couberam e ficaram de fora.</item>
+        <item quantity="other">%1$d conversas não couberam e ficaram de fora.</item>
     </plurals>
 </resources>

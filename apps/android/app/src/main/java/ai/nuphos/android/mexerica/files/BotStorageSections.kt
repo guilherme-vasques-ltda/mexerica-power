@@ -199,7 +199,7 @@ internal fun BackupSection(api: BotStorageApi, onSaved: () -> Unit, onOpen: (Str
         }
         export?.let { done ->
             Text(pluralStringResource(R.plurals.mexerica_storage_exported, done.conversations.toInt(), done.conversations.toInt()))
-            if (done.conversationsLeft > 0) Text(stringResource(R.string.mexerica_storage_export_left, done.conversationsLeft.toInt()), style = MaterialTheme.typography.bodySmall)
+            if (done.conversationsLeft > 0) Text(pluralStringResource(R.plurals.mexerica_storage_export_left, done.conversationsLeft.toInt(), done.conversationsLeft.toInt()), style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { onOpen(done.file.folder) }) { Text(stringResource(R.string.mexerica_storage_open_folder)) }
         }
         problem?.let { ProblemText(it) }

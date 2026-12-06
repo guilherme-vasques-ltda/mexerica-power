@@ -29,7 +29,6 @@
     <string name="mexerica_storage_export_make">匯出對話</string>
     <string name="mexerica_storage_backup_done">備份已存到「備份」。</string>
     <string name="mexerica_storage_backup_left">有些項目未能放入備份：%1$d 個。</string>
-    <string name="mexerica_storage_export_left">%1$d 個對話未能放入，已略過。</string>
     <string name="mexerica_storage_open_folder">開啟資料夾</string>
     <string name="mexerica_storage_busy">正在製作另一個副本。請稍後再試。</string>
     <string name="mexerica_storage_device_off">此內容在你的電腦上，而電腦已關機。請在電腦上開啟 Mexerica 後再試一次。</string>
@@ -37,5 +36,8 @@
     <string name="mexerica_storage_cancel">取消</string>
     <plurals name="mexerica_storage_exported">
         <item quantity="other">已將 %1$d 個對話存到「對話」。</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="other">%1$d 個對話未能放入，已略過。</item>
     </plurals>
 </resources>

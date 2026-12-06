@@ -29,7 +29,6 @@
     <string name="mexerica_storage_export_make">Exportar conversaciones</string>
     <string name="mexerica_storage_backup_done">Copia guardada en Copias de seguridad.</string>
     <string name="mexerica_storage_backup_left">Algunos elementos no cupieron en la copia: %1$d.</string>
-    <string name="mexerica_storage_export_left">%1$d conversaciones no cupieron y quedaron fuera.</string>
     <string name="mexerica_storage_open_folder">Abrir carpeta</string>
     <string name="mexerica_storage_busy">Se está haciendo otra copia. Inténtalo de nuevo en un momento.</string>
     <string name="mexerica_storage_device_off">Esto está en tu computadora, y está apagada. Abre Mexerica en tu computadora e inténtalo de nuevo.</string>
@@ -37,6 +36,12 @@
     <string name="mexerica_storage_cancel">Cancelar</string>
     <plurals name="mexerica_storage_exported">
         <item quantity="one">%1$d conversación guardada en Conversaciones.</item>
+        <item quantity="many">%1$d conversaciones guardadas en Conversaciones.</item>
         <item quantity="other">%1$d conversaciones guardadas en Conversaciones.</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="one">%1$d conversación no cupo y quedó fuera.</item>
+        <item quantity="many">%1$d conversaciones no cupieron y quedaron fuera.</item>
+        <item quantity="other">%1$d conversaciones no cupieron y quedaron fuera.</item>
     </plurals>
 </resources>

@@ -29,7 +29,6 @@
     <string name="mexerica_storage_export_make">Ekspor percakapan</string>
     <string name="mexerica_storage_backup_done">Cadangan disimpan di Cadangan.</string>
     <string name="mexerica_storage_backup_left">Beberapa item tidak muat dalam cadangan: %1$d.</string>
-    <string name="mexerica_storage_export_left">%1$d percakapan tidak muat dan dilewati.</string>
     <string name="mexerica_storage_open_folder">Buka folder</string>
     <string name="mexerica_storage_busy">Salinan lain sedang dibuat. Coba lagi sebentar lagi.</string>
     <string name="mexerica_storage_device_off">Ini ada di komputer Anda, dan komputer sedang mati. Nyalakan Mexerica di komputer Anda lalu coba lagi.</string>
@@ -37,5 +36,8 @@
     <string name="mexerica_storage_cancel">Batal</string>
     <plurals name="mexerica_storage_exported">
         <item quantity="other">%1$d percakapan disimpan di Percakapan.</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="other">%1$d percakapan tidak muat dan dilewati.</item>
     </plurals>
 </resources>

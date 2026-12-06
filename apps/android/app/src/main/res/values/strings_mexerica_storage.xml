@@ -29,7 +29,6 @@
     <string name="mexerica_storage_export_make">Export conversations</string>
     <string name="mexerica_storage_backup_done">Backup saved in Backups.</string>
     <string name="mexerica_storage_backup_left">Some items did not fit in the backup: %1$d.</string>
-    <string name="mexerica_storage_export_left">%1$d conversations did not fit and were left out.</string>
     <string name="mexerica_storage_open_folder">Open folder</string>
     <string name="mexerica_storage_busy">Another copy is being made. Try again in a moment.</string>
     <string name="mexerica_storage_device_off">This is on your computer, and it is off. Turn on Mexerica on your computer and try again.</string>
@@ -38,5 +37,9 @@
     <plurals name="mexerica_storage_exported">
         <item quantity="one">%1$d conversation saved in Conversations.</item>
         <item quantity="other">%1$d conversations saved in Conversations.</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="one">%1$d conversation did not fit and was left out.</item>
+        <item quantity="other">%1$d conversations did not fit and were left out.</item>
     </plurals>
 </resources>

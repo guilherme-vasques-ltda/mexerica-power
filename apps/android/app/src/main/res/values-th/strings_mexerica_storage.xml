@@ -29,7 +29,6 @@
     <string name="mexerica_storage_export_make">ส่งออกบทสนทนา</string>
     <string name="mexerica_storage_backup_done">บันทึกข้อมูลสำรองไว้ในสำรองข้อมูลแล้ว</string>
     <string name="mexerica_storage_backup_left">บางรายการใส่ในข้อมูลสำรองไม่ได้: %1$d</string>
-    <string name="mexerica_storage_export_left">%1$d บทสนทนาใส่ไม่ได้และถูกข้ามไป</string>
     <string name="mexerica_storage_open_folder">เปิดโฟลเดอร์</string>
     <string name="mexerica_storage_busy">กำลังทำสำเนาอื่นอยู่ ลองอีกครั้งในอีกสักครู่</string>
     <string name="mexerica_storage_device_off">รายการนี้อยู่ในคอมพิวเตอร์ของคุณ และคอมพิวเตอร์ปิดอยู่ เปิด Mexerica บนคอมพิวเตอร์แล้วลองอีกครั้ง</string>
@@ -37,5 +36,8 @@
     <string name="mexerica_storage_cancel">ยกเลิก</string>
     <plurals name="mexerica_storage_exported">
         <item quantity="other">บันทึก %1$d บทสนทนาไว้ในบทสนทนาแล้ว</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="other">%1$d บทสนทนาใส่ไม่ได้และถูกข้ามไป</item>
     </plurals>
 </resources>

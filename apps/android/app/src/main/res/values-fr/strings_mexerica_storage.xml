@@ -29,7 +29,6 @@
     <string name="mexerica_storage_export_make">Exporter les conversations</string>
     <string name="mexerica_storage_backup_done">Sauvegarde enregistrée dans Sauvegardes.</string>
     <string name="mexerica_storage_backup_left">Certains éléments n\'ont pas tenu dans la sauvegarde : %1$d.</string>
-    <string name="mexerica_storage_export_left">%1$d conversations n\'ont pas tenu et ont été omises.</string>
     <string name="mexerica_storage_open_folder">Ouvrir le dossier</string>
     <string name="mexerica_storage_busy">Une autre copie est en cours. Réessayez dans un instant.</string>
     <string name="mexerica_storage_device_off">Ceci est sur votre ordinateur, qui est éteint. Ouvrez Mexerica sur votre ordinateur et réessayez.</string>
@@ -37,6 +36,12 @@
     <string name="mexerica_storage_cancel">Annuler</string>
     <plurals name="mexerica_storage_exported">
         <item quantity="one">%1$d conversation enregistrée dans Conversations.</item>
+        <item quantity="many">%1$d conversations enregistrées dans Conversations.</item>
         <item quantity="other">%1$d conversations enregistrées dans Conversations.</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="one">%1$d conversation n\'a pas tenu et a été omise.</item>
+        <item quantity="many">%1$d conversations n\'ont pas tenu et ont été omises.</item>
+        <item quantity="other">%1$d conversations n\'ont pas tenu et ont été omises.</item>
     </plurals>
 </resources>
