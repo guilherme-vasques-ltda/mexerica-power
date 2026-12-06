@@ -5,11 +5,10 @@ import { useContext, useEffect, useMemo, useState } from 'react'
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { boxConnectorCatalog } from '../../mexerica/box-connector-catalog'
+import { useConnectorCatalog } from '../../mexerica/box-connector-catalog'
 import * as Plugins from '../../mexerica/composio/catalog-grid'
 import { credentialsFor } from '../settings/personalAccounts'
 import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
-import { useBoxAvailable } from '../settings/useAgentDevices'
 
 import { CatalogConnector } from './CatalogConnector'
 import { ConnectorGroups } from './connector-groups'
@@ -86,7 +85,7 @@ export function IntegrationCatalog({
 }) {
   const [catalogTab, setCatalogTab] = useState<'mine' | 'shared' | 'browse'>('browse')
   const installedKeys = useMemo(() => new Set<string>(rows.map((row) => row.provider)), [rows])
-  const catalog = boxConnectorCatalog(useBoxAvailable())
+  const catalog = useConnectorCatalog(installedKeys, teamId)
   const terms = useMemo(() => searchTerms(filter), [filter])
   const personal = useMemo(() => matchingPersonalConnectors(terms), [terms])
   const plugins = Plugins.useCatalogGrid({ teamId, filter, catalog, rows, onAdd, onOpen })

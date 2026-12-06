@@ -5875,6 +5875,7 @@
   "This runtime picks its model itself.": "รันไทม์นี้เลือกโมเดลเอง",
   "This server cannot be enabled for Bots from the chat.": "เปิดใช้เซิร์ฟเวอร์นี้ให้บอทจากแชทไม่ได้",
   "This server is an older version and ignored the role you picked. Change their role after they join.": "เซิร์ฟเวอร์นี้เป็นเวอร์ชันเก่าและไม่สนใจบทบาทที่คุณเลือก เปลี่ยนบทบาทของเขาหลังจากเข้าร่วมแล้ว",
+  "This service is not active here yet.": "บริการนี้ยังไม่เปิดใช้งานที่นี่",
   "This service needs setup on the server before it can be connected.": "บริการนี้ต้องตั้งค่าบนเซิร์ฟเวอร์ก่อนจึงจะเชื่อมต่อได้",
   "This service no longer needs setup. Refresh the list.": "บริการนี้ไม่ต้องเตรียมการแล้ว โปรดรีเฟรชรายการ",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "การดำเนินการนี้จะออกจากระบบ {name} บน {device} และลบประวัติ CLI และการตั้งค่าบนเครื่องนั้น งานบนรันไทม์นี้จะหยุดทำงาน แต่ประวัติยังคงอยู่ใน Nuphos",

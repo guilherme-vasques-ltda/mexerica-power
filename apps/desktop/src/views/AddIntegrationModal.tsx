@@ -11,11 +11,10 @@ import { Modal } from '../components/Modal'
 import { SearchBox } from '../components/Toolbar'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
-import { boxConnectorCatalog } from '../mexerica/box-connector-catalog'
+import { useConnectorCatalog } from '../mexerica/box-connector-catalog'
 import { DeviceAppsSection } from '../mexerica/device-apps/DeviceAppsSection'
 import { PRODUCT_SITE_URL } from '../mexerica/product-urls.ts'
 
-import { useBoxAvailable } from './settings/useAgentDevices'
 import { useResetOnKey } from './useResetOnKey'
 
 import type { AddIntegrationKey, CatalogCategory, CatalogItem } from './addIntegrationCatalog'
@@ -74,6 +73,8 @@ function CatalogSection({
   )
 }
 
+const NO_INSTALLED: ReadonlySet<string> = new Set()
+
 export function AddIntegrationModal({
   open,
   onClose,
@@ -86,7 +87,7 @@ export function AddIntegrationModal({
   teamId?: string
 }) {
   const [query, setQuery] = useState('')
-  const catalog = boxConnectorCatalog(useBoxAvailable())
+  const catalog = useConnectorCatalog(NO_INSTALLED, teamId)
 
   // This component stays mounted across opens (only `Modal`'s internals come
   // and go), so a stale filter would survive and the catalog would reopen

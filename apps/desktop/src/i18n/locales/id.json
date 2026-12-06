@@ -5875,6 +5875,7 @@
   "This runtime picks its model itself.": "Runtime ini memilih modelnya sendiri.",
   "This server cannot be enabled for Bots from the chat.": "Server ini tidak dapat diaktifkan untuk Bot dari chat.",
   "This server is an older version and ignored the role you picked. Change their role after they join.": "Server ini versi lama dan mengabaikan peran yang Anda pilih. Ubah perannya setelah mereka bergabung.",
+  "This service is not active here yet.": "Layanan ini belum aktif di sini.",
   "This service needs setup on the server before it can be connected.": "Layanan ini perlu disiapkan di server sebelum dapat dihubungkan.",
   "This service no longer needs setup. Refresh the list.": "Layanan ini tidak lagi memerlukan persiapan. Segarkan daftar.",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "Ini mengeluarkan {name} di {device} dan menghapus riwayat CLI serta pengaturannya di sana. Tugas di sana berhenti bekerja; riwayatnya tetap ada di Nuphos.",
