@@ -22,7 +22,8 @@ useIdentity({
 const { botGuestChatMessages, botGuestChats } = await import('@/lib/agent/bot-guest-chats')
 const { addChannelAgent } = await import('@/lib/agent/db/channels')
 const { agentConversations, agentMessages } = await import('@/lib/agent/db/shared')
-const { dropGuestBotsWhileOff, sweepPublicBots } = await import('./public-bots-sweep')
+const { dropGuestBotsWhileOff, publicBotsOffSince, sweepPublicBots } =
+  await import('./public-bots-sweep')
 const { postAsAgent } = await import('@/lib/agent/channel-chat')
 const { memberChannel, speakerIn } =
   await import('@/lib/claude-code-preview/preview-tools/channel-members')
@@ -284,4 +285,40 @@ test('on, the sweep forgets when public Bots were off', async () => {
   config.mexericaPublicBots.enabled = true
   expect(await sweepPublicBots(new Date())).toBe(0)
   expect(await offState()).toBeNull()
+})
+
+test('turned on before any sweep closed a span, its owner reads only until public Bots went off', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  at(3)
+  await post('mate-group', 1, 'while off, never swept')
+
+  config.mexericaPublicBots.enabled = true
+  expect((await chat('mate-group'))?.guestSpans?.[0]?.to).toBeUndefined()
+  expect(await readable('mate-group')).toEqual(['while public'])
+})
+
+test('on, the sweep ends the spans from before public Bots went off, then forgets that time', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  const off = new Date()
+
+  await publicBotsOffSince(off)
+  at(3)
+  await post('mate-group', 1, 'while off, never swept')
+
+  config.mexericaPublicBots.enabled = true
+  at(5)
+  await seed('later-group', 'mate', { kind: 'channel', group: true, agentSessionIds: [] })
+  await addChannelAgent('later-group', 'bot', 'mate')
+  at(6)
+  await post('later-group', 0, 'back on')
+
+  expect(await sweepPublicBots(new Date())).toBe(0)
+  expect(await offState()).toBeNull()
+  expect((await chat('mate-group'))?.guestSpans?.[0]?.to).toEqual(off)
+  expect((await chat('later-group'))?.guestSpans?.[0]?.to).toBeUndefined()
+  expect(await readable('mate-group')).toEqual(['while public'])
+  expect(await readable('later-group')).toEqual(['back on'])
 })
