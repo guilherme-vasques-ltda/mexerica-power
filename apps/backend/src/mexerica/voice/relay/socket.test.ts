@@ -461,6 +461,28 @@ describe('relay routes', () => {
     expect(got.binary).toHaveLength(1)
   }, 15_000)
 
+  test('consent withdrawn after the socket was checked but before the call is held ends it; the provider never opens', async () => {
+    const h = harness()
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+
+    Object.defineProperty(h.state, 'member', {
+      get: () => {
+        h.state.consent = false
+
+        return true
+      },
+    })
+    const { got } = connect(h.serve().port ?? 0, id)
+
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+    await until(() => h.logs.length === 1)
+    expect(h.logs[0]).toMatchObject({ reason: 'consent' })
+    expect(h.provider.opened.opens).toBe(0)
+  }, 15_000)
+
   test('starting to delete the account mid-call ends the call with consent', async () => {
     const h = harness()
 

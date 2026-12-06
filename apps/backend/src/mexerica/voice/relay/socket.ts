@@ -171,6 +171,7 @@ export function mountRelayRoutes(
     let call: RelayCall | undefined
     let releaseSignIn = () => {}
     let releaseLive = () => {}
+    let over = false
     const operator =
       ticket.provider === 'openai'
         ? new LiveOperator({
@@ -232,6 +233,7 @@ export function mountRelayRoutes(
           connect,
           failed: (error) => endReasonOf(error, check),
           onEnd: (summary) => {
+            over = true
             releaseSignIn()
             releaseLive()
             operator?.close()
@@ -250,7 +252,13 @@ export function mountRelayRoutes(
         })
         releaseLive = holdLiveCall(ticket.userId, () => call?.end('consent'))
         releaseSignIn = watchSignIn(relay, ticket.userId, signInId, (reason) => call?.end(reason))
-        void call.open()
+        void allowed().then(
+          (ok) => {
+            if (!ok) call?.end('consent')
+            else if (!over) void call?.open()
+          },
+          () => call?.end('consent'),
+        )
       },
       onMessage: (event: MessageEvent) => {
         call?.receive(event.data)
