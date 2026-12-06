@@ -13,6 +13,7 @@ import {
   useRequestCatalogSetup,
   useStartCatalogConnection,
 } from './use-catalog'
+import { useStartTeamConnection } from './use-team-connections'
 
 import type { CatalogAuthState, CatalogService } from './contract'
 
@@ -47,16 +48,21 @@ export function CatalogPicker({
   teamId,
   open,
   onClose,
+  space,
 }: {
   teamId: string
   open: boolean
   onClose: () => void
+  /** An administrator's team connection: services signed in on their page only. */
+  space?: 'team'
 }) {
   const [search, setSearch] = useState('')
   const services = useCatalogServicePages(teamId, search.trim())
   const start = useStartCatalogConnection(teamId)
   const requestSetup = useRequestCatalogSetup(teamId)
-  const genericKeys = useCatalogCapabilities(teamId)?.genericKeys === true
+  const startTeam = useStartTeamConnection(teamId)
+  const caps = useCatalogCapabilities(teamId)
+  const genericKeys = !space && caps?.genericKeys === true
   const visible = services.data?.pages
     .flatMap((page) => page.items)
     .filter((service) => !isQueryCatalogCard(service.slug))
@@ -64,7 +70,11 @@ export function CatalogPicker({
   const hasKeyService = visible?.some((service) => service.authState === 'personal_key')
 
   return (
-    <Modal open={open} title={t('Add from the catalog')} onClose={onClose}>
+    <Modal
+      open={open}
+      title={space ? t('Connect for the team') : t('Add from the catalog')}
+      onClose={onClose}
+    >
       <div className="space-y-3 px-4 py-3">
         <InputGroup>
           <InputGroupInput
@@ -76,9 +86,13 @@ export function CatalogPicker({
           />
         </InputGroup>
         <p className="text-[12px] text-secondary">
-          {t(
-            'You sign in on the service page; Mexerica never sees your password. New connections start with no Bot allowed.',
-          )}
+          {space
+            ? t(
+                'You sign in on the service page with the team’s account. New team connections start with no member allowed.',
+              )
+            : t(
+                'You sign in on the service page; Mexerica never sees your password. New connections start with no Bot allowed.',
+              )}
         </p>
         <div className="max-h-[360px] space-y-1 overflow-y-auto">
           {services.isPending && <p role="status">{t('Loading...')}</p>}
@@ -117,17 +131,21 @@ export function CatalogPicker({
                     !(
                       service.authState === 'composio_managed' ||
                       (genericKeys && service.authState === 'personal_key')
-                    ) || start.isPending
+                    ) ||
+                    start.isPending ||
+                    startTeam.isPending
                   }
                   aria-label={t('Connect {name}', { name: service.name })}
                   onClick={() =>
-                    start.mutate(
-                      {
-                        toolkit: service.slug,
-                        ...(service.authState === 'personal_key' ? { key: true as const } : {}),
-                      },
-                      { onSuccess: onClose },
-                    )
+                    space
+                      ? startTeam.mutate(service.slug, { onSuccess: onClose })
+                      : start.mutate(
+                          {
+                            toolkit: service.slug,
+                            ...(service.authState === 'personal_key' ? { key: true as const } : {}),
+                          },
+                          { onSuccess: onClose },
+                        )
                   }
                 >
                   {t('Connect')}

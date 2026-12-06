@@ -12,6 +12,7 @@ import type {
   CatalogProject,
   CatalogWaitingChoice,
 } from './composio/contract'
+import type { ShareRequest, TeamConnection } from './composio/team-contract'
 import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
@@ -75,6 +76,25 @@ export type MexericaWindowApi = {
   atlasWaitingCatalogConnections(teamId: string): Promise<CatalogWaitingChoice[]>
   atlasForgetCatalogConnection(state: string): Promise<void>
   atlasRemoveCatalogConnection(teamId: string, id: string): Promise<void>
+  atlasTeamConnections(teamId: string): Promise<TeamConnection[] | null>
+  atlasStartTeamConnection(teamId: string, toolkit: string): Promise<void>
+  atlasSetTeamConnectionMembers(
+    teamId: string,
+    id: string,
+    memberAllowList: string[],
+    listRevision: number,
+  ): Promise<TeamConnection | null>
+  atlasRemoveTeamConnection(teamId: string, id: string): Promise<void>
+  atlasShareRequests(teamId: string): Promise<ShareRequest[] | null>
+  atlasRequestShare(teamId: string, id: string): Promise<void>
+  atlasApproveShare(
+    teamId: string,
+    connectionId: string,
+    revision: number,
+    name?: string,
+  ): Promise<void>
+  atlasDeclineShare(teamId: string, connectionId: string): Promise<void>
+  atlasUnshareConnection(teamId: string, connectionId: string): Promise<void>
   onCatalogConnectionDeepLink(cb: (payload: CatalogConnectionResult) => void): () => void
   atlasConnectionNames(target: ConnectionNameTarget): Promise<NamedConnection[] | null>
   atlasRenameConnection(target: ConnectionNameTarget, change: ConnectionRenameChange): Promise<void>
