@@ -143,7 +143,11 @@ async function connect(): Promise<void> {
 async function handlePayload(payload: GatewayPayload): Promise<void> {
   if (typeof payload.s === 'number') sequence = payload.s
   if (payload.op === 10) {
-    const interval = (payload.d as { heartbeat_interval: number }).heartbeat_interval
+    const rawInterval = (payload.d as { heartbeat_interval?: unknown }).heartbeat_interval
+    const interval =
+      typeof rawInterval === 'number' && Number.isFinite(rawInterval)
+        ? Math.min(Math.max(Math.trunc(rawInterval), 1_000), 300_000)
+        : 41_250
 
     heartbeat = setInterval(() => {
       if (awaitingHeartbeatAck) {
