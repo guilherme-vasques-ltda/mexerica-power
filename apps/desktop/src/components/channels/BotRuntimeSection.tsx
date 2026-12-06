@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { t } from '../../i18n'
+import { useConnectAiCard } from '../../mexerica/connect-ai/state'
 import { RuntimeUsageBar } from '../../views/settings/RuntimeUsageBar'
 import { AgentProviderIcon } from '../agent/panel/icons'
 import { ModelSelector } from '../agent/panel/ModelSelector'
@@ -39,6 +42,7 @@ export function BotRuntimeSection({
     false,
   )
   const provider = runtime?.value?.provider ?? listed?.agentRuntime
+  const card = useConnectAiCard(listed?.runtimeId)
 
   if (owned && !runtime) return null
 
@@ -48,9 +52,15 @@ export function BotRuntimeSection({
         <RuntimeSelector {...runtime} asRow />
       ) : (
         <SummaryRow
-          icon={<AgentProviderIcon provider={provider} className="size-3.5" />}
+          icon={
+            <AgentProviderIcon
+              provider={provider}
+              runtimeId={listed?.runtimeId}
+              className="size-3.5"
+            />
+          }
           label={t('Runtime')}
-          note={threadRuntimeName(provider, listed?.runtimeLabel)}
+          note={card ? listed?.runtimeLabel : threadRuntimeName(provider, listed?.runtimeLabel)}
         />
       )}
       <ModelSelector
