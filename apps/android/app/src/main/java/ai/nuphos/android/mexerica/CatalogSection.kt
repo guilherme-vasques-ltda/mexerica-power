@@ -191,13 +191,16 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
     }
     val categories = CatalogGridContract.order(ConnectorCatalog.categoryOrder, enabled = true)
     val all = if (enabled) CatalogGridContract.cards(pages.items, model.connections.orEmpty(), "", categories) else emptyList()
-    detail?.let { slug -> all.firstOrNull { it.slug == slug } }?.let { card ->
+    val shownDetail = detail?.let { slug -> all.firstOrNull { it.slug == slug } }
+    LaunchedEffect(detail, shownDetail) { if (detail != null && shownDetail == null) detail = null }
+    shownDetail?.let { card ->
         CatalogServiceSheet(card, loader, notices, onDismiss = { detail = null }, accounts = CatalogAccounts(
             label = model::label,
             canReconnect = { CatalogScreenContract.canReconnect(it, model.capabilities) },
             canRename = { model.renamable(it) != null },
             canShare = { team.screens.shares && it.status == "active" },
-            canAdd = ChatConnectContract.startRoute(card.slug, model.capabilities) == "start",
+            canAdd = ChatConnectContract.startRoute(card.slug, model.capabilities) == "start" &&
+                pages.items.any { it.slug == card.slug && CatalogScreenContract.canConnect(it) },
             idle = progress.busy == null && !model.busy,
             shareIdle = !team.busy,
             reconnect = { connect(it.toolkit, it.id) },

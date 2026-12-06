@@ -101,7 +101,10 @@ object CatalogGridContract {
             .distinctBy { it.slug }
             .map { card(it.slug, it.name) }
         val shown = listed.mapTo(HashSet()) { it.slug }
-        val connectedOnly = accounts.filterKeys { it !in shown }.map { (slug, rows) -> card(slug, rows.first().serviceName) }
+        val connectedOnly = accounts.filterKeys { it !in shown }.entries.groupBy { nativeKeyOf(it.key) ?: it.key }.map { (key, group) ->
+            val main = group.firstOrNull { it.key == key } ?: group.first()
+            card(main.key, main.value.first().serviceName).copy(accounts = group.flatMap { it.value })
+        }
         return (listed + connectedOnly).filter { matches(query, it.name, it.slug) }.sortedBy { it.name.lowercase() }
     }
 

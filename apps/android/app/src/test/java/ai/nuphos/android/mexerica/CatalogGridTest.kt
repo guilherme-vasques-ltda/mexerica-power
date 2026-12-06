@@ -86,6 +86,13 @@ class CatalogGridTest {
         assertEquals(1, cards.single { it.slug == "gmail" }.accounts.size)
     }
 
+    @Test fun accountsOnOneNativeConnectorShareOneCard() {
+        val accounts = listOf(account("a", "slackbot"), account("b", "slack"), account("c", "discordbot"))
+        val cards = CatalogGridContract.cards(emptyList(), accounts, "", categories)
+        assertEquals(listOf("discordbot", "slack"), cards.map { it.slug }.sorted())
+        assertEquals(listOf("a", "b"), cards.single { it.slug == "slack" }.accounts.map { it.id }.sorted())
+    }
+
     @Test fun aCardKeepsTheCatalogsHttpsLogo() {
         val card = CatalogGridContract.cards(listOf(entry("zoom")), listOf(account("a", "zoom")), "", categories).single()
         assertEquals("https://logos.example/zoom.svg", card.logoUrl)
