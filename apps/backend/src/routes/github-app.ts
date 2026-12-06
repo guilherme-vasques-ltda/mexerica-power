@@ -1,5 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { publicProtocol } from '@/mexerica/app-link'
+import {
+  GITHUB_ADMIN_REQUIRED_MESSAGE,
+  userAdministersAccount,
+} from '@/mexerica/github-installation-admin'
 
 import { createHash } from 'node:crypto'
 
@@ -157,6 +161,17 @@ githubAppRoutes.get('/setup', async (c) => {
       })
 
       return returnToClient(c, state)
+    }
+    const { account } = await getInstallation(installationId)
+
+    if (!(await userAdministersAccount(accessToken, account))) {
+      logEvent('warn', 'github.install.admin_rejected', {
+        team_id: state.t,
+        user_id: state.u,
+        installation_id: installationId,
+      })
+
+      throw new AppError(403, 'github_admin_required', GITHUB_ADMIN_REQUIRED_MESSAGE)
     }
   } finally {
     await revokeGithubToken(accessToken).catch(() => null)

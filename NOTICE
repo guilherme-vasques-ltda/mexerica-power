@@ -1394,6 +1394,13 @@ and their sign-in are in apps/runtime/image/mexerica/connect-ai-login.mjs):
 - apps/desktop/local-runtime/prepare.mjs
 - apps/runtime/image/opencode-login.mjs
 
+Inherited files modified so that only an administrator of the GitHub account can
+link an App installation to a team (the decision is in
+apps/backend/src/mexerica/github-installation-admin.ts):
+
+- apps/backend/src/routes/github-app.ts
+- apps/backend/src/routes/github-app.test.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
