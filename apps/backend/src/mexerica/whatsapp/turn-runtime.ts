@@ -7,8 +7,10 @@ import { getConversation } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { authRefusedRuntimes } from '@/lib/claude-code-preview/runtime-auth-refusal'
 import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalog'
+import { AppError } from '@/lib/errors'
 import { resolveTeamRuntimeEndpoints } from '@/lib/claude-code-preview/runtime-registry'
 
+import type { NumberStore } from './numbers'
 import type { WakeBatch } from './wake-worker'
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
 
@@ -35,6 +37,23 @@ export type TurnRuntimeDeps = {
   signInRefused: (teamId: string) => Promise<Set<string>>
 }
 
+/** A runtime removed or no longer shared reads as missing; any other failure stays a failure. */
+export function goneAsNull(error: unknown): null {
+  if (error instanceof AppError && error.code === 'runtime_not_found') return null
+  throw error
+}
+
+/** Records why the turn was refused, or clears it, only on the number this wake was for. */
+export function noteTurnRefusal(numbers: Pick<NumberStore, 'updateIf'>) {
+  return async (batch: Pick<WakeBatch, 'botId' | 'generation'>, refusal: TurnRefusal | null) => {
+    await numbers.updateIf(
+      batch.botId,
+      { states: ['connected', 'reconnecting'], generation: batch.generation },
+      { turnRefusal: refusal ? { reason: refusal, at: new Date() } : null },
+    )
+  }
+}
+
 const defaultDeps: TurnRuntimeDeps = {
   pinnedRuntime: async ({ botId, ownerId, teamId }) => {
     const conversation = await getConversation(botId, ownerId, teamId)
@@ -45,7 +64,7 @@ const defaultDeps: TurnRuntimeDeps = {
     }
   },
   instance: ({ teamId, ownerId }, runtimeId) =>
-    requireRuntimeInstance(teamId, runtimeId, ownerId).catch(() => null),
+    requireRuntimeInstance(teamId, runtimeId, ownerId).catch(goneAsNull),
   endpoints: (teamId) => resolveTeamRuntimeEndpoints(teamId, 'claude-code'),
   signInRefused: authRefusedRuntimes,
 }

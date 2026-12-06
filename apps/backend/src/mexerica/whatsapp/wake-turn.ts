@@ -5,6 +5,7 @@
 // the turn runs too long, the turn is cancelled and its credential stops working. A runtime that
 // does not report the profile, with permission relay and MCP over HTTP, gets no credential and no
 // prompt, and the owner is told to update it.
+import { isRuntimeAuthRequired } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 
 import { WHATSAPP_TOOLS } from './bot-tools'
@@ -34,10 +35,15 @@ export const WHATSAPP_TURN_MARK = 'mexerica-whatsapp-turn.1'
 /** The session env that asks the runtime for its WhatsApp turn profile. */
 export const WHATSAPP_TURN_ENV = 'MEXERICA_WHATSAPP_TURN'
 
-/** The turn MCP, which the runtime reaches with the turn's credential, is https:// only. */
+/**
+ * The turn MCP, which the runtime reaches with the turn's credential, is https:// only, with no
+ * credentials or fragment in the address: the runtime's profile refuses any other.
+ */
 export function turnMcpUrlOk(mcpUrl: string): boolean {
   try {
-    return new URL(mcpUrl).protocol === 'https:'
+    const url = new URL(mcpUrl)
+
+    return url.protocol === 'https:' && !url.username && !url.password && !url.hash
   } catch {
     return false
   }
@@ -189,7 +195,8 @@ export async function runWakeTurn(
     if (!lost) await deps.note?.(batch, null).catch(() => {})
 
     return lost ? 'lost' : 'done'
-  } catch {
+  } catch (error) {
+    if (!lost && isRuntimeAuthRequired(error)) return await refuse('runtime_signed_out')
     deps.log?.(lost ? 'whatsapp.turn_lost' : 'whatsapp.turn_failed')
 
     return lost ? 'lost' : 'failed'

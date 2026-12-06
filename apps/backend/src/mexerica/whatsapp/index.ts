@@ -23,7 +23,7 @@ import { mongoReplyList } from './reply-list'
 import { ownedBy } from './route-guards'
 import { createTurnMcpRoutes } from './turn-mcp'
 import { startWakeWorker } from './wake-worker'
-import { botTurnRuntime } from './turn-runtime'
+import { botTurnRuntime, noteTurnRefusal } from './turn-runtime'
 import { runWakeTurn, turnMcpUrlOk } from './wake-turn'
 import { forgetPace, reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
@@ -126,11 +126,7 @@ function wakeWorker(settings: MexericaWhatsappSettings) {
           runWakeTurn(
             {
               runtime: botTurnRuntime,
-              note: async (batch, refusal) => {
-                await numbers.update(batch.botId, {
-                  turnRefusal: refusal ? { reason: refusal, at: new Date() } : null,
-                })
-              },
+              note: noteTurnRefusal(numbers),
               mcpUrl: settings.turnMcpUrl ?? '',
               keys: () => keys,
               log: (event) => console.info(`[mexerica-whatsapp] ${event}`),

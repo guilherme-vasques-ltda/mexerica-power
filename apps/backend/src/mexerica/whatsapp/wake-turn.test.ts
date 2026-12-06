@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 
 import { describe, expect, test } from 'bun:test'
 
+import { OpenAbRpcError } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { answerPermissionRequest } from '@/lib/claude-code-preview/openab-acp-permission'
 import { sessionMeta } from '@/lib/claude-code-preview/openab-acp-session'
 
@@ -138,6 +139,28 @@ describe('wake turn', () => {
     expect(turnTransportOk('ws://runtime.example/acp', 'https://api.example/mcp')).toBe(false)
     expect(turnTransportOk('nuphos-device:abc', 'https://api.example/mcp')).toBe(false)
     expect(turnTransportOk('wss://runtime.example/acp', 'nope')).toBe(false)
+    expect(turnTransportOk('wss://runtime.example/acp', 'https://u:p@api.example/mcp')).toBe(false)
+    expect(turnTransportOk('wss://runtime.example/acp', 'https://api.example/mcp#x')).toBe(false)
+  })
+
+  test('a runtime that refuses its sign-in during the turn is told to the owner', async () => {
+    const notes: unknown[] = []
+    const { client } = fakeClient(async () => {
+      throw new OpenAbRpcError('Authentication required', -32000)
+    })
+    const result = await runWakeTurn(
+      deps({
+        connect: async () => client,
+        note: async (_b, refusal) => {
+          notes.push(refusal)
+        },
+      }),
+      batch,
+      'lease',
+    )
+
+    expect(result).toBe('refused')
+    expect(notes).toEqual(['runtime_signed_out'])
   })
 
   test('opens a new session with only the turn MCP and a credential for this batch', async () => {

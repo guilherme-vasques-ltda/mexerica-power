@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
-import { botTurnRuntime } from './turn-runtime'
+import { AppError } from '@/lib/errors'
+
+import { memoryNumberStore } from './numbers'
+import { botTurnRuntime, goneAsNull, noteTurnRefusal } from './turn-runtime'
 
 import type { TurnRefusal, TurnRuntimeDeps } from './turn-runtime'
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
@@ -71,5 +74,26 @@ describe('bot turn runtime', () => {
 
     for (const [patch, reason] of cases)
       expect(await botTurnRuntime(bot, deps(patch))).toEqual({ refused: reason })
+  })
+})
+
+describe('turn refusal record', () => {
+  test('only a removed or no longer shared runtime reads as missing', () => {
+    expect(goneAsNull(new AppError(404, 'runtime_not_found', 'gone'))).toBeNull()
+    expect(() => goneAsNull(new Error('database down'))).toThrow('database down')
+  })
+
+  test('a wake from an earlier pairing never writes on the new number', async () => {
+    const numbers = memoryNumberStore()
+    const note = noteTurnRefusal(numbers)
+
+    await numbers.ensure(bot)
+    await numbers.update('bot', { state: 'connected', generation: 5 })
+    await note({ botId: 'bot', generation: 4 }, 'runtime_outdated')
+    expect((await numbers.get('bot'))?.turnRefusal ?? null).toBeNull()
+    await note({ botId: 'bot', generation: 5 }, 'runtime_outdated')
+    expect((await numbers.get('bot'))?.turnRefusal?.reason).toBe('runtime_outdated')
+    await note({ botId: 'bot', generation: 5 }, null)
+    expect((await numbers.get('bot'))?.turnRefusal).toBeNull()
   })
 })
