@@ -5938,6 +5938,64 @@
         }
       }
     },
+    "Account brought over from the direct Google connection: it stays only with you." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta traída de la conexión directa con Google: queda solo contigo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compte repris de la connexion directe à Google : il reste à vous seul."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akun yang dibawa dari koneksi langsung dengan Google: hanya tetap milik Anda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google との直接接続から移行したアカウントです。あなただけが使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 직접 연결에서 가져온 계정입니다. 나만 사용할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conta trazida da conexão direta com o Google: fica só com você."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บัญชีที่ย้ายมาจากการเชื่อมต่อ Google โดยตรง: ใช้ได้เฉพาะคุณเท่านั้น"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 Google 直接连接迁移来的账号：仅归你使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從 Google 直接連線移轉過來的帳號：只歸你使用。"
+          }
+        }
+      }
+    },
     "Add a reminder" : {
       "localizations" : {
         "es" : {
@@ -23512,6 +23570,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法儲存誰可以使用"
+          }
+        }
+      }
+    },
+    "Could not share this connection." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo compartir esta conexión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de partager cette connexion."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat membagikan koneksi ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この接続を共有できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 연결을 공유할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível compartilhar esta conexão."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถแชร์การเชื่อมต่อนี้ได้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法共享此连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法共用此連線。"
           }
         }
       }
@@ -71973,6 +72089,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "執行這個執行環境的電腦已離線。請在那台電腦上開啟 Mexerica，或切換到其他執行環境。"
+          }
+        }
+      }
+    },
+    "The connection changed; the list was reloaded. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La conexión cambió; la lista se recargó. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion a changé ; la liste a été rechargée. Réessayez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koneksi berubah; daftar sudah dimuat ulang. Coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続が変更されました。一覧を再読み込みしました。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결이 변경되었습니다. 목록을 다시 불러왔습니다. 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conexão mudou; a lista foi recarregada, tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเชื่อมต่อมีการเปลี่ยนแปลง โหลดรายการใหม่แล้ว โปรดลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接已更改，列表已重新加载。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連線已變更，清單已重新載入。請再試一次。"
           }
         }
       }

@@ -43,6 +43,7 @@ final class MexericaCatalogModel {
     private let login = MexericaChatConnectLogin()
 
     var api: MexericaChatConnectAPI { MexericaChatConnectAPI(token: token) }
+    var hasTeam: Bool { !teamId.isEmpty }
 
     func load(token: String, teamId: String, isAdministrator: Bool = false) async {
         if self.teamId != teamId {
@@ -188,7 +189,9 @@ final class MexericaCatalogModel {
         do {
             try await api.remove(teamId: teamId, id: row.id)
         } catch {
-            notice = Notice(title: String(localized: "Could not remove the connection"), message: tryAgain)
+            let message = MexericaCatalog.removeChanged(api.errorCode(error))
+                ? String(localized: "The connection changed; the list was reloaded. Try again.") : tryAgain
+            notice = Notice(title: String(localized: "Could not remove the connection"), message: message)
         }
         await reload()
     }
@@ -341,6 +344,12 @@ struct MexericaCatalogConnectionRow: View {
                     .font(.system(size: 12))
                     .foregroundStyle(row.needsReconnect ? .red : Theme.muted)
                     .lineLimit(2)
+                if let note = MexericaCatalog.privateNote(row) {
+                    Text(verbatim: note)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(3)
+                }
             }
             Spacer(minLength: 0)
             if row.canReconnect {

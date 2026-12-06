@@ -311,14 +311,34 @@ enum MexericaCatalog {
 
     /// The line under a connection's name.
     static func status(_ row: Row) -> String {
-        let service = row.connection.serviceName
-        if row.needsReconnect { return "\(service) · \(String(localized: "Reconnect required"))" }
-        switch row.connection.project {
-        case "bound": return "\(service) · \(String(localized: "Project confirmed"))"
-        case "pending": return "\(service) · \(String(localized: "Confirm the project in Mexerica on a computer"))"
-        default: return "\(service) · \(String(localized: "Only me"))"
+        let state: String
+        if row.needsReconnect {
+            state = String(localized: "Reconnect required")
+        } else {
+            switch row.connection.project {
+            case "bound": state = String(localized: "Project confirmed")
+            case "pending": state = String(localized: "Confirm the project in Mexerica on a computer")
+            default: state = String(localized: "Only me")
+            }
         }
+        let account = row.connection.identity.flatMap { $0 == row.label ? nil : $0 }
+        return [row.connection.serviceName, account, state].compactMap { $0 }.joined(separator: " · ")
     }
+
+    /// Whether a connection may be offered to the team: the server shares, a team is chosen, the connection
+    /// is active and the server did not keep it private.
+    static func canShare(_ row: Row, shares: Bool, hasTeam: Bool) -> Bool {
+        shares && hasTeam && !row.needsReconnect && row.connection.status == "active" && row.connection.shareable != false
+    }
+
+    /// What a private connection says in place of sharing it.
+    static func privateNote(_ row: Row) -> String? {
+        row.connection.shareable == false
+            ? String(localized: "Account brought over from the direct Google connection: it stays only with you.") : nil
+    }
+
+    /// Removing a connection the server saw change meanwhile: the list is read again and the person tries again.
+    static func removeChanged(_ code: String?) -> Bool { code == "composio_connection_changed" }
 
     static func authLabel(_ entry: Entry) -> String {
         switch entry.authState {

@@ -121,6 +121,36 @@ enum MexericaCatalogTests {
         check(parsed?[0].serviceName == "Mexerica Plugins Notion", "the vendor's name is shown as Mexerica Plugins")
         check(Connect.parseConnections(json(#"{"version":2,"connections":[]}"#)) == nil, "another list version is no catalog")
 
+        // Whether a connection can go to the team, and the account in the service: read when the server sends them,
+        // left out on an older server, and a value of another type is read as absent without dropping the row.
+        let sent = Connect.parseConnections(json(#"""
+        {"version":1,"connections":[
+          {"id":"g1","toolkit":"gmail","serviceName":"Gmail","status":"active","displayName":"Gmail 1","name":null,"number":1,"shareable":false,"identity":"ana@example.test"},
+          {"id":"g2","toolkit":"gmail","serviceName":"Gmail","status":"active","displayName":"Gmail 2","name":null,"number":2,"shareable":true,"identity":null},
+          {"id":"g3","toolkit":"gmail","serviceName":"Gmail","status":"active","displayName":"Gmail 3","name":null,"number":3,"shareable":"no","identity":"  "},
+          {"id":"g4","toolkit":"gmail","serviceName":"Gmail","status":"active","displayName":"Gmail 4","name":null,"number":4}]}
+        """#)) ?? []
+        check(sent.map(\.id) == ["g1", "g2", "g3", "g4"], "rows with or without the new fields are all read")
+        check(sent.map(\.shareable) == [false, true, nil, nil], "shareable is read only as a boolean: \(sent.map(\.shareable))")
+        check(sent.map(\.identity) == ["ana@example.test", nil, nil, nil], "identity is read only as a non-blank string")
+        let privateRow = Catalog.Row(connection: sent[0], label: "Gmail 1", named: nil, reconnectRoute: "start")
+        let sharedRow = Catalog.Row(connection: sent[1], label: "Gmail 2", named: nil, reconnectRoute: "start")
+        let olderRow = Catalog.Row(connection: sent[3], label: "Gmail 4", named: nil, reconnectRoute: "start")
+        check(!Catalog.canShare(privateRow, shares: true, hasTeam: true), "a private connection is not offered to the team")
+        check(Catalog.privateNote(privateRow) == "Account brought over from the direct Google connection: it stays only with you.",
+              "a private connection says why it stays with the person")
+        check(Catalog.canShare(sharedRow, shares: true, hasTeam: true) && Catalog.canShare(olderRow, shares: true, hasTeam: true),
+              "true, or an older server that says nothing, offers it as today")
+        check(Catalog.privateNote(sharedRow) == nil && Catalog.privateNote(olderRow) == nil, "only a private connection has the note")
+        check(!Catalog.canShare(sharedRow, shares: true, hasTeam: false), "with no team chosen there is no share")
+        check(!Catalog.canShare(sharedRow, shares: false, hasTeam: true), "a server that does not share offers nothing")
+        check(Catalog.status(privateRow) == "Gmail · ana@example.test · Only me", "the row shows the account in the service")
+        check(Catalog.status(olderRow) == "Gmail · Only me", "no account, the line as today")
+        let sameAsLabel = Catalog.Row(connection: sent[0], label: "ana@example.test", named: nil, reconnectRoute: "start")
+        check(Catalog.status(sameAsLabel) == "Gmail · Only me", "an account already in the label is not repeated")
+        check(Catalog.removeChanged("composio_connection_changed") && !Catalog.removeChanged("connection_not_found") && !Catalog.removeChanged(nil),
+              "a connection that changed meanwhile has its own message on remove")
+
         // Services: only the right shapes, the vendor's name never shows, own-step services stay out.
         let page = Catalog.parsePage(json(#"""
         {"items":[{"slug":"notion","name":"Notion","description":"Pages by Composio","authState":"composio_managed","logoUrl":"https://x/y.png"},

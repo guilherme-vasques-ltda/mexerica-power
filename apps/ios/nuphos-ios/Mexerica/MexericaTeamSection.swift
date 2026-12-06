@@ -197,7 +197,8 @@ final class MexericaTeamModel {
             notice = Notice(title: String(localized: "Share with the team"),
                             message: String(localized: "Request sent. An administrator of the team reviews it."))
         } catch {
-            show(String(localized: "Could not ask to share it"), error)
+            let reason = MexericaTeam.failure(api.errorCode(error))
+            notice = Notice(title: String(localized: "Could not ask to share it"), message: MexericaTeam.shareMessage(reason) ?? tryAgain)
         }
     }
 

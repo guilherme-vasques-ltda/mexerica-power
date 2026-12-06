@@ -231,7 +231,8 @@ struct MexericaCatalogServiceSheet: View {
                                                          onReconnect: { Task { await model.reconnect(row) } },
                                                          onRename: { model.draft = row.connection.name ?? ""; model.renaming = row },
                                                          onRemove: { model.removing = row },
-                                                         onShare: shares && !row.needsReconnect ? { model.sharing = row } : nil)
+                                                         onShare: MexericaCatalog.canShare(row, shares: shares, hasTeam: model.hasTeam)
+                                                             ? { model.sharing = row } : nil)
                         }
                         if MexericaCatalogGrid.connectRoute(card.slug, model.overview?.capabilities) != nil {
                             Button {
