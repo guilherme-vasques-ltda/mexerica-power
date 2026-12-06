@@ -23,6 +23,8 @@ import type {
   DeviceAppGrant,
   DeviceAppId,
   DeviceAppsCapabilities,
+  DeviceDestinationApp,
+  DeviceDestinations,
   ThisMac,
 } from './device-apps/contract'
 import type { BotStorageResult } from './files/client'
@@ -203,6 +205,14 @@ export type MexericaWindowApi = {
   /** The system prompt; `not_in_front` when the window is not the one in front. */
   mexericaDeviceAppsRequestAccess(app: DeviceAppId): Promise<string>
   mexericaDeviceAppsOpenSettings(app: DeviceAppId): Promise<boolean>
+  /** This Mac's writable calendars or lists, read without asking; null off a Mac. */
+  mexericaDeviceAppsDestinations(app: DeviceDestinationApp): Promise<DeviceDestinations | null>
+  /** Saves which ones Bots may write to: ids and the `default` marker; false when not saved. */
+  mexericaDeviceAppsRelease(
+    app: DeviceDestinationApp,
+    targets: string[],
+    on: boolean,
+  ): Promise<boolean>
   mexericaWhatsappCapabilities(): Promise<WhatsappCapabilities | null>
   mexericaWhatsapp<Op extends WhatsappOp>(
     teamId: string,

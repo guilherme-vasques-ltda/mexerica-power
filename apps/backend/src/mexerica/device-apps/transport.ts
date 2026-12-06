@@ -1,6 +1,6 @@
 // How one call reaches a device and its single answer comes back (protocol v1, see the plan's
-// protocolo.md). The Mac answers through its tunnel, in the change that brings it; until then it
-// answers `unsupported`. The iPhone answers through pending calls (iphone-transport.ts).
+// protocolo.md). The Mac answers through its tunnel (mac-transport.ts), the iPhone through pending
+// calls (iphone-transport.ts); any other platform answers `unsupported`.
 import type { LiveTurn } from './live-turn'
 import type { DeviceAppId, DeviceAppPlatform } from './types'
 
@@ -24,9 +24,26 @@ export type DeviceAppErrorCode =
   | 'failed'
   | 'device_offline'
   | 'timeout'
+  | 'unconfirmed'
 
 export type DeviceAppResult =
   { ok: true; data: unknown } | { ok: false; error: { code: DeviceAppErrorCode; message: string } }
+
+/** A device app result that refuses or fails, with the message the bot reads. */
+export const refusal = (code: DeviceAppErrorCode, message: string): DeviceAppResult => ({
+  ok: false,
+  error: { code, message },
+})
+
+/** Why a device's answer was not used: the turn, team or grant ended while it was on its way. */
+export const ENDED =
+  'This turn, the person’s team or the permission ended meanwhile, so the device’s answer was not used.'
+
+/** The turn, team or grant ended before the call reached the device, so nothing ran there. */
+export const ENDED_UNSENT = refusal(
+  'failed',
+  'This turn, the person’s team or the permission ended before the call reached the device. Nothing was read or changed.',
+)
 
 export type DeviceAppTarget = {
   userId: string
@@ -75,13 +92,24 @@ const CODES: readonly DeviceAppErrorCode[] = [
   'read_only',
   'busy',
   'failed',
+  'unconfirmed',
 ]
+
+const bodyOf = (frame: unknown) =>
+  frame && typeof frame === 'object' ? (frame as Record<string, unknown>) : {}
+
+/** Whether a frame is the result of version 1 for this call, the only one that answers it. */
+export function isDeviceAppResult(frame: unknown, id: string): boolean {
+  const body = bodyOf(frame)
+
+  return body.t === 'result' && body.v === 1 && body.id === id
+}
 
 /** Reads a device's result frame for one call; anything else is a failure, never data. */
 export function parseDeviceAppResult(frame: unknown, id: string): DeviceAppResult {
-  const body = frame && typeof frame === 'object' ? (frame as Record<string, unknown>) : {}
+  const body = bodyOf(frame)
 
-  if (body.t !== 'result' || body.v !== 1 || body.id !== id)
+  if (!isDeviceAppResult(body, id))
     return { ok: false, error: { code: 'failed', message: 'The device answered something else.' } }
   if (body.ok === true) return { ok: true, data: body.data ?? null }
   const error =

@@ -34,8 +34,11 @@ describe('the server announces device apps only when on', () => {
     expect(deviceAppsCapabilities({ enabled: false }, [calendar])).toEqual({})
   })
 
-  test('nothing is offered before it works on a device', () => {
-    expect(READY_DEVICE_APPS).toEqual([])
+  test('only Calendar and Reminders work end to end, on the Mac and the iPhone, with writing', () => {
+    expect(READY_DEVICE_APPS).toEqual([
+      { app: 'calendar', platforms: ['macos', 'ios'], write: true },
+      { app: 'reminders', platforms: ['macos', 'ios'], write: true },
+    ])
   })
 
   test('the first version covers five apps on the Mac and the iPhone, nothing else', () => {

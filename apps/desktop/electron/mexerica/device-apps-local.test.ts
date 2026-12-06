@@ -20,6 +20,8 @@ function world(over: Partial<Deps> = {}) {
   const asked: string[] = []
   const opened: string[] = []
   const confirmed: string[] = []
+  const read: string[] = []
+  const released: { app: string; targets: string[]; on: boolean }[] = []
   const deps: Deps = {
     bundleRoot: () => '/bundle',
     deviceId: () => 'mac-1',
@@ -33,6 +35,16 @@ function world(over: Partial<Deps> = {}) {
       asked.push(app)
 
       return 'authorized'
+    },
+    readDestinations: async (_root, app) => {
+      read.push(app)
+
+      return { status: 'authorized', items: [] }
+    },
+    release: async (app, targets, on) => {
+      released.push({ app, targets, on })
+
+      return true
     },
     inFront: () => true,
     offered: async () => ['calendar', 'notes', 'contacts', 'reminders'],
@@ -48,7 +60,7 @@ function world(over: Partial<Deps> = {}) {
     ...over,
   }
 
-  return { channels: deviceAppsLocalChannels(deps), asked, opened, confirmed }
+  return { channels: deviceAppsLocalChannels(deps), asked, opened, confirmed, read, released }
 }
 
 test('this Mac: its device id and what macOS says, read without asking', async () => {
@@ -240,3 +252,47 @@ for (const lost of ['offered', 'readAccess'] as const)
     )
     assert.deepEqual(asked, [])
   })
+
+test('calendars and lists for the screen: only Calendar and Reminders, only on a Mac', async () => {
+  const { channels, read, asked } = world()
+
+  assert.deepEqual(await channels['agent:mexericaDeviceAppsDestinations'](undefined, 'calendar'), {
+    status: 'authorized',
+    items: [],
+  })
+  assert.equal(await channels['agent:mexericaDeviceAppsDestinations'](undefined, 'notes'), null)
+  assert.deepEqual(read, ['calendar'])
+  assert.deepEqual(asked, [])
+  const off = world({ platform: () => 'win32' })
+
+  assert.equal(
+    await off.channels['agent:mexericaDeviceAppsDestinations'](undefined, 'calendar'),
+    null,
+  )
+  assert.deepEqual(off.read, [])
+})
+
+test('releasing takes one calendar or list, or the default with the marker, and nothing else', async () => {
+  const { channels, released } = world()
+  const release = channels['agent:mexericaDeviceAppsRelease']
+
+  assert.equal(await release(undefined, 'calendar', ['cal-1'], true), true)
+  assert.equal(await release(undefined, 'reminders', ['default', 'list-1'], false), true)
+  assert.equal(await release(undefined, 'contacts', ['c'], true), false)
+  assert.equal(await release(undefined, 'calendar', [], true), false)
+  assert.equal(await release(undefined, 'calendar', ['a', 'b', 'c'], true), false)
+  assert.equal(await release(undefined, 'calendar', [''], true), false)
+  assert.equal(await release(undefined, 'calendar', ['x'.repeat(301)], true), false)
+  assert.equal(await release(undefined, 'calendar', [{ title: 'Casa' }], true), false)
+  assert.equal(await release(undefined, 'calendar', ['cal-1'], 'yes'), false)
+  assert.deepEqual(released, [
+    { app: 'calendar', targets: ['cal-1'], on: true },
+    { app: 'reminders', targets: ['default', 'list-1'], on: false },
+  ])
+  const off = world({ platform: () => 'linux' })
+
+  assert.equal(
+    await off.channels['agent:mexericaDeviceAppsRelease'](undefined, 'calendar', ['cal-1'], true),
+    false,
+  )
+})

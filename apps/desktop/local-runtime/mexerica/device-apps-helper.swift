@@ -9,15 +9,13 @@ import Contacts
 import EventKit
 import Foundation
 
-struct Failure: Error {
-  let code: String
-  let message: String
-}
+typealias Rules = MexericaDeviceAppsRules
+typealias Failure = Rules.Failure
+
+func fail(_ code: String, _ message: String) -> Failure { Failure(code: code, message: message) }
 
 let maxText = 4000
 let notesBundle = "com.apple.Notes"
-
-func fail(_ code: String, _ message: String) -> Failure { Failure(code: code, message: message) }
 
 func respond(_ object: [String: Any]) -> Never {
   let data =
@@ -35,23 +33,13 @@ let isoOut: ISO8601DateFormatter = {
   formatter.timeZone = TimeZone.current
   return formatter
 }()
-let isoFraction: ISO8601DateFormatter = {
-  let formatter = ISO8601DateFormatter()
-  formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-  return formatter
-}()
-let isoPlain: ISO8601DateFormatter = {
-  let formatter = ISO8601DateFormatter()
-  formatter.formatOptions = [.withInternetDateTime]
-  return formatter
-}()
 
 func iso(_ date: Date) -> String { isoOut.string(from: date) }
 
 func date(_ value: Any?) throws -> Date? {
   guard let value else { return nil }
   guard let text = value as? String,
-    let parsed = isoPlain.date(from: text) ?? isoFraction.date(from: text)
+    let parsed = Rules.date(text)
   else { throw fail("invalid", "not an ISO 8601 date") }
   return parsed
 }
@@ -176,10 +164,11 @@ func requireFull(_ type: EKEntityType) throws {
   }
 }
 
+/// A write needs full access too: with write-only access the calendar cannot be checked against
+/// the ones the person released.
 func requireWrite(_ type: EKEntityType) throws {
-  let status = EKEventStore.authorizationStatus(for: type)
-  if status != .fullAccess && status != .writeOnly {
-    throw fail("not_authorized", "macOS has not given this app access")
+  if EKEventStore.authorizationStatus(for: type) != .fullAccess {
+    throw fail("not_authorized", "macOS has not given this app full access, needed to write")
   }
 }
 
@@ -189,9 +178,52 @@ func writable(_ calendar: EKCalendar) -> Bool {
     && calendar.type != .birthday
 }
 
-func calendarJSON(_ calendar: EKCalendar) -> [String: Any] {
-  ["id": calendar.calendarIdentifier, "title": cut(calendar.title), "writable": writable(calendar)]
+/// Whether this is the person's default calendar for events, or default list for reminders, now.
+func isDefault(_ calendar: EKCalendar, _ type: EKEntityType) -> Bool {
+  let current = type == .event ? store.defaultCalendarForNewEvents : store.defaultCalendarForNewReminders()
+  return current?.calendarIdentifier == calendar.calendarIdentifier
 }
+
+/// The calendars and lists the person released, which Desktop's main process sends with each call.
+func released(_ args: [String: Any]) -> Set<String> { Set(args["released"] as? [String] ?? []) }
+
+/// Only a calendar or list the person released takes a write (see MexericaDeviceAppsRules.swift).
+func mayWrite(_ calendar: EKCalendar, _ type: EKEntityType, _ args: [String: Any]) -> Bool {
+  Rules.isReleased(
+    id: calendar.calendarIdentifier, isDefault: isDefault(calendar, type), writable: writable(calendar),
+    released: released(args))
+}
+
+func checkWrite(_ calendar: EKCalendar?, _ type: EKEntityType, _ args: [String: Any]) throws {
+  let kind: Rules.Destination = type == .event ? .calendar : .list
+  guard let calendar else { throw fail("unsupported", kind.notReleased) }
+  try Rules.checkDestination(
+    kind, id: calendar.calendarIdentifier, isDefault: isDefault(calendar, type), writable: writable(calendar),
+    released: released(args))
+}
+
+func calendarJSON(_ calendar: EKCalendar, _ type: EKEntityType, _ args: [String: Any]) -> [String: Any] {
+  ["id": calendar.calendarIdentifier, "title": cut(calendar.title), "writable": mayWrite(calendar, type, args)]
+}
+
+/// The writable calendars or lists, for Desktop's own screen only: never a bot's call, and never a
+/// prompt. Without full access the list is empty, with what macOS says. `local` is one kept on this
+/// Mac alone; any other may be shared.
+func destinations(_ type: EKEntityType) -> [String: Any] {
+  guard EKEventStore.authorizationStatus(for: type) == .fullAccess else {
+    return ["status": eventKitStatus(type), "items": [Any]()]
+  }
+  let items = store.calendars(for: type).filter(writable).map { calendar -> [String: Any] in
+    [
+      "id": calendar.calendarIdentifier, "title": cut(calendar.title), "default": isDefault(calendar, type),
+      "local": calendar.type == .local && calendar.source?.sourceType == .local,
+    ]
+  }
+  return ["status": eventKitStatus(type), "items": items]
+}
+
+/// The item's version: when it was last changed, or created when it never was.
+func version(_ item: EKCalendarItem) -> Date? { item.lastModifiedDate ?? item.creationDate }
 
 func eventJSON(_ event: EKEvent) -> [String: Any] {
   var out: [String: Any] = [
@@ -203,6 +235,7 @@ func eventJSON(_ event: EKEvent) -> [String: Any] {
     "allDay": event.isAllDay,
     "recurring": event.hasRecurrenceRules,
   ]
+  if let modified = version(event) { out["modified"] = Rules.versionText(modified) }
   if let location = event.location, !location.isEmpty { out["location"] = cut(location) }
   if let notes = event.notes, !notes.isEmpty { out["notes"] = cut(notes) }
   return out
@@ -244,32 +277,40 @@ func occurrence(_ id: String, _ expected: [String: Any]) throws -> EKEvent {
   let predicate = store.predicateForEvents(
     withStart: start.addingTimeInterval(-1), end: start.addingTimeInterval(1),
     calendars: any.calendar.map { [$0] })
+  let found = store.events(matching: predicate)
   guard
-    let event = store.events(matching: predicate).first(where: {
-      $0.eventIdentifier == id && abs($0.startDate.timeIntervalSince(start)) < 1
-    })
+    let index = Rules.occurrence(
+      id: id, start: start, among: found.map { ($0.eventIdentifier, $0.startDate) })
   else { throw fail("conflict", "the event changed since it was read") }
+  let event = found[index]
   if let title = expected["title"] as? String, cut(event.title ?? "") != title {
-    throw fail("conflict", "the event changed since it was read")
+    throw fail("conflict", Rules.changedSinceRead)
   }
+  try Rules.checkVersion(have: version(event), expected: expected)
+  if event.hasAttendees { throw fail("read_only", "an event with invitees is not changed here") }
   return event
 }
 
 func applyEvent(_ event: EKEvent, _ args: [String: Any]) throws {
   if let title = string(args, "title") { event.title = title }
-  if let start = try date(args["start"]) { event.startDate = start }
-  if let end = try date(args["end"]) { event.endDate = end }
-  if let allDay = args["allDay"] as? Bool { event.isAllDay = allDay }
   if let location = string(args, "location") { event.location = location.isEmpty ? nil : location }
   if let notes = string(args, "notes") { event.notes = notes.isEmpty ? nil : notes }
-  if event.endDate < event.startDate { throw fail("invalid", "end is before start") }
+  if let dates = try Rules.changedEventDates(
+    start: date(args["start"]), end: date(args["end"]), allDay: args["allDay"] as? Bool,
+    stored: (event.startDate, event.endDate, event.isAllDay), calendar: Calendar.current)
+  {
+    event.isAllDay = dates.allDay
+    (event.startDate, event.endDate) = (dates.start, dates.end)
+  }
 }
 
 func calendarOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   switch op {
   case "list_calendars":
     try requireFull(.event)
-    return ["calendars": store.calendars(for: .event).map(calendarJSON)]
+    return ["calendars": store.calendars(for: .event).map { calendarJSON($0, .event, args) }]
+  case "list_destinations":
+    return destinations(.event)
   case "list_events":
     try requireFull(.event)
     guard let from = try date(args["from"]), let to = try date(args["to"]) else {
@@ -293,7 +334,7 @@ func calendarOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
         return found
       } ?? store.defaultCalendarForNewEvents
     guard let calendar else { throw fail("not_found", "no calendar to add the event to") }
-    if !writable(calendar) { throw fail("read_only", "the calendar cannot be changed") }
+    try checkWrite(calendar, .event, args)
     let event = EKEvent(eventStore: store)
     event.calendar = calendar
     try applyEvent(event, args)
@@ -302,9 +343,7 @@ func calendarOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   case "update_event", "delete_event":
     try requireFull(.event)
     let event = try occurrence(string(args, "id") ?? "", object(args, "expected"))
-    if let calendar = event.calendar, !writable(calendar) {
-      throw fail("read_only", "the calendar cannot be changed")
-    }
+    try checkWrite(event.calendar, .event, args)
     if op == "delete_event" {
       do { try store.remove(event, span: .thisEvent, commit: true) } catch { throw saveError(error) }
       return ["deleted": true]
@@ -330,6 +369,7 @@ func reminderJSON(_ reminder: EKReminder) -> [String: Any] {
     "completed": reminder.isCompleted,
     "priority": reminder.priority,
   ]
+  if let modified = version(reminder) { out["modified"] = Rules.versionText(modified) }
   if let due = dueDate(reminder) { out["due"] = iso(due) }
   if let notes = reminder.notes, !notes.isEmpty { out["notes"] = cut(notes) }
   return out
@@ -339,9 +379,11 @@ func reminder(_ id: String, _ expected: [String: Any]) throws -> EKReminder {
   guard let found = store.calendarItem(withIdentifier: id) as? EKReminder else {
     throw fail("not_found", "no such reminder")
   }
+  try Rules.checkReminderChange(repeats: found.hasRecurrenceRules)
   if let title = expected["title"] as? String, cut(found.title ?? "") != title {
-    throw fail("conflict", "the reminder changed since it was read")
+    throw fail("conflict", Rules.changedSinceRead)
   }
+  try Rules.checkVersion(have: version(found), expected: expected)
   return found
 }
 
@@ -360,7 +402,9 @@ func remindersOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   switch op {
   case "list_lists":
     try requireFull(.reminder)
-    return ["lists": store.calendars(for: .reminder).map(calendarJSON)]
+    return ["lists": store.calendars(for: .reminder).map { calendarJSON($0, .reminder, args) }]
+  case "list_destinations":
+    return destinations(.reminder)
   case "list_reminders":
     try requireFull(.reminder)
     let predicate = store.predicateForReminders(in: calendars(args["listIds"], .reminder))
@@ -394,7 +438,7 @@ func remindersOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
         return found
       } ?? store.defaultCalendarForNewReminders()
     guard let list else { throw fail("not_found", "no list to add the reminder to") }
-    if !writable(list) { throw fail("read_only", "the list cannot be changed") }
+    try checkWrite(list, .reminder, args)
     let item = EKReminder(eventStore: store)
     item.calendar = list
     try applyReminder(item, args)
@@ -403,7 +447,7 @@ func remindersOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   case "update_reminder", "delete_reminder":
     try requireFull(.reminder)
     let item = try reminder(string(args, "id") ?? "", object(args, "expected"))
-    if let list = item.calendar, !writable(list) { throw fail("read_only", "the list cannot be changed") }
+    try checkWrite(item.calendar, .reminder, args)
     if op == "delete_reminder" {
       do { try store.remove(item, commit: true) } catch { throw saveError(error) }
       return ["deleted": true]
@@ -683,29 +727,34 @@ func notesOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
 
 // MARK: Entry
 
-let input = FileHandle.standardInput.readDataToEndOfFile()
-guard input.count <= 1_048_576,
-  let request = (try? JSONSerialization.jsonObject(with: input)) as? [String: Any],
-  let app = request["app"] as? String, let op = request["op"] as? String
-else {
-  respond(["ok": false, "error": ["code": "invalid", "message": "unreadable request"]])
-}
-let args = request["args"] as? [String: Any] ?? [:]
+@main
+enum DeviceAppsHelper {
+  static func main() {
+    let input = FileHandle.standardInput.readDataToEndOfFile()
+    guard input.count <= 1_048_576,
+      let request = (try? JSONSerialization.jsonObject(with: input)) as? [String: Any],
+      let app = request["app"] as? String, let op = request["op"] as? String
+    else {
+      respond(["ok": false, "error": ["code": "invalid", "message": "unreadable request"]])
+    }
+    let args = request["args"] as? [String: Any] ?? [:]
 
-do {
-  let data: [String: Any]
-  switch (app, op) {
-  case (_, "status"): data = allStatus()
-  case (_, "request_access"): data = try requestAccess(app)
-  case ("calendar", _): data = try calendarOp(op, args)
-  case ("reminders", _): data = try remindersOp(op, args)
-  case ("contacts", _): data = try contactsOp(op, args)
-  case ("notes", _): data = try notesOp(op, args)
-  default: throw fail("unsupported", "unknown app")
+    do {
+      let data: [String: Any]
+      switch (app, op) {
+      case (_, "status"): data = allStatus()
+      case (_, "request_access"): data = try requestAccess(app)
+      case ("calendar", _): data = try calendarOp(op, args)
+      case ("reminders", _): data = try remindersOp(op, args)
+      case ("contacts", _): data = try contactsOp(op, args)
+      case ("notes", _): data = try notesOp(op, args)
+      default: throw fail("unsupported", "unknown app")
+      }
+      respond(["ok": true, "data": data])
+    } catch let failure as Failure {
+      respond(["ok": false, "error": ["code": failure.code, "message": failure.message]])
+    } catch {
+      respond(["ok": false, "error": ["code": "failed", "message": "the request failed"]])
+    }
   }
-  respond(["ok": true, "data": data])
-} catch let failure as Failure {
-  respond(["ok": false, "error": ["code": failure.code, "message": failure.message]])
-} catch {
-  respond(["ok": false, "error": ["code": "failed", "message": "the request failed"]])
 }

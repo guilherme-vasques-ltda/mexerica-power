@@ -17,6 +17,8 @@ final class MexericaDeviceAppsScreen {
     var botId = ""
     private(set) var grants: [Model.Grant] = []
     private(set) var system: [String: String] = [:]
+    /// This iPhone's writable calendars and lists by app, read without asking; none without access.
+    private(set) var destinations: [String: [MexericaDeviceAppsWire.DestinationItem]] = [:]
     private(set) var deviceId: String?
     private(set) var busy: String?
     var failure: String?
@@ -39,6 +41,7 @@ final class MexericaDeviceAppsScreen {
             bots = []
             grants = []
             system = [:]
+            destinations = [:]
             busy = nil
             return
         }
@@ -51,6 +54,7 @@ final class MexericaDeviceAppsScreen {
     /// What iOS allows and this Bot's grants, read again whenever the app comes back to the front.
     func revalidate() async {
         system = MexericaDeviceAppsClient.shared.runner.systemStatus()
+        readDestinations()
         deviceId = MexericaDeviceAppsClient.shared.installationId
         guard let token, !offers.isEmpty, !botId.isEmpty else { grants = []; return }
         let data = try? await AgentChatAPI.send(
@@ -81,6 +85,20 @@ final class MexericaDeviceAppsScreen {
             failure = String(localized: "Could not change this access")
         }
         await revalidate()
+    }
+
+    private func readDestinations() {
+        let runner = MexericaDeviceAppsClient.shared.runner
+        destinations = Dictionary(
+            uniqueKeysWithValues: MexericaDeviceAppsWire.destinationApps(offers).map { ($0, runner.destinations($0)) })
+    }
+
+    /// Which calendars or lists Bots may write to; only ids and the `default` marker are kept.
+    func release(_ app: String, _ item: MexericaDeviceAppsWire.DestinationItem, on: Bool) {
+        if !MexericaDeviceAppsClient.shared.runner.release(app, item, on: on) {
+            failure = String(localized: "Could not change this access")
+        }
+        readDestinations()
     }
 
     /// iOS's prompt, only from the button and only with the app active.
@@ -123,10 +141,37 @@ struct MexericaDeviceAppsSection: View {
                     }
                     ForEach(screen.rows, id: \.app) { row in rowView(row) }
                 }
+                ForEach(MexericaDeviceAppsWire.destinationApps(screen.offers), id: \.self) { app in
+                    destinationsView(app, screen.destinations[app] ?? [])
+                }
             } header: {
                 Text("Device apps")
             }
             .listRowBackground(Theme.surface)
+        }
+    }
+
+    /// The calendars or lists a Bot may write to, switched by the person; none until iOS gave access.
+    @ViewBuilder
+    private func destinationsView(_ app: String, _ items: [MexericaDeviceAppsWire.DestinationItem]) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(MexericaDeviceAppsLabels.destinationsTitle(app)).font(.system(size: 15)).foregroundStyle(Theme.heading)
+                ForEach(items, id: \.id) { item in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Toggle(isOn: Binding(get: { item.released }, set: { screen.release(app, item, on: $0) })) {
+                            HStack(spacing: 6) {
+                                Text(item.title).font(.system(size: 14)).foregroundStyle(Theme.heading).lineLimit(1)
+                                if item.isDefault { Text("Default").font(Theme.Text.caption).foregroundStyle(Theme.muted) }
+                            }
+                        }
+                        if let line = MexericaDeviceAppsLabels.sharedLine(app, item) {
+                            Text(line).font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 4)
         }
     }
 

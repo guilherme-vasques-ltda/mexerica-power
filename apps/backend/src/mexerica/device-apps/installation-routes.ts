@@ -21,7 +21,12 @@ import {
   stillTaken,
   view,
 } from './installation-calls'
-import { credentialInTime, credentialMatches, iphoneOperations } from './installations'
+import {
+  credentialInTime,
+  credentialMatches,
+  iphoneOperations,
+  keepsWriteKeys,
+} from './installations'
 import { LEASE_MS } from './iphone-transport'
 import { parseDeviceAppResult } from './transport'
 
@@ -98,7 +103,7 @@ export function mountInstallationRoutes(
       .register(
         c.get('userId'),
         installationId ? { id: installationId, credential } : undefined,
-        { label, operations: iphoneOperations(operations) },
+        { label, operations: iphoneOperations(operations), writeKeys: keepsWriteKeys(operations) },
         deps.now(),
       )
 

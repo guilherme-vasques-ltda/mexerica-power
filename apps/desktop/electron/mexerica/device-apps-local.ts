@@ -3,18 +3,22 @@
 // None of it is reachable from a bot's call, which goes through the tunnel's stream.
 import { BrowserWindow, shell } from 'electron'
 
+import { isDestinationApp } from '../../src/mexerica/device-apps/contract.ts'
 import { showAppDialog } from '../app-dialog.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
 import { t } from '../main/i18n.ts'
+import { isDestinationId } from '../main/mexerica/device-apps/destinations.ts'
 import {
   deviceAppsBundleRoot,
+  readDeviceAppDestinations,
   readDeviceAppsAccess,
+  releaseDeviceAppDestinations,
   requestDeviceAppAccess,
 } from '../main/mexerica/device-apps/index.ts'
 
 import { readDeviceAppsCapabilities } from './device-apps.ts'
 
-import type { ThisMac } from '../../src/mexerica/device-apps/contract.ts'
+import type { DeviceDestinations, ThisMac } from '../../src/mexerica/device-apps/contract.ts'
 import type { AccessApp } from '../main/mexerica/device-apps/index.ts'
 
 const ASKABLE: ReadonlySet<string> = new Set(['calendar', 'reminders', 'contacts', 'notes'])
@@ -39,6 +43,11 @@ export type LocalDeps = {
   deviceId: () => string
   readAccess: typeof readDeviceAppsAccess
   requestAccess: typeof requestDeviceAppAccess
+  readDestinations: (
+    root: string,
+    app: 'calendar' | 'reminders',
+  ) => ReturnType<typeof readDeviceAppDestinations>
+  release: (app: 'calendar' | 'reminders', targets: string[], on: boolean) => Promise<boolean>
   /** Whether the window that asked is the one in front. */
   inFront: (sender: unknown) => boolean
   /** The apps the server offers on a Mac right now. */
@@ -54,6 +63,8 @@ const liveDeps: LocalDeps = {
   deviceId: () => readDeviceIdentity().deviceId,
   readAccess: readDeviceAppsAccess,
   requestAccess: requestDeviceAppAccess,
+  readDestinations: (root, app) => readDeviceAppDestinations(root, app),
+  release: (app, targets, on) => releaseDeviceAppDestinations(app, targets, on),
   inFront: (sender) => {
     const win = BrowserWindow.fromWebContents(sender as Electron.WebContents)
 
@@ -81,6 +92,13 @@ const liveDeps: LocalDeps = {
 }
 
 const askable = (app: unknown): app is AccessApp => typeof app === 'string' && ASKABLE.has(app)
+
+/** One calendar or list, or a default one with the `default` marker; nothing else is kept. */
+const isTargets = (targets: unknown): targets is string[] =>
+  Array.isArray(targets) &&
+  targets.length > 0 &&
+  targets.length <= 2 &&
+  targets.every(isDestinationId)
 
 export function deviceAppsLocalChannels(deps: LocalDeps = liveDeps) {
   /** Null while the server offers the app and macOS has not been asked; else why not to ask. */
@@ -125,6 +143,30 @@ export function deviceAppsLocalChannels(deps: LocalDeps = liveDeps) {
       if (!deps.inFront(event?.sender)) return 'not_in_front'
 
       return await deps.requestAccess(root, app)
+    },
+    /** This Mac's writable calendars or lists with their names, for this screen only; no prompt. */
+    'agent:mexericaDeviceAppsDestinations': async (
+      _e: unknown,
+      app: unknown,
+    ): Promise<DeviceDestinations | null> => {
+      const root = deps.bundleRoot()
+
+      if (deps.platform() !== 'darwin' || !root || !isDestinationApp(app)) return null
+
+      return deps.readDestinations(root, app)
+    },
+    /** Which calendars or lists Bots may write to; only ids and the `default` marker are kept. */
+    'agent:mexericaDeviceAppsRelease': async (
+      _e: unknown,
+      app: unknown,
+      targets: unknown,
+      on: unknown,
+    ): Promise<boolean> => {
+      if (deps.platform() !== 'darwin' || !isDestinationApp(app) || typeof on !== 'boolean')
+        return false
+      if (!isTargets(targets)) return false
+
+      return deps.release(app, targets, on)
     },
     'agent:mexericaDeviceAppsOpenSettings': async (_e: unknown, app: unknown) => {
       if (deps.platform() !== 'darwin' || !askable(app)) return false

@@ -15,6 +15,7 @@ import {
 } from './index.ts'
 import { MAX_TEXT } from './protocol.ts'
 import { answerCall, DeviceAppsStream } from './stream.ts'
+import { createWriteLedger } from './writes.ts'
 
 import type { HelperRequest } from './protocol.ts'
 import type { DeviceAppsDeps } from './stream.ts'
@@ -27,6 +28,7 @@ function deps(answer: unknown = { ok: true, data: {} }) {
   const calls: HelperRequest[] = []
   const value: DeviceAppsDeps = {
     unsupported: () => unsupportedReason(mac),
+    writes: createWriteLedger(),
     run: async (request) => {
       calls.push(request)
 
@@ -77,13 +79,24 @@ test('a frame that is not a JSON call answers invalid without running the helper
 test('another protocol version answers unsupported', async () => {
   const { value, calls } = deps()
 
-  for (const v of [2, 0, '1', undefined]) {
+  for (const v of [3, 0, '1', '2', undefined]) {
     const result = await answerCall(call({ v, app: 'calendar', op: 'list_calendars' }), value)
 
     assert.equal(errorCode(result), 'unsupported')
     assert.equal(result.id, 'c1')
   }
   assert.equal(calls.length, 0)
+})
+
+test('a call in version 2, as a backend sends each write, runs like one in version 1', async () => {
+  const { value, calls } = deps({ ok: true, data: { calendars: [] } })
+
+  for (const v of [1, 2]) {
+    const result = await answerCall(call({ v, app: 'calendar', op: 'list_calendars' }), value)
+
+    assert.deepEqual(result, { t: 'result', v: 1, id: 'c1', ok: true, data: { calendars: [] } })
+  }
+  assert.equal(calls.length, 2)
 })
 
 test('an unknown app or operation answers unsupported, request_access and location included', async () => {
@@ -168,6 +181,7 @@ test('the helper gets only the fields the operation names, texts cut and the def
       app: 'calendar',
       op: 'create_event',
       args: {
+        idempotencyKey: 'w_create0001',
         title: 'x',
         start: '2026-12-01T10:00:00Z',
         end: '2026-12-01T11:00:00.000Z',
@@ -244,6 +258,7 @@ test("the helper's answer is passed on: data, a known error, or failed for anyth
 test('a helper that throws or crashes answers failed', async () => {
   const thrower: DeviceAppsDeps = {
     unsupported: () => unsupportedReason(mac),
+    writes: createWriteLedger(),
     run: () => Promise.reject(new Error('boom with personal data')),
   }
   const result = await answerCall(listEvents({}), thrower)
@@ -307,6 +322,7 @@ test('too many calls at once answer busy', async () => {
   })
   const slow: DeviceAppsDeps = {
     unsupported: () => unsupportedReason(mac),
+    writes: createWriteLedger(),
     maxRunning: 1,
     run: async () => {
       await held
@@ -329,6 +345,7 @@ test('Notes changes run one at a time, and a read does not wait for them', async
   const releases: (() => void)[] = []
   const queued: DeviceAppsDeps = {
     unsupported: () => unsupportedReason(mac),
+    writes: createWriteLedger(),
     run: async (request) => {
       order.push(`start ${request.op}`)
       if (request.op !== 'search_notes')

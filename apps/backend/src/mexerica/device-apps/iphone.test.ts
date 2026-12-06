@@ -43,6 +43,7 @@ const OPS = {
   calendar: ['status', 'list_events', 'create_event', 'not_an_op'],
   notes: ['search_notes'],
   location: ['current_location'],
+  writes: ['keyed'],
 }
 const PRIVATE = 'Dentist with Dr. Lima'
 
@@ -259,6 +260,28 @@ describe('the person registers their iPhone from the app', () => {
       'location.current_location',
     ])
     expect(String(body.installationId)).toMatch(/^ios_[0-9a-f]{32}$/)
+  })
+
+  test('an app that keeps write keys says so among its operations, and the marker is no operation', async () => {
+    const w = world()
+    const root = w.server()
+    const keyed = await register(root)
+    const old = await register(root, { operations: { calendar: ['list_events', 'create_event'] } })
+    const kept = async (id: unknown) => (await w.installations.get(ANA, String(id)))?.writeKeys
+
+    expect([await kept(keyed.body.installationId), await kept(old.body.installationId)]).toEqual([
+      true,
+      false,
+    ])
+    expect(keyed.body.operations).not.toContain('writes.keyed')
+    expect(keyed.body).not.toHaveProperty('writeKeys')
+    const updated = await register(root, {
+      installationId: old.body.installationId,
+      credential: old.body.credential,
+    })
+
+    expect(updated.body.installationId).toBe(old.body.installationId)
+    expect(await kept(old.body.installationId)).toBe(true)
   })
 
   test('the same install with its secret keeps its id; someone else’s id is never taken over', async () => {
@@ -642,8 +665,8 @@ describe('a call reaches the iPhone through a pending call', () => {
     }).call(target(phone.id), call('create_event'))
 
     expect(late).toBe(409)
-    expect(result).toMatchObject({ ok: false, error: { code: 'failed' } })
-    expect(result.ok ? '' : result.error.message).toContain('unknown')
+    expect(result).toMatchObject({ ok: false, error: { code: 'unconfirmed' } })
+    expect(result.ok ? '' : result.error.message).toContain('Do not repeat it')
     expect(w.pending.docs).toEqual([])
   })
 
@@ -701,6 +724,38 @@ describe('a call reaches the iPhone through a pending call', () => {
         error: { code: 'unsupported' },
       })
     expect(w.pending.docs).toEqual([])
+  })
+
+  test('an app from before write keys is never sent a change: unsupported, asking for an update', async () => {
+    const w = world()
+    const root = w.server()
+    const { body } = await register(root, {
+      operations: {
+        calendar: ['list_events', 'create_event', 'delete_event'],
+        reminders: ['create_reminder'],
+      },
+    })
+    const phone = { id: String(body.installationId), credential: String(body.credential) }
+
+    await w.allow(phone.id)
+    const transport = tool(w, () => Promise.resolve())
+
+    for (const asked of [
+      call('create_event'),
+      call('delete_event'),
+      call('create_reminder', 'reminders'),
+    ]) {
+      const result = await transport.call(target(phone.id), asked)
+
+      expect(result).toMatchObject({ ok: false, error: { code: 'unsupported' } })
+      expect(result.ok ? '' : result.error.message).toContain('needs an update')
+    }
+    expect(w.pending.docs).toEqual([])
+    expect(w.held()).toBe(0)
+    expect(await transport.call(target(phone.id), call('list_events'))).toMatchObject({
+      ok: false,
+      error: { code: 'busy' },
+    })
   })
 
   test('the Mac stays unsupported on the server: its tunnel comes in another change', async () => {
@@ -915,6 +970,62 @@ describe('the grant, the team and the turn are checked again on taking and on an
 
     expect(status).toBe(200)
     expect(result).toMatchObject({ ok: false, error: { code: 'failed' } })
+    expect(JSON.stringify(result)).not.toContain(PRIVATE)
+    expect(w.held()).toBe(0)
+  })
+
+  test('the turn ends before the iPhone takes a change: a plain failure, nothing ran', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    let live = true
+    const result = await tool(w, (tick) => {
+      if (tick === 1) live = false
+
+      return Promise.resolve()
+    }).call(target(phone.id), call('create_event'), () => Promise.resolve(live))
+
+    expect(result).toMatchObject({ ok: false, error: { code: 'failed' } })
+    expect(w.pending.docs).toEqual([])
+  })
+
+  test('the turn ends while the iPhone works on a change: unconfirmed, never a plain failure', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    let live = true
+    const result = await tool(w, async (tick) => {
+      if (tick !== 1) return
+      await take(root, phone)
+      live = false
+    }).call(target(phone.id), call('create_event'), () => Promise.resolve(live))
+
+    expect(result).toMatchObject({ ok: false, error: { code: 'unconfirmed' } })
+    expect(result.ok ? '' : result.error.message).toContain('Do not repeat it')
+    expect(w.pending.docs).toEqual([])
+  })
+
+  test('the turn ends right after the iPhone saved a change: unconfirmed, its answer unused', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    let live = true
+    let status = 0
+    const transport = tool(w, async (tick) => {
+      if (tick !== 1) return
+      const taken = await take(root, phone)
+
+      live = false
+      status = (await answer(root, phone, taken.id)).status
+    })
+    const result = await transport.call(target(phone.id), call('create_event'), () =>
+      Promise.resolve(live),
+    )
+
+    await transport.idle()
+
+    expect(status).toBe(200)
+    expect(result).toMatchObject({ ok: false, error: { code: 'unconfirmed' } })
     expect(JSON.stringify(result)).not.toContain(PRIVATE)
     expect(w.held()).toBe(0)
   })

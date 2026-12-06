@@ -1,8 +1,9 @@
 import { helperAnswer } from './helper.ts'
 import { parseCall } from './ops.ts'
-import { CallError, failure, PROTOCOL_VERSION } from './protocol.ts'
+import { CallError, failure, PROTOCOL_VERSION, WRITE_VERSION } from './protocol.ts'
 
 import type { DeviceAppsResult, HelperRequest } from './protocol.ts'
+import type { WriteLedger } from './writes.ts'
 import type { SocketEvent, SocketLike } from '../../local-runtime/tunnel-client.ts'
 
 type Listener = (event: SocketEvent) => void
@@ -13,6 +14,8 @@ export type DeviceAppsDeps = {
   run: (request: HelperRequest) => Promise<unknown>
   /** How many calls may run at once before the next one answers `busy`. */
   maxRunning?: number
+  /** The writes already run, by idempotency key: one ledger for every stream of the process. */
+  writes: WriteLedger
 }
 
 const MAX_ID = 200
@@ -54,7 +57,7 @@ function requestOf(
   const id = typeof frame.id === 'string' && frame.id.length <= MAX_ID ? frame.id : ''
 
   if (frame.t !== 'call') return failure(id, 'invalid', 'expected a call frame')
-  if (frame.v !== PROTOCOL_VERSION)
+  if (frame.v !== PROTOCOL_VERSION && frame.v !== WRITE_VERSION)
     return failure(id, 'unsupported', 'unsupported protocol version')
   if (!id) return failure(id, 'invalid', 'id is required')
   const unsupported = deps.unsupported()
@@ -80,11 +83,15 @@ export async function answerCall(raw: string, deps: DeviceAppsDeps): Promise<Dev
     return failure(id, 'busy', 'too many calls are running on this computer')
   running += 1
   try {
-    const answer = helperAnswer(await runQueued(request, deps))
+    const execute = async (asked: HelperRequest): Promise<DeviceAppsResult> => {
+      const answer = helperAnswer(await runQueued(asked, deps))
 
-    return answer.ok
-      ? { t: 'result', v: 1, id, ok: true, data: answer.data }
-      : failure(id, answer.code, answer.message)
+      return answer.ok
+        ? { t: 'result', v: 1, id, ok: true, data: answer.data }
+        : failure(id, answer.code, answer.message)
+    }
+
+    return await deps.writes.run(id, request, execute)
   } catch (error) {
     return error instanceof CallError
       ? failure(id, error.code, error.message)

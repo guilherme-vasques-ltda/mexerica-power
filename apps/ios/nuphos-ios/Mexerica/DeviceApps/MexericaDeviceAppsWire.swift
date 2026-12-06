@@ -19,10 +19,10 @@ enum MexericaDeviceAppsWire {
     static let maxRangeDays = 92
     /// What a change or removal must say it read, all of it, the same set as the Mac's helper.
     static let expectedFields: [String: [String]] = [
-        "update_event": ["start", "title"],
-        "delete_event": ["start", "title"],
-        "update_reminder": ["title"],
-        "delete_reminder": ["title"],
+        "update_event": ["start", "title", "modified"],
+        "delete_event": ["start", "title", "modified"],
+        "update_reminder": ["title", "modified"],
+        "delete_reminder": ["title", "modified"],
     ]
 
     /// The operations an iPhone answers. Notes are never searched or changed on the iPhone.
@@ -32,6 +32,10 @@ enum MexericaDeviceAppsWire {
         "contacts": ["status", "search_contacts"],
         "location": ["status", "current_location"],
     ]
+
+    /// What the iPhone announces: its operations, and `writes: ["keyed"]` because it keeps each
+    /// write's idempotency key. A server from before the keys reads no app under `writes`.
+    static let announced: [String: [String]] = operations.merging(["writes": ["keyed"]]) { kept, _ in kept }
 
     /// True only when the server announces an install protocol this app speaks.
     static func supportsInstallations(_ data: Data) -> Bool {
@@ -76,7 +80,7 @@ enum MexericaDeviceAppsWire {
         var credential: String?
         var label: String
         var platform = "ios"
-        var operations: [String: [String]] = MexericaDeviceAppsWire.operations
+        var operations: [String: [String]] = MexericaDeviceAppsWire.announced
     }
 
     /// The id the server gave this install, or nil when the answer is not one.
@@ -132,10 +136,7 @@ enum MexericaDeviceAppsWire {
         return Call(id: id, app: app, op: op, args: call["args"] as? [String: Any] ?? [:])
     }
 
-    struct Failure: Error, Equatable {
-        let code: String
-        let message: String
-    }
+    typealias Failure = MexericaDeviceAppsRules.Failure
 
     private static func invalid(_ message: String) -> Failure { Failure(code: "invalid", message: message) }
 
@@ -188,5 +189,215 @@ enum MexericaDeviceAppsWire {
         }
         if let data = try? JSONSerialization.data(withJSONObject: frame), data.count <= maxResultBytes { return data }
         return result(id, .failure(Failure(code: "failed", message: "the answer is too large to send")))
+    }
+}
+
+/// The iPhone's side of the Calendar and Reminders writes: an idempotency key on every write and the
+/// Device apps screen's switches. The rules the Mac shares are in MexericaDeviceAppsRules.swift.
+extension MexericaDeviceAppsWire {
+    static let writes: Set<String> = [
+        "create_event", "update_event", "delete_event", "create_reminder", "update_reminder", "delete_reminder",
+    ]
+    static let unconfirmed = "whether this change was saved could not be confirmed; it was not run again"
+
+    /// The key a write carries, set by the server; nil for a read, `invalid` when a write has none.
+    static func writeKey(_ op: String, _ args: [String: Any]) throws -> String? {
+        guard writes.contains(op) else { return nil }
+        guard let key = args["idempotencyKey"] as? String, (8...100).contains(key.count),
+              key.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_" || $0 == "-") })
+        else { throw invalid("idempotencyKey is required") }
+        return key
+    }
+
+    /// A writable calendar or list for the Device apps screen; it never leaves this iPhone.
+    struct DestinationItem: Equatable {
+        let id: String
+        let title: String
+        let isDefault: Bool
+        /// Kept on this iPhone alone; any other may be shared with other people.
+        let local: Bool
+        let released: Bool
+
+        /// Not kept on this iPhone alone, so the screen says who else may see what a Bot adds.
+        var mayBeShared: Bool { !local }
+    }
+
+    /// The offered apps a Bot may write in whose writes go only where the person released.
+    static func destinationApps(_ offers: [MexericaDeviceAppsModel.Offer]) -> [String] {
+        offers.filter { $0.write && MexericaDeviceAppsDestinations.apps.contains($0.app) }.map(\.app)
+    }
+
+    /// What one switch changes. The default one goes by the marker, so a new default stays released;
+    /// turning it off takes back its own id too.
+    static func releaseTargets(_ item: DestinationItem, on: Bool) -> [String] {
+        if !item.isDefault { return [item.id] }
+        return on ? [MexericaDeviceAppsRules.defaultDestination] : [MexericaDeviceAppsRules.defaultDestination, item.id]
+    }
+
+    /// At most `limit` items, and whether there were more.
+    static func page<T>(_ items: [T], limit: Int) -> (items: [T], truncated: Bool) {
+        (Array(items.prefix(limit)), items.count > limit)
+    }
+}
+
+/// The writes this iPhone already ran, by idempotency key: the same key again gets the first
+/// answer, never a second write, and one still running answers `busy`. A key is reserved in a file
+/// before its write runs, so after the app restarts it never runs again: reserved but not answered,
+/// or answered before, it answers `unconfirmed`. A file that is there but cannot be read or decoded
+/// runs no write and is never replaced; only a missing file is an empty record. The file keeps only
+/// a hash of each key, its state and when it was set; the answers stay in memory.
+@MainActor
+final class MexericaDeviceAppsWrites {
+    typealias Outcome = Result<[String: Any], MexericaDeviceAppsWire.Failure>
+
+    /// What the file keeps of one key, under its hash.
+    struct Record: Codable {
+        enum State: String, Codable { case reserved, answered }
+        let state: State
+        let at: Date
+    }
+
+    private struct Entry {
+        let record: Record
+        var running = false
+        var outcome: Outcome?
+    }
+
+    static let notNoted = "this iPhone could not note the change before running it; nothing was changed"
+    static let notRead = "this iPhone could not read its record of earlier changes; nothing was changed"
+
+    /// Read from the file on first use; none while it cannot be read, so a write never replaces it.
+    private var entries: [String: Entry]?
+    private let file: URL?
+    private let hash: (String) -> String
+    private let keep: TimeInterval = 86_400
+    private let now: () -> Date
+
+    /// `file` holds the records, `hash` turns a key into the opaque name it is kept under.
+    init(file: URL?, hash: @escaping (String) -> String, now: @escaping () -> Date = Date.init) {
+        self.file = file
+        self.hash = hash
+        self.now = now
+    }
+
+    /// The file's records. Only a missing file is empty; one that cannot be read or decoded throws.
+    private func load() throws -> [String: Entry] {
+        guard let file else { return [:] }
+        let data: Data
+        do { data = try Data(contentsOf: file) } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return [:]
+        }
+        return try JSONDecoder().decode([String: Record].self, from: data).mapValues { Entry(record: $0) }
+    }
+
+    func run(key: String?, _ execute: () async -> Outcome) async -> Outcome {
+        guard let key else { return await execute() }
+        if entries == nil { entries = try? load() }
+        guard let known = entries else { return .failure(.init(code: "failed", message: Self.notRead)) }
+        let id = hash(key)
+        if let seen = known[id] {
+            if seen.running { return .failure(.init(code: "busy", message: "this change is still running")) }
+            if let outcome = seen.outcome { return outcome.map { $0.merging(["repeated": true]) { _, new in new } } }
+            return .failure(.init(code: "unconfirmed", message: MexericaDeviceAppsWire.unconfirmed))
+        }
+        let cutoff = now().addingTimeInterval(-keep)
+        entries = known.filter { $0.value.running || $0.value.record.at > cutoff }
+        entries?[id] = Entry(record: Record(state: .reserved, at: now()), running: true)
+        guard saved() else {
+            entries?[id] = nil
+            return .failure(.init(code: "failed", message: Self.notNoted))
+        }
+        let outcome = await execute()
+        if case let .failure(failure) = outcome, failure.code == "busy" {
+            entries?[id] = nil
+        } else {
+            entries?[id] = Entry(record: Record(state: .answered, at: now()), outcome: outcome)
+        }
+        _ = saved()
+        return outcome
+    }
+
+    /// Writes every key's hash, state and time, nothing else; false when the file could not be.
+    private func saved() -> Bool {
+        guard let file, let entries else { return false }
+        do {
+            try FileManager.default.createDirectory(
+                at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(entries.mapValues(\.record)).write(to: file, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
+    }
+}
+
+/// The calendars and lists the person released to Bots on this iPhone's Device apps screen, in
+/// Application Support: only ids and the `default` marker, never a title. With no file the default
+/// calendar and the default list are released; a file that cannot be read releases nothing until
+/// the person chooses again. Only the runner reads it for a write: a Bot's call never carries it.
+@MainActor
+final class MexericaDeviceAppsDestinations {
+    struct Released: Codable, Equatable {
+        var calendar: [String]
+        var reminders: [String]
+    }
+
+    static let byDefault = Released(
+        calendar: [MexericaDeviceAppsRules.defaultDestination], reminders: [MexericaDeviceAppsRules.defaultDestination])
+    static let nothing = Released(calendar: [], reminders: [])
+    static let apps = ["calendar", "reminders"]
+    static var standardFile: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("Mexerica/device-app-destinations.json")
+    }
+
+    private let file: URL?
+
+    init(file: URL?) { self.file = file }
+
+    static func isId(_ id: String) -> Bool { !id.isEmpty && id.count <= 300 }
+
+    private static func valid(_ released: Released) -> Bool {
+        [released.calendar, released.reminders].allSatisfy { $0.count <= 200 && $0.allSatisfy(isId) }
+    }
+
+    func read() -> Released {
+        guard let file else { return Self.nothing }
+        let data: Data
+        do { data = try Data(contentsOf: file) } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return Self.byDefault
+        } catch { return Self.nothing }
+        guard let released = try? JSONDecoder().decode(Released.self, from: data), Self.valid(released) else {
+            return Self.nothing
+        }
+        return released
+    }
+
+    func released(_ app: String) -> Set<String> {
+        let now = read()
+        return Set(app == "calendar" ? now.calendar : app == "reminders" ? now.reminders : [])
+    }
+
+    /// Adds or removes one id, or the default with the marker; false when it was not saved.
+    @discardableResult
+    func set(_ app: String, _ targets: [String], on: Bool) -> Bool {
+        guard let file, Self.apps.contains(app), (1...2).contains(targets.count), targets.allSatisfy(Self.isId) else {
+            return false
+        }
+        var now = read()
+        var ids = app == "calendar" ? now.calendar : now.reminders
+        for target in targets {
+            ids.removeAll { $0 == target }
+            if on { ids.append(target) }
+        }
+        if app == "calendar" { now.calendar = ids } else { now.reminders = ids }
+        guard Self.valid(now) else { return false }
+        do {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(now).write(to: file, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
     }
 }

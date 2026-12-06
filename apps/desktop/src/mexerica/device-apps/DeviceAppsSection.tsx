@@ -9,6 +9,8 @@ import { isBotRow } from '../../lib/agentAvatarChoices'
 import { isMac } from '../../lib/platform'
 import { queryClient } from '../../lib/query/client'
 
+import { DestinationList } from './DestinationList'
+import { destinationApps } from './destinations'
 import { appRow, macApps } from './model'
 import {
   openSystemSettings,
@@ -171,6 +173,11 @@ export function DeviceAppsSection({ teamId, mac = isMac }: { teamId: string; mac
             {t('Create a Bot first to let it use apps on this Mac.')}
           </p>
         )}
+        <div className="divide-y divide-line-control border-t border-line-control">
+          {destinationApps(offers).map((app) => (
+            <DestinationList key={app} app={app} />
+          ))}
+        </div>
       </div>
     </section>
   )
