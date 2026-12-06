@@ -42,6 +42,8 @@ let turnRunning = true
 const steered: string[] = []
 // Holds the runtime's answer, as a slow tunnel does, until the test lets it through.
 let inFlight: Promise<void> | null = null
+// The runtime takes the steer, but its answer never comes back.
+let answerLost = false
 
 useRedis({
   withRedis: (async (op: (client: unknown) => unknown) => (redis ? op(redis) : null)) as never,
@@ -60,6 +62,7 @@ useSessionExecutionState({
     await inFlight
     if (!turnRunning) throw new AppError(409, 'runtime_steering_unavailable', 'No running turn')
     steered.push(steer.text)
+    if (answerLost) throw new Error('socket closed')
 
     return steer.text
   },
@@ -213,4 +216,38 @@ test('a reservation nobody settled goes back to the queue, unless its steer is o
       held: false,
     })
   expect(await waiting()).toEqual(['reserved and lost'])
+})
+
+const lostAnswer = async (text: string, onRecord: boolean) => {
+  await takePendingUserMessages(userId, 'flow-1', await listPendingUserMessages(userId, 'flow-1'))
+  started.length = 0
+  answerLost = true
+  const id = await wait(text)
+
+  expect((await sendNow(text, id)).status).toBe(500)
+  answerLost = false
+  expect(steered.at(-1)).toBe(text)
+  // Delivered or not, nobody knows yet: it stays reserved, and the queue runs nothing.
+  expect(await waiting()).toEqual([])
+  await settleRelease()
+  expect(started).toEqual([])
+  const later = Date.now() + STEER_CLAIM_MS + 1
+  const record = async () => onRecord
+
+  if (redis) await sweepStaleClaims(later, record)
+  else await settleStaleClaims(userId, 'flow-1', later, record)
+  await settleRelease()
+  await settleRelease()
+}
+
+test('a steer whose answer was lost, with its receipt on record, never runs again', async () => {
+  await lostAnswer('lost but delivered', true)
+  expect(started).toEqual([])
+  expect(await waiting()).toEqual([])
+})
+
+test('a steer whose answer was lost, with no receipt, waits out its reservation and runs once', async () => {
+  await lostAnswer('lost and not delivered', false)
+  expect(started).toEqual(['lost and not delivered'])
+  expect(await waiting()).toEqual([])
 })

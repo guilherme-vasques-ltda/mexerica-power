@@ -111,12 +111,14 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
     },
     messageId,
   ).catch(async (error: unknown) => {
-    await reserved?.release()
     // The adapter's own outcome (e.g. promptRequired / noRunningTurn) says why it did not inject.
     if (error instanceof AppError && error.code === 'runtime_steering_unavailable') {
       const runtime = (error.details ?? {}) as { outcome?: unknown; reason?: unknown }
 
       refused('not_injected', { outcome: runtime.outcome, outcome_reason: runtime.reason })
+      // Only a refusal says it was not delivered; after any other failure the
+      // reservation stays until the queue's sweep reads the transcript.
+      await reserved?.release()
     }
     throw error
   })

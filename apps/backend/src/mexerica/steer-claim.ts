@@ -17,7 +17,8 @@ const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
  * the message's own id when the runtime can take it, so a later delivery of
  * the same message is recognised as it. `retire` after the runtime took it
  * (or, if the reservation went stale and back, takes it off the queue again);
- * `release` when it did not.
+ * `release` only when the runtime refused it; after any other failure the
+ * reservation waits for the queue's sweep, which reads the transcript.
  */
 export async function reserveForSteer(
   conversation: { userId: string; sessionId: string },

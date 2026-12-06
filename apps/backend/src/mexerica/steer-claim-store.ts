@@ -1,8 +1,9 @@
 // A waiting message sent now as a steer is reserved, not left in the queue: the
 // queue never starts a reserved message, so a turn ending while the runtime
-// accepts the steer cannot also run it. A refused steer puts it back where it
-// waited; an accepted one retires it; a reservation nobody settled (its process
-// died) goes back to the queue once stale, unless its steer is on record.
+// accepts the steer cannot also run it. A steer the runtime refused puts it back
+// where it waited; an accepted one retires it; any other outcome leaves it
+// reserved until stale, then the sweep retires it if its steer is on record and
+// puts it back otherwise.
 
 import { agentMessages } from '@/lib/agent/db/shared'
 import {
