@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import assert from 'node:assert/strict'
 
 import { spyOn, test } from 'bun:test'
@@ -255,7 +257,7 @@ test('an API key is entered from the sign-in step, its prefix only a hint', asyn
     click(view.container, 'Claude account with subscriptionPro, Max, Team, or Enterprise')
     assert.match(view.text(), /ABCD–1234/)
     click(view.container, 'Back')
-    click(view.container, 'API keyAPI usage billing')
+    click(view.container, 'Anthropic API keyAPI usage billing')
     assert.match(view.text(), /Anthropic API key/)
     assert.match(view.text(), /Get a key in the Anthropic Console/)
     type(view.container, 'not-a-key')
@@ -310,7 +312,7 @@ test('a key in place of an account says what it signs out of', async () => {
     await view.wait(700)
     assert.match(view.text(), /Signed inClaude account/)
     click(view.container, 'Back')
-    click(view.container, 'API keyAPI usage billing')
+    click(view.container, 'Anthropic API keyAPI usage billing')
     assert.match(view.text(), /signs Claude Code out of its Claude account/)
     assert.match(view.text(), /Use this key/)
   } finally {
