@@ -4,8 +4,8 @@
 import { strToU8, zipSync } from 'fflate'
 
 import { botBundleSchema } from '@/lib/agent/bot-import/manifest'
-import { LIVE_RECORD_FILTER, agentMemories } from '@/lib/agent/memory-native/store/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { db } from '@/lib/db'
 import { redactSecrets } from '@/lib/secrets/scan'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -21,6 +21,12 @@ const MAX = {
   schedules: 64,
   manualTasks: 100,
 }
+
+/**
+ * The bot's memories read by the collection's name, as the erasure reads them: the memory provider's
+ * own store stays behind its SPI, whose list has no way to ask for one bot's memories.
+ */
+const agentMemories = () => db().collection<{ text?: string }>('agent_memories')
 
 const slug = (text: string, fallback: string) =>
   text
@@ -41,7 +47,7 @@ const named = async (text: string | undefined, fallback: string) =>
 
 async function memoriesOf(bot: AgentConversation) {
   const filter = {
-    ...LIVE_RECORD_FILTER,
+    disabledAt: { $exists: false },
     scope: 'personal' as const,
     type: 'fact' as const,
     ownerUserId: bot.userId,
