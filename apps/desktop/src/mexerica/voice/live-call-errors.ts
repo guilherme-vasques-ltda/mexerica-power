@@ -13,6 +13,11 @@ export const LIVE_CALL_ERROR_CODES = [
   'ai_consent_required',
   'voice_insecure_server',
   'account_deletion_pending',
+  'voice_gemini_terms_required',
+  'voice_gemini_terms_changed',
+  'voice_relay_busy',
+  'voice_relay_upgrade',
+  'voice_call_not_found',
 ] as const
 
 /** The English text this app's main process gives a voice request refused during account deletion. */
@@ -71,6 +76,16 @@ export function liveCallErrorText(code: string | undefined): string {
       )
     case 'account_deletion_pending':
       return t('Voice cannot be used while this account is being deleted.')
+    case 'voice_gemini_terms_required':
+      return t("Accept Google's terms in Settings > Voice to call with Gemini.")
+    case 'voice_gemini_terms_changed':
+      return t("Google's terms for Gemini calls changed. Read and accept them again.")
+    case 'voice_relay_busy':
+      return t('The server is busy. Try again in a moment.')
+    case 'voice_relay_upgrade':
+      return t('Update the app to call your Bot.')
+    case 'voice_call_not_found':
+      return t('This call is no longer open. Call again.')
     case undefined:
     default:
       return t('Could not reach the voice provider. Try again.')

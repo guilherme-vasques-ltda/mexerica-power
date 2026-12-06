@@ -9,6 +9,7 @@ import { queryClient } from '../../lib/query/client'
 import { SubHeader } from '../../views/settings/shared'
 
 import { liveCallErrorText } from './live-call-errors'
+import { GeminiTermsCard } from './live-call/GeminiTerms'
 import { previewPlayer } from './preview-player'
 import { exclusivePreview } from './preview-turn'
 import { VOICE_PROVIDER_INFO } from './providers'
@@ -18,6 +19,7 @@ import {
   liveCallProviders,
   pickedChoice,
   pickedProvider,
+  pickedSilence,
   saveLiveCallPicks,
   savedLiveCallPicks,
 } from './realtime-contract'
@@ -28,9 +30,15 @@ import type { LiveCallPicks } from './realtime-contract'
 
 /**
  * What the picked provider does with a call beyond the voice: OpenAI bills a text model for the
- * actions too; Google may keep free-tier conversations, and its API does not say the tier.
+ * actions too; Google's terms for the free tier are accepted once, before the first Gemini call.
  */
-function LiveCallProviderNote({ provider }: { provider: VoiceProvider | undefined }) {
+function LiveCallProviderNote({
+  provider,
+  userId,
+}: {
+  provider: VoiceProvider | undefined
+  userId: string
+}) {
   if (provider === 'openai') {
     return (
       <p className="text-[12px] text-tertiary">
@@ -38,15 +46,7 @@ function LiveCallProviderNote({ provider }: { provider: VoiceProvider | undefine
       </p>
     )
   }
-  if (provider === 'google') {
-    return (
-      <p role="note" className="text-[12px] text-secondary">
-        {t(
-          'If your key is on the free tier, Google may use these conversations to improve its products.',
-        )}
-      </p>
-    )
-  }
+  if (provider === 'google') return <GeminiTermsCard userId={userId} />
 
   return null
 }
@@ -102,7 +102,9 @@ export function LiveCallSetting({
     queryClient,
   )
 
-  if (!voice.call.includes('realtime') || voice.realtime.length === 0) return null
+  if (!voice.relay) return null
+  const { relay } = voice
+  const silence = pickedSilence(relay.silenceChoices, picks)
   const choice = pickedChoice(options.data, provider === picks.provider ? picks : {})
   const pick = (change: LiveCallPicks) => {
     const next = { ...picks, provider, ...choice, ...change }
@@ -151,7 +153,7 @@ export function LiveCallSetting({
       {providers.length === 0 ? (
         <p className="text-[12px] text-secondary">
           {t('Save a working key for {providers} below to call your Bots.', {
-            providers: voice.realtime.map((entry) => VOICE_PROVIDER_INFO[entry].name).join(', '),
+            providers: relay.providers.map((entry) => VOICE_PROVIDER_INFO[entry].name).join(', '),
           })}
         </p>
       ) : (
@@ -171,7 +173,28 @@ export function LiveCallSetting({
             }
             ariaLabel={t('Provider')}
           />
-          <LiveCallProviderNote provider={provider} />
+          <LiveCallProviderNote provider={provider} userId={userId} />
+          {relay.silenceChoices.length > 0 && (
+            <AppSelect
+              value={String(silence ?? '')}
+              options={[
+                {
+                  value: '',
+                  label: t('End after {seconds} s of silence (server default)', {
+                    seconds: voice.limits.silenceSeconds,
+                  }),
+                },
+                ...relay.silenceChoices.map((seconds) => ({
+                  value: String(seconds),
+                  label: t('End after {seconds} s of silence', { seconds }),
+                })),
+              ]}
+              onValueChange={(value) =>
+                pick({ silenceSeconds: relay.silenceChoices.find((s) => String(s) === value) })
+              }
+              ariaLabel={t('Silence before the call ends')}
+            />
+          )}
           {options.isLoading && <Loader2 className="h-4 w-4 animate-spin text-tertiary" />}
           {options.isError && (
             <p className="text-[12px] text-secondary">

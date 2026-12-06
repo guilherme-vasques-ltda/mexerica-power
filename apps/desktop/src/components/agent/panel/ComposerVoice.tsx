@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 
 import { isMac } from '../../../lib/platform'
+import { LiveCallButton } from '../../../mexerica/voice/live-call/LiveCall'
 
 import { ComposerVoiceButton } from './ComposerVoiceButton'
 import { DictationBar } from './DictationBar'
@@ -84,11 +86,12 @@ export function ComposerVoice({
     else if (took.current) editor.current?.focus()
   }, [idle, editor])
 
-  if (!voice.available) return null
+  if (!voice.available) return <LiveCallButton hero={hero} editor={editor} />
   const surface = editor.current?.closest('.composer-surface')
 
   return (
     <>
+      <LiveCallButton hero={hero} editor={editor} />
       <ComposerVoiceButton hero={hero} onStart={() => void voice.start()} />
       {!idle &&
         surface &&

@@ -1,5 +1,7 @@
+import { parseRelayOffer } from './relay-contract.ts'
 import { parseSavedKey, parseSavedKeys } from './saved-keys.ts'
 
+import type { RelayOffer } from './relay-contract.ts'
 import type { SavedKey } from './saved-keys.ts'
 
 export const VOICE_PROVIDERS = ['openai', 'google', 'xai'] as const
@@ -20,6 +22,8 @@ export type VoiceCapabilities = {
   stt: VoiceProvider[]
   speechVoices: VoiceProvider[]
   limits: { maxCallSeconds: number; silenceSeconds: number }
+  /** Live calls the server carries; without it this app shows no call button. */
+  relay?: RelayOffer
   /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
   insecureServer?: true
 }
@@ -166,8 +170,11 @@ export function offerForOrigin(
   if (!offer || voiceOriginIsSafe(api)) return offer
 
   const none = { call: [], keys: [], realtime: [], tts: [], stt: [], speechVoices: [] }
+  const { relay, ...rest } = offer
 
-  return { ...offer, ...none, insecureServer: true }
+  return relay
+    ? { ...rest, ...none, insecureServer: true }
+    : { ...offer, ...none, insecureServer: true }
 }
 
 const known = <T extends string>(values: readonly T[], value: unknown): T[] =>
@@ -190,6 +197,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
   const silenceSeconds = seconds(limits?.silenceSeconds)
 
   if (!maxCallSeconds || !silenceSeconds) return null
+  const relay = parseRelayOffer(voice.relay)
 
   return {
     version: 1,
@@ -200,6 +208,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
     stt: known(VOICE_PROVIDERS, voice.stt),
     speechVoices: known(VOICE_PROVIDERS, voice.speechVoices),
     limits: { maxCallSeconds, silenceSeconds },
+    ...(relay ? { relay } : {}),
   }
 }
 

@@ -321,6 +321,8 @@
   "POST /mexerica-voice/transcription": "user",
   "POST /mexerica-voice/relay/calls": "user",
   "GET /mexerica-voice/relay/calls/:id/socket": "user",
+  "GET /mexerica-voice/relay/gemini-terms": "user",
+  "PUT /mexerica-voice/relay/gemini-terms": "user",
   "GET /mexerica-settings/capabilities": "user",
   "GET /mexerica-settings/proposals/:id": "user",
   "POST /mexerica-settings/proposals/:id/approve": "user",
