@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_storage_place_title">ファイルの保存先</string>
+    <string name="mexerica_storage_place_bucket">新しいファイルはあなたのバケット「%1$s」に保存されます。</string>
+    <string name="mexerica_storage_place_none">このチームにはあなたのバケットが接続されていません。</string>
+    <string name="mexerica_storage_move_start">ファイルを移動</string>
+    <string name="mexerica_storage_move_start_note">このチームのファイルを、新しいファイルの保存先にコピーします。古いコピーはあなたが承認するまで残ります。</string>
+    <string name="mexerica_storage_move_progress">移動中… %2$d 件中 %1$d 件</string>
+    <string name="mexerica_storage_move_to_bucket">あなたのバケット「%1$s」へ</string>
+    <string name="mexerica_storage_move_to_device">あなたのコンピューターへ</string>
+    <string name="mexerica_storage_move_to_server">このサーバーの領域へ</string>
+    <string name="mexerica_storage_move_cancel">移動を中止</string>
+    <string name="mexerica_storage_move_copied">ファイルのコピーが完了しました。古いコピーがまだ容量を使っています：%1$s。</string>
+    <string name="mexerica_storage_move_cancelled">移動は中止されました。コピー済みのファイルは承認するまで古いコピーが残ります：%1$s。</string>
+    <string name="mexerica_storage_move_destination_changed">新しいファイルの保存先が変わったため、移動が止まりました。</string>
+    <string name="mexerica_storage_move_cleaning">古いコピーを削除中…</string>
+    <string name="mexerica_storage_move_done">移動が完了しました。</string>
+    <string name="mexerica_storage_move_remove_old">古いコピーを削除</string>
+    <string name="mexerica_storage_move_confirm_title">古いコピーを削除しますか？</string>
+    <string name="mexerica_storage_move_confirm_body">%1$s は新しい場所にコピー済みです。古いコピーは完全に削除され、元に戻せません。</string>
+    <string name="mexerica_storage_move_confirm_yes">削除する</string>
+    <string name="mexerica_storage_move_failed">移動できなかったもの：</string>
+    <string name="mexerica_storage_move_unnamed">ファイル</string>
+    <string name="mexerica_storage_move_retrying">再試行予定</string>
+    <string name="mexerica_storage_move_running">移動がすでに実行中です。完了までお待ちください。</string>
+    <string name="mexerica_storage_backup_title">バックアップとエクスポート</string>
+    <string name="mexerica_storage_backup_note">Bot またはその会話のコピーを、Bot 自身の領域にファイルとして保存します。</string>
+    <string name="mexerica_storage_backup_make">Bot をバックアップ</string>
+    <string name="mexerica_storage_export_make">会話をエクスポート</string>
+    <string name="mexerica_storage_backup_done">バックアップを「バックアップ」に保存しました。</string>
+    <string name="mexerica_storage_backup_left">バックアップに入りきらなかった項目：%1$d 件。</string>
+    <string name="mexerica_storage_export_left">%1$d 件の会話が入りきらず、除外されました。</string>
+    <string name="mexerica_storage_open_folder">フォルダーを開く</string>
+    <string name="mexerica_storage_busy">別のコピーを作成中です。しばらくしてからお試しください。</string>
+    <string name="mexerica_storage_device_off">これはあなたのコンピューターにあり、コンピューターがオフです。コンピューターで Mexerica を起動してから再度お試しください。</string>
+    <string name="mexerica_storage_failed">できませんでした。もう一度お試しください。</string>
+    <string name="mexerica_storage_cancel">キャンセル</string>
+    <plurals name="mexerica_storage_exported">
+        <item quantity="other">%1$d 件の会話を「会話」に保存しました。</item>
+    </plurals>
+</resources>

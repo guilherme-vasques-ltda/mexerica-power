@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_storage_place_title">Tempat file disimpan</string>
+    <string name="mexerica_storage_place_bucket">File baru masuk ke bucket Anda “%1$s”.</string>
+    <string name="mexerica_storage_place_none">Tidak ada bucket milik Anda yang terhubung di tim ini.</string>
+    <string name="mexerica_storage_move_start">Pindahkan file saya</string>
+    <string name="mexerica_storage_move_start_note">Menyalin file Anda di tim ini ke tempat file baru disimpan sekarang. Salinan lama tetap ada sampai Anda setuju.</string>
+    <string name="mexerica_storage_move_progress">Memindahkan file… %1$d dari %2$d</string>
+    <string name="mexerica_storage_move_to_bucket">Ke bucket Anda “%1$s”</string>
+    <string name="mexerica_storage_move_to_device">Ke komputer Anda</string>
+    <string name="mexerica_storage_move_to_server">Ke ruang server ini</string>
+    <string name="mexerica_storage_move_cancel">Hentikan pemindahan</string>
+    <string name="mexerica_storage_move_copied">File sudah disalin. Salinan lama masih memakai ruang: %1$s.</string>
+    <string name="mexerica_storage_move_cancelled">Pemindahan dihentikan. File yang sudah disalin menyimpan salinan lama sampai Anda setuju: %1$s.</string>
+    <string name="mexerica_storage_move_destination_changed">Pemindahan berhenti karena tempat file baru berubah.</string>
+    <string name="mexerica_storage_move_cleaning">Menghapus salinan lama…</string>
+    <string name="mexerica_storage_move_done">Pemindahan selesai.</string>
+    <string name="mexerica_storage_move_remove_old">Hapus salinan lama</string>
+    <string name="mexerica_storage_move_confirm_title">Hapus salinan lama?</string>
+    <string name="mexerica_storage_move_confirm_body">%1$s sudah punya salinan di tempat baru. Salinan lamanya akan dihapus permanen. Tidak bisa dibatalkan.</string>
+    <string name="mexerica_storage_move_confirm_yes">Ya, hapus</string>
+    <string name="mexerica_storage_move_failed">Tidak dipindahkan:</string>
+    <string name="mexerica_storage_move_unnamed">Sebuah file</string>
+    <string name="mexerica_storage_move_retrying">akan dicoba lagi</string>
+    <string name="mexerica_storage_move_running">Pemindahan lain sedang berjalan. Tunggu sampai selesai.</string>
+    <string name="mexerica_storage_backup_title">Cadangan dan ekspor</string>
+    <string name="mexerica_storage_backup_note">Menyimpan salinan Bot atau percakapannya sebagai file di ruangnya sendiri.</string>
+    <string name="mexerica_storage_backup_make">Cadangkan Bot</string>
+    <string name="mexerica_storage_export_make">Ekspor percakapan</string>
+    <string name="mexerica_storage_backup_done">Cadangan disimpan di Cadangan.</string>
+    <string name="mexerica_storage_backup_left">Beberapa item tidak muat dalam cadangan: %1$d.</string>
+    <string name="mexerica_storage_export_left">%1$d percakapan tidak muat dan dilewati.</string>
+    <string name="mexerica_storage_open_folder">Buka folder</string>
+    <string name="mexerica_storage_busy">Salinan lain sedang dibuat. Coba lagi sebentar lagi.</string>
+    <string name="mexerica_storage_device_off">Ini ada di komputer Anda, dan komputer sedang mati. Nyalakan Mexerica di komputer Anda lalu coba lagi.</string>
+    <string name="mexerica_storage_failed">Tidak berhasil. Coba lagi.</string>
+    <string name="mexerica_storage_cancel">Batal</string>
+    <plurals name="mexerica_storage_exported">
+        <item quantity="other">%1$d percakapan disimpan di Percakapan.</item>
+    </plurals>
+</resources>

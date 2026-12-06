@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_storage_place_title">檔案存放位置</string>
+    <string name="mexerica_storage_place_bucket">新檔案會存入你的儲存桶「%1$s」。</string>
+    <string name="mexerica_storage_place_none">此團隊中沒有連接你自己的儲存桶。</string>
+    <string name="mexerica_storage_move_start">搬移我的檔案</string>
+    <string name="mexerica_storage_move_start_note">將你在此團隊中的檔案複製到新檔案現在存放的位置。舊副本會保留，直到你確認。</string>
+    <string name="mexerica_storage_move_progress">正在搬移檔案… %1$d / %2$d</string>
+    <string name="mexerica_storage_move_to_bucket">到你的儲存桶「%1$s」</string>
+    <string name="mexerica_storage_move_to_device">到你的電腦</string>
+    <string name="mexerica_storage_move_to_server">到此伺服器的空間</string>
+    <string name="mexerica_storage_move_cancel">停止搬移</string>
+    <string name="mexerica_storage_move_copied">檔案已複製。舊副本仍佔用空間：%1$s。</string>
+    <string name="mexerica_storage_move_cancelled">搬移已停止。已複製的檔案會保留舊副本，直到你確認：%1$s。</string>
+    <string name="mexerica_storage_move_destination_changed">新檔案的存放位置已變更，搬移已停止。</string>
+    <string name="mexerica_storage_move_cleaning">正在刪除舊副本…</string>
+    <string name="mexerica_storage_move_done">搬移已完成。</string>
+    <string name="mexerica_storage_move_remove_old">刪除舊副本</string>
+    <string name="mexerica_storage_move_confirm_title">刪除舊副本？</string>
+    <string name="mexerica_storage_move_confirm_body">%1$s 已在新位置有副本。其舊副本將被永久刪除，無法復原。</string>
+    <string name="mexerica_storage_move_confirm_yes">是，刪除</string>
+    <string name="mexerica_storage_move_failed">未搬移：</string>
+    <string name="mexerica_storage_move_unnamed">一個檔案</string>
+    <string name="mexerica_storage_move_retrying">將重試</string>
+    <string name="mexerica_storage_move_running">已有搬移正在進行。請等待其完成。</string>
+    <string name="mexerica_storage_backup_title">備份與匯出</string>
+    <string name="mexerica_storage_backup_note">將 Bot 或其對話的副本以檔案形式存到它自己的空間。</string>
+    <string name="mexerica_storage_backup_make">備份 Bot</string>
+    <string name="mexerica_storage_export_make">匯出對話</string>
+    <string name="mexerica_storage_backup_done">備份已存到「備份」。</string>
+    <string name="mexerica_storage_backup_left">有些項目未能放入備份：%1$d 個。</string>
+    <string name="mexerica_storage_export_left">%1$d 個對話未能放入，已略過。</string>
+    <string name="mexerica_storage_open_folder">開啟資料夾</string>
+    <string name="mexerica_storage_busy">正在製作另一個副本。請稍後再試。</string>
+    <string name="mexerica_storage_device_off">此內容在你的電腦上，而電腦已關機。請在電腦上開啟 Mexerica 後再試一次。</string>
+    <string name="mexerica_storage_failed">操作失敗。請再試一次。</string>
+    <string name="mexerica_storage_cancel">取消</string>
+    <plurals name="mexerica_storage_exported">
+        <item quantity="other">已將 %1$d 個對話存到「對話」。</item>
+    </plurals>
+</resources>

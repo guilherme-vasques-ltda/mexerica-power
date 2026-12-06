@@ -122,6 +122,12 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
     var version by remember { mutableIntStateOf(0) }
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     var downloading by rememberSaveable(stateSaver = StoredFileSaver) { mutableStateOf<StoredFile?>(null) }
+    var computerOff by remember { mutableStateOf(false) }
+
+    /** A computer that is off (S11) is told as such; anything else is [otherwise]. */
+    fun fail(failure: Throwable, otherwise: Int) {
+        if (capabilities.device && StorageProblem.of(failure) == StorageProblem.COMPUTER_OFF) computerOff = true else failed = otherwise
+    }
 
     LaunchedEffect(place, version) {
         failed = null
@@ -142,8 +148,9 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
     fun change(action: suspend () -> Unit) {
         if (busy) return
         busy = true
+        computerOff = false
         scope.launch {
-            runCatching { action() }.onFailure { failed = R.string.mexerica_files_failed_change }
+            runCatching { action() }.onFailure { fail(it, R.string.mexerica_files_failed_change) }
             busy = false
             version++
         }
@@ -155,6 +162,7 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
         onPicked(pending, uri,
             discard = { android.provider.DocumentsContract.deleteDocument(context.contentResolver, it) },
             save = { file, picked ->
+                computerOff = false
                 scope.launch {
                     val saved = runCatching {
                         api.saveTo(file, context.cacheDir,
@@ -162,7 +170,7 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
                             discardDestination = { android.provider.DocumentsContract.deleteDocument(context.contentResolver, picked) })
                     }
                     if (saved.isFailure) {
-                        failed = R.string.mexerica_files_failed_download
+                        fail(saved.exceptionOrNull()!!, R.string.mexerica_files_failed_download)
                     } else {
                         android.widget.Toast.makeText(context, R.string.mexerica_files_saved, android.widget.Toast.LENGTH_SHORT).show()
                     }
@@ -179,6 +187,9 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
         failed?.let { ErrorRow(it) { version++ } }
         UsageBar(context, if (capabilities.quota) data.quota else null, data.usage)
+        if (computerOff) ComputerOffNote()
+        if (capabilities.backup) BackupSection(api, onSaved = { version++ }, onOpen = { place = it; version++ })
+        if (capabilities.move) MoveSection(api)
         data.deletions.forEach { request ->
             DeletionCard(context, request, data.known, busy,
                 onConfirm = { confirm = Confirm.Deletion(request) },

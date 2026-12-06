@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_storage_place_title">Dónde están los archivos</string>
+    <string name="mexerica_storage_place_bucket">Los archivos nuevos van a tu bucket “%1$s”.</string>
+    <string name="mexerica_storage_place_none">No hay ningún bucket tuyo conectado en este equipo.</string>
+    <string name="mexerica_storage_move_start">Mover mis archivos</string>
+    <string name="mexerica_storage_move_start_note">Copia tus archivos de este equipo a donde van ahora los archivos nuevos. Las copias antiguas se quedan hasta que digas que sí.</string>
+    <string name="mexerica_storage_move_progress">Moviendo archivos… %1$d de %2$d</string>
+    <string name="mexerica_storage_move_to_bucket">A tu bucket “%1$s”</string>
+    <string name="mexerica_storage_move_to_device">A tu computadora</string>
+    <string name="mexerica_storage_move_to_server">Al espacio de este servidor</string>
+    <string name="mexerica_storage_move_cancel">Detener el movimiento</string>
+    <string name="mexerica_storage_move_copied">Los archivos se copiaron. Las copias antiguas aún ocupan espacio: %1$s.</string>
+    <string name="mexerica_storage_move_cancelled">Se detuvo el movimiento. Los archivos ya copiados conservan sus copias antiguas hasta que digas que sí: %1$s.</string>
+    <string name="mexerica_storage_move_destination_changed">El movimiento se detuvo porque cambió el lugar de los archivos nuevos.</string>
+    <string name="mexerica_storage_move_cleaning">Borrando las copias antiguas…</string>
+    <string name="mexerica_storage_move_done">El movimiento terminó.</string>
+    <string name="mexerica_storage_move_remove_old">Borrar copias antiguas</string>
+    <string name="mexerica_storage_move_confirm_title">¿Borrar las copias antiguas?</string>
+    <string name="mexerica_storage_move_confirm_body">%1$s ya tienen copia en el lugar nuevo. Sus copias antiguas se borrarán para siempre. No se puede deshacer.</string>
+    <string name="mexerica_storage_move_confirm_yes">Sí, borrarlas</string>
+    <string name="mexerica_storage_move_failed">No se movieron:</string>
+    <string name="mexerica_storage_move_unnamed">Un archivo</string>
+    <string name="mexerica_storage_move_retrying">se volverá a intentar</string>
+    <string name="mexerica_storage_move_running">Ya hay un movimiento en curso. Espera a que termine.</string>
+    <string name="mexerica_storage_backup_title">Copia de seguridad y exportación</string>
+    <string name="mexerica_storage_backup_note">Guarda una copia del Bot o de sus conversaciones como archivo en su propio espacio.</string>
+    <string name="mexerica_storage_backup_make">Hacer copia del Bot</string>
+    <string name="mexerica_storage_export_make">Exportar conversaciones</string>
+    <string name="mexerica_storage_backup_done">Copia guardada en Copias de seguridad.</string>
+    <string name="mexerica_storage_backup_left">Algunos elementos no cupieron en la copia: %1$d.</string>
+    <string name="mexerica_storage_export_left">%1$d conversaciones no cupieron y quedaron fuera.</string>
+    <string name="mexerica_storage_open_folder">Abrir carpeta</string>
+    <string name="mexerica_storage_busy">Se está haciendo otra copia. Inténtalo de nuevo en un momento.</string>
+    <string name="mexerica_storage_device_off">Esto está en tu computadora, y está apagada. Abre Mexerica en tu computadora e inténtalo de nuevo.</string>
+    <string name="mexerica_storage_failed">No se pudo hacer. Inténtalo de nuevo.</string>
+    <string name="mexerica_storage_cancel">Cancelar</string>
+    <plurals name="mexerica_storage_exported">
+        <item quantity="one">%1$d conversación guardada en Conversaciones.</item>
+        <item quantity="other">%1$d conversaciones guardadas en Conversaciones.</item>
+    </plurals>
+</resources>

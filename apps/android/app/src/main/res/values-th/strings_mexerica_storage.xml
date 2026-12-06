@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_storage_place_title">ที่เก็บไฟล์</string>
+    <string name="mexerica_storage_place_bucket">ไฟล์ใหม่จะไปที่บักเก็ตของคุณ “%1$s”</string>
+    <string name="mexerica_storage_place_none">ไม่มีบักเก็ตของคุณเชื่อมต่อในทีมนี้</string>
+    <string name="mexerica_storage_move_start">ย้ายไฟล์ของฉัน</string>
+    <string name="mexerica_storage_move_start_note">คัดลอกไฟล์ของคุณในทีมนี้ไปยังที่ที่ไฟล์ใหม่ไปตอนนี้ สำเนาเดิมจะอยู่จนกว่าคุณจะยืนยัน</string>
+    <string name="mexerica_storage_move_progress">กำลังย้ายไฟล์… %1$d จาก %2$d</string>
+    <string name="mexerica_storage_move_to_bucket">ไปที่บักเก็ตของคุณ “%1$s”</string>
+    <string name="mexerica_storage_move_to_device">ไปที่คอมพิวเตอร์ของคุณ</string>
+    <string name="mexerica_storage_move_to_server">ไปที่พื้นที่ของเซิร์ฟเวอร์นี้</string>
+    <string name="mexerica_storage_move_cancel">หยุดการย้าย</string>
+    <string name="mexerica_storage_move_copied">คัดลอกไฟล์แล้ว สำเนาเดิมยังใช้พื้นที่อยู่: %1$s</string>
+    <string name="mexerica_storage_move_cancelled">หยุดการย้ายแล้ว ไฟล์ที่คัดลอกแล้วจะเก็บสำเนาเดิมไว้จนกว่าคุณจะยืนยัน: %1$s</string>
+    <string name="mexerica_storage_move_destination_changed">การย้ายหยุดลงเพราะที่เก็บไฟล์ใหม่เปลี่ยนไป</string>
+    <string name="mexerica_storage_move_cleaning">กำลังลบสำเนาเดิม…</string>
+    <string name="mexerica_storage_move_done">ย้ายเสร็จแล้ว</string>
+    <string name="mexerica_storage_move_remove_old">ลบสำเนาเดิม</string>
+    <string name="mexerica_storage_move_confirm_title">ลบสำเนาเดิมไหม</string>
+    <string name="mexerica_storage_move_confirm_body">%1$s มีสำเนาในที่ใหม่แล้ว สำเนาเดิมจะถูกลบถาวรและย้อนกลับไม่ได้</string>
+    <string name="mexerica_storage_move_confirm_yes">ใช่ ลบเลย</string>
+    <string name="mexerica_storage_move_failed">ย้ายไม่ได้:</string>
+    <string name="mexerica_storage_move_unnamed">ไฟล์หนึ่ง</string>
+    <string name="mexerica_storage_move_retrying">จะลองอีกครั้ง</string>
+    <string name="mexerica_storage_move_running">มีการย้ายที่กำลังทำงานอยู่ รอให้เสร็จก่อน</string>
+    <string name="mexerica_storage_backup_title">สำรองและส่งออก</string>
+    <string name="mexerica_storage_backup_note">บันทึกสำเนาของ Bot หรือบทสนทนาเป็นไฟล์ในพื้นที่ของ Bot เอง</string>
+    <string name="mexerica_storage_backup_make">สำรอง Bot</string>
+    <string name="mexerica_storage_export_make">ส่งออกบทสนทนา</string>
+    <string name="mexerica_storage_backup_done">บันทึกข้อมูลสำรองไว้ในสำรองข้อมูลแล้ว</string>
+    <string name="mexerica_storage_backup_left">บางรายการใส่ในข้อมูลสำรองไม่ได้: %1$d</string>
+    <string name="mexerica_storage_export_left">%1$d บทสนทนาใส่ไม่ได้และถูกข้ามไป</string>
+    <string name="mexerica_storage_open_folder">เปิดโฟลเดอร์</string>
+    <string name="mexerica_storage_busy">กำลังทำสำเนาอื่นอยู่ ลองอีกครั้งในอีกสักครู่</string>
+    <string name="mexerica_storage_device_off">รายการนี้อยู่ในคอมพิวเตอร์ของคุณ และคอมพิวเตอร์ปิดอยู่ เปิด Mexerica บนคอมพิวเตอร์แล้วลองอีกครั้ง</string>
+    <string name="mexerica_storage_failed">ทำไม่สำเร็จ ลองอีกครั้ง</string>
+    <string name="mexerica_storage_cancel">ยกเลิก</string>
+    <plurals name="mexerica_storage_exported">
+        <item quantity="other">บันทึก %1$d บทสนทนาไว้ในบทสนทนาแล้ว</item>
+    </plurals>
+</resources>

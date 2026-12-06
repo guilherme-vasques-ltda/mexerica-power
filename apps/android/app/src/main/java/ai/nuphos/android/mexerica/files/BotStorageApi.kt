@@ -22,11 +22,12 @@ class BotStorageApi(
     private val origin: String = BackendOrigin.forToken(token),
     private val bytesClient: OkHttpClient = plainClient,
 ) {
-    class Failed(val status: Int) : IOException("bot storage: HTTP $status")
+    class Failed(val status: Int, val code: String? = null) : IOException("bot storage: HTTP $status")
 
     companion object {
         /** A JSON answer of the storage routes is small; a bigger one is not the server's. */
         const val MAX_ANSWER_BYTES = 4L * 1024 * 1024
+        private const val MAX_ERROR_BYTES = 64L * 1024
 
         /** The bytes go without the person's sign-in, and a redirect is an error, never followed. */
         private val plainClient: OkHttpClient by lazy {
@@ -49,7 +50,10 @@ class BotStorageApi(
 
         private suspend fun call(client: OkHttpClient, request: Request): String = withContext(Dispatchers.IO) {
             client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw Failed(response.code)
+                if (!response.isSuccessful) {
+                    val answer = runCatching { response.body.source().takeIf { !it.request(MAX_ERROR_BYTES + 1) }?.buffer?.readUtf8() }.getOrNull()
+                    throw Failed(response.code, errorCode(answer))
+                }
                 val source = response.body.source()
                 if (source.request(MAX_ANSWER_BYTES + 1)) throw IOException("bot storage: answer too large")
                 source.buffer.readUtf8()
@@ -79,6 +83,25 @@ class BotStorageApi(
     suspend fun delete(fileId: String) { send("DELETE", at(BotStoragePaths.file(fileId))) }
     suspend fun confirmDeletion(requestId: String) { send("POST", at(BotStoragePaths.deletion(requestId) + "/confirm")) }
     suspend fun dismissDeletion(requestId: String) { send("POST", at(BotStoragePaths.deletion(requestId) + "/dismiss")) }
+
+    private fun team(rest: String) = BotStoragePaths.team(teamId ?: throw IOException("bot storage: no team"), rest)
+
+    /** Where the person's new files go in this team; null with no bucket of their own. */
+    suspend fun connection() = StorageConnection.parse(send("GET", team("connection")))
+    suspend fun moves() = StorageMove.parseList(send("GET", team("moves")))
+    suspend fun startMove() = StorageMove.parse(send("POST", team("moves")))
+    suspend fun move(moveId: String) = StorageMove.parse(send("GET", team(BotStoragePaths.move(moveId))))
+    /** The person's explicit yes: removes the old copies of the files already moved. */
+    suspend fun confirmMove(moveId: String) = StorageMove.parse(send("POST", team(BotStoragePaths.move(moveId) + "/confirm")))
+    suspend fun cancelMove(moveId: String) = StorageMove.parse(send("POST", team(BotStoragePaths.move(moveId) + "/cancel")))
+
+    suspend fun backup() = BackupResult.parse(send("POST", at("backup")))
+        ?: throw IOException("bot storage: unreadable backup")
+
+    /** All the Bot's conversations, or only [conversationId]. */
+    suspend fun exportConversations(conversationId: String? = null) = ExportResult.parse(send("POST", at("conversations/export"),
+        kotlinx.serialization.json.buildJsonObject { conversationId?.let { put("conversationId", kotlinx.serialization.json.JsonPrimitive(it)) } }.toString()))
+        ?: throw IOException("bot storage: unreadable export")
 
     /** Deletes the trash the person saw, one file at a time, never a file that arrived after; stops at the first refusal. */
     suspend fun emptyTrash(snapshot: TrashSnapshot) { snapshot.fileIds.forEach { delete(it) } }
