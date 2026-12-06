@@ -2,12 +2,15 @@
 // Mexerica's own. Only the person, in the app, answers one; each answer is used once. A card
 // keeps only who, where and its state, never what it changes, and is gone soon after it expires.
 // What it shows names the app, the operation and the device, never the call's arguments; a
-// removal adds only the title and date the device checks before it deletes.
+// removal, and a note's change, add only the title and date the device checks before it writes.
 import { db } from '@/lib/db'
 
 import type { DeviceAppId } from './types'
 
-/** The one item a removal deletes, as the bot read it: its title and, for an event, its start. */
+/**
+ * The one item a removal deletes or a note's change touches, as the bot read it: its title and its
+ * date, an event's start or a note's last change. Apps read the date as `start`.
+ */
 export type DeviceAppCardItem = { title: string; start?: string }
 
 export type DeviceAppCard = {
@@ -18,6 +21,8 @@ export type DeviceAppCard = {
 }
 
 const REMOVALS = new Set(['delete_event', 'delete_reminder'])
+/** Notes changes ask with the note's title and last change, the two the Mac checks first. */
+const NOTE_CHANGES = new Set(['append_note', 'delete_note'])
 const ITEM_TITLE_MAX = 120
 const CONTROL = /\p{Cc}/gu
 const BIDI = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu
@@ -31,23 +36,28 @@ export function shownTitle(title: string): string {
 }
 
 /**
- * What a removal's card names: the title the device compares before it deletes and, for an event,
- * the start of the one occurrence, never the rest of the call. Null for a removal that does not
- * name the title it read; undefined for any other operation.
+ * What the card of a removal or a note's change names: the title the device compares before it
+ * writes and, for an event, the start of the one occurrence or, for a note, its last change, never
+ * the rest of the call. Null when the call does not name what it read; undefined for any other
+ * operation.
  */
-export function removedItem(
+export function namedItem(
   operation: string,
   args: Record<string, unknown>,
 ): DeviceAppCardItem | null | undefined {
-  if (!REMOVALS.has(operation)) return undefined
-  const expected = args.expected as { title?: unknown; start?: unknown } | null | undefined
+  const note = NOTE_CHANGES.has(operation)
 
-  if (typeof expected?.title !== 'string') return null
-  const start = expected.start
+  if (!note && !REMOVALS.has(operation)) return undefined
+  const expected = args.expected as
+    { title?: unknown; start?: unknown; modified?: unknown } | null | undefined
+  const start = note ? expected?.modified : expected?.start
+  const dated = typeof start === 'string' && !Number.isNaN(Date.parse(start))
+
+  if (typeof expected?.title !== 'string' || (note && !dated)) return null
 
   return {
     title: shownTitle(expected.title),
-    ...(typeof start === 'string' && !Number.isNaN(Date.parse(start)) ? { start } : {}),
+    ...(dated ? { start } : {}),
   }
 }
 

@@ -1,7 +1,8 @@
-// The calendars and lists the person released to Bots on Desktop's Device apps screen, kept on this
-// Mac because EventKit's ids are its own. Only ids and the `default` marker are kept, never a
-// title. With nothing saved, the default calendar and the default list are released; a file that
-// cannot be read releases nothing until the person chooses again.
+// The calendars, lists and Notes folders the person released to Bots on Desktop's Device apps
+// screen, kept on this Mac because EventKit's and Notes' ids are its own. Only ids and the `default`
+// marker are kept, never a title. With nothing saved, the default calendar, list and Notes folder are
+// released, and a file saved before Notes releases its default folder; a file that cannot be read
+// releases nothing until the person chooses again.
 
 import {
   DEFAULT_DESTINATION,
@@ -25,8 +26,9 @@ export type Released = Record<DeviceDestinationApp, string[]>
 export const RELEASED_BY_DEFAULT: Released = {
   calendar: [DEFAULT_DESTINATION],
   reminders: [DEFAULT_DESTINATION],
+  notes: [DEFAULT_DESTINATION],
 }
-const NOTHING: Released = { calendar: [], reminders: [] }
+const NOTHING: Released = { calendar: [], reminders: [], notes: [] }
 const MAX_ID = 300
 const MAX_IDS = 200
 
@@ -49,9 +51,10 @@ export type DestinationStore = {
 function parsed(text: string): Released {
   try {
     const value = JSON.parse(text) as Partial<Record<DeviceDestinationApp, unknown>> | null
+    const notes = value?.notes ?? RELEASED_BY_DEFAULT.notes
 
-    return isIds(value?.calendar) && isIds(value.reminders)
-      ? { calendar: value.calendar, reminders: value.reminders }
+    return isIds(value?.calendar) && isIds(value.reminders) && isIds(notes)
+      ? { calendar: value.calendar, reminders: value.reminders, notes }
       : NOTHING
   } catch {
     return NOTHING
@@ -125,9 +128,10 @@ export function destinationsOf(answer: unknown, released: readonly string[]): De
 const NOT_RELEASED: Record<string, () => string> = {
   calendar_not_released: () => t('This calendar is not released to Bots'),
   list_not_released: () => t('This list is not released to Bots'),
+  folder_not_released: () => t('This Notes folder is not released to Bots'),
 }
 
-/** A refusal for a calendar or list not released keeps its code and reads in the app's language. */
+/** A refusal for a calendar, list or folder not released keeps its code and reads in the app's language. */
 function explained(answer: unknown): unknown {
   const error = (answer as { ok?: unknown; error?: { code?: unknown; message?: unknown } } | null)
     ?.error
@@ -142,7 +146,7 @@ function explained(answer: unknown): unknown {
 }
 
 /**
- * Runs a Calendar or Reminders call with what the person released, which only this process sets:
+ * Runs a Calendar, Reminders or Notes call with what the person released, which only this process sets:
  * a bot's `args` never carry it, since ops.ts drops every field it does not name. Read when the
  * call runs, so a write goes by the list as it is then.
  */

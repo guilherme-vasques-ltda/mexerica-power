@@ -39,8 +39,16 @@ function deps(answer: unknown = { ok: true, data: {} }) {
   return { value, calls }
 }
 
+/** As a backend sends it: a Notes call as version 3, any other as version 1. */
 const call = (fields: Record<string, unknown>) =>
-  JSON.stringify({ t: 'call', v: 1, id: 'c1', session: 's', turn: 't', ...fields })
+  JSON.stringify({
+    t: 'call',
+    v: fields.app === 'notes' ? 3 : 1,
+    id: 'c1',
+    session: 's',
+    turn: 't',
+    ...fields,
+  })
 
 const listEvents = (args: Record<string, unknown>) =>
   call({
@@ -86,6 +94,21 @@ test('another protocol version answers unsupported', async () => {
     assert.equal(result.id, 'c1')
   }
   assert.equal(calls.length, 0)
+})
+
+test('a Notes call runs only in version 3, which no other app takes', async () => {
+  const { value, calls } = deps({ ok: true, data: { notes: [] } })
+  const search = { app: 'notes', op: 'search_notes', args: { query: 'q' } }
+
+  for (const v of [1, 2, 4])
+    assert.equal(errorCode(await answerCall(call({ ...search, v }), value)), 'unsupported')
+  assert.equal(
+    errorCode(await answerCall(call({ app: 'calendar', op: 'list_calendars', v: 3 }), value)),
+    'unsupported',
+  )
+  assert.equal(calls.length, 0)
+  assert.equal(errorCode(await answerCall(call(search), value)), 'ok')
+  assert.equal(calls.length, 1)
 })
 
 test('a call in version 2, as a backend sends each write, runs like one in version 1', async () => {
@@ -376,13 +399,21 @@ test('Notes changes run one at a time, and a read does not wait for them', async
         : { ok: true, data: {} }
     },
   }
-  const expected = { modified: '2026-12-01T10:00:00-03:00' }
+  const expected = { title: 'Mercado', modified: '2026-12-01T10:00:00-03:00' }
   const append = answerCall(
-    call({ app: 'notes', op: 'append_note', args: { id: 'n1', text: 'a', expected } }),
+    call({
+      app: 'notes',
+      op: 'append_note',
+      args: { idempotencyKey: 'w_append0001', id: 'n1', text: 'a', expected },
+    }),
     queued,
   )
   const remove = answerCall(
-    call({ app: 'notes', op: 'delete_note', args: { id: 'n1', expected } }),
+    call({
+      app: 'notes',
+      op: 'delete_note',
+      args: { idempotencyKey: 'w_delete0001', id: 'n1', expected },
+    }),
     queued,
   )
   const search = answerCall(

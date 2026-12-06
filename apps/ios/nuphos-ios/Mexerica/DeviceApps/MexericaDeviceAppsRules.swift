@@ -2,7 +2,8 @@
 // person's own released calendar or list only, never a repeating reminder, the version read before a
 // change, whole days for an all-day event and one occurrence of a series. And the Contacts search they
 // share: a term, never the whole address book, and only the name and the allowlisted fields, a page at
-// a time. Free of EventKit and Contacts so they test on their own (tests/MexericaDeviceAppsTests.swift).
+// a time. And, for the Mac alone, the Notes rules: a plain-text note, as it was read, in a released
+// folder. Free of EventKit, Contacts and Notes so they test on their own (tests/MexericaDeviceAppsTests.swift).
 // The iPhone app builds this file with its folder, and the Mac's device-apps helper builds the same
 // file (apps/desktop/local-runtime/mexerica).
 import Foundation
@@ -246,4 +247,86 @@ nonisolated extension MexericaDeviceAppsRules {
     }
 
     private static func cut(_ text: String) -> String { text.count > maxText ? String(text.prefix(maxText)) : text }
+}
+
+// MARK: Notes
+
+// Only the Mac's helper uses these: the iPhone has no Notes access. Notes can only write a note's
+// whole HTML, so a change adds plain text at the end of a note that holds plain text alone: written
+// back, its HTML loses nothing. Any other note is left as it is, and the bot offers a new one.
+extension MexericaDeviceAppsRules {
+    static let folderNotReleased = "folder_not_released"
+    static let notPlainNote =
+        "only a plain-text note, not locked or shared and without attachments, is changed here; offer to create a new note instead"
+    static let sharedFolder = "a shared folder is not written here; offer a new note in a folder of the person's own"
+
+    /// What the helper reads of a note before it changes or deletes it. What Notes did not answer
+    /// is nil, which counts as not writable.
+    struct NoteState {
+        let title: String
+        let modified: Date
+        let folderId: String
+        let folderIsDefault: Bool
+        let folderShared: Bool?
+        let locked: Bool?
+        let shared: Bool?
+        let attachments: Int?
+        let body: String
+    }
+
+    /// The only markup a plain-text note has: its lines, its empty lines and its title.
+    private static let plainTags: Set<String> = ["div", "/div", "br", "h1", "/h1"]
+
+    /// Whether a note's HTML holds plain text alone: lines in `div`s, an empty line as `br` and the
+    /// title as `h1`, none with an attribute. A style, a link, a list, a table or an image is not.
+    static func isPlainBody(_ html: String) -> Bool {
+        var rest = Substring(html)
+        while let open = rest.firstIndex(of: "<") {
+            guard let close = rest[open...].firstIndex(of: ">"),
+                plainTags.contains(rest[rest.index(after: open)..<close].lowercased())
+            else { return false }
+            rest = rest[rest.index(after: close)...]
+        }
+        return true
+    }
+
+    /// Text as a note's HTML: each line a `div`, an empty one a `br`, with `&`, `<`, `>` and `"`
+    /// escaped, so nothing the bot sends becomes markup.
+    static func noteHTML(_ text: String) -> String {
+        text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map { line in
+            line.isEmpty ? "<div><br></div>" : "<div>\(escaped(line))</div>"
+        }.joined()
+    }
+
+    /// A new note's HTML: its title, on one line, as the heading Notes gives a title, then its text.
+    static func newNoteBody(title: String, text: String) -> String {
+        let line = title.split(whereSeparator: \.isNewline).joined(separator: " ")
+        return "<div><h1>\(escaped(line))</h1></div>" + noteHTML(text)
+    }
+
+    private static func escaped<Text: StringProtocol>(_ text: Text) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
+    }
+
+    /// A note is written only in a folder the person released, by its id or as the default, and
+    /// never in a shared one, nor in one Notes did not say is unshared.
+    static func checkFolder(id: String, isDefault: Bool, shared: Bool?, released: Set<String>) throws {
+        if shared != false { throw Failure(code: "unsupported", message: sharedFolder) }
+        if !isReleased(id: id, isDefault: isDefault, writable: true, released: released) {
+            throw Failure(code: "unsupported", message: folderNotReleased)
+        }
+    }
+
+    /// A change or removal runs only on the note the caller read, under the title and version it
+    /// read; then only on a plain-text note, not locked or shared and without attachments, in a
+    /// folder the person released.
+    static func checkNoteChange(_ note: NoteState, expected: [String: Any], released: Set<String>) throws {
+        try checkTitle(have: note.title, expected: expected)
+        try checkVersion(have: note.modified, expected: expected)
+        if note.locked != false || note.shared != false || note.attachments != 0 || !isPlainBody(note.body) {
+            throw Failure(code: "unsupported", message: notPlainNote)
+        }
+        try checkFolder(id: note.folderId, isDefault: note.folderIsDefault, shared: note.folderShared, released: released)
+    }
 }

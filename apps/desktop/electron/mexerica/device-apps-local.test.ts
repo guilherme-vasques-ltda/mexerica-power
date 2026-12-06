@@ -253,15 +253,16 @@ for (const lost of ['offered', 'readAccess'] as const)
     assert.deepEqual(asked, [])
   })
 
-test('calendars and lists for the screen: only Calendar and Reminders, only on a Mac', async () => {
+test('calendars, lists and Notes folders for the screen, only on a Mac', async () => {
   const { channels, read, asked } = world()
 
   assert.deepEqual(await channels['agent:mexericaDeviceAppsDestinations'](undefined, 'calendar'), {
     status: 'authorized',
     items: [],
   })
-  assert.equal(await channels['agent:mexericaDeviceAppsDestinations'](undefined, 'notes'), null)
-  assert.deepEqual(read, ['calendar'])
+  assert.notEqual(await channels['agent:mexericaDeviceAppsDestinations'](undefined, 'notes'), null)
+  assert.equal(await channels['agent:mexericaDeviceAppsDestinations'](undefined, 'contacts'), null)
+  assert.deepEqual(read, ['calendar', 'notes'])
   assert.deepEqual(asked, [])
   const off = world({ platform: () => 'win32' })
 
@@ -272,12 +273,13 @@ test('calendars and lists for the screen: only Calendar and Reminders, only on a
   assert.deepEqual(off.read, [])
 })
 
-test('releasing takes one calendar or list, or the default with the marker, and nothing else', async () => {
+test('releasing takes one calendar, list or folder, or the default with the marker, and nothing else', async () => {
   const { channels, released } = world()
   const release = channels['agent:mexericaDeviceAppsRelease']
 
   assert.equal(await release(undefined, 'calendar', ['cal-1'], true), true)
   assert.equal(await release(undefined, 'reminders', ['default', 'list-1'], false), true)
+  assert.equal(await release(undefined, 'notes', ['folder-1'], true), true)
   assert.equal(await release(undefined, 'contacts', ['c'], true), false)
   assert.equal(await release(undefined, 'calendar', [], true), false)
   assert.equal(await release(undefined, 'calendar', ['a', 'b', 'c'], true), false)
@@ -288,6 +290,7 @@ test('releasing takes one calendar or list, or the default with the marker, and 
   assert.deepEqual(released, [
     { app: 'calendar', targets: ['cal-1'], on: true },
     { app: 'reminders', targets: ['default', 'list-1'], on: false },
+    { app: 'notes', targets: ['folder-1'], on: true },
   ])
   const off = world({ platform: () => 'linux' })
 

@@ -9,7 +9,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
 
 import { approveDeviceAppCall, DEVICE_APP_TOOL } from './approval'
-import { removedItem } from './cards'
+import { namedItem } from './cards'
 import { contactsBudget } from './contacts-budget'
 import { deviceAppDefinitions } from './definition'
 import { deviceAppHosts } from './devices'
@@ -142,10 +142,12 @@ async function cardRefusal(
   },
 ): Promise<string | null> {
   const { offer, operation, kind, host, key, args } = call
-  const item = removedItem(operation, args)
+  const item = namedItem(operation, args)
 
   if (item === null)
-    return 'To delete, pass expected.title as you read it, so the person sees what goes. Nothing was changed.'
+    return operation.endsWith('_note')
+      ? 'To change or delete a note, pass expected.title and expected.modified as you read them, so the person sees which note. Nothing was changed.'
+      : 'To delete, pass expected.title as you read it, so the person sees what goes. Nothing was changed.'
   const card = { app: offer.app, operation, device: host.label, ...(item ? { item } : {}) }
 
   if (!(await deps.approve(ctx, { deviceId: host.deviceId }, card)))

@@ -41,11 +41,12 @@ const refuse = (message: string) => async () => ({
 const releasedIds = (answer: ReturnType<typeof destinationsOf>) =>
   answer.items.filter((item) => item.released).map((item) => item.id)
 
-test('with nothing saved, the default calendar and the default list are released', () => {
+test('with nothing saved, the default calendar, list and Notes folder are released', () => {
   const store = destinationStore(fresh())
 
   assert.deepEqual(store.read(), RELEASED_BY_DEFAULT)
   assert.deepEqual(store.read().calendar, [DEFAULT_DESTINATION])
+  assert.deepEqual(store.read().notes, [DEFAULT_DESTINATION])
   assert.deepEqual(releasedIds(destinationsOf(listed('cal-home'), store.read().calendar)), [
     'cal-home',
   ])
@@ -100,17 +101,46 @@ test('the saved list keeps ids and the marker only, never a title, readable by t
   assert.deepEqual(JSON.parse(text), {
     calendar: [DEFAULT_DESTINATION, 'cal-home', 'cal-work', 'cal-family'],
     reminders: [],
+    notes: [DEFAULT_DESTINATION],
   })
   assert.equal(statSync(file).mode & 0o777, 0o600)
 })
 
 test('a list file that cannot be read releases nothing, never the default', () => {
-  for (const corrupt of ['{"calendar": ["default"]', '[]', '{"calendar": "default"}', 'null']) {
+  for (const corrupt of [
+    '{"calendar": ["default"]',
+    '[]',
+    '{"calendar": "default"}',
+    'null',
+    '{"calendar": [], "reminders": [], "notes": "default"}',
+    '{"calendar": [], "reminders": [], "notes": [""]}',
+  ]) {
     const file = fresh()
 
     writeFileSync(file, corrupt)
-    assert.deepEqual(destinationStore(file).read(), { calendar: [], reminders: [] }, corrupt)
+    assert.deepEqual(
+      destinationStore(file).read(),
+      { calendar: [], reminders: [], notes: [] },
+      corrupt,
+    )
   }
+})
+
+test('a file saved before Notes keeps its choices, and only the default Notes folder is released', () => {
+  const file = fresh()
+
+  writeFileSync(file, '{"calendar": ["cal-work"], "reminders": []}')
+  const store = destinationStore(file)
+
+  assert.deepEqual(store.read(), {
+    calendar: ['cal-work'],
+    reminders: [],
+    notes: [DEFAULT_DESTINATION],
+  })
+  store.set('notes', [DEFAULT_DESTINATION], false)
+  assert.deepEqual(store.read(), { calendar: ['cal-work'], reminders: [], notes: [] })
+  store.set('notes', ['folder-1'], true)
+  assert.deepEqual(store.read().notes, ['folder-1'])
 })
 
 test('without full access the screen gets no calendar and what macOS says', () => {
@@ -125,10 +155,11 @@ test('without full access the screen gets no calendar and what macOS says', () =
 })
 
 test("a bot's call cannot list destinations or carry its own released list", () => {
-  assert.throws(
-    () => parseCall({ app: 'calendar', op: 'list_destinations', args: {} }),
-    (error: unknown) => error instanceof CallError && error.code === 'unsupported',
-  )
+  for (const app of ['calendar', 'reminders', 'notes'])
+    assert.throws(
+      () => parseCall({ app, op: 'list_destinations', args: {} }),
+      (error: unknown) => error instanceof CallError && error.code === 'unsupported',
+    )
   const parsed = parseCall({
     app: 'calendar',
     op: 'list_calendars',
@@ -138,14 +169,14 @@ test("a bot's call cannot list destinations or carry its own released list", () 
   assert.deepEqual(parsed.args, {})
 })
 
-test('Calendar and Reminders calls carry what the person released, read when the call runs', async () => {
+test('Calendar, Reminders and Notes calls carry what the person released, read when the call runs', async () => {
   const seen: HelperRequest[] = []
   const run = async (request: HelperRequest) => {
     seen.push(request)
 
     return { ok: true, data: {} }
   }
-  const released = { calendar: ['cal-work'], reminders: [DEFAULT_DESTINATION] }
+  const released = { calendar: ['cal-work'], reminders: [DEFAULT_DESTINATION], notes: ['f-1'] }
 
   await runWithReleased(
     { app: 'calendar', op: 'create_event', args: { title: 'x' } },
@@ -153,10 +184,16 @@ test('Calendar and Reminders calls carry what the person released, read when the
     run,
   )
   await runWithReleased({ app: 'reminders', op: 'list_lists', args: {} }, () => released, run)
-  await runWithReleased({ app: 'notes', op: 'list_notes', args: {} }, () => released, run)
+  await runWithReleased({ app: 'notes', op: 'create_note', args: {} }, () => released, run)
+  await runWithReleased({ app: 'contacts', op: 'search_contacts', args: {} }, () => released, run)
   assert.deepEqual(
     seen.map((request) => request.args),
-    [{ title: 'x', released: ['cal-work'] }, { released: [DEFAULT_DESTINATION] }, {}],
+    [
+      { title: 'x', released: ['cal-work'] },
+      { released: [DEFAULT_DESTINATION] },
+      { released: ['f-1'] },
+      {},
+    ],
   )
 })
 
@@ -182,6 +219,20 @@ test('not released answers unsupported with its code and the text in the app lan
         error: {
           code: 'unsupported',
           message: 'list_not_released: Esta lista não está liberada para os Bots',
+        },
+      },
+    )
+    assert.deepEqual(
+      await runWithReleased(
+        { app: 'notes', op: 'create_note', args: {} },
+        () => RELEASED_BY_DEFAULT,
+        refuse('folder_not_released'),
+      ),
+      {
+        ok: false,
+        error: {
+          code: 'unsupported',
+          message: 'folder_not_released: Esta pasta do Notas não está liberada para os Bots',
         },
       },
     )

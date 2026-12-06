@@ -30,7 +30,7 @@ function deps(run: (request: HelperRequest) => Promise<unknown>) {
 }
 
 const call = (id: string, app: string, op: string, args: Record<string, unknown>) =>
-  JSON.stringify({ t: 'call', v: 1, id, app, op, args })
+  JSON.stringify({ t: 'call', v: app === 'notes' ? 3 : 1, id, app, op, args })
 
 const create = (id: string) =>
   call(id, 'calendar', 'create_event', {
@@ -142,8 +142,8 @@ test('the same key twice at once: the second is busy and the helper runs once', 
   assert.equal(calls.length, 1)
 })
 
-test('a calendar or list not released is not kept: once released, the same key runs', async () => {
-  for (const reason of ['calendar_not_released', 'list_not_released']) {
+test('a calendar, list or Notes folder not released is not kept: once released, the same key runs', async () => {
+  for (const reason of ['calendar_not_released', 'list_not_released', 'folder_not_released']) {
     let released = false
     const { value, calls } = deps(() =>
       Promise.resolve(
@@ -227,6 +227,63 @@ test('a conflict from the device is passed on, and a read is never held as a wri
   await answerCall(list, value)
   await answerCall(list, value)
   assert.equal(calls.length, 3)
+})
+
+const NOTE_READ = { title: 'Mercado', modified: '2026-12-05T12:00:00.000-03:00' }
+const note = (id: string, op: string, args: Record<string, unknown>) =>
+  call(id, 'notes', op, { idempotencyKey: `w_${op}_0001`, ...args })
+const newNote = (id: string) => note(id, 'create_note', { title: 'Mercado', text: 'leite' })
+const appendNote = (id: string) =>
+  note(id, 'append_note', { id: 'n1', expected: NOTE_READ, text: 'pão' })
+const deleteNote = (id: string) => note(id, 'delete_note', { id: 'n1', expected: NOTE_READ })
+
+test('every Notes write needs its key and, to change or delete, the title and version it read', async () => {
+  const { value, calls } = deps(() => Promise.resolve({ ok: true, data: {} }))
+  const refused = [
+    call('c1', 'notes', 'create_note', { title: 'Mercado', text: 'leite' }),
+    call('c2', 'notes', 'append_note', { id: 'n1', expected: NOTE_READ, text: 'pão' }),
+    call('c3', 'notes', 'delete_note', { id: 'n1', expected: NOTE_READ }),
+    note('c4', 'append_note', {
+      id: 'n1',
+      expected: { modified: NOTE_READ.modified },
+      text: 'pão',
+    }),
+    note('c5', 'delete_note', { id: 'n1', expected: { title: 'Mercado' } }),
+    note('c6', 'append_note', { id: 'n1', expected: NOTE_READ, text: ' ' }),
+    note('c7', 'create_note', { title: 'Mercado', text: 'leite', folderId: '' }),
+  ]
+
+  for (const raw of refused) assert.equal(code(await answerCall(raw, value)), 'invalid', raw)
+  assert.equal(calls.length, 0)
+})
+
+test('a Notes write runs once by its key; one whose outcome is unknown never runs again', async () => {
+  const outcomes: Record<string, () => Promise<unknown>> = {
+    create_note: () => Promise.resolve({ ok: true, data: { note: { id: 'n9' } } }),
+    append_note: () =>
+      Promise.resolve({ ok: false, error: { code: 'unconfirmed', message: 'Notes timed out' } }),
+    delete_note: () => Promise.reject(new Error('the helper hung')),
+  }
+  const { value, calls } = deps((request) => outcomes[request.op]())
+
+  assert.equal(code(await answerCall(newNote('c1'), value)), 'ok')
+  assert.deepEqual(await answerCall(newNote('c2'), value), {
+    t: 'result',
+    v: 1,
+    id: 'c2',
+    ok: true,
+    data: { note: { id: 'n9' }, repeated: true },
+  })
+  for (const ask of [appendNote, deleteNote]) {
+    assert.equal(code(await answerCall(ask('c3'), value)), 'unconfirmed')
+    assert.equal(code(await answerCall(ask('c4'), value)), 'unconfirmed')
+  }
+  assert.deepEqual(
+    calls.map((request) => request.op),
+    ['create_note', 'append_note', 'delete_note'],
+  )
+  assert.ok(calls.every((request) => request.args.idempotencyKey === undefined))
+  assert.deepEqual(calls[1]?.args, { id: 'n1', expected: NOTE_READ, text: 'pão' })
 })
 
 const pay = (key: string): HelperRequest => ({

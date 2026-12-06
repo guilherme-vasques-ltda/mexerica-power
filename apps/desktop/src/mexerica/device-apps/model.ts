@@ -189,7 +189,10 @@ function cardItem(value: unknown): DeviceAppCardView['item'] {
 
 const itemDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
-/** The item a removal deletes, in one line: its title and, for an event, when it starts. */
+/**
+ * The item a card's change touches, in one line: its title and its date, an event's start or the
+ * last change of a note.
+ */
 export function cardItemText(item: DeviceAppCardView['item']): string {
   if (!item) return ''
 

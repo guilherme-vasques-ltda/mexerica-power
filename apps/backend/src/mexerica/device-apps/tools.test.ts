@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { removedItem, shownTitle } from './cards'
+import { namedItem, shownTitle } from './cards'
 import { CONTACTS_PER_TURN, contactsBudget } from './contacts-budget'
 import { READY_DEVICE_APPS } from './policy'
 import { memoryGrantStore } from './test-doubles'
@@ -331,7 +331,7 @@ describe('the device_app tool', () => {
     expect(shownTitle(`${'a'.repeat(119)}😀`)).toBe(`${'a'.repeat(119)}😀`)
     expect(shownTitle('😀'.repeat(200))).toBe('😀'.repeat(120))
     expect(
-      removedItem('delete_event', {
+      namedItem('delete_event', {
         expected: { title: 'Dentist\u202Egpj.exe\n', start: '2026-12-08T10:00:00-03:00' },
       }),
     ).toEqual({ title: 'Dentistgpj.exe ', start: '2026-12-08T10:00:00-03:00' })

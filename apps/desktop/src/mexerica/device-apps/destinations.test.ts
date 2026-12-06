@@ -28,6 +28,7 @@ test('a calendar or list not kept on this Mac alone shows the shared line; a loc
     sharedLine('reminders', item({ local: false })),
     'If this list is shared, whoever has access sees what the Bot creates.',
   )
+  assert.equal(sharedLine('notes', item({ local: false })), null, 'a shared folder is never listed')
 })
 
 test('checking the default saves the marker, not its id; unchecking it takes back both', () => {
@@ -37,14 +38,15 @@ test('checking the default saves the marker, not its id; unchecking it takes bac
   assert.deepEqual(releaseTargets(item(), false), ['cal-1'])
 })
 
-test('only Calendar and Reminders, offered with writes, get a list to check', () => {
+test('only Calendar, Reminders and Notes, offered with writes, get a list to check', () => {
   assert.deepEqual(
     destinationApps([
       { app: 'calendar', platforms: ['macos'], write: true },
       { app: 'reminders', platforms: ['macos'], write: false },
       { app: 'notes', platforms: ['macos'], write: true },
+      { app: 'contacts', platforms: ['macos'], write: true },
     ]),
-    ['calendar'],
+    ['calendar', 'notes'],
   )
 })
 
@@ -54,8 +56,10 @@ test('every language has the shared line, the list titles and the not-released r
     'If this list is shared, whoever has access sees what the Bot creates.',
     'Calendars where Bots can write',
     'Reminder lists where Bots can write',
+    'Notes folders where Bots can write',
     'This calendar is not released to Bots',
     'This list is not released to Bots',
+    'This Notes folder is not released to Bots',
   ]
 
   for (const [code, messages] of Object.entries(MESSAGES)) {

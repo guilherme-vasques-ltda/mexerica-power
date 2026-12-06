@@ -36,6 +36,9 @@ const anyChange = (args: Record<string, unknown>, keys: string[]) => {
 /** A shorter term would match most of the address book. */
 const MIN_CONTACT_QUERY = 2
 
+/** A note is changed or deleted only as it was read: its title and its version. */
+const NOTE_READ = expected({ title: text(false), modified: date })
+
 const EVENT_CHANGES = ['title', 'start', 'end', 'allDay', 'location', 'notes']
 const REMINDER_CHANGES = ['title', 'due', 'notes', 'completed', 'priority']
 
@@ -143,19 +146,19 @@ const OPS: Partial<Record<DeviceApp, Record<string, Spec>>> = {
     },
   },
   notes: {
-    search_notes: { fields: { query: text(true), folder: text(true), limit }, required: ['query'] },
+    search_notes: { fields: { query: text(true), folderId: id, limit }, required: ['query'] },
     read_note: { fields: { id }, required: ['id'] },
     create_note: {
-      fields: { title: text(true), text: text(false), folder: text(true) },
-      required: ['title', 'text'],
+      fields: { idempotencyKey: writeKey, title: text(true), text: text(false), folderId: id },
+      required: ['idempotencyKey', 'title', 'text'],
     },
     append_note: {
-      fields: { id, expected: expected({ modified: date }), text: text(true) },
-      required: ['id', 'expected', 'text'],
+      fields: { idempotencyKey: writeKey, id, expected: NOTE_READ, text: text(true) },
+      required: ['idempotencyKey', 'id', 'expected', 'text'],
     },
     delete_note: {
-      fields: { id, expected: expected({ modified: date }) },
-      required: ['id', 'expected'],
+      fields: { idempotencyKey: writeKey, id, expected: NOTE_READ },
+      required: ['idempotencyKey', 'id', 'expected'],
     },
   },
 }

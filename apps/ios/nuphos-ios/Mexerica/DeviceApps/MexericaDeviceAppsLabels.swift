@@ -86,7 +86,8 @@ enum MexericaDeviceAppsLabels {
             : String(localized: "If this list is shared, whoever has access sees what the Bot creates.")
     }
 
-    /// The item a removal deletes, in one line: its title and, for an event, when it starts.
+    /// The item a card's change touches, in one line: its title and its date, an event's start or
+    /// the last change of a note.
     static func item(_ item: MexericaDeviceAppsModel.Item) -> String {
         [item.title, item.start?.formatted(date: .abbreviated, time: .shortened) ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")

@@ -183,7 +183,78 @@ struct MexericaDeviceAppsTests {
         check(Model.decisionPath("c/1") == "agent/mexerica-device-apps/cards/c%2F1/decision", "card id is escaped in the path")
         await writeRules()
         contactRules()
+        noteRules()
         print("Mexerica device apps contract passed")
+    }
+
+    /// Notes, on the Mac alone: only a plain-text note, as it was read, in a released folder that is
+    /// not shared; text from a bot never becomes markup.
+    static func noteRules() {
+        typealias Rules = MexericaDeviceAppsRules
+        func code(_ run: () throws -> Void) -> String? {
+            do { try run(); return nil } catch { return (error as? Rules.Failure)?.code ?? "other" }
+        }
+        func message(_ run: () throws -> Void) -> String {
+            do { try run(); return "" } catch { return (error as? Rules.Failure)?.message ?? "" }
+        }
+
+        let plain = "<div><h1>Mercado</h1></div><div>leite &amp; pão</div><div><br></div><DIV>ovos</DIV>"
+        check(Rules.isPlainBody(plain) && Rules.isPlainBody("") && Rules.isPlainBody("só texto"), "lines, empty lines and the title are plain")
+        for html in [
+            "<div><b>leite</b></div>", "<div style=\"color:red\">x</div>", "<div><a href=\"https://x\">x</a></div>",
+            "<ul><li>x</li></ul>", "<div><img src=\"x\"></div>", "<table><tr><td>x</td></tr></table>",
+            "<div class=\"x\">x</div>", "<div><br/></div>", "<div>x<", "<div>a < b</div>", "<h1 >x</h1>",
+        ] {
+            check(!Rules.isPlainBody(html), "not plain: \(html)")
+        }
+
+        check(Rules.noteHTML("leite\n\nA & B <b>\"x\"</b>") == "<div>leite</div><div><br></div><div>A &amp; B &lt;b&gt;&quot;x&quot;&lt;/b&gt;</div>", "bot text stays text, line by line")
+        check(Rules.noteHTML("a\r\nb\u{2028}c") == "<div>a</div><div>b</div><div>c</div>", "every kind of line break makes a line")
+        check(Rules.isPlainBody(Rules.noteHTML("<script>alert(1)</script>\n&lt;b&gt;")), "a note made of bot text is plain")
+        check(Rules.newNoteBody(title: "Compras <i>\nde casa", text: "leite") == "<div><h1>Compras &lt;i&gt; de casa</h1></div><div>leite</div>", "the title is one escaped heading")
+        check(Rules.isPlainBody(Rules.newNoteBody(title: "a", text: "b\n\nc")), "a new note is plain, so it can be added to later")
+
+        let any: Set<String> = [Rules.defaultDestination]
+        check(code { try Rules.checkFolder(id: "f-home", isDefault: true, shared: false, released: any) } == nil, "the default folder, released by default")
+        check(code { try Rules.checkFolder(id: "f-work", isDefault: false, shared: false, released: ["f-work"]) } == nil, "a folder released by its id")
+        check(message { try Rules.checkFolder(id: "f-work", isDefault: false, shared: false, released: any) } == Rules.folderNotReleased, "another folder is not released")
+        check(code { try Rules.checkFolder(id: "f-home", isDefault: true, shared: false, released: []) } == "unsupported", "nothing released writes nowhere")
+        for shared in [true, nil] as [Bool?] {
+            check(message { try Rules.checkFolder(id: "f-home", isDefault: true, shared: shared, released: any) } == Rules.sharedFolder, "a shared folder, or one Notes did not answer about, takes nothing")
+        }
+
+        let modified = Date(timeIntervalSince1970: 1_800_000_000.123)
+        let read: [String: Any] = ["title": "Mercado", "modified": Rules.versionText(modified)]
+        let note = Rules.NoteState(
+            title: "Mercado", modified: modified, folderId: "f-home", folderIsDefault: true, folderShared: false,
+            locked: false, shared: false, attachments: 0, body: plain)
+        func with(
+            title: String = "Mercado", modified at: Date? = nil, folderId: String = "f-home", folderShared: Bool? = false,
+            locked: Bool? = false, shared: Bool? = false, attachments: Int? = 0, body: String = plain
+        ) -> Rules.NoteState {
+            Rules.NoteState(
+                title: title, modified: at ?? modified, folderId: folderId, folderIsDefault: folderId == "f-home",
+                folderShared: folderShared, locked: locked, shared: shared, attachments: attachments, body: body)
+        }
+        let change = { (state: Rules.NoteState, expected: [String: Any], released: Set<String>) in
+            code { try Rules.checkNoteChange(state, expected: expected, released: released) }
+        }
+        check(change(note, read, any) == nil, "the plain note as it was read, in the default folder, changes")
+        check(change(with(title: "Mercado 2"), read, any) == "conflict", "another title is another note")
+        check(change(note, ["modified": read["modified"]!], any) == "conflict", "a change that names no title matches none")
+        check(change(with(modified: modified.addingTimeInterval(0.001)), read, any) == "conflict", "a millisecond later is another version")
+        check(change(note, ["title": "Mercado"], any) == "invalid", "the version read is required")
+        for state in [
+            with(locked: true), with(locked: nil), with(shared: true), with(shared: nil), with(attachments: 1),
+            with(attachments: nil), with(body: "<div><b>x</b></div>"),
+        ] {
+            check(message { try Rules.checkNoteChange(state, expected: read, released: any) } == Rules.notPlainNote, "only a plain note, not locked or shared and without attachments")
+        }
+        check(message { try Rules.checkNoteChange(with(folderId: "f-work"), expected: read, released: any) } == Rules.folderNotReleased, "a note in a folder not released stays")
+        check(change(with(folderId: "f-work"), read, ["f-work"]) == nil, "a note in a folder released by its id changes")
+        check(message { try Rules.checkNoteChange(with(folderShared: nil), expected: read, released: any) } == Rules.sharedFolder, "a note in a shared folder stays")
+        check(message { try Rules.checkNoteChange(with(title: "x", locked: true), expected: read, released: any) } == Rules.changedSinceRead, "a different note is a conflict before anything else")
+        print("Mexerica device apps notes passed")
     }
 
     /// Contacts: a search by a term, only the name and the allowlisted fields, a page at a time,

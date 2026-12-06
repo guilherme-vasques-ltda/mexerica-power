@@ -1,6 +1,6 @@
 import { helperAnswer } from './helper.ts'
 import { parseCall } from './ops.ts'
-import { CallError, failure, PROTOCOL_VERSION, WRITE_VERSION } from './protocol.ts'
+import { CallError, failure, NOTES_VERSION, PROTOCOL_VERSION, WRITE_VERSION } from './protocol.ts'
 
 import type { DeviceAppsResult, HelperRequest } from './protocol.ts'
 import type { WriteLedger } from './writes.ts'
@@ -34,6 +34,12 @@ function runQueued(request: HelperRequest, deps: DeviceAppsDeps): Promise<unknow
   return next
 }
 
+/** A Notes call comes only as version 3, from a backend that knows its rules; any other as 1 or 2. */
+const versionFits = (frame: Record<string, unknown>) =>
+  frame.app === 'notes'
+    ? frame.v === NOTES_VERSION
+    : frame.v === PROTOCOL_VERSION || frame.v === WRITE_VERSION
+
 function readFrame(raw: string): Record<string, unknown> | undefined {
   try {
     const parsed: unknown = JSON.parse(raw)
@@ -57,8 +63,7 @@ function requestOf(
   const id = typeof frame.id === 'string' && frame.id.length <= MAX_ID ? frame.id : ''
 
   if (frame.t !== 'call') return failure(id, 'invalid', 'expected a call frame')
-  if (frame.v !== PROTOCOL_VERSION && frame.v !== WRITE_VERSION)
-    return failure(id, 'unsupported', 'unsupported protocol version')
+  if (!versionFits(frame)) return failure(id, 'unsupported', 'unsupported protocol version')
   if (!id) return failure(id, 'invalid', 'id is required')
   const unsupported = deps.unsupported()
 
