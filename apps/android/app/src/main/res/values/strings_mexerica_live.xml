@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_error_key_missing">Save a working key for this provider in Settings &gt; Voice.</string>
+    <string name="mexerica_live_error_key_invalid">The provider did not accept your key. Check it in Settings &gt; Voice.</string>
+    <string name="mexerica_live_error_model">This model is not available on your account. Pick another one in Settings &gt; Voice.</string>
+    <string name="mexerica_live_error_voice">This voice is not available. Pick another one in Settings &gt; Voice.</string>
+    <string name="mexerica_live_error_calls_limited">Too many calls for now. Try again later.</string>
+    <string name="mexerica_live_error_provider_limited">The provider is busy or your credit ran out. Try again later.</string>
+    <string name="mexerica_live_error_unreachable">Could not reach the voice provider. Try again.</string>
+    <string name="mexerica_live_error_no_model">Your account has no model for live calls.</string>
+    <string name="mexerica_live_error_not_available">Live calls are not available on this server.</string>
+    <string name="mexerica_live_error_consent">Allow AI sharing in Settings to make calls.</string>
+    <string name="mexerica_live_error_deleting">Voice cannot be used while this account is being deleted.</string>
+    <string name="mexerica_live_error_preview">Could not play the voice preview.</string>
+    <string name="mexerica_live_error_failed">The call could not start. Try again.</string>
+    <string name="mexerica_live_title">Live</string>
+    <string name="mexerica_live_help">Talk to your Bot in a call. The voice takes your requests to the Bot and tells you its answers.</string>
+    <string name="mexerica_live_cost">Previews and calls are charged to your own key.</string>
+    <string name="mexerica_live_openai_text_model">Actions you ask for by voice also use an OpenAI text model, charged to this same key.</string>
+    <string name="mexerica_live_google_free_tier">If your key is on the free tier, Google may use these conversations to improve its products.</string>
+    <string name="mexerica_live_no_key">To call your Bot, save a working key for a provider that supports calls.</string>
+    <string name="mexerica_live_provider">Provider</string>
+    <string name="mexerica_live_model">Model</string>
+    <string name="mexerica_live_voice">Voice</string>
+    <string name="mexerica_live_preview">Listen to preview</string>
+    <string name="mexerica_live_preview_stop">Stop preview</string>
+    <string name="mexerica_live_loading">Loading…</string>
+</resources>

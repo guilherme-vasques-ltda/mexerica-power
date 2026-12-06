@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** A saved voice key as the server shows it: never the key, only its last four characters. */
-data class VoiceKey(val provider: String, val last4: String, val working: Boolean) {
+data class VoiceKey(val provider: String, val last4: String, val working: Boolean, val checkedAt: String = "") {
     companion object {
         /**
          * The saved keys shown only to be removed: where the offer has no keys to manage, because voice
@@ -57,8 +57,8 @@ data class VoiceKey(val provider: String, val last4: String, val working: Boolea
             val provider = text("provider")?.takeIf(VoiceCapabilities.PROVIDERS::contains) ?: return null
             val last4 = text("last4")?.takeIf { it.length <= 4 } ?: return null
             val status = text("status")?.takeIf { it == "ok" || it == "invalid" } ?: return null
-            text("checkedAt") ?: return null
-            return VoiceKey(provider, last4, status == "ok")
+            val checkedAt = text("checkedAt") ?: return null
+            return VoiceKey(provider, last4, status == "ok", checkedAt)
         }
     }
 }

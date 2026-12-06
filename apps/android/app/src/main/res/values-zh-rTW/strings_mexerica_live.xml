@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_error_key_missing">請在「設定 &gt; 語音」中儲存此供應商的有效金鑰。</string>
+    <string name="mexerica_live_error_key_invalid">供應商未接受你的金鑰。請在「設定 &gt; 語音」中檢查。</string>
+    <string name="mexerica_live_error_model">你的帳戶無法使用此模型。請在「設定 &gt; 語音」中選擇其他模型。</string>
+    <string name="mexerica_live_error_voice">此聲音無法使用。請在「設定 &gt; 語音」中選擇其他聲音。</string>
+    <string name="mexerica_live_error_calls_limited">目前通話過多。請稍後再試。</string>
+    <string name="mexerica_live_error_provider_limited">供應商忙碌或你的額度已用完。請稍後再試。</string>
+    <string name="mexerica_live_error_unreachable">無法連線至語音供應商。請再試一次。</string>
+    <string name="mexerica_live_error_no_model">你的帳戶沒有可用於即時通話的模型。</string>
+    <string name="mexerica_live_error_not_available">此伺服器不支援即時通話。</string>
+    <string name="mexerica_live_error_consent">請在設定中允許與 AI 分享後再通話。</string>
+    <string name="mexerica_live_error_deleting">正在刪除此帳號，期間無法使用語音。</string>
+    <string name="mexerica_live_error_preview">無法播放聲音試聽。</string>
+    <string name="mexerica_live_error_failed">無法開始通話。請再試一次。</string>
+    <string name="mexerica_live_title">即時</string>
+    <string name="mexerica_live_help">透過通話與你的機器人交談。語音會把你的請求轉給機器人，並告訴你它的回答。</string>
+    <string name="mexerica_live_cost">試聽和通話費用由你自己的金鑰支付。</string>
+    <string name="mexerica_live_openai_text_model">透過語音要求的操作也會使用 OpenAI 的文字模型，費用計入同一把金鑰。</string>
+    <string name="mexerica_live_google_free_tier">如果你的金鑰屬於免費方案，Google 可能會使用這些對話來改善其產品。</string>
+    <string name="mexerica_live_no_key">要撥打給機器人，請儲存支援通話之供應商的有效金鑰。</string>
+    <string name="mexerica_live_provider">供應商</string>
+    <string name="mexerica_live_model">模型</string>
+    <string name="mexerica_live_voice">聲音</string>
+    <string name="mexerica_live_preview">試聽</string>
+    <string name="mexerica_live_preview_stop">停止試聽</string>
+    <string name="mexerica_live_loading">正在載入…</string>
+</resources>
