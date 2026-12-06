@@ -1,6 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { publicProtocol } from '@/mexerica/app-link'
-
 import { createHash } from 'node:crypto'
 
 import { Hono } from 'hono'
@@ -40,6 +38,8 @@ import {
   githubUserInstallationIds,
   revokeGithubToken,
 } from '@/lib/personal-credentials/github'
+import { publicProtocol } from '@/mexerica/app-link'
+import { requireInstallationAdmin } from '@/mexerica/github-installation-admin'
 
 import type { InstallFlowState } from '@/lib/byos/github-install-flow'
 import type { Context } from 'hono'
@@ -158,6 +158,7 @@ githubAppRoutes.get('/setup', async (c) => {
 
       return returnToClient(c, state)
     }
+    await requireInstallationAdmin(accessToken, installationId, state)
   } finally {
     await revokeGithubToken(accessToken).catch(() => null)
   }
