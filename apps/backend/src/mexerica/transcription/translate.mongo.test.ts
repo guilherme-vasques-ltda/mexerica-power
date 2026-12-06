@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
 
@@ -104,6 +104,7 @@ describe.skipIf(!mongoEnabled)('the translate service with MongoDB', () => {
     const userId = person()
     const failing = answering([[200, { data: { id: 'abc', status: 'error', error: 'x' } }]])
     const input = { userId, text: 'Olá', source: 'pt', targets: ['en'] }
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
 
     expect(await translate(input, failing.deps)).toEqual({ ok: false, code: 'translation_failed' })
     expect(await translate(input, answering([[400, null]]).deps)).toEqual({
@@ -115,38 +116,38 @@ describe.skipIf(!mongoEnabled)('the translate service with MongoDB', () => {
       code: 'translation_no_balance',
     })
     expect(await usage(userId)).toMatchObject({ chars: 0, charsReserved: 0, charHolds: {} })
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
   })
 
-  test('managed: a request whose answer is unknown keeps the whole hold', async () => {
+  test('managed: an end the provider never confirmed gives the hold back and is logged', async () => {
     const userId = person()
     const input = { userId, text: 'x'.repeat(30), source: 'pt', targets: ['en'] }
     const lost = answering([])
-
-    lost.deps.upstream = () => Promise.reject(new Error('socket hang up'))
-    expect(await translate(input, lost.deps)).toEqual({
-      ok: false,
-      code: 'translation_provider_unreachable',
-    })
-    expect(await translate(input, answering([[503, null]]).deps)).toEqual({
-      ok: false,
-      code: 'translation_provider_unreachable',
-    })
-    expect(await usage(userId)).toMatchObject({ chars: 60, charsReserved: 0, charHolds: {} })
-  })
-
-  test('managed: a translation lost after it was made settles by the whole hold', async () => {
-    const userId = person()
-    const { deps } = answering([
+    const lostAfter = answering([
       [202, { data: { id: 'abc', status: 'queued' } }],
       [503, null],
     ])
-    const input = { userId, text: 'x'.repeat(40), source: 'pt', targets: ['en'] }
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
+    const unreachable = { ok: false, code: 'translation_provider_unreachable' } as const
 
-    expect(await translate(input, deps)).toEqual({
-      ok: false,
-      code: 'translation_provider_unreachable',
-    })
-    expect(await usage(userId)).toMatchObject({ chars: 40, charsReserved: 0, charHolds: {} })
+    lost.deps.upstream = () => Promise.reject(new Error('socket hang up'))
+    expect(await translate(input, lost.deps)).toEqual(unreachable)
+    expect(await translate(input, answering([[503, null]]).deps)).toEqual(unreachable)
+    expect(await translate(input, lostAfter.deps)).toEqual(unreachable)
+    expect(await usage(userId)).toMatchObject({ chars: 0, charsReserved: 0, charHolds: {} })
+    const lines = warn.mock.calls.map(([line]) => String(line))
+
+    warn.mockRestore()
+    expect(lines).toHaveLength(3)
+    for (const line of lines) {
+      expect(JSON.parse(line)).toMatchObject({
+        event: 'mexerica.translation.unknown_outcome',
+        heldChars: 30,
+      })
+      expect(line).not.toContain('xxx')
+      expect(line).not.toContain('operator-key')
+    }
   })
 
   test("managed: only the person's own transcript is translated", async () => {

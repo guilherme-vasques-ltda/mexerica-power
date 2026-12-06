@@ -4,6 +4,7 @@
 import { config } from '@/config'
 import { decryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
+import { logEvent } from '@/lib/observability'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import { transcriptionJobs } from './jobs'
@@ -122,9 +123,8 @@ const complete = (texts: TranslatedText[]): texts is { language: string; content
   texts.every((text) => text.content !== null)
 
 /**
- * What the provider ended with, as the service's answer. `billed` follows what the provider may
- * charge: the whole hold from the moment the request is sent, unless the provider refused it, or it
- * ended and said what it billed or that it failed. A timeout, a lost answer or a 5xx keeps the hold.
+ * What the provider ended with, as the service's answer. `billed` is set only when it ended done
+ * and said what it billed; any other end gives the whole hold back.
  */
 async function run(
   key: string,
@@ -135,22 +135,11 @@ async function run(
   billed: { chars: number | null },
 ): Promise<TranslateResult> {
   const read = (id: string) => readTranslation(settings.apiUrl, key, id, deps.upstream)
-  let first: TranslationState
-
-  // Once the request is sent, only a refusal the provider answered proves nothing will be billed.
-  billed.chars = request.maxBilled
-  try {
-    first = await createTranslation(settings.apiUrl, key, request, deps.upstream)
-  } catch (error) {
-    if (refusedByProvider(error)) billed.chars = null
-    throw error
-  }
+  const first = await createTranslation(settings.apiUrl, key, request, deps.upstream)
   const state = await untilEnded(first, read, deps)
 
   if (state.status === 'pending') return fail('translation_timeout')
   if (state.status === 'failed') {
-    billed.chars = null
-
     return fail(
       state.reason === 'insufficient_balance' ? 'translation_no_balance' : 'translation_failed',
     )
@@ -164,7 +153,8 @@ async function run(
 
 /**
  * Translates `text`, `vtt` or a provider transcript for `userId` and returns the texts or an error
- * code. A hold taken is always ended: by what was or may be billed, or given back when nothing was.
+ * code. A hold taken is always ended: by what was billed when the provider says so, or given back.
+ * An end the provider never confirmed is logged for the operator, who absorbs what it may cost.
  */
 export async function translate(
   input: TranslationInput & { userId: string },
@@ -208,11 +198,22 @@ export async function translate(
   }
   const billed = { chars: null as number | null }
 
+  let unknown = false
+
   try {
-    return await run(key, request, own ? 'personal' : 'managed', settings, deps, billed)
+    const result = await run(key, request, own ? 'personal' : 'managed', settings, deps, billed)
+
+    unknown = !result.ok && result.code === 'translation_timeout'
+
+    return result
   } catch (error) {
+    unknown = !refusedByProvider(error)
+
     return fail(codeOf(error))
   } finally {
     if (hold) await settleChars(hold, billed.chars, translation, now())
+    if (hold && unknown) {
+      logEvent('warn', 'mexerica.translation.unknown_outcome', { heldChars: request.maxBilled })
+    }
   }
 }
