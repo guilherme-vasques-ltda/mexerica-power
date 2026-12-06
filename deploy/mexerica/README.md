@@ -246,6 +246,10 @@ Com `GITHUB_APP_WEBHOOK_SECRET` vazio e o webhook desligado, instalar, listar re
 5. Desinstale o app no GitHub. O bot deve falhar com erro de acesso; com o webhook ligado, o time tambem perde o vinculo.
 6. Repita a instalacao no Desktop, no iOS e no Android.
 
+### Quem pode ligar o app a um time
+
+So quem administra a conta onde o app esta instalado (a propria conta, ou dono da organizacao) consegue ligar a instalacao a um time; colaborador de repositorio e membro comum sao recusados. Essa conferencia vem da correcao do servidor da MEP-289: implante a receita so depois de a versao com ela estar no ar. O servidor confere o papel so na hora de ligar. Se o administrador sair da organizacao depois, o vinculo continua ate um administrador do time desconectar ou o app ser desinstalado (sem webhook, o servidor nao fica sabendo da saida).
+
 ### Riscos
 
 A chave privada gera tokens de 1 hora para qualquer instalacao do app: so no `.env` do servidor. Se vazar, gere outra na pagina do app e apague a antiga. O token do bot vale tudo o que o app tem nos repositorios escolhidos na instalacao.
