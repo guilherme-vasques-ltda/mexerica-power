@@ -2,13 +2,14 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb, db } from '@/lib/db'
+import { personalCredentials } from '@/models/personal-credentials'
 
 import { catalogConnectionKey } from './connection-policy'
 import {
   inheritConnectionPolicies,
   mongoConnectionPolicyStore as store,
 } from './connection-policy-store'
-import { closeRemovedCatalogPolicies } from './team-data/personal-sign-in-closure'
+import { closeRemovedCatalogPolicies } from './composio-removed-policies'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const teamId = new ObjectId().toHexString()
@@ -95,5 +96,36 @@ describe.skipIf(!mongoEnabled)('connection policies in MongoDB', () => {
     expect(await mode(keys.older)).toBe('none')
     expect(await mode(keys.team)).toBe('none')
     expect(await mode(keys.binding)).toBe('all')
+  })
+
+  test('an older record still there, reconnected under its id, keeps its choices', async () => {
+    const moved = {
+      _id: new ObjectId(),
+      migratedFrom: { kind: 'personal' as const, id: new ObjectId() },
+    }
+    const older = `personal:${moved.migratedFrom.id.toHexString()}`
+
+    await personalCredentials().insertOne({
+      _id: moved.migratedFrom.id,
+      composioAccountId: 'ca_reconnected',
+    } as never)
+    try {
+      for (const connection of [catalogConnectionKey(moved._id), older]) {
+        await store.save(
+          { teamId, botId: 'bot-k', connection },
+          { mode: 'all', effects: [] },
+          0,
+          'owner',
+        )
+      }
+      await closeRemovedCatalogPolicies([moved], 'owner')
+      const mode = async (connection: string) =>
+        (await store.read({ teamId, botId: 'bot-k', connection }))?.mode
+
+      expect(await mode(catalogConnectionKey(moved._id))).toBe('none')
+      expect(await mode(older)).toBe('all')
+    } finally {
+      await personalCredentials().deleteOne({ _id: moved.migratedFrom.id })
+    }
   })
 })

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -11,6 +11,7 @@ import { personalCredentials } from '@/models'
 import { createComposioConnectionStore } from './composio-connection-flow'
 import { holdTeamRow } from './composio-connection-slots'
 import { catalogRowsOf, namedViews } from './composio-connection-views'
+import * as connectionsModule from './composio-connections'
 import {
   MAX_CONNECTIONS_PER_MEMBER,
   MAX_CONNECTIONS_PER_TEAM,
@@ -517,26 +518,43 @@ describe.skipIf(!mongoEnabled)('a member offering their own connection to the te
     expect(await shareRequests().countDocuments({ teamId: team })).toBe(0)
   })
 
-  test('race: its owner removing it while it is approved takes it out of the team as well', async () => {
+  test('race: an approval landing while its owner removes it wins; the removal changes nothing', async () => {
     const id = await personal()
 
     await ask(id)
     const [{ preview }] = await listed()
     let approved = 0
+    const read = connectionsModule.ownedComposioConnection
+    const spy = spyOn(connectionsModule, 'ownedComposioConnection').mockImplementation(
+      async (...args) => {
+        const row = await read(...args)
+
+        if (!approved) approved = (await approve(id, { revision: preview.revision })).status
+
+        return row
+      },
+    )
+    const revoked: string[] = []
     const store = createComposioConnectionStore({
-      request: async <T>(method: string) => {
-        if (method === 'DELETE' && !approved) {
-          approved = (await approve(id, { revision: preview.revision })).status
-        }
+      request: async <T>(method: string, path: string) => {
+        if (method === 'DELETE') revoked.push(path)
 
         return {} as T
       },
     })
 
-    await removeNamed(store, team, member, id)
+    try {
+      await expect(removeNamed(store, team, member, id)).rejects.toMatchObject({
+        code: 'composio_connection_changed',
+      })
+    } finally {
+      spy.mockRestore()
+    }
     expect(approved).toBe(200)
-    expect(await composioConnections().countDocuments({ _id: new ObjectId(id) })).toBe(0)
-    expect(await names().countDocuments({ 'entries.id': id })).toBe(0)
+    expect(
+      await composioConnections().countDocuments({ _id: new ObjectId(id), space: 'team' }),
+    ).toBe(1)
+    expect(revoked).toEqual([])
 
     const shared = await personal()
 

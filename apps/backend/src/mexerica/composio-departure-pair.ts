@@ -20,7 +20,7 @@ import {
 import { notHeldByBinding } from './composio-figma-live'
 import { retireOrigins } from './composio-google-migrated'
 import { revocations } from './composio-revocation-queue'
-import { closeRemovedCatalogPolicies } from './team-data/personal-sign-in-closure'
+import { closeRemovedCatalogPolicies } from './composio-removed-policies'
 import type { DepartureVia, Membership } from './composio-departure-marks'
 
 let indexes: Promise<unknown> | undefined

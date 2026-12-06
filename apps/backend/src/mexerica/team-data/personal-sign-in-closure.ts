@@ -5,11 +5,10 @@ import { withMemberRow } from '../composio-connection-slots'
 import { PERSONAL_ROWS, composioConnections } from '../composio-connections'
 import { normalizeId } from '../composio-departure-marks'
 import { retireOrigins } from '../composio-google-migrated'
+import { closeRemovedCatalogPolicies } from '../composio-removed-policies'
 import { queueRevocation } from '../composio-revocation-queue'
-import { catalogConnectionKey } from '../connection-policy'
-import { closeConnectionPolicies } from '../connection-policy-store'
 
-import type { ComposioConnection } from '../composio-connections'
+import type { RemovedRow } from '../composio-removed-policies'
 import type { ClientSession } from 'mongodb'
 
 type NameLists = { _id: string; revision: number; entries: { id: string }[] }
@@ -28,30 +27,6 @@ export async function pullNames(ids: RegExp | string[], session?: ClientSession)
       { $pull: { entries: entry }, $inc: { revision: 1 } },
       { session },
     )
-}
-
-type RemovedRow = Pick<ComposioConnection, '_id' | 'migratedFrom'>
-
-/**
- * Closes every bot's choice for removed catalog rows, and for the older record a moved Google
- * row takes with it, so no choice is left naming a connection that no longer exists.
- */
-export async function closeRemovedCatalogPolicies(
-  rows: RemovedRow[],
-  actor: string,
-  session?: ClientSession,
-) {
-  if (!rows.length) return
-  await closeConnectionPolicies(
-    rows.flatMap((row) => [
-      catalogConnectionKey(row._id),
-      ...(row.migratedFrom?.kind === 'personal'
-        ? [`personal:${row.migratedFrom.id.toHexString()}`]
-        : []),
-    ]),
-    actor,
-    session,
-  )
 }
 
 /** What goes with removed catalog rows: their names and every bot's choice naming them. */

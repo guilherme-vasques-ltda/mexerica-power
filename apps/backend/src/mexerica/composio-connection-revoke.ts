@@ -4,7 +4,7 @@ import { markMemberRemoved } from './composio-connection-slots'
 import { composioConnections, composioUserIdFor, pendingConnections } from './composio-connections'
 import { findPersonalKeyAttemptAccount, permitsAttemptRevocation } from './composio-personal-key'
 import { closeAuthorizedBy } from './team-data/sign-in-erasure'
-import { closeRemovedCatalogPolicies } from './team-data/personal-sign-in-closure'
+import { closeRemovedCatalogPolicies } from './composio-removed-policies'
 
 import type { PendingConnection, Request } from './composio-connections'
 import type { Filter } from 'mongodb'

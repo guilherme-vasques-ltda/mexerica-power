@@ -12,6 +12,7 @@ import { requirePersonalKeyMasking } from './composio-personal-key'
 import type { createComposioCatalog } from './composio-catalog'
 
 import type { ComposioConnection, PendingConnection } from './composio-connection-types'
+import type { Filter } from 'mongodb'
 
 export type { ComposioConnection, PendingConnection }
 export type Request = <T>(method: string, path: string, body?: unknown) => Promise<T>
@@ -44,6 +45,23 @@ export const PERSONAL_ROWS = { space: { $ne: 'team' as const } }
  */
 export const offeredToTeam = (row: Pick<ComposioConnection, 'space' | 'userId' | 'migratedFrom'>) =>
   row.space !== 'team' && Boolean(row.userId) && row.migratedFrom === undefined
+/**
+ * A member's own row only as it was read: same owner, account, origin and list revision. One
+ * shared, taken back or reconnected since keeps its id but is another generation of it.
+ */
+export const sameRowAsRead = (row: ComposioConnection): Filter<ComposioConnection> => ({
+  _id: row._id,
+  teamId: row.teamId,
+  userId: row.userId,
+  ...PERSONAL_ROWS,
+  composioAccountId: row.composioAccountId,
+  authorizedBy: row.authorizedBy ?? { $exists: false },
+  listRevision: row.listRevision ?? { $exists: false },
+  ...(row.migratedFrom
+    ? { 'migratedFrom.kind': row.migratedFrom.kind, 'migratedFrom.id': row.migratedFrom.id }
+    : { migratedFrom: { $exists: false } }),
+})
+
 export async function ownedComposioConnection(teamId: string, userId: string, id: string) {
   return ObjectId.isValid(id)
     ? composioConnections().findOne({ _id: new ObjectId(id), teamId, userId, ...PERSONAL_ROWS })
