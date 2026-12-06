@@ -2,6 +2,8 @@
 <resources>
     <string name="mexerica_transcription_title">Transkripsi audio dan video</string>
     <string name="mexerica_transcription_usage">%1$s dari %2$s terpakai bulan ini</string>
+    <string name="mexerica_translation_usage">Terjemahan: %1$s dari %2$s karakter</string>
+    <string name="mexerica_translation_quota_exceeded">Anda telah memakai karakter terjemahan bulan ini.</string>
     <string name="mexerica_transcription_quota_exceeded">Anda telah memakai %1$s transkripsi gratis bulan ini. Gunakan kunci Anda sendiri.</string>
     <string name="mexerica_transcription_quota_exceeded_buy">Anda telah memakai %1$s transkripsi gratis bulan ini. Gunakan kunci Anda sendiri atau beli lebih banyak.</string>
     <string name="mexerica_transcription_key_title">Kunci transkripsi Anda sendiri</string>

@@ -54,6 +54,32 @@ test('the managed minutes and the allowance notice, without the key where none i
   assert.ok(html.includes('Buy more to keep going.'), html)
   assert.ok(!html.includes('own key'), html)
   assert.ok(!html.includes('Mamute'), html)
+  assert.ok(!html.includes('Translation:'), html)
+})
+
+test('the translation characters and their notice, never anything to buy', () => {
+  queryClient.setQueryData(at('capabilities'), {
+    version: 1,
+    personalKey: false,
+    managed: true,
+    overage: false,
+  })
+  queryClient.setQueryData(at('usage'), {
+    ...usage,
+    exceeded: false,
+    translation: {
+      month: '2026-12',
+      usedChars: 50000,
+      reservedChars: 0,
+      limitChars: 50000,
+      exceeded: true,
+    },
+  })
+  const html = show()
+
+  assert.ok(html.includes('Translation: 50,000 of 50,000 characters'), html)
+  assert.ok(html.includes('You used this month&#x27;s translation characters.'), html)
+  assert.ok(!html.includes('Buy'), html)
 })
 
 test('a key saved before stays removable where the server no longer offers it', () => {

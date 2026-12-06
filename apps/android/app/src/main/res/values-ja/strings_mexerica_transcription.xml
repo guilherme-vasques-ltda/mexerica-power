@@ -2,6 +2,8 @@
 <resources>
     <string name="mexerica_transcription_title">音声と動画の文字起こし</string>
     <string name="mexerica_transcription_usage">今月の使用量: %2$s中%1$s</string>
+    <string name="mexerica_translation_usage">翻訳: %2$s 文字中 %1$s 文字</string>
+    <string name="mexerica_translation_quota_exceeded">今月の翻訳文字数を使い切りました。</string>
     <string name="mexerica_transcription_quota_exceeded">今月の無料文字起こし%1$sを使い切りました。ご自身のキーをお使いください。</string>
     <string name="mexerica_transcription_quota_exceeded_buy">今月の無料文字起こし%1$sを使い切りました。ご自身のキーを使うか、追加で購入してください。</string>
     <string name="mexerica_transcription_key_title">ご自身の文字起こしキー</string>

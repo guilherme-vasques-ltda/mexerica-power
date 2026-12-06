@@ -2,6 +2,8 @@
 <resources>
     <string name="mexerica_transcription_title">การถอดเสียงจากเสียงและวิดีโอ</string>
     <string name="mexerica_transcription_usage">ใช้ไป %1$s จาก %2$s ในเดือนนี้</string>
+    <string name="mexerica_translation_usage">การแปล: %1$s จาก %2$s อักขระ</string>
+    <string name="mexerica_translation_quota_exceeded">คุณใช้จำนวนอักขระสำหรับการแปลของเดือนนี้หมดแล้ว</string>
     <string name="mexerica_transcription_quota_exceeded">คุณใช้การถอดเสียงฟรี %1$s ของเดือนนี้หมดแล้ว ใช้คีย์ของคุณเอง</string>
     <string name="mexerica_transcription_quota_exceeded_buy">คุณใช้การถอดเสียงฟรี %1$s ของเดือนนี้หมดแล้ว ใช้คีย์ของคุณเองหรือซื้อเพิ่ม</string>
     <string name="mexerica_transcription_key_title">คีย์ถอดเสียงของคุณเอง</string>

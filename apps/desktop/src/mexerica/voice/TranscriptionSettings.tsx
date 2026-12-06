@@ -4,7 +4,12 @@ import { SubHeader } from '../../views/settings/shared'
 
 import { voiceKeyStatusText } from './providers'
 import { TRANSCRIPTION_PROVIDERS } from './transcription'
-import { quotaExceededText, usageText } from './transcription-text'
+import {
+  quotaExceededText,
+  translationExceededText,
+  translationUsageText,
+  usageText,
+} from './transcription-text'
 import {
   TRANSCRIPTION_KEY_VAULT,
   useTranscriptionCapabilities,
@@ -30,6 +35,8 @@ export function TranscriptionSettings({ userId }: { userId: string }) {
 
   if (!offer) return removable ? <SavedTranscriptionKey userId={userId} saved={removable} /> : null
   const exceeded = usage ? quotaExceededText(usage, offer) : null
+  const translation = usage?.translation
+  const translationExceeded = translation ? translationExceededText(translation) : null
 
   return (
     <div className="mt-8 space-y-4">
@@ -43,6 +50,10 @@ export function TranscriptionSettings({ userId }: { userId: string }) {
         </p>
       )}
       {exceeded && <p className="text-[12px] text-warning">{exceeded}</p>}
+      {translation && (
+        <p className="text-[12px] text-secondary">{translationUsageText(translation)}</p>
+      )}
+      {translationExceeded && <p className="text-[12px] text-warning">{translationExceeded}</p>}
       {removable && <SavedTranscriptionKey userId={userId} saved={removable} />}
       {offer.personalKey && (
         <div className="space-y-2">

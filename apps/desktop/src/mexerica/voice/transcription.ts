@@ -16,12 +16,22 @@ export type TranscriptionCapabilities = {
   overage: boolean
 }
 
+export type TranslationUsage = {
+  month: string
+  usedChars: number
+  reservedChars: number
+  limitChars: number
+  exceeded: boolean
+}
+
 export type TranscriptionUsage = {
   month: string
   usedMinutes: number
   reservedMinutes: number
   limitMinutes: number
   exceeded: boolean
+  /** Absent on an older server or with translation off. */
+  translation?: TranslationUsage
 }
 
 /**
@@ -83,11 +93,40 @@ export function parseTranscriptionUsage(value: unknown): TranscriptionUsage | nu
     return null
   }
 
+  const translation = parseTranslationUsage((value as { translation?: unknown }).translation)
+
   return {
     month: usage.month,
     usedMinutes,
     reservedMinutes,
     limitMinutes,
     exceeded: usage.code === 'transcription_quota_exceeded',
+    ...(translation && { translation }),
+  }
+}
+
+/** The translated characters of this month; anything malformed is left out. */
+function parseTranslationUsage(value: unknown): TranslationUsage | null {
+  if (!value || typeof value !== 'object') return null
+  const chars = value as Record<string, unknown>
+  const usedChars = minutes(chars.usedChars)
+  const reservedChars = minutes(chars.reservedChars)
+  const limitChars = minutes(chars.limitChars)
+
+  if (
+    typeof chars.month !== 'string' ||
+    usedChars === undefined ||
+    reservedChars === undefined ||
+    limitChars === undefined
+  ) {
+    return null
+  }
+
+  return {
+    month: chars.month,
+    usedChars,
+    reservedChars,
+    limitChars,
+    exceeded: chars.code === 'translation_quota_exceeded',
   }
 }

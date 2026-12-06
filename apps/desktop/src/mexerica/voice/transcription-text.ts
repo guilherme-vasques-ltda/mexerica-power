@@ -1,6 +1,6 @@
-import { t } from '../../i18n/index.ts'
+import { locale, t } from '../../i18n/index.ts'
 
-import type { TranscriptionUsage } from './transcription.ts'
+import type { TranscriptionUsage, TranslationUsage } from './transcription.ts'
 
 /** "1 h 20 min", "2 h" or "45 min". */
 export function durationText(total: number): string {
@@ -18,6 +18,21 @@ export function usageText(usage: TranscriptionUsage): string {
     used: durationText(usage.usedMinutes + usage.reservedMinutes),
     limit: durationText(usage.limitMinutes),
   })
+}
+
+/** "Translation: 1,200 of 50,000 characters", in the app's language. */
+export function translationUsageText(usage: TranslationUsage, language: string = locale): string {
+  const number = new Intl.NumberFormat(language)
+
+  return t('Translation: {used} of {limit} characters', {
+    used: number.format(usage.usedChars + usage.reservedChars),
+    limit: number.format(usage.limitChars),
+  })
+}
+
+/** Shown only when the server says the translation characters ran out; nothing is offered to buy. */
+export function translationExceededText(usage: TranslationUsage): string | null {
+  return usage.exceeded ? t("You used this month's translation characters.") : null
 }
 
 /** Shown only when the server says the free minutes ran out; it suggests only what the server offers. */
