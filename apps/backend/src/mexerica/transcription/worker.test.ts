@@ -476,6 +476,48 @@ describe('the transcription worker', () => {
     expect(gone.finished).toEqual(['job-1'])
   })
 
+  test('a message deleted while the provider was at it still settles what it billed', async () => {
+    const managed = { managedKey: 'operator-key' }
+    const running = {
+      step: 'transcribing',
+      transcriptId: 't-1',
+      keyRevision: managedRevision('operator-key'),
+    } as const
+    const billed: Answer = [
+      200,
+      { data: { id: 't-1', status: 'done', text: 'oi', durationSeconds: 125 } },
+    ]
+    const busy = harness({
+      key: null,
+      settings: managed,
+      answers: [[200, { data: { id: 't-1', status: 'processing' } }]],
+    })
+
+    busy.live.gone = true
+    await workJob(busy.deps, job(running))
+    expect(busy.minutes).toEqual([])
+    expect(busy.finished).toEqual([])
+    expect(busy.releases).toHaveLength(1)
+
+    const done = harness({ key: null, settings: managed, answers: [billed] })
+
+    done.live.gone = true
+    await workJob(done.deps, job(running))
+    expect(done.provider).toEqual(['/v1/transcripts/t-1'])
+    expect(done.bridgeCalls).toEqual([])
+    expect(done.writes).toEqual([])
+    expect(done.minutes).toEqual(['settle:job-1:125'])
+    expect(done.finished).toEqual(['job-1'])
+
+    // Paid by the owner's own key: nothing to ask the provider, and no managed minutes.
+    const own = harness({ settings: managed, answers: [billed] })
+
+    own.live.gone = true
+    await workJob(own.deps, job({ ...running, keyRevision: 'r1' }))
+    expect(own.provider).toEqual([])
+    expect(own.minutes).toEqual(['settle:job-1:null'])
+  })
+
   test('a file paid by the operator that the owner later pays for is charged to one of them', async () => {
     const managed = { managedKey: 'operator-key' }
     const first = harness({ key: null, settings: managed, answers: [[503, null]] })

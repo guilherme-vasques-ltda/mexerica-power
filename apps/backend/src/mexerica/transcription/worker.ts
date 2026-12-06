@@ -8,6 +8,7 @@ import { openJob } from './jobs'
 import { createTranscript, readTranscript, requestUpload } from './mamute'
 import { isManaged } from './usage'
 import { allowed } from './worker-deps'
+import { MAX_WAIT_MS, orphanBill } from './worker-orphan'
 
 import type { JobResult } from './job-result'
 import type { TranscriptionJob } from './jobs'
@@ -18,8 +19,6 @@ import type { MessageMedia, TranscriptState } from '@/mexerica/whatsapp/inbox-tr
 export { mongoJobQueue, mongoMinuteBook } from './worker-deps'
 export type { JobQueue, OwnerKey, WorkerDeps } from './worker-deps'
 
-/** A transcript not ready by then is given up. */
-const MAX_WAIT_MS = 30 * 60_000
 /** Above the bridge's own upload deadline, so a lease never ends during an upload. */
 const LEASE_MS = 8 * 60_000
 const MAX_ATTEMPTS = 5
@@ -65,7 +64,14 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
 
   if (!opened || !target) {
     try {
-      await charge(savedBill)
+      const bill = savedBill ?? (await orphanBill(deps, job, settings, now()))
+
+      if (bill === 'later') {
+        await deps.queue.release(job, {}, new Date(now().getTime() + 30_000), now())
+
+        return
+      }
+      await charge(bill)
       await deps.queue.finish(job, now())
     } catch {
       deps.log?.('transcription.usage_not_settled')
