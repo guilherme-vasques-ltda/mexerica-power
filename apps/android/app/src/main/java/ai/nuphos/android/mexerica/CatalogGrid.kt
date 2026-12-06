@@ -219,17 +219,20 @@ private fun CatalogCardLine(card: CatalogCard, state: CatalogCardState) {
         color = if (state.needing > 0) MaterialTheme.colorScheme.error else muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-/** The catalog's logo (https only, through the screen's guarded loader), the native one, else a coloured initial. */
 @Composable
-internal fun CatalogLogo(card: CatalogCard, loader: ImageLoader?, size: Dp = 20.dp) {
-    var failed by remember(card.logoUrl) { mutableStateOf(false) }
+internal fun CatalogLogo(card: CatalogCard, loader: ImageLoader?, size: Dp = 20.dp) = ServiceLogo(card.name, card.logoUrl, card.nativeKey, loader, size)
+
+/** A native service's own logo, else the catalog's (https only, through the screen's guarded loader), else a coloured initial. */
+@Composable
+internal fun ServiceLogo(name: String, logoUrl: String?, nativeKey: String?, loader: ImageLoader?, size: Dp = 20.dp) {
+    var failed by remember(logoUrl) { mutableStateOf(false) }
     when {
-        card.logoUrl != null && loader != null && !failed ->
-            AsyncImage(model = card.logoUrl, imageLoader = loader, contentDescription = null, modifier = Modifier.size(size), onError = { failed = true })
-        card.nativeKey != null && loader != null -> ConnectorLogo(card.nativeKey, loader)
-        else -> Surface(shape = CircleShape, color = Color.hsl(CatalogGridContract.initialHue(card.name).toFloat(), 0.55f, 0.45f), modifier = Modifier.size(size)) {
+        nativeKey != null && loader != null -> ConnectorLogo(nativeKey, loader)
+        logoUrl != null && loader != null && !failed ->
+            AsyncImage(model = logoUrl, imageLoader = loader, contentDescription = null, modifier = Modifier.size(size), onError = { failed = true })
+        else -> Surface(shape = CircleShape, color = Color.hsl(CatalogGridContract.initialHue(name).toFloat(), 0.55f, 0.45f), modifier = Modifier.size(size)) {
             Box(contentAlignment = Alignment.Center) {
-                Text(card.name.take(1).uppercase(), color = Color.White, fontSize = (size.value * 0.55f).sp, lineHeight = (size.value * 0.6f).sp)
+                Text(name.take(1).uppercase(), color = Color.White, fontSize = (size.value * 0.55f).sp, lineHeight = (size.value * 0.6f).sp)
             }
         }
     }

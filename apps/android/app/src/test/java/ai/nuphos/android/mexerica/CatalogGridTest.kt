@@ -93,6 +93,22 @@ class CatalogGridTest {
         assertEquals(listOf("a", "b"), cards.single { it.slug == "slack" }.accounts.map { it.id }.sorted())
     }
 
+    @Test fun aSavedAccountShowsTheCardsLogoAskedOncePerService() = runTest {
+        val asked = mutableListOf<String>()
+        val logos = CatalogLogos { slug -> asked += slug; if (slug == "broken") error("offline") else "https://logos.example/$slug.svg" }
+        logos.seen(listOf(entry("zoom")))
+        val accounts = listOf(account("a", "zoom"), account("b", "airtable"), account("c", "airtable"), account("d", "sentry"), account("e", "broken"))
+        val before = CatalogGridContract.cards(emptyList(), accounts, "", categories, logos.known)
+        assertEquals("https://logos.example/zoom.svg", before.single { it.slug == "zoom" }.logoUrl)
+        assertEquals(listOf("airtable", "broken"), CatalogGridContract.missingLogos(before).sorted())
+        logos.resolve(CatalogGridContract.missingLogos(before))
+        logos.resolve(listOf("airtable", "broken", "zoom"))
+        assertEquals(listOf("airtable", "broken"), asked.sorted())
+        val after = CatalogGridContract.cards(emptyList(), accounts, "airt", categories, logos.known)
+        assertEquals("https://logos.example/airtable.svg", after.single().logoUrl)
+        assertNull(CatalogGridContract.cards(emptyList(), accounts, "", categories, logos.known).single { it.slug == "broken" }.logoUrl)
+    }
+
     @Test fun aCardKeepsTheCatalogsHttpsLogo() {
         val card = CatalogGridContract.cards(listOf(entry("zoom")), listOf(account("a", "zoom")), "", categories).single()
         assertEquals("https://logos.example/zoom.svg", card.logoUrl)

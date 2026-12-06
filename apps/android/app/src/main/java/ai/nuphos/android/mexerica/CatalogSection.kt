@@ -190,7 +190,13 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
         }
     }
     val categories = CatalogGridContract.order(ConnectorCatalog.categoryOrder, enabled = true)
-    val all = if (enabled) CatalogGridContract.cards(pages.items, model.connections.orEmpty(), "", categories) else emptyList()
+    val logos = remember(api) { CatalogLogos { slug -> api.servicesPage(slug, null).items.firstOrNull { it.slug == slug }?.logoUrl } }
+    val all = if (enabled) CatalogGridContract.cards(pages.items, model.connections.orEmpty(), "", categories, logos.known) else emptyList()
+    val missing = CatalogGridContract.missingLogos(all)
+    LaunchedEffect(missing, pages.loading) {
+        logos.seen(pages.items)
+        if (!pages.loading) logos.resolve(missing)
+    }
     val shownDetail = detail?.let { slug -> all.firstOrNull { it.slug == slug } }
     LaunchedEffect(detail, shownDetail) { if (detail != null && shownDetail == null) detail = null }
     shownDetail?.let { card ->
@@ -210,7 +216,7 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
             add = { connect(card.slug) },
         ))
     }
-    if (pickingTeam && team.isAdmin) CatalogPicker(api, busy = model.busy || team.busy || teamProgress.busy != null, onDismiss = { pickingTeam = false },
+    if (pickingTeam && team.isAdmin) CatalogPicker(api, loader, busy = model.busy || team.busy || teamProgress.busy != null, onDismiss = { pickingTeam = false },
         onConnect = { entry -> if (connect(entry.slug, toTeam = true)) pickingTeam = false })
 
     sharing?.let { target ->
@@ -334,18 +340,9 @@ private fun connectMessage(reason: CatalogConnectError) = when (reason) {
     else -> R.string.mexerica_chat_connect_error_failed
 }
 
-@Composable
-private fun CatalogInitial(name: String) {
-    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(36.dp)) {
-            Box(contentAlignment = Alignment.Center) { Text(name.take(1).uppercase(), style = MaterialTheme.typography.labelLarge) }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CatalogPicker(api: ChatConnectApi, busy: Boolean, onDismiss: () -> Unit, onConnect: (CatalogEntry) -> Unit) {
+private fun CatalogPicker(api: ChatConnectApi, loader: ImageLoader, busy: Boolean, onDismiss: () -> Unit, onConnect: (CatalogEntry) -> Unit) {
     val picker = remember(api) { CatalogPickerModel(api) }
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
@@ -380,7 +377,7 @@ private fun CatalogPicker(api: ChatConnectApi, busy: Boolean, onDismiss: () -> U
                 items(listed, key = { it.slug }) { entry ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("mexerica-catalog-entry-${entry.slug}"),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CatalogInitial(entry.name)
+                        ServiceLogo(entry.name, entry.logoUrl, CatalogGridContract.nativeKeyOf(entry.slug), loader, 36.dp)
                         Column(Modifier.weight(1f)) {
                             Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(listOf(stringResource(authLabel(entry.authState)), entry.description).filter { it.isNotEmpty() }.joinToString(" · "),

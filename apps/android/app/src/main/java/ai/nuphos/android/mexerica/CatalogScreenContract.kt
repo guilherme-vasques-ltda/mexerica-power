@@ -21,8 +21,12 @@ enum class CatalogRename { Done, Unavailable, Invalid, Stale, Failed, Busy }
 /** The rules Desktop's `composio/contract.ts` and `CatalogPicker.tsx` apply to the catalog list, for the Connectors screen. */
 object CatalogScreenContract {
     const val MANAGED = "composio_managed"
+    const val NEEDS_SETUP = "needs_setup"
+
+    /** Services that wait on a one-time setup on the server are hidden; true shows them again, each with why it cannot connect. */
+    const val SHOW_SETUP_SERVICES = false
     private val SLUG = Regex("^[a-z0-9_-]{1,100}$")
-    private val AUTH_STATES = setOf(MANAGED, "personal_key", "needs_setup")
+    private val AUTH_STATES = setOf(MANAGED, "personal_key", NEEDS_SETUP)
 
     /** The screen shows only when the server announces the catalog and the connections; an older server shows nothing. */
     fun available(capabilities: CatalogCapabilities?): Boolean = capabilities != null && capabilities.catalog && capabilities.connections
@@ -43,7 +47,8 @@ object CatalogScreenContract {
     private fun httpsLogo(value: String?): String? = value?.let { runCatching { URI(it) }.getOrNull() }?.takeIf { it.scheme == "https" }?.toString()
 
     /** Services with their own steps (a project, a key, a query-only server) are not offered as plain catalog entries. */
-    fun listed(items: List<CatalogEntry>): List<CatalogEntry> = items.filterNot { ChatConnectContract.isQueryCard(it.slug) }
+    fun listed(items: List<CatalogEntry>, showSetup: Boolean = SHOW_SETUP_SERVICES): List<CatalogEntry> =
+        items.filterNot { ChatConnectContract.isQueryCard(it.slug) || (!showSetup && it.authState == NEEDS_SETUP) }
 
     /** Only a service the hosted account manages connects with a sign-in; the others show why they cannot. */
     fun canConnect(entry: CatalogEntry): Boolean = entry.authState == MANAGED
