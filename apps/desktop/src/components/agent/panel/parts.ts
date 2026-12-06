@@ -5,6 +5,7 @@ import { t } from '../../../i18n/index.ts'
 
 import type { AgentMemoryIngestEventItem } from '../../../api'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
+import type { StickerPart } from '../../../mexerica/reactions/sticker.ts'
 import type { AgentMessageMetadata } from '../../../api/agent-types'
 
 export type TextPart = {
@@ -220,6 +221,7 @@ export type ModelContextPart = { type: 'data-model-context'; data: { text: strin
 export type Part =
   | SteeringPart
   | ModelContextPart
+  | StickerPart
   | TextPart
   | ReasoningPart
   | LocalFilePart
