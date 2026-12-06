@@ -5,6 +5,7 @@ import type {
   ChatSettingsDecision,
   SettingProposal,
 } from './chat-settings/contract'
+import type { CompatibleProtocol } from './compatible-provider-types'
 import type {
   CatalogCapabilities,
   CatalogConnection,
@@ -14,6 +15,7 @@ import type {
   CatalogWaitingChoice,
 } from './composio/contract'
 import type { ShareRequest, TeamConnection } from './composio/team-contract'
+import type { ConnectAiLink } from './connect-ai/links'
 import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
@@ -235,6 +237,15 @@ export type MexericaWindowApi = {
     scope?: SkillPackScope,
   ): Promise<{ removed: string[] }>
   mexericaReactionCapabilities(): Promise<ReactionCapabilities>
+  mexericaAiOffered(): Promise<boolean>
+  mexericaConnectAiLinks(): Promise<ConnectAiLink[]>
+  mexericaConnectAiLink(link: ConnectAiLink): Promise<ConnectAiLink[]>
+  mexericaConnectAiUnlink(instanceId: string): Promise<ConnectAiLink[]>
+  mexericaConnectAiProveKey(
+    baseUrl: string,
+    protocol: CompatibleProtocol,
+    key: string,
+  ): Promise<{ failure?: { reason: 'key' | 'api'; request: string } } | undefined>
   mexericaBotReactions(): Promise<BotReactionsPreference>
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>

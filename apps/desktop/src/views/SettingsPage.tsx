@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 
 import { HeaderEdge } from '../components/ui/header-edge'
+import { withConnectAiSettings } from '../mexerica/connect-ai/settings-nav'
 import { withReactionSettings } from '../mexerica/reactions/settings-nav'
 import { useReactionCapabilities } from '../mexerica/reactions/state'
 import { useVoiceSettingsNav } from '../mexerica/voice/use-voice'
@@ -105,9 +106,11 @@ export function SettingsPage({
   }
   const fullHeightSection = fullHeightSections[section]
   const scope = settingsScopeOf(section)
-  const navGroups = withReactionSettings(
-    useVoiceSettingsNav(settingsNavGroups(scope), user.id),
-    useReactionCapabilities(),
+  const navGroups = withConnectAiSettings(
+    withReactionSettings(
+      useVoiceSettingsNav(settingsNavGroups(scope), user.id),
+      useReactionCapabilities(),
+    ),
   )
 
   return (

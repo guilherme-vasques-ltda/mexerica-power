@@ -234,6 +234,14 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       scope?: SkillPackScope,
     ) => ipcRenderer.invoke('mexerica:skillPackRemove', teamId, id, names, scope),
     mexericaReactionCapabilities: () => ipcRenderer.invoke('agent:mexericaReactionCapabilities'),
+    mexericaAiOffered: () => ipcRenderer.invoke('agent:mexericaAiOffered'),
+    mexericaConnectAiLinks: () => ipcRenderer.invoke('agent:mexericaConnectAiLinks'),
+    mexericaConnectAiLink: (link: unknown) =>
+      ipcRenderer.invoke('agent:mexericaConnectAiLink', link),
+    mexericaConnectAiUnlink: (instanceId: string) =>
+      ipcRenderer.invoke('agent:mexericaConnectAiUnlink', instanceId),
+    mexericaConnectAiProveKey: (baseUrl: string, protocol: string, key: string) =>
+      ipcRenderer.invoke('agent:mexericaConnectAiProveKey', baseUrl, protocol, key),
     mexericaBotReactions: () => ipcRenderer.invoke('agent:mexericaBotReactions'),
     mexericaSetBotReactions: (on: boolean) =>
       ipcRenderer.invoke('agent:mexericaSetBotReactions', on),

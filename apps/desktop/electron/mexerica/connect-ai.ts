@@ -1,0 +1,88 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Connect your AI: each connected card is an OpenCode runtime added on this computer, with its
+// own folder, key and sessions. Which added runtimes are cards is ours, in a file beside the
+// account's runtimes; the person sees the card, never the OpenCode behind it.
+
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+
+import { app } from 'electron'
+
+import { parseConnectAiLinks } from '../../src/mexerica/connect-ai/links.ts'
+import { authSession } from '../auth-session.ts'
+import { offeredModels } from '../main/mexerica/ai-gateway-config.ts'
+import { provedKeyFailure } from '../main/mexerica/provider-key-proof.ts'
+
+import type { CompatibleProtocol } from '../../src/mexerica/compatible-provider-types.ts'
+import type { ConnectAiLink } from '../../src/mexerica/connect-ai/links.ts'
+
+const FILE = 'mexerica-connect-ai.json'
+
+function linksFile(): string | null {
+  const { userId } = authSession.context()
+
+  return userId ? path.join(app.getPath('userData'), 'local-runtime', 'users', userId, FILE) : null
+}
+
+function readLinks(): ConnectAiLink[] {
+  const file = linksFile()
+
+  if (!file) return []
+  let text: string
+
+  try {
+    text = readFileSync(file, 'utf8')
+  } catch (cause) {
+    if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw cause
+  }
+  try {
+    return parseConnectAiLinks(JSON.parse(text))
+  } catch {
+    return []
+  }
+}
+
+function writeLinks(links: ConnectAiLink[]) {
+  const file = linksFile()
+
+  if (!file) throw new Error('Sign in first.')
+  mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
+  writeFileSync(`${file}.tmp`, JSON.stringify(links), { mode: 0o600 })
+  renameSync(`${file}.tmp`, file)
+}
+
+const isProtocol = (value: unknown): value is CompatibleProtocol =>
+  value === 'openai-chat' || value === 'anthropic-messages'
+
+/** The Connect your AI IPC channels, spread into the app's (main.ts). */
+export const connectAiChannels = {
+  'agent:mexericaAiOffered': async () => (await offeredModels(authSession.context())).length > 0,
+  'agent:mexericaConnectAiLinks': () => readLinks(),
+  'agent:mexericaConnectAiLink': (_e: unknown, value: unknown) => {
+    const [link] = parseConnectAiLinks([value])
+
+    if (!link) throw new Error('Invalid connection.')
+    writeLinks([...readLinks().filter((item) => item.instanceId !== link.instanceId), link])
+
+    return readLinks()
+  },
+  'agent:mexericaConnectAiUnlink': (_e: unknown, instanceId: unknown) => {
+    writeLinks(readLinks().filter((item) => item.instanceId !== instanceId))
+
+    return readLinks()
+  },
+  /** The key proof a card's model list cannot give; undefined when proved or not needed. */
+  'agent:mexericaConnectAiProveKey': async (
+    _e: unknown,
+    baseUrl: unknown,
+    protocol: unknown,
+    key: unknown,
+  ) => {
+    if (typeof baseUrl !== 'string' || !isProtocol(protocol) || typeof key !== 'string')
+      throw new Error('Invalid request.')
+    if (!/^\S{1,4096}$/u.test(key.trim())) return { failure: { reason: 'key', request: '' } }
+
+    return provedKeyFailure(baseUrl, protocol, key.trim())
+  },
+}
