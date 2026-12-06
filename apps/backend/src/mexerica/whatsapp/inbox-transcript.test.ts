@@ -6,7 +6,8 @@ import { ObjectId } from 'mongodb'
 import { PAGE_TRANSCRIPT_CHARS, transcriptContext, transcriptPage } from './inbox-transcript'
 import { sealSessionValue, sessionSealKeys } from './session-crypto'
 
-import type { MessageDoc, MessageView } from './inbox-docs'
+import type { MessageDoc } from './inbox-docs'
+import type { MessageView } from './inbox-views'
 
 const keys = sessionSealKeys(randomBytes(32).toString('hex'))
 const contactId = new ObjectId()
@@ -41,6 +42,7 @@ function audio(chars: number, at: number): MessageDoc {
 const base = (doc: MessageDoc): MessageView => ({
   id: doc._id.toHexString(),
   fromMe: doc.fromMe,
+  by: 'contact',
   kind: doc.kind,
   text: null,
   senderName: null,

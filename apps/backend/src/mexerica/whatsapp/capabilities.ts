@@ -24,11 +24,15 @@ export type WhatsappCapabilities = {
   defaults: typeof DEFAULT_SETTINGS
   /** DELETE answers with `result`, and takes `?local=true` to turn a number off without the bridge. */
   disconnect: { result: true; local: true }
-  /** The bot's inbox routes (`/contacts`), and how long received messages may be kept. */
+  /**
+   * The bot's inbox routes (`/contacts`), and how long its messages may be kept. `sent`: the
+   * bot's own replies are kept too, and messages say who wrote them (`by`). `stored`: received
+   * audio and video are saved in the bot's own storage, and a message says where.
+   */
   inbox: {
     retentionDays: readonly number[]
     defaultRetentionDays: number
-    /** Received audio and video are saved in the bot's own storage, and a message says where. */
+    sent: true
     stored?: true
   }
   /** The bot reads and answers its WhatsApp through tools, at the pace in `replyLimits`. */
@@ -64,6 +68,7 @@ export function whatsappCapabilities(
     inbox: {
       retentionDays: RETENTION_DAYS,
       defaultRetentionDays: DEFAULT_RETENTION_DAYS,
+      sent: true,
       ...(options.stored ? { stored: true as const } : {}),
     },
     botTools: { replyLimits: REPLY_LIMITS },

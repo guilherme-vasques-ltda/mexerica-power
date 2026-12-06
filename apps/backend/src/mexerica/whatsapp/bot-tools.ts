@@ -118,13 +118,13 @@ export async function whatsappToolModule(
     handlers: (call) => ({
       whatsapp_contacts: handle(contactsInput, async (input) => {
         const number = await ownNumber(deps, call)
+        const page = (await deps.inbox()?.contacts(number.botId, parseCursor(input.cursor))) ?? {
+          contacts: [],
+          next: null,
+        }
 
-        return (
-          deps.inbox()?.contacts(number.botId, parseCursor(input.cursor)) ?? {
-            contacts: [],
-            next: null,
-          }
-        )
+        // Names and the newest message's text come from outside the team too.
+        return { note: EXTERNAL, ...page }
       }),
       whatsapp_messages: handle(messagesInput, async (input) => {
         const number = await ownNumber(deps, call)

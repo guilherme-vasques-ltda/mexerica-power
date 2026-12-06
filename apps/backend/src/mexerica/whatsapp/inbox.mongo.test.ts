@@ -10,6 +10,7 @@ import { PAGE_LIMIT, parseCursor } from './inbox-docs'
 import { sessionSealKeys } from './session-crypto'
 
 import type { InboxIncoming } from './inbox'
+import type { SentReply } from './inbox-sent'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const run = randomBytes(6).toString('hex')
@@ -366,5 +367,137 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
     expect(await inbox.receive(bot, message(), now, { stillLive: async () => false })).toBe(false)
     expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
     expect(await inboxContacts().countDocuments({ botId: bot })).toBe(0)
+  })
+
+  const sent = (text: string, over: Partial<SentReply> = {}): SentReply => ({
+    text,
+    at: new Date(now.getTime() + 1000),
+    stillLive: async () => true,
+    ...over,
+  })
+
+  test('the bot’s reply is kept sealed, said to be the bot’s, and leads the contact list', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(bot, message(), now)
+    const [first] = (await inbox.contacts(bot)).contacts
+    const reply = sent(`resposta do bot ${'x'.repeat(200)}`, { id: 'BOTREPLY1' })
+
+    expect(await inbox.keepSent(bot, first!.id, reply)).toBe(true)
+    await inbox.receive(
+      bot,
+      message({ fromMe: true, pushName: undefined, text: 'do celular' }),
+      now,
+    )
+    expect(
+      await inbox.keepSent(bot, first!.id, sent('talvez', { at: new Date(now.getTime() + 2000) })),
+    ).toBe(true)
+    // The phone's echo of the reply is the same message, still the bot's.
+    expect(await inbox.receive(bot, message({ id: 'BOTREPLY1', fromMe: true }), now)).toBe(false)
+    const [contact] = (await inbox.contacts(bot)).contacts
+
+    expect(contact?.unread).toBe(1)
+    expect(contact?.last).toEqual({
+      by: 'bot',
+      kind: 'text',
+      text: 'talvez',
+      at: expect.any(String),
+    })
+    const page = await inbox.messages(bot, contact!.id)
+
+    expect(page?.messages.map((m) => [m.by, m.delivery, m.text?.slice(0, 15)])).toEqual([
+      ['bot', 'unknown', 'talvez'],
+      ['bot', undefined, 'resposta do bot'],
+      ['phone', undefined, 'do celular'],
+      ['contact', undefined, 'segredo da Mari'],
+    ])
+    const raw = JSON.stringify(await inboxMessages().find({ botId: bot }).toArray())
+
+    expect(raw).not.toContain('resposta do bot')
+    expect(raw).not.toContain('talvez')
+  })
+
+  test('an echo stored first becomes the bot’s when its reply is kept; the preview is cut short', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(
+      bot,
+      message({ id: 'ECHO1', fromMe: true, pushName: undefined, text: 'y'.repeat(300) }),
+      now,
+    )
+    const [contact] = (await inbox.contacts(bot)).contacts
+
+    expect(await inbox.keepSent(bot, contact!.id, sent('y', { id: 'ECHO1' }))).toBe(false)
+    const [after] = (await inbox.contacts(bot)).contacts
+
+    expect(after?.last?.by).toBe('bot')
+    expect(after?.last?.text).toHaveLength(120)
+  })
+
+  test('a reply that lands after the owner deleted the chat or the inbox brings nothing back', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(bot, message(), now)
+    const [contact] = (await inbox.contacts(bot)).contacts
+
+    await inbox.forget(bot, contact!.id)
+    expect(await inbox.keepSent(bot, contact!.id, sent('tarde', { id: 'LATE1' }))).toBe(false)
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
+    expect(await inboxContacts().countDocuments({ botId: bot })).toBe(0)
+
+    await inbox.receive(bot, message(), now)
+    const [again] = (await inbox.contacts(bot)).contacts
+
+    await inbox.wipe(bot)
+    expect(await inbox.keepSent(bot, again!.id, sent('tarde', { id: 'LATE2' }))).toBe(false)
+    expect(await inboxes().countDocuments({ botId: bot, retired: false })).toBe(0)
+    expect(await inboxMessages().countDocuments({ botId: bot, waId: 'LATE2' })).toBe(0)
+  })
+
+  test('a deletion that races the write takes the reply back', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(bot, message(), now)
+    const [contact] = (await inbox.contacts(bot)).contacts
+    const racing = sent('corrida', {
+      id: 'RACE1',
+      stillLive: async () => {
+        await inbox.forget(bot, contact!.id)
+
+        return true
+      },
+    })
+
+    expect(await inbox.keepSent(bot, contact!.id, racing)).toBe(false)
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
+    await inbox.receive(bot, message(), now)
+    const [next] = (await inbox.contacts(bot)).contacts
+
+    expect(
+      await inbox.keepSent(bot, next!.id, sent('número trocado', { stillLive: async () => false })),
+    ).toBe(false)
+    expect(await inboxMessages().countDocuments({ botId: bot, fromMe: true })).toBe(0)
+    expect((await inbox.contact(bot, next!.id))?.lastAt).toBe(next?.lastAt)
+  })
+
+  test('the bot’s replies go with the retention and the conversation', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(bot, message(), now)
+    const [contact] = (await inbox.contacts(bot)).contacts
+
+    await inbox.keepSent(bot, contact!.id, sent('R1', { id: 'R1' }))
+    await inbox.update(bot, contact!.id, { marked: true })
+    // Kept now, by the real clock: a week past it is gone.
+    await inbox.expire(bot, 7, new Date(Date.now() + 8 * 86_400_000))
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
+    await inbox.keepSent(bot, contact!.id, sent('R2', { id: 'R2', at: at(8) }))
+    expect(await inbox.forget(bot, contact!.id)).toBe(true)
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
   })
 })
