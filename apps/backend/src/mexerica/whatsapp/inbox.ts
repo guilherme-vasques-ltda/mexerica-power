@@ -18,24 +18,25 @@ import {
 } from './inbox-docs'
 import { cleanRetired, inboxIsLive, liveInbox, rekeyInbox, retireInbox } from './inbox-life'
 import { PAGE_READ_BATCH, transcriptPage } from './inbox-transcript'
+import { authorOf, contactViewOf } from './inbox-views'
 import { sealSessionValue } from './session-crypto'
 import { maskNumber } from './settings'
 
 import type {
   ContactDoc,
   ContactSecret,
-  ContactView,
   Cursor,
   InboxIncoming,
   MessageSecret,
-  MessageView,
   ReceiveOptions,
 } from './inbox-docs'
 import type { LiveInbox } from './inbox-life'
+import type { ContactView, MessageView } from './inbox-views'
 import type { SessionSealKeys } from './session-crypto'
 
 export { inboxContacts, inboxes, inboxMessages, parseCursor } from './inbox-docs'
-export type { ContactView, InboxIncoming, MessageView } from './inbox-docs'
+export type { InboxIncoming } from './inbox-docs'
+export type { ContactView, MessageView } from './inbox-views'
 
 /**
  * The bot's WhatsApp inbox: who wrote (one contact per chat) and what arrived, kept on this server
@@ -45,25 +46,7 @@ export type { ContactView, InboxIncoming, MessageView } from './inbox-docs'
  * contact by its id and only see a masked number.
  */
 export function mongoInbox(keys: () => SessionSealKeys) {
-  const unreadOf = (doc: ContactDoc) =>
-    inboxMessages().countDocuments({
-      contactId: doc._id,
-      fromMe: false,
-      ...(doc.readAt ? { receivedAt: { $gt: doc.readAt } } : {}),
-    })
-  const contactView = async (doc: ContactDoc): Promise<ContactView> => {
-    const secret = open<ContactSecret>(keys(), contactContext(doc.botId, doc._id), doc.sealed)
-
-    return {
-      id: doc._id.toHexString(),
-      name: secret?.name ?? null,
-      maskedNumber: secret?.chat.endsWith('@s.whatsapp.net') ? maskNumber(secret.chat) : null,
-      group: doc.group,
-      marked: doc.marked,
-      unread: await unreadOf(doc),
-      lastAt: doc.lastAt.toISOString(),
-    }
-  }
+  const contactView = (doc: ContactDoc) => contactViewOf(keys(), doc)
   /** One of the bot's live contacts; null for another bot's, a retired inbox's or a bad id. */
   const contactDoc = async (botId: string, contactId: string) => {
     const _id = parseObjectId(contactId)
@@ -129,7 +112,7 @@ export function mongoInbox(keys: () => SessionSealKeys) {
       botId: string,
       message: InboxIncoming,
       now: Date,
-      { stillLive = async () => true, generation = 0, wake }: ReceiveOptions = {},
+      { stillLive = async () => true, generation = 0, wake, sent }: ReceiveOptions = {},
     ): Promise<boolean> {
       const inbox = await liveInbox(keys(), botId, { generation })
 
@@ -139,7 +122,7 @@ export function mongoInbox(keys: () => SessionSealKeys) {
       const text = message.kind === 'text' ? message.text?.slice(0, MAX_KEPT_TEXT) : undefined
       const secret: MessageSecret = {
         ...(text !== undefined ? { text } : {}),
-        ...(message.group ? { sender: message.sender } : {}),
+        ...(message.group && message.sender ? { sender: message.sender } : {}),
         ...(message.group && message.pushName ? { senderName: message.pushName } : {}),
       }
       const _id = new ObjectId()
@@ -164,10 +147,18 @@ export function mongoInbox(keys: () => SessionSealKeys) {
           at,
           receivedAt: now,
           ...wakeFields(wake, contact, message.fromMe),
+          ...(sent && message.fromMe ? { by: 'bot' as const, ...sent } : {}),
         })
       } catch (error) {
-        if (isDuplicate(error)) return false
-        throw error
+        if (!isDuplicate(error)) throw error
+        // The phone's echo of the bot's own reply came first: it is still the bot's.
+        if (sent && message.fromMe)
+          await inboxMessages().updateOne(
+            { contactId: contact._id, fromMe: true, waId: message.id },
+            { $set: { by: 'bot' } },
+          )
+
+        return false
       }
       if (!(await stillLive()) || !(await inboxIsLive(inbox.id))) {
         await inboxMessages().deleteOne({ _id })
@@ -221,6 +212,8 @@ export function mongoInbox(keys: () => SessionSealKeys) {
         return {
           id: doc._id.toHexString(),
           fromMe: doc.fromMe,
+          by: authorOf(doc),
+          ...(doc.delivery ? { delivery: doc.delivery } : {}),
           kind: doc.kind,
           text: secret?.text ?? null,
           senderName: secret?.senderName ?? null,

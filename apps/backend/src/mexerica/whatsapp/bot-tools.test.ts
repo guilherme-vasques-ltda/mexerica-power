@@ -53,6 +53,7 @@ function setup(
   const sent: unknown[] = []
   const slept: number[] = []
   const forgot: [string, string][] = []
+  const kept: unknown[][] = []
   const pace = [...(options.pace ?? [{ ok: true, by: 'r7' }])]
   let reads = 0
   const deps: BotToolDeps = {
@@ -70,6 +71,11 @@ function setup(
       messages: async (_bot, id) =>
         id === 'c1' ? { messages: [{ id: 'm1', text: 'oi' }] as never, next: null } : null,
       update: async () => null,
+      receive: async (...args) => {
+        kept.push(args)
+
+        return true
+      },
     }),
     target: async () => (options.target === undefined ? chat : options.target),
     reserve: async () => pace.shift() ?? { ok: true },
@@ -100,7 +106,7 @@ function setup(
     return { error: result.isError === true, text, body: result.isError ? null : JSON.parse(text) }
   }
 
-  return { deps, call, sent, slept, forgot }
+  return { deps, call, sent, slept, forgot, kept }
 }
 
 const reply = { contactId: 'c1', text: 'Olá!' }
@@ -370,5 +376,70 @@ describe('the bot’s WhatsApp tools', () => {
     })
 
     expect((await oldBridge.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
+  })
+
+  test('the reply that went out is kept in the inbox as the bot’s, under the bridge’s id', async () => {
+    const sent = setup()
+
+    expect((await sent.call('whatsapp_reply', reply)).body).toEqual({ status: 'sent' })
+    expect(sent.kept).toHaveLength(1)
+    const [botId, message, , options] = sent.kept[0] as [
+      string,
+      Record<string, unknown>,
+      Date,
+      Record<string, unknown>,
+    ]
+
+    expect(botId).toBe('bot')
+    expect(message).toMatchObject({
+      id: 'W1',
+      chat: chat.chat,
+      fromMe: true,
+      group: false,
+      kind: 'text',
+    })
+    expect(message.text).toBe(reply.text)
+    expect(options).toMatchObject({ generation: 4, sent: {} })
+  })
+
+  test('an unconfirmed reply is kept marked so; a refused one is never kept', async () => {
+    const lost = setup({
+      send: () => Promise.reject(Object.assign(new Error('timed out'), { code: 'timeout' })),
+    })
+
+    await lost.call('whatsapp_reply', reply)
+    const [, message, , options] = lost.kept[0] as [
+      string,
+      { id: string },
+      Date,
+      Record<string, unknown>,
+    ]
+
+    expect(message.id).toStartWith('unconfirmed-')
+    expect(options).toMatchObject({ sent: { delivery: 'unknown' } })
+    const refused = setup({
+      send: () => Promise.reject(Object.assign(new Error('x'), { code: 'not_connected' })),
+    })
+
+    await refused.call('whatsapp_reply', reply)
+    expect(refused.kept).toEqual([])
+    const held = setup({ pace: [{ ok: false, waitMs: 120_000 }] })
+
+    await held.call('whatsapp_reply', reply)
+    expect(held.kept).toEqual([])
+  })
+
+  test('failing to keep the reply never changes what the bot is told', async () => {
+    const failing = setup()
+
+    failing.deps.inbox = () => ({
+      contacts: async () => ({ contacts: [], next: null }),
+      messages: async () => null,
+      update: async () => null,
+      receive: async () => {
+        throw new Error('database down')
+      },
+    })
+    expect((await failing.call('whatsapp_reply', reply)).body).toEqual({ status: 'sent' })
   })
 })

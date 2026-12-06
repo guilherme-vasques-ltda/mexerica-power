@@ -76,6 +76,7 @@ function setup(options: Setup = {}) {
           next: null,
         }),
         update: async () => null,
+        receive: async () => true,
       }) as never,
     target: async (_bot, contactId) => ({
       contactId,

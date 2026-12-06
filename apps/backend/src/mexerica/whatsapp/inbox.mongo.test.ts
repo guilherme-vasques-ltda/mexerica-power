@@ -367,4 +367,90 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
     expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
     expect(await inboxContacts().countDocuments({ botId: bot })).toBe(0)
   })
+
+  test('the bot’s reply is kept sealed, said to be the bot’s, and leads the contact list', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(bot, message(), now)
+    const reply = message({ id: 'BOTREPLY1', fromMe: true, sender: '', pushName: undefined })
+    const sent = {
+      ...reply,
+      text: `resposta do bot ${'x'.repeat(200)}`,
+      timestamp: reply.timestamp + 2,
+    }
+
+    expect(await inbox.receive(bot, sent, now, { sent: {} })).toBe(true)
+    await inbox.receive(
+      bot,
+      message({
+        fromMe: true,
+        pushName: undefined,
+        text: 'do celular',
+        timestamp: reply.timestamp + 1,
+      }),
+      now,
+    )
+    await inbox.receive(
+      bot,
+      message({
+        id: 'unconfirmed-1',
+        fromMe: true,
+        text: 'talvez',
+        timestamp: reply.timestamp + 3,
+      }),
+      now,
+      { sent: { delivery: 'unknown' } },
+    )
+    // The phone's echo of the reply is the same message, still the bot's.
+    expect(await inbox.receive(bot, sent, now)).toBe(false)
+    const [contact] = (await inbox.contacts(bot)).contacts
+
+    expect(contact?.unread).toBe(1)
+    expect(contact?.last).toEqual({
+      by: 'bot',
+      kind: 'text',
+      text: 'talvez',
+      at: expect.any(String),
+    })
+    const page = await inbox.messages(bot, contact!.id)
+
+    expect(page?.messages.map((m) => [m.by, m.delivery, m.text?.slice(0, 15)])).toEqual([
+      ['bot', 'unknown', 'talvez'],
+      ['bot', undefined, 'resposta do bot'],
+      ['phone', undefined, 'do celular'],
+      ['contact', undefined, 'segredo da Mari'],
+    ])
+    const raw = JSON.stringify(await inboxMessages().find({ botId: bot }).toArray())
+
+    expect(raw).not.toContain('resposta do bot')
+    expect(raw).not.toContain('talvez')
+  })
+
+  test('an echo stored first becomes the bot’s when its reply is kept; the preview is cut short', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+    const echo = message({ id: 'ECHO1', fromMe: true, pushName: undefined, text: 'y'.repeat(300) })
+
+    await inbox.receive(bot, echo, now)
+    expect(await inbox.receive(bot, echo, now, { sent: {} })).toBe(false)
+    const [contact] = (await inbox.contacts(bot)).contacts
+
+    expect(contact?.last?.by).toBe('bot')
+    expect(contact?.last?.text).toHaveLength(120)
+  })
+
+  test('the bot’s replies go with the retention and the conversation', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(bot, message({ id: 'R1', fromMe: true }), now, { sent: {} })
+    await inbox.expire(bot, 7, at(8))
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
+    await inbox.receive(bot, message({ id: 'R2', fromMe: true }), at(8), { sent: {} })
+    const [contact] = (await inbox.contacts(bot)).contacts
+
+    expect(await inbox.forget(bot, contact!.id)).toBe(true)
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
+  })
 })
