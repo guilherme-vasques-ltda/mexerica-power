@@ -4,9 +4,13 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
+import {
+  STICKER_REFUSALS,
+  stickerToolModule,
+} from '@/lib/claude-code-preview/preview-tools/sticker'
 import { closeDb, connectDb } from '@/lib/db'
 
-import { STICKER_REFUSALS, STICKER_TOOL, stickerToolModule, withTurnSticker } from './sticker'
+import { STICKER_TOOL, withTurnSticker } from './sticker'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -57,6 +61,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the turn’s sticker on MongoDB'
       { type: 'data-sticker', data: { art: 'base', mood: 'comemorar' } },
     ])
     expect(await take({ turnKey: 't1' })).toEqual(answer)
+    expect(
+      await agentConversations().findOne({ sessionId: BOT, mexericaSticker: { $exists: true } }),
+    ).toBeNull()
+  })
+
+  test('a turn with no answer gets no sticker, and its mark is still taken', async () => {
+    await send('t3', 'acenar')
+    const empty = [{ type: 'step-start' as const }]
+
+    expect(
+      await withTurnSticker({ sessionId: BOT, ownerUserId: OWNER, turnKey: 't3' }, empty, deps()),
+    ).toEqual(empty)
     expect(
       await agentConversations().findOne({ sessionId: BOT, mexericaSticker: { $exists: true } }),
     ).toBeNull()

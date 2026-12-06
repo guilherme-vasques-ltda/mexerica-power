@@ -1,16 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 
-import {
-  STICKER_REFUSALS,
-  STICKER_TOOL,
-  stickerArt,
-  withSticker,
-  stickerToolModule,
-} from './sticker'
+import { STICKER_TOOL, stickerArt, withSticker } from './sticker'
 import { REACTIONS_OFF, withReactionTools } from './tools'
 
 import type { TurnSticker } from './sticker'
 import type { AgentConversation } from '@/lib/agent/db'
+import {
+  STICKER_REFUSALS,
+  stickerToolModule,
+} from '@/lib/claude-code-preview/preview-tools/sticker'
+
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { UIMessage } from 'ai'
 
