@@ -14,6 +14,8 @@ use crate::render::clean;
 
 const BASE: &str = "/agent/mexerica-transcription";
 const PROVIDER: &str = "mamute";
+/// The AI data sharing notice the apps show; saving or testing a key needs it accepted, like voice.
+const AI_CONSENT_VERSION: &str = "2026-11-23";
 /// A pasted key is short; anything longer is not one.
 const MAX_KEY_BYTES: u64 = 4096;
 
@@ -143,7 +145,8 @@ pub fn saved_key(keys: &Value, language: Option<&str>) -> Result<Option<(String,
 }
 
 fn key_view(key: &Value) -> Option<(String, bool)> {
-    let last4: String = key["last4"].as_str()?.chars().filter(|c| c.is_ascii_alphanumeric()).take(4).collect();
+    let last4 = key["last4"].as_str().filter(|last4| last4.chars().count() <= 4)?;
+    let last4: String = last4.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
     Some((last4, key["status"].as_str()? == "ok"))
 }
 
@@ -169,10 +172,45 @@ pub fn refusal(error: &ApiError, language: Option<&str>) -> String {
             "The provider is limiting requests. Wait a few minutes and try again."
         }
         Some("transcription_provider_unreachable") => "Could not reach the transcription provider. Try again.",
+        Some("ai_consent_required") => "Accept the AI data sharing notice in the Mexerica app first.",
         _ if error.status == 0 => "Could not reach Mexerica. Try again.",
         _ => "Something went wrong. Try again.",
     };
     lang::tr_in(language, text, &[])
+}
+
+/// A key goes only to an HTTPS server or to this device, the same rule as the apps; elsewhere it would travel in the clear.
+pub fn origin_is_safe(origin: &str) -> bool {
+    use std::net::{Ipv4Addr, Ipv6Addr};
+    use url::Host;
+    let Ok(url) = url::Url::parse(origin) else { return false };
+    url.scheme() == "https"
+        || (url.scheme() == "http"
+            && match url.host() {
+                Some(Host::Domain(host)) => host == "localhost",
+                Some(Host::Ipv4(ip)) => ip == Ipv4Addr::LOCALHOST,
+                Some(Host::Ipv6(ip)) => ip == Ipv6Addr::LOCALHOST,
+                None => false,
+            })
+}
+
+fn require_safe_origin(api: &Api, language: Option<&str>) -> Result<()> {
+    if origin_is_safe(api.base()) {
+        Ok(())
+    } else {
+        bail!(lang::tr_in(
+            language,
+            "Your own key goes only to a server with HTTPS. This server uses plain HTTP, so the key is not sent.",
+            &[]
+        ))
+    }
+}
+
+/// The client for the key calls: no redirect is followed, and saving or testing sends the AI notice version.
+fn key_client(api: &Api, consent: bool, language: Option<&str>) -> Result<Api> {
+    let headers: &[(&'static str, &str)] =
+        if consent { &[("x-nuphos-ai-consent-version", AI_CONSENT_VERSION)] } else { &[] };
+    api.pinned(headers).map_err(|e| anyhow!(refusal(&e, language)))
 }
 
 pub async fn command(api: &Api, command: &TranscriptionCommand, json: bool) -> Result<i32> {
@@ -181,6 +219,7 @@ pub async fn command(api: &Api, command: &TranscriptionCommand, json: bool) -> R
     match command {
         TranscriptionCommand::Status => status(api, json, language).await,
         TranscriptionCommand::Key { command: KeyCommand::Set } => {
+            require_safe_origin(api, language)?;
             if !offer(api).await.is_some_and(|offer| offer.personal_key) {
                 return not_available(json, language);
             }
@@ -188,19 +227,21 @@ pub async fn command(api: &Api, command: &TranscriptionCommand, json: bool) -> R
                 eprintln!("{}", lang::tr_in(language, PRIVACY, &[]));
             }
             let key = read_key(language)?;
-            let saved = api
+            let saved = key_client(api, true, language)?
                 .call(Method::PUT, &format!("{BASE}/keys/{PROVIDER}"), &[], Some(&json!({ "key": key })))
                 .await
                 .map_err(fail)?;
             print_key(&saved, json, language, "Saved your key ending in {last4}.")
         }
         TranscriptionCommand::Key { command: KeyCommand::Test } => {
-            let tested =
-                api.call(Method::POST, &format!("{BASE}/keys/{PROVIDER}/test"), &[], None).await.map_err(fail)?;
+            let tested = key_client(api, true, language)?
+                .call(Method::POST, &format!("{BASE}/keys/{PROVIDER}/test"), &[], None)
+                .await
+                .map_err(fail)?;
             print_key(&tested, json, language, "The key ending in {last4} works.")
         }
         TranscriptionCommand::Key { command: KeyCommand::Remove } => {
-            api.remove(&format!("{BASE}/keys/{PROVIDER}")).await.map_err(fail)?;
+            key_client(api, false, language)?.remove(&format!("{BASE}/keys/{PROVIDER}")).await.map_err(fail)?;
             if json {
                 println!("{}", json!({ "removed": true }));
             } else {
@@ -374,12 +415,15 @@ mod tests {
 
     #[test]
     fn a_saved_key_shows_only_its_last_four() {
-        let keys = json!({ "keys": [{ "provider": "mamute", "last4": "AB\u{1b}[2J", "status": "invalid", "checkedAt": "x" }] });
-        assert_eq!(saved_key(&keys, None).unwrap(), Some(("AB2J".to_string(), false)));
+        let keys =
+            json!({ "keys": [{ "provider": "mamute", "last4": "A\u{1b}B2", "status": "invalid", "checkedAt": "x" }] });
+        assert_eq!(saved_key(&keys, None).unwrap(), Some(("AB2".to_string(), false)));
         assert_eq!(
             key_line(saved_key(&keys, None).unwrap().as_ref(), None),
-            "Your own key: ending in AB2J, stopped working."
+            "Your own key: ending in AB2, stopped working."
         );
+        let longer = json!({ "keys": [{ "provider": "mamute", "last4": "sk-12345", "status": "ok" }] });
+        assert!(saved_key(&longer, None).is_err());
         assert_eq!(saved_key(&json!({ "keys": [] }), None).unwrap(), None);
     }
 
@@ -391,6 +435,93 @@ mod tests {
         assert_eq!(read_usage(&json!({}), None).unwrap(), None);
         assert!(read_usage(&json!({ "usage": { "month": "2026-12" } }), None).is_err());
         assert!(read_usage(&Value::Null, None).is_err());
+    }
+
+    #[test]
+    fn a_key_goes_only_to_https_or_this_device() {
+        for safe in ["https://mexerica.example", "http://localhost:8787", "http://127.0.0.1:3000", "http://[::1]:80"] {
+            assert!(origin_is_safe(safe), "{safe}");
+        }
+        for unsafe_origin in
+            ["http://mexerica.example", "http://192.168.0.2", "http://localhost.example", "ftp://x", "x"]
+        {
+            assert!(!origin_is_safe(unsafe_origin), "{unsafe_origin}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_plain_http_server_is_refused_before_the_key_is_asked() {
+        let api = Api::new("http://192.0.2.1".into(), "token".into());
+        let command = TranscriptionCommand::Key { command: KeyCommand::Set };
+        let error = super::command(&api, &command, true).await.unwrap_err().to_string();
+        assert_eq!(
+            error,
+            "Your own key goes only to a server with HTTPS. This server uses plain HTTP, so the key is not sent."
+        );
+    }
+
+    /// A server that answers every request with `status` and `location`, and hands back each request head.
+    async fn redirecting_server(status: u16) -> (String, tokio::sync::mpsc::UnboundedReceiver<String>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let location = format!("{base}/elsewhere");
+        let (seen, rx) = tokio::sync::mpsc::unbounded_channel();
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut buffer = vec![0u8; 8192];
+                let read = socket.read(&mut buffer).await.unwrap_or(0);
+                let _ = seen.send(String::from_utf8_lossy(&buffer[..read]).to_lowercase());
+                let body = r#"{"key":{"provider":"mamute","last4":"AB12","status":"ok"}}"#;
+                let reply = format!(
+                    "HTTP/1.1 {status} X\r\nlocation: {location}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = socket.write_all(reply.as_bytes()).await;
+            }
+        });
+        (base, rx)
+    }
+
+    #[tokio::test]
+    async fn the_key_calls_follow_no_redirect() {
+        let (base, mut seen) = redirecting_server(307).await;
+        let api = Api::new(base, "token".into());
+        for consent in [true, false] {
+            let client = key_client(&api, consent, None).unwrap();
+            assert!(client
+                .call(Method::PUT, &format!("{BASE}/keys/{PROVIDER}"), &[], Some(&json!({ "key": "k" })))
+                .await
+                .is_err());
+            assert!(client.call(Method::POST, &format!("{BASE}/keys/{PROVIDER}/test"), &[], None).await.is_err());
+            assert!(client.remove(&format!("{BASE}/keys/{PROVIDER}")).await.is_err());
+        }
+        let mut heads = Vec::new();
+        while let Ok(head) = seen.try_recv() {
+            heads.push(head);
+        }
+        assert_eq!(heads.len(), 6);
+        assert!(heads.iter().all(|head| !head.contains(" /elsewhere ")));
+    }
+
+    #[tokio::test]
+    async fn saving_and_testing_send_the_ai_notice_and_removing_does_not() {
+        let (base, mut seen) = redirecting_server(200).await;
+        let api = Api::new(base, "token".into());
+        let test = TranscriptionCommand::Key { command: KeyCommand::Test };
+        assert_eq!(super::command(&api, &test, true).await.unwrap(), 0);
+        key_client(&api, true, None)
+            .unwrap()
+            .call(Method::PUT, &format!("{BASE}/keys/{PROVIDER}"), &[], Some(&json!({ "key": "k" })))
+            .await
+            .unwrap();
+        assert!(key_client(&api, false, None).unwrap().remove(&format!("{BASE}/keys/{PROVIDER}")).await.is_err());
+        let notice = format!("x-nuphos-ai-consent-version: {AI_CONSENT_VERSION}");
+        let heads: Vec<String> = std::iter::from_fn(|| seen.try_recv().ok()).collect();
+        assert_eq!(heads.len(), 3);
+        assert!(heads[0].starts_with("post ") && heads[0].contains(&notice), "{}", heads[0]);
+        assert!(heads[1].starts_with("put ") && heads[1].contains(&notice), "{}", heads[1]);
+        assert!(heads[2].starts_with("delete ") && !heads[2].contains("x-nuphos-ai-consent-version"), "{}", heads[2]);
     }
 
     #[test]

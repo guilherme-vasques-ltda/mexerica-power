@@ -5,7 +5,7 @@
 const LANGS: [&str; 9] = ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW"];
 
 #[rustfmt::skip]
-const TEXTS: [(&str, [&str; 9]); 58] = [
+const TEXTS: [(&str, [&str; 9]); 60] = [
     ("{percent}% used · {used} of {limit} · {free} free", [
         "{percent}% usado · {used} de {limit} · {free} livres",
         "{percent}% usado · {used} de {limit} · {free} libres",
@@ -588,6 +588,28 @@ const TEXTS: [(&str, [&str; 9]); 58] = [
         "คีย์ที่ลงท้ายด้วย {last4} ใช้งานได้",
         "以 {last4} 结尾的密钥可以使用。",
         "以 {last4} 結尾的金鑰可以使用。",
+    ]),
+    ("Your own key goes only to a server with HTTPS. This server uses plain HTTP, so the key is not sent.", [
+        "A sua chave própria só vai para um servidor com HTTPS. Este servidor usa HTTP simples, então a chave não foi enviada.",
+        "Tu clave propia solo se envía a un servidor con HTTPS. Este servidor usa HTTP sin cifrar, así que la clave no se envió.",
+        "Votre propre clé n'est envoyée qu'à un serveur en HTTPS. Ce serveur utilise HTTP non chiffré, la clé n'a donc pas été envoyée.",
+        "Kunci Anda sendiri hanya dikirim ke server dengan HTTPS. Server ini memakai HTTP biasa, jadi kunci tidak dikirim.",
+        "自分のキーは HTTPS のサーバーにだけ送られます。このサーバーは暗号化されていない HTTP なので、キーは送信されませんでした。",
+        "내 키는 HTTPS 서버로만 전송됩니다. 이 서버는 암호화되지 않은 HTTP를 사용하므로 키를 보내지 않았습니다.",
+        "คีย์ของคุณจะส่งไปยังเซิร์ฟเวอร์ที่ใช้ HTTPS เท่านั้น เซิร์ฟเวอร์นี้ใช้ HTTP ธรรมดา จึงไม่ได้ส่งคีย์",
+        "你自己的密钥只会发送到使用 HTTPS 的服务器。此服务器使用未加密的 HTTP，因此没有发送密钥。",
+        "你自己的金鑰只會傳送到使用 HTTPS 的伺服器。此伺服器使用未加密的 HTTP，因此沒有傳送金鑰。",
+    ]),
+    ("Accept the AI data sharing notice in the Mexerica app first.", [
+        "Primeiro aceite o aviso de compartilhamento de dados com IA no app do Mexerica.",
+        "Primero acepta el aviso de uso compartido de datos con IA en la app de Mexerica.",
+        "Acceptez d'abord l'avis de partage de données avec l'IA dans l'app Mexerica.",
+        "Terima dulu pemberitahuan berbagi data AI di aplikasi Mexerica.",
+        "先に Mexerica アプリで AI へのデータ共有に関するお知らせに同意してください。",
+        "먼저 Mexerica 앱에서 AI 데이터 공유 안내에 동의하세요.",
+        "ยอมรับประกาศการแชร์ข้อมูลกับ AI ในแอป Mexerica ก่อน",
+        "请先在 Mexerica 应用中接受 AI 数据共享通知。",
+        "請先在 Mexerica 應用程式中接受 AI 資料分享通知。",
     ]),
     ("Removed your key.", [
         "Sua chave foi removida.",

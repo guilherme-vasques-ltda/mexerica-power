@@ -86,6 +86,24 @@ impl Api {
         Api { base, token, http: reqwest::Client::new() }
     }
 
+    pub(crate) fn base(&self) -> &str {
+        &self.base
+    }
+
+    /// A copy that follows no redirect, so a 307/308 cannot resend a body elsewhere, and sends `headers` on every call.
+    pub(crate) fn pinned(&self, headers: &[(&'static str, &str)]) -> Result<Self, ApiError> {
+        let mut map = reqwest::header::HeaderMap::new();
+        for (name, value) in headers {
+            map.insert(*name, reqwest::header::HeaderValue::from_str(value).expect("header value"));
+        }
+        let http = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .default_headers(map)
+            .build()
+            .map_err(ApiError::network)?;
+        Ok(Api { base: self.base.clone(), token: self.token.clone(), http })
+    }
+
     pub(crate) async fn call(
         &self,
         method: Method,
