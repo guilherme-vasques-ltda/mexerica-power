@@ -11,6 +11,7 @@ import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { composioUserId, deleteComposioAccount } from '@/lib/personal-credentials/composio'
+import { forgetMigratedBinding } from '@/mexerica/composio-figma-migrated'
 import {
   disconnectBinding,
   requireCanDisconnect,
@@ -111,6 +112,7 @@ integrationScoped.delete(
     await deleteComposioAccount(binding.composioAccountId).catch((cause: unknown) => {
       logEvent('warn', 'trello.disconnect_cleanup_failed', errorTelemetryProperties(cause))
     })
+    await forgetMigratedBinding('trello', c.get('teamId'), binding.id)
 
     return c.body(null, 204)
   },

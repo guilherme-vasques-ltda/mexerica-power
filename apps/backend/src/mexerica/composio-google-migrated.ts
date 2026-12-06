@@ -9,6 +9,7 @@ import { PERSONAL_ROWS, composioConnections } from './composio-connections'
 import { currentMembership, normalizeId } from './composio-departure-marks'
 import { liveStatusOf } from './composio-generic-keys'
 import { liveCatalogRow } from './composio-google-live'
+import { TEAM_CATALOG_KINDS } from './composio-google-toolkits'
 import { revocations } from './composio-revocation-queue'
 import {
   closeConnectionPolicy,
@@ -158,7 +159,12 @@ const ORPHAN_BATCH = 100
 export async function queueOrphanedCopies(limit = ORPHAN_BATCH) {
   const orphans = await composioConnections()
     .aggregate<ComposioConnection>([
-      { $match: { 'migratedFrom.id': { $exists: true }, 'migratedFrom.kind': { $ne: 'figma' } } },
+      {
+        $match: {
+          'migratedFrom.id': { $exists: true },
+          'migratedFrom.kind': { $nin: TEAM_CATALOG_KINDS },
+        },
+      },
       {
         $lookup: {
           from: personalCredentials().collectionName,
@@ -244,7 +250,7 @@ async function twinKey(connection: string, session: ClientSession) {
     const row = await composioConnections().findOne(
       {
         'migratedFrom.id': ObjectId.createFromHexString(personal),
-        'migratedFrom.kind': { $ne: 'figma' },
+        'migratedFrom.kind': { $nin: TEAM_CATALOG_KINDS },
       },
       { projection: { _id: 1 }, session },
     )
@@ -258,7 +264,7 @@ async function twinKey(connection: string, session: ClientSession) {
       {
         _id: ObjectId.createFromHexString(catalog),
         'migratedFrom.id': { $exists: true },
-        'migratedFrom.kind': { $ne: 'figma' },
+        'migratedFrom.kind': { $nin: TEAM_CATALOG_KINDS },
       },
       { projection: { migratedFrom: 1 }, session },
     ))

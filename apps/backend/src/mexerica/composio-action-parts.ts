@@ -8,7 +8,8 @@ import { isTokenRevoked } from '@/lib/internal-token/revocation'
 
 import { pluginsBrandText } from './brand'
 import { currentMembership } from './composio-departure-marks'
-import { isMigratedFigma } from './composio-figma-live'
+import { movedBindingKind } from './composio-figma-live'
+import { TEAM_CATALOG_SERVICES } from './composio-google-toolkits'
 import { leavingAmong, teamRowUsable } from './composio-team-connections'
 
 import type { ComposioConnection } from './composio-connections'
@@ -135,16 +136,19 @@ export function boundedResult(result: { successful?: boolean; data?: unknown; er
 }
 
 /**
- * A moved Figma row runs for a bot only while its conversation still picks that binding (or
- * every credential), read on every call: what the owner takes off on the older screen is out.
+ * A moved binding row (Figma, Trello) runs for a bot only while its conversation still picks
+ * that binding (or every credential), read on every call: what the owner takes off on the older
+ * screen is out.
  */
-async function botPicksFigma(bot: CatalogBot, row: Pick<ComposioConnection, 'migratedFrom'>) {
-  if (!isMigratedFigma(row)) return true
+async function botPicksBinding(bot: CatalogBot, row: Pick<ComposioConnection, 'migratedFrom'>) {
+  const kind = movedBindingKind(row)
+
+  if (!kind) return true
   const access = (await getConversationBySessionId(bot.botId))?.credentialAccess
 
   return (
     access?.allCredentials === true ||
-    (access?.figmaIntegrationIds ?? []).includes(row.migratedFrom!.id.toHexString())
+    (access?.[TEAM_CATALOG_SERVICES[kind].picks] ?? []).includes(row.migratedFrom!.id.toHexString())
   )
 }
 
@@ -164,7 +168,7 @@ export async function recheck(
 ) {
   if (
     (!membershipOnly && !(await bot.stillAllowed())) ||
-    !(await botPicksFigma(bot, connection)) ||
+    !(await botPicksBinding(bot, connection)) ||
     // A team connection's entry is its administrator's: the bot's owner must still be listed.
     !(connection.space === 'team'
       ? await teamRowUsable(bot.teamId, bot.ownerUserId, connection)

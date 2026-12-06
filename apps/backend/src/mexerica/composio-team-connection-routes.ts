@@ -11,8 +11,8 @@ import { toolkitSlug } from './composio-catalog'
 import { holdMemberRows, withTeamRow } from './composio-connection-slots'
 import { composioConnections } from './composio-connections'
 import { membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
-import { figmaHidden } from './composio-figma-live'
-import { removeFigmaOrigin } from './composio-figma-migrated'
+import { movedBindingHidden } from './composio-figma-live'
+import { removeBindingOrigin } from './composio-figma-migrated'
 import { adminTeamRows } from './composio-figma-migration'
 import { queueRevocation } from './composio-revocation-queue'
 import { composioShareAdapter } from './composio-share-requests'
@@ -218,7 +218,7 @@ export function createTeamConnectionRoutes(deps: {
         { session },
       )
 
-      if (!row || figmaHidden(row)) return
+      if (!row || movedBindingHidden(row)) return
       if ((row.listRevision ?? 0) !== body.listRevision) {
         throw new AppError(409, 'composio_team_list_changed', 'The list changed; read it again')
       }
@@ -274,8 +274,8 @@ export function createTeamConnectionRoutes(deps: {
         { session },
       )
 
-      if (!row || figmaHidden(row)) return
-      await removeFigmaOrigin(row, c.get('userId'), session)
+      if (!row || movedBindingHidden(row)) return
+      await removeBindingOrigin(row, c.get('userId'), session)
       accountId = row.composioAccountId
       await queueRevocation(
         accountId,

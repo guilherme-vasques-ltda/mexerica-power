@@ -23,7 +23,7 @@ import {
   teamMembers,
   unboundRows,
 } from './composio-departure-marks'
-import { notHeldByFigma } from './composio-figma-live'
+import { notHeldByBinding } from './composio-figma-live'
 import { queueOrphanedCopies, retireOrigins } from './composio-google-migrated'
 import { departureRevoker, revocations, sweepStep } from './composio-revocation-queue'
 import { notErased } from './live-teams'
@@ -113,7 +113,7 @@ export async function departPair(
 
     departed.accounts = [
       ...new Set(
-        [...connections, ...(await notHeldByFigma(team, stopped, session))]
+        [...connections, ...(await notHeldByBinding(team, stopped, session))]
           .map((row) => row.composioAccountId)
           .filter(Boolean),
       ),

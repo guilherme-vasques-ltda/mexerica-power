@@ -9,8 +9,8 @@ import { teamByosBindings } from '@/models/team'
 import { withTeamRow } from './composio-connection-slots'
 import { COMPOSIO_NAME_PREFIX, composioConnections } from './composio-connections'
 import { normalizeId } from './composio-departure-marks'
-import { figmaBindings, isMigratedFigma } from './composio-figma-live'
-import { figmaCatalogOn } from './composio-google-toolkits'
+import { movedBindingKind, teamBindings } from './composio-figma-live'
+import { TEAM_CATALOG_SERVICES, teamCatalogOn } from './composio-google-toolkits'
 import { queueRevocation } from './composio-revocation-queue'
 import { composioTeamNameSource } from './composio-team-connections'
 import { catalogConnectionKey } from './connection-policy'
@@ -19,10 +19,14 @@ import { connectionNames } from './connection-names'
 import { pullNames } from './team-data/sign-in-erasure'
 
 import type { ComposioConnection } from './composio-connections'
+import type { TeamCatalogKind } from './composio-google-toolkits'
 import type { ConnectionRename } from './connection-names'
 import type { ClientSession } from 'mongodb'
 
-export const FIGMA_MIGRATION_ACTOR = 'figma-catalog-migration'
+/** Who closes or opens a bot's choice when a team binding moves: `figma-catalog-migration`, … */
+export const migrationActor = (kind: TeamCatalogKind) => `${kind}-catalog-migration`
+
+export const FIGMA_MIGRATION_ACTOR = migrationActor('figma')
 
 export const nameStates = () =>
   db().collection<{
@@ -32,12 +36,13 @@ export const nameStates = () =>
 
 /** Whether a binding or another row still holds the account, so revoking it would cut that one off. */
 async function accountHeld(
+  kind: TeamCatalogKind,
   team: string,
   accountId: string,
   rowId: ObjectId,
   session: ClientSession,
 ) {
-  const bindings = [...(await figmaBindings(team, session)).values()]
+  const bindings = [...(await teamBindings(kind, team, session)).values()]
 
   if (bindings.some((binding) => binding.composioAccountId === accountId)) return true
 
@@ -54,21 +59,21 @@ async function accountHeld(
  * row goes with its names and its bots' choices, and its account is queued unless something
  * still holds it.
  */
-export async function forgetMigratedFigma(teamId: string, bindingId: ObjectId) {
+export async function forgetMigratedBinding(
+  kind: TeamCatalogKind,
+  teamId: string,
+  bindingId: ObjectId,
+) {
   const team = normalizeId(teamId)
-  const moved = {
-    teamId: team,
-    'migratedFrom.kind': 'figma' as const,
-    'migratedFrom.id': bindingId,
-  }
+  const moved = { teamId: team, 'migratedFrom.kind': kind, 'migratedFrom.id': bindingId }
 
   try {
     if (!(await composioConnections().countDocuments(moved, { limit: 1 }))) return
     await withTeamRow(team, async (session) => {
       const row = await composioConnections().findOne(moved, { session })
 
-      if (!row || (await figmaBindings(team, session)).has(bindingId.toHexString())) return
-      if (!(await accountHeld(team, row.composioAccountId, row._id, session))) {
+      if (!row || (await teamBindings(kind, team, session)).has(bindingId.toHexString())) return
+      if (!(await accountHeld(kind, team, row.composioAccountId, row._id, session))) {
         await queueRevocation(
           row.composioAccountId,
           { teamId: team, userId: row.authorizedBy ?? '' },
@@ -77,30 +82,36 @@ export async function forgetMigratedFigma(teamId: string, bindingId: ObjectId) {
         )
       }
       await composioConnections().deleteOne({ _id: row._id }, { session })
-      await closeConnectionPolicies([catalogConnectionKey(row._id)], FIGMA_MIGRATION_ACTOR, session)
+      await closeConnectionPolicies([catalogConnectionKey(row._id)], migrationActor(kind), session)
       await pullNames([row._id.toHexString()], session)
     })
   } catch (error) {
-    logEvent('warn', 'composio_figma_migration.forget_failed', {
+    logEvent('warn', `composio_${kind}_migration.forget_failed`, {
       reason: error instanceof Error ? error.name : 'unknown',
     })
   }
 }
 
+export const forgetMigratedFigma = (teamId: string, bindingId: ObjectId) =>
+  forgetMigratedBinding('figma', teamId, bindingId)
+
 /**
  * In a team connection's removal: a moved row takes its binding along, as the older disconnect
  * takes the row, and only who may disconnect that binding removes it (its owner, if private).
  */
-export async function removeFigmaOrigin(
+export async function removeBindingOrigin(
   row: ComposioConnection,
   userId: string,
   session: ClientSession,
 ) {
-  if (!isMigratedFigma(row)) return
-  const team = normalizeId(row.teamId)
-  const binding = (await figmaBindings(team, session)).get(row.migratedFrom!.id.toHexString())
+  const kind = movedBindingKind(row)
 
-  if (!binding) return
+  if (!kind) return
+  const team = normalizeId(row.teamId)
+  const binding = (await teamBindings(kind, team, session)).get(row.migratedFrom!.id.toHexString())
+
+  // Reconnected on the older screen and not yet followed: that binding holds another account now.
+  if (!binding || binding.composioAccountId !== row.composioAccountId) return
   if (!canEditAccess(binding.access, normalizeId(userId), 'ADMINISTRATOR')) {
     throw new AppError(
       403,
@@ -112,7 +123,10 @@ export async function removeFigmaOrigin(
     { _id: new ObjectId(team) },
     {
       $pull: {
-        figmaIntegrations: { id: binding.id, composioAccountId: binding.composioAccountId },
+        [TEAM_CATALOG_SERVICES[kind].bindings]: {
+          id: binding.id,
+          composioAccountId: binding.composioAccountId,
+        },
       },
       $set: { updatedAt: new Date() },
     },
@@ -121,18 +135,25 @@ export async function removeFigmaOrigin(
   await pullNames([binding.id.toHexString()], session)
 }
 
+export const removeFigmaOrigin = removeBindingOrigin
+
 /**
- * A rename on the older Figma name follows to the moved row, best effort: the older screen
- * never writes the catalog's names itself.
+ * A rename on the older Figma or Trello name follows to the moved row, best effort: the older
+ * screen never writes the catalog's names itself.
  */
-export async function mirrorFigmaRename(teamId: string, userId: string, rename: ConnectionRename) {
-  if (!figmaCatalogOn() || !ObjectId.isValid(rename.id)) return
+export async function mirrorBindingRename(
+  kind: TeamCatalogKind,
+  teamId: string,
+  userId: string,
+  rename: ConnectionRename,
+) {
+  if (!teamCatalogOn(kind) || !ObjectId.isValid(rename.id)) return
   const team = normalizeId(teamId)
   const row = await composioConnections().findOne(
-    { teamId: team, 'migratedFrom.kind': 'figma', 'migratedFrom.id': new ObjectId(rename.id) },
+    { teamId: team, 'migratedFrom.kind': kind, 'migratedFrom.id': new ObjectId(rename.id) },
     { projection: { _id: 1 } },
   )
-  const service = `${COMPOSIO_NAME_PREFIX}figma`
+  const service = `${COMPOSIO_NAME_PREFIX}${kind}`
   const source = row && (await composioTeamNameSource(service, team, userId, 'ADMINISTRATOR'))
 
   if (!row || !source) return
@@ -146,21 +167,28 @@ export async function mirrorFigmaRename(teamId: string, userId: string, rename: 
 
     await connectionNames(scope, source.label, source.load, { id, name: rename.name, revision })
   } catch (error) {
-    logEvent('warn', 'composio_figma_migration.rename_failed', {
+    logEvent('warn', `composio_${kind}_migration.rename_failed`, {
       reason: error instanceof AppError ? error.code : 'unknown',
     })
   }
 }
 
+export const mirrorFigmaRename = (teamId: string, userId: string, rename: ConnectionRename) =>
+  mirrorBindingRename('figma', teamId, userId, rename)
+
 /**
- * A binding reconnected on the older screen: when it is the same Figma user under the same
+ * A binding reconnected on the older screen: when it is the same provider user under the same
  * authorizer, its open row follows the new account; otherwise the row goes, its bots' choices
  * close, and the binding moves again from what it lets now. Returns the bindings to move again.
  */
-export async function followReconnects(team: string, session: ClientSession) {
-  const bindings = await figmaBindings(team, session)
+export async function followReconnects(
+  kind: TeamCatalogKind,
+  team: string,
+  session: ClientSession,
+) {
+  const bindings = await teamBindings(kind, team, session)
   const rows = await composioConnections()
-    .find({ teamId: team, 'migratedFrom.kind': 'figma' }, { session })
+    .find({ teamId: team, 'migratedFrom.kind': kind }, { session })
     .toArray()
   const again: string[] = []
 
@@ -187,7 +215,7 @@ export async function followReconnects(team: string, session: ClientSession) {
       continue
     }
     await composioConnections().deleteOne({ _id: row._id }, { session })
-    await closeConnectionPolicies([catalogConnectionKey(row._id)], FIGMA_MIGRATION_ACTOR, session)
+    await closeConnectionPolicies([catalogConnectionKey(row._id)], migrationActor(kind), session)
     await pullNames([row._id.toHexString()], session)
     again.push(bindingId)
   }

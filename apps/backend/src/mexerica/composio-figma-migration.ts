@@ -12,22 +12,25 @@ import {
   validComposioAccountId,
 } from './composio-connections'
 import { membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
-import { bindingLets, figmaBindings, liveFigmaRows } from './composio-figma-live'
+import { bindingLets, liveBindingRows, teamBindings } from './composio-figma-live'
 import {
-  FIGMA_MIGRATION_ACTOR,
   followReconnects,
-  forgetMigratedFigma,
+  forgetMigratedBinding,
+  migrationActor,
   nameStates,
 } from './composio-figma-migrated'
-import { figmaCatalogOn } from './composio-google-toolkits'
+import {
+  TEAM_CATALOG_KINDS,
+  TEAM_CATALOG_SERVICES,
+  teamCatalogOn,
+} from './composio-google-toolkits'
 import { leavingAmong } from './composio-team-connections'
 import { catalogConnectionKey } from './connection-policy'
 import { connectionPolicyStoreIn, ensureConnectionPolicyIndexes } from './connection-policy-store'
 
 import type { ComposioConnection } from './composio-connections'
-import type { TeamMembersDoc } from './composio-figma-live'
-import type { CatalogMigrationFlags } from './composio-google-toolkits'
-import type { FigmaIntegrationBinding } from '@/models/bindings-integrations'
+import type { MovedBinding, TeamMembersDoc } from './composio-figma-live'
+import type { CatalogMigrationFlags, TeamCatalogKind } from './composio-google-toolkits'
 import type { BindingAccess } from '@/models/common'
 import type { ClientSession } from 'mongodb'
 
@@ -38,11 +41,12 @@ const isDuplicateKey = (error: unknown) =>
 
 /** The name and number the binding had on the older screen, if any. */
 async function inheritedName(
+  kind: TeamCatalogKind,
   teamId: string,
   bindingId: string,
 ): Promise<InheritedName | undefined> {
   const state = await nameStates().findOne(
-    { _id: `team:${normalizeId(teamId)}:shared:figma` },
+    { _id: `team:${normalizeId(teamId)}:shared:${kind}` },
     { projection: { entries: 1 } },
   )
   const entry = state?.entries.find((each) => each.id === bindingId)
@@ -74,8 +78,9 @@ function listedFrom(access: BindingAccess | undefined, doc: TeamMembersDoc) {
  * the same reach on the catalog: read only, as the older route. Writing takes their owner's choice.
  */
 async function copyBotChoices(
+  kind: TeamCatalogKind,
   team: string,
-  binding: FigmaIntegrationBinding,
+  binding: MovedBinding,
   row: ComposioConnection,
   session: ClientSession,
 ) {
@@ -91,7 +96,7 @@ async function copyBotChoices(
         avatar: { $type: 'string' },
         archivedAt: { $exists: false },
         $or: [
-          { 'credentialAccess.figmaIntegrationIds': binding.id.toHexString() },
+          { [`credentialAccess.${TEAM_CATALOG_SERVICES[kind].picks}`]: binding.id.toHexString() },
           { 'credentialAccess.allCredentials': true },
         ],
       },
@@ -105,23 +110,28 @@ async function copyBotChoices(
       { teamId: team, botId: bot, connection: catalogConnectionKey(row._id) },
       { mode: 'selected', effects: ['read'] },
       0,
-      FIGMA_MIGRATION_ACTOR,
+      migrationActor(kind),
     )
   }
 }
+
+/** What the catalog shows for the account: Figma's e-mail or handle, Trello's username. */
+const bindingIdentity = (binding: MovedBinding) =>
+  'username' in binding ? binding.username || null : (binding.email ?? (binding.handle || null))
 
 /**
  * One binding becomes a team connection, in the team's transaction. The authorizer's role is
  * read here, after the locks: one demoted or leaving meanwhile leaves the row stopped, never open.
  */
 async function moveOne(
+  kind: TeamCatalogKind,
   team: string,
   bindingId: string,
   name: InheritedName | undefined,
   authConfigId: string,
   session: ClientSession,
 ) {
-  const current = (await figmaBindings(team, session)).get(bindingId)
+  const current = (await teamBindings(kind, team, session)).get(bindingId)
 
   if (!current || !validComposioAccountId(current.composioAccountId)) return false
   if (
@@ -156,19 +166,19 @@ async function moveOne(
     _id: new ObjectId(),
     teamId: team,
     space: 'team',
-    toolkit: 'figma',
-    serviceName: 'Figma',
+    toolkit: kind,
+    serviceName: TEAM_CATALOG_SERVICES[kind].serviceName,
     composioUserId: current.composioUserId,
     composioAccountId: current.composioAccountId,
     authConfigId,
     ...(authorizerEntry.state === 'active' ? { membership: authorizerEntry.generation } : {}),
-    migratedFrom: { kind: 'figma', id: current.id },
+    migratedFrom: { kind, id: current.id },
     ...(name ? { migratedName: name } : {}),
     memberAllowList: Object.keys(listedAs),
     listedAs,
     listRevision: 0,
     authorizedBy: authorizer,
-    identity: current.email ?? (current.handle || null),
+    identity: bindingIdentity(current),
     status: stopped ? 'needs_reconnect' : 'active',
     ...(stopped ? { orphanedAt: now } : {}),
     createdAt: current.createdAt,
@@ -176,19 +186,20 @@ async function moveOne(
   }
 
   await composioConnections().insertOne(row, { session })
-  if (!stopped) await copyBotChoices(team, current, row, session)
+  if (!stopped) await copyBotChoices(kind, team, current, row, session)
 
   return true
 }
 
 /**
- * Moves a team's Figma bindings to the catalog as team connections while the switch is on,
+ * Moves a team's Figma or Trello bindings to the catalog as team connections while its switch is on,
  * without connecting again: the same account, its name and number, the members the binding lets
  * today and the bots that picked it, read only. Each binding moves once (\`migratedFrom\` is
  * unique), all in one transaction under the team's lock, so a failure leaves nothing half-moved
  * and the next read starts over. Never past the team's cap.
  */
-export async function migrateFigmaTeam(
+export async function migrateBindingTeam(
+  kind: TeamCatalogKind,
   teamId: string,
   options: {
     flags?: CatalogMigrationFlags
@@ -196,14 +207,14 @@ export async function migrateFigmaTeam(
     afterMove?: () => Promise<void>
   } = {},
 ) {
-  if (!figmaCatalogOn(options.flags)) return
+  if (!teamCatalogOn(kind, options.flags)) return
   const team = normalizeId(teamId)
-  const bindings = [...(await figmaBindings(team)).values()].filter((binding) =>
+  const bindings = [...(await teamBindings(kind, team)).values()].filter((binding) =>
     validComposioAccountId(binding.composioAccountId),
   )
   const rows = await composioConnections()
     .find(
-      { teamId: team, 'migratedFrom.kind': 'figma' },
+      { teamId: team, 'migratedFrom.kind': kind },
       { projection: { migratedFrom: 1, composioAccountId: 1 } },
     )
     .toArray()
@@ -211,7 +222,7 @@ export async function migrateFigmaTeam(
 
   for (const row of rows) {
     if (!bindings.some((binding) => binding.id.equals(row.migratedFrom!.id))) {
-      await forgetMigratedFigma(team, row.migratedFrom!.id)
+      await forgetMigratedBinding(kind, team, row.migratedFrom!.id)
     }
   }
   const candidates = bindings.filter(
@@ -222,18 +233,19 @@ export async function migrateFigmaTeam(
   if (!candidates.length) return
   await ready()
   await ensureConnectionPolicyIndexes()
-  const authConfigId = await (options.authConfigId ?? composioAuthConfigId)('figma')
+  const authConfigId = await (options.authConfigId ?? composioAuthConfigId)(kind)
   const names = new Map(
     await Promise.all(
       candidates.map(
-        async ({ id }) => [id.toHexString(), await inheritedName(team, id.toHexString())] as const,
+        async ({ id }) =>
+          [id.toHexString(), await inheritedName(kind, team, id.toHexString())] as const,
       ),
     ),
   )
 
   try {
     await withTeamRow(team, async (session) => {
-      const again = new Set(await followReconnects(team, session))
+      const again = new Set(await followReconnects(kind, team, session))
       let count = await composioConnections().countDocuments(
         { teamId: team, space: 'team', orphanedAt: { $exists: false } },
         { session },
@@ -244,11 +256,11 @@ export async function migrateFigmaTeam(
 
         if (moved.has(id) && !again.has(id)) continue
         if (count >= MAX_CONNECTIONS_PER_TEAM) {
-          logEvent('warn', 'composio_figma_migration.over_limit', { teamId: team })
+          logEvent('warn', `composio_${kind}_migration.over_limit`, { teamId: team })
 
           return
         }
-        if (await moveOne(team, id, names.get(id), authConfigId, session)) count++
+        if (await moveOne(kind, team, id, names.get(id), authConfigId, session)) count++
         await options.afterMove?.()
       }
     })
@@ -257,19 +269,27 @@ export async function migrateFigmaTeam(
   }
 }
 
+export const migrateFigmaTeam = (
+  teamId: string,
+  options: Parameters<typeof migrateBindingTeam>[2] = {},
+) => migrateBindingTeam('figma', teamId, options)
+
 /** The lazy move, on the screens that list team connections: a failure leaves the older path as it was. */
-export const migrateFigmaTeamQuietly = (teamId: string) =>
-  migrateFigmaTeam(teamId).catch((error: unknown) => {
-    logEvent('warn', 'composio_figma_migration.failed', {
-      reason: error instanceof Error ? error.name : 'unknown',
+export async function migrateTeamBindingsQuietly(teamId: string) {
+  for (const kind of TEAM_CATALOG_KINDS) {
+    await migrateBindingTeam(kind, teamId).catch((error: unknown) => {
+      logEvent('warn', `composio_${kind}_migration.failed`, {
+        reason: error instanceof Error ? error.name : 'unknown',
+      })
     })
-  })
+  }
+}
 
-/** The team connections an administrator sees, after the lazy move: a moved Figma row hides with its switch. */
+/** The team connections an administrator sees, after the lazy move: a moved row hides with its switch. */
 export async function adminTeamRows(teamId: string) {
-  await migrateFigmaTeamQuietly(teamId)
+  await migrateTeamBindingsQuietly(teamId)
 
-  return liveFigmaRows(
+  return liveBindingRows(
     await composioConnections()
       .find({ teamId: normalizeId(teamId), space: 'team' })
       .sort({ createdAt: 1, _id: 1 })

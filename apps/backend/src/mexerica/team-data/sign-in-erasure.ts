@@ -12,7 +12,7 @@ import {
   pendingConnections,
 } from '../composio-connections'
 import { normalizeId } from '../composio-departure-marks'
-import { notHeldByFigma } from '../composio-figma-live'
+import { notHeldByBinding } from '../composio-figma-live'
 import { queueRevocation } from '../composio-revocation-queue'
 
 import { closePersonalRows, pullNames } from './personal-sign-in-closure'
@@ -245,7 +245,7 @@ export async function closeAuthorizedBy(userId: string) {
 
     queued.length = 0
     for (const row of await composioConnections().find(authorized, { session }).toArray()) {
-      if ((await notHeldByFigma(row.teamId, [row], session)).length) {
+      if ((await notHeldByBinding(row.teamId, [row], session)).length) {
         await queueRevocation(
           row.composioAccountId,
           { teamId: row.teamId, userId: id },

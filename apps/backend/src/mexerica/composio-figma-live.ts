@@ -4,38 +4,56 @@ import { canUseAllowList, isPrivateAccess } from '@/lib/byos/access'
 import { teamByosBindings } from '@/models/team'
 
 import { normalizeId, teamMembers } from './composio-departure-marks'
-import { figmaCatalogOn } from './composio-google-toolkits'
+import { TEAM_CATALOG_SERVICES, isTeamCatalogKind, teamCatalogOn } from './composio-google-toolkits'
 
 import type { ComposioConnection } from './composio-connections'
-import type { FigmaIntegrationBinding } from '@/models/bindings-integrations'
+import type { TeamCatalogKind } from './composio-google-toolkits'
+import type {
+  FigmaIntegrationBinding,
+  TrelloIntegrationBinding,
+} from '@/models/bindings-integrations'
 import type { BindingAccess } from '@/models/common'
 import type { ClientSession } from 'mongodb'
 
 type MigratedFields = Pick<ComposioConnection, 'migratedFrom' | 'composioAccountId'> & {
   teamId: string
 }
+export type MovedBinding = FigmaIntegrationBinding | TrelloIntegrationBinding
 export type TeamMembersDoc = Awaited<ReturnType<typeof teamMembers>>
 
 export const isMigratedFigma = (row: Pick<ComposioConnection, 'migratedFrom'>) =>
   row.migratedFrom?.kind === 'figma'
 
-/** A moved Figma row while its switch is off: out of reach, never removed. */
-export const figmaHidden = (row: Pick<ComposioConnection, 'migratedFrom'>) =>
-  isMigratedFigma(row) && !figmaCatalogOn()
+/** The team binding kind a moved row came from (Figma, Trello), or none. */
+export const movedBindingKind = (row: Pick<ComposioConnection, 'migratedFrom'>) => {
+  const kind = row.migratedFrom?.kind
 
-/** The team's Figma bindings, keyed by id. */
-export async function figmaBindings(teamId: string, session?: ClientSession) {
+  return isTeamCatalogKind(kind) ? kind : undefined
+}
+
+export const isMovedBinding = (row: Pick<ComposioConnection, 'migratedFrom'>) =>
+  movedBindingKind(row) !== undefined
+
+/** A moved binding row while its switch is off: out of reach, never removed. */
+export const movedBindingHidden = (row: Pick<ComposioConnection, 'migratedFrom'>) => {
+  const kind = movedBindingKind(row)
+
+  return kind !== undefined && !teamCatalogOn(kind)
+}
+
+/** The team's bindings of one kind, keyed by id. */
+export async function teamBindings(kind: TeamCatalogKind, teamId: string, session?: ClientSession) {
   const team = normalizeId(teamId)
+  const field = TEAM_CATALOG_SERVICES[kind].bindings
 
-  if (!ObjectId.isValid(team)) return new Map<string, FigmaIntegrationBinding>()
+  if (!ObjectId.isValid(team)) return new Map<string, MovedBinding>()
   const doc = await teamByosBindings().findOne(
     { _id: new ObjectId(team) },
-    { projection: { figmaIntegrations: 1 }, ...(session ? { session } : {}) },
+    { projection: { [field]: 1 }, ...(session ? { session } : {}) },
   )
+  const bindings: MovedBinding[] = doc?.[field] ?? []
 
-  return new Map(
-    (doc?.figmaIntegrations ?? []).map((binding) => [binding.id.toHexString(), binding]),
-  )
+  return new Map(bindings.map((binding) => [binding.id.toHexString(), binding]))
 }
 
 /**
@@ -58,19 +76,27 @@ export function bindingLets(
 }
 
 /**
- * A moved Figma row runs only while its switch is on and its binding still names the same
- * account and, for a bot's owner, still lets them: what the older screen takes away is out of
- * the catalog at once. Read fresh on every call.
+ * A moved binding row (Figma, Trello) runs only while its switch is on and its binding still
+ * names the same account and, for a bot's owner, still lets them: what the older screen takes
+ * away is out of the catalog at once. Read fresh on every call.
  */
-export async function liveFigmaRows<T extends MigratedFields>(rows: T[], member?: string) {
-  const moved = rows.filter(isMigratedFigma)
+export async function liveBindingRows<T extends MigratedFields>(rows: T[], member?: string) {
+  const moved = rows.filter((row) => {
+    const kind = movedBindingKind(row)
 
-  if (!moved.length) return rows
-  if (!figmaCatalogOn()) return rows.filter((row) => !isMigratedFigma(row))
-  const teams = [...new Set(moved.map((row) => normalizeId(row.teamId)))]
+    return kind !== undefined && teamCatalogOn(kind)
+  })
+
+  if (!rows.some(isMovedBinding)) return rows
+  const key = (row: T) => `${normalizeId(row.teamId)}:${movedBindingKind(row)}`
   const bindings = new Map(
-    await Promise.all(teams.map(async (team) => [team, await figmaBindings(team)] as const)),
+    await Promise.all(
+      [...new Map(moved.map((row) => [key(row), row])).values()].map(
+        async (row) => [key(row), await teamBindings(movedBindingKind(row)!, row.teamId)] as const,
+      ),
+    ),
   )
+  const teams = [...new Set(moved.map((row) => normalizeId(row.teamId)))]
   const docs = new Map(
     member
       ? await Promise.all(teams.map(async (team) => [team, await teamMembers(team)] as const))
@@ -78,24 +104,28 @@ export async function liveFigmaRows<T extends MigratedFields>(rows: T[], member?
   )
 
   return rows.filter((row) => {
-    if (!isMigratedFigma(row)) return true
-    const team = normalizeId(row.teamId)
-    const binding = bindings.get(team)?.get(row.migratedFrom!.id.toHexString())
+    if (!isMovedBinding(row)) return true
+    const binding = bindings.get(key(row))?.get(row.migratedFrom!.id.toHexString())
 
     if (!binding || binding.composioAccountId !== row.composioAccountId) return false
 
-    return !member || bindingLets(binding.access, docs.get(team) ?? null, member)
+    return !member || bindingLets(binding.access, docs.get(normalizeId(row.teamId)) ?? null, member)
   })
 }
 
-/** A stopped row's account stays while a Figma binding still uses it: the older route goes on. */
-export async function notHeldByFigma<
+/** A stopped row's account stays while a binding of its kind still uses it: the older route goes on. */
+export async function notHeldByBinding<
   T extends Pick<ComposioConnection, 'migratedFrom' | 'composioAccountId'>,
 >(teamId: string, rows: T[], session: ClientSession) {
-  if (!rows.some(isMigratedFigma)) return rows
-  const held = new Set(
-    [...(await figmaBindings(teamId, session)).values()].map((each) => each.composioAccountId),
-  )
+  const kinds = [...new Set(rows.map(movedBindingKind).filter((kind) => kind !== undefined))]
+
+  if (!kinds.length) return rows
+  const held = new Set<string>()
+
+  for (const kind of kinds) {
+    for (const binding of (await teamBindings(kind, teamId, session)).values())
+      held.add(binding.composioAccountId)
+  }
 
   return rows.filter((row) => !held.has(row.composioAccountId))
 }

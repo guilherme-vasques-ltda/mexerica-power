@@ -31,21 +31,49 @@ export const migratedGoogleServices = (flags: GoogleCatalogFlags = config.byos) 
 export const migratedGoogleToolkits = (flags: GoogleCatalogFlags = config.byos): string[] =>
   migratedGoogleServices(flags).map(({ toolkit }) => toolkit)
 
+/**
+ * The team bindings that move to the catalog as team connections (MEP-99), each by its own
+ * switch: where the team keeps them, the bot's older pick of one, and the catalog's name.
+ */
+export const TEAM_CATALOG_SERVICES = {
+  figma: {
+    flag: 'mexericaComposioCatalogFigma',
+    bindings: 'figmaIntegrations',
+    picks: 'figmaIntegrationIds',
+    serviceName: 'Figma',
+  },
+  trello: {
+    flag: 'mexericaComposioCatalogTrello',
+    bindings: 'trelloIntegrations',
+    picks: 'trelloIntegrationIds',
+    serviceName: 'Trello',
+  },
+} as const
+
+export type TeamCatalogKind = keyof typeof TEAM_CATALOG_SERVICES
+
+export const TEAM_CATALOG_KINDS = Object.keys(TEAM_CATALOG_SERVICES) as TeamCatalogKind[]
+
+export const isTeamCatalogKind = (kind: unknown): kind is TeamCatalogKind =>
+  typeof kind === 'string' && Object.hasOwn(TEAM_CATALOG_SERVICES, kind)
+
 export type CatalogMigrationFlags = GoogleCatalogFlags & {
   mexericaComposioTeam?: boolean
-  mexericaComposioCatalogFigma?: boolean
-}
+} & Partial<Record<(typeof TEAM_CATALOG_SERVICES)[TeamCatalogKind]['flag'], boolean>>
 
-/** Figma moves as a team connection (MEP-99), so its switch needs team connections on too. */
-export const figmaCatalogOn = (flags: CatalogMigrationFlags = config.byos) =>
+/** A team binding moves as a team connection, so its switch needs team connections on too. */
+export const teamCatalogOn = (kind: TeamCatalogKind, flags: CatalogMigrationFlags = config.byos) =>
   flags.mexericaComposioCatalog &&
   flags.mexericaComposioTeam === true &&
-  flags.mexericaComposioCatalogFigma === true
+  flags[TEAM_CATALOG_SERVICES[kind].flag] === true
 
-/** Every older service whose switch is on: the Google ones and Figma. */
+export const figmaCatalogOn = (flags: CatalogMigrationFlags = config.byos) =>
+  teamCatalogOn('figma', flags)
+
+/** Every older service whose switch is on: the Google ones, Figma and Trello. */
 export const migratedCatalogToolkits = (flags: CatalogMigrationFlags = config.byos): string[] => [
   ...migratedGoogleToolkits(flags),
-  ...(figmaCatalogOn(flags) ? ['figma'] : []),
+  ...TEAM_CATALOG_KINDS.filter((kind) => teamCatalogOn(kind, flags)),
 ]
 
 /**
@@ -60,9 +88,10 @@ export const countedCatalogRows = (migrated: readonly string[] = migratedGoogleT
 })
 
 const isSwitchedToolkit = (toolkit: string) =>
-  toolkit === 'figma' || GOOGLE_CATALOG_SERVICES.some((service) => service.toolkit === toolkit)
+  isTeamCatalogKind(toolkit) ||
+  GOOGLE_CATALOG_SERVICES.some((service) => service.toolkit === toolkit)
 
-/** A Google service or Figma runs on the catalog only while its switch is on; any other is not held here. */
+/** A Google service, Figma or Trello runs on the catalog only while its switch is on; any other is not held here. */
 export const googleToolkitOpen = (
   toolkit: string,
   migrated: readonly string[] = migratedCatalogToolkits(),
