@@ -42,7 +42,8 @@ export function removedItem(
   if (!REMOVALS.has(operation)) return undefined
   const expected = args.expected as { title?: unknown; start?: unknown } | null | undefined
 
-  if (typeof expected?.title !== 'string') return null
+  if (typeof expected?.title !== 'string' || Array.from(expected.title).length > ITEM_TITLE_MAX)
+    return null
   const start = expected.start
 
   return {

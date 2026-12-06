@@ -128,7 +128,11 @@ export function handlePreviewToolUpdate(
     if (result?.isError === true) {
       const errorText = log.fail(
         update.toolCallId,
-        typeof output === 'string' ? output : JSON.stringify(output),
+        typeof output === 'string'
+          ? output
+          : output === null
+            ? `${name} failed`
+            : JSON.stringify(output),
       )
 
       if (!hidden) emitToolError(emit, update.toolCallId, displayName, errorText)

@@ -85,7 +85,7 @@ struct MexericaStoragePlaceSection: View {
     private func follow() async {
         while !Task.isCancelled {
             guard let moves = try? await api.moves() else { gone = !loaded; return }
-            connection = try? await api.connection()
+            do { connection = try await api.connection() } catch {}
             move = moves.first
             loaded = true
             guard move?.running == true else { return }

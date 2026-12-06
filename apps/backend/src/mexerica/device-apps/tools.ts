@@ -145,7 +145,7 @@ async function cardRefusal(
   const item = removedItem(operation, args)
 
   if (item === null)
-    return 'To delete, pass expected.title as you read it, so the person sees what goes. Nothing was changed.'
+    return 'To delete, pass expected.title as you read it, at most 120 characters, so the person sees what goes. Nothing was changed.'
   const card = { app: offer.app, operation, device: host.label, ...(item ? { item } : {}) }
 
   if (!(await deps.approve(ctx, { deviceId: host.deviceId }, card)))

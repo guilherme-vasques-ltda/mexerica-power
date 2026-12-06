@@ -56,10 +56,15 @@ class BotToolsApi(
         if (e.status == 404 || e.status == 403) null else throw e
     }
 
-    private fun path(botId: String) = "$ROOT/bots/${java.net.URLEncoder.encode(botId, "UTF-8").replace("+", "%20")}/tools"
+    private fun path(botId: String): String {
+        require(ID.matches(botId)) { "invalid bot id" }
+
+        return "$ROOT/bots/$botId/tools"
+    }
 
     companion object {
         const val ROOT = "agent/mexerica-transcription"
+        private val ID = Regex("^[A-Za-z0-9_-]{1,64}$")
     }
 }
 
