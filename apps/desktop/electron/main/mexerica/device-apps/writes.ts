@@ -1,8 +1,9 @@
 // The writes this computer already ran, by the idempotency key the server gives each one. The same
 // key again gets the first answer, never a second write. A key is reserved in a file before its
 // write runs, so after a restart it never runs again: a key reserved but not answered, or answered
-// before the restart, answers `unconfirmed`. The file holds only a hash of each key, its state and
-// when it was set; the answers stay in memory.
+// before the restart, answers `unconfirmed`. A file that is there but cannot be read or is not a
+// record of keys runs no write and is never replaced; only a missing file is an empty record. The
+// file holds only a hash of each key, its state and when it was set; the answers stay in memory.
 
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -17,6 +18,7 @@ const MAX_KEYS = 1000
 const UNCONFIRMED = 'whether this change was saved could not be confirmed; it was not run again'
 const NOT_RESERVED =
   'this computer could not note the change before running it; nothing was changed'
+const NOT_READ = 'this computer could not read its record of earlier changes; nothing was changed'
 
 /** What the file keeps of one key, under its hash: whether it was answered, and when. */
 export type WriteRecord = { at: number; state: 'reserved' | 'answered' }
@@ -41,19 +43,37 @@ const isRecord = (value: unknown): value is WriteRecord => {
   )
 }
 
-/** The records in one file, replaced whole and atomically on every save; unreadable is empty. */
+const isRecords = (value: unknown): value is WriteRecords =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.values(value).every(isRecord)
+
+/** The text of a file, or none when it is not there; any other read error throws. */
+function readIfThere(file: string): string | undefined {
+  try {
+    return readFileSync(file, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+    throw error
+  }
+}
+
+/**
+ * The records in one file, replaced whole and atomically on every save. A missing file is empty;
+ * one that cannot be read or is not records throws.
+ */
 export function fileStore(file: string): WriteStore {
   return {
     load: () => {
-      try {
-        const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'))
+      const text = readIfThere(file)
 
-        return typeof parsed === 'object' && parsed !== null
-          ? Object.fromEntries(Object.entries(parsed).filter(([, value]) => isRecord(value)))
-          : {}
-      } catch {
-        return {}
-      }
+      if (text === undefined) return {}
+      const parsed: unknown = JSON.parse(text)
+
+      if (!isRecords(parsed)) throw new Error('not a record of writes')
+
+      return parsed
     },
     save: (records) => {
       mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
@@ -130,7 +150,13 @@ export function createWriteLedger(
       if (typeof key !== 'string') return execute(request)
       const { idempotencyKey: _key, ...args } = request.args
       const hash = hashOf(key)
-      const seen = entries().get(hash)
+      let seen: Entry | undefined
+
+      try {
+        seen = entries().get(hash)
+      } catch {
+        return failure(id, 'failed', NOT_READ)
+      }
 
       if (seen?.running) return failure(id, 'busy', 'this change is still running')
       if (seen?.result) return replay(id, seen.result)

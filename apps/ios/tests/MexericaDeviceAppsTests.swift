@@ -263,6 +263,21 @@ struct MexericaDeviceAppsTests {
         let unwritable = MexericaDeviceAppsWrites(file: URL(fileURLWithPath: "/dev/null/writes.json"), hash: opaque)
         let unnoted = await unwritable.run(key: "w_nofile001") { ran += 1; return .success([:]) }
         check(unnoted.code == "failed" && ran == 4, "a key that cannot be noted first never runs")
+        let corrupt = [#"{"a": {"state": "answered""#, "[]", #"{"a": {"state": "done", "at": 1}}"#, #"{"a": {"state": "reserved", "at": "yesterday"}}"#]
+        for text in corrupt {
+            try? Data(text.utf8).write(to: file)
+            let refused = await MexericaDeviceAppsWrites(file: file, hash: opaque).run(key: "w_corrupt01") { ran += 1; return .success([:]) }
+            check(refused.message.contains("could not read") && refused.code == "failed" && ran == 4, "a corrupt file runs no write: \(text)")
+            check((try? String(contentsOf: file, encoding: .utf8)) == text, "a corrupt file is left as it was: \(text)")
+        }
+        try? FileManager.default.removeItem(at: file)
+        try? FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        let unreadable = MexericaDeviceAppsWrites(file: file, hash: opaque)
+        let notRead = await unreadable.run(key: "w_unread001") { ran += 1; return .success([:]) }
+        check(notRead.message.contains("could not read") && notRead.code == "failed" && ran == 4, "a file that cannot be read runs no write")
+        try? FileManager.default.removeItem(at: file)
+        let missing = await unreadable.run(key: "w_unread001") { ran += 1; return .success([:]) }
+        check(!missing.isFailure && ran == 5, "only a missing file is an empty record, read again on the next call")
         try? FileManager.default.removeItem(at: folder)
 
         let many = Array(0..<25)
@@ -283,4 +298,5 @@ private extension Result {
 
 private extension Result where Failure == MexericaDeviceAppsWire.Failure {
     var code: String? { if case let .failure(failure) = self { return failure.code } else { return nil } }
+    var message: String { if case let .failure(failure) = self { return failure.message } else { return "" } }
 }

@@ -275,8 +275,9 @@ extension MexericaDeviceAppsWire {
 /// The writes this iPhone already ran, by idempotency key: the same key again gets the first
 /// answer, never a second write, and one still running answers `busy`. A key is reserved in a file
 /// before its write runs, so after the app restarts it never runs again: reserved but not answered,
-/// or answered before, it answers `unconfirmed`. The file keeps only a hash of each key, its state
-/// and when it was set; the answers stay in memory.
+/// or answered before, it answers `unconfirmed`. A file that is there but cannot be read or decoded
+/// runs no write and is never replaced; only a missing file is an empty record. The file keeps only
+/// a hash of each key, its state and when it was set; the answers stay in memory.
 @MainActor
 final class MexericaDeviceAppsWrites {
     typealias Outcome = Result<[String: Any], MexericaDeviceAppsWire.Failure>
@@ -295,8 +296,10 @@ final class MexericaDeviceAppsWrites {
     }
 
     static let notNoted = "this iPhone could not note the change before running it; nothing was changed"
+    static let notRead = "this iPhone could not read its record of earlier changes; nothing was changed"
 
-    private var entries: [String: Entry]
+    /// Read from the file on first use; none while it cannot be read, so a write never replaces it.
+    private var entries: [String: Entry]?
     private let file: URL?
     private let hash: (String) -> String
     private let keep: TimeInterval = 86_400
@@ -307,31 +310,40 @@ final class MexericaDeviceAppsWrites {
         self.file = file
         self.hash = hash
         self.now = now
-        let data = file.flatMap { try? Data(contentsOf: $0) }
-        let records = data.flatMap { try? JSONDecoder().decode([String: Record].self, from: $0) } ?? [:]
-        entries = records.mapValues { Entry(record: $0) }
+    }
+
+    /// The file's records. Only a missing file is empty; one that cannot be read or decoded throws.
+    private func load() throws -> [String: Entry] {
+        guard let file else { return [:] }
+        let data: Data
+        do { data = try Data(contentsOf: file) } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return [:]
+        }
+        return try JSONDecoder().decode([String: Record].self, from: data).mapValues { Entry(record: $0) }
     }
 
     func run(key: String?, _ execute: () async -> Outcome) async -> Outcome {
         guard let key else { return await execute() }
+        if entries == nil { entries = try? load() }
+        guard let known = entries else { return .failure(.init(code: "failed", message: Self.notRead)) }
         let id = hash(key)
-        if let seen = entries[id] {
+        if let seen = known[id] {
             if seen.running { return .failure(.init(code: "busy", message: "this change is still running")) }
             if let outcome = seen.outcome { return outcome.map { $0.merging(["repeated": true]) { _, new in new } } }
             return .failure(.init(code: "unconfirmed", message: MexericaDeviceAppsWire.unconfirmed))
         }
         let cutoff = now().addingTimeInterval(-keep)
-        entries = entries.filter { $0.value.running || $0.value.record.at > cutoff }
-        entries[id] = Entry(record: Record(state: .reserved, at: now()), running: true)
+        entries = known.filter { $0.value.running || $0.value.record.at > cutoff }
+        entries?[id] = Entry(record: Record(state: .reserved, at: now()), running: true)
         guard saved() else {
-            entries[id] = nil
+            entries?[id] = nil
             return .failure(.init(code: "failed", message: Self.notNoted))
         }
         let outcome = await execute()
         if case let .failure(failure) = outcome, failure.code == "busy" {
-            entries[id] = nil
+            entries?[id] = nil
         } else {
-            entries[id] = Entry(record: Record(state: .answered, at: now()), outcome: outcome)
+            entries?[id] = Entry(record: Record(state: .answered, at: now()), outcome: outcome)
         }
         _ = saved()
         return outcome
@@ -339,7 +351,7 @@ final class MexericaDeviceAppsWrites {
 
     /// Writes every key's hash, state and time, nothing else; false when the file could not be.
     private func saved() -> Bool {
-        guard let file else { return false }
+        guard let file, let entries else { return false }
         do {
             try FileManager.default.createDirectory(
                 at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
