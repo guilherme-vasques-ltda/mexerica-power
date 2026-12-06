@@ -27,8 +27,9 @@ object LiveCallChoice {
 
     /**
      * What is missing for a call: null when one can start. [keys] is null while they are not read.
-     * A working key the server still cannot carry (Gemini on a server that does not announce its
-     * terms) is not a missing key: this server does not offer that call.
+     * When Google is the only provider offered and a working Google key cannot be used because the
+     * server does not announce Gemini's terms, no key would help: this server does not offer the call.
+     * With another provider offered, a key for it is what is missing.
      */
     fun blocker(offer: VoiceCapabilities?, keys: List<VoiceKey>?): Blocker? {
         val offered = offer?.relay?.providers.orEmpty().filter { it in SUPPORTED }
@@ -36,7 +37,7 @@ object LiveCallChoice {
             offered.isEmpty() -> Blocker.Off
             keys == null -> Blocker.KeysUnread
             usable(offer, keys).isNotEmpty() -> null
-            keys.any { it.working && it.provider in offered } -> Blocker.Off
+            offered.all { it == LiveCallOptions.GOOGLE } && keys.any { it.working && it.provider == LiveCallOptions.GOOGLE } -> Blocker.Off
             else -> Blocker.Key
         }
     }
