@@ -1,0 +1,149 @@
+import { afterEach, beforeEach, expect, setSystemTime, test } from 'bun:test'
+
+import { config } from '@/config'
+import { useDb } from '@/lib/test/doubles/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
+import { portabilityDb } from '@/lib/test/runtime-portability-db'
+
+import type * as dbActual from '@/lib/db'
+
+let memory = portabilityDb()
+
+useDb({ db: (() => memory) as unknown as typeof dbActual.db })
+useIdentity({
+  getTeamMembers: async () =>
+    [
+      { id: 'owner', name: 'Olive', email: 'olive@example.com', avatarURL: '' },
+      { id: 'mate', name: 'Tom', email: 'tom@example.com', avatarURL: '' },
+    ] as never,
+})
+
+const { botGuestChatMessages, botGuestChats } = await import('@/lib/agent/bot-guest-chats')
+const { addChannelAgent } = await import('@/lib/agent/db/channels')
+const { agentConversations, agentMessages } = await import('@/lib/agent/db/shared')
+const { dropGuestBotsWhileOff } = await import('./public-bots-sweep')
+
+const saved = config.mexericaPublicBots.enabled
+
+async function seed(sessionId: string, userId: string, extra: Record<string, unknown> = {}) {
+  await agentConversations().insertOne({
+    _id: sessionId as never,
+    sessionId,
+    userId,
+    teamId: 'team',
+    title: sessionId,
+    firstMessage: '',
+    messageCount: 0,
+    createdAt: new Date(),
+    lastActiveAt: new Date(),
+    ...extra,
+  })
+}
+
+async function post(sessionId: string, index: number, text: string) {
+  await agentMessages().insertOne({
+    sessionId,
+    userId: 'mate',
+    index,
+    role: 'user',
+    parts: [{ type: 'text', text }],
+    createdAt: new Date(),
+  } as never)
+}
+
+const at = (minute: number) => setSystemTime(new Date(Date.UTC(2026, 0, 1, 0, minute)))
+const chat = (sessionId: string) => agentConversations().findOne({ sessionId })
+const readable = async (chatId: string) =>
+  (await botGuestChatMessages('bot', 'owner', 'team', chatId))?.map((one) => one.text)
+
+beforeEach(async () => {
+  memory = portabilityDb()
+  config.mexericaPublicBots.enabled = true
+  at(0)
+  await seed('bot', 'owner', { avatar: 'codaba', public: true })
+  await seed('mate-group', 'mate', { kind: 'channel', group: true, agentSessionIds: [] })
+  await seed('shared-group', 'mate', {
+    kind: 'channel',
+    group: true,
+    agentSessionIds: [],
+    participantIds: ['owner'],
+  })
+  await addChannelAgent('mate-group', 'bot', 'mate')
+  await addChannelAgent('shared-group', 'bot', 'mate')
+  await agentConversations().updateOne(
+    { sessionId: 'mate-group' },
+    { $set: { leadAgentSessionId: 'bot' } },
+  )
+  at(1)
+  await post('mate-group', 0, 'while public')
+})
+
+afterEach(() => {
+  config.mexericaPublicBots.enabled = saved
+  setSystemTime()
+})
+
+test('off, the owner reads no chat a teammate brought the Bot into, open spans included', async () => {
+  config.mexericaPublicBots.enabled = false
+
+  await expect(botGuestChats('bot', 'owner', 'team')).rejects.toMatchObject({
+    code: 'public_bots_disabled',
+  })
+  await expect(botGuestChatMessages('bot', 'owner', 'team', 'mate-group')).rejects.toMatchObject({
+    code: 'public_bots_disabled',
+  })
+})
+
+test('on, the sweep leaves every chat as it is', async () => {
+  expect(await dropGuestBotsWhileOff(new Date())).toBe(0)
+  expect((await chat('mate-group'))?.agentSessionIds).toEqual(['bot'])
+  expect(await readable('mate-group')).toEqual(['while public'])
+})
+
+test('off, the sweep takes the Bot out of chats without its owner, readable only until the server started', async () => {
+  config.mexericaPublicBots.enabled = false
+  // The server starts with public Bots off; posts land before the sweep runs.
+  at(2)
+  const offSince = new Date()
+
+  at(3)
+  await post('mate-group', 1, 'after start, before the sweep')
+  at(4)
+
+  expect(await dropGuestBotsWhileOff(offSince)).toBe(1)
+  const group = await chat('mate-group')
+
+  expect(group?.agentSessionIds).toEqual([])
+  expect(group?.guestAgentIds).toEqual([])
+  expect(group?.leadAgentSessionId).toBeUndefined()
+  expect(group?.guestSpans?.[0]?.to).toEqual(offSince)
+  // Its owner is in this one: the Bot stays.
+  expect((await chat('shared-group'))?.agentSessionIds).toEqual(['bot'])
+
+  // Turned on again, nothing posted since the server started off is read.
+  at(5)
+  await post('mate-group', 2, 'after the sweep')
+  config.mexericaPublicBots.enabled = true
+  expect(await readable('mate-group')).toEqual(['while public'])
+})
+
+test('off, a span that closed after the server started ends when it started', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  const offSince = new Date()
+
+  at(3)
+  await post('mate-group', 1, 'after start')
+  await agentConversations().updateOne(
+    { sessionId: 'mate-group' },
+    {
+      $set: { 'guestSpans.0.to': new Date(), agentSessionIds: [], guestAgentIds: [] },
+      $unset: { leadAgentSessionId: '' },
+    },
+  )
+
+  expect(await dropGuestBotsWhileOff(offSince)).toBe(0)
+  expect((await chat('mate-group'))?.guestSpans?.[0]?.to).toEqual(offSince)
+  config.mexericaPublicBots.enabled = true
+  expect(await readable('mate-group')).toEqual(['while public'])
+})

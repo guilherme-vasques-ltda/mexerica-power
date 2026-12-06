@@ -1,15 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { randomUUID } from 'node:crypto'
-
 import { tool } from 'ai'
 import { z } from 'zod'
 
+import { createBotFromMaker } from '@/mexerica/bot-from-maker'
 import { selfEditUnderCard } from '@/mexerica/chat-settings/self-edit'
-import { inheritConnectionPolicies } from '@/mexerica/connection-policy-store'
 
 import { getSessionBypass } from './auto-mode/store'
 import { botInstructions } from './bot-instructions'
-import { createBot } from './bots'
 import {
   credentialSourceOf,
   getConversations,
@@ -247,32 +244,30 @@ export function createSessionTools(
     instructions: botInstructions
       .optional()
       .describe('Its standing instructions, in the second person.'),
+    public: z
+      .boolean()
+      .optional()
+      .describe(
+        'Whether teammates may find it, add it to chats and message it directly. Defaults to false; set it only when the user asks.',
+      ),
   }
   const create_bot = withLabel(
     tool({
       description: CREATE_BOT_DESCRIPTION,
       inputSchema: z.object(createBotShape),
-      execute: async ({ name, avatar, instructions }) => {
+      execute: async ({ name, avatar, instructions, public: visible = false }) => {
         // Never more access than the caller has, as create_thread does.
         const [bypass, maker] = await Promise.all([
           getSessionBypass(conversationId, userId),
           credentialSourceOf(conversationId),
         ])
-        const sessionId = randomUUID()
-
-        if (maker) await inheritConnectionPolicies(teamId, maker.sessionId, sessionId, userId)
-        const bot = await createBot(
-          userId,
-          teamId,
-          bypass,
-          {
-            source: { via: 'create_bot', sessionId: conversationId },
-            credentialAccess: maker?.credentialAccess ?? null,
-            title: name,
-            avatar,
-          },
-          sessionId,
-        )
+        const bot = await createBotFromMaker(maker, userId, teamId, bypass, {
+          source: { via: 'create_bot', sessionId: conversationId },
+          credentialAccess: maker?.credentialAccess ?? null,
+          title: name,
+          avatar,
+          public: visible,
+        })
         const saved =
           !instructions || (await updateBotSelf(bot.sessionId, userId, teamId, { instructions }))
 
@@ -280,6 +275,7 @@ export function createSessionTools(
           session_id: bot.sessionId,
           name: bot.title,
           avatar: bot.avatar,
+          public: bot.public,
           full_access: bypass,
           ...(saved ? {} : { error: 'The Bot was created, but its instructions were not saved.' }),
           _links: { web: `/teams/${teamId}/agent/${bot.sessionId}` },

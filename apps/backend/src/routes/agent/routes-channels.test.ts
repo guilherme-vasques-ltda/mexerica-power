@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -8,11 +9,14 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
+import { withPublicBotsOn } from '@/mexerica/public-bots-test-support'
 
 import type * as agentDb from '@/lib/agent/db'
 import type * as dbActual from '@/lib/db'
 import type { CliTokenPrincipal } from '@/lib/identity/cli-tokens'
 import type { AuthVariables } from '@/middleware/auth'
+
+withPublicBotsOn()
 
 const TEAM = new ObjectId().toHexString()
 const OTHER_TEAM = new ObjectId().toHexString()
@@ -203,6 +207,28 @@ describe('agents in a channel', () => {
     await seedAgent('teammate-agent', TEAMMATE, { participantIds: [OWNER], managerIds: [OWNER] })
     expect(
       (await send('POST', `/conversations/${channelId}/agents`, { sessionId: 'teammate-agent' }))
+        .status,
+    ).toBe(403)
+  })
+
+  test('anyone who can post brings in a teammate’s public Bot (#5683)', async () => {
+    const channelId = await createChannel()
+
+    await seedAgent('teammate-public', TEAMMATE, { public: true })
+    const response = await send('POST', `/conversations/${channelId}/agents`, {
+      sessionId: 'teammate-public',
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ agents: [{ sessionId: 'teammate-public' }] })
+    // A guest here: its owner is not in this chat, so it answers only while public.
+    expect((await agentConversations().findOne({ sessionId: channelId }))?.guestAgentIds).toEqual([
+      'teammate-public',
+    ])
+    // Made private again, it is its owner's to bring in once more.
+    await seedAgent('teammate-private', TEAMMATE)
+    expect(
+      (await send('POST', `/conversations/${channelId}/agents`, { sessionId: 'teammate-private' }))
         .status,
     ).toBe(403)
   })

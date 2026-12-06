@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import {
   existsSync,
@@ -22,6 +23,7 @@ import {
   prepareCodexHome,
 } from './agent-home.ts'
 import { linkOwnerFile } from './owner-file-link.ts'
+import { prepareShimHome } from './providers.ts'
 
 const CUA_CACHE = path.join('plugins', 'cache', 'openai-bundled', 'unified-computer-use')
 const CUA_CLIENT = path.join(
@@ -293,4 +295,18 @@ test('a free Box’s OpenCode signed out of its gifted OpenRouter key falls back
     { model: gift, small_model: gift, provider: {} },
   )
   for (const json of kept) assert.deepEqual(prepared(json), json)
+})
+
+test('an agent’s home keeps its login apart from the account’s login Keychain', (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'shim-home-'))
+
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+
+  const home = prepareShimHome('antigravity', dir)
+
+  assert.ok(home)
+  // Antigravity's sign-in stays in its own home, on macOS too: no link to the account's Keychains.
+  assert.equal(existsSync(path.join(home, 'Library')), false)
+  assert.equal(prepareShimHome('antigravity', dir), home)
+  assert.equal(existsSync(path.join(prepareShimHome('cursor', dir) ?? '', 'Library')), false)
 })
