@@ -129,6 +129,7 @@ fun RuntimeSetupSheet(store: RuntimeSetupStore, onDismiss: () -> Unit,
                                     if (attempt.codeSubmitted) Text(stringResource(R.string.agent_continuing_sign_in))
                                     else if (step?.kind == "choose") {
                                         val cardAnswer = ai.nuphos.android.mexerica.connectAiAnswer(store.signInRuntime, step.options.map { it.value })
+                                            ?.takeIf { selection.loginRuntimeId == store.signInRuntime?.id }
                                         if (cardAnswer != null) LaunchedEffect(attempt.attemptId, cardAnswer) { code = ""; store.submitCode(cardAnswer) }
                                         step.message?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
                                         step.options.forEach { option ->
