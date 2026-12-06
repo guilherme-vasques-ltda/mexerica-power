@@ -34,7 +34,6 @@ import type { BotStorageContext } from './files'
 import type { DevicePlace, DeviceStorageSocket } from './providers/device'
 import type { BotStorageRouteDeps } from './routes'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
-import type { AgentConversation } from '@/lib/agent/db'
 import type { BridgeEvents } from '@/mexerica/whatsapp/bridge-client'
 import type { WhatsappNumber } from '@/mexerica/whatsapp/numbers'
 
