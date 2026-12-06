@@ -455,6 +455,29 @@ test('team connections are advertised only with their switch and connections, so
   }
 })
 
+test('team ownership and team reconnection are advertised with team connections only, so an older server keeps apps on the earlier behaviour', async () => {
+  const original = config.agent.publicBackendUrl
+  const flags = { mexericaComposioCatalog: true, composio: { apiKey: 'fixture-configured' } }
+  const advertised = async (extra: object) => {
+    const body = (await (
+      await setup(undefined, { ...flags, ...extra }).app.request(`${base}/capabilities`, auth)
+    ).json()) as Record<string, unknown>
+
+    return [body.composioTeamOwnership, body.composioTeamReconnect]
+  }
+
+  try {
+    config.agent.publicBackendUrl = 'https://api.example.test'
+    expect(await advertised({ mexericaComposioTeam: true })).toEqual([1, 1])
+    expect(await advertised({ mexericaComposioTeam: false })).toEqual([undefined, undefined])
+    expect(await advertised({})).toEqual([undefined, undefined])
+    config.agent.publicBackendUrl = 'http://api.example.test'
+    expect(await advertised({ mexericaComposioTeam: true })).toEqual([undefined, undefined])
+  } finally {
+    config.agent.publicBackendUrl = original
+  }
+})
+
 test('share requests are advertised only with team connections and names, so an older server keeps apps off them', async () => {
   const original = config.agent.publicBackendUrl
   const flags = {
