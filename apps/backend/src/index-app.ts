@@ -13,6 +13,7 @@ import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
+import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
@@ -139,6 +140,7 @@ app.route('/mexerica-whatsapp-turn', createWhatsappTurnRoutes())
 app.route('/mexerica-transcription-ledger', createTranscriptionLedgerRoutes())
 app.route('/mexerica-skill-packs', createSkillPackNoticeRoutes())
 startMexericaDataErasure()
+startPublicBotsSweep()
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)
 app.route('/teams', teamsRoutes)

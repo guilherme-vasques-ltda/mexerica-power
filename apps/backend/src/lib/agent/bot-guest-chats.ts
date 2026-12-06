@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getTeamMembers } from '@/lib/identity'
+import { assertPublicBotsOn } from '@/mexerica/public-bots'
 
 import { postText } from './db/channels'
 import { agentConversations, agentMessages } from './db/shared'
@@ -72,6 +74,7 @@ export async function botGuestChats(
   ownerId: string,
   teamId: string,
 ): Promise<GuestChatSummary[] | null> {
+  assertPublicBotsOn()
   if (!(await ownedBot(botId, ownerId, teamId))) return null
   const chats = await agentConversations()
     .find(teammateChats(botId, ownerId, teamId))
@@ -109,6 +112,7 @@ export async function botGuestChatMessages(
   teamId: string,
   chatId: string,
 ): Promise<GuestChatMessage[] | null> {
+  assertPublicBotsOn()
   if (!(await ownedBot(botId, ownerId, teamId))) return null
   const chat = await agentConversations().findOne({
     ...teammateChats(botId, ownerId, teamId),

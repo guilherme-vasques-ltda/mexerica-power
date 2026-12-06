@@ -10,7 +10,11 @@ export const publicBotsEnabled = () => config.mexericaPublicBots.enabled
 
 export const isPublicBot = (bot: { public?: boolean }) => Boolean(bot.public) && publicBotsEnabled()
 
-export function assertPublicBotsAllowed(value: boolean) {
-  if (value && !publicBotsEnabled())
+export function assertPublicBotsOn() {
+  if (!publicBotsEnabled())
     throw new AppError(403, 'public_bots_disabled', 'Public Bots are turned off on this server')
+}
+
+export function assertPublicBotsAllowed(value: boolean) {
+  if (value) assertPublicBotsOn()
 }

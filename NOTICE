@@ -1261,11 +1261,15 @@ server sets MEXERICA_PUBLIC_BOTS, an agent's own sign-in stays apart from the
 macOS login Keychain, and Mexerica's reactions, queue, device apps and session
 checks are kept beside the new code). The switch and its tests are in
 apps/backend/src/config/mexerica-public-bots.ts and
-apps/backend/src/mexerica/public-bots*.ts, and the Bot an agent makes in
+apps/backend/src/mexerica/public-bots*.ts (with the sweep that takes Bots out of
+teammates' chats while off), and the Bot an agent makes in
 apps/backend/src/mexerica/bot-from-maker.ts:
 
 - apps/backend/.env.example
 - apps/backend/src/config.ts
+- apps/backend/src/index-app.ts
+- apps/backend/src/lib/agent/bot-guest-chats.ts
+- apps/backend/src/lib/agent/bot-guest-chats.test.ts
 - apps/backend/src/lib/agent/bots.ts
 - apps/backend/src/lib/agent/channel-chat.ts
 - apps/backend/src/lib/agent/channel-chat.test.ts

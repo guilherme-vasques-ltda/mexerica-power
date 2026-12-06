@@ -1,10 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, setSystemTime, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
+import { withPublicBotsOn } from '@/mexerica/public-bots-test-support'
 
 import type * as dbActual from '@/lib/db'
+
+withPublicBotsOn()
 
 let memory = portabilityDb()
 
