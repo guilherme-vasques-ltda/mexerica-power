@@ -25,6 +25,7 @@ import { withTeamRow } from './composio-connection-slots'
 import { listedTeamConnection, listedTeamConnections } from './composio-team-connections'
 import { catalogConnectionKey } from './connection-policy'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
+import { closeAuthorizedBy } from './team-data/sign-in-erasure'
 
 import type { CatalogBot } from './composio-action-parts'
 import type { ComposioConnection } from './composio-connections'
@@ -499,5 +500,39 @@ describe.skipIf(!mongoEnabled)('Figma moves to the catalog as a team connection 
       .findOne({ _id: `team:${team}:shared:composio-figma` })
 
     expect(state?.entries.find((entry) => entry.id === id)?.name).toBe('Brand')
+  })
+
+  test('a deleted account takes the row; the account is queued only when no binding uses it', async () => {
+    await migrate()
+
+    expect(await closeAuthorizedBy(admin)).toEqual([])
+    expect(await movedRow()).toBeNull()
+    expect(await revocations().findOne({ _id: ACCOUNT } as never)).toBeNull()
+    expect(
+      (await teamByosBindings().findOne({ _id: new ObjectId(team) }))?.figmaIntegrations?.map(
+        (binding) => binding.composioAccountId,
+      ),
+    ).toEqual([ACCOUNT])
+
+    await migrate()
+    await teamByosBindings().updateOne(
+      { _id: new ObjectId(team) },
+      { $set: { figmaIntegrations: [] } },
+    )
+    expect(await closeAuthorizedBy(admin)).toEqual([ACCOUNT])
+    expect(await revocations().findOne({ _id: ACCOUNT } as never)).not.toBeNull()
+  })
+
+  test('a bot whose owner takes Figma off on the older screen runs nothing, read on every call', async () => {
+    await migrate()
+    const id = await movedId()
+
+    expect(await run(member, id)).toBe('ran')
+    await agentConversations().updateOne(
+      { sessionId: `bot-${member}` },
+      { $set: { 'credentialAccess.figmaIntegrationIds': [] } },
+    )
+    expect(await run(member, id)).toBe('forbidden')
+    expect(executed).toEqual(['FIGMA_GET_FILE'])
   })
 })

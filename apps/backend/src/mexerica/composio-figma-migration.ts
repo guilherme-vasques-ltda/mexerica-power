@@ -1,16 +1,11 @@
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
-import { canEditAccess } from '@/lib/byos/access'
 import { composioAuthConfigId } from '@/lib/composio'
-import { db } from '@/lib/db'
-import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
-import { teamByosBindings } from '@/models'
 
 import { administratorNow, holdMemberRows, withTeamRow } from './composio-connection-slots'
 import {
-  COMPOSIO_NAME_PREFIX,
   MAX_CONNECTIONS_PER_TEAM,
   composioConnections,
   ready,
@@ -25,22 +20,15 @@ import {
   nameStates,
 } from './composio-figma-migrated'
 import { figmaCatalogOn } from './composio-google-toolkits'
-import { queueRevocation } from './composio-revocation-queue'
-import { composioTeamNameSource, leavingAmong } from './composio-team-connections'
+import { leavingAmong } from './composio-team-connections'
 import { catalogConnectionKey } from './connection-policy'
-import {
-  closeConnectionPolicies,
-  connectionPolicyStoreIn,
-  ensureConnectionPolicyIndexes,
-} from './connection-policy-store'
-import { connectionNames } from './connection-names'
-import { pullNames } from './team-data/sign-in-erasure'
+import { connectionPolicyStoreIn, ensureConnectionPolicyIndexes } from './connection-policy-store'
 
 import type { ComposioConnection } from './composio-connections'
 import type { TeamMembersDoc } from './composio-figma-live'
 import type { CatalogMigrationFlags } from './composio-google-toolkits'
-import type { ConnectionRename } from './connection-names'
-import type { BindingAccess, FigmaIntegrationBinding } from '@/models'
+import type { FigmaIntegrationBinding } from '@/models/bindings-integrations'
+import type { BindingAccess } from '@/models/common'
 import type { ClientSession } from 'mongodb'
 
 type InheritedName = { name?: string; number?: number }
