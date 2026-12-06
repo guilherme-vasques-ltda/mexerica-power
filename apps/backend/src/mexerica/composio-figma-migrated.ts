@@ -4,6 +4,7 @@ import { canEditAccess } from '@/lib/byos/access'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { disconnectBinding } from '@/middleware/auth/binding-disconnect'
 import { teamByosBindings } from '@/models/team'
 
 import { withTeamRow } from './composio-connection-slots'
@@ -21,10 +22,13 @@ import { pullNames } from './team-data/sign-in-erasure'
 import type { ComposioConnection } from './composio-connections'
 import type { TeamCatalogKind } from './composio-google-toolkits'
 import type { ConnectionRename } from './connection-names'
+import type { Context } from 'hono'
 import type { ClientSession } from 'mongodb'
 
 /** Who closes or opens a bot's choice when a team binding moves: `figma-catalog-migration`, … */
 export const migrationActor = (kind: TeamCatalogKind) => `${kind}-catalog-migration`
+
+type DisconnectedBinding = { id: ObjectId; composioAccountId: string }
 
 export const FIGMA_MIGRATION_ACTOR = migrationActor('figma')
 
@@ -39,7 +43,7 @@ async function accountHeld(
   kind: TeamCatalogKind,
   team: string,
   accountId: string,
-  rowId: ObjectId | undefined,
+  rowId: ObjectId | null,
   session: ClientSession,
 ) {
   const bindings = [...(await teamBindings(kind, team, session)).values()]
@@ -54,6 +58,52 @@ async function accountHeld(
   )
 }
 
+const movedFrom = (kind: TeamCatalogKind, team: string, bindingId: ObjectId) => ({
+  teamId: team,
+  'migratedFrom.kind': kind,
+  'migratedFrom.id': bindingId,
+})
+
+/** In the team's transaction, the moved row of a binding that is gone, as below. */
+async function forgetRow(
+  kind: TeamCatalogKind,
+  team: string,
+  bindingId: ObjectId,
+  session: ClientSession,
+) {
+  const row = await composioConnections().findOne(movedFrom(kind, team, bindingId), { session })
+
+  if (!row || (await teamBindings(kind, team, session)).has(bindingId.toHexString())) return
+  if (!(await accountHeld(kind, team, row.composioAccountId, row._id, session))) {
+    await queueRevocation(
+      row.composioAccountId,
+      { teamId: team, userId: row.authorizedBy ?? '' },
+      'migrated_disconnect',
+      session,
+    )
+  }
+  await composioConnections().deleteOne({ _id: row._id }, { session })
+  await closeConnectionPolicies([catalogConnectionKey(row._id)], migrationActor(kind), session)
+  await pullNames([row._id.toHexString()], session)
+}
+
+/** Whether a binding has a moved row; on a failed read, none, as the older route had. */
+async function hasMovedRow(kind: TeamCatalogKind, team: string, bindingId: ObjectId) {
+  try {
+    return (
+      (await composioConnections().countDocuments(movedFrom(kind, team, bindingId), {
+        limit: 1,
+      })) > 0
+    )
+  } catch (error) {
+    logEvent('warn', `composio_${kind}_migration.lookup_failed`, {
+      reason: error instanceof Error ? error.name : 'unknown',
+    })
+
+    return false
+  }
+}
+
 /**
  * Once its binding is gone (the older disconnect, or anything else that pulled it), the moved
  * row goes with its names and its bots' choices, and its account is queued unless something
@@ -65,26 +115,10 @@ export async function forgetMigratedBinding(
   bindingId: ObjectId,
 ) {
   const team = normalizeId(teamId)
-  const moved = { teamId: team, 'migratedFrom.kind': kind, 'migratedFrom.id': bindingId }
 
   try {
-    if (!(await composioConnections().countDocuments(moved, { limit: 1 }))) return
-    await withTeamRow(team, async (session) => {
-      const row = await composioConnections().findOne(moved, { session })
-
-      if (!row || (await teamBindings(kind, team, session)).has(bindingId.toHexString())) return
-      if (!(await accountHeld(kind, team, row.composioAccountId, row._id, session))) {
-        await queueRevocation(
-          row.composioAccountId,
-          { teamId: team, userId: row.authorizedBy ?? '' },
-          'migrated_disconnect',
-          session,
-        )
-      }
-      await composioConnections().deleteOne({ _id: row._id }, { session })
-      await closeConnectionPolicies([catalogConnectionKey(row._id)], migrationActor(kind), session)
-      await pullNames([row._id.toHexString()], session)
-    })
+    if (!(await hasMovedRow(kind, team, bindingId))) return
+    await withTeamRow(team, (session) => forgetRow(kind, team, bindingId, session))
   } catch (error) {
     logEvent('warn', `composio_${kind}_migration.forget_failed`, {
       reason: error instanceof Error ? error.name : 'unknown',
@@ -95,56 +129,43 @@ export async function forgetMigratedBinding(
 export const forgetMigratedFigma = (teamId: string, bindingId: ObjectId) =>
   forgetMigratedBinding('figma', teamId, bindingId)
 
-/** An older disconnect that pulled nothing: the binding still there holds another account now. */
-export async function refuseReconnected(
-  kind: TeamCatalogKind,
-  teamId: ObjectId,
-  bindingId: ObjectId,
-) {
-  const kept = await teamByosBindings().countDocuments({
-    _id: teamId,
-    [`${TEAM_CATALOG_SERVICES[kind].bindings}.id`]: bindingId,
-  })
-
-  if (kept) {
-    throw new AppError(
-      409,
-      'binding_reconnected',
-      'This connection was reconnected while you were disconnecting it. Reload and try again.',
-    )
-  }
-}
-
 /**
- * The older disconnect, once it pulled the binding with the account it read: the moved row goes,
- * and the account may be revoked only when no binding or catalog row still holds it, read under
- * the team's lock. A failed read keeps the account while the switch is on; off, nothing on the
- * catalog reaches it, so the older route revokes as it always did.
+ * The older disconnect: the binding goes only while it still holds the account the route read
+ * (a reconnect in between wins). With a moved row, that runs in the team's transaction with the
+ * row's removal, and the account is returned for the route to delete only when no binding or
+ * row still holds it.
  */
-export async function revocableOnDisconnect(
+export async function disconnectTeamBinding(
   kind: TeamCatalogKind,
+  c: Context,
   teamId: string,
-  bindingId: ObjectId,
-  accountId: string,
+  binding: DisconnectedBinding,
 ) {
   const team = normalizeId(teamId)
-  let held = true
+  const match = { id: binding.id, composioAccountId: binding.composioAccountId }
+  const collection = TEAM_CATALOG_SERVICES[kind].bindings
+  const pull = async (session?: ClientSession) =>
+    (await disconnectBinding(c, new ObjectId(team), collection, match, session)).matchedCount > 0
 
-  await forgetMigratedBinding(kind, team, bindingId)
-  try {
-    await withTeamRow(team, async (session) => {
-      held = await accountHeld(kind, team, accountId, undefined, session)
-    })
-  } catch (error) {
-    logEvent('warn', `composio_${kind}_migration.held_check_failed`, {
-      reason: error instanceof Error ? error.name : 'unknown',
-    })
-
-    return !teamCatalogOn(kind)
+  if (!(await hasMovedRow(kind, team, binding.id))) {
+    return (await pull()) ? binding.composioAccountId : undefined
   }
+  let unheld: string | undefined
 
-  return !held
+  await withTeamRow(team, async (session) => {
+    unheld = undefined
+    if (!(await pull(session))) return
+    await forgetRow(kind, team, binding.id, session)
+    if (!(await accountHeld(kind, team, binding.composioAccountId, null, session))) {
+      unheld = binding.composioAccountId
+    }
+  })
+
+  return unheld
 }
+
+export const disconnectFigmaBinding = (c: Context, teamId: string, binding: DisconnectedBinding) =>
+  disconnectTeamBinding('figma', c, teamId, binding)
 
 /**
  * In a team connection's removal: a moved row takes its binding along, as the older disconnect

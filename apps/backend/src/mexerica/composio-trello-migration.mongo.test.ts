@@ -1,16 +1,17 @@
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server (a replica set).
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
-import { Collection, ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
+import * as byosAccount from '@/lib/byos/account'
 import { executeTrelloTool } from '@/lib/byos/trello'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 import { teamByosBindings } from '@/models'
-import { trelloIntegrationsRoutes } from '@/routes/trello-integrations'
+import { persistTrelloBinding, trelloIntegrationsRoutes } from '@/routes/trello-integrations'
 
 import { createCatalogActions } from './composio-actions'
 import { createComposioConnectionStore } from './composio-connection-flow'
@@ -141,6 +142,36 @@ function appAs(userId: string) {
 
   return app
 }
+
+/** The older screen's disconnect, with the Composio account deletes it sends. */
+async function disconnectOnOlder(id = bindingId) {
+  const deletes: string[] = []
+  const realFetch = globalThis.fetch
+  const key = config.byos.composio.apiKey
+
+  config.byos.composio.apiKey = 'test-key'
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    if (init?.method === 'DELETE')
+      deletes.push(
+        decodeURIComponent((url instanceof Request ? url.url : url.toString()).split('/').pop()!),
+      )
+
+    return new Response('{}')
+  }) as typeof fetch
+  try {
+    const response = await appAs(admin).request(`/trello-integrations/${id.toHexString()}`, {
+      method: 'DELETE',
+    })
+
+    return { status: response.status, deletes }
+  } finally {
+    globalThis.fetch = realFetch
+    config.byos.composio.apiKey = key
+  }
+}
+
+const queued = async () =>
+  (await revocations().find({ teamId: team }).toArray()).map((entry) => entry._id)
 
 const botOf = (owner: string, teamId = team): CatalogBot => ({
   teamId,
@@ -551,78 +582,61 @@ describe.skipIf(!mongoEnabled)('Trello moves to the catalog as a team connection
     expect(await movedRow()).toBeNull()
   })
 
-  test('the older route’s disconnect racing a reconnect keeps the new binding and its account', async () => {
+  test('the older disconnect without a reconnect takes the binding and the row, then the account', async () => {
     await migrate()
-    const realFetch = globalThis.fetch
-    const providerDeletes: string[] = []
-    const realUpdate = Collection.prototype.updateOne
-    let raced = false
-    // The reconnect lands after the older route read the binding, right before its pull.
-    const update = spyOn(Collection.prototype, 'updateOne').mockImplementation(async function (
-      this: Collection,
-      ...args: Parameters<Collection['updateOne']>
-    ) {
-      if (!raced && JSON.stringify(args[1]).includes('$pull')) {
-        raced = true
-        await realUpdate.call(
-          teamByosBindings(),
-          { _id: new ObjectId(team) },
-          { $set: { 'trelloIntegrations.0.composioAccountId': 'ca_trello2' } },
-        )
-      }
 
-      return realUpdate.apply(this, args)
-    } as never)
-
-    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
-      if (init?.method === 'DELETE') providerDeletes.push(new URL(url.toString()).pathname)
-
-      return new Response('{}')
-    }) as typeof fetch
-    try {
-      Object.assign(config.byos.composio, { apiKey: 'fixture-key' })
-      const res = await appAs(admin).request(`/trello-integrations/${bindingId.toHexString()}`, {
-        method: 'DELETE',
-      })
-
-      expect(raced).toBe(true)
-      expect(res.status).toBe(409)
-      expect((await bindingsNow()).map((each) => each.composioAccountId)).toEqual(['ca_trello2'])
-      expect(providerDeletes).toEqual([])
-      expect(await revocations().findOne({ _id: 'ca_trello2' } as never)).toBeNull()
-    } finally {
-      update.mockRestore()
-      globalThis.fetch = realFetch
-    }
+    expect(await disconnectOnOlder()).toEqual({ status: 204, deletes: [ACCOUNT] })
+    expect(await bindingsNow()).toEqual([])
+    expect(await movedRow()).toBeNull()
+    expect(await queued()).toEqual([ACCOUNT])
   })
 
-  test('the older route’s disconnect takes the binding, the row and then the account', async () => {
+  test('the older disconnect keeps an account another binding still holds', async () => {
     await migrate()
-    const id = await movedId()
-    const realFetch = globalThis.fetch
-    const providerDeletes: string[] = []
+    const holder = (await bindingsNow())[0]!
 
-    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
-      if (init?.method === 'DELETE') providerDeletes.push(new URL(url.toString()).pathname)
+    await teamByosBindings().updateOne(
+      { _id: new ObjectId(team) },
+      { $push: { trelloIntegrations: { ...holder, id: new ObjectId(), memberId: 'trello-2' } } },
+    )
+    expect(await disconnectOnOlder()).toEqual({ status: 204, deletes: [] })
+    expect((await bindingsNow()).map((each) => each.composioAccountId)).toEqual([ACCOUNT])
+    expect(await movedRow()).toBeNull()
+    expect(await queued()).toEqual([])
+  })
 
-      return new Response('{}')
-    }) as typeof fetch
-    try {
-      Object.assign(config.byos.composio, { apiKey: 'fixture-key' })
-      const res = await appAs(admin).request(`/trello-integrations/${bindingId.toHexString()}`, {
-        method: 'DELETE',
-      })
+  test('an older reconnect landing inside the older disconnect keeps the new binding', async () => {
+    await migrate()
+    const NEW = 'ca_trello2'
+    const read = byosAccount.findTrelloIntegration
+    const spy = spyOn(byosAccount, 'findTrelloIntegration').mockImplementation(async (...args) => {
+      const binding = await read(...args)
 
-      expect(res.status).toBe(204)
-      expect(await bindingsNow()).toEqual([])
-      expect(await movedRow()).toBeNull()
-      expect(await policyOf(member, id)).toMatchObject({ mode: 'none' })
-      expect(providerDeletes.some((path) => path.endsWith(`/connected_accounts/${ACCOUNT}`))).toBe(
-        true,
+      // The disconnect read the binding; the older screen reconnects it before its pull.
+      await persistTrelloBinding(
+        new ObjectId(team),
+        { ...binding!, composioAccountId: NEW },
+        binding!.access!,
       )
+
+      return binding
+    })
+
+    try {
+      const { status, deletes } = await disconnectOnOlder()
+
+      expect(status).toBe(204)
+      expect(deletes).not.toContain(NEW)
+      expect(spy).toHaveBeenCalled()
     } finally {
-      globalThis.fetch = realFetch
+      spy.mockRestore()
     }
+    expect((await bindingsNow()).map((each) => each.composioAccountId)).toEqual([NEW])
+    expect(await queued()).toEqual([])
+    // The row waits for its binding, then follows the new account.
+    expect((await movedRow())?.composioAccountId).toBe(ACCOUNT)
+    await migrate()
+    expect((await movedRow())?.composioAccountId).toBe(NEW)
   })
 
   test('the older disconnect takes the row: unusable at once, then removed and queued', async () => {

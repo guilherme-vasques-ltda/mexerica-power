@@ -11,13 +11,8 @@ import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { composioUserId, deleteComposioAccount } from '@/lib/personal-credentials/composio'
-import { forgetMigratedFigma } from '@/mexerica/composio-figma-migrated'
-import {
-  disconnectBinding,
-  requireCanDisconnect,
-  requireTeamRole,
-  requireFigmaIntegration,
-} from '@/middleware/auth'
+import { disconnectFigmaBinding } from '@/mexerica/composio-figma-migrated'
+import { requireCanDisconnect, requireTeamRole, requireFigmaIntegration } from '@/middleware/auth'
 import {
   connectorOAuthReady,
   emptyTeamByosBindings,
@@ -119,17 +114,16 @@ integrationScoped.delete(
   requireCanDisconnect('figmaAccess'),
   async (c) => {
     const binding = c.get('figmaBinding')
+    const unheld = await disconnectFigmaBinding(c, c.get('teamId'), binding)
 
-    await disconnectBinding(c, parseObjectId(c.get('teamId'), 'teamId'), 'figmaIntegrations', {
-      id: binding.id,
-    })
     // After the guarded pull, so a disconnect that loses to an access change never deletes the
     // connection the binding still uses. Best effort, like the Asana and Plaud revokes: the
     // binding is already gone, and a failure only leaves an unreferenced Composio account.
-    await deleteComposioAccount(binding.composioAccountId).catch((cause: unknown) => {
-      logEvent('warn', 'figma.disconnect_cleanup_failed', errorTelemetryProperties(cause))
-    })
-    await forgetMigratedFigma(c.get('teamId'), binding.id)
+    if (unheld) {
+      await deleteComposioAccount(unheld).catch((cause: unknown) => {
+        logEvent('warn', 'figma.disconnect_cleanup_failed', errorTelemetryProperties(cause))
+      })
+    }
 
     return c.body(null, 204)
   },

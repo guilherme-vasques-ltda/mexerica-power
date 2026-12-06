@@ -6,7 +6,7 @@ import type { BindingCollection } from '@/lib/byos/access-routes'
 import type { TeamAuthVariables } from '@/middleware/auth/types'
 import type { BindingAccess } from '@/models'
 import type { Context, MiddlewareHandler } from 'hono'
-import type { ObjectId, UpdateResult } from 'mongodb'
+import type { ClientSession, ObjectId, UpdateResult } from 'mongodb'
 
 /** The member list each disconnect was allowed against, until its write. */
 const authorized = new WeakMap<Context, { access: BindingAccess | undefined }>()
@@ -57,6 +57,7 @@ export async function disconnectBinding(
   teamId: ObjectId,
   collection: BindingCollection,
   match: Record<string, unknown>,
+  session?: ClientSession,
 ): Promise<UpdateResult> {
   const allowed = authorized.get(c)
 
@@ -69,11 +70,15 @@ export async function disconnectBinding(
       },
     },
     { $pull: { [collection]: match }, $set: { updatedAt: new Date() } },
+    { session },
   )
 
   if (
     result.matchedCount === 0 &&
-    (await teamByosBindings().countDocuments({ _id: teamId, [collection]: { $elemMatch: match } }))
+    (await teamByosBindings().countDocuments(
+      { _id: teamId, [collection]: { $elemMatch: match } },
+      { session },
+    ))
   ) {
     throw new AppError(
       409,
