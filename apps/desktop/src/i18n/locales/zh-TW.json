@@ -5891,6 +5891,7 @@
   "This runtime picks its model itself.": "此執行環境會自行選擇模型。",
   "This server cannot be enabled for Bots from the chat.": "無法在聊天中為 Bot 啟用此伺服器。",
   "This server is an older version and ignored the role you picked. Change their role after they join.": "此伺服器版本較舊，忽略了你選擇的角色。請在對方加入後變更角色。",
+  "This service is not active here yet.": "此服務在這裡尚未啟用。",
   "This service needs setup on the server before it can be connected.": "此服務需要先在伺服器上設定才能連線。",
   "This service no longer needs setup. Refresh the list.": "此服務不再需要準備。請重新整理清單。",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "這會在 {device} 上登出 {name}，並刪除其 CLI 歷史記錄與設定。其上的任務將停止運作，歷史記錄則會保留在 Nuphos 中。",

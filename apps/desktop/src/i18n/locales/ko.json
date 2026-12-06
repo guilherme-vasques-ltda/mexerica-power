@@ -5891,6 +5891,7 @@
   "This runtime picks its model itself.": "이 런타임은 모델을 스스로 선택합니다.",
   "This server cannot be enabled for Bots from the chat.": "이 서버는 채팅에서 봇에 사용 설정할 수 없습니다.",
   "This server is an older version and ignored the role you picked. Change their role after they join.": "이 서버는 이전 버전이라 선택한 역할을 무시했습니다. 참여한 뒤 역할을 변경하세요.",
+  "This service is not active here yet.": "이 서비스는 아직 여기에서 활성화되지 않았습니다.",
   "This service needs setup on the server before it can be connected.": "이 서비스는 연결하기 전에 서버에서 설정해야 합니다.",
   "This service no longer needs setup. Refresh the list.": "이 서비스는 더 이상 준비가 필요하지 않습니다. 목록을 새로 고치세요.",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "{device} 기기의 {name} 런타임에서 로그아웃하고 해당 기기의 CLI 기록과 설정을 삭제합니다. 이 런타임의 작업은 작동을 멈추며, 기록은 Nuphos에 유지됩니다.",

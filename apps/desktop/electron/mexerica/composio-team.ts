@@ -6,6 +6,8 @@ import {
 } from '../../src/mexerica/composio/team-contract.ts'
 import { call } from '../atlas/client.ts'
 
+import { githubAppReady } from './github-app-ready.ts'
+
 const teamPath = (teamId: string) =>
   `/teams/${encodeURIComponent(teamId)}/composio-connections/team`
 const write = { retry: false, noRedirect: true } as const
@@ -101,6 +103,7 @@ export const teamConnectionChannels = {
   ) => setTeamConnectionMembers(...input),
   'atlas:removeTeamConnection': (_e: unknown, teamId: string, id: string) =>
     removeTeamConnection(teamId, id),
+  'atlas:githubAppReady': (_e: unknown, teamId: string) => githubAppReady(teamId),
   'atlas:shareRequests': (_e: unknown, teamId: string) => listShareRequests(teamId),
   'atlas:requestShare': (_e: unknown, teamId: string, id: string) => requestShare(teamId, id),
   'atlas:approveShare': (_e: unknown, ...input: Parameters<typeof approveShare>) =>

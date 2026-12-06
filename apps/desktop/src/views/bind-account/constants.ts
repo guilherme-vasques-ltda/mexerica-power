@@ -1,5 +1,8 @@
-import { CLOUDFLARE_SCOPE_CATEGORIES } from './cloudflare-scopes'
 import { parseAtlasError } from '../../api'
+import { noteNativeNotReady } from '../../mexerica/native-readiness'
+import { errorLine } from '../../mexerica/serverErrors'
+
+import { CLOUDFLARE_SCOPE_CATEGORIES } from './cloudflare-scopes'
 
 export type Provider =
   | 'aws'
@@ -76,8 +79,7 @@ export const ALIYUN_OIDC_PROVIDER_ARN_PATTERN = /^acs:ram::\d+:oidc-provider\/.+
 export const TENCENT_ROLE_ARN_PATTERN = /^qcs::cam::uin\/\d+:roleName\/.+$/
 
 export function errorMessage(e: unknown): string {
-  // parseAtlasError unwraps the __ATLAS_API_ERROR__ sentinel the main process
-  // wraps API failures in (returning the backend's clean message); the replace
-  // strips the Electron IPC prefix from any plain, non-sentinel error.
-  return parseAtlasError(e).message.replace(/^Error invoking remote method '[^']+':\s*/i, '')
+  noteNativeNotReady(parseAtlasError(e).code)
+
+  return errorLine(e)
 }

@@ -9,8 +9,8 @@ import { Button } from '../components/ui/button'
 import { t } from '../i18n'
 import { shareFromAllowList } from '../lib/bindingShare'
 
+import { errorMessage } from './bind-account/constants'
 import { BindShareField } from './bind-account/share-field'
-
 import { Fill } from './bind-account/shared'
 import { useResetOnKey } from './useResetOnKey'
 
@@ -60,7 +60,7 @@ export function BindGithubDialog({ open, teamId, onClose, onBound }: Props) {
       if (attempt !== attemptRef.current) return
       setPhase({
         kind: 'error',
-        message: e instanceof Error ? e.message : String(e),
+        message: errorMessage(e),
       })
     }
   }

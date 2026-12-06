@@ -5891,6 +5891,7 @@
   "This runtime picks its model itself.": "Este runtime escolhe o próprio modelo.",
   "This server cannot be enabled for Bots from the chat.": "Este servidor não pode ser liberado para Bots pelo chat.",
   "This server is an older version and ignored the role you picked. Change their role after they join.": "Este servidor é de uma versão mais antiga e ignorou a função que você escolheu. Altere a função da pessoa depois que ela entrar.",
+  "This service is not active here yet.": "Este serviço ainda não está ativo aqui.",
   "This service needs setup on the server before it can be connected.": "Este serviço precisa de preparo no servidor antes de ser conectado.",
   "This service no longer needs setup. Refresh the list.": "Este serviço não precisa mais de preparo. Atualize a lista.",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "Isso desconecta {name} em {device} e exclui o histórico e as configurações da CLI dele lá. As tarefas nele deixam de funcionar; o histórico delas continua no Nuphos.",

@@ -5891,6 +5891,7 @@
   "This runtime picks its model itself.": "このランタイムはモデルを自分で選びます。",
   "This server cannot be enabled for Bots from the chat.": "このサーバーはチャットから Bot に有効化できません。",
   "This server is an older version and ignored the role you picked. Change their role after they join.": "このサーバーは古いバージョンのため、選んだロールが無視されました。参加後にロールを変更してください。",
+  "This service is not active here yet.": "このサービスはここではまだ有効になっていません。",
   "This service needs setup on the server before it can be connected.": "このサービスは接続する前にサーバーでの設定が必要です。",
   "This service no longer needs setup. Refresh the list.": "このサービスはもう準備を必要としません。一覧を更新してください。",
   "This signs {name} out on {device} and deletes its CLI history and settings there. Tasks on it stop working; their history stays in Nuphos.": "{device} で {name} からサインアウトし、CLI の履歴と設定を削除します。そのランタイムのタスクは動作しなくなりますが、履歴は Nuphos に残ります。",
