@@ -112,6 +112,7 @@ test('a server with the area reads its offer, and an unknown version or shape hi
     sendModes: ['ask', 'auto'],
     intervalMinutes: { min: 15, max: 1440 },
     disconnectLocal: true,
+    contacts: true,
     transcription: { media: ['audio', 'video'], contacts: ['marked', 'all'] },
   })
   assert.equal(parseWhatsappCapabilities({ ...CAPABILITIES, version: 2 }), null)

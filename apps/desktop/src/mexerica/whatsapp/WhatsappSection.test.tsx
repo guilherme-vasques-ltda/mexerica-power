@@ -5,6 +5,7 @@ import { Window } from 'happy-dom'
 import { act } from 'react'
 
 import type { WhatsappOp } from './client'
+import type { ContactsPage } from './contacts'
 import type { BotTranscription, WhatsappCapabilities, WhatsappNumber } from './contract'
 import type { ReactNode } from 'react'
 
@@ -16,6 +17,7 @@ const OFFER: WhatsappCapabilities = {
   sendModes: ['ask', 'auto'],
   intervalMinutes: { min: 15, max: 1440 },
   disconnectLocal: true,
+  contacts: false,
   transcription: null,
 }
 const WITH_TRANSCRIPTION: WhatsappCapabilities = {
@@ -34,6 +36,7 @@ const LINKED: WhatsappNumber = {
 let capabilities: WhatsappCapabilities | null = null
 let number: WhatsappNumber = LINKED
 let transcription: BotTranscription | null = null
+let contactsPage: ContactsPage | null = null
 const calls: WhatsappOp['kind'][] = []
 
 const unsubscribe = () => null
@@ -45,6 +48,9 @@ Object.defineProperty(dom, 'api', {
     mexericaWhatsappCapabilities: async () => capabilities,
     mexericaWhatsapp: async (_team: string, _bot: string, op: WhatsappOp) => {
       calls.push(op.kind)
+
+      if (op.kind === 'contacts') return contactsPage
+      if (op.kind === 'markContact') return { ...contactsPage?.contacts[0], marked: op.marked }
 
       return op.kind === 'transcription' ? transcription : number
     },
@@ -233,6 +239,39 @@ test('before the notice is accepted, only the notice shows', async () => {
     assert.match(text, /I understand, continue/u)
     assert.doesNotMatch(text, /Link with QR code/u)
     assert.doesNotMatch(text, /When the bot wakes/u)
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('contacts: none yet says how one appears; a listed one is marked with its switch', async () => {
+  capabilities = { ...OFFER, contacts: true }
+  number = LINKED
+  contactsPage = { contacts: [], next: null }
+  let view = await render()
+
+  try {
+    await view.open()
+    assert.match(view.container.textContent ?? '', /after sending a message to this number/u)
+  } finally {
+    await view.unmount()
+  }
+  const ana = { id: 'a'.repeat(24), name: 'Ana', maskedNumber: '+55 •• ••••-••50', group: false }
+
+  contactsPage = { contacts: [{ ...ana, marked: false }], next: null }
+  view = await render()
+  try {
+    await view.open()
+    const toggle = view.container.querySelector<HTMLButtonElement>(
+      '[aria-label="Wakes the bot: Ana"]',
+    )
+
+    assert.ok(toggle)
+    await act(async () => {
+      toggle.click()
+      await Promise.resolve()
+    })
+    assert.ok(calls.includes('markContact'))
   } finally {
     await view.unmount()
   }

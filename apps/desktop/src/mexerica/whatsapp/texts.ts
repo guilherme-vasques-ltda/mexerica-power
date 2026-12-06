@@ -58,6 +58,13 @@ export const waText = {
     t(
       'Audio leaves your server for the transcription provider only from these chats, and is deleted there within 7 days.',
     ),
+  contacts: () => t('Contacts'),
+  contactWakes: () => t('Wakes the bot'),
+  contactsEmpty: () =>
+    t('No contacts yet. A contact shows up here after sending a message to this number.'),
+  contactUnnamed: () => t('Unnamed contact'),
+  contactsFailed: () => t('Could not load contacts'),
+  loadMore: () => t('Load more'),
   refusalTitle: () => t('The bot could not answer on WhatsApp'),
   disconnect: () => t('Disconnect'),
   disconnectTitle: () => t('Disconnect WhatsApp?'),
@@ -98,11 +105,13 @@ export const sendModeText: Record<SendMode, () => string> = {
 export const refusalText: Record<TurnRefusalReason, () => string> = {
   bot_gone: () => t('This bot no longer exists'),
   runtime_unpinned: () => t('Choose a Claude Code runtime for this bot'),
-  runtime_unavailable: () => t("This bot's runtime is not available"),
-  runtime_device: () => t('WhatsApp needs a cloud runtime, not this computer'),
-  runtime_not_claude: () => t('WhatsApp needs a Claude Code runtime'),
-  runtime_transport: () => t("Could not reach this bot's runtime"),
-  runtime_signed_out: () => t("Sign in to Claude in this bot's runtime"),
+  runtime_unavailable: () =>
+    t("This bot's runtime is not available. Check it in Settings → Computers."),
+  runtime_device: () => t('For WhatsApp, choose a cloud runtime for this bot, not this computer'),
+  runtime_not_claude: () => t('For WhatsApp, choose a Claude Code runtime for this bot'),
+  runtime_transport: () =>
+    t("This bot's runtime is not available. Check it in Settings → Computers."),
+  runtime_signed_out: () => t("Sign in to your Claude account in this bot's runtime"),
   runtime_outdated: () => t("Update this bot's runtime"),
   unknown: () => t("Check this bot's runtime"),
 }

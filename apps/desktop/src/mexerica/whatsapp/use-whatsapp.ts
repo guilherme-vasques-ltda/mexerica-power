@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import { toast } from '../../components/ui/toast'
@@ -73,7 +73,7 @@ export function useWhatsappChange(teamId: string, bot: string) {
           queryClient.setQueryData([...whatsappKey(teamId, bot), 'number'], number)
           toast.success(waText.disconnected())
           if (result === 'stopped' || result === 'forgotten') toast.info(waText.removeOnPhone())
-        } else if (op.kind !== 'pairCode')
+        } else if (op.kind !== 'pairCode' && op.kind !== 'contacts' && op.kind !== 'markContact')
           queryClient.setQueryData([...whatsappKey(teamId, bot), 'number'], answer)
       },
       onError: (err, op) =>
@@ -84,6 +84,35 @@ export function useWhatsappChange(teamId: string, bot: string) {
           err,
         ),
       onSettled: () => queryClient.invalidateQueries({ queryKey: whatsappKey(teamId, bot) }),
+    },
+    queryClient,
+  )
+}
+
+/** The bot's contacts, a page at a time; null pages mean a server without the routes. */
+export function useWhatsappContacts(teamId: string, bot: string) {
+  return useInfiniteQuery(
+    {
+      queryKey: [...whatsappKey(teamId, bot), 'contacts'] as const,
+      queryFn: ({ pageParam }) =>
+        window.api.mexericaWhatsapp(teamId, bot, { kind: 'contacts', cursor: pageParam }),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (page) => page?.next ?? undefined,
+      retry: false,
+    },
+    queryClient,
+  )
+}
+
+/** Marks or unmarks one contact; only a marked one may wake the bot. */
+export function useMarkContact(teamId: string, bot: string) {
+  return useMutation(
+    {
+      mutationFn: (op: { contactId: string; marked: boolean }) =>
+        window.api.mexericaWhatsapp(teamId, bot, { kind: 'markContact', ...op }),
+      onError: (err) => toast.apiError(waText.changeFailed(), err),
+      onSettled: () =>
+        queryClient.invalidateQueries({ queryKey: [...whatsappKey(teamId, bot), 'contacts'] }),
     },
     queryClient,
   )

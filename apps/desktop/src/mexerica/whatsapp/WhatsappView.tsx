@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/button'
 import { isLinked, KNOWN_RISK_NOTICE } from './contract'
 import { refusalText, stateText, waText } from './texts'
 import { useWhatsappChange, useWhatsappNumber } from './use-whatsapp'
+import { WhatsappContacts } from './WhatsappContacts'
 import { WhatsappPairing } from './WhatsappPairing'
 import { WhatsappSettings } from './WhatsappSettings'
 
@@ -106,6 +107,7 @@ export function WhatsappView({
             />
           )}
           <WhatsappSettings teamId={teamId} bot={bot} number={number} capabilities={capabilities} />
+          {capabilities.contacts && <WhatsappContacts teamId={teamId} bot={bot} />}
         </>
       )}
       <AppAlertDialog

@@ -49,6 +49,8 @@ export type WhatsappCapabilities = {
   intervalMinutes: { min: number; max: number }
   /** DELETE takes `?local=true` to turn a number off when WhatsApp cannot be reached. */
   disconnectLocal: boolean
+  /** The server has the bot's contact routes (`inbox` in its offer). */
+  contacts: boolean
   /** From /agent/mexerica-transcription/capabilities; null hides the transcription block. */
   transcription: TranscriptionCapabilities | null
 }
@@ -90,7 +92,7 @@ export type PairingEvent =
   | { type: 'state'; state: NumberState | 'unknown'; maskedNumber: string | null }
   | { type: 'closed' }
 
-const record = (value: unknown): Record<string, unknown> =>
+export const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {}
@@ -101,7 +103,7 @@ const oneOf = <T extends string>(list: readonly T[], value: unknown): T | undefi
 const known = <T extends string>(list: readonly T[], value: unknown): T[] =>
   Array.isArray(value) ? list.filter((entry) => value.includes(entry)) : []
 
-const text = (value: unknown, max = 100) =>
+export const text = (value: unknown, max = 100) =>
   typeof value === 'string' && value.length <= max ? value : null
 
 const whole = (value: unknown) =>
@@ -132,6 +134,7 @@ export function parseWhatsappCapabilities(
     sendModes: known(SEND_MODES, body.sendModes),
     intervalMinutes: { min, max },
     disconnectLocal: record(body.disconnect).local === true,
+    contacts: Boolean(body.inbox) && typeof body.inbox === 'object',
     transcription,
   }
 }
