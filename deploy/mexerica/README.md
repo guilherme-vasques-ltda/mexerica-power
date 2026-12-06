@@ -217,7 +217,7 @@ Em `https://github.com/organizations/<organizacao>/settings/apps/new`:
 3. Callback URL, duas linhas: `<NUPHOS_PUBLIC_BACKEND_URL>/github-app/setup` e `<NUPHOS_PUBLIC_BACKEND_URL>/personal-credentials/github/callback`. Deixe ligado "Expire user authorization tokens" e desligado "Request user authorization (OAuth) during installation".
 4. Setup URL: `<NUPHOS_PUBLIC_BACKEND_URL>/github-app/setup`, com "Redirect on update".
 5. Webhook: desmarque "Active" nesta primeira etapa.
-6. Permissoes de repositorio, so estas: Contents (leitura e escrita), Pull requests (leitura e escrita), Issues (leitura e escrita), Checks (leitura), Commit statuses (leitura), Metadata (leitura). Nenhuma de conta ou organizacao; sem Actions nem Workflows.
+6. Permissoes de repositorio, so estas: Contents (leitura e escrita), Pull requests (leitura e escrita), Issues (leitura e escrita), Checks (leitura), Commit statuses (leitura), Metadata (leitura). De organizacao, so Members (leitura): sem ela o GitHub nega a conferencia de papel e todo vinculo de organizacao e recusado. Nenhuma de conta; sem Actions nem Workflows.
 7. Instalavel em "Only on this account" no comeco; abra a outras contas depois, em Advanced.
 8. Depois de criar: anote App ID e Client ID, gere um client secret e uma chave privada (.pem). Quem instala o app deve escolher "Only select repositories".
 
@@ -239,8 +239,9 @@ Com `GITHUB_APP_WEBHOOK_SECRET` vazio e o webhook desligado, instalar, listar re
 
 ### Roteiro de prova
 
-1. Crie um repositorio de teste e instale o app so nele.
-2. No app, Conectores, Conectar GitHub, entre como administrador do time, instale e confirme o time.
+1. Crie um repositorio de teste numa organizacao real e instale o app so nele. Se o app ja existia sem Members (leitura), o dono da organizacao precisa aceitar a permissao nova na pagina da instalacao (Settings da organizacao, GitHub Apps, Configure, aviso de permissoes pendentes).
+2. No app, Conectores, Conectar GitHub, entre como administrador do time, instale e confirme o time. Quem administra a organizacao no GitHub deve conseguir ligar.
+2a. Repita com uma pessoa que e so membro comum da organizacao, ou colaboradora de um repositorio: o vinculo deve ser recusado com a mensagem pedindo um administrador da conta.
 3. Peca ao bot para listar os repositorios (so o de teste) e ler o README.
 4. Peca um branch, um commit e um PR. Confira autor `<slug>[bot]` com o logo e commit verificado.
 5. Desinstale o app no GitHub. O bot deve falhar com erro de acesso; com o webhook ligado, o time tambem perde o vinculo.
@@ -248,7 +249,7 @@ Com `GITHUB_APP_WEBHOOK_SECRET` vazio e o webhook desligado, instalar, listar re
 
 ### Quem pode ligar o app a um time
 
-So quem administra a conta onde o app esta instalado (a propria conta, ou dono da organizacao) consegue ligar a instalacao a um time; colaborador de repositorio e membro comum sao recusados. Essa conferencia vem da correcao do servidor da MEP-289: implante a receita so depois de a versao com ela estar no ar. O servidor confere o papel so na hora de ligar. Se o administrador sair da organizacao depois, o vinculo continua ate um administrador do time desconectar ou o app ser desinstalado (sem webhook, o servidor nao fica sabendo da saida).
+So quem administra a conta onde o app esta instalado (a propria conta, ou dono da organizacao) consegue ligar a instalacao a um time; colaborador de repositorio e membro comum sao recusados. Essa conferencia vem da correcao do servidor da MEP-289: implante a receita so depois de a versao com ela estar no ar. O servidor confere o papel so na hora de ligar, com o token da pessoa no GitHub. A conferencia nao prova que a conta do GitHub e a conta do Mexerica sao a mesma pessoa: um administrador do GitHub pode concluir um vinculo iniciado por um administrador do time, e a tela mostra a conta e o time para a confirmacao. Perder o papel depois nao revoga o vinculo; revisar os vinculos de tempos em tempos e desconectar os que nao fazem mais sentido. Se o administrador sair da organizacao depois, o vinculo continua ate um administrador do time desconectar ou o app ser desinstalado (sem webhook, o servidor nao fica sabendo da saida).
 
 ### Riscos
 
