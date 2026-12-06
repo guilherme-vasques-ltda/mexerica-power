@@ -37,6 +37,7 @@ export async function catalogGmailAccess(agent: AgentRef, teamId: string) {
 
   if (gmailGenericEnabled()) {
     const bot = { teamId, botId: source.sessionId, userId: agent.userId }
+
     await migrateGmailBot(bot, id)
     const open = new Set(await openGmailAccounts(bot))
     const single = open.size === 1 ? [...open][0] : undefined

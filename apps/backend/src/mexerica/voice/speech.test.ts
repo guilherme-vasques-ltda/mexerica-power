@@ -31,17 +31,18 @@ const on: MexericaVoiceSettings = {
   maxCallsPerPerson: 1,
 }
 const KEY = 'sk-fixture-0123456789abcdefWXYZ'
+const bodyText = (init?: RequestInit) => (typeof init?.body === 'string' ? init.body : '')
 
 function harness(answer: (url: string, init?: RequestInit) => Response, settings = on) {
   const calls: { url: string; init?: RequestInit }[] = []
   const deps = memoryDeps({
     upstream: (input, init) => {
-      calls.push({ url: String(input), init })
+      calls.push({ url: input, init })
 
       return Promise.resolve(
-        String(input).endsWith('/models') || String(input).includes('/models?')
+        input.endsWith('/models') || input.includes('/models?')
           ? new Response('{}')
-          : answer(String(input), init),
+          : answer(input, init),
       )
     },
   })
@@ -76,8 +77,8 @@ test('OpenAI and xAI audio is handed straight back with the person’s own key',
       provider === 'openai' ? 'https://api.openai.com/v1/audio/speech' : 'https://api.x.ai/v1/tts',
     )
     expect((call.init?.headers as Record<string, string>).Authorization).toBe(`Bearer ${KEY}`)
-    expect(String(call.init?.body)).toContain('Olá, tudo bem?')
-    expect(String(call.init?.body)).not.toContain(KEY)
+    expect(bodyText(call.init)).toContain('Olá, tudo bem?')
+    expect(bodyText(call.init)).not.toContain(KEY)
   }
 })
 
@@ -114,7 +115,7 @@ test('Google audio comes back as a playable WAV, wrapping bare PCM', async () =>
 
   expect(call?.url).toBe('https://generativelanguage.googleapis.com/v1beta/interactions')
   expect(call?.url).not.toContain(KEY)
-  expect(JSON.parse(String(call?.init?.body))).toMatchObject({
+  expect(JSON.parse(bodyText(call?.init))).toMatchObject({
     model: 'gemini-3.8-flash-tts',
     store: false,
     response_format: { type: 'audio' },

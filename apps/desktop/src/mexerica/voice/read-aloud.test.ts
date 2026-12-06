@@ -63,6 +63,13 @@ test('code fenced with tildes, longer fences or left open is never heard', () =>
   assert.equal(speakableText('> ~~~sh\n> echo oi\n> ~~~'), '')
 })
 
+test('a fence closes only on a line of its own kind, and a lone fence line stays text', () => {
+  assert.equal(speakableText('A\n```\nx\n~~~\ny\n```\nB'), 'A\nB')
+  assert.equal(speakableText('A\n   ```\nx\n   ```  \nB'), 'A\nB')
+  assert.equal(speakableText('A\n```ts\nx\n```js\nB'), 'A')
+  assert.equal(speakableText('Fim\n```'), 'Fim\n`')
+})
+
 test('long text is split at sentence ends into parts the server accepts', () => {
   const sentence = 'Uma frase curta. '
   const text = sentence.repeat(400)
