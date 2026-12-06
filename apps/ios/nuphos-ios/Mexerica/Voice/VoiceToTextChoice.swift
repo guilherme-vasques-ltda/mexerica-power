@@ -82,8 +82,10 @@ enum VoiceToTextChoice {
     /// Why a chat without a team cannot dictate now, nil when it can. The server's own dictation is billed per
     /// team, so there only the person's own key, or this iPhone, takes the recording: standard dictation, a lost
     /// pick or no working key holds the microphone. Saved keys not read yet are never taken as "no key".
-    static func personalHold(offered: VoiceCapabilities?, chosen: String?, keys: VoiceKeysRead) -> PersonalDictationHold? {
+    /// `confirmed`: the sign-in's account is known; until then no take is sent (see `route`), so it reads as loading.
+    static func personalHold(offered: VoiceCapabilities?, confirmed: Bool, chosen: String?, keys: VoiceKeysRead) -> PersonalDictationHold? {
         if offered?.insecureServer == true { return .insecure }
+        guard confirmed else { return .keysLoading }
         if chosen == device { return nil }
         switch keys {
         case .loading: return .keysLoading

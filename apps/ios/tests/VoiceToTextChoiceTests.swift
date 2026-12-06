@@ -96,20 +96,24 @@ enum VoiceToTextChoiceTests {
         check(!same("en-US", "pt_BR"), "another language is not heard")
         // A chat without a team (MEP-198): the server's own dictation is billed per team, so only the person's own key
         // or this iPhone takes the recording; anything else holds the microphone with one sentence.
-        check(VoiceToTextChoice.personalHold(offered: offered, chosen: nil, keys: .read([openai])) == nil, "a working key dictates in a personal chat")
-        check(VoiceToTextChoice.personalHold(offered: offered, chosen: "google", keys: .read([openai, google])) == nil, "the picked key dictates")
-        check(VoiceToTextChoice.personalHold(offered: offered, chosen: nil, keys: .read([])) == .noKey, "no key holds the microphone")
-        check(VoiceToTextChoice.personalHold(offered: offered, chosen: VoiceToTextChoice.server, keys: .read([openai])) == .noKey,
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: nil, keys: .read([openai])) == nil, "a working key dictates in a personal chat")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: "google", keys: .read([openai, google])) == nil, "the picked key dictates")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: nil, keys: .read([])) == .noKey, "no key holds the microphone")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: VoiceToTextChoice.server, keys: .read([openai])) == .noKey,
               "standard dictation picked holds the microphone, never the server's own dictation")
-        check(VoiceToTextChoice.personalHold(offered: offered, chosen: "openai", keys: .read([VoiceKey(provider: "openai", last4: "WXYZ", working: false), google])) == .noKey,
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: "openai", keys: .read([VoiceKey(provider: "openai", last4: "WXYZ", working: false), google])) == .noKey,
               "a picked key that stopped working holds the microphone, never swapped")
-        check(VoiceToTextChoice.personalHold(offered: offered, chosen: nil, keys: .read([VoiceKey(provider: "xai", last4: "ABCD", working: true)])) == .noKey,
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: nil, keys: .read([VoiceKey(provider: "xai", last4: "ABCD", working: true)])) == .noKey,
               "a key the server does not transcribe with holds the microphone")
-        check(VoiceToTextChoice.personalHold(offered: offered, chosen: VoiceToTextChoice.device, keys: .read([])) == nil, "this iPhone dictates without a key")
-        check(VoiceToTextChoice.personalHold(offered: offered, chosen: nil, keys: .loading) == .keysLoading, "keys still loading never read as no key")
-        check(VoiceToTextChoice.personalHold(offered: offered, chosen: nil, keys: .failed) == .keysFailed, "keys that could not be read never read as no key")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: VoiceToTextChoice.device, keys: .read([])) == nil, "this iPhone dictates without a key")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: nil, keys: .loading) == .keysLoading, "keys still loading never read as no key")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: nil, keys: .failed) == .keysFailed, "keys that could not be read never read as no key")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: false, chosen: nil, keys: .read([openai])) == .keysLoading,
+              "an account not confirmed yet holds the microphone before recording, as no take would be sent")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: false, chosen: VoiceToTextChoice.device, keys: .read([])) == .keysLoading,
+              "an account not confirmed yet holds even this iPhone, whose pick is not known yet")
         let plain = offered.forOrigin(URL(string: "http://api.example.test")!)
-        check(VoiceToTextChoice.personalHold(offered: plain, chosen: nil, keys: .read([openai])) == .insecure, "a plain-HTTP server says why voice is off")
+        check(VoiceToTextChoice.personalHold(offered: plain, confirmed: true, chosen: nil, keys: .read([openai])) == .insecure, "a plain-HTTP server says why voice is off")
         check(VoiceToTextChoice.personalShown(offered: offered), "the microphone shows where the server transcribes with the person's keys")
         check(VoiceToTextChoice.personalShown(offered: plain), "on a plain-HTTP server the microphone shows to say why")
         check(!VoiceToTextChoice.personalShown(offered: noStt), "without stt there is no microphone in a personal chat")

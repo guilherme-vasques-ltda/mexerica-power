@@ -337,7 +337,6 @@ struct ChatComposerBar<Controls: View>: View {
         } message: {
             Text(dictationError ?? "")
         }
-        .mexericaVoiceNote($voiceNote)
     }
 
     // MARK: Mentions
@@ -407,6 +406,7 @@ struct ChatComposerBar<Controls: View>: View {
             .hoverEffect()
             .disabled(preparingSubmission)
             .accessibilityLabel("Voice input")
+            .mexericaVoiceNote($voiceNote)
         }
         LiveCallComposerButton()
         #endif

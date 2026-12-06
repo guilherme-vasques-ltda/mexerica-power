@@ -97,8 +97,9 @@ final class VoiceOffer {
     /// Why a chat without a team cannot dictate now with this sign-in, nil when it can.
     func personalDictationHold(for token: String?, consent: Bool) -> PersonalDictationHold? {
         let offer = capabilities(for: token, consent: consent)
-        let chosen = account?.token == token ? VoiceToText.chosen(for: VoiceToText.account(account?.userID, token: token)) : nil
-        return VoiceToTextChoice.personalHold(offered: offer, chosen: chosen, keys: keysRead(for: token, consent: consent))
+        let confirmed = token != nil && account?.token == token
+        let chosen = confirmed ? VoiceToText.chosen(for: VoiceToText.account(account?.userID, token: token)) : nil
+        return VoiceToTextChoice.personalHold(offered: offer, confirmed: confirmed, chosen: chosen, keys: keysRead(for: token, consent: consent))
     }
 
     /// Whether this sign-in's server turns dictation into text with the person's own key.
@@ -138,11 +139,16 @@ final class VoiceOffer {
         let offered: VoiceCapabilities?
         do { offered = try await VoiceAPI.capabilities(token: token) } catch { return }
         guard session == token, generation == asked else { return }
-        let saved: [VoiceKey]? = offered?.keys.isEmpty == false ? (try? await VoiceAPI.keys(token: token)) : []
+        var saved = VoiceKeysRead.read([])
+        if offered?.keys.isEmpty == false {
+            do { saved = try await .read(VoiceAPI.keys(token: token)) } catch let refused as VoiceAPI.Refused {
+                saved = .after(read: nil, refusedStatus: refused.status)
+            } catch { saved = .failed }
+        }
         guard session == token, generation == asked else { return }
         capabilities = offered
-        keys = saved ?? []
-        keysFailed = saved == nil
+        keys = saved.keys ?? []
+        keysFailed = saved.keys == nil
         loaded = true
         loadedAt = Date()
     }
