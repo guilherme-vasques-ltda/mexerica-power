@@ -23,7 +23,8 @@ import { mongoReplyList } from './reply-list'
 import { ownedBy } from './route-guards'
 import { createTurnMcpRoutes } from './turn-mcp'
 import { startWakeWorker } from './wake-worker'
-import { runWakeTurn, turnTransportOk } from './wake-turn'
+import { botTurnRuntime } from './turn-runtime'
+import { runWakeTurn, turnMcpUrlOk } from './wake-turn'
 import { forgetPace, reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
@@ -105,14 +106,16 @@ function transcriptionWiring(settings: MexericaWhatsappSettings) {
 }
 
 /**
- * Looks for wakes of every linked bot. No restricted runtime is proven yet, so a wake is only
- * recorded and the message stays in the inbox.
+ * Looks for wakes of every linked bot. With turns on, each wake runs the bot on its own runtime;
+ * otherwise a wake is only recorded and the message stays in the inbox.
  */
 function wakeWorker(settings: MexericaWhatsappSettings) {
   const keys = sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
 
+  const numbers = mongoNumberStore()
+
   stopWakes ??= startWakeWorker({
-    numbers: mongoNumberStore(),
+    numbers,
     liveInboxId: async (botId) => (await liveInbox(keys, botId, false))?.id ?? null,
     holdFor: transcriptionWakeHold,
     log: (event) => {
@@ -122,8 +125,12 @@ function wakeWorker(settings: MexericaWhatsappSettings) {
       ? (batch, leaseId) =>
           runWakeTurn(
             {
-              runtimeUrl: settings.turnRuntimeUrl ?? '',
-              runtimeKey: settings.turnRuntimeKey ?? '',
+              runtime: botTurnRuntime,
+              note: async (batch, refusal) => {
+                await numbers.update(batch.botId, {
+                  turnRefusal: refusal ? { reason: refusal, at: new Date() } : null,
+                })
+              },
               mcpUrl: settings.turnMcpUrl ?? '',
               keys: () => keys,
               log: (event) => console.info(`[mexerica-whatsapp] ${event}`),
@@ -135,16 +142,10 @@ function wakeWorker(settings: MexericaWhatsappSettings) {
   })
 }
 
-/**
- * Turns run only when asked for, with the restricted runtime, its key and the MCP address set,
- * and both hops encrypted or inside the cluster.
- */
+/** Turns run only when asked for, with the turn MCP's own public https:// address set. */
 function turnsOn(settings: MexericaWhatsappSettings): boolean {
   return (
-    whatsappReady(settings) &&
-    settings.runTurns === true &&
-    Boolean(settings.turnRuntimeUrl && settings.turnRuntimeKey && settings.turnMcpUrl) &&
-    turnTransportOk(settings.turnRuntimeUrl ?? '', settings.turnMcpUrl ?? '')
+    whatsappReady(settings) && settings.runTurns === true && turnMcpUrlOk(settings.turnMcpUrl ?? '')
   )
 }
 
@@ -210,7 +211,7 @@ export function whatsappBotTools(ctx: PreviewToolContext, settings = config.mexe
   return whatsappToolModule(botToolDeps(settings), ctx)
 }
 
-/** The turn's MCP for the restricted runtime; it answers only while turns are on. */
+/** The turn's MCP, which the bot's runtime reaches; it answers only while turns are on. */
 export function createWhatsappTurnRoutes(settings = config.mexericaWhatsapp) {
   return createTurnMcpRoutes(() =>
     turnsOn(settings)
