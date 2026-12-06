@@ -97,6 +97,11 @@ final class LiveCall: Identifiable {
         let saved = LiveCallChoice(userID: userID, provider: provider)
         let callId: String
         do {
+            // Google's terms are checked here too, not only by the server's 409: no Gemini call opens without them.
+            if LiveCallModel.needsGeminiTerms(provider: provider), try await !LiveCallAPI.geminiTerms(token: token).accepted {
+                needsTerms = true
+                return
+            }
             do {
                 callId = try await openCall(model: saved.model, voice: saved.voice)
             } catch let refusal as LiveCallRefusal where ["voice_model_unavailable", "voice_voice_unavailable"].contains(refusal.code) {

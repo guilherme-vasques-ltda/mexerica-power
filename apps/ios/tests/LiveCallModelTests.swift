@@ -23,6 +23,24 @@ enum LiveCallModelTests {
               "a provider this app cannot call is never shown")
         check(LiveCallModel.providers(offer: offer, keys: [VoiceKey(provider: "google", last4: "GGGG", working: false)]).isEmpty,
               "a key that stopped working offers no call")
+        // Gemini only with geminiTerms: with it, Gemini shows and its call asks for Google's terms first.
+        check(LiveCallModel.providers(offer: offer, keys: [google]) == ["google"] && LiveCallModel.needsGeminiTerms(provider: "google"),
+              "with geminiTerms, Gemini is offered and needs the terms")
+        check(!LiveCallModel.needsGeminiTerms(provider: "openai"), "an OpenAI call needs no Google terms")
+        // An older server offers Gemini without asking for the terms: the app never offers or calls it.
+        let noTerms = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #","geminiTerms":1"#, with: "").utf8))
+        check(noTerms?.relay != nil && noTerms?.relay?.geminiTerms == nil, "a relay without geminiTerms still reads")
+        check(LiveCallModel.providers(offer: noTerms, keys: [working, google]) == ["openai"], "without geminiTerms, only OpenAI shows")
+        check(LiveCallModel.providers(offer: noTerms, keys: [google]).isEmpty, "without geminiTerms, a Gemini key alone shows no call button")
+        let termsUser = "live-call-tests-gemini"
+        LiveCallChoice.setProvider("google", for: termsUser)
+        check(LiveCallChoice.provider(for: termsUser, offered: LiveCallModel.providers(offer: offer, keys: [working, google])) == "google",
+              "a saved Gemini choice calls Gemini where the terms are announced")
+        check(LiveCallChoice.provider(for: termsUser, offered: LiveCallModel.providers(offer: noTerms, keys: [working, google])) == "openai",
+              "without geminiTerms, a saved Gemini choice calls OpenAI instead")
+        check(LiveCallChoice.provider(for: termsUser, offered: LiveCallModel.providers(offer: noTerms, keys: [google])) == nil,
+              "without geminiTerms, a saved Gemini choice with no other key never calls")
+        UserDefaults.standard.removeObject(forKey: "mexerica.voice.live.provider.\(termsUser)")
         // Compatibility (plan §9): an older server, or live calls off, has no relay and shows no button.
         let mainOffer = VoiceCapabilities.parse(Data(#"{"voice":{"version":1,"call":["realtime"],"keys":["openai"],"realtime":["openai"],"tts":[],"stt":[],"limits":{"maxCallSeconds":1800,"silenceSeconds":60}}}"#.utf8))
         check(mainOffer != nil && mainOffer?.relay == nil, "an offer without relay still reads")

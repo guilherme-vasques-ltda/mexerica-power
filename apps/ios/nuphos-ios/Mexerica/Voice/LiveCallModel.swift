@@ -8,12 +8,18 @@ nonisolated enum LiveCallModel {
 
     /// Providers a call can use: the server announces the relay for it and the person has a working key.
     /// A server without `relay` (older, or live calls off) gives none, so the call button never shows.
+    /// Gemini only where the server also announces `geminiTerms`: a server that does not ask for Google's
+    /// terms never gets a Gemini call, even one picked before.
     static func providers(offer: VoiceCapabilities?, keys: [VoiceKey]) -> [String] {
         guard let relay = offer?.relay else { return [] }
         return relay.providers.filter { provider in
-            supported.contains(provider) && keys.contains { $0.provider == provider && $0.working }
+            supported.contains(provider) && (provider != "google" || relay.geminiTerms != nil)
+                && keys.contains { $0.provider == provider && $0.working }
         }
     }
+
+    /// Whether this call must have Google's terms accepted before it opens.
+    static func needsGeminiTerms(provider: String) -> Bool { provider == "google" }
 
     /// The silence picked on this phone while the server still offers it; nil leaves the server's default.
     static func silence(saved: Int?, offer: VoiceRelayOffer?) -> Int? {
