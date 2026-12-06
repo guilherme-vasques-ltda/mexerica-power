@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica Plugins team connections and share requests (MEP-96). -->
+<resources>
+    <string name="mexerica_team_title">Connexions d’équipe</string>
+    <string name="mexerica_team_connect">Connecter pour l’équipe</string>
+    <string name="mexerica_team_empty">Connectez un compte pour toute l’équipe, puis choisissez qui peut l’utiliser.</string>
+    <string name="mexerica_team_stopped">Arrêtée, à reconnecter</string>
+    <string name="mexerica_team_shared">Partagée par l’équipe</string>
+    <string name="mexerica_team_no_members">Aucun membre ne peut encore l’utiliser</string>
+    <string name="mexerica_team_member_count">Membres qui peuvent l’utiliser : %1$d</string>
+    <string name="mexerica_team_members">Membres</string>
+    <string name="mexerica_team_members_title">Qui peut utiliser %1$s</string>
+    <string name="mexerica_team_members_body">Seuls les membres choisis ici utilisent cette connexion, via les Bots qu’ils autorisent.</string>
+    <string name="mexerica_team_make_private">Rendre privée</string>
+    <string name="mexerica_team_make_private_title">Rendre cette connexion privée ?</string>
+    <string name="mexerica_team_make_private_body">%1$s revient au membre qui l’a partagée. Les autres membres cessent immédiatement de l’utiliser.</string>
+    <string name="mexerica_team_remove_title">Supprimer cette connexion d’équipe ?</string>
+    <string name="mexerica_team_remove_body">Tous les membres perdent immédiatement l’accès à %1$s, et le compte est déconnecté du service.</string>
+    <string name="mexerica_team_share">Partager avec l’équipe</string>
+    <string name="mexerica_team_share_title">Demander à la partager avec l’équipe ?</string>
+    <string name="mexerica_team_share_body">Un administrateur examine %1$s. Une fois approuvée, elle devient une connexion d’équipe, et les Bots que vous avez autorisés la gardent.</string>
+    <string name="mexerica_team_share_confirm">Demander le partage</string>
+    <string name="mexerica_team_share_sent">Demande envoyée. Un administrateur de l’équipe l’examine.</string>
+    <string name="mexerica_team_requests">Demandes de partage</string>
+    <string name="mexerica_team_requested_by_name">Demandé par %1$s</string>
+    <string name="mexerica_team_review">Examiner</string>
+    <string name="mexerica_team_a_member">Un membre</string>
+    <string name="mexerica_team_approve_title">Partager avec l’équipe ?</string>
+    <string name="mexerica_team_requested_by">Demandé par</string>
+    <string name="mexerica_team_account">Compte</string>
+    <string name="mexerica_team_in_the_team">Dans l’équipe</string>
+    <string name="mexerica_team_name_number">%1$s · numéro %2$d</string>
+    <string name="mexerica_team_name_in_team">Nom dans l’équipe</string>
+    <string name="mexerica_team_name_blocked">Ce nom est déjà utilisé dans l’équipe. Choisissez-en un autre pour approuver.</string>
+    <string name="mexerica_team_approve_note">Une fois partagée, elle quitte les connexions privées de son propriétaire et seuls les membres que vous autorisez l’utilisent.</string>
+    <string name="mexerica_team_decline">Refuser</string>
+    <string name="mexerica_team_approve">Approuver</string>
+    <string name="mexerica_team_error_members">Impossible d’enregistrer qui peut l’utiliser</string>
+    <string name="mexerica_team_error_remove">Impossible de supprimer la connexion</string>
+    <string name="mexerica_team_error_share">Impossible de demander le partage</string>
+    <string name="mexerica_team_error_approve">Impossible d’approuver la demande</string>
+    <string name="mexerica_team_error_decline">Impossible de refuser la demande</string>
+    <string name="mexerica_team_error_make_private">Impossible de la rendre privée</string>
+    <string name="mexerica_team_reason_list_changed">Quelqu’un a modifié cette liste entre-temps. Vérifiez-la à nouveau et enregistrez.</string>
+    <string name="mexerica_team_reason_member_unknown">Seules les personnes de l’équipe peuvent être autorisées.</string>
+    <string name="mexerica_team_reason_changed">Les noms ont changé entre-temps. Examinez à nouveau la demande.</string>
+    <string name="mexerica_team_reason_name_unavailable">Ce nom est déjà utilisé dans l’équipe. Choisissez-en un autre.</string>
+    <string name="mexerica_team_reason_limit">La limite de connexions du catalogue est atteinte.</string>
+    <string name="mexerica_team_reason_forbidden">Vous ne pouvez plus faire cela dans cette équipe.</string>
+    <string name="mexerica_team_reason_gone">Cette connexion ou demande n’existe plus.</string>
+    <string name="mexerica_team_reason_unavailable">Les connexions d’équipe ne sont pas disponibles sur ce serveur.</string>
+    <string name="mexerica_team_reason_make_private_owner">Seule une connexion partagée depuis le compte personnel d’un membre redevient privée, par ce membre ou un administrateur.</string>
+</resources>

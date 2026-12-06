@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica Plugins team connections and share requests (MEP-96). -->
+<resources>
+    <string name="mexerica_team_title">การเชื่อมต่อของทีม</string>
+    <string name="mexerica_team_connect">เชื่อมต่อสำหรับทีม</string>
+    <string name="mexerica_team_empty">เชื่อมต่อบัญชีสำหรับทั้งทีม แล้วเลือกผู้ที่ใช้ได้</string>
+    <string name="mexerica_team_stopped">หยุดทำงาน ต้องเชื่อมต่อใหม่</string>
+    <string name="mexerica_team_shared">ทีมแชร์ไว้</string>
+    <string name="mexerica_team_no_members">ยังไม่มีสมาชิกที่ใช้ได้</string>
+    <string name="mexerica_team_member_count">สมาชิกที่ใช้ได้: %1$d</string>
+    <string name="mexerica_team_members">สมาชิก</string>
+    <string name="mexerica_team_members_title">ผู้ที่ใช้ %1$s ได้</string>
+    <string name="mexerica_team_members_body">เฉพาะสมาชิกที่เลือกไว้ที่นี่เท่านั้นที่ใช้การเชื่อมต่อนี้ ผ่าน Bot ที่พวกเขาอนุญาต</string>
+    <string name="mexerica_team_make_private">ทำให้เป็นส่วนตัว</string>
+    <string name="mexerica_team_make_private_title">ทำให้การเชื่อมต่อนี้เป็นส่วนตัวหรือไม่</string>
+    <string name="mexerica_team_make_private_body">%1$s จะกลับไปเป็นของสมาชิกที่แชร์ไว้ สมาชิกคนอื่นจะหยุดใช้ทันที</string>
+    <string name="mexerica_team_remove_title">นำการเชื่อมต่อของทีมนี้ออกหรือไม่</string>
+    <string name="mexerica_team_remove_body">สมาชิกทุกคนจะเสียสิทธิ์เข้าถึง %1$s ทันที และบัญชีจะถูกตัดการเชื่อมต่อที่บริการ</string>
+    <string name="mexerica_team_share">แชร์กับทีม</string>
+    <string name="mexerica_team_share_title">ขอแชร์กับทีมหรือไม่</string>
+    <string name="mexerica_team_share_body">ผู้ดูแลระบบจะตรวจสอบ %1$s เมื่ออนุมัติแล้วจะกลายเป็นการเชื่อมต่อของทีม และ Bot ที่คุณอนุญาตยังใช้ได้ต่อ</string>
+    <string name="mexerica_team_share_confirm">ขอแชร์</string>
+    <string name="mexerica_team_share_sent">ส่งคำขอแล้ว ผู้ดูแลระบบของทีมจะตรวจสอบ</string>
+    <string name="mexerica_team_requests">คำขอแชร์</string>
+    <string name="mexerica_team_requested_by_name">ขอโดย %1$s</string>
+    <string name="mexerica_team_review">ตรวจสอบ</string>
+    <string name="mexerica_team_a_member">สมาชิกคนหนึ่ง</string>
+    <string name="mexerica_team_approve_title">แชร์กับทีมหรือไม่</string>
+    <string name="mexerica_team_requested_by">ผู้ขอ</string>
+    <string name="mexerica_team_account">บัญชี</string>
+    <string name="mexerica_team_in_the_team">ในทีม</string>
+    <string name="mexerica_team_name_number">%1$s · หมายเลข %2$d</string>
+    <string name="mexerica_team_name_in_team">ชื่อในทีม</string>
+    <string name="mexerica_team_name_blocked">ชื่อนี้มีการใช้ในทีมแล้ว เลือกชื่ออื่นเพื่ออนุมัติ</string>
+    <string name="mexerica_team_approve_note">เมื่อแชร์แล้ว การเชื่อมต่อจะออกจากการเชื่อมต่อส่วนตัวของเจ้าของ และเฉพาะสมาชิกที่คุณอนุญาตเท่านั้นที่ใช้ได้</string>
+    <string name="mexerica_team_decline">ปฏิเสธ</string>
+    <string name="mexerica_team_approve">อนุมัติ</string>
+    <string name="mexerica_team_error_members">ไม่สามารถบันทึกผู้ที่ใช้ได้</string>
+    <string name="mexerica_team_error_remove">ไม่สามารถนำการเชื่อมต่อออกได้</string>
+    <string name="mexerica_team_error_share">ไม่สามารถขอแชร์ได้</string>
+    <string name="mexerica_team_error_approve">ไม่สามารถอนุมัติคำขอได้</string>
+    <string name="mexerica_team_error_decline">ไม่สามารถปฏิเสธคำขอได้</string>
+    <string name="mexerica_team_error_make_private">ไม่สามารถทำให้เป็นส่วนตัวได้</string>
+    <string name="mexerica_team_reason_list_changed">มีคนเปลี่ยนรายการนี้ในระหว่างนั้น ตรวจสอบอีกครั้งแล้วบันทึก</string>
+    <string name="mexerica_team_reason_member_unknown">อนุญาตได้เฉพาะคนในทีมเท่านั้น</string>
+    <string name="mexerica_team_reason_changed">ชื่อมีการเปลี่ยนแปลงในระหว่างนั้น ตรวจสอบคำขออีกครั้ง</string>
+    <string name="mexerica_team_reason_name_unavailable">ชื่อนี้มีการใช้ในทีมแล้ว เลือกชื่ออื่น</string>
+    <string name="mexerica_team_reason_limit">ถึงขีดจำกัดการเชื่อมต่อจากแค็ตตาล็อกแล้ว</string>
+    <string name="mexerica_team_reason_forbidden">คุณไม่สามารถทำสิ่งนี้ในทีมนี้ได้อีกต่อไป</string>
+    <string name="mexerica_team_reason_gone">การเชื่อมต่อหรือคำขอนี้ไม่มีอยู่แล้ว</string>
+    <string name="mexerica_team_reason_unavailable">การเชื่อมต่อของทีมไม่พร้อมใช้งานบนเซิร์ฟเวอร์นี้</string>
+    <string name="mexerica_team_reason_make_private_owner">เฉพาะการเชื่อมต่อที่แชร์จากบัญชีของสมาชิกเองเท่านั้นที่กลับเป็นส่วนตัวได้ โดยสมาชิกคนนั้นหรือผู้ดูแลระบบ</string>
+</resources>

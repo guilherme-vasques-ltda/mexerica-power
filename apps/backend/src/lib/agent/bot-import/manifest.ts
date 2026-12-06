@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 export const BUNDLE_LIMITS = {
@@ -150,6 +151,13 @@ export const botBundleSchema = z
       z
         .object({
           application: z.literal('grok-bot'),
+          exportedAt: z.string().datetime({ offset: true }),
+        })
+        .strict(),
+      // Mexerica: a bot's own backup, kept in its storage (MEP-180).
+      z
+        .object({
+          application: z.literal('mexerica-backup'),
           exportedAt: z.string().datetime({ offset: true }),
         })
         .strict(),

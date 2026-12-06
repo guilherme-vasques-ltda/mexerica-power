@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica Plugins team connections and share requests (MEP-96). -->
+<resources>
+    <string name="mexerica_team_title">Koneksi tim</string>
+    <string name="mexerica_team_connect">Hubungkan untuk tim</string>
+    <string name="mexerica_team_empty">Hubungkan akun untuk seluruh tim, lalu pilih siapa yang dapat memakainya.</string>
+    <string name="mexerica_team_stopped">Berhenti, perlu dihubungkan ulang</string>
+    <string name="mexerica_team_shared">Dibagikan oleh tim</string>
+    <string name="mexerica_team_no_members">Belum ada anggota yang dapat memakainya</string>
+    <string name="mexerica_team_member_count">Anggota yang dapat memakainya: %1$d</string>
+    <string name="mexerica_team_members">Anggota</string>
+    <string name="mexerica_team_members_title">Siapa yang dapat memakai %1$s</string>
+    <string name="mexerica_team_members_body">Hanya anggota yang dipilih di sini yang memakai koneksi ini, melalui Bot yang mereka izinkan.</string>
+    <string name="mexerica_team_make_private">Jadikan pribadi</string>
+    <string name="mexerica_team_make_private_title">Jadikan koneksi ini pribadi?</string>
+    <string name="mexerica_team_make_private_body">%1$s kembali ke anggota yang membagikannya. Anggota lain langsung berhenti memakainya.</string>
+    <string name="mexerica_team_remove_title">Hapus koneksi tim ini?</string>
+    <string name="mexerica_team_remove_body">Semua anggota langsung kehilangan akses ke %1$s, dan akun diputus di layanan.</string>
+    <string name="mexerica_team_share">Bagikan dengan tim</string>
+    <string name="mexerica_team_share_title">Minta untuk membagikannya dengan tim?</string>
+    <string name="mexerica_team_share_body">Administrator meninjau %1$s. Setelah disetujui, koneksi ini menjadi koneksi tim, dan Bot yang Anda izinkan tetap memakainya.</string>
+    <string name="mexerica_team_share_confirm">Minta dibagikan</string>
+    <string name="mexerica_team_share_sent">Permintaan terkirim. Administrator tim akan meninjaunya.</string>
+    <string name="mexerica_team_requests">Permintaan berbagi</string>
+    <string name="mexerica_team_requested_by_name">Diminta oleh %1$s</string>
+    <string name="mexerica_team_review">Tinjau</string>
+    <string name="mexerica_team_a_member">Seorang anggota</string>
+    <string name="mexerica_team_approve_title">Bagikan dengan tim?</string>
+    <string name="mexerica_team_requested_by">Diminta oleh</string>
+    <string name="mexerica_team_account">Akun</string>
+    <string name="mexerica_team_in_the_team">Di tim</string>
+    <string name="mexerica_team_name_number">%1$s · nomor %2$d</string>
+    <string name="mexerica_team_name_in_team">Nama di tim</string>
+    <string name="mexerica_team_name_blocked">Nama ini sudah dipakai di tim. Pilih nama lain untuk menyetujui.</string>
+    <string name="mexerica_team_approve_note">Setelah dibagikan, koneksi ini keluar dari koneksi pribadi pemiliknya dan hanya anggota yang Anda izinkan yang memakainya.</string>
+    <string name="mexerica_team_decline">Tolak</string>
+    <string name="mexerica_team_approve">Setujui</string>
+    <string name="mexerica_team_error_members">Tidak dapat menyimpan siapa yang dapat memakainya</string>
+    <string name="mexerica_team_error_remove">Tidak dapat menghapus koneksi</string>
+    <string name="mexerica_team_error_share">Tidak dapat meminta untuk membagikannya</string>
+    <string name="mexerica_team_error_approve">Tidak dapat menyetujui permintaan</string>
+    <string name="mexerica_team_error_decline">Tidak dapat menolak permintaan</string>
+    <string name="mexerica_team_error_make_private">Tidak dapat menjadikannya pribadi</string>
+    <string name="mexerica_team_reason_list_changed">Seseorang mengubah daftar ini sementara itu. Tinjau lagi lalu simpan.</string>
+    <string name="mexerica_team_reason_member_unknown">Hanya orang di tim yang dapat diizinkan.</string>
+    <string name="mexerica_team_reason_changed">Nama-nama berubah sementara itu. Tinjau permintaan lagi.</string>
+    <string name="mexerica_team_reason_name_unavailable">Nama ini sudah dipakai di tim. Pilih nama lain.</string>
+    <string name="mexerica_team_reason_limit">Batas koneksi katalog telah tercapai.</string>
+    <string name="mexerica_team_reason_forbidden">Anda tidak dapat lagi melakukan ini di tim ini.</string>
+    <string name="mexerica_team_reason_gone">Koneksi atau permintaan ini sudah tidak ada.</string>
+    <string name="mexerica_team_reason_unavailable">Koneksi tim tidak tersedia di server ini.</string>
+    <string name="mexerica_team_reason_make_private_owner">Hanya koneksi yang dibagikan dari akun milik anggota yang dapat kembali menjadi pribadi, oleh anggota itu atau administrator.</string>
+</resources>
