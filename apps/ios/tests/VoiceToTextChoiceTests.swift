@@ -76,6 +76,24 @@ enum VoiceToTextChoiceTests {
         check(VoiceToTextChoice.route(confirmed: true, read: false, chosen: nil, offered: nil, keys: []) == .server, "no pick and no offer: the server's dictation")
         check(VoiceToTextChoice.route(confirmed: true, read: true, chosen: "xai", offered: offered, keys: [openai]) == .lost, "a lost pick refuses")
         check(VoiceToTextChoice.route(confirmed: true, read: true, chosen: "openai", offered: offered, keys: [openai]) == .provider("openai"), "a working pick sends to it")
+        let device = VoiceToTextChoice.device
+        check(VoiceToTextChoice.provider(chosen: device, offered: offered, keys: [openai]) == nil, "this iPhone is not a provider")
+        check(!VoiceToTextChoice.lost(chosen: device, offered: nil, keys: []), "this iPhone is never a lost pick")
+        check(VoiceToTextChoice.route(confirmed: true, read: false, chosen: device, offered: nil, keys: []) == .device,
+              "this iPhone needs no offer and sends nothing")
+        check(VoiceToTextChoice.route(confirmed: true, read: true, chosen: device, offered: offered, keys: [openai]) == .device,
+              "this iPhone is never swapped for a provider with a working key")
+        check(VoiceToTextChoice.route(confirmed: false, read: true, chosen: device, offered: offered, keys: [openai]) == .unconfirmed,
+              "whose pick applies must be known first")
+        func same(_ heard: String, _ asked: String) -> Bool {
+            VoiceToTextChoice.sameLanguage(Locale(identifier: heard), Locale(identifier: asked))
+        }
+        check(same("en-US", "en_BR"), "the same language from another region is heard")
+        check(same("pt-BR", "pt_BR"), "the language asked for is heard")
+        check(same("zh-TW", "zh-Hant_TW"), "a script written out or implied is the same script")
+        check(!same("zh-CN", "zh-Hant_TW"), "another script of the same language is not heard")
+        check(!same("es-ES", "ca_ES"), "the keyboard's language in place of the iPhone's is not heard")
+        check(!same("en-US", "pt_BR"), "another language is not heard")
         print("VoiceToTextChoiceTests passed")
     }
 }
