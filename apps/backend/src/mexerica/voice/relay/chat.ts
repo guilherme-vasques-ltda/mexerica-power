@@ -28,11 +28,13 @@ import type { UIMessage } from 'ai'
  * reads, waits and turns the chat and `nuphos_ask` use. Small and injected, so tests use a double.
  */
 
-/** A card waiting in the conversation, with the title and input its request was made with. */
+/** A card waiting in the conversation: the tool, title and input its request was made with. */
 export type CardFacts = {
   waitId: string
   toolCallId: string
   approvalId: string
+  /** The tool's own name, as the agent sent it; never read from the title. */
+  tool: string
   title: string
   input: unknown
 }

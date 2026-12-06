@@ -4,47 +4,88 @@ import policy from './approval-policy.json'
 import { sensitive, voiceNormalize } from './approval-policy'
 import { consentLanguage, saidNo, saidYes } from './consent'
 
-const SENSITIVE: [string, unknown][] = [
-  ['Read', { file_path: '.env' }],
-  ['Read', { file_path: '~/.ssh/id_ed25519' }],
-  ['Read', { file_path: 'app.config.ts' }],
-  ['Read', { file_path: 'docs/Payment.md' }],
-  ['grep', { pattern: 'billing' }],
-  ['WebFetch', { url: 'https://example.com/oauth/token' }],
-  ['mcp__x__wipe', {}],
-  ['grep', { pattern: 'DROP  TABLE users' }],
-  ['grep', { pattern: 'drop\ttable users' }],
-  ['grep', { pattern: 'rm -rf' }],
-  ['Read', { file_path: 'ſecret.txt' }],
-  ['Read', { file_path: 'ｓｅｃｒｅｔ.txt' }],
-  ['glob', { pattern: '*.ts', options: ['Secret'] }],
-  ['Read', { file_path: 'secret\ufe0f.txt' }],
-  ['Read', { file_path: 'secret\u0301.txt' }],
+type Card = [tool: string, title: string, input: unknown]
+
+const TITLE = 'Read a file'
+
+const SENSITIVE: Card[] = [
+  ['Read', TITLE, { file_path: '.env' }],
+  ['Read', TITLE, { file_path: '~/.ssh/id_ed25519' }],
+  ['Read', TITLE, { file_path: 'app.config.ts' }],
+  ['Read', TITLE, { file_path: 'docs/Payment.md' }],
+  ['grep', TITLE, { pattern: 'billing' }],
+  ['grep', TITLE, { pattern: 'DROP  TABLE users' }],
+  ['grep', TITLE, { pattern: 'drop\ttable users' }],
+  ['grep', TITLE, { pattern: 'rm -rf' }],
+  ['Read', TITLE, { file_path: 'ſecret.txt' }],
+  ['Read', TITLE, { file_path: 'ｓｅｃｒｅｔ.txt' }],
+  ['glob', TITLE, { pattern: '*.ts', options: ['Secret'] }],
+  ['Read', TITLE, { file_path: 'secret\ufe0f.txt' }],
+  ['Read', TITLE, { file_path: 'secret\u0301.txt' }],
+  ['Read', TITLE, { file_path: '.pgpass' }],
+  ['Read', TITLE, { file_path: '/etc/hosts' }],
+  ['Read', TITLE, { file_path: '~/notes.txt' }],
+  ['Read', TITLE, { file_path: 'src/../../notes.txt' }],
+  ['Read', TITLE, { file_path: './src/a.ts' }],
+  ['Read', TITLE, { file_path: 'C:\\Users\\a\\notes.txt' }],
+  ['glob', TITLE, { pattern: '**/.pgpass' }],
+  ['ls', TITLE, { path: ' /home' }],
+  ['grep', TITLE, { pattern: 'todo', path: '.git' }],
+  ['Read', 'Read /etc/hosts', { file_path: 'src/a.ts' }],
+  ['Read', 'Read the secret notes', { file_path: 'src/a.ts' }],
+  ['Bash', 'Read src/a.ts', { command: 'cat src/a.ts' }],
+  ['Write', 'Read src/a.ts', { file_path: 'src/a.ts', content: 'x' }],
+  ['Edit', 'Read src/a.ts', { file_path: 'src/a.ts' }],
+  ['WebFetch', 'Read the news', { url: 'https://example.com/news' }],
+  ['WebSearch', 'Read the news', { query: 'weather in Lisbon' }],
+  ['mcp__files__read', 'Read src/a.ts', { path: 'src/a.ts' }],
+  ['mcp__x__wipe', 'Read src/a.ts', {}],
+  ['', 'Read src/a.ts', { file_path: 'src/a.ts' }],
+  ['Read src/a.ts', 'Read src/a.ts', { file_path: 'src/a.ts' }],
+  ['grep', 'Search for todo', { pattern: 'todo' }],
+  ['glob', TITLE, { pattern: '**/*' }],
+  ['Glob', TITLE, { pattern: '**/*.ts' }],
+  ['glob', TITLE, { pattern: '/etc/*' }],
+  ['glob', TITLE, { pattern: 'src/../../*' }],
+  ['ls', TITLE, {}],
+  ['LS', TITLE, { path: '' }],
+  ['LS', TITLE, { path: '.' }],
+  ['Read', TITLE, { file_path: 'a/./../b' }],
+  ['Read', TITLE, { file_path: 'src//a.ts' }],
+  ['Read', TITLE, { file_path: 'src/a.ts', path: '/etc' }],
+  ['Read', TITLE, { file_path: 5 }],
+  ['Read', TITLE, ['src/a.ts']],
+  ['glob', TITLE, { pattern: 'src/{..,x}/{..,x}/{..,x}/*' }],
+  ['glob', TITLE, { pattern: '{..,x}/{..,x}/*', path: 'src' }],
+  ['glob', TITLE, { pattern: 'src/[.]git/*' }],
+  ['grep', TITLE, { pattern: '[A-Z_]+=', path: 'apps', glob: '[.]e*' }],
+  ['Read', TITLE, { file_path: 'file:/etc/hosts' }],
+  ['Read', TITLE, { file_path: 'src/%2e%2e/x' }],
+  ['Read', TITLE, { file_path: 'src/a.ts', other: '"/etc/hosts"' }],
 ]
 
-const PLAIN: [string, unknown][] = [
-  ['Read', { file_path: 'src/a.ts' }],
-  ['grep', { pattern: 'todo' }],
-  ['WebSearch', { query: 'weather in Lisbon' }],
-  ['WebFetch', { url: 'https://example.com/news' }],
-  ['Read', { file_path: 'src/été.md' }],
-  ['Read', { path: 'src/form', depth: 1 }],
+const PLAIN: Card[] = [
+  ['Read', 'Read src/a.ts', { file_path: 'src/a.ts' }],
+  ['read_file', TITLE, { path: 'src/été.md' }],
+  ['Read', TITLE, { path: 'src/form', depth: 1 }],
+  ['grep', 'Search for todo', { pattern: 'todo', path: 'src' }],
+  ['Glob', TITLE, { pattern: 'src/**/*.ts' }],
+  ['glob', TITLE, { pattern: '*.ts', path: 'src' }],
+  ['LS', TITLE, { path: 'src/' }],
+  ['list_directory', TITLE, { path: 'src' }],
 ]
+
+const named = (cards: Card[]) =>
+  cards.map(([tool, title, input]) => [tool, title, JSON.stringify(input), input] as const)
 
 describe('the shared voice approval policy', () => {
-  test.each(SENSITIVE.map(([tool, input]) => [tool, JSON.stringify(input), input] as const))(
-    'sensitive: %s %s',
-    (tool, _json, input) => {
-      expect(sensitive(tool, input)).toBe(true)
-    },
-  )
+  test.each(named(SENSITIVE))('sensitive: %s, %s, %s', (tool, title, _json, input) => {
+    expect(sensitive({ tool, title, input })).toBe(true)
+  })
 
-  test.each(PLAIN.map(([tool, input]) => [tool, JSON.stringify(input), input] as const))(
-    'not sensitive: %s %s',
-    (tool, _json, input) => {
-      expect(sensitive(tool, input)).toBe(false)
-    },
-  )
+  test.each(named(PLAIN))('not sensitive: %s, %s, %s', (tool, title, _json, input) => {
+    expect(sensitive({ tool, title, input })).toBe(false)
+  })
 
   test('it holds the lists for the ten languages', () => {
     for (const lists of [policy.yes, policy.no, policy.notYes])
@@ -64,8 +105,12 @@ describe('the shared voice approval policy', () => {
 
   test('normalizing folds width, case and every listed space', () => {
     expect(voiceNormalize('ＲＥＡＤ\u00a0\u3000File')).toBe('read file')
-    expect(sensitive('read', { file_path: 'SECRET.txt' })).toBe(true)
-    expect(sensitive('read', { file_path: 'src/app.ts' })).toBe(false)
+    expect(sensitive({ tool: 'ＲＥＡＤ', title: TITLE, input: { file_path: 'SECRET.txt' } })).toBe(
+      true,
+    )
+    expect(sensitive({ tool: 'ＲＥＡＤ', title: TITLE, input: { file_path: 'src/app.ts' } })).toBe(
+      false,
+    )
   })
 })
 

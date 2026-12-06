@@ -1,11 +1,14 @@
 import policy from './approval-policy.json'
 
 /**
- * What voice may allow once in a live call, read from approval-policy.json: a card with nothing
- * sensitive in its tool name or input. Anything else, or anything unclear, is approved in the app.
+ * What voice may allow once in a live call, read from approval-policy.json: a card whose tool,
+ * by its own name, is one of the few that only read, with nothing sensitive in that name, its
+ * title or its input, and no path outside the plain relative ones. Shell, writing, deleting and
+ * the network are never among them. Anything else, or anything unclear, is approved in the app.
  */
 
 const SPACE = new Set(policy.spaces)
+const READ_TOOLS = new Set(policy.readTools)
 
 /** NFKC, lower case, then every listed space as one space: the same steps on every app. */
 export function voiceNormalize(text: string): string {
@@ -30,15 +33,73 @@ const strings = (value: unknown): string[] => {
   return []
 }
 
-/** Whether the tool name or anything in its input holds a sensitive word. */
-export function sensitive(toolName: string, input: unknown): boolean {
-  const fragments = [toolName, JSON.stringify(input) ?? '', ...strings(input)]
+/**
+ * A path outside the plain relative ones: absolute, from home or a drive, or with a part that
+ * starts with a dot, such as `..`, `.env` or `.pgpass`. Each word of the text is checked.
+ */
+const outsidePath = (text: string) =>
+  text
+    .split(' ')
+    .map((word) => word.replace(/^["'`(<]+/u, ''))
+    .some(
+      (word) =>
+        /^[/\\~]|^[a-z]:/u.test(word) || word.split(/[/\\]/u).some((part) => part.startsWith('.')),
+    )
 
-  return fragments.some((fragment) => {
-    const text = voiceNormalize(fragment)
+const PATH_FIELDS = ['file_path', 'path']
+const WILDCARD = /[*?[\]{}]/u
+/** Braces and brackets can spell `..` or a dot file a check part by part cannot see: never by voice. */
+const GROUPS = /[{}[\]]/u
 
-    return policy.sensitive.some((word) => text.includes(word))
-  })
+/** A plain relative path: not empty, not absolute, from home, a drive or a URI, nothing escaped, no part empty or dotted. */
+const plainPath = (value: unknown) => {
+  if (typeof value !== 'string') return false
+  const parts = voiceNormalize(value).trim().split(/[/\\]/u)
+
+  while (parts.length > 1 && parts.at(-1) === '') parts.pop()
+
+  return parts.every(
+    (part) => part !== '' && !part.startsWith('.') && !part.startsWith('~') && !/[:%]/u.test(part),
+  )
+}
+
+/**
+ * Where the read goes, said in the input: its `file_path` or `path`, or a glob pattern's
+ * directory, when it starts with a plain name. There must be one, and every one must be plain.
+ */
+const explicitPlainTarget = (tool: string, input: unknown) => {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return false
+  const record = input as Record<string, unknown>
+  const targets = PATH_FIELDS.filter((field) => field in record).map((field) => record[field])
+  const pattern = tool === 'glob' && typeof record.pattern === 'string' ? record.pattern : ''
+  const parts = voiceNormalize(pattern).trim().split(/[/\\]/u)
+
+  if (parts.length > 1 && !WILDCARD.test(parts[0] ?? '')) targets.push(parts.slice(0, -1).join('/'))
+
+  return targets.length > 0 && targets.every(plainPath)
+}
+
+/**
+ * Whether the card stays in the app: a tool not known to only read, a read without an explicit
+ * plain relative target, or a sensitive word, a brace or bracket, or a path outside the plain
+ * relative ones in its name, its title or anything in its input.
+ */
+export function sensitive(card: { tool: string; title: string; input: unknown }): boolean {
+  const tool = voiceNormalize(card.tool).trim()
+
+  if (!READ_TOOLS.has(tool) || !explicitPlainTarget(tool, card.input)) return true
+  const named = [card.tool, card.title, ...strings(card.input)]
+  const fragments = [...named, JSON.stringify(card.input) ?? '']
+
+  return (
+    named.some((fragment) => GROUPS.test(fragment)) ||
+    fragments.some((fragment) => {
+      const text = voiceNormalize(fragment)
+
+      return policy.sensitive.some((word) => text.includes(word))
+    }) ||
+    named.some((fragment) => outsidePath(voiceNormalize(fragment).trim()))
+  )
 }
 
 const sortedKeys = (value: unknown): unknown => {
@@ -52,10 +113,18 @@ const sortedKeys = (value: unknown): unknown => {
   )
 }
 
-/** The call, its approval, its title and its input in one value: any change is another card. */
+/** The call, its approval, tool, title and input in one value: any change is another card. */
 export const cardSignature = (card: {
   toolCallId: string
   approvalId: string
+  tool: string
   title: string
   input: unknown
-}) => JSON.stringify([card.toolCallId, card.approvalId, card.title, sortedKeys(card.input) ?? null])
+}) =>
+  JSON.stringify([
+    card.toolCallId,
+    card.approvalId,
+    card.tool,
+    card.title,
+    sortedKeys(card.input) ?? null,
+  ])
