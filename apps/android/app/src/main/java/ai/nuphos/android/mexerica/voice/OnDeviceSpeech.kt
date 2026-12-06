@@ -42,11 +42,17 @@ object OnDeviceSpeech {
         try {
             val format = withContext(Dispatchers.IO) { decode(file, pcm) { isActive } }
             val text = withContext(Dispatchers.Main) { recognize(context, pcm, format, language) }
-            return Transcript(text, null)
+            return Transcript(text, spoken(language))
         } finally {
             pcm.delete()
         }
     }
+
+    /**
+     * The language a take reports, named as the server's dictation names it: "chinese" for Chinese,
+     * so the app turns it into Traditional characters; null for every other language, as before.
+     */
+    fun spoken(language: Locale): String? = "chinese".takeIf { language.language in setOf("zh", "cmn", "yue") }
 
     /** Joins what each segment heard, skipping the empty ones. */
     fun joined(segments: List<String>): String = segments.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
@@ -118,64 +124,71 @@ object OnDeviceSpeech {
 
     private suspend fun recognize(context: Context, pcm: File, format: PcmFormat, language: Locale): String =
         suspendCancellableCoroutine { reading ->
-            val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-            val audio = ParcelFileDescriptor.open(pcm, ParcelFileDescriptor.MODE_READ_ONLY)
+            var recognizer: SpeechRecognizer? = null
+            var audio: ParcelFileDescriptor? = null
             val heard = mutableListOf<String>()
             var done = false
             val audioManager = context.getSystemService(AudioManager::class.java)
             fun sessions(configs: List<AudioRecordingConfiguration>) = configs.map { it.clientAudioSessionId }
-            val before = sessions(audioManager.activeRecordingConfigurations).toSet()
-            lateinit var guard: AudioManager.AudioRecordingCallback
+            var guard: AudioManager.AudioRecordingCallback? = null
             fun finish(result: Result<String>) {
                 if (done) return
                 done = true
-                audioManager.unregisterAudioRecordingCallback(guard)
-                recognizer.destroy()
-                audio.close()
+                guard?.let(audioManager::unregisterAudioRecordingCallback)
+                recognizer?.destroy()
+                audio?.close()
                 if (reading.isActive) reading.resumeWith(result)
             }
             fun keep(results: Bundle?) {
                 results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let(heard::add)
             }
-            recognizer.setRecognitionListener(object : RecognitionListener {
-                override fun onSegmentResults(segmentResults: Bundle) = keep(segmentResults)
-                override fun onEndOfSegmentedSession() = finish(Result.success(joined(heard)))
-                override fun onResults(results: Bundle?) { keep(results); finish(Result.success(joined(heard))) }
-                override fun onError(error: Int) {
-                    // Silence or nothing understood is an empty take, as with the server's dictation.
-                    if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) finish(Result.success(joined(heard)))
-                    else finish(Result.failure(OnDeviceFailure(error)))
+            // Whatever fails while setting up still answers the take and releases what was opened.
+            try {
+                recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+                audio = ParcelFileDescriptor.open(pcm, ParcelFileDescriptor.MODE_READ_ONLY)
+                val before = sessions(audioManager.activeRecordingConfigurations).toSet()
+                recognizer.setRecognitionListener(object : RecognitionListener {
+                    override fun onSegmentResults(segmentResults: Bundle) = keep(segmentResults)
+                    override fun onEndOfSegmentedSession() = finish(Result.success(joined(heard)))
+                    override fun onResults(results: Bundle?) { keep(results); finish(Result.success(joined(heard))) }
+                    override fun onError(error: Int) {
+                        // Silence or nothing understood is an empty take, as with the server's dictation.
+                        if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) finish(Result.success(joined(heard)))
+                        else finish(Result.failure(OnDeviceFailure(error)))
+                    }
+                    override fun onReadyForSpeech(params: Bundle?) = Unit
+                    override fun onBeginningOfSpeech() = Unit
+                    override fun onRmsChanged(rmsdB: Float) = Unit
+                    override fun onBufferReceived(buffer: ByteArray?) = Unit
+                    override fun onEndOfSpeech() = Unit
+                    override fun onPartialResults(partialResults: Bundle?) = Unit
+                    override fun onEvent(eventType: Int, params: Bundle?) = Unit
+                })
+                guard = object : AudioManager.AudioRecordingCallback() {
+                    override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
+                        if (done || !openedMicrophone(before, sessions(configs))) return
+                        recognizer?.cancel()
+                        finish(Result.failure(OnDeviceFailure(SpeechRecognizer.ERROR_AUDIO)))
+                    }
                 }
-                override fun onReadyForSpeech(params: Bundle?) = Unit
-                override fun onBeginningOfSpeech() = Unit
-                override fun onRmsChanged(rmsdB: Float) = Unit
-                override fun onBufferReceived(buffer: ByteArray?) = Unit
-                override fun onEndOfSpeech() = Unit
-                override fun onPartialResults(partialResults: Bundle?) = Unit
-                override fun onEvent(eventType: Int, params: Bundle?) = Unit
-            })
-            guard = object : AudioManager.AudioRecordingCallback() {
-                override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
-                    if (done || !openedMicrophone(before, sessions(configs))) return
-                    recognizer.cancel()
-                    finish(Result.failure(OnDeviceFailure(SpeechRecognizer.ERROR_AUDIO)))
+                audioManager.registerAudioRecordingCallback(guard, android.os.Handler(android.os.Looper.getMainLooper()))
+                reading.invokeOnCancellation {
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { if (!done) { recognizer?.cancel(); finish(Result.success("")) } }
                 }
+                recognizer.startListening(
+                    Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language.toLanguageTag())
+                        .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                        .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, audio)
+                        .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+                        .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, format.channels)
+                        .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, format.sampleRate)
+                        // The whole recording, however long: the session ends when the file does.
+                        .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE),
+                )
+            } catch (_: Exception) {
+                finish(Result.failure(OnDeviceFailure(SpeechRecognizer.ERROR_CLIENT)))
             }
-            audioManager.registerAudioRecordingCallback(guard, android.os.Handler(android.os.Looper.getMainLooper()))
-            reading.invokeOnCancellation {
-                android.os.Handler(android.os.Looper.getMainLooper()).post { if (!done) { recognizer.cancel(); finish(Result.success("")) } }
-            }
-            recognizer.startListening(
-                Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language.toLanguageTag())
-                    .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-                    .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, audio)
-                    .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
-                    .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, format.channels)
-                    .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, format.sampleRate)
-                    // The whole recording, however long: the session ends when the file does.
-                    .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE),
-            )
         }
 }

@@ -85,6 +85,15 @@ enum VoiceToTextChoiceTests {
               "this iPhone is never swapped for a provider with a working key")
         check(VoiceToTextChoice.route(confirmed: false, read: true, chosen: device, offered: offered, keys: [openai]) == .unconfirmed,
               "whose pick applies must be known first")
+        func same(_ heard: String, _ asked: String) -> Bool {
+            VoiceToTextChoice.sameLanguage(Locale(identifier: heard), Locale(identifier: asked))
+        }
+        check(same("en-US", "en_BR"), "the same language from another region is heard")
+        check(same("pt-BR", "pt_BR"), "the language asked for is heard")
+        check(same("zh-TW", "zh-Hant_TW"), "a script written out or implied is the same script")
+        check(!same("zh-CN", "zh-Hant_TW"), "another script of the same language is not heard")
+        check(!same("es-ES", "ca_ES"), "the keyboard's language in place of the iPhone's is not heard")
+        check(!same("en-US", "pt_BR"), "another language is not heard")
         print("VoiceToTextChoiceTests passed")
     }
 }

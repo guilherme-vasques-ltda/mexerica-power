@@ -9,6 +9,7 @@ enum OnDeviceSpeech {
 
     private static func recognizer() -> SFSpeechRecognizer? {
         guard let recognizer = SFSpeechRecognizer(locale: Locale.current) ?? SFSpeechRecognizer(),
+              VoiceToTextChoice.sameLanguage(recognizer.locale, Locale.current),
               recognizer.supportsOnDeviceRecognition else { return nil }
         return recognizer
     }

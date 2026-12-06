@@ -19,6 +19,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.Locale
 
 class VoiceToTextDeviceTest {
     private val offer = VoiceCapabilities(emptyList(), listOf("openai"), emptyList(), emptyList(), listOf("openai"), 1800, 60)
@@ -75,6 +76,15 @@ class VoiceToTextDeviceTest {
             runBlocking { transport.transcribe(recording(), "token", "team", "") }
         }.message)
         assertEquals(listOf(0, 0, 0), listOf(served, offered, provider))
+    }
+
+    @Test fun chineseIsNamedAsTheServerNamesItAndOtherLanguagesStayUnnamed() {
+        assertEquals("chinese", OnDeviceSpeech.spoken(Locale.forLanguageTag("zh-CN")))
+        assertEquals("chinese", OnDeviceSpeech.spoken(Locale.forLanguageTag("zh-Hant-TW")))
+        assertEquals("chinese", OnDeviceSpeech.spoken(Locale.forLanguageTag("yue-HK")))
+        assertNull(OnDeviceSpeech.spoken(Locale.forLanguageTag("pt-BR")))
+        assertNull(OnDeviceSpeech.spoken(Locale.forLanguageTag("en-US")))
+        assertNull(OnDeviceSpeech.spoken(Locale.forLanguageTag("ja-JP")))
     }
 
     @Test fun whatEachSegmentHeardIsJoinedWithoutTheEmptyOnes() {
