@@ -26,6 +26,14 @@ class ToolLabelsTest {
     }
 
     @Test
+    fun theBotTranscriptionAndTranslationToolsHaveTheirOwnLabels() {
+        assertEquals(
+            listOf(ai.nuphos.android.R.string.mx_tool_transcribe_media, ai.nuphos.android.R.string.mx_tool_translate_text),
+            ToolLabels.resources("select:mcp__nuphos-tools__transcribe_media,mcp__nuphos-tools__translate_text")?.map { it.first },
+        )
+    }
+
+    @Test
     fun anUnknownToolIsShownWithoutTheProductWord() {
         assertEquals("Do thing", ToolLabels.plain("nuphos_do_thing"))
     }

@@ -2,6 +2,7 @@
 import { db } from '@/lib/db'
 
 import { sweepSkillNotices } from '../live-teams'
+import { dropGoneBotTools } from '../transcription/bot-tools'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
 import { ORIGIN_TEAM_DATA } from './origin/registry-data'
@@ -77,6 +78,17 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     eraseAccount: (userId) =>
       collection('mexerica_transcription_jobs').deleteMany({ ownerId: userId }),
     expiresWithin: '2 hours',
+  },
+  {
+    collection: 'mexerica_transcription_bot_tools',
+    holds: "Whether each bot's owner turned on its transcription and translation tools",
+    exported: false,
+    why: 'A choice of the bot owner, and bots are not migrated',
+    eraseTeam: (teamId) =>
+      collection('mexerica_transcription_bot_tools').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) =>
+      collection('mexerica_transcription_bot_tools').deleteMany({ ownerId: userId }),
+    sweep: dropGoneBotTools,
   },
   {
     collection: 'mexerica_storage_files',

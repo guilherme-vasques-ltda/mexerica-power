@@ -13,6 +13,7 @@ import { canSeal, voiceKeyView } from '@/mexerica/voice/keys'
 import { requireKeyOwner } from '@/mexerica/voice/key-owner'
 
 import { unconfirmOwnerBots } from './bot-settings'
+import { addBotToolRoutes } from './bot-tools-routes'
 import { mongoTranscriptionKeyStore, startCandidateSweep } from './key-store'
 import { checkTranscriptionKey, TRANSCRIPTION_KEY_PROVIDER, transcriptionKeyText } from './keys'
 import { checkTranslationKey } from './mamute-translations'
@@ -41,6 +42,8 @@ export type TranscriptionCapabilities = {
     managed?: true
     /** Present only where the operator also offers buying more than the free minutes. */
     overage?: true
+    /** The owner turns the bot's transcription and translation tools on at `bots/:botId/tools`. */
+    botTools: 1
   }
   /** Beside `transcription` only, where the operator turned translation on too. */
   translation?: {
@@ -84,6 +87,7 @@ export function transcriptionCapabilities(
       ...(personalKey ? { personalKey: true as const } : {}),
       ...(managed ? { managed: true as const } : {}),
       ...(managed && settings.overageUsdPerHour !== null ? { overage: true as const } : {}),
+      botTools: 1,
     },
     ...(translation && {
       translation: {
@@ -278,6 +282,7 @@ export function createTranscriptionRoutes(
       ...(status === 'ok' ? await translationCheck(key) : {}),
     })
   })
+  addBotToolRoutes(app, base, settings, deps.now)
 
   return app
 }

@@ -22,6 +22,10 @@ test('an internal tool is shown by a plain label, never its server and tool name
     toolDisplayName('select:mcp__nuphos-tools__read_conversation,mcp__x__create_bot'),
     'Read conversation, Create a Bot',
   )
+  assert.equal(
+    toolDisplayName('select:mcp__nuphos-tools__transcribe_media,mcp__nuphos-tools__translate_text'),
+    'Transcribe audio or video, Translate text',
+  )
 })
 
 test('an internal tool name is read the same way as before, and no input makes it slow', () => {
