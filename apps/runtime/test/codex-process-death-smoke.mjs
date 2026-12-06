@@ -107,7 +107,13 @@ test('a write to a dying Codex does not crash the adapter with EPIPE', async (t)
   child.stderr.on('data', (chunk) => (stderr += chunk))
   rpc(1, 'initialize', { protocolVersion: 1, clientCapabilities: {} })
   // The next request writes to Codex only after it has closed its stdin.
-  while (!existsSync(closed)) await new Promise((resolve) => setTimeout(resolve, 20))
+  const closedBy = Date.now() + 10000
+  while (!existsSync(closed)) {
+    if (child.exitCode !== null || child.signalCode !== null)
+      throw new Error(`Adapter exited before Codex closed its stdin (${child.exitCode ?? child.signalCode})`)
+    if (Date.now() > closedBy) throw new Error('Codex did not close its stdin within 10s')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
   rpc(2, 'session/new', { cwd: base, mcpServers: [] })
   const [code] = await Promise.race([
     exited,
