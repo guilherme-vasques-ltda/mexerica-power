@@ -90,7 +90,8 @@ impl Api {
         &self.base
     }
 
-    /// A copy that follows no redirect, so a 307/308 cannot resend a body elsewhere, and sends `headers` on every call.
+    /// A copy that goes straight to the server, through no proxy and no redirect, so a key cannot travel elsewhere,
+    /// and sends `headers` on every call.
     pub(crate) fn pinned(&self, headers: &[(&'static str, &str)]) -> Result<Self, ApiError> {
         let mut map = reqwest::header::HeaderMap::new();
         for (name, value) in headers {
@@ -98,6 +99,7 @@ impl Api {
         }
         let http = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
+            .no_proxy()
             .default_headers(map)
             .build()
             .map_err(ApiError::network)?;

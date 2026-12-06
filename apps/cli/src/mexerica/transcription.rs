@@ -20,6 +20,7 @@ const AI_CONSENT_VERSION: &str = "2026-11-23";
 const MAX_KEY_BYTES: u64 = 4096;
 
 pub const NOT_AVAILABLE: &str = "Audio and video transcription is not available on this server.";
+pub const KEY_OFF: &str = "Transcription with your own key is off right now. You can still remove the key you saved.";
 pub const PRIVACY: &str =
     "Mamute keeps the audio and the text for 7 days and then deletes them on its own; they cannot be deleted sooner.";
 
@@ -103,7 +104,13 @@ pub fn parse_usage(answer: &Value) -> Option<Usage> {
 
 /// What the server offers; a 404, a refusal or no answer at all means nothing.
 pub async fn offer(api: &Api) -> Option<Offer> {
-    api.call(Method::GET, &format!("{BASE}/capabilities"), &[], None).await.ok().as_ref().and_then(parse_offer)
+    api.pinned(&[])
+        .ok()?
+        .call(Method::GET, &format!("{BASE}/capabilities"), &[], None)
+        .await
+        .ok()
+        .as_ref()
+        .and_then(parse_offer)
 }
 
 /// 90 minutes read as "1 h 30 min", 120 as "2 h", in `language`.
@@ -118,16 +125,17 @@ pub fn duration(minutes: u64, language: Option<&str>) -> String {
 }
 
 /// "1 h 30 min of 2 h used this month", and the notice once the free minutes are used up.
-pub fn usage_lines(usage: &Usage, overage: bool, language: Option<&str>) -> Vec<String> {
+pub fn usage_lines(usage: &Usage, offer: &Offer, language: Option<&str>) -> Vec<String> {
     let used = duration(usage.used_minutes, language);
     let limit = duration(usage.limit_minutes, language);
     let mut lines =
         vec![lang::tr_in(language, "{used} of {limit} used this month", &[("used", &used), ("limit", &limit)])];
     if usage.quota_exceeded {
-        let text = if overage {
-            "You used your {limit} of free transcription this month. Use your own key or buy more."
-        } else {
-            "You used your {limit} of free transcription this month. Use your own key."
+        let text = match (offer.personal_key, offer.overage) {
+            (true, true) => "You used your {limit} of free transcription this month. Use your own key or buy more.",
+            (true, false) => "You used your {limit} of free transcription this month. Use your own key.",
+            (false, true) => "You used your {limit} of free transcription this month. Buy more to keep going.",
+            (false, false) => "You used your {limit} of free transcription this month.",
         };
         lines.push(lang::tr_in(language, text, &[("limit", &limit)]));
     }
@@ -275,7 +283,8 @@ fn print_key(answer: &Value, json: bool, language: Option<&str>, works: &str) ->
 }
 
 async fn status(api: &Api, json: bool, language: Option<&str>) -> Result<i32> {
-    let Some(offer) = offer(api).await else { return not_available(json, language) };
+    let offered = offer(api).await;
+    let offer = offered.unwrap_or_default();
     let usage = if offer.managed {
         let answer = api
             .call(Method::GET, &format!("{BASE}/usage"), &[], None)
@@ -285,19 +294,15 @@ async fn status(api: &Api, json: bool, language: Option<&str>) -> Result<i32> {
     } else {
         None
     };
-    let key = if offer.personal_key {
-        Some(
-            api.call(Method::GET, &format!("{BASE}/keys"), &[], None)
-                .await
-                .map_err(|e| anyhow!(refusal(&e, language)))?,
-        )
-    } else {
-        None
+    // The server keeps the key routes even with transcription off, so a saved key can still be seen and removed.
+    let saved = match api.call(Method::GET, &format!("{BASE}/keys"), &[], None).await {
+        Ok(keys) => saved_key(&keys, language)?,
+        Err(e) if !offer.personal_key && (400..500).contains(&e.status) => None,
+        Err(e) => bail!(refusal(&e, language)),
     };
-    let saved = match &key {
-        Some(keys) => saved_key(keys, language)?,
-        None => None,
-    };
+    if offered.is_none() && saved.is_none() {
+        return not_available(json, language);
+    }
     if json {
         let usage = usage.as_ref().map(|u| {
             json!({ "month": u.month, "usedMinutes": u.used_minutes, "reservedMinutes": u.reserved_minutes,
@@ -307,18 +312,21 @@ async fn status(api: &Api, json: bool, language: Option<&str>) -> Result<i32> {
             saved.as_ref().map(|(last4, ok)| json!({ "last4": last4, "status": if *ok { "ok" } else { "invalid" } }));
         println!(
             "{}",
-            json!({ "available": true, "personalKey": offer.personal_key, "managed": offer.managed,
+            json!({ "available": offered.is_some(), "personalKey": offer.personal_key, "managed": offer.managed,
                 "overage": offer.overage, "usage": usage, "key": key })
         );
         return Ok(0);
     }
     println!("{}", lang::tr_in(language, "Audio and video transcription", &[]));
     if let Some(usage) = &usage {
-        usage_lines(usage, offer.overage, language).iter().for_each(|line| println!("{}", clean(line)));
+        usage_lines(usage, &offer, language).iter().for_each(|line| println!("{}", clean(line)));
     }
     if offer.personal_key {
         println!("{}", key_line(saved.as_ref(), language));
         println!("{}", lang::tr_in(language, PRIVACY, &[]));
+    } else if saved.is_some() {
+        println!("{}", key_line(saved.as_ref(), language));
+        println!("{}", lang::tr_in(language, KEY_OFF, &[]));
     }
     Ok(0)
 }
@@ -400,16 +408,21 @@ mod tests {
         let usage = parse_usage(&json!({ "usage": { "month": "2026-12", "usedMinutes": 90, "reservedMinutes": 0,
             "limitMinutes": 120 } }))
         .unwrap();
-        assert_eq!(usage_lines(&usage, true, Some("pt-BR")), ["1 h 30 min de 2 h usados este mês"]);
+        let offer = |personal_key, overage| Offer { personal_key, managed: true, overage };
+        assert_eq!(usage_lines(&usage, &offer(true, true), Some("pt-BR")), ["1 h 30 min de 2 h usados este mês"]);
         let full = Usage { used_minutes: 120, quota_exceeded: true, ..usage };
+        let notice =
+            |personal_key, overage| usage_lines(&full, &offer(personal_key, overage), Some("pt-BR"))[1].clone();
+        assert_eq!(notice(true, false), "Você usou as 2 h de transcrição grátis deste mês. Use a sua chave própria.");
         assert_eq!(
-            usage_lines(&full, false, Some("pt-BR"))[1],
-            "Você usou as 2 h de transcrição grátis deste mês. Use a sua chave própria."
-        );
-        assert_eq!(
-            usage_lines(&full, true, Some("pt-BR"))[1],
+            notice(true, true),
             "Você usou as 2 h de transcrição grátis deste mês. Use a sua chave própria ou contrate mais."
         );
+        assert_eq!(
+            notice(false, true),
+            "Você usou as 2 h de transcrição grátis deste mês. Contrate mais para continuar."
+        );
+        assert_eq!(notice(false, false), "Você usou as 2 h de transcrição grátis deste mês.");
         assert_eq!(duration(5, None), "5 min");
     }
 
@@ -460,8 +473,11 @@ mod tests {
         );
     }
 
-    /// A server that answers every request with `status` and `location`, and hands back each request head.
-    async fn redirecting_server(status: u16) -> (String, tokio::sync::mpsc::UnboundedReceiver<String>) {
+    /// A server that answers each request from `route` (given the lowercased request line), always with a
+    /// `location` elsewhere, and hands back each request head.
+    async fn fake_server(
+        route: fn(&str) -> (u16, &'static str),
+    ) -> (String, tokio::sync::mpsc::UnboundedReceiver<String>) {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
@@ -471,8 +487,9 @@ mod tests {
             while let Ok((mut socket, _)) = listener.accept().await {
                 let mut buffer = vec![0u8; 8192];
                 let read = socket.read(&mut buffer).await.unwrap_or(0);
-                let _ = seen.send(String::from_utf8_lossy(&buffer[..read]).to_lowercase());
-                let body = r#"{"key":{"provider":"mamute","last4":"AB12","status":"ok"}}"#;
+                let head = String::from_utf8_lossy(&buffer[..read]).to_lowercase();
+                let (status, body) = route(head.lines().next().unwrap_or(""));
+                let _ = seen.send(head);
                 let reply = format!(
                     "HTTP/1.1 {status} X\r\nlocation: {location}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
                     body.len()
@@ -482,6 +499,94 @@ mod tests {
         });
         (base, rx)
     }
+
+    const SAVED: &str = r#"{"key":{"provider":"mamute","last4":"AB12","status":"ok"}}"#;
+
+    async fn redirecting_server(status: u16) -> (String, tokio::sync::mpsc::UnboundedReceiver<String>) {
+        match status {
+            307 => fake_server(|_| (307, SAVED)).await,
+            _ => fake_server(|_| (200, SAVED)).await,
+        }
+    }
+
+    #[tokio::test]
+    async fn with_transcription_off_a_saved_key_is_still_shown_and_removed() {
+        let (base, mut seen) = fake_server(|line| match line {
+            l if l.starts_with("get /agent/mexerica-transcription/capabilities") => (200, "{}"),
+            l if l.starts_with("get /agent/mexerica-transcription/keys") => {
+                (200, r#"{"keys":[{"provider":"mamute","last4":"AB12","status":"ok","checkedAt":"x"}]}"#)
+            }
+            l if l.starts_with("delete /agent/mexerica-transcription/keys/mamute") => (204, ""),
+            _ => (404, r#"{"error":{"code":"not_found","message":"Not found"}}"#),
+        })
+        .await;
+        let api = Api::new(base, "token".into());
+        let status = TranscriptionCommand::Status;
+        let remove = TranscriptionCommand::Key { command: KeyCommand::Remove };
+        assert_eq!(super::command(&api, &status, true).await.unwrap(), 0);
+        assert_eq!(super::command(&api, &remove, true).await.unwrap(), 0);
+        let lines: Vec<String> =
+            std::iter::from_fn(|| seen.try_recv().ok()).map(|h| h.lines().next().unwrap_or("").to_string()).collect();
+        assert_eq!(
+            lines,
+            [
+                "get /agent/mexerica-transcription/capabilities http/1.1",
+                "get /agent/mexerica-transcription/keys http/1.1",
+                "delete /agent/mexerica-transcription/keys/mamute http/1.1"
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn with_transcription_off_and_no_saved_key_it_is_not_available() {
+        let (base, _) = fake_server(|line| match line {
+            l if l.starts_with("get /agent/mexerica-transcription/keys") => (200, r#"{"keys":[]}"#),
+            _ => (404, r#"{"error":{"code":"not_found","message":"Not found"}}"#),
+        })
+        .await;
+        let api = Api::new(base, "token".into());
+        assert_eq!(super::command(&api, &TranscriptionCommand::Status, true).await.unwrap(), 1);
+    }
+
+    /// Run in a child process, alone, because the proxy comes from the environment every client reads.
+    #[tokio::test]
+    async fn the_key_calls_go_straight_to_a_loopback_server_past_any_proxy() {
+        if std::env::var_os("MEXERICA_PROXY_PROBE").is_none() {
+            let exe = std::env::current_exe().unwrap();
+            let name = "mexerica::transcription::tests::the_key_calls_go_straight_to_a_loopback_server_past_any_proxy";
+            let child = std::process::Command::new(exe)
+                .args([name, "--exact", "--test-threads=1"])
+                .env("MEXERICA_PROXY_PROBE", "1")
+                .output()
+                .unwrap();
+            let out = String::from_utf8_lossy(&child.stdout);
+            assert!(child.status.success() && out.contains("1 passed"), "{out}");
+            return;
+        }
+        let (proxy, mut through_proxy) = fake_server(|_| (502, "{}")).await;
+        for name in ["HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"] {
+            std::env::set_var(name, &proxy);
+        }
+        std::env::remove_var("NO_PROXY");
+        std::env::remove_var("no_proxy");
+        let (base, mut direct) = fake_server(|line| match line {
+            l if l.starts_with("get /agent/mexerica-transcription/capabilities") => (200, FULL_OFFER),
+            _ => (200, SAVED),
+        })
+        .await;
+        let api = Api::new(base, "token".into());
+        assert!(api.call(Method::GET, "/probe", &[], None).await.is_err());
+        assert_eq!(through_proxy.try_recv().map(|_| ()), Ok(()), "the probe must see the proxy in use");
+        assert!(offer(&api).await.is_some_and(|offer| offer.personal_key));
+        let client = key_client(&api, true, None).unwrap();
+        client.call(Method::PUT, &format!("{BASE}/keys/{PROVIDER}"), &[], Some(&json!({ "key": "k" }))).await.unwrap();
+        client.call(Method::POST, &format!("{BASE}/keys/{PROVIDER}/test"), &[], None).await.unwrap();
+        assert!(through_proxy.try_recv().is_err());
+        assert_eq!(std::iter::from_fn(|| direct.try_recv().ok()).count(), 3);
+    }
+
+    const FULL_OFFER: &str = r#"{"transcription":{"version":1,"media":["audio"],"contacts":["marked"],
+        "defaults":{"audio":false,"video":false,"contacts":"marked"},"personalKey":true}}"#;
 
     #[tokio::test]
     async fn the_key_calls_follow_no_redirect() {

@@ -5,7 +5,7 @@
 const LANGS: [&str; 9] = ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW"];
 
 #[rustfmt::skip]
-const TEXTS: [(&str, [&str; 9]); 60] = [
+const TEXTS: [(&str, [&str; 9]); 63] = [
     ("{percent}% used · {used} of {limit} · {free} free", [
         "{percent}% usado · {used} de {limit} · {free} livres",
         "{percent}% usado · {used} de {limit} · {free} libres",
@@ -412,6 +412,39 @@ const TEXTS: [(&str, [&str; 9]); 60] = [
         "ใช้ไป {used} จาก {limit} ในเดือนนี้",
         "本月已用 {used}，共 {limit}",
         "本月已用 {used}，共 {limit}",
+    ]),
+    ("You used your {limit} of free transcription this month.", [
+        "Você usou as {limit} de transcrição grátis deste mês.",
+        "Usaste tus {limit} de transcripción gratis de este mes.",
+        "Vous avez utilisé vos {limit} de transcription gratuite ce mois-ci.",
+        "Anda telah memakai {limit} transkripsi gratis bulan ini.",
+        "今月の無料文字起こし {limit} を使い切りました。",
+        "이번 달 무료 받아쓰기 {limit}을(를) 모두 사용했습니다.",
+        "คุณใช้การถอดเสียงฟรี {limit} ของเดือนนี้หมดแล้ว",
+        "你已用完本月 {limit} 的免费转写。",
+        "你已用完本月 {limit} 的免費轉寫。",
+    ]),
+    ("You used your {limit} of free transcription this month. Buy more to keep going.", [
+        "Você usou as {limit} de transcrição grátis deste mês. Contrate mais para continuar.",
+        "Usaste tus {limit} de transcripción gratis de este mes. Contrata más para continuar.",
+        "Vous avez utilisé vos {limit} de transcription gratuite ce mois-ci. Achetez-en plus pour continuer.",
+        "Anda telah memakai {limit} transkripsi gratis bulan ini. Beli lebih banyak untuk melanjutkan.",
+        "今月の無料文字起こし {limit} を使い切りました。続けるには追加で購入してください。",
+        "이번 달 무료 받아쓰기 {limit}을(를) 모두 사용했습니다. 계속하려면 추가로 구매하세요.",
+        "คุณใช้การถอดเสียงฟรี {limit} ของเดือนนี้หมดแล้ว ซื้อเพิ่มเพื่อใช้ต่อ",
+        "你已用完本月 {limit} 的免费转写。购买更多即可继续。",
+        "你已用完本月 {limit} 的免費轉寫。購買更多即可繼續。",
+    ]),
+    ("Transcription with your own key is off right now. You can still remove the key you saved.", [
+        "A transcrição com a sua chave própria está desligada agora. Você ainda pode remover a chave que salvou.",
+        "La transcripción con tu propia clave está desactivada en este momento. Aún puedes eliminar la clave que guardaste.",
+        "La transcription avec votre propre clé est désactivée pour le moment. Vous pouvez toujours supprimer la clé que vous avez enregistrée.",
+        "Transkripsi dengan kunci Anda sendiri sedang nonaktif. Anda tetap dapat menghapus kunci yang Anda simpan.",
+        "現在、ご自身のキーでの文字起こしはオフになっています。保存したキーは引き続き削除できます。",
+        "지금은 본인 키로 받아쓰기가 꺼져 있습니다. 저장한 키는 계속 삭제할 수 있습니다.",
+        "ขณะนี้การถอดเสียงด้วยคีย์ของคุณเองปิดอยู่ คุณยังลบคีย์ที่บันทึกไว้ได้",
+        "使用你自己密钥的转写目前已关闭。你仍然可以删除已保存的密钥。",
+        "使用你自己金鑰的轉寫目前已關閉。你仍然可以刪除已儲存的金鑰。",
     ]),
     ("You used your {limit} of free transcription this month. Use your own key.", [
         "Você usou as {limit} de transcrição grátis deste mês. Use a sua chave própria.",
