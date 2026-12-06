@@ -8,8 +8,10 @@ import { isTokenRevoked } from '@/lib/internal-token/revocation'
 
 import { pluginsBrandText } from './brand'
 import { currentMembership } from './composio-departure-marks'
+import { isMigratedFigma } from './composio-figma-live'
 import { leavingAmong, teamRowUsable } from './composio-team-connections'
 
+import type { ComposioConnection } from './composio-connections'
 import type { ConnectionEffect } from './connection-policy'
 
 export type CatalogBot = {
@@ -133,6 +135,20 @@ export function boundedResult(result: { successful?: boolean; data?: unknown; er
 }
 
 /**
+ * A moved Figma row runs for a bot only while its conversation still picks that binding (or
+ * every credential), read on every call: what the owner takes off on the older screen is out.
+ */
+async function botPicksFigma(bot: CatalogBot, row: Pick<ComposioConnection, 'migratedFrom'>) {
+  if (!isMigratedFigma(row)) return true
+  const access = (await getConversationBySessionId(bot.botId))?.credentialAccess
+
+  return (
+    access?.allCredentials === true ||
+    (access?.figmaIntegrationIds ?? []).includes(row.migratedFrom!.id.toHexString())
+  )
+}
+
+/**
  * Read after the action's record is saved, before the connection and the permission are
  * read. Checks that the token, the membership and the connection's own entry in the team
  * still hold, so a change made meanwhile wins. A connection of an entry that ended is
@@ -141,11 +157,14 @@ export function boundedResult(result: { successful?: boolean; data?: unknown; er
  */
 export async function recheck(
   bot: CatalogBot,
-  connection: { membership?: number; space?: 'personal' | 'team' },
+  connection: Pick<ComposioConnection, 'membership' | 'migratedFrom'> & {
+    space?: 'personal' | 'team'
+  },
   membershipOnly = false,
 ) {
   if (
     (!membershipOnly && !(await bot.stillAllowed())) ||
+    !(await botPicksFigma(bot, connection)) ||
     // A team connection's entry is its administrator's: the bot's owner must still be listed.
     !(connection.space === 'team'
       ? await teamRowUsable(bot.teamId, bot.ownerUserId, connection)

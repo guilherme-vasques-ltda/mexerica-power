@@ -1,17 +1,26 @@
 import { personalCredentials } from '@/models/personal-credentials'
 
+import { isMigratedFigma, liveFigmaRows } from './composio-figma-live'
 import { googleToolkitOpen } from './composio-google-toolkits'
 
 import type { ObjectId } from 'mongodb'
 
-type LiveFields = { migratedFrom?: { id: ObjectId }; composioAccountId: string }
+type LiveFields = {
+  migratedFrom?: { kind: 'personal' | 'figma'; id: ObjectId }
+  composioAccountId: string
+  teamId: string
+}
 
 /**
  * A moved row runs only while its older record still names the same account: once that
  * record is gone, the copy is out of use at once, whatever cleanup is still to come.
  */
-export async function liveCatalogRows<T extends LiveFields>(rows: T[]): Promise<T[]> {
-  const moved = rows.filter((row) => row.migratedFrom)
+export async function liveCatalogRows<T extends LiveFields>(
+  all: T[],
+  member?: string,
+): Promise<T[]> {
+  const rows = await liveFigmaRows(all, member)
+  const moved = rows.filter((row) => row.migratedFrom && !isMigratedFigma(row))
 
   if (!moved.length) return rows
   const sources = await personalCredentials()
@@ -25,13 +34,14 @@ export async function liveCatalogRows<T extends LiveFields>(rows: T[]): Promise<
   return rows.filter(
     (row) =>
       !row.migratedFrom ||
+      isMigratedFigma(row) ||
       live.has(`${row.migratedFrom.id.toHexString()}:${row.composioAccountId}`),
   )
 }
 
-/** The row, or null once it is a moved row whose older record is gone. */
-export const liveCatalogRow = async <T extends LiveFields>(row: T | null) =>
-  row && (await liveCatalogRows([row])).length === 1 ? row : null
+/** The row, or null once it is a moved row whose older record is gone or no longer lets the member. */
+export const liveCatalogRow = async <T extends LiveFields>(row: T | null, member?: string) =>
+  row && (await liveCatalogRows([row], member)).length === 1 ? row : null
 
 /** The rows a member sees and names: a moved row hides with its switch and with its older record. */
 export const inUseCatalogRows = <T extends LiveFields & { toolkit: string }>(rows: T[]) =>

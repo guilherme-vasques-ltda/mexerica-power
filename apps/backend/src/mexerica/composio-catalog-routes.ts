@@ -9,7 +9,7 @@ import { chatConnectAvailable } from './chat-connect'
 import { catalogQuery, createComposioCatalog, toolkitSlug } from './composio-catalog'
 import { composioConnectionCallbackUrl } from './composio-connections'
 import { genericKeysEnabled } from './composio-generic-keys'
-import { migratedGoogleToolkits } from './composio-google-toolkits'
+import { migratedCatalogToolkits } from './composio-google-toolkits'
 import { configuredPersonalKeyToolkits } from './composio-personal-key'
 import { teamConnectionsOn } from './composio-team-connections'
 import { requestedToolkits } from './composio-setup-requests'
@@ -31,6 +31,7 @@ export function createComposioCatalogRoutes(
     mexericaComposioCatalogGoogledrive?: boolean
     mexericaComposioCatalogGooglecalendar?: boolean
     mexericaComposioCatalogGmail?: boolean
+    mexericaComposioCatalogFigma?: boolean
     mexericaComposioProjectConnectors?: boolean
     mexericaComposioBraveQuery?: boolean
     mexericaComposioGenericKeys?: boolean
@@ -45,7 +46,7 @@ export function createComposioCatalogRoutes(
   } = config.byos,
   catalog = createComposioCatalog(undefined, {
     genericKeys: () => genericKeysEnabled(flags),
-    migrated: () => migratedGoogleToolkits(flags),
+    migrated: () => migratedCatalogToolkits(flags),
   }),
   requested: typeof requestedToolkits = requestedToolkits,
 ) {
@@ -93,8 +94,8 @@ export function createComposioCatalogRoutes(
                   ...(flags.mexericaConnectionNames ? { composioShareRequests: 1 } : {}),
                 }
               : {}),
-            ...(connections && migratedGoogleToolkits(flags).length
-              ? { composioCatalogMigrated: migratedGoogleToolkits(flags) }
+            ...(connections && migratedCatalogToolkits(flags).length
+              ? { composioCatalogMigrated: migratedCatalogToolkits(flags) }
               : {}),
           }
         : {}),

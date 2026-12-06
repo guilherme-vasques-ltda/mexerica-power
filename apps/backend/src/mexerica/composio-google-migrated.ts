@@ -49,7 +49,7 @@ export async function assertCurrentConnection(connection: ComposioConnection, me
       : {}),
   })
 
-  if (!current || !(await liveCatalogRow(connection))) {
+  if (!current || !(await liveCatalogRow(connection, team ? member : undefined))) {
     throw new AppError(
       409,
       'composio_reconnect_required',
@@ -158,7 +158,7 @@ const ORPHAN_BATCH = 100
 export async function queueOrphanedCopies(limit = ORPHAN_BATCH) {
   const orphans = await composioConnections()
     .aggregate<ComposioConnection>([
-      { $match: { 'migratedFrom.id': { $exists: true } } },
+      { $match: { 'migratedFrom.id': { $exists: true }, 'migratedFrom.kind': { $ne: 'figma' } } },
       {
         $lookup: {
           from: personalCredentials().collectionName,
@@ -242,7 +242,10 @@ async function twinKey(connection: string, session: ClientSession) {
 
   if (personal) {
     const row = await composioConnections().findOne(
-      { 'migratedFrom.id': ObjectId.createFromHexString(personal) },
+      {
+        'migratedFrom.id': ObjectId.createFromHexString(personal),
+        'migratedFrom.kind': { $ne: 'figma' },
+      },
       { projection: { _id: 1 }, session },
     )
 
@@ -252,7 +255,11 @@ async function twinKey(connection: string, session: ClientSession) {
   const row =
     catalog &&
     (await composioConnections().findOne(
-      { _id: ObjectId.createFromHexString(catalog), 'migratedFrom.id': { $exists: true } },
+      {
+        _id: ObjectId.createFromHexString(catalog),
+        'migratedFrom.id': { $exists: true },
+        'migratedFrom.kind': { $ne: 'figma' },
+      },
       { projection: { migratedFrom: 1 }, session },
     ))
 

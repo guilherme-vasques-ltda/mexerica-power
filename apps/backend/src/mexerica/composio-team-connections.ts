@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 
 import { COMPOSIO_NAME_PREFIX, composioConnections } from './composio-connections'
 import { inMembership, membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
+import { liveFigmaRows } from './composio-figma-live'
 
 import type { ComposioConnection } from './composio-connections'
 import type { ClientSession } from 'mongodb'
@@ -129,7 +130,10 @@ export async function listedTeamConnections(teamId: string, userId: string, tool
 
   return withoutLeaving(
     userId,
-    rows.filter((row) => usableIn(doc, userId, row)),
+    await liveFigmaRows(
+      rows.filter((row) => usableIn(doc, userId, row)),
+      userId,
+    ),
   )
 }
 
@@ -141,7 +145,11 @@ export async function listedTeamConnection(teamId: string, userId: string, id: s
     ...listedRows(teamId, userId),
   })
 
-  return row && (await teamRowUsable(teamId, userId, row)) ? row : null
+  return row &&
+    (await teamRowUsable(teamId, userId, row)) &&
+    (await liveFigmaRows([row], userId)).length === 1
+    ? row
+    : null
 }
 
 /**
@@ -172,11 +180,16 @@ export async function composioTeamNameSource(
             memberAllowList: 1,
             listedAs: 1,
             authorizedBy: 1,
+            teamId: 1,
+            migratedFrom: 1,
+            migratedName: 1,
+            composioAccountId: 1,
           },
           sort: { createdAt: 1 },
         },
       )
       .toArray()
+      .then((rows) => liveFigmaRows(rows))
   const label = (await load())[0]?.serviceName ?? toolkit
 
   return {
@@ -197,6 +210,7 @@ export async function composioTeamNameSource(
         id: row._id.toHexString(),
         createdAt: row.createdAt,
         fallback: (admin ? row.identity : null) ?? label,
+        ...(row.migratedName ? { initial: row.migratedName } : {}),
         visible: seen(row),
         editable: admin && !leaving.has(user),
       }))
