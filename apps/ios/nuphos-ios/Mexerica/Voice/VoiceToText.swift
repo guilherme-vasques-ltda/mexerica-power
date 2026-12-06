@@ -31,6 +31,7 @@ enum VoiceToText {
         return try await VoiceAPI.transcribe(try Data(contentsOf: file), provider: provider, prompt: prompt, token: token)
     }
 
+    static var discardedTake: String { String(localized: "Voice input was discarded because the account or team changed.") }
     static var personalNoKey: String { String(localized: "To dictate in a personal chat, use your own voice key in Settings > Voice.") }
 
     /// A chat without a team: only the person's own key or this iPhone transcribes, never the server's own

@@ -82264,6 +82264,64 @@
         }
       }
     },
+    "Voice input was discarded because the account or team changed." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La entrada de voz se descartó porque cambió la cuenta o el equipo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La saisie vocale a été abandonnée, car le compte ou l'équipe a changé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input suara dibuang karena akun atau tim berubah."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントまたはチームが変わったため、音声入力は破棄されました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정 또는 팀이 바뀌어 음성 입력이 삭제되었습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O ditado foi descartado porque a conta ou a equipe mudou."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความเสียงถูกยกเลิกเพราะบัญชีหรือทีมเปลี่ยนไป"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "账号或团队已更改，语音输入已丢弃。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帳號或團隊已變更，語音輸入已捨棄。"
+          }
+        }
+      }
+    },
     "Voice is off for this account now." : {
       "localizations" : {
         "es" : {

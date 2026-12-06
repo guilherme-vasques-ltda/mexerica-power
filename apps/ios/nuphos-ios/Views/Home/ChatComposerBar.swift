@@ -489,7 +489,10 @@ struct ChatComposerBar<Controls: View>: View {
 
     private func finishDictation(thenSend: Bool) {
         guard let take = dictation else { return }
-        guard let scope = DictationScope.finish(started: dictationScope, now: .current(auth, teamId: voiceTeamId)) else { return cancelDictation() }
+        guard let scope = DictationScope.finish(started: dictationScope, now: .current(auth, teamId: voiceTeamId)) else {
+            dictationError = VoiceToText.discardedTake
+            return cancelDictation()
+        }
         transcription = Task {
             do {
                 let words = try await take.finish(token: scope.token, teamId: scope.teamId)
