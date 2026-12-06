@@ -43,7 +43,6 @@ const translateInput = z
   .object({
     text: z.string().optional(),
     vtt: z.string().optional(),
-    transcriptId: z.string().max(64).optional(),
     source: z.string().max(35).optional(),
     targets: z.array(z.string().max(35)).min(1).max(MAX_TARGETS),
   })
@@ -63,7 +62,7 @@ type TranscribeInput = z.infer<typeof transcribeInput>
 
 const TRANSLATE = {
   name: 'translate_text',
-  description: `Translate text or WebVTT subtitles into up to ${String(MAX_TARGETS)} languages (ISO 639-1 codes, e.g. "en"). Pass exactly one of text, vtt or transcriptId, and source for text or vtt. For a document, extract its text first. The bot's owner pays; on an error code such as translation_quota_exceeded, tell the person what it means. ${OUTSIDE}`,
+  description: `Translate text or WebVTT subtitles into up to ${String(MAX_TARGETS)} languages (ISO 639-1 codes, e.g. "en"). Pass exactly one of text or vtt, with its source language. For a document, extract its text first. The bot's owner pays; on an error code such as translation_quota_exceeded, tell the person what it means. ${OUTSIDE}`,
   inputSchema: toolInputJsonSchema(translateInput),
 }
 const TRANSCRIBE = {

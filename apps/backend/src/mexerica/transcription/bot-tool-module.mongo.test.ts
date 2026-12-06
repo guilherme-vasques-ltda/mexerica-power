@@ -69,7 +69,7 @@ function module(
     bot: async (sessionId) =>
       sessionId === 'bot' ? { teamId: 't', sessionId, userId: owner } : null,
     chosen: async () => on,
-    translate: shared,
+    translate: { ...shared, ownsTranscript: () => Promise.resolve(true) },
     transcribe: shared,
     media: async () => ({
       size: 100,
@@ -164,6 +164,17 @@ describe.skipIf(!mongoEnabled)("the bot's transcription and translation tools", 
 
     expect(refused).toMatchObject({ isError: true })
     expect(JSON.stringify(refused)).toContain('translation_quota_exceeded')
+  })
+
+  test('translate_text takes only the text given in the turn, never a stored transcript', async () => {
+    const owner = person()
+    const { load, calls, context } = module(owner, { userId: 'visitor' }, { answers: [] })
+    const handler = (await load()).handlers(context as PreviewToolContext).translate_text!
+    const result = await handler({ transcriptId: 'tr-owner', targets: ['en'] })
+
+    expect(result).toMatchObject({ isError: true })
+    expect(calls).toEqual([])
+    expect(await usage(owner)).toBeNull()
   })
 
   test('transcribe_media sends the file and charges what the provider billed', async () => {
