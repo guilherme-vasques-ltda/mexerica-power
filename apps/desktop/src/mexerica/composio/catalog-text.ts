@@ -1,5 +1,7 @@
 import { t } from '../../i18n/index.ts'
 
+import { categoryOf, categoryText } from './catalog-categories.ts'
+
 import type { CatalogAuthState, CatalogService, queryCatalogCards } from './contract.ts'
 
 export function authLabel(state: CatalogAuthState) {
@@ -68,10 +70,15 @@ function describe(slug: string): string | null {
 
 /**
  * The line under a catalog service's name, always in the app's language: our description when we
- * have one, otherwise how it connects. The catalog's own English description is never shown.
+ * have one, else a short line for its category, else nothing. The catalog's own English
+ * description is never shown.
  */
 export function catalogServiceText(service: Pick<CatalogService, 'slug' | 'authState'>): string {
-  return describe(service.slug) ?? authLabel(service.authState)
+  return (
+    describe(service.slug) ??
+    categoryText(categoryOf(service.slug)) ??
+    (service.authState === 'needs_setup' ? authLabel(service.authState) : '')
+  )
 }
 
 export type QueryCardId = (typeof queryCatalogCards)[number]['id']

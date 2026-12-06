@@ -35,6 +35,13 @@ const page: CatalogPage = {
       authState: 'composio_managed',
     },
     {
+      slug: 'acmeapp',
+      name: 'Acme App',
+      description: 'Acme App is a tool.',
+      logoUrl: 'https://logos.example.com/acme.png',
+      authState: 'composio_managed',
+    },
+    {
       slug: 'someservice',
       name: 'Some Service',
       description: 'Some Service needs a key.',
@@ -85,11 +92,40 @@ const windowApi = new Proxy(known, {
   get: (target, key: string) => target[key] ?? (async () => null),
 })
 
-const { CatalogGrid, useCatalogGrid } = await import('./catalog-grid')
+const { CatalogCategoryCards, CatalogGrid, useCatalogGrid } = await import('./catalog-grid')
 const { queryClient } = await import('../../lib/query/client')
+const { AVAILABLE_CATALOG } = await import('../../views/addIntegrationCatalog')
+
+const native: string[] = []
 
 function Grid() {
-  return createElement(CatalogGrid, { grid: useCatalogGrid('team', '') })
+  const grid = useCatalogGrid({
+    teamId: 'team',
+    filter: '',
+    catalog: AVAILABLE_CATALOG,
+    rows: [],
+    onAdd: (key) => native.push(key),
+    onOpen: () => {},
+  })
+  const sentry = AVAILABLE_CATALOG.flatMap(({ items }) => items).find(({ key }) => key === 'sentry')
+  const openSentry = sentry && grid.activate(sentry, null, () => {})
+
+  return createElement(
+    'div',
+    null,
+    openSentry && createElement('button', { onClick: openSentry }, 'Native Sentry'),
+    grid
+      .categories([])
+      .map(({ id, title }) =>
+        createElement(
+          'section',
+          { key: id, 'data-category': id },
+          createElement('h2', null, title),
+          createElement(CatalogCategoryCards, { grid, category: id }),
+        ),
+      ),
+    createElement(CatalogGrid, { grid }),
+  )
 }
 
 function Harness() {
@@ -156,6 +192,7 @@ test('a server that does not announce the catalog shows nothing and lists no ser
   const view = await render()
 
   assert.equal(view.container.textContent, '')
+  assert.equal(view.container.querySelectorAll('section').length, 0)
   assert.equal(calls.filter(({ name }) => name === 'services').length, 0)
   await view.unmount()
 })
@@ -166,11 +203,23 @@ test('a member sees the catalog in the grid, once per service, in their language
   const view = await render()
   const text = view.container.textContent ?? ''
 
-  assert.ok(text.includes('More services (Mexerica Plugins)'))
-  assert.ok(text.includes('Google Sheets'))
-  assert.ok(text.includes('2 connections'))
-  assert.ok(text.includes('HubSpot'))
-  assert.ok(text.includes('Contacts, deals and marketing.'))
+  const section = (id: string) =>
+    view.container.querySelector(`[data-category="${id}"]`)?.textContent ?? ''
+
+  assert.ok(section('document').includes('Google Sheets'), 'Sheets sits in Docs & knowledge')
+  assert.ok(section('document').includes('2 connections'))
+  assert.ok(section('sales').includes('Sales & CRM'), 'HubSpot gets a sales category')
+  assert.ok(section('sales').includes('HubSpot'))
+  assert.ok(section('sales').includes('Contacts, deals and marketing.'))
+  assert.ok(text.includes('More services'), 'a service with no category falls to the rest')
+  assert.ok(text.includes('Acme App'))
+  assert.ok(!text.includes('Mexerica Plugins)'))
+  assert.ok(!text.includes('Connects with sign-in'), 'no card says how it connects')
+  assert.equal(
+    view.container.querySelector('img')?.getAttribute('src'),
+    'https://logos.example.com/acme.png',
+  )
+  assert.equal(view.container.querySelector('img')?.getAttribute('referrerpolicy'), 'no-referrer')
   assert.ok(!text.includes('Notion'), 'a service with a native card is not listed twice')
   assert.ok(!text.includes('is a CRM'), 'the catalog English description is never shown')
   assert.ok(!text.includes('Need setup by an administrator'))
@@ -220,5 +269,25 @@ test('an administrator gets the collapsed list of services that still need setup
 
   assert.ok(text.includes('Some Service'))
   assert.ok(text.includes('Setup guide'))
+  await view.unmount()
+})
+
+test('Sentry stays one native card whose detail offers the Mexerica Plugins read path', async () => {
+  caps = { catalog: true, connections: true, projectConnectors: true }
+  role = 'MEMBER'
+  native.length = 0
+  const view = await render()
+
+  const sections = [...view.container.querySelectorAll('section')].map((el) => el.textContent)
+
+  assert.ok(!sections.some((text) => text?.includes('Sentry')), 'no second Sentry card')
+  assert.ok(!(view.container.textContent ?? '').includes('(read'))
+  await view.click('Native Sentry')
+  const text = globalThis.document.body.textContent ?? ''
+
+  assert.ok(text.includes('Read information from one confirmed Sentry project.'))
+  assert.ok(text.includes('Connect with Mexerica Plugins'))
+  await view.click('Set up Sentry')
+  assert.deepEqual(native, ['sentry'])
   await view.unmount()
 })

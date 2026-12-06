@@ -7,14 +7,18 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { CATALOG_GRID, accountsLines } from './catalog-card'
-import { catalogServiceText } from './catalog-text'
+import { catalogServiceText, queryCardDetail } from './catalog-text'
 import { CatalogReturn } from './CatalogConnections'
 import { ServiceLogo } from './CatalogPicker'
 import { CatalogQueryCards } from './CatalogQueryCards'
 import { CatalogServiceAccounts, ServiceRow } from './CatalogServiceRow'
+import { queryCatalogCards } from './contract'
 import { useRequestCatalogSetup } from './use-catalog'
 
+import type { PluginCategoryId } from './catalog-categories'
 import type { CatalogGridState } from './use-catalog-grid'
+
+type Service = CatalogGridState['services'][number]
 
 function PendingServices({ grid }: { grid: CatalogGridState }) {
   const requestSetup = useRequestCatalogSetup(grid.teamId)
@@ -66,9 +70,64 @@ function PendingServices({ grid }: { grid: CatalogGridState }) {
   )
 }
 
+/** A native card's detail when Mexerica Plugins reaches it too: the full connector, then ours. */
+function NativeChoice({
+  grid,
+  slug,
+  name,
+}: {
+  grid: CatalogGridState
+  slug: string
+  name: string
+}) {
+  const read = queryCatalogCards.find(({ id }) => id === slug)
+
+  return (
+    <>
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
+        onClick={() => {
+          grid.closeDetail()
+          grid.detail?.native?.()
+        }}
+      >
+        {t('Set up {name}', { name })}
+      </Button>
+      {read && <p className="text-[12px] text-secondary">{queryCardDetail(read.id)}</p>}
+    </>
+  )
+}
+
+function ServiceCards({ grid, services }: { grid: CatalogGridState; services: Service[] }) {
+  return services.map((service) => (
+    <ServiceRow
+      key={service.slug}
+      slug={service.slug}
+      name={service.name}
+      text={service.text}
+      logo={<ServiceLogo service={service} size={20} />}
+      accounts={accountsLines(grid.accountsOf(service.slug))}
+      onActivate={() => grid.open(service)}
+    />
+  ))
+}
+
+/** The catalog services filed in one category of the grid, after its native cards. */
+export function CatalogCategoryCards({
+  grid,
+  category,
+}: {
+  grid: CatalogGridState
+  category: PluginCategoryId
+}) {
+  return <ServiceCards grid={grid} services={grid.inCategory(category)} />
+}
+
 /**
- * The "More services" section of the Connectors grid, the administrator-only list of services
- * that still need setup, and a service's accounts once it is opened.
+ * What no category takes, under "More services"; the administrator-only list of services that
+ * still need setup; and a service's accounts once it is opened.
  */
 export function CatalogGrid({ grid }: { grid: CatalogGridState }) {
   const { caps, pages, detail } = grid
@@ -78,42 +137,32 @@ export function CatalogGrid({ grid }: { grid: CatalogGridState }) {
 
   return (
     <>
-      {grid.services.length > 0 && (
+      {grid.rest.length > 0 && (
         <section>
           <h2 className="mb-1.5 border-b border-line-control/55 pb-2.5 text-[13px] font-medium text-main">
-            {t('More services (Mexerica Plugins)')}
+            {t('More services')}
           </h2>
           <div className={CATALOG_GRID}>
-            {grid.services.map((service) => (
-              <ServiceRow
-                key={service.slug}
-                slug={service.slug}
-                name={service.name}
-                text={service.text}
-                logo={<ServiceLogo service={service} size={20} />}
-                accounts={accountsLines(grid.accountsOf(service.slug))}
-                onActivate={() => grid.open(service)}
-              />
-            ))}
+            <ServiceCards grid={grid} services={grid.rest} />
           </div>
-          {pages.hasNextPage && (
-            <div className="mt-2 flex justify-center">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={pages.isFetchingNextPage}
-                onClick={() =>
-                  void pages.fetchNextPage().then(({ error }) => {
-                    if (error) toast.apiError(t('Could not load more services'), error)
-                  })
-                }
-              >
-                {t('Show more')}
-              </Button>
-            </div>
-          )}
         </section>
+      )}
+      {grid.enabled && pages.hasNextPage && (
+        <div className="flex justify-center">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={pages.isFetchingNextPage}
+            onClick={() =>
+              void pages.fetchNextPage().then(({ error }) => {
+                if (error) toast.apiError(t('Could not load more services'), error)
+              })
+            }
+          >
+            {t('Show more')}
+          </Button>
+        </div>
       )}
       {waiting > 0 && (
         <Collapsible.Root>
@@ -131,13 +180,20 @@ export function CatalogGrid({ grid }: { grid: CatalogGridState }) {
       )}
       {detail && (
         <Modal open title={detail.name} onClose={grid.closeDetail}>
-          <div className="px-4 py-3">
+          <div className="space-y-3 px-4 py-3">
+            {detail.native && <NativeChoice grid={grid} slug={detail.slug} name={detail.name} />}
             <CatalogServiceAccounts
               teamId={grid.teamId}
               caps={caps}
               slug={detail.slug}
               keyed={detail.key}
+              logoUrl={grid.logoOf(detail.slug)}
               busy={grid.busy}
+              addLabel={
+                detail.native
+                  ? t('Connect with {name}', { name: t('Mexerica Plugins') })
+                  : undefined
+              }
               onAdd={() =>
                 grid.connect(detail.slug, detail.key ? 'personal_key' : 'composio_managed')
               }

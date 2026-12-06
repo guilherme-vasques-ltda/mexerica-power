@@ -32,9 +32,11 @@ function ConnectionRow({
   onProject,
   onShare,
   busy,
+  logoUrl,
 }: {
   teamId: string
   connection: CatalogConnection
+  logoUrl?: string | null
   rename: Parameters<typeof ConnectionRename>[0]['connection'] | undefined
   onRemove: () => void
   onReconnect?: () => void
@@ -45,9 +47,9 @@ function ConnectionRow({
   const label = rename?.displayName ?? connection.displayName
 
   return (
-    <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-      <ServiceLogo service={{ name: connection.serviceName, logoUrl: null }} />
-      <span className="min-w-0 flex-1">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-2 py-2">
+      <ServiceLogo service={{ name: connection.serviceName, logoUrl: logoUrl ?? null }} />
+      <span className="min-w-[10rem] flex-1">
         <span className="block truncate text-[13.5px] font-medium text-main">{label}</span>
         <span className="block truncate text-[12px] text-secondary">
           {connection.status === 'needs_reconnect'
@@ -55,32 +57,34 @@ function ConnectionRow({
             : `${connection.serviceName} · ${connection.project === 'bound' ? t('Project confirmed') : t('Only me')}`}
         </span>
       </span>
-      {onReconnect && connection.status === 'needs_reconnect' && (
-        <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onReconnect}>
-          {t('Reconnect')}
+      <span className="flex flex-wrap items-center gap-2">
+        {onReconnect && connection.status === 'needs_reconnect' && (
+          <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onReconnect}>
+            {t('Reconnect')}
+          </Button>
+        )}
+        {onProject && (
+          <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onProject}>
+            {t('Confirm project')}
+          </Button>
+        )}
+        {rename && <ConnectionRename connection={rename} teamId={teamId} />}
+        {onShare && connection.status === 'active' && (
+          <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onShare}>
+            {t('Share with the team')}
+          </Button>
+        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          aria-label={t('Remove {name}', { name: label })}
+          onClick={onRemove}
+        >
+          {t('Remove')}
         </Button>
-      )}
-      {onProject && (
-        <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onProject}>
-          {t('Confirm project')}
-        </Button>
-      )}
-      {rename && <ConnectionRename connection={rename} teamId={teamId} />}
-      {onShare && connection.status === 'active' && (
-        <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onShare}>
-          {t('Share with the team')}
-        </Button>
-      )}
-      <Button
-        type="button"
-        size="sm"
-        variant="secondary"
-        disabled={busy}
-        aria-label={t('Remove {name}', { name: label })}
-        onClick={onRemove}
-      >
-        {t('Remove')}
-      </Button>
+      </span>
     </div>
   )
 }
@@ -90,10 +94,13 @@ export function CatalogConnectionList({
   teamId,
   capabilities,
   rows,
+  logoUrl,
 }: {
   teamId: string
   capabilities: CatalogCapabilities
   rows: CatalogConnection[]
+  /** The service's logo, when every row is one service. */
+  logoUrl?: string | null
 }) {
   const [removing, setRemoving] = useState<CatalogConnection | null>(null)
   const [project, setProject] = useState<CatalogConnection | null>(null)
@@ -124,6 +131,7 @@ export function CatalogConnectionList({
             key={connection.id}
             teamId={teamId}
             connection={connection}
+            logoUrl={logoUrl}
             rename={names?.get(connection.id)}
             busy={remove.isPending || start.isPending || share.isPending}
             onShare={shares ? () => setSharing(connection) : undefined}

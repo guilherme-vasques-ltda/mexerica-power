@@ -6,7 +6,7 @@ import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { boxConnectorCatalog } from '../../mexerica/box-connector-catalog'
-import { CatalogGrid, CatalogPersonal, useCatalogGrid } from '../../mexerica/composio/catalog-grid'
+import * as Plugins from '../../mexerica/composio/catalog-grid'
 import { credentialsFor } from '../settings/personalAccounts'
 import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
 import { useBoxAvailable } from '../settings/useAgentDevices'
@@ -89,8 +89,8 @@ export function IntegrationCatalog({
   const catalog = boxConnectorCatalog(useBoxAvailable())
   const terms = useMemo(() => searchTerms(filter), [filter])
   const personal = useMemo(() => matchingPersonalConnectors(terms), [terms])
-  const visibleCategories = withVisibleConnectors(catalog, terms, personal)
-  const plugins = useCatalogGrid(teamId, filter)
+  const plugins = Plugins.useCatalogGrid({ teamId, filter, catalog, rows, onAdd, onOpen })
+  const visibleCategories = plugins.categories(withVisibleConnectors(catalog, terms, personal))
   const [personalProvider, setPersonalProvider] = useState<PersonalCredentialProvider | null>(null)
   const credentialsQuery = useQuery({
     queryKey: ['catalog-personal-credentials', personalProvider],
@@ -254,7 +254,8 @@ export function IntegrationCatalog({
                         key={item.key}
                         item={item}
                         installed={installed}
-                        connectedSummary={
+                        connectedSummary={plugins.summary(
+                          item.key,
                           own
                             ? {
                                 text: installed.length
@@ -262,22 +263,19 @@ export function IntegrationCatalog({
                                   : `${t('Only me')} · ${own.login}`,
                                 attention: summary?.attention ?? false,
                               }
-                            : summary
-                        }
+                            : summary,
+                        )}
                         sharingSummary={connectionOwnership(installed, sharing, own ? 1 : 0)}
-                        onActivate={
-                          personalProvider
-                            ? () => openPersonalCredentials(personalProvider)
-                            : undefined
-                        }
+                        onActivate={plugins.activate(item, personalProvider, setPersonalProvider)}
                         onAdd={onAdd}
                         onOpen={onOpen}
                       />
                     )
                   })}
+                  <Plugins.CatalogCategoryCards grid={plugins} category={category.id} />
                 </div>
                 {category.personalItems.length > 0 && (
-                  <CatalogPersonal
+                  <Plugins.CatalogPersonal
                     grid={plugins}
                     hideHeading
                     teamId={teamId}
@@ -287,7 +285,7 @@ export function IntegrationCatalog({
                 )}
               </section>
             ))}
-            <CatalogGrid grid={plugins} />
+            <Plugins.CatalogGrid grid={plugins} />
           </div>
         ) : catalogTab === 'browse' ? (
           <div className="flex min-h-44 items-center justify-center text-[12.5px] text-tertiary">

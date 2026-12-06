@@ -50,11 +50,15 @@ export function CatalogServiceAccounts({
   keyed,
   onAdd,
   busy,
+  addLabel,
+  logoUrl,
 }: {
   teamId: string
   caps: CatalogCapabilities
   slug: string
   keyed: boolean
+  addLabel?: string
+  logoUrl?: string | null
   onAdd: () => void
   busy: boolean
 }) {
@@ -62,12 +66,14 @@ export function CatalogServiceAccounts({
 
   return (
     <div className="space-y-2">
-      {rows.length > 0 && <CatalogConnectionList teamId={teamId} capabilities={caps} rows={rows} />}
+      {rows.length > 0 && (
+        <CatalogConnectionList teamId={teamId} capabilities={caps} rows={rows} logoUrl={logoUrl} />
+      )}
       <p className="text-[12px] text-tertiary">
         {t('Each connection starts with no Bot allowed. Allow it per Bot in Bot details.')}
       </p>
       <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onAdd}>
-        {rows.length > 0 ? t('Add another account') : t('Connect')}
+        {rows.length > 0 ? t('Add another account') : (addLabel ?? t('Connect'))}
       </Button>
       {keyed && (
         <p className="text-[12px] text-secondary">
