@@ -21,15 +21,13 @@ const STORAGE_FIRST = 'Bot storage removes these bytes, or hands them over, firs
 
 /**
  * Files on a person's computer are deleted there if it is on; it being off never holds this up.
- * The receipt says some may stay there before any record goes, so an erasure cut half way and
- * taken up again never ends without it.
+ * The receipt says some may stay there before any batch of their records goes, so an erasure cut
+ * half way and taken up again, or one that met a file written meanwhile, never ends without it.
  */
-async function dropOffDevices(key: string, filter: Record<string, unknown>) {
-  const onDevice = { ...filter, 'location.provider': 'device' }
-
-  await noteDeviceFiles(key, await storage('files').countDocuments(onDevice, { limit: 1 }))
-  await dropDeviceFiles(filter, config.mexericaBotStorage.maxFileBytes)
-}
+const dropOffDevices = (key: string, filter: Record<string, unknown>) =>
+  dropDeviceFiles(filter, config.mexericaBotStorage.maxFileBytes, {}, (batch) =>
+    noteDeviceFiles(key, batch.length),
+  )
 
 /**
  * A move's rows go once none names bytes: a copy on its way, an old copy kept for the person's yes

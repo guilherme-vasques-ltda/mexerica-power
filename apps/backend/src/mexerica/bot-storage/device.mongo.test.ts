@@ -360,4 +360,64 @@ describe.skipIf(!mongoEnabled)('a bot’s files on its owner’s computer', () =
 
     expect(receipt?.notes).toContain(DEVICE_FILES_KEPT_BY_OWNER)
   })
+
+  test('a file written after the note was taken waits for the next batch and its own note', async () => {
+    const erasures = db().collection<{ _id: string; notes?: string[] }>('mexerica_data_erasures')
+
+    await erasures.deleteOne({ _id: `team:${TEAM}` })
+    const first = await upload('c.txt', 'c')
+    const late = `late-${crypto.randomUUID()}`
+    const events: string[] = []
+    const original = (name: 'updateOne' | 'deleteOne') =>
+      Object.getOwnPropertyDescriptor(Collection.prototype, name)!.value as (
+        ...args: unknown[]
+      ) => Promise<unknown>
+    const updateOne = original('updateOne')
+    const deleteOne = original('deleteOne')
+    // Right after the first note, a new record on the computer lands in the team.
+    const noting = spyOn(Collection.prototype, 'updateOne').mockImplementation(async function (
+      this: Collection,
+      ...args: unknown[]
+    ) {
+      const result = await updateOne.apply(this, args)
+
+      if (JSON.stringify(args[1]).includes(DEVICE_FILES_KEPT_BY_OWNER)) {
+        events.push('note')
+        if (events.length === 1) {
+          const record = (await storageFiles().findOne({ _id: first.id }))!
+
+          await storageFiles().insertOne({
+            ...record,
+            _id: late,
+            objectKey: `${record.objectKey}-2`,
+          })
+        }
+      }
+
+      return result
+    } as never)
+    const deleting = spyOn(Collection.prototype, 'deleteOne').mockImplementation(async function (
+      this: Collection,
+      ...args: unknown[]
+    ) {
+      const id = String((args[0] as { _id?: unknown } | undefined)?._id)
+
+      if (id === first.id || id === late) events.push(id === late ? 'late' : 'first')
+
+      return deleteOne.apply(this, args)
+    } as never)
+
+    online = false
+    try {
+      await eraseTeamStorage(TEAM)
+    } finally {
+      noting.mockRestore()
+      deleting.mockRestore()
+    }
+    expect(events).toEqual(['note', 'first', 'note', 'late'])
+    expect(await storageFiles().countDocuments({ teamId: TEAM })).toBe(0)
+    expect((await erasures.findOne({ _id: `team:${TEAM}` }))?.notes).toContain(
+      DEVICE_FILES_KEPT_BY_OWNER,
+    )
+  })
 })

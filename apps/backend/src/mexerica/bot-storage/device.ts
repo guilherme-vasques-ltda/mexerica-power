@@ -103,36 +103,46 @@ export function deviceProvider(
   )
 }
 
+/** How many records an erasure takes at a time. */
+const DROP_BATCH = 100
+
 /**
  * An erasure never waits on a computer that is off: each file on one is deleted there if it
- * answers, and its record goes either way, as with a person's own bucket. Returns how many stay
- * behind on a computer, for the receipt.
+ * answers, and its record goes either way, as with a person's own bucket. Each batch is read once
+ * and `before` hears of it before any of it goes; only that batch's records are then deleted, so a
+ * record written meanwhile waits for the next batch and its own `before`. Returns how many stay
+ * behind on a computer.
  */
 export async function dropDeviceFiles(
   filter: Filter<StorageFile>,
   maxBytes: number,
   deps: DeviceDeps = {},
+  before: (batch: StorageFile[]) => Promise<void> = async () => undefined,
 ): Promise<number> {
-  const files = await storageFiles()
-    .find({ ...filter, 'location.provider': 'device' } as Filter<StorageFile>)
-    .toArray()
   const off = new Set<string>()
   let kept = 0
 
-  for (const file of files) {
-    const place = file.location as DeviceLocation
-    const device = `${place.userId}/${place.deviceId}`
+  for (;;) {
+    const batch = await storageFiles()
+      .find({ ...filter, 'location.provider': 'device' } as Filter<StorageFile>)
+      .limit(DROP_BATCH)
+      .toArray()
 
-    if (off.has(device)) kept++
-    else
-      await deviceProvider(place, maxBytes, deps, false)
-        .remove(file.objectKey)
-        .catch(() => {
-          off.add(device)
-          kept++
-        })
-    await storageFiles().deleteOne({ _id: file._id })
+    if (batch.length === 0) return kept
+    await before(batch)
+    for (const file of batch) {
+      const place = file.location as DeviceLocation
+      const device = `${place.userId}/${place.deviceId}`
+
+      if (off.has(device)) kept++
+      else
+        await deviceProvider(place, maxBytes, deps, false)
+          .remove(file.objectKey)
+          .catch(() => {
+            off.add(device)
+            kept++
+          })
+      await storageFiles().deleteOne({ _id: file._id })
+    }
   }
-
-  return kept
 }
