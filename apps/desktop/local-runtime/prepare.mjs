@@ -350,6 +350,10 @@ export async function prepare({ targets, openab, skipOpenab, require }) {
     cpSync(join(RUNTIME_DIR, 'grok-login.mjs'), join(out, 'grok-login.mjs'))
     cpSync(join(RUNTIME_DIR, 'antigravity-login.mjs'), join(out, 'antigravity-login.mjs'))
     cpSync(join(RUNTIME_DIR, 'opencode-login.mjs'), join(out, 'opencode-login.mjs'))
+    cpSync(
+      join(RUNTIME_DIR, 'mexerica/connect-ai-login.mjs'),
+      join(out, 'mexerica/connect-ai-login.mjs'),
+    )
     // Every bash an agent runs sources it to read the current conversation token.
     cpSync(join(RUNTIME_DIR, 'runtime-guard.sh'), join(out, 'runtime-guard.sh'))
     cpSync(join(RUNTIME_DIR, 'dsh-login.mjs'), join(out, 'dsh-login.mjs'))

@@ -1,6 +1,7 @@
 import { parseAtlasError } from '../../api/errors.ts'
 
 import {
+  personalDictationHeld,
   savedVoiceToText,
   voiceToTextFailure,
   voiceToTextHeld,
@@ -58,12 +59,13 @@ export class TakeDiscarded extends Error {
 }
 
 /**
- * Sends one take where the person's pick says, or refuses. `discarded` is asked right before
+ * Sends one take where the person's pick says, or refuses. With no team (a personal chat) only the
+ * person's own key is used, since the server's dictation is charged to a team. `discarded` is asked right before
  * anything leaves, so a take discarded while the offer was read sends nothing.
  */
 export async function sendTake<R>(
   deps: TakeDeps<R>,
-  teamId: string,
+  teamId: string | undefined,
   file: Recording,
   prompt: string | undefined,
   discarded: () => boolean,
@@ -76,6 +78,7 @@ export async function sendTake<R>(
 
   // No one signed in to this window: no pick applies, and dictation stays the Nuphos request.
   if (!at) {
+    if (!teamId) throw new Error('Not signed in')
     gate()
 
     return deps.nuphos(teamId, file, prompt)
@@ -90,7 +93,8 @@ export async function sendTake<R>(
 
   if (!signed.safe) {
     // A provider the person picked never becomes the server's dictation, here neither.
-    if (picked && picked !== 'server') throw explained(coded('voice_insecure_server'), null)
+    if (!teamId || (picked && picked !== 'server'))
+      throw explained(coded('voice_insecure_server'), null)
     gate()
 
     return deps.nuphosAs(as, teamId, file, prompt)
@@ -101,7 +105,9 @@ export async function sendTake<R>(
     throw new Error('The account changed while the take was sent')
   const chosen = savedVoiceToText(as, deps.storage)
   const provider = voiceToTextProvider(chosen, voice, keys)
-  const held = voiceToTextHeld(chosen, voice, keys, unknown)
+  const held = teamId
+    ? voiceToTextHeld(chosen, voice, keys, unknown)
+    : personalDictationHeld(chosen, voice, keys, unknown)
 
   if (held) throw explained(coded(held), voice)
   gate()
@@ -110,6 +116,7 @@ export async function sendTake<R>(
     // The server's dictation goes out like the person's own: same account, AI sharing notice,
     // no redirect, so a withdrawn consent or a switched account sends nothing.
     if (provider) return await deps.provider(as, provider, file, prompt)
+    if (!teamId) throw coded('voice_personal_key')
 
     return await deps.server(as, teamId, file, prompt)
   } catch (err) {

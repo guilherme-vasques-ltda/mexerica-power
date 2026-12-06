@@ -1,8 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import clsx from 'clsx'
 import { Box, Check, ChevronRight, Laptop, LogIn } from 'lucide-react'
 
 import { t } from '../../../i18n'
 import { SHARED_COMPUTER_PRIVACY } from '../../../lib/sharedComputerDisclosure'
+import { useConnectAiCard } from '../../../mexerica/connect-ai/state'
 import { agentProvider } from '../../../types/runtime'
 import { RuntimeUsageBar } from '../../../views/settings/RuntimeUsageBar'
 import { SharedComputerLearnMore } from '../../SharedComputerLearnMore'
@@ -123,13 +126,20 @@ function AgentRow({
   const name = boxAgentName(instance)
   const admin = instance.kind === 'managed' && adminName(fixes.viewer.members)
   const askToUpdate = admin && t('Ask {name} to update', { name: admin })
-  const provider = agentProvider(instance.provider).label
+  // A Connect your AI card is named after its AI, never the OpenCode behind it.
+  const provider = useConnectAiCard(instance.id) ? name : agentProvider(instance.provider).label
 
   return (
     <MenuItem
       selected={instance.id === selectedId}
       disabled={Boolean(selectDisabled) || Boolean(instance.deletion)}
-      icon={<AgentProviderIcon provider={instance.provider} className="h-3.5 w-3.5" />}
+      icon={
+        <AgentProviderIcon
+          provider={instance.provider}
+          runtimeId={instance.id}
+          className="h-3.5 w-3.5"
+        />
+      }
       // A row that cannot take a turn starts its fix instead.
       closeOnClick={pickable}
       onClick={() => {

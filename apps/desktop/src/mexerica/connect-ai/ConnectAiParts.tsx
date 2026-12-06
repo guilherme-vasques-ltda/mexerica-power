@@ -1,0 +1,59 @@
+import { Button } from '../../components/ui/button'
+import { t } from '../../i18n'
+
+import type { ReactNode } from 'react'
+
+export function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string
+  hint?: string
+  children: ReactNode
+}) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="block text-[13px] font-medium text-main">{label}</span>
+      {children}
+      {hint && <span className="block text-xs text-tertiary">{hint}</span>}
+    </label>
+  )
+}
+
+/** A connected card: its key is set; it can take a new one or leave this computer. */
+export function ConnectedCard({
+  name,
+  host,
+  bots,
+  onReplace,
+  onRemove,
+}: {
+  name: string
+  /** The address of an "other" AI, which its name alone does not tell. */
+  host: string | undefined
+  bots: string[]
+  onReplace: () => void
+  onRemove: () => void
+}) {
+  return (
+    <div className="space-y-2 rounded-lg border border-line-control px-3 py-2.5 text-[13px]">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-secondary">{host ? `${t('Key set')} · ${host}` : t('Key set')}</span>
+        <span className="flex gap-1">
+          <Button size="sm" variant="ghost" type="button" onClick={onReplace}>
+            {t('Replace')}
+          </Button>
+          <Button size="sm" variant="ghost" type="button" onClick={onRemove}>
+            {t('Remove')}
+          </Button>
+        </span>
+      </div>
+      <p className="text-xs text-tertiary">
+        {bots.length
+          ? t('Used by: {bots}', { bots: bots.join(', ') })
+          : t('No Bot uses {name} yet. Pick it as a Bot’s runtime.', { name })}
+      </p>
+    </div>
+  )
+}
