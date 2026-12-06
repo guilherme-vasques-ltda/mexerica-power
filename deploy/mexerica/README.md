@@ -116,7 +116,7 @@ cd ~/mexerica-power/deploy/compose
 cp ../mexerica/docker-compose.override.yml .
 ```
 
-Acrescente ao `.env` as linhas de [`env.exemplo`](env.exemplo), com os seus valores. Num servidor novo, gere `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` com `openssl rand -base64 32` e `REDIS_PASSWORD` com `openssl rand -hex 32`. Em `NUPHOS_PUBLIC_BACKEND_URL`, ponha o endereço público que o túnel vai servir, por exemplo `https://api.example.com`; sem ele, o `docker compose` para com erro. Em `NUPHOS_EMAIL_FROM`, use um remetente de um domínio seu verificado no Resend, por exemplo `Mexerica <no-reply@example.com>`. Sem o Resend, o código de login sai só pelo `nuphos-admin sign-in-code` (veja [producao.md](producao.md#antes-do-dia)).
+Acrescente ao `.env` as linhas de [`env.exemplo`](env.exemplo), com os seus valores. Num servidor novo, gere `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` com `openssl rand -base64 32` e `REDIS_PASSWORD` com `openssl rand -hex 32`. Gere também `LINODE_BYOK_ENCRYPTION_KEY` com `openssl rand -hex 32` e guarde-a: sem ela, salvar um webhook de saída com cabeçalho falha com erro 503, e trocá-la depois deixa ilegíveis os cabeçalhos e os segredos já gravados (veja o comentário em [`env.exemplo`](env.exemplo)). Em `NUPHOS_PUBLIC_BACKEND_URL`, ponha o endereço público que o túnel vai servir, por exemplo `https://api.example.com`; sem ele, o `docker compose` para com erro. Em `NUPHOS_EMAIL_FROM`, use um remetente de um domínio seu verificado no Resend, por exemplo `Mexerica <no-reply@example.com>`. Sem o Resend, o código de login sai só pelo `nuphos-admin sign-in-code` (veja [producao.md](producao.md#antes-do-dia)).
 
 ### Acesso à imagem do runtime
 
