@@ -209,7 +209,7 @@ export function pairingStreamReader(emit: (event: PairingEvent) => void) {
   let buffer = ''
 
   return (chunk: string) => {
-    buffer += chunk.replaceAll('\r\n', '\n')
+    buffer = (buffer + chunk).replaceAll('\r\n', '\n')
     for (let end = buffer.indexOf('\n\n'); end >= 0; end = buffer.indexOf('\n\n')) {
       const block = buffer.slice(0, end).split('\n')
 

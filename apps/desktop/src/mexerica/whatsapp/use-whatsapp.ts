@@ -12,6 +12,8 @@ import type { WhatsappOp } from './client'
 import type { PairingEvent, WhatsappNumber } from './contract'
 
 const CAPABILITIES_MS = 5 * 60 * 1000
+const PENDING_MS = 10_000
+const PAIRING_RESTARTS = 3
 
 const whatsappKey = (teamId: string, bot: string) =>
   [...queryKeys.team(teamId), 'mexerica-whatsapp', bot] as const
@@ -54,6 +56,8 @@ export function useBotTranscription(teamId: string, bot: string, enabled: boolea
       queryFn: () => window.api.mexericaWhatsapp(teamId, bot, { kind: 'transcription' }),
       enabled,
       retry: false,
+      // A 202 answer is not confirmed yet: read again until the bridge has it.
+      refetchInterval: (query) => (query.state.data?.pending ? PENDING_MS : false),
     },
     queryClient,
   )
@@ -83,7 +87,16 @@ export function useWhatsappChange(teamId: string, bot: string) {
             : waText.changeFailed(),
           err,
         ),
-      onSettled: () => queryClient.invalidateQueries({ queryKey: whatsappKey(teamId, bot) }),
+      onSettled: (answer, _err, op) => {
+        // Reading at once would drop `pending`; the transcription query reads again on its own.
+        const pending =
+          op.kind === 'setTranscription' && (answer as { pending?: boolean } | undefined)?.pending
+
+        return queryClient.invalidateQueries({
+          queryKey: whatsappKey(teamId, bot),
+          predicate: (query) => !pending || query.queryKey.at(-1) !== 'transcription',
+        })
+      },
     },
     queryClient,
   )
@@ -124,6 +137,7 @@ export function usePairingQr(teamId: string, bot: string, open: boolean) {
 
   useEffect(() => {
     if (!open) return
+    let restarts = 0
     const stop = window.api.onMexericaWhatsappPairing(({ botId, event }) => {
       if (botId !== bot) return
       if (event.type === 'qr') setQr(event.qr)
@@ -133,6 +147,9 @@ export function usePairingQr(teamId: string, bot: string, open: boolean) {
       if (event.type === 'state' && event.state === 'pairing') return
       setQr(null)
       void queryClient.invalidateQueries({ queryKey: whatsappKey(teamId, bot) })
+      // A stream dropped mid-pairing: follow it again while the screen still waits for a QR.
+      if (event.type === 'closed' && restarts++ < PAIRING_RESTARTS)
+        void window.api.mexericaWhatsappPairStart(teamId, bot)
     }
 
     void window.api.mexericaWhatsappPairStart(teamId, bot)

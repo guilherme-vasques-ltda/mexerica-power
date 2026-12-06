@@ -1,6 +1,7 @@
 import { AppSelect } from '../../components/ui/select'
 import { Switch } from '../../components/ui/Switch'
 
+import { ReadFailed } from './ReadFailed'
 import { contactsText, waText } from './texts'
 import { useBotTranscription, useWhatsappChange } from './use-whatsapp'
 
@@ -49,9 +50,12 @@ export function WhatsappTranscription({
   bot: string
   offer: TranscriptionCapabilities
 }) {
-  const transcription = useBotTranscription(teamId, bot, true).data
+  const read = useBotTranscription(teamId, bot, true)
+  const transcription = read.data
   const change = useWhatsappChange(teamId, bot)
 
+  if (read.isError)
+    return <ReadFailed text={waText.transcriptionFailed()} onRetry={() => void read.refetch()} />
   if (!transcription) return null
   const locked = !transcription.ready || change.isPending
   const save = (body: TranscriptionChange) =>

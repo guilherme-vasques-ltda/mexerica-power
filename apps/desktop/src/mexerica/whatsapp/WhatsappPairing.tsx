@@ -81,7 +81,7 @@ export function WhatsappPairing({
       <div className="flex flex-col items-center gap-3 text-center text-[13px]">
         <p className="text-secondary">{waText.qrHelp()}</p>
         {qr ? <PairingQr text={qr} /> : <p className="text-secondary">{waText.qrWaiting()}</p>}
-        <Button size="sm" variant="ghost" onClick={cancel}>
+        <Button size="sm" variant="ghost" disabled={change.isPending} onClick={cancel}>
           {waText.cancel()}
         </Button>
       </div>
@@ -120,7 +120,7 @@ export function WhatsappPairing({
             </Button>
           </>
         )}
-        <Button size="sm" variant="ghost" onClick={cancel}>
+        <Button size="sm" variant="ghost" disabled={change.isPending} onClick={cancel}>
           {waText.cancel()}
         </Button>
       </div>

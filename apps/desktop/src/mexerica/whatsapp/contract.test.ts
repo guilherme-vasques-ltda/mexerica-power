@@ -245,7 +245,7 @@ test('changes go to the routes the server has, with only known fields', async ()
   await assert.rejects(runWhatsapp(request, '../x', 'b', { kind: 'number' }))
 })
 
-test('the pairing stream is read across chunks, pings skipped', () => {
+test('the pairing stream is read across chunks, CRLF split between them, pings skipped', () => {
   const events: PairingEvent[] = []
   const read = pairingStreamReader((event) => events.push(event))
 
@@ -253,7 +253,8 @@ test('the pairing stream is read across chunks, pings skipped', () => {
   read(
     '"qr":"2@abc"}\n\nevent: state\ndata: {"state":"connected","maskedNumber":"+55 •• ••••-••50"}\n\n',
   )
-  read('event: closed\ndata: {"reason":"access"}\n\n')
+  read('event: closed\r\ndata: {"reason":"access"}\r')
+  read('\n\r\n')
   assert.deepEqual(events, [
     { type: 'qr', qr: '2@abc' },
     { type: 'state', state: 'connected', maskedNumber: '+55 •• ••••-••50' },

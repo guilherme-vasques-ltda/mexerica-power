@@ -5,6 +5,7 @@ import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 
 import { isLinked, KNOWN_RISK_NOTICE } from './contract'
+import { ReadFailed } from './ReadFailed'
 import { refusalText, stateText, waText } from './texts'
 import { useWhatsappChange, useWhatsappNumber } from './use-whatsapp'
 import { WhatsappContacts } from './WhatsappContacts'
@@ -62,10 +63,13 @@ export function WhatsappView({
   bot: string
   capabilities: WhatsappCapabilities
 }) {
-  const number = useWhatsappNumber(teamId, bot, true).data
+  const read = useWhatsappNumber(teamId, bot, true)
+  const number = read.data
   const change = useWhatsappChange(teamId, bot)
   const [confirming, setConfirming] = useState(false)
 
+  if (read.isError)
+    return <ReadFailed text={waText.numberFailed()} onRetry={() => void read.refetch()} />
   if (!number) return null
   const linked = isLinked(number)
 
