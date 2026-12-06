@@ -234,13 +234,21 @@ extension MexericaDeviceAppsWire {
         }
     }
 
-    /// Account kinds a person's own calendar or list lives in; a birthday or subscribed one never.
-    static let personalSources: Set<String> = ["local", "calDAV", "exchange", "mobileMe"]
+    static let notPrivate =
+        "a write goes only to a calendar or list kept on this device alone: one in an account may be shared, and that cannot be checked"
+    static let repeatingReminder =
+        "a repeating reminder is one item for all its repeats, so it is not changed, completed or deleted here"
 
-    /// Whether a calendar or list is the person's own and takes a write; anything unsure is no.
-    static func personal(writable: Bool, source: String?, delegate: Bool, sameAccountAsDefault: Bool) -> Bool {
-        guard writable, let source, personalSources.contains(source), !delegate else { return false }
-        return sameAccountAsDefault
+    /// Only a calendar or list kept on this device alone is shown to be private. One in an account
+    /// (iCloud, CalDAV, Exchange) may be shared or published, which EventKit does not tell, so it
+    /// takes no write; nor does a read-only, subscribed or birthday one.
+    static func provenPrivate(writable: Bool, calendarIsLocal: Bool, sourceIsLocal: Bool) -> Bool {
+        writable && calendarIsLocal && sourceIsLocal
+    }
+
+    /// A change to a repeating reminder would reach every repeat, so it is refused.
+    static func checkReminderChange(repeats: Bool) throws {
+        if repeats { throw Failure(code: "unsupported", message: repeatingReminder) }
     }
 
     /// An all-day event covers whole days where it is, an end at midnight closing the day before;
@@ -264,42 +272,81 @@ extension MexericaDeviceAppsWire {
     }
 }
 
-/// The writes this iPhone already ran while the app is open, by idempotency key: the same key
-/// again gets the first answer, never a second write, and one still running answers `busy`.
+/// The writes this iPhone already ran, by idempotency key: the same key again gets the first
+/// answer, never a second write, and one still running answers `busy`. A key is reserved in a file
+/// before its write runs, so after the app restarts it never runs again: reserved but not answered,
+/// or answered before, it answers `unconfirmed`. The file keeps only a hash of each key, its state
+/// and when it was set; the answers stay in memory.
 @MainActor
 final class MexericaDeviceAppsWrites {
     typealias Outcome = Result<[String: Any], MexericaDeviceAppsWire.Failure>
 
-    private enum Entry {
-        case running
-        case done(Outcome, Date)
+    /// What the file keeps of one key, under its hash.
+    struct Record: Codable {
+        enum State: String, Codable { case reserved, answered }
+        let state: State
+        let at: Date
     }
 
-    private var entries: [String: Entry] = [:]
+    private struct Entry {
+        let record: Record
+        var running = false
+        var outcome: Outcome?
+    }
+
+    static let notNoted = "this iPhone could not note the change before running it; nothing was changed"
+
+    private var entries: [String: Entry]
+    private let file: URL?
+    private let hash: (String) -> String
     private let keep: TimeInterval = 86_400
     private let now: () -> Date
 
-    init(now: @escaping () -> Date = Date.init) { self.now = now }
+    /// `file` holds the records, `hash` turns a key into the opaque name it is kept under.
+    init(file: URL?, hash: @escaping (String) -> String, now: @escaping () -> Date = Date.init) {
+        self.file = file
+        self.hash = hash
+        self.now = now
+        let data = file.flatMap { try? Data(contentsOf: $0) }
+        let records = data.flatMap { try? JSONDecoder().decode([String: Record].self, from: $0) } ?? [:]
+        entries = records.mapValues { Entry(record: $0) }
+    }
 
     func run(key: String?, _ execute: () async -> Outcome) async -> Outcome {
         guard let key else { return await execute() }
-        switch entries[key] {
-        case .running:
-            return .failure(.init(code: "busy", message: "this change is still running"))
-        case let .done(outcome, _):
-            return outcome.map { $0.merging(["repeated": true]) { _, new in new } }
-        case nil:
-            break
+        let id = hash(key)
+        if let seen = entries[id] {
+            if seen.running { return .failure(.init(code: "busy", message: "this change is still running")) }
+            if let outcome = seen.outcome { return outcome.map { $0.merging(["repeated": true]) { _, new in new } } }
+            return .failure(.init(code: "unconfirmed", message: MexericaDeviceAppsWire.unconfirmed))
         }
         let cutoff = now().addingTimeInterval(-keep)
-        entries = entries.filter { if case let .done(_, at) = $0.value { return at > cutoff } else { return true } }
-        entries[key] = .running
+        entries = entries.filter { $0.value.running || $0.value.record.at > cutoff }
+        entries[id] = Entry(record: Record(state: .reserved, at: now()), running: true)
+        guard saved() else {
+            entries[id] = nil
+            return .failure(.init(code: "failed", message: Self.notNoted))
+        }
         let outcome = await execute()
         if case let .failure(failure) = outcome, failure.code == "busy" {
-            entries[key] = nil
+            entries[id] = nil
         } else {
-            entries[key] = .done(outcome, now())
+            entries[id] = Entry(record: Record(state: .answered, at: now()), outcome: outcome)
         }
+        _ = saved()
         return outcome
+    }
+
+    /// Writes every key's hash, state and time, nothing else; false when the file could not be.
+    private func saved() -> Bool {
+        guard let file else { return false }
+        do {
+            try FileManager.default.createDirectory(
+                at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(entries.mapValues(\.record)).write(to: file, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
     }
 }

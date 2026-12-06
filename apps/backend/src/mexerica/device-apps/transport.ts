@@ -39,6 +39,12 @@ export const refusal = (code: DeviceAppErrorCode, message: string): DeviceAppRes
 export const ENDED =
   'This turn, the person’s team or the permission ended meanwhile, so the device’s answer was not used.'
 
+/** The turn, team or grant ended before the call reached the device, so nothing ran there. */
+export const ENDED_UNSENT = refusal(
+  'failed',
+  'This turn, the person’s team or the permission ended before the call reached the device. Nothing was read or changed.',
+)
+
 export type DeviceAppTarget = {
   userId: string
   teamId: string

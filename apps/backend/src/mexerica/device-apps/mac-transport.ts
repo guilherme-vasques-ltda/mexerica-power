@@ -6,7 +6,7 @@ import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
 
-import { ENDED, parseDeviceAppResult, refusal } from './transport'
+import { ENDED, ENDED_UNSENT, parseDeviceAppResult, refusal } from './transport'
 import { unknownOutcome } from './writes'
 
 import type {
@@ -34,8 +34,9 @@ const OLD_DESKTOP = refusal(
 )
 
 /**
- * One call over one stream. The first result frame decides the outcome: the stream closing or the
- * time running out while that answer is being checked no longer changes it.
+ * One call over one stream. The turn, team and grant are checked again once the stream is open,
+ * right before the frame goes out. The first result frame decides the outcome: the stream closing
+ * or the time running out while that answer is being checked no longer changes it.
  */
 function callOverTunnel(
   deps: MacTransportDeps,
@@ -55,16 +56,22 @@ function callOverTunnel(
     op: call.op,
     args: call.args,
   })
+  let opened = false
   let sent = false
+  let settled = false
   let answer: DeviceAppResult | undefined
   const done = Promise.withResolvers<DeviceAppResult>()
   const finish = (result: DeviceAppResult) => {
+    settled = true
     done.resolve(result)
     clearTimeout(timer)
     socket.close()
   }
+  /** Nothing went out: after the stream opened, the call was not sent; before, `before`. */
+  const unsent = (before: DeviceAppResult) => (opened ? NOT_SENT : before)
   const timer = setTimeout(() => {
-    if (!answer) finish(sent ? unknownOutcome(call, 'The Mac did not answer in time.') : OFFLINE)
+    if (!answer)
+      finish(sent ? unknownOutcome(call, 'The Mac did not answer in time.') : unsent(OFFLINE))
   }, deps.timeoutMs)
   const use = async (result: DeviceAppResult) => {
     const valid = await still().catch(() => false)
@@ -72,7 +79,16 @@ function callOverTunnel(
     finish(valid ? result : unknownOutcome(call, ENDED))
   }
 
-  socket.addEventListener('open', () => {
+  const send = async () => {
+    opened = true
+    const valid = await still().catch(() => false)
+
+    if (settled) return
+    if (!valid) {
+      finish(ENDED_UNSENT)
+
+      return
+    }
     sent = true
     try {
       socket.send(frame)
@@ -80,7 +96,9 @@ function callOverTunnel(
       sent = false
       finish(NOT_SENT)
     }
-  })
+  }
+
+  socket.addEventListener('open', () => void send())
   socket.addEventListener('message', (event) => {
     if (answer) return
     let parsed: unknown
@@ -95,7 +113,11 @@ function callOverTunnel(
   })
   socket.addEventListener('close', () => {
     if (answer) return
-    finish(sent ? unknownOutcome(call, 'The Mac closed the call before answering.') : OLD_DESKTOP)
+    finish(
+      sent
+        ? unknownOutcome(call, 'The Mac closed the call before answering.')
+        : unsent(OLD_DESKTOP),
+    )
   })
   void socket.connect()
 

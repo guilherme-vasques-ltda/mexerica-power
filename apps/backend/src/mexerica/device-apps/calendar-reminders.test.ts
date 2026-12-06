@@ -139,6 +139,12 @@ const event = {
 }
 
 const slowCheck = () => new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 30))
+/** The turn holds when the call goes out and has ended by the time the answer comes back. */
+const endsOnceSent = () => {
+  let checks = 0
+
+  return () => Promise.resolve(checks++ === 0)
+}
 const target = {
   userId: ANA,
   teamId: 'team-1',
@@ -302,16 +308,29 @@ describe('Calendar and Reminders through the Mac', () => {
     ).transport.call(
       target,
       frameOf('reminders', 'create_reminder', { title: 'Pagar', idempotencyKey: 'w_12345678' }),
-      () => Promise.resolve(false),
+      endsOnceSent(),
     )
     const read = await (
       await mac(saved)
-    ).transport.call(target, frameOf('reminders', 'list_lists', {}), () => Promise.resolve(false))
+    ).transport.call(target, frameOf('reminders', 'list_lists', {}), endsOnceSent())
 
     expect(write).toMatchObject({ ok: false, error: { code: 'unconfirmed' } })
     expect(JSON.stringify(write)).not.toContain('Pagar')
     expect(read).toMatchObject({ ok: false, error: { code: 'failed' } })
     expect(read.ok ? '' : read.error.message).toContain('not used')
+  })
+
+  test('the grant ends after the stream opens: the call never goes out, and it is a plain failure', async () => {
+    const device = await mac(ok({ reminder: { id: 'r1' } }))
+    const result = await device.transport.call(
+      target,
+      frameOf('reminders', 'create_reminder', { title: 'Pagar', idempotencyKey: 'w_12345678' }),
+      () => Promise.resolve(false),
+    )
+
+    expect(device.sent).toHaveLength(0)
+    expect(result).toMatchObject({ ok: false, error: { code: 'failed' } })
+    expect(result.ok ? '' : result.error.message).toContain('Nothing was read or changed')
   })
 
   test('the stream closing while the answer is checked does not change the answer', async () => {

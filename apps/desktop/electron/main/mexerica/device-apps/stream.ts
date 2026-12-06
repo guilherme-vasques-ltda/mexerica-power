@@ -1,7 +1,6 @@
 import { helperAnswer } from './helper.ts'
 import { parseCall } from './ops.ts'
 import { CallError, failure, PROTOCOL_VERSION } from './protocol.ts'
-import { createWriteLedger } from './writes.ts'
 
 import type { DeviceAppsResult, HelperRequest } from './protocol.ts'
 import type { WriteLedger } from './writes.ts'
@@ -15,15 +14,14 @@ export type DeviceAppsDeps = {
   run: (request: HelperRequest) => Promise<unknown>
   /** How many calls may run at once before the next one answers `busy`. */
   maxRunning?: number
-  /** The writes already run, by idempotency key; one per process unless a test brings its own. */
-  writes?: WriteLedger
+  /** The writes already run, by idempotency key: one ledger for every stream of the process. */
+  writes: WriteLedger
 }
 
 const MAX_ID = 200
 const DEFAULT_MAX_RUNNING = 4
 const NOTES_WRITES = new Set(['create_note', 'append_note', 'delete_note'])
 let running = 0
-const writes = createWriteLedger()
 let notesWrites: Promise<unknown> = Promise.resolve()
 
 /** Notes changes run one at a time, each after the one before has finished. */
@@ -93,7 +91,7 @@ export async function answerCall(raw: string, deps: DeviceAppsDeps): Promise<Dev
         : failure(id, answer.code, answer.message)
     }
 
-    return await (deps.writes ?? writes).run(id, request, execute)
+    return await deps.writes.run(id, request, execute)
   } catch (error) {
     return error instanceof CallError
       ? failure(id, error.code, error.message)

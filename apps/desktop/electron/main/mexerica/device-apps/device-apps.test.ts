@@ -15,6 +15,7 @@ import {
 } from './index.ts'
 import { MAX_TEXT } from './protocol.ts'
 import { answerCall, DeviceAppsStream } from './stream.ts'
+import { createWriteLedger } from './writes.ts'
 
 import type { HelperRequest } from './protocol.ts'
 import type { DeviceAppsDeps } from './stream.ts'
@@ -27,6 +28,7 @@ function deps(answer: unknown = { ok: true, data: {} }) {
   const calls: HelperRequest[] = []
   const value: DeviceAppsDeps = {
     unsupported: () => unsupportedReason(mac),
+    writes: createWriteLedger(),
     run: async (request) => {
       calls.push(request)
 
@@ -245,6 +247,7 @@ test("the helper's answer is passed on: data, a known error, or failed for anyth
 test('a helper that throws or crashes answers failed', async () => {
   const thrower: DeviceAppsDeps = {
     unsupported: () => unsupportedReason(mac),
+    writes: createWriteLedger(),
     run: () => Promise.reject(new Error('boom with personal data')),
   }
   const result = await answerCall(listEvents({}), thrower)
@@ -308,6 +311,7 @@ test('too many calls at once answer busy', async () => {
   })
   const slow: DeviceAppsDeps = {
     unsupported: () => unsupportedReason(mac),
+    writes: createWriteLedger(),
     maxRunning: 1,
     run: async () => {
       await held
@@ -330,6 +334,7 @@ test('Notes changes run one at a time, and a read does not wait for them', async
   const releases: (() => void)[] = []
   const queued: DeviceAppsDeps = {
     unsupported: () => unsupportedReason(mac),
+    writes: createWriteLedger(),
     run: async (request) => {
       order.push(`start ${request.op}`)
       if (request.op !== 'search_notes')

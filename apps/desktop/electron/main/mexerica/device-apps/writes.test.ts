@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { test } from 'node:test'
 
 import { unsupportedReason } from './index.ts'
 import { answerCall } from './stream.ts'
-import { createWriteLedger } from './writes.ts'
+import { createWriteLedger, fileStore, memoryStore } from './writes.ts'
 
-import type { HelperRequest } from './protocol.ts'
+import type { DeviceAppsResult, HelperRequest } from './protocol.ts'
 import type { DeviceAppsDeps } from './stream.ts'
 
 const mac = { platform: 'darwin' as const, darwinMajor: 24 }
@@ -141,7 +144,7 @@ test('the same key twice at once: the second is busy and the helper runs once', 
 
 test('the oldest answered keys make room; an unknown outcome is kept for its whole day', async () => {
   let at = 0
-  const ledger = createWriteLedger(() => at)
+  const ledger = createWriteLedger(memoryStore(), () => at)
   let runs = 0
   const ask = (key: string, outcome: 'ok' | 'lost' = 'ok') =>
     ledger.run('c', { app: 'calendar', op: 'create_event', args: { idempotencyKey: key } }, () => {
@@ -190,4 +193,83 @@ test('a conflict from the device is passed on, and a read is never held as a wri
   await answerCall(list, value)
   await answerCall(list, value)
   assert.equal(calls.length, 3)
+})
+
+const pay = (key: string): HelperRequest => ({
+  app: 'reminders',
+  op: 'create_reminder',
+  args: { idempotencyKey: key, title: 'Pagar a conta da Ana' },
+})
+const saved: DeviceAppsResult = {
+  t: 'result',
+  v: 1,
+  id: 'c1',
+  ok: true,
+  data: { reminder: { id: 'r1', title: 'Pagar a conta da Ana' } },
+}
+
+test('after a restart, a key reserved but never answered is unconfirmed and never runs again', async () => {
+  const store = memoryStore()
+  let runs = 0
+
+  void createWriteLedger(store).run('c1', pay('w_killed0001'), () => {
+    runs += 1
+
+    return new Promise(() => null)
+  })
+  const restarted = createWriteLedger(store)
+  const again = await restarted.run('c2', pay('w_killed0001'), () => {
+    runs += 1
+
+    return Promise.resolve(saved)
+  })
+
+  assert.equal(code(again), 'unconfirmed')
+  assert.equal(runs, 1)
+})
+
+test('after a restart, an answered key is unconfirmed too: its answer was never kept', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'device-app-writes-'))
+  const file = path.join(dir, 'writes.json')
+  let runs = 0
+  const execute = () => {
+    runs += 1
+
+    return Promise.resolve(saved)
+  }
+
+  assert.equal(
+    code(await createWriteLedger(fileStore(file)).run('c1', pay('w_answer0001'), execute)),
+    'ok',
+  )
+  const kept = readFileSync(file, 'utf8')
+  const records = Object.entries(JSON.parse(kept) as Record<string, { state: string }>)
+
+  assert.equal(records.length, 1)
+  assert.match(records[0]?.[0] ?? '', /^[0-9a-f]{64}$/u)
+  assert.equal(records[0]?.[1].state, 'answered')
+  assert.doesNotMatch(kept, /w_answer0001|Pagar|r1/u)
+  assert.deepEqual(readdirSync(dir), ['writes.json'])
+  const restarted = createWriteLedger(fileStore(file))
+
+  assert.equal(code(await restarted.run('c2', pay('w_answer0001'), execute)), 'unconfirmed')
+  assert.equal(runs, 1)
+})
+
+test('a write whose key cannot be noted first never runs, and nothing was changed', async () => {
+  let runs = 0
+  const broken = {
+    load: () => ({}),
+    save: () => {
+      throw new Error('disk full')
+    },
+  }
+  const result = await createWriteLedger(broken).run('c1', pay('w_nodisk0001'), () => {
+    runs += 1
+
+    return Promise.resolve(saved)
+  })
+
+  assert.equal(code(result), 'failed')
+  assert.equal(runs, 0)
 })

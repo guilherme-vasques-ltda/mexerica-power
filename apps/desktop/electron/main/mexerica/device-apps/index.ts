@@ -1,12 +1,15 @@
 import { release } from 'node:os'
+import path from 'node:path'
 
 import { isSystemStatus } from '../../../../src/mexerica/device-apps/contract.ts'
 import { runtimeOverridePath } from '../../../mexerica/cli-host-paths.ts'
 
 import { runHelper } from './helper.ts'
 import { DeviceAppsStream } from './stream.ts'
+import { createWriteLedger, fileStore } from './writes.ts'
 
 import type { DeviceAppsDeps } from './stream.ts'
+import type { WriteLedger } from './writes.ts'
 import type { DeviceAppSystemStatus } from '../../../../src/mexerica/device-apps/contract.ts'
 import type { SocketLike } from '../../local-runtime/tunnel-client.ts'
 
@@ -29,6 +32,20 @@ export function unsupportedReason({ platform, darwinMajor }: DeviceAppsPlatform)
 /** Refuses a custom runtime bundle that points into another installation, as every helper does. */
 export const helperPath = (bundleRoot: string) => runtimeOverridePath(bundleRoot, HELPER_NAME)
 
+const WRITES_FILE = 'mexerica-device-app-writes.json'
+let fileLedger: Promise<WriteLedger> | undefined
+
+/** The writes this computer ran, one ledger for the process in Desktop's data folder. */
+const savedWrites: WriteLedger = {
+  run: async (...call) => {
+    fileLedger ??= import('electron').then(({ app }) =>
+      createWriteLedger(fileStore(path.join(app.getPath('userData'), WRITES_FILE))),
+    )
+
+    return (await fileLedger).run(...call)
+  },
+}
+
 /**
  * The tunnel's `deviceApps` stream on every computer: a Mac runs the bundled helper, any other
  * system answers `unsupported`. `request_access` is not reachable from here.
@@ -37,12 +54,13 @@ export function deviceAppsStreams(
   bundleRoot: string,
   platform: () => DeviceAppsPlatform = currentPlatform,
   run: DeviceAppsDeps['run'] = async (request) => runHelper(helperPath(bundleRoot), request),
+  writes: WriteLedger = savedWrites,
 ) {
   knownBundleRoot = bundleRoot
 
   return {
     connectDeviceApps: (): SocketLike =>
-      new DeviceAppsStream({ unsupported: () => unsupportedReason(platform()), run }),
+      new DeviceAppsStream({ unsupported: () => unsupportedReason(platform()), run, writes }),
   }
 }
 

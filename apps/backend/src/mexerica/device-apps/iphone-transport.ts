@@ -10,7 +10,7 @@ import { logEvent } from '@/lib/observability'
 import { busDeviceAppBodyRelay } from './bodies'
 import { mongoDeviceAppInstallationStore } from './installations'
 import { mongoPendingCallStore } from './pending'
-import { ENDED, refusal } from './transport'
+import { ENDED, ENDED_UNSENT, refusal } from './transport'
 import { unknownOutcome } from './writes'
 
 import type { DeviceAppBodyRelay, HeldCall } from './bodies'
@@ -71,7 +71,7 @@ function timedOut(call: DeviceAppCall, stage: PendingStatus): DeviceAppResult {
 
 /** Why the call stopped when the turn, team or grant ended: once taken, a change may have run. */
 const endedAt = (call: DeviceAppCall, stage: PendingStatus): DeviceAppResult =>
-  stage === 'pending' ? refusal('failed', ENDED) : unknownOutcome(call, ENDED)
+  stage === 'pending' ? ENDED_UNSENT : unknownOutcome(call, ENDED)
 
 /** When waiting on this record ends. */
 const deadline = (doc: PendingDeviceAppCall) =>

@@ -9,15 +9,8 @@ import Contacts
 import EventKit
 import Foundation
 
-struct Failure: Error {
-  let code: String
-  let message: String
-}
-
 let maxText = 4000
 let notesBundle = "com.apple.Notes"
-
-func fail(_ code: String, _ message: String) -> Failure { Failure(code: code, message: message) }
 
 func respond(_ object: [String: Any]) -> Never {
   let data =
@@ -190,23 +183,15 @@ func writable(_ calendar: EKCalendar) -> Bool {
     && calendar.type != .birthday
 }
 
-/// Only the person's own calendar or list takes a write: writable, not delegated, from a local,
-/// CalDAV or Exchange account, and the same account as their default one. Anything else, or
-/// anything that cannot be told, is refused.
-func personal(_ calendar: EKCalendar, _ type: EKEntityType) -> Bool {
-  guard writable(calendar), let source = calendar.source, !source.isDelegate,
-    [.local, .calDAV, .exchange, .mobileMe].contains(source.sourceType)
-  else { return false }
-  let home = type == .event ? store.defaultCalendarForNewEvents : store.defaultCalendarForNewReminders()
-  guard let homeSource = home?.source else { return false }
-  return homeSource.sourceIdentifier == source.sourceIdentifier
+/// Only a calendar or list kept on this Mac alone takes a write (see device-apps-rules.swift).
+func isPrivate(_ calendar: EKCalendar) -> Bool {
+  provenPrivate(
+    writable: writable(calendar), calendarIsLocal: calendar.type == .local,
+    sourceIsLocal: calendar.source?.sourceType == .local)
 }
 
-func calendarJSON(_ calendar: EKCalendar, _ type: EKEntityType) -> [String: Any] {
-  [
-    "id": calendar.calendarIdentifier, "title": cut(calendar.title),
-    "writable": personal(calendar, type),
-  ]
+func calendarJSON(_ calendar: EKCalendar) -> [String: Any] {
+  ["id": calendar.calendarIdentifier, "title": cut(calendar.title), "writable": isPrivate(calendar)]
 }
 
 let changedSinceRead = "the item changed since it was read; read it again and propose the change anew"
@@ -317,7 +302,7 @@ func calendarOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   switch op {
   case "list_calendars":
     try requireFull(.event)
-    return ["calendars": store.calendars(for: .event).map { calendarJSON($0, .event) }]
+    return ["calendars": store.calendars(for: .event).map { calendarJSON($0) }]
   case "list_events":
     try requireFull(.event)
     guard let from = try date(args["from"]), let to = try date(args["to"]) else {
@@ -341,7 +326,7 @@ func calendarOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
         return found
       } ?? store.defaultCalendarForNewEvents
     guard let calendar else { throw fail("not_found", "no calendar to add the event to") }
-    if !personal(calendar, .event) { throw fail("read_only", "only the person's own calendar takes a write") }
+    if !isPrivate(calendar) { throw fail("unsupported", notPrivate) }
     let event = EKEvent(eventStore: store)
     event.calendar = calendar
     try applyEvent(event, args)
@@ -350,8 +335,8 @@ func calendarOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   case "update_event", "delete_event":
     try requireFull(.event)
     let event = try occurrence(string(args, "id") ?? "", object(args, "expected"))
-    guard let calendar = event.calendar, personal(calendar, .event) else {
-      throw fail("read_only", "only the person's own calendar takes a write")
+    guard let calendar = event.calendar, isPrivate(calendar) else {
+      throw fail("unsupported", notPrivate)
     }
     if op == "delete_event" {
       do { try store.remove(event, span: .thisEvent, commit: true) } catch { throw saveError(error) }
@@ -388,6 +373,7 @@ func reminder(_ id: String, _ expected: [String: Any]) throws -> EKReminder {
   guard let found = store.calendarItem(withIdentifier: id) as? EKReminder else {
     throw fail("not_found", "no such reminder")
   }
+  try checkReminderChange(repeats: found.hasRecurrenceRules)
   if let title = expected["title"] as? String, cut(found.title ?? "") != title {
     throw fail("conflict", changedSinceRead)
   }
@@ -410,7 +396,7 @@ func remindersOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   switch op {
   case "list_lists":
     try requireFull(.reminder)
-    return ["lists": store.calendars(for: .reminder).map { calendarJSON($0, .reminder) }]
+    return ["lists": store.calendars(for: .reminder).map { calendarJSON($0) }]
   case "list_reminders":
     try requireFull(.reminder)
     let predicate = store.predicateForReminders(in: calendars(args["listIds"], .reminder))
@@ -444,7 +430,7 @@ func remindersOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
         return found
       } ?? store.defaultCalendarForNewReminders()
     guard let list else { throw fail("not_found", "no list to add the reminder to") }
-    if !personal(list, .reminder) { throw fail("read_only", "only the person's own list takes a write") }
+    if !isPrivate(list) { throw fail("unsupported", notPrivate) }
     let item = EKReminder(eventStore: store)
     item.calendar = list
     try applyReminder(item, args)
@@ -453,8 +439,8 @@ func remindersOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   case "update_reminder", "delete_reminder":
     try requireFull(.reminder)
     let item = try reminder(string(args, "id") ?? "", object(args, "expected"))
-    guard let list = item.calendar, personal(list, .reminder) else {
-      throw fail("read_only", "only the person's own list takes a write")
+    guard let list = item.calendar, isPrivate(list) else {
+      throw fail("unsupported", notPrivate)
     }
     if op == "delete_reminder" {
       do { try store.remove(item, commit: true) } catch { throw saveError(error) }
@@ -735,29 +721,34 @@ func notesOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
 
 // MARK: Entry
 
-let input = FileHandle.standardInput.readDataToEndOfFile()
-guard input.count <= 1_048_576,
-  let request = (try? JSONSerialization.jsonObject(with: input)) as? [String: Any],
-  let app = request["app"] as? String, let op = request["op"] as? String
-else {
-  respond(["ok": false, "error": ["code": "invalid", "message": "unreadable request"]])
-}
-let args = request["args"] as? [String: Any] ?? [:]
+@main
+enum DeviceAppsHelper {
+  static func main() {
+    let input = FileHandle.standardInput.readDataToEndOfFile()
+    guard input.count <= 1_048_576,
+      let request = (try? JSONSerialization.jsonObject(with: input)) as? [String: Any],
+      let app = request["app"] as? String, let op = request["op"] as? String
+    else {
+      respond(["ok": false, "error": ["code": "invalid", "message": "unreadable request"]])
+    }
+    let args = request["args"] as? [String: Any] ?? [:]
 
-do {
-  let data: [String: Any]
-  switch (app, op) {
-  case (_, "status"): data = allStatus()
-  case (_, "request_access"): data = try requestAccess(app)
-  case ("calendar", _): data = try calendarOp(op, args)
-  case ("reminders", _): data = try remindersOp(op, args)
-  case ("contacts", _): data = try contactsOp(op, args)
-  case ("notes", _): data = try notesOp(op, args)
-  default: throw fail("unsupported", "unknown app")
+    do {
+      let data: [String: Any]
+      switch (app, op) {
+      case (_, "status"): data = allStatus()
+      case (_, "request_access"): data = try requestAccess(app)
+      case ("calendar", _): data = try calendarOp(op, args)
+      case ("reminders", _): data = try remindersOp(op, args)
+      case ("contacts", _): data = try contactsOp(op, args)
+      case ("notes", _): data = try notesOp(op, args)
+      default: throw fail("unsupported", "unknown app")
+      }
+      respond(["ok": true, "data": data])
+    } catch let failure as Failure {
+      respond(["ok": false, "error": ["code": failure.code, "message": failure.message]])
+    } catch {
+      respond(["ok": false, "error": ["code": "failed", "message": "the request failed"]])
+    }
   }
-  respond(["ok": true, "data": data])
-} catch let failure as Failure {
-  respond(["ok": false, "error": ["code": failure.code, "message": failure.message]])
-} catch {
-  respond(["ok": false, "error": ["code": "failed", "message": "the request failed"]])
 }

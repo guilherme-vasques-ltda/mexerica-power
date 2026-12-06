@@ -1,6 +1,12 @@
 // The writes this computer already ran, by the idempotency key the server gives each one. The same
-// key again gets the first answer, never a second write. A write whose helper never answered may
-// or may not have been saved: it answers `unconfirmed`, now and for every repeat of its key.
+// key again gets the first answer, never a second write. A key is reserved in a file before its
+// write runs, so after a restart it never runs again: a key reserved but not answered, or answered
+// before the restart, answers `unconfirmed`. The file holds only a hash of each key, its state and
+// when it was set; the answers stay in memory.
+
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 
 import { failure } from './protocol.ts'
 
@@ -9,11 +15,15 @@ import type { DeviceAppsResult, HelperRequest } from './protocol.ts'
 const KEEP_MS = 24 * 60 * 60 * 1000
 const MAX_KEYS = 1000
 const UNCONFIRMED = 'whether this change was saved could not be confirmed; it was not run again'
+const NOT_RESERVED =
+  'this computer could not note the change before running it; nothing was changed'
 
-type Entry =
-  | { at: number; state: 'running' }
-  | { at: number; state: 'unknown' }
-  | { at: number; state: 'done'; result: DeviceAppsResult }
+/** What the file keeps of one key, under its hash: whether it was answered, and when. */
+export type WriteRecord = { at: number; state: 'reserved' | 'answered' }
+export type WriteRecords = Record<string, WriteRecord>
+export type WriteStore = { load: () => WriteRecords; save: (records: WriteRecords) => void }
+
+type Entry = WriteRecord & { running?: boolean; result?: DeviceAppsResult }
 
 export type WriteLedger = {
   run: (
@@ -21,6 +31,54 @@ export type WriteLedger = {
     request: HelperRequest,
     execute: (request: HelperRequest) => Promise<DeviceAppsResult>,
   ) => Promise<DeviceAppsResult>
+}
+
+const isRecord = (value: unknown): value is WriteRecord => {
+  const record = value as Partial<WriteRecord> | null
+
+  return (
+    typeof record?.at === 'number' && (record.state === 'reserved' || record.state === 'answered')
+  )
+}
+
+/** The records in one file, replaced whole and atomically on every save; unreadable is empty. */
+export function fileStore(file: string): WriteStore {
+  return {
+    load: () => {
+      try {
+        const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'))
+
+        return typeof parsed === 'object' && parsed !== null
+          ? Object.fromEntries(Object.entries(parsed).filter(([, value]) => isRecord(value)))
+          : {}
+      } catch {
+        return {}
+      }
+    },
+    save: (records) => {
+      mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
+      const temp = `${file}.${randomUUID()}.tmp`
+
+      try {
+        writeFileSync(temp, JSON.stringify(records), { mode: 0o600, flag: 'wx' })
+        renameSync(temp, file)
+      } finally {
+        rmSync(temp, { force: true })
+      }
+    },
+  }
+}
+
+/** Records kept only while the process lives. */
+export function memoryStore(): WriteStore {
+  let kept: WriteRecords = {}
+
+  return {
+    load: () => kept,
+    save: (records) => {
+      kept = records
+    },
+  }
 }
 
 /** What a repeat of an answered key gets: the same answer, under its own call id. */
@@ -31,18 +89,37 @@ function replay(id: string, result: DeviceAppsResult): DeviceAppsResult {
   return { ...result, id, data: { ...data, repeated: true } }
 }
 
-export function createWriteLedger(now: () => number = Date.now): WriteLedger {
-  const entries = new Map<string, Entry>()
-  /** Drops what is past its day, then the oldest answered keys; an unknown outcome stays its day. */
+const hashOf = (key: string) => createHash('sha256').update(key).digest('hex')
+
+export function createWriteLedger(
+  store: WriteStore = memoryStore(),
+  now: () => number = Date.now,
+): WriteLedger {
+  let kept: Map<string, Entry> | undefined
+  const entries = () => {
+    kept ??= new Map<string, Entry>(Object.entries(store.load()))
+
+    return kept
+  }
+  /** Writes every key's hash, state and time, nothing else; false when the file could not be. */
+  const saved = () => {
+    try {
+      store.save(
+        Object.fromEntries([...entries()].map(([hash, { at, state }]) => [hash, { at, state }])),
+      )
+
+      return true
+    } catch {
+      return false
+    }
+  }
+  /** Drops what is past its day, then the oldest answered keys; a reserved key stays its day. */
   const prune = () => {
-    for (const [key, entry] of entries) {
+    for (const [hash, entry] of entries()) {
       const expired = now() - entry.at > KEEP_MS
 
-      if (
-        entry.state !== 'running' &&
-        (expired || (entry.state === 'done' && entries.size > MAX_KEYS))
-      )
-        entries.delete(key)
+      if (!entry.running && (expired || (entry.state === 'answered' && entries().size > MAX_KEYS)))
+        entries().delete(hash)
     }
   }
 
@@ -52,13 +129,19 @@ export function createWriteLedger(now: () => number = Date.now): WriteLedger {
 
       if (typeof key !== 'string') return execute(request)
       const { idempotencyKey: _key, ...args } = request.args
-      const seen = entries.get(key)
+      const hash = hashOf(key)
+      const seen = entries().get(hash)
 
-      if (seen?.state === 'running') return failure(id, 'busy', 'this change is still running')
-      if (seen?.state === 'unknown') return failure(id, 'unconfirmed', UNCONFIRMED)
-      if (seen?.state === 'done') return replay(id, seen.result)
+      if (seen?.running) return failure(id, 'busy', 'this change is still running')
+      if (seen?.result) return replay(id, seen.result)
+      if (seen) return failure(id, 'unconfirmed', UNCONFIRMED)
       prune()
-      entries.set(key, { at: now(), state: 'running' })
+      entries().set(hash, { at: now(), state: 'reserved', running: true })
+      if (!saved()) {
+        entries().delete(hash)
+
+        return failure(id, 'failed', NOT_RESERVED)
+      }
       let result: DeviceAppsResult
 
       try {
@@ -66,10 +149,11 @@ export function createWriteLedger(now: () => number = Date.now): WriteLedger {
       } catch {
         result = failure(id, 'unconfirmed', UNCONFIRMED)
       }
-      if (!result.ok && result.error.code === 'busy') entries.delete(key)
+      if (!result.ok && result.error.code === 'busy') entries().delete(hash)
       else if (!result.ok && result.error.code === 'unconfirmed')
-        entries.set(key, { at: now(), state: 'unknown' })
-      else entries.set(key, { at: now(), state: 'done', result })
+        entries().set(hash, { at: now(), state: 'reserved' })
+      else entries().set(hash, { at: now(), state: 'answered', result })
+      saved()
 
       return result
     },

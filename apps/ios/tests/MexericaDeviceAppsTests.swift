@@ -217,13 +217,22 @@ struct MexericaDeviceAppsTests {
         check((try? Wire.writeKey("delete_reminder", ["idempotencyKey": "w_1; drop"])) == nil, "a malformed key is refused")
         check((try? Wire.writeKey("update_reminder", ["idempotencyKey": "w_0123456789"])) == "w_0123456789", "a key")
 
-        check(Wire.personal(writable: true, source: "calDAV", delegate: false, sameAccountAsDefault: true), "own calendar")
-        check(!Wire.personal(writable: true, source: "calDAV", delegate: true, sameAccountAsDefault: true), "a delegated account is not personal")
-        check(!Wire.personal(writable: true, source: "calDAV", delegate: false, sameAccountAsDefault: false), "another account is not personal")
-        check(!Wire.personal(writable: false, source: "local", delegate: false, sameAccountAsDefault: true), "read-only or subscribed never")
-        check(!Wire.personal(writable: true, source: nil, delegate: false, sameAccountAsDefault: true), "a birthday or unknown account never")
+        check(Wire.provenPrivate(writable: true, calendarIsLocal: true, sourceIsLocal: true), "a calendar kept on this iPhone alone")
+        check(!Wire.provenPrivate(writable: true, calendarIsLocal: false, sourceIsLocal: false), "the person's own iCloud calendar may be shared: not proven private")
+        check(!Wire.provenPrivate(writable: true, calendarIsLocal: true, sourceIsLocal: false), "a calendar in an account is not proven private")
+        check(!Wire.provenPrivate(writable: false, calendarIsLocal: true, sourceIsLocal: true), "read-only, subscribed or birthday never")
+        check((try? Wire.checkReminderChange(repeats: false)) != nil, "a one-time reminder may change")
+        do {
+            try Wire.checkReminderChange(repeats: true)
+            check(false, "a repeating reminder must not be changed, completed or deleted")
+        } catch let failure as Wire.Failure {
+            check(failure.code == "unsupported" && failure.message.contains("repeat"), "a repeating reminder: unsupported")
+        } catch { check(false, "unexpected error") }
 
-        let ledger = MexericaDeviceAppsWrites()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mexerica-writes-\(UUID().uuidString)")
+        let file = folder.appendingPathComponent("writes.json")
+        let opaque: (String) -> String = { "h" + String($0.reversed()) }
+        let ledger = MexericaDeviceAppsWrites(file: file, hash: opaque)
         var ran = 0
         let complete = await ledger.run(key: "w_complete1") { ran += 1; return .success(["reminder": ["completed": true]]) }
         let again = await ledger.run(key: "w_complete1") { ran += 1; return .success([:]) }
@@ -234,6 +243,27 @@ struct MexericaDeviceAppsTests {
         let busy = await ledger.run(key: "w_busy00001") { .failure(.init(code: "busy", message: "x")) }
         let retried = await ledger.run(key: "w_busy00001") { ran += 1; return .success([:]) }
         check(busy.isFailure && !retried.isFailure && ran == 3, "a busy answer did not write, so it may run again")
+
+        var afterRestart: MexericaDeviceAppsWrites.Outcome?
+        _ = await MexericaDeviceAppsWrites(file: file, hash: opaque).run(key: "w_killed001") {
+            ran += 1
+            afterRestart = await MexericaDeviceAppsWrites(file: file, hash: opaque).run(key: "w_killed001") {
+                ran += 1
+                return .success([:])
+            }
+            return .success(["reminder": ["title": "Pagar a conta da Ana"]])
+        }
+        check(afterRestart?.code == "unconfirmed" && ran == 4, "reserved before a restart: unconfirmed, never run again")
+        let restarted = MexericaDeviceAppsWrites(file: file, hash: opaque)
+        let answeredBefore = await restarted.run(key: "w_complete1") { ran += 1; return .success([:]) }
+        check(answeredBefore.code == "unconfirmed" && ran == 4, "answered before a restart: unconfirmed, its answer was never kept")
+        let kept = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        check(kept.contains(opaque("w_complete1")) && kept.contains("answered"), "the file keeps the key's hash and state")
+        check(!kept.contains("w_complete1") && !kept.contains("Pagar") && !kept.contains("completed"), "the file keeps no key and nothing of the change")
+        let unwritable = MexericaDeviceAppsWrites(file: URL(fileURLWithPath: "/dev/null/writes.json"), hash: opaque)
+        let unnoted = await unwritable.run(key: "w_nofile001") { ran += 1; return .success([:]) }
+        check(unnoted.code == "failed" && ran == 4, "a key that cannot be noted first never runs")
+        try? FileManager.default.removeItem(at: folder)
 
         let many = Array(0..<25)
         check(Wire.page(many, limit: 20).items.count == 20 && Wire.page(many, limit: 20).truncated, "cut at the limit, marked")
@@ -249,4 +279,8 @@ struct MexericaDeviceAppsTests {
 
 private extension Result {
     var isFailure: Bool { if case .failure = self { return true } else { return false } }
+}
+
+private extension Result where Failure == MexericaDeviceAppsWire.Failure {
+    var code: String? { if case let .failure(failure) = self { return failure.code } else { return nil } }
 }
