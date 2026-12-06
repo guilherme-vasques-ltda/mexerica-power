@@ -264,6 +264,23 @@ export default defineConfig([
   },
 
   {
+    // These files follow the upstream layout and are not split further, so
+    // upstream changes keep merging cleanly. Keep this list the only place
+    // that relaxes the line limit for a single file.
+    files: [
+      'electron/main.ts',
+      'electron/main/local-runtime/vault-token.ts',
+      'electron/preload-parts/api-k8s-app.ts',
+      'src/components/agent/panel/panelViews.tsx',
+      'src/components/agent/panel/useTurnDispatch.ts',
+      'src/components/channels/ChannelPane.tsx',
+      'src/views/bind-account/forms-access.tsx',
+      'src/views/settings/CustomProviderFields.tsx',
+    ],
+    rules: { 'max-lines': 'off' },
+  },
+
+  {
     // `tsconfig.app.json` does not include test files, so there is no type
     // program for them. Opt them out of type-aware linting entirely rather
     // than widening what `pnpm typecheck` compiles.

@@ -95,7 +95,7 @@ export function createSkillPackPush(deps: SkillPackPushDeps = defaults) {
     const androidDelivery = android.map(async (device) => {
       try {
         const result = await deps.sendFcm(
-          project as string,
+          project!,
           skillPackFcmMessage(device.token, userId, notice, key),
         )
 

@@ -34,10 +34,9 @@ conversation: everyone sees the same tool calls and steers the Bot together.
 
 > **Status:** active open-source development. Multi-arch agent runtime images
 > (`runtime-v0.1.89`–`runtime-v0.1.91` and newer) are published to
-> `ghcr.io/guilherme-vasques-ltda/mexerica-runtime`. Desktop, CLI, and mobile
-> builds can be compiled from source or self-hosted using the guides below
-> (end-user installers are distributed via `download.mexerica.app` when
-> released).
+> `ghcr.io/guilherme-vasques-ltda/mexerica-runtime`. There are no published
+> installers or app-store apps yet: build the Desktop, CLI, and mobile apps from
+> source and self-host the server using the guides below.
 
 <div align="center">
   <img alt="Mexerica Desktop — workspace compartilhado com múltiplos Bots de IA em tema escuro" src="brand/assets/logo/06-web-e-redes/readme-desktop-preview-1440x860.png" width="100%">
@@ -144,7 +143,7 @@ flowchart LR
 
 `apps/whatsapp-bridge` holds the WhatsApp Web link for WhatsApp by bot. It is a
 separate process under **GPL-3.0-only** ([`apps/whatsapp-bridge/LICENSE`](apps/whatsapp-bridge/LICENSE)),
-not Apache-2.0 (see [License](#license)).
+not Apache-2.0 (see [Origin and license](#origin-and-license)).
 
 Build and test instructions live in each workspace's README:
 [`apps/backend`](apps/backend/README.md), [`apps/desktop`](apps/desktop/README.md),
@@ -207,8 +206,7 @@ Component-specific release tags, required approvals, and signing workflows for
 Desktop, Backend, CLI, and iOS are documented in
 [the release guide](docs/releases.md). Automated releases may only produce Patch
 or Minor versions — a Major needs an explicit manual `X.0.0`. Desktop and mobile
-installers can be built from source today or obtained from
-`download.mexerica.app` when published.
+apps can be built from source today; end-user installers are not published yet.
 
 ## Self-hosting
 
@@ -450,17 +448,20 @@ documented. `src/config.env-sync.test.ts` enforces the rules below in CI.
   same PR, with a comment and a sensible placeholder. Platform-injected vars
   (`HOSTNAME`, `GIT_SHA`, …) go in the test's `INFRA_ALLOWLIST` instead.
 
-## License
+## Origin and license
 
-- **Repository code:** [Apache-2.0](LICENSE) — derivative of Zeabur Inc.'s
-  Nuphos, maintained by Guilherme Vasques Ltda.
+Mexerica is a derivative of [Nuphos](https://github.com/nuphos/nuphos)
+(Apache-2.0), maintained by Guilherme Vasques Ltda. It is an independent
+project and is not affiliated with or endorsed by the Nuphos authors.
+
+- **Repository code:** [Apache-2.0](LICENSE). Attribution and third-party
+  notices are in [NOTICE](NOTICE).
 - **WhatsApp bridge (`apps/whatsapp-bridge`):** separate program under
   [GPL-3.0-only](apps/whatsapp-bridge/LICENSE) because its WhatsApp library
   depends on GPL-3.0 code. The server only talks to it over a local Unix socket
   and never imports it.
 - **Vendored OpenAB gateway (`apps/runtime/openab`):**
   [MIT](apps/runtime/openab/LICENSE).
-- **Attribution & third-party notices:** [NOTICE](NOTICE).
 - **Trademarks & brand artwork:** the Mexerica name, logo, mascot, symbol, and
   reserved banners are covered by [TRADEMARK.md](TRADEMARK.md) and
   [`brand/LICENCA-DA-ARTE.md`](brand/LICENCA-DA-ARTE.md).
