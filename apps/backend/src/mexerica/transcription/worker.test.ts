@@ -377,7 +377,7 @@ describe('the transcription worker', () => {
     const own = harness({ settings: managed, answers: [UPLOAD, DONE('oi')] })
 
     await workJob(own.deps, job())
-    expect(own.minutes).toEqual(['settle:job-1:42'])
+    expect(own.minutes).toEqual(['settle:job-1:null'])
     expect(own.checkpoints[0]).toMatchObject({ keyRevision: 'r1' })
 
     const full = harness({ key: null, settings: managed, fits: false, answers: [UPLOAD] })
@@ -458,11 +458,38 @@ describe('the transcription worker', () => {
     const saved = down.checkpoints.find((change) => change.step === 'writing')
     const again = harness({ key: null, settings: managed })
 
-    await workJob(again.deps, job({ step: 'writing', result: saved?.result }))
+    const writing = { step: 'writing', keyRevision: managedRevision('operator-key') } as const
+
+    await workJob(again.deps, job({ ...writing, result: saved?.result }))
     expect(again.provider).toEqual([])
     expect(again.minutes).toEqual(['settle:job-1:125'])
     expect(again.writes.at(-1)).toMatchObject({ state: 'done', text: 'oi' })
     expect(again.finished).toEqual(['job-1'])
+
+    // The message went away once the provider was done: the bill is still counted, once.
+    const gone = harness({ key: null, settings: managed })
+
+    gone.live.gone = true
+    await workJob(gone.deps, job({ ...writing, result: saved?.result }))
+    expect(gone.writes).toEqual([])
+    expect(gone.minutes).toEqual(['settle:job-1:125'])
+    expect(gone.finished).toEqual(['job-1'])
+  })
+
+  test('a file paid by the operator that the owner later pays for is charged to one of them', async () => {
+    const managed = { managedKey: 'operator-key' }
+    const first = harness({ key: null, settings: managed, answers: [[503, null]] })
+
+    await workJob(first.deps, job())
+    expect(first.minutes).toEqual(['reserve:job-1'])
+    expect(first.releases).toEqual([{ attempts: 1 }])
+
+    // The owner saved a key of their own before the next try: it pays, and the hold goes back.
+    const next = harness({ settings: managed, answers: [UPLOAD, DONE('oi')] })
+
+    await workJob(next.deps, job({ attempts: 1 }))
+    expect(next.checkpoints[0]).toMatchObject({ keyRevision: 'r1' })
+    expect(next.minutes).toEqual(['settle:job-1:null'])
   })
 
   test('a file over the limits is never downloaded', async () => {

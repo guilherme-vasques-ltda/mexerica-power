@@ -49,9 +49,27 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
   const media: MessageMedia = { type: job.type, seconds: job.seconds }
   const opened = openJob(deps.keys(), job)
   const target = opened ? await deps.target(job.botId, opened.chat, opened.waId) : null
+  // Who pays: saved with the upload, so a run after it charges the key that started the file.
+  let payer = job.keyRevision
+  // The provider's bill saved with a result, so it is settled even if the result is not shown.
+  const savedBill =
+    job.step === 'writing' ? openJobResult(deps.keys(), job)?.billedSeconds : undefined
+  // Minutes are used only for a file the operator paid the provider for; else any hold goes back.
+  const charge = (billedSeconds: number | undefined) =>
+    deps.usage.settle(
+      job,
+      isManaged(payer) && billedSeconds !== undefined ? billedSeconds : null,
+      settings,
+      now(),
+    )
 
   if (!opened || !target) {
-    await deps.queue.finish(job, now())
+    try {
+      await charge(savedBill)
+      await deps.queue.finish(job, now())
+    } catch {
+      deps.log?.('transcription.usage_not_settled')
+    }
 
     return
   }
@@ -62,12 +80,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
   const write = async ({ billedSeconds, ...result }: JobResult) => {
     try {
       await deps.write(target, media, result, { fence })
-      await deps.usage.settle(
-        job,
-        result.state === 'done' ? (billedSeconds ?? job.seconds) : null,
-        settings,
-        now(),
-      )
+      await charge(billedSeconds)
       // A text whose kind was turned off meanwhile stays only until the next run writes off.
       if (!(await deps.queue.finish(job, now(), result.state))) {
         await deps.queue.release(job, {}, now(), now())
@@ -80,12 +93,16 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
     }
   }
   let ending = false
-  const end = async (state: TranscriptState, done?: Extract<ProviderState, { status: 'done' }>) => {
+  const end = async (
+    state: TranscriptState,
+    done?: Extract<ProviderState, { status: 'done' }>,
+    billed = done ? (done.seconds ?? job.seconds) : savedBill,
+  ): Promise<void> => {
     ending = true
     const result: JobResult = {
       state,
       ...(done ? { language: done.language, text: done.text } : {}),
-      ...(done?.seconds != null ? { billedSeconds: done.seconds } : {}),
+      ...(billed === undefined ? {} : { billedSeconds: billed }),
     }
     const sealed = sealJobResult(deps.keys(), job._id, result)
     const saved = await deps.queue.checkpoint(
@@ -96,7 +113,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
 
     // Refused while still held only when cancelled meanwhile: then it ends as off instead.
     if (!saved) {
-      if (state !== 'off') await end('off')
+      if (state !== 'off') await end('off', undefined, billed)
 
       return
     }
@@ -179,6 +196,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
       ) {
         return
       }
+      payer = first.key.revision
       phase = 'put'
       let revoked: TranscriptState = 'off'
       const sent = await uploadThroughBridge(
