@@ -24,7 +24,8 @@ import { ownedBy } from './route-guards'
 import { createTurnMcpRoutes } from './turn-mcp'
 import { startWakeWorker } from './wake-worker'
 import { botTurnRuntime, noteTurnRefusal } from './turn-runtime'
-import { runWakeTurn, turnMcpUrlOk } from './wake-turn'
+import { turnsOn, turnsOnFor } from './turn-gate'
+import { runWakeTurn } from './wake-turn'
 import { forgetPace, reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
@@ -122,7 +123,8 @@ function wakeWorker(settings: MexericaWhatsappSettings) {
       console.info(`[mexerica-whatsapp] ${event}`)
     },
     runTurn: turnsOn(settings)
-      ? (batch, leaseId) =>
+      ? async (batch, leaseId) =>
+          turnsOnFor(settings, batch.teamId) &&
           runWakeTurn(
             {
               runtime: botTurnRuntime,
@@ -136,13 +138,6 @@ function wakeWorker(settings: MexericaWhatsappSettings) {
           )
       : undefined,
   })
-}
-
-/** Turns run only when asked for, with the turn MCP's own public https:// address set. */
-function turnsOn(settings: MexericaWhatsappSettings): boolean {
-  return (
-    whatsappReady(settings) && settings.runTurns === true && turnMcpUrlOk(settings.turnMcpUrl ?? '')
-  )
 }
 
 /**
@@ -219,7 +214,11 @@ export function createWhatsappTurnRoutes(settings = config.mexericaWhatsapp) {
           runtimeLive: async (claims) => {
             const runtime = await botTurnRuntime(claims)
 
-            return 'runtimeId' in runtime && runtime.runtimeId === claims.runtimeId
+            return (
+              turnsOnFor(settings, claims.teamId) &&
+              'runtimeId' in runtime &&
+              runtime.runtimeId === claims.runtimeId
+            )
           },
         }
       : undefined,

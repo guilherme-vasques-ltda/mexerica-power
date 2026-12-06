@@ -17,13 +17,17 @@
 # - A variante restrita claude-code-whatsapp (digest
 #   sha256:07ebffa7373330ff1f8a815228e6c0b5a987a34c47fc4dfd225bc2da5671dbdb)
 #   fica publicada e guardada, sem uso.
-# - Os turnos ficam desligados neste arquivo, sem ligar pelo .env. Liga-los e um
-#   PR que muda a linha abaixo, depois do turno ao vivo no servidor.
+# - Os turnos ficam desligados neste arquivo para todas as equipes, sem ligar pelo
+#   .env. Liga-los para todos e um PR que muda a linha abaixo, depois do turno ao
+#   vivo no servidor.
 #
 # No .env (veja env.exemplo):
 # - MEXERICA_WHATSAPP_MCP_URL: endereco publico https:// do MCP do turno.
+# - MEXERICA_WHATSAPP_TURN_TEAMS: piloto. Ids das equipes, separados por virgula,
+#   cujos bots rodam o turno mesmo com a linha abaixo desligada. Vazio = nenhuma.
 services:
   backend:
     environment:
       MEXERICA_WHATSAPP_RUN_TURNS: 'false'
+      MEXERICA_WHATSAPP_TURN_TEAMS: ${MEXERICA_WHATSAPP_TURN_TEAMS:-}
       MEXERICA_WHATSAPP_MCP_URL: ${MEXERICA_WHATSAPP_MCP_URL:?defina MEXERICA_WHATSAPP_MCP_URL no .env}

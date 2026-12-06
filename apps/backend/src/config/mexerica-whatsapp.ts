@@ -1,4 +1,4 @@
-import { bool, optional } from './env'
+import { bool, optional, optionalList } from './env'
 
 /**
  * Mexerica WhatsApp by bot. Off until the area is tested for real. The WhatsApp Web client runs
@@ -13,6 +13,8 @@ export type MexericaWhatsappSettings = {
   sessionKeyPrevious: string | undefined
   /** Runs the bot on its own runtime when WhatsApp wakes it; off until proven live. */
   runTurns?: boolean
+  /** Teams whose bots run turns while `runTurns` is off: a pilot before turning them on for all. */
+  turnTeams?: string[]
   /** This server's turn MCP at its public https:// address, which the bot's runtime reaches. */
   turnMcpUrl?: string
 }
@@ -26,6 +28,7 @@ export function mexericaWhatsappConfig(): MexericaWhatsappSettings {
     sessionKey: optional('MEXERICA_WHATSAPP_SESSION_KEY'),
     sessionKeyPrevious: optional('MEXERICA_WHATSAPP_SESSION_KEY_PREVIOUS'),
     runTurns: bool('MEXERICA_WHATSAPP_RUN_TURNS', false),
+    turnTeams: optionalList('MEXERICA_WHATSAPP_TURN_TEAMS'),
     turnMcpUrl: optional('MEXERICA_WHATSAPP_MCP_URL'),
   }
 }
