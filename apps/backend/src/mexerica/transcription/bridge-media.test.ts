@@ -2,8 +2,10 @@ import { describe, expect, test } from 'bun:test'
 
 import {
   allowBridgeMedia,
+  BRIDGE_MEDIA,
   bridgeUploadsMedia,
   fileByteLimit,
+  MEDIA_FILES_FEATURE,
   uploadThroughBridge,
 } from './bridge-media'
 import { requestUpload } from './mamute'
@@ -77,6 +79,18 @@ describe('the bridge media calls', () => {
       expect(previous.calls).toEqual([])
     }
     expect(await allowBridgeMedia(bridge(['media.upload']), 'bot_1', 3, ['audio'], 4)).toBe(4)
+  })
+
+  test('photos and documents go only to a bridge that takes them; an older one gets the rest', async () => {
+    const older = bridge(CURRENT)
+    const newer = bridge([...CURRENT, MEDIA_FILES_FEATURE])
+
+    expect(await allowBridgeMedia(older, 'bot_1', 3, BRIDGE_MEDIA, 4)).toBe(4)
+    expect(await allowBridgeMedia(newer, 'bot_1', 3, BRIDGE_MEDIA, 4)).toBe(4)
+    expect(older.calls[0]?.params).toMatchObject({ types: ['audio', 'video'] })
+    expect(newer.calls[0]?.params).toMatchObject({
+      types: ['audio', 'video', 'image', 'document'],
+    })
   })
 
   test('the file limit never passes what the bridge accepts', () => {

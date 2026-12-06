@@ -15,6 +15,7 @@ import { errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { MEDIA_REVISION_FEATURE, MEDIA_STAGED_FEATURE } from '@/mexerica/transcription/bridge-media'
+import { BridgeError } from '@/mexerica/whatsapp/bridge-wire'
 import { inboxContacts, inboxes, inboxMessages, mongoInbox } from '@/mexerica/whatsapp/inbox'
 import { findTranscriptTarget } from '@/mexerica/whatsapp/inbox-transcript'
 import { sessionSealKeys } from '@/mexerica/whatsapp/session-crypto'
@@ -36,6 +37,7 @@ import type { DevicePlace, DeviceStorageSocket } from './providers/device'
 import type { BotStorageRouteDeps } from './routes'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 import type { BridgeEvents } from '@/mexerica/whatsapp/bridge-client'
+import type { BridgeMedia } from '@/mexerica/whatsapp/bridge-wire'
 import type { WhatsappNumber } from '@/mexerica/whatsapp/numbers'
 
 // Needs Mongo; the operator-bucket case also needs an S3-compatible server (see providers/s3.test.ts).
@@ -167,7 +169,7 @@ function bridge(bytes: string, features = [MEDIA_REVISION_FEATURE, MEDIA_STAGED_
   }
 }
 
-async function received(botId = BOT, type = 'audio') {
+async function received(botId = BOT, type = 'audio', extra: Partial<BridgeMedia> = {}) {
   const id = `WA${randomBytes(4).toString('hex')}`
   const event: BridgeEvents['message.received'] = {
     account: botId,
@@ -178,7 +180,7 @@ async function received(botId = BOT, type = 'audio') {
     fromMe: false,
     group: false,
     kind: 'other',
-    media: { type, seconds: 3, bytes: 5, mimetype: `${type}/ogg; codecs=opus` },
+    media: { type, seconds: 3, bytes: 5, mimetype: `${type}/ogg; codecs=opus`, ...extra },
     timestamp: Math.floor(Date.now() / 1000),
   }
 
@@ -188,8 +190,13 @@ async function received(botId = BOT, type = 'audio') {
   return { event, target: target! }
 }
 
-async function store(talk: ReturnType<typeof bridge>, botId = BOT, type = 'audio') {
-  const { event, target } = await received(botId, type)
+async function store(
+  talk: ReturnType<typeof bridge>,
+  botId = BOT,
+  type = 'audio',
+  extra: Partial<BridgeMedia> = {},
+) {
+  const { event, target } = await received(botId, type, extra)
 
   await whatsappMediaStore({
     settings,
@@ -274,6 +281,110 @@ describe.skipIf(!mongoEnabled)('WhatsApp media kept in the bot’s storage', () 
     ).toEqual({ messageId: 'm1' })
   })
 
+  test('a photo is named by its time, and a document keeps its own valid name', async () => {
+    const photo = await store(bridge('foto!'), BOT, 'image', { seconds: 0, mimetype: 'image/jpeg' })
+    const photoFile = await storageFiles().findOne({ _id: photo.message!.stored!.fileId! })
+
+    expect(photoFile).toMatchObject({
+      folder: 'whatsapp',
+      state: 'ready',
+      contentType: 'image/jpeg',
+    })
+    expect(photoFile!.name).toMatch(/^image \d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}\.jpg$/u)
+
+    const doc = { seconds: 0, mimetype: 'application/pdf', name: 'Contrato final.pdf' }
+    const first = await store(bridge('doc!'), BOT, 'document', doc)
+    const again = await store(bridge('doc!'), BOT, 'document', doc)
+    const names = await storageFiles()
+      .find({ _id: { $in: [first, again].map(({ message }) => message!.stored!.fileId!) } })
+      .map((file) => file.name)
+      .toArray()
+
+    expect(names.toSorted((a, b) => a.localeCompare(b))).toEqual([
+      'Contrato final (2).pdf',
+      'Contrato final.pdf',
+    ])
+  })
+
+  test('a document whose name is not a valid file name is named by its time', async () => {
+    for (const name of ['a:b?.pdf', 'fim.', ' espaço.pdf', '', undefined]) {
+      const { message } = await store(bridge('doc!'), BOT, 'document', {
+        seconds: 0,
+        mimetype: 'application/pdf',
+        ...(name === undefined ? {} : { name }),
+      })
+      const file = await storageFiles().findOne({ _id: message!.stored!.fileId! })
+
+      expect(file!.name).toMatch(/^document \d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}( \(\d+\))?\.pdf$/u)
+    }
+  })
+
+  test('a bridge busy with other media is waited for, up to ~30 s, then not saved', async () => {
+    const busyFor = async (times: number, unpairedAfter = Infinity) => {
+      const inner = bridge('foto!')
+      let fetches = 0
+      const talk = {
+        ...inner,
+        request: async (method: string, params?: unknown) => {
+          if (method === 'media.fetch' && fetches++ < times) {
+            inner.calls.push('busy')
+            throw new BridgeError('busy', 'too many media transfers')
+          }
+
+          return inner.request(method, params)
+        },
+      }
+      const waits: number[] = []
+      const { event, target } = await received(BOT, 'image', { seconds: 0, mimetype: 'image/jpeg' })
+
+      await whatsappMediaStore({
+        settings,
+        context,
+        keys: () => keys,
+        bridge: () => talk,
+        numbers: {
+          get: async (id) => (id === BOT && waits.length < unpairedAfter ? number(BOT) : null),
+        },
+        delay: async (ms) => {
+          waits.push(ms)
+        },
+      })(number(BOT), event)
+
+      return {
+        waits,
+        calls: inner.calls,
+        stored: (await inboxMessages().findOne({ _id: target.messageId }))?.stored,
+      }
+    }
+
+    const album = await busyFor(3)
+
+    expect(album.waits).toEqual([1000, 2000, 4000])
+    expect(album.calls).toEqual(['busy', 'busy', 'busy', 'media.fetch', 'media.put'])
+    expect(album.stored).toMatchObject({ state: 'saved', contentType: 'image/jpeg' })
+
+    const always = await busyFor(Infinity)
+
+    expect(always.waits).toEqual([1000, 2000, 4000, 8000, 15_000])
+    expect(always.calls).toEqual(Array(6).fill('busy'))
+    expect(always.stored).toEqual({ state: 'not_saved' })
+
+    // Unpaired while waiting: the bridge is not asked again.
+    const unpaired = await busyFor(Infinity, 2)
+
+    expect(unpaired.waits).toEqual([1000, 2000])
+    expect(unpaired.calls).toEqual(['busy', 'busy'])
+    expect(unpaired.stored).toEqual({ state: 'not_saved' })
+  })
+
+  test('a type the server does not know, like a sticker, is never fetched or kept', async () => {
+    const talk = bridge('x')
+    const { message } = await store(talk, BOT, 'sticker', { mimetype: 'image/webp' })
+
+    expect(talk.calls).toEqual([])
+    expect(message?.stored).toBeUndefined()
+  })
+
   test('a place that is not there ends as not saved after one more try; the message stays', async () => {
     announces = true
     online = false
@@ -298,6 +409,17 @@ describe.skipIf(!mongoEnabled)('WhatsApp media kept in the bot’s storage', () 
     expect((await store(full)).message?.stored).toEqual({ state: 'not_saved' })
     // Left with the bridge, for the transcription to take.
     expect(full.calls).toEqual([])
+    for (const [type, mimetype] of [
+      ['image', 'image/jpeg'],
+      ['document', 'application/pdf'],
+    ] as const) {
+      const file = bridge('oi :)')
+
+      expect((await store(file, BOT, type, { seconds: 0, mimetype })).message?.stored).toEqual({
+        state: 'not_saved',
+      })
+      expect(file.calls).toEqual([])
+    }
 
     limit = null
     const away = bridge('oi :)')
