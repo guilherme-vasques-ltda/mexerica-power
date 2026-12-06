@@ -21,6 +21,12 @@ enum ReadAloudTextTests {
                                       maxCallSeconds: 1800, silenceSeconds: 60)
         check(ReadAloudText.voice(chosen: "openai", offered: ended, keys: [openai]) == "device",
               "a saved provider the server stops offering, as OpenAI from 6 January 2027, reads with the phone")
+        let phoneOnly = VoiceCapabilities(call: [], keys: ["openai", "google", "xai"], realtime: [], tts: [], stt: [],
+                                          maxCallSeconds: 1800, silenceSeconds: 60)
+        for provider in ["openai", "google", "xai"] {
+            check(ReadAloudText.voice(chosen: provider, offered: phoneOnly, keys: [VoiceKey(provider: provider, last4: "ABCD", working: true)]) == "device",
+                  "a server that reads with no provider leaves only the phone: \(provider)")
+        }
         check(ReadAloudText.goesOnWithDevice(code: "not_found", preview: false), "a refused reply goes on with the phone")
         check(!ReadAloudText.goesOnWithDevice(code: "not_found", preview: true), "a refused preview keeps its voice")
         check(!ReadAloudText.goesOnWithDevice(code: "voice_key_invalid", preview: false), "other refusals still fail")

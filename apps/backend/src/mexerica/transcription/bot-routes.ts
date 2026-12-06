@@ -52,7 +52,7 @@ export function addTranscriptionBotRoutes(
       ready:
         deps.settings().uploadHosts.length > 0 &&
         Boolean(bridge && bridgeUploadsMedia(bridge)) &&
-        (await deps.hasKey(userId)),
+        (await deps.canPay(userId)),
     }
   }
 

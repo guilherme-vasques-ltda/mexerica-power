@@ -29,6 +29,14 @@ class ReadAloudTextTest {
     }
 
     @Test
+    fun aServerThatReadsWithNoProviderLeavesOnlyThePhone() {
+        val phoneOnly = offered.copy(tts = emptyList(), speechVoices = emptyList())
+        listOf("openai", "google", "xai").forEach { provider ->
+            assertEquals("device", ReadAloudText.voice(provider, phoneOnly, listOf(VoiceKey(provider, "ABCD", true))))
+        }
+    }
+
+    @Test
     fun aReplyRefusedByTheServerGoesOnWithThePhoneButAPreviewDoesNot() {
         assertTrue(ReadAloudText.goesOnWithDevice("not_found", preview = false))
         assertFalse(ReadAloudText.goesOnWithDevice("not_found", preview = true))
