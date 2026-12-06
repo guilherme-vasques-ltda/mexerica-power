@@ -63,8 +63,8 @@ export type OrphanKey = {
 export const orphanKeys = () => db().collection<OrphanKey>('mexerica_box_orphan_keys')
 
 /**
- * Keeps the hash of a deleted Box's key when its revocation was not confirmed, so the team's
- * erasure revokes it. Never throws: a write that fails is logged.
+ * Keeps the hash of a Box's key whose revocation was not confirmed, before the Box's row goes, so
+ * the team's erasure revokes it. Throws when the write fails: the row then stays.
  */
 export async function keepOrphanKey(
   hash: string,
@@ -72,17 +72,9 @@ export async function keepOrphanKey(
   userId: string,
   deviceId: string,
 ) {
-  await orphanKeys()
-    .updateOne(
-      { _id: hash },
-      { $setOnInsert: { teamId, userId, deviceId, recordedAt: new Date() } },
-      { upsert: true },
-    )
-    .catch((error: unknown) => {
-      logError('mexerica.box_departure.orphan_key_failed', error, {
-        user_id: userId,
-        device_id: deviceId,
-        openrouter_key_hash: hash,
-      })
-    })
+  await orphanKeys().updateOne(
+    { _id: hash },
+    { $setOnInsert: { teamId, userId, deviceId, recordedAt: new Date() } },
+    { upsert: true },
+  )
 }

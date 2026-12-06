@@ -14,8 +14,8 @@ import { keepBoxDeparture, keepOrphanKey } from '@/mexerica/team-data/origin/box
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
 /**
- * Deletes a Box: kills the machine, closes its tunnel, removes its row, then revokes the
- * OpenRouter key Nuphos gave it. A machine
+ * Deletes a Box: kills the machine, closes its tunnel, revokes the OpenRouter key Nuphos gave
+ * it, then removes its row. A machine
  * still pausing throws before anything is revoked, so the Box stays usable. False when
  * the machine may still run at the provider.
  */
@@ -26,9 +26,9 @@ export async function deleteBox(userId: string, deviceId: string): Promise<boole
 
   if (await revokeAgentDeviceCredential(userId, deviceId))
     await tunnelBus().publish(holderChannel(userId, deviceId), JSON.stringify({ t: 'revoke' }))
-  await deleteAgentDevice(userId, deviceId)
   if (keyHash && !(await revokeOpenRouterKey(keyHash)))
     await keepOrphanKey(keyHash, box!.teamId, userId, deviceId)
+  await deleteAgentDevice(userId, deviceId)
 
   return killed
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, expect, test } from 'bun:test'
 
 import { config } from '@/config'
@@ -60,7 +61,7 @@ function box(openRouterKeyHash?: string) {
 test('a deleted Box takes the OpenRouter key Nuphos gave it along', async () => {
   box('h1')
   expect(await deleteBox('u1', 'd1')).toBe(true)
-  expect(steps).toEqual(['kill', 'delete row', 'DELETE https://openrouter.ai/api/v1/keys/h1'])
+  expect(steps).toEqual(['kill', 'DELETE https://openrouter.ai/api/v1/keys/h1', 'delete row'])
 })
 
 test('a Box given no key revokes none', async () => {
