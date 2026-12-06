@@ -14,7 +14,7 @@ import {
   pickedSilence,
   savedLiveCallPicks,
 } from '../realtime-contract'
-import { useVoiceCapabilities, useVoiceKeys } from '../use-voice'
+import { useVoiceCapabilities, useVoiceKeysQuery } from '../use-voice'
 
 import { callWithGeminiTerms } from './gemini-terms'
 import { GeminiTermsDialog } from './GeminiTerms'
@@ -192,6 +192,17 @@ const BLOCKED = {
   key: () => t('To talk live, save an OpenAI or Google key in Settings > Voice.'),
 }
 
+/** Saved keys not read yet: still loading, or the read failed and is asked again. */
+function keysUnread(query: { isError: boolean; refetch: () => unknown }) {
+  if (!query.isError) {
+    toast.info(t('Live voice'), t('Loading your saved keys…'))
+
+    return
+  }
+  toast.error(t('Could not load your saved keys.'))
+  void query.refetch()
+}
+
 /**
  * The live voice button beside the microphone: a live call with the Bot of this conversation.
  * Shown whenever voice is on; while a call cannot start yet, a click says what is missing.
@@ -206,7 +217,8 @@ export function LiveCallButton({
   const sessionId = useComposerSession(editor)
   const userId = useCurrentUser()?.id ?? ''
   const voice = useVoiceCapabilities(userId)
-  const keys = useVoiceKeys(userId, Boolean(voice?.relay))
+  const keysQuery = useVoiceKeysQuery(userId, Boolean(voice?.relay))
+  const keys = keysQuery.data
   const state = useLiveCallState()
   const providers = liveCallProviders(voice, keys)
   const blocked = liveCallBlocker(voice, keys)
@@ -214,6 +226,11 @@ export function LiveCallButton({
   if (!sessionId || !voice) return null
   const inCall = state?.sessionId === sessionId && state.phase !== 'ended'
   const call = () => {
+    if (blocked === 'keys-unread') {
+      keysUnread(keysQuery)
+
+      return
+    }
     if (blocked) {
       toast.info(t('Live voice'), BLOCKED[blocked]())
 
