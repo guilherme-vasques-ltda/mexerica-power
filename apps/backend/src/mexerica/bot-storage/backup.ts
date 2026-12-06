@@ -1,0 +1,130 @@
+// A copy of a bot (MEP-180 S10), as a bundle the bot import already reads: its instructions, private
+// memories and schedules. Nothing that unlocks anything goes in: no credential, connection key,
+// webhook secret, token or session key, and text that carries one is masked first.
+import { strToU8, zipSync } from 'fflate'
+
+import { botBundleSchema } from '@/lib/agent/bot-import/manifest'
+import {
+  LIVE_RECORD_FILTER,
+  agentMemories,
+  redactSecretBearingContent,
+} from '@/lib/agent/memory-native/store/shared'
+import { agentTriggers } from '@/lib/agent/trigger-db'
+
+import type { AgentConversation } from '@/lib/agent/db'
+import type { BotBundle } from '@/lib/agent/bot-import/manifest'
+
+/** The import format's own limits, so the copy always goes back in. */
+const MAX = { instructions: 8000, memories: 100, memory: 500, prompt: 8000, name: 120 }
+
+const slug = (text: string, fallback: string) =>
+  text
+    .normalize('NFKD')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/u)
+    .filter(Boolean)
+    .join('-')
+    .slice(0, 48)
+    .replace(/-$/u, '') || fallback
+
+const named = (text: string | undefined, fallback: string) =>
+  (text ?? '').trim().slice(0, MAX.name).trim() || fallback
+
+async function memoriesOf(bot: AgentConversation) {
+  const rows = await agentMemories()
+    .find(
+      {
+        ...LIVE_RECORD_FILTER,
+        scope: 'personal',
+        type: 'fact',
+        ownerUserId: bot.userId,
+        restrictedToSessionId: bot.sessionId,
+      },
+      { projection: { text: 1 } },
+    )
+    .sort({ createdAt: -1 })
+    .toArray()
+  const texts = rows.map((row) => row.text.trim()).filter((text) => text.length > 0)
+  const kept = texts.filter((text) => text.length <= MAX.memory).slice(0, MAX.memories)
+
+  return { kept: kept.toReversed(), left: texts.length - kept.length }
+}
+
+async function schedulesOf(bot: AgentConversation) {
+  // Only what a schedule is made of is read: a webhook's secret or an account binding never is.
+  const triggers = await agentTriggers()
+    .find(
+      { targetSessionId: bot.sessionId },
+      {
+        projection: {
+          name: 1,
+          triggerType: 1,
+          cronExpression: 1,
+          timeZone: 1,
+          messageTemplate: 1,
+          enabled: 1,
+        },
+      },
+    )
+    .sort({ createdAt: 1 })
+    .toArray()
+  const schedules: BotBundle['bots'][number]['schedules'] = []
+  const manualTasks: BotBundle['bots'][number]['manualTasks'] = []
+  const keys = new Set<string>()
+
+  for (const trigger of triggers) {
+    const name = named(trigger.name, 'Rotina')
+    const prompt = trigger.messageTemplate.slice(0, MAX.prompt)
+
+    if (trigger.triggerType === 'cron' && trigger.cronExpression && prompt.trim()) {
+      const base = slug(name, 'rotina')
+      let key = base
+      let n = 1
+
+      while (keys.has(key)) key = `${base}-${++n}`
+      keys.add(key)
+      schedules.push({
+        key,
+        name,
+        prompt,
+        requestedEnabled: trigger.enabled,
+        timeZone: trigger.timeZone ?? 'UTC',
+        schedule: { kind: 'cron', expression: trigger.cronExpression.slice(0, 200) },
+      })
+    } else manualTasks.push({ name, prompt, reason: 'Set this up again by hand' })
+  }
+
+  return { schedules, manualTasks }
+}
+
+/** The bot as a bundle ZIP, and what did not fit the import format's limits. */
+export async function botBackup(bot: AgentConversation, at: Date) {
+  const memories = await memoriesOf(bot)
+  const { schedules, manualTasks } = await schedulesOf(bot)
+  const instructions = bot.instructions ?? ''
+  const draft = {
+    format: 'nuphos-bot-bundle',
+    version: 1,
+    source: { application: 'mexerica-backup', exportedAt: at.toISOString() },
+    bots: [
+      {
+        key: slug(bot.title ?? '', 'bot'),
+        name: named(bot.title, 'Bot'),
+        instructions: instructions.slice(0, MAX.instructions),
+        memories: memories.kept,
+        schedules,
+        manualTasks,
+      },
+    ],
+  }
+  const { redacted } = await redactSecretBearingContent(draft)
+  const manifest = botBundleSchema.parse(redacted)
+
+  return {
+    bytes: zipSync({ 'manifest.json': strToU8(JSON.stringify(manifest, null, 2)) }),
+    left: {
+      memories: memories.left,
+      instructionCharacters: Math.max(0, instructions.length - MAX.instructions),
+    },
+  }
+}
