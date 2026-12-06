@@ -12,6 +12,7 @@ const keys = [
   'MEXERICA_TRANSCRIPTION_ALERT_HOURS',
   'MEXERICA_TRANSCRIPTION_API_URL',
   'MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS',
+  'MEXERICA_TRANSCRIPTION_LEDGER_TOKEN',
   'NODE_ENV',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
@@ -60,6 +61,20 @@ describe('mexericaTranscriptionConfig', () => {
       managedKey: 'key',
       overageUsdPerHour: 1.5,
     })
+  })
+
+  test('the ledger token counts only beside the managed key, and only a long one', () => {
+    clear()
+    process.env.MEXERICA_TRANSCRIPTION = 'true'
+    process.env.MEXERICA_TRANSCRIPTION_LEDGER_TOKEN = 'x'.repeat(40)
+
+    expect(mexericaTranscriptionConfig().ledgerToken).toBeUndefined()
+    process.env.MEXERICA_TRANSCRIPTION_MANAGED_KEY = 'key'
+    expect(mexericaTranscriptionConfig().ledgerToken).toBe('x'.repeat(40))
+    process.env.MEXERICA_TRANSCRIPTION_LEDGER_TOKEN = 'short'
+    expect(() => mexericaTranscriptionConfig()).toThrow(
+      'MEXERICA_TRANSCRIPTION_LEDGER_TOKEN must be 32 to 512 characters',
+    )
   })
 
   test('a price without the managed key is never offered', () => {

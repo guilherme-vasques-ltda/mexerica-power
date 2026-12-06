@@ -52,6 +52,17 @@ struct MexericaDeviceAppsTests {
         check(Wire.enrolled(Data(#"{"credential":"idc_s"}"#.utf8)) == nil, "no id, no install")
         check(Wire.credentialHeader == "x-mexerica-device-credential", "the header the server reads")
 
+        // Past its deadline the server answers 401 with its own code; the iPhone registers anew.
+        let lapsed = Data(#"{"error":{"code":"device_credential_expired","message":"Register this iPhone again"}}"#.utf8)
+        check(Wire.credentialExpired(status: 401, lapsed), "an expired secret makes the iPhone register anew")
+        check(!Wire.credentialExpired(status: 403, Data(#"{"error":{"code":"device_credential_invalid"}}"#.utf8)), "a wrong secret is not renewed")
+        check(!Wire.credentialExpired(status: 401, Data(#"{"error":{"code":"unauthorized"}}"#.utf8)), "an ended session is not renewed")
+        check(!Wire.credentialExpired(status: 401, Data()), "a bare 401 is not renewed")
+        check(!Wire.credentialExpired(status: 200, lapsed), "only a 401")
+        let rotated = json(try! encoder.encode(Wire.Registration(installationId: "ios_abc", credential: "idc_old", label: "iPhone")))
+        check(rotated["credential"] as? String == "idc_old", "the renewal sends the expired secret with its id")
+        check(Wire.enrolled(Data(#"{"installationId":"ios_abc","credential":"idc_new"}"#.utf8)) == .init(id: "ios_abc", credential: "idc_new"), "the same install with a new secret")
+
         // The id and secret are kept per server and account; a secret goes back only where it came from.
         let cloud = URL(string: "https://api.mexerica.app")!
         let own = URL(string: "https://mexerica.example.org:8443/api")!
@@ -124,6 +135,43 @@ struct MexericaDeviceAppsTests {
         }
         let ranDuring = try! await during.value
         check(!ranDuring && log.ran == 1 && log.sent.isEmpty, "cancelled while running: no answer is sent")
+
+        // MARK: "This iPhone" and the card
+        typealias Model = MexericaDeviceAppsModel
+        let offered = Data(#"{"deviceApps":{"version":1,"installations":1,"apps":[{"app":"notes","platforms":["macos"],"write":true},{"app":"location","platforms":["ios"]},{"app":"contacts","platforms":["macos","ios"]},{"app":"calendar","platforms":["macos","ios"],"write":true},{"app":"mail","platforms":["ios"]}]}}"#.utf8)
+        check(Model.offers(offered) == [.init(app: "calendar", write: true), .init(app: "contacts", write: false), .init(app: "location", write: false)], "iOS apps in order, never Notes or an unknown app")
+        check(Model.offers(Data(#"{"deviceApps":{"version":1,"apps":[{"app":"calendar","platforms":["ios"]}]}}"#.utf8)).isEmpty, "no installations announced: nothing shows")
+        check(Model.offers(Data("{}".utf8)).isEmpty && Model.offers(Data()).isEmpty, "flag off or older server: nothing shows")
+        let grants = Model.grants(Data(#"{"grants":[{"botId":"b","deviceId":"ph","app":"calendar","access":"readWrite"},{"botId":"b","deviceId":"ph","app":"mail","access":"read"},{"botId":"b","deviceId":"ph","app":"contacts","access":"all"},{"botId":"b","deviceId":"mac","app":"contacts","access":"read"}]}"#.utf8))
+        check(grants.count == 2, "unknown apps and values are left out")
+        let calendar = Model.Offer(app: "calendar", write: true), contacts = Model.Offer(app: "contacts", write: false)
+        let asked = Model.row(calendar, system: ["calendar": "not_determined"], grants: grants, botId: "b", deviceId: "ph")
+        check(asked.access == .readWrite && !asked.available && asked.canAsk && !asked.needsSettings && asked.canRevoke, "grant set, iOS not asked yet: ask, not available")
+        let denied = Model.row(calendar, system: ["calendar": "denied"], grants: grants, botId: "b", deviceId: "ph")
+        check(!denied.canAsk && denied.needsSettings && !denied.available, "refused: Settings, never a second prompt")
+        let restricted = Model.row(calendar, system: ["calendar": "restricted"], grants: grants, botId: "b", deviceId: "ph")
+        check(!restricted.canAsk && restricted.needsSettings, "restricted: Settings")
+        let ready = Model.row(calendar, system: ["calendar": "authorized"], grants: grants, botId: "b", deviceId: "ph")
+        check(ready.available && !ready.canAsk && !ready.needsSettings, "authorized and granted: available now")
+        let other = Model.row(contacts, system: ["contacts": "authorized"], grants: grants, botId: "b", deviceId: "ph")
+        check(other.access == .none && !other.available && !other.canRevoke && other.choices == [.none, .read], "another device's grant does not count; no write offered")
+        check(Model.row(calendar, system: ["calendar": "authorized"], grants: grants, botId: "c", deviceId: "ph").access == .none, "another Bot's grant does not count")
+        check(Model.row(calendar, system: ["calendar": "authorized"], grants: grants, botId: "b", deviceId: nil).access == .none, "not registered yet: no grant shows")
+        check(Model.row(calendar, system: ["calendar": "odd"], grants: [], botId: "b", deviceId: "ph").system == "unsupported", "an unknown iOS answer reads as unsupported")
+        check(Model.row(.init(app: "location", write: false), system: [:], grants: [], botId: "b", deviceId: "ph").asksEveryTime, "Location always asks with a card")
+        let input = Data(#"{"mexericaDeviceApp":{"cardId":"c1","expiresAt":"2026-12-05T12:02:00Z","app":"calendar","operation":"delete_event","device":"iPhone","arguments":{"title":"Dentist"}}}"#.utf8)
+        let card = Model.card(toolName: "device_app", input: input)
+        check(card?.cardId == "c1" && card?.app == "calendar" && card?.device == "iPhone" && card?.operation == "delete_event", "card fields")
+        check(String(describing: card!).contains("Dentist") == false, "the card never keeps the call's arguments")
+        check(Model.card(toolName: "device_app", input: Data(#"{"app":"calendar","operation":"x"}"#.utf8)) == nil, "the Bot's own call is not a card")
+        check(Model.card(toolName: "other", input: input) == nil, "another tool is not a card")
+        let expiry = card!.expiresAt!
+        check(Model.cardState(state: "input-available", approved: nil, card: card!, now: expiry.addingTimeInterval(-1)) == .open, "open")
+        check(Model.cardState(state: "input-available", approved: nil, card: card!, now: expiry) == .expired, "expired")
+        check(Model.cardState(state: "output-available", approved: true, card: card!, now: expiry) == .approved, "approved")
+        check(Model.cardState(state: "output-error", approved: nil, card: card!, now: expiry.addingTimeInterval(-1)) == .declined, "declined")
+        check(Model.cardState(state: "output-error", approved: nil, card: card!, now: expiry.addingTimeInterval(1)) == .expired, "declined late reads as expired")
+        check(Model.decisionPath("c/1") == "agent/mexerica-device-apps/cards/c%2F1/decision", "card id is escaped in the path")
         print("Mexerica device apps contract passed")
     }
 }

@@ -95,6 +95,20 @@ test('every mexeriquinha set is copied with its three sizes of frames', () => {
   }
 })
 
+test('the five stickers of every mexeriquinha set are copied under figurinhas/', () => {
+  copyBrandAssets(BRAND, output)
+  const root = path.join(output, 'figurinhas')
+  const sets = readdirSync(root)
+
+  assert.deepEqual(sets.sort(), readdirSync(path.join(output, 'mexeriquinhas')).sort())
+  for (const set of sets)
+    assert.deepEqual(
+      readdirSync(path.join(root, set)).sort(),
+      ['acenar.png', 'combinado.png', 'comemorar.png', 'pensando.png', 'uau.png'],
+      set,
+    )
+})
+
 test('copying twice leaves the same files as copying once', () => {
   copyBrandAssets(BRAND, output)
   const once = listing()
@@ -255,7 +269,7 @@ test('files outside the list are not copied', () => {
   assert.ok(!existsSync(path.join(output, 'logo', 'LEIA-ME.txt')))
   assert.ok(!existsSync(path.join(output, 'LEIA-ME.txt')))
   assert.ok(!existsSync(path.join(output, 'mexeriquinhas/base/referencia.png')))
-  assert.deepEqual(readdirSync(output).sort(), ['login', 'logo', 'mexeriquinhas'])
+  assert.deepEqual(readdirSync(output).sort(), ['figurinhas', 'login', 'logo', 'mexeriquinhas'])
   assert.equal(readdirSync(path.join(output, 'logo')).length, 4)
   assert.deepEqual(readdirSync(path.join(output, 'login')), ['ilustracao-entrada.png'])
 })

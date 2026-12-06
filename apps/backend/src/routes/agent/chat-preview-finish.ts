@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The tail of a Claude Code preview turn, mirroring the classic onFinish:
 // persist the assistant message (and any steered exchange segments) with
 // their tool steps, give the conversation a title, and record what the
@@ -14,6 +15,7 @@ import {
   previewAssistantMessageParts,
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
+import { takeTurnSticker } from '@/mexerica/reactions/sticker'
 
 import { finishPreviewTurnMemory } from './chat-preview-memory'
 import { traceAgentChatError } from './trace'
@@ -72,7 +74,18 @@ export async function finishPreviewTurn(args: {
     ...steered,
     // Preserve the completion boundary even when there is no visible output:
     // thread-delivery replay deduplicates messages before the last assistant.
-    { id: replyMessageId(run), role: 'assistant' as const, parts },
+    {
+      id: replyMessageId(run),
+      role: 'assistant' as const,
+      parts: [
+        ...parts,
+        ...(await takeTurnSticker({
+          sessionId,
+          turnKey: args.requestId,
+          channelIds: run.channelIds,
+        }).catch(() => [])),
+      ],
+    },
   ]
   const transcriptMessages = uiMessagesToTranscript([...args.messages, ...tail])
 

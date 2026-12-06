@@ -6,10 +6,11 @@ import { findTranscriptTarget, writeTranscript } from '@/mexerica/whatsapp/inbox
 
 import { addTranscriptionBotRoutes } from './bot-routes'
 import { botChoice, botTranscriptionSettings } from './bot-settings'
+import { transcriptJustAsked } from './jobs'
 import { mongoTranscriptionKeyStore } from './key-store'
 import { TRANSCRIPTION_KEY_PROVIDER } from './keys'
-import { mediaOnOpen, resyncBridgeMedia, transcriptionIntake } from './media-sync'
-import { mongoJobQueue, startTranscriptionWorker } from './worker'
+import { mediaOnOpen, resyncBridgeMedia, someonePays, transcriptionIntake } from './media-sync'
+import { mongoJobQueue, mongoMinuteBook, startTranscriptionWorker } from './worker'
 
 import type { MediaSyncDeps } from './media-sync'
 import type { OwnerKey } from './worker'
@@ -39,7 +40,10 @@ async function ownerKey(userId: string): Promise<OwnerKey | null> {
 
 const syncDeps: MediaSyncDeps = {
   settings,
-  hasKey: async (userId) => Boolean(await keyStore().get(userId, TRANSCRIPTION_KEY_PROVIDER)),
+  // Whether a month's minutes are left is the worker's to check, before anything is downloaded.
+  canPay: someonePays(settings, async (userId) =>
+    Boolean(await keyStore().get(userId, TRANSCRIPTION_KEY_PROVIDER)),
+  ),
   botSettings: botTranscriptionSettings,
 }
 
@@ -63,6 +67,16 @@ const RESYNC_MS = 60_000
 let stop: (() => void) | undefined
 
 /** Starts the queue's worker and the bridge resync once; both stay idle while it is off. */
+/**
+ * Whether the bot's wake should wait for a transcript asked for moments ago, so the bot reads the
+ * text and not "pending". A failure never stops the wake.
+ */
+export function transcriptionWakeHold(botId: string, now: Date): Promise<boolean> {
+  if (!settings().enabled) return Promise.resolve(false)
+
+  return transcriptJustAsked(botId, now).catch(() => false)
+}
+
 export function startWhatsappTranscription(wiring: Wiring): void {
   if (stop) return
   const resync = setInterval(() => {
@@ -87,6 +101,7 @@ export function startWhatsappTranscription(wiring: Wiring): void {
     write: (target, media, transcript, options) =>
       writeTranscript(wiring.keys(), target, media, transcript, new Date(), options),
     queue: mongoJobQueue,
+    usage: mongoMinuteBook,
     log: wiring.log,
   })
 

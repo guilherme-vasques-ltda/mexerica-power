@@ -20,8 +20,11 @@ final class MexericaDeviceAppsClient {
 
     private typealias Wire = MexericaDeviceAppsWire
     private var running: Running?
+    /// This iPhone's id on the server once registered: the device the screen's grants name.
+    private(set) var installationId: String?
+    private var installedFor: String?
+    let runner = MexericaDeviceAppsRunner()
     private var task: Task<Void, Never>?
-    private let runner = MexericaDeviceAppsRunner()
 
     /// Starts for a signed-in person in the foreground; stops for anything else.
     func update(_ next: Running?) {
@@ -30,6 +33,7 @@ final class MexericaDeviceAppsClient {
         task = nil
         running = next
         guard let next else { return }
+        if next.userId != installedFor { installationId = nil }
         task = Task { await self.serve(next) }
     }
 
@@ -44,19 +48,32 @@ final class MexericaDeviceAppsClient {
     }
 
     private func serve(_ person: Running) async {
-        guard await supported(person.token), !Task.isCancelled, let install = await register(person) else { return }
+        guard await supported(person.token), !Task.isCancelled, var install = await register(person) else { return }
+        installationId = install.id
+        installedFor = person.userId
         var pause: Duration = .seconds(2)
+        var renewed = false
         while !Task.isCancelled {
             do {
                 let (data, status) = try await send(
                     "GET", "\(Wire.installationsPath)/\(install.id)/next",
                     query: [URLQueryItem(name: "wait", value: String(Wire.waitSeconds))],
                     token: person.token, install: install, timeout: Wire.requestTimeout)
+                // The secret is past its deadline: registering again starts a new install, with no
+                // grants. Once per lapse, so a refusal never loops.
+                if Wire.credentialExpired(status: status, data), !renewed {
+                    renewed = true
+                    guard let again = await register(person) else { return }
+                    install = again
+                    installationId = again.id
+                    continue
+                }
                 // Removed, the feature went off, the session ended or the secret is no longer this
                 // install's: the next time the app opens it asks and registers again.
                 if [401, 403, 404].contains(status) { return }
                 guard (200..<300).contains(status) else { throw Refused(status: status) }
                 pause = .seconds(2)
+                renewed = false
                 guard let call = Wire.call(data) else { continue }
                 _ = try await Wire.serve(call, run: { await self.runner.run(app: $0.app, op: $0.op, args: $0.args) }) {
                     try await self.answer(person.token, install, call.id, $0)
@@ -78,7 +95,9 @@ final class MexericaDeviceAppsClient {
 
     /// Keeps the id and secret in the Keychain, under this server and account; a new install's
     /// secret is given only this once, and a saved one goes back only to the server that gave it.
-    private func register(_ person: Running) async -> Install? {
+    /// A saved secret past its deadline is refused and its install removed: the saved pair is
+    /// forgotten and the iPhone registers once more as a new install.
+    private func register(_ person: Running, again: Bool = true) async -> Install? {
         let server = NuphosAPI.baseURL(for: person.token)
         guard let keys = Wire.keychainKeys(server: server, userId: person.userId) else { return nil }
         let saved = Keychain.read(keys.installation)
@@ -88,7 +107,14 @@ final class MexericaDeviceAppsClient {
               let response = try? await send(
                   "POST", Wire.installationsPath, server: server, token: person.token, credential: nil,
                   body: payload, timeout: 15),
-              (200..<300).contains(response.1), !Task.isCancelled,
+              !Task.isCancelled
+        else { return nil }
+        if saved != nil, again, Wire.credentialExpired(status: response.1, response.0) {
+            Keychain.delete(keys.installation)
+            Keychain.delete(keys.credential)
+            return await register(person, again: false)
+        }
+        guard (200..<300).contains(response.1),
               let enrolled = Wire.enrolled(response.0)
         else { return nil }
         if let fresh = enrolled.credential {

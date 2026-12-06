@@ -20,9 +20,11 @@ export const VOICE_IMPLEMENTED: {
   call: [],
   keys: VOICE_PROVIDERS,
   realtime: [],
-  tts: VOICE_PROVIDERS,
+  // Replies are read aloud with the device's own voice only: Google, Grok and OpenAI's speech models
+  // are no longer offered. The code that reads with them stays, off, for OpenAI's live model.
+  tts: [],
   stt: VOICE_PROVIDERS,
-  speechVoices: VOICE_PROVIDERS,
+  speechVoices: [],
   // OpenAI shuts down tts-1, tts-1-hd and gpt-4o-mini-tts on this day, with no replacement on its
   // speech endpoint; the apps read with the device's voice from then on.
   ttsEnds: { openai: new Date('2027-01-06T00:00:00Z') },

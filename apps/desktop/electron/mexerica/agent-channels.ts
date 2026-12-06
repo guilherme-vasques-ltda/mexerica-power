@@ -1,4 +1,5 @@
 import { deviceAppsChannels } from './device-apps'
+import { deviceAppsLocalChannels } from './device-apps-local'
 import { messageQueueChannels } from './message-queue'
 import { reactionChannels } from './reactions'
 
@@ -7,4 +8,5 @@ export const mexericaAgentChannels = {
   ...messageQueueChannels,
   ...reactionChannels,
   ...deviceAppsChannels,
+  ...deviceAppsLocalChannels(),
 }

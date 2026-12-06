@@ -552,6 +552,8 @@ struct ConversationView: View {
                 SecretCard(part: part, reply: session.reply(after: messageId), session: session)
             } else if let reference = ThreadReference(part) {
                 AgentThreadBadge(reference: reference, teamId: session.teamId, agents: referencedAgents, onLink: open(link:))
+            } else if let card = MexericaDeviceAppCard.card(part) {
+                MexericaDeviceAppCard(part: part, card: card, bot: session.title, token: store.token)
             } else if let card = ToolCard(part) {
                 ToolCardView(card: card) { openCard = card }
             } else {

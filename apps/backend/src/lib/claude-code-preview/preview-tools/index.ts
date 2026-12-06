@@ -19,6 +19,7 @@ import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { brandModules } from '@/mexerica/model-brand'
+import { stickerToolModule } from '@/mexerica/reactions/sticker'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
 
@@ -198,6 +199,7 @@ const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(localCuaToolModule),
   () => Promise.resolve(localBrowserToolModule),
   (ctx) => botStorageToolModule(ctx),
+  () => Promise.resolve(stickerToolModule()),
 ]
 
 /**

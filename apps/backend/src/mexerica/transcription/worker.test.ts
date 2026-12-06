@@ -5,7 +5,8 @@ import { ObjectId } from 'mongodb'
 
 import { sealSessionValue, sessionSealKeys } from '@/mexerica/whatsapp/session-crypto'
 
-import { sealJobResult } from './jobs'
+import { sealJobResult } from './job-result'
+import { managedRevision } from './usage'
 import { workJob } from './worker'
 
 import type { TranscriptionJob } from './jobs'
@@ -109,6 +110,10 @@ type Options = {
   holds?: boolean
   /** The owner turns the kind off while the provider is asked to transcribe. */
   cancelOnCreate?: boolean
+  /** Whether the managed minutes left this month fit the file. */
+  fits?: boolean
+  /** The minutes cannot be settled, as when the database is unreachable. */
+  settleFails?: boolean
   /** Runs while the bridge downloads the media, before it is sent. */
   duringFetch?: (live: Live) => void
 }
@@ -130,6 +135,7 @@ function harness(options: Options = {}) {
   const checkpoints: Partial<TranscriptionJob>[] = []
   const releases: Partial<TranscriptionJob>[] = []
   const finished: string[] = []
+  const minutes: string[] = []
   const answers = [...(options.answers ?? [])]
   const deps: WorkerDeps = {
     settings: () => live.settings,
@@ -170,6 +176,19 @@ function harness(options: Options = {}) {
 
       return Promise.resolve(true)
     },
+    usage: {
+      reserve: (held) => {
+        minutes.push(`reserve:${held._id}`)
+
+        return Promise.resolve(options.fits ?? true)
+      },
+      settle: (held, billed) => {
+        minutes.push(`settle:${held._id}:${billed}`)
+
+        return options.settleFails ? Promise.reject(new Error('db')) : Promise.resolve()
+      },
+      releaseStale: () => Promise.resolve(0),
+    },
     queue: {
       claim: () => Promise.resolve(null),
       checkpoint: (_job, change) => {
@@ -201,7 +220,7 @@ function harness(options: Options = {}) {
     now: () => now,
   }
 
-  return { deps, live, provider, bridgeCalls, writes, checkpoints, releases, finished }
+  return { deps, live, provider, bridgeCalls, writes, checkpoints, releases, finished, minutes }
 }
 
 const UPLOAD: Answer = [200, { data: { uploadUrl: SIGNED, uploadKey: 'in/abc' } }]
@@ -332,6 +351,187 @@ describe('the transcription worker', () => {
       expect(h.provider).toEqual(['/v1/transcripts/upload'])
       expect(h.writes.at(-1)).toEqual({ state: 'off' })
     }
+  })
+
+  test('without a key of their own, the operator pays within the month’s minutes', async () => {
+    const managed = { managedKey: 'operator-key' }
+    const paid = harness({ key: null, settings: managed, answers: [UPLOAD, DONE('oi')] })
+
+    await workJob(paid.deps, job())
+    expect(paid.minutes).toEqual(['reserve:job-1', 'settle:job-1:42'])
+    expect(paid.checkpoints[0]).toMatchObject({
+      step: 'uploading',
+      keyRevision: managedRevision('operator-key'),
+    })
+    expect(paid.writes.at(-1)).toMatchObject({ state: 'done', text: 'oi' })
+
+    const billed: Answer = [
+      200,
+      { data: { id: 't-1', status: 'done', text: 'oi', durationSeconds: 125 } },
+    ]
+    const measured = harness({ key: null, settings: managed, answers: [UPLOAD, billed] })
+
+    await workJob(measured.deps, job())
+    expect(measured.minutes).toEqual(['reserve:job-1', 'settle:job-1:125'])
+
+    const own = harness({ settings: managed, answers: [UPLOAD, DONE('oi')] })
+
+    await workJob(own.deps, job())
+    expect(own.minutes).toEqual(['settle:job-1:null'])
+    expect(own.checkpoints[0]).toMatchObject({ keyRevision: 'r1' })
+
+    const full = harness({ key: null, settings: managed, fits: false, answers: [UPLOAD] })
+
+    await workJob(full.deps, job())
+    expect(full.minutes).toEqual(['reserve:job-1', 'settle:job-1:null'])
+    expect(full.provider).toEqual([])
+    expect(full.bridgeCalls).toEqual([])
+    expect(full.writes.at(-1)).toEqual({ state: 'quota' })
+
+    const nobody = harness({ key: null, answers: [UPLOAD] })
+
+    await workJob(nobody.deps, job())
+    expect(nobody.provider).toEqual([])
+    expect(nobody.writes.at(-1)).toEqual({ state: 'off' })
+  })
+
+  test('managed minutes are given back when the file ends without a text', async () => {
+    const managed = { managedKey: 'operator-key' }
+    const failed = harness({
+      key: null,
+      settings: managed,
+      answers: [UPLOAD, [200, { data: { id: 't-1', status: 'failed' } }]],
+    })
+
+    await workJob(failed.deps, job())
+    expect(failed.minutes).toEqual(['reserve:job-1', 'settle:job-1:null'])
+    expect(failed.writes.at(-1)).toEqual({ state: 'failed' })
+
+    const started = {
+      step: 'transcribing',
+      transcriptId: 't-1',
+      keyRevision: managedRevision('operator-key'),
+    } as const
+    const removed = harness({ key: null, answers: [DONE('x')] })
+
+    await workJob(removed.deps, job(started))
+    expect(removed.provider).toEqual([])
+    expect(removed.minutes).toEqual(['settle:job-1:null'])
+    expect(removed.writes.at(-1)).toEqual({ state: 'off' })
+
+    // A record the operator started keeps the operator's key, even once the owner saved one.
+    const kept = harness({ settings: managed, answers: [DONE('pronto')] })
+
+    await workJob(kept.deps, job(started))
+    expect(kept.provider).toEqual(['/v1/transcripts/t-1'])
+    expect(kept.minutes).toEqual(['settle:job-1:42'])
+
+    // Once the operator's key changed, a record started with the old one goes no further.
+    const rotated = harness({
+      key: null,
+      settings: { managedKey: 'new-key' },
+      answers: [DONE('x')],
+    })
+
+    await workJob(rotated.deps, job(started))
+    expect(rotated.provider).toEqual([])
+    expect(rotated.writes.at(-1)).toEqual({ state: 'off' })
+  })
+
+  test('a file delivered is counted before its record goes, with what the provider billed', async () => {
+    const managed = { managedKey: 'operator-key' }
+    const billed: Answer = [
+      200,
+      { data: { id: 't-1', status: 'done', text: 'oi', durationSeconds: 125 } },
+    ]
+    const down = harness({
+      key: null,
+      settings: managed,
+      settleFails: true,
+      answers: [UPLOAD, billed],
+    })
+
+    await workJob(down.deps, job())
+    expect(down.writes.at(-1)).toMatchObject({ state: 'done', text: 'oi' })
+    expect(down.finished).toEqual([])
+    expect(down.releases.length).toBeGreaterThan(0)
+    const saved = down.checkpoints.find((change) => change.step === 'writing')
+    const again = harness({ key: null, settings: managed })
+
+    const writing = { step: 'writing', keyRevision: managedRevision('operator-key') } as const
+
+    await workJob(again.deps, job({ ...writing, result: saved?.result }))
+    expect(again.provider).toEqual([])
+    expect(again.minutes).toEqual(['settle:job-1:125'])
+    expect(again.writes.at(-1)).toMatchObject({ state: 'done', text: 'oi' })
+    expect(again.finished).toEqual(['job-1'])
+
+    // The message went away once the provider was done: the bill is still counted, once.
+    const gone = harness({ key: null, settings: managed })
+
+    gone.live.gone = true
+    await workJob(gone.deps, job({ ...writing, result: saved?.result }))
+    expect(gone.writes).toEqual([])
+    expect(gone.minutes).toEqual(['settle:job-1:125'])
+    expect(gone.finished).toEqual(['job-1'])
+  })
+
+  test('a message deleted while the provider was at it still settles what it billed', async () => {
+    const managed = { managedKey: 'operator-key' }
+    const running = {
+      step: 'transcribing',
+      transcriptId: 't-1',
+      keyRevision: managedRevision('operator-key'),
+    } as const
+    const billed: Answer = [
+      200,
+      { data: { id: 't-1', status: 'done', text: 'oi', durationSeconds: 125 } },
+    ]
+    const busy = harness({
+      key: null,
+      settings: managed,
+      answers: [[200, { data: { id: 't-1', status: 'processing' } }]],
+    })
+
+    busy.live.gone = true
+    await workJob(busy.deps, job(running))
+    expect(busy.minutes).toEqual([])
+    expect(busy.finished).toEqual([])
+    expect(busy.releases).toHaveLength(1)
+
+    const done = harness({ key: null, settings: managed, answers: [billed] })
+
+    done.live.gone = true
+    await workJob(done.deps, job(running))
+    expect(done.provider).toEqual(['/v1/transcripts/t-1'])
+    expect(done.bridgeCalls).toEqual([])
+    expect(done.writes).toEqual([])
+    expect(done.minutes).toEqual(['settle:job-1:125'])
+    expect(done.finished).toEqual(['job-1'])
+
+    // Paid by the owner's own key: nothing to ask the provider, and no managed minutes.
+    const own = harness({ settings: managed, answers: [billed] })
+
+    own.live.gone = true
+    await workJob(own.deps, job({ ...running, keyRevision: 'r1' }))
+    expect(own.provider).toEqual([])
+    expect(own.minutes).toEqual(['settle:job-1:null'])
+  })
+
+  test('a file paid by the operator that the owner later pays for is charged to one of them', async () => {
+    const managed = { managedKey: 'operator-key' }
+    const first = harness({ key: null, settings: managed, answers: [[503, null]] })
+
+    await workJob(first.deps, job())
+    expect(first.minutes).toEqual(['reserve:job-1'])
+    expect(first.releases).toEqual([{ attempts: 1 }])
+
+    // The owner saved a key of their own before the next try: it pays, and the hold goes back.
+    const next = harness({ settings: managed, answers: [UPLOAD, DONE('oi')] })
+
+    await workJob(next.deps, job({ attempts: 1 }))
+    expect(next.checkpoints[0]).toMatchObject({ keyRevision: 'r1' })
+    expect(next.minutes).toEqual(['settle:job-1:null'])
   })
 
   test('a file over the limits is never downloaded', async () => {
