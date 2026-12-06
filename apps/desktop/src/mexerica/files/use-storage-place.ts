@@ -52,7 +52,7 @@ export function useStoragePlace(teamId: string, enabled: boolean) {
   return {
     connection: connection.data ?? null,
     move: moves.data?.[0] ?? null,
-    ready: moves.isSuccess,
+    ready: moves.isSuccess && connection.isSuccess,
   }
 }
 

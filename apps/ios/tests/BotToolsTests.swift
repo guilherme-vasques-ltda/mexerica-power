@@ -7,18 +7,18 @@ private func check(_ condition: Bool, _ message: String) {
 private struct Failed: Error {}
 
 private final class FakeServer: BotToolsServer {
-    var offer: BotTools.Offer?
+    var held: BotTools.Offer?
     var answer: Result<BotTools?, Error>
     var saveError: Error?
     var noTranslation = false
     var saved: [BotTools] = []
 
     init(offer: BotTools.Offer?, answer: Result<BotTools?, Error> = .success(BotTools())) {
-        self.offer = offer
+        held = offer
         self.answer = answer
     }
 
-    func offer() async -> BotTools.Offer? { offer }
+    func offer() async -> BotTools.Offer? { held }
     func tools() async throws -> BotTools? { try answer.get() }
     func save(_ tools: BotTools) async throws -> BotTools {
         saved.append(tools)

@@ -56,7 +56,7 @@ class BotToolsApi(
         if (e.status == 404 || e.status == 403) null else throw e
     }
 
-    private fun path(botId: String) = "$ROOT/bots/${java.net.URLEncoder.encode(botId, "UTF-8").replace("+", "%20")}/tools"
+    private fun path(botId: String) = "$ROOT/bots/$botId/tools"
 
     companion object {
         const val ROOT = "agent/mexerica-transcription"

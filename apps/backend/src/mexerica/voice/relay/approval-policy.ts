@@ -39,7 +39,7 @@ const strings = (value: unknown): string[] => {
  */
 const outsidePath = (text: string) =>
   text
-    .split(' ')
+    .split(/[ =:,;|&]/u)
     .map((word) => word.replace(/^["'`(<]+/u, ''))
     .some(
       (word) =>

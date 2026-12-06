@@ -189,7 +189,7 @@ describe('the device_app tool', () => {
       )
     const long = 'L'.repeat(300)
 
-    for (const expected of [{ modified: 'm' }, { title: 7, start: 's' }])
+    for (const expected of [{ modified: 'm' }, { title: 7, start: 's' }, { title: long }])
       expect(
         text(
           await runDeviceApp(
@@ -205,7 +205,11 @@ describe('the device_app tool', () => {
       {
         app: 'reminders',
         operation: 'delete_reminder',
-        arguments: { id: 'r', expected: { title: long, modified: 'm' }, notes: 'private' },
+        arguments: {
+          id: 'r',
+          expected: { title: long.slice(0, 120), modified: 'm' },
+          notes: 'private',
+        },
       },
       deps,
     )
