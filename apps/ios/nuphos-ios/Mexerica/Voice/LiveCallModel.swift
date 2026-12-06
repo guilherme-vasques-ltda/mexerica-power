@@ -3,16 +3,63 @@ import Foundation
 /// The pure parts of the live call settings: what the server answers and the picks saved on this phone.
 /// Nothing here touches audio, the network or the screen.
 nonisolated enum LiveCallModel {
-    /// The engine the server must announce, and the providers whose live calls this app can place.
-    static let engine = "realtime"
+    /// The providers whose live calls this app can place through the server's relay.
     static let supported = ["openai", "google"]
 
-    /// Providers a call can use: live calls announced, the app knows how to call it and the person has a working key.
+    /// Providers a call can use: the server announces the relay for it and the person has a working key.
+    /// A server without `relay` (older, or live calls off) gives none, so the call button never shows.
+    /// Gemini only where the server also announces `geminiTerms`: a server that does not ask for Google's
+    /// terms never gets a Gemini call, even one picked before.
     static func providers(offer: VoiceCapabilities?, keys: [VoiceKey]) -> [String] {
-        guard let offer, offer.call.contains(engine) else { return [] }
-        return offer.realtime.filter { provider in
-            supported.contains(provider) && keys.contains { $0.provider == provider && $0.working }
+        guard let relay = offer?.relay else { return [] }
+        return relay.providers.filter { provider in
+            supported.contains(provider) && (provider != "google" || relay.geminiTerms != nil)
+                && keys.contains { $0.provider == provider && $0.working }
         }
+    }
+
+    /// Whether this call must have Google's terms accepted before it opens.
+    static func needsGeminiTerms(provider: String) -> Bool { provider == "google" }
+
+    /// The silence picked on this phone while the server still offers it; nil leaves the server's default.
+    static func silence(saved: Int?, offer: VoiceRelayOffer?) -> Int? {
+        guard let saved, offer?.silenceChoices.contains(saved) == true else { return nil }
+        return saved
+    }
+
+    /// `POST /mexerica-voice/relay/calls`: the chat, the provider and the picks; the key stays on the server.
+    static func callBody(sessionId: String, provider: String, model: String?, voice: String?, language: String,
+                         silenceSeconds: Int?) -> [String: Any] {
+        var body: [String: Any] = ["sessionId": sessionId, "provider": provider, "language": language]
+        if let model { body["model"] = model }
+        if let voice { body["voice"] = voice }
+        if let silenceSeconds { body["silenceSeconds"] = silenceSeconds }
+        return body
+    }
+
+    /// `{call: {id, protocol, audio, limits}}`: only a call in the protocol and audio this app speaks.
+    static func openedCall(_ data: Data) -> String? {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let call = root["call"] as? [String: Any],
+              let id = call["id"] as? String, !id.isEmpty, id.count <= 128,
+              id.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }),
+              (call["protocol"] as? NSNumber)?.intValue == VoiceRelayOffer.protocolVersion,
+              call["audio"] as? String == VoiceRelayOffer.audio else { return nil }
+        return id
+    }
+
+    /// The refusals that ask the person to read and accept Google's terms before a Gemini call.
+    static func asksForGeminiTerms(_ error: Error) -> Bool {
+        guard let code = (error as? LiveCallRefusal)?.code else { return false }
+        return code == "voice_gemini_terms_required" || code == "voice_gemini_terms_changed"
+    }
+
+    /// `GET /mexerica-voice/relay/gemini-terms`: the version to accept and whether this person did.
+    static func geminiTerms(_ data: Data) -> (version: Int, accepted: Bool)? {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let version = (root["version"] as? NSNumber)?.intValue, version > 0,
+              let accepted = root["accepted"] as? Bool else { return nil }
+        return (version, accepted)
     }
 
     /// What the options are read for: the provider and its saved key, so saving or removing a key reads them again.
@@ -33,9 +80,20 @@ nonisolated enum LiveCallModel {
     static func note(provider: String?) -> String? {
         switch provider {
         case "openai": return String(localized: "Actions you ask for by voice also use an OpenAI text model, billed to this same key.")
-        case "google": return String(localized: "If your key is on the free tier, Google may use these conversations to improve its products.")
+        case "google": return geminiTermsText
         default: return nil
         }
+    }
+
+    /// The version of Google's terms whose text this app shows (`geminiTermsText`).
+    static let geminiTermsVersion = 1
+
+    /// Only the version this app can show may be accepted: accepting another would agree to words never read.
+    static func knowsGeminiTerms(_ version: Int) -> Bool { version == geminiTermsVersion }
+
+    /// What a person accepts before their first Gemini call, in plain words.
+    static var geminiTermsText: String {
+        String(localized: "On the free tier, Google may use what you say to improve its products, including with human review. On the paid tier, it does not.")
     }
 
     /// `POST …/preview`: the voice as heard with the model picked for calls, when there is one.
@@ -106,6 +164,9 @@ nonisolated struct LiveCallRefusal: LocalizedError, Equatable {
         case "account_deletion_pending": String(localized: "Voice cannot be used while this account is being deleted.")
         case "voice_insecure_server": String(localized: "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.")
         case "voice_preview_too_large": String(localized: "Could not play the voice preview.")
+        case "voice_gemini_terms_required", "voice_gemini_terms_changed": String(localized: "Accept Google's terms to call with Gemini.")
+        case "voice_relay_busy": String(localized: "The server is busy. Try again in a moment.")
+        case "voice_relay_upgrade", "upgrade_required", "voice_gemini_terms_unknown": String(localized: "Update the app to call.")
         default: String(localized: "Could not reach the voice provider. Try again.")
         }
     }
@@ -119,6 +180,16 @@ struct LiveCallChoice {
 
     var model: String? { value("model") }
     var voice: String? { value("voice") }
+
+    /// The silence before a call ends, the same for every provider.
+    static func silence(for userID: String?) -> Int? {
+        userID.flatMap { UserDefaults.standard.object(forKey: "\(prefix).silence.\($0)") as? Int }
+    }
+
+    static func setSilence(_ seconds: Int, for userID: String?) {
+        guard let userID else { return }
+        UserDefaults.standard.set(seconds, forKey: "\(prefix).silence.\(userID)")
+    }
 
     func setModel(_ model: String) { set(model, "model") }
     func setVoice(_ voice: String) { set(voice, "voice") }
