@@ -109,6 +109,7 @@ function harness(
     clock,
   })
   let seq = 0
+  let mic = 0
 
   operator.attach((text, how, delegation) => {
     const id = `evt_${told.length + 1}`
@@ -117,22 +118,30 @@ function harness(
 
     return id
   })
+  /** Microphone audio reaching the server now, as the provider will place it. */
+  const speak = (ms: number) => {
+    operator.sent(ms * 48)
+    mic += ms
+
+    return { startMs: mic - ms + 100, endMs: mic - 100 }
+  }
   /** The provider takes the last note and the operator says it; the app plays it to the end. */
-  const announce = async () => {
+  const announce = async (words = 'Cartão card 1: o Bot quer ler src/app.ts.') => {
     await advance(2_000)
     const note = told.at(-1)
 
     if (note) operator.upstream({ type: 'appended', clientEventId: note.id }, seq)
     seq++
     operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, seq)
+    operator.upstream({ type: 'transcript', speaker: 'operator', text: words }, seq)
     await advance(900)
     operator.played(seq)
   }
   const say = async (text: string, proven = true) => {
-    operator.upstream(
-      { type: 'transcript', speaker: 'person', text, ...(proven ? { endMs: 1 } : {}) },
-      seq,
-    )
+    await advance(200)
+    const at = speak(600)
+
+    operator.upstream({ type: 'transcript', speaker: 'person', text, ...(proven ? at : {}) }, seq)
     await advance(2_100)
   }
 
@@ -148,6 +157,7 @@ function harness(
     advance,
     announce,
     say,
+    speak,
     seq: () => seq,
   }
 }
@@ -228,6 +238,42 @@ describe('voice approvals', () => {
 
     await h.advance(2_000)
     await h.say('sim')
+    expect(h.allowed).toEqual([])
+  })
+
+  test('an announcement that never named the card does not let a yes allow it', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce('Um momento, por favor.')
+    await h.say('sim')
+    expect(h.allowed).toEqual([])
+  })
+
+  test('the announcement names the card by its tool, from the server', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce('O Bot quer usar read em src/app.ts.')
+    await h.say('sim')
+    expect(h.allowed).toEqual(['wait-1'])
+  })
+
+  test('a yes that started while the announcement played, transcribed after it, allows nothing', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.advance(2_000)
+    const note = h.told.at(-1)
+
+    if (note) h.operator.upstream({ type: 'appended', clientEventId: note.id }, 0)
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, 1)
+    h.operator.upstream({ type: 'transcript', speaker: 'operator', text: 'Cartão card 1.' }, 1)
+    await h.advance(300)
+    const early = h.speak(600)
+
+    await h.advance(600)
+    h.operator.played(1)
+    await h.advance(900)
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'sim', ...early }, 1)
+    await h.advance(2_100)
     expect(h.allowed).toEqual([])
   })
 

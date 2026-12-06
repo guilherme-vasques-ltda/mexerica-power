@@ -1,54 +1,105 @@
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 
-import { cardFromFrames } from './chat'
+import { agentRuns } from '@/lib/agent/run-admission'
+import * as waiter from '@/lib/claude-code-preview/decision-waiter'
+
+import { conversationBridge, guarded } from './chat'
+
+import type { ChatBridge } from './chat'
 
 const frame = (event: Record<string, unknown>) => `data: ${JSON.stringify(event)}\n\n`
-const INPUT = frame({
-  type: 'tool-input-available',
-  toolCallId: 'call-1',
-  toolName: 'read',
-  input: { file_path: 'a.ts' },
-})
-const ASK = frame({
-  type: 'tool-approval-request',
-  toolCallId: 'call-1',
-  approvalId: 'openab:wait-1',
-})
-const WAIT = { waitId: 'wait-1', ref: 'call-1' }
 
-describe('the card read from the turn frames', () => {
-  test('the tool and input of the call whose approval names the wait', () => {
-    expect(cardFromFrames([INPUT, ASK], WAIT)).toEqual({
+afterEach(() => {
+  agentRuns.delete('voice-chat-test')
+})
+
+describe('the card the server knows', () => {
+  test('frames that name a tool and input never make a card: the wait has neither', async () => {
+    const wait: waiter.PreviewWait = {
       waitId: 'wait-1',
-      toolCallId: 'call-1',
-      approvalId: 'openab:wait-1',
-      toolName: 'read',
-      input: { file_path: 'a.ts' },
-    })
+      userId: 'person',
+      sessionId: 'conv-1',
+      kind: 'agent-permission',
+      ref: 'call-1',
+      createdAt: 1,
+    }
+    const pending = spyOn(waiter, 'listPendingPreviewWaits').mockResolvedValue([wait])
+
+    agentRuns.set('voice-chat-test', {
+      userId: 'person',
+      sessionId: 'conv-1',
+      done: false,
+      frames: [
+        frame({
+          type: 'tool-input-available',
+          toolCallId: 'call-1',
+          toolName: 'read',
+          input: { file_path: 'a.ts' },
+        }),
+        frame({ type: 'tool-approval-request', toolCallId: 'call-1', approvalId: 'openab:wait-1' }),
+      ],
+    } as unknown as typeof agentRuns extends Map<string, infer R> ? R : never)
+    try {
+      expect(await conversationBridge({ userId: 'person', sessionId: 'conv-1' }).waiting()).toEqual(
+        { count: 1, card: null },
+      )
+    } finally {
+      pending.mockRestore()
+    }
+  })
+})
+
+describe('every write checks access again', () => {
+  function bridge() {
+    const done: string[] = []
+    const inner: ChatBridge = {
+      recent: () => Promise.resolve([]),
+      working: () => Promise.resolve(false),
+      waiting: () => Promise.resolve({ count: 0, card: null }),
+      find: () => Promise.resolve(null),
+      allowOnce: (waitId) => {
+        done.push(`allow ${waitId}`)
+
+        return Promise.resolve(true)
+      },
+      send: (text) => {
+        done.push(`send ${text}`)
+
+        return Promise.resolve(true)
+      },
+    }
+
+    return { inner, done }
+  }
+
+  test('with access, the message and the decision go through', async () => {
+    const { inner, done } = bridge()
+    let lost = 0
+    const chat = guarded(
+      inner,
+      () => Promise.resolve(true),
+      () => lost++,
+    )
+
+    expect(await chat.send('oi')).toBe(true)
+    expect(await chat.allowOnce('wait-1')).toBe(true)
+    expect(done).toEqual(['send oi', 'allow wait-1'])
+    expect(lost).toBe(0)
   })
 
-  test('no input, an approval for another wait or another call: nothing is known', () => {
-    expect(cardFromFrames([ASK], WAIT)).toBeNull()
-    expect(cardFromFrames([INPUT], WAIT)).toBeNull()
-    expect(cardFromFrames([INPUT, ASK], { waitId: 'wait-2', ref: 'call-1' })).toBeNull()
-    expect(cardFromFrames([INPUT, ASK], { waitId: 'wait-1', ref: 'call-2' })).toBeNull()
-    expect(cardFromFrames([INPUT, ASK], { waitId: 'wait-1' })).toBeNull()
-    expect(
-      cardFromFrames(
-        [frame({ type: 'tool-input-available', toolCallId: 'call-1', toolName: 'read' }), ASK],
-        WAIT,
-      ),
-    ).toBeNull()
-  })
+  test('access lost, or a check that fails: nothing reaches the Bot and the call ends', async () => {
+    for (const mayWrite of [
+      () => Promise.resolve(false),
+      () => Promise.reject(new Error('team gone')),
+    ]) {
+      const { inner, done } = bridge()
+      let lost = 0
+      const chat = guarded(inner, mayWrite, () => lost++)
 
-  test('the latest input of the call is the one shown', () => {
-    const later = frame({
-      type: 'tool-input-available',
-      toolCallId: 'call-1',
-      toolName: 'read',
-      input: { file_path: 'b.ts' },
-    })
-
-    expect(cardFromFrames([INPUT, later, ASK], WAIT)?.input).toEqual({ file_path: 'b.ts' })
+      expect(await chat.send('oi')).toBe(false)
+      expect(await chat.allowOnce('wait-1')).toBe(false)
+      expect(done).toEqual([])
+      expect(lost).toBe(2)
+    }
   })
 })

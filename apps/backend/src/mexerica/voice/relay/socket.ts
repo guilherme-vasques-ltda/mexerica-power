@@ -15,7 +15,7 @@ import { listRealtimeModels } from '../realtime'
 import { RelayCall } from './call'
 import { RelaySlots } from './limits'
 import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE } from './protocol'
-import { conversationBridge } from './chat'
+import { conversationBridge, guarded } from './chat'
 import { LiveOperator } from './operator'
 import { callRequest, endReasonOf, instructions, operatorInstructions, sameTeam } from './requests'
 import { openAIRouter } from './router'
@@ -43,7 +43,8 @@ type AuthContext = Context<{ Variables: AuthVariables }>
 export type RelayDeps = {
   /**
    * Refuses unless the person owns the conversation and may write in it; answers the team it was
-   * checked in. The socket checks again with the team the call was opened in.
+   * checked in. The socket checks again with the team the call was opened in, and so does every
+   * write to the conversation during the call.
    */
   conversation: (
     c: AuthContext,
@@ -172,7 +173,12 @@ export function mountRelayRoutes(
       const consent = c.req.header('x-nuphos-ai-consent-version')
       const allowed = async () =>
         (await deps.consented(userId, consent)) && !(await deps.deletionPending(userId))
-      const response = await upgradeWebSocket(c, callEvents(ticket, key, check, allowed))
+      const mayWrite = () =>
+        relay.conversation(c, ticket.sessionId, ticket).then(
+          () => true,
+          () => false,
+        )
+      const response = await upgradeWebSocket(c, callEvents(ticket, key, check, allowed, mayWrite))
 
       if (!response) slots.release(ticket.id)
 
@@ -188,12 +194,13 @@ export function mountRelayRoutes(
     key: string,
     check: () => Promise<unknown>,
     allowed: () => Promise<boolean>,
+    mayWrite: () => Promise<boolean>,
   ) {
     let call: RelayCall | undefined
     const operator =
       ticket.provider === 'openai'
         ? new LiveOperator({
-            chat: relay.chat(ticket),
+            chat: guarded(relay.chat(ticket), mayWrite, () => call?.end('consent')),
             router: openAIRouter(key, deps.upstream),
             owner: { userId: ticket.userId, sessionId: ticket.sessionId },
             language: ticket.language,

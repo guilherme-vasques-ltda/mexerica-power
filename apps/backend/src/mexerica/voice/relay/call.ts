@@ -2,7 +2,7 @@ import { MessageRate } from './limits'
 import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE, parseAppMessage, serverText } from './protocol'
 
 import type { EndReason, ServerMessage } from './protocol'
-import type { Upstream, UpstreamEvent, UpstreamListener } from './upstream/types'
+import type { CallWatch, Upstream, UpstreamEvent, UpstreamListener } from './upstream/types'
 
 const BYTES_PER_SECOND = RELAY_RATE * 2
 /** An app may send up to 1.5x real time; the excess is dropped, with 1 s of slack. */
@@ -53,8 +53,7 @@ export type RelayCallOptions = {
   shuttingDown: () => boolean
   /** Whether the person still consents and keeps the account; false or a failure ends the call. */
   allowed?: () => Promise<boolean>
-  /** Sees every provider event, with the last audio number, and what the app played. */
-  watch?: { upstream: (event: UpstreamEvent, seq: number) => void; played: (seq: number) => void }
+  watch?: CallWatch
   now?: () => number
 }
 
@@ -198,7 +197,8 @@ export class RelayCall {
     }
     this.tokens -= pcm.byteLength
     this.frames -= 1
-    if (!this.upstream.sendAudio(pcm)) this.droppedIn++
+    if (this.upstream.sendAudio(pcm)) this.options.watch?.sent(pcm.byteLength)
+    else this.droppedIn++
   }
 
   private onUpstream(event: UpstreamEvent) {

@@ -51,3 +51,11 @@ export type UpstreamListener = (event: UpstreamEvent) => void
 
 /** Output audio from every provider is PCM16 LE mono at this rate. */
 export const UPSTREAM_OUTPUT_RATE = 24_000
+
+/** Sees every provider event, with the last audio number, the audio the app played and sent. */
+export type CallWatch = {
+  upstream: (event: UpstreamEvent, seq: number) => void
+  played: (seq: number) => void
+  /** Bytes of microphone audio that reached the provider, in order. */
+  sent: (bytes: number) => void
+}

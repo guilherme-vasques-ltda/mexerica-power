@@ -1,7 +1,12 @@
+import { voiceNormalize } from './approval-policy'
+import { RELAY_RATE } from './protocol'
+
 /**
  * The call's ledger of who said what and when, on the server's own clock: each utterance of the
  * person, when the operator spoke, when data went in, and whether the card was announced. Only the
- * provider's input transcript is the person; nothing else ever becomes their words.
+ * provider's input transcript is the person; nothing else ever becomes their words. A word's time
+ * is when its audio reached the server, found from the provider's offsets into the audio sent; the
+ * app's `played` comes on the same socket, so a word that started before it was heard before.
  */
 
 export type Clock = { now: () => number; after: (ms: number, run: () => void) => () => void }
@@ -20,12 +25,17 @@ export const SETTLE_MS = 600
 export const SETTLE_MAX_MS = 2_000
 /** No new operator audio for this long means the operator stopped talking. */
 export const SPEECH_GAP_MS = 800
+/** PCM16 mono at 24 kHz: bytes of microphone audio per ms. */
+const BYTES_PER_MS = (RELAY_RATE * 2) / 1_000
+/** The audio sent in the last minute or so is enough to place a word. */
+const MARKS_MAX = 3_000
 
 export type Utterance = {
   text: string
+  /** When its first audio reached the server; NaN when the provider gave no offsets. */
   startedAt: number
   endedAt: number
-  /** The provider gave the last piece an end time and nothing followed it. */
+  /** Every piece had a start and an end the server could place, and nothing followed it. */
   endProven: boolean
   /** Some of it came while the operator was talking: maybe the speaker's own echo. */
   overlapped: boolean
@@ -39,12 +49,24 @@ type Announcing = {
   appended: boolean
   spoke: boolean
   lastSeq: number
+  /** What names the card, from the server: its id and its tool. */
+  names: string[]
+  /** The operator's transcript since the provider took the note. */
+  words: string
 }
+
+/** Letters and digits only, so "card 1" names "card-1". */
+const compact = (text: string) => voiceNormalize(text).replace(/[^\p{L}\p{N}]/gu, '')
 
 export class TurnLedger {
   private pieces: string[] = []
-  private startedAt = 0
+  private startedAt = Number.NaN
+  private timed = true
   private overlapped = false
+  private sentMs = 0
+  private marks: { endMs: number; at: number }[] = []
+  /** When the operator's audio was playing at the app: from its first frame to its `played`. */
+  private talks: { from: number; to: number }[] = []
   private cancelSettle: (() => void) | undefined
   private operatorAudioAt = -Infinity
   private seq = 0
@@ -60,29 +82,62 @@ export class TurnLedger {
     private readonly settled: (utterance: Utterance) => void,
   ) {}
 
-  /** A piece of the person's input transcript. */
-  heard(text: string, endMs: number | undefined) {
+  /** Microphone audio the server passed to the provider, in order. */
+  sent(bytes: number) {
+    this.sentMs += bytes / BYTES_PER_MS
+    this.marks.push({ endMs: this.sentMs, at: this.clock.now() })
+    if (this.marks.length > MARKS_MAX) this.marks.shift()
+  }
+
+  /** When the audio at this offset reached the server, or NaN when it cannot be placed. */
+  private placed(offsetMs: number | undefined) {
+    const first = this.marks[0]
+
+    if (offsetMs === undefined || !first || offsetMs < first.endMs - 1_000) return Number.NaN
+
+    return this.marks.find((mark) => mark.endMs > offsetMs)?.at ?? Number.NaN
+  }
+
+  /** A piece of the person's input transcript, with the provider's offsets when it gives them. */
+  heard(text: string, startMs?: number, endMs?: number) {
     const now = this.clock.now()
 
     if (!text.trim()) return
+    const from = this.placed(startMs)
+    const to = this.placed(endMs)
+    const timed = Number.isFinite(from) && Number.isFinite(to) && to >= from
+
     if (this.pieces.length === 0) {
-      this.startedAt = now
+      this.startedAt = from
+      this.timed = true
       this.overlapped = false
       this.revision++
     }
+    this.timed &&= timed
     this.pieces.push(text)
-    if (this.operatorTalking(now)) this.overlapped = true
+    if (this.operatorTalking(now) || (timed && this.overTalk(from, to))) this.overlapped = true
     if (this.announcing && this.announcing.spoke) this.forget()
     this.cancelSettle?.()
-    const proven = endMs !== undefined
+    const proven = this.timed
 
     this.cancelSettle = this.clock.after(proven ? SETTLE_MS : SETTLE_MAX_MS, () => {
       this.settle(proven)
     })
   }
 
+  /** A piece of the operator's output transcript: what it actually said. */
+  said(text: string) {
+    if (!this.announcing?.appended) return
+    this.announcing.words += text
+    this.check()
+  }
+
   /** The provider sent operator audio, numbered `seq` to the app. */
   spoke(seq: number) {
+    const last = this.talks.at(-1)
+
+    if (!last || last.to !== Infinity)
+      this.talks = [...this.talks.slice(-20), { from: this.clock.now(), to: Infinity }]
     this.seq = seq
     this.operatorAudioAt = this.clock.now()
     if (this.announcing?.appended) {
@@ -94,6 +149,9 @@ export class TurnLedger {
   /** The app played the operator's audio up to `seq`. */
   played(seq: number) {
     this.playedSeq = Math.max(this.playedSeq, seq)
+    const last = this.talks.at(-1)
+
+    if (last && last.to === Infinity && this.playedSeq >= this.seq) last.to = this.clock.now()
     this.check()
   }
 
@@ -103,9 +161,17 @@ export class TurnLedger {
   }
 
   /** The server sent the card's announcement with this event id. */
-  announce(cardId: string, eventId: string) {
+  announce(cardId: string, eventId: string, names: string[]) {
     this.announced = undefined
-    this.announcing = { cardId, eventId, appended: false, spoke: false, lastSeq: 0 }
+    this.announcing = {
+      cardId,
+      eventId,
+      appended: false,
+      spoke: false,
+      lastSeq: 0,
+      names: names.map(compact).filter(Boolean),
+      words: '',
+    }
   }
 
   /** The provider took a note; the announcement counts from here. */
@@ -134,6 +200,10 @@ export class TurnLedger {
     this.forget()
   }
 
+  private overTalk(from: number, to: number) {
+    return this.talks.some((talk) => from <= talk.to && to >= talk.from)
+  }
+
   private operatorTalking(now: number) {
     return now - this.operatorAudioAt < SPEECH_GAP_MS || this.playedSeq < this.seq
   }
@@ -144,7 +214,10 @@ export class TurnLedger {
 
     if (!a?.spoke || this.playedSeq < a.lastSeq || this.seq !== a.lastSeq) return
     if (now - this.operatorAudioAt < SPEECH_GAP_MS) return
-    this.announced = { cardId: a.cardId, at: now }
+    const words = compact(a.words)
+
+    if (!a.names.some((name) => words.includes(name))) return
+    this.announced = { cardId: a.cardId, at: this.talks.at(-1)?.to ?? now }
     this.announcing = undefined
   }
 

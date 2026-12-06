@@ -94,7 +94,8 @@ export class LiveOperator {
   upstream(event: UpstreamEvent, seq: number) {
     if (this.done) return
     if (event.type === 'transcript' && event.speaker === 'person')
-      this.ledger.heard(event.text, event.endMs)
+      this.ledger.heard(event.text, event.startMs, event.endMs)
+    else if (event.type === 'transcript') this.ledger.said(event.text)
     else if (event.type === 'audio') this.ledger.spoke(seq)
     else if (event.type === 'appended') this.ledger.appended(event.clientEventId)
     else if (event.type === 'interrupted' || event.type === 'error') this.ledger.forget()
@@ -104,6 +105,10 @@ export class LiveOperator {
 
   played(seq: number) {
     this.ledger.played(seq)
+  }
+
+  sent(bytes: number) {
+    this.ledger.sent(bytes)
   }
 
   /** One look at the conversation: a new or changed card, and the Bot's answer once it is done. */
@@ -275,7 +280,7 @@ export class LiveOperator {
     this.ledger.told()
     const eventId = this.say(fixedText(`${UPDATE_PREFIX}Approval card ${id}: ${what}.`))
 
-    if (eventId) this.ledger.announce(id, eventId)
+    if (eventId) this.ledger.announce(id, eventId, [id, facts.toolName])
   }
 
   private async botAnswered() {

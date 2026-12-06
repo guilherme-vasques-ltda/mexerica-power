@@ -11,7 +11,9 @@ import { fakeLiveSocket, geminiLiveSays, gptLiveEcho, memoryDeps } from '../test
 
 import { sameTeam } from './requests'
 
+import type { ChatBridge } from './chat'
 import type { RelayDeps } from './socket'
+import type { VoiceRouteDeps } from '../routes'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
 const person = new ObjectId().toHexString()
@@ -49,6 +51,7 @@ function harness(
   settings = on,
   state = { consent: true, deleting: false, shutting: false, writable: true },
   answers = gptLiveEcho,
+  extra: { chat?: RelayDeps['chat']; upstream?: VoiceRouteDeps['upstream'] } = {},
 ) {
   const provider = fakeLiveSocket(answers)
   const providerCloses: { count: number; seen?: () => void } = { count: 0 }
@@ -74,12 +77,14 @@ function harness(
     shuttingDown: () => state.shutting,
     log: (entry) => logs.push(entry),
     slots,
+    ...(extra.chat ? { chat: extra.chat } : {}),
   }
   const deps = Object.assign(
     memoryDeps({
       openProviderSocket: open,
       consented: () => Promise.resolve(state.consent),
       deletionPending: () => Promise.resolve(state.deleting),
+      ...(extra.upstream ? { upstream: extra.upstream } : {}),
     }),
     { relay },
   )
@@ -395,6 +400,48 @@ describe('relay routes', () => {
     h.state.deleting = true
     await got.closed
     expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+  }, 15_000)
+
+  test('access to the conversation lost mid-call: nothing reaches the Bot and the call ends', async () => {
+    const sent: string[] = []
+    const chat: ChatBridge = {
+      recent: () => Promise.resolve([]),
+      working: () => Promise.resolve(false),
+      waiting: () => Promise.resolve({ count: 0, card: null }),
+      find: () => Promise.resolve(null),
+      allowOnce: () => Promise.resolve(false),
+      send: (text) => {
+        sent.push(text)
+
+        return Promise.resolve(true)
+      },
+    }
+    const proposal = {
+      output: [{ type: 'function_call', name: 'send_to_bot', arguments: '{"text":"say hi"}' }],
+    }
+    const h = harness(
+      on,
+      undefined,
+      (event) =>
+        event.type === 'session.input_audio.append'
+          ? [
+              { type: 'session.input_transcript.delta', delta: 'manda um oi' },
+              { type: 'session.delegation.created', delegation: { id: 'del-1', target: 'client' } },
+            ]
+          : gptLiveEcho(event),
+      { chat: () => chat, upstream: () => Promise.resolve(Response.json(proposal)) },
+    )
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    h.state.writable = false
+    socket.send(new Uint8Array(1920))
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+    expect(sent).toEqual([])
   }, 15_000)
 
   test('Gemini hears the app audio labelled at the relay rate, 24 kHz', async () => {

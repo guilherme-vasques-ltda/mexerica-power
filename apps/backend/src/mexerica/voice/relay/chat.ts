@@ -1,11 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
 import { getConversationWithMessages } from '@/lib/agent/db'
-import { frameEvent } from '@/lib/agent/live-turn'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
-import { activeRunForSession, agentRuns, conversationTurnInFlight } from '@/lib/agent/run-admission'
-import { getActiveAgentRunForSession, readAgentRunFrames } from '@/lib/agent/run-store'
+import { activeRunForSession, conversationTurnInFlight } from '@/lib/agent/run-admission'
 import {
   findPreviewWaitByRef,
   listPendingPreviewWaits,
@@ -51,55 +49,29 @@ export type ChatBridge = {
 }
 
 export const RECENT_MAX = 20
-const FRAME_WINDOW = 2_000
 const TOKEN_SECONDS = 60 * 60 * 8
 const VOICE_SOURCE = 'mexerica.voice'
 
-type Event = Record<string, unknown>
-
 /**
- * The tools of the running turn, by call id, and the approval each one asks, from its frames.
- * A card is known only when its approval names the wait (`openab:<waitId>`) and its tool's name
- * and input both arrived; anything else stays unknown and voice allows nothing.
+ * The bridge, checked again before anything reaches the conversation: the person must still be in
+ * the team, own the conversation and be able to write in it. When that is gone, nothing is sent
+ * and `lost` ends the call.
  */
-export function cardFromFrames(frames: string[], wait: { waitId: string; ref?: string }) {
-  let tool: { name: string; input: unknown } | undefined
-  let approvalId: string | undefined
+export function guarded(
+  bridge: ChatBridge,
+  mayWrite: () => Promise<boolean>,
+  lost: () => void,
+): ChatBridge {
+  const checked =
+    <T extends unknown[]>(act: (...args: T) => Promise<boolean>) =>
+    async (...args: T) => {
+      if (await mayWrite().catch(() => false)) return act(...args)
+      lost()
 
-  for (const frame of frames) {
-    const event = frameEvent(frame) as Event | null
+      return false
+    }
 
-    if (!event || event.toolCallId !== wait.ref) continue
-    if (
-      event.type === 'tool-input-available' &&
-      typeof event.toolName === 'string' &&
-      'input' in event
-    )
-      tool = { name: event.toolName, input: event.input }
-    else if (event.type === 'tool-approval-request' && typeof event.approvalId === 'string')
-      approvalId = event.approvalId
-  }
-  if (!tool || !wait.ref || approvalId !== `openab:${wait.waitId}`) return null
-
-  return {
-    waitId: wait.waitId,
-    toolCallId: wait.ref,
-    approvalId,
-    toolName: tool.name,
-    input: tool.input,
-  }
-}
-
-/** The running turn's newest frames, from this replica or the shared mirror. */
-async function runningFrames(userId: string, sessionId: string): Promise<string[]> {
-  for (const run of agentRuns.values())
-    if (run.userId === userId && run.sessionId === sessionId && !run.done)
-      return run.frames.slice(-FRAME_WINDOW)
-  const active = await getActiveAgentRunForSession(userId, sessionId)
-
-  if (!active) return []
-
-  return (await readAgentRunFrames(userId, active.streamId, FRAME_WINDOW))?.frames ?? []
+  return { ...bridge, allowOnce: checked(bridge.allowOnce), send: checked(bridge.send) }
 }
 
 /** The real bridge for one person's own conversation, checked when the call opened. */
@@ -124,17 +96,17 @@ export function conversationBridge(call: {
     working: async () =>
       conversationTurnInFlight(sessionId) ||
       (await activeRunForSession(userId, sessionId)) !== null,
-    waiting: async () => {
-      const waits = (await listPendingPreviewWaits(userId, sessionId)).filter(
+    /**
+     * An agent's permission wait keeps only its call id, not the request's own tool and input,
+     * and the turn's frames can change after the card is shown: no card is known on the server,
+     * so voice allows nothing and the app shows it.
+     */
+    waiting: async () => ({
+      count: (await listPendingPreviewWaits(userId, sessionId)).filter(
         (wait) => wait.kind === 'agent-permission',
-      )
-      const only = waits.length === 1 ? waits[0] : undefined
-
-      return {
-        count: waits.length,
-        card: only ? cardFromFrames(await runningFrames(userId, sessionId), only) : null,
-      }
-    },
+      ).length,
+      card: null,
+    }),
     find: async (toolCallId) => {
       const wait = await findPreviewWaitByRef('agent-permission', toolCallId)
 

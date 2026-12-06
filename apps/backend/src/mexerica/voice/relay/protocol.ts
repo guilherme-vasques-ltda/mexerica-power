@@ -18,7 +18,7 @@ export type EndReason =
   | 'busy'
   | 'protocol'
   | 'server'
-  /** The person withdrew the AI sharing consent or started deleting the account. */
+  /** The person withdrew the AI sharing consent, started deleting the account or lost access. */
   | 'consent'
 
 /** What an app may send: audio as binary frames and these few controls, nothing else. */
