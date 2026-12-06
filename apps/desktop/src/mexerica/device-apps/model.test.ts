@@ -5,6 +5,7 @@ import { MESSAGES } from '../../i18n/index.ts'
 
 import {
   appRow,
+  cardItemText,
   cardState,
   cardSummary,
   macApps,
@@ -142,6 +143,22 @@ test('a card is open, then approved, declined or expired', () => {
   assert.equal(cardState({ state: 'output-error' }, card, expires + 1), 'expired')
 })
 
+test('a removal’s card names the title and start it deletes, and nothing else', () => {
+  const item = (value: unknown) =>
+    parseDeviceAppCard({ mexericaDeviceApp: { ...input.mexericaDeviceApp, item: value } })?.item
+  const event = item({ title: 'T'.repeat(200), start: '2026-12-08T10:00:00-03:00', notes: 'x' })
+
+  assert.deepEqual(event, { title: 'T'.repeat(120), start: Date.parse('2026-12-08T13:00:00Z') })
+  const line = cardItemText(event)
+
+  assert.ok(line.startsWith(`${'T'.repeat(120)} · `))
+  assert.ok(line.includes('2026') && !line.includes('x'))
+  assert.deepEqual(item({ title: 'Pagar', start: 'soon' }), { title: 'Pagar' })
+  assert.equal(cardItemText({ title: 'Pagar' }), 'Pagar')
+  assert.equal(cardItemText(parseDeviceAppCard(input)?.item), '')
+  assert.equal(item({ title: 3 }), undefined)
+})
+
 const SCREEN_KEYS = [
   'Device apps',
   'This Mac',
@@ -155,6 +172,7 @@ const SCREEN_KEYS = [
   '{bot} asks to use {app} on {device}: {operation}.',
   'Use an app on your device',
   'Could not answer this request',
+  'Item|deviceApps',
 ]
 
 test('every language has the screen, the card, VoiceOver, errors and the tool label', () => {

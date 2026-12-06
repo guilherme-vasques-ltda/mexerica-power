@@ -2747,6 +2747,7 @@
   "Item values are encrypted on your enrolled devices, and the Nuphos server never holds a key that can decrypt them. Item names are not encrypted.": "Les valeurs des éléments sont chiffrées sur vos appareils enregistrés, et le serveur Nuphos ne détient jamais de clé capable de les déchiffrer. Les noms des éléments ne sont pas chiffrés.",
   "Items": "Éléments",
   "Items are not re-encrypted: a copy that device already kept stays readable to it.": "Les éléments ne sont pas rechiffrés : une copie déjà conservée par cet appareil lui reste lisible.",
+  "Item|deviceApps": "Élément",
   "Its Bots and Tasks use the fallback, {name}, until the reset.": "Ses Bots et Tâches utilisent la solution de repli, {name}, jusqu’à la réinitialisation.",
   "Its chat is archived with it. Unarchive either one to bring both back.": "Son chat est archivé avec elle. Désarchivez l’un ou l’autre pour restaurer les deux.",
   "Its computer is offline": "Son ordinateur est hors ligne",

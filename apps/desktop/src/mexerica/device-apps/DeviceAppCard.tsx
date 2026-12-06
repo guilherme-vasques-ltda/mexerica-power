@@ -7,6 +7,7 @@ import { queryClient } from '../../lib/query/client'
 
 import {
   appLabel,
+  cardItemText,
   cardState,
   cardStateText,
   cardSummary,
@@ -39,6 +40,7 @@ function Card({
       ? 'approved'
       : 'declined'
     : cardState(part, card, now)
+  const item = cardItemText(card.item)
 
   return (
     <div
@@ -59,6 +61,12 @@ function Card({
         <dd className="text-main">{card.device}</dd>
         <dt className="text-tertiary">{t('Action|deviceApps')}</dt>
         <dd className="text-main">{operationLabel(card.operation)}</dd>
+        {item ? (
+          <>
+            <dt className="text-tertiary">{t('Item|deviceApps')}</dt>
+            <dd className="break-words text-main">{item}</dd>
+          </>
+        ) : null}
       </dl>
       {state === 'open' ? (
         <div className="mt-3 flex gap-2">

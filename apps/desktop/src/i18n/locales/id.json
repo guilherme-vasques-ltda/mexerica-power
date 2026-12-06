@@ -2747,6 +2747,7 @@
   "Item values are encrypted on your enrolled devices, and the Nuphos server never holds a key that can decrypt them. Item names are not encrypted.": "Nilai item dienkripsi di perangkat terdaftar Anda, dan server Nuphos tidak pernah memegang kunci yang dapat mendekripsinya. Nama item tidak dienkripsi.",
   "Items": "Item",
   "Items are not re-encrypted: a copy that device already kept stays readable to it.": "Item tidak dienkripsi ulang: salinan yang sudah disimpan perangkat itu tetap dapat dibacanya.",
+  "Item|deviceApps": "Item",
   "Its Bots and Tasks use the fallback, {name}, until the reset.": "Bot dan Task-nya memakai cadangan, {name}, hingga atur ulang.",
   "Its chat is archived with it. Unarchive either one to bring both back.": "Chat-nya ikut diarsipkan. Batalkan arsip salah satunya untuk mengembalikan keduanya.",
   "Its computer is offline": "Komputernya sedang offline",

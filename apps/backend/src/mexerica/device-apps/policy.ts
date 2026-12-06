@@ -1,9 +1,19 @@
 // Which device app operations a bot may run, and when it must ask with a card (MEP-194). The
 // person's decision of 05/12: reading needs read access; creating needs write access and no
 // card; editing, completing and deleting ask each time; the location asks each time.
-import type { DeviceAppId } from './types'
+import type { DeviceAppId, DeviceAppOffer } from './types'
 
 export type OperationKind = 'read' | 'create' | 'change' | 'location'
+
+/**
+ * The apps this server reaches end to end. Each one joins this list only in the change that
+ * makes it work on a device, so turning the flag on never offers an app that does nothing.
+ */
+export const READY_DEVICE_APPS: readonly DeviceAppOffer[] = [
+  { app: 'calendar', platforms: ['macos', 'ios'], write: true },
+  { app: 'reminders', platforms: ['macos', 'ios'], write: true },
+  { app: 'contacts', platforms: ['macos', 'ios'], write: false },
+]
 
 /** Every operation of protocol version 1, by app. Anything else is refused before any device. */
 export const DEVICE_APP_OPERATIONS: Record<DeviceAppId, Readonly<Record<string, OperationKind>>> = {

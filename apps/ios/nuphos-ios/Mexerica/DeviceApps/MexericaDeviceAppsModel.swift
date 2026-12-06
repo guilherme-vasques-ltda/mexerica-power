@@ -98,6 +98,13 @@ enum MexericaDeviceAppsModel {
         let app: String
         let operation: String
         let device: String
+        /// For a removal: the title and start the device checks before it deletes.
+        var item: Item? = nil
+    }
+
+    struct Item: Equatable, Sendable {
+        let title: String
+        let start: Date?
     }
 
     static func card(toolName: String, input: Data?) -> Card? {
@@ -108,11 +115,17 @@ enum MexericaDeviceAppsModel {
               let operation = body["operation"] as? String, !operation.isEmpty,
               let device = body["device"] as? String
         else { return nil }
-        let expires = (body["expiresAt"] as? String).flatMap { text in
-            ISO8601DateFormatter().date(from: text)
-                ?? { let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f.date(from: text) }()
+        let expires = (body["expiresAt"] as? String).flatMap(isoDate)
+        let named = body["item"] as? [String: Any]
+        let item = (named?["title"] as? String).map {
+            Item(title: String($0.prefix(120)), start: (named?["start"] as? String).flatMap(isoDate))
         }
-        return Card(cardId: cardId, expiresAt: expires, app: app, operation: operation, device: device)
+        return Card(cardId: cardId, expiresAt: expires, app: app, operation: operation, device: device, item: item)
+    }
+
+    private static func isoDate(_ text: String) -> Date? {
+        ISO8601DateFormatter().date(from: text)
+            ?? { let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f.date(from: text) }()
     }
 
     enum CardState: Equatable, Sendable {

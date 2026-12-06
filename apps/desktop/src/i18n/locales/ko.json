@@ -2747,6 +2747,7 @@
   "Item values are encrypted on your enrolled devices, and the Nuphos server never holds a key that can decrypt them. Item names are not encrypted.": "항목 값은 등록된 기기에서 암호화되며, Nuphos 서버는 이를 복호화할 수 있는 키를 갖지 않습니다. 항목 이름은 암호화되지 않습니다.",
   "Items": "항목",
   "Items are not re-encrypted: a copy that device already kept stays readable to it.": "항목은 다시 암호화되지 않습니다. 해당 기기가 이미 보관한 사본은 계속 읽을 수 있습니다.",
+  "Item|deviceApps": "항목",
   "Its Bots and Tasks use the fallback, {name}, until the reset.": "재설정 전까지 Bot과 Task는 대체 런타임 {name}을(를) 사용합니다.",
   "Its chat is archived with it. Unarchive either one to bring both back.": "채팅도 함께 보관됩니다. 어느 쪽이든 보관을 해제하면 둘 다 돌아옵니다.",
   "Its computer is offline": "런타임의 컴퓨터가 오프라인 상태입니다",

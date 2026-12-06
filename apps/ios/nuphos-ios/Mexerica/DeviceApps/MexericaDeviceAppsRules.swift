@@ -1,8 +1,10 @@
 // Mexerica: the Calendar and Reminders write rules the iPhone and the Mac share (MEP-194): the
 // person's own released calendar or list only, never a repeating reminder, the version read before a
-// change, whole days for an all-day event and one occurrence of a series. Free of EventKit so they test
-// on their own (tests/MexericaDeviceAppsTests.swift). The iPhone app builds this file with its folder,
-// and the Mac's device-apps helper builds the same file (apps/desktop/local-runtime/mexerica).
+// change, whole days for an all-day event and one occurrence of a series. And the Contacts search they
+// share: a term, never the whole address book, and only the name and the allowlisted fields, a page at
+// a time. Free of EventKit and Contacts so they test on their own (tests/MexericaDeviceAppsTests.swift).
+// The iPhone app builds this file with its folder, and the Mac's device-apps helper builds the same
+// file (apps/desktop/local-runtime/mexerica).
 import Foundation
 
 enum MexericaDeviceAppsRules {
@@ -19,11 +21,19 @@ enum MexericaDeviceAppsRules {
     /// default stays released.
     static let defaultDestination = "default"
 
-    enum Destination: String {
+    enum Destination: String, CaseIterable {
         case calendar, list
 
         /// The reason a write outside the released ones answers with, put in words by the app.
         var notReleased: String { "\(rawValue)_not_released" }
+    }
+
+    /// A write refused because its calendar or list is not released changed nothing, so its key is
+    /// not kept: once the person releases it, the same write runs.
+    static func isNotReleased(_ failure: Failure) -> Bool {
+        failure.code == "unsupported" && Destination.allCases.contains {
+            failure.message == $0.notReleased || failure.message.hasPrefix("\($0.notReleased):")
+        }
     }
 
     /// A write goes only to a writable calendar or list the person released on the Device apps
@@ -105,6 +115,7 @@ enum MexericaDeviceAppsRules {
 
     /// The dates a change gives an event, or nil when it names none of start, end and all-day: a
     /// change of title alone leaves the dates as they are, every day of an all-day event included.
+    /// A new start alone on an all-day event keeps its stored end, which already closes its last day.
     static func changedEventDates(
         start: Date?, end: Date?, allDay: Bool?, stored: (start: Date?, end: Date?, allDay: Bool), calendar: Calendar
     ) throws -> (start: Date, end: Date, allDay: Bool)? {
@@ -113,6 +124,11 @@ enum MexericaDeviceAppsRules {
             throw Failure(code: "invalid", message: "start and end are required")
         }
         let isAllDay = allDay ?? stored.allDay
+        if isAllDay, stored.allDay, end == nil {
+            let first = calendar.startOfDay(for: from)
+            if calendar.startOfDay(for: to) < first { throw Failure(code: "invalid", message: "end is before start") }
+            return (first, to, true)
+        }
         let (first, last) = try eventDates(start: from, end: to, allDay: isAllDay, calendar: calendar)
         return (first, last, isAllDay)
     }
@@ -121,4 +137,102 @@ enum MexericaDeviceAppsRules {
     static func occurrence(id: String, start: Date, among candidates: [(id: String?, start: Date)]) -> Int? {
         candidates.firstIndex { $0.id == id && abs($0.start.timeIntervalSince(start)) < 1 }
     }
+
+}
+
+// MARK: Contacts
+
+// The iPhone searches off the main thread, so the Contacts rules belong to no actor.
+nonisolated extension MexericaDeviceAppsRules {
+    /// All a contact search may ask for besides the id and the name. Photos, notes, birthdays and
+    /// addresses are never read.
+    static let contactFields: Set<String> = ["phones", "emails", "organization"]
+    static let defaultLimit = 20
+    static let maxLimit = 100
+    static let maxText = 4000
+
+    /// Contacts are read with full access, or with the limited access iOS gives, where the store holds
+    /// only the contacts the person picked. Any other status, an unknown one too, reads nothing.
+    static func mayReadContacts(_ status: String) -> Bool { status == "authorized" || status == "limited" }
+
+    struct ContactSearch: Equatable, Sendable {
+        let query: String
+        let fields: Set<String>
+        let limit: Int
+    }
+
+    /// A search by a term, asking only for allowlisted fields and at most `maxLimit` contacts.
+    static func contactSearch(_ args: [String: Any]) throws -> ContactSearch {
+        let query = (args["query"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if query.isEmpty { throw Failure(code: "invalid", message: "query is required") }
+        guard let fields = (args["fields"] ?? [String]()) as? [String], fields.allSatisfy(contactFields.contains)
+        else { throw Failure(code: "invalid", message: "fields names an unknown field") }
+        guard let limit = (args["limit"] ?? defaultLimit) as? Int, (1...maxLimit).contains(limit)
+        else { throw Failure(code: "invalid", message: "limit must be an integer from 1 to \(maxLimit)") }
+        return ContactSearch(query: cut(query), fields: Set(fields), limit: limit)
+    }
+
+    struct Labelled: Equatable, Sendable {
+        let label: String
+        let value: String
+    }
+
+    /// What one contact holds of the allowlisted fields; a field not asked for stays nil, unread.
+    struct Contact: Equatable, Sendable {
+        let id: String
+        let name: String
+        let phones: [Labelled]?
+        let emails: [Labelled]?
+        let organization: String?
+    }
+
+    struct ContactsPage: Sendable {
+        let contacts: [Contact]
+        let truncated: Bool
+
+        /// As the answer carries it: each contact with its id, its name and only the fields asked for.
+        var json: [String: Any] {
+            let labelled = { (items: [Labelled]) in items.map { ["label": $0.label, "value": $0.value] } }
+            let rows = contacts.map { contact -> [String: Any] in
+                var out: [String: Any] = ["id": contact.id, "name": contact.name]
+                if let phones = contact.phones { out["phones"] = labelled(phones) }
+                if let emails = contact.emails { out["emails"] = labelled(emails) }
+                if let organization = contact.organization { out["organization"] = organization }
+                return out
+            }
+            return ["contacts": rows, "truncated": truncated]
+        }
+    }
+
+    /// Walks the contacts found and stops the walk at one more than `limit`: the page keeps the first
+    /// `limit`, each read only when it makes the page and with only the fields asked for and its text
+    /// cut, and that one more says the page is truncated. `enumerate` hands each contact found to the
+    /// visitor and stops as soon as the visitor returns false, so no more than `limit + 1` are loaded.
+    static func contactsPage<Found>(
+        _ search: ContactSearch, enumerate: ((Found) -> Bool) throws -> Void, read: @escaping (Found) -> Contact
+    ) rethrows -> ContactsPage {
+        var contacts: [Contact] = []
+        var truncated = false
+        try enumerate { found in
+            guard contacts.count < search.limit else {
+                truncated = true
+                return false
+            }
+            contacts.append(shown(read(found), search.fields))
+            return true
+        }
+        return ContactsPage(contacts: contacts, truncated: truncated)
+    }
+
+    private static func shown(_ contact: Contact, _ fields: Set<String>) -> Contact {
+        let labelled = { (items: [Labelled]?) in items?.map { Labelled(label: cut($0.label), value: cut($0.value)) } }
+        let organization = contact.organization.flatMap { $0.isEmpty ? nil : cut($0) }
+        return Contact(
+            id: contact.id, name: cut(contact.name),
+            phones: fields.contains("phones") ? labelled(contact.phones) : nil,
+            emails: fields.contains("emails") ? labelled(contact.emails) : nil,
+            organization: fields.contains("organization") ? organization : nil)
+    }
+
+    private static func cut(_ text: String) -> String { text.count > maxText ? String(text.prefix(maxText)) : text }
 }

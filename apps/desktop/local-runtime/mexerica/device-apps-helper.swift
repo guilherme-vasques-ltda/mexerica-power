@@ -79,7 +79,7 @@ func contactsStatus() -> String {
   case .denied: return "denied"
   case .restricted: return "restricted"
   case .notDetermined: return "not_determined"
-  @unknown default: return "authorized"
+  @unknown default: return "restricted"
   }
 }
 
@@ -464,24 +464,38 @@ func remindersOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
 
 func contactsOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   guard op == "search_contacts" else { throw fail("unsupported", "unknown operation") }
-  // Fetching before the person decided would raise the system prompt.
-  if CNContactStore.authorizationStatus(for: .contacts) != .authorized {
-    throw fail("not_authorized", "macOS has not given this app access")
-  }
-  guard let query = string(args, "query"), !query.isEmpty else { throw fail("invalid", "query is required") }
-  let fields = Set(args["fields"] as? [String] ?? [])
+  // Fetching before the person decided would raise the system prompt. macOS has no limited access.
+  if !Rules.mayReadContacts(contactsStatus()) { throw fail("not_authorized", "macOS has not given this app access") }
+  let search = try Rules.contactSearch(args)
   var keys: [CNKeyDescriptor] = [
     CNContactFormatter.descriptorForRequiredKeys(for: .fullName), CNContactIdentifierKey as CNKeyDescriptor,
   ]
-  if fields.contains("phones") { keys.append(CNContactPhoneNumbersKey as CNKeyDescriptor) }
-  if fields.contains("emails") { keys.append(CNContactEmailAddressesKey as CNKeyDescriptor) }
-  if fields.contains("birthday") { keys.append(CNContactBirthdayKey as CNKeyDescriptor) }
-  if fields.contains("organization") { keys.append(CNContactOrganizationNameKey as CNKeyDescriptor) }
-  if fields.contains("addresses") { keys.append(CNContactPostalAddressesKey as CNKeyDescriptor) }
-  let found: [CNContact]
+  if search.fields.contains("phones") { keys.append(CNContactPhoneNumbersKey as CNKeyDescriptor) }
+  if search.fields.contains("emails") { keys.append(CNContactEmailAddressesKey as CNKeyDescriptor) }
+  if search.fields.contains("organization") { keys.append(CNContactOrganizationNameKey as CNKeyDescriptor) }
+  let request = CNContactFetchRequest(keysToFetch: keys)
+  request.predicate = CNContact.predicateForContacts(matchingName: search.query)
+  let store = CNContactStore()
+  let label = { (raw: String?) -> String in raw.map { CNLabeledValue<NSString>.localizedString(forLabel: $0) } ?? "" }
+  let labelled = { (items: [(label: String?, value: String)]) in
+    items.map { Rules.Labelled(label: label($0.label), value: $0.value) }
+  }
   do {
-    found = try CNContactStore().unifiedContacts(
-      matching: CNContact.predicateForContacts(matchingName: query), keysToFetch: keys)
+    // The walk stops at one more than the limit, so no more than that is ever loaded.
+    return try Rules.contactsPage(search) { visit in
+      try store.enumerateContacts(with: request) { contact, stop in
+        if !visit(contact) { stop.pointee = true }
+      }
+    } read: { (contact: CNContact) in
+      // A key not fetched must not be read, so each field is read only when it was asked for.
+      Rules.Contact(
+        id: contact.identifier, name: CNContactFormatter.string(from: contact, style: .fullName) ?? "",
+        phones: search.fields.contains("phones")
+          ? labelled(contact.phoneNumbers.map { ($0.label, $0.value.stringValue) }) : nil,
+        emails: search.fields.contains("emails")
+          ? labelled(contact.emailAddresses.map { ($0.label, $0.value as String) }) : nil,
+        organization: search.fields.contains("organization") ? contact.organizationName : nil)
+    }.json
   } catch {
     let error = error as NSError
     if error.domain == CNErrorDomain && error.code == CNError.Code.authorizationDenied.rawValue {
@@ -489,41 +503,6 @@ func contactsOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
     }
     throw fail("failed", "contacts could not be searched")
   }
-  let limit = limitOf(args)
-  let label = { (raw: String?) -> String in raw.map { CNLabeledValue<NSString>.localizedString(forLabel: $0) } ?? "" }
-  let contacts = found.prefix(limit).map { contact -> [String: Any] in
-    var out: [String: Any] = [
-      "id": contact.identifier, "name": cut(CNContactFormatter.string(from: contact, style: .fullName) ?? ""),
-    ]
-    if fields.contains("phones") {
-      out["phones"] = contact.phoneNumbers.map { ["label": label($0.label), "value": $0.value.stringValue] }
-    }
-    if fields.contains("emails") {
-      out["emails"] = contact.emailAddresses.map { ["label": label($0.label), "value": $0.value as String] }
-    }
-    if fields.contains("birthday"), let birthday = contact.birthday, let month = birthday.month,
-      let day = birthday.day
-    {
-      out["birthday"] =
-        birthday.year.map { String(format: "%04d-%02d-%02d", $0, month, day) }
-        ?? String(format: "--%02d-%02d", month, day)
-    }
-    if fields.contains("organization"), !contact.organizationName.isEmpty {
-      out["organization"] = cut(contact.organizationName)
-    }
-    if fields.contains("addresses") {
-      out["addresses"] = contact.postalAddresses.map {
-        [
-          "label": label($0.label),
-          "value": cut(
-            CNPostalAddressFormatter.string(from: $0.value, style: .mailingAddress)
-              .split(separator: "\n").joined(separator: ", ")),
-        ]
-      }
-    }
-    return out
-  }
-  return ["contacts": contacts, "truncated": found.count > limit]
 }
 
 // MARK: Notes
