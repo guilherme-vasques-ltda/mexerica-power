@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica.transcription
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.voice.SavedVoiceKeys
 import ai.nuphos.android.mexerica.voice.VoiceKeys
 import ai.nuphos.android.ui.LocalAuthSession
 import androidx.compose.material3.MaterialTheme
@@ -16,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 
-/** Settings -> Voice -> transcription of received audio and video, shown only when the server offers it. */
+/** Settings -> Voice -> transcription of received audio and video, shown only when the server offers it; a key saved earlier can always be removed. */
 @Composable
 fun TranscriptionSettings() {
     val token = LocalAuthSession.current.token ?: return
@@ -24,9 +25,14 @@ fun TranscriptionSettings() {
     var offer by remember(token) { mutableStateOf<TranscriptionOffer?>(null) }
     var usage by remember(token) { mutableStateOf<Result<TranscriptionUsage?>>(Result.success(null)) }
     var refresh by remember(token) { mutableStateOf(0) }
-    LaunchedEffect(api) { offer = api.offer() }
+    var loaded by remember(token) { mutableStateOf(false) }
+    LaunchedEffect(api) { offer = api.offer(); loaded = true }
     LaunchedEffect(api, offer, refresh) { usage = if (offer?.managed == true) api.usage() else Result.success(null) }
-    val current = offer ?: return
+    val current = offer
+    if (current == null) {
+        if (loaded) SavedKeyToRemove(api)
+        return
+    }
     Text(stringResource(R.string.mexerica_transcription_title), style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.testTag("mexerica-transcription-settings"))
     if (usage.isFailure) {
@@ -38,7 +44,7 @@ fun TranscriptionSettings() {
         Text(stringResource(R.string.mexerica_transcription_usage, duration(month.usedMinutes), duration(month.limitMinutes)),
             style = MaterialTheme.typography.bodySmall)
         if (month.quotaExceeded) Text(
-            stringResource(if (current.overage) R.string.mexerica_transcription_quota_exceeded_buy else R.string.mexerica_transcription_quota_exceeded, duration(month.limitMinutes)),
+            stringResource(api.quotaNotice(current), duration(month.limitMinutes)),
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodySmall,
         )
@@ -49,8 +55,17 @@ fun TranscriptionSettings() {
         title = R.string.mexerica_transcription_key_title,
         help = R.string.mexerica_transcription_key_privacy,
         unreachableText = R.string.mexerica_transcription_key_unreachable,
-    ) { refresh++ }
+    ) { refresh++ } else SavedKeyToRemove(api)
 }
+
+@Composable
+private fun SavedKeyToRemove(api: TranscriptionApi) = SavedVoiceKeys(
+    api.keys,
+    null,
+    title = R.string.mexerica_transcription_key_title,
+    off = R.string.mexerica_transcription_key_off,
+    unreachableText = R.string.mexerica_transcription_key_unreachable,
+)
 
 @Composable
 private fun duration(minutes: Int): String {

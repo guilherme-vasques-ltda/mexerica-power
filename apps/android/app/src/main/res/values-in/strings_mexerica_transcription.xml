@@ -11,4 +11,7 @@
     <string name="mexerica_transcription_hours_minutes">%1$d j %2$d mnt</string>
     <string name="mexerica_transcription_minutes">%1$d mnt</string>
     <string name="mexerica_transcription_usage_failed">Tidak dapat memuat pemakaian bulan ini.</string>
+    <string name="mexerica_transcription_quota_exceeded_plain">Anda telah memakai %1$s transkripsi gratis bulan ini.</string>
+    <string name="mexerica_transcription_quota_exceeded_buy_only">Anda telah memakai %1$s transkripsi gratis bulan ini. Beli lebih banyak untuk melanjutkan.</string>
+    <string name="mexerica_transcription_key_off">Transkripsi dengan kunci Anda sendiri sedang nonaktif. Anda tetap dapat menghapus kunci yang Anda simpan.</string>
 </resources>

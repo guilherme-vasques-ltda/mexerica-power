@@ -151,7 +151,13 @@ private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?) {
  * only be removed. A server without voice answers with an error, read as none.
  */
 @Composable
-private fun SavedVoiceKeys(api: VoiceApi, offer: VoiceCapabilities?) {
+internal fun SavedVoiceKeys(
+    api: VoiceApi,
+    offer: VoiceCapabilities?,
+    title: Int = R.string.mexerica_voice_keys_title,
+    off: Int = R.string.mexerica_voice_keys_off,
+    unreachableText: Int = R.string.mexerica_voice_key_unreachable,
+) {
     val scope = rememberCoroutineScope()
     var keys by remember(api) { mutableStateOf<List<VoiceKey>>(emptyList()) }
     var busy by remember(api) { mutableStateOf(false) }
@@ -164,9 +170,9 @@ private fun SavedVoiceKeys(api: VoiceApi, offer: VoiceCapabilities?) {
     }
     val shown = VoiceKey.onlyToRemove(offer, keys)
     if (shown.isEmpty() && !unreachable) return
-    Text(stringResource(R.string.mexerica_voice_keys_title), style = MaterialTheme.typography.titleSmall,
+    Text(stringResource(title), style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.testTag("mexerica-voice-saved-keys"))
-    Text(stringResource(R.string.mexerica_voice_keys_off), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(off), style = MaterialTheme.typography.bodySmall)
     if (unreachable) {
         Text(stringResource(R.string.mexerica_voice_keys_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.try_again)) }
@@ -191,7 +197,7 @@ private fun SavedVoiceKeys(api: VoiceApi, offer: VoiceCapabilities?) {
             }) { Text(stringResource(R.string.mexerica_voice_key_remove)) }
         }
     }
-    if (failed) Text(stringResource(R.string.mexerica_voice_key_unreachable), color = MaterialTheme.colorScheme.error)
+    if (failed) Text(stringResource(unreachableText), color = MaterialTheme.colorScheme.error)
 }
 
 @Composable

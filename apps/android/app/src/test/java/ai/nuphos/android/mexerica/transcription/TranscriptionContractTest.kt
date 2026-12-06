@@ -149,4 +149,53 @@ class TranscriptionContractTest {
         assertFalse(isVoiceKeyOwnerRequest("DELETE", base + listOf("keys", "mamute", "extra")))
         assertFalse(isVoiceKeyOwnerRequest("GET", listOf("mexerica-transcription", "keys")))
     }
+
+    @Test fun theQuotaNoticeSuggestsOnlyWhatTheServerOffers() {
+        val offer = TranscriptionOffer.parse(full)!!
+        val api = TranscriptionApi("token", "https://api.example.test")
+        assertEquals(R.string.mexerica_transcription_quota_exceeded_buy, api.quotaNotice(offer))
+        assertEquals(R.string.mexerica_transcription_quota_exceeded, api.quotaNotice(offer.copy(overage = false)))
+        assertEquals(R.string.mexerica_transcription_quota_exceeded_buy_only, api.quotaNotice(offer.copy(personalKey = false)))
+        assertEquals(R.string.mexerica_transcription_quota_exceeded_plain, api.quotaNotice(offer.copy(personalKey = false, overage = false)))
+        assertEquals(R.string.mexerica_transcription_quota_exceeded_buy_only,
+            TranscriptionApi("token", "http://api.example.test").quotaNotice(offer))
+    }
+
+    @Test fun withTranscriptionOffASavedKeyIsStillReadAndRemoved() {
+        val seen = CopyOnWriteArrayList<String>()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/") { exchange ->
+                exchange.requestBody.readBytes()
+                val path = exchange.requestURI.path
+                seen += "${exchange.requestMethod} $path"
+                val page = when {
+                    path.endsWith("/capabilities") -> "{}"
+                    exchange.requestMethod == "DELETE" -> null
+                    else -> """{"keys":[{"provider":"mamute","last4":"WXYZ","status":"ok","checkedAt":"x"}]}"""
+                }
+                if (page == null) exchange.sendResponseHeaders(204, -1)
+                else page.toByteArray().let { exchange.sendResponseHeaders(200, it.size.toLong()); exchange.responseBody.use { out -> out.write(it) } }
+                exchange.close()
+            }
+            start()
+        }
+        try {
+            val origin = "http://127.0.0.1:${server.address.port}"
+            val api = TranscriptionApi(VoiceApi("token", OkHttpClient(), origin, routes = TranscriptionApi.ROUTES,
+                keyProviders = listOf(TranscriptionOffer.KEY_PROVIDER)), origin)
+            runBlocking {
+                val offer = api.offer()
+                assertNull(offer)
+                assertTrue(api.keyOnlyToRemove(offer))
+                assertEquals(listOf(VoiceKey("mamute", "WXYZ", true)), VoiceKey.onlyToRemove(null, api.keys.keys()))
+                api.keys.removeKey(TranscriptionOffer.KEY_PROVIDER)
+            }
+            assertEquals(listOf("GET /agent/mexerica-transcription/capabilities", "GET /agent/mexerica-transcription/keys",
+                "DELETE /agent/mexerica-transcription/keys/mamute"), seen)
+            assertFalse(api.keyOnlyToRemove(TranscriptionOffer.parse(full)))
+            assertTrue(api.keyOnlyToRemove(TranscriptionOffer.parse(full)!!.copy(personalKey = false)))
+        } finally {
+            server.stop(0)
+        }
+    }
 }

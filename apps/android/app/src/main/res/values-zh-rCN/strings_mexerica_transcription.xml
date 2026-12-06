@@ -11,4 +11,7 @@
     <string name="mexerica_transcription_hours_minutes">%1$d 小时 %2$d 分钟</string>
     <string name="mexerica_transcription_minutes">%1$d 分钟</string>
     <string name="mexerica_transcription_usage_failed">无法加载本月用量。</string>
+    <string name="mexerica_transcription_quota_exceeded_plain">你已用完本月 %1$s 的免费转写。</string>
+    <string name="mexerica_transcription_quota_exceeded_buy_only">你已用完本月 %1$s 的免费转写。购买更多即可继续。</string>
+    <string name="mexerica_transcription_key_off">使用你自己密钥的转写目前已关闭。你仍然可以删除已保存的密钥。</string>
 </resources>

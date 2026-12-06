@@ -1,5 +1,6 @@
 package ai.nuphos.android.mexerica.transcription
 
+import ai.nuphos.android.R
 import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.mexerica.voice.VoiceApi
 import ai.nuphos.android.mexerica.voice.VoiceCapabilities
@@ -15,6 +16,17 @@ class TranscriptionApi(val keys: VoiceApi, private val origin: String) {
 
     /** A key goes only to an HTTPS server or to this device, as for voice keys; elsewhere it is not offered. */
     fun ownKey(offer: TranscriptionOffer): Boolean = offer.personalKey && VoiceCapabilities.originIsSafe(origin)
+
+    /** A key saved earlier, where it can no longer be set here, is only shown to be removed: the server keeps those routes. */
+    fun keyOnlyToRemove(offer: TranscriptionOffer?): Boolean = offer == null || !ownKey(offer)
+
+    /** The month-is-used notice suggests only what this server lets the person do. */
+    fun quotaNotice(offer: TranscriptionOffer): Int = when {
+        ownKey(offer) && offer.overage -> R.string.mexerica_transcription_quota_exceeded_buy
+        ownKey(offer) -> R.string.mexerica_transcription_quota_exceeded
+        offer.overage -> R.string.mexerica_transcription_quota_exceeded_buy_only
+        else -> R.string.mexerica_transcription_quota_exceeded_plain
+    }
 
     /** Null on an older server (404 or `{}`) or on any failure: the section then stays hidden. */
     suspend fun offer(): TranscriptionOffer? = runCatching { keys.send("GET", "capabilities") }.getOrNull()?.let(TranscriptionOffer::parse)

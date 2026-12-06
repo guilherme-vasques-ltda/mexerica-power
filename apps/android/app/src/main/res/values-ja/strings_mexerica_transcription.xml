@@ -11,4 +11,7 @@
     <string name="mexerica_transcription_hours_minutes">%1$d 時間 %2$d 分</string>
     <string name="mexerica_transcription_minutes">%1$d 分</string>
     <string name="mexerica_transcription_usage_failed">今月の使用量を読み込めませんでした。</string>
+    <string name="mexerica_transcription_quota_exceeded_plain">今月の無料文字起こし %1$s を使い切りました。</string>
+    <string name="mexerica_transcription_quota_exceeded_buy_only">今月の無料文字起こし %1$s を使い切りました。続けるには追加で購入してください。</string>
+    <string name="mexerica_transcription_key_off">現在、ご自身のキーでの文字起こしはオフになっています。保存したキーは引き続き削除できます。</string>
 </resources>

@@ -11,4 +11,7 @@
     <string name="mexerica_transcription_hours_minutes">%1$d h %2$d min</string>
     <string name="mexerica_transcription_minutes">%1$d min</string>
     <string name="mexerica_transcription_usage_failed">No se pudo cargar el uso de este mes.</string>
+    <string name="mexerica_transcription_quota_exceeded_plain">Usaste tus %1$s de transcripción gratis de este mes.</string>
+    <string name="mexerica_transcription_quota_exceeded_buy_only">Usaste tus %1$s de transcripción gratis de este mes. Contrata más para continuar.</string>
+    <string name="mexerica_transcription_key_off">La transcripción con tu propia clave está desactivada en este momento. Aún puedes eliminar la clave que guardaste.</string>
 </resources>
