@@ -149,7 +149,7 @@ test('the optional read token reaches only the GitHub API, never through a redir
     await import('./runtime-release')
   const originalFetch = globalThis.fetch
   const originalToken = config.mexericaRuntimeReleases.releasesToken
-  const seen: { url: string; authorization: string | null; redirect?: RequestInit['redirect'] }[] =
+  const seen: { url: string; authorization: string | null; redirect?: NonNullable<RequestInit['redirect']> }[] =
     []
 
   globalThis.fetch = (async (url: FetchInput, init?: RequestInit) => {

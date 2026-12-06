@@ -87,7 +87,9 @@ function harness() {
         )
       }
       const slug = (body as { toolkit: { slug: string } }).toolkit.slug
-      const id = `ac_gen${String((state.createdConfigs += 1))}`
+
+      state.createdConfigs += 1
+      const id = `ac_gen${String(state.createdConfigs)}`
 
       configs.set(id, { toolkit: slug, scheme: 'API_KEY', managed: false })
 
@@ -543,7 +545,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
             authConfigId: 'ac_winner',
             createdAt: new Date(),
           })
-          const original = Collection.prototype.findOne
+          const original = Reflect.get(Collection.prototype, 'findOne') as Collection['findOne']
           let hidden = true
           const spy = spyOn(Collection.prototype, 'findOne').mockImplementation(async function (
             this: Collection,
@@ -584,8 +586,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       test('a winner that cannot be read back leaves the created config logged as possibly orphaned', async () => {
         const h = harness()
         const warn = spyOn(console, 'warn').mockImplementation(() => undefined)
-        let logged = ''
-        const original = Collection.prototype.findOne
+        let logged: string
+        const original = Reflect.get(Collection.prototype, 'findOne') as Collection['findOne']
 
         await genericKeyConfigs().insertOne({
           _id: 'tavily',
@@ -621,8 +623,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       test('an uncertain write of the stored config never deletes the config it may have stored', async () => {
         const h = harness()
         const warn = spyOn(console, 'warn').mockImplementation(() => undefined)
-        let logged = ''
-        const original = Collection.prototype.insertOne
+        let logged: string
+        const original = Reflect.get(Collection.prototype, 'insertOne') as Collection['insertOne']
         const spy = spyOn(Collection.prototype, 'insertOne').mockImplementation(async function (
           this: Collection,
           ...args: Parameters<Collection['insertOne']>
@@ -1209,7 +1211,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           (r) => r.status,
         )
 
-        expect(statuses.sort()).toEqual([200, 409])
+        expect([...statuses].sort((a, b) => a - b)).toEqual([200, 409])
         expect(await requestsOf().countDocuments({ userId: owner })).toBe(
           MAX_SETUP_REQUESTS_PER_MEMBER,
         )
@@ -1248,8 +1250,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         let pages = 0
 
         do {
+          const cursorQuery = cursor ? `?cursor=${cursor}` : ''
           const response: Response = await admin.request(
-            `/connections/setup-requests${cursor ? `?cursor=${cursor}` : ''}`,
+            `/connections/setup-requests${cursorQuery}`,
           )
           const page = (await response.json()) as {
             requests: { toolkit: string }[]
