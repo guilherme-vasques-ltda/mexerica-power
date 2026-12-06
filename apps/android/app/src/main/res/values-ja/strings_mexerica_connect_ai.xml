@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connect_ai_title">AI を接続</string>
+    <string name="connect_ai_other">その他の互換 AI</string>
+</resources>

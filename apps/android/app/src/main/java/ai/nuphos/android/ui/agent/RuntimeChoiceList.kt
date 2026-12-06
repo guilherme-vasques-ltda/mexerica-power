@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.agent
 
 import ai.nuphos.android.R
@@ -77,10 +78,11 @@ internal fun RuntimeChoiceList(
                             modifier = Modifier.fillMaxWidth().semantics { selected = runtime.id == selectedId; role = Role.RadioButton; contentDescription = choice }) {
                             Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 48.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                RuntimeMark(runtime.provider, 20.dp)
+                                ai.nuphos.android.mexerica.RuntimeOrCardMark(runtime, runtime.provider, 20.dp)
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(displayName, style = MaterialTheme.typography.titleMedium)
-                                    if (displayName != runtimeProviderName(runtime.provider)) Text(runtimeProviderName(runtime.provider),
+                                    val kind = ai.nuphos.android.mexerica.runtimeKindName(runtime, runtimeProviderName(runtime.provider))
+                                    if (displayName != kind) Text(kind,
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     when {
                                         runtime.local?.online == false -> Text(stringResource(R.string.agent_computer_offline), style = MaterialTheme.typography.bodySmall)
