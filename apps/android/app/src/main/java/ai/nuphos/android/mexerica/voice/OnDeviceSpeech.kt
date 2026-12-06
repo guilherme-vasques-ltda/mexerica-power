@@ -4,6 +4,8 @@ import ai.nuphos.android.voice.Transcript
 import android.content.Context
 import android.content.Intent
 import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioRecordingConfiguration
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -12,7 +14,9 @@ import android.os.ParcelFileDescriptor
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -36,7 +40,7 @@ object OnDeviceSpeech {
         if (!available(context)) throw OnDeviceFailure(SpeechRecognizer.ERROR_CLIENT)
         val pcm = File.createTempFile("dictation-", ".pcm", context.cacheDir)
         try {
-            val format = withContext(Dispatchers.IO) { decode(file, pcm) }
+            val format = withContext(Dispatchers.IO) { decode(file, pcm) { isActive } }
             val text = withContext(Dispatchers.Main) { recognize(context, pcm, format, language) }
             return Transcript(text, null)
         } finally {
@@ -47,10 +51,16 @@ object OnDeviceSpeech {
     /** Joins what each segment heard, skipping the empty ones. */
     fun joined(segments: List<String>): String = segments.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
 
+    /**
+     * A recording session that was not running when recognition began. A recognizer that cannot
+     * read the file falls back to the microphone, so any new capture means it is hearing the room.
+     */
+    fun openedMicrophone(before: Set<Int>, now: List<Int>): Boolean = now.any { it !in before }
+
     private class PcmFormat(val sampleRate: Int, val channels: Int)
 
     /** The recording as 16-bit PCM, the only encoding the recognizer reads from a file. */
-    private fun decode(source: File, target: File): PcmFormat {
+    private fun decode(source: File, target: File, active: () -> Boolean): PcmFormat {
         val extractor = MediaExtractor()
         try {
             extractor.setDataSource(source.absolutePath)
@@ -68,6 +78,7 @@ object OnDeviceSpeech {
                     val info = MediaCodec.BufferInfo()
                     var fed = false
                     while (true) {
+                        if (!active()) throw CancellationException("dictation discarded")
                         if (!fed) {
                             val slot = codec.dequeueInputBuffer(10_000)
                             if (slot >= 0) {
@@ -111,9 +122,14 @@ object OnDeviceSpeech {
             val audio = ParcelFileDescriptor.open(pcm, ParcelFileDescriptor.MODE_READ_ONLY)
             val heard = mutableListOf<String>()
             var done = false
+            val audioManager = context.getSystemService(AudioManager::class.java)
+            fun sessions(configs: List<AudioRecordingConfiguration>) = configs.map { it.clientAudioSessionId }
+            val before = sessions(audioManager.activeRecordingConfigurations).toSet()
+            lateinit var guard: AudioManager.AudioRecordingCallback
             fun finish(result: Result<String>) {
                 if (done) return
                 done = true
+                audioManager.unregisterAudioRecordingCallback(guard)
                 recognizer.destroy()
                 audio.close()
                 if (reading.isActive) reading.resumeWith(result)
@@ -138,6 +154,14 @@ object OnDeviceSpeech {
                 override fun onPartialResults(partialResults: Bundle?) = Unit
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
+            guard = object : AudioManager.AudioRecordingCallback() {
+                override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
+                    if (done || !openedMicrophone(before, sessions(configs))) return
+                    recognizer.cancel()
+                    finish(Result.failure(OnDeviceFailure(SpeechRecognizer.ERROR_AUDIO)))
+                }
+            }
+            audioManager.registerAudioRecordingCallback(guard, android.os.Handler(android.os.Looper.getMainLooper()))
             reading.invokeOnCancellation {
                 android.os.Handler(android.os.Looper.getMainLooper()).post { if (!done) { recognizer.cancel(); finish(Result.success("")) } }
             }

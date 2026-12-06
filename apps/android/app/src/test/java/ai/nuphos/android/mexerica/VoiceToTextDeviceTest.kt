@@ -73,4 +73,11 @@ class VoiceToTextDeviceTest {
         assertEquals("Olá tudo bem?", OnDeviceSpeech.joined(listOf(" Olá ", "", "  ", "tudo bem?")))
         assertEquals("", OnDeviceSpeech.joined(emptyList()))
     }
+
+    @Test fun aCaptureThatStartsDuringRecognitionMeansTheMicrophoneOpened() {
+        assertEquals(false, OnDeviceSpeech.openedMicrophone(setOf(7), listOf(7)))
+        assertEquals(false, OnDeviceSpeech.openedMicrophone(setOf(7), emptyList()))
+        assertEquals(true, OnDeviceSpeech.openedMicrophone(emptySet(), listOf(9)))
+        assertEquals(true, OnDeviceSpeech.openedMicrophone(setOf(7), listOf(7, 9)))
+    }
 }
