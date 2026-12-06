@@ -278,7 +278,7 @@ export class LiveOperator {
     this.ledger.told()
     const eventId = this.say(fixedText(`${UPDATE_PREFIX}Approval card ${id}: ${what}.`))
 
-    if (eventId) this.ledger.announce(id, eventId, [id, plainTitle(facts.title)])
+    if (eventId) this.ledger.announce(id, eventId, plainTitle(facts.title))
   }
 
   /** The Bot's answer in the run this call's message started, once that run is over. */

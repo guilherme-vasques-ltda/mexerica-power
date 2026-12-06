@@ -158,7 +158,7 @@ function harness(
     return { startMs: mic - ms + 100, endMs: mic - 100 }
   }
   /** The provider takes the last note and the operator says it; the app plays it to the end. */
-  const announce = async (words = 'Cartão card 1: o Bot quer ler src/app.ts.') => {
+  const announce = async (words = 'Cartão card 1: o Bot quer: read, em src/app.ts.') => {
     await advance(2_000)
     const note = told.at(-1)
 
@@ -285,7 +285,7 @@ describe('voice approvals', () => {
     }
     const h = harness({ cards: [card], proposal: allow() })
 
-    await h.announce('Cartão card 1: o Bot quer escrever um arquivo.')
+    await h.announce('Cartão card 1: o Bot quer: Write File.')
     expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: true }])
     expect(h.told[0]?.text).toBe(
       `${UPDATE_PREFIX}Approval card card-1: the Bot wants to: write file.`,
@@ -379,12 +379,25 @@ describe('voice approvals', () => {
     }
   })
 
-  test('the card id said as words names the card', async () => {
-    const h = harness({ proposal: allow() })
+  test('the card id with a generic description does not read the card; its whole title does', async () => {
+    const generic = harness({ proposal: allow() })
 
-    await h.announce('Cartão card 1, o Bot quer ler um arquivo.')
-    await h.say('sim')
-    expect(h.allowed).toEqual(['wait-1'])
+    await generic.announce('Cartão card 1, o Bot quer ler um arquivo.')
+    await generic.say('sim')
+    expect(generic.allowed).toEqual([])
+
+    const card = { ...READ, title: 'Ação: listar arquivos' }
+    const part = harness({ cards: [card], proposal: allow() })
+
+    await part.announce('Cartão card 1: o Bot quer listar.')
+    await part.say('sim')
+    expect(part.allowed).toEqual([])
+
+    const whole = harness({ cards: [card], proposal: allow() })
+
+    await whole.announce('O Bot quer: acao, LISTAR arquivos!')
+    await whole.say('sim')
+    expect(whole.allowed).toEqual(['wait-1'])
   })
 
   test('operator audio the app never got voids the announcement', async () => {
