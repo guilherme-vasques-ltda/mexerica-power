@@ -1480,6 +1480,60 @@ describe('the location goes back sealed to the one call that asked', () => {
     }
   })
 
+  test('an answer that is not only a sealed box is refused before anything is published', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await sealingPhone(w, root)
+    const post = (id: string, rest: Record<string, unknown>) =>
+      root.request(`/mexerica-device-apps/installations/${phone.id}/results/${id}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...withCredential(phone.credential) },
+        body: JSON.stringify({ t: 'result', v: 1, id, ...rest }),
+      })
+    const statuses: number[] = []
+    const seen: string[] = []
+
+    for (const data of [
+      (_key: string, _id: string) => HERE,
+      (key: string, id: string) => ({ ...sealedOnIphone(key, id, HERE), place: HERE }),
+      (key: string, id: string) => ({ sealed: { ...sealedOnIphone(key, id, HERE).sealed, HERE } }),
+      (key: string, id: string) => ({
+        sealed: { ...sealedOnIphone(key, id, HERE).sealed, box: '' },
+      }),
+    ]) {
+      const result = await tool(w, async (tick) => {
+        if (tick !== 1) return
+        const taken = await take(root, phone)
+
+        statuses.push(
+          (await post(taken.id, { ok: true, data: data(String(taken.seal), taken.id) })).status,
+        )
+        seen.push(JSON.stringify(w.pending.docs))
+      }).call(target(phone.id), where())
+
+      expect(result).toMatchObject({ ok: false })
+      seen.push(JSON.stringify(result))
+    }
+    const kinds = w.bus.published.map(({ message }) => (JSON.parse(message) as { t?: string }).t)
+
+    expect(statuses).toEqual([400, 400, 400, 400])
+    expect(kinds).not.toContain('result')
+    for (const spot of SPOT)
+      expect([...seen, JSON.stringify(w.bus.published)].join('\n')).not.toContain(spot)
+
+    const failed = await tool(w, async (tick) => {
+      if (tick !== 1) return
+      const taken = await take(root, phone)
+
+      await post(taken.id, { ok: false, error: { code: 'failed', message: JSON.stringify(HERE) } })
+    }).call(target(phone.id), where())
+
+    expect(failed).toMatchObject({ ok: false, error: { code: 'failed' } })
+    for (const spot of SPOT)
+      expect(JSON.stringify([failed, w.bus.published, w.pending.docs])).not.toContain(spot)
+    expect(w.held()).toBe(0)
+  })
+
   test('another app’s call carries no key and its answer comes back as sent', async () => {
     const w = world()
     const root = w.server()

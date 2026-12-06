@@ -1,5 +1,7 @@
 import { updateBackgroundToolResult } from '@/lib/agent/db/transcript-background-tool'
 import { setClaudeCodeBackgroundToolHandler } from '@/lib/claude-code-preview/autonomous-session-observer'
+import { nuphosToolName } from '@/lib/claude-code-preview/preview-agent-update'
+import { shownToolError } from '@/mexerica/device-apps/model-only'
 
 export function registerBackgroundToolPersistence(): void {
   setClaudeCodeBackgroundToolHandler(async (context, update) => {
@@ -12,11 +14,12 @@ export function registerBackgroundToolPersistence(): void {
       state: update.status === 'failed' ? 'output-error' : 'output-available',
       ...(update.status === 'failed'
         ? {
-            errorText:
-              update.contentText ??
-              (typeof update.rawOutput === 'string'
-                ? update.rawOutput
-                : 'Background command failed'),
+            errorText: shownToolError(
+              nuphosToolName(update.mcpToolId),
+              update.rawInput,
+              update,
+              'Background command failed',
+            ),
           }
         : {}),
     })

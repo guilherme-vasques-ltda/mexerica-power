@@ -4,10 +4,27 @@
 import { DEVICE_APP_TOOL } from './approval'
 
 /** The result the chat may stream and keep: never a location, nor a device app call it can't name. */
-export function shownToolOutput(toolName: string | undefined, input: unknown, output: unknown) {
+export function shownToolOutput(
+  toolName: string | null | undefined,
+  input: unknown,
+  output: unknown,
+) {
   if (toolName !== DEVICE_APP_TOOL) return output
   const app =
     input && typeof input === 'object' ? (input as Record<string, unknown>).app : undefined
 
   return typeof app === 'string' && app !== 'location' ? output : null
+}
+
+/** A failed call's error as the runtime reports it, or only the fallback where the result is held back. */
+export function shownToolError(
+  toolName: string | null | undefined,
+  input: unknown,
+  update: { contentText?: string; rawOutput?: unknown },
+  fallback: string,
+): string {
+  const text =
+    update.contentText ?? (typeof update.rawOutput === 'string' ? update.rawOutput : fallback)
+
+  return shownToolOutput(toolName, input, text) === null ? fallback : text
 }

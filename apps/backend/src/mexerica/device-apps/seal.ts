@@ -11,6 +11,9 @@ import {
   hkdfSync,
 } from 'node:crypto'
 
+import { refusal } from './transport'
+
+import type { DeviceAppResult } from './transport'
 import type { KeyObject } from 'node:crypto'
 
 export const SEAL_INFO = 'mexerica-device-apps-seal-v1'
@@ -32,12 +35,43 @@ const bytes = (text: unknown, max: number): Buffer | null =>
     ? Buffer.from(text, 'base64')
     : null
 
-function opened(privateKey: KeyObject, callId: string, sealed: Record<string, unknown>): unknown {
-  const theirs = bytes(sealed.key, KEY_BYTES)
-  const box = bytes(sealed.box, MAX_BOX_BYTES)
+const only = (value: unknown, keys: string[]): Record<string, unknown> | null =>
+  value &&
+  typeof value === 'object' &&
+  !Array.isArray(value) &&
+  Object.keys(value)
+    .sort((a, b) => a.localeCompare(b))
+    .join() === keys.join()
+    ? (value as Record<string, unknown>)
+    : null
 
-  if (theirs?.length !== KEY_BYTES || !box || box.length <= NONCE_BYTES + TAG_BYTES)
-    return undefined
+/** The iPhone's key and the box, when the data is exactly `{ sealed: { key, box } }` and sized right. */
+function boxOf(data: unknown): { theirs: Buffer; box: Buffer } | null {
+  const sealed = only(only(data, ['sealed'])?.sealed, ['box', 'key'])
+  const theirs = bytes(sealed?.key, KEY_BYTES)
+  const box = bytes(sealed?.box, MAX_BOX_BYTES)
+
+  return theirs?.length === KEY_BYTES && box && box.length > NONCE_BYTES + TAG_BYTES
+    ? { theirs, box }
+    : null
+}
+
+/**
+ * What may travel on for a sealed call, checked before anything is published: an answer that is
+ * only a well-formed box, or an error with its code alone. Null for anything else.
+ */
+export function sealedAnswer(result: DeviceAppResult): DeviceAppResult | null {
+  if (!result.ok) return refusal(result.error.code, 'The iPhone did not share the location.')
+
+  return boxOf(result.data) ? result : null
+}
+
+function opened(privateKey: KeyObject, callId: string, data: unknown): unknown {
+  const sealed = boxOf(data)
+
+  if (!sealed) return undefined
+  const { theirs, box } = sealed
+
   try {
     const publicKey = createPublicKey({
       key: { kty: 'OKP', crv: 'X25519', x: theirs.toString('base64url') },
@@ -70,13 +104,6 @@ export function sealFor(
     key: Buffer.from(pair.publicKey.export({ format: 'jwk' }).x ?? '', 'base64url').toString(
       'base64',
     ),
-    open: (data) => {
-      const sealed =
-        data && typeof data === 'object' ? (data as Record<string, unknown>).sealed : undefined
-
-      return sealed && typeof sealed === 'object'
-        ? opened(privateKey, callId, sealed as Record<string, unknown>)
-        : undefined
-    },
+    open: (data) => opened(privateKey, callId, data),
   }
 }
