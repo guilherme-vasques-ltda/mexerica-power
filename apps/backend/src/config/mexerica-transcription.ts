@@ -29,6 +29,11 @@ export type MexericaTranscriptionSettings = {
    * the server checks each link against this list before the bridge may PUT anything.
    */
   uploadHosts: string[]
+  /**
+   * The token the commercial server reads the ledger of managed minutes with, only beside the
+   * managed key. Without it, the ledger is never served.
+   */
+  ledgerToken?: string
 }
 
 function price(key: string, raw: string | undefined): number | null {
@@ -146,5 +151,18 @@ export function mexericaTranscriptionConfig(): MexericaTranscriptionSettings {
       'MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS',
       optional('MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS'),
     ),
+    ...(managedKey ? ledgerToken(optional('MEXERICA_TRANSCRIPTION_LEDGER_TOKEN')) : {}),
   }
+}
+
+/** A long random secret; the error names the setting, never the value typed. */
+function ledgerToken(raw: string | undefined): { ledgerToken?: string } {
+  const token = raw?.trim()
+
+  if (!token) return {}
+  if (token.length < 32 || token.length > 512) {
+    throw new TypeError('MEXERICA_TRANSCRIPTION_LEDGER_TOKEN must be 32 to 512 characters')
+  }
+
+  return { ledgerToken: token }
 }

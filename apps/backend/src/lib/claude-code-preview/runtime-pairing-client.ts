@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 
 import { isAllowedRemoteOpenAbUrl } from './runtime-backend-url'
@@ -230,12 +231,17 @@ export async function bindingStatus(
   }
 }
 
-/** Best effort: an unreachable runtime keeps a binding nobody holds the keys to any more. */
+/**
+ * Best effort: an unreachable runtime keeps a binding nobody holds the keys to any more.
+ * True once the runtime confirmed the revocation, or when nothing was paired.
+ */
 export async function revokePairedBinding(
   doc: { url: string; pairing?: RuntimePairing; controlKeyEnvelope?: EncryptedEnvelope },
   fetchImpl: Fetch = fetch,
-): Promise<void> {
+): Promise<boolean> {
   const controlKey = doc.pairing ? storedAuthKey(doc.controlKeyEnvelope) : null
 
-  if (controlKey) await revokeBinding(doc.url, controlKey, fetchImpl)
+  if (controlKey) return await revokeBinding(doc.url, controlKey, fetchImpl)
+
+  return !doc.pairing
 }

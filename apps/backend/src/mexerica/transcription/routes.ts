@@ -15,6 +15,7 @@ import { requireKeyOwner } from '@/mexerica/voice/routes'
 import { unconfirmOwnerBots } from './bot-settings'
 import { mongoTranscriptionKeyStore, startCandidateSweep } from './key-store'
 import { checkTranscriptionKey, TRANSCRIPTION_KEY_PROVIDER, transcriptionKeyText } from './keys'
+import { monthUsage } from './usage'
 import {
   DEFAULT_TRANSCRIPTION_SETTINGS,
   TRANSCRIPTION_CONTACTS,
@@ -75,6 +76,7 @@ export type TranscriptionKeyDeps = Pick<
   store: StagedKeyStore
   /** Called once the person's key was saved or removed, so their bots' media are sent again. */
   keyChanged?: (userId: string) => Promise<void>
+  monthUsage?: typeof monthUsage
 }
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
@@ -142,6 +144,19 @@ export function createTranscriptionRoutes(
   app.get(`${base}/capabilities`, (c) =>
     c.json(transcriptionCapabilities(settings(), canSeal(deps.sealer))),
   )
+
+  // The person's managed minutes this month; nothing where the operator offers no managed service.
+  app.get(`${base}/usage`, requireKeyOwner, async (c) => {
+    const current = settings()
+
+    if (!current.enabled || !current.managedKey) return c.json({})
+    const usage = await (deps.monthUsage ?? monthUsage)(c.get('userId'), current, deps.now())
+    const full = usage.usedMinutes + usage.reservedMinutes >= usage.limitMinutes
+
+    return c.json({
+      usage: { ...usage, ...(full ? { code: 'transcription_quota_exceeded' } : {}) },
+    })
+  })
 
   // Seeing and removing the saved key only needs the person's own sign-in, so it can always be
   // removed, with transcription off. No provider is called.

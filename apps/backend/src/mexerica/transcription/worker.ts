@@ -3,26 +3,30 @@
 // saved before it starts, so one with an unknown outcome is never repeated, and only the worker
 // that still holds a record may write its result.
 import { fileByteLimit, uploadThroughBridge } from './bridge-media'
-import { openJob, openJobResult, sealJobResult } from './jobs'
+import { openJobResult, sealJobResult } from './job-result'
+import { openJob } from './jobs'
 import { createTranscript, readTranscript, requestUpload } from './mamute'
+import { isManaged } from './usage'
 import { allowed } from './worker-deps'
+import { MAX_WAIT_MS, orphanBill } from './worker-orphan'
 
-import type { JobResult, TranscriptionJob } from './jobs'
+import type { JobResult } from './job-result'
+import type { TranscriptionJob } from './jobs'
 import type { TranscriptState as ProviderState } from './mamute'
 import type { JobQueue, WorkerDeps } from './worker-deps'
 import type { MessageMedia, TranscriptState } from '@/mexerica/whatsapp/inbox-transcript'
 
-export { mongoJobQueue } from './worker-deps'
+export { mongoJobQueue, mongoMinuteBook } from './worker-deps'
 export type { JobQueue, OwnerKey, WorkerDeps } from './worker-deps'
 
-/** A transcript not ready by then is given up. */
-const MAX_WAIT_MS = 30 * 60_000
 /** Above the bridge's own upload deadline, so a lease never ends during an upload. */
 const LEASE_MS = 8 * 60_000
 const MAX_ATTEMPTS = 5
 /** The bridge sends at most two media at once. */
 const PARALLEL = 2
 const TICK_MS = 2_000
+/** How often holds left by a stopped server are looked for, in ticks. */
+const SWEEP_TICKS = 150
 /** Before the PUT: nothing reached the provider, so another try is safe. */
 const TRANSIENT = new Set([
   'transcription_provider_unreachable',
@@ -44,18 +48,45 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
   const media: MessageMedia = { type: job.type, seconds: job.seconds }
   const opened = openJob(deps.keys(), job)
   const target = opened ? await deps.target(job.botId, opened.chat, opened.waId) : null
+  // Who pays: saved with the upload, so a run after it charges the key that started the file.
+  let payer = job.keyRevision
+  // The provider's bill saved with a result, so it is settled even if the result is not shown.
+  const savedBill =
+    job.step === 'writing' ? openJobResult(deps.keys(), job)?.billedSeconds : undefined
+  // Minutes are used only for a file the operator paid the provider for; else any hold goes back.
+  const charge = (billedSeconds: number | undefined) =>
+    deps.usage.settle(
+      job,
+      isManaged(payer) && billedSeconds !== undefined ? billedSeconds : null,
+      settings,
+      now(),
+    )
 
   if (!opened || !target) {
-    await deps.queue.finish(job, now())
+    try {
+      const bill = savedBill ?? (await orphanBill(deps, job, settings, now()))
+
+      if (bill === 'later') {
+        await deps.queue.release(job, {}, new Date(now().getTime() + 30_000), now())
+
+        return
+      }
+      await charge(bill)
+      await deps.queue.finish(job, now())
+    } catch {
+      deps.log?.('transcription.usage_not_settled')
+    }
 
     return
   }
   const fence = job.claims ?? 0
   // The result is saved on the record first, under the lease, so a worker that lost the record
-  // writes nothing and a crash before the message write is repaired by the next run.
-  const write = async (result: JobResult) => {
+  // writes nothing and a crash before the message write is repaired by the next run. Managed
+  // minutes are settled before the record goes, so a delivered file is always counted, once.
+  const write = async ({ billedSeconds, ...result }: JobResult) => {
     try {
       await deps.write(target, media, result, { fence })
+      await charge(billedSeconds)
       // A text whose kind was turned off meanwhile stays only until the next run writes off.
       if (!(await deps.queue.finish(job, now(), result.state))) {
         await deps.queue.release(job, {}, now(), now())
@@ -68,11 +99,16 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
     }
   }
   let ending = false
-  const end = async (state: TranscriptState, done?: Extract<ProviderState, { status: 'done' }>) => {
+  const end = async (
+    state: TranscriptState,
+    done?: Extract<ProviderState, { status: 'done' }>,
+    billed = done ? (done.seconds ?? job.seconds) : savedBill,
+  ): Promise<void> => {
     ending = true
     const result: JobResult = {
       state,
       ...(done ? { language: done.language, text: done.text } : {}),
+      ...(billed === undefined ? {} : { billedSeconds: billed }),
     }
     const sealed = sealJobResult(deps.keys(), job._id, result)
     const saved = await deps.queue.checkpoint(
@@ -83,7 +119,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
 
     // Refused while still held only when cancelled meanwhile: then it ends as off instead.
     if (!saved) {
-      if (state !== 'off') await end('off')
+      if (state !== 'off') await end('off', undefined, billed)
 
       return
     }
@@ -145,6 +181,9 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
       const bridge = deps.bridge()
 
       if (!bridge) return await retry()
+      if (isManaged(first.key.revision) && !(await deps.usage.reserve(job, settings, now()))) {
+        return await end('quota')
+      }
       const upload = await requestUpload(
         settings.apiUrl,
         first.key.key,
@@ -163,6 +202,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
       ) {
         return
       }
+      payer = first.key.revision
       phase = 'put'
       let revoked: TranscriptState = 'off'
       const sent = await uploadThroughBridge(
@@ -216,7 +256,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
 
 /** Polls the queue every few seconds, at most two records at once; returns its stop. */
 export function startTranscriptionWorker(deps: WorkerDeps): () => void {
-  const state = { running: 0, stopped: false }
+  const state = { running: 0, stopped: false, ticks: 0 }
   const tick = async (onlyCancelled: boolean) => {
     while (!state.stopped && state.running < PARALLEL) {
       const job = await deps.queue
@@ -241,6 +281,11 @@ export function startTranscriptionWorker(deps: WorkerDeps): () => void {
 
     // Without upload hosts nothing can be sent: records wait, and only cancelled ones end.
     if (settings.enabled) void tick(settings.uploadHosts.length === 0)
+    if (settings.enabled && state.ticks++ % SWEEP_TICKS === 0) {
+      void deps.usage
+        .releaseStale((deps.now ?? (() => new Date()))())
+        .catch(() => deps.log?.('transcription.usage_sweep_failed'))
+    }
   }, TICK_MS)
 
   timer.unref?.()
