@@ -14,6 +14,8 @@ import {
 import { normalizeId } from '../composio-departure-marks'
 import { queueRevocation } from '../composio-revocation-queue'
 
+import { closePersonalRows, pullNames } from './personal-sign-in-closure'
+
 import type { ClientSession } from 'mongodb'
 
 export const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -35,21 +37,7 @@ async function revoked(filter: { teamId: RegExp } | { userId: string }) {
 
 type NameLists = { _id: string; revision: number; entries: { id: string }[] }
 
-/**
- * Takes names out of every person's names list. The revision moves, so a rename that read the
- * list before cannot write the names back.
- */
-export async function pullNames(ids: RegExp | string[], session?: ClientSession) {
-  const entry = { id: ids instanceof RegExp ? ids : { $in: ids } }
-
-  await db()
-    .collection<NameLists>('mexerica_connection_names')
-    .updateMany(
-      { entries: { $elemMatch: entry } },
-      { $pull: { entries: entry }, $inc: { revision: 1 } },
-      { session },
-    )
-}
+export { pullNames }
 
 /**
  * Moves the revision of the team's names for one service, created empty when there is none, in
@@ -295,5 +283,6 @@ export async function closeRequestedDeletions() {
     .collection<{ _id: string }>('account_deletion_requests')
     .find({ status: { $ne: 'completed' } }, { projection: { _id: 1 } })) {
     await closeAuthorizedBy(_id)
+    await closePersonalRows(_id)
   }
 }

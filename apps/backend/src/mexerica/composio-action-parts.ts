@@ -8,10 +8,9 @@ import { isTokenRevoked } from '@/lib/internal-token/revocation'
 
 import { pluginsBrandText } from './brand'
 import { currentMembership } from './composio-departure-marks'
-import { teamRowUsable } from './composio-team-connections'
+import { leavingAmong, teamRowUsable } from './composio-team-connections'
 
 import type { ConnectionEffect } from './connection-policy'
-import type { ObjectId } from 'mongodb'
 
 export type CatalogBot = {
   teamId: string
@@ -21,8 +20,7 @@ export type CatalogBot = {
   stillAllowed: () => Promise<boolean>
 }
 
-export const catalogConnectionKey = (id: ObjectId | string) =>
-  `composio:${typeof id === 'string' ? id : id.toHexString()}`
+export { catalogConnectionKey } from './connection-policy'
 
 export const MAX_RESULT_CHARS = 200_000
 
@@ -151,7 +149,9 @@ export async function recheck(
     // A team connection's entry is its administrator's: the bot's owner must still be listed.
     !(connection.space === 'team'
       ? await teamRowUsable(bot.teamId, bot.ownerUserId, connection)
-      : (await currentMembership(bot.teamId, bot.ownerUserId))(connection))
+      : (await currentMembership(bot.teamId, bot.ownerUserId))(connection) &&
+        // An account whose deletion is asked for runs nothing, even before its first pass ends.
+        !(await leavingAmong([bot.ownerUserId])).size)
   ) {
     throw new AppError(403, 'forbidden', 'This conversation can no longer run catalog actions')
   }

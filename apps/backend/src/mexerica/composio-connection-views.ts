@@ -3,17 +3,26 @@ import { COMPOSIO_NAME_PREFIX } from './composio-connections'
 import { visibleCatalogRows } from './composio-google-migration'
 import { composioNameSource } from './composio-name-source'
 import { reachableCatalogConnection } from './composio-restricted-tools'
-import { composioTeamNameSource, listedTeamConnections } from './composio-team-connections'
+import {
+  composioTeamNameSource,
+  leavingAmong,
+  listedTeamConnections,
+} from './composio-team-connections'
 import { connectionNames } from './connection-names'
 
 import type { ComposioConnection } from './composio-connections'
 
-/** A member's reachable catalog rows, with the team connections that list them when asked. */
+/**
+ * A member's reachable catalog rows, with the team connections that list them when asked. An
+ * account whose deletion is asked for has none: no bot is given one, before any removal mark.
+ */
 export const catalogRowsOf = async (teamId: string, userId: string, team?: boolean) =>
-  [
-    ...(await visibleCatalogRows(teamId, userId)),
-    ...(team ? await listedTeamConnections(teamId, userId) : []),
-  ].filter((row) => reachableCatalogConnection(row))
+  (await leavingAmong([userId])).size
+    ? []
+    : [
+        ...(await visibleCatalogRows(teamId, userId)),
+        ...(team ? await listedTeamConnections(teamId, userId) : []),
+      ].filter((row) => reachableCatalogConnection(row))
 
 /**
  * The views of a member's rows. A team connection (MEP-96) is named in the team's space and

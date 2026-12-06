@@ -56,9 +56,15 @@ export async function holdTeamRow(teamId: string, session: ClientSession) {
  * meanwhile waits for it, or makes it start over and see the mark.
  */
 export async function holdMemberRows(userIds: string[], session: ClientSession) {
-  for (const id of [...new Set(userIds.map(normalizeId))].sort((a, b) => a.localeCompare(b))) {
-    await members().updateOne({ _id: id }, { $inc: { revision: 1 } }, { session, upsert: true })
-  }
+  const ids = [...new Set(userIds.map(normalizeId))].sort((a, b) => a.localeCompare(b))
+
+  if (!ids.length) return
+  await members().bulkWrite(
+    ids.map((id) => ({
+      updateOne: { filter: { _id: id }, update: { $inc: { revision: 1 } }, upsert: true },
+    })),
+    { session },
+  )
 }
 
 /** A transaction that holds the team's row, so its connections' count and lists do not interleave. */

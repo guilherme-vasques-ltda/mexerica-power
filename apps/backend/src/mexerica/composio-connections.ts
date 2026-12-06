@@ -154,6 +154,9 @@ export function ready() {
     composioConnections().createIndex({ teamId: 1, userId: 1, toolkit: 1, createdAt: 1 }),
     composioConnections().createIndex({ composioAccountId: 1 }, { unique: true }),
     composioConnections().createIndex({ teamId: 1, space: 1, toolkit: 1, createdAt: 1 }),
+    ...['userId', 'authorizedBy', 'memberAllowList'].map((key) =>
+      composioConnections().createIndex({ [key]: 1 }, { sparse: true }),
+    ),
     composioConnections().createIndex(
       { 'migratedFrom.id': 1 },
       { unique: true, partialFilterExpression: { 'migratedFrom.id': { $exists: true } } },
