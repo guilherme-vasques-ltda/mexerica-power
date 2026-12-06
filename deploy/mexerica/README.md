@@ -210,6 +210,12 @@ Arquivos dos bots (`MEXERICA_BOT_STORAGE=true`): ficam no volume `bot-storage`, 
 
 O `docker-compose.override.yml` repassa ao backend todas as flags `MEXERICA_*` de função, cada uma com `false` quando o `.env` não a define, mais `MEXERICA_CLI_INSTALL_URL` e as variáveis de `MEXERICA_TRANSCRIPTION_*` (vazias por padrão; a transcrição só liga com `MEXERICA_TRANSCRIPTION=true`). Para ligar uma, ponha `MEXERICA_<NOME>=true` no `.env`, rode `docker compose up -d backend` e confira com `docker compose exec -T backend printenv MEXERICA_<NOME>`. Variável nova só chega ao backend se estiver no `environment` do override em uso: ao acrescentar uma flag no código, acrescente a linha aqui também.
 
+## Login com Google
+
+Com `GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET` no `.env` (veja `env.exemplo`), o servidor anuncia o Google e os apps mostram o botão sozinhos; com as duas vazias nada muda. No Google Cloud, crie um cliente OAuth do tipo "Aplicativo da Web" com o único endereço de retorno `<NUPHOS_PUBLIC_BACKEND_URL>/auth/social/google/callback` e os escopos `openid`, `email` e `profile`. Depois de preencher, rode `docker compose up -d backend`.
+
+Esta etapa só liga o Google para contas novas. Quem já tem conta com o mesmo e-mail recebe a mensagem de que a conta já existe e entra pelo código; o Google não junta contas por e-mail.
+
 ## Chave própria no catálogo do Mexerica Plugins: atualizar e voltar
 
 `MEXERICA_COMPOSIO_GENERIC_KEYS` vem desligada. Uma versão anterior do servidor não conhece as conexões por chave própria: ela as lista no prompt do bot e pode marcá-las como `needs_reconnect`; ela não executa nada nelas, porque o status delas não é `active` para ela. Por isso o passo abaixo é obrigatório. Sair da equipe, ser removido pelo administrador ou excluir a equipe apaga as conexões do catálogo daquele par pessoa-equipe e revoga as contas no fornecedor, com fila durável (`mexerica_composio_revocations`) e nova tentativa (detalhes em `docs/mexerica/composio-generic-keys.md`).
