@@ -42,7 +42,7 @@ import kotlin.coroutines.resumeWithException
 /** Settings > Voice > Live: the provider, model and voice of calls with the Bot, saved per account. */
 @Composable
 internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: String?) {
-    if ("realtime" !in offer.call || offer.realtime.isEmpty()) return
+    val relay = offer.relay ?: return
     val context = LocalContext.current
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
     val usable = LiveCallChoice.usable(offer, VoiceOffer.keys)
@@ -56,12 +56,14 @@ internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: S
     var provider by remember(userId, usable) {
         mutableStateOf(LiveCallChoice.provider(LiveCallChoice.saved(context, userId, LiveCallChoice.providerKey()), usable)!!)
     }
+    var readTerms by remember(userId) { mutableStateOf(false) }
     if (usable.size > 1) {
         Text(stringResource(R.string.mexerica_live_provider), style = MaterialTheme.typography.bodyMedium)
         Column(Modifier.selectableGroup()) {
             usable.forEach { option ->
                 Row(
                     Modifier.fillMaxWidth().selectable(selected = provider == option, role = Role.RadioButton, onClick = {
+                        if (provider != option && option == LiveCallOptions.GOOGLE) readTerms = true
                         provider = option
                         LiveCallChoice.save(context, userId, LiveCallChoice.providerKey(), option)
                     }),
@@ -76,6 +78,8 @@ internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: S
     providerNote(provider)?.let {
         Text(stringResource(it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("mexerica-live-provider-note"))
     }
+    if (provider == LiveCallOptions.GOOGLE && relay.geminiTerms != null) GeminiTermsStatus(api, readTerms) { readTerms = it }
+    SilencePicker(relay, offer.silenceSeconds, userId)
     val savedKey = LiveCallChoice.optionsLoad(provider, VoiceOffer.keys)
     var options by remember(provider, savedKey) { mutableStateOf<LiveCallOptions?>(null) }
     var problem by remember(provider, savedKey) { mutableStateOf<LiveCallProblem?>(null) }
@@ -164,5 +168,37 @@ private suspend fun playFromMemory(audio: ByteArray) {
         }
     } finally {
         media.release()
+    }
+}
+
+/** Whether this person accepted Google's terms for Gemini calls, with the way to read and accept them. */
+@Composable
+private fun GeminiTermsStatus(api: VoiceApi, open: Boolean, onOpen: (Boolean) -> Unit) {
+    var accepted by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(Unit) { accepted = runCatching { api.geminiTerms().accepted }.getOrNull() }
+    if (accepted == false) {
+        Text(stringResource(R.string.mexerica_live_gemini_needed), style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = { onOpen(true) }, modifier = Modifier.testTag("mexerica-gemini-read")) { Text(stringResource(R.string.mexerica_live_gemini_read)) }
+    }
+    if (open && accepted != true) GeminiTermsDialog(api, onAccepted = { accepted = true; onOpen(false) }, onDismiss = { onOpen(false) })
+}
+
+/** How long a call may stay silent before it ends: the server's choices, saved per account on this phone. */
+@Composable
+private fun SilencePicker(relay: VoiceCapabilities.Relay, serverDefault: Int, userId: String?) {
+    if (relay.silenceChoices.isEmpty()) return
+    val context = LocalContext.current
+    var picked by remember(userId, relay) {
+        mutableStateOf(LiveCallChoice.silence(LiveCallChoice.saved(context, userId, LiveCallChoice.silenceKey()), relay)
+            ?: serverDefault.takeIf(relay.silenceChoices::contains) ?: relay.silenceChoices.first())
+    }
+    val labels = relay.silenceChoices.associateWith { seconds ->
+        if (seconds % 60 == 0) stringResource(R.string.mexerica_live_silence_minutes, seconds / 60)
+        else stringResource(R.string.mexerica_live_silence_seconds, seconds)
+    }
+    Choice(stringResource(R.string.mexerica_live_silence), labels.getValue(picked), labels.values.toList(), "mexerica-live-silence") { label ->
+        val seconds = labels.entries.first { it.value == label }.key
+        picked = seconds
+        LiveCallChoice.save(context, userId, LiveCallChoice.silenceKey(), seconds.toString())
     }
 }

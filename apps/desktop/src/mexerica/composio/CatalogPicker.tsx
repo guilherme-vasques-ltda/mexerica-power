@@ -138,7 +138,7 @@ export function CatalogPicker({
                   aria-label={t('Connect {name}', { name: service.name })}
                   onClick={() =>
                     space
-                      ? startTeam.mutate(service.slug, { onSuccess: onClose })
+                      ? startTeam.mutate({ toolkit: service.slug }, { onSuccess: onClose })
                       : start.mutate(
                           {
                             toolkit: service.slug,

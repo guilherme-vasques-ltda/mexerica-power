@@ -132,7 +132,10 @@ export class RelayCall {
     if (this.ended) return
     const message = parseAppMessage(data)
 
-    if (!message || !this.rate.allows(message.type, this.now())) {
+    const rate = message ? this.rate.judge(message.type, this.now()) : 'end'
+
+    if (rate === 'drop') return
+    if (!message || rate === 'end') {
       this.end('protocol')
 
       return

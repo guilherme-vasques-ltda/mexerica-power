@@ -169,19 +169,20 @@ class LiveCallOptionsTest {
     }
 
     @Test fun liveSettingsShowOnlyWithLiveCallsOfferedAndAWorkingKey() {
-        val offer = VoiceCapabilities(listOf("realtime"), listOf("openai"), listOf("openai"), emptyList(), emptyList(), 1800, 60)
+        val relay = VoiceCapabilities.Relay(listOf("openai"), 900, listOf(30, 60), 1)
+        val offer = VoiceCapabilities(emptyList(), listOf("openai"), emptyList(), emptyList(), emptyList(), 1800, 60, relay = relay)
         val ok = listOf(VoiceKey("openai", "abcd", true))
         assertEquals(listOf("openai"), LiveCallChoice.usable(offer, ok))
         assertEquals(emptyList<String>(), LiveCallChoice.usable(offer, listOf(VoiceKey("openai", "abcd", false))))
-        assertEquals(emptyList<String>(), LiveCallChoice.usable(offer.copy(call = listOf("speech")), ok))
-        assertEquals(emptyList<String>(), LiveCallChoice.usable(offer.copy(realtime = emptyList()), ok))
+        assertEquals(emptyList<String>(), LiveCallChoice.usable(offer.copy(relay = null), ok))
         // Google is placed by this app too, but only where the server offers it and its key works.
         assertEquals(emptyList<String>(), LiveCallChoice.usable(offer, listOf(VoiceKey("google", "abcd", true))))
-        assertEquals(listOf("google"), LiveCallChoice.usable(offer.copy(realtime = listOf("google")), listOf(VoiceKey("google", "abcd", true))))
-        assertEquals(emptyList<String>(), LiveCallChoice.usable(offer.copy(realtime = listOf("google")), listOf(VoiceKey("google", "abcd", false))))
+        val google = offer.copy(relay = relay.copy(providers = listOf("google")))
+        assertEquals(listOf("google"), LiveCallChoice.usable(google, listOf(VoiceKey("google", "abcd", true))))
+        assertEquals(emptyList<String>(), LiveCallChoice.usable(google, listOf(VoiceKey("google", "abcd", false))))
         assertEquals(
             listOf("google", "openai"),
-            LiveCallChoice.usable(offer.copy(realtime = listOf("google", "xai", "openai")), ok + VoiceKey("google", "abcd", true) + VoiceKey("xai", "abcd", true)),
+            LiveCallChoice.usable(offer.copy(relay = relay.copy(providers = listOf("google", "xai", "openai"))), ok + VoiceKey("google", "abcd", true) + VoiceKey("xai", "abcd", true)),
         )
         assertEquals(emptyList<String>(), LiveCallChoice.usable(null, ok))
         assertEquals("openai", LiveCallChoice.provider("xai", listOf("openai")))

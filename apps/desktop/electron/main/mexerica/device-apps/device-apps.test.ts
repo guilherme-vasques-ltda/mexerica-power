@@ -158,7 +158,12 @@ test('arguments outside the protocol limits answer invalid', async () => {
       op: 'update_reminder',
       args: { id: 'r1', expected: { title: 'x' }, completed: 'yes' },
     }),
-    call({ app: 'contacts', op: 'search_contacts', args: { query: 'Ana', fields: ['notes'] } }),
+    ...['notes', 'birthday', 'addresses', 'imageData'].map((field) =>
+      call({ app: 'contacts', op: 'search_contacts', args: { query: 'Ana', fields: [field] } }),
+    ),
+    call({ app: 'contacts', op: 'search_contacts', args: { query: 'Ana', fields: 'phones' } }),
+    call({ app: 'contacts', op: 'search_contacts', args: { query: 'Ana', limit: 101 } }),
+    call({ app: 'contacts', op: 'search_contacts', args: { query: ' ' } }),
     call({ app: 'contacts', op: 'search_contacts', args: {} }),
     call({ app: 'notes', op: 'read_note', args: { id: 'x'.repeat(600) } }),
     call({

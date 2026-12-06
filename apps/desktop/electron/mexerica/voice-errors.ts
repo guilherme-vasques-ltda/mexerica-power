@@ -30,4 +30,9 @@ export const VOICE_ERRORS: Record<string, string> = {
   voice_model_unavailable: 'This model is not available for calls with your key',
   voice_voice_unavailable: 'This voice is not available',
   voice_no_realtime_model: 'Your key has no model for calls',
+  voice_gemini_terms_required: "Accept Google's terms for Gemini calls first",
+  voice_gemini_terms_changed: "Google's terms for Gemini calls changed; read them again",
+  voice_relay_busy: 'The server has no room for another call; try again in a moment',
+  voice_call_not_found: 'This call is no longer open',
+  voice_relay_upgrade: 'Update the app to call your Bot',
 }

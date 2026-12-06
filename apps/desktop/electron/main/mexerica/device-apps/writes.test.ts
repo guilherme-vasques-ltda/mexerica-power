@@ -142,6 +142,40 @@ test('the same key twice at once: the second is busy and the helper runs once', 
   assert.equal(calls.length, 1)
 })
 
+test('a calendar or list not released is not kept: once released, the same key runs', async () => {
+  for (const reason of ['calendar_not_released', 'list_not_released']) {
+    let released = false
+    const { value, calls } = deps(() =>
+      Promise.resolve(
+        released
+          ? { ok: true, data: { event: { id: 'e9' } } }
+          : { ok: false, error: { code: 'unsupported', message: `${reason}: not for Bots` } },
+      ),
+    )
+    const refused = await answerCall(create('c1'), value)
+
+    released = true
+    const again = await answerCall(create('c2'), value)
+
+    assert.equal(code(refused), 'unsupported')
+    assert.deepEqual(again, {
+      t: 'result',
+      v: 1,
+      id: 'c2',
+      ok: true,
+      data: { event: { id: 'e9' } },
+    })
+    assert.equal(calls.length, 2)
+  }
+  const other = deps(() =>
+    Promise.resolve({ ok: false, error: { code: 'unsupported', message: 'a repeating reminder' } }),
+  )
+
+  await answerCall(create('c1'), other.value)
+  assert.equal(code(await answerCall(create('c2'), other.value)), 'unsupported')
+  assert.equal(other.calls.length, 1)
+})
+
 test('the oldest answered keys make room; an unknown outcome is kept for its whole day', async () => {
   let at = 0
   const ledger = createWriteLedger(memoryStore(), () => at)

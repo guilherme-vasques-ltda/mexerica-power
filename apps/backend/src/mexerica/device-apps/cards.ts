@@ -1,15 +1,44 @@
 // The cards a bot's device app change or location read waits on (MEP-194), in a collection of
 // Mexerica's own. Only the person, in the app, answers one; each answer is used once. A card
 // keeps only who, where and its state, never what it changes, and is gone soon after it expires.
-// What it shows names the app, the operation and the device, never the call's arguments.
+// What it shows names the app, the operation and the device, never the call's arguments; a
+// removal adds only the title and date the device checks before it deletes.
 import { db } from '@/lib/db'
 
 import type { DeviceAppId } from './types'
+
+/** The one item a removal deletes, as the bot read it: its title and, for an event, its start. */
+export type DeviceAppCardItem = { title: string; start?: string }
 
 export type DeviceAppCard = {
   app: DeviceAppId
   operation: string
   device: string
+  item?: DeviceAppCardItem
+}
+
+const REMOVALS = new Set(['delete_event', 'delete_reminder'])
+const ITEM_TITLE_MAX = 120
+
+/**
+ * What a removal's card names: the title the device compares before it deletes and, for an event,
+ * the start of the one occurrence, never the rest of the call. Null for a removal that does not
+ * name the title it read; undefined for any other operation.
+ */
+export function removedItem(
+  operation: string,
+  args: Record<string, unknown>,
+): DeviceAppCardItem | null | undefined {
+  if (!REMOVALS.has(operation)) return undefined
+  const expected = args.expected as { title?: unknown; start?: unknown } | null | undefined
+
+  if (typeof expected?.title !== 'string') return null
+  const start = expected.start
+
+  return {
+    title: expected.title.slice(0, ITEM_TITLE_MAX),
+    ...(typeof start === 'string' && !Number.isNaN(Date.parse(start)) ? { start } : {}),
+  }
 }
 
 export type DeviceAppCardStatus = 'open' | 'approved' | 'rejected' | 'consumed' | 'expired'

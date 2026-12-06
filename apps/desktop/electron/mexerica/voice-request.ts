@@ -8,6 +8,8 @@ import {
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
+
+import type { SignedIn } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
@@ -57,15 +59,18 @@ export function voiceErrorFor(status: number, answer: unknown) {
 /**
  * One call to the voice routes: the AI sharing notice this build shows, no redirect, no retry.
  * Only a known error code reaches the window, never the body. Seeing and removing one's own keys
- * sends no notice: they need no AI sharing consent.
+ * sends no notice: they need no AI sharing consent. A caller may pin the account, so several
+ * requests reach one server as one person, and may stop the request with its own signal.
  */
 export async function voiceRequest(
   method: string,
   path: string,
   body?: unknown,
   expectStatus?: number,
+  options: { account?: SignedIn; stop?: AbortSignal } = {},
 ): Promise<unknown> {
-  const account = await signedIn()
+  const account = options.account ?? (await signedIn())
+  const timeout = accountSignal(account, 60_000)
   let res: Response
 
   if (body !== undefined && !voiceOriginIsSafe(account.api))
@@ -84,7 +89,7 @@ export async function voiceRequest(
       body: body === undefined ? undefined : JSON.stringify(body),
       redirect: 'error',
       cache: 'no-store',
-      signal: accountSignal(account, 60_000),
+      signal: options.stop ? AbortSignal.any([timeout, options.stop]) : timeout,
     })
   } catch {
     stillCurrent(account)
