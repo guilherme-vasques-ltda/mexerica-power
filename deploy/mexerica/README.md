@@ -206,6 +206,8 @@ Para voltar, devolva o `RUNTIME_TAG` antigo ao `.env`, ponha no override uma lin
 
 ## Funções ligáveis
 
+Arquivos dos bots (`MEXERICA_BOT_STORAGE=true`): ficam no volume `bot-storage`, montado em `/data/bot-storage` (`MEXERICA_BOT_STORAGE_DIR`). Num volume novo a pasta é do root; passe a posse dela ao usuário `bun` uma vez, antes de ligar a função: `docker compose run --rm --no-deps --user root --entrypoint chown backend -R bun:bun /data/bot-storage`.
+
 O `docker-compose.override.yml` repassa ao backend todas as flags `MEXERICA_*` de função, cada uma com `false` quando o `.env` não a define, mais `MEXERICA_CLI_INSTALL_URL` e as variáveis de `MEXERICA_TRANSCRIPTION_*` (vazias por padrão; a transcrição só liga com `MEXERICA_TRANSCRIPTION=true`). Para ligar uma, ponha `MEXERICA_<NOME>=true` no `.env`, rode `docker compose up -d backend` e confira com `docker compose exec -T backend printenv MEXERICA_<NOME>`. Variável nova só chega ao backend se estiver no `environment` do override em uso: ao acrescentar uma flag no código, acrescente a linha aqui também.
 
 ## Chave própria no catálogo do Mexerica Plugins: atualizar e voltar

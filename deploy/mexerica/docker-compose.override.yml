@@ -97,6 +97,7 @@ services:
       MEXERICA_SKILL_PACKS: ${MEXERICA_SKILL_PACKS:-false}
       MEXERICA_CHAT_SETTINGS: ${MEXERICA_CHAT_SETTINGS:-false}
       MEXERICA_BOT_STORAGE: ${MEXERICA_BOT_STORAGE:-false}
+      MEXERICA_BOT_STORAGE_DIR: /data/bot-storage
       MEXERICA_BOT_STORAGE_SHARED: ${MEXERICA_BOT_STORAGE_SHARED:-false}
       MEXERICA_BOT_STORAGE_S3: ${MEXERICA_BOT_STORAGE_S3:-false}
       MEXERICA_BOT_STORAGE_MANAGED: ${MEXERICA_BOT_STORAGE_MANAGED:-false}
@@ -111,6 +112,11 @@ services:
       MEXERICA_TRANSCRIPTION_ALERT_HOURS: ${MEXERICA_TRANSCRIPTION_ALERT_HOURS:-}
       MEXERICA_TRANSCRIPTION_API_URL: ${MEXERICA_TRANSCRIPTION_API_URL:-}
       <<: *arquivos
+    # Arquivos dos bots (MEXERICA_BOT_STORAGE): volume proprio, para nao sumirem
+    # quando o backend e recriado. Num volume novo, passe a posse da pasta ao usuario
+    # bun uma vez (README.md, secao Funcoes ligaveis).
+    volumes:
+      - bot-storage:/data/bot-storage
   # Confere, antes de cada subida do backend, que o endereco e a chave de cada
   # armazenamento de arquivos combinam (deploy/mexerica/conferir-arquivos.sh).
   # Se nao combinam, ele sai com erro e o backend nao sobe. Nao usa rede.
@@ -213,3 +219,4 @@ services:
 
 volumes:
   redis-data:
+  bot-storage:
