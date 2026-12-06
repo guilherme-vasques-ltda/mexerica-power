@@ -5231,6 +5231,7 @@
   "Sign out": "ออกจากระบบ",
   "Sign out all other devices": "ออกจากระบบอุปกรณ์อื่นทั้งหมด",
   "Sign out and sign in again": "ออกจากระบบแล้วลงชื่อเข้าใช้อีกครั้ง",
+  "Sign out and sign in again to connect or disconnect Google.": "ออกจากระบบแล้วลงชื่อเข้าใช้อีกครั้งเพื่อเชื่อมต่อหรือยกเลิกการเชื่อมต่อ Google",
   "Sign out {device}": "ออกจากระบบ {device}",
   "Sign-in asks only for your email, password or Google account.": "การลงชื่อเข้าใช้ขอเพียงอีเมล รหัสผ่าน หรือบัญชี Google ของคุณ",
   "Sign-in did not finish": "การลงชื่อเข้าใช้ไม่เสร็จสมบูรณ์",

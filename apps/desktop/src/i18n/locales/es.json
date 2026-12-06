@@ -5231,6 +5231,7 @@
   "Sign out": "Cerrar sesión",
   "Sign out all other devices": "Cerrar sesión en los demás dispositivos",
   "Sign out and sign in again": "Cerrar sesión y volver a iniciarla",
+  "Sign out and sign in again to connect or disconnect Google.": "Cierra sesión y vuelve a iniciarla para conectar o desconectar Google.",
   "Sign out {device}": "Cerrar sesión en {device}",
   "Sign-in asks only for your email, password or Google account.": "Para iniciar sesión solo se pide tu correo, contraseña o cuenta de Google.",
   "Sign-in did not finish": "No se completó el inicio de sesión",

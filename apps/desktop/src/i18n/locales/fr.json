@@ -5231,6 +5231,7 @@
   "Sign out": "Se déconnecter",
   "Sign out all other devices": "Déconnecter tous les autres appareils",
   "Sign out and sign in again": "Se déconnecter et se reconnecter",
+  "Sign out and sign in again to connect or disconnect Google.": "Déconnectez-vous puis reconnectez-vous pour connecter ou déconnecter Google.",
   "Sign out {device}": "Déconnecter {device}",
   "Sign-in asks only for your email, password or Google account.": "La connexion ne demande que votre e-mail, votre mot de passe ou votre compte Google.",
   "Sign-in did not finish": "La connexion n’a pas abouti",
