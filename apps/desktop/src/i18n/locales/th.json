@@ -5857,6 +5857,7 @@
   "Title": "ชื่อ",
   "Title, purpose, risk, and rollback plan are required.": "ต้องระบุชื่อ วัตถุประสงค์ ความเสี่ยง และแผนการย้อนกลับ",
   "To": "ถึง",
+  "To dictate in a personal chat, use your own voice key in Settings > Voice.": "หากต้องการพิมพ์ด้วยเสียงในแชทส่วนตัว ให้ใช้คีย์เสียงของคุณเองใน การตั้งค่า > เสียง",
   "To grant access:": "วิธีให้สิทธิ์การเข้าถึง:",
   "To talk live, save an OpenAI or Google key in Settings > Voice.": "หากต้องการคุยสด ให้บันทึกคีย์ OpenAI หรือ Google ใน การตั้งค่า > เสียง",
   "To-do list|noun": "รายการสิ่งที่ต้องทำ",

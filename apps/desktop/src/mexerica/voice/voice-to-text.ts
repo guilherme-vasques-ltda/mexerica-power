@@ -139,6 +139,9 @@ export function voiceToTextFailure(
     voice_transcription_limited: t('Too many voice-to-text requests. Try again later.'),
     voice_audio_invalid: t('This recording format is not supported.'),
     recording_too_large: t('The recording is too long to transcribe.'),
+    voice_personal_key: t(
+      'To dictate in a personal chat, use your own voice key in Settings > Voice.',
+    ),
     voice_insecure_server: t(
       'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.',
     ),
@@ -147,4 +150,22 @@ export function voiceToTextFailure(
   if (code === 'voice_unavailable') return voice?.stt.length ? needsKey : null
 
   return (code && text[code]) || null
+}
+
+/**
+ * Why dictation in a personal chat, with no team, is refused, or null to send it. The server's own
+ * dictation is charged to a team, so here only the person's own key turns voice into text.
+ */
+export function personalDictationHeld(
+  chosen: VoiceToText | null,
+  voice: VoiceCapabilities | null | undefined,
+  keys: VoiceKey[] | undefined,
+  unknown: boolean,
+): 'voice_key_lost' | 'voice_provider_unreachable' | 'voice_personal_key' | null {
+  if (voiceToTextProvider(chosen, voice, keys)) return null
+
+  return (
+    voiceToTextHeld(chosen, voice, keys, unknown) ??
+    (unknown ? 'voice_provider_unreachable' : 'voice_personal_key')
+  )
 }
