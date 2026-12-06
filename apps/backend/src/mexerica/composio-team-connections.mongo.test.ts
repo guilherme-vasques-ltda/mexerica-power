@@ -539,6 +539,14 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     const refused = await teamApp(admin).request('/c/team/start', json({ toolkit: 'notion' }))
 
     expect(refused.status).toBe(409)
+    // Rows stopped when their administrator left do not count: they can only be removed.
+    await composioConnections().updateMany(
+      { teamId: team, space: 'team', composioAccountId: /^ca_seed_/u },
+      { $set: { status: 'needs_reconnect', orphanedAt: now } },
+    )
+    expect(
+      (await teamApp(admin).request('/c/team/start', json({ toolkit: 'notion' }))).status,
+    ).toBe(200)
     // Nor do the team's connections fill the administrator's own cap.
     await composioConnections().deleteMany({ teamId: team, space: 'personal' })
     expect((await teamApp(admin).request('/c/start', json({ toolkit: 'notion' }))).status).toBe(200)
@@ -904,6 +912,33 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     expect(await errorCode(run(id))).toBe('connection_policy_denied')
     expect(await saved([member, second])).toEqual([member, second])
     expect(await errorCode(run(id))).toBe('ran')
+  })
+
+  test('a listed member whose deletion is asked for is out of the list the administrator reads, which saves as read', async () => {
+    const { id } = await teamConnection()
+    const second = new ObjectId().toHexString()
+    const requests = db().collection('account_deletion_requests')
+
+    await seedMembers([{ userId: admin }, { userId: member }, { userId: second }])
+    expect((await listMembers(id, [member, second])).status).toBe(200)
+    await requests.insertOne({ _id: member, status: 'requested' } as never)
+    try {
+      const [read] = (
+        (await (await teamApp(admin).request('/c/team')).json()) as {
+          connections: { memberAllowList: string[]; listRevision: number }[]
+        }
+      ).connections
+
+      expect(read!.memberAllowList).toEqual([second])
+      const saved = await listMembers(id, read!.memberAllowList, admin, read!.listRevision)
+
+      expect(saved.status).toBe(200)
+      expect(((await saved.json()) as { memberAllowList: string[] }).memberAllowList).toEqual([
+        second,
+      ])
+    } finally {
+      await requests.deleteOne({ _id: member } as never)
+    }
   })
 
   test('a list saved from an older revision is refused, a new member included', async () => {

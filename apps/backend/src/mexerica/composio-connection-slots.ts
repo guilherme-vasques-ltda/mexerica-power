@@ -89,14 +89,26 @@ const ensureTeamRow = (slot: { space?: 'team'; teamId: string }) =>
       )
     : undefined
 
+/**
+ * Whether the team's own cap is reached. A row stopped when its administrator left does not
+ * count: it can only be removed, and an administrator removes it on the team list.
+ */
+export async function teamAtLimit(teamId: string, session: ClientSession) {
+  return (
+    (await composioConnections().countDocuments(
+      { teamId: normalizeId(teamId), space: 'team', orphanedAt: { $exists: false } },
+      { session },
+    )) >= MAX_CONNECTIONS_PER_TEAM
+  )
+}
+
 /** Whether one more connection fits: a team's own cap for a team attempt, else the member's. */
 async function atLimit(slot: PendingConnection, session: ClientSession) {
   const teamId = normalizeId(slot.teamId)
   const userId = normalizeId(slot.userId)
 
   return slot.space === 'team'
-    ? (await composioConnections().countDocuments({ teamId, space: 'team' }, { session })) >=
-        MAX_CONNECTIONS_PER_TEAM
+    ? await teamAtLimit(teamId, session)
     : (await composioConnections().countDocuments(
         { teamId, userId, ...countedCatalogRows() },
         { session },

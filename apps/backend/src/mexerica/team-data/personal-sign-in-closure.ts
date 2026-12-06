@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { withMemberRow } from '../composio-connection-slots'
 import { PERSONAL_ROWS, composioConnections } from '../composio-connections'
 import { normalizeId } from '../composio-departure-marks'
+import { retireOrigins } from '../composio-google-migrated'
 import { queueRevocation } from '../composio-revocation-queue'
 import { catalogConnectionKey } from '../connection-policy'
 import { closeConnectionPolicies } from '../connection-policy-store'
@@ -30,8 +31,8 @@ export async function pullNames(ids: RegExp | string[], session?: ClientSession)
 
 /**
  * Closes a person's own catalog sign-ins, the migrated ones too, with no call to the provider:
- * in one transaction each row goes, its account is queued, its names go and every bot's
- * permission for it closes. A first pass that stopped before its removal is taken up here.
+ * in one transaction each row goes, its account is queued, the older record that still names
+ * that account goes, its names go and every bot's permission for it closes. A first pass that stopped before its removal is taken up here.
  */
 export async function closePersonalRows(userId: string) {
   const id = normalizeId(userId)
@@ -42,7 +43,10 @@ export async function closePersonalRows(userId: string) {
     const closed: string[] = []
 
     for (const row of await composioConnections()
-      .find(own, { session, projection: { teamId: 1, userId: 1, composioAccountId: 1 } })
+      .find(own, {
+        session,
+        projection: { teamId: 1, userId: 1, composioAccountId: 1, migratedFrom: 1 },
+      })
       .toArray()) {
       await queueRevocation(
         row.composioAccountId,
@@ -50,6 +54,7 @@ export async function closePersonalRows(userId: string) {
         'account_deleted',
         session,
       )
+      await retireOrigins([row], session)
       await composioConnections().deleteOne({ _id: row._id }, { session })
       closed.push(row._id.toHexString())
     }

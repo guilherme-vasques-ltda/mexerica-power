@@ -235,6 +235,16 @@ function appFor(actionStore: ConnectionPolicyStore = store) {
         (each) => each.id,
       )
     },
+    /** What the bot is offered: the connections it may use now. */
+    async granted(botId = 'bot-a') {
+      const response = await send('GET', `/catalog/teams/${team}/a/connections`, undefined, botId)
+
+      expect(response.status).toBe(200)
+
+      return ((await response.json()) as { connections: { id: string }[] }).connections.map(
+        (each) => each.id,
+      )
+    },
     removeCatalog: (id: ObjectId) => send('DELETE', `/catalog/c/${id.toHexString()}`),
     disconnectOlder: (doc: PersonalCredential) =>
       send(
@@ -534,9 +544,11 @@ describe.skipIf(!mongoEnabled)(
 
       expect((await app.choose(key, 'all')).status).toBe(200)
       expect((await app.execute(row, 'GOOGLEDRIVE_LIST_FILES')).status).toBe(200)
+      expect(await app.granted()).toHaveLength(1)
       // Only the request is saved: no mark, and the copy is still there.
       await requests.insertOne({ _id: alice, status: 'requested' } as never)
       try {
+        expect(await app.granted()).toEqual([])
         expect((await app.choose(key, 'all', 'bot-b')).status).toBe(404)
         expect((await app.execute(row, 'GOOGLEDRIVE_LIST_FILES')).status).toBe(403)
         expect((await app.screen()).map((each) => each.connection)).not.toContain(key)
@@ -574,7 +586,8 @@ describe.skipIf(!mongoEnabled)(
             .countDocuments({ 'entries.id': row._id.toHexString() }),
         ).toBe(0)
         expect(deleted).toEqual([])
-        expect(await personalCredentials().countDocuments({ _id: drive._id })).toBe(1)
+        // Its older record still named the queued account, so it goes in the same step.
+        expect(await personalCredentials().countDocuments({ _id: drive._id })).toBe(0)
       } finally {
         await requests.deleteOne({ _id: alice } as never)
         await db()

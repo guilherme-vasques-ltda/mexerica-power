@@ -101,13 +101,17 @@ export function createTeamConnectionRoutes(deps: {
 
     if (role !== 'ADMINISTRATOR') return named
     const doc = await teamMembers(teamId)
+    // Who is leaving cannot be listed again, so a list read here can be saved as it is.
+    const leaving = await leavingAmong(rows.flatMap((row) => row.memberAllowList ?? []))
 
     return named.map((view, index) => {
       const row = rows[index]!
 
       return {
         ...view,
-        memberAllowList: listedNowIn(doc, row),
+        memberAllowList: listedNowIn(doc, row).filter(
+          (member) => !leaving.has(normalizeId(member)),
+        ),
         listRevision: row.listRevision ?? 0,
         authorizedBy: row.authorizedBy ?? null,
         ...(row.orphanedAt ? { orphanedAt: row.orphanedAt.toISOString() } : {}),

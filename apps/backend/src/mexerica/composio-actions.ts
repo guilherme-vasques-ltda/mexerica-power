@@ -17,7 +17,11 @@ import {
   restrictedCatalogAction,
   verifyCatalogAccount,
 } from './composio-restricted-tools'
-import { listedTeamConnection, listedTeamConnections } from './composio-team-connections'
+import {
+  leavingAmong,
+  listedTeamConnection,
+  listedTeamConnections,
+} from './composio-team-connections'
 import { authorizeConnectionDispatch, mongoConnectionPolicyStore } from './connection-policy-store'
 
 import type { CatalogBot, CatalogTool } from './composio-action-parts'
@@ -149,7 +153,8 @@ export function createCatalogActions(
       .find({ teamId, userId, ...PERSONAL_ROWS, ...(toolkit ? { toolkit } : {}) })
       .sort({ createdAt: 1, _id: 1 })
       .toArray()
-    const usable = (row: ComposioConnection) => owns(row) && reachableToolkit(row)
+    const leaving = (await leavingAmong([userId])).size
+    const usable = (row: ComposioConnection) => !leaving && owns(row) && reachableToolkit(row)
     const team = (await listedTeamConnections(teamId, userId, toolkit)).filter(reachableToolkit)
     const open = await Promise.all(
       [...(await liveCatalogRows(rows.filter(usable))), ...team].map(async (row) => {
