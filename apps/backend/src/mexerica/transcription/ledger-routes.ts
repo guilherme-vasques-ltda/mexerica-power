@@ -10,6 +10,7 @@ import { z } from 'zod'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
+import { accountsWithDeletionRequested } from '@/mexerica/voice/key-store'
 
 import { ensureTranscriptionIndexes, transcriptionLedger } from './store'
 
@@ -44,11 +45,18 @@ export function createTranscriptionLedgerRoutes(
     })
     .get('/entries', zv('query', unreadQuery), async (c) => {
       await ensureTranscriptionIndexes()
-      const entries = await transcriptionLedger()
+      const page = await transcriptionLedger()
         .find({ readAt: { $exists: false } })
         .sort({ at: 1, _id: 1 })
         .limit(c.req.valid('query').limit)
         .toArray()
+      // An entry written as its account was being erased is never served, and goes now.
+      const erased = await accountsWithDeletionRequested(page.map((entry) => entry.userId))
+      const entries = page.filter((entry) => !erased.has(entry.userId))
+
+      if (erased.size > 0) {
+        await transcriptionLedger().deleteMany({ userId: { $in: [...erased] } })
+      }
 
       return c.json({
         entries: entries.map(({ _id, userId, month, minutes, at }) => ({

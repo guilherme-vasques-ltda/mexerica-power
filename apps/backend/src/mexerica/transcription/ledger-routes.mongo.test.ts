@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 
 import { createTranscriptionLedgerRoutes } from './ledger-routes'
@@ -13,6 +13,7 @@ import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcript
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const person = `person_${randomBytes(6).toString('hex')}`
+const erased = `erased_${randomBytes(6).toString('hex')}`
 const TOKEN = 'ledger-token-0123456789abcdefghijklmnop'
 const on = {
   enabled: true,
@@ -48,7 +49,8 @@ describe.skipIf(!mongoEnabled)('the ledger the commercial server reads', () => {
   })
 
   afterAll(async () => {
-    await transcriptionLedger().deleteMany({ userId: person })
+    await transcriptionLedger().deleteMany({ userId: { $in: [person, erased] } })
+    await db().collection<{ _id: string }>('account_deletion_requests').deleteOne({ _id: erased })
     await closeDb()
   })
 
@@ -87,5 +89,22 @@ describe.skipIf(!mongoEnabled)('the ledger the commercial server reads', () => {
     expect((await read([`${person}b`, `${person}c`])).body).toEqual({ read: 2 })
     expect((await read([`${person}b`])).body).toEqual({ read: 0 })
     expect(await ids()).toEqual([`${person}a`])
+  })
+
+  test('an entry of an account whose deletion was asked for is never served', async () => {
+    await db()
+      .collection<{ _id: string; status: string }>('account_deletion_requests')
+      .insertOne({ _id: erased, status: 'pending' })
+    await transcriptionLedger().insertOne({
+      _id: `${erased}late`,
+      userId: erased,
+      month: '2099-01',
+      minutes: 4,
+      at: new Date('2098-12-31T00:00:00Z'),
+    })
+    const served = (await call('/entries?limit=1000')).body.entries as { userId: string }[]
+
+    expect(served.some((entry) => entry.userId === erased)).toBe(false)
+    expect(await transcriptionLedger().countDocuments({ userId: erased })).toBe(0)
   })
 })
