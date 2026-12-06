@@ -80,11 +80,13 @@ export function useVoiceSettingsNav(groups: SettingsNavGroup[], userId: string) 
   const voice = useVoiceCapabilities(userId)
   const saved = useSavedVoiceKeys(userId, !voice?.keys.length)
   const transcription = useTranscriptionCapabilities(userId)
+  const transcriptionKey = useTranscriptionKeysQuery(userId, !transcription?.personalKey)
 
   return withVoiceSettings(
     groups,
     voice,
     Boolean(transcription) ||
+      Boolean(transcriptionKey.data?.length) ||
       keysOnlyToRemove(voice, saved.keys).length > 0 ||
       (!voice && saved.offline) ||
       pickedVoiceProvider(savedVoiceToText(currentVoiceToTextAccount(userId))),
@@ -185,6 +187,7 @@ export function useTranscriptionKeysQuery(userId: string, enabled: boolean) {
       queryKey: TRANSCRIPTION_KEY_VAULT.queryKey(userId),
       queryFn: () => TRANSCRIPTION_KEY_VAULT.list(),
       enabled,
+      retry: false,
     },
     queryClient,
   )

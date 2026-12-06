@@ -2,6 +2,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { SubHeader } from '../../views/settings/shared'
 
+import { voiceKeyStatusText } from './providers'
 import { TRANSCRIPTION_PROVIDERS } from './transcription'
 import { quotaExceededText, usageText } from './transcription-text'
 import {
@@ -9,21 +10,26 @@ import {
   useTranscriptionCapabilities,
   useTranscriptionKeysQuery,
   useTranscriptionUsage,
+  useVoiceKeyChange,
 } from './use-voice'
 import { VoiceKeyRow } from './VoiceKeys'
+
+import type { SavedKey } from './saved-keys'
+import type { TranscriptionProvider } from './transcription'
 
 const [PROVIDER] = TRANSCRIPTION_PROVIDERS
 
 /** Shown only where the server offers transcription, with the person's own key or managed minutes. */
 export function TranscriptionSettings({ userId }: { userId: string }) {
   const offer = useTranscriptionCapabilities(userId)
-  const keys = useTranscriptionKeysQuery(userId, Boolean(offer?.personalKey))
+  const keys = useTranscriptionKeysQuery(userId, true)
   const managed = Boolean(offer?.managed)
   const fetched = useTranscriptionUsage(userId, managed)
   const usage = managed ? fetched : undefined
+  const removable = offer?.personalKey ? undefined : keys.data?.at(0)
 
-  if (!offer) return null
-  const exceeded = usage ? quotaExceededText(usage, offer.overage) : null
+  if (!offer) return removable ? <SavedTranscriptionKey userId={userId} saved={removable} /> : null
+  const exceeded = usage ? quotaExceededText(usage, offer) : null
 
   return (
     <div className="mt-8 space-y-4">
@@ -37,6 +43,7 @@ export function TranscriptionSettings({ userId }: { userId: string }) {
         </p>
       )}
       {exceeded && <p className="text-[12px] text-warning">{exceeded}</p>}
+      {removable && <SavedTranscriptionKey userId={userId} saved={removable} />}
       {offer.personalKey && (
         <div className="space-y-2">
           <p className="text-[12px] text-tertiary">
@@ -66,6 +73,42 @@ export function TranscriptionSettings({ userId }: { userId: string }) {
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+/** A key saved while the own key was offered, shown where it no longer is: it can only be removed. */
+function SavedTranscriptionKey({
+  userId,
+  saved,
+}: {
+  userId: string
+  saved: SavedKey<TranscriptionProvider>
+}) {
+  const change = useVoiceKeyChange(userId, TRANSCRIPTION_KEY_VAULT)
+
+  return (
+    <div className="mt-8 space-y-2">
+      <SubHeader title={t('Audio and video transcription')} />
+      <p className="text-[12px] text-tertiary">
+        {t('Your own transcription key is off right now. You can still remove the key you saved.')}
+      </p>
+      <div className="flex items-center justify-between gap-3 rounded-lg border border-main p-3">
+        <div>
+          <div className="text-[13px] font-medium text-main">Mamute</div>
+          <div className="text-[12px] text-tertiary">
+            {voiceKeyStatusText(saved.status, saved.last4)}
+          </div>
+        </div>
+        <Button
+          size="xs"
+          variant="ghost"
+          disabled={change.isPending}
+          onClick={() => change.mutate({ kind: 'remove', provider: saved.provider })}
+        >
+          {t('Remove')}
+        </Button>
+      </div>
     </div>
   )
 }

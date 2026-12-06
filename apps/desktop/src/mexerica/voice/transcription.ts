@@ -44,12 +44,16 @@ export function parseTranscriptionCapabilities(
   return { version: 1, personalKey, managed, overage: managed && offer.overage === true }
 }
 
-/** An older server answers 404 or `{}`; any failure or unknown answer also hides the section. */
+/**
+ * An older server answers 404 or `{}`, and an unknown answer also hides the section. A server error
+ * throws instead, so it is asked again rather than remembered as no transcription.
+ */
 export function transcriptionFromResponse(
   status: number,
   text: string,
   api: string,
 ): TranscriptionCapabilities | null {
+  if (status >= 500) throw new Error(`transcription capabilities: ${status}`)
   if (status < 200 || status > 299) return null
   try {
     return parseTranscriptionCapabilities(JSON.parse(text), api)

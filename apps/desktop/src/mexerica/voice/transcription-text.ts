@@ -20,16 +20,29 @@ export function usageText(usage: TranscriptionUsage): string {
   })
 }
 
-/** Shown only when the server says the free minutes ran out; buying more only where offered. */
-export function quotaExceededText(usage: TranscriptionUsage, overage: boolean): string | null {
+/** Shown only when the server says the free minutes ran out; it suggests only what the server offers. */
+export function quotaExceededText(
+  usage: TranscriptionUsage,
+  offer: { personalKey: boolean; overage: boolean },
+): string | null {
   if (!usage.exceeded) return null
   const limit = durationText(usage.limitMinutes)
 
-  return overage
-    ? t('You used the {limit} of free transcription this month. Use your own key or buy more.', {
+  if (offer.personalKey && offer.overage)
+    return t(
+      'You used the {limit} of free transcription this month. Use your own key or buy more.',
+      {
         limit,
-      })
-    : t('You used the {limit} of free transcription this month. Use your own key.', { limit })
+      },
+    )
+  if (offer.personalKey)
+    return t('You used the {limit} of free transcription this month. Use your own key.', { limit })
+  if (offer.overage)
+    return t('You used the {limit} of free transcription this month. Buy more to keep going.', {
+      limit,
+    })
+
+  return t('You used the {limit} of free transcription this month.', { limit })
 }
 
 /** The words for each transcription error code; the server sends only the code. */

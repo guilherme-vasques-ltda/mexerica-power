@@ -51,6 +51,27 @@ test('the managed minutes and the allowance notice, without the key where none i
   const html = show()
 
   assert.ok(html.includes('2 h of 2 h used this month'), html)
-  assert.ok(html.includes('Use your own key or buy more.'), html)
+  assert.ok(html.includes('Buy more to keep going.'), html)
+  assert.ok(!html.includes('own key'), html)
   assert.ok(!html.includes('Mamute'), html)
+})
+
+test('a key saved before stays removable where the server no longer offers it', () => {
+  const saved = [{ provider: 'mamute', last4: 'a1b2', status: 'ok', checkedAt: null }]
+
+  queryClient.setQueryData(at('keys'), saved)
+  let html = show()
+
+  assert.ok(html.includes('You can still remove the key you saved.'), html)
+  assert.ok(html.includes('Remove'), html)
+  assert.ok(!html.includes('Paste'), html)
+
+  queryClient.setQueryData(at('capabilities'), {
+    version: 1,
+    personalKey: false,
+    managed: true,
+    overage: false,
+  })
+  html = show()
+  assert.ok(html.includes('You can still remove the key you saved.'), html)
 })

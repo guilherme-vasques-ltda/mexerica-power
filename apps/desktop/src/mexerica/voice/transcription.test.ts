@@ -45,7 +45,7 @@ test('an older server, or one with transcription off, shows nothing', () => {
   assert.equal(transcriptionFromResponse(403, '', API), null)
   assert.equal(transcriptionFromResponse(200, '{}', API), null)
   assert.equal(transcriptionFromResponse(200, '<html>proxy</html>', API), null)
-  assert.equal(transcriptionFromResponse(500, '', API), null)
+  assert.throws(() => transcriptionFromResponse(503, '', API))
 })
 
 test('an offer with neither a personal key nor managed minutes shows nothing', () => {
@@ -141,18 +141,28 @@ test('the month minutes read as hours and minutes', () => {
   assert.equal(usageText({ ...usage, exceeded: false }), '1 h 20 min of 2 h used this month')
 })
 
-test('the allowance notice is the app text, offering more only where it is sold', () => {
+test('the allowance notice is the app text, suggesting only what the server offers', () => {
   const full = { ...usage, usedMinutes: 120, exceeded: true }
+  const text = (personalKey: boolean, overage: boolean) =>
+    quotaExceededText(full, { personalKey, overage })
 
-  assert.equal(quotaExceededText({ ...usage, exceeded: false }, true), null)
   assert.equal(
-    quotaExceededText(full, true),
+    quotaExceededText({ ...usage, exceeded: false }, { personalKey: true, overage: true }),
+    null,
+  )
+  assert.equal(
+    text(true, true),
     'You used the 2 h of free transcription this month. Use your own key or buy more.',
   )
   assert.equal(
-    quotaExceededText(full, false),
+    text(true, false),
     'You used the 2 h of free transcription this month. Use your own key.',
   )
+  assert.equal(
+    text(false, true),
+    'You used the 2 h of free transcription this month. Buy more to keep going.',
+  )
+  assert.equal(text(false, false), 'You used the 2 h of free transcription this month.')
 })
 
 test('each error code has words of its own, and an unknown one has none', () => {
