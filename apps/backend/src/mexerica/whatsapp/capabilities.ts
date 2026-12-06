@@ -26,9 +26,15 @@ export type WhatsappCapabilities = {
   disconnect: { result: true; local: true }
   /**
    * The bot's inbox routes (`/contacts`), and how long its messages may be kept. `sent`: the
-   * bot's own replies are kept too, and messages say who wrote them (`by`).
+   * bot's own replies are kept too, and messages say who wrote them (`by`). `stored`: received
+   * audio and video are saved in the bot's own storage, and a message says where.
    */
-  inbox: { retentionDays: readonly number[]; defaultRetentionDays: number; sent: true }
+  inbox: {
+    retentionDays: readonly number[]
+    defaultRetentionDays: number
+    sent: true
+    stored?: true
+  }
   /** The bot reads and answers its WhatsApp through tools, at the pace in `replyLimits`. */
   botTools: { replyLimits: typeof REPLY_LIMITS }
 }
@@ -44,6 +50,7 @@ export function whatsappReady(settings: MexericaWhatsappSettings): boolean {
  */
 export function whatsappCapabilities(
   settings: MexericaWhatsappSettings,
+  options: { stored?: boolean } = {},
 ): WhatsappCapabilities | undefined {
   if (!whatsappReady(settings)) return undefined
 
@@ -62,6 +69,7 @@ export function whatsappCapabilities(
       retentionDays: RETENTION_DAYS,
       defaultRetentionDays: DEFAULT_RETENTION_DAYS,
       sent: true,
+      ...(options.stored ? { stored: true as const } : {}),
     },
     botTools: { replyLimits: REPLY_LIMITS },
   }

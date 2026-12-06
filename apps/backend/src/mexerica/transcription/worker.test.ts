@@ -817,3 +817,229 @@ describe('the transcription worker', () => {
     }
   })
 })
+
+describe('a media the bot storage keeps', () => {
+  const PUT_OK: Answer = [200, {}]
+  const saved = (text: string) => ({
+    kind: 'file' as const,
+    file: {
+      size: text.length,
+      contentType: 'audio/ogg',
+      open: () => Promise.resolve(new Blob([text]).stream()),
+    },
+    still: () => Promise.resolve(true),
+  })
+  const watched = (onOpen: () => void, hang = false) => {
+    const file = { closed: false, puts: 0, pulls: 0 }
+    const source = {
+      kind: 'file' as const,
+      linked: true,
+      still: () => Promise.resolve(source.linked),
+      file: {
+        size: 4,
+        contentType: 'audio/ogg',
+        open: () => {
+          onOpen()
+
+          return Promise.resolve(
+            new ReadableStream<Uint8Array>({
+              pull: (controller) =>
+                hang && file.pulls++ > 0
+                  ? new Promise<void>(() => undefined)
+                  : controller.enqueue(new Uint8Array([1, 2])),
+              cancel: () => {
+                file.closed = true
+              },
+            }),
+          )
+        },
+      },
+    }
+
+    return { file, source }
+  }
+
+  test('is read from the saved file and streamed to the provider, never fetched again', async () => {
+    const h = harness({ answers: [UPLOAD, PUT_OK, DONE('oi')] })
+    const sent: { url: string; body: string }[] = []
+    const upstream = h.deps.upstream!
+    const since: Date[] = []
+
+    h.deps.stored = (_target, queued) => {
+      since.push(queued)
+
+      return Promise.resolve(saved('bytes do audio'))
+    }
+    h.deps.upstream = async (url, init) => {
+      if (init.method === 'PUT') sent.push({ url, body: await new Response(init.body).text() })
+
+      return upstream(url, init)
+    }
+    await workJob(h.deps, job())
+    expect(h.bridgeCalls).toEqual([])
+    expect(sent).toEqual([{ url: SIGNED, body: 'bytes do audio' }])
+    expect(since).toEqual([now])
+    expect(h.writes.at(-1)).toEqual({ state: 'done', language: 'pt', text: 'oi' })
+    expect(h.checkpoints.slice(0, 2)).toEqual([
+      { step: 'uploading', uploadKey: 'in/abc', keyRevision: 'r1' },
+      { step: 'uploaded' },
+    ])
+  })
+
+  test('while it is being saved the record waits, without a try counted or anything sent', async () => {
+    const h = harness({ answers: [UPLOAD] })
+
+    h.deps.stored = () => Promise.resolve({ kind: 'wait' })
+    await workJob(h.deps, job())
+    expect(h.releases).toEqual([{}])
+    expect(h.provider).toEqual([])
+    expect(h.bridgeCalls).toEqual([])
+    expect(h.writes).toEqual([{ state: 'pending' }])
+  })
+
+  test('not saved, with the bridge still holding the media, is sent by the bridge', async () => {
+    const h = harness({ answers: [UPLOAD, DONE('oi')] })
+
+    // No room in the storage: it never fetched the media, so the bridge still has it.
+    h.deps.stored = () => Promise.resolve({ kind: 'not_saved' })
+    await workJob(h.deps, job())
+    expect(h.bridgeCalls).toEqual(['media.fetch', 'media.put'])
+    expect(h.writes.at(-1)).toEqual({ state: 'done', language: 'pt', text: 'oi' })
+  })
+
+  test('not saved, with the media already taken from the bridge, ends as failed', async () => {
+    const h = harness({ answers: [UPLOAD], bridgeError: 'media_gone' })
+
+    h.deps.stored = () => Promise.resolve({ kind: 'not_saved' })
+    await workJob(h.deps, job())
+    expect(h.bridgeCalls).toEqual(['media.fetch'])
+    expect(h.writes.at(-1)).toEqual({ state: 'failed' })
+  })
+
+  test('not saved and no bridge ends the transcript as failed, with its reason, and nothing sent', async () => {
+    const h = harness({ answers: [UPLOAD] })
+    const logged: string[] = []
+
+    h.deps.bridge = () => null
+    h.deps.stored = () => Promise.resolve({ kind: 'not_saved' })
+    h.deps.log = (event) => logged.push(event)
+    await workJob(h.deps, job())
+    expect(h.provider).toEqual([])
+    expect(h.bridgeCalls).toEqual([])
+    expect(h.writes.at(-1)).toEqual({ state: 'failed' })
+    expect(h.finished).toEqual(['job-1'])
+    expect(logged).toContain('transcription.media_not_saved')
+  })
+
+  test('with the storage off the bridge sends the media, as before', async () => {
+    const h = harness({ answers: [UPLOAD, DONE('oi')] })
+
+    h.deps.stored = () => Promise.resolve(null)
+    await workJob(h.deps, job())
+    expect(h.bridgeCalls).toEqual(['media.fetch', 'media.put'])
+    expect(h.writes.at(-1)).toEqual({ state: 'done', language: 'pt', text: 'oi' })
+  })
+
+  test('a saved file gone before it is read fails the step and never falls back to the bridge', async () => {
+    const h = harness({ answers: [UPLOAD] })
+
+    h.deps.stored = () =>
+      Promise.resolve({
+        kind: 'file',
+        file: {
+          size: 1,
+          contentType: null,
+          open: () =>
+            Promise.reject(
+              Object.assign(new Error('gone'), { code: 'transcription_media_not_saved' }),
+            ),
+        },
+        still: () => Promise.resolve(true),
+      })
+    await workJob(h.deps, job())
+    expect(h.bridgeCalls).toEqual([])
+    expect(h.writes.at(-1)).toEqual({ state: 'failed' })
+  })
+
+  const countPuts = (h: ReturnType<typeof harness>, file: { puts: number }) => {
+    const upstream = h.deps.upstream!
+
+    h.deps.upstream = (url, init) => {
+      if (init.method === 'PUT') file.puts += 1
+
+      return upstream(url, init)
+    }
+  }
+
+  test('a choice taken back while the file opens sends nothing and closes it', async () => {
+    const h = harness({ answers: [UPLOAD, PUT_OK, DONE('oi')] })
+    const { file, source } = watched(() => {
+      h.live.choice = { ...h.live.choice, audio: false }
+    })
+
+    h.deps.stored = () => Promise.resolve(source)
+    countPuts(h, file)
+    await workJob(h.deps, job())
+    expect(file.puts).toBe(0)
+    expect(file.closed).toBe(true)
+    expect(h.writes.at(-1)).toEqual({ state: 'off' })
+  })
+
+  test('a link moved to removed while the file opens sends nothing and closes it', async () => {
+    const h = harness({ answers: [UPLOAD, PUT_OK, DONE('oi')] })
+    const { file, source } = watched(() => {
+      source.linked = false
+    })
+
+    h.deps.stored = () => Promise.resolve(source)
+    countPuts(h, file)
+    await workJob(h.deps, job())
+    expect(file.puts).toBe(0)
+    expect(file.closed).toBe(true)
+    expect(h.writes.at(-1)).toEqual({ state: 'failed' })
+  })
+
+  test('a check that throws sends nothing and closes the file', async () => {
+    const h = harness({ answers: [UPLOAD, PUT_OK, DONE('oi')] })
+    const { file, source } = watched(() => null)
+
+    source.still = () => Promise.reject(new Error('db'))
+    h.deps.stored = () => Promise.resolve(source)
+    countPuts(h, file)
+    await workJob(h.deps, job())
+    expect(file.puts).toBe(0)
+    expect(file.closed).toBe(true)
+    expect(h.writes.at(-1)).toEqual({ state: 'failed' })
+  })
+
+  test('a choice taken back during the PUT aborts it and closes the file', async () => {
+    const h = harness({ answers: [UPLOAD] })
+    const { file, source } = watched(() => null, true)
+    let aborted = false
+
+    const upstream = h.deps.upstream!
+
+    h.deps.stored = () => Promise.resolve(source)
+    h.deps.upstream = async (url, init) => {
+      if (init.method !== 'PUT') return upstream(url, init)
+      file.puts += 1
+      const reader = (init.body as ReadableStream<Uint8Array>).getReader()
+
+      await reader.read()
+      h.live.choice = { ...h.live.choice, audio: false }
+
+      return new Promise<Response>((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => {
+          aborted = true
+          reject(new DOMException('aborted', 'AbortError'))
+        })
+        void reader.read().catch(() => null)
+      })
+    }
+    await workJob(h.deps, job())
+    expect(file.puts).toBe(1)
+    expect(aborted).toBe(true)
+    expect(file.closed).toBe(true)
+    expect(h.writes.at(-1)).toEqual({ state: 'off' })
+  }, 10_000)
+})

@@ -8,6 +8,7 @@ import { storageObjectKey } from './object-key'
 import { StorageSizeError } from './provider'
 import { dropLateBytes, failUpload, finishUpload, insertPending, movePayer } from './quota'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
+import { whatsappOriginView } from './types'
 import { keepAlive } from './upload-beat'
 
 import type { BotStorageProvider } from './provider'
@@ -161,6 +162,7 @@ export function publicFile(file: StorageFile) {
     state: file.state === 'uploading' || file.state === 'discarding' ? 'pending' : file.state,
     ...(file.sha256 ? { sha256: file.sha256 } : {}),
     origin: file.origin.kind,
+    ...(file.origin.kind === 'whatsapp' ? { whatsapp: whatsappOriginView(file.origin) } : {}),
     createdAt: file.createdAt.toISOString(),
     updatedAt: file.updatedAt.toISOString(),
     ...(file.trashedAt ? { trashedAt: file.trashedAt.toISOString() } : {}),

@@ -121,7 +121,9 @@ export function createMexericaWhatsappRoutes(
   }
 
   guardWhatsappRoutes(app, settings, (open) => {
-    open.get('/capabilities', (c) => c.json(whatsappCapabilities(settings)))
+    open.get('/capabilities', (c) =>
+      c.json(whatsappCapabilities(settings, { stored: config.mexericaBotStorage.enabled })),
+    )
   })
 
   app.get('/:teamId/bots/:botId', async (c) => {

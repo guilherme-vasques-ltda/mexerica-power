@@ -20,9 +20,8 @@ import {
   publicFile,
   receiveFile,
 } from './files'
-import { objectUrl } from './http'
 import { botFolder, fileName } from './names'
-import { signStorageTicket } from './ticket'
+import { objectUrl, signStorageTicket } from './ticket'
 import { restoreFile, trashFile } from './trash'
 import { spaceUsage } from './usage'
 

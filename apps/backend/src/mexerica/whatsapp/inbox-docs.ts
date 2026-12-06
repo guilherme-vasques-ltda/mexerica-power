@@ -7,6 +7,7 @@ import { db } from '@/lib/db'
 import { openSessionValue, SessionKeyError, sealSessionValue } from './session-crypto'
 
 import type { SealedValue, SessionSealKeys } from './session-crypto'
+import type { StoredMediaField } from './stored-media'
 import type { MessageMedia, TranscriptField } from './transcript-field'
 
 /** The inbox's stored shapes and helpers; the reads and writes are in `inbox.ts`. */
@@ -107,6 +108,7 @@ export type MessageDoc = {
   delivery?: 'unknown'
   media?: MessageMedia
   transcript?: TranscriptField
+  stored?: StoredMediaField
 }
 
 /** Longest text kept from one message; WhatsApp allows more, the bot never needs it. */

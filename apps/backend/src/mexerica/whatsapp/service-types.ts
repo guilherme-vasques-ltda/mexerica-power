@@ -31,6 +31,8 @@ export type ServiceDeps = {
   log?: (event: string, fields?: Record<string, unknown>) => void
   /** Queues a stored audio or video to be transcribed when its owner turned that on. */
   transcribe?: (number: WhatsappNumber, event: BridgeEvents['message.received']) => Promise<void>
+  /** Saves a stored audio or video in the bot's own storage, when that is on. */
+  store?: (number: WhatsappNumber, event: BridgeEvents['message.received']) => Promise<void>
   /** Hears each number's socket state, with the bridge that sent it; it never throws. */
   onAccountState?: (bridge: BridgeClient, event: BridgeEvents['account.state']) => void
 }

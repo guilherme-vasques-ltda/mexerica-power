@@ -22,6 +22,8 @@ export type TranscriptTarget = {
   waId: string
   /** Whether the owner marked the contact in the inbox. */
   marked: boolean
+  /** The message's own id, as the app sees it. */
+  messageId?: ObjectId
 }
 
 export { transcriptContext }
@@ -48,7 +50,14 @@ export async function findTranscriptTarget(
   )
 
   return message
-    ? { botId, inboxId: inbox.id, contactId: contact._id, waId, marked: contact.marked }
+    ? {
+        botId,
+        inboxId: inbox.id,
+        contactId: contact._id,
+        waId,
+        marked: contact.marked,
+        messageId: message._id,
+      }
     : null
 }
 

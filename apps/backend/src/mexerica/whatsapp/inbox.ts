@@ -22,6 +22,7 @@ import { keepSentReply } from './inbox-sent'
 import { authorOf, contactViewOf } from './inbox-views'
 import { sealSessionValue } from './session-crypto'
 import { maskNumber } from './settings'
+import { storedView } from './stored-media'
 
 import type {
   ContactDoc,
@@ -216,6 +217,7 @@ export function mongoInbox(keys: () => SessionSealKeys) {
           text: secret?.text ?? null,
           senderName: secret?.senderName ?? null,
           at: doc.at.toISOString(),
+          ...(doc.stored ? { stored: storedView(doc.stored) } : {}),
         }
       })
     },
