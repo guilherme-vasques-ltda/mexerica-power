@@ -15,6 +15,7 @@ import { errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { MEDIA_REVISION_FEATURE, MEDIA_STAGED_FEATURE } from '@/mexerica/transcription/bridge-media'
+import { BridgeError } from '@/mexerica/whatsapp/bridge-wire'
 import { inboxContacts, inboxes, inboxMessages, mongoInbox } from '@/mexerica/whatsapp/inbox'
 import { findTranscriptTarget } from '@/mexerica/whatsapp/inbox-transcript'
 import { sessionSealKeys } from '@/mexerica/whatsapp/session-crypto'
@@ -316,6 +317,64 @@ describe.skipIf(!mongoEnabled)('WhatsApp media kept in the bot’s storage', () 
 
       expect(file!.name).toMatch(/^document \d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}( \(\d+\))?\.pdf$/u)
     }
+  })
+
+  test('a bridge busy with other media is waited for, up to ~30 s, then not saved', async () => {
+    const busyFor = async (times: number, unpairedAfter = Infinity) => {
+      const inner = bridge('foto!')
+      let fetches = 0
+      const talk = {
+        ...inner,
+        request: async (method: string, params?: unknown) => {
+          if (method === 'media.fetch' && fetches++ < times) {
+            inner.calls.push('busy')
+            throw new BridgeError('busy', 'too many media transfers')
+          }
+
+          return inner.request(method, params)
+        },
+      }
+      const waits: number[] = []
+      const { event, target } = await received(BOT, 'image', { seconds: 0, mimetype: 'image/jpeg' })
+
+      await whatsappMediaStore({
+        settings,
+        context,
+        keys: () => keys,
+        bridge: () => talk,
+        numbers: {
+          get: async (id) => (id === BOT && waits.length < unpairedAfter ? number(BOT) : null),
+        },
+        delay: async (ms) => {
+          waits.push(ms)
+        },
+      })(number(BOT), event)
+
+      return {
+        waits,
+        calls: inner.calls,
+        stored: (await inboxMessages().findOne({ _id: target.messageId }))?.stored,
+      }
+    }
+
+    const album = await busyFor(3)
+
+    expect(album.waits).toEqual([1000, 2000, 4000])
+    expect(album.calls).toEqual(['busy', 'busy', 'busy', 'media.fetch', 'media.put'])
+    expect(album.stored).toMatchObject({ state: 'saved', contentType: 'image/jpeg' })
+
+    const always = await busyFor(Infinity)
+
+    expect(always.waits).toEqual([1000, 2000, 4000, 8000, 15_000])
+    expect(always.calls).toEqual(Array(6).fill('busy'))
+    expect(always.stored).toEqual({ state: 'not_saved' })
+
+    // Unpaired while waiting: the bridge is not asked again.
+    const unpaired = await busyFor(Infinity, 2)
+
+    expect(unpaired.waits).toEqual([1000, 2000])
+    expect(unpaired.calls).toEqual(['busy', 'busy'])
+    expect(unpaired.stored).toEqual({ state: 'not_saved' })
   })
 
   test('a type the server does not know, like a sticker, is never fetched or kept', async () => {

@@ -8,16 +8,17 @@ import {
   fileByteLimit,
   sendBridgeMedia,
 } from '@/mexerica/transcription/bridge-media'
+import { BridgeError } from '@/mexerica/whatsapp/bridge-wire'
 import { inboxMessages } from '@/mexerica/whatsapp/inbox-docs'
 import { findTranscriptTarget } from '@/mexerica/whatsapp/inbox-transcript'
 
 import { botSpace, BotStorageError, createPendingFile, now } from './files'
-import { mediaName } from './whatsapp-media-name'
 import { discardUpload } from './quota'
 import { roomFor } from './room'
 import { storageFiles } from './store'
 import { objectUrl, signStorageTicket } from './ticket'
 import { deleteForever, trashFile } from './trash'
+import { mediaName } from './whatsapp-media-name'
 
 import type { BotStorageContext } from './files'
 import type { StorageFile, StorageSpace } from './types'
@@ -41,10 +42,14 @@ export type WhatsappMediaDeps = {
   numbers: { get(botId: string): Promise<WhatsappNumber | null> }
   /** Where the bridge PUTs a pending file: this server's ticket link. */
   address?: (fileId: string) => string
+  /** Waits before asking a busy bridge again; a test passes a fake clock. */
+  delay?: (ms: number) => Promise<void>
 }
 
 /** One more try after a failed one, then the media is not saved. */
 const TRIES = 2
+/** A bridge busy with other media, as with an album, is asked again after these waits, ~30 s. */
+const BUSY_WAITS_MS = [1000, 2000, 4000, 8000, 15_000]
 const ticketUrl = (fileId: string) => objectUrl(signStorageTicket(fileId, 'put').ticket)
 
 async function mark(messageId: ObjectId, stored: StoredMediaField, first = false) {
@@ -83,7 +88,7 @@ async function stillWanted({ deps, number, target }: Attempt) {
   )
 }
 
-async function saveOnce(attempt: Attempt): Promise<StoredMediaField | 'retry'> {
+async function saveOnce(attempt: Attempt): Promise<StoredMediaField | 'retry' | 'busy'> {
   const { deps, ctx, number, event, target } = attempt
   const at = new Date(Math.min(event.timestamp * 1000, now(ctx).getTime()))
   let file: StorageFile | null = null
@@ -138,6 +143,8 @@ async function saveOnce(attempt: Attempt): Promise<StoredMediaField | 'retry'> {
         }
       : 'retry'
   } catch (error) {
+    if (error instanceof BridgeError && error.code === 'busy') return 'busy'
+
     return final(error) ? { state: 'not_saved' } : 'retry'
   } finally {
     const pending = file as StorageFile | null
@@ -148,10 +155,10 @@ async function saveOnce(attempt: Attempt): Promise<StoredMediaField | 'retry'> {
 }
 
 /**
- * Saves a stored message's audio, video, photo or document in the bot's `whatsapp/` folder, when the storage is on
- * and the bridge can send media; an older bridge leaves the message as it was. Only the copy that
- * marks the message first saves it. A media that does not fit, or a place that is not there, ends
- * as not saved, and the message stays whatever happens.
+ * Saves a stored message's audio, video, photo or document in the bot's `whatsapp/` folder, when
+ * the storage is on and the bridge can send media; an older bridge leaves the message as it was.
+ * Only the copy that marks the message first saves it. A media that does not fit, or a place that
+ * is not there, ends as not saved, and the message stays whatever happens.
  */
 export function whatsappMediaStore(deps: WhatsappMediaDeps) {
   return async (number: WhatsappNumber, event: Received): Promise<void> => {
@@ -199,15 +206,28 @@ function savable(deps: WhatsappMediaDeps, event: Received) {
 
 const contentTypeOf = (mimetype: string) => (mimetype.split(';')[0] ?? '').trim().toLowerCase()
 
-/** One try and, when it may help, one more; then not saved. */
+const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))
+
+/**
+ * One try and, when it may help, one more; a busy bridge is waited for, and asked again only while
+ * the media is still wanted. Then not saved.
+ */
 async function saveWithRetry(attempt: Attempt): Promise<StoredMediaField> {
-  for (let tries = 0; tries < TRIES; tries++) {
+  let failures = 0
+  let waits = 0
+
+  for (;;) {
     const outcome = await saveOnce(attempt)
 
-    if (outcome !== 'retry') return outcome
-  }
+    if (outcome === 'busy') {
+      const wait = BUSY_WAITS_MS[waits++]
 
-  return NOT_SAVED
+      if (wait === undefined) return NOT_SAVED
+      await (attempt.deps.delay ?? sleep)(wait)
+      if (!(await stillWanted(attempt))) return NOT_SAVED
+    } else if (outcome !== 'retry') return outcome
+    else if (++failures >= TRIES) return NOT_SAVED
+  }
 }
 
 const untrash = (file: StorageFile) =>
