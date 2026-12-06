@@ -10,8 +10,10 @@ import { speakWithGeminiLive, speakWithOpenAILive } from './live-preview'
 import { callLanguage, previewSentence } from './preview-sentence'
 import { settleKeyDoubt } from './provider-socket'
 import { listRealtimeModels, PREVIEW_MAX_BYTES, realtimeOptions } from './realtime'
+import { mountRelayRoutes } from './relay/socket'
 
 import type { VoiceProvider } from './capabilities'
+import type { RelayDeps } from './relay/socket'
 import type { VoiceRouteDeps } from './routes'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
@@ -70,7 +72,7 @@ const providerOf = (value: string): VoiceProvider => {
 export function mountRealtimeRoutes(
   app: Hono<{ Variables: AuthVariables }>,
   settings: MexericaVoiceSettings,
-  deps: VoiceRouteDeps,
+  deps: VoiceRouteDeps & { relay?: Partial<RelayDeps> },
 ) {
   const requireEnabled = createMiddleware(async (_c, next) => {
     if (!settings.enabled) throw new AppError(404, 'not_found', 'Voice is not available')
@@ -173,4 +175,5 @@ export function mountRealtimeRoutes(
       })
     },
   )
+  mountRelayRoutes(app, settings, deps)
 }
