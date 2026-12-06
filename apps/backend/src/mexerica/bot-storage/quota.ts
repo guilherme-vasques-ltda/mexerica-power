@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { withTransaction } from '@/lib/db'
 
 import { BotStorageError } from './errors'
+import { dropPayerItems } from './move-items'
 import { LocalDiskProvider } from './providers/local'
 import { storageFiles, storageQuotas, storageSpaces, storageUsage } from './store'
 
@@ -28,9 +29,10 @@ export async function limitFor(userId: string, fallback: number | null): Promise
   return quota ? quota.limitBytes : fallback
 }
 
-/** Holds room for a file; the check and the hold are one write, so two never share the room. */
-async function reserve(
+/** Adds `size` to `field` when it fits; the check and the add are one write, so two never share. */
+export async function addWithin(
   userId: string,
+  field: 'bytes' | 'reserved',
   size: number,
   limit: number | null,
   at: Date,
@@ -54,7 +56,7 @@ async function reserve(
         }
   const held = await storageUsage().updateOne(
     { _id: userId, ...fits },
-    { $inc: { reserved: size }, $set: { updatedAt: at } },
+    { $inc: { [field]: size }, $set: { updatedAt: at } },
     { session },
   )
 
@@ -119,7 +121,9 @@ export async function insertPending(
     delete file.reserved
     if (ctx.limit && counts(file.location)) {
       file.reserved = true
-      await reserve(payerUserId, file.size, await ctx.limit(payerUserId), file.createdAt, session)
+      const limit = await ctx.limit(payerUserId)
+
+      await addWithin(payerUserId, 'reserved', file.size, limit, file.createdAt, session)
     }
     await storageFiles().insertOne(file, { session })
   })
@@ -226,6 +230,7 @@ export async function movePayer(space: StorageSpace, payerUserId: string, at: Da
       { returnDocument: 'after', session },
     )
     if (!moved) return
+    await dropPayerItems(space._id, space.payerUserId, at, session)
     let bytes = 0
     let reserved = 0
 

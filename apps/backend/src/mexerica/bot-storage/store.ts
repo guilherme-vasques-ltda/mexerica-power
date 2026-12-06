@@ -5,6 +5,8 @@ import type {
   StorageConnection,
   StorageConnectionHead,
   StorageFile,
+  StorageMove,
+  StorageMoveItem,
   StorageQuota,
   StorageSpace,
   StorageUsage,
@@ -23,6 +25,10 @@ export const storageAlerts = () =>
   db().collection<{ _id: 'usage'; at: Date }>('mexerica_storage_alerts')
 /** A bot's requests to delete files for good, open until the person answers or a day passes. */
 export const storageDeletions = () => db().collection<StorageDeletion>('mexerica_storage_deletions')
+/** A person's moves of their files to another place, and each file's step in one. */
+export const storageMoves = () => db().collection<StorageMove>('mexerica_storage_moves')
+export const storageMoveItems = () =>
+  db().collection<StorageMoveItem>('mexerica_storage_move_items')
 /**
  * The transfer batches already copied into a bot's space, kept past the batches' own life; one
  * whose copy failed waits until `retryAfter`, so it never holds back the batches behind it.
@@ -69,9 +75,34 @@ export function ensureBotStorageIndexes(): Promise<unknown> {
       { partialFilterExpression: { 'location.connectionId': { $exists: true } } },
     ),
     storageFiles().createIndex({ state: 1, updatedAt: 1 }),
+    // A move never removes a copy a file still points to; it asks by key.
+    storageFiles().createIndex({ objectKey: 1 }),
     storageTransferSweeps().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     storageDeletions().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     storageDeletions().createIndex({ spaceId: 1, createdAt: -1 }),
+    storageMoves().createIndex(
+      { teamId: 1, payerUserId: 1 },
+      { unique: true, partialFilterExpression: { active: true } },
+    ),
+    storageMoves().createIndex({ state: 1 }),
+    storageMoves().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    storageMoves().createIndex({ payerUserId: 1 }),
+    storageMoveItems().createIndex({ moveId: 1, state: 1 }),
+    storageMoveItems().createIndex({ teamId: 1 }),
+    storageMoveItems().createIndex({ payerUserId: 1 }),
+    storageMoveItems().createIndex({ state: 1, updatedAt: 1 }),
+    storageMoveItems().createIndex(
+      { 'leftovers.after': 1 },
+      { partialFilterExpression: { 'leftovers.0': { $exists: true } } },
+    ),
+    storageMoveItems().createIndex(
+      { 'from.connectionId': 1 },
+      { partialFilterExpression: { 'from.connectionId': { $exists: true } } },
+    ),
+    storageMoveItems().createIndex(
+      { 'to.connectionId': 1 },
+      { partialFilterExpression: { 'to.connectionId': { $exists: true } } },
+    ),
   ]).catch((error: unknown) => {
     indexes = undefined
     throw error

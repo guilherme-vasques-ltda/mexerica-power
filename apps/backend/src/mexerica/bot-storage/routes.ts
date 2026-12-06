@@ -10,6 +10,7 @@ import { storageContext } from './context'
 import { confirmDeletion, dismissDeletion, openDeletions } from './deletions'
 import { failed, personOnly, unavailable } from './http'
 import { createBotStorageObjectRoutes as objectRoutes } from './objects'
+import { registerMoveRoutes } from './move-routes'
 import { userUsage } from './quota'
 import { registerSpaceRoutes } from './space-routes'
 import { startBotStorageSweep } from './sweeper'
@@ -33,7 +34,7 @@ export function botStorageCapabilities(
   return {
     botStorage: true,
     ...(settings.shared ? { botStorageShared: true } : {}),
-    ...(settings.s3 ? { botStorageS3: true } : {}),
+    ...(settings.s3 ? { botStorageS3: true, botStorageMove: true } : {}),
     botStorageQuota: true,
     // Only a server whose operator set up their own bucket offers the free space in it; a server
     // run by anyone else never gets those keys, so the apps never show the option there.
@@ -86,6 +87,13 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
     },
     connections,
   )
+  registerMoveRoutes(app, () => {
+    const current = settings()
+
+    if (!current.enabled || !current.s3) unavailable()
+
+    return current
+  })
 
   app.get('/bots/:sessionId/mexerica-storage/deletions', async (c) => {
     ready()

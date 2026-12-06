@@ -131,3 +131,12 @@ test('only a server whose operator set up their own bucket offers its free space
     'bucket.example.test',
   )
 })
+
+test('moving files is announced only with own buckets on, so an old app or server never sees it', () => {
+  expect(botStorageCapabilities({ enabled: true })).not.toHaveProperty('botStorageMove')
+  expect(botStorageCapabilities({ enabled: false, s3: true })).toEqual({})
+  expect(botStorageCapabilities({ enabled: true, s3: true })).toMatchObject({
+    botStorageS3: true,
+    botStorageMove: true,
+  })
+})
