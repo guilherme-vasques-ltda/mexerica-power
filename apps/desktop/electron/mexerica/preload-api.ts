@@ -8,6 +8,8 @@ import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
+import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
+import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { BotStorageOp } from '../../src/mexerica/files/contract'
 import type { StoragePlaceOp } from '../../src/mexerica/files/places'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
@@ -26,6 +28,14 @@ const destinationsApi = {
 /** The bridge calls Mexerica adds to the Desktop window API (see src/mexerica/window-api.ts). */
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
+    atlasGmailAccounts: (teamId: string, botId?: string) =>
+      ipcRenderer.invoke('atlas:gmailAccounts', teamId, botId),
+    atlasWriteGmailAccount: (teamId: string, change: GmailChange) =>
+      ipcRenderer.invoke('atlas:writeGmailAccount', teamId, change),
+    atlasConnectionPolicies: (teamId: string, botId: string) =>
+      ipcRenderer.invoke('atlas:connectionPolicies', teamId, botId),
+    atlasWriteConnectionPolicy: (teamId: string, change: ConnectionPolicyChange) =>
+      ipcRenderer.invoke('atlas:writeConnectionPolicy', teamId, change),
     atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
     atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
       ipcRenderer.invoke('atlas:catalogServices', query),

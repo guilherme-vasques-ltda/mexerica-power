@@ -95,7 +95,7 @@ export function speechText(value: unknown): string {
 export function pcmToWav(pcm: Uint8Array, sampleRate = 24_000): Uint8Array<ArrayBuffer> {
   const header = new DataView(new ArrayBuffer(44))
   const ascii = (offset: number, text: string) =>
-    [...text].forEach((char, i) => header.setUint8(offset + i, char.charCodeAt(0)))
+    Array.from(text).forEach((char, i) => header.setUint8(offset + i, char.charCodeAt(0)))
 
   ascii(0, 'RIFF')
   header.setUint32(4, 36 + pcm.length, true)

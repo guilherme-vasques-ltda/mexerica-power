@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_voice_button">Live voice</string>
+    <string name="mexerica_live_voice_off">Live voice is not available on this server.</string>
+    <string name="mexerica_live_voice_needs_key">To talk live, save an OpenAI or Google key in Settings &gt; Voice.</string>
+</resources>

@@ -18,8 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CallEnd
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material3.AlertDialog
@@ -40,6 +40,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,34 +58,55 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.launch
 
 /**
- * The phone button beside the composer's microphone: only where the server's relay offers calls
- * and the person has a working key for one of its providers. An older server shows nothing.
+ * The live voice button between the composer's microphone and send, shown whenever voice is on.
+ * While a call cannot start yet it stays faded, and a tap says what is missing.
  */
 @Composable
 fun LiveCallButton(session: ChatSession) {
     val token = LocalAuthSession.current.token
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     LaunchedEffect(token) { VoiceOffer.refresh(token) }
-    var micRefused by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<Int?>(null) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        micRefused = !granted
-        if (granted) LiveCallRequest.sessionId = session.sessionId
+        if (granted) LiveCallRequest.sessionId = session.sessionId else notice = R.string.mexerica_live_error_microphone
     }
-    if (token == null || LiveCallChoice.usable(VoiceOffer.capabilities, VoiceOffer.keys).isEmpty()) return
-    IconButton(
+    val offer = VoiceOffer.capabilities
+    if (token == null || offer == null) return
+    val blocker = LiveCallChoice.blocker(offer, VoiceOffer.keys.takeIf { VoiceOffer.keysRead == VoiceOffer.KeysRead.Read })
+    FilledIconButton(
         onClick = {
-            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) LiveCallRequest.sessionId = session.sessionId
-            else permission.launch(Manifest.permission.RECORD_AUDIO)
+            when (blocker) {
+                LiveCallChoice.Blocker.Off -> notice = R.string.mexerica_live_voice_off
+                LiveCallChoice.Blocker.Key -> notice = R.string.mexerica_live_voice_needs_key
+                LiveCallChoice.Blocker.KeysUnread -> if (VoiceOffer.keysRead == VoiceOffer.KeysRead.Failed) {
+                    notice = R.string.mexerica_voice_keys_failed
+                    scope.launch { VoiceOffer.retryKeys(token) }
+                } else notice = R.string.mexerica_voice_keys_loading
+                null -> if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    LiveCallRequest.sessionId = session.sessionId
+                } else permission.launch(Manifest.permission.RECORD_AUDIO)
+            }
         },
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.primary.let { if (blocker == null) it else it.copy(alpha = 0.3f) },
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ),
         modifier = Modifier.size(36.dp).testTag("mexerica-live-call"),
-    ) { Icon(Icons.Outlined.Call, contentDescription = stringResource(R.string.mexerica_live_call)) }
-    if (micRefused) AlertDialog(
-        onDismissRequest = { micRefused = false },
-        text = { Text(stringResource(R.string.mexerica_live_error_microphone)) },
-        confirmButton = { TextButton(onClick = { micRefused = false }) { Text(stringResource(R.string.mexerica_live_close)) } },
-    )
+    ) {
+        Icon(Icons.Outlined.GraphicEq, contentDescription = stringResource(
+            if (blocker == null) R.string.mexerica_live_call else R.string.mexerica_live_voice_button))
+    }
+    notice?.let { text ->
+        AlertDialog(
+            onDismissRequest = { notice = null },
+            text = { Text(stringResource(text)) },
+            confirmButton = { TextButton(onClick = { notice = null }) { Text(stringResource(R.string.mexerica_live_close)) } },
+        )
+    }
 }
 
 /** Which conversation asked for a call; the composer's button sets it and the screen's host shows it. */

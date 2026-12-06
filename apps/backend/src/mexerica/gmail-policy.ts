@@ -23,7 +23,7 @@ export function normalizeGmailName(input: string): string {
   }
   const name = input.normalize('NFC').trim().replace(/\s+/gu, ' ')
 
-  if (!name || [...name].length > 64) {
+  if (!name || Array.from(name).length > 64) {
     throw new AppError(400, 'invalid_request', 'Connection names must contain 1–64 characters')
   }
 
