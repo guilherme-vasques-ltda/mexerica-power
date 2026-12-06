@@ -15,8 +15,9 @@ import type { ComposioProject } from './composio-project-tools'
 export type ComposioConnection = {
   _id: ObjectId
   teamId: string
-  userId: string
-  space: 'personal'
+  userId?: string
+  /** `team`: a team connection (MEP-96); it has no `userId`, its administrator is `authorizedBy`. */
+  space: 'personal' | 'team'
   toolkit: string
   serviceName: string
   composioUserId: string
@@ -31,6 +32,16 @@ export type ComposioConnection = {
   migratedFrom?: { kind: 'personal'; id: ObjectId }
   /** The name and number the older record had, taken once by the names API. */
   migratedName?: { name?: string; number?: number }
+  /** A team connection's members whose bots may use it; empty or missing: no one. */
+  memberAllowList?: string[]
+  /** The team entry each listed member had when listed: once they leave, even if they come back, they are out. */
+  listedAs?: Record<string, number>
+  /** Counts the changes to a team connection's list; a list saved from an older one is refused. */
+  listRevision?: number
+  /** When the administrator who authorized a team connection left; it waits for a reconnection. */
+  orphanedAt?: Date
+  /** Who authorized a team connection, kept apart so no server reads the row as their own. */
+  authorizedBy?: string
   identity: string | null
   /** `active_key`: a key connection, a value earlier builds do not treat as active. */
   status: 'active' | 'active_key' | 'needs_reconnect'
@@ -54,6 +65,9 @@ export type PendingConnection = {
   genericKey?: true
   genericCodeHash?: string
   reconnectOf?: ObjectId
+  /** An administrator's attempt for the team; only the team completion adopts it. */
+  space?: 'team'
+  teamCodeHash?: string
   codeHash?: string
   expiresAt: Date
   /** Absent on attempts saved by an earlier build. */
@@ -73,6 +87,7 @@ export type Request = <T>(method: string, path: string, body?: unknown) => Promi
 export type Catalog = Pick<ReturnType<typeof createComposioCatalog>, 'findService'>
 
 export const MAX_CONNECTIONS_PER_MEMBER = 50
+export const MAX_CONNECTIONS_PER_TEAM = 50
 export const MAX_PENDING_PER_MEMBER = 5
 export const PENDING_TTL_MS = 10 * 60 * 1000
 export const EXPIRED_SWEEP_BATCH = 20
@@ -89,26 +104,12 @@ export const pendingConnections = () =>
 export const discardReservation = (state: string) =>
   pendingConnections().deleteOne({ _id: state, composioAccountId: '' })
 
+/** A member's own rows: a team connection is never one of them, whoever authorized it. */
+export const PERSONAL_ROWS = { space: { $ne: 'team' as const } }
 export async function ownedComposioConnection(teamId: string, userId: string, id: string) {
   return ObjectId.isValid(id)
-    ? composioConnections().findOne({ _id: new ObjectId(id), teamId, userId })
+    ? composioConnections().findOne({ _id: new ObjectId(id), teamId, userId, ...PERSONAL_ROWS })
     : null
-}
-
-export async function reconnectComposioId(args: {
-  teamId: string
-  userId: string
-  toolkit: string
-  reconnect?: string
-}) {
-  if (args.reconnect === undefined) return
-  const connection = await ownedComposioConnection(args.teamId, args.userId, args.reconnect)
-
-  if (connection?.toolkit !== args.toolkit) {
-    throw new AppError(404, 'composio_connection_not_found', 'Connection not found')
-  }
-
-  return connection._id
 }
 
 export async function activeComposioAccount(request: Request, connection: ComposioConnection) {
@@ -152,6 +153,10 @@ export function ready() {
   indexes ??= Promise.all([
     composioConnections().createIndex({ teamId: 1, userId: 1, toolkit: 1, createdAt: 1 }),
     composioConnections().createIndex({ composioAccountId: 1 }, { unique: true }),
+    composioConnections().createIndex({ teamId: 1, space: 1, toolkit: 1, createdAt: 1 }),
+    ...['userId', 'authorizedBy', 'memberAllowList'].map((key) =>
+      composioConnections().createIndex({ [key]: 1 }, { sparse: true }),
+    ),
     composioConnections().createIndex(
       { 'migratedFrom.id': 1 },
       { unique: true, partialFilterExpression: { 'migratedFrom.id': { $exists: true } } },
@@ -238,12 +243,15 @@ export async function mintCompletionCode(state: string) {
           personalKeyCodeHash: { $exists: false },
         },
         { genericKey: true, codeHash: '', genericCodeHash: { $exists: false } },
+        { space: 'team', codeHash: '', teamCodeHash: { $exists: false } },
       ],
     },
     [
       {
         $set: {
-          codeHash: { $cond: ['$personalKey', '', hash] },
+          codeHash: {
+            $cond: [{ $or: ['$personalKey', { $eq: ['$space', 'team'] }] }, '', hash],
+          },
           personalKeyCodeHash: {
             $cond: [
               { $eq: ['$genericKey', true] },
@@ -252,6 +260,7 @@ export async function mintCompletionCode(state: string) {
             ],
           },
           genericCodeHash: { $cond: [{ $eq: ['$genericKey', true] }, hash, '$$REMOVE'] },
+          teamCodeHash: { $cond: [{ $eq: ['$space', 'team'] }, hash, '$$REMOVE'] },
         },
       },
     ],

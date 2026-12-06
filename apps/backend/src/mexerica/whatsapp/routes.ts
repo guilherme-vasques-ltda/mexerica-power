@@ -67,6 +67,9 @@ export function numberView(number: WhatsappNumber | null) {
       replyLimits: replyLimitsOf(number),
     },
     riskAccepted: number?.risk?.version === RISK_NOTICE_VERSION,
+    turnRefusal: number?.turnRefusal
+      ? { reason: number.turnRefusal.reason, at: number.turnRefusal.at.toISOString() }
+      : null,
   }
 }
 

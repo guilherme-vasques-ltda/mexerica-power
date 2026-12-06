@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// Conversation context, read through the same APIs as Desktop's Agent summary.
@@ -42,6 +43,7 @@ struct AgentSummaryPanel: View {
             ScrollView {
               VStack(alignment: .leading, spacing: 16) {
                 if let lead { lead }
+                if isBotDetails { MexericaBotFilesEntry(token: store.token, teamId: session.teamId, bot: session.sessionId) }
                 if !isBotDetails || !pending.isEmpty {
                 SummaryCard("Needs your input") {
                     if pending.isEmpty {

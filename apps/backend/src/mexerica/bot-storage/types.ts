@@ -82,6 +82,8 @@ export type StorageFile = {
   sending?: true
   /** Set by writers that mark `sending`; an upload claimed without it is of unknown outcome. */
   guarded?: true
+  /** Set when the clean-up took it while pending: no writer held it, so nothing of one can land. */
+  unstarted?: true
   createdAt: Date
   updatedAt: Date
 }

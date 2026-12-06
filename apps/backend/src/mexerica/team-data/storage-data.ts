@@ -126,15 +126,19 @@ async function dropEmptySpaces(filter: Record<string, unknown>) {
  * that bytes still need stay, and the pass reports them.
  */
 export async function sweepErasedStorage() {
-  const [authors, payers, owners, counted, spaceTeams, bucketTeams] = await Promise.all([
+  const [authors, payers, asked, owners, counted, spaceTeams, bucketTeams] = await Promise.all([
     storage('files').distinct('createdBy.userId'),
     storage('spaces').distinct('payerUserId'),
+    // A bot's request read before its space changed hands may be all that still names a payer.
+    storage('deletions').distinct('payerUserId'),
     storage('connections').distinct('userId'),
     storage('connection_heads').distinct('userId'),
     storage('spaces').distinct('teamId'),
     storage('connections').distinct('teamId'),
   ])
-  const users = [...new Set([...authors, ...payers, ...owners, ...counted, ...(await usageIds())])]
+  const users = [
+    ...new Set([...authors, ...payers, ...asked, ...owners, ...counted, ...(await usageIds())]),
+  ]
   // Receipts name a team by its lowercase id; rows may keep the case a route was given.
   const teamIds = [
     ...new Set([...spaceTeams, ...bucketTeams].map((id) => String(id).toLowerCase())),

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">This phone (offline, free)</string>
+    <string name="mexerica_voice_stt_device_help">This phone turns your voice into text by itself. The recording never leaves it.</string>
+    <string name="mexerica_voice_stt_device_language">This phone cannot recognize your language offline. Download it in Android settings, or pick another option in Account &gt; Voice.</string>
+    <string name="mexerica_voice_stt_device_unavailable">This phone has no offline speech recognition. Pick another option in Account &gt; Voice.</string>
+    <string name="mexerica_voice_stt_device_failed">This phone could not turn the recording into text. Try again.</string>
+</resources>

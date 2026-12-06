@@ -32,6 +32,8 @@ import {
   mongoConnectionPolicyStore,
 } from './connection-policy-store'
 
+import { closeRequestedDeletions } from './team-data/sign-in-erasure'
+
 import type { CatalogBot } from './composio-action-parts'
 import type { ConnectionPolicyStore } from './connection-policy-store'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -226,6 +228,16 @@ function appFor(actionStore: ConnectionPolicyStore = store) {
     },
     async catalogList() {
       const response = await send('GET', '/catalog/c')
+
+      expect(response.status).toBe(200)
+
+      return ((await response.json()) as { connections: { id: string }[] }).connections.map(
+        (each) => each.id,
+      )
+    },
+    /** What the bot is offered: the connections it may use now. */
+    async granted(botId = 'bot-a') {
+      const response = await send('GET', `/catalog/teams/${team}/a/connections`, undefined, botId)
 
       expect(response.status).toBe(200)
 
@@ -501,6 +513,87 @@ describe.skipIf(!mongoEnabled)(
       expect(await app.catalogList()).toEqual([])
       expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
       expect(await personalCredentials().countDocuments({ _id: drive._id })).toBe(1)
+    })
+
+    test('a member whose deletion is asked for is not moved, even before any mark', async () => {
+      const drive = await credential('google-drive')
+      const app = appFor()
+      const requests = db().collection('account_deletion_requests')
+
+      switches('mexericaComposioCatalogGoogledrive')
+      await requests.insertOne({ _id: alice, status: 'requested' } as never)
+      try {
+        await app.screen()
+        expect(await app.catalogList()).toEqual([])
+        expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+        expect(await personalCredentials().countDocuments({ _id: drive._id })).toBe(1)
+      } finally {
+        await requests.deleteOne({ _id: alice } as never)
+      }
+    })
+
+    test('a deletion whose first pass stopped before its removal: no bot is given or runs the copy, and the sweep closes it', async () => {
+      const drive = await credential('google-drive')
+      const app = appFor()
+      const requests = db().collection('account_deletion_requests')
+
+      switches('mexericaComposioCatalogGoogledrive')
+      await app.screen()
+      const row = (await migratedRow(drive._id))!
+      const key = catalogConnectionKey(row._id)
+
+      expect((await app.choose(key, 'all')).status).toBe(200)
+      expect((await app.execute(row, 'GOOGLEDRIVE_LIST_FILES')).status).toBe(200)
+      expect(await app.granted()).toHaveLength(1)
+      // Only the request is saved: no mark, and the copy is still there.
+      await requests.insertOne({ _id: alice, status: 'requested' } as never)
+      try {
+        expect(await app.granted()).toEqual([])
+        expect((await app.choose(key, 'all', 'bot-b')).status).toBe(404)
+        expect((await app.execute(row, 'GOOGLEDRIVE_LIST_FILES')).status).toBe(403)
+        expect((await app.screen()).map((each) => each.connection)).not.toContain(key)
+        expect(executed).toEqual(['GOOGLEDRIVE_LIST_FILES'])
+
+        await store.save(
+          { teamId: team, botId: 'bot-c', connection: key },
+          { mode: 'all', effects: [] },
+          0,
+          alice,
+        )
+        await db()
+          .collection('mexerica_connection_names')
+          .updateOne(
+            { _id: `personal:${alice}:composio-googledrive` } as never,
+            {
+              $push: {
+                entries: { id: row._id.toHexString(), name: 'Docs', number: 1, revision: 1 },
+              },
+              $setOnInsert: { revision: 1, nextNumber: 2 },
+            } as never,
+            { upsert: true },
+          )
+        await closeRequestedDeletions()
+        expect(await migratedRow(drive._id)).toBeNull()
+        expect(await revocations().findOne({ _id: row.composioAccountId } as never)).toEqual(
+          expect.objectContaining({ via: 'account_deleted' }),
+        )
+        expect((await store.read({ teamId: team, botId: 'bot-c', connection: key }))?.mode).toBe(
+          'none',
+        )
+        expect(
+          await db()
+            .collection('mexerica_connection_names')
+            .countDocuments({ 'entries.id': row._id.toHexString() }),
+        ).toBe(0)
+        expect(deleted).toEqual([])
+        // Its older record still named the queued account, so it goes in the same step.
+        expect(await personalCredentials().countDocuments({ _id: drive._id })).toBe(0)
+      } finally {
+        await requests.deleteOne({ _id: alice } as never)
+        await db()
+          .collection('mexerica_composio_members')
+          .deleteOne({ _id: alice } as never)
+      }
     })
 
     test('disconnecting on the older route drops the copy and queues a revocation that outlives a provider failure', async () => {

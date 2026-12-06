@@ -5,7 +5,7 @@ import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { PLUGINS_BRAND_NAME } from './brand'
 import { renderChatConnectPrompt } from './chat-connect'
 import { createCatalogActions } from './composio-actions'
-import { namedViews } from './composio-connection-routes'
+import { namedViews } from './composio-connection-views'
 
 type Flags = {
   mexericaComposioCatalog: boolean

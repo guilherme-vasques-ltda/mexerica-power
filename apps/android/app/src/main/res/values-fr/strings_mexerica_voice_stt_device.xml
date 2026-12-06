@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">Ce téléphone (hors ligne, gratuit)</string>
+    <string name="mexerica_voice_stt_device_help">Ce téléphone transforme votre voix en texte lui-même. L\'enregistrement ne le quitte jamais.</string>
+    <string name="mexerica_voice_stt_device_language">Ce téléphone ne reconnaît pas votre langue hors ligne. Téléchargez-la dans les paramètres Android ou choisissez une autre option dans Compte &gt; Voix.</string>
+    <string name="mexerica_voice_stt_device_unavailable">Ce téléphone n\'a pas de reconnaissance vocale hors ligne. Choisissez une autre option dans Compte &gt; Voix.</string>
+    <string name="mexerica_voice_stt_device_failed">Ce téléphone n\'a pas pu transformer l\'enregistrement en texte. Réessayez.</string>
+</resources>
