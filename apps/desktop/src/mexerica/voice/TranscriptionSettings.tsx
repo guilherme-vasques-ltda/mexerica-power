@@ -18,7 +18,9 @@ const [PROVIDER] = TRANSCRIPTION_PROVIDERS
 export function TranscriptionSettings({ userId }: { userId: string }) {
   const offer = useTranscriptionCapabilities(userId)
   const keys = useTranscriptionKeysQuery(userId, Boolean(offer?.personalKey))
-  const usage = useTranscriptionUsage(userId, Boolean(offer?.managed))
+  const managed = Boolean(offer?.managed)
+  const fetched = useTranscriptionUsage(userId, managed)
+  const usage = managed ? fetched : undefined
 
   if (!offer) return null
   const exceeded = usage ? quotaExceededText(usage, offer.overage) : null
