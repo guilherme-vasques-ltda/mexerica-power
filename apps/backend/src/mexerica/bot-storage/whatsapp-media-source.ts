@@ -44,8 +44,15 @@ export async function storedMediaSource(
   if (!file) return { kind: 'not_saved' }
   const provider = await providerFor(ctx, file.location)
 
+  const messageId = target.messageId
+
   return {
     kind: 'file',
+    still: async () =>
+      (await inboxMessages().countDocuments(
+        { _id: messageId, 'stored.state': 'saved', 'stored.fileId': file._id },
+        { limit: 1 },
+      )) > 0,
     file: {
       size: file.size,
       contentType: file.contentType,

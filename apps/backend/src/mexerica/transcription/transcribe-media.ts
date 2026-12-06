@@ -79,7 +79,13 @@ async function run(
   const sleep = deps.sleep ?? ((ms: number) => new Promise((done) => setTimeout(done, ms)))
   const upload = await requestUpload(settings.apiUrl, key, settings.uploadHosts, upstream)
 
-  await putMediaFile(upstream, upload, settings.uploadHosts, file, UPLOAD_MS)
+  await putMediaFile(
+    upstream,
+    upload,
+    settings.uploadHosts,
+    { size: file.size, body: await file.open() },
+    AbortSignal.timeout(UPLOAD_MS),
+  )
   let state
 
   try {

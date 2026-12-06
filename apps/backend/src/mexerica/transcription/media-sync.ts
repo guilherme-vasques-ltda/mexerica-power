@@ -5,6 +5,7 @@ import {
   botChoice,
   botTranscriptionSettings,
   markStorageMedia,
+  storageMediaLeft,
   markSynced,
   mediaTurnedOn,
   unconfirmBot,
@@ -57,6 +58,18 @@ function markStorage(deps: MediaSyncDeps, botId?: string): Promise<void> {
   if (!deps.storesMedia) return Promise.resolve()
 
   return (deps.markStorage ?? markStorageMedia)(deps.storesMedia(), botId)
+}
+
+/**
+ * Whether the bridge's lists need keeping up: while transcription or the bot storage wants media,
+ * and, once the storage turned off, until no number holds its list any more.
+ */
+export async function mediaSyncDue(
+  deps: MediaSyncDeps & { storedLeft?: () => Promise<boolean> },
+): Promise<boolean> {
+  if (deps.settings().enabled || deps.storesMedia?.()) return true
+
+  return deps.storesMedia !== undefined && (await (deps.storedLeft ?? storageMediaLeft)())
 }
 
 /**

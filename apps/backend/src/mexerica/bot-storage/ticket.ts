@@ -53,3 +53,10 @@ export function verifyStorageTicket(
     return null
   }
 }
+
+/** The public link a ticket opens: this server's object route. */
+export function objectUrl(ticket: string): string {
+  const base = config.agent.publicBackendUrl ?? config.auth.publicBaseUrl
+
+  return `${base.replace(/\/$/u, '')}/mexerica-storage/objects/${ticket}`
+}

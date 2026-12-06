@@ -1,6 +1,7 @@
-// The audio, video, photos and documents a bot's WhatsApp receives, kept in its own space (MEP-180 S7). The bridge
-// sends the bytes to the file's own upload ticket, so they reach the space's place, disk, bucket
-// or computer, without a copy on this server. The message records where its media went.
+// The audio, video, photos and documents a bot's WhatsApp receives, kept in its own space
+// (MEP-180 S7). The bridge sends the bytes to the file's own upload ticket, so they reach the
+// space's place, disk, bucket or computer, without a copy on this server. The message records
+// where its media went.
 import {
   BRIDGE_MEDIA,
   bridgeUploadsMedia,
@@ -11,11 +12,11 @@ import { inboxMessages } from '@/mexerica/whatsapp/inbox-docs'
 import { findTranscriptTarget } from '@/mexerica/whatsapp/inbox-transcript'
 
 import { botSpace, BotStorageError, createPendingFile, now } from './files'
-import { objectUrl } from './http'
 import { mediaName } from './whatsapp-media-name'
 import { discardUpload } from './quota'
+import { roomFor } from './room'
 import { storageFiles } from './store'
-import { signStorageTicket } from './ticket'
+import { objectUrl, signStorageTicket } from './ticket'
 import { deleteForever, trashFile } from './trash'
 
 import type { BotStorageContext } from './files'
@@ -164,7 +165,7 @@ export function whatsappMediaStore(deps: WhatsappMediaDeps) {
     const ctx = deps.context(wanted.settings)
 
     if (!(await mark(messageId, { state: 'saving', since: now(ctx) }, true))) return
-    const stored = fits(wanted.media, ctx)
+    const stored = (await roomFor(ctx, number, wanted.media.bytes))
       ? await saveWithRetry({
           deps,
           ctx,
@@ -183,7 +184,7 @@ export function whatsappMediaStore(deps: WhatsappMediaDeps) {
 
 const NOT_SAVED: StoredMediaField = { state: 'not_saved' }
 
-/** The storage on, a received audio or video, and a bridge that can send it; null otherwise. */
+/** The storage on, a received audio, video, photo or document, and a bridge that can send it; null otherwise. */
 function savable(deps: WhatsappMediaDeps, event: Received) {
   const settings = deps.settings()
   const bridge = deps.bridge()
@@ -195,10 +196,6 @@ function savable(deps: WhatsappMediaDeps, event: Received) {
 
   return { settings, bridge, media, kind }
 }
-
-/** Whether the size the bridge announced is one this storage takes. */
-const fits = (media: { bytes: number }, ctx: BotStorageContext) =>
-  Number.isSafeInteger(media.bytes) && media.bytes <= fileByteLimit(ctx)
 
 const contentTypeOf = (mimetype: string) => (mimetype.split(';')[0] ?? '').trim().toLowerCase()
 

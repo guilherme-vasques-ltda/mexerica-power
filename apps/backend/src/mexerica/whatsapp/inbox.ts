@@ -18,6 +18,8 @@ import {
 } from './inbox-docs'
 import { cleanRetired, inboxIsLive, liveInbox, rekeyInbox, retireInbox } from './inbox-life'
 import { PAGE_READ_BATCH, transcriptPage } from './inbox-transcript'
+import { keepSentReply } from './inbox-sent'
+import { authorOf, contactViewOf } from './inbox-views'
 import { sealSessionValue } from './session-crypto'
 import { maskNumber } from './settings'
 import { storedView } from './stored-media'
@@ -25,18 +27,19 @@ import { storedView } from './stored-media'
 import type {
   ContactDoc,
   ContactSecret,
-  ContactView,
   Cursor,
   InboxIncoming,
   MessageSecret,
-  MessageView,
   ReceiveOptions,
 } from './inbox-docs'
+import type { SentReply } from './inbox-sent'
 import type { LiveInbox } from './inbox-life'
+import type { ContactView, MessageView } from './inbox-views'
 import type { SessionSealKeys } from './session-crypto'
 
 export { inboxContacts, inboxes, inboxMessages, parseCursor } from './inbox-docs'
-export type { ContactView, InboxIncoming, MessageView } from './inbox-docs'
+export type { InboxIncoming } from './inbox-docs'
+export type { ContactView, MessageView } from './inbox-views'
 
 /**
  * The bot's WhatsApp inbox: who wrote (one contact per chat) and what arrived, kept on this server
@@ -46,25 +49,7 @@ export type { ContactView, InboxIncoming, MessageView } from './inbox-docs'
  * contact by its id and only see a masked number.
  */
 export function mongoInbox(keys: () => SessionSealKeys) {
-  const unreadOf = (doc: ContactDoc) =>
-    inboxMessages().countDocuments({
-      contactId: doc._id,
-      fromMe: false,
-      ...(doc.readAt ? { receivedAt: { $gt: doc.readAt } } : {}),
-    })
-  const contactView = async (doc: ContactDoc): Promise<ContactView> => {
-    const secret = open<ContactSecret>(keys(), contactContext(doc.botId, doc._id), doc.sealed)
-
-    return {
-      id: doc._id.toHexString(),
-      name: secret?.name ?? null,
-      maskedNumber: secret?.chat.endsWith('@s.whatsapp.net') ? maskNumber(secret.chat) : null,
-      group: doc.group,
-      marked: doc.marked,
-      unread: await unreadOf(doc),
-      lastAt: doc.lastAt.toISOString(),
-    }
-  }
+  const contactView = (doc: ContactDoc) => contactViewOf(keys(), doc)
   /** One of the bot's live contacts; null for another bot's, a retired inbox's or a bad id. */
   const contactDoc = async (botId: string, contactId: string) => {
     const _id = parseObjectId(contactId)
@@ -181,6 +166,10 @@ export function mongoInbox(keys: () => SessionSealKeys) {
       return true
     },
 
+    /** The bot's own reply, into the chat it answered; never brings back a deleted one. */
+    keepSent: (botId: string, contactId: string, sent: SentReply) =>
+      keepSentReply(keys(), botId, contactId, sent),
+
     async contacts(botId: string, cursor?: Cursor) {
       const inbox = await liveInbox(keys(), botId, false)
 
@@ -222,6 +211,8 @@ export function mongoInbox(keys: () => SessionSealKeys) {
         return {
           id: doc._id.toHexString(),
           fromMe: doc.fromMe,
+          by: authorOf(doc),
+          ...(doc.delivery ? { delivery: doc.delivery } : {}),
           kind: doc.kind,
           text: secret?.text ?? null,
           senderName: secret?.senderName ?? null,

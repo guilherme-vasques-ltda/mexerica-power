@@ -343,12 +343,44 @@ describe.skipIf(!mongoEnabled)('WhatsApp media kept in the bot’s storage', () 
     expect(left.map((file) => file.state)).toEqual(['discarding', 'discarding'])
   })
 
-  test('no room left, or a media above the limit, is not saved and never sent', async () => {
+  test('no room left, a place that does not answer, or a media above the limit, is never fetched', async () => {
     limit = 3
     const full = bridge('oi :)')
 
     expect((await store(full)).message?.stored).toEqual({ state: 'not_saved' })
-    expect(full.calls).toEqual(['media.fetch', 'media.drop'])
+    // Left with the bridge, for the transcription to take.
+    expect(full.calls).toEqual([])
+    for (const [type, mimetype] of [
+      ['image', 'image/jpeg'],
+      ['document', 'application/pdf'],
+    ] as const) {
+      const file = bridge('oi :)')
+
+      expect((await store(file, BOT, type, { seconds: 0, mimetype })).message?.stored).toEqual({
+        state: 'not_saved',
+      })
+      expect(file.calls).toEqual([])
+    }
+
+    limit = null
+    const away = bridge('oi :)')
+    const { event, target } = await received()
+
+    await whatsappMediaStore({
+      settings,
+      context: (current) => ({
+        ...context(current),
+        place: async (space) => ({ ...space.location, provider: 's3' }) as never,
+        providers: () => Promise.reject(new Error('the bucket does not answer')),
+      }),
+      keys: () => keys,
+      bridge: () => away,
+      numbers: { get: async () => number() },
+    })(number(), event)
+    expect((await inboxMessages().findOne({ _id: target.messageId }))?.stored).toEqual({
+      state: 'not_saved',
+    })
+    expect(away.calls).toEqual([])
 
     limit = null
     base = { ...base, maxFileBytes: 4 }
@@ -439,11 +471,13 @@ describe.skipIf(!mongoEnabled)('WhatsApp media kept in the bot’s storage', () 
     if (source.kind !== 'file') return
     expect(source.file.size).toBe(9)
     expect(await new Response(await source.file.open()).text()).toBe('voz salva')
+    expect(await source.still()).toBe(true)
 
     await inboxMessages().updateOne(
       { _id: message!._id },
       { $set: { stored: { state: 'saving', since: new Date() } } },
     )
+    expect(await source.still()).toBe(false)
     expect((await storedMediaSource(context(base), target, new Date())).kind).toBe('wait')
   })
 

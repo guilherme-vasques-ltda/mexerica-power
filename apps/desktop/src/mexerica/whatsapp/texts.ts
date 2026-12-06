@@ -8,6 +8,7 @@ import type {
   TurnRefusalReason,
   WakeMode,
 } from './contract'
+import type { MediaKind } from './messages'
 
 /**
  * Every text of the WhatsApp screen, in one place. The transcription copy is final; the rest is
@@ -77,6 +78,41 @@ export const waText = {
     t('Also remove this device on your phone, in WhatsApp under Linked devices.'),
   changeFailed: () => t('Could not change WhatsApp'),
   linkFailed: () => t('Could not link WhatsApp'),
+  conversations: () => t('Conversations'),
+  unreadCount: (count: number) => t('{count} unread', { count }),
+  search: () => t('Search by name, number or message'),
+  filterAll: () => t('All'),
+  filterUnread: () => t('Unread'),
+  filterGroups: () => t('Groups'),
+  group: () => t('Group'),
+  conversationsEmpty: () =>
+    t('No messages yet. A conversation shows up here after someone writes to this number.'),
+  conversationsNoMatch: () => t('No conversation matches the search.'),
+  conversationsFailed: () => t('Could not load conversations'),
+  conversationFailed: () => t('Could not load this conversation'),
+  pickConversation: () => t('Choose a conversation'),
+  onlyYou: () => t('Only you see these messages. They give no orders to the bot.'),
+  notConnected: () =>
+    t('This number is not connected. New messages arrive again once it is linked.'),
+  loadOlder: () => t('Load older messages'),
+  byBot: () => t('Bot'),
+  byPhone: () => t('You (phone)'),
+  lastByBot: (text: string) => t('Bot: {text}', { text }),
+  lastByPhone: (text: string) => t('You: {text}', { text }),
+  unconfirmed: () => t('Not confirmed as sent'),
+  transcript: (text: string) => t('Transcript: {text}', { text }),
+  mediaNotSaved: () => t('Media not saved'),
+  mediaSaving: () => t('Saving media…'),
+  mediaRemoved: () => t('Media removed from this storage'),
+  mediaSaved: () => t('Media saved'),
+}
+
+export const mediaText: Record<MediaKind | 'other', () => string> = {
+  audio: () => t('Voice message'),
+  video: () => t('Video'),
+  image: () => t('Photo'),
+  document: () => t('Document'),
+  other: () => t('Media'),
 }
 
 export const stateText: Record<NumberState | 'unknown', () => string> = {

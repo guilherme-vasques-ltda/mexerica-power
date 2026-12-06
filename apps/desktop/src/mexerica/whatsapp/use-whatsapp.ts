@@ -15,6 +15,9 @@ const CAPABILITIES_MS = 5 * 60 * 1000
 const PENDING_MS = 10_000
 const PAIRING_RESTARTS = 3
 
+/** How often an open Conversations screen reads again; a hidden window does not. */
+export const CONVERSATIONS_MS = 15_000
+
 const whatsappKey = (teamId: string, bot: string) =>
   [...queryKeys.team(teamId), 'mexerica-whatsapp', bot] as const
 
@@ -77,7 +80,9 @@ export function useWhatsappChange(teamId: string, bot: string) {
           queryClient.setQueryData([...whatsappKey(teamId, bot), 'number'], number)
           toast.success(waText.disconnected())
           if (result === 'stopped' || result === 'forgotten') toast.info(waText.removeOnPhone())
-        } else if (op.kind !== 'pairCode' && op.kind !== 'contacts' && op.kind !== 'markContact')
+        } else if (
+          !['pairCode', 'contacts', 'markContact', 'messages', 'readContact'].includes(op.kind)
+        )
           queryClient.setQueryData([...whatsappKey(teamId, bot), 'number'], answer)
       },
       onError: (err, op) =>
@@ -102,8 +107,11 @@ export function useWhatsappChange(teamId: string, bot: string) {
   )
 }
 
-/** The bot's contacts, a page at a time; null pages mean a server without the routes. */
-export function useWhatsappContacts(teamId: string, bot: string) {
+/**
+ * The bot's contacts, a page at a time; null pages mean a server without the routes. `live`
+ * reads again every few seconds while the Conversations screen is open.
+ */
+export function useWhatsappContacts(teamId: string, bot: string, live = false) {
   return useInfiniteQuery(
     {
       queryKey: [...whatsappKey(teamId, bot), 'contacts'] as const,
@@ -112,6 +120,41 @@ export function useWhatsappContacts(teamId: string, bot: string) {
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (page) => page?.next ?? undefined,
       retry: false,
+      refetchInterval: live ? CONVERSATIONS_MS : false,
+    },
+    queryClient,
+  )
+}
+
+/** One conversation, newest page first, read again while it is open; kept in memory only. */
+export function useWhatsappMessages(teamId: string, bot: string, contactId: string) {
+  return useInfiniteQuery(
+    {
+      queryKey: [...whatsappKey(teamId, bot), 'messages', contactId] as const,
+      queryFn: ({ pageParam }) =>
+        window.api.mexericaWhatsapp(teamId, bot, {
+          kind: 'messages',
+          contactId,
+          cursor: pageParam,
+        }),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (page) => page?.next ?? undefined,
+      retry: false,
+      refetchInterval: CONVERSATIONS_MS,
+      gcTime: 0,
+    },
+    queryClient,
+  )
+}
+
+/** Marks a conversation read once it is opened; a failure only leaves the count as it was. */
+export function useReadContact(teamId: string, bot: string) {
+  return useMutation(
+    {
+      mutationFn: (contactId: string) =>
+        window.api.mexericaWhatsapp(teamId, bot, { kind: 'readContact', contactId }),
+      onSettled: () =>
+        queryClient.invalidateQueries({ queryKey: [...whatsappKey(teamId, bot), 'contacts'] }),
     },
     queryClient,
   )
