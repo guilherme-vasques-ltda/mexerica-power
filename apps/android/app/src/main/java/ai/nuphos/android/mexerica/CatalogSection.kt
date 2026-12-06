@@ -2,6 +2,8 @@ package ai.nuphos.android.mexerica
 
 import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
+import ai.nuphos.android.data.NuphosApi
+import ai.nuphos.android.ui.LocalAgentStore
 import ai.nuphos.android.ui.LocalAuthSession
 import android.content.Intent
 import androidx.activity.ComponentActivity
@@ -80,17 +82,25 @@ fun MexericaCatalogSection(teamId: String?) {
     val api = remember(token) { ChatConnectApi(token) }
     val model = remember(api, teamId) { CatalogModel(api, teamId) }
     val progress = remember(api, teamId) { ChatConnectReturns.progress("catalog|$teamId") }
+    val teamProgress = remember(api, teamId) { ChatConnectReturns.progress("catalog-team|$teamId") }
+    val isAdmin = LocalAgentStore.current.teams.firstOrNull { it.id == teamId }?.isAdministrator == true
+    val team = remember(token, teamId, isAdmin) { TeamModel(TeamApi(token), api, teamId, isAdmin) { NuphosApi.teamMembers(token, teamId, includeRemoved = false) } }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val activity = LocalActivity.current as? ComponentActivity
     var picking by remember(model) { mutableStateOf(false) }
+    var pickingTeam by remember(model) { mutableStateOf(false) }
+    var sharing by remember(model) { mutableStateOf<CatalogConnection?>(null) }
+    var shareProblem by remember(model) { mutableStateOf<ChatConnectProblem?>(null) }
+    var shareSent by remember(model) { mutableStateOf(false) }
     var removing by remember(model) { mutableStateOf<CatalogConnection?>(null) }
     var renaming by remember(model) { mutableStateOf<CatalogConnection?>(null) }
     var connected by remember(model) { mutableStateOf<String?>(null) }
     var renameError by remember(model) { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(model) { model.load() }
+    LaunchedEffect(team, model.capabilities) { team.load(model.capabilities) }
     DisposableEffect(activity) {
         val listener = Consumer<Intent> { intent -> intent.data?.toString()?.let(ChatConnectReturns::route) }
         activity?.intent?.data?.toString()?.let(ChatConnectReturns::route)
@@ -98,37 +108,40 @@ fun MexericaCatalogSection(teamId: String?) {
         onDispose { activity?.removeOnNewIntentListener(listener) }
     }
 
-    fun failed(code: String?) {
+    fun failed(code: String?, progress: ChatConnectProgress) {
         val reason = ChatConnectContract.connectError(code)
         progress.problem = when (reason) {
             CatalogConnectError.Cancelled -> ChatConnectProblem(R.string.mexerica_chat_connect_connect_failed, R.string.mexerica_catalog_cancelled)
             else -> ChatConnectProblem(R.string.mexerica_chat_connect_connect_failed, connectMessage(reason))
         }
     }
-    suspend fun complete(returned: ChatConnectReturn, asNew: Boolean) {
+    suspend fun complete(returned: ChatConnectReturn, asNew: Boolean, toTeam: Boolean = false) {
+        val progress = if (toTeam) teamProgress else progress
         val code = returned.code
-        if (returned.error != null || code == null) return failed(returned.error ?: "missing_code")
+        if (returned.error != null || code == null) return failed(returned.error ?: "missing_code", progress)
         try {
-            val connection = api.complete(teamId, returned.state, code, asNew)
+            val connection = api.complete(teamId, returned.state, code, asNew, toTeam)
             connected = PluginsCopy.errorMessage(connection.displayName)
-            model.load()
+            if (toTeam) team.load() else model.load()
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
             val reason = (e as? AgentChatApi.Conflict.Other)?.code
             if (reason == "composio_identity_mismatch" && !asNew) progress.otherAccount = returned
-            else failed(if (reason == "composio_identity_mismatch") null else reason)
+            else failed(if (reason == "composio_identity_mismatch") null else reason, progress)
         }
     }
     LaunchedEffect(progress) { ChatConnectReturns.deliver(progress) { complete(it, asNew = false) } }
+    LaunchedEffect(teamProgress) { ChatConnectReturns.deliver(teamProgress) { complete(it, asNew = false, toTeam = true) } }
 
-    fun connect(toolkit: String, reconnect: String? = null): Boolean {
-        if (model.busy || progress.busy != null) return false
+    fun connect(toolkit: String, reconnect: String? = null, toTeam: Boolean = false): Boolean {
+        if (model.busy || team.busy || progress.busy != null || teamProgress.busy != null) return false
+        val progress = if (toTeam) teamProgress else progress
         progress.problem = null
         connected = null
         progress.busy = ChatConnectProgress.Busy.Connect
         scope.launch {
             var started = false
             try {
-                val (state, url) = model.start(toolkit, reconnect) ?: return@launch
+                val (state, url) = model.start(toolkit, reconnect, toTeam) ?: return@launch
                 ChatConnectReturns.begin(progress, state)
                 started = true
                 CustomTabsIntent.Builder().setShareState(CustomTabsIntent.SHARE_STATE_OFF).build().launchUrl(context, url.toUri())
@@ -146,7 +159,7 @@ fun MexericaCatalogSection(teamId: String?) {
     }
 
     LaunchedEffect(model.visible) {
-        if (!model.visible) { picking = false; removing = null; renaming = null }
+        if (!model.visible) { picking = false; pickingTeam = false; removing = null; renaming = null; sharing = null }
     }
     if (!model.visible) {
         if (progress.problem != null || connected != null) Column(Modifier.fillMaxWidth().padding(top = 20.dp).testTag("mexerica-catalog-notice-only")) {
@@ -161,7 +174,9 @@ fun MexericaCatalogSection(teamId: String?) {
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         connected?.let { Text(stringResource(R.string.mexerica_catalog_connected, it), Modifier.padding(horizontal = 12.dp).testTag("mexerica-catalog-notice")) }
         ChatConnectProblemText(progress.problem)
-        if (progress.busy == ChatConnectProgress.Busy.Connect) {
+        ChatConnectProblemText(shareProblem)
+        if (shareSent) Text(stringResource(R.string.mexerica_team_share_sent), Modifier.padding(horizontal = 12.dp).testTag("mexerica-team-share-sent"))
+        if (progress.busy == ChatConnectProgress.Busy.Connect || teamProgress.busy == ChatConnectProgress.Busy.Connect) {
             Text(stringResource(R.string.mexerica_catalog_waiting), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -199,6 +214,10 @@ fun MexericaCatalogSection(teamId: String?) {
                             TextButton({ renameError = null; renaming = connection }, enabled = progress.busy == null && !model.busy,
                                 modifier = Modifier.testTag("mexerica-catalog-rename-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_rename)) }
                         }
+                        if (team.screens.shares && connection.status == "active") {
+                            TextButton({ sharing = connection }, enabled = progress.busy == null && !model.busy && !team.busy,
+                                modifier = Modifier.testTag("mexerica-team-share-${connection.id}")) { Text(stringResource(R.string.mexerica_team_share)) }
+                        }
                         TextButton({ removing = connection }, enabled = progress.busy == null && !model.busy,
                             modifier = Modifier.testTag("mexerica-catalog-remove-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_remove)) }
                     }
@@ -217,8 +236,31 @@ fun MexericaCatalogSection(teamId: String?) {
             }
         }
     }
+    MexericaTeamSection(team, signInBusy = progress.busy != null || teamProgress.busy != null || model.busy, problem = teamProgress.problem,
+        onConnect = { teamProgress.problem = null; pickingTeam = true },
+        onReconnect = { row -> connect(row.connection.toolkit, TeamContract.reconnectTarget(row, team.capabilities), toTeam = true) })
 
     if (picking) CatalogPicker(api, busy = model.busy || progress.busy != null, onDismiss = { picking = false }, onConnect = { entry -> if (connect(entry.slug)) picking = false })
+    if (pickingTeam && team.isAdmin) CatalogPicker(api, busy = model.busy || team.busy || teamProgress.busy != null, onDismiss = { pickingTeam = false },
+        onConnect = { entry -> if (connect(entry.slug, toTeam = true)) pickingTeam = false })
+
+    sharing?.let { target ->
+        AlertDialog(onDismissRequest = { sharing = null },
+            title = { Text(stringResource(R.string.mexerica_team_share_title)) },
+            text = { Text(stringResource(R.string.mexerica_team_share_body, model.label(target))) },
+            confirmButton = {
+                TextButton({
+                    sharing = null
+                    shareProblem = null
+                    shareSent = false
+                    scope.launch {
+                        val error = team.requestShare(target.id)
+                        if (error == null) shareSent = true else shareProblem = ChatConnectProblem(R.string.mexerica_team_error_share, teamReason(error))
+                    }
+                }, enabled = !team.busy, modifier = Modifier.testTag("mexerica-team-share-confirm")) { Text(stringResource(R.string.mexerica_team_share_confirm)) }
+            },
+            dismissButton = { TextButton({ sharing = null }) { Text(stringResource(R.string.mexerica_chat_connect_cancel)) } })
+    }
 
     removing?.let { target ->
         AlertDialog(onDismissRequest = { removing = null },
@@ -280,7 +322,8 @@ fun MexericaCatalogSection(teamId: String?) {
             dismissButton = { TextButton({ renaming = null }, enabled = !model.busy) { Text(stringResource(R.string.mexerica_chat_connect_cancel)) } })
     }
 
-    progress.otherAccount?.let { other ->
+    for ((flow, toTeam) in listOf(progress to false, teamProgress to true)) flow.otherAccount?.let { other ->
+        val progress = flow
         AlertDialog(onDismissRequest = { progress.otherAccount = null },
             title = { Text(stringResource(R.string.mexerica_chat_connect_other_account)) },
             text = { Text(stringResource(R.string.mexerica_catalog_other_account_body)) },
@@ -289,7 +332,7 @@ fun MexericaCatalogSection(teamId: String?) {
                     if (progress.otherAccount !== other) return@TextButton
                     progress.otherAccount = null
                     progress.busy = ChatConnectProgress.Busy.Connect
-                    scope.launch { try { complete(other, asNew = true) } finally { progress.busy = null } }
+                    scope.launch { try { complete(other, asNew = true, toTeam = toTeam) } finally { progress.busy = null } }
                 }, modifier = Modifier.testTag("mexerica-catalog-add-as-new")) { Text(stringResource(R.string.mexerica_chat_connect_add_as_new)) }
             },
             dismissButton = { TextButton({ progress.otherAccount = null }) { Text(stringResource(R.string.mexerica_chat_connect_cancel)) } })

@@ -81,11 +81,10 @@ const sortedKeys = (value: unknown): unknown => {
   )
 }
 
-/** The call, its approval, its tool and its input in one value: any change is another card. */
+/** The call, its approval, its title and its input in one value: any change is another card. */
 export const cardSignature = (card: {
   toolCallId: string
   approvalId: string
-  toolName: string
+  title: string
   input: unknown
-}) =>
-  JSON.stringify([card.toolCallId, card.approvalId, card.toolName, sortedKeys(card.input) ?? null])
+}) => JSON.stringify([card.toolCallId, card.approvalId, card.title, sortedKeys(card.input) ?? null])

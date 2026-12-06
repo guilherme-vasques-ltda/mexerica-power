@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import policy from './approval-policy.json'
 import { sensitive, voiceMayAllow, voiceNormalize } from './approval-policy'
-import { consentLanguage, saidYes } from './consent'
+import { consentLanguage, saidNo, saidYes } from './consent'
 
 describe('the shared voice approval policy', () => {
   test.each(policy.cases.map((item) => [item.tool, JSON.stringify(item.input), item] as const))(
@@ -14,7 +14,7 @@ describe('the shared voice approval policy', () => {
 
   test('it holds the cases every app checks, and lists for the ten languages', () => {
     expect(policy.cases).toHaveLength(47)
-    for (const lists of [policy.yes, policy.notYes])
+    for (const lists of [policy.yes, policy.no, policy.notYes])
       expect(Object.keys(lists).sort((a, b) => a.localeCompare(b, 'en'))).toEqual([
         'en',
         'es',
@@ -47,6 +47,22 @@ describe('a plain yes, checked by the server', () => {
       for (const phrase of phrases) expect(saidYes(phrase, language)).toBe(false)
     },
   )
+
+  test.each(Object.entries(policy.no))(
+    '%s: every listed no is a no, never a yes',
+    (language, phrases) => {
+      for (const phrase of phrases) {
+        expect(saidNo(`${phrase}.`, language)).toBe(true)
+        expect(saidYes(phrase, language)).toBe(false)
+      }
+    },
+  )
+
+  test('a no with a question, a condition or more words is not a no', () => {
+    expect(saidNo('não?', 'pt-BR')).toBe(false)
+    expect(saidNo('não, mas lê o outro', 'pt-BR')).toBe(false)
+    expect(saidNo('no no', 'en')).toBe(false)
+  })
 
   test('a yes in another language than the call, an empty or a longer utterance is not', () => {
     expect(saidYes('はい', 'pt-BR')).toBe(false)

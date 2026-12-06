@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica Plugins team connections and share requests (MEP-96). -->
+<resources>
+    <string name="mexerica_team_title">團隊連線</string>
+    <string name="mexerica_team_connect">為團隊連線</string>
+    <string name="mexerica_team_empty">為整個團隊連線一個帳號，然後選擇誰可以使用。</string>
+    <string name="mexerica_team_stopped">已停止，需要重新連線</string>
+    <string name="mexerica_team_shared">由團隊共用</string>
+    <string name="mexerica_team_no_members">還沒有成員可以使用</string>
+    <string name="mexerica_team_member_count">可以使用的成員：%1$d</string>
+    <string name="mexerica_team_members">成員</string>
+    <string name="mexerica_team_members_title">誰可以使用 %1$s</string>
+    <string name="mexerica_team_members_body">只有這裡選取的成員能透過他們允許的 Bot 使用此連線。</string>
+    <string name="mexerica_team_make_private">設為私人</string>
+    <string name="mexerica_team_make_private_title">將此連線設為私人？</string>
+    <string name="mexerica_team_make_private_body">%1$s 會回到共用它的成員手中。其他成員會立即停止使用。</string>
+    <string name="mexerica_team_remove_title">移除此團隊連線？</string>
+    <string name="mexerica_team_remove_body">所有成員會立即失去 %1$s 的存取權，該帳號也會在服務端中斷連線。</string>
+    <string name="mexerica_team_share">與團隊共用</string>
+    <string name="mexerica_team_share_title">要求與團隊共用？</string>
+    <string name="mexerica_team_share_body">管理員會審核 %1$s。核准後，它會成為團隊連線，你允許的 Bot 仍可繼續使用。</string>
+    <string name="mexerica_team_share_confirm">要求共用</string>
+    <string name="mexerica_team_share_sent">要求已送出。團隊管理員會進行審核。</string>
+    <string name="mexerica_team_requests">共用要求</string>
+    <string name="mexerica_team_requested_by_name">由 %1$s 提出</string>
+    <string name="mexerica_team_review">審閱</string>
+    <string name="mexerica_team_a_member">一位成員</string>
+    <string name="mexerica_team_approve_title">與團隊共用？</string>
+    <string name="mexerica_team_requested_by">提出者</string>
+    <string name="mexerica_team_account">帳號</string>
+    <string name="mexerica_team_in_the_team">在團隊中</string>
+    <string name="mexerica_team_name_number">%1$s · 編號 %2$d</string>
+    <string name="mexerica_team_name_in_team">團隊中的名稱</string>
+    <string name="mexerica_team_name_blocked">此名稱已在團隊中使用。請選擇其他名稱後再核准。</string>
+    <string name="mexerica_team_approve_note">共用後，它會離開擁有者的私人連線，只有你允許的成員能使用。</string>
+    <string name="mexerica_team_decline">拒絕</string>
+    <string name="mexerica_team_approve">核准</string>
+    <string name="mexerica_team_error_members">無法儲存誰可以使用</string>
+    <string name="mexerica_team_error_remove">無法移除連線</string>
+    <string name="mexerica_team_error_share">無法要求共用</string>
+    <string name="mexerica_team_error_approve">無法核准要求</string>
+    <string name="mexerica_team_error_decline">無法拒絕要求</string>
+    <string name="mexerica_team_error_make_private">無法設為私人</string>
+    <string name="mexerica_team_reason_list_changed">在此期間有人變更了此清單。請重新查看後儲存。</string>
+    <string name="mexerica_team_reason_member_unknown">只能允許團隊中的人。</string>
+    <string name="mexerica_team_reason_changed">在此期間名稱已變更。請重新審核該要求。</string>
+    <string name="mexerica_team_reason_name_unavailable">此名稱已在團隊中使用。請選擇其他名稱。</string>
+    <string name="mexerica_team_reason_limit">已達到目錄連線的上限。</string>
+    <string name="mexerica_team_reason_forbidden">你已無法在此團隊中執行此操作。</string>
+    <string name="mexerica_team_reason_gone">此連線或要求已不存在。</string>
+    <string name="mexerica_team_reason_unavailable">此伺服器不支援團隊連線。</string>
+    <string name="mexerica_team_reason_make_private_owner">只有從成員自己的帳號共用的連線才能設回私人，由該成員或管理員操作。</string>
+</resources>

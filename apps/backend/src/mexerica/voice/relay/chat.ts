@@ -19,6 +19,8 @@ import { signNuphosToken } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { partsToText, persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
+import { permissionCard } from './card-identity'
+
 import type { UIMessage } from 'ai'
 
 /**
@@ -26,12 +28,12 @@ import type { UIMessage } from 'ai'
  * reads, waits and turns the chat and `nuphos_ask` use. Small and injected, so tests use a double.
  */
 
-/** A card waiting in the conversation, with its tool's name and input read on the server. */
+/** A card waiting in the conversation, with the title and input its request was made with. */
 export type CardFacts = {
   waitId: string
   toolCallId: string
   approvalId: string
-  toolName: string
+  title: string
   input: unknown
 }
 
@@ -54,6 +56,8 @@ export type ChatBridge = {
   ) => Promise<{ waitId: string; userId: string; sessionId: string } | null>
   /** Allows that one wait once; false when another decision won or it expired. */
   allowOnce: (waitId: string) => Promise<boolean>
+  /** Refuses that one wait, as the person's own no; false when another decision won. */
+  denyOnce: (waitId: string) => Promise<boolean>
   /** Null when the chat did not take the message. */
   send: (text: string) => Promise<Sent | null>
   /**
@@ -102,6 +106,7 @@ export function guarded(
     waiting: checked(bridge.waiting, { count: 0, ids: [], card: null }),
     find: checked(bridge.find, null),
     allowOnce: checked(bridge.allowOnce, false),
+    denyOnce: checked(bridge.denyOnce, false),
     send: checked(bridge.send, null),
     reply: checked(bridge.reply, null),
   }
@@ -122,16 +127,27 @@ export function conversationBridge(call: {
       conversationTurnInFlight(sessionId) ||
       (await activeRunForSession(userId, sessionId)) !== null,
     /**
-     * An agent's permission wait keeps only its call id, not the request's own tool and input,
-     * and the turn's frames can change after the card is shown: no card is known on the server,
-     * so voice allows nothing and the app shows it.
+     * The one card is known by what its request asked when its wait was registered, never by the
+     * turn's frames, which can change after. Unknown here, or more than one: the app answers.
      */
     waiting: async () => {
-      const ids = (await listPendingPreviewWaits(userId, sessionId))
-        .filter((wait) => wait.kind === 'agent-permission')
-        .map((wait) => wait.waitId)
+      const waits = (await listPendingPreviewWaits(userId, sessionId)).filter(
+        (wait) => wait.kind === 'agent-permission',
+      )
+      const ids = waits.map((wait) => wait.waitId)
+      const only = waits.length === 1 ? waits[0] : undefined
+      const known = only?.ref ? permissionCard(only.waitId) : undefined
+      const card =
+        only?.ref && known
+          ? {
+              waitId: only.waitId,
+              toolCallId: only.ref,
+              approvalId: `openab:${only.waitId}`,
+              ...known,
+            }
+          : null
 
-      return { count: ids.length, ids, card: null }
+      return { count: ids.length, ids, card }
     },
     find: async (toolCallId) => {
       const wait = await findPreviewWaitByRef('agent-permission', toolCallId)
@@ -140,6 +156,8 @@ export function conversationBridge(call: {
     },
     allowOnce: (waitId) =>
       resolvePreviewDecision({ userId, sessionId, waitId, payload: { decision: 'approved' } }),
+    denyOnce: (waitId) =>
+      resolvePreviewDecision({ userId, sessionId, waitId, payload: { decision: 'rejected' } }),
     send: (text) => sendToBot(call, text, history),
     reply: async (runId) => runReply(await history(REPLY_TAIL), runId),
   }

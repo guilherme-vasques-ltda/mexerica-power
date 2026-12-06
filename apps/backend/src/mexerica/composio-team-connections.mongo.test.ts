@@ -163,14 +163,19 @@ const policies: ConnectionPolicyStore = {
 }
 const actions = createCatalogActions({ request, store: policies })
 
-function appFor(userId: string, role: 'ADMINISTRATOR' | 'EDITOR', teamRoutes = routes) {
+function appFor(
+  userId: string,
+  role: 'ADMINISTRATOR' | 'EDITOR',
+  teamRoutes = routes,
+  teamId = team,
+) {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
   app.onError(errorHandler)
   app.notFound(notFoundHandler)
   app.use('*', async (c, next) => {
     c.set('userId', userId)
-    c.set('teamId', team)
+    c.set('teamId', teamId)
     c.set('teamRole', role)
     c.set('sessionId', 'session')
     await next()
@@ -296,7 +301,9 @@ const errorCode = (promise: Promise<unknown>) =>
     (error: unknown) => (error instanceof AppError ? error.code : String(error)),
   )
 
-async function seedMembers(entries: { userId: string; ended?: boolean }[]) {
+async function seedMembers(
+  entries: { userId: string; ended?: boolean; role?: 'ADMINISTRATOR' | 'MEMBER' }[],
+) {
   await teams().deleteOne({ _id: new ObjectId(team) })
   await teams().insertOne({
     _id: new ObjectId(team),
@@ -306,7 +313,7 @@ async function seedMembers(entries: { userId: string; ended?: boolean }[]) {
     contactEmails: [],
     members: entries.map((entry) => ({
       userId: new ObjectId(entry.userId),
-      role: 'MEMBER' as const,
+      role: entry.role ?? (entry.userId === admin ? 'ADMINISTRATOR' : 'MEMBER'),
       joinedAt: new Date(0),
       ...(entry.ended ? { deletedAt: new Date() } : {}),
     })),
@@ -1147,19 +1154,33 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     expect(await composioConnections().countDocuments({ _id: new ObjectId(id) })).toBe(0)
   })
 
-  test('a reconnection is never trusted: the same name on another account is a new, closed one', async () => {
+  test('a stopped one reconnects in place: same id and name, new authorizer, closed to every member', async () => {
     const second = new ObjectId().toHexString()
 
-    await seedMembers([{ userId: admin }, { userId: member }, { userId: second }])
+    await seedMembers([
+      { userId: admin },
+      { userId: member },
+      { userId: second, role: 'ADMINISTRATOR' },
+    ])
     const first = await teamConnection({ identity: 'ops@example.test' })
 
+    await nameIt(first.id, 'Ops')
     await listMembers(first.id, [member])
     await release(first.id)
-    await seedMembers([{ userId: admin, ended: true }, { userId: member }, { userId: second }])
+    await composioConnections().updateOne(
+      { _id: new ObjectId(first.id) },
+      { $set: { sharedAt: new Date() } },
+    )
+    await seedMembers([
+      { userId: admin, ended: true },
+      { userId: member },
+      { userId: second, role: 'ADMINISTRATOR' },
+    ])
     await departPair(team, admin, 'team_leave')
+    const revision = await revisionOf(first.id)
 
     const again = await connectTeam({
-      identity: 'ops@example.test',
+      identity: 'other@example.test',
       reconnect: first.id,
       by: second,
     })
@@ -1169,22 +1190,278 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     )
 
     expect(done.status).toBe(200)
-    const id = ((await done.json()) as { id: string }).id
+    expect(((await done.json()) as { id: string }).id).toBe(first.id)
+    expect(await composioConnections().countDocuments({ teamId: team, space: 'team' })).toBe(1)
+    const row = await composioConnections().findOne({ _id: new ObjectId(first.id) })
 
-    expect(id).not.toBe(first.id)
-    expect(await composioConnections().findOne({ _id: new ObjectId(id) })).toMatchObject({
+    expect(row).toMatchObject({
       authorizedBy: second,
+      composioUserId: `${team}:${second}`,
       composioAccountId: again.accountId,
-      identity: 'ops@example.test',
+      identity: 'other@example.test',
+      status: 'active',
       memberAllowList: [],
+      listedAs: {},
+      listRevision: revision + 1,
     })
-    const old = await composioConnections().findOne({ _id: new ObjectId(first.id) })
-
-    expect(old).toMatchObject({ composioAccountId: first.accountId, memberAllowList: [member] })
-    expect(old?.orphanedAt).toBeInstanceOf(Date)
-    expect(await errorCode(run(id))).toBe('connection_policy_denied')
+    expect(row?.orphanedAt).toBeUndefined()
+    expect(row?.sharedAt).toBeUndefined()
+    expect(
+      (await db().collection('mexerica_connection_names').findOne({ 'entries.id': first.id }))
+        ?.entries,
+    ).toContainEqual(expect.objectContaining({ id: first.id, name: 'Ops' }))
+    expect(
+      (
+        await mongoConnectionPolicyStore.read({
+          teamId: team,
+          botId: botOf(member).botId,
+          connection: catalogConnectionKey(first.id),
+        })
+      )?.mode,
+    ).toBe('none')
+    await seedMembers([{ userId: member }, { userId: second, role: 'ADMINISTRATOR' }])
+    expect((await listMembers(first.id, [member], second)).status).toBe(200)
     expect(await errorCode(run(first.id))).toBe('connection_policy_denied')
     expect(executed).toEqual([])
+    await db()
+      .collection('mexerica_composio_members')
+      .deleteOne({ _id: second } as never)
+  })
+
+  test('race: an administrator demoted while the provider answers writes nothing, in place or as new', async () => {
+    const first = await teamConnection()
+
+    await listMembers(first.id, [member])
+    await release(first.id)
+    await composioConnections().updateOne(
+      { _id: new ObjectId(first.id) },
+      { $set: { orphanedAt: new Date(), status: 'needs_reconnect' } },
+    )
+    const before = await composioConnections().findOne({ _id: new ObjectId(first.id) })
+    const demote = () => {
+      onProviderAsked = undefined
+
+      return seedMembers([{ userId: admin, role: 'MEMBER' }, { userId: member }])
+    }
+
+    for (const asNew of [false, true]) {
+      await seedMembers([{ userId: admin }, { userId: member }])
+      const again = await connectTeam({ reconnect: first.id })
+
+      onProviderAsked = demote
+      const done = await again.app.request(
+        '/c/team/complete',
+        json({ state: again.state, code: again.code, ...(asNew ? { asNew } : {}) }),
+      )
+
+      expect(done.status).toBe(403)
+      expect(deleted).toContain(again.accountId)
+      expect(await composioConnections().countDocuments({ teamId: team })).toBe(1)
+      expect(await composioConnections().findOne({ _id: new ObjectId(first.id) })).toEqual(before)
+      expect(
+        (
+          await mongoConnectionPolicyStore.read({
+            teamId: team,
+            botId: botOf(member).botId,
+            connection: catalogConnectionKey(first.id),
+          })
+        )?.mode,
+      ).toBe('all')
+    }
+    await seedMembers([{ userId: admin }, { userId: member }])
+    const fresh = await connectTeam()
+
+    onProviderAsked = demote
+    expect(
+      (await fresh.app.request('/c/team/complete', json({ state: fresh.state, code: fresh.code })))
+        .status,
+    ).toBe(403)
+    expect(await composioConnections().countDocuments({ teamId: team })).toBe(1)
+  })
+
+  test('only an administrator of its team reconnects, and only a stopped team connection of that service', async () => {
+    const otherTeam = new ObjectId().toHexString()
+    const first = await teamConnection()
+    const active = await teamConnection()
+
+    await composioConnections().updateOne(
+      { _id: new ObjectId(first.id) },
+      { $set: { orphanedAt: new Date(), status: 'needs_reconnect' } },
+    )
+    const personal = new ObjectId()
+
+    await composioConnections().insertOne({
+      ...(await composioConnections().findOne({ _id: new ObjectId(active.id) }))!,
+      _id: personal,
+      composioAccountId: `ca_${personal.toHexString()}`,
+      space: 'personal',
+      userId: member,
+      orphanedAt: new Date(),
+    })
+    const elsewhere = new ObjectId()
+
+    await composioConnections().insertOne({
+      ...(await composioConnections().findOne({ _id: new ObjectId(first.id) }))!,
+      _id: elsewhere,
+      composioAccountId: `ca_${elsewhere.toHexString()}`,
+      teamId: otherTeam,
+    })
+    const pending = () =>
+      db().collection('mexerica_composio_connection_pending').countDocuments({ teamId: team })
+    const before = await pending()
+    const start = (app: ReturnType<typeof teamApp>, reconnect: string, toolkit = 'notion') =>
+      app.request('/c/team/start', json({ toolkit, reconnect }))
+
+    expect((await start(teamApp(member, 'EDITOR'), first.id)).status).toBe(403)
+    expect((await start(appFor(admin, 'ADMINISTRATOR', routes, otherTeam), first.id)).status).toBe(
+      404,
+    )
+    expect((await start(teamApp(admin), elsewhere.toHexString())).status).toBe(404)
+    expect((await start(teamApp(admin), active.id)).status).toBe(404)
+    expect((await start(teamApp(admin), personal.toHexString())).status).toBe(404)
+    expect((await start(teamApp(admin), new ObjectId().toHexString())).status).toBe(404)
+    expect((await start(teamApp(admin), 'not-an-id')).status).toBe(404)
+    expect((await start(teamApp(admin), first.id, 'linear')).status).toBe(404)
+    expect(await pending()).toBe(before)
+    expect(
+      (await composioConnections().findOne({ _id: new ObjectId(first.id) }))?.orphanedAt,
+    ).toBeInstanceOf(Date)
+    await composioConnections().deleteMany({ teamId: otherTeam })
+  })
+
+  test('a reconnection asked for as new leaves the stopped one as it is', async () => {
+    const first = await teamConnection()
+
+    await composioConnections().updateOne(
+      { _id: new ObjectId(first.id) },
+      { $set: { orphanedAt: new Date() } },
+    )
+    const again = await connectTeam({ reconnect: first.id })
+    const done = await again.app.request(
+      '/c/team/complete',
+      json({ state: again.state, code: again.code, asNew: true }),
+    )
+
+    expect(done.status).toBe(200)
+    expect(((await done.json()) as { id: string }).id).not.toBe(first.id)
+    expect(await composioConnections().findOne({ _id: new ObjectId(first.id) })).toMatchObject({
+      composioAccountId: first.accountId,
+      orphanedAt: expect.any(Date),
+    })
+  })
+
+  test('race: a stopped one removed while it is reconnected is not brought back', async () => {
+    const first = await teamConnection()
+
+    await composioConnections().updateOne(
+      { _id: new ObjectId(first.id) },
+      { $set: { orphanedAt: new Date() } },
+    )
+    const again = await connectTeam({ reconnect: first.id })
+
+    expect((await teamApp(admin).request(`/c/team/${first.id}`, { method: 'DELETE' })).status).toBe(
+      204,
+    )
+    const done = await again.app.request(
+      '/c/team/complete',
+      json({ state: again.state, code: again.code }),
+    )
+
+    expect(done.status).toBe(404)
+    expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('the list says whether it came from a share and whether the reader shared it, never who did', async () => {
+    const second = new ObjectId().toHexString()
+
+    await seedMembers([{ userId: admin }, { userId: member }, { userId: second }])
+    const made = await teamConnection()
+    const shared = await teamConnection()
+
+    await listMembers(made.id, [member, second])
+    await listMembers(shared.id, [member, second])
+    await composioConnections().updateOne(
+      { _id: new ObjectId(shared.id) },
+      { $set: { authorizedBy: member, sharedAt: new Date() } },
+    )
+    const read = async (userId: string, role: 'ADMINISTRATOR' | 'EDITOR') =>
+      (
+        (await (await appFor(userId, role).request('/c/team')).json()) as {
+          connections: Record<string, unknown>[]
+        }
+      ).connections
+    const flagsOf = (views: Record<string, unknown>[]) =>
+      views.map((view) => [view.id, view.fromShare, view.viewerIsOwner])
+
+    expect(flagsOf(await read(member, 'EDITOR'))).toEqual([
+      [made.id, false, false],
+      [shared.id, true, true],
+    ])
+    expect(flagsOf(await read(second, 'EDITOR'))).toEqual([
+      [made.id, false, false],
+      [shared.id, true, false],
+    ])
+    expect(flagsOf(await read(admin, 'ADMINISTRATOR'))).toEqual([
+      [made.id, false, false],
+      [shared.id, true, false],
+    ])
+    for (const view of await read(second, 'EDITOR')) {
+      expect(view).not.toHaveProperty('authorizedBy')
+      expect(JSON.stringify(view)).not.toContain(member)
+    }
+    await composioConnections().updateOne(
+      { _id: new ObjectId(shared.id) },
+      { $set: { orphanedAt: new Date() } },
+    )
+    expect(flagsOf(await read(admin, 'ADMINISTRATOR'))[1]).toEqual([shared.id, true, false])
+    await db()
+      .collection('mexerica_composio_members')
+      .deleteOne({ _id: second } as never)
+  })
+
+  test('only who shared it takes it back as a member; anyone else, elsewhere or unknown is refused', async () => {
+    const second = new ObjectId().toHexString()
+    const otherTeam = new ObjectId().toHexString()
+
+    await seedMembers([{ userId: admin }, { userId: member }, { userId: second }])
+    const made = await teamConnection()
+    const shared = await teamConnection()
+
+    await listMembers(shared.id, [member, second])
+    await composioConnections().updateOne(
+      { _id: new ObjectId(shared.id) },
+      { $set: { authorizedBy: member, sharedAt: new Date() } },
+    )
+    const elsewhere = new ObjectId()
+
+    await composioConnections().insertOne({
+      ...(await composioConnections().findOne({ _id: new ObjectId(shared.id) }))!,
+      _id: elsewhere,
+      composioAccountId: `ca_${elsewhere.toHexString()}`,
+      teamId: otherTeam,
+    })
+    const unshare = (app: ReturnType<typeof teamApp>, id: string) =>
+      app.request(`/c/team/requests/${id}/unshare`, json({}))
+
+    expect((await unshare(appFor(second, 'EDITOR'), shared.id)).status).toBe(404)
+    expect(
+      (await unshare(appFor(admin, 'ADMINISTRATOR', routes, otherTeam), shared.id)).status,
+    ).toBe(404)
+    expect((await unshare(appFor(member, 'EDITOR', routes, otherTeam), shared.id)).status).toBe(404)
+    expect((await unshare(appFor(member, 'EDITOR'), elsewhere.toHexString())).status).toBe(404)
+    expect((await unshare(appFor(member, 'EDITOR'), made.id)).status).toBe(404)
+    expect((await unshare(appFor(member, 'EDITOR'), new ObjectId().toHexString())).status).toBe(404)
+    expect((await unshare(appFor(member, 'EDITOR'), 'not-an-id')).status).toBe(404)
+    expect(await composioConnections().findOne({ _id: new ObjectId(shared.id) })).toMatchObject({
+      space: 'team',
+      authorizedBy: member,
+    })
+    expect((await unshare(appFor(member, 'EDITOR'), shared.id)).status).toBe(204)
+    expect(await composioConnections().findOne({ _id: new ObjectId(shared.id) })).toMatchObject({
+      space: 'personal',
+      userId: member,
+    })
+    await composioConnections().deleteMany({ teamId: otherTeam })
     await db()
       .collection('mexerica_composio_members')
       .deleteOne({ _id: second } as never)
@@ -1375,6 +1652,8 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
   test('a deletion whose first pass stopped before the mark: nothing personal starts, completes or moves, and the sweep closes the rest', async () => {
     const requests = db().collection('account_deletion_requests')
     const app = teamApp(member, 'EDITOR')
+
+    await seedMembers([{ userId: admin }, { userId: member, role: 'ADMINISTRATOR' }])
     const authorized = await teamConnection({ by: member })
     const started = await app.request('/c/start', json({ toolkit: 'notion' }))
 

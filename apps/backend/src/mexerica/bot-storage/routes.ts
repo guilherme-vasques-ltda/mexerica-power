@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 import { config } from '@/config'
 
 import { botAccess, groupAccess, teamAccess } from './access'
+import { registerBackupRoutes } from './backup-routes'
 import { registerConnectionRoutes } from './connection-routes'
 import { storageContext } from './context'
 import { confirmDeletion, dismissDeletion, openDeletions } from './deletions'
@@ -36,6 +37,8 @@ export function botStorageCapabilities(
     ...(settings.shared ? { botStorageShared: true } : {}),
     ...(settings.s3 ? { botStorageS3: true, botStorageMove: true } : {}),
     botStorageQuota: true,
+    // A copy of a bot and an export of its conversations, into its own space.
+    botStorageBackup: true,
     // Only a server whose operator set up their own bucket offers the free space in it; a server
     // run by anyone else never gets those keys, so the apps never show the option there.
     ...(settings.managed ? { botStorageManaged: true } : {}),
@@ -76,6 +79,7 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   registerSpaceRoutes(app, '/bots/:sessionId', botAccess, ready)
   registerSpaceRoutes(app, '/channels/:sessionId', groupAccess, shared)
   registerSpaceRoutes(app, '/teams/:teamId', teamAccess, shared)
+  registerBackupRoutes(app, ready)
   registerConnectionRoutes(
     app,
     () => {

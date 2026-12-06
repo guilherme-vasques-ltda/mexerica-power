@@ -5,6 +5,7 @@ import * as waiter from '@/lib/claude-code-preview/decision-waiter'
 
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 
+import { rememberPermissionCard } from './card-identity'
 import { conversationBridge, guarded, runReply } from './chat'
 
 import type { ChatBridge } from './chat'
@@ -17,7 +18,7 @@ afterEach(() => {
 })
 
 describe('the card the server knows', () => {
-  test('frames that name a tool and input never make a card: the wait has neither', async () => {
+  test('frames that name a tool and input never make a card: only the request registered does', async () => {
     const wait: waiter.PreviewWait = {
       waitId: 'wait-1',
       userId: 'person',
@@ -48,6 +49,83 @@ describe('the card the server knows', () => {
       )
     } finally {
       pending.mockRestore()
+    }
+  })
+
+  const waitOf = (waitId: string, ref: string): waiter.PreviewWait => ({
+    waitId,
+    userId: 'person',
+    sessionId: 'conv-1',
+    kind: 'agent-permission',
+    ref,
+    createdAt: 1,
+  })
+
+  test('the one card is what its request asked when it was registered, a copy nothing changes', async () => {
+    const asked = { title: 'Edit src/app.ts', rawInput: { file_path: 'src/app.ts', lines: [1] } }
+
+    rememberPermissionCard('wait-7', asked)
+    asked.title = 'Read src/app.ts'
+    asked.rawInput.file_path = 'src/other.ts'
+    asked.rawInput.lines.push(2)
+    const pending = spyOn(waiter, 'listPendingPreviewWaits').mockResolvedValue([
+      waitOf('wait-7', 'call-7'),
+    ])
+
+    try {
+      const { card } = await conversationBridge({ userId: 'person', sessionId: 'conv-1' }).waiting()
+
+      expect(card).toEqual({
+        waitId: 'wait-7',
+        toolCallId: 'call-7',
+        approvalId: 'openab:wait-7',
+        title: 'Edit src/app.ts',
+        input: { file_path: 'src/app.ts', lines: [1] },
+      })
+      expect(Object.isFrozen(card?.input)).toBe(true)
+    } finally {
+      pending.mockRestore()
+    }
+  })
+
+  test('two cards waiting, or one not registered here: no card is known', async () => {
+    rememberPermissionCard('wait-8', { title: 'Read a.ts', rawInput: { file_path: 'a.ts' } })
+    rememberPermissionCard('wait-9', { title: 'Read b.ts', rawInput: { file_path: 'b.ts' } })
+    for (const waits of [
+      [waitOf('wait-8', 'call-8'), waitOf('wait-9', 'call-9')],
+      [waitOf('wait-unknown', 'call-0')],
+    ]) {
+      const pending = spyOn(waiter, 'listPendingPreviewWaits').mockResolvedValue(waits)
+
+      try {
+        const waiting = await conversationBridge({
+          userId: 'person',
+          sessionId: 'conv-1',
+        }).waiting()
+
+        expect(waiting.card).toBeNull()
+        expect(waiting.count).toBe(waits.length)
+      } finally {
+        pending.mockRestore()
+      }
+    }
+  })
+
+  test("a no is the person's own refusal of that wait: rejected, with no reason", async () => {
+    const resolve = spyOn(waiter, 'resolvePreviewDecision').mockResolvedValue(true)
+
+    try {
+      expect(
+        await conversationBridge({ userId: 'person', sessionId: 'conv-1' }).denyOnce('wait-1'),
+      ).toBe(true)
+      expect(resolve.mock.calls[0]?.[0]).toEqual({
+        userId: 'person',
+        sessionId: 'conv-1',
+        waitId: 'wait-1',
+        payload: { decision: 'rejected' },
+      })
+    } finally {
+      resolve.mockRestore()
     }
   })
 })
@@ -81,6 +159,11 @@ describe('every read and write checks access again', () => {
 
         return Promise.resolve(true)
       },
+      denyOnce: (waitId) => {
+        done.push(`deny ${waitId}`)
+
+        return Promise.resolve(true)
+      },
       send: (text) => {
         done.push(`send ${text}`)
 
@@ -96,6 +179,7 @@ describe('every read and write checks access again', () => {
     await chat.waiting(),
     await chat.find('call-1'),
     await chat.allowOnce('wait-1'),
+    await chat.denyOnce('wait-1'),
     await chat.send('oi'),
   ]
 
@@ -109,7 +193,15 @@ describe('every read and write checks access again', () => {
     )
 
     await everything(chat)
-    expect(done).toEqual(['reply msg-1', 'working', 'waiting', 'find', 'allow wait-1', 'send oi'])
+    expect(done).toEqual([
+      'reply msg-1',
+      'working',
+      'waiting',
+      'find',
+      'allow wait-1',
+      'deny wait-1',
+      'send oi',
+    ])
     expect(lost).toBe(0)
   })
 
@@ -128,10 +220,11 @@ describe('every read and write checks access again', () => {
         { count: 0, ids: [], card: null },
         null,
         false,
+        false,
         null,
       ])
       expect(done).toEqual([])
-      expect(lost).toBe(6)
+      expect(lost).toBe(7)
     }
   })
 

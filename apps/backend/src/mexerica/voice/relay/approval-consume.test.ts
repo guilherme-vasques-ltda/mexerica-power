@@ -9,7 +9,7 @@ const CARD: CardFacts = {
   waitId: 'wait-1',
   toolCallId: 'call-1',
   approvalId: 'openab:wait-1',
-  toolName: 'read',
+  title: 'read',
   input: { file_path: 'src/a.ts' },
 }
 const OWNER = { userId: 'person', sessionId: 'conv-1' }
@@ -21,7 +21,14 @@ function chat(
   const resolved: string[] = []
   const cards = overrides.cards ?? [CARD]
   let decided = false
-  const bridge: Pick<ChatBridge, 'waiting' | 'find' | 'allowOnce'> = {
+  const decide = (waitId: string) => {
+    resolved.push(waitId)
+    if (decided) return Promise.resolve(false)
+    decided = true
+
+    return Promise.resolve(true)
+  }
+  const bridge: Pick<ChatBridge, 'waiting' | 'find' | 'allowOnce' | 'denyOnce'> = {
     waiting: () =>
       Promise.resolve({
         count: cards.length,
@@ -34,13 +41,8 @@ function chat(
           ? null
           : { waitId: overrides.found ?? 'wait-1', ...(overrides.owner ?? OWNER) },
       ),
-    allowOnce: (waitId) => {
-      resolved.push(waitId)
-      if (decided) return Promise.resolve(false)
-      decided = true
-
-      return Promise.resolve(true)
-    },
+    allowOnce: decide,
+    denyOnce: (waitId) => decide(`deny ${waitId}`),
   }
 
   return { bridge, resolved }
@@ -54,16 +56,25 @@ describe('consuming the announced card', () => {
     expect(resolved).toEqual(['wait-1'])
   })
 
-  test('another wait, another input or a second card changes it and decides nothing', async () => {
+  test('a no refuses the same wait once, by its wait id, and allows nothing', async () => {
+    const { bridge, resolved } = chat()
+
+    expect(await consumeAnnounced(bridge, ANNOUNCED, OWNER, 'deny')).toBe('denied')
+    expect(resolved).toEqual(['deny wait-1'])
+  })
+
+  test('another wait, another title, another input or a second card changes it and decides nothing', async () => {
     for (const cards of [
       [{ ...CARD, waitId: 'wait-2', approvalId: 'openab:wait-2' }],
       [{ ...CARD, input: { file_path: 'src/b.ts' } }],
+      [{ ...CARD, title: 'write' }],
       [CARD, { ...CARD, toolCallId: 'call-2' }],
       [],
     ]) {
       const { bridge, resolved } = chat({ cards })
 
       expect(await consumeAnnounced(bridge, ANNOUNCED, OWNER)).toBe('changed')
+      expect(await consumeAnnounced(bridge, ANNOUNCED, OWNER, 'deny')).toBe('changed')
       expect(resolved).toEqual([])
     }
   })

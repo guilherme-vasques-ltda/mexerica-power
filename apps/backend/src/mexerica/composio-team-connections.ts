@@ -21,6 +21,22 @@ type TeamFields = Pick<
 >
 type TeamDoc = Awaited<ReturnType<typeof teamMembers>>
 
+/**
+ * Whether a team connection came from a share and whether the reader is who shared it: the
+ * reader learns only that, never who it is unless they administer the team.
+ */
+export function ownershipOf(
+  row: Pick<ComposioConnection, 'sharedAt' | keyof TeamFields>,
+  userId: string,
+) {
+  const fromShare = Boolean(row.sharedAt)
+
+  return {
+    fromShare,
+    viewerIsOwner: fromShare && !row.orphanedAt && row.authorizedBy === normalizeId(userId),
+  }
+}
+
 /** The member is listed under the team entry they have now, not one that ended. */
 function listedNow(doc: TeamDoc, userId: string, row: Partial<TeamFields>) {
   const member = membershipIn(doc, userId)

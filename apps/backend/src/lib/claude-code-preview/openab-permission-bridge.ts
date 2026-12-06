@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { logEvent } from '@/lib/observability'
 import { capture } from '@/lib/posthog'
+import { rememberPermissionCard } from '@/mexerica/voice/relay/card-identity'
 
 import {
   awaitPreviewDecision,
@@ -206,6 +208,8 @@ export async function handleOpenAbPermissionRequest(
     kind: 'agent-permission',
     ref: toolCallId,
   })
+
+  rememberPermissionCard(wait.waitId, request.toolCall)
 
   // Close both sides of the enqueue/register race. If the message arrived
   // first, this check resolves the wait we just registered. If the wait was
