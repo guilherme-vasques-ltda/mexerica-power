@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // MCP (Model Context Protocol) server for the Nuphos Agent.
 //
 // Exposes the Nuphos Agent to external MCP clients — Claude Code, Codex, and any
@@ -79,6 +80,16 @@ const requireMcpAuth: MiddlewareHandler<{ Variables: McpVariables }> = async (c,
     c.header('WWW-Authenticate', `${challenge}, error="invalid_token"`)
 
     return c.json({ error: 'invalid_token', error_description: 'Invalid or expired token' }, 401)
+  }
+
+  if (cliToken?.botSessionId) {
+    return c.json(
+      {
+        error: 'insufficient_scope',
+        error_description: 'A Bot token can only read and post in its Bot’s channels.',
+      },
+      403,
+    )
   }
 
   // A Bot's token is that Bot, so it stops with it: archived, no longer a Bot, or its owner gone.
