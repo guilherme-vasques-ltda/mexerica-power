@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
 import { catalogConnectionKey, classifyTool, recheck, toolSchema } from './composio-action-parts'
-import { composioConnections, ownedComposioConnection } from './composio-connections'
+import { PERSONAL_ROWS, composioConnections, ownedComposioConnection } from './composio-connections'
 import { isLiveConnection, redactGenericKeyResult } from './composio-generic-keys'
 import { liveCatalogRow, liveCatalogRows } from './composio-google-live'
 import { assertCurrentConnection } from './composio-google-migrated'
@@ -17,6 +17,11 @@ import {
   restrictedCatalogAction,
   verifyCatalogAccount,
 } from './composio-restricted-tools'
+import {
+  leavingAmong,
+  listedTeamConnection,
+  listedTeamConnections,
+} from './composio-team-connections'
 import { authorizeConnectionDispatch, mongoConnectionPolicyStore } from './connection-policy-store'
 
 import type { CatalogBot, CatalogTool } from './composio-action-parts'
@@ -109,12 +114,20 @@ export function createCatalogActions(
     }
   }
 
-  /** The member's own connection, when this bot holds a choice for it other than none. */
+  /**
+   * The member's own connection, or a team connection that lists them, when this bot holds a
+   * choice for it other than none.
+   */
   async function reachable(bot: CatalogBot, id: string): Promise<ComposioConnection> {
     const { teamId, userId, owns } = await catalogOwner(bot.teamId, bot.ownerUserId)
-    const connection = await liveCatalogRow(await ownedComposioConnection(teamId, userId, id))
+    const own = await liveCatalogRow(await ownedComposioConnection(teamId, userId, id))
+    const connection = own
+      ? owns(own)
+        ? own
+        : null
+      : await listedTeamConnection(teamId, userId, id)
     const policy =
-      connection && owns(connection) && reachableToolkit(connection)
+      connection && reachableToolkit(connection)
         ? await store.read({
             teamId: bot.teamId,
             botId: bot.botId,
@@ -137,12 +150,14 @@ export function createCatalogActions(
   async function granted(bot: Omit<CatalogBot, 'stillAllowed'>, toolkit?: string) {
     const { teamId, userId, owns } = await catalogOwner(bot.teamId, bot.ownerUserId)
     const rows = await composioConnections()
-      .find({ teamId, userId, ...(toolkit ? { toolkit } : {}) })
+      .find({ teamId, userId, ...PERSONAL_ROWS, ...(toolkit ? { toolkit } : {}) })
       .sort({ createdAt: 1, _id: 1 })
       .toArray()
-    const usable = (row: ComposioConnection) => owns(row) && reachableToolkit(row)
+    const leaving = (await leavingAmong([userId])).size
+    const usable = (row: ComposioConnection) => !leaving && owns(row) && reachableToolkit(row)
+    const team = (await listedTeamConnections(teamId, userId, toolkit)).filter(reachableToolkit)
     const open = await Promise.all(
-      (await liveCatalogRows(rows.filter(usable))).map(async (row) => {
+      [...(await liveCatalogRows(rows.filter(usable))), ...team].map(async (row) => {
         const policy = await store.read({
           teamId: bot.teamId,
           botId: bot.botId,
@@ -228,14 +243,14 @@ export function createCatalogActions(
 
     try {
       await recheck(bot, connection)
-      await assertCurrentConnection(connection)
+      await assertCurrentConnection(connection, bot.ownerUserId)
 
       return await authorizeConnectionDispatch(
         { teamId: bot.teamId, botId: bot.botId, connection: catalogConnectionKey(connection._id) },
         classified,
         async () => {
           await recheck(bot, connection, true)
-          await assertCurrentConnection(connection)
+          await assertCurrentConnection(connection, bot.ownerUserId)
           // Until Composio answers, whether the action ran is unknown.
           outcome = 'started'
           const call = () =>

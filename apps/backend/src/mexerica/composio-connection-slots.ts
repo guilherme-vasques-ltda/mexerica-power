@@ -3,6 +3,7 @@ import { AppError } from '@/lib/errors'
 
 import {
   MAX_CONNECTIONS_PER_MEMBER,
+  MAX_CONNECTIONS_PER_TEAM,
   MAX_PENDING_PER_MEMBER,
   composioConnections,
   pendingConnections,
@@ -10,6 +11,7 @@ import {
 import { inMembership, normalizeId, pairMembership } from './composio-departure-marks'
 import { countedCatalogRows } from './composio-google-toolkits'
 import { canonicalIds } from './composio-id-case'
+import { leavingAmong } from './composio-team-connections'
 
 import type { ComposioConnection, PendingConnection } from './composio-connections'
 import type { ClientSession } from 'mongodb'
@@ -18,6 +20,7 @@ const members = () =>
   db().collection<{ _id: string; revision: number; removedAt?: Date }>('mexerica_composio_members')
 
 const removed = () => new AppError(404, 'composio_connection_not_found', 'No connection is waiting')
+const deleting = () => new AppError(403, 'forbidden', 'This account is being deleted')
 const departed = () =>
   new AppError(403, 'composio_team_membership_ended', 'You are no longer a member of this team')
 
@@ -39,6 +42,77 @@ export async function withMemberRow(
 
     await body(session, row)
   })
+}
+
+const teamRowId = (teamId: string) => `team:${normalizeId(teamId)}`
+
+/** The team's own row, next to its members': every team connection write holds it. */
+export async function holdTeamRow(teamId: string, session: ClientSession) {
+  await members().updateOne({ _id: teamRowId(teamId) }, { $inc: { revision: 1 } }, { session })
+}
+
+/**
+ * Holds these members' rows, in one order, in the caller's transaction: a removal marked
+ * meanwhile waits for it, or makes it start over and see the mark.
+ */
+export async function holdMemberRows(userIds: string[], session: ClientSession) {
+  const ids = [...new Set(userIds.map(normalizeId))].sort((a, b) => a.localeCompare(b))
+
+  if (!ids.length) return
+  await members().bulkWrite(
+    ids.map((id) => ({
+      updateOne: { filter: { _id: id }, update: { $inc: { revision: 1 } }, upsert: true },
+    })),
+    { session },
+  )
+}
+
+/** A transaction that holds the team's row, so its connections' count and lists do not interleave. */
+export async function withTeamRow(teamId: string, body: (session: ClientSession) => Promise<void>) {
+  await members().updateOne(
+    { _id: teamRowId(teamId) },
+    { $setOnInsert: { revision: 0 } },
+    { upsert: true },
+  )
+  await withTransaction(async (session) => {
+    await holdTeamRow(teamId, session)
+    await body(session)
+  })
+}
+
+const ensureTeamRow = (slot: { space?: 'team'; teamId: string }) =>
+  slot.space === 'team'
+    ? members().updateOne(
+        { _id: teamRowId(slot.teamId) },
+        { $setOnInsert: { revision: 0 } },
+        { upsert: true },
+      )
+    : undefined
+
+/**
+ * Whether the team's own cap is reached. A row stopped when its administrator left does not
+ * count: it can only be removed, and an administrator removes it on the team list.
+ */
+export async function teamAtLimit(teamId: string, session: ClientSession) {
+  return (
+    (await composioConnections().countDocuments(
+      { teamId: normalizeId(teamId), space: 'team', orphanedAt: { $exists: false } },
+      { session },
+    )) >= MAX_CONNECTIONS_PER_TEAM
+  )
+}
+
+/** Whether one more connection fits: a team's own cap for a team attempt, else the member's. */
+async function atLimit(slot: PendingConnection, session: ClientSession) {
+  const teamId = normalizeId(slot.teamId)
+  const userId = normalizeId(slot.userId)
+
+  return slot.space === 'team'
+    ? await teamAtLimit(teamId, session)
+    : (await composioConnections().countDocuments(
+        { teamId, userId, ...countedCatalogRows() },
+        { session },
+      )) >= MAX_CONNECTIONS_PER_MEMBER
 }
 
 /**
@@ -75,20 +149,19 @@ async function membershipFor(teamId: string, userId: string, session: ClientSess
 }
 
 /** Takes an attempt slot, counted under the member's lock, before Composio creates anything. */
-export function reserveSlot(slot: PendingConnection) {
+export async function reserveSlot(slot: PendingConnection) {
   const { teamId, userId } = slot
 
+  await ensureTeamRow(slot)
+
   return withMemberLock(userId, async (session) => {
+    if (slot.space === 'team') await holdTeamRow(teamId, session)
+    // A deletion asked for, even one whose first pass stopped before the mark, stops it here.
+    if ((await leavingAmong([userId], session)).size) throw deleting()
     const current = await membershipFor(teamId, userId, session)
 
     if (current) slot.membership = current.generation
-    if (
-      !slot.reconnectOf &&
-      (await composioConnections().countDocuments(
-        { teamId, userId, ...countedCatalogRows() },
-        { session },
-      )) >= MAX_CONNECTIONS_PER_MEMBER
-    ) {
+    if (!slot.reconnectOf && (await atLimit(slot, session))) {
       throw new AppError(409, 'composio_connection_limit', 'Too many catalog connections')
     }
     if (
@@ -96,6 +169,8 @@ export function reserveSlot(slot: PendingConnection) {
         {
           teamId,
           userId,
+          // Team attempts have their own allowance, so they never use up a personal one.
+          space: slot.space === 'team' ? 'team' : { $exists: false },
           cancelled: { $ne: true },
           $or: [
             { expiresAt: { $gt: new Date() } },
@@ -124,8 +199,15 @@ export function reserveSlot(slot: PendingConnection) {
 export async function adoptSlot(pending: PendingConnection, connection: ComposioConnection) {
   let refused: AppError | undefined
 
+  await ensureTeamRow(pending)
   await withMemberLock(pending.userId, async (session) => {
     refused = undefined
+    if (pending.space === 'team') await holdTeamRow(pending.teamId, session)
+    if ((await leavingAmong([pending.userId], session)).size) {
+      refused = deleting()
+
+      return
+    }
     const claimed = await pendingConnections().findOne(
       {
         _id: pending._id,
@@ -157,12 +239,7 @@ export async function adoptSlot(pending: PendingConnection, connection: Composio
     const membership = current?.generation ?? claimed.membership
 
     if (membership !== undefined) connection.membership = membership
-    if (
-      (await composioConnections().countDocuments(
-        { teamId: connection.teamId, userId: connection.userId, ...countedCatalogRows() },
-        { session },
-      )) >= MAX_CONNECTIONS_PER_MEMBER
-    ) {
+    if (await atLimit(pending, session)) {
       refused = new AppError(409, 'composio_connection_limit', 'Too many catalog connections')
 
       return

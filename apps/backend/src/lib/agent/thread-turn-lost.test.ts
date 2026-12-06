@@ -181,6 +181,24 @@ test('a Trigger fire a runtime restart cut off goes back to the queue', async ()
   expect((await listPendingUserMessages('owner', 'child')).map((m) => m.id)).toEqual(['fire'])
 })
 
+test('an admitted local trigger is not queued again when the runtime comes back without an outcome', async () => {
+  finishReasons = ['local-connection-lost']
+  attach(true, 'dormant')
+  await (
+    await startConversationTurn(
+      { ...data, messageId: 'local-fire' },
+      { ...conversation, sessionId: 'child' },
+      'Nightly check',
+      'agent.resource',
+      systemSender('trigger:0123456789abcdef01234567', 'Nightly check'),
+    )
+  ).run
+  await settle()
+
+  expect(runs.map((run) => run.sessionId)).toEqual(['child'])
+  expect(await listPendingUserMessages('owner', 'child')).toEqual([])
+})
+
 test('a reattach that did not bring the session back reports nothing', async () => {
   attach(false)
   await (

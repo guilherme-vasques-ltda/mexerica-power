@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">這支手機（離線、免費）</string>
+    <string name="mexerica_voice_stt_device_help">這支手機自行把語音轉成文字。錄音不會離開手機。</string>
+    <string name="mexerica_voice_stt_device_language">這支手機無法離線辨識你的語言。請在 Android 設定中下載，或在「帳號 &gt; 語音」中選擇其他選項。</string>
+    <string name="mexerica_voice_stt_device_unavailable">這支手機沒有離線語音辨識。請在「帳號 &gt; 語音」中選擇其他選項。</string>
+    <string name="mexerica_voice_stt_device_failed">這支手機無法把錄音轉成文字。請再試一次。</string>
+</resources>
