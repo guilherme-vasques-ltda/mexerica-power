@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { listAccessibleDevices } from '@/lib/agent/devices/box-access'
 import { isDevicePresent } from '@/lib/agent/devices/presence'
 import { isActiveTeamMember } from '@/lib/agent/devices/store'

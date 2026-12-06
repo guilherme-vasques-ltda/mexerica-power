@@ -1,3 +1,4 @@
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 name: Desktop deps cache
 
 # CI's Desktop job restores its pnpm store through setup-node. A cache saved on
@@ -17,6 +18,7 @@ permissions:
 
 jobs:
   seed:
+    if: github.repository == 'nuphos/nuphos'
     # The cache key carries the OS and arch, so this must match CI's runner.
     runs-on: macos-26
     steps:

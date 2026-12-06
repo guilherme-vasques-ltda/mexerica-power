@@ -4,3 +4,9 @@ contact_links:
   - name: Report a security vulnerability
     url: https://github.com/guilherme-vasques-ltda/mexerica-power/security/advisories/new
     about: Report vulnerabilities privately. Do not open a public issue.
+  - name: Ask a question or discuss ideas (GitHub Discussions)
+    url: https://github.com/guilherme-vasques-ltda/mexerica-power/discussions
+    about: Usage, self-hosting, and general Q&A in English or Portuguese.
+  - name: Documentation and support routing
+    url: https://github.com/guilherme-vasques-ltda/mexerica-power/blob/main/SUPPORT.md
+    about: Check SUPPORT.md, README.md, and openwiki/quickstart.md before opening an issue.

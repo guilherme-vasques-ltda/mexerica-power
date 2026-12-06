@@ -4,25 +4,35 @@ import { useState } from 'react'
 import { SummaryRow } from '../../components/agent/summary/ChatSummaryRows'
 import { SummarySection } from '../../components/agent/summary/SummarySection'
 import { Modal } from '../../components/Modal'
+import { Button } from '../../components/ui/button'
 
 import { refusalText, stateText, waText } from './texts'
 import { useWhatsappCapabilities, useWhatsappContacts, useWhatsappNumber } from './use-whatsapp'
 import { WhatsappConversations } from './WhatsappConversations'
+import { WhatsappMedia } from './WhatsappMedia'
 import { WhatsappView } from './WhatsappView'
 
 import type { WhatsappNumber } from './contract'
 
-/** "Conversations": the bot's WhatsApp chats in a large read-only screen, with the unread count. */
+type Tab = 'conversations' | 'media'
+
+/**
+ * "Conversations": the bot's WhatsApp chats in a large read-only screen, with the unread count,
+ * and beside them its saved media when the server keeps them in the bot's storage.
+ */
 function ConversationsRow({
   teamId,
   bot,
   number,
+  mediaStored,
 }: {
   teamId: string
   bot: string
   number: WhatsappNumber
+  mediaStored: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const [tab, setTab] = useState<Tab>('conversations')
   const pages = useWhatsappContacts(teamId, bot).data?.pages ?? []
 
   if (pages[0] === null) return null
@@ -44,12 +54,32 @@ function ConversationsRow({
         width={960}
         onClose={() => setOpen(false)}
       >
-        {open && (
-          <WhatsappConversations
-            teamId={teamId}
-            bot={bot}
-            connected={number.state === 'connected'}
-          />
+        {open && mediaStored && (
+          <div className="flex gap-1 border-b border-line-control px-3 pb-2" role="tablist">
+            {(['conversations', 'media'] as const).map((name) => (
+              <Button
+                key={name}
+                size="xs"
+                role="tab"
+                variant={tab === name ? 'secondary' : 'ghost'}
+                aria-selected={tab === name}
+                onClick={() => setTab(name)}
+              >
+                {name === 'conversations' ? waText.conversations() : waText.mediaTab()}
+              </Button>
+            ))}
+          </div>
+        )}
+        {open && mediaStored && tab === 'media' ? (
+          <WhatsappMedia teamId={teamId} bot={bot} />
+        ) : (
+          open && (
+            <WhatsappConversations
+              teamId={teamId}
+              bot={bot}
+              connected={number.state === 'connected'}
+            />
+          )
         )}
       </Modal>
     </>
@@ -85,7 +115,12 @@ export function BotWhatsappSection({
         onClick={() => setOpen(true)}
       />
       {capabilities.contacts && number && number.state !== 'off' && (
-        <ConversationsRow teamId={teamId} bot={bot} number={number} />
+        <ConversationsRow
+          teamId={teamId}
+          bot={bot}
+          number={number}
+          mediaStored={capabilities.mediaStored}
+        />
       )}
       {refusal && (
         <SummaryRow

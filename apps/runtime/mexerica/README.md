@@ -48,10 +48,10 @@ docker pull ghcr.io/guilherme-vasques-ltda/mexerica-runtime:0.1.89-claude-code
 docker buildx imagetools inspect ghcr.io/guilherme-vasques-ltda/mexerica-runtime:0.1.89-claude-code
 ```
 
-Enquanto o pacote for privado, o `pull` pede `docker login ghcr.io` com um token só de leitura (`read:packages`).
+Com o pacote público no GHCR, o `pull` funciona sem autenticação; em registros privados ou para aumentar o limite de taxa, faça `docker login ghcr.io` com um token só de leitura (`read:packages`).
 
 ## Limites
 
 - A imagem não é assinada: a assinatura sem chave do fluxo herdado depende do GitHub Actions. A integridade vem do digest, conferido pelo script e no servidor, e cada imagem leva a proveniência e a lista de componentes que o BuildKit gera.
 - A imagem não baixa nada das releases da origem. O host de dispositivo (`nuphos agent`, usado quando o contêiner recebe `NUPHOS_JOIN_TOKEN`) é montado do mesmo commit: `montar-imagem.sh` prepara o pacote do runtime local do Desktop para cada arquitetura e o entrega ao Dockerfile como o contexto `nuphos-agent`. Um `docker build` sem esse contexto gera uma imagem sem o host, que recusa a partida com token e funciona no resto.
-- O backend lê as releases `runtime-vX.Y.Z` de `MEXERICA_RELEASES_REPOSITORY` para oferecer atualização. Enquanto o repositório for privado, ele só as lê com `MEXERICA_RELEASES_TOKEN` (token fine-grained com Contents read-only nesse repositório); sem ele, não oferece atualização e não dá erro.
+- O backend lê as releases `runtime-vX.Y.Z` de `MEXERICA_RELEASES_REPOSITORY` para oferecer atualização. Em repositório público a leitura funciona sem token; `MEXERICA_RELEASES_TOKEN` (token fine-grained com Contents read-only) é opcional e útil para evitar limites de taxa da API do GitHub ou ao apontar para um fork privado.

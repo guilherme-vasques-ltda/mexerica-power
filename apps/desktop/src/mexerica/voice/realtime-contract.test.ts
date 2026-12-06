@@ -6,6 +6,7 @@ import { QueryClient } from '@tanstack/react-query'
 import {
   LIVE_CALL_PROVIDERS,
   liveCallKeyRevision,
+  liveCallBlocker,
   liveCallOptionsKey,
   liveCallOptionsRoot,
   liveCallProviders,
@@ -38,6 +39,17 @@ const key = (provider: VoiceKey['provider'], status: VoiceKey['status']): VoiceK
 const relayOf = (providers: VoiceKey['provider'][]) => ({
   ...offer,
   relay: { ...relay, providers },
+})
+
+test('the live voice button says what is missing: the server offer first, then a working key', () => {
+  assert.equal(liveCallBlocker(null, undefined), 'off')
+  assert.equal(liveCallBlocker({ ...offer, relay: undefined }, [key('openai', 'ok')]), 'off')
+  assert.equal(liveCallBlocker(relayOf(['xai']), [key('xai', 'ok')]), 'off')
+  assert.equal(liveCallBlocker(offer, undefined), 'keys-unread')
+  assert.equal(liveCallBlocker(offer, []), 'key')
+  assert.equal(liveCallBlocker(offer, [key('openai', 'invalid')]), 'key')
+  assert.equal(liveCallBlocker(offer, [key('google', 'ok')]), 'key')
+  assert.equal(liveCallBlocker(offer, [key('openai', 'ok')]), null)
 })
 
 test('live call settings show only where the server carries live calls and the key works', () => {
