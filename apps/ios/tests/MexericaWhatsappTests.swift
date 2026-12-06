@@ -18,6 +18,7 @@ private func numberJSON(state: String = "off", risk: Bool = true, refusal: Strin
 private final class FakeServer: MexericaWhatsappServer {
     var offer: W.Capabilities?
     var current: W.Number
+    var transcriptionOffer: W.TranscriptionOffer?
     var transcriptionAnswer: Result<W.Transcription?, Error> = .success(nil)
     var savePending = false
     var disconnectAnswer: Result<String, Error> = .success("unlinked")
@@ -44,10 +45,16 @@ private final class FakeServer: MexericaWhatsappServer {
         if let wake = patch["wake"] as? String { current.settings.wake = wake }
         return current
     }
+    func transcriptionOffer() async -> W.TranscriptionOffer? { calls.append("transcription offer"); return transcriptionOffer }
     func transcription() async throws -> W.Transcription? { calls.append("transcription"); return try transcriptionAnswer.get() }
-    func saveTranscription(audio: Bool, video: Bool) async throws -> W.Transcription {
-        calls.append("transcribe \(audio) \(video)")
-        return W.Transcription(audio: audio, video: video, ready: true, pending: savePending)
+    func saveTranscription(_ patch: [String: Any]) async throws -> W.Transcription {
+        calls.append("transcribe \(patch.keys.sorted())")
+        var saved = try transcriptionAnswer.get()!
+        if let audio = patch["audio"] as? Bool { saved.audio = audio }
+        if let video = patch["video"] as? Bool { saved.video = video }
+        if let contacts = patch["contacts"] as? String { saved.contacts = contacts }
+        saved.pending = savePending
+        return saved
     }
     func disconnect(local: Bool) async throws -> (number: W.Number, result: String) {
         calls.append("disconnect \(local)")
@@ -91,9 +98,15 @@ struct MexericaWhatsappTests {
         check(!reasons.map(MexericaWhatsappText.refusal).contains(general), "known reasons are not the general text")
         check(MexericaWhatsappText.refusal("runtime_outdated") == "Update this bot's runtime", "runtime_outdated")
 
+        // Transcription's offer: `{}` from a server without it, version 1 with it.
+        let transcriptionOffer = W.transcriptionOffer(json(#"{"transcription":{"version":1,"media":["audio","video"],"contacts":["marked","all"],"defaults":{"audio":false,"video":false,"contacts":"marked"},"personalKey":true}}"#))
+        check(transcriptionOffer == W.TranscriptionOffer(media: ["audio", "video"], contacts: ["marked", "all"]), "transcription offer")
+        for body in [json("{}"), nil, json(#"{"transcription":{"version":2,"media":["audio"]}}"#), json(#"{"transcription":{"version":1,"media":[]}}"#)] {
+            check(W.transcriptionOffer(body) == nil, "no transcription offer from \(String(describing: body))")
+        }
         // Transcription: 200, 202 pending, and an unreadable answer.
-        check(W.transcription(json(#"{"transcription":{"audio":true,"video":false,"contacts":"marked"},"ready":false}"#))
-              == W.Transcription(audio: true, video: false, ready: false, pending: false), "transcription")
+        check(W.transcription(json(#"{"transcription":{"audio":true,"video":false,"contacts":"all"},"ready":false}"#))
+              == W.Transcription(audio: true, video: false, contacts: "all", ready: false, pending: false), "transcription")
         check(W.transcription(json(#"{"transcription":{"audio":true,"video":true},"ready":true,"pending":true}"#))?.pending == true, "pending")
         check(W.transcription(json(#"{"transcription":{"audio":true,"video":true},"ready":true}"#), pending: true)?.pending == true, "202")
         check(W.transcription(json("{}")) == nil, "no transcription")
@@ -119,7 +132,8 @@ struct MexericaWhatsappTests {
         let server = FakeServer(offer: caps, number: number)
         let model = MexericaWhatsappModel(server: server)
         await model.load()
-        check(model.phase == .ready && model.transcription == nil, "no transcription route: no switches")
+        check(model.phase == .ready && model.transcription == nil, "no transcription offer: no switches")
+        check(!server.calls.contains("transcription"), "no offer: the bot's route is not asked")
         check(model.offersCode && model.offersQR && model.noticeReadable, "the offer reaches the screen")
 
         // The notice is accepted with the server's version, then a code is asked with the digits only.
@@ -148,13 +162,24 @@ struct MexericaWhatsappTests {
         await model.save(["wake": "each-message"])
         check(model.number?.settings.wake == "each-message", "settings saved")
         let withRoute = FakeServer(offer: caps, number: W.number(json(numberJSON(state: "connected")))!)
-        withRoute.transcriptionAnswer = .success(W.Transcription(audio: false, video: false, ready: false, pending: false))
+        // Offer but the bot's route answers 404: no switches.
+        let noRoute = FakeServer(offer: caps, number: W.number(json(numberJSON(state: "connected")))!)
+        noRoute.transcriptionOffer = transcriptionOffer
+        noRoute.transcriptionAnswer = .failure(W.Refused(status: 404, code: "not_found"))
+        let noRouteModel = MexericaWhatsappModel(server: noRoute)
+        await noRouteModel.load()
+        check(noRoute.calls.contains("transcription") && noRouteModel.transcription == nil && noRouteModel.phase == .ready, "GET 404: no switches")
+        withRoute.transcriptionOffer = transcriptionOffer
+        withRoute.transcriptionAnswer = .success(W.Transcription(audio: false, video: false, contacts: "marked", ready: true, pending: false))
         withRoute.savePending = true
         let transcribing = MexericaWhatsappModel(server: withRoute)
         await transcribing.load()
-        check(transcribing.transcription != nil, "transcription route: switches shown")
-        await transcribing.setTranscription(audio: true, video: false)
-        check(transcribing.transcription?.audio == true && transcribing.notice == MexericaWhatsappText.transcriptionPending, "202 pending")
+        check(transcribing.transcription != nil && transcribing.transcriptionOffer != nil, "transcription route: switches shown")
+        await transcribing.setTranscription(["audio": true])
+        check(withRoute.calls.last == "transcribe [\"audio\"]", "only the switch that changed is sent")
+        check(transcribing.transcription?.audio == true && transcribing.transcription?.pending == true, "202 pending")
+        await transcribing.setTranscription(["contacts": "all"])
+        check(transcribing.transcription?.contacts == "all", "contacts saved")
 
         // turnRefusal reaches the screen, and goes away when the server stops sending it.
         let refusing = FakeServer(offer: caps, number: refused!)

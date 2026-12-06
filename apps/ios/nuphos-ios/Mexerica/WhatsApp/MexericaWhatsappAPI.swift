@@ -48,6 +48,10 @@ struct MexericaWhatsappAPI: MexericaWhatsappServer {
         try Self.number(await send("PATCH", "\(bot)/settings", patch).body)
     }
 
+    func transcriptionOffer() async -> MexericaWhatsapp.TranscriptionOffer? {
+        MexericaWhatsapp.transcriptionOffer(try? await send("GET", "agent/mexerica-transcription/capabilities").body)
+    }
+
     func transcription() async throws -> MexericaWhatsapp.Transcription? {
         do {
             return MexericaWhatsapp.transcription(try await send("GET", "\(bot)/transcription").body)
@@ -56,8 +60,8 @@ struct MexericaWhatsappAPI: MexericaWhatsappServer {
         }
     }
 
-    func saveTranscription(audio: Bool, video: Bool) async throws -> MexericaWhatsapp.Transcription {
-        let answer = try await send("PUT", "\(bot)/transcription", ["audio": audio, "video": video])
+    func saveTranscription(_ patch: [String: Any]) async throws -> MexericaWhatsapp.Transcription {
+        let answer = try await send("PUT", "\(bot)/transcription", patch)
         guard let saved = MexericaWhatsapp.transcription(answer.body, pending: answer.status == 202) else {
             throw MexericaWhatsapp.Refused(status: answer.status, code: nil)
         }

@@ -44,10 +44,17 @@ enum MexericaWhatsapp {
         var linked: Bool { state == "connected" || state == "reconnecting" }
     }
 
+    /// `GET /agent/mexerica-transcription/capabilities`: `{}` on a server without transcription.
+    struct TranscriptionOffer: Equatable, Sendable {
+        var media: [String]
+        var contacts: [String]
+    }
+
     /// `GET/PUT /:teamId/bots/:botId/transcription`; `pending` while the bridge has not confirmed a change.
     struct Transcription: Equatable, Sendable {
         var audio: Bool
         var video: Bool
+        var contacts: String
         var ready: Bool
         var pending: Bool
     }
@@ -99,11 +106,17 @@ enum MexericaWhatsapp {
         return TurnRefusal(reason: reason, at: date(body?["at"]))
     }
 
+    static func transcriptionOffer(_ body: JSONValue?) -> TranscriptionOffer? {
+        guard let offer = body?["transcription"], int(offer["version"]) == 1,
+              let media = strings(offer["media"]), !media.isEmpty else { return nil }
+        return TranscriptionOffer(media: media, contacts: strings(offer["contacts"]) ?? [])
+    }
+
     static func transcription(_ body: JSONValue?, pending: Bool = false) -> Transcription? {
         guard let settings = body?["transcription"], let audio = settings["audio"]?.boolValue,
               let video = settings["video"]?.boolValue else { return nil }
-        return Transcription(audio: audio, video: video, ready: body?["ready"]?.boolValue == true,
-                             pending: pending || body?["pending"]?.boolValue == true)
+        return Transcription(audio: audio, video: video, contacts: settings["contacts"]?.stringValue ?? "marked",
+                             ready: body?["ready"]?.boolValue == true, pending: pending || body?["pending"]?.boolValue == true)
     }
 
     /// One event of `GET .../pair/events`; pings and anything unknown are nothing.

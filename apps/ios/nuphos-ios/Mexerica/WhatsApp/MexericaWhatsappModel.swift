@@ -11,9 +11,11 @@ protocol MexericaWhatsappServer {
     func pairingCode(phone: String) async throws -> String
     func pairingEvents() -> AsyncThrowingStream<MexericaWhatsapp.PairingEvent, Error>
     func saveSettings(_ patch: [String: Any]) async throws -> MexericaWhatsapp.Number
-    /// Nil on a server without transcription (404).
+    /// Nil on a server without transcription (`{}`, 404, an older server).
+    func transcriptionOffer() async -> MexericaWhatsapp.TranscriptionOffer?
+    /// Nil on a server without the bot's transcription route (404).
     func transcription() async throws -> MexericaWhatsapp.Transcription?
-    func saveTranscription(audio: Bool, video: Bool) async throws -> MexericaWhatsapp.Transcription
+    func saveTranscription(_ patch: [String: Any]) async throws -> MexericaWhatsapp.Transcription
     func disconnect(local: Bool) async throws -> (number: MexericaWhatsapp.Number, result: String)
 }
 
@@ -26,6 +28,7 @@ final class MexericaWhatsappModel {
     private(set) var phase = Phase.loading
     private(set) var capabilities: MexericaWhatsapp.Capabilities?
     private(set) var number: MexericaWhatsapp.Number?
+    private(set) var transcriptionOffer: MexericaWhatsapp.TranscriptionOffer?
     /// Nil hides the transcription switches: an older server, or one without transcription.
     private(set) var transcription: MexericaWhatsapp.Transcription?
     private(set) var busy = false
@@ -58,7 +61,8 @@ final class MexericaWhatsappModel {
             phase = .failed
             return
         }
-        transcription = try? await server.transcription()
+        transcriptionOffer = await server.transcriptionOffer()
+        transcription = transcriptionOffer == nil ? nil : (try? await server.transcription()) ?? nil
     }
 
     func acceptRisk() async {
@@ -113,12 +117,8 @@ final class MexericaWhatsappModel {
         await run { self.number = try await self.server.saveSettings(patch) }
     }
 
-    func setTranscription(audio: Bool, video: Bool) async {
-        await run {
-            let saved = try await self.server.saveTranscription(audio: audio, video: video)
-            self.transcription = saved
-            if saved.pending { self.notice = MexericaWhatsappText.transcriptionPending }
-        }
+    func setTranscription(_ patch: [String: Any]) async {
+        await run { self.transcription = try await self.server.saveTranscription(patch) }
     }
 
     func disconnect(local: Bool = false) async {

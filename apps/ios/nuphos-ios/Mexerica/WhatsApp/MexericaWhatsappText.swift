@@ -66,11 +66,21 @@ enum MexericaWhatsappText {
     static func days(_ days: Int) -> String { String(localized: "\(days) days") }
 
     static let transcriptionTitle = String(localized: "Transcription")
-    static let transcribeAudio = String(localized: "Transcribe audio messages")
+    static let transcribeAudio = String(localized: "Transcribe audio")
+    static let transcribeAudioHint = String(localized: "Includes voice notes. The bot gets the text along with the audio.")
     static let transcribeVideo = String(localized: "Transcribe videos")
-    static let transcriptionFooter = String(localized: "Audio and video from contacts you marked are sent to the transcription service, and the bot reads the text.")
-    static let transcriptionNotReady = String(localized: "Transcription isn't ready on this server yet. Your choice is saved and applies when it is.")
-    static let transcriptionPending = String(localized: "Saved. WhatsApp will apply it in a moment.")
+    static let transcribeVideoHint = String(localized: "Only the video's sound becomes text.")
+    static let transcribeFrom = String(localized: "Transcribe from")
+    static func contacts(_ value: String) -> String {
+        switch value {
+        case "marked": String(localized: "Only marked contacts")
+        case "all": String(localized: "All contacts")
+        default: value
+        }
+    }
+    static let transcriptionNotReady = String(localized: "Set up your transcription key in the voice settings")
+    static let transcriptionPending = String(localized: "Applying to WhatsApp…")
+    static let transcriptionPrivacy = String(localized: "Audio leaves your server for the transcription provider only from these conversations, and is deleted there within 7 days.")
 
     static func refusal(_ reason: String) -> String {
         switch reason {

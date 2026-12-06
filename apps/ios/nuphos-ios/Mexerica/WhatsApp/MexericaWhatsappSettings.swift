@@ -36,20 +36,40 @@ struct MexericaWhatsappSettingsSection: View {
             }
             .listRowBackground(Theme.surface)
         }
-        if let transcription = model.transcription {
+        if let transcription = model.transcription, let offer = model.transcriptionOffer {
             Section {
-                Toggle(T.transcribeAudio, isOn: Binding(get: { transcription.audio }, set: { on in
-                    Task { await model.setTranscription(audio: on, video: transcription.video) }
-                })).accessibilityIdentifier("whatsapp-transcribe-audio")
-                Toggle(T.transcribeVideo, isOn: Binding(get: { transcription.video }, set: { on in
-                    Task { await model.setTranscription(audio: transcription.audio, video: on) }
-                })).accessibilityIdentifier("whatsapp-transcribe-video")
-                if !transcription.ready && (transcription.audio || transcription.video) {
-                    Text(T.transcriptionNotReady).font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                if offer.media.contains("audio") {
+                    toggle(T.transcribeAudio, T.transcribeAudioHint, transcription.audio, "audio", ready: transcription.ready)
                 }
-            } header: { Text(T.transcriptionTitle) } footer: { Text(T.transcriptionFooter) }
+                if offer.media.contains("video") {
+                    toggle(T.transcribeVideo, T.transcribeVideoHint, transcription.video, "video", ready: transcription.ready)
+                }
+                let contacts = MexericaWhatsapp.offered(offer.contacts, known: ["marked", "all"])
+                if !contacts.isEmpty {
+                    Picker(T.transcribeFrom, selection: binding(transcription.contacts) { ["contacts": $0] } save: { patch in
+                        Task { await model.setTranscription(patch) }
+                    }) { ForEach(contacts, id: \.self) { Text(T.contacts($0)).tag($0) } }
+                    .disabled(!transcription.ready)
+                }
+                if !transcription.ready {
+                    Text(T.transcriptionNotReady).font(Theme.Text.caption).foregroundStyle(Theme.attention)
+                } else if transcription.pending {
+                    Text(T.transcriptionPending).font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                }
+            } header: { Text(T.transcriptionTitle) } footer: { Text(T.transcriptionPrivacy) }
             .listRowBackground(Theme.surface)
         }
+    }
+
+    private func toggle(_ title: String, _ hint: String, _ on: Bool, _ media: String, ready: Bool) -> some View {
+        Toggle(isOn: Binding(get: { on }, set: { value in Task { await model.setTranscription([media: value]) } })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(hint).font(Theme.Text.caption).foregroundStyle(Theme.muted)
+            }
+        }
+        .disabled(!ready)
+        .accessibilityIdentifier("whatsapp-transcribe-\(media)")
     }
 
     private func picker(_ title: String, _ value: String, _ options: [String], label: @escaping (String) -> String,
@@ -59,10 +79,11 @@ struct MexericaWhatsappSettingsSection: View {
         }
     }
 
-    private func binding<V: Equatable>(_ value: V, _ patch: @escaping (V) -> [String: Any]) -> Binding<V> {
+    private func binding<V: Equatable>(_ value: V, _ patch: @escaping (V) -> [String: Any],
+                                       save: ((([String: Any]) -> Void))? = nil) -> Binding<V> {
         Binding(get: { value }, set: { new in
             guard new != value else { return }
-            Task { await model.save(patch(new)) }
+            if let save { save(patch(new)) } else { Task { await model.save(patch(new)) } }
         })
     }
 }
