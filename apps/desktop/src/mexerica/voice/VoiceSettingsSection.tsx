@@ -163,7 +163,7 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
 
     if (!next) return
     saveVoiceEngine(userId, next)
-    // Live calls follow the engine, so the chat's button calls what this screen shows.
+    // A live engine becomes the call's provider; another engine leaves the call as it was.
     if (LIVE_CALL_PROVIDERS.includes(next))
       saveLiveCallPicks(userId, { ...savedLiveCallPicks(userId), provider: next })
     setPicked(next)

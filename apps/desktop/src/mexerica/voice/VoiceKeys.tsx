@@ -37,6 +37,7 @@ export function VoiceKeys({ userId, provider }: { userId: string; provider: Voic
       )}
       {keys !== undefined && (
         <VoiceKeyRow
+          key={provider}
           bare
           userId={userId}
           provider={provider}

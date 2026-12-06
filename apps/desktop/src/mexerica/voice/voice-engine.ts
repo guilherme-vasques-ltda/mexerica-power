@@ -1,4 +1,4 @@
-import { LIVE_CALL_PROVIDERS, liveCallBlocker, liveCallProviders } from './realtime-contract.ts'
+import { LIVE_CALL_PROVIDERS, liveCallBlocker } from './realtime-contract.ts'
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract.ts'
 
@@ -43,8 +43,9 @@ export function shownVoiceEngine(
 export type LiveVoiceState = 'ready' | 'off' | 'keys-unread' | 'engine' | 'key'
 
 /**
- * Live voice with this engine: ready, or what is missing. The server's offer comes first, then the
- * saved keys (never read as "no key" while unread), then the engine, then its key.
+ * Live voice as the chat's call button sees it: the server's offer first, then the saved keys
+ * (never read as "no key" while unread). Any working live provider makes it ready, as the button
+ * calls it; without one, the engine says what is missing: a live engine, or its key.
  */
 export function liveVoiceState(
   voice: VoiceCapabilities | null | undefined,
@@ -53,9 +54,9 @@ export function liveVoiceState(
 ): LiveVoiceState {
   const blocked = liveCallBlocker(voice, keys)
 
-  if (blocked === 'off' || blocked === 'keys-unread') return blocked
+  if (blocked === null || blocked === 'off' || blocked === 'keys-unread') return blocked ?? 'ready'
   if (!engine || !LIVE_CALL_PROVIDERS.includes(engine) || !voice?.relay?.providers.includes(engine))
     return 'engine'
 
-  return liveCallProviders(voice, keys).includes(engine) ? 'ready' : 'key'
+  return 'key'
 }

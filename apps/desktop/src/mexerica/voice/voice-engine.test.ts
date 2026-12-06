@@ -58,15 +58,17 @@ test('the engine shown is the pick while offered, else the call provider, else a
   assert.equal(shownVoiceEngine([], 'openai', undefined), undefined)
 })
 
-test('live voice says what is missing: the server, then unread keys, then the engine, then its key', () => {
+test('live voice says what is missing: the server, then unread keys, then the engine, then its key; any working key is ready, as the chat button calls it', () => {
   assert.equal(liveVoiceState({ ...offer, relay: undefined }, [key('openai')], 'openai'), 'off')
   assert.equal(liveVoiceState(offer, undefined, 'openai'), 'keys-unread')
-  assert.equal(liveVoiceState(offer, [key('openai')], 'xai'), 'engine')
+  assert.equal(liveVoiceState(offer, [key('openai')], 'xai'), 'ready')
+  assert.equal(liveVoiceState(offer, [], 'xai'), 'engine')
   assert.equal(
     liveVoiceState({ ...offer, relay: { ...offer.relay!, providers: ['openai'] } }, [], 'google'),
     'engine',
   )
   assert.equal(liveVoiceState(offer, [key('google', 'invalid')], 'google'), 'key')
-  assert.equal(liveVoiceState(offer, [key('openai')], 'google'), 'key')
+  assert.equal(liveVoiceState(offer, [key('openai')], 'google'), 'ready')
+  assert.equal(liveVoiceState(offer, [], 'google'), 'key')
   assert.equal(liveVoiceState(offer, [key('google')], 'google'), 'ready')
 })
