@@ -1,5 +1,5 @@
 import { X as XIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
@@ -91,14 +91,18 @@ export function McpServerEditorDialog({
   const [draft, setDraft] = useState<Draft>(() => draftOf(target))
   const [saving, setSaving] = useState(false)
   const [openedFor, setOpenedFor] = useState<McpServerEditorTarget>(target)
-  const shownTarget = useRef(target)
+  const [session, setSession] = useState({})
+  const latestSession = useRef(session)
 
-  shownTarget.current = target
+  useEffect(() => {
+    latestSession.current = session
+  }, [session])
 
   if (target !== openedFor) {
     setOpenedFor(target)
     setDraft(draftOf(target))
     setSaving(false)
+    setSession({})
   }
 
   const originalUrl = target && target !== 'new' ? target.url : undefined
@@ -112,9 +116,11 @@ export function McpServerEditorDialog({
       return
     }
     setSaving(true)
+    const opened = session
+
     try {
       await onSubmit(input)
-      if (shownTarget.current === target) onClose()
+      if (latestSession.current === opened) onClose()
     } catch (err) {
       toast.apiError(t('Couldn’t save the MCP server'), err)
     } finally {
