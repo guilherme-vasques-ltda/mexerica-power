@@ -299,7 +299,7 @@ test('turned on before any sweep closed a span, its owner reads only until publi
   expect(await readable('mate-group')).toEqual(['while public'])
 })
 
-test('on, the sweep ends the spans from before public Bots went off, then forgets that time', async () => {
+test('on, the sweep ends every span at the time public Bots went off, then opens new ones and forgets it', async () => {
   config.mexericaPublicBots.enabled = false
   at(2)
   const off = new Date()
@@ -310,15 +310,74 @@ test('on, the sweep ends the spans from before public Bots went off, then forget
 
   config.mexericaPublicBots.enabled = true
   at(5)
-  await seed('later-group', 'mate', { kind: 'channel', group: true, agentSessionIds: [] })
-  await addChannelAgent('later-group', 'bot', 'mate')
-  at(6)
-  await post('later-group', 0, 'back on')
-
   expect(await sweepPublicBots(new Date())).toBe(0)
   expect(await offState()).toBeNull()
   expect((await chat('mate-group'))?.guestSpans?.[0]?.to).toEqual(off)
-  expect((await chat('later-group'))?.guestSpans?.[0]?.to).toBeUndefined()
-  expect(await readable('mate-group')).toEqual(['while public'])
-  expect(await readable('later-group')).toEqual(['back on'])
+  at(6)
+  await post('mate-group', 2, 'back on')
+  expect(await readable('mate-group')).toEqual(['while public', 'back on'])
+})
+
+test('a span a server still on opened while public Bots were off never shows what was posted then', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  await seed('late-group', 'mate', { kind: 'channel', group: true, agentSessionIds: [] })
+  // A server still on in a gradual deploy lets the Bot in after public Bots went off.
+  at(3)
+  config.mexericaPublicBots.enabled = true
+  await addChannelAgent('late-group', 'bot', 'mate')
+  config.mexericaPublicBots.enabled = false
+  at(4)
+  await post('late-group', 0, 'while off, let in by the old server')
+
+  // Turned back on: before the sweep and after it, that post stays out of reach.
+  config.mexericaPublicBots.enabled = true
+  expect(await readable('late-group')).toEqual([])
+  at(5)
+  await sweepPublicBots(new Date())
+  expect(await readable('late-group')).toEqual([])
+  at(6)
+  await post('late-group', 1, 'back on')
+  expect(await readable('late-group')).toEqual(['back on'])
+})
+
+test('a read racing the sweep that forgets when public Bots went off still ends there', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  at(3)
+  await post('mate-group', 1, 'while off, never swept')
+  config.mexericaPublicBots.enabled = true
+  at(5)
+
+  // The sweep ends the spans and forgets the time right after the read fetched the chat.
+  const healthy = memory
+
+  memory = {
+    collection: (name: string) => {
+      const real = healthy.collection(name)
+
+      if (name !== 'agent_conversations') return real
+
+      return {
+        ...real,
+        findOne: async (...args: Parameters<typeof real.findOne>) => {
+          const found = structuredClone(await real.findOne(...args))
+
+          if ((args[0] as { sessionId?: string }).sessionId === 'mate-group') {
+            memory = healthy
+            await sweepPublicBots(new Date())
+          }
+
+          return found
+        },
+      }
+    },
+  } as typeof memory
+  const read = await readable('mate-group')
+
+  memory = healthy
+  expect(await offState()).toBeNull()
+  expect(read).toEqual(['while public'])
 })

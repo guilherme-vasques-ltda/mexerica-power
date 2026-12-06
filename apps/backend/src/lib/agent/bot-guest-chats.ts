@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getTeamMembers } from '@/lib/identity'
 import { assertPublicBotsOn } from '@/mexerica/public-bots'
-import { readableSpans } from '@/mexerica/public-bots-sweep'
+import { publicBotsCut, readableSpans } from '@/mexerica/public-bots-sweep'
 
 import { postText } from './db/channels'
 import { agentConversations, agentMessages } from './db/shared'
@@ -115,6 +115,7 @@ export async function botGuestChatMessages(
 ): Promise<GuestChatMessage[] | null> {
   assertPublicBotsOn()
   if (!(await ownedBot(botId, ownerId, teamId))) return null
+  const cut = await publicBotsCut()
   const chat = await agentConversations().findOne({
     ...teammateChats(botId, ownerId, teamId),
     sessionId: chatId,
@@ -125,7 +126,7 @@ export async function botGuestChatMessages(
     .find({
       sessionId: chatId,
       userId: chat.userId,
-      $or: (await readableSpans(spansOf(chat, botId))).map((span) => ({
+      $or: readableSpans(spansOf(chat, botId), cut).map((span) => ({
         createdAt: { $gte: span.from, ...(span.to ? { $lt: span.to } : {}) },
       })),
     })

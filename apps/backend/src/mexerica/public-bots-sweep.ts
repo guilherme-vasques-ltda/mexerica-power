@@ -20,10 +20,6 @@ const endBy = (span: GuestSpan, offSince: Date): Date =>
     Math.max(span.from.getTime(), Math.min(span.to?.getTime() ?? Infinity, offSince.getTime())),
   )
 
-/** Back on, a span opened since then is the owner's to read; one from before ends at `offSince`. */
-const cutBefore = (span: GuestSpan, offSince: Date): GuestSpan =>
-  span.from < offSince ? { ...span, to: endBy(span, offSince) } : span
-
 /**
  * The earliest time public Bots were off without a pause, this process's start at the latest.
  * A restart, or a sweep that failed before, keeps the earlier time.
@@ -48,19 +44,18 @@ export async function publicBotsCut(): Promise<Date | undefined> {
 
 /**
  * What a Bot's owner may read, fail closed while public Bots are going back on: until a sweep has
- * ended every span at the time they went off, the read ends there too.
+ * ended every span at `cut`, every read ends there too, a span opened later included. `cut` is
+ * read before the chat, so a sweep that ends spans and forgets it meanwhile never leaves one open.
  */
-export async function readableSpans(spans: GuestSpan[]): Promise<GuestSpan[]> {
-  const cut = await publicBotsCut()
-
-  return cut ? spans.map((span) => cutBefore(span, cut)) : spans
-}
+export const readableSpans = (spans: GuestSpan[], cut: Date | undefined): GuestSpan[] =>
+  cut ? spans.map((span) => ({ ...span, to: endBy(span, cut) })) : spans
 
 /**
- * Every span a Bot's owner may read from before `offSince` ends there, one still open or closed
- * later included. With `drop` (public Bots off), one a server still on opened later ends where it
- * began, and a Bot a teammate brought into a chat without its owner leaves it; one whose owner is
- * in the chat stays, and leaves on a later sweep once they are gone. Returns how many Bots left.
+ * Every span a Bot's owner may read ends at `offSince`, one still open or closed later included,
+ * and one a server still on opened later ends where it began. With `drop` (public Bots off), a Bot
+ * a teammate brought into a chat without its owner leaves it; one whose owner is in the chat
+ * stays, and leaves on a later sweep once they are gone. Without it (back on), each guest still in
+ * a chat opens a new span from now. Returns how many Bots left.
  */
 async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
   const chats = await agentConversations()
@@ -71,6 +66,7 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
           sessionId: 1,
           userId: 1,
           participantIds: 1,
+          agentSessionIds: 1,
           guestAgentIds: 1,
           guestSpans: 1,
           leadAgentSessionId: 1,
@@ -94,13 +90,18 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
 
       return !owner || guestOf(chat, id, owner)
     })
-    const spans = (chat.guestSpans ?? []).map((span) =>
-      drop ? { ...span, to: endBy(span, offSince) } : cutBefore(span, offSince),
-    )
+    const cut = (chat.guestSpans ?? []).map((span) => ({ ...span, to: endBy(span, offSince) }))
+    const now = new Date()
+    const reopened = drop
+      ? []
+      : (chat.guestAgentIds ?? [])
+          .filter((id) => chat.agentSessionIds?.includes(id))
+          .map((agentSessionId) => ({ agentSessionId, from: now }))
+    const spans = [...cut, ...reopened]
     const lead = chat.leadAgentSessionId && leaving.includes(chat.leadAgentSessionId)
-    const moved = spans.some(
-      (span, at) => span.to?.getTime() !== chat.guestSpans?.[at]?.to?.getTime(),
-    )
+    const moved =
+      reopened.length > 0 ||
+      cut.some((span, at) => span.to.getTime() !== chat.guestSpans?.[at]?.to?.getTime())
 
     if (!moved && !leaving.length) continue
     await agentConversations().updateOne(
