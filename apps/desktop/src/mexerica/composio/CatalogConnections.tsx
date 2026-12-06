@@ -6,7 +6,7 @@ import { t } from '../../i18n'
 import { ConnectionRename } from '../ConnectionRename'
 import { useConnectionNames } from '../use-connection-names'
 
-import { ServiceLogo } from './CatalogPicker'
+import { ConnectionLogo } from './ConnectionLogo'
 import { CatalogProjectDialog } from './CatalogProjectDialog'
 import { catalogNameService, catalogStartRoute } from './contract'
 import { teamScreens } from './team-contract'
@@ -48,7 +48,12 @@ function ConnectionRow({
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-2 py-2">
-      <ServiceLogo service={{ name: connection.serviceName, logoUrl: logoUrl ?? null }} />
+      <ConnectionLogo
+        teamId={teamId}
+        toolkit={connection.toolkit}
+        name={connection.serviceName}
+        logoUrl={logoUrl}
+      />
       <span className="min-w-[10rem] flex-1">
         <span className="block truncate text-[13.5px] font-medium text-main">{label}</span>
         <span className="block truncate text-[12px] text-secondary">

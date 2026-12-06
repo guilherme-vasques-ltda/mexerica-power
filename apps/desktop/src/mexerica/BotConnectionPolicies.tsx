@@ -5,6 +5,7 @@ import { Checkbox } from '../components/ui/checkbox'
 import { AppSelect } from '../components/ui/select'
 import { t } from '../i18n'
 
+import { ConnectionLogo } from './composio/ConnectionLogo'
 import { policyReach } from './connection-policy-contract'
 import { useConnectionPolicies, useConnectionPolicyChange } from './use-connection-policies'
 
@@ -39,11 +40,13 @@ function summary(entry: ConnectionPolicyEntry): string {
 }
 
 function ConnectionPolicyRow({
+  teamId,
   entry,
   busy,
   onMode,
   onEffects,
 }: {
+  teamId: string
   entry: ConnectionPolicyEntry
   busy: boolean
   onMode: (mode: ConnectionPolicyMode) => void
@@ -53,10 +56,15 @@ function ConnectionPolicyRow({
 
   return (
     <div className="space-y-1.5">
-      <p className="min-w-0 truncate text-main" title={entry.account ?? undefined}>
-        {entry.name}
-        {entry.account && <span className="text-secondary"> · {entry.account}</span>}
-      </p>
+      <div className="flex min-w-0 items-center gap-2">
+        {entry.source === 'composio' && (
+          <ConnectionLogo teamId={teamId} toolkit={entry.service} name={entry.name} size={16} />
+        )}
+        <p className="min-w-0 truncate text-main" title={entry.account ?? undefined}>
+          {entry.name}
+          {entry.account && <span className="text-secondary"> · {entry.account}</span>}
+        </p>
+      </div>
       <AppSelect
         ariaLabel={t('What this Bot may do with {name}', { name: entry.name })}
         value={mode === 'unset' ? '' : mode}
@@ -137,6 +145,7 @@ export function BotConnectionPolicies({ teamId, botId }: { teamId: string; botId
       {policies.connections.map((entry) => (
         <ConnectionPolicyRow
           key={entry.connection}
+          teamId={teamId}
           entry={entry}
           busy={save.isPending}
           onMode={(mode) =>

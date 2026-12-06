@@ -9,8 +9,8 @@ import { t } from '../../i18n'
 import { CATALOG_GRID, accountsLines } from './catalog-card'
 import { catalogServiceText, queryCardDetail } from './catalog-text'
 import { CatalogReturn } from './CatalogConnections'
-import { ServiceLogo } from './CatalogPicker'
 import { CatalogQueryCards } from './CatalogQueryCards'
+import { ConnectionLogo } from './ConnectionLogo'
 import { CatalogServiceAccounts, ServiceRow } from './CatalogServiceRow'
 import { queryCatalogCards } from './contract'
 import { useRequestCatalogSetup } from './use-catalog'
@@ -42,7 +42,12 @@ function PendingServices({ grid }: { grid: CatalogGridState }) {
       <div className="-mx-2">
         {grid.pending.map((service) => (
           <div key={service.slug} className="flex items-center gap-3 rounded-lg px-2 py-2">
-            <ServiceLogo service={service} />
+            <ConnectionLogo
+              teamId={grid.teamId}
+              toolkit={service.slug}
+              name={service.name}
+              logoUrl={service.logoUrl}
+            />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13.5px] font-medium text-main">
                 {service.name}
@@ -107,7 +112,15 @@ function ServiceCards({ grid, services }: { grid: CatalogGridState; services: Se
       slug={service.slug}
       name={service.name}
       text={service.text}
-      logo={<ServiceLogo service={service} size={20} />}
+      logo={
+        <ConnectionLogo
+          teamId={grid.teamId}
+          toolkit={service.slug}
+          name={service.name}
+          logoUrl={service.logoUrl}
+          size={20}
+        />
+      }
       accounts={accountsLines(grid.accountsOf(service.slug))}
       onActivate={() => grid.open(service)}
     />
