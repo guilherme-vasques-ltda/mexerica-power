@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { getCookie } from 'hono/cookie'
@@ -24,6 +25,7 @@ import {
 import { clientIp, signInSource } from '@/lib/request-origin'
 import { zv } from '@/lib/validate'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
+import { assertLegacyGoogleSignIn } from '@/mexerica/legacy-google-sign-in'
 import * as authMiddleware from '@/middleware/auth' // per request: see auth.late-binding.test.ts
 import { authAIConsent } from '@/routes/auth-ai-consent'
 import { authMfa } from '@/routes/auth-mfa'
@@ -182,6 +184,7 @@ auth.post('/devices/join', zv('json', deviceJoinSchema), async (c) => {
 })
 
 auth.post('/google/sign-in', async (c) => {
+  assertLegacyGoogleSignIn()
   const body = (await c.req.json().catch(() => null)) as {
     code?: unknown
     redirectUri?: unknown

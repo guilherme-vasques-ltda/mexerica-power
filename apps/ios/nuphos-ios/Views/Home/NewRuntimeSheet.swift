@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// A new runtime on a computer, in one sheet: the provider, its settings, then its
@@ -25,6 +26,8 @@ struct NewRuntimeSheet: View {
     /// A runtime the computer already has, signed in here instead of adding another.
     @State private var signingIn: RuntimeInstance?
     @State private var name = ""
+    /// Mexerica: the Connect your AI card this runtime is added for.
+    @State private var card: ConnectAiCards.Card?
     @State private var created: Created?
     @State private var busy = false
     @State private var error: String?
@@ -63,6 +66,15 @@ struct NewRuntimeSheet: View {
             } header: {
                 Text(device.label)
             }
+            Section {
+                ForEach(ConnectAiCards.cards, id: \.id) { card in
+                    Button { chooseCard(card) } label: { cardRow(card) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("connect-ai-card-\(card.id)")
+                }
+            } header: {
+                Text("Connect your AI")
+            }
             if let error {
                 Section { Label(error, image: "lucide-triangle-alert").foregroundStyle(.red).font(.footnote) }
             }
@@ -91,8 +103,26 @@ struct NewRuntimeSheet: View {
         return NewRuntime.previews.contains(candidate) ? String(localized: "\(label) · Preview") : label
     }
 
+    private func cardRow(_ card: ConnectAiCards.Card) -> some View {
+        HStack(spacing: 12) {
+            ConnectAiMark(card: card, size: 30)
+            Text(card.displayName).font(.system(size: 15)).foregroundStyle(Theme.heading)
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
+    }
+
+    /// A card always adds its own OpenCode, named after the card.
+    private func chooseCard(_ card: ConnectAiCards.Card) {
+        error = nil
+        self.card = card
+        name = box.freeRuntimeName(card.displayName)
+        provider = .opencode
+    }
+
     private func choose(_ candidate: RuntimeInstance.Provider, _ action: NewRuntime.Action) {
         error = nil
+        card = nil
         switch action {
         case .create:
             name = box.defaultRuntimeName(candidate)
@@ -111,8 +141,8 @@ struct NewRuntimeSheet: View {
         return Form {
             Section {
                 HStack(spacing: 10) {
-                    ProviderIcon(provider: candidate, size: 30)
-                    Text(label).font(.system(size: 15)).foregroundStyle(Theme.heading)
+                    if let card { ConnectAiMark(card: card, size: 30) } else { ProviderIcon(provider: candidate, size: 30) }
+                    Text(card?.displayName ?? label).font(.system(size: 15)).foregroundStyle(Theme.heading)
                 }
             } footer: {
                 Text("On \(device.label). You sign it in next.")
@@ -161,7 +191,7 @@ struct NewRuntimeSheet: View {
             id: created.runtimeId, provider: candidate,
             label: String(localized: "\(created.label) on \(device.label)"),
             status: .active, kind: "local",
-            local: .init(ownerUserId: "", deviceId: device.deviceId, deviceLabel: device.label, signedIn: false))
+            local: .init(ownerUserId: "", deviceId: device.deviceId, deviceLabel: device.label, agentLabel: card == nil ? nil : created.label, signedIn: false))
     }
 
     // MARK: - Actions

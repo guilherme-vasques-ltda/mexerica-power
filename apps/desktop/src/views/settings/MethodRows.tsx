@@ -1,9 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { t } from '../../i18n'
+
+import { API_KEY } from './apiKeyProviders'
 
 import type { SignInMethod } from './ApiKeyEntry'
 import type { ApiKeyProvider } from './apiKeyProviders'
 
-/** Picks how to sign in: the provider's account, an API key, or (Claude Code) a Vault token. */
+/** Picks how to sign in: an API key, the provider's account, or (Claude Code) a Vault token. */
 export function MethodRows({
   provider,
   account,
@@ -16,6 +20,11 @@ export function MethodRows({
   onChange: (value: SignInMethod) => void
 }) {
   const options: { value: SignInMethod; label: string; hint?: string }[] = [
+    {
+      value: 'key',
+      label: t('{vendor} API key', { vendor: API_KEY[provider].vendor }),
+      hint: t('API usage billing'),
+    },
     provider === 'claude-code'
       ? {
           value: 'account',
@@ -23,7 +32,6 @@ export function MethodRows({
           hint: t('Pro, Max, Team, or Enterprise'),
         }
       : { value: 'account', label: t('{account} account', { account }) },
-    { value: 'key', label: t('API key'), hint: t('API usage billing') },
     ...(vault
       ? [
           {

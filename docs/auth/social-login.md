@@ -50,8 +50,8 @@ migration; the Mexerica client and server use only the new iOS callback scheme.
 Provider subjects (`googleID`, `appleID`) identify accounts. Apple private relay
 addresses are accepted when verified, and repeat Apple sign-ins work without a
 new email/name claim. Matching email never silently links accounts in the new
-flow; use the existing account method instead. The old Google exchange endpoint
-is retained for compatibility and keeps its existing linking behavior.
+flow; use the existing account method instead. On a Mexerica server a new account from Google needs a @gmail.com or @googlemail.com address, and an existing account joins Google only from its own Settings, while signed in (apps/backend/src/mexerica/google-link.ts). The old Google exchange endpoint
+(`POST /auth/google/sign-in`) stays in the code but answers 503 `feature_unavailable` unless the server sets `MEXERICA_LEGACY_GOOGLE_SIGN_IN=true`; Google sign-in runs through `/auth/social/google`.
 
 ## Provider setup and rollout
 

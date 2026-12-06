@@ -6,7 +6,12 @@ import { AppError } from '@/lib/errors'
 
 import { pluginsBrandText } from './brand'
 import { memberAtLimit, teamAtLimit, withOwnerAndTeam } from './composio-connection-slots'
-import { COMPOSIO_NAME_PREFIX, PERSONAL_ROWS, composioConnections } from './composio-connections'
+import {
+  COMPOSIO_NAME_PREFIX,
+  PERSONAL_ROWS,
+  composioConnections,
+  offeredToTeam,
+} from './composio-connections'
 import { inMembership, normalizeId, pairMembership } from './composio-departure-marks'
 import { composioTeamNameSource, leavingAmong } from './composio-team-connections'
 import { connectionNames } from './connection-names'
@@ -46,15 +51,9 @@ export function composioShareAdapter(ownBot: OwnBot = liveBotOf): ShareAdapter {
     kind: 'composio',
     async privateOne(teamId, id, session) {
       const filter = rowOf(teamId, id)
-      // A Google row brought over from an older record stays tied to it, so it stays private.
-      const row =
-        filter &&
-        (await composioConnections().findOne(
-          { ...filter, ...PERSONAL_ROWS, migratedFrom: { $exists: false } },
-          { session },
-        ))
+      const row = filter && (await composioConnections().findOne(filter, { session }))
 
-      return row?.userId ? shareableOf(row, row.userId) : null
+      return row?.userId && offeredToTeam(row) ? shareableOf(row, row.userId) : null
     },
     async sharedOne(teamId, id, session) {
       const filter = rowOf(teamId, id)

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -41,6 +42,7 @@ export const RUNTIME_SOURCES = [
   'grok-login.mjs',
   'antigravity-login.mjs',
   'opencode-login.mjs',
+  'mexerica/connect-ai-login.mjs',
   'dsh-login.mjs',
   'dsh-sign-in.mjs',
   'hermes-login.mjs',

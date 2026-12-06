@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// How the composer starts a live call; set only on a chat that can take one.
+/// How the composer starts a live call; set on a chat that can take one wherever voice is on.
 struct LiveCallEntry {
+    /// What keeps the call from starting now; nil calls.
+    let blocker: LiveCallBlocker?
     let start: () -> Void
 }
 
@@ -10,8 +12,8 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Offers a live call with this chat's Bot when the server announces its relay and the person has a working
-    /// key; the call screen covers the chat and the call ends when it closes.
+    /// Offers a live call with this chat's Bot wherever voice is on; it calls once the server announces its relay
+    /// and the person has a working key. The call screen covers the chat and the call ends when it closes.
     func mexericaLiveCall(_ chat: ChatSession) -> some View { modifier(LiveCallHost(chat: chat)) }
 }
 
@@ -23,11 +25,12 @@ private struct LiveCallHost: ViewModifier {
     func body(content: Content) -> some View {
         #if os(iOS) && !NUPHOS_SHARE_EXTENSION
         let offer = VoiceOffer.shared.capabilities(for: auth.token, consent: auth.aiConsentAccepted)
-        let providers = LiveCallModel.providers(offer: offer, keys: VoiceOffer.shared.keys(for: auth.token, consent: auth.aiConsentAccepted))
+        let keys = VoiceOffer.shared.keysRead(for: auth.token, consent: auth.aiConsentAccepted)
+        let providers = LiveCallModel.providers(offer: offer, keys: keys.keys ?? [])
         let canWrite = chat.loaded && !chat.readOnly && !chat.fromDevice && chat.loadError == nil
         let userID = auth.user?.id
         content
-            .environment(\.mexericaLiveCall, providers.isEmpty || !canWrite ? nil : LiveCallEntry {
+            .environment(\.mexericaLiveCall, offer == nil || !canWrite ? nil : LiveCallEntry(blocker: LiveCallModel.blocker(offer: offer, keys: keys)) {
                 guard call == nil, let token = auth.token,
                       let provider = LiveCallChoice.provider(for: userID, offered: providers) else { return }
                 let silence = LiveCallModel.silence(saved: LiveCallChoice.silence(for: userID), offer: offer?.relay)
@@ -45,21 +48,38 @@ private struct LiveCallHost: ViewModifier {
     }
 }
 
-/// The phone button beside the microphone, only where a live call is offered.
+/// The live voice button between the microphone and send, filled like send. While a call cannot start it is
+/// faded, and a tap says in one sentence what is missing.
 struct LiveCallComposerButton: View {
     @Environment(\.mexericaLiveCall) private var entry
+    @Environment(AuthSession.self) private var auth
+    @State private var note: String?
 
     var body: some View {
         if let entry {
-            Button(action: entry.start) {
-                Image(systemName: "phone")
-                    .font(.system(size: 16, weight: .medium))
+            Button { tap(entry) } label: {
+                Image(systemName: "waveform")
+                    .font(.system(size: 15, weight: .bold))
                     .frame(width: 34, height: 34)
-                    .foregroundStyle(Theme.body)
-                    .contentShape(Rectangle())
+                    .foregroundStyle(Theme.chatCanvas)
+                    .background(Theme.heading.opacity(entry.blocker == nil ? 1 : 0.3), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Call the Bot")
+            .mexericaVoiceNote($note)
+        }
+    }
+
+    private func tap(_ entry: LiveCallEntry) {
+        switch entry.blocker {
+        case nil: entry.start()
+        case .insecure: note = VoiceHoldText.insecure
+        case .off: note = String(localized: "Live voice is not available on this server.")
+        case .keysLoading: note = VoiceHoldText.keysLoading
+        case .keysFailed:
+            VoiceHoldText.retryKeys(auth)
+            note = VoiceHoldText.keysFailed
+        case .key: note = String(localized: "To talk live, save an OpenAI or Google key in Settings > Voice.")
         }
     }
 }

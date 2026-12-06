@@ -1,5 +1,5 @@
 import { pluginsBrandText } from './brand'
-import { COMPOSIO_NAME_PREFIX } from './composio-connections'
+import { COMPOSIO_NAME_PREFIX, offeredToTeam } from './composio-connections'
 import { visibleCatalogRows } from './composio-google-migration'
 import { composioNameSource } from './composio-name-source'
 import { reachableCatalogConnection } from './composio-restricted-tools'
@@ -86,6 +86,7 @@ export async function namedViews(
       serviceName: pluginsBrandText(row.serviceName),
       identity: hidden(row) ? null : row.identity,
       ...(row.space === 'team' ? { space: 'team' as const } : {}),
+      shareable: offeredToTeam(row),
       status: row.status === 'active_key' ? ('active' as const) : row.status,
       createdAt: row.createdAt.toISOString(),
       ...((row.toolkit === 'sentry' || row.toolkit === 'posthog') && row.projectCandidate

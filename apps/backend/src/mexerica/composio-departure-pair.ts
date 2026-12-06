@@ -20,6 +20,7 @@ import {
 import { notHeldByBinding } from './composio-figma-live'
 import { retireOrigins } from './composio-google-migrated'
 import { revocations } from './composio-revocation-queue'
+import { closeRemovedCatalogPolicies } from './composio-removed-policies'
 import type { DepartureVia, Membership } from './composio-departure-marks'
 
 let indexes: Promise<unknown> | undefined
@@ -134,6 +135,7 @@ export async function departPair(
     }
     await retireOrigins(connections, session)
     await composioConnections().deleteMany(gone, { session, collation: ANY_CASE })
+    await closeRemovedCatalogPolicies(connections, user, session)
     if (stopped.length) {
       await composioConnections().updateMany(
         { _id: { $in: stopped.map((row) => row._id) } },

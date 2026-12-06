@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -11,6 +13,7 @@ import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
 import { isThisComputer } from '../../lib/agentName'
+import { AdvancedAddress } from '../../mexerica/runtime-login/AdvancedAddress'
 import { agentProvider } from '../../types/runtime'
 
 import { isCustomProviderAgent, pendingInstance } from './agentPresentation'
@@ -264,13 +267,15 @@ export function BoxAgentSetup({
             />
           </Field>
           {ownProvider && (
-            <CustomProviderFields
-              modal
-              provider={ownProvider}
-              draft={draft}
-              error={providerError}
-              onChange={setDraft}
-            />
+            <AdvancedAddress provider={ownProvider} set={draft.kind !== 'none'}>
+              <CustomProviderFields
+                modal
+                provider={ownProvider}
+                draft={draft}
+                error={providerError}
+                onChange={setDraft}
+              />
+            </AdvancedAddress>
           )}
         </form>
       )}

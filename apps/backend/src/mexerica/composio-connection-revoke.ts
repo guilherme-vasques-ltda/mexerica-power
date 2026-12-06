@@ -1,7 +1,10 @@
+import { withTransaction } from '@/lib/db'
+
 import { markMemberRemoved } from './composio-connection-slots'
 import { composioConnections, composioUserIdFor, pendingConnections } from './composio-connections'
 import { findPersonalKeyAttemptAccount, permitsAttemptRevocation } from './composio-personal-key'
 import { closeAuthorizedBy } from './team-data/sign-in-erasure'
+import { closeRemovedCatalogPolicies } from './composio-removed-policies'
 
 import type { PendingConnection, Request } from './composio-connections'
 import type { Filter } from 'mongodb'
@@ -218,16 +221,20 @@ export function composioRevoker(
       )
     }
     const rows = await composioConnections()
-      .find(filter, { projection: { composioAccountId: 1 } })
+      .find(filter, { projection: { composioAccountId: 1, migratedFrom: 1 } })
       .toArray()
+    const actor = 'userId' in filter ? filter.userId : filter.teamId
 
     for (const row of rows) {
       await deleteAccount(row.composioAccountId)
       // Only the row as it was read: one that got another account meanwhile keeps it.
-      await composioConnections().deleteOne({
-        _id: row._id,
-        ...filter,
-        composioAccountId: row.composioAccountId,
+      await withTransaction(async (session) => {
+        const { deletedCount } = await composioConnections().deleteOne(
+          { _id: row._id, ...filter, composioAccountId: row.composioAccountId },
+          { session },
+        )
+
+        if (deletedCount) await closeRemovedCatalogPolicies([row], actor, session)
       })
     }
     await revokePending(filter)

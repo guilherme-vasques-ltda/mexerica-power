@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -153,6 +155,13 @@ function type(field: Element, value: string) {
   )
 }
 
+/** Claude Code and Codex keep their own address behind Advanced; OpenCode shows it. */
+function openAdvanced(container: HTMLElement) {
+  ;[...container.querySelectorAll('button')]
+    .find((button) => button.textContent === 'Advanced: custom address')
+    ?.click()
+}
+
 async function addOpenCode(container: HTMLElement, provider = 'opencode') {
   const root = createRoot(container)
 
@@ -167,6 +176,7 @@ async function addOpenCode(container: HTMLElement, provider = 'opencode') {
       } as unknown as Parameters<typeof BoxAgentSetup>[0]),
     ),
   )
+  await act(() => openAdvanced(container))
   await act(() => type(container.querySelector('select[aria-label="Provider"]')!, 'openai'))
   await act(() => type(container.querySelector('input[type="url"]')!, 'http://127.0.0.1:4000/v1'))
   await act(() => type(container.querySelector('textarea')!, 'llama3\nqwen3'))
@@ -257,6 +267,8 @@ test('a Codex or Claude Code here saves its own provider too; Azure is not one o
       } as unknown as Parameters<typeof BoxAgentSetup>[0]),
     ),
   )
+  assert.equal(container.querySelector('select[aria-label="Provider"]'), null)
+  await act(() => openAdvanced(container))
   const options = new Set(
     [...container.querySelectorAll('select[aria-label="Provider"] option')].map(
       (option) => (option as HTMLOptionElement).value,

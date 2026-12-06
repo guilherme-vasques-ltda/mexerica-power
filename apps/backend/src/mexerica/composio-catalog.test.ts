@@ -241,6 +241,42 @@ test('search projects the three auth states and filters existing, paused and no-
   )
 })
 
+test('a service carries our category only when the provider gives a mapped one (MEP-288)', async () => {
+  const meta = (categories: unknown) => ({
+    meta: {
+      description: 'Example integration',
+      logo: 'https://example.com/logo.png',
+      categories,
+    },
+  })
+  const { app, request } = setup(
+    mock(() =>
+      Promise.resolve({
+        ...headers,
+        items: [
+          toolkit('hubspot', meta([{ id: 'crm', name: 'CRM' }, 'AI & Machine Learning'])),
+          toolkit('quantum', meta(['Quantum Things'])),
+          toolkit('odd-shape', meta({ id: 'crm' })),
+          toolkit('plain'),
+        ],
+      }),
+    ),
+  )
+  const response = await app.request(`${base}/services?q=hub`, auth)
+  const data = (await response.json()) as { items: Record<string, unknown>[] }
+
+  expect(response.status).toBe(200)
+  expect(data.items.map(({ slug, category }) => [slug, category])).toEqual([
+    ['hubspot', 'sales'],
+    ['quantum', undefined],
+    ['odd-shape', undefined],
+    ['plain', undefined],
+  ])
+  expect(data.items.slice(1).every((item) => !('category' in item))).toBe(true)
+  expect(request).toHaveBeenCalledTimes(1)
+  expect(request).toHaveBeenCalledWith('GET', '/toolkits?type=native&limit=25&search=hub')
+})
+
 test('a page short of 25 after hiding services is filled from the next pages', async () => {
   const pages: Record<string, { items: unknown[]; next_cursor: string | null }> = {
     '': {

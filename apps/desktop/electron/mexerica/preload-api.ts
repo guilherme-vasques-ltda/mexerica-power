@@ -36,6 +36,9 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:connectionPolicies', teamId, botId),
     atlasWriteConnectionPolicy: (teamId: string, change: ConnectionPolicyChange) =>
       ipcRenderer.invoke('atlas:writeConnectionPolicy', teamId, change),
+    atlasGoogleLinkStatus: () => ipcRenderer.invoke('atlas:googleLinkStatus'),
+    atlasConnectGoogle: () => ipcRenderer.invoke('atlas:connectGoogle'),
+    atlasDisconnectGoogle: () => ipcRenderer.invoke('atlas:disconnectGoogle'),
     atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
     atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
       ipcRenderer.invoke('atlas:catalogServices', query),
@@ -88,6 +91,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ),
     atlasRemoveTeamConnection: (teamId: string, id: string) =>
       ipcRenderer.invoke('atlas:removeTeamConnection', teamId, id),
+    atlasGithubAppReady: (teamId: string) => ipcRenderer.invoke('atlas:githubAppReady', teamId),
     atlasShareRequests: (teamId: string) => ipcRenderer.invoke('atlas:shareRequests', teamId),
     atlasRequestShare: (teamId: string, id: string) =>
       ipcRenderer.invoke('atlas:requestShare', teamId, id),
@@ -234,6 +238,14 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       scope?: SkillPackScope,
     ) => ipcRenderer.invoke('mexerica:skillPackRemove', teamId, id, names, scope),
     mexericaReactionCapabilities: () => ipcRenderer.invoke('agent:mexericaReactionCapabilities'),
+    mexericaAiOffered: () => ipcRenderer.invoke('agent:mexericaAiOffered'),
+    mexericaConnectAiLinks: () => ipcRenderer.invoke('agent:mexericaConnectAiLinks'),
+    mexericaConnectAiLink: (link: unknown) =>
+      ipcRenderer.invoke('agent:mexericaConnectAiLink', link),
+    mexericaConnectAiUnlink: (instanceId: string) =>
+      ipcRenderer.invoke('agent:mexericaConnectAiUnlink', instanceId),
+    mexericaConnectAiProveKey: (baseUrl: string, protocol: string, key: string) =>
+      ipcRenderer.invoke('agent:mexericaConnectAiProveKey', baseUrl, protocol, key),
     mexericaBotReactions: () => ipcRenderer.invoke('agent:mexericaBotReactions'),
     mexericaSetBotReactions: (on: boolean) =>
       ipcRenderer.invoke('agent:mexericaSetBotReactions', on),
