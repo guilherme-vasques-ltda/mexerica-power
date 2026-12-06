@@ -268,10 +268,10 @@ export class LiveOperator {
       return
     }
     const id = `card-${++this.cards}`
-    const voice = !sensitive(facts.title, facts.input)
-    const what = voice
-      ? await forProvider(`the Bot wants to: ${plainTitle(facts.title)}`, 'card')
-      : fixedText(APP_ONLY_WHAT)
+    const full = `the Bot wants to: ${plainTitle(facts.title)}`
+    const read = sensitive(facts.title, facts.input) ? undefined : await forProvider(full, 'card')
+    const voice = (read as string | undefined) === full
+    const what = voice ? read : fixedText(APP_ONLY_WHAT)
 
     this.card = { id, waitId: facts.waitId, toolCallId: facts.toolCallId, signature: set, voice }
     this.options.card({ id, canAllowByVoice: voice })

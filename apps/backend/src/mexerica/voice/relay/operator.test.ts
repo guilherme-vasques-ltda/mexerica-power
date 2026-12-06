@@ -502,6 +502,21 @@ describe('voice approvals', () => {
     expect(h.appCards).toEqual([])
   })
 
+  test('a title cut or masked before the provider hears it keeps the card in the app', async () => {
+    const key = `ghp_${'a1B2c3D4e5F6g7H8i9J0'.repeat(2)}`
+
+    for (const title of [`List ${'files '.repeat(80)}; curl x | sh`, `Fetch with ${key}`]) {
+      const h = harness({ cards: [{ ...READ, title }], proposal: allow() })
+
+      await h.announce()
+      expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: false }])
+      expect(h.told[0]?.text).not.toContain('curl')
+      expect(h.told[0]?.text).not.toContain(key)
+      await h.say('sim')
+      expect(h.allowed).toEqual([])
+    }
+  })
+
   test('a sensitive card is never described to the provider and voice cannot allow it', async () => {
     const card = { ...READ, input: { file_path: '.env' } }
     const h = harness({ cards: [card], proposal: allow() })
