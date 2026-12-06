@@ -473,27 +473,35 @@ func contactsOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   if search.fields.contains("phones") { keys.append(CNContactPhoneNumbersKey as CNKeyDescriptor) }
   if search.fields.contains("emails") { keys.append(CNContactEmailAddressesKey as CNKeyDescriptor) }
   if search.fields.contains("organization") { keys.append(CNContactOrganizationNameKey as CNKeyDescriptor) }
-  let found: [CNContact]
+  let request = CNContactFetchRequest(keysToFetch: keys)
+  request.predicate = CNContact.predicateForContacts(matchingName: search.query)
+  let store = CNContactStore()
+  let label = { (raw: String?) -> String in raw.map { CNLabeledValue<NSString>.localizedString(forLabel: $0) } ?? "" }
+  let labelled = { (items: [(label: String?, value: String)]) in
+    items.map { Rules.Labelled(label: label($0.label), value: $0.value) }
+  }
   do {
-    found = try CNContactStore().unifiedContacts(
-      matching: CNContact.predicateForContacts(matchingName: search.query), keysToFetch: keys)
+    // The walk stops at one more than the limit, so no more than that is ever loaded.
+    return try Rules.contactsPage(search) { visit in
+      try store.enumerateContacts(with: request) { contact, stop in
+        if !visit(contact) { stop.pointee = true }
+      }
+    } read: { (contact: CNContact) in
+      // A key not fetched must not be read, so each field is read only when it was asked for.
+      Rules.Contact(
+        id: contact.identifier, name: CNContactFormatter.string(from: contact, style: .fullName) ?? "",
+        phones: search.fields.contains("phones")
+          ? labelled(contact.phoneNumbers.map { ($0.label, $0.value.stringValue) }) : nil,
+        emails: search.fields.contains("emails")
+          ? labelled(contact.emailAddresses.map { ($0.label, $0.value as String) }) : nil,
+        organization: search.fields.contains("organization") ? contact.organizationName : nil)
+    }.json
   } catch {
     let error = error as NSError
     if error.domain == CNErrorDomain && error.code == CNError.Code.authorizationDenied.rawValue {
       throw fail("not_authorized", "macOS has not given this app access")
     }
     throw fail("failed", "contacts could not be searched")
-  }
-  let label = { (raw: String?) -> String in raw.map { CNLabeledValue<NSString>.localizedString(forLabel: $0) } ?? "" }
-  // A key not fetched must not be read, so each field is read only when it was asked for.
-  return Rules.contactsPage(found, search) { contact in
-    Rules.Contact(
-      id: contact.identifier, name: CNContactFormatter.string(from: contact, style: .fullName) ?? "",
-      phones: search.fields.contains("phones")
-        ? contact.phoneNumbers.map { (label($0.label), $0.value.stringValue) } : nil,
-      emails: search.fields.contains("emails")
-        ? contact.emailAddresses.map { (label($0.label), $0.value as String) } : nil,
-      organization: search.fields.contains("organization") ? contact.organizationName : nil)
   }
 }
 

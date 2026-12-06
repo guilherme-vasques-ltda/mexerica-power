@@ -138,8 +138,12 @@ enum MexericaDeviceAppsRules {
         candidates.firstIndex { $0.id == id && abs($0.start.timeIntervalSince(start)) < 1 }
     }
 
-    // MARK: Contacts
+}
 
+// MARK: Contacts
+
+// The iPhone searches off the main thread, so the Contacts rules belong to no actor.
+nonisolated extension MexericaDeviceAppsRules {
     /// All a contact search may ask for besides the id and the name. Photos, notes, birthdays and
     /// addresses are never read.
     static let contactFields: Set<String> = ["phones", "emails", "organization"]
@@ -151,7 +155,7 @@ enum MexericaDeviceAppsRules {
     /// only the contacts the person picked. Any other status, an unknown one too, reads nothing.
     static func mayReadContacts(_ status: String) -> Bool { status == "authorized" || status == "limited" }
 
-    struct ContactSearch: Equatable {
+    struct ContactSearch: Equatable, Sendable {
         let query: String
         let fields: Set<String>
         let limit: Int
@@ -168,10 +172,13 @@ enum MexericaDeviceAppsRules {
         return ContactSearch(query: cut(query), fields: Set(fields), limit: limit)
     }
 
-    typealias Labelled = (label: String, value: String)
+    struct Labelled: Equatable, Sendable {
+        let label: String
+        let value: String
+    }
 
     /// What one contact holds of the allowlisted fields; a field not asked for stays nil, unread.
-    struct Contact {
+    struct Contact: Equatable, Sendable {
         let id: String
         let name: String
         let phones: [Labelled]?
@@ -179,23 +186,52 @@ enum MexericaDeviceAppsRules {
         let organization: String?
     }
 
-    /// The first `limit` contacts found, each with its id, its name and only the fields asked for,
-    /// and whether more were found. A contact is read only when it makes the page.
-    static func contactsPage<Found>(_ found: [Found], _ search: ContactSearch, read: (Found) -> Contact)
-        -> [String: Any]
-    {
-        let labelled = { (items: [Labelled]) in items.map { ["label": cut($0.label), "value": cut($0.value)] } }
-        let contacts = found.prefix(search.limit).map { item -> [String: Any] in
-            let contact = read(item)
-            var out: [String: Any] = ["id": contact.id, "name": cut(contact.name)]
-            if search.fields.contains("phones"), let phones = contact.phones { out["phones"] = labelled(phones) }
-            if search.fields.contains("emails"), let emails = contact.emails { out["emails"] = labelled(emails) }
-            if search.fields.contains("organization"), let organization = contact.organization, !organization.isEmpty {
-                out["organization"] = cut(organization)
+    struct ContactsPage: Sendable {
+        let contacts: [Contact]
+        let truncated: Bool
+
+        /// As the answer carries it: each contact with its id, its name and only the fields asked for.
+        var json: [String: Any] {
+            let labelled = { (items: [Labelled]) in items.map { ["label": $0.label, "value": $0.value] } }
+            let rows = contacts.map { contact -> [String: Any] in
+                var out: [String: Any] = ["id": contact.id, "name": contact.name]
+                if let phones = contact.phones { out["phones"] = labelled(phones) }
+                if let emails = contact.emails { out["emails"] = labelled(emails) }
+                if let organization = contact.organization { out["organization"] = organization }
+                return out
             }
-            return out
+            return ["contacts": rows, "truncated": truncated]
         }
-        return ["contacts": contacts, "truncated": found.count > search.limit]
+    }
+
+    /// Walks the contacts found and stops the walk at one more than `limit`: the page keeps the first
+    /// `limit`, each read only when it makes the page and with only the fields asked for and its text
+    /// cut, and that one more says the page is truncated. `enumerate` hands each contact found to the
+    /// visitor and stops as soon as the visitor returns false, so no more than `limit + 1` are loaded.
+    static func contactsPage<Found>(
+        _ search: ContactSearch, enumerate: ((Found) -> Bool) throws -> Void, read: @escaping (Found) -> Contact
+    ) rethrows -> ContactsPage {
+        var contacts: [Contact] = []
+        var truncated = false
+        try enumerate { found in
+            guard contacts.count < search.limit else {
+                truncated = true
+                return false
+            }
+            contacts.append(shown(read(found), search.fields))
+            return true
+        }
+        return ContactsPage(contacts: contacts, truncated: truncated)
+    }
+
+    private static func shown(_ contact: Contact, _ fields: Set<String>) -> Contact {
+        let labelled = { (items: [Labelled]?) in items?.map { Labelled(label: cut($0.label), value: cut($0.value)) } }
+        let organization = contact.organization.flatMap { $0.isEmpty ? nil : cut($0) }
+        return Contact(
+            id: contact.id, name: cut(contact.name),
+            phones: fields.contains("phones") ? labelled(contact.phones) : nil,
+            emails: fields.contains("emails") ? labelled(contact.emails) : nil,
+            organization: fields.contains("organization") ? organization : nil)
     }
 
     private static func cut(_ text: String) -> String { text.count > maxText ? String(text.prefix(maxText)) : text }

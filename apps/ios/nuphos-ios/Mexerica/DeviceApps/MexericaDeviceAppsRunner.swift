@@ -40,7 +40,7 @@ final class MexericaDeviceAppsRunner {
             switch app {
             case "calendar": return .success(try calendarOp(op, args))
             case "reminders": return .success(try await remindersOp(op, args))
-            case "contacts": return .success(try contactsOp(op, args))
+            case "contacts": return .success(try await contactsOp(op, args))
             case "location": return .success(try await locationOp())
             default: throw fail("unsupported", "unknown app")
             }
@@ -445,22 +445,15 @@ final class MexericaDeviceAppsRunner {
 
     // MARK: Contacts
 
-    private func contactsOp(_ op: String, _ args: Args) throws -> [String: Any] {
+    private func contactsOp(_ op: String, _ args: Args) async throws -> [String: Any] {
         guard op == "search_contacts" else { throw fail("unsupported", "unknown operation") }
         // Fetching before the person decided would raise the system prompt. With limited access the
         // store holds only the contacts the person picked, so a search finds only those.
         if !MexericaDeviceAppsRules.mayReadContacts(contactsStatus()) { throw fail("not_authorized", noAccess) }
         let search = try MexericaDeviceAppsRules.contactSearch(args)
-        var keys: [CNKeyDescriptor] = [
-            CNContactFormatter.descriptorForRequiredKeys(for: .fullName), CNContactIdentifierKey as CNKeyDescriptor,
-        ]
-        if search.fields.contains("phones") { keys.append(CNContactPhoneNumbersKey as CNKeyDescriptor) }
-        if search.fields.contains("emails") { keys.append(CNContactEmailAddressesKey as CNKeyDescriptor) }
-        if search.fields.contains("organization") { keys.append(CNContactOrganizationNameKey as CNKeyDescriptor) }
-        let found: [CNContact]
         do {
-            found = try CNContactStore().unifiedContacts(
-                matching: CNContact.predicateForContacts(matchingName: search.query), keysToFetch: keys)
+            // A large address book is walked off the main thread, so it never holds the app.
+            return try await Task.detached(priority: .userInitiated) { try Self.searchContacts(search) }.value.json
         } catch {
             let error = error as NSError
             if error.domain == CNErrorDomain && error.code == CNError.Code.authorizationDenied.rawValue {
@@ -468,15 +461,38 @@ final class MexericaDeviceAppsRunner {
             }
             throw fail("failed", "contacts could not be searched")
         }
+    }
+
+    /// At most `limit + 1` contacts matching the term, each with only the keys asked for. The store is
+    /// made and read here, off the main thread.
+    nonisolated private static func searchContacts(
+        _ search: MexericaDeviceAppsRules.ContactSearch
+    ) throws -> MexericaDeviceAppsRules.ContactsPage {
+        var keys: [CNKeyDescriptor] = [
+            CNContactFormatter.descriptorForRequiredKeys(for: .fullName), CNContactIdentifierKey as CNKeyDescriptor,
+        ]
+        if search.fields.contains("phones") { keys.append(CNContactPhoneNumbersKey as CNKeyDescriptor) }
+        if search.fields.contains("emails") { keys.append(CNContactEmailAddressesKey as CNKeyDescriptor) }
+        if search.fields.contains("organization") { keys.append(CNContactOrganizationNameKey as CNKeyDescriptor) }
+        let request = CNContactFetchRequest(keysToFetch: keys)
+        request.predicate = CNContact.predicateForContacts(matchingName: search.query)
+        let store = CNContactStore()
         let label = { (raw: String?) -> String in raw.map { CNLabeledValue<NSString>.localizedString(forLabel: $0) } ?? "" }
-        // A key not fetched must not be read, so each field is read only when it was asked for.
-        return MexericaDeviceAppsRules.contactsPage(found, search) { contact in
+        let labelled = { (items: [(label: String?, value: String)]) in
+            items.map { MexericaDeviceAppsRules.Labelled(label: label($0.label), value: $0.value) }
+        }
+        return try MexericaDeviceAppsRules.contactsPage(search) { visit in
+            try store.enumerateContacts(with: request) { contact, stop in
+                if !visit(contact) { stop.pointee = true }
+            }
+        } read: { (contact: CNContact) in
+            // A key not fetched must not be read, so each field is read only when it was asked for.
             MexericaDeviceAppsRules.Contact(
                 id: contact.identifier, name: CNContactFormatter.string(from: contact, style: .fullName) ?? "",
                 phones: search.fields.contains("phones")
-                    ? contact.phoneNumbers.map { (label($0.label), $0.value.stringValue) } : nil,
+                    ? labelled(contact.phoneNumbers.map { ($0.label, $0.value.stringValue) }) : nil,
                 emails: search.fields.contains("emails")
-                    ? contact.emailAddresses.map { (label($0.label), $0.value as String) } : nil,
+                    ? labelled(contact.emailAddresses.map { ($0.label, $0.value as String) }) : nil,
                 organization: search.fields.contains("organization") ? contact.organizationName : nil)
         }
     }
