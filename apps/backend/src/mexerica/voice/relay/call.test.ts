@@ -149,6 +149,16 @@ describe('a relay call', () => {
     expect(h.ended()).toBe('protocol')
   })
 
+  test('played reports held back by the network and arriving together are dropped, a flood ends the call', async () => {
+    const h = harness()
+
+    await h.call.open()
+    for (let i = 1; i <= 50; i++) h.call.receive(`{"type":"played","seq":${i},"ms":0}`)
+    expect(h.ended()).toBeUndefined()
+    h.call.receive('{"type":"played","seq":51,"ms":0}')
+    expect(h.ended()).toBe('protocol')
+  })
+
   test('the microphone may run at 1.5x real time; the excess is dropped and counted', async () => {
     const h = harness()
 
