@@ -5,6 +5,7 @@ import { composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 
 import { pluginsBrandText } from './brand'
+import { catalogCategory } from './composio-catalog-categories'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { migratedCatalogToolkits, refusedCatalogAction } from './composio-google-toolkits'
 import { PAUSED_CONNECTOR_PROVIDERS } from './connector-availability'
@@ -49,14 +50,14 @@ export const catalogQuery = z.object({
 })
 type Query = z.infer<typeof catalogQuery>
 
-const toolkitSchema = z.object({
+export const toolkitSchema = z.object({
   slug: toolkitSlug,
   name: z.string(),
   type: z.enum(['native', 'custom']),
   no_auth: z.boolean().optional(),
   auth_schemes: z.array(z.string()).optional(),
   composio_managed_auth_schemes: z.array(z.string()).optional(),
-  meta: z.object({ description: z.string(), logo: z.string() }),
+  meta: z.object({ description: z.string(), logo: z.string(), categories: z.unknown() }),
 })
 
 const toolSchema = z.object({
@@ -81,7 +82,7 @@ const unavailable = () =>
 const serviceNotFound = () =>
   new AppError(404, 'composio_catalog_service_not_found', 'Catalog service not found')
 
-function service(
+export function service(
   row: z.infer<typeof toolkitSchema>,
   genericKeys: boolean,
   migrated: readonly string[],
@@ -113,6 +114,7 @@ function service(
   }
 
   const logo = URL.parse(row.meta.logo)
+  const category = catalogCategory(row.meta.categories)
 
   return [
     {
@@ -121,6 +123,7 @@ function service(
       description: pluginsBrandText(row.meta.description),
       logoUrl: logo?.protocol === 'https:' && !logo.username && !logo.password ? logo.href : null,
       authState,
+      ...(category ? { category } : {}),
     },
   ]
 }
