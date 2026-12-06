@@ -25,7 +25,12 @@ export type WhatsappCapabilities = {
   /** DELETE answers with `result`, and takes `?local=true` to turn a number off without the bridge. */
   disconnect: { result: true; local: true }
   /** The bot's inbox routes (`/contacts`), and how long received messages may be kept. */
-  inbox: { retentionDays: readonly number[]; defaultRetentionDays: number }
+  inbox: {
+    retentionDays: readonly number[]
+    defaultRetentionDays: number
+    /** Received audio and video are saved in the bot's own storage, and a message says where. */
+    stored?: true
+  }
   /** The bot reads and answers its WhatsApp through tools, at the pace in `replyLimits`. */
   botTools: { replyLimits: typeof REPLY_LIMITS }
 }
@@ -41,6 +46,7 @@ export function whatsappReady(settings: MexericaWhatsappSettings): boolean {
  */
 export function whatsappCapabilities(
   settings: MexericaWhatsappSettings,
+  options: { stored?: boolean } = {},
 ): WhatsappCapabilities | undefined {
   if (!whatsappReady(settings)) return undefined
 
@@ -55,7 +61,11 @@ export function whatsappCapabilities(
     intervalMinutes: { min: INTERVAL_MINUTES.min, max: INTERVAL_MINUTES.max },
     defaults: DEFAULT_SETTINGS,
     disconnect: { result: true, local: true },
-    inbox: { retentionDays: RETENTION_DAYS, defaultRetentionDays: DEFAULT_RETENTION_DAYS },
+    inbox: {
+      retentionDays: RETENTION_DAYS,
+      defaultRetentionDays: DEFAULT_RETENTION_DAYS,
+      ...(options.stored ? { stored: true as const } : {}),
+    },
     botTools: { replyLimits: REPLY_LIMITS },
   }
 }

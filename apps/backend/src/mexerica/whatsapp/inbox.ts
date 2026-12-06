@@ -20,6 +20,7 @@ import { cleanRetired, inboxIsLive, liveInbox, rekeyInbox, retireInbox } from '.
 import { PAGE_READ_BATCH, transcriptPage } from './inbox-transcript'
 import { sealSessionValue } from './session-crypto'
 import { maskNumber } from './settings'
+import { storedView } from './stored-media'
 
 import type {
   ContactDoc,
@@ -225,6 +226,7 @@ export function mongoInbox(keys: () => SessionSealKeys) {
           text: secret?.text ?? null,
           senderName: secret?.senderName ?? null,
           at: doc.at.toISOString(),
+          ...(doc.stored ? { stored: storedView(doc.stored) } : {}),
         }
       })
     },

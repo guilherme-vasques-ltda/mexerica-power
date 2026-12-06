@@ -51,9 +51,21 @@ export type StorageFileOrigin =
   | { kind: 'upload' }
   | { kind: 'agent' }
   | { kind: 'transfer'; transferGroupId: string; transferItemId: string }
-  | { kind: 'whatsapp'; messageId?: string }
+  /** A received WhatsApp media: its message and the inbox contact's id, never the number. */
+  | { kind: 'whatsapp'; messageId?: string; contactId?: string; at?: string }
   | { kind: 'export' }
   | { kind: 'backup' }
+
+/** What the app reads of a WhatsApp origin; an older one carries only the message. */
+export function whatsappOriginView(origin: Extract<StorageFileOrigin, { kind: 'whatsapp' }>) {
+  const { messageId, contactId, at } = origin
+
+  return {
+    ...(messageId ? { messageId } : {}),
+    ...(contactId ? { contactId } : {}),
+    ...(at ? { at } : {}),
+  }
+}
 
 /** 'discarding' is an upload that never arrived, claimed by the clean-up before its bytes go. */
 export type StorageFileState = 'pending' | 'uploading' | 'discarding' | 'ready' | 'unavailable'

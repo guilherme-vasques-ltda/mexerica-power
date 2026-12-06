@@ -7,6 +7,7 @@ import { db } from '@/lib/db'
 import { openSessionValue, SessionKeyError, sealSessionValue } from './session-crypto'
 
 import type { SealedValue, SessionSealKeys } from './session-crypto'
+import type { StoredMediaField, StoredMediaView } from './stored-media'
 import type { MessageMedia, TranscriptField, TranscriptState } from './transcript-field'
 
 /** The inbox's stored shapes and helpers; the reads and writes are in `inbox.ts`. */
@@ -50,6 +51,8 @@ export type MessageView = {
     /** The text goes on in the next page. */
     more?: true
   }
+  /** Where its audio or video went in the bot's own storage. */
+  stored?: StoredMediaView
 }
 
 /**
@@ -135,6 +138,7 @@ export type MessageDoc = {
   wake?: WakeIntent
   media?: MessageMedia
   transcript?: TranscriptField
+  stored?: StoredMediaField
 }
 
 /** Longest text kept from one message; WhatsApp allows more, the bot never needs it. */

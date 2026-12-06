@@ -4,6 +4,7 @@ import { allowBridgeMedia } from './bridge-media'
 import {
   botChoice,
   botTranscriptionSettings,
+  markStorageMedia,
   markSynced,
   mediaTurnedOn,
   unconfirmBot,
@@ -27,6 +28,10 @@ export type MediaSyncDeps = {
   /** Whether someone pays for the owner's files: their own provider key, or the operator's. */
   canPay(userId: string): Promise<boolean>
   botSettings?: (botId: string) => Promise<BotTranscriptionSettings>
+  /** Whether the bot's own storage keeps every received audio and video (MEP-180 S7). */
+  storesMedia?: () => boolean
+  /** Raises the revision of the numbers whose list changes when the storage turns on or off. */
+  markStorage?: (on: boolean, botId?: string) => Promise<void>
 }
 
 export type BotSyncDeps = MediaSyncDeps & {
@@ -46,12 +51,23 @@ export const someonePays =
   async (userId: string) =>
     Boolean(settings().managedKey) || (await ownKey(userId))
 
-/** The kinds this number's media may be kept for; none unless everything needed is there. */
+/** Only a server that knows whether its storage keeps media marks the numbers for it. */
+function markStorage(deps: MediaSyncDeps, botId?: string): Promise<void> {
+  if (!deps.storesMedia) return Promise.resolve()
+
+  return (deps.markStorage ?? markStorageMedia)(deps.storesMedia(), botId)
+}
+
+/**
+ * The kinds this number's media may be kept for: every kind while the bot's storage keeps them,
+ * and otherwise those to transcribe, none unless everything needed is there.
+ */
 export async function bridgeMediaTypes(
   deps: MediaSyncDeps,
   number: Pick<WhatsappNumber, 'botId' | 'ownerId'>,
   settings?: BotTranscriptionSettings,
 ): Promise<TranscriptionMedia[]> {
+  if (deps.storesMedia?.()) return [...TRANSCRIPTION_MEDIA]
   const server = deps.settings()
 
   if (!server.enabled || server.uploadHosts.length === 0) return []
@@ -112,6 +128,7 @@ export async function resyncBridgeMedia(
   deps: BotSyncDeps & { unsynced?: (after?: string) => Promise<string[]> },
   bridge: Bridge,
 ): Promise<void> {
+  await markStorage(deps)
   // Page by id, so numbers that keep failing never hide the ones after them.
   for (let after: string | undefined; ;) {
     const page = await (deps.unsynced ?? unsyncedBots)(after)
@@ -134,6 +151,7 @@ const OPEN_TRIES = 10
 export function mediaOnOpen(deps: OpenSyncDeps) {
   return async (bridge: Bridge, event: BridgeEvents['account.state']): Promise<void> => {
     if (event.state !== 'open' || event.generation === undefined) return
+    await markStorage(deps, event.account)
     await (deps.unconfirm ?? unconfirmBot)(event.account)
     const delay = deps.delay ?? ((ms: number) => new Promise((done) => setTimeout(done, ms)))
 

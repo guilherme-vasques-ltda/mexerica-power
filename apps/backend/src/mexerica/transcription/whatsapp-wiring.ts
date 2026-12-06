@@ -45,7 +45,11 @@ const syncDeps: MediaSyncDeps = {
     Boolean(await keyStore().get(userId, TRANSCRIPTION_KEY_PROVIDER)),
   ),
   botSettings: botTranscriptionSettings,
+  storesMedia: () => config.mexericaBotStorage.enabled,
 }
+
+/** The bridge's media list is kept up while transcription or the bot storage wants media. */
+const wantsMedia = () => settings().enabled || config.mexericaBotStorage.enabled
 
 /** The hooks the WhatsApp service calls: queue a received media, and re-allow it on open. */
 export function transcriptionServiceHooks(wiring: Wiring) {
@@ -54,7 +58,7 @@ export function transcriptionServiceHooks(wiring: Wiring) {
   return {
     transcribe: transcriptionIntake({ ...syncDeps, keys: wiring.keys }),
     onAccountState: (bridge: BridgeClient, event: Parameters<typeof onOpen>[1]) => {
-      if (settings().enabled) {
+      if (wantsMedia()) {
         void onOpen(bridge, event).catch(() => wiring.log?.('transcription.media_sync_failed'))
       }
     },
@@ -82,7 +86,7 @@ export function startWhatsappTranscription(wiring: Wiring): void {
   const resync = setInterval(() => {
     const bridge = wiring.bridge()
 
-    if (settings().enabled && bridge) {
+    if (wantsMedia() && bridge) {
       void resyncBridgeMedia({ ...syncDeps, numbers: wiring.numbers }, bridge).catch(() =>
         wiring.log?.('transcription.media_resync_failed'),
       )

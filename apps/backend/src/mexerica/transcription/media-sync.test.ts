@@ -119,6 +119,52 @@ describe('which media the bridge may keep', () => {
     }
   })
 
+  test('while the bot storage keeps media, the bridge keeps every kind; off, only those chosen', async () => {
+    const none = choice()
+
+    for (const deps of [sync(), sync({ settings: { enabled: false } }), sync({ key: false })]) {
+      expect(
+        await bridgeMediaTypes({ ...deps, botSettings: none, storesMedia: () => true }, number()),
+      ).toEqual(['audio', 'video'])
+      expect(
+        await bridgeMediaTypes({ ...deps, botSettings: none, storesMedia: () => false }, number()),
+      ).toEqual([])
+    }
+  })
+
+  test('the storage turning on or off raises the revisions first; an older server marks none', async () => {
+    const marked: [boolean, string | undefined][] = []
+    const markStorage = (on: boolean, botId?: string) => {
+      marked.push([on, botId])
+
+      return Promise.resolve()
+    }
+    const empty = {
+      unsynced: () => Promise.resolve([]),
+      numbers: { get: () => Promise.resolve(null) },
+    }
+
+    await resyncBridgeMedia({ ...sync(), ...empty, storesMedia: () => true, markStorage }, bridge())
+    await resyncBridgeMedia(
+      { ...sync(), ...empty, storesMedia: () => false, markStorage },
+      bridge(),
+    )
+    await resyncBridgeMedia({ ...sync(), ...empty, markStorage }, bridge())
+    await mediaOnOpen({
+      ...sync(),
+      ...empty,
+      unconfirm: () => Promise.resolve(),
+      delay: () => Promise.resolve(),
+      storesMedia: () => true,
+      markStorage,
+    })(bridge(), { account: 'bot_1', generation: 3, state: 'open' } as never)
+    expect(marked).toEqual([
+      [true, undefined],
+      [false, undefined],
+      [true, 'bot_1'],
+    ])
+  })
+
   test('an owner without a key of their own is paid for where the operator offers it', async () => {
     const audio = choice({ audio: true })
     const asked: string[] = []

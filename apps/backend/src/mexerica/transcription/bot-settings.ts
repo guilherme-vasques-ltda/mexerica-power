@@ -130,6 +130,29 @@ export async function unconfirmOwnerBots(ownerId: string): Promise<void> {
   )
 }
 
+/**
+ * Raises the revision of every number (or only `botId`) whose bridge list changes because the bot
+ * storage turned on or off, so the sweep sends the new list under a revision the bridge accepts. A
+ * bot that never chose anything gets its first revision this way.
+ */
+export async function markStorageMedia(on: boolean, botId?: string): Promise<void> {
+  await whatsappNumberCollection().updateMany(
+    {
+      ...(botId === undefined ? {} : { _id: botId }),
+      ...ACTIVE,
+      ...(on ? { mediaStored: { $ne: true } } : { mediaStored: true }),
+    },
+    [
+      {
+        $set: {
+          mediaStored: on,
+          transcriptionRev: { $add: [{ $ifNull: ['$transcriptionRev', 0] }, 1] },
+        },
+      },
+    ],
+  )
+}
+
 /** One page of linked numbers whose choice the bridge has not confirmed, by id after `after`. */
 export const UNSYNCED_PAGE = 200
 

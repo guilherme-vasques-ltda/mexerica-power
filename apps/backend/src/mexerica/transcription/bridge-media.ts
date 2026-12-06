@@ -59,67 +59,81 @@ export async function allowBridgeMedia(
   return applied
 }
 
+type BridgeMediaRef = {
+  account: string
+  generation: number
+  chat: string
+  id: string
+  maxBytes: number
+}
+
+const outdated = () =>
+  new AppError(409, 'transcription_bridge_outdated', 'The WhatsApp bridge cannot send media')
+const notSent = () =>
+  new AppError(502, 'transcription_upload_failed', 'The media did not reach the provider')
+
+const COUNT = (value: unknown, max: number) =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 1 && value <= max
+    ? value
+    : null
+
 /**
- * Has the bridge send one received media to the provider, in two steps: it downloads and holds the
- * media, then `stillWanted` checks again that the owner wants it sent, and only then the bridge
- * PUTs it. The link only comes from an upload the provider's authenticated answer created, checked
- * again here against the operator's hosts. Null when the check said no: nothing left.
+ * Has the bridge send one received media in two steps: it downloads and holds the media, then
+ * `address` is asked with the size the bridge holds (null when it did not say) and gives the link
+ * to PUT to, or null to drop it.
+ * Null when the media was dropped: nothing left at the bridge. The bridge sends to https only.
  */
-export async function uploadThroughBridge(
+export async function sendBridgeMedia(
   bridge: Bridge,
-  media: {
-    account: string
-    generation: number
-    chat: string
-    id: string
-    maxBytes: number
-  },
-  upload: SignedUpload,
-  hosts: readonly string[],
-  stillWanted: () => Promise<boolean>,
+  media: BridgeMediaRef,
+  address: (bytes: number | null) => Promise<string | null>,
 ): Promise<number | null> {
-  if (!bridgeUploadsMedia(bridge)) {
-    throw new AppError(
-      409,
-      'transcription_bridge_outdated',
-      'The WhatsApp bridge cannot send media',
-    )
-  }
-  const uploadUrl = issuedUploadUrl(upload, hosts)
+  if (!bridgeUploadsMedia(bridge)) throw outdated()
   const attempt = { account: media.account, generation: media.generation }
   const fetched = (await bridge.request(
     'media.fetch',
     { ...attempt, chat: media.chat, id: media.id, maxBytes: media.maxBytes },
     UPLOAD_TIMEOUT_MS,
-  )) as { token?: unknown } | null
+  )) as { token?: unknown; bytes?: unknown } | null
   const token = fetched?.token
 
-  if (typeof token !== 'string' || !token) {
-    throw new AppError(502, 'transcription_upload_failed', 'The media did not reach the provider')
-  }
-  let wanted = false
+  if (typeof token !== 'string' || !token) throw notSent()
+  let uploadUrl: string | null = null
 
   try {
-    wanted = await stillWanted()
+    uploadUrl = await address(COUNT(fetched?.bytes, media.maxBytes))
   } finally {
-    if (!wanted) await bridge.request('media.drop', { ...attempt, token }).catch(() => undefined)
+    if (uploadUrl === null)
+      await bridge.request('media.drop', { ...attempt, token }).catch(() => undefined)
   }
-  if (!wanted) return null
+  if (uploadUrl === null) return null
   const answer = (await bridge.request(
     'media.put',
-    { ...attempt, token, uploadUrl: uploadUrl.toString() },
+    { ...attempt, token, uploadUrl },
     UPLOAD_TIMEOUT_MS,
   )) as { bytes?: unknown } | null
-  const bytes = answer?.bytes
+  const bytes = COUNT(answer?.bytes, media.maxBytes)
 
-  if (
-    typeof bytes !== 'number' ||
-    !Number.isSafeInteger(bytes) ||
-    bytes < 1 ||
-    bytes > media.maxBytes
-  ) {
-    throw new AppError(502, 'transcription_upload_failed', 'The media did not reach the provider')
-  }
+  if (bytes === null) throw notSent()
 
   return bytes
+}
+
+/**
+ * Has the bridge send one received media to the provider. The link only comes from an upload the
+ * provider's authenticated answer created, checked again here against the operator's hosts, and
+ * goes out only once `stillWanted` checked again, after the download, that the owner wants it.
+ * Null when the check said no: nothing left.
+ */
+export async function uploadThroughBridge(
+  bridge: Bridge,
+  media: BridgeMediaRef,
+  upload: SignedUpload,
+  hosts: readonly string[],
+  stillWanted: () => Promise<boolean>,
+): Promise<number | null> {
+  if (!bridgeUploadsMedia(bridge)) throw outdated()
+  const uploadUrl = issuedUploadUrl(upload, hosts).toString()
+
+  return sendBridgeMedia(bridge, media, async () => ((await stillWanted()) ? uploadUrl : null))
 }
