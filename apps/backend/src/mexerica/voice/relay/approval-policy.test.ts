@@ -42,15 +42,29 @@ const SENSITIVE: Card[] = [
   ['mcp__x__wipe', 'Read src/a.ts', {}],
   ['', 'Read src/a.ts', { file_path: 'src/a.ts' }],
   ['Read src/a.ts', 'Read src/a.ts', { file_path: 'src/a.ts' }],
+  ['grep', 'Search for todo', { pattern: 'todo' }],
+  ['glob', TITLE, { pattern: '**/*' }],
+  ['Glob', TITLE, { pattern: '**/*.ts' }],
+  ['glob', TITLE, { pattern: '/etc/*' }],
+  ['glob', TITLE, { pattern: 'src/../../*' }],
+  ['ls', TITLE, {}],
+  ['LS', TITLE, { path: '' }],
+  ['LS', TITLE, { path: '.' }],
+  ['Read', TITLE, { file_path: 'a/./../b' }],
+  ['Read', TITLE, { file_path: 'src//a.ts' }],
+  ['Read', TITLE, { file_path: 'src/a.ts', path: '/etc' }],
+  ['Read', TITLE, { file_path: 5 }],
+  ['Read', TITLE, ['src/a.ts']],
 ]
 
 const PLAIN: Card[] = [
   ['Read', 'Read src/a.ts', { file_path: 'src/a.ts' }],
   ['read_file', TITLE, { path: 'src/été.md' }],
   ['Read', TITLE, { path: 'src/form', depth: 1 }],
-  ['grep', 'Search for todo', { pattern: 'todo' }],
-  ['Glob', TITLE, { pattern: '**/*.ts' }],
-  ['LS', TITLE, { path: 'src' }],
+  ['grep', 'Search for todo', { pattern: 'todo', path: 'src' }],
+  ['Glob', TITLE, { pattern: 'src/**/*.ts' }],
+  ['glob', TITLE, { pattern: '*.ts', path: 'src' }],
+  ['LS', TITLE, { path: 'src/' }],
   ['list_directory', TITLE, { path: 'src' }],
 ]
 

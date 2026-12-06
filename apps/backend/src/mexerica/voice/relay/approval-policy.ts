@@ -45,12 +45,48 @@ const outsidePath = (text: string) =>
         /^[/\\~]|^[a-z]:/u.test(word) || word.split(/[/\\]/u).some((part) => part.startsWith('.')),
     )
 
+const PATH_FIELDS = ['file_path', 'path']
+const WILDCARD = /[*?[\]{}]/u
+
+/** A plain relative path: not empty, not absolute, from home or a drive, no part empty or dotted. */
+const plainPath = (value: unknown) => {
+  if (typeof value !== 'string') return false
+  const path = voiceNormalize(value)
+    .trim()
+    .replace(/[/\\]+$/u, '')
+
+  return (
+    path !== '' &&
+    !/^[/\\~]|^[a-z]:/u.test(path) &&
+    path.split(/[/\\]/u).every((part) => part !== '' && !part.startsWith('.'))
+  )
+}
+
 /**
- * Whether the card stays in the app: a tool not known to only read, or its name, its title or
- * anything in its input holds a sensitive word or a path outside the plain relative ones.
+ * Where the read goes, said in the input: its `file_path` or `path`, or a glob pattern's
+ * directory, when it starts with a plain name. There must be one, and every one must be plain.
+ */
+const explicitPlainTarget = (tool: string, input: unknown) => {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return false
+  const record = input as Record<string, unknown>
+  const targets = PATH_FIELDS.filter((field) => field in record).map((field) => record[field])
+  const pattern = tool === 'glob' && typeof record.pattern === 'string' ? record.pattern : ''
+  const parts = voiceNormalize(pattern).trim().split(/[/\\]/u)
+
+  if (parts.length > 1 && !WILDCARD.test(parts[0] ?? '')) targets.push(parts.slice(0, -1).join('/'))
+
+  return targets.length > 0 && targets.every(plainPath)
+}
+
+/**
+ * Whether the card stays in the app: a tool not known to only read, a read without an explicit
+ * plain relative target, or a sensitive word or a path outside the plain relative ones in its
+ * name, its title or anything in its input.
  */
 export function sensitive(card: { tool: string; title: string; input: unknown }): boolean {
-  if (!READ_TOOLS.has(voiceNormalize(card.tool).trim())) return true
+  const tool = voiceNormalize(card.tool).trim()
+
+  if (!READ_TOOLS.has(tool) || !explicitPlainTarget(tool, card.input)) return true
   const named = [card.tool, card.title, ...strings(card.input)]
   const fragments = [...named, JSON.stringify(card.input) ?? '']
 
