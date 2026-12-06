@@ -32,6 +32,15 @@ class BotStickerTest {
         assertNull(BotSticker.closing("text.m2.1", message))
         assertEquals("", BotSticker.closing("text.m1.0", reply(ChatPart.Text(text = "🎉"), art))?.text)
         assertNull(BotSticker.closing("text.m1.0", reply(ChatPart.Text(text = "Feito 👍"), art)))
+        assertEquals("    val x = 1", BotSticker.closing("text.m1.0", reply(ChatPart.Text(text = "    val x = 1 🎉"), art))?.text)
+    }
+
+    @Test fun aReplySplitAroundDownloadsClosesInItsLastSegment() {
+        val art = ChatPart.Data("sticker", data = data("berga", "comemorar"))
+        val citation = "![f](https://nuphos.ai/_reply-images/0123456789abcdef01234567)"
+        val message = reply(ChatPart.Text(text = "Aqui:\n\n$citation\n\nPronto! 🎉"), art)
+        assertEquals("Pronto!", BotSticker.closing("text.m1.0.2", message)?.text?.trim())
+        assertNull(BotSticker.closing("text.m1.0.0", message))
     }
 
     @Test fun anOldAppKeepsThePartAsData() {

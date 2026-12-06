@@ -13,6 +13,7 @@ import { closeDb, connectDb } from '@/lib/db'
 import { STICKER_TOOL, withTurnSticker } from './sticker'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+import type { UIMessage } from 'ai'
 
 const OWNER = new ObjectId().toHexString()
 const BOT = new ObjectId().toHexString()
@@ -66,9 +67,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the turn’s sticker on MongoDB'
     ).toBeNull()
   })
 
-  test('a turn with no answer gets no sticker, and its mark is still taken', async () => {
+  test('a turn with no answer, only commentary, gets no sticker, and its mark is still taken', async () => {
     await send('t3', 'acenar')
-    const empty = [{ type: 'step-start' as const }]
+    const empty = [
+      { type: 'text', text: 'Vou ver.', phase: 'commentary' },
+    ] as unknown as UIMessage['parts']
 
     expect(
       await withTurnSticker({ sessionId: BOT, ownerUserId: OWNER, turnKey: 't3' }, empty, deps()),

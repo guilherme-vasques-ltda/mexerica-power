@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 
-import { STICKER_TOOL, stickerArt, withSticker } from './sticker'
-import { REACTIONS_OFF, withReactionTools } from './tools'
-
-import type { TurnSticker } from './sticker'
-import type { AgentConversation } from '@/lib/agent/db'
 import {
   STICKER_REFUSALS,
   stickerToolModule,
 } from '@/lib/claude-code-preview/preview-tools/sticker'
 
+import { STICKER_TOOL, stickerArt, withSticker } from './sticker'
+import { REACTIONS_OFF, withReactionTools } from './tools'
+
+import type { TurnSticker } from './sticker'
+import type { AgentConversation } from '@/lib/agent/db'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { UIMessage } from 'ai'
 
@@ -116,6 +116,25 @@ describe('send_sticker', () => {
     )
     expect(withSticker(parts([{ type: 'text', text: 'Pronto!\n' }]), sticker)).toEqual(
       parts([{ type: 'text', text: 'Pronto! 🎉' }, art]),
+    )
+    const tool = { type: 'tool-send_sticker', toolCallId: 'c', state: 'output-available' }
+
+    expect(
+      withSticker(
+        parts([
+          { type: 'text', text: 'Pronto!' },
+          { type: 'text', text: 'Vou mandar.', phase: 'commentary' },
+          tool,
+        ]),
+        sticker,
+      ),
+    ).toEqual(
+      parts([
+        { type: 'text', text: 'Pronto! 🎉' },
+        art,
+        { type: 'text', text: 'Vou mandar.', phase: 'commentary' },
+        tool,
+      ]),
     )
     expect(withSticker([], sticker)).toEqual(parts([{ type: 'text', text: '🎉' }, art]))
     expect(withSticker(parts([{ type: 'step-start' }]), sticker)).toEqual(

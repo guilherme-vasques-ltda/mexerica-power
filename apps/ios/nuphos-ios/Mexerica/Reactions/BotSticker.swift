@@ -29,7 +29,9 @@ struct BotSticker: Equatable, Sendable {
     /// `text` without the emoji that closes it, or nil when this sticker's emoji does not close it.
     func textBefore(_ text: String) -> String? {
         guard text.hasSuffix(emoji) else { return nil }
-        return String(text.dropLast(emoji.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+        var kept = text.dropLast(emoji.count)
+        while kept.last?.isWhitespace == true { kept = kept.dropLast() }
+        return String(kept)
     }
 
     /// The part index of the text row `rowId` drawn for message `messageId`.

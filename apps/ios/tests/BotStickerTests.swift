@@ -19,6 +19,7 @@ struct BotStickerTests {
         check(BotSticker(name: "sticker", data: .object(["mood": .string("uau")])) == nil, "no art, no sticker")
         check(sticker?.textBefore("Feito! 😮") == "Feito!", "the answer keeps its text without the emoji")
         check(sticker?.textBefore("😮") == "", "a sticker alone leaves no text")
+        check(sticker?.textBefore("    let x = 1 😮") == "    let x = 1", "an indented code block keeps its indent")
         check(sticker?.textBefore("Feito! 🎉") == nil, "another emoji is the answer's own")
         check(BotSticker.rowIndex("text.m1.3", messageId: "m1") == 3, "a text row names its part")
         check(BotSticker.rowIndex("text.m1.3.1", messageId: "m1") == nil, "a split row is not the emoji row")

@@ -3,6 +3,7 @@ package ai.nuphos.android.mexerica.reactions
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.model.ChatMessage
 import ai.nuphos.android.model.ChatPart
+import ai.nuphos.android.model.ReplyFiles
 
 /**
  * A bot's sticker: the `data-sticker` part a Mexerica server puts on its reply, right after the text
@@ -33,15 +34,26 @@ data class BotSticker(val art: String, val mood: String) {
         fun closing(rowId: String, messageId: String, messages: List<ChatMessage>): Closing? =
             closing(rowId, messages.firstOrNull { it.id == messageId })
 
-        /** The sticker that closes the text row [rowId]: its emoji ends the text, and the art follows it. */
+        /**
+         * The sticker that closes the text row [rowId]: its emoji ends the text, and the art follows it. A
+         * reply split around download cards ends in the row `text.<id>.<part>.<segment>` of its last segment.
+         */
         fun closing(rowId: String, message: ChatMessage?): Closing? {
             if (message == null) return null
-            val index = rowId.removePrefix("text.${message.id}.").takeIf { it != rowId }?.toIntOrNull() ?: return null
+            val ids = rowId.removePrefix("text.${message.id}.").takeIf { it != rowId }?.split('.') ?: return null
+            val index = ids[0].toIntOrNull() ?: return null
             val text = message.parts.getOrNull(index) as? ChatPart.Text ?: return null
             val part = message.parts.getOrNull(index + 1) as? ChatPart.Data ?: return null
             val sticker = from(part.name, part.data) ?: return null
-            if (!text.text.endsWith(sticker.emoji)) return null
-            return Closing(sticker, text.text.removeSuffix(sticker.emoji).trim())
+            val shown = when (ids.size) {
+                1 -> text.text
+                2 -> ReplyFiles.segments(text.text).let { segments ->
+                    (segments.lastOrNull() as? ReplyFiles.Segment.Text)?.text?.takeIf { ids[1].toIntOrNull() == segments.lastIndex }
+                } ?: return null
+                else -> return null
+            }.trimEnd()
+            if (!shown.endsWith(sticker.emoji)) return null
+            return Closing(sticker, shown.removeSuffix(sticker.emoji).trimEnd())
         }
     }
 }
