@@ -78,6 +78,7 @@ enum MexericaWhatsappText {
         default: value
         }
     }
+    static let transcriptionFailed = String(localized: "Could not load the transcription settings")
     static let transcriptionNotReady = String(localized: "Set up your transcription key in the voice settings")
     static let transcriptionPending = String(localized: "Applying to WhatsApp…")
     static let transcriptionPrivacy = String(localized: "Audio leaves your server for the transcription provider only from these conversations, and is deleted there within 7 days.")

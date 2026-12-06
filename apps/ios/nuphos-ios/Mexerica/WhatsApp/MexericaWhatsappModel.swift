@@ -3,8 +3,9 @@ import Observation
 
 /// The calls the WhatsApp screen makes; `MexericaWhatsappAPI` is the real one, the tests use a fake.
 protocol MexericaWhatsappServer {
-    /// Nil when the server has no WhatsApp (404, off, an older server) or the offer can't be read.
-    func capabilities() async -> MexericaWhatsapp.Capabilities?
+    /// Nil when the server has no WhatsApp (404, off, an older server) or the offer can't be read;
+    /// any other failure, like an expired sign-in, throws so the card can say so.
+    func capabilities() async throws -> MexericaWhatsapp.Capabilities?
     func number() async throws -> MexericaWhatsapp.Number
     func acceptRisk(version: Int) async throws -> MexericaWhatsapp.Number
     func startPairing() async throws -> MexericaWhatsapp.Number
@@ -31,6 +32,8 @@ final class MexericaWhatsappModel {
     private(set) var transcriptionOffer: MexericaWhatsapp.TranscriptionOffer?
     /// Nil hides the transcription switches: an older server, or one without transcription.
     private(set) var transcription: MexericaWhatsapp.Transcription?
+    /// The bot's transcription could not be read (not a 404): the screen offers to try again.
+    private(set) var transcriptionFailed = false
     private(set) var busy = false
     private(set) var error: String?
     private(set) var notice: String?
@@ -41,6 +44,8 @@ final class MexericaWhatsappModel {
     private(set) var canForget = false
     @ObservationIgnored private let server: MexericaWhatsappServer
     @ObservationIgnored private var watching = false
+    /// The linking window closed while the number still read "pairing": the next request opens a new one.
+    @ObservationIgnored private var windowEnded = false
     /// Follows the linking while the screen is open; `stop()` ends it.
     @ObservationIgnored private(set) var follower: Task<Void, Never>?
 
@@ -52,17 +57,26 @@ final class MexericaWhatsappModel {
     var offersCode: Bool { capabilities?.pairing.contains("code") == true }
 
     func load() async {
-        guard let offer = await server.capabilities() else { phase = .hidden; return }
-        capabilities = offer
+        error = nil
         do {
+            guard let offer = try await server.capabilities() else { phase = .hidden; return }
+            capabilities = offer
             number = try await server.number()
             phase = .ready
         } catch {
+            self.error = MexericaWhatsappText.failure((error as? MexericaWhatsapp.Refused)?.code)
             phase = .failed
             return
         }
         transcriptionOffer = await server.transcriptionOffer()
-        transcription = transcriptionOffer == nil ? nil : (try? await server.transcription()) ?? nil
+        await loadTranscription()
+    }
+
+    func loadTranscription() async {
+        transcriptionFailed = false
+        guard transcriptionOffer != nil else { transcription = nil; return }
+        do { transcription = try await server.transcription() } catch is CancellationError {
+        } catch { transcriptionFailed = true }
     }
 
     func acceptRisk() async {
@@ -81,8 +95,10 @@ final class MexericaWhatsappModel {
     }
 
     func requestQR() async {
-        showingQR = true
-        await run { try await self.openPairing() }
+        await run {
+            try await self.openPairing()
+            self.showingQR = true
+        }
         follow()
     }
 
@@ -102,15 +118,21 @@ final class MexericaWhatsappModel {
         watching = true
         defer { watching = false }
         do {
-            for try await event in server.pairingEvents() {
+            events: for try await event in server.pairingEvents() {
                 switch event {
                 case .qr(let value): qr = value
-                case .state(let state): if state != "pairing" { await reload(); return }
-                case .closed: await reload(); return
+                case .state(let state): if state != "pairing" { break events }
+                case .closed: break events
                 }
             }
         } catch {}
-        if !Task.isCancelled { await reload() }
+        guard !Task.isCancelled else { return }
+        await reload()
+        if number?.state == "pairing" {
+            windowEnded = true
+            endLinking()
+            error = MexericaWhatsappText.failure("pairing_expired")
+        }
     }
 
     func save(_ patch: [String: Any]) async {
@@ -132,8 +154,9 @@ final class MexericaWhatsappModel {
     }
 
     private func openPairing() async throws {
-        guard number?.state != "pairing" else { return }
+        guard number?.state != "pairing" || windowEnded else { return }
         number = try await server.startPairing()
+        windowEnded = false
     }
 
     private func reload() async {

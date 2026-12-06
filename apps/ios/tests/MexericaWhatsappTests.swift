@@ -27,10 +27,21 @@ private final class FakeServer: MexericaWhatsappServer {
 
     init(offer: W.Capabilities?, number: W.Number) { self.offer = offer; current = number }
 
-    func capabilities() async -> W.Capabilities? { calls.append("capabilities"); return offer }
+    var offerError: Error?
+    func capabilities() async throws -> W.Capabilities? {
+        calls.append("capabilities")
+        if let offerError { throw offerError }
+        return offer
+    }
     func number() async throws -> W.Number { calls.append("GET"); return current }
     func acceptRisk(version: Int) async throws -> W.Number { calls.append("risk \(version)"); current.riskAccepted = true; return current }
-    func startPairing() async throws -> W.Number { calls.append("pair"); current.state = "pairing"; return current }
+    var pairError: Error?
+    func startPairing() async throws -> W.Number {
+        calls.append("pair")
+        if let pairError { throw pairError }
+        current.state = "pairing"
+        return current
+    }
     func pairingCode(phone: String) async throws -> String { calls.append("code \(phone)"); return "ABCD-EFGH" }
     func pairingEvents() -> AsyncThrowingStream<W.PairingEvent, Error> {
         calls.append("events")
@@ -171,6 +182,31 @@ struct MexericaWhatsappTests {
         await model.requestCode(phone: "123")
         check(model.error != nil && !server.calls.contains("code 123"), "a short number never leaves")
 
+        // An expired sign-in shows the card with its reason, never hides it.
+        let expired = FakeServer(offer: caps, number: number)
+        expired.offerError = W.Refused(status: 401, code: "session_required")
+        let expiredModel = MexericaWhatsappModel(server: expired)
+        await expiredModel.load()
+        check(expiredModel.phase == .failed && expiredModel.error == MexericaWhatsappText.failure("session_required"), "401: card says sign in")
+
+        // A QR that could not start leaves the QR button; a window that closed while still "pairing" opens a new one.
+        let qrServer = FakeServer(offer: caps, number: W.number(json(numberJSON()))!)
+        let qrModel = MexericaWhatsappModel(server: qrServer)
+        await qrModel.load()
+        qrServer.pairError = W.Refused(status: 503, code: "whatsapp_unavailable")
+        await qrModel.requestQR()
+        check(!qrModel.showingQR && qrModel.error != nil, "failed QR start: retry offered")
+        qrServer.pairError = nil
+        qrServer.events = [.closed]
+        await qrModel.requestQR()
+        await qrModel.follower?.value
+        check(qrModel.showingQR == false && qrModel.error == MexericaWhatsappText.failure("pairing_expired"), "window closed: linking ends")
+        let pairs = qrServer.calls.filter { $0 == "pair" }.count
+        qrServer.events = []
+        await qrModel.requestQR()
+        check(qrServer.calls.filter { $0 == "pair" }.count == pairs + 1 && qrModel.showingQR, "a new window is opened")
+        qrModel.stop()
+
         // A newer notice than this app can show is never accepted.
         var newer = caps!
         newer.riskNoticeVersion = 2
@@ -187,10 +223,13 @@ struct MexericaWhatsappTests {
         // Offer but the bot's route answers 404: no switches.
         let noRoute = FakeServer(offer: caps, number: W.number(json(numberJSON(state: "connected")))!)
         noRoute.transcriptionOffer = transcriptionOffer
-        noRoute.transcriptionAnswer = .failure(W.Refused(status: 404, code: "not_found"))
+        noRoute.transcriptionAnswer = .success(nil)
         let noRouteModel = MexericaWhatsappModel(server: noRoute)
         await noRouteModel.load()
         check(noRoute.calls.contains("transcription") && noRouteModel.transcription == nil && noRouteModel.phase == .ready, "GET 404: no switches")
+        noRoute.transcriptionAnswer = .failure(W.Refused(status: 500, code: nil))
+        await noRouteModel.loadTranscription()
+        check(noRouteModel.transcriptionFailed && noRouteModel.transcription == nil, "other errors: try again offered")
         withRoute.transcriptionOffer = transcriptionOffer
         withRoute.transcriptionAnswer = .success(W.Transcription(audio: false, video: false, contacts: "marked", ready: true, pending: false))
         withRoute.savePending = true

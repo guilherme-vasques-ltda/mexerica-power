@@ -9,8 +9,12 @@ struct MexericaWhatsappAPI: MexericaWhatsappServer, MexericaWhatsappContactsServ
 
     private var bot: String { "mexerica-whatsapp/\(teamId)/bots/\(botId)" }
 
-    func capabilities() async -> MexericaWhatsapp.Capabilities? {
-        MexericaWhatsapp.capabilities(try? await send("GET", "mexerica-whatsapp/capabilities").body)
+    func capabilities() async throws -> MexericaWhatsapp.Capabilities? {
+        do {
+            return MexericaWhatsapp.capabilities(try await send("GET", "mexerica-whatsapp/capabilities").body)
+        } catch let refused as MexericaWhatsapp.Refused where refused.status == 404 {
+            return nil
+        }
     }
 
     func number() async throws -> MexericaWhatsapp.Number { try Self.number(await send("GET", bot).body) }
@@ -117,7 +121,18 @@ struct MexericaWhatsappAPI: MexericaWhatsappServer, MexericaWhatsappContactsServ
         return request
     }
 
+    /// An expired sign-in reads as `session_required`, like the bot's chat settings.
     private func send(_ method: String, _ path: String, _ json: [String: Any]? = nil) async throws -> (status: Int, body: JSONValue?) {
+        do {
+            return try await sending(method, path, json)
+        } catch NuphosAPI.Failure.unauthorized {
+            throw MexericaWhatsapp.Refused(status: 401, code: "session_required")
+        } catch NuphosAPI.Failure.reauthRequired {
+            throw MexericaWhatsapp.Refused(status: 403, code: "session_required")
+        }
+    }
+
+    private func sending(_ method: String, _ path: String, _ json: [String: Any]?) async throws -> (status: Int, body: JSONValue?) {
         let body = try json.map { try JSONSerialization.data(withJSONObject: $0) }
         return try await StepUp.retrying(token: token) {
             let (data, http) = try await MexericaNoRedirect.data(for: request(method, path, body: body))

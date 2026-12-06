@@ -12,7 +12,6 @@ struct MexericaWhatsappScreen: View {
         List {
             if model.phase == .failed {
                 Section {
-                    Text(T.failure(nil)).foregroundStyle(Theme.attention)
                     Button(String(localized: "Try again")) { Task { await model.load() } }
                 }.listRowBackground(Theme.surface)
             }

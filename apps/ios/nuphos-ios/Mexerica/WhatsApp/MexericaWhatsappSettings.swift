@@ -58,6 +58,12 @@ struct MexericaWhatsappSettingsSection: View {
                 }
             } header: { Text(T.transcriptionTitle) } footer: { Text(T.transcriptionPrivacy) }
             .listRowBackground(Theme.surface)
+        } else if model.transcriptionFailed {
+            Section {
+                Text(T.transcriptionFailed).foregroundStyle(Theme.attention)
+                Button(String(localized: "Try again")) { Task { await model.loadTranscription() } }
+            } header: { Text(T.transcriptionTitle) }
+            .listRowBackground(Theme.surface)
         }
     }
 
@@ -68,7 +74,7 @@ struct MexericaWhatsappSettingsSection: View {
                 Text(hint).font(Theme.Text.caption).foregroundStyle(Theme.muted)
             }
         }
-        .disabled(!ready)
+        .disabled(!ready && !on)
         .accessibilityIdentifier("whatsapp-transcribe-\(media)")
     }
 
