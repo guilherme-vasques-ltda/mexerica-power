@@ -115,6 +115,7 @@ services:
       MEXERICA_TRANSCRIPTION_MAX_FILE_MB: ${MEXERICA_TRANSCRIPTION_MAX_FILE_MB:-}
       MEXERICA_TRANSCRIPTION_ALERT_HOURS: ${MEXERICA_TRANSCRIPTION_ALERT_HOURS:-}
       MEXERICA_TRANSCRIPTION_API_URL: ${MEXERICA_TRANSCRIPTION_API_URL:-}
+      MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS: ${MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS:-}
       <<: *arquivos
     # Arquivos dos bots (MEXERICA_BOT_STORAGE): volume proprio, para nao sumirem
     # quando o backend e recriado. Num volume novo, passe a posse da pasta ao usuario
@@ -156,7 +157,7 @@ services:
   # pedem as filas. Ele nao entra no backup: o backend refaz as agendas cron ao
   # subir, mas os trabalhos ja na fila existem so aqui (veja producao.md).
   redis:
-    image: docker.io/valkey/valkey:8.1.12-alpine
+    image: docker.io/valkey/valkey:8.1.12-alpine@sha256:c3b7a10e8080c9de0c61791a78c791b293fa440e791d7b67bcd2be968f3446a7
     networks: [data]
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env (veja deploy/mexerica/env.exemplo)}
@@ -180,7 +181,7 @@ services:
   # O Sentinel aponta para o Redis pelo nome do servico. Com um so Redis ele nao
   # troca de servidor; esta aqui porque o backend so conecta por ele.
   redis-sentinel:
-    image: docker.io/valkey/valkey:8.1.12-alpine
+    image: docker.io/valkey/valkey:8.1.12-alpine@sha256:c3b7a10e8080c9de0c61791a78c791b293fa440e791d7b67bcd2be968f3446a7
     networks: [data]
     depends_on:
       redis:
