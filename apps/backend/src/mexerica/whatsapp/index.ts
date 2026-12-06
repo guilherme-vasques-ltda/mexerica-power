@@ -220,6 +220,11 @@ export function createWhatsappTurnRoutes(settings = config.mexericaWhatsapp) {
           inbox: () => whatsappInbox(settings),
           keys: () => sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious),
           botAlive,
+          runtimeLive: async (claims) => {
+            const runtime = await botTurnRuntime(claims)
+
+            return 'runtimeId' in runtime && runtime.runtimeId === claims.runtimeId
+          },
         }
       : undefined,
   )

@@ -166,6 +166,7 @@ export async function runWakeTurn(
       generation: batch.generation,
       leaseId,
       contactIds: batch.contactIds,
+      runtimeId: runtime.runtimeId,
       expiresAt: started + TURN_MAX_MS,
     })
 
