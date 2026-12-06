@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_transcription_title">音声と動画の文字起こし</string>
+    <string name="mexerica_transcription_usage">今月の使用量: %2$s中%1$s</string>
+    <string name="mexerica_transcription_quota_exceeded">今月の無料文字起こし%1$sを使い切りました。ご自身のキーをお使いください。</string>
+    <string name="mexerica_transcription_quota_exceeded_buy">今月の無料文字起こし%1$sを使い切りました。ご自身のキーを使うか、追加で購入してください。</string>
+    <string name="mexerica_transcription_key_title">ご自身の文字起こしキー</string>
+    <string name="mexerica_transcription_key_privacy">Mamute は音声とテキストを 7 日間保存し、その後自動で削除します。それより前に削除することはできません。</string>
+    <string name="mexerica_transcription_key_unreachable">文字起こしプロバイダーに接続できませんでした。もう一度お試しください。</string>
+    <string name="mexerica_transcription_hours">%1$d 時間</string>
+    <string name="mexerica_transcription_hours_minutes">%1$d 時間 %2$d 分</string>
+    <string name="mexerica_transcription_minutes">%1$d 分</string>
+    <string name="mexerica_transcription_usage_failed">今月の使用量を読み込めませんでした。</string>
+    <string name="mexerica_transcription_quota_exceeded_plain">今月の無料文字起こし %1$s を使い切りました。</string>
+    <string name="mexerica_transcription_quota_exceeded_buy_only">今月の無料文字起こし %1$s を使い切りました。続けるには追加で購入してください。</string>
+    <string name="mexerica_transcription_key_off">現在、ご自身のキーでの文字起こしはオフになっています。保存したキーは引き続き削除できます。</string>
+</resources>

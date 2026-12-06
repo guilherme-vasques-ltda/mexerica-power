@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_transcription_title">การถอดเสียงจากเสียงและวิดีโอ</string>
+    <string name="mexerica_transcription_usage">ใช้ไป %1$s จาก %2$s ในเดือนนี้</string>
+    <string name="mexerica_transcription_quota_exceeded">คุณใช้การถอดเสียงฟรี %1$s ของเดือนนี้หมดแล้ว ใช้คีย์ของคุณเอง</string>
+    <string name="mexerica_transcription_quota_exceeded_buy">คุณใช้การถอดเสียงฟรี %1$s ของเดือนนี้หมดแล้ว ใช้คีย์ของคุณเองหรือซื้อเพิ่ม</string>
+    <string name="mexerica_transcription_key_title">คีย์ถอดเสียงของคุณเอง</string>
+    <string name="mexerica_transcription_key_privacy">Mamute เก็บเสียงและข้อความไว้ 7 วันแล้วลบเอง ไม่สามารถลบก่อนได้</string>
+    <string name="mexerica_transcription_key_unreachable">ติดต่อผู้ให้บริการถอดเสียงไม่ได้ ลองอีกครั้ง</string>
+    <string name="mexerica_transcription_hours">%1$d ชม.</string>
+    <string name="mexerica_transcription_hours_minutes">%1$d ชม. %2$d นาที</string>
+    <string name="mexerica_transcription_minutes">%1$d นาที</string>
+    <string name="mexerica_transcription_usage_failed">โหลดการใช้งานของเดือนนี้ไม่ได้</string>
+    <string name="mexerica_transcription_quota_exceeded_plain">คุณใช้การถอดเสียงฟรี %1$s ของเดือนนี้หมดแล้ว</string>
+    <string name="mexerica_transcription_quota_exceeded_buy_only">คุณใช้การถอดเสียงฟรี %1$s ของเดือนนี้หมดแล้ว ซื้อเพิ่มเพื่อใช้ต่อ</string>
+    <string name="mexerica_transcription_key_off">ขณะนี้การถอดเสียงด้วยคีย์ของคุณเองปิดอยู่ คุณยังลบคีย์ที่บันทึกไว้ได้</string>
+</resources>

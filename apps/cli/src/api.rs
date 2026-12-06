@@ -86,6 +86,26 @@ impl Api {
         Api { base, token, http: reqwest::Client::new() }
     }
 
+    pub(crate) fn base(&self) -> &str {
+        &self.base
+    }
+
+    /// A copy that goes straight to the server, through no proxy and no redirect, so a key cannot travel elsewhere,
+    /// and sends `headers` on every call.
+    pub(crate) fn pinned(&self, headers: &[(&'static str, &str)]) -> Result<Self, ApiError> {
+        let mut map = reqwest::header::HeaderMap::new();
+        for (name, value) in headers {
+            map.insert(*name, reqwest::header::HeaderValue::from_str(value).expect("header value"));
+        }
+        let http = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .no_proxy()
+            .default_headers(map)
+            .build()
+            .map_err(ApiError::network)?;
+        Ok(Api { base: self.base.clone(), token: self.token.clone(), http })
+    }
+
     pub(crate) async fn call(
         &self,
         method: Method,
@@ -257,14 +277,14 @@ impl Api {
         self.call(Method::GET, "/mexerica-voice/keys", &[], None).await
     }
 
-    /// Removed only when the server says so with 204; a page answering 200 is not its answer.
     pub async fn voice_remove_key(&self, provider: &str) -> Result<(), ApiError> {
-        let response = self
-            .request(Method::DELETE, &format!("/mexerica-voice/keys/{}", provider))
-            .send()
-            .await
-            .map_err(ApiError::network)?;
-        voice_removed(response.status(), &response.text().await.unwrap_or_default())
+        self.remove(&format!("/mexerica-voice/keys/{}", provider)).await
+    }
+
+    /// Removed only when the server says so with 204; a page answering 200 is not its answer.
+    pub(crate) async fn remove(&self, path: &str) -> Result<(), ApiError> {
+        let response = self.request(Method::DELETE, path).send().await.map_err(ApiError::network)?;
+        removed_on_204(response.status(), &response.text().await.unwrap_or_default())
     }
 
     pub async fn vault_remove_device(&self, id: &str) -> Result<(), ApiError> {
@@ -493,8 +513,8 @@ impl Api {
     }
 }
 
-/// A voice key removal counts only on the server's 204.
-fn voice_removed(status: StatusCode, body: &str) -> Result<(), ApiError> {
+/// A removal counts only on the server's 204.
+fn removed_on_204(status: StatusCode, body: &str) -> Result<(), ApiError> {
     match status {
         StatusCode::NO_CONTENT => Ok(()),
         status if status.is_success() => Err(ApiError {
@@ -508,12 +528,12 @@ fn voice_removed(status: StatusCode, body: &str) -> Result<(), ApiError> {
 
 #[cfg(test)]
 mod voice_tests {
-    use super::{voice_removed, StatusCode};
+    use super::{removed_on_204, StatusCode};
 
     #[test]
     fn a_voice_key_is_removed_only_on_204() {
-        assert!(voice_removed(StatusCode::NO_CONTENT, "").is_ok());
-        assert!(voice_removed(StatusCode::OK, "<html>maintenance</html>").is_err());
-        assert_eq!(voice_removed(StatusCode::NOT_FOUND, "").unwrap_err().status, 404);
+        assert!(removed_on_204(StatusCode::NO_CONTENT, "").is_ok());
+        assert!(removed_on_204(StatusCode::OK, "<html>maintenance</html>").is_err());
+        assert_eq!(removed_on_204(StatusCode::NOT_FOUND, "").unwrap_err().status, 404);
     }
 }

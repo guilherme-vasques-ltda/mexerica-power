@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_transcription_title">Transcrição de áudio e vídeo</string>
+    <string name="mexerica_transcription_usage">%1$s de %2$s usados este mês</string>
+    <string name="mexerica_transcription_quota_exceeded">Você usou as %1$s de transcrição grátis deste mês. Use a sua chave própria.</string>
+    <string name="mexerica_transcription_quota_exceeded_buy">Você usou as %1$s de transcrição grátis deste mês. Use a sua chave própria ou contrate mais.</string>
+    <string name="mexerica_transcription_key_title">Sua chave própria de transcrição</string>
+    <string name="mexerica_transcription_key_privacy">A Mamute guarda o áudio e o texto por 7 dias e apaga sozinha; não há como apagar antes.</string>
+    <string name="mexerica_transcription_key_unreachable">Não foi possível falar com o provedor de transcrição. Tente de novo.</string>
+    <string name="mexerica_transcription_hours">%1$d h</string>
+    <string name="mexerica_transcription_hours_minutes">%1$d h %2$d min</string>
+    <string name="mexerica_transcription_minutes">%1$d min</string>
+    <string name="mexerica_transcription_usage_failed">Não foi possível carregar o uso deste mês.</string>
+    <string name="mexerica_transcription_quota_exceeded_plain">Você usou as %1$s de transcrição grátis deste mês.</string>
+    <string name="mexerica_transcription_quota_exceeded_buy_only">Você usou as %1$s de transcrição grátis deste mês. Contrate mais para continuar.</string>
+    <string name="mexerica_transcription_key_off">A transcrição com a sua chave própria está desligada agora. Você ainda pode remover a chave que salvou.</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_transcription_title">Audio and video transcription</string>
+    <string name="mexerica_transcription_usage">%1$s of %2$s used this month</string>
+    <string name="mexerica_transcription_quota_exceeded">You used your %1$s of free transcription this month. Use your own key.</string>
+    <string name="mexerica_transcription_quota_exceeded_buy">You used your %1$s of free transcription this month. Use your own key or buy more.</string>
+    <string name="mexerica_transcription_key_title">Your own transcription key</string>
+    <string name="mexerica_transcription_key_privacy">Mamute keeps the audio and the text for 7 days and then deletes them on its own; they cannot be deleted sooner.</string>
+    <string name="mexerica_transcription_key_unreachable">Could not reach the transcription provider. Try again.</string>
+    <string name="mexerica_transcription_hours">%1$d h</string>
+    <string name="mexerica_transcription_hours_minutes">%1$d h %2$d min</string>
+    <string name="mexerica_transcription_minutes">%1$d min</string>
+    <string name="mexerica_transcription_usage_failed">Could not load this month’s usage.</string>
+    <string name="mexerica_transcription_quota_exceeded_plain">You used your %1$s of free transcription this month.</string>
+    <string name="mexerica_transcription_quota_exceeded_buy_only">You used your %1$s of free transcription this month. Buy more to keep going.</string>
+    <string name="mexerica_transcription_key_off">Transcription with your own key is off right now. You can still remove the key you saved.</string>
+</resources>
