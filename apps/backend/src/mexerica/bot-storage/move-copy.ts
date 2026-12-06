@@ -14,7 +14,7 @@ import type { BotStorageContext } from './files'
 import type { BotStorageProvider } from './provider'
 import type { StorageMoveItem } from './types'
 
-const ATTEMPTS = 3
+export const ATTEMPTS = 3
 const RETRY_MS = 5 * 60_000
 
 /** Reasons that trying again cannot change. */
@@ -167,7 +167,7 @@ export async function copyItem(
 
 /**
  * Removes the copies that may have landed where nothing uses them, once no writer of them can
- * still publish; the row goes with its last one when nothing else of it is left.
+ * still publish; a row with none left goes when its move closes.
  */
 export async function dropLeftovers(ctx: BotStorageContext, at: Date, limit = 200) {
   const rows = await storageMoveItems()

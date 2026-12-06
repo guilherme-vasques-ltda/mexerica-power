@@ -609,6 +609,56 @@ describe.skipIf(!ready)('moving files to another place', () => {
     expect(await storageMoveItems().countDocuments({ payerUserId: gone })).toBe(0)
   })
 
+  test("a person's erasure keeps their bucket while another payer's move holds copies in it", async () => {
+    const leaver = `saiu-${crypto.randomUUID()}`
+    const payer = `pagadora-${crypto.randomUUID()}`
+    const bucketId = `bucket-${crypto.randomUUID()}`
+    const at = new Date()
+
+    await storageConnections().insertOne({
+      _id: bucketId,
+      teamId: TEAM,
+      userId: leaver,
+      service: 's3',
+      bucket,
+      region: 'us-east-1',
+      accessKeyIdTail: '1234',
+      secret: {},
+      state: 'retired',
+      createdAt: at,
+      updatedAt: at,
+    } as never)
+    await storageMoves().insertOne({
+      _id: payer,
+      teamId: TEAM,
+      payerUserId: payer,
+      to: { provider: 'local' },
+      state: 'copied',
+      createdAt: at,
+      updatedAt: at,
+    })
+    await storageMoveItems().insertOne({
+      _id: `${payer}:a`,
+      moveId: payer,
+      teamId: TEAM,
+      payerUserId: payer,
+      fileId: 'a',
+      size: 1,
+      from: { provider: 's3', connectionId: bucketId, bucket, region: 'us-east-1' },
+      fromKey: 'old/a',
+      to: { provider: 'local' },
+      state: 'moved',
+      attempt: 1,
+      updatedAt: at,
+    })
+    await expect(eraseAccountStorage(leaver)).rejects.toThrow("still holds this person's data")
+    expect(await storageConnections().countDocuments({ _id: bucketId })).toBe(1)
+    expect(await storageMoveItems().countDocuments({ _id: `${payer}:a` })).toBe(1)
+    await storageMoveItems().updateOne({ _id: `${payer}:a` }, { $set: { state: 'removed' } })
+    await eraseAccountStorage(leaver)
+    expect(await storageConnections().countDocuments({ _id: bucketId })).toBe(0)
+  })
+
   test("a team's erasure waits for the old copies, which go once their files are gone", async () => {
     expect((await call(connection, 'DELETE')).status).toBe(200)
     const move = await start()

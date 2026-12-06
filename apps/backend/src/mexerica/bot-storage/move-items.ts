@@ -8,13 +8,17 @@ export const HOLDS_BYTES: Filter<StorageMoveItem> = {
 }
 
 /** Rows that still need a connection: the old copies kept in it and what is written to it. */
-export const bytesIn = (connectionId: string): Filter<StorageMoveItem> => ({
-  $or: [
-    { 'from.connectionId': connectionId, state: 'moved' },
-    { 'to.connectionId': connectionId, state: 'copying' },
-    { 'to.connectionId': connectionId, 'leftovers.0': { $exists: true } },
-  ],
-})
+export const bytesIn = (connections: string | string[]): Filter<StorageMoveItem> => {
+  const connectionId = typeof connections === 'string' ? connections : { $in: connections }
+
+  return {
+    $or: [
+      { 'from.connectionId': connectionId, state: 'moved' },
+      { 'to.connectionId': connectionId, state: 'copying' },
+      { 'to.connectionId': connectionId, 'leftovers.0': { $exists: true } },
+    ],
+  }
+}
 
 /** The files kept at this place. */
 export function atPlace(location: StorageLocation): Filter<StorageFile> {

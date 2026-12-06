@@ -3,7 +3,7 @@ import { logEvent } from '@/lib/observability'
 
 import { providerFor } from './files'
 import { MOVE_STALE_MS } from './move-beat'
-import { dropLeftovers, leftoverAfter, removeUnused, copyItem } from './move-copy'
+import { ATTEMPTS, dropLeftovers, leftoverAfter, removeUnused, copyItem } from './move-copy'
 import { OPEN, close, itemize, pending } from './move-jobs'
 import { cancelMove } from './moves'
 import { storageConnections, storageFiles, storageMoveItems, storageMoves } from './store'
@@ -23,7 +23,7 @@ async function takeOverStale(at: Date) {
       { _id: item._id, state: 'copying', attempt: item.attempt, beatAt: item.beatAt },
       {
         $set: {
-          state: item.attempt < 3 ? 'queued' : 'failed',
+          state: item.attempt < ATTEMPTS ? 'queued' : 'failed',
           reason: 'interrupted',
           updatedAt: at,
         },
@@ -44,11 +44,13 @@ async function removeOldCopies(ctx: BotStorageContext, at: Date, limit: number) 
   ).map((move) => move._id)
   const confirmed = await storageMoveItems()
     .find({ moveId: { $in: cleaning }, state: 'moved' })
+    .sort({ updatedAt: 1 })
     .limit(limit)
     .toArray()
   const orphaned = await storageMoveItems()
     .aggregate<StorageMoveItem>([
       { $match: { state: 'moved' } },
+      { $sort: { updatedAt: 1 } },
       {
         $lookup: {
           from: 'mexerica_storage_files',
@@ -65,10 +67,15 @@ async function removeOldCopies(ctx: BotStorageContext, at: Date, limit: number) 
     .toArray()
   let removed = 0
 
+  // One that cannot go yet moves to the back, so it never holds the others up.
+  const later = (item: StorageMoveItem) =>
+    storageMoveItems().updateOne({ _id: item._id, state: 'moved' }, { $set: { updatedAt: at } })
+
   for (const item of [...confirmed, ...orphaned]) {
     try {
       if (!(await removeUnused(await providerFor(ctx, item.from!), item.fromKey!))) {
         logEvent('warn', 'mexerica.bot_storage.move_old_copy_in_use', {})
+        await later(item)
         continue
       }
       removed += (
@@ -78,7 +85,7 @@ async function removeOldCopies(ctx: BotStorageContext, at: Date, limit: number) 
         )
       ).modifiedCount
     } catch {
-      // Tried again on the next pass.
+      await later(item).catch(() => undefined)
     }
   }
   for (const move of await storageMoves()
@@ -94,6 +101,9 @@ async function finishCopying(move: StorageMove, at: Date) {
   const working = { moveId: move._id, state: { $in: ['queued' as const, 'copying' as const] } }
 
   if (await storageMoveItems().countDocuments(working, { limit: 1 })) return
+  // A move cancelled or erased since it was read takes no new rows.
+  if (!(await storageMoves().countDocuments({ _id: move._id, state: 'copying' }, { limit: 1 })))
+    return
   // A file that turned ready since joins now, while another waits to be tried again.
   if (await itemize(move, at)) return
   if (await storageMoveItems().countDocuments({ moveId: move._id, ...OPEN }, { limit: 1 })) return

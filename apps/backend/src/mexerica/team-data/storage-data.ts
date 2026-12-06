@@ -2,7 +2,7 @@
 import { db } from '@/lib/db'
 
 import { forgetConnection } from '../bot-storage/connections'
-import { HOLDS_BYTES } from '../bot-storage/move-items'
+import { HOLDS_BYTES, bytesIn } from '../bot-storage/move-items'
 
 import { noteOwnBuckets } from './receipt-note'
 import { sameTeam } from './sign-in-erasure'
@@ -116,7 +116,9 @@ export async function eraseAccountStorage(userId: string) {
     (await storage('connection_heads').findOne(
       { connectionId: { $in: buckets }, userId: { $ne: userId } },
       { projection: { _id: 1 } },
-    ))
+    )) ??
+    // Another payer's move may still keep old copies in, or write to, one of these buckets.
+    (await storage('move_items').findOne(bytesIn(buckets) as never, { projection: { _id: 1 } }))
 
   if (left) throw new Error(`A team's storage still holds this person's data. ${STORAGE_FIRST}`)
   await eraseMoves({ payerUserId: userId })

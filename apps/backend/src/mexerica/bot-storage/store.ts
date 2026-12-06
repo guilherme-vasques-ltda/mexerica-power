@@ -90,6 +90,7 @@ export function ensureBotStorageIndexes(): Promise<unknown> {
     storageMoveItems().createIndex({ moveId: 1, state: 1 }),
     storageMoveItems().createIndex({ teamId: 1 }),
     storageMoveItems().createIndex({ payerUserId: 1 }),
+    storageMoveItems().createIndex({ state: 1, updatedAt: 1 }),
     storageMoveItems().createIndex(
       { 'leftovers.after': 1 },
       { partialFilterExpression: { 'leftovers.0': { $exists: true } } },
