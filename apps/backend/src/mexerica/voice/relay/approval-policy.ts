@@ -2,7 +2,8 @@ import policy from './approval-policy.json'
 
 /**
  * What voice may allow once in a live call, read from approval-policy.json: a card with nothing
- * sensitive in its tool name or input. Anything else, or anything unclear, is approved in the app.
+ * sensitive in its tool name or input, and no path outside the plain relative ones. Anything
+ * else, or anything unclear, is approved in the app.
  */
 
 const SPACE = new Set(policy.spaces)
@@ -30,15 +31,30 @@ const strings = (value: unknown): string[] => {
   return []
 }
 
-/** Whether the tool name or anything in its input holds a sensitive word. */
+/**
+ * A path outside the plain relative ones: absolute, from home or a drive, or with a part that
+ * starts with a dot, such as `..`, `.env` or `.pgpass`. Each word of the text is checked.
+ */
+const outsidePath = (text: string) =>
+  text
+    .split(' ')
+    .some(
+      (word) =>
+        /^[/\\~]|^[a-z]:/u.test(word) || word.split(/[/\\]/u).some((part) => part.startsWith('.')),
+    )
+
+/** Whether the tool name or anything in its input holds a sensitive word or such a path. */
 export function sensitive(toolName: string, input: unknown): boolean {
-  const fragments = [toolName, JSON.stringify(input) ?? '', ...strings(input)]
+  const named = [toolName, ...strings(input)]
+  const fragments = [...named, JSON.stringify(input) ?? '']
 
-  return fragments.some((fragment) => {
-    const text = voiceNormalize(fragment)
+  return (
+    fragments.some((fragment) => {
+      const text = voiceNormalize(fragment)
 
-    return policy.sensitive.some((word) => text.includes(word))
-  })
+      return policy.sensitive.some((word) => text.includes(word))
+    }) || named.some((fragment) => outsidePath(voiceNormalize(fragment).trim()))
+  )
 }
 
 const sortedKeys = (value: unknown): unknown => {

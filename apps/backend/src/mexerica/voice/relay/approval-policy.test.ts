@@ -20,6 +20,17 @@ const SENSITIVE: [string, unknown][] = [
   ['glob', { pattern: '*.ts', options: ['Secret'] }],
   ['Read', { file_path: 'secret\ufe0f.txt' }],
   ['Read', { file_path: 'secret\u0301.txt' }],
+  ['Read', { file_path: '.pgpass' }],
+  ['Read', { file_path: '/etc/hosts' }],
+  ['Read', { file_path: '~/notes.txt' }],
+  ['Read', { file_path: 'src/../../notes.txt' }],
+  ['Read', { file_path: './src/a.ts' }],
+  ['Read', { file_path: 'C:\\Users\\a\\notes.txt' }],
+  ['glob', { pattern: '**/.pgpass' }],
+  ['ls', { path: ' /home' }],
+  ['grep', { pattern: 'todo', path: '.git' }],
+  ['bash', { command: 'cat /etc/hosts' }],
+  ['Read /etc/hosts', {}],
 ]
 
 const PLAIN: [string, unknown][] = [
@@ -29,6 +40,9 @@ const PLAIN: [string, unknown][] = [
   ['WebFetch', { url: 'https://example.com/news' }],
   ['Read', { file_path: 'src/été.md' }],
   ['Read', { path: 'src/form', depth: 1 }],
+  ['Glob', { pattern: '**/*.ts' }],
+  ['Read src/a.ts', { file_path: 'src/a.ts' }],
+  ['WebFetch', { url: 'https://example.test/a' }],
 ]
 
 describe('the shared voice approval policy', () => {
