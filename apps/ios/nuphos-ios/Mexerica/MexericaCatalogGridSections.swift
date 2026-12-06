@@ -167,21 +167,40 @@ struct MexericaCatalogCardLogo: View {
     var size: CGFloat = 20
 
     var body: some View {
-        RemoteImage(url: card.logoURL) { phase in
-            if let image = phase.image {
-                image.resizable().scaledToFit()
-            } else if let native = card.nativeKey.flatMap(Connector.named) {
-                BrandLogo(name: native.logo, size: size)
-            } else {
-                Text(verbatim: String(card.name.prefix(1)).uppercased())
-                    .font(.system(size: size * 0.55, weight: .medium))
-                    .foregroundStyle(.white)
-                    .frame(width: size, height: size)
-                    .background(Color(hue: MexericaCatalogGrid.initialHue(card.name), saturation: 0.55, brightness: 0.7), in: Circle())
+        MexericaCatalogLogo(slug: card.slug, name: card.name, url: card.logoURL, size: size)
+    }
+}
+
+/// A catalog service's logo, the same on its card and on every row of its connections (`MexericaCatalogLogos`).
+struct MexericaCatalogLogo: View {
+    let slug: String
+    let name: String
+    var url: URL? = nil
+    var size: CGFloat = 28
+
+    var body: some View {
+        Group {
+            switch MexericaCatalogLogos.shared.source(slug, known: url) {
+            case .native(let key):
+                if let native = Connector.named(key) { BrandLogo(name: native.logo, size: size) } else { initial }
+            case .remote(let url):
+                RemoteImage(url: url) { phase in
+                    if let image = phase.image { image.resizable().scaledToFit() } else { initial }
+                }
+            case .initial:
+                initial
             }
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+
+    private var initial: some View {
+        Text(verbatim: String(name.prefix(1)).uppercased())
+            .font(.system(size: size * 0.55, weight: .medium))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(Color(hue: MexericaCatalogGrid.initialHue(name), saturation: 0.55, brightness: 0.7), in: Circle())
     }
 }
 

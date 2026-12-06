@@ -68,7 +68,16 @@ enum MexericaCatalog {
         "context7_mcp", "firecrawl_mcp", "sentry_mcp", "posthog_mcp",
     ]
 
+    /// Whether services that need setup by whoever runs the server (`needs_setup`) are shown. Off: the list
+    /// and the search leave them out until the server prepares them. On brings back how they were shown.
+    static let showSetupServices = false
+
     static func isListed(_ entry: Entry) -> Bool { !ownStepServices.contains(entry.slug) }
+
+    /// A listed service as the search shows it: one that needs setup only while `showSetup` is on.
+    static func isShown(_ entry: Entry, showSetup: Bool = showSetupServices) -> Bool {
+        isListed(entry) && (showSetup || entry.authState != "needs_setup")
+    }
 
     /// Only a plain sign-in connects here; a service that asks for its own key, or that whoever runs the
     /// server has not prepared, stays off.

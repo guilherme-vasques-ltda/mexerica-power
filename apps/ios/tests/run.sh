@@ -54,6 +54,12 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
   nuphos-ios/Models/Connector.swift nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift \
   nuphos-ios/Mexerica/MexericaCatalogGrid.swift tests/support/LinuxLocalized.swift tests/MexericaCatalogGridTests.swift -o "$test_dir/mexerica-catalog-grid-tests"
 "$test_dir/mexerica-catalog-grid-tests" nuphos-ios/Mexerica/MexericaCatalogGrid.swift Shared/Localizable.xcstrings
+# Every catalog connection row shows its card's logo: by slug, one query per service, the native logo first.
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+  nuphos-ios/Models/Connector.swift nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift \
+  nuphos-ios/Mexerica/MexericaCatalogGrid.swift nuphos-ios/Mexerica/MexericaCatalogLogos.swift tests/support/LinuxLocalized.swift \
+  tests/MexericaCatalogLogosTests.swift -o "$test_dir/mexerica-catalog-logos-tests"
+"$test_dir/mexerica-catalog-logos-tests"
 # Team connections and requests to share, against servers with and without each announcement (MEP-96).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift nuphos-ios/Mexerica/MexericaTeam.swift \

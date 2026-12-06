@@ -71,6 +71,11 @@ final class MexericaCatalogModel {
         }
         guard self.teamId == teamId else { return }
         await team.load(token: token, teamId: teamId, capabilities: overview?.capabilities, isAdmin: isAdministrator)
+        guard self.teamId == teamId, overview != nil else { return }
+        let slugs = (overview?.rows ?? []).map(\.connection.toolkit) + (team.overview?.rows ?? []).map(\.connection.toolkit)
+            + (team.overview?.requests ?? []).map(\.toolkit)
+        let lookup = MexericaCatalogLogos.lookup(api)
+        Task { await MexericaCatalogLogos.shared.resolve(slugs, lookup: lookup) }
     }
 
     func reload() async {
@@ -115,6 +120,7 @@ final class MexericaCatalogModel {
             let page = try await api.services(query: search, cursor: nil)
             guard !Task.isCancelled, teamId == team, search == MexericaCatalog.trimmedQuery(query) else { return }
             guard let page else { return unavailable() }
+            MexericaCatalogLogos.shared.remember(page.items)
             services = MexericaCatalog.appending(page, to: [])
             servicesCursor = page.nextCursor
             servicesFailed = false
@@ -141,6 +147,7 @@ final class MexericaCatalogModel {
             servicesCursor = nil
             return
         }
+        MexericaCatalogLogos.shared.remember(page.items)
         services = MexericaCatalog.appending(page, to: services)
         servicesCursor = page.nextCursor
         servicesFailed = false
@@ -324,7 +331,7 @@ struct MexericaCatalogConnectionRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            MexericaCatalogLogo(name: row.connection.serviceName)
+            MexericaCatalogLogo(slug: row.connection.toolkit, name: row.connection.serviceName)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: row.label)
                     .font(.system(size: 15))
@@ -360,19 +367,6 @@ struct MexericaCatalogConnectionRow: View {
     }
 }
 
-struct MexericaCatalogLogo: View {
-    let name: String
-
-    var body: some View {
-        Text(verbatim: String(name.prefix(1)).uppercased())
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(Theme.muted)
-            .frame(width: 32, height: 32)
-            .background(Theme.canvas, in: RoundedRectangle(cornerRadius: 8))
-            .accessibilityHidden(true)
-    }
-}
-
 /// The services of the catalog: search, then connect through the provider's page in the system's sign-in
 /// sheet. Only a plain sign-in connects; a service that asks for its own key or for setup is shown off.
 struct MexericaCatalogPicker: View {
@@ -395,7 +389,7 @@ struct MexericaCatalogPicker: View {
     private enum Phase { case loading, loaded, failed }
 
     private var api: MexericaChatConnectAPI { MexericaChatConnectAPI(token: store.token) }
-    private var listed: [MexericaCatalog.Entry] { entries.filter(MexericaCatalog.isListed) }
+    private var listed: [MexericaCatalog.Entry] { entries.filter { MexericaCatalog.isShown($0) } }
 
     var body: some View {
         NavigationStack {
@@ -469,7 +463,7 @@ struct MexericaCatalogPicker: View {
         let route = MexericaChatConnect.startRoute(entry.slug, capabilities).flatMap { !forTeam || $0 == "start" ? $0 : nil }
         let enabled = MexericaCatalog.canConnect(entry) && route != nil
         return HStack(spacing: 12) {
-            MexericaCatalogLogo(name: entry.name)
+            MexericaCatalogLogo(slug: entry.slug, name: entry.name, url: entry.logoURL)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: entry.name).font(.system(size: 15)).foregroundStyle(Theme.heading).lineLimit(1)
                 Text(verbatim: entry.description.isEmpty ? MexericaCatalog.authLabel(entry) : "\(MexericaCatalog.authLabel(entry)) · \(entry.description)")

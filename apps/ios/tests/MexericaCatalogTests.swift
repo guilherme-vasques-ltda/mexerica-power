@@ -135,6 +135,10 @@ enum MexericaCatalogTests {
         check(page.nextCursor == "c2", "the next cursor is read")
         check(page.items[0].description == "Pages by Mexerica Plugins", "a description says Mexerica Plugins")
         check(page.items.filter(Catalog.isListed).map(\.slug) == ["notion", "gmail", "x"], "a service with its own steps is not listed")
+        check(!Catalog.showSetupServices, "services that need setup start hidden")
+        check(page.items.filter { Catalog.isShown($0) }.map(\.slug) == ["notion", "gmail"], "the search leaves out a service that needs setup")
+        check(page.items.filter { Catalog.isShown($0, showSetup: true) }.map(\.slug) == ["notion", "gmail", "x"],
+              "turned on, the service that needs setup is listed again")
         check(Catalog.parsePage(json(#"{"items":[]}"#)).nextCursor == nil, "no cursor ends the list")
         check(Catalog.parsePage(json(#"{"items":[],"nextCursor":null}"#)).nextCursor == nil, "a null cursor ends the list")
         check(Catalog.parsePage(nil) == Catalog.Page(items: [], nextCursor: nil), "no body is an empty page")

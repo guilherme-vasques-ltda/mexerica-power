@@ -63,6 +63,9 @@ enum MexericaCatalogGridTests {
         check(Grid.place("gmail") == .native(.email), "Gmail is with messages, as no native card has it")
         check(Grid.place("sentry") == .native(.observability), "Sentry sits where its native card is")
         check(Grid.place("some_new_service") == nil, "an unknown service has no place")
+        check(Grid.cards(services: [entry("twitter", auth: "needs_setup"), entry("snowflake", auth: "needs_setup")], rows: [], query: "").isEmpty
+              && Grid.cards(services: [entry("twitter", auth: "needs_setup")], rows: [], query: "twit").isEmpty,
+              "no card, in the list or the search, for a service that needs setup")
         let placed = Grid.cards(services: [entry("zoom"), entry("some_new_service")], rows: [], query: "")
         check(Dictionary(uniqueKeysWithValues: placed.map { ($0.slug, $0.place) }) == ["zoom": .meetings, "some_new_service": .more],
               "an unknown service goes to More services")
