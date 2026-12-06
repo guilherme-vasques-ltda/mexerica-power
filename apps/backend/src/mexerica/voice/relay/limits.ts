@@ -19,6 +19,8 @@ export type CallTicket = {
   model: string
   voice: string
   language: string
+  /** Silence before the call ends, already within the server's ceiling. */
+  silenceSeconds: number
 }
 
 type Place = CallTicket & { connected: boolean; expiresAt: number }
@@ -86,20 +88,26 @@ export class RelaySlots {
 }
 
 const PER_SECOND: Partial<Record<AppMessage['type'], number>> = { mute: 5, played: 10 }
+/**
+ * Played reports a network held back may arrive together: past the limit they are dropped, and
+ * only past this many in a second do they end the call.
+ */
+const DROPPED_PER_SECOND: Partial<Record<AppMessage['type'], number>> = { played: 50 }
 
-/** How many of each control message an app may send in any second. */
+/** How many of each control message an app may send in any second, and what happens past it. */
 export class MessageRate {
   private readonly sent = new Map<string, number[]>()
 
-  allows(type: AppMessage['type'], now: number) {
+  judge(type: AppMessage['type'], now: number): 'take' | 'drop' | 'end' {
     const limit = PER_SECOND[type]
 
-    if (limit === undefined) return true
+    if (limit === undefined) return 'take'
     const times = (this.sent.get(type) ?? []).filter((at) => now - at < 1000)
 
     times.push(now)
     this.sent.set(type, times)
+    if (times.length <= limit) return 'take'
 
-    return times.length <= limit
+    return times.length <= (DROPPED_PER_SECOND[type] ?? limit) ? 'drop' : 'end'
   }
 }

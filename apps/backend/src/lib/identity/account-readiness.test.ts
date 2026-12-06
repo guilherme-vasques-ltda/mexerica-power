@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHmac, randomBytes } from 'node:crypto'
 
 import { beforeEach, expect, spyOn, test } from 'bun:test'
@@ -27,6 +28,7 @@ import { useDownloadHandoffRateLimit } from '@/lib/test/doubles/download-handoff
 import { useEmailOtp } from '@/lib/test/doubles/email-otp'
 import { real as realIdentity, useIdentity } from '@/lib/test/doubles/identity'
 import { requireAuth } from '@/middleware/auth/core'
+import { holdLiveCall } from '@/mexerica/voice/live-calls'
 
 import type { QuotaWindow } from '@/lib/download-handoff-rate-limit'
 import type { NuphosUserDoc } from './shared'
@@ -210,6 +212,22 @@ test('deletion requires email proof and persists one deadline across retries', a
   expect(docs('account_deletion_requests')[0]!._id).toBe(user.id)
   expect(first.request!.dueAt.getTime() - first.request!.requestedAt.getTime()).toBe(30 * 86400000)
   expect(docs('users')).toHaveLength(1)
+})
+
+test('withdrawing consent or asking to delete the account ends the live voice calls at once', async () => {
+  const ended: string[] = []
+
+  holdLiveCall(String(USER), () => ended.push('call'))
+  await saveAIConsent(String(USER), { version: AI_CONSENT_VERSION, accepted: true })
+  expect(ended).toEqual([])
+  await saveAIConsent(String(USER), { version: AI_CONSENT_VERSION, accepted: false })
+  expect(ended).toEqual(['call'])
+  holdLiveCall(String(USER), () => ended.push('next call'))
+  await requestAccountDeletion(mapUser(docs('users')[0] as NuphosUserDoc), {
+    confirmation: 'DELETE',
+    code: '123456',
+  })
+  expect(ended).toEqual(['call', 'next call'])
 })
 
 test('a deletion request removes the uploaded photo but no one else’s', async () => {

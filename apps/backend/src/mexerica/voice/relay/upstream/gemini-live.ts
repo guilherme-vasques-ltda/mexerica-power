@@ -9,13 +9,16 @@ import {
 import {
   eventsOf,
   geminiCloseError,
+  goAwaySeconds,
   parseServerMessage,
   setupMessage,
+  spokenTurn,
 } from './gemini-live-messages'
 
 import type { GeminiSetupChoice } from './gemini-live-messages'
 import type { Upstream, UpstreamCloseReason, UpstreamEvent, UpstreamListener } from './types'
 import type { OpenProviderSocket, ProviderSocket } from '../../provider-socket'
+import type { Redacted } from '../redact'
 import type { AppError } from '@/lib/errors'
 
 export { geminiCloseError } from './gemini-live-messages'
@@ -51,6 +54,8 @@ class GeminiLiveSession implements Upstream {
   private socket: LiveSocket | undefined
   private done = false
   private drops: number[] = []
+  /** Set once the provider said it will end the connection. */
+  private leaving: ReturnType<typeof setTimeout> | undefined
   private readonly mimeType: string
   private readonly bufferedLimit: number
 
@@ -88,6 +93,20 @@ class GeminiLiveSession implements Upstream {
     this.finish('client')
   }
 
+  instruct(text: Redacted): void {
+    if (this.done || !this.socket) return
+    this.socket.send(JSON.stringify(spokenTurn(text)))
+  }
+
+  /** The provider's `goAway`: the call is told, and ends when the time is up. */
+  private goingAway(seconds: number) {
+    if (this.leaving || this.done) return
+    this.emit({ type: 'going', inSeconds: seconds })
+    this.leaving = setTimeout(() => {
+      this.finish('expired')
+    }, seconds * 1000)
+  }
+
   private emit(event: UpstreamEvent) {
     try {
       this.options.onEvent(event)
@@ -99,6 +118,7 @@ class GeminiLiveSession implements Upstream {
   private finish(reason: UpstreamCloseReason, error?: AppError) {
     if (this.done) return
     this.done = true
+    clearTimeout(this.leaving)
     closeQuietly(this.socket)
     this.socket = undefined
     if (error) this.emit({ type: 'error', error })
@@ -164,12 +184,13 @@ class GeminiLiveSession implements Upstream {
           return
         }
         for (const event of eventsOf(message)) this.emit(event)
-        if (message.goAway !== undefined) this.finish('provider', providerFailed())
+        if (message.goAway !== undefined) this.goingAway(goAwaySeconds(message.goAway))
       })
       socket.addEventListener('close', (event) => {
         const { code, reason } = event as { code?: unknown; reason?: unknown }
 
-        if (ready) this.finish('provider', geminiCloseError(code, reason))
+        if (ready && this.leaving) this.finish('expired')
+        else if (ready) this.finish('provider', geminiCloseError(code, reason))
         else fail(geminiCloseError(code, reason))
       })
       socket.send(JSON.stringify(setupMessage(options)))
@@ -181,8 +202,9 @@ class GeminiLiveSession implements Upstream {
  * Opens a Gemini Live session for one call: the key goes only in the `x-goog-api-key` header,
  * never in the URL, and a refused header is never retried another way. Resolves once the
  * provider confirmed the `setup`. Session resumption is never asked for, since it has the
- * provider keep the conversation, audio included; so a `goAway` or a dropped socket ends the
- * call with `provider` and nothing reconnects. Audio only: no functions are declared yet.
+ * provider keep the conversation, audio included; so after a `goAway` the call is warned and ends
+ * when the time is up (`expired`), a dropped socket ends it with `provider`, and nothing
+ * reconnects. Audio only: no functions are declared yet.
  * A failure while it opens may leave the key in doubt (see `connectProviderSocket`).
  */
 export async function startGeminiLive(options: GeminiLiveOptions): Promise<Upstream> {

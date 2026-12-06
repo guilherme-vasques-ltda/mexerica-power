@@ -201,19 +201,32 @@ test('a secret in a transcript is redacted before it reaches the relay', async (
   upstream.close()
 })
 
-test('goAway ends the call without opening another socket', async () => {
+test('goAway warns the call, then ends it as expired when the time is up, never reconnecting', async () => {
   const fake = fakeGemini()
   const { upstream, events } = await started(fake)
 
-  send(fake.peers[0], { goAway: { timeLeft: '5s' } })
+  send(fake.peers[0], { goAway: { timeLeft: '1s' } })
+  await until(() => events.some((event) => event.type === 'going'))
+  expect(events.find((event) => event.type === 'going')).toEqual({ type: 'going', inSeconds: 1 })
+  expect(events.some((event) => event.type === 'closed')).toBe(false)
   await until(() => events.some((event) => event.type === 'closed'))
-  expect(events.at(-1)).toEqual({ type: 'closed', reason: 'provider' })
-  expect(events.find((event) => event.type === 'error')).toMatchObject({
-    error: { code: 'voice_provider_unreachable' },
-  })
+  expect(events.at(-1)).toEqual({ type: 'closed', reason: 'expired' })
+  expect(events.some((event) => event.type === 'error')).toBe(false)
   await Bun.sleep(50)
   expect(fake.requests).toHaveLength(1)
   expect(upstream.sendAudio(new Uint8Array([1]))).toBe(false)
+})
+
+test('the provider closing after its goAway is the expired connection, not a failure', async () => {
+  const fake = fakeGemini()
+  const { events } = await started(fake)
+
+  send(fake.peers[0], { goAway: { timeLeft: '30s' } })
+  await until(() => events.some((event) => event.type === 'going'))
+  fake.peers[0]?.ws.close(1000, 'bye')
+  await until(() => events.some((event) => event.type === 'closed'))
+  expect(events.at(-1)).toEqual({ type: 'closed', reason: 'expired' })
+  expect(events.some((event) => event.type === 'error')).toBe(false)
 })
 
 test('a dropped connection ends the call without reconnecting', async () => {

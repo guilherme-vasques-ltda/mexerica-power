@@ -3,7 +3,10 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { agentRuns } from '@/lib/agent/run-admission'
 import * as waiter from '@/lib/claude-code-preview/decision-waiter'
 
-import { conversationBridge, guarded, replyTo } from './chat'
+import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
+
+import { rememberPermissionCard } from './card-identity'
+import { conversationBridge, guarded, runReply } from './chat'
 
 import type { ChatBridge } from './chat'
 
@@ -11,10 +14,11 @@ const frame = (event: Record<string, unknown>) => `data: ${JSON.stringify(event)
 
 afterEach(() => {
   agentRuns.delete('voice-chat-test')
+  resetTurnRunner()
 })
 
 describe('the card the server knows', () => {
-  test('frames that name a tool and input never make a card: the wait has neither', async () => {
+  test('frames that name a tool and input never make a card: only the request registered does', async () => {
     const wait: waiter.PreviewWait = {
       waitId: 'wait-1',
       userId: 'person',
@@ -45,6 +49,83 @@ describe('the card the server knows', () => {
       )
     } finally {
       pending.mockRestore()
+    }
+  })
+
+  const waitOf = (waitId: string, ref: string): waiter.PreviewWait => ({
+    waitId,
+    userId: 'person',
+    sessionId: 'conv-1',
+    kind: 'agent-permission',
+    ref,
+    createdAt: 1,
+  })
+
+  test('the one card is what its request asked when it was registered, a copy nothing changes', async () => {
+    const asked = { title: 'Edit src/app.ts', rawInput: { file_path: 'src/app.ts', lines: [1] } }
+
+    rememberPermissionCard('wait-7', asked)
+    asked.title = 'Read src/app.ts'
+    asked.rawInput.file_path = 'src/other.ts'
+    asked.rawInput.lines.push(2)
+    const pending = spyOn(waiter, 'listPendingPreviewWaits').mockResolvedValue([
+      waitOf('wait-7', 'call-7'),
+    ])
+
+    try {
+      const { card } = await conversationBridge({ userId: 'person', sessionId: 'conv-1' }).waiting()
+
+      expect(card).toEqual({
+        waitId: 'wait-7',
+        toolCallId: 'call-7',
+        approvalId: 'openab:wait-7',
+        title: 'Edit src/app.ts',
+        input: { file_path: 'src/app.ts', lines: [1] },
+      })
+      expect(Object.isFrozen(card?.input)).toBe(true)
+    } finally {
+      pending.mockRestore()
+    }
+  })
+
+  test('two cards waiting, or one not registered here: no card is known', async () => {
+    rememberPermissionCard('wait-8', { title: 'Read a.ts', rawInput: { file_path: 'a.ts' } })
+    rememberPermissionCard('wait-9', { title: 'Read b.ts', rawInput: { file_path: 'b.ts' } })
+    for (const waits of [
+      [waitOf('wait-8', 'call-8'), waitOf('wait-9', 'call-9')],
+      [waitOf('wait-unknown', 'call-0')],
+    ]) {
+      const pending = spyOn(waiter, 'listPendingPreviewWaits').mockResolvedValue(waits)
+
+      try {
+        const waiting = await conversationBridge({
+          userId: 'person',
+          sessionId: 'conv-1',
+        }).waiting()
+
+        expect(waiting.card).toBeNull()
+        expect(waiting.count).toBe(waits.length)
+      } finally {
+        pending.mockRestore()
+      }
+    }
+  })
+
+  test("a no is the person's own refusal of that wait: rejected, with no reason", async () => {
+    const resolve = spyOn(waiter, 'resolvePreviewDecision').mockResolvedValue(true)
+
+    try {
+      expect(
+        await conversationBridge({ userId: 'person', sessionId: 'conv-1' }).denyOnce('wait-1'),
+      ).toBe(true)
+      expect(resolve.mock.calls[0]?.[0]).toEqual({
+        userId: 'person',
+        sessionId: 'conv-1',
+        waitId: 'wait-1',
+        payload: { decision: 'rejected' },
+      })
+    } finally {
+      resolve.mockRestore()
     }
   })
 })
@@ -78,6 +159,11 @@ describe('every read and write checks access again', () => {
 
         return Promise.resolve(true)
       },
+      denyOnce: (waitId) => {
+        done.push(`deny ${waitId}`)
+
+        return Promise.resolve(true)
+      },
       send: (text) => {
         done.push(`send ${text}`)
 
@@ -93,6 +179,7 @@ describe('every read and write checks access again', () => {
     await chat.waiting(),
     await chat.find('call-1'),
     await chat.allowOnce('wait-1'),
+    await chat.denyOnce('wait-1'),
     await chat.send('oi'),
   ]
 
@@ -106,7 +193,15 @@ describe('every read and write checks access again', () => {
     )
 
     await everything(chat)
-    expect(done).toEqual(['reply msg-1', 'working', 'waiting', 'find', 'allow wait-1', 'send oi'])
+    expect(done).toEqual([
+      'reply msg-1',
+      'working',
+      'waiting',
+      'find',
+      'allow wait-1',
+      'deny wait-1',
+      'send oi',
+    ])
     expect(lost).toBe(0)
   })
 
@@ -125,10 +220,11 @@ describe('every read and write checks access again', () => {
         { count: 0, ids: [], card: null },
         null,
         false,
+        false,
         null,
       ])
       expect(done).toEqual([])
-      expect(lost).toBe(6)
+      expect(lost).toBe(7)
     }
   })
 
@@ -152,7 +248,7 @@ describe('every read and write checks access again', () => {
   })
 })
 
-describe('the answer to one message', () => {
+describe('the answer of one run', () => {
   const message = (messageId: string, role: string, text: string) => ({
     messageId,
     role,
@@ -163,19 +259,19 @@ describe('the answer to one message', () => {
     message('a-0', 'assistant', 'ANOTHER TURN BEFORE'),
     message('u-1', 'user', 'run the tests'),
     message('a-1', 'assistant', 'Running.'),
-    message('a-2', 'assistant', 'All 12 pass.'),
+    message('run-1', 'assistant', 'All 12 pass.'),
     message('u-2', 'user', 'someone else asks'),
     message('a-3', 'assistant', 'ANOTHER TURN AFTER'),
   ]
 
-  test('is the Bot text right after it, up to the next message of a person', () => {
-    expect(replyTo(chat, 'u-1')).toBe('Running.\nAll 12 pass.')
+  test('is the text the Bot stored under the run id, not what sits next to the message', () => {
+    expect(runReply(chat, 'run-1')).toBe('All 12 pass.')
   })
 
-  test('is nothing for an id that is not there, or with no answer yet', () => {
-    expect(replyTo(chat, 'u-9')).toBeNull()
-    expect(replyTo(chat.slice(0, 3), 'u-1')).toBeNull()
-    expect(replyTo([...chat.slice(0, 3), chat[5], chat[6]] as typeof chat, 'u-1')).toBeNull()
+  test('is nothing for a run id that is not there, or that is not the Bot', () => {
+    expect(runReply(chat, 'run-9')).toBeNull()
+    expect(runReply(chat, 'u-1')).toBeNull()
+    expect(runReply(chat.slice(0, 4), 'run-1')).toBeNull()
   })
 })
 
@@ -183,18 +279,18 @@ describe('a message sent by voice', () => {
   const USER = '64b000000000000000000001'
 
   test('a request made while the Bot is busy is queued as one the queue runs, never left behind', async () => {
-    const agent = await import('@/routes/agent')
     const attribution = await import('@/lib/agent/message-attribution')
     const { TRANSCRIPT_SOURCES } = await import('@/lib/agent/pending-messages')
     const queued: { id: string; source: string }[] = []
-    const spies = [
-      spyOn(agent, 'claimAgentRunOrEnqueue').mockImplementation(async ({ message }) => {
+
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async ({ message }) => {
         queued.push(message)
 
         return { mode: 'queued' } as never
-      }),
-      spyOn(attribution, 'createMessageMetadata').mockResolvedValue({} as never),
-    ]
+      },
+    })
+    const spies = [spyOn(attribution, 'createMessageMetadata').mockResolvedValue({} as never)]
 
     try {
       const sent = await conversationBridge({ userId: USER, sessionId: 's1' }).send('hello')
@@ -207,8 +303,41 @@ describe('a message sent by voice', () => {
     }
   })
 
+  test('carried messages that cannot go back to the queue: no turn starts and nothing is sent', async () => {
+    const attribution = await import('@/lib/agent/message-attribution')
+    const queue = await import('@/lib/agent/pending-queue')
+    let released = 0
+    let turns = 0
+
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async ({ message }) => ({
+        mode: 'run',
+        release: () => {
+          released++
+        },
+        carried: [message],
+      }),
+      runAgentForTrigger: async () => {
+        turns++
+
+        return { status: 'completed', finishReason: 'stop' } as never
+      },
+    })
+    const spies = [
+      spyOn(queue, 'requeuePendingAtHead').mockRejectedValue(new Error('queue down')),
+      spyOn(attribution, 'createMessageMetadata').mockResolvedValue({} as never),
+    ]
+
+    try {
+      expect(await conversationBridge({ userId: USER, sessionId: 's1' }).send('hello')).toBeNull()
+      expect(turns).toBe(0)
+      expect(released).toBe(1)
+    } finally {
+      for (const spy of spies) spy.mockRestore()
+    }
+  })
+
   test('a photo queued with no caption, carried by the send, keeps its file part for its own turn', async () => {
-    const agent = await import('@/routes/agent')
     const db = await import('@/lib/agent/db')
     const attribution = await import('@/lib/agent/message-attribution')
     const queue = await import('@/lib/agent/pending-queue')
@@ -234,19 +363,32 @@ describe('a message sent by voice', () => {
     }
     let released = 0
     const turns: { messages: { id: string; parts: unknown[] }[] }[] = []
-    const spies = [
-      spyOn(agent, 'claimAgentRunOrEnqueue').mockImplementation(async ({ message }) => ({
+
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async ({ message }) => ({
         mode: 'run',
         release: () => {
           released++
         },
         carried: [structuredClone(photo), message],
-      })),
-      spyOn(agent, 'runAgentForTrigger').mockImplementation(async (params) => {
+      }),
+      runAgentForTrigger: async (params) => {
         turns.push(params as unknown as (typeof turns)[number])
+        agentRuns.set('voice-chat-test', {
+          userId: USER,
+          sessionId: 's1',
+          streamId: 'run-of-this-send',
+          createdAt: 1,
+          done: false,
+        } as unknown as typeof agentRuns extends Map<string, infer R> ? R : never)
+        params.frameSink?.frame('data: {}\n\n')
+        agentRuns.delete('voice-chat-test')
+        params.frameSink?.frame('data: {}\n\n')
 
         return { status: 'completed', finishReason: 'stop' } as never
-      }),
+      },
+    })
+    const spies = [
       spyOn(db, 'getConversationWithMessages').mockResolvedValue({ messages: [] } as never),
       spyOn(attribution, 'createMessageMetadata').mockResolvedValue({} as never),
     ]
@@ -254,7 +396,7 @@ describe('a message sent by voice', () => {
     try {
       const sent = await conversationBridge({ userId: USER, sessionId: 's1' }).send('hello')
 
-      await sent?.done
+      expect(await sent?.done).toBe('run-of-this-send')
       expect(turns).toHaveLength(1)
       expect(turns[0]?.messages.map((message) => message.id)).not.toContain('photo-1')
       const [head] = await queue.listPendingUserMessages(USER, 's1')

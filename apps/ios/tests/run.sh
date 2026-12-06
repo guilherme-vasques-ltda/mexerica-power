@@ -46,6 +46,11 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
   tests/MexericaCatalogTests.swift -o "$test_dir/mexerica-catalog-tests"
 "$test_dir/mexerica-catalog-tests"
 "$test_dir/mexerica-chat-connect-tests"
+# Team connections and requests to share, against servers with and without each announcement (MEP-96).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+  nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift nuphos-ios/Mexerica/MexericaTeam.swift \
+  tests/support/LinuxLocalized.swift tests/MexericaTeamTests.swift -o "$test_dir/mexerica-team-tests"
+"$test_dir/mexerica-team-tests"
 # Calls that carry a secret refuse redirects, against a local server (MEP-159).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift tests/MexericaNoRedirectTests.swift \
   -o "$test_dir/mexerica-no-redirect-tests"
@@ -60,6 +65,13 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Device
   nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsRules.swift \
   tests/MexericaDeviceAppsTests.swift -o "$test_dir/mexerica-device-apps-tests"
 "$test_dir/mexerica-device-apps-tests"
+# A bot's WhatsApp screen, against servers with and without WhatsApp, turnRefusal, transcription and contacts (MEP-174).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift \
+  nuphos-ios/Mexerica/WhatsApp/MexericaWhatsappWire.swift nuphos-ios/Mexerica/WhatsApp/MexericaWhatsappText.swift \
+  nuphos-ios/Mexerica/WhatsApp/MexericaWhatsappModel.swift \
+  nuphos-ios/Mexerica/WhatsApp/MexericaWhatsappContacts.swift tests/support/LinuxLocalized.swift \
+  tests/support/MexericaWhatsappFakes.swift tests/MexericaWhatsappTests.swift -o "$test_dir/mexerica-whatsapp-tests"
+"$test_dir/mexerica-whatsapp-tests"
 swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"
 "$test_dir/string-catalog-tests" Shared/Localizable.xcstrings
 "$test_dir/string-catalog-tests" nuphos-ios/InfoPlist.xcstrings

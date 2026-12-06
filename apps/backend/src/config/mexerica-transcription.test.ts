@@ -13,6 +13,10 @@ const keys = [
   'MEXERICA_TRANSCRIPTION_API_URL',
   'MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS',
   'MEXERICA_TRANSCRIPTION_LEDGER_TOKEN',
+  'MEXERICA_TRANSLATION',
+  'MEXERICA_TRANSLATION_FREE_CHARS',
+  'MEXERICA_TRANSLATION_OVERAGE_USD_PER_MCHARS',
+  'MEXERICA_TRANSLATION_MAX_CHARS',
   'NODE_ENV',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
@@ -153,5 +157,34 @@ describe('mexericaTranscriptionConfig', () => {
       process.env.MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS = bad
       expect(() => mexericaTranscriptionConfig()).toThrow('MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS')
     }
+  })
+
+  test('translation exists only beside transcription, with no number of its own by default', () => {
+    clear()
+    process.env.MEXERICA_TRANSLATION = 'true'
+    expect(mexericaTranscriptionConfig().translation).toBeUndefined()
+
+    process.env.MEXERICA_TRANSCRIPTION = 'true'
+    expect(mexericaTranscriptionConfig().translation).toEqual({
+      freeChars: 0,
+      overageUsdPerMChars: null,
+      maxChars: 500_000,
+    })
+
+    process.env.MEXERICA_TRANSLATION_FREE_CHARS = '2000'
+    process.env.MEXERICA_TRANSLATION_OVERAGE_USD_PER_MCHARS = '2'
+    process.env.MEXERICA_TRANSLATION_MAX_CHARS = '1000'
+    // The price counts only beside the operator's key, as for the minutes.
+    expect(mexericaTranscriptionConfig().translation?.overageUsdPerMChars).toBeNull()
+    process.env.MEXERICA_TRANSCRIPTION_MANAGED_KEY = 'key'
+    expect(mexericaTranscriptionConfig().translation).toEqual({
+      freeChars: 2000,
+      overageUsdPerMChars: 2,
+      maxChars: 1000,
+    })
+    process.env.MEXERICA_TRANSLATION_MAX_CHARS = '0'
+    expect(() => mexericaTranscriptionConfig()).toThrow('MEXERICA_TRANSLATION_MAX_CHARS')
+    process.env.MEXERICA_TRANSLATION = 'false'
+    expect(mexericaTranscriptionConfig().translation).toBeUndefined()
   })
 })

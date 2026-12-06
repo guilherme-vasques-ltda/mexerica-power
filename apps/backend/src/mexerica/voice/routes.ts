@@ -10,6 +10,7 @@ import { requireAuth } from '@/middleware/auth/core'
 
 import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
 import { requireVoiceConsent, savedConsent } from './consent'
+import { requireKeyOwner } from './key-owner'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
 import { openProviderSocket } from './provider-socket'
@@ -41,20 +42,6 @@ export const requireVoicePerson = createMiddleware<{ Variables: AuthVariables }>
     await next()
   },
 )
-
-/**
- * The person themself: an app session or their own personal CLI token. A Bot, a Bot's token or a
- * task cannot, so only the person sees or removes their saved keys.
- */
-export const requireKeyOwner = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
-  const cli = c.get('cliToken')
-  const own = cli
-    ? cli.kind === 'personal' && !cli.botSessionId && !c.get('agentRun')
-    : Boolean(c.get('sessionId')) && !c.get('agentRun')
-
-  if (!own) throw new AppError(403, 'session_required', 'Open the app to use voice')
-  await next()
-})
 
 export type VoiceRouteDeps = {
   store: VoiceKeyStore

@@ -36,6 +36,7 @@ const pending = new Map<
     teamId: string
     toolkit: string
     reconnect?: string
+    space?: 'team'
     expiresAt: number
     code?: string
     busy?: boolean
@@ -98,16 +99,20 @@ export function listCatalogConnections(teamId: string) {
   )
 }
 
-/** `by: 'key'` is the member's own key on the hosted page; only a server that announced it takes it. */
+/** `by: 'key'` is the member's own key on the hosted page; `space: 'team'` an announced team one. */
 export async function beginCatalogConnection(
   teamId: string,
   toolkit: string,
   reconnect?: string,
   by?: 'key',
+  space?: 'team',
 ) {
   const account = await signedIn()
-  const route =
-    by === 'key'
+  const route = space
+    ? catalogStartRoute(toolkit) === 'start' &&
+      (await readCatalogCapabilities(account)).teamConnections &&
+      'team/start'
+    : by === 'key'
       ? catalogStartRoute(
           toolkit,
           await readCatalogCapabilities(account),
@@ -139,6 +144,7 @@ export async function beginCatalogConnection(
     teamId,
     toolkit,
     ...(reconnect ? { reconnect } : {}),
+    ...(space ? { space } : {}),
     expiresAt: Date.now() + PENDING_MS,
   })
 
@@ -230,7 +236,7 @@ async function complete(state: string, asNew: boolean): Promise<CatalogConnectio
     const connection: CatalogConnection | null = parseCatalogConnection(
       await call(
         'POST',
-        `${teamPath(teamId)}/complete`,
+        `${teamPath(teamId)}${entry.space ? '/team' : ''}/complete`,
         asNew ? { state, code: entry.code, asNew: true } : { state, code: entry.code },
         { retry: false, account: entry.account, noRedirect: true },
       ),

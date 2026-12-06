@@ -2,7 +2,7 @@ import policy from './approval-policy.json'
 import { voiceNormalize } from './approval-policy'
 
 /**
- * Whether what the person said is, on its own, a plain "yes" in the call's
+ * Whether what the person said is, on its own, a plain "yes" or a plain "no" in the call's
  * language. No model decides this: the whole utterance must be one of the fixed short phrases in
  * approval-policy.json. A question, a "but", a "maybe", a no or anything longer is not.
  */
@@ -39,3 +39,6 @@ function oneOf(phrases: Phrases, text: string, language: string): boolean {
 
 /** A plain yes, nothing more, in the call's language. */
 export const saidYes = (text: string, language: string) => oneOf(policy.yes, text, language)
+
+/** A plain no, nothing more, in the call's language. */
+export const saidNo = (text: string, language: string) => oneOf(policy.no, text, language)

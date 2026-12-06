@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { teamConnectionApi } from '../mexerica/composio/team-api.ts'
+
 import type { ChatConnectAnswer } from '../mexerica/chat-connect/contract'
 import type { CatalogConnectionResult, CatalogProject } from '../mexerica/composio/contract'
 import type { ConnectionNameTarget, ConnectionRenameChange } from '../mexerica/connection-names'
@@ -60,6 +62,7 @@ export const appApi = {
   atlasForgetCatalogConnection: (state: string) => window.api.atlasForgetCatalogConnection(state),
   atlasRemoveCatalogConnection: (teamId: string, id: string) =>
     window.api.atlasRemoveCatalogConnection(teamId, id),
+  ...teamConnectionApi,
   onCatalogConnectionDeepLink: (cb: (payload: CatalogConnectionResult) => void) =>
     window.api.onCatalogConnectionDeepLink(cb),
   atlasConnectionNames: (target: ConnectionNameTarget) => window.api.atlasConnectionNames(target),

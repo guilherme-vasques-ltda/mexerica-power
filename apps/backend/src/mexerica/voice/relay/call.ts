@@ -1,8 +1,11 @@
+import { warning } from './ending'
 import { MessageRate } from './limits'
 import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE, parseAppMessage, serverText } from './protocol'
 
-import type { EndReason, ServerMessage } from './protocol'
+import type { AppSocket, CallSummary, EndReason, ServerMessage } from './protocol'
 import type { CallWatch, Upstream, UpstreamEvent, UpstreamListener } from './upstream/types'
+
+export type { AppSocket, CallSummary } from './protocol'
 
 const BYTES_PER_SECOND = RELAY_RATE * 2
 /** An app may send up to 1.5x real time; the excess is dropped, with 1 s of slack. */
@@ -23,27 +26,11 @@ const DRAIN_SECONDS = 5
 /** Every this many ticks the server checks consent, the account and the sign-in again. */
 const ALLOWED_TICKS = 5
 
-/** The app's side of a call: a WebSocket in production. */
-export type AppSocket = {
-  send: (data: string | Uint8Array) => void
-  close: (code?: number, reason?: string) => void
-  /** Bytes still waiting to reach the app. */
-  bufferedAmount: () => number
-}
-
-/** What a call leaves in the log: ids, counts, durations and codes, never words or audio. */
-export type CallSummary = {
-  reason: EndReason
-  seconds: number
-  usageSeconds?: number
-  droppedIn: number
-  droppedOut: number
-  unknown: number
-}
-
 export type RelayCallOptions = {
   socket: AppSocket
   maxCallSeconds: number
+  /** Silence before the call ends, told to the app in \`ready\`. */
+  silenceSeconds?: number
   /** Opens the provider session; its events come to `onEvent`. */
   connect: (onEvent: UpstreamListener, signal: AbortSignal) => Promise<Upstream>
   /** How a failure to open ends the call: `key`, `busy` or `provider`. */
@@ -135,7 +122,7 @@ export class RelayCall {
       type: 'ready',
       protocol: RELAY_PROTOCOL,
       audio: RELAY_AUDIO,
-      limits: { maxCallSeconds: seconds },
+      limits: { maxCallSeconds: seconds, silenceSeconds: this.options.silenceSeconds },
     })
     this.send({ type: 'phase', name: 'live' })
   }
@@ -145,7 +132,10 @@ export class RelayCall {
     if (this.ended) return
     const message = parseAppMessage(data)
 
-    if (!message || !this.rate.allows(message.type, this.now())) {
+    const rate = message ? this.rate.judge(message.type, this.now()) : 'end'
+
+    if (rate === 'drop') return
+    if (!message || rate === 'end') {
       this.end('protocol')
 
       return
@@ -197,19 +187,24 @@ export class RelayCall {
     }
     this.tokens -= pcm.byteLength
     this.frames -= 1
-    if (this.upstream.sendAudio(pcm)) this.options.watch?.sent(pcm.byteLength)
+    if (this.upstream.sendAudio(pcm)) this.options.watch?.sent(pcm.byteLength, pcm)
     else this.droppedIn++
   }
 
   private onUpstream(event: UpstreamEvent) {
     if (event.type === 'audio') this.audioOut(event.pcm)
     else if (event.type === 'interrupted') this.send({ type: 'flush', seq: this.seq })
+    else if (event.type === 'going')
+      this.send({ type: 'ending', reason: 'connection', inSeconds: event.inSeconds })
     else if (event.type === 'usage') {
       if (event.seconds !== undefined) this.usageSeconds = event.seconds
     } else if (event.type === 'error') {
       this.failure = event.error.code === 'voice_provider_limited' ? 'busy' : 'provider'
     } else if (event.type === 'closed') {
-      const closed = event.reason === 'dropped' ? 'dropped' : this.failure
+      const closed =
+        event.reason === 'dropped' || event.reason === 'expired'
+          ? ({ dropped: 'dropped', expired: 'connection' } as const)[event.reason]
+          : this.failure
 
       if (!this.ended) this.end(event.reason === 'client' ? 'provider' : closed)
       this.report()
@@ -260,6 +255,7 @@ export class RelayCall {
           inSeconds: Math.max(0, Math.round((this.limitAt - now) / 1000)),
         })
       }
+      if (this.live) this.options.watch?.tick?.()
       if (now - this.startedAt >= (this.pingN + 1) * PING_MS) {
         this.pingN++
         this.send({ type: 'ping', n: this.pingN })
@@ -282,7 +278,11 @@ export class RelayCall {
 
   /** One message to the app, from the allowlist the server speaks. */
   send(message: ServerMessage) {
-    if (!this.ended || message.type === 'ended') this.raw(serverText(message))
+    if (this.ended && message.type !== 'ended') return
+    this.raw(serverText(message))
+    const said = message.type === 'ending' && warning(message.reason, message.inSeconds)
+
+    if (said) this.upstream?.instruct?.(said)
   }
 
   private raw(data: string | Uint8Array) {

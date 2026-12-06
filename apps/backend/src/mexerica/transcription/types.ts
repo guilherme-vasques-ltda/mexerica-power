@@ -12,6 +12,15 @@ export type TranscriptionUsage = {
   absorbed?: number
   /** Settled files whose minutes past the free ones are not in the ledger yet, by queue record. */
   billed?: Record<string, { entry: string; past: number; at: Date }>
+  /** Managed translation: billed characters used and held this month, kept beside the minutes. */
+  chars?: number
+  charsReserved?: number
+  /** What each running translation holds, by its own hold id. */
+  charHolds?: Record<string, { chars: number; at: Date }>
+  /** Characters billed past what a translation held: the operator's, never the person's. */
+  charsAbsorbed?: number
+  /** Settled translations whose characters past the free ones are not in the ledger yet. */
+  charsBilled?: Record<string, { entry: string; past: number; at: Date }>
   updatedAt: Date
 }
 
@@ -21,7 +30,11 @@ export type TranscriptionLedgerEntry = {
   _id: string
   userId: string
   month: string
+  /** Zero on a translation entry, so a reader that knows only minutes never bills it as such. */
   minutes: number
+  /** Present on a translation entry: what it counts is `chars`, not `minutes`. */
+  unit?: 'chars'
+  chars?: number
   at: Date
   /** When the commercial server confirmed it read the entry; unread ones are served again. */
   readAt?: Date
@@ -33,7 +46,10 @@ export type TranscriptionAlert = { _id: string; at: Date }
 /** A person's monthly limit, written only by an admin route or the commercial server. */
 export type TranscriptionQuota = {
   _id: string
-  limitMinutes: number
+  /** Absent on a record that sets only the translation limit: the free minutes apply. */
+  limitMinutes?: number
+  /** Billed translation characters per month; absent means the operator's free ones. */
+  limitChars?: number
   source: 'admin' | 'commercial' | 'operator'
   updatedAt: Date
 }

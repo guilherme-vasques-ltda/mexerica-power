@@ -2,6 +2,8 @@
 // month, without content. Only the operator's server serves it, behind its own token, and nothing
 // else can be read with that token. An entry is served until the commercial server confirms it
 // read it, so one written late is never skipped and one confirmed is never billed twice.
+// Translation characters share the ledger under `unit: 'chars'`; they are served only when asked
+// for with `?unit=chars`, so a reader that knows only minutes never sees them.
 import { createHash, timingSafeEqual } from 'node:crypto'
 
 import { Hono } from 'hono'
@@ -18,7 +20,10 @@ import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcript
 
 const PAGE = 1000
 const unreadQuery = z
-  .object({ limit: z.coerce.number().int().min(1).max(PAGE).default(500) })
+  .object({
+    limit: z.coerce.number().int().min(1).max(PAGE).default(500),
+    unit: z.enum(['minutes', 'chars']).default('minutes'),
+  })
   .strict()
 const readBody = z.object({ ids: z.array(z.string().min(1).max(200)).min(1).max(PAGE) }).strict()
 
@@ -45,10 +50,11 @@ export function createTranscriptionLedgerRoutes(
     })
     .get('/entries', zv('query', unreadQuery), async (c) => {
       await ensureTranscriptionIndexes()
+      const { limit, unit } = c.req.valid('query')
       const page = await transcriptionLedger()
-        .find({ readAt: { $exists: false } })
+        .find({ readAt: { $exists: false }, unit: unit === 'chars' ? 'chars' : { $exists: false } })
         .sort({ at: 1, _id: 1 })
-        .limit(c.req.valid('query').limit)
+        .limit(limit)
         .toArray()
       // An entry written as its account was being erased is never served, and goes now.
       const erased = await accountsWithDeletionRequested(page.map((entry) => entry.userId))
@@ -59,11 +65,11 @@ export function createTranscriptionLedgerRoutes(
       }
 
       return c.json({
-        entries: entries.map(({ _id, userId, month, minutes, at }) => ({
+        entries: entries.map(({ _id, userId, month, minutes, chars, at }) => ({
           id: _id,
           userId,
           month,
-          minutes,
+          ...(unit === 'chars' ? { unit, chars } : { minutes }),
           at,
         })),
       })

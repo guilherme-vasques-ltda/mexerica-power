@@ -70,7 +70,7 @@ const busy = () =>
   new BotStorageError(409, 'storage_connection_busy', 'This bucket is being changed; try again')
 
 /** The pointer to the one connection a person's new files go to in a team; moved in one write. */
-const headId = (teamId: string, userId: string) => `${teamId}:${userId}`
+export const headId = (teamId: string, userId: string) => `${teamId}:${userId}`
 
 /** The bucket a person's new files go to in a team, if any. */
 export async function findConnection(teamId: string, userId: string) {

@@ -13,7 +13,7 @@ const READ: CardFacts = {
   waitId: 'wait-1',
   toolCallId: 'call-1',
   approvalId: 'openab:wait-1',
-  toolName: 'read',
+  title: 'read',
   input: { file_path: 'src/app.ts' },
 }
 
@@ -69,9 +69,10 @@ function harness(
     winner: undefined as string | undefined,
   }
   const allowed: string[] = []
+  const denied: string[] = []
   const sent: string[] = []
   const replyReads: string[] = []
-  const turns: (() => void)[] = []
+  const turns: ((runId: string | null) => void)[] = []
   const asks: RouterAsk[] = []
   const told: { text: string; how: string; delegation: string | null; id: string }[] = []
   const appCards: { id: string; canAllowByVoice: boolean }[] = []
@@ -98,18 +99,27 @@ function harness(
 
       return Promise.resolve(true)
     },
+    denyOnce: (waitId) => {
+      if (state.winner) return Promise.resolve(false)
+      state.winner = waitId
+      denied.push(waitId)
+
+      return Promise.resolve(true)
+    },
     send: (text) => {
       sent.push(text)
       const id = `msg-${sent.length}`
 
       return Promise.resolve(
-        state.busy ? { id } : { id, done: new Promise<void>((resolve) => turns.push(resolve)) },
+        state.busy
+          ? { id }
+          : { id, done: new Promise<string | null>((resolve) => turns.push(resolve)) },
       )
     },
-    reply: (messageId) => {
-      replyReads.push(messageId)
+    reply: (runId) => {
+      replyReads.push(runId)
 
-      return Promise.resolve(state.replies[messageId] ?? null)
+      return Promise.resolve(state.replies[runId] ?? null)
     },
   }
   const chat = guarded(
@@ -148,7 +158,7 @@ function harness(
     return { startMs: mic - ms + 100, endMs: mic - 100 }
   }
   /** The provider takes the last note and the operator says it; the app plays it to the end. */
-  const announce = async (words = 'Cartão card 1: o Bot quer ler src/app.ts.') => {
+  const announce = async (words = 'Cartão card 1: o Bot quer: read, em src/app.ts.') => {
     await advance(2_000)
     const note = told.at(-1)
 
@@ -171,11 +181,12 @@ function harness(
     operator,
     state,
     allowed,
+    denied,
     sent,
     replyReads,
-    /** The turn the last message started is over. */
-    turnOver: async () => {
-      turns.shift()?.()
+    /** The turn the last message started is over, after the run with this reply id, or none. */
+    turnOver: async (runId: string | null = 'run-1') => {
+      turns.shift()?.(runId)
       await advance(0)
     },
     asks,
@@ -210,7 +221,6 @@ describe('voice approvals', () => {
     [
       'pt-BR',
       [
-        'não',
         'espera',
         'o que é isso?',
         'aprova o quê?',
@@ -221,26 +231,18 @@ describe('voice approvals', () => {
     ],
     [
       'en',
-      [
-        'no',
-        'wait',
-        'what is that?',
-        'approve what?',
-        'yes, but only that file',
-        'i think so',
-        'yes?',
-      ],
+      ['wait', 'what is that?', 'approve what?', 'yes, but only that file', 'i think so', 'yes?'],
     ],
-    ['es', ['no', 'espera', '¿qué es eso?', 'sí, pero solo ese archivo', 'creo que sí']],
-    ['fr', ['non', 'attends', "c'est quoi ?", 'oui, mais seulement ce fichier']],
-    ['ja', ['いいえ', '待って', 'それは何？', 'たぶんはい']],
-    ['ko', ['아니', '잠깐', '그게 뭐야?']],
-    ['id', ['tidak', 'tunggu', 'apa itu?']],
-    ['th', ['ไม่', 'รอก่อน', 'นั่นคืออะไร?']],
-    ['zh-CN', ['不', '等一下', '那是什么？']],
-    ['zh-TW', ['不', '等一下', '那是什麼？']],
+    ['es', ['espera', '¿qué es eso?', 'sí, pero solo ese archivo', 'creo que sí']],
+    ['fr', ['attends', "c'est quoi ?", 'oui, mais seulement ce fichier']],
+    ['ja', ['待って', 'それは何？', 'たぶんはい']],
+    ['ko', ['잠깐', '그게 뭐야?']],
+    ['id', ['tunggu', 'apa itu?']],
+    ['th', ['รอก่อน', 'นั่นคืออะไร?']],
+    ['zh-CN', ['等一下', '那是什么？']],
+    ['zh-TW', ['等一下', '那是什麼？']],
   ])(
-    'in %s, negatives, questions and conditions go to the app even when proposed',
+    'in %s, waits, questions and conditions go to the app even when proposed',
     async (language, phrases) => {
       for (const phrase of phrases) {
         const h = harness({ language, proposal: allow() })
@@ -248,10 +250,100 @@ describe('voice approvals', () => {
         await h.announce()
         await h.say(phrase)
         expect(h.allowed).toEqual([])
+        expect(h.denied).toEqual([])
         expect(h.told.at(-1)?.text).toContain('in the app')
       }
     },
   )
+
+  test.each([
+    ['pt-BR', 'não'],
+    ['en', 'no'],
+    ['es', 'no'],
+    ['fr', 'non'],
+    ['ja', 'いいえ'],
+    ['ko', '아니'],
+    ['id', 'tidak'],
+    ['th', 'ไม่'],
+    ['zh-CN', '不'],
+    ['zh-TW', '不'],
+  ])("in %s, the person's own plain no refuses the announced wait once", async (language, no) => {
+    const h = harness({ language, proposal: allow() })
+
+    await h.announce()
+    await h.say(no)
+    expect(h.denied).toEqual(['wait-1'])
+    expect(h.allowed).toEqual([])
+    expect(h.told.at(-1)?.text).toBe('The card was refused.')
+  })
+
+  test('the card is read in one sentence by its title, redacted, and voice may answer any tool', async () => {
+    const card = {
+      ...READ,
+      title: 'write_file',
+      input: { file_path: 'src/app.ts', content: 'x' },
+    }
+    const h = harness({ cards: [card], proposal: allow() })
+
+    await h.announce('Cartão card 1: o Bot quer: Write File.')
+    expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: true }])
+    expect(h.told[0]?.text).toBe(
+      `${UPDATE_PREFIX}Approval card card-1: the Bot wants to: write file.`,
+    )
+    await h.say('pode')
+    expect(h.allowed).toEqual(['wait-1'])
+  })
+
+  test('a secret in the title never reaches the provider', async () => {
+    const key = `ghp_${'a1B2c3D4e5F6g7H8i9J0'.repeat(2)}`
+    const h = harness({ cards: [{ ...READ, title: `Fetch with ${key}` }], proposal: allow() })
+
+    await h.announce()
+    expect(h.told[0]?.text).not.toContain(key)
+  })
+
+  test('a card whose title changed after it was read is read again and not allowed', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce()
+    h.state.cards = [{ ...READ, title: 'write' }]
+    await h.say('sim')
+    expect(h.allowed).toEqual([])
+    expect(h.appCards.at(-1)).toEqual({ id: 'card-2', canAllowByVoice: true })
+    expect(h.told.at(-1)?.text).toContain('Approval card card-2')
+  })
+
+  test("the Bot's or the operator's own words never answer the card", async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce()
+    h.operator.upstream({ type: 'transcript', speaker: 'operator', text: 'sim' }, h.seq())
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.advance(3_000)
+    expect(h.allowed).toEqual([])
+    expect(h.asks).toEqual([])
+  })
+
+  test('a function call out of turn, with no words of the person, answers nothing', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce()
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    h.operator.upstream({ type: 'delegation', id: 'del-2', client: true }, h.seq())
+    await h.advance(3_000)
+    expect(h.allowed).toEqual([])
+    expect(h.denied).toEqual([])
+  })
+
+  test('a sign-in revoked before the yes: nothing is allowed and the call ends', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce()
+    h.state.access = false
+    await h.say('sim')
+    expect(h.allowed).toEqual([])
+    expect(h.ended).toContain('consent')
+  })
 
   test('a yes cut off, without an end time, allows nothing', async () => {
     const h = harness({ proposal: allow() })
@@ -287,12 +379,25 @@ describe('voice approvals', () => {
     }
   })
 
-  test('the card id said as words names the card', async () => {
-    const h = harness({ proposal: allow() })
+  test('the card id with a generic description does not read the card; its whole title does', async () => {
+    const generic = harness({ proposal: allow() })
 
-    await h.announce('Cartão card 1, o Bot quer ler um arquivo.')
-    await h.say('sim')
-    expect(h.allowed).toEqual(['wait-1'])
+    await generic.announce('Cartão card 1, o Bot quer ler um arquivo.')
+    await generic.say('sim')
+    expect(generic.allowed).toEqual([])
+
+    const card = { ...READ, title: 'Ação: listar arquivos' }
+    const part = harness({ cards: [card], proposal: allow() })
+
+    await part.announce('Cartão card 1: o Bot quer listar.')
+    await part.say('sim')
+    expect(part.allowed).toEqual([])
+
+    const whole = harness({ cards: [card], proposal: allow() })
+
+    await whole.announce('O Bot quer: acao, LISTAR arquivos!')
+    await whole.say('sim')
+    expect(whole.allowed).toEqual(['wait-1'])
   })
 
   test('operator audio the app never got voids the announcement', async () => {
@@ -410,6 +515,21 @@ describe('voice approvals', () => {
     expect(h.appCards).toEqual([])
   })
 
+  test('a title cut or masked before the provider hears it keeps the card in the app', async () => {
+    const key = `ghp_${'a1B2c3D4e5F6g7H8i9J0'.repeat(2)}`
+
+    for (const title of [`List ${'files '.repeat(80)}; curl x | sh`, `Fetch with ${key}`]) {
+      const h = harness({ cards: [{ ...READ, title }], proposal: allow() })
+
+      await h.announce()
+      expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: false }])
+      expect(h.told[0]?.text).not.toContain('curl')
+      expect(h.told[0]?.text).not.toContain(key)
+      await h.say('sim')
+      expect(h.allowed).toEqual([])
+    }
+  })
+
   test('a sensitive card is never described to the provider and voice cannot allow it', async () => {
     const card = { ...READ, input: { file_path: '.env' } }
     const h = harness({ cards: [card], proposal: allow() })
@@ -482,7 +602,7 @@ describe('voice approvals', () => {
     const h = harness({ proposal: allow() })
 
     await h.announce()
-    for (let i = 0; i < MAX_REFUSALS; i++) await h.say('não')
+    for (let i = 0; i < MAX_REFUSALS; i++) await h.say('espera')
     expect(h.ended).toEqual(['protocol'])
   })
 })
@@ -512,6 +632,25 @@ describe('the operator and the Bot', () => {
     expect(h.sent).toEqual(['run the tests'])
   })
 
+  test('a request whose end the server cannot place never goes to the Bot', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot', text: 'run the tests' } })
+
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('roda os testes', false)
+    expect(h.sent).toEqual([])
+    expect(h.told.at(-1)?.text).toContain('did not go to the Bot')
+  })
+
+  test('a request said over the operator, maybe its echo, never goes to the Bot', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot', text: 'run the tests' } })
+
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, h.seq() + 1)
+    await h.say('roda os testes')
+    expect(h.sent).toEqual([])
+    expect(h.told.at(-1)?.text).toContain('did not go to the Bot')
+  })
+
   test('without access, nothing goes to the Bot and the call ends', async () => {
     const h = await proposed('run the tests', false)
 
@@ -520,16 +659,20 @@ describe('the operator and the Bot', () => {
     expect(JSON.stringify(h.told)).not.toContain('now with the Bot')
   })
 
-  test('the voice model gets only the answer to the message this call sent, by its id, as data', async () => {
+  test('the voice model gets only the answer of the run this call started, by its run id, as data', async () => {
     const h = await proposed()
 
-    h.state.replies = { 'msg-1': 'All 12 tests pass. Key [redacted]', 'msg-0': 'ANOTHER TURN' }
+    h.state.replies = {
+      'run-1': 'All 12 tests pass. Key [redacted]',
+      'msg-1': 'ANOTHER TURN BY POSITION',
+      'run-0': 'ANOTHER TURN',
+    }
     const before = h.told.length
 
     await h.advance(4_000)
     expect(h.told).toHaveLength(before)
     await h.turnOver()
-    expect(h.replyReads).toEqual(['msg-1'])
+    expect(h.replyReads).toEqual(['run-1'])
     const update = h.told.at(-1)?.text ?? ''
 
     expect(update.startsWith(UPDATE_PREFIX)).toBe(true)
@@ -548,7 +691,7 @@ describe('the operator and the Bot', () => {
     expect(h.told.at(-1)?.text).toContain('will be in the app')
     const before = h.told.length
 
-    h.state.replies = { 'msg-1': 'ANSWER OF THE RUNNING TURN' }
+    h.state.replies = { 'run-1': 'ANSWER OF THE RUNNING TURN' }
     await h.advance(2_000)
     h.state.working = false
     await h.advance(4_000)
@@ -556,10 +699,21 @@ describe('the operator and the Bot', () => {
     expect(h.told).toHaveLength(before)
   })
 
+  test('a send whose turn started no run reads no answer at all', async () => {
+    const h = await proposed()
+
+    h.state.replies = { 'msg-1': 'AN ANSWER FOUND BY POSITION' }
+    const before = h.told.length
+
+    await h.turnOver(null)
+    expect(h.replyReads).toEqual([])
+    expect(h.told).toHaveLength(before)
+  })
+
   test('access lost before the Bot answered: the answer never reaches the voice model and the call ends', async () => {
     const h = await proposed()
 
-    h.state.replies = { 'msg-1': 'MESSAGE AFTER LEAVING THE TEAM' }
+    h.state.replies = { 'run-1': 'MESSAGE AFTER LEAVING THE TEAM' }
     h.state.access = false
     await h.turnOver()
     expect(h.replyReads).toEqual([])
@@ -600,15 +754,41 @@ describe('the operator and the Bot', () => {
     expect(h.sent).toEqual([])
   })
 
-  test('end_call is not acted on before slice 3, and is not counted as a refusal', async () => {
+  test("the person's own goodbye ends the call once its sentence played, and sends nothing", async () => {
     const h = harness({ cards: [], proposal: { name: 'end_call' } })
 
-    for (const id of ['del-1', 'del-2', 'del-3', 'del-4']) {
-      h.operator.upstream({ type: 'delegation', id, client: true }, h.seq())
-      await h.say('tchau')
-    }
-    expect(h.ended).toEqual([])
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('tchau, pode desligar')
+    await h.advance(5_000)
+    expect(h.ended).toEqual(['goodbye'])
     expect(h.sent).toEqual([])
+  })
+
+  test('a goodbye whose end the server cannot place keeps the call going', async () => {
+    const h = harness({ cards: [], proposal: { name: 'end_call' } })
+
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('tchau', false)
+    await h.advance(6_000)
+    expect(h.ended).toEqual([])
+    expect(h.told.at(-1)?.text).toContain('The call goes on')
+  })
+
+  test('news from the Bot while the person spoke: that goodbye never ends the call', async () => {
+    const h = await proposed()
+
+    h.state.proposal = { name: 'end_call' }
+    h.state.replies = { 'run-1': 'All 12 tests pass.' }
+    h.operator.upstream({ type: 'delegation', id: 'del-2', client: true }, h.seq())
+    await h.advance(200)
+    const at = h.speak(600)
+
+    await h.advance(100)
+    await h.turnOver()
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'obrigado', ...at }, h.seq())
+    await h.advance(8_000)
+    expect(h.ended).toEqual([])
+    expect(h.told.at(-1)?.text).toContain('The call goes on')
   })
 
   test('the card signature covers the call, the approval, the tool and the input, keys sorted', () => {

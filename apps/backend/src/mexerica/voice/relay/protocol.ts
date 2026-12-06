@@ -5,6 +5,10 @@ export const RELAY_AUDIO = 'pcm16-24k'
 export const RELAY_RATE = 24_000
 export const FRAME_MAX_BYTES = 8192
 export const TEXT_MAX_BYTES = 1024
+/** Silences a person may pick before a call ends, in seconds. */
+export const SILENCE_CHOICES = [30, 60, 120, 300] as const
+/** The version of Google's terms a Gemini call needs accepted (gemini-terms.ts). */
+export const GEMINI_TERMS_VERSION = 1
 
 /** Every way a call ends; the apps translate the code, the server never sends text. */
 export type EndReason =
@@ -20,6 +24,26 @@ export type EndReason =
   | 'server'
   /** The person withdrew the AI sharing consent, started deleting the account or lost access. */
   | 'consent'
+  /** The provider's connection reached its own time limit (Gemini, ~10 min); call again. */
+  | 'connection'
+
+/** The app's side of a call: a WebSocket in production. */
+export type AppSocket = {
+  send: (data: string | Uint8Array) => void
+  close: (code?: number, reason?: string) => void
+  /** Bytes still waiting to reach the app. */
+  bufferedAmount: () => number
+}
+
+/** What a call leaves in the log: ids, counts, durations and codes, never words or audio. */
+export type CallSummary = {
+  reason: EndReason
+  seconds: number
+  usageSeconds?: number
+  droppedIn: number
+  droppedOut: number
+  unknown: number
+}
 
 /** What an app may send: audio as binary frames and these few controls, nothing else. */
 export type AppMessage =
@@ -30,7 +54,12 @@ export type AppMessage =
   | { type: 'pong'; n: number }
 
 export type ServerMessage =
-  | { type: 'ready'; protocol: number; audio: string; limits: { maxCallSeconds: number } }
+  | {
+      type: 'ready'
+      protocol: number
+      audio: string
+      limits: { maxCallSeconds: number; silenceSeconds?: number }
+    }
   | { type: 'phase'; name: 'connecting' | 'live' }
   | { type: 'audio'; seq: number }
   | { type: 'flush'; seq: number }
@@ -38,6 +67,8 @@ export type ServerMessage =
   /** A card waits in the conversation; the app shows it, never its text here. */
   | { type: 'card'; id: string; canAllowByVoice: boolean }
   | { type: 'ending'; reason: EndReason; inSeconds: number }
+  /** The person spoke after a silence warning: the call goes on. */
+  | { type: 'ending_cancelled'; reason: 'silence' }
   | { type: 'ended'; reason: EndReason }
   | { type: 'ping'; n: number }
 

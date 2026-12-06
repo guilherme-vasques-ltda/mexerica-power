@@ -24,24 +24,31 @@ final class MexericaCatalogModel {
     var picking = false
     var renaming: MexericaCatalog.Row?
     var removing: MexericaCatalog.Row?
+    /// A connection of the person's own being offered to the team.
+    var sharing: MexericaCatalog.Row?
     var draft = ""
+    /// The team's connections and the requests to share (MEP-96), read with the same announcement.
+    let team = MexericaTeamModel()
 
     private var token = ""
     private var teamId = ""
+    private var isAdministrator = false
     private let login = MexericaChatConnectLogin()
 
     var api: MexericaChatConnectAPI { MexericaChatConnectAPI(token: token) }
 
-    func load(token: String, teamId: String) async {
+    func load(token: String, teamId: String, isAdministrator: Bool = false) async {
         if self.teamId != teamId {
             overview = nil
             otherAccount = nil
             renaming = nil
             removing = nil
+            sharing = nil
             picking = false
         }
         self.token = token
         self.teamId = teamId
+        self.isAdministrator = isAdministrator
         do {
             let result = try await MexericaCatalog.load(server: api, teamId: teamId)
             guard self.teamId == teamId else { return }
@@ -52,9 +59,11 @@ final class MexericaCatalogModel {
         } catch {
             // A failed reload keeps what is on screen; a first load that fails shows nothing.
         }
+        guard self.teamId == teamId else { return }
+        await team.load(token: token, teamId: teamId, capabilities: overview?.capabilities, isAdmin: isAdministrator)
     }
 
-    func reload() async { await load(token: token, teamId: teamId) }
+    func reload() async { await load(token: token, teamId: teamId, isAdministrator: isAdministrator) }
 
     func sheet(_ url: URL) async -> MexericaCatalog.Sheet {
         switch await login.open(url) {
@@ -145,6 +154,7 @@ struct MexericaCatalogSections: View {
 
     var body: some View {
         if let overview = model.overview {
+            let shares = MexericaTeam.screens(overview.capabilities).shares
             Section {
                 if overview.rows.isEmpty {
                     Text("Connect other services with your own account. Allow each Bot in Bot details.")
@@ -156,7 +166,8 @@ struct MexericaCatalogSections: View {
                     ConnectionRow(row: row, busy: model.busy != nil,
                                   onReconnect: { Task { await model.reconnect(row) } },
                                   onRename: { model.draft = row.connection.name ?? ""; model.renaming = row },
-                                  onRemove: { model.removing = row })
+                                  onRemove: { model.removing = row },
+                                  onShare: shares && !row.needsReconnect ? { model.sharing = row } : nil)
                 }
                 Button {
                     model.picking = true
@@ -174,6 +185,7 @@ struct MexericaCatalogSections: View {
                 }
             }
             .listRowBackground(Theme.surface)
+            MexericaTeamSections(model: model.team)
         }
     }
 }
@@ -198,6 +210,12 @@ private struct MexericaCatalogPrompts: ViewModifier {
                         .environment(store)
                 }
             }
+            .sheet(isPresented: Binding(get: { model.team.picking }, set: { model.team.picking = $0 })) {
+                if let overview = model.team.overview {
+                    MexericaCatalogPicker(teamId: teamId, capabilities: overview.capabilities, model: model, forTeam: true)
+                        .environment(store)
+                }
+            }
             .alert("Rename connection", isPresented: Binding(get: { model.renaming != nil }, set: { if !$0 { model.renaming = nil } }),
                    presenting: model.renaming) { row in
                 TextField("Connection name", text: $model.draft)
@@ -219,11 +237,18 @@ private struct MexericaCatalogPrompts: ViewModifier {
             } message: { _ in
                 Text("The account that came back is not the one you were reconnecting. Add it as a new connection?")
             }
+            .confirmationDialog("Ask to share with the team?", isPresented: Binding(get: { model.sharing != nil }, set: { if !$0 { model.sharing = nil } }),
+                                titleVisibility: .visible, presenting: model.sharing) { row in
+                Button("Ask to share") { Task { await model.team.requestShare(row.id) } }
+            } message: { row in
+                Text("An administrator reviews \(row.label). Once approved, it becomes a team connection, and the Bots you allowed keep it.")
+            }
             .alert(model.notice?.title ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
                 Button("OK") { model.notice = nil }
             } message: {
                 Text(model.notice?.message ?? "")
             }
+            .mexericaTeamPrompts(model.team)
     }
 }
 
@@ -233,6 +258,7 @@ private struct ConnectionRow: View {
     let onReconnect: () -> Void
     let onRename: () -> Void
     let onRemove: () -> Void
+    let onShare: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -257,6 +283,7 @@ private struct ConnectionRow: View {
             }
             Menu {
                 if row.canRename { Button("Rename connection", action: onRename) }
+                if let onShare { Button("Share with the team", action: onShare) }
                 Button("Remove", role: .destructive, action: onRemove)
             } label: {
                 LucideIcon("ellipsis")
@@ -292,6 +319,8 @@ struct MexericaCatalogPicker: View {
     let teamId: String
     let capabilities: MexericaChatConnect.Capabilities
     let model: MexericaCatalogModel
+    /// Connects for the whole team instead (MEP-96): only a plain sign-in.
+    var forTeam = false
 
     @State private var search = ""
     @State private var entries: [MexericaCatalog.Entry] = []
@@ -310,7 +339,9 @@ struct MexericaCatalogPicker: View {
         NavigationStack {
             List {
                 Section {
-                    Text("You sign in on the service page; Mexerica never sees your password. New connections start with no Bot allowed.")
+                    (forTeam
+                        ? Text("You sign in on the service page with the team’s account. New team connections start with no member allowed.")
+                        : Text("You sign in on the service page; Mexerica never sees your password. New connections start with no Bot allowed."))
                         .font(Theme.Text.caption)
                         .foregroundStyle(Theme.muted)
                     if MexericaCatalog.hasBlocked(listed) {
@@ -351,7 +382,7 @@ struct MexericaCatalogPicker: View {
             .scrollContentBackground(.hidden)
             .background(Theme.canvas)
             .searchable(text: $search, prompt: "Search services")
-            .navigationTitle("Add from the catalog")
+            .navigationTitle(forTeam ? Text("Connect for the team") : Text("Add from the catalog"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -373,7 +404,7 @@ struct MexericaCatalogPicker: View {
     }
 
     private func row(_ entry: MexericaCatalog.Entry) -> some View {
-        let route = MexericaChatConnect.startRoute(entry.slug, capabilities)
+        let route = MexericaChatConnect.startRoute(entry.slug, capabilities).flatMap { !forTeam || $0 == "start" ? $0 : nil }
         let enabled = MexericaCatalog.canConnect(entry) && route != nil
         return HStack(spacing: 12) {
             MexericaCatalogLogo(name: entry.name)
@@ -441,11 +472,14 @@ struct MexericaCatalogPicker: View {
         guard let route else { return }
         connecting = entry.slug
         defer { connecting = nil }
-        let outcome = await MexericaCatalog.connect(
-            server: api, teamId: teamId, toolkit: entry.slug, route: route, open: { await model.sheet($0) })
+        let outcome = if forTeam {
+            await model.team.connect(toolkit: entry.slug)
+        } else {
+            await MexericaCatalog.connect(server: api, teamId: teamId, toolkit: entry.slug, route: route, open: { await model.sheet($0) })
+        }
         switch outcome {
         case .connected:
-            await model.reload()
+            if !forTeam { await model.reload() }
             dismiss()
         case .cancelled: break
         case .otherAccount: show(.failed)

@@ -124,6 +124,65 @@ export type StorageConnectionHead = {
   updatedAt: Date
 }
 
+/**
+ * Copying a payer's files in a team to where their new files go now (MEP-180 S6). 'copying' until
+ * every file was tried; then the old copies wait, still in place, for the person's yes
+ * ('cleaning') or stay ('copied', 'cancelled'). 'done' once no old copy is left.
+ */
+export type StorageMoveState = 'copying' | 'copied' | 'cancelled' | 'cleaning' | 'done'
+
+export type StorageMove = {
+  _id: string
+  teamId: string
+  payerUserId: string
+  to: StorageLocation
+  state: StorageMoveState
+  /** Set while copying, so a person has one copying move per team at a time. */
+  active?: true
+  /** Why the move stopped by itself: its place stopped taking files. */
+  reason?: 'destination_changed'
+  /** What the move did, kept once its rows are gone. */
+  summary?: Record<string, { files: number; bytes: number }>
+  /** The files that did not move and why, kept once their rows are gone. */
+  failures?: { fileId: string; reason: string }[]
+  confirmedAt?: Date
+  expiresAt?: Date
+  createdAt: Date
+  updatedAt: Date
+}
+
+/**
+ * One file of a move. 'copying' holds bytes at `to`; 'moved' holds the old copy at `from`, which
+ * goes only after the person's yes ('removed'). A copy that may still land somewhere it is not
+ * used is a leftover, removed again once no writer of it can still publish.
+ */
+export type StorageMoveItemState = 'queued' | 'copying' | 'moved' | 'removed' | 'failed' | 'skipped'
+
+export type StorageMoveItem = {
+  /** `<moveId>:<fileId>`, so a file joins a move once. */
+  _id: string
+  moveId: string
+  teamId: string
+  payerUserId: string
+  fileId: string
+  size: number
+  to: StorageLocation
+  state: StorageMoveItemState
+  attempt: number
+  /** Where the file was when its copy began, and its key there. */
+  from?: StorageLocation
+  fromKey?: string
+  /** The key this attempt writes; one per attempt, so two writers never share it. */
+  toKey?: string
+  startedAt?: Date
+  beatAt?: Date
+  /** A generic code; never a provider's message. */
+  reason?: string
+  retryAt?: Date
+  leftovers?: { key: string; after: Date }[]
+  updatedAt: Date
+}
+
 /** Bytes a user pays for, across every space whose payer they are, trash included. */
 export type StorageUsage = { _id: string; bytes: number; reserved?: number; updatedAt: Date }
 

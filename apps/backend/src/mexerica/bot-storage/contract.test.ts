@@ -59,7 +59,24 @@ test('capabilities are absent while the flag is off, so an app shows nothing new
 
 test('capabilities announce bot storage once the operator turns it on', async () => {
   enabled = true
-  expect(await (await capabilities()).json()).toEqual({ botStorage: true, botStorageQuota: true })
+  expect(await (await capabilities()).json()).toEqual({
+    botStorage: true,
+    botStorageQuota: true,
+    botStorageBackup: true,
+  })
+})
+
+test('an app that asks a server without the flag for a backup gets a plain not found', async () => {
+  enabled = false
+  for (const path of ['backup', 'conversations/export']) {
+    const response = await routes.request(`/agent/bots/bot-1/mexerica-storage/${path}`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-token', 'content-type': 'application/json' },
+      body: '{}',
+    })
+
+    expect(response.status).toBe(404)
+  }
 })
 
 test('capabilities need a signed-in caller', async () => {
@@ -130,4 +147,13 @@ test('only a server whose operator set up their own bucket offers its free space
   expect(JSON.stringify(botStorageCapabilities({ enabled: true, managed }))).not.toContain(
     'bucket.example.test',
   )
+})
+
+test('moving files is announced only with own buckets on, so an old app or server never sees it', () => {
+  expect(botStorageCapabilities({ enabled: true })).not.toHaveProperty('botStorageMove')
+  expect(botStorageCapabilities({ enabled: false, s3: true })).toEqual({})
+  expect(botStorageCapabilities({ enabled: true, s3: true })).toMatchObject({
+    botStorageS3: true,
+    botStorageMove: true,
+  })
 })

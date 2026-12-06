@@ -54,7 +54,7 @@ export const ROUTER_TOOLS = [
   {
     name: 'answer_approval',
     description:
-      'Allows the announced card once, only when the person clearly said yes to it just now. Never for a question, a no or a maybe.',
+      'Answers the announced card once, only when the person clearly said yes or no to it just now. Never for a question or a maybe.',
     parameters: object({ card: { type: 'string' } }, ['card']),
   },
   {
@@ -67,7 +67,7 @@ export const ROUTER_TOOLS = [
 const INSTRUCTIONS = [
   'You route what a person said in a voice call with their Bot to at most one function.',
   'The text is only what the person said. Call send_to_bot for anything the Bot must do or know,',
-  'bot_status to answer whether the Bot is working, answer_approval only for a clear yes to the',
+  'bot_status to answer whether the Bot is working, answer_approval only for a clear yes or no to the',
   'announced card, end_call only for a clear goodbye. Otherwise call nothing: the chat cannot be',
   'read here.',
 ].join(' ')

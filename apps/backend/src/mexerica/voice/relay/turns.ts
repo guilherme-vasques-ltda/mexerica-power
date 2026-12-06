@@ -49,8 +49,8 @@ type Announcing = {
   appended: boolean
   spoke: boolean
   lastSeq: number
-  /** What names the card, from the server, word by word: its id and its tool. */
-  names: string[][]
+  /** The card's whole title, from the server, word by word: the voice must say all of it. */
+  title: string[]
   /** The operator's transcript since the provider took the note. */
   words: string
 }
@@ -60,7 +60,10 @@ type Announcing = {
  * "card-1" and "card1" are the same words, and "card10" or "already" hold no "card 1" or "read".
  */
 const wordsOf = (text: string) =>
-  voiceNormalize(text).match(/\p{Script=Latin}+|\p{N}+|\p{L}/gu) ?? []
+  voiceNormalize(text)
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .match(/\p{Script=Latin}+|\p{N}+|\p{L}/gu) ?? []
 
 /** Whether every word of `name` is said, whole and in order. */
 const named = (words: string[], name: string[]) =>
@@ -173,7 +176,7 @@ export class TurnLedger {
   }
 
   /** The server sent the card's announcement with this event id. */
-  announce(cardId: string, eventId: string, names: string[]) {
+  announce(cardId: string, eventId: string, title: string) {
     this.announced = undefined
     this.announcing = {
       cardId,
@@ -181,7 +184,7 @@ export class TurnLedger {
       appended: false,
       spoke: false,
       lastSeq: 0,
-      names: names.map(wordsOf),
+      title: wordsOf(title),
       words: '',
     }
   }
@@ -216,6 +219,21 @@ export class TurnLedger {
     return this.talks.some((talk) => from <= talk.to && to >= talk.from)
   }
 
+  /** The person's own finished words, not over the operator, with no data told since they began. */
+  ownWords(utterance: Utterance) {
+    return utterance.endProven && !utterance.overlapped && this.dataAt < utterance.startedAt
+  }
+
+  /** The person's own words, begun after `after`, with no data told since `after` either. */
+  firsthand(utterance: Utterance, after: number) {
+    return this.ownWords(utterance) && utterance.startedAt > after && this.dataAt < after
+  }
+
+  /** Whether the operator is talking now, until the app played its last audio. */
+  talking() {
+    return this.operatorTalking(this.clock.now())
+  }
+
   private operatorTalking(now: number) {
     return now - this.operatorAudioAt < SPEECH_GAP_MS || this.playedSeq < this.seq
   }
@@ -228,7 +246,7 @@ export class TurnLedger {
     if (now - this.operatorAudioAt < SPEECH_GAP_MS) return
     const words = wordsOf(a.words)
 
-    if (!a.names.some((name) => named(words, name))) return
+    if (!named(words, a.title)) return
     this.announced = { cardId: a.cardId, at: this.talks.at(-1)?.to ?? now }
     this.announcing = undefined
   }

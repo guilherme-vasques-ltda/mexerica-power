@@ -13,7 +13,7 @@ import type { Context, Hono } from 'hono'
 type Ctx = Context<{ Variables: AuthVariables }>
 
 /** The signed-in person in a team they belong to; the keys are theirs alone, never an agent's. */
-async function owner(c: Ctx) {
+export async function owner(c: Ctx) {
   personOnly(c)
   const userId = c.get('userId')
   const teamId = c.req.param('teamId') ?? ''

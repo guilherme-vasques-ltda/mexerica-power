@@ -5,11 +5,13 @@ import { Hono } from 'hono'
 import { config } from '@/config'
 
 import { botAccess, groupAccess, teamAccess } from './access'
+import { registerBackupRoutes } from './backup-routes'
 import { registerConnectionRoutes } from './connection-routes'
 import { storageContext } from './context'
 import { confirmDeletion, dismissDeletion, openDeletions } from './deletions'
 import { failed, personOnly, unavailable } from './http'
 import { createBotStorageObjectRoutes as objectRoutes } from './objects'
+import { registerMoveRoutes } from './move-routes'
 import { userUsage } from './quota'
 import { registerSpaceRoutes } from './space-routes'
 import { startBotStorageSweep } from './sweeper'
@@ -33,8 +35,10 @@ export function botStorageCapabilities(
   return {
     botStorage: true,
     ...(settings.shared ? { botStorageShared: true } : {}),
-    ...(settings.s3 ? { botStorageS3: true } : {}),
+    ...(settings.s3 ? { botStorageS3: true, botStorageMove: true } : {}),
     botStorageQuota: true,
+    // A copy of a bot and an export of its conversations, into its own space.
+    botStorageBackup: true,
     // Only a server whose operator set up their own bucket offers the free space in it; a server
     // run by anyone else never gets those keys, so the apps never show the option there.
     ...(settings.managed ? { botStorageManaged: true } : {}),
@@ -75,6 +79,7 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   registerSpaceRoutes(app, '/bots/:sessionId', botAccess, ready)
   registerSpaceRoutes(app, '/channels/:sessionId', groupAccess, shared)
   registerSpaceRoutes(app, '/teams/:teamId', teamAccess, shared)
+  registerBackupRoutes(app, ready)
   registerConnectionRoutes(
     app,
     () => {
@@ -86,6 +91,13 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
     },
     connections,
   )
+  registerMoveRoutes(app, () => {
+    const current = settings()
+
+    if (!current.enabled || !current.s3) unavailable()
+
+    return current
+  })
 
   app.get('/bots/:sessionId/mexerica-storage/deletions', async (c) => {
     ready()
