@@ -24,7 +24,7 @@ export type CallOptions = {
 }
 
 /**
- * One live call through the server: the microphone opens only once the server is ready, goes out
+ * One live call through the server: the microphone opens only on the server's ready, goes out
  * only while the call is live and not muted, the Bot's voice plays as it comes, and the call shows
  * its phase, warnings and end. A call the server refuses never opens the microphone.
  */
@@ -71,7 +71,7 @@ export class LiveCall {
     }
   }
 
-  /** The server is ready: only now does this device open the microphone and the speaker. */
+  /** The server is ready: only now, never on a phase alone, does this device open the microphone. */
   private async openDevice() {
     if (this.opening || this.over) return
     this.opening = true
@@ -123,8 +123,6 @@ export class LiveCall {
       case 'ready':
         return void this.openDevice()
       case 'phase':
-        if (event.name === 'live') void this.openDevice()
-
         return this.set({ phase: event.name })
       case 'audio':
       case 'flush':

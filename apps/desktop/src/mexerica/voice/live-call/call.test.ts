@@ -87,6 +87,17 @@ test('the microphone opens only after the server is ready', async () => {
   assert.equal(h.opened(), 1)
 })
 
+test('a live phase without ready first opens nothing', async () => {
+  const h = harness()
+
+  await h.call.start()
+  h.say({ type: 'phase', name: 'live' })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(h.opened(), 0)
+  h.speak()
+  assert.equal(h.sent.length, 0)
+})
+
 test('a call the server refuses never opens the microphone', async () => {
   const h = harness({ startFails: true })
 

@@ -134,9 +134,32 @@ function callRequestOf(value: unknown): RelayCallRequest {
   }
 }
 
-async function dialCall(id: string) {
-  const account = await signedIn()
+type Account = Awaited<ReturnType<typeof signedIn>>
+type Placing = { account: Account; stop: AbortSignal }
 
+/**
+ * A Gemini call goes out only once this account accepted, on this same server, the terms whose
+ * text this app shows. Any other answer, or none, stops the call before the server is asked.
+ */
+async function checkGeminiTerms({ account, stop }: Placing) {
+  const answer = (await voiceRequest('GET', `${RELAY}/gemini-terms`, undefined, 200, {
+    account,
+    stop,
+  })) as { version?: unknown; accepted?: unknown } | null
+  const version = answer?.version
+
+  if (typeof version !== 'number' || !Number.isSafeInteger(version) || version <= 0)
+    throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
+  if (version !== GEMINI_TERMS_VERSION)
+    throw buildAtlasError('Update the app to call your Bot', 'voice_relay_upgrade')
+  if (answer?.accepted !== true)
+    throw buildAtlasError(
+      "Accept Google's terms for Gemini calls first",
+      'voice_gemini_terms_required',
+    )
+}
+
+async function dialCall(account: Account, id: string) {
   if (!voiceOriginIsSafe(account.api))
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
 
@@ -155,15 +178,26 @@ type Sender = {
 
 /** Calls in progress, by the window's own id for each, so events reach it before the id returns. */
 const calls = new Map<string, RelaySocket>()
-/** Calls still being placed: a hang-up or a closed window marks them, and they close once dialed. */
-const placing = new Map<string, { cancelled: boolean }>()
+/**
+ * Calls still being placed: a hang-up or a closed window stops the request out, and a call
+ * already opened on the server closes as soon as its socket is dialed.
+ */
+type Attempt = { cancelled: boolean; stop: AbortController; call?: RelaySocket }
+
+const placing = new Map<string, Attempt>()
 const keyOf = (value: unknown) => text(value, 100)
 
 function hangupCall(callKey: string) {
   calls.get(callKey)?.hangup()
   const attempt = placing.get(callKey)
 
-  if (attempt) attempt.cancelled = true
+  if (attempt) cancel(attempt)
+}
+
+function cancel(attempt: Attempt) {
+  attempt.cancelled = true
+  attempt.stop.abort()
+  attempt.call?.hangup()
 }
 
 /** A call cancelled while it was placed: the server hears the hang-up and the socket closes. */
@@ -177,24 +211,30 @@ export async function startRelayCall(sender: Sender, key: unknown, request: unkn
   const callKey = keyOf(key)
 
   if (!callKey) throw buildAtlasError('Voice is not available on this server', 'not_found')
+  const wanted = callRequestOf(request)
+
   hangupCall(callKey)
-  const attempt: { cancelled: boolean; call?: RelaySocket } = { cancelled: false }
+  const attempt: Attempt = { cancelled: false, stop: new AbortController() }
 
   placing.set(callKey, attempt)
   // A window that closes, even while the call is placed, leaves no microphone open on the server.
-  sender.once('destroyed', () => {
-    attempt.cancelled = true
-    attempt.call?.hangup()
-  })
+  sender.once('destroyed', () => cancel(attempt))
   let socket: RelaySocketLike
 
   try {
+    const placed = { account: await signedIn(), stop: attempt.stop.signal }
+
+    if (wanted.provider === 'google') await checkGeminiTerms(placed)
+    if (attempt.cancelled) return
     const opened = parseOpenedCall(
-      await voiceRequest('POST', `${RELAY}/calls`, callRequestOf(request)),
+      await voiceRequest('POST', `${RELAY}/calls`, wanted, undefined, placed),
     )
 
     if (!opened) throw buildAtlasError('Update the app to call your Bot', 'voice_relay_upgrade')
-    socket = await dialCall(opened.id)
+    socket = await dialCall(placed.account, opened.id)
+  } catch (error) {
+    if (attempt.cancelled) return
+    throw error
   } finally {
     if (placing.get(callKey) === attempt) placing.delete(callKey)
   }

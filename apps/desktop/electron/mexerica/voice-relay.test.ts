@@ -5,6 +5,12 @@ const requests: { method: string; path: string; body?: unknown }[] = []
 let reply: unknown = null
 /** While set, the server has not answered the POST yet. */
 let answer: Promise<void> | null = null
+/** Answers by `METHOD path`, ahead of `reply`; an Error is a failed request. */
+let replies: Record<string, unknown> = {}
+/** What each request was placed with: the pinned account and the signal that stops it. */
+const placedWith: { account?: unknown; stop?: AbortSignal }[] = []
+/** When set, a stopped request fails at once, as fetch does. */
+let honourAbort = false
 const dialed: { url: string; headers: Record<string, string> }[] = []
 
 /** A server stand-in: what the call sends, and what the server says back. */
@@ -41,11 +47,31 @@ let server = new FakeServer()
 
 mock.module('./voice.ts', {
   namedExports: {
-    voiceRequest: async (method: string, path: string, body?: unknown) => {
+    voiceRequest: async (
+      method: string,
+      path: string,
+      body?: unknown,
+      _expect?: number,
+      options: { account?: unknown; stop?: AbortSignal } = {},
+    ) => {
       requests.push({ method, path, body })
-      if (answer) await answer
+      placedWith.push(options)
+      const { stop } = options
 
-      return reply
+      if (answer)
+        await Promise.race([
+          answer,
+          new Promise((_resolve, reject) => {
+            if (honourAbort)
+              stop?.addEventListener('abort', () => reject(new Error('aborted')), { once: true })
+          }),
+        ])
+      const named = replies[`${method} ${path}`]
+      const answered = named === undefined ? reply : named
+
+      if (answered instanceof Error) throw answered
+
+      return answered
     },
   },
 })
@@ -67,6 +93,9 @@ mock.module('../backend-socket.ts', {
 })
 
 const { RelaySocket, relayChannels } = await import('./voice-relay.ts')
+
+const TERMS_PATH = '/mexerica-voice/relay/gemini-terms'
+const TERMS = `GET ${TERMS_PATH}`
 
 function call() {
   const events: unknown[] = []
@@ -169,6 +198,7 @@ test('only allowlisted messages leave: binary frames, mute, played and hangup', 
 test('a call opens on the server, then its socket with the session token in this process only', async () => {
   server = new FakeServer()
   reply = { call: { id: 'call-1', protocol: 1, audio: 'pcm16-24k', limits: {} } }
+  replies = { [TERMS]: { version: 1, accepted: true } }
   const sent: unknown[][] = []
   const sender = {
     send: (...args: unknown[]) => sent.push(args),
@@ -202,6 +232,11 @@ test('a call opens on the server, then its socket with the session token in this
   assert.deepEqual(sent, [['mexerica:liveCallEvent', 'k1', { type: 'phase', name: 'live' }]])
   assert.deepEqual(server.texts(), [{ type: 'mute', on: true }])
   assert.ok(!JSON.stringify(sent).includes('session-token'))
+  // The terms were read first, as the same account on the same server as the call.
+  assert.deepEqual(requests.at(-2), { method: 'GET', path: TERMS_PATH, body: undefined })
+  assert.ok(placedWith.at(-1)?.account)
+  assert.equal(placedWith.at(-2)?.account, placedWith.at(-1)?.account)
+  replies = {}
 })
 
 test('a server speaking another protocol is not called: the app asks to be updated', async () => {
@@ -313,4 +348,130 @@ test('mute goes out at most 5 times a second; the rest is dropped', () => {
   assert.equal(fake.texts().length, 5)
   socket.send({ type: 'mute', on: true }, 2001)
   assert.equal(fake.texts().length, 6)
+})
+
+/** A Gemini call placed with the given answer to the terms; what went out, and how it ended. */
+async function geminiCall(terms: unknown) {
+  server = new FakeServer()
+  reply = { call: { id: 'call-g', protocol: 1, audio: 'pcm16-24k' } }
+  replies = { [TERMS]: terms }
+  const before = requests.length
+  const dials = dialed.length
+  const sender = { send: () => undefined, isDestroyed: () => false, once: () => undefined }
+  const outcome = await relayChannels['mexerica:liveCallStart']({ sender }, 'k-g', {
+    sessionId: 's1',
+    provider: 'google',
+    language: 'en',
+  }).then(
+    () => 'placed',
+    (error: unknown) => String(error),
+  )
+  const paths = requests.slice(before).map((request) => `${request.method} ${request.path}`)
+
+  replies = {}
+
+  return { outcome, paths, dialed: dialed.length - dials }
+}
+
+test('a Gemini call with the terms accepted goes to the server', async () => {
+  const call = await geminiCall({ version: 1, accepted: true })
+
+  assert.equal(call.outcome, 'placed')
+  assert.deepEqual(call.paths, [TERMS, 'POST /mexerica-voice/relay/calls'])
+  assert.equal(call.dialed, 1)
+})
+
+test('a Gemini call without the terms accepted is never asked of the server', async () => {
+  const call = await geminiCall({ version: 1, accepted: false })
+
+  assert.match(call.outcome, /voice_gemini_terms_required/u)
+  assert.deepEqual(call.paths, [TERMS])
+  assert.equal(call.dialed, 0)
+})
+
+test('any failure reading the terms stops a Gemini call before the server is asked', async () => {
+  const failures: [unknown, RegExp][] = [
+    [new Error('voice_offline'), /voice_offline/u],
+    [new Error('voice_unreachable 500'), /voice_unreachable/u],
+    [null, /voice_unreachable/u],
+    ['<html>', /voice_unreachable/u],
+    [{ version: 1 }, /voice_gemini_terms_required/u],
+    [{ version: 1, accepted: 'yes' }, /voice_gemini_terms_required/u],
+    [{ accepted: true }, /voice_unreachable/u],
+    [{ version: 2, accepted: true }, /voice_relay_upgrade/u],
+  ]
+
+  for (const [terms, expected] of failures) {
+    const call = await geminiCall(terms)
+
+    assert.match(call.outcome, expected, JSON.stringify(terms))
+    assert.deepEqual(call.paths, [TERMS], JSON.stringify(terms))
+    assert.equal(call.dialed, 0)
+  }
+})
+
+test('an OpenAI call does not read the Gemini terms', async () => {
+  server = new FakeServer()
+  reply = { call: { id: 'call-o', protocol: 1, audio: 'pcm16-24k' } }
+  const before = requests.length
+  const sender = { send: () => undefined, isDestroyed: () => false, once: () => undefined }
+
+  await relayChannels['mexerica:liveCallStart']({ sender }, 'k-o', {
+    sessionId: 's1',
+    provider: 'openai',
+    language: 'en',
+  })
+  assert.deepEqual(
+    requests.slice(before).map((request) => request.path),
+    ['/mexerica-voice/relay/calls'],
+  )
+})
+
+test('hanging up stops the request out, and nothing is dialed', async () => {
+  honourAbort = true
+  const slow = slowCall('k-abort')
+  const dials = dialed.length
+
+  await new Promise((resolve) => setImmediate(resolve))
+  const stop = placedWith.at(-1)?.stop
+
+  assert.equal(stop?.aborted, false)
+  relayChannels['mexerica:liveCallHangup'](undefined, 'k-abort')
+  assert.equal(stop?.aborted, true)
+  await slow.placed
+  answer = null
+  honourAbort = false
+  assert.equal(dialed.length, dials)
+})
+
+test('a window closed while the terms are read stops that request too', async () => {
+  honourAbort = true
+  answer = new Promise(() => undefined)
+  replies = { [TERMS]: { version: 1, accepted: true } }
+  let destroyed = () => {}
+  const before = requests.length
+  const sender = {
+    send: () => undefined,
+    isDestroyed: () => false,
+    once: (_event: 'destroyed', listener: () => void) => {
+      destroyed = listener
+    },
+  }
+  const placed = relayChannels['mexerica:liveCallStart']({ sender }, 'k-gone-g', {
+    sessionId: 's1',
+    provider: 'google',
+    language: 'en',
+  })
+
+  await new Promise((resolve) => setImmediate(resolve))
+  destroyed()
+  assert.equal(placedWith.at(-1)?.stop?.aborted, true)
+  await placed
+  answer = null
+  honourAbort = false
+  replies = {}
+  assert.deepEqual(
+    requests.slice(before).map((request) => `${request.method} ${request.path}`),
+    [TERMS],
+  )
 })
