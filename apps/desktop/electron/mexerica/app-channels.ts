@@ -7,6 +7,7 @@ import * as catalog from './composio-connections'
 import { readConnectionNames, renameConnection } from './connection-names'
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
+import { connectGoogle, disconnectGoogle, googleLinkStatus } from './google-link'
 import { voiceChannels } from './voice-realtime'
 
 import type {
@@ -32,6 +33,9 @@ export const mexericaAppChannels = {
   'atlas:startCatalogConnection': (_e: unknown, teamId: string, toolkit: string, again?: string) =>
     catalog.startCatalogConnection(teamId, toolkit, again).then(openExternal),
   ...chatConnectChannels,
+  'atlas:googleLinkStatus': () => googleLinkStatus(),
+  'atlas:connectGoogle': () => connectGoogle(),
+  'atlas:disconnectGoogle': () => disconnectGoogle(),
   'atlas:catalogConnectionAsNew': (_e: unknown, state: string) =>
     catalog.completeCatalogConnectionAsNew(state),
   'atlas:waitingCatalogConnections': (_e: unknown, teamId: string) =>

@@ -1328,6 +1328,23 @@ computers go at once and that Mexerica erases the rest of the team's data after
 - apps/backend/src/routes/agent/steer-queue-flow.test.ts
 - apps/desktop/src/views/settings/dangerZoneCopy.test.ts
 
+Modified paths for connecting Google to an existing account and for creating
+accounts with Google only on addresses Google runs (the decisions are in
+apps/backend/src/mexerica/google-signup.ts and google-link.ts; the Desktop
+screen is apps/desktop/src/mexerica/GoogleAccountSection.tsx):
+
+- apps/backend/src/lib/identity/social.ts
+- apps/backend/src/routes/auth-social.ts
+- apps/backend/src/routes/auth-social.test.ts
+- apps/backend/src/routes/route-access.json
+- apps/desktop/electron/auth/native.ts
+- apps/desktop/electron/auth/pages.ts
+- apps/desktop/electron/auth/plan.ts
+- apps/desktop/src/views/settings/SettingsSectionBody.tsx
+- apps/desktop/src/views/settings/settingsNav.ts
+- apps/desktop/src/i18n/locales/ (es, fr, id, ja, ko, pt-BR, th, zh-CN, zh-TW)
+- docs/auth/social-login.md
+
 Modified inherited paths for the Mexerica open-source release preparation
 (canonical Apache-2.0 LICENSE and trademark/governance alignment, removal of
 unused upstream artwork under assets/ and apps/desktop/public/, repository

@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import crypto from 'node:crypto'
 
 import { apiUrl } from '../api-endpoint.ts'
@@ -78,7 +80,7 @@ export async function planLogin(port: number, provider: SocialProvider): Promise
   return { api, browserUrl: startUrl.toString(), clientState, handle, codeVerifier }
 }
 
-async function registerNativeSession(
+export async function registerNativeSession(
   api: string,
   input: {
     redirectUri: string

@@ -68,6 +68,13 @@ export const browserCopy = {
           'Não foi possível entrar. Use o mesmo jeito de entrar da sua conta ou tente de novo.',
         disposable_email_not_allowed:
           'Endereços de e-mail temporários não são aceitos. Use outro endereço de e-mail.',
+        google_signup_needs_code:
+          'Para criar uma conta nova com o Google, use um e-mail @gmail.com. Com outro e-mail, entre com o código enviado a ele e conecte o Google em Ajustes.',
+        account_exists:
+          'Já existe uma conta com este e-mail. Entre com o código enviado a ele e conecte o Google em Ajustes › Conta.',
+        google_already_linked: 'O Google já está conectado a esta conta.',
+        google_email_mismatch: 'Use a conta do Google com o mesmo e-mail da sua conta do Mexerica.',
+        google_in_use: 'Esta conta do Google já está conectada a outra conta do Mexerica.',
       })[code] ?? 'Não foi possível entrar. Tente de novo.',
   },
   device: {

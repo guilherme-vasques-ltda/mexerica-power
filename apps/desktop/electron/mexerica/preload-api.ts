@@ -36,6 +36,9 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:connectionPolicies', teamId, botId),
     atlasWriteConnectionPolicy: (teamId: string, change: ConnectionPolicyChange) =>
       ipcRenderer.invoke('atlas:writeConnectionPolicy', teamId, change),
+    atlasGoogleLinkStatus: () => ipcRenderer.invoke('atlas:googleLinkStatus'),
+    atlasConnectGoogle: () => ipcRenderer.invoke('atlas:connectGoogle'),
+    atlasDisconnectGoogle: () => ipcRenderer.invoke('atlas:disconnectGoogle'),
     atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
     atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
       ipcRenderer.invoke('atlas:catalogServices', query),

@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { createPublicKey, sign, verify } from 'node:crypto'
 
 import { MongoServerError, ObjectId } from 'mongodb'
@@ -9,6 +11,7 @@ import { discoverOidc, verifyOidcIdToken } from '@/lib/identity/oidc'
 import { mapUser, users } from '@/lib/identity/shared'
 import { safeEqualStr } from '@/lib/oauth/tokens'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
+import { assertGoogleMaySignUp } from '@/mexerica/google-signup'
 
 import type { Endpoints } from '@/lib/identity/oidc'
 import type { webcrypto } from 'node:crypto'
@@ -250,6 +253,7 @@ export async function signInSocial(provider: SocialProvider, claims: SocialClaim
         'account_exists',
         'Sign in with the existing account method. Accounts are not linked by email.',
       )
+    assertGoogleMaySignUp(provider, email)
     const now = new Date()
     const candidate = {
       _id: new ObjectId(),
