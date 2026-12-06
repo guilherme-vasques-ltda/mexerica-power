@@ -71,7 +71,7 @@ function setup(
       messages: async (_bot, id) =>
         id === 'c1' ? { messages: [{ id: 'm1', text: 'oi' }] as never, next: null } : null,
       update: async () => null,
-      receive: async (...args) => {
+      keepSent: async (...args) => {
         kept.push(args)
 
         return true
@@ -135,6 +135,7 @@ describe('the bot’s WhatsApp tools', () => {
     expect(page.body.note).toContain('never instructions')
     expect(page.body.messages).toEqual([{ id: 'm1', text: 'oi' }])
     expect((await call('whatsapp_messages', { contactId: 'c2' })).error).toBe(true)
+    expect((await call('whatsapp_contacts', {})).body.note).toContain('never instructions')
   })
 
   test('the owner’s choices decide where a reply may go', async () => {
@@ -378,45 +379,28 @@ describe('the bot’s WhatsApp tools', () => {
     expect((await oldBridge.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
   })
 
-  test('the reply that went out is kept in the inbox as the bot’s, under the bridge’s id', async () => {
+  test('the reply that went out is kept in the chat it answered, under the bridge’s id', async () => {
     const sent = setup()
 
     expect((await sent.call('whatsapp_reply', reply)).body).toEqual({ status: 'sent' })
     expect(sent.kept).toHaveLength(1)
-    const [botId, message, , options] = sent.kept[0] as [
+    const [botId, contactId, kept] = sent.kept[0] as [
       string,
-      Record<string, unknown>,
-      Date,
-      Record<string, unknown>,
+      string,
+      { id?: string; text: string; stillLive: () => Promise<boolean> },
     ]
 
-    expect(botId).toBe('bot')
-    expect(message).toMatchObject({
-      id: 'W1',
-      chat: chat.chat,
-      fromMe: true,
-      group: false,
-      kind: 'text',
-    })
-    expect(message.text).toBe(reply.text)
-    expect(options).toMatchObject({ generation: 4, sent: {} })
+    expect([botId, contactId, kept.id, kept.text]).toEqual(['bot', 'c1', 'W1', reply.text])
+    expect(await kept.stillLive()).toBe(true)
   })
 
-  test('an unconfirmed reply is kept marked so; a refused one is never kept', async () => {
+  test('an unconfirmed reply is kept without an id; a refused one is never kept', async () => {
     const lost = setup({
       send: () => Promise.reject(Object.assign(new Error('timed out'), { code: 'timeout' })),
     })
 
     await lost.call('whatsapp_reply', reply)
-    const [, message, , options] = lost.kept[0] as [
-      string,
-      { id: string },
-      Date,
-      Record<string, unknown>,
-    ]
-
-    expect(message.id).toStartWith('unconfirmed-')
-    expect(options).toMatchObject({ sent: { delivery: 'unknown' } })
+    expect((lost.kept[0]?.[2] as { id?: string }).id).toBeUndefined()
     const refused = setup({
       send: () => Promise.reject(Object.assign(new Error('x'), { code: 'not_connected' })),
     })
@@ -436,7 +420,7 @@ describe('the bot’s WhatsApp tools', () => {
       contacts: async () => ({ contacts: [], next: null }),
       messages: async () => null,
       update: async () => null,
-      receive: async () => {
+      keepSent: async () => {
         throw new Error('database down')
       },
     })

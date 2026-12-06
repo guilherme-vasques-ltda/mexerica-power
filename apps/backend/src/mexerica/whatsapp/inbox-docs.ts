@@ -89,8 +89,6 @@ export type ReceiveOptions = {
   generation?: number
   /** Whether this message may wake the bot, decided as it arrives. */
   wake?: WakeRequest
-  /** A reply the bot sent; `delivery` when the bridge never confirmed it. */
-  sent?: { delivery?: 'unknown' }
 }
 
 export type MessageDoc = {

@@ -23,7 +23,7 @@ import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
 export const TURN_MCP_SERVER = 'mexerica-whatsapp'
 
 export type TurnMcpDeps = Omit<BotToolDeps, 'inbox'> & {
-  inbox: () => Pick<Inbox, 'contact' | 'contacts' | 'messages' | 'update' | 'receive'> | undefined
+  inbox: () => Pick<Inbox, 'contact' | 'contacts' | 'messages' | 'update' | 'keepSent'> | undefined
   keys: () => SessionSealKeys
   /** The bot is still a live bot of its owner, and the owner still on its team. */
   botAlive: (number: WhatsappNumber) => Promise<boolean>
@@ -119,7 +119,8 @@ function batchDeps(deps: TurnMcpDeps, credential: string, current: () => LiveTur
           allowed(contactId) ? inbox.messages(botId, contactId, cursor) : null,
         update: async (botId, contactId, patch) =>
           allowed(contactId) ? inbox.update(botId, contactId, patch) : null,
-        receive: inbox.receive,
+        keepSent: async (botId, contactId, sent) =>
+          allowed(contactId) && inbox.keepSent(botId, contactId, sent),
       },
     target: async (botId, contactId, inReplyTo) => {
       const target = allowed(contactId) ? await deps.target(botId, contactId, inReplyTo) : null

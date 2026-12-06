@@ -1,6 +1,4 @@
 // What decides whether a reply may leave the bot's WhatsApp now, and the send itself.
-import { randomUUID } from 'node:crypto'
-
 import { logError } from '@/lib/observability'
 
 import { replyLimitsOf } from './reply-limits'
@@ -23,7 +21,7 @@ export const MAX_REPLY_TEXT = 4096
 export type BotToolDeps = {
   ready: () => boolean
   numbers: Pick<NumberStore, 'get'>
-  inbox: () => Pick<Inbox, 'contacts' | 'messages' | 'update' | 'receive'> | undefined
+  inbox: () => Pick<Inbox, 'contacts' | 'messages' | 'update' | 'keepSent'> | undefined
   target: (botId: string, contactId: string, inReplyTo?: string) => Promise<ReplyTarget | null>
   reserve: (
     botId: string,
@@ -212,9 +210,8 @@ async function send(deps: BotToolDeps, number: WhatsappNumber, target: ReplyTarg
 }
 
 /**
- * Keeps the bot's reply in its inbox, sealed and kept like the messages that arrive, under the id
- * the bridge gave it. Without that id it may or may not have gone out, so it is kept marked
- * unconfirmed under an id of its own. A failure here never changes what the bot is told.
+ * Keeps the bot's reply in the chat it answered, under the id the bridge gave it; without one it
+ * is kept marked unconfirmed. A failure here never changes what the bot is told.
  */
 async function keepReply(
   deps: BotToolDeps,
@@ -223,33 +220,18 @@ async function keepReply(
   text: string,
   id?: string,
 ) {
-  const now = new Date()
-
   await deps
     .inbox()
-    ?.receive(
-      number.botId,
-      {
-        id: id ?? `unconfirmed-${randomUUID()}`,
-        chat: target.chat,
-        sender: '',
-        fromMe: true,
-        group: target.group,
-        kind: 'text',
-        text,
-        timestamp: Math.floor(now.getTime() / 1000),
-      },
-      now,
-      {
-        generation: number.generation,
-        sent: id ? {} : { delivery: 'unknown' },
-        stillLive: async () => {
-          const live = await deps.numbers.get(number.botId)
+    ?.keepSent(number.botId, target.contactId, {
+      ...(id ? { id } : {}),
+      text,
+      at: new Date(),
+      stillLive: async () => {
+        const live = await deps.numbers.get(number.botId)
 
-          return live?.generation === number.generation
-        },
+        return live?.generation === number.generation
       },
-    )
+    })
     .catch((error: unknown) => {
       logError('whatsapp.reply_keep_failed', error)
     })

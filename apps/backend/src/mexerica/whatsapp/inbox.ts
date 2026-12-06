@@ -18,6 +18,7 @@ import {
 } from './inbox-docs'
 import { cleanRetired, inboxIsLive, liveInbox, rekeyInbox, retireInbox } from './inbox-life'
 import { PAGE_READ_BATCH, transcriptPage } from './inbox-transcript'
+import { keepSentReply } from './inbox-sent'
 import { authorOf, contactViewOf } from './inbox-views'
 import { sealSessionValue } from './session-crypto'
 import { maskNumber } from './settings'
@@ -30,6 +31,7 @@ import type {
   MessageSecret,
   ReceiveOptions,
 } from './inbox-docs'
+import type { SentReply } from './inbox-sent'
 import type { LiveInbox } from './inbox-life'
 import type { ContactView, MessageView } from './inbox-views'
 import type { SessionSealKeys } from './session-crypto'
@@ -112,7 +114,7 @@ export function mongoInbox(keys: () => SessionSealKeys) {
       botId: string,
       message: InboxIncoming,
       now: Date,
-      { stillLive = async () => true, generation = 0, wake, sent }: ReceiveOptions = {},
+      { stillLive = async () => true, generation = 0, wake }: ReceiveOptions = {},
     ): Promise<boolean> {
       const inbox = await liveInbox(keys(), botId, { generation })
 
@@ -122,7 +124,7 @@ export function mongoInbox(keys: () => SessionSealKeys) {
       const text = message.kind === 'text' ? message.text?.slice(0, MAX_KEPT_TEXT) : undefined
       const secret: MessageSecret = {
         ...(text !== undefined ? { text } : {}),
-        ...(message.group && message.sender ? { sender: message.sender } : {}),
+        ...(message.group ? { sender: message.sender } : {}),
         ...(message.group && message.pushName ? { senderName: message.pushName } : {}),
       }
       const _id = new ObjectId()
@@ -147,18 +149,10 @@ export function mongoInbox(keys: () => SessionSealKeys) {
           at,
           receivedAt: now,
           ...wakeFields(wake, contact, message.fromMe),
-          ...(sent && message.fromMe ? { by: 'bot' as const, ...sent } : {}),
         })
       } catch (error) {
-        if (!isDuplicate(error)) throw error
-        // The phone's echo of the bot's own reply came first: it is still the bot's.
-        if (sent && message.fromMe)
-          await inboxMessages().updateOne(
-            { contactId: contact._id, fromMe: true, waId: message.id },
-            { $set: { by: 'bot' } },
-          )
-
-        return false
+        if (isDuplicate(error)) return false
+        throw error
       }
       if (!(await stillLive()) || !(await inboxIsLive(inbox.id))) {
         await inboxMessages().deleteOne({ _id })
@@ -170,6 +164,10 @@ export function mongoInbox(keys: () => SessionSealKeys) {
 
       return true
     },
+
+    /** The bot's own reply, into the chat it answered; never brings back a deleted one. */
+    keepSent: (botId: string, contactId: string, sent: SentReply) =>
+      keepSentReply(keys(), botId, contactId, sent),
 
     async contacts(botId: string, cursor?: Cursor) {
       const inbox = await liveInbox(keys(), botId, false)
