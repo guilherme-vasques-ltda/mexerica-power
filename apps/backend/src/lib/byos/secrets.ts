@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+
+import { webhookKeyEnvs } from '@/mexerica/webhook-secrets'
 
 import { createSealer } from './secrets/shared'
 
@@ -185,7 +188,7 @@ export const sealers = {
   // Webhook headers share the Linode key: like kubeconfigs, customer-issued secrets.
   webhooks: createSealer({
     subject: 'webhook headers',
-    keyEnvs: [LINODE, CLOUDFLARE],
+    keyEnvs: webhookKeyEnvs([LINODE, CLOUDFLARE]),
     keyId: () => config.byos.linode.encryptionKeyId,
     recovery: 'Re-enter the webhook headers.',
   }),
