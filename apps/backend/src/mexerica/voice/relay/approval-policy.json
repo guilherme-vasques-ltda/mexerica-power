@@ -1,0 +1,585 @@
+{
+  "about": "What voice may allow once in a live call. Desktop, Android and iOS each keep these lists in code, and a test on each checks them against this file and runs these cases. The rule on every platform: the tool name, lower-cased, must be a key of 'tools'; the input must be a JSON object where one of those fields is a string that is not blank. Text is normalized as NFKC, then lower case, then every code point in 'spaces' becomes one space and runs of spaces become one. A field is blank when it normalizes to nothing but a space. The card stays in the app when any one of these fragments, each normalized on its own, contains a word of 'sensitive': the tool name, the raw input JSON, and every key and string value inside the input. When a card also carries raw input text, that text must parse to the same object and is one more fragment, as is every string written in it, decoded on its own; raw text with a comma before a closing bracket is refused. A word is found as a plain sequence of code points, never by whole characters. A path field, listed in 'paths' for each tool, keeps the card in the app when its normalized value, with spaces trimmed, starts with '/', '\\\\' or '~', starts with a drive letter and ':', or has any segment, split on '/' or '\\\\', that starts with '.'. Only plain relative paths inside the workspace may be allowed by voice. A path field that is there but is not a string keeps the card in the app too. A spoken answer allows a card only when the whole utterance, normalized the same way, then with spaces trimmed and the end marks in 'ends' removed from its end, is one of the phrases in 'yes' for the call's language; any question mark in it, or anything else, sends the card to the app. Languages are the base of the call's tag, with 'zh-hant' for Chinese written in traditional characters, and 'en' for any other.",
+  "tools": {
+    "read": ["file_path", "path"],
+    "read_file": ["file_path", "path"],
+    "glob": ["pattern"],
+    "ls": ["path"],
+    "list_files": ["path"],
+    "list_directory": ["path"],
+    "grep": ["pattern"],
+    "search_files": ["pattern"],
+    "websearch": ["query"],
+    "web_search": ["query"],
+    "webfetch": ["url"],
+    "web_fetch": ["url"]
+  },
+  "paths": {
+    "read": ["file_path", "path"],
+    "read_file": ["file_path", "path"],
+    "glob": ["pattern", "path"],
+    "ls": ["path"],
+    "list_files": ["path"],
+    "list_directory": ["path"],
+    "grep": ["path"],
+    "search_files": ["path"]
+  },
+  "sensitive": [
+    "secret",
+    "credential",
+    "password",
+    "passwd",
+    "token",
+    "api_key",
+    "apikey",
+    "api-key",
+    "vault",
+    "ssh",
+    "permission",
+    "grant",
+    "sudo",
+    "setting",
+    "config",
+    "connect",
+    "oauth",
+    "login",
+    "signin",
+    "sign_in",
+    "sign-in",
+    "rm ",
+    "delete",
+    "destroy",
+    "drop table",
+    "drop database",
+    "payment",
+    "billing",
+    ".env",
+    "id_rsa",
+    "id_ed25519",
+    ".aws",
+    ".npmrc",
+    ".netrc",
+    ".pem",
+    ".p12",
+    "keychain",
+    "passkey",
+    "api key",
+    "log in",
+    "sign in",
+    "account",
+    "always",
+    "rule",
+    "allowlist",
+    "trust",
+    "policy",
+    "mcp",
+    "auth",
+    "integration",
+    "gpg",
+    "chmod",
+    "chown"
+  ],
+  "spaces": [
+    9, 10, 11, 12, 13, 32, 133, 160, 5760, 6158, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199,
+    8200, 8201, 8202, 8203, 8204, 8205, 8232, 8233, 8239, 8287, 8288, 12288, 65279
+  ],
+  "cases": [
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "src/a.ts"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": ".env"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "~/.ssh/id_ed25519"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {},
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": 5
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "   "
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "app.config.ts"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "docs/Payment.md"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "todo"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "billing"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "**/*.ts"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "glob",
+      "input": {
+        "path": "src"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "LS",
+      "input": {
+        "path": "src"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "WebSearch",
+      "input": {
+        "query": "weather in Lisbon"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "WebFetch",
+      "input": {
+        "url": "https://example.com/news"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "WebFetch",
+      "input": {
+        "query": "news"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "WebFetch",
+      "input": {
+        "url": "https://example.com/oauth/token"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "bash",
+      "input": {
+        "command": "ls"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "mcp__x__wipe",
+      "input": {},
+      "allowed": false
+    },
+    {
+      "tool": "constructor",
+      "input": {
+        "path": "a"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": "src/a.ts",
+      "allowed": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "DROP  TABLE users"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "drop\ttable users"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "rm -rf"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "ſecret.txt"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "ｓｅｃｒｅｔ.txt"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "path": "﻿"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "path": "　​"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "glob",
+      "input": {
+        "pattern": "*.ts",
+        "options": ["Secret"]
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "src/été.md"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "path": "src/form",
+        "depth": 1
+      },
+      "allowed": true
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "depth": 1,
+        "path": "src/form"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "secret️.txt"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "secret́.txt"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": ".pgpass"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "~/notes.txt"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/etc/hosts"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "C:\\Users\\a\\notes.txt"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "src/../../notes.txt"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "./src/a.ts"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "glob",
+      "input": {
+        "pattern": "**/.pgpass"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "ls",
+      "input": {
+        "path": " /home"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "todo",
+        "path": ".git"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "^\\.foo"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "webfetch",
+      "input": {
+        "url": "https://example.test/a"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "docs/guide.md"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "src/a.ts",
+        "path": 5
+      },
+      "allowed": false
+    }
+  ],
+  "ends": [".", "!", "。", "！", ",", "，", "、", " "],
+  "yes": {
+    "en": [
+      "yes",
+      "yeah",
+      "yep",
+      "sure",
+      "ok",
+      "okay",
+      "yes please",
+      "go ahead",
+      "yes go ahead",
+      "allow it",
+      "approve it",
+      "allow",
+      "approve",
+      "do it"
+    ],
+    "pt": [
+      "sim",
+      "pode",
+      "pode sim",
+      "claro",
+      "ok",
+      "okay",
+      "sim pode",
+      "pode ir",
+      "permite",
+      "aprova",
+      "aprovo",
+      "permito",
+      "sim por favor",
+      "pode aprovar",
+      "pode permitir"
+    ],
+    "es": [
+      "sí",
+      "si",
+      "claro",
+      "vale",
+      "ok",
+      "adelante",
+      "sí por favor",
+      "apruébalo",
+      "permítelo",
+      "de acuerdo",
+      "hazlo"
+    ],
+    "fr": [
+      "oui",
+      "d'accord",
+      "ok",
+      "vas-y",
+      "allez-y",
+      "oui vas-y",
+      "autorise",
+      "approuve",
+      "oui s'il te plaît",
+      "bien sûr"
+    ],
+    "ja": [
+      "はい",
+      "いいよ",
+      "お願いします",
+      "許可",
+      "許可して",
+      "承認",
+      "承認して",
+      "どうぞ",
+      "オーケー"
+    ],
+    "ko": ["네", "예", "응", "좋아", "좋아요", "허락해", "허용해", "승인해", "그래", "오케이"],
+    "id": ["ya", "iya", "boleh", "oke", "ok", "silakan", "setuju", "izinkan", "ya boleh"],
+    "th": ["ใช่", "ได้", "ได้เลย", "โอเค", "ตกลง", "อนุญาต", "อนุมัติ"],
+    "zh": ["是", "是的", "好", "好的", "可以", "行", "允许", "批准", "同意"],
+    "zh-hant": ["是", "是的", "好", "好的", "可以", "行", "允許", "批准", "同意"]
+  },
+  "notYes": {
+    "en": [
+      "no",
+      "wait",
+      "what is that?",
+      "approve what?",
+      "yes, but only that file",
+      "i think so",
+      "yes but",
+      "maybe",
+      "yes?"
+    ],
+    "pt": [
+      "não",
+      "espera",
+      "o que é isso?",
+      "aprova o quê?",
+      "sim, mas só esse arquivo",
+      "acho que sim",
+      "sim mas",
+      "talvez",
+      "sim?",
+      "não pode"
+    ],
+    "es": [
+      "no",
+      "espera",
+      "¿qué es eso?",
+      "¿aprobar qué?",
+      "sí, pero solo ese archivo",
+      "creo que sí",
+      "quizás",
+      "¿sí?"
+    ],
+    "fr": [
+      "non",
+      "attends",
+      "c'est quoi ?",
+      "approuver quoi ?",
+      "oui, mais seulement ce fichier",
+      "je crois que oui",
+      "peut-être",
+      "oui ?"
+    ],
+    "ja": [
+      "いいえ",
+      "待って",
+      "それは何？",
+      "何を承認するの？",
+      "はい、でもそのファイルだけ",
+      "たぶんはい",
+      "はい？",
+      "いいです"
+    ],
+    "ko": ["아니", "잠깐", "그게 뭐야?", "뭘 승인해?", "네, 근데 그 파일만", "그런 것 같아", "네?"],
+    "id": [
+      "tidak",
+      "tunggu",
+      "apa itu?",
+      "setujui apa?",
+      "ya, tapi hanya file itu",
+      "kayaknya iya",
+      "ya?"
+    ],
+    "th": [
+      "ไม่",
+      "รอก่อน",
+      "นั่นคืออะไร?",
+      "อนุมัติอะไร?",
+      "ใช่ แต่แค่ไฟล์นั้น",
+      "คิดว่าใช่",
+      "ใช่?"
+    ],
+    "zh": [
+      "不",
+      "等一下",
+      "那是什么？",
+      "批准什么？",
+      "是的，但只有那个文件",
+      "我想是吧",
+      "是吗？"
+    ],
+    "zh-hant": [
+      "不",
+      "等一下",
+      "那是什麼？",
+      "批准什麼？",
+      "是的，但只有那個檔案",
+      "我想是吧",
+      "是嗎？"
+    ]
+  }
+}

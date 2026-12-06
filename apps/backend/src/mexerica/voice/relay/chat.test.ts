@@ -1,0 +1,272 @@
+import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+
+import { agentRuns } from '@/lib/agent/run-admission'
+import * as waiter from '@/lib/claude-code-preview/decision-waiter'
+
+import { conversationBridge, guarded, replyTo } from './chat'
+
+import type { ChatBridge } from './chat'
+
+const frame = (event: Record<string, unknown>) => `data: ${JSON.stringify(event)}\n\n`
+
+afterEach(() => {
+  agentRuns.delete('voice-chat-test')
+})
+
+describe('the card the server knows', () => {
+  test('frames that name a tool and input never make a card: the wait has neither', async () => {
+    const wait: waiter.PreviewWait = {
+      waitId: 'wait-1',
+      userId: 'person',
+      sessionId: 'conv-1',
+      kind: 'agent-permission',
+      ref: 'call-1',
+      createdAt: 1,
+    }
+    const pending = spyOn(waiter, 'listPendingPreviewWaits').mockResolvedValue([wait])
+
+    agentRuns.set('voice-chat-test', {
+      userId: 'person',
+      sessionId: 'conv-1',
+      done: false,
+      frames: [
+        frame({
+          type: 'tool-input-available',
+          toolCallId: 'call-1',
+          toolName: 'read',
+          input: { file_path: 'a.ts' },
+        }),
+        frame({ type: 'tool-approval-request', toolCallId: 'call-1', approvalId: 'openab:wait-1' }),
+      ],
+    } as unknown as typeof agentRuns extends Map<string, infer R> ? R : never)
+    try {
+      expect(await conversationBridge({ userId: 'person', sessionId: 'conv-1' }).waiting()).toEqual(
+        { count: 1, ids: ['wait-1'], card: null },
+      )
+    } finally {
+      pending.mockRestore()
+    }
+  })
+})
+
+describe('every read and write checks access again', () => {
+  function bridge() {
+    const done: string[] = []
+    const inner: ChatBridge = {
+      reply: (messageId) => {
+        done.push(`reply ${messageId}`)
+
+        return Promise.resolve('hello')
+      },
+      working: () => {
+        done.push('working')
+
+        return Promise.resolve(true)
+      },
+      waiting: () => {
+        done.push('waiting')
+
+        return Promise.resolve({ count: 1, ids: ['wait-1'], card: null })
+      },
+      find: () => {
+        done.push('find')
+
+        return Promise.resolve({ waitId: 'wait-1', userId: 'person', sessionId: 'conv-1' })
+      },
+      allowOnce: (waitId) => {
+        done.push(`allow ${waitId}`)
+
+        return Promise.resolve(true)
+      },
+      send: (text) => {
+        done.push(`send ${text}`)
+
+        return Promise.resolve({ id: 'msg-1' })
+      },
+    }
+
+    return { inner, done }
+  }
+  const everything = async (chat: ChatBridge) => [
+    await chat.reply('msg-1'),
+    await chat.working(),
+    await chat.waiting(),
+    await chat.find('call-1'),
+    await chat.allowOnce('wait-1'),
+    await chat.send('oi'),
+  ]
+
+  test('with access, every read and write goes through', async () => {
+    const { inner, done } = bridge()
+    let lost = 0
+    const chat = guarded(
+      inner,
+      () => Promise.resolve(true),
+      () => lost++,
+    )
+
+    await everything(chat)
+    expect(done).toEqual(['reply msg-1', 'working', 'waiting', 'find', 'allow wait-1', 'send oi'])
+    expect(lost).toBe(0)
+  })
+
+  test('access lost, or a check that fails: nothing is read or sent, and the call ends', async () => {
+    for (const mayUse of [
+      () => Promise.resolve(false),
+      () => Promise.reject(new Error('team gone')),
+    ]) {
+      const { inner, done } = bridge()
+      let lost = 0
+      const chat = guarded(inner, mayUse, () => lost++)
+
+      expect(await everything(chat)).toEqual([
+        null,
+        false,
+        { count: 0, ids: [], card: null },
+        null,
+        false,
+        null,
+      ])
+      expect(done).toEqual([])
+      expect(lost).toBe(6)
+    }
+  })
+
+  test('reads asked at once share one check, and a later read checks again', async () => {
+    const { inner } = bridge()
+    let checks = 0
+    const chat = guarded(
+      inner,
+      () => {
+        checks++
+
+        return Promise.resolve(true)
+      },
+      () => undefined,
+    )
+
+    await Promise.all([chat.working(), chat.waiting()])
+    expect(checks).toBe(1)
+    await chat.reply('msg-1')
+    expect(checks).toBe(2)
+  })
+})
+
+describe('the answer to one message', () => {
+  const message = (messageId: string, role: string, text: string) => ({
+    messageId,
+    role,
+    parts: [{ type: 'text', text }],
+  })
+  const chat = [
+    message('u-0', 'user', 'an older request'),
+    message('a-0', 'assistant', 'ANOTHER TURN BEFORE'),
+    message('u-1', 'user', 'run the tests'),
+    message('a-1', 'assistant', 'Running.'),
+    message('a-2', 'assistant', 'All 12 pass.'),
+    message('u-2', 'user', 'someone else asks'),
+    message('a-3', 'assistant', 'ANOTHER TURN AFTER'),
+  ]
+
+  test('is the Bot text right after it, up to the next message of a person', () => {
+    expect(replyTo(chat, 'u-1')).toBe('Running.\nAll 12 pass.')
+  })
+
+  test('is nothing for an id that is not there, or with no answer yet', () => {
+    expect(replyTo(chat, 'u-9')).toBeNull()
+    expect(replyTo(chat.slice(0, 3), 'u-1')).toBeNull()
+    expect(replyTo([...chat.slice(0, 3), chat[5], chat[6]] as typeof chat, 'u-1')).toBeNull()
+  })
+})
+
+describe('a message sent by voice', () => {
+  const USER = '64b000000000000000000001'
+
+  test('a request made while the Bot is busy is queued as one the queue runs, never left behind', async () => {
+    const agent = await import('@/routes/agent')
+    const attribution = await import('@/lib/agent/message-attribution')
+    const { TRANSCRIPT_SOURCES } = await import('@/lib/agent/pending-messages')
+    const queued: { id: string; source: string }[] = []
+    const spies = [
+      spyOn(agent, 'claimAgentRunOrEnqueue').mockImplementation(async ({ message }) => {
+        queued.push(message)
+
+        return { mode: 'queued' } as never
+      }),
+      spyOn(attribution, 'createMessageMetadata').mockResolvedValue({} as never),
+    ]
+
+    try {
+      const sent = await conversationBridge({ userId: USER, sessionId: 's1' }).send('hello')
+
+      expect(sent?.id).toBe(queued[0]?.id)
+      expect(queued).toHaveLength(1)
+      expect((TRANSCRIPT_SOURCES as readonly string[]).includes(queued[0]?.source ?? '')).toBe(true)
+    } finally {
+      for (const spy of spies) spy.mockRestore()
+    }
+  })
+
+  test('a photo queued with no caption, carried by the send, keeps its file part for its own turn', async () => {
+    const agent = await import('@/routes/agent')
+    const db = await import('@/lib/agent/db')
+    const attribution = await import('@/lib/agent/message-attribution')
+    const queue = await import('@/lib/agent/pending-queue')
+    const { queuedChatBody } = await import('@/routes/agent/session-queue-body')
+    const { clearPendingUserMessages } = await import('@/lib/agent/pending-messages')
+    const file = {
+      type: 'file' as const,
+      mediaType: 'image/png',
+      url: 'https://files.example/photo.png',
+    }
+    const photo = {
+      id: 'photo-1',
+      actorUserId: USER,
+      renderedText: '',
+      source: 'app',
+      receivedAt: new Date(0).toISOString(),
+      chat: {
+        streamId: 'photo-stream',
+        message: { id: 'photo-1', role: 'user' as const, parts: [file] },
+        locale: 'en',
+        localTools: false,
+      },
+    }
+    let released = 0
+    const turns: { messages: { id: string; parts: unknown[] }[] }[] = []
+    const spies = [
+      spyOn(agent, 'claimAgentRunOrEnqueue').mockImplementation(async ({ message }) => ({
+        mode: 'run',
+        release: () => {
+          released++
+        },
+        carried: [structuredClone(photo), message],
+      })),
+      spyOn(agent, 'runAgentForTrigger').mockImplementation(async (params) => {
+        turns.push(params as unknown as (typeof turns)[number])
+
+        return { status: 'completed', finishReason: 'stop' } as never
+      }),
+      spyOn(db, 'getConversationWithMessages').mockResolvedValue({ messages: [] } as never),
+      spyOn(attribution, 'createMessageMetadata').mockResolvedValue({} as never),
+    ]
+
+    try {
+      const sent = await conversationBridge({ userId: USER, sessionId: 's1' }).send('hello')
+
+      await sent?.done
+      expect(turns).toHaveLength(1)
+      expect(turns[0]?.messages.map((message) => message.id)).not.toContain('photo-1')
+      const [head] = await queue.listPendingUserMessages(USER, 's1')
+
+      expect(head?.id).toBe('photo-1')
+      expect(head?.chat ? queuedChatBody('s1', 't1', head.chat).messages[0]?.parts : []).toEqual([
+        file,
+      ])
+      expect(released).toBe(1)
+    } finally {
+      for (const spy of spies) spy.mockRestore()
+      await clearPendingUserMessages(USER, 's1')
+    }
+  })
+})

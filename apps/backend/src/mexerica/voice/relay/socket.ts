@@ -7,26 +7,27 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logEvent } from '@/lib/observability'
+import { sessionIsLive } from '@/mexerica/session-tunnels'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { voiceCapabilities } from '../capabilities'
-import { voiceProvider } from '../keys'
-import { LIVE_MODELS, realtimeModelText, realtimeVoiceText } from '../live-catalog'
-import { callLanguage } from '../preview-sentence'
-import { settleKeyDoubt } from '../provider-socket'
 import { listRealtimeModels } from '../realtime'
 
 import { RelayCall } from './call'
 import { RelaySlots } from './limits'
-import { RELAY_AUDIO, RELAY_PROTOCOL } from './protocol'
+import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE } from './protocol'
+import { conversationBridge, guarded } from './chat'
+import { LiveOperator } from './operator'
+import { callRequest, endReasonOf, instructions, operatorInstructions, sameTeam } from './requests'
+import { openAIRouter } from './router'
 import { startGeminiLive } from './upstream/gemini-live'
 import { startOpenAILive } from './upstream/openai-live'
 
 import type { VoiceProvider } from '../capabilities'
 import type { VoiceRouteDeps } from '../routes'
 import type { CallSummary } from './call'
+import type { ChatBridge } from './chat'
 import type { CallTicket } from './limits'
-import type { EndReason } from './protocol'
 import type { UpstreamListener } from './upstream/types'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
@@ -43,7 +44,8 @@ type AuthContext = Context<{ Variables: AuthVariables }>
 export type RelayDeps = {
   /**
    * Refuses unless the person owns the conversation and may write in it; answers the team it was
-   * checked in. The socket checks again with the team the call was opened in.
+   * checked in. The socket checks again with the team the call was opened in, and so does every
+   * read and write of the conversation during the call.
    */
   conversation: (
     c: AuthContext,
@@ -55,6 +57,10 @@ export type RelayDeps = {
   log: (entry: CallSummary & { callId: string; provider: VoiceProvider; model: string }) => void
   /** The places for calls; a test passes its own to watch them. */
   slots?: RelaySlots
+  /** How a GPT-Live call reaches the conversation; a test passes a double. */
+  chat: (call: { userId: string; sessionId: string; teamId?: string }) => ChatBridge
+  /** Whether the sign-in the call was opened with is still live: not revoked, not expired. */
+  signedIn: (userId: string, signInId: string) => Promise<boolean>
 }
 
 const defaultRelayDeps: RelayDeps = {
@@ -64,12 +70,15 @@ const defaultRelayDeps: RelayDeps = {
     const conversation = await getReadableConversation(sessionId, userId, teamId)
 
     if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
+    sameTeam(conversation.teamId ?? undefined, teamId, opened)
     if (conversation.userId !== userId || !(await canReplyIn(conversation, userId)))
       throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
 
     return teamId
   },
   shuttingDown: isShuttingDown,
+  chat: conversationBridge,
+  signedIn: sessionIsLive,
   log: (entry) => {
     logEvent('info', 'mexerica.voice.relay.call_ended', entry)
   },
@@ -81,49 +90,6 @@ const callBodyLimit = bodyLimit({
     throw new AppError(413, 'payload_too_large', 'The call request is too large')
   },
 })
-
-/** Fixed server text: the call's language and that it can do nothing yet; never anyone's words. */
-const instructions = (language: string) =>
-  `Talk with the person in the language tagged ${language}, warmly and briefly. This call cannot ` +
-  'do anything in the app yet: if asked to act, say so. Never read long codes aloud.'
-
-function callRequest(body: unknown, providers: readonly VoiceProvider[]) {
-  const fields = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>
-  const { sessionId } = fields
-  const provider = typeof fields.provider === 'string' ? fields.provider : ''
-
-  if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 200)
-    throw new AppError(400, 'invalid_request', 'A conversation is required')
-  if (!voiceProvider(provider) || !providers.includes(provider))
-    throw new AppError(404, 'not_found', 'Live calls are not available')
-  const model =
-    fields.model === undefined
-      ? LIVE_MODELS[provider]?.[0]
-      : realtimeModelText(provider, fields.model)
-
-  if (!model)
-    throw new AppError(422, 'voice_model_unavailable', 'This model is not available for live calls')
-
-  return {
-    sessionId,
-    provider,
-    model,
-    voice: realtimeVoiceText(provider, fields.voice),
-    language: callLanguage(fields.language),
-  }
-}
-
-/** How a provider that would not open ends the call, after settling a key left in doubt. */
-async function endReasonOf(error: unknown, check: () => Promise<unknown>): Promise<EndReason> {
-  const code = await settleKeyDoubt(error, check).catch(
-    (settled: unknown) => (settled as { code?: unknown }).code,
-  )
-
-  if (code === 'voice_key_invalid') return 'key'
-  if (code === 'voice_provider_limited') return 'busy'
-
-  return 'provider'
-}
 
 /**
  * Live calls carried by the server: `POST /relay/calls` keeps a place and `GET
@@ -208,7 +174,20 @@ export function mountRelayRoutes(
       }
       const check = () =>
         listRealtimeModels(ticket.provider, key, deps.upstream, deps.now()).catch(markInvalid)
-      const response = await upgradeWebSocket(c, callEvents(ticket, key, check))
+      const consent = c.req.header('x-nuphos-ai-consent-version')
+      const signInId = c.get('sessionId')
+      const signedIn = () => (signInId ? relay.signedIn(userId, signInId) : Promise.resolve(false))
+      const allowed = async () =>
+        (await deps.consented(userId, consent)) &&
+        !(await deps.deletionPending(userId)) &&
+        (await signedIn())
+      const mayUse = async () =>
+        (await signedIn()) &&
+        relay.conversation(c, ticket.sessionId, ticket).then(
+          () => true,
+          () => false,
+        )
+      const response = await upgradeWebSocket(c, callEvents(ticket, key, check, allowed, mayUse))
 
       if (!response) slots.release(ticket.id)
 
@@ -219,8 +198,25 @@ export function mountRelayRoutes(
     }
   })
 
-  function callEvents(ticket: CallTicket, key: string, check: () => Promise<unknown>) {
+  function callEvents(
+    ticket: CallTicket,
+    key: string,
+    check: () => Promise<unknown>,
+    allowed: () => Promise<boolean>,
+    mayUse: () => Promise<boolean>,
+  ) {
     let call: RelayCall | undefined
+    const operator =
+      ticket.provider === 'openai'
+        ? new LiveOperator({
+            chat: guarded(relay.chat(ticket), mayUse, () => call?.end('consent')),
+            router: openAIRouter(key, deps.upstream),
+            owner: { userId: ticket.userId, sessionId: ticket.sessionId },
+            language: ticket.language,
+            card: (card) => call?.send({ type: 'card', ...card }),
+            end: (reason) => call?.end(reason),
+          })
+        : undefined
     const connect = (onEvent: UpstreamListener, signal: AbortSignal) =>
       ticket.provider === 'google'
         ? startGeminiLive({
@@ -228,6 +224,7 @@ export function mountRelayRoutes(
             model: ticket.model,
             voice: ticket.voice,
             languageCode: ticket.language,
+            inputRate: RELAY_RATE,
             instruction: instructions(ticket.language),
             onEvent,
             open: deps.openProviderSocket,
@@ -237,10 +234,14 @@ export function mountRelayRoutes(
             key,
             model: ticket.model,
             voice: ticket.voice,
-            instructions: instructions(ticket.language),
+            instructions: operatorInstructions(ticket.language),
             onEvent,
             open: deps.openProviderSocket,
             signal,
+          }).then((upstream) => {
+            if (upstream.tell) operator?.attach(upstream.tell.bind(upstream))
+
+            return upstream
           })
 
     return {
@@ -261,6 +262,7 @@ export function mountRelayRoutes(
           connect,
           failed: (error) => endReasonOf(error, check),
           onEnd: (summary) => {
+            operator?.close()
             slots.release(ticket.id)
             relay.log({
               ...summary,
@@ -270,6 +272,8 @@ export function mountRelayRoutes(
             })
           },
           shuttingDown: relay.shuttingDown,
+          allowed,
+          ...(operator ? { watch: operator } : {}),
         })
         void call.open()
       },

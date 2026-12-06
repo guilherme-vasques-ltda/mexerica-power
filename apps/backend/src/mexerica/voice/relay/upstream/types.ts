@@ -1,3 +1,4 @@
+import type { Redacted } from '../redact'
 import type { AppError } from '@/lib/errors'
 
 /** Why a provider session ended, as the relay reports it; never the provider's own text. */
@@ -6,7 +7,18 @@ export type UpstreamCloseReason = 'client' | 'provider' | 'dropped'
 /** What a provider's live session tells the relay, the same for every provider. */
 export type UpstreamEvent =
   | { type: 'audio'; pcm: Uint8Array }
-  | { type: 'transcript'; speaker: 'person' | 'operator'; text: string }
+  /** Times are the provider's offsets in the session, in ms, when it gives them (GPT-Live). */
+  | {
+      type: 'transcript'
+      speaker: 'person' | 'operator'
+      text: string
+      startMs?: number
+      endMs?: number
+    }
+  /** The voice model hands a request to the server (GPT-Live client delegation); no text in it. */
+  | { type: 'delegation'; id: string; client: boolean }
+  /** The provider took a note the server sent, by the id the server gave it. */
+  | { type: 'appended'; clientEventId: string }
   | { type: 'turn_end' }
   | { type: 'interrupted' }
   /** Gemini counts tokens; GPT-Live counts the session's billed seconds, already summed. */
@@ -22,6 +34,15 @@ export type Upstream = {
   endAudio: () => void
   /** Ends the session; `closed` follows with `client`. */
   close: () => void
+  /**
+   * Gives the voice model a note: `commentary` to be said, `thinking` to keep in mind. Answers the
+   * id the provider confirms it with, or nothing when the provider takes no notes.
+   */
+  tell?: (
+    text: Redacted,
+    how: 'commentary' | 'thinking',
+    delegationId: string | null,
+  ) => string | undefined
   /** When the provider itself ends the session (GPT-Live says so); the call ends before it. */
   readonly expiresAt?: Date
 }
@@ -30,3 +51,11 @@ export type UpstreamListener = (event: UpstreamEvent) => void
 
 /** Output audio from every provider is PCM16 LE mono at this rate. */
 export const UPSTREAM_OUTPUT_RATE = 24_000
+
+/** Sees every provider event, with the last audio number, the audio the app played and sent. */
+export type CallWatch = {
+  upstream: (event: UpstreamEvent, seq: number) => void
+  played: (seq: number) => void
+  /** Bytes of microphone audio that reached the provider, in order. */
+  sent: (bytes: number) => void
+}

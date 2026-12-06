@@ -9,8 +9,6 @@ export const OPENAI_LIVE_FRAME_MAX = 1024 * 1024
 export const SKIPPED = new Set([
   'info',
   'session.instructions.appended',
-  'session.thinking.appended',
-  'session.commentary.appended',
   'session.input_audio.muted',
   'session.input_audio.unmuted',
   'session.updated',
@@ -52,3 +50,17 @@ export const sessionStart = (options: { model: string; voice: string; instructio
     store: false,
   },
 })
+
+const offset = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
+
+/** The start and end of a transcript, in ms from the session start, when the provider sends them. */
+export function offsets(event: LiveEvent): { startMs?: number; endMs?: number } {
+  const startMs = offset(event.start_ms)
+  const endMs = offset(event.end_ms)
+
+  return {
+    ...(startMs === undefined ? {} : { startMs }),
+    ...(endMs === undefined ? {} : { endMs }),
+  }
+}

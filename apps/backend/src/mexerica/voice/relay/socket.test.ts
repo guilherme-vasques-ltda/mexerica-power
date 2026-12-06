@@ -7,9 +7,13 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { createMexericaVoiceRoutes } from '../routes'
 import { RelaySlots } from './limits'
-import { fakeLiveSocket, gptLiveEcho, memoryDeps } from '../test-doubles'
+import { fakeLiveSocket, geminiLiveSays, gptLiveEcho, memoryDeps } from '../test-doubles'
 
+import { sameTeam } from './requests'
+
+import type { ChatBridge } from './chat'
 import type { RelayDeps } from './socket'
+import type { VoiceRouteDeps } from '../routes'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
 const person = new ObjectId().toHexString()
@@ -45,8 +49,16 @@ afterEach(() => {
 
 function harness(
   settings = on,
-  state = { consent: true, deleting: false, shutting: false, writable: true },
+  state = {
+    consent: true,
+    deleting: false,
+    shutting: false,
+    writable: true,
+    member: true,
+    signedIn: true,
+  },
   answers = gptLiveEcho,
+  extra: { chat?: RelayDeps['chat']; upstream?: VoiceRouteDeps['upstream'] } = {},
 ) {
   const provider = fakeLiveSocket(answers)
   const providerCloses: { count: number; seen?: () => void } = { count: 0 }
@@ -64,28 +76,38 @@ function harness(
   }
   const logs: unknown[] = []
   const slots = new RelaySlots(() => settings)
+  const signIns: string[] = []
   const relay: Partial<RelayDeps> = {
     conversation: () =>
-      state.writable
-        ? Promise.resolve(undefined)
-        : Promise.reject(new AppError(403, 'conversation_read_only', 'Read only')),
+      !state.member
+        ? Promise.reject(new AppError(404, 'not_found', 'Conversation not found'))
+        : state.writable
+          ? Promise.resolve(undefined)
+          : Promise.reject(new AppError(403, 'conversation_read_only', 'Read only')),
+    signedIn: (_userId, signInId) => {
+      signIns.push(signInId)
+
+      return Promise.resolve(state.signedIn)
+    },
     shuttingDown: () => state.shutting,
     log: (entry) => logs.push(entry),
     slots,
+    ...(extra.chat ? { chat: extra.chat } : {}),
   }
   const deps = Object.assign(
     memoryDeps({
       openProviderSocket: open,
       consented: () => Promise.resolve(state.consent),
       deletionPending: () => Promise.resolve(state.deleting),
+      ...(extra.upstream ? { upstream: extra.upstream } : {}),
     }),
     { relay },
   )
   const app = createMexericaVoiceRoutes(settings, deps).onError(errorHandler)
-  const saveKey = (userId = person) =>
+  const saveKey = (userId = person, provider: 'openai' | 'google' = 'openai') =>
     deps.store.put({
       userId,
-      provider: 'openai',
+      provider,
       secret: deps.sealer.seal(KEY),
       revision: 'fixture-revision',
       last4: KEY.slice(-4),
@@ -133,6 +155,7 @@ function harness(
     slots,
     logs,
     state,
+    signIns,
     saveKey,
     send,
     openCall,
@@ -161,8 +184,8 @@ function connect(port: number, id: string, token = 'fixture-person') {
   return { socket, got }
 }
 
-const until = async (check: () => boolean) => {
-  for (let i = 0; i < 200 && !check(); i++) await Bun.sleep(10)
+const until = async (check: () => boolean, tries = 200) => {
+  for (let i = 0; i < tries && !check(); i++) await Bun.sleep(10)
   expect(check()).toBe(true)
 }
 
@@ -351,5 +374,187 @@ describe('relay routes', () => {
     first.socket.close()
     await until(() => h.logs.length === 1)
     expect(h.logs[0]).toMatchObject({ reason: 'dropped' })
+  })
+
+  test('the call opens and connects only in the team it was verified in, never the personal scope', () => {
+    const team = new ObjectId().toHexString()
+    const refused = (run: () => void) => expect(run).toThrow(AppError)
+
+    expect(() => sameTeam(team, team)).not.toThrow()
+    expect(() => sameTeam(undefined, undefined)).not.toThrow()
+    expect(() => sameTeam(team, team, { teamId: team })).not.toThrow()
+    refused(() => sameTeam(team, undefined))
+    refused(() => sameTeam(undefined, team))
+    refused(() => sameTeam(team, undefined, { teamId: team }))
+    refused(() => sameTeam(undefined, undefined, { teamId: team }))
+    refused(() => sameTeam(team, team, {}))
+  })
+
+  test('withdrawing consent mid-call ends the call with consent', async () => {
+    const h = harness()
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    h.state.consent = false
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+    await until(() => h.logs.length === 1)
+    expect(h.logs[0]).toMatchObject({ reason: 'consent' })
+  }, 15_000)
+
+  test('starting to delete the account mid-call ends the call with consent', async () => {
+    const h = harness()
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    h.state.deleting = true
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+  }, 15_000)
+
+  /** A GPT-Live call whose router always proposes `proposal`; each app frame is a new request. */
+  function botCall(proposal: object) {
+    const chat = { sent: [] as string[] }
+    const bridge: ChatBridge = {
+      working: () => Promise.resolve(false),
+      waiting: () => Promise.resolve({ count: 0, ids: [], card: null }),
+      find: () => Promise.resolve(null),
+      allowOnce: () => Promise.resolve(false),
+      send: (text) => {
+        chat.sent.push(text)
+
+        return Promise.resolve({ id: 'msg-1' })
+      },
+      reply: () => Promise.resolve(null),
+    }
+    let asks = 0
+    const h = harness(
+      on,
+      undefined,
+      (event) =>
+        event.type === 'session.input_audio.append'
+          ? [
+              { type: 'session.input_transcript.delta', delta: 'o que o Bot disse?' },
+              {
+                type: 'session.delegation.created',
+                delegation: { id: `del-${++asks}`, target: 'client' },
+              },
+            ]
+          : gptLiveEcho(event),
+      {
+        chat: () => bridge,
+        upstream: () => Promise.resolve(Response.json({ output: [proposal] })),
+      },
+    )
+    const toProvider = () => JSON.stringify(h.provider.opened.sent)
+
+    return { h, chat, toProvider }
+  }
+
+  const call = (name: string, args: object) => ({
+    type: 'function_call',
+    name,
+    arguments: JSON.stringify(args),
+  })
+
+  test('access to the conversation lost mid-call: nothing reaches the Bot and the call ends', async () => {
+    const { h, chat } = botCall(call('send_to_bot', { text: 'say hi' }))
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    h.state.writable = false
+    socket.send(new Uint8Array(1920))
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+    expect(chat.sent).toEqual([])
+  }, 15_000)
+
+  test('a sign-in revoked mid-call: nothing reaches the Bot and the call ends', async () => {
+    const { h, chat } = botCall(call('send_to_bot', { text: 'say hi' }))
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    h.state.signedIn = false
+    socket.send(new Uint8Array(1920))
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+    expect(chat.sent).toEqual([])
+    expect(new Set(h.signIns)).toEqual(new Set(['fixture-app']))
+  }, 15_000)
+
+  test('a sign-in revoked mid-call ends even a Gemini call, which reads and sends nothing', async () => {
+    const h = harness(on, undefined, geminiLiveSays([]))
+
+    await h.saveKey(person, 'google')
+    const res = await h.send('POST', '/relay/calls', { sessionId: 'conv-1', provider: 'google' })
+    const { id } = ((await res.json()) as { call: { id: string } }).call
+    const { got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    h.state.signedIn = false
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+    await until(() => h.logs.length === 1)
+    expect(h.logs[0]).toMatchObject({ reason: 'consent' })
+  }, 15_000)
+
+  test('a request the router proposes goes to the Bot once, as proposed', async () => {
+    const { h, chat, toProvider } = botCall(call('send_to_bot', { text: 'say hi' }))
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    socket.send(new Uint8Array(1920))
+    await until(() => toProvider().includes('with the Bot'), 800)
+    expect(chat.sent).toEqual(['say hi'])
+    socket.close()
+  }, 15_000)
+
+  test('removed from the team mid-call: the call ends and nothing more goes to the Bot', async () => {
+    const { h, chat, toProvider } = botCall(call('send_to_bot', { text: 'say hi' }))
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    socket.send(new Uint8Array(1920))
+    await until(() => toProvider().includes('with the Bot'), 800)
+    h.state.member = false
+    socket.send(new Uint8Array(1920))
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+    expect(chat.sent).toEqual(['say hi'])
+  }, 15_000)
+
+  test('Gemini hears the app audio labelled at the relay rate, 24 kHz', async () => {
+    const h = harness(on, undefined, geminiLiveSays([]))
+
+    await h.saveKey(person, 'google')
+    const res = await h.send('POST', '/relay/calls', { sessionId: 'conv-1', provider: 'google' })
+    const { id } = ((await res.json()) as { call: { id: string } }).call
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    socket.send(new Uint8Array(1920))
+    await until(() => h.provider.opened.sent.some((sent) => 'realtimeInput' in sent))
+    expect(h.provider.opened.sent.find((sent) => 'realtimeInput' in sent)).toMatchObject({
+      realtimeInput: { audio: { mimeType: 'audio/pcm;rate=24000' } },
+    })
+    socket.close()
   })
 })

@@ -1,0 +1,620 @@
+import { describe, expect, test } from 'bun:test'
+
+import { cardSignature } from './approval-policy'
+import { guarded } from './chat'
+import { LiveOperator, MAX_REFUSALS } from './operator'
+import { APP_ONLY_WHAT, UPDATE_PREFIX } from './words'
+
+import type { CardFacts, ChatBridge } from './chat'
+import type { Proposal, RouterAsk } from './router'
+import type { Clock } from './turns'
+
+const READ: CardFacts = {
+  waitId: 'wait-1',
+  toolCallId: 'call-1',
+  approvalId: 'openab:wait-1',
+  toolName: 'read',
+  input: { file_path: 'src/app.ts' },
+}
+
+function manualClock() {
+  let now = 1_000
+  let timers: { at: number; run: () => void; id: number }[] = []
+  let ids = 0
+  const clock: Clock = {
+    now: () => now,
+    after: (ms, run) => {
+      const id = ++ids
+
+      timers.push({ at: now + ms, run, id })
+
+      return () => {
+        timers = timers.filter((timer) => timer.id !== id)
+      }
+    },
+  }
+  const advance = async (ms: number) => {
+    const until = now + ms
+
+    for (;;) {
+      const next = timers.filter((timer) => timer.at <= until).sort((a, b) => a.at - b.at)[0]
+
+      if (!next) break
+      timers = timers.filter((timer) => timer !== next)
+      now = next.at
+      next.run()
+      await Bun.sleep(0)
+    }
+    now = until
+    await Bun.sleep(0)
+  }
+
+  return { clock, advance }
+}
+
+function harness(
+  options: { language?: string; cards?: CardFacts[]; proposal?: Proposal | null } = {},
+) {
+  const { clock, advance } = manualClock()
+  const state = {
+    cards: options.cards ?? [READ],
+    working: false,
+    known: true,
+    /** What the Bot answered to each message, by the message's id. */
+    replies: {} as Record<string, string>,
+    /** A Bot already busy takes the message into its running turn: no turn of its own. */
+    busy: false,
+    access: true,
+    proposal: options.proposal === undefined ? null : options.proposal,
+    winner: undefined as string | undefined,
+  }
+  const allowed: string[] = []
+  const sent: string[] = []
+  const replyReads: string[] = []
+  const turns: (() => void)[] = []
+  const asks: RouterAsk[] = []
+  const told: { text: string; how: string; delegation: string | null; id: string }[] = []
+  const appCards: { id: string; canAllowByVoice: boolean }[] = []
+  const ended: string[] = []
+  const inner: ChatBridge = {
+    working: () => Promise.resolve(state.working),
+    waiting: () =>
+      Promise.resolve({
+        count: state.cards.length,
+        ids: state.cards.map((card) => card.waitId),
+        card: state.known && state.cards.length === 1 ? (state.cards[0] ?? null) : null,
+      }),
+    find: (toolCallId) => {
+      const card = state.cards.find((item) => item.toolCallId === toolCallId)
+
+      return Promise.resolve(
+        card ? { waitId: card.waitId, userId: 'person', sessionId: 'conv-1' } : null,
+      )
+    },
+    allowOnce: (waitId) => {
+      if (state.winner) return Promise.resolve(false)
+      state.winner = waitId
+      allowed.push(waitId)
+
+      return Promise.resolve(true)
+    },
+    send: (text) => {
+      sent.push(text)
+      const id = `msg-${sent.length}`
+
+      return Promise.resolve(
+        state.busy ? { id } : { id, done: new Promise<void>((resolve) => turns.push(resolve)) },
+      )
+    },
+    reply: (messageId) => {
+      replyReads.push(messageId)
+
+      return Promise.resolve(state.replies[messageId] ?? null)
+    },
+  }
+  const chat = guarded(
+    inner,
+    () => Promise.resolve(state.access),
+    () => ended.push('consent'),
+  )
+  const operator = new LiveOperator({
+    chat,
+    router: (ask) => {
+      asks.push(ask)
+
+      return Promise.resolve(state.proposal)
+    },
+    owner: { userId: 'person', sessionId: 'conv-1' },
+    language: options.language ?? 'pt-BR',
+    card: (card) => appCards.push(card),
+    end: (reason) => ended.push(reason),
+    clock,
+  })
+  let seq = 0
+  let mic = 0
+
+  operator.attach((text, how, delegation) => {
+    const id = `evt_${told.length + 1}`
+
+    told.push({ text, how, delegation, id })
+
+    return id
+  })
+  /** Microphone audio reaching the server now, as the provider will place it. */
+  const speak = (ms: number) => {
+    operator.sent(ms * 48)
+    mic += ms
+
+    return { startMs: mic - ms + 100, endMs: mic - 100 }
+  }
+  /** The provider takes the last note and the operator says it; the app plays it to the end. */
+  const announce = async (words = 'Cartão card 1: o Bot quer ler src/app.ts.') => {
+    await advance(2_000)
+    const note = told.at(-1)
+
+    if (note) operator.upstream({ type: 'appended', clientEventId: note.id }, seq)
+    seq++
+    operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, seq)
+    operator.upstream({ type: 'transcript', speaker: 'operator', text: words }, seq)
+    await advance(900)
+    operator.played(seq)
+  }
+  const say = async (text: string, proven = true) => {
+    await advance(200)
+    const at = speak(600)
+
+    operator.upstream({ type: 'transcript', speaker: 'person', text, ...(proven ? at : {}) }, seq)
+    await advance(2_100)
+  }
+
+  return {
+    operator,
+    state,
+    allowed,
+    sent,
+    replyReads,
+    /** The turn the last message started is over. */
+    turnOver: async () => {
+      turns.shift()?.()
+      await advance(0)
+    },
+    asks,
+    told,
+    appCards,
+    ended,
+    advance,
+    announce,
+    say,
+    speak,
+    seq: () => seq,
+  }
+}
+
+const allow = (card = 'card-1'): Proposal => ({ name: 'answer_approval', card })
+
+describe('voice approvals', () => {
+  test('a plain yes after the announcement ended allows the announced wait once', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce()
+    expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: true }])
+    expect(h.told[0]?.text).toContain('Approval card card-1')
+    await h.say('Sim, pode.')
+    expect(h.allowed).toEqual([])
+    await h.say('sim')
+    expect(h.allowed).toEqual(['wait-1'])
+    expect(h.told.at(-1)?.text).toBe('The card was allowed once.')
+  })
+
+  test.each([
+    [
+      'pt-BR',
+      [
+        'não',
+        'espera',
+        'o que é isso?',
+        'aprova o quê?',
+        'sim, mas só esse arquivo',
+        'acho que sim',
+        'sim?',
+      ],
+    ],
+    [
+      'en',
+      [
+        'no',
+        'wait',
+        'what is that?',
+        'approve what?',
+        'yes, but only that file',
+        'i think so',
+        'yes?',
+      ],
+    ],
+    ['es', ['no', 'espera', '¿qué es eso?', 'sí, pero solo ese archivo', 'creo que sí']],
+    ['fr', ['non', 'attends', "c'est quoi ?", 'oui, mais seulement ce fichier']],
+    ['ja', ['いいえ', '待って', 'それは何？', 'たぶんはい']],
+    ['ko', ['아니', '잠깐', '그게 뭐야?']],
+    ['id', ['tidak', 'tunggu', 'apa itu?']],
+    ['th', ['ไม่', 'รอก่อน', 'นั่นคืออะไร?']],
+    ['zh-CN', ['不', '等一下', '那是什么？']],
+    ['zh-TW', ['不', '等一下', '那是什麼？']],
+  ])(
+    'in %s, negatives, questions and conditions go to the app even when proposed',
+    async (language, phrases) => {
+      for (const phrase of phrases) {
+        const h = harness({ language, proposal: allow() })
+
+        await h.announce()
+        await h.say(phrase)
+        expect(h.allowed).toEqual([])
+        expect(h.told.at(-1)?.text).toContain('in the app')
+      }
+    },
+  )
+
+  test('a yes cut off, without an end time, allows nothing', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce()
+    await h.say('sim', false)
+    expect(h.allowed).toEqual([])
+  })
+
+  test('a yes said before the announcement ended allows nothing', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.advance(2_000)
+    await h.say('sim')
+    expect(h.allowed).toEqual([])
+  })
+
+  test('an announcement that never named the card does not let a yes allow it', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce('Um momento, por favor.')
+    await h.say('sim')
+    expect(h.allowed).toEqual([])
+  })
+
+  test('a word that only holds the card id or the tool name does not name the card', async () => {
+    for (const words of ['Cartão card 10: pronto.', 'Already done, cardinal.']) {
+      const h = harness({ proposal: allow() })
+
+      await h.announce(words)
+      await h.say('sim')
+      expect(h.allowed).toEqual([])
+    }
+  })
+
+  test('the card id said as words names the card', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce('Cartão card 1, o Bot quer ler um arquivo.')
+    await h.say('sim')
+    expect(h.allowed).toEqual(['wait-1'])
+  })
+
+  test('operator audio the app never got voids the announcement', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.advance(2_000)
+    const note = h.told.at(-1)
+
+    if (note) h.operator.upstream({ type: 'appended', clientEventId: note.id }, 0)
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, 1)
+    h.operator.upstream({ type: 'transcript', speaker: 'operator', text: 'Cartão card 1.' }, 1)
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, 1)
+    await h.advance(900)
+    h.operator.played(1)
+    await h.say('sim')
+    expect(h.allowed).toEqual([])
+  })
+
+  test('the announcement names the card by its tool, from the server', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce('O Bot quer usar read em src/app.ts.')
+    await h.say('sim')
+    expect(h.allowed).toEqual(['wait-1'])
+  })
+
+  test('a yes that started while the announcement played, transcribed after it, allows nothing', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.advance(2_000)
+    const note = h.told.at(-1)
+
+    if (note) h.operator.upstream({ type: 'appended', clientEventId: note.id }, 0)
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, 1)
+    h.operator.upstream({ type: 'transcript', speaker: 'operator', text: 'Cartão card 1.' }, 1)
+    await h.advance(300)
+    const early = h.speak(600)
+
+    await h.advance(600)
+    h.operator.played(1)
+    await h.advance(900)
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'sim', ...early }, 1)
+    await h.advance(2_100)
+    expect(h.allowed).toEqual([])
+  })
+
+  test('a yes heard while the operator talks may be its own echo: nothing is allowed', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce()
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, h.seq() + 1)
+    await h.say('sim')
+    expect(h.allowed).toEqual([])
+  })
+
+  test('data told after the announcement voids a yes', async () => {
+    const h = harness({ proposal: { name: 'bot_status' } })
+
+    await h.announce()
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('o Bot está trabalhando?')
+    expect(h.told.at(-1)?.text.startsWith(UPDATE_PREFIX)).toBe(true)
+    h.state.proposal = allow()
+    await h.say('sim')
+    expect(h.allowed).toEqual([])
+  })
+
+  test('the router hears only the person and the card id, never the Bot or the chat', async () => {
+    const h = harness({ proposal: { name: 'send_to_bot', text: 'list the files' } })
+
+    h.state.replies = { 'msg-1': 'BOT SECRET PLAN' }
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('lista os arquivos')
+    expect(h.asks.map((ask) => ({ ...ask, said: ask.said.map(String) }))).toEqual([
+      { said: ['lista os arquivos'], card: null },
+    ])
+    expect(h.sent).toEqual(['list the files'])
+  })
+
+  test('a card that changed after the announcement is announced again and not allowed', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce()
+    h.state.cards = [{ ...READ, input: { file_path: 'src/other.ts' } }]
+    await h.say('sim')
+    expect(h.allowed).toEqual([])
+    expect(h.appCards.at(-1)).toEqual({ id: 'card-2', canAllowByVoice: true })
+  })
+
+  test('the same tool call under another wait is another card', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce()
+    h.state.cards = [{ ...READ, waitId: 'wait-2', approvalId: 'openab:wait-2' }]
+    await h.operator.approve('card-1', {
+      text: 'sim',
+      startedAt: Number.MAX_SAFE_INTEGER - 1,
+      endedAt: Number.MAX_SAFE_INTEGER,
+      endProven: true,
+      overlapped: false,
+      revision: 1,
+    })
+    expect(h.allowed).toEqual([])
+  })
+
+  test('two cards waiting: voice allows neither', async () => {
+    const h = harness({
+      cards: [READ, { ...READ, waitId: 'wait-2', toolCallId: 'call-2' }],
+      proposal: allow(),
+    })
+
+    await h.announce()
+    await h.say('sim')
+    expect(h.allowed).toEqual([])
+    expect(h.appCards).toEqual([])
+  })
+
+  test('a sensitive card is never described to the provider and voice cannot allow it', async () => {
+    const card = { ...READ, input: { file_path: '.env' } }
+    const h = harness({ cards: [card], proposal: allow() })
+
+    await h.announce()
+    expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: false }])
+    expect(h.told[0]?.text).not.toContain('.env')
+    await h.say('sim')
+    expect(h.allowed).toEqual([])
+  })
+
+  test('a card whose tool and input are not known on the server is only for the app', async () => {
+    const h = harness({ cards: [], proposal: allow() })
+
+    h.state.cards = [READ, READ]
+    await h.advance(2_000)
+    h.state.cards = []
+    await h.advance(2_000)
+    expect(h.appCards).toEqual([])
+  })
+
+  test('a card the server does not know is told once as for the app, and each new card once', async () => {
+    const h = harness({ cards: [READ] })
+    const forApp = () => h.told.filter((note) => note.text.includes(APP_ONLY_WHAT)).length
+    const many = () => h.told.filter((note) => note.text.includes('More than one')).length
+
+    h.state.known = false
+    await h.advance(10_000)
+    expect(forApp()).toBe(1)
+    h.state.cards = [READ, { ...READ, waitId: 'wait-2' }]
+    await h.advance(4_000)
+    expect(forApp()).toBe(2)
+    h.state.cards = [{ ...READ, waitId: 'wait-2' }]
+    await h.advance(4_000)
+    h.state.cards = [{ ...READ, waitId: 'wait-3' }]
+    await h.advance(4_000)
+    expect(forApp()).toBe(3)
+    h.state.cards = [
+      { ...READ, waitId: 'wait-4' },
+      { ...READ, waitId: 'wait-5' },
+    ]
+    await h.advance(4_000)
+    expect(many()).toBe(1)
+    expect(h.told).toHaveLength(4)
+    expect(h.appCards).toEqual([])
+  })
+
+  test('two decisions at once: only one wins', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce()
+    const yes = {
+      text: 'sim',
+      startedAt: Number.MAX_SAFE_INTEGER - 1,
+      endedAt: Number.MAX_SAFE_INTEGER,
+      endProven: true,
+      overlapped: false,
+      revision: 1,
+    }
+    const results = await Promise.all([
+      h.operator.approve('card-1', yes),
+      h.operator.approve('card-1', yes),
+    ])
+
+    expect(h.allowed).toEqual(['wait-1'])
+    expect(results.filter((result) => result === 'allowed')).toHaveLength(1)
+  })
+
+  test(`${MAX_REFUSALS} refused proposals in a row end the call`, async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce()
+    for (let i = 0; i < MAX_REFUSALS; i++) await h.say('não')
+    expect(h.ended).toEqual(['protocol'])
+  })
+})
+
+describe('the operator and the Bot', () => {
+  /** The person asks and the router proposes `text`. */
+  const proposed = async (text = 'run the tests', access = true) => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot', text } })
+
+    h.state.access = access
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('roda os testes')
+
+    return h
+  }
+
+  test('a proposed request goes to the Bot once, with the text of the proposal', async () => {
+    const h = await proposed()
+
+    expect(h.sent).toEqual(['run the tests'])
+    expect(h.asks).toHaveLength(1)
+    expect(h.told[0]).toMatchObject({ how: 'thinking', delegation: 'del-1' })
+    expect(h.told.at(-1)).toMatchObject({ how: 'commentary', delegation: 'del-1' })
+    expect(h.told.at(-1)?.text).toContain('now with the Bot')
+    await h.say('sim')
+    await h.advance(2_000)
+    expect(h.sent).toEqual(['run the tests'])
+  })
+
+  test('without access, nothing goes to the Bot and the call ends', async () => {
+    const h = await proposed('run the tests', false)
+
+    expect(h.sent).toEqual([])
+    expect(h.ended).toContain('consent')
+    expect(JSON.stringify(h.told)).not.toContain('now with the Bot')
+  })
+
+  test('the voice model gets only the answer to the message this call sent, by its id, as data', async () => {
+    const h = await proposed()
+
+    h.state.replies = { 'msg-1': 'All 12 tests pass. Key [redacted]', 'msg-0': 'ANOTHER TURN' }
+    const before = h.told.length
+
+    await h.advance(4_000)
+    expect(h.told).toHaveLength(before)
+    await h.turnOver()
+    expect(h.replyReads).toEqual(['msg-1'])
+    const update = h.told.at(-1)?.text ?? ''
+
+    expect(update.startsWith(UPDATE_PREFIX)).toBe(true)
+    expect(update).toContain('All 12 tests pass.')
+    expect(JSON.stringify(h.told)).not.toContain('ANOTHER TURN')
+  })
+
+  test("another turn's answer in the same conversation never reaches the voice model", async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot', text: 'run the tests' } })
+
+    h.state.busy = true
+    h.state.working = true
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('roda os testes')
+    expect(h.sent).toEqual(['run the tests'])
+    expect(h.told.at(-1)?.text).toContain('will be in the app')
+    const before = h.told.length
+
+    h.state.replies = { 'msg-1': 'ANSWER OF THE RUNNING TURN' }
+    await h.advance(2_000)
+    h.state.working = false
+    await h.advance(4_000)
+    expect(h.replyReads).toEqual([])
+    expect(h.told).toHaveLength(before)
+  })
+
+  test('access lost before the Bot answered: the answer never reaches the voice model and the call ends', async () => {
+    const h = await proposed()
+
+    h.state.replies = { 'msg-1': 'MESSAGE AFTER LEAVING THE TEAM' }
+    h.state.access = false
+    await h.turnOver()
+    expect(h.replyReads).toEqual([])
+    expect(JSON.stringify(h.told)).not.toContain('MESSAGE AFTER')
+    expect(h.ended).toContain('consent')
+  })
+
+  test('a delegation not for the client, or repeated, is ignored', async () => {
+    const h = harness({ cards: [], proposal: { name: 'bot_status' } })
+
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: false }, h.seq())
+    expect(h.told).toEqual([])
+    h.operator.upstream({ type: 'delegation', id: 'del-2', client: true }, h.seq())
+    h.operator.upstream({ type: 'delegation', id: 'del-2', client: true }, h.seq())
+    expect(h.told).toHaveLength(1)
+  })
+
+  test('a result for words the person already changed is dropped', async () => {
+    const h = harness({ cards: [] })
+    let answer: ((proposal: Proposal) => void) | undefined
+    const pending = new Promise<Proposal>((resolve) => {
+      answer = resolve
+    })
+
+    Object.assign(h.operator, {})
+    h.state.proposal = null
+    const operator = h.operator as unknown as { options: { router: () => Promise<Proposal> } }
+
+    operator.options.router = () => pending
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('manda um oi')
+    h.operator.upstream(
+      { type: 'transcript', speaker: 'person', text: 'não, espera', endMs: 1 },
+      h.seq(),
+    )
+    answer?.({ name: 'send_to_bot', text: 'say hi' })
+    await h.advance(100)
+    expect(h.sent).toEqual([])
+  })
+
+  test('end_call is not acted on before slice 3, and is not counted as a refusal', async () => {
+    const h = harness({ cards: [], proposal: { name: 'end_call' } })
+
+    for (const id of ['del-1', 'del-2', 'del-3', 'del-4']) {
+      h.operator.upstream({ type: 'delegation', id, client: true }, h.seq())
+      await h.say('tchau')
+    }
+    expect(h.ended).toEqual([])
+    expect(h.sent).toEqual([])
+  })
+
+  test('the card signature covers the call, the approval, the tool and the input, keys sorted', () => {
+    expect(cardSignature({ ...READ, input: { b: 1, a: 2 } })).toBe(
+      cardSignature({ ...READ, input: { a: 2, b: 1 } }),
+    )
+    expect(cardSignature(READ)).not.toBe(cardSignature({ ...READ, approvalId: 'openab:wait-2' }))
+  })
+})

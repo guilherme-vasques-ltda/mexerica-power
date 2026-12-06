@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { AppError } from '@/lib/errors'
 
 import {
@@ -8,9 +10,17 @@ import {
   providerSocketError,
 } from '../../provider-socket'
 
-import { OPENAI_LIVE_RATE, objectOf, parse, sessionStart, SKIPPED } from './openai-live-messages'
+import {
+  OPENAI_LIVE_RATE,
+  objectOf,
+  offsets,
+  parse,
+  sessionStart,
+  SKIPPED,
+} from './openai-live-messages'
 
 import type { LiveEvent as Event } from './openai-live-messages'
+import type { Redacted } from '../redact'
 import type { Upstream, UpstreamCloseReason, UpstreamEvent, UpstreamListener } from './types'
 import type { OpenProviderSocket, ProviderSocket } from '../../provider-socket'
 
@@ -85,6 +95,20 @@ class OpenAILiveSession implements Upstream {
     this.send({ type: 'session.input_audio.mute' })
   }
 
+  tell(text: Redacted, how: 'commentary' | 'thinking', delegationId: string | null) {
+    if (this.done || this.closing) return undefined
+    const id = `evt_${randomUUID()}`
+
+    this.send({
+      type: `session.${how}.append`,
+      event_id: id,
+      content: text,
+      delegation_id: delegationId,
+    })
+
+    return id
+  }
+
   /** `session.close`, then up to 5 s for `session.closed` and its final seconds, then the socket. */
   close(): void {
     if (this.done || this.closing) return
@@ -128,13 +152,23 @@ class OpenAILiveSession implements Upstream {
       if (typeof event.delta === 'string') {
         const speaker = type === 'session.input_transcript.delta' ? 'person' : 'operator'
 
-        this.emit({ type: 'transcript', speaker, text: event.delta })
+        this.emit({ type: 'transcript', speaker, text: event.delta, ...offsets(event) })
       }
+    } else if (type === 'session.delegation.created') {
+      const delegation = objectOf(event.delegation)
+
+      if (typeof delegation?.id === 'string')
+        this.emit({ type: 'delegation', id: delegation.id, client: delegation.target === 'client' })
+    } else if (type === 'session.commentary.appended' || type === 'session.thinking.appended') {
+      if (typeof event.client_event_id === 'string')
+        this.emit({ type: 'appended', clientEventId: event.client_event_id })
     } else if (type === 'session.usage.updated') {
       this.usage(event)
     } else if (type === 'session.closed') {
       this.usage(event)
-      this.finish(this.closing ? 'client' : 'provider')
+      this.finish(
+        this.closing ? 'client' : event.reason === 'connection_lost' ? 'dropped' : 'provider',
+      )
     } else if (type === 'error') {
       this.finish('provider', providerSocketError(event))
     } else if (
