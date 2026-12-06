@@ -74,6 +74,19 @@ Cinco arquivos, todos pela **regra B** (direitos reservados, uso só dentro da M
 - **Fora do repositório:** os fundos e o banner das lojas (iPhone, iPad e Google Play), a capa de compartilhamento e as capturas das lojas feitas sobre eles seguem a mesma regra e a mesma origem, mas ficam no Drive da equipe e não neste repositório.
 - Cada arquivo está em `brand/ARTE-HASHES.tsv` com o SHA-256 da origem e do arquivo atual.
 
+## Figurinhas das Mexeriquinhas (feltro 3D gerado pelo Antigravity)
+
+110 arquivos, todos pela **regra B** (direitos reservados, uso só dentro da Mexerica):
+
+| Uso | Caminho |
+| --- | --- |
+| Figurinhas dos 22 conjuntos, 5 expressões cada (comemorar, combinado, pensando, uau, acenar), em PNG transparente de 512 px | `brand/assets/figurinhas/<conjunto>/<expressão>.png` |
+
+- **Origem:** arte gerada pelo Google Antigravity (gerador de imagens) para a Mexerica, em 05/12/2026, a partir dos conjuntos 3D, e aprovada pelo dono. O fundo branco foi recortado para transparente, e cada imagem foi reduzida de 1024 para 512 px e gravada em PNG com paleta; os metadados da origem não foram mantidos.
+- **Sem texto e sem logo de terceiros:** as imagens não têm letras, marca nem personagem de outra empresa.
+- **Personagens:** são variações do mascote da Mexerica (as Mexeriquinhas do app, em feltro), com direitos reservados como o logo. Não ficam sob a regra A, mesmo parecendo as Mexeriquinhas.
+- Cada arquivo está em `brand/ARTE-HASHES.tsv` com o SHA-256 da origem e do arquivo atual.
+
 ## Procedência
 
 `brand/ARTE-HASHES.tsv` lista cada arquivo com o grupo, a regra de uso, se o original trazia credenciais C2PA, e o SHA-256 e o tamanho da origem e do arquivo atual. São as linhas do arquivo de mesmo nome do repositório de origem, filtradas para o que foi copiado. Os 711 arquivos conferem com o SHA-256 registrado.

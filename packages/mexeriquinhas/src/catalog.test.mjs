@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -71,6 +72,32 @@ test('every art set has every frame at every size', () => {
   )
 
   assert.deepEqual(missing, [])
+})
+
+const STICKERS = ['comemorar', 'combinado', 'pensando', 'uau', 'acenar']
+
+test('every art set has its five stickers, 512 px PNGs registered with their hash', () => {
+  const registered = new Map(
+    read('brand/ARTE-HASHES.tsv')
+      .toString('utf8')
+      .split('\n')
+      .map((line) => line.split('\t'))
+      .map((cols) => [cols[0], cols[8]]),
+  )
+
+  assert.deepEqual(
+    readdirSync(new URL('brand/assets/figurinhas/', root)).sort(),
+    [...catalog.arts].sort(),
+  )
+  for (const art of catalog.arts)
+    for (const sticker of STICKERS) {
+      const path = `brand/assets/figurinhas/${art}/${sticker}.png`
+      const file = read(path)
+
+      assert.equal(file.toString('latin1', 1, 4), 'PNG', path)
+      assert.deepEqual([file.readUInt32BE(16), file.readUInt32BE(20)], [512, 512], path)
+      assert.equal(registered.get(path), createHash('sha256').update(file).digest('hex'), path)
+    }
 })
 
 test('defaults name 21 roles, one for each art set a role uses', () => {

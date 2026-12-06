@@ -54,6 +54,16 @@ function brandFiles(assets: string): Map<string, string> {
     }
   }
 
+  const stickers = path.join(assets, 'figurinhas')
+
+  for (const set of readdirSync(stickers, { withFileTypes: true })) {
+    if (!set.isDirectory()) continue
+    for (const sticker of readdirSync(path.join(stickers, set.name))) {
+      if (!sticker.endsWith('.png')) continue
+      files.set(path.join('figurinhas', set.name, sticker), path.join(stickers, set.name, sticker))
+    }
+  }
+
   return files
 }
 
@@ -116,8 +126,8 @@ const sameBytes = (file: string, source: string) => {
 
 /**
  * Copies the brand images the Desktop shows from `brand/` (the only source) into
- * `<publicDir>`: the logos into `logo/`, and every mexeriquinha set's `.webp` frames into
- * `mexeriquinhas/<set>/<size>/`. Anything else in `brand/` stays behind. `<publicDir>` ends up
+ * `<publicDir>`: the logos into `logo/`, every mexeriquinha set's `.webp` frames into
+ * `mexeriquinhas/<set>/<size>/`, and its stickers into `figurinhas/<set>/`. Anything else in `brand/` stays behind. `<publicDir>` ends up
  * with those files and nothing else, so art renamed or removed in `brand/` does not linger.
  *
  * Several processes may copy into the same `<publicDir>` at once (test files that each start a
