@@ -104,17 +104,11 @@ class CatalogGridTest {
         assertEquals(listOf("airtable", "broken", "slackbot"), unknown.sorted())
         entries.resolve(unknown)
         entries.resolve(listOf("airtable", "broken", "zoom"))
-        assertEquals(listOf("airtable", "broken", "slackbot"), asked.sorted())
+        assertEquals(listOf("airtable", "broken", "broken", "slackbot"), asked.sorted())
         val after = CatalogGridContract.cards(emptyList(), accounts, "airt", categories, entries.logos)
         assertEquals("https://logos.example/airtable.svg", after.single().logoUrl)
         assertTrue(CatalogScreenContract.canConnect(entries.known.getValue("slackbot")!!))
         assertNull(CatalogGridContract.cards(emptyList(), accounts, "", categories, entries.logos).single { it.slug == "broken" }.logoUrl)
-    }
-
-    @Test fun aServiceWithANativeRowIsNotRepeatedAsACard() {
-        val cards = CatalogGridContract.cards(emptyList(), listOf(account("a", "posthog"), account("b", "slack"), account("c", "zoom")), "", categories)
-        assertEquals(listOf("slack", "zoom"), CatalogGridContract.withoutNativeRows(cards, setOf("posthog")).map { it.slug }.sorted())
-        assertEquals(3, CatalogGridContract.withoutNativeRows(cards, emptySet()).size)
     }
 
     @Test fun aCardKeepsTheCatalogsHttpsLogo() {

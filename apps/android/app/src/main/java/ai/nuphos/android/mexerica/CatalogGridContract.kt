@@ -3,8 +3,6 @@ package ai.nuphos.android.mexerica
 import ai.nuphos.android.R
 import ai.nuphos.android.model.ConnectorCatalog
 import androidx.annotation.StringRes
-import androidx.compose.runtime.mutableStateMapOf
-import kotlinx.coroutines.CancellationException
 
 /** A Mexerica Plugins service as a card of the Connectors list, with the member's accounts on it. */
 data class CatalogCard(
@@ -114,9 +112,6 @@ object CatalogGridContract {
     /** The services with accounts whose catalog entry the screen has not read yet. */
     fun unknown(cards: List<CatalogCard>, known: Set<String>): List<String> = cards.map { it.slug }.filter { it !in known }.distinct()
 
-    /** A card whose native connector already has a row in the block is that row; the service is listed once. */
-    fun withoutNativeRows(cards: List<CatalogCard>, providers: Set<String>): List<CatalogCard> = cards.filter { it.nativeKey == null || it.nativeKey !in providers }
-
     fun state(accounts: List<Pair<String, Boolean>>): CatalogCardState =
         CatalogCardState(accounts.size, accounts.count { it.second }, accounts.singleOrNull()?.first)
 
@@ -197,23 +192,4 @@ object CatalogGridContract {
 
     /** A steady hue per service name, so services without a logo still tell apart at a glance. */
     fun initialHue(name: String): Int = name.fold(0) { hash, char -> (hash * 31 + char.code) % 360 }
-}
-
-/** Each service's catalog entry, asked once per toolkit and kept for the screen, so a saved account shows the card's logo and rules. */
-class CatalogEntries(private val lookup: suspend (String) -> CatalogEntry?) {
-    val known = mutableStateMapOf<String, CatalogEntry?>()
-    private val asked = HashSet<String>()
-
-    val logos: Map<String, String?> get() = known.mapValues { it.value?.logoUrl }
-
-    fun seen(entries: List<CatalogEntry>) {
-        entries.forEach { known[it.slug] = it; asked += it.slug }
-    }
-
-    suspend fun resolve(slugs: Collection<String>) {
-        for (slug in slugs) {
-            if (!asked.add(slug)) continue
-            known[slug] = try { lookup(slug) } catch (e: CancellationException) { asked -= slug; throw e } catch (_: Exception) { null }
-        }
-    }
 }
