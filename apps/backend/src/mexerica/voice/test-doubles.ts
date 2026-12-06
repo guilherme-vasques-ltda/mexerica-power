@@ -1,5 +1,6 @@
 import { VOICE_IMPLEMENTED, VOICE_PROVIDERS } from './capabilities'
 
+import type { OpenProviderSocket } from './provider-socket'
 import type { VoiceRouteDeps } from './routes'
 import type { StagedKeyStore, StoredVoiceKey } from './keys'
 import type { SpeechChoice } from './speech-voices'
@@ -94,6 +95,9 @@ export function memoryDeps(
       open: (envelope) => Buffer.from(envelope.ciphertext, 'base64').toString(),
     },
     upstream: () => Promise.resolve(new Response('{}', { status: 200 })),
+    openProviderSocket: () => {
+      throw new Error('no socket in tests')
+    },
     now: () => new Date('2026-12-05T12:00:00Z'),
     consented: () => Promise.resolve(true),
     implemented: READ_ALOUD_KEPT,
@@ -102,3 +106,108 @@ export function memoryDeps(
     ...overrides,
   }
 }
+
+export type SentEvent = Record<string, unknown>
+
+/**
+ * A provider's live socket for route tests. It opens, or is refused while opening (a refused
+ * upgrade reaches the server only as error and close), keeps what the server sends and answers each
+ * message with `answers`. Gemini answers in binary frames, as Google does; GPT-Live in text ones.
+ */
+export function fakeLiveSocket(
+  answers: (sent: SentEvent) => object[],
+  opening: 'open' | 'error' | 'close' = 'open',
+) {
+  const opened = {
+    url: '',
+    headers: {} as Record<string, string>,
+    sent: [] as SentEvent[],
+    opens: 0,
+  }
+  const open: OpenProviderSocket = (url, headers) => {
+    const listeners = new Map<string, ((event: { data?: unknown }) => void)[]>()
+    const emit = (type: string, data?: unknown) =>
+      listeners.get(type)?.forEach((listener) => listener({ data }))
+    const frame = (answer: object) =>
+      url.includes('generativelanguage')
+        ? new TextEncoder().encode(JSON.stringify(answer)).buffer
+        : JSON.stringify(answer)
+
+    opened.url = url
+    opened.headers = headers
+    opened.opens += 1
+    queueMicrotask(() => {
+      if (opening === 'error') emit('error')
+      emit(opening === 'open' ? 'open' : 'close')
+    })
+
+    return {
+      addEventListener: (type, listener) =>
+        listeners.set(type, [...(listeners.get(type) ?? []), listener]),
+      send: (data) => {
+        const sent = JSON.parse(data) as SentEvent
+
+        opened.sent.push(sent)
+        for (const answer of answers(sent)) emit('message', frame(answer))
+      },
+      close: () => emit('close'),
+    }
+  }
+
+  return { open, opened }
+}
+
+/** GPT-Live: starts the session, says `pieces` and confirms a close, as its socket documents. */
+export const gptLiveSays =
+  (pieces: Uint8Array[], extra: object[] = []) =>
+  (sent: SentEvent): object[] => {
+    if (sent.type === 'session.close')
+      return [{ type: 'session.closed', reason: 'close_requested' }]
+    if (sent.type !== 'session.start') return []
+
+    return [
+      { type: 'session.started', session: { id: 'live_fixture', expires_at: 1 } },
+      ...extra,
+      ...pieces.map((piece) => ({
+        type: 'session.output_audio.delta',
+        delta: Buffer.from(piece).toString('base64'),
+      })),
+    ]
+  }
+
+/**
+ * GPT-Live for relay tests: starts a session that expires in an hour, says back each piece of
+ * microphone audio and confirms a close with the billed seconds, as its socket documents.
+ */
+export const gptLiveEcho = (sent: SentEvent): object[] => {
+  if (sent.type === 'session.start')
+    return [
+      {
+        type: 'session.started',
+        session: { id: 'live_fixture', expires_at: Math.floor(Date.now() / 1000) + 3600 },
+      },
+    ]
+  if (sent.type === 'session.input_audio.append')
+    return [{ type: 'session.output_audio.delta', delta: sent.audio }]
+  if (sent.type === 'session.close')
+    return [{ type: 'session.closed', reason: 'close_requested', usage: { seconds: 3 } }]
+
+  return []
+}
+
+/** Gemini Live: completes the setup, then says `pieces` for the turn and completes it. */
+export const geminiLiveSays =
+  (pieces: Uint8Array[]) =>
+  (sent: SentEvent): object[] => {
+    if ('setup' in sent) return [{ setupComplete: {} }]
+    if (!('clientContent' in sent)) return []
+    const parts = pieces.map((piece) => ({
+      inlineData: { mimeType: 'audio/pcm;rate=24000', data: Buffer.from(piece).toString('base64') },
+    }))
+
+    return [
+      { serverContent: { modelTurn: { parts } } },
+      { serverContent: { generationComplete: true } },
+      { serverContent: { turnComplete: true } },
+    ]
+  }

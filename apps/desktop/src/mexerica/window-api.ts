@@ -28,15 +28,21 @@ import type {
 import type { BotStorageResult } from './files/client'
 import type { BotStorageOp, StorageCapabilities, StorageQuota } from './files/contract'
 import type { QueueCapabilities } from './queue/contract'
+import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type {
   SkillPack,
   SkillPackPreview,
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
-import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
+import type { RealtimeOptions } from './voice/realtime-contract'
 import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
+import type { WhatsappOp, WhatsappResult } from './whatsapp/client'
+import type { PairingEvent, WhatsappCapabilities } from './whatsapp/contract'
+
+/** One event of a bot's pairing stream, as the main process passes it on. */
+export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
@@ -103,6 +109,16 @@ export type MexericaWindowApi = {
   mexericaDictationAccount(): Promise<{ account: string; safe: boolean } | null>
   mexericaStopSpeaking(requestId: string): Promise<void>
   mexericaReadingStarted(): Promise<void>
+  mexericaLiveCallOptions(provider: VoiceProvider): Promise<RealtimeOptions>
+  /** `requestId` lets the window stop the preview with `mexericaStopLiveCallPreview`. */
+  mexericaLiveCallPreview(
+    requestId: string,
+    provider: VoiceProvider,
+    voice: string,
+    language: string,
+    model?: string,
+  ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
+  mexericaStopLiveCallPreview(requestId: string): Promise<void>
   onMexericaStopReading(cb: () => void): () => void
   mexericaStorageCapabilities(): Promise<StorageCapabilities>
   mexericaStorageQuota(): Promise<StorageQuota | null>
@@ -175,4 +191,14 @@ export type MexericaWindowApi = {
   /** The system prompt; `not_in_front` when the window is not the one in front. */
   mexericaDeviceAppsRequestAccess(app: DeviceAppId): Promise<string>
   mexericaDeviceAppsOpenSettings(app: DeviceAppId): Promise<boolean>
+  mexericaWhatsappCapabilities(): Promise<WhatsappCapabilities | null>
+  mexericaWhatsapp<Op extends WhatsappOp>(
+    teamId: string,
+    botId: string,
+    op: Op,
+  ): Promise<WhatsappResult<Op['kind']>>
+  /** Follows the bot's pairing; events arrive through `onMexericaWhatsappPairing`. */
+  mexericaWhatsappPairStart(teamId: string, botId: string): Promise<void>
+  mexericaWhatsappPairStop(botId: string): Promise<void>
+  onMexericaWhatsappPairing(cb: (message: WhatsappPairingMessage) => void): () => void
 }

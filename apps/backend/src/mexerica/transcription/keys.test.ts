@@ -298,6 +298,8 @@ test('the voice key list never shows the transcription key, and voice routes can
       stt: false,
       maxCallSeconds: 1,
       silenceSeconds: 1,
+      maxCalls: 20,
+      maxCallsPerPerson: 1,
     },
     deps,
   ).onError(errorHandler)

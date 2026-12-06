@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The tail of a Claude Code preview turn, mirroring the classic onFinish:
 // persist the assistant message (and any steered exchange segments) with
 // their tool steps, give the conversation a title, and record what the
@@ -14,6 +15,11 @@ import {
   previewAssistantMessageParts,
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
+import {
+  LOCAL_TURN_DISCONNECT_NOTICE,
+  localTurnDisconnectNotice,
+} from '@/mexerica/local-turn-disconnect'
+import { takeTurnSticker } from '@/mexerica/reactions/sticker'
 
 import { finishPreviewTurnMemory } from './chat-preview-memory'
 import { traceAgentChatError } from './trace'
@@ -72,7 +78,18 @@ export async function finishPreviewTurn(args: {
     ...steered,
     // Preserve the completion boundary even when there is no visible output:
     // thread-delivery replay deduplicates messages before the last assistant.
-    { id: replyMessageId(run), role: 'assistant' as const, parts },
+    {
+      id: replyMessageId(run),
+      role: 'assistant' as const,
+      parts: [
+        ...parts,
+        ...(await takeTurnSticker({
+          sessionId,
+          turnKey: args.requestId,
+          channelIds: run.channelIds,
+        }).catch(() => [])),
+      ],
+    },
   ]
   const transcriptMessages = uiMessagesToTranscript([...args.messages, ...tail])
 
@@ -216,17 +233,20 @@ export async function persistHandedOffPreviewTurn(args: {
   provider: string
   orderedParts: UIMessage['parts']
   steered: UIMessage[]
+  onLocalDisconnect?: (frame: Record<string, unknown>) => void
 }): Promise<void> {
+  const disconnectNotice = args.onLocalDisconnect ? localTurnDisconnectNotice(args.run) : undefined
   const transcriptMessages = uiMessagesToTranscript([
     ...args.messages,
     ...args.steered,
     ...(args.orderedParts.length > 0
       ? [{ id: replyMessageId(args.run), role: 'assistant' as const, parts: args.orderedParts }]
       : []),
+    ...(disconnectNotice ? [disconnectNotice] : []),
   ])
 
   try {
-    await appendTranscriptMessages({
+    const stored = await appendTranscriptMessages({
       sessionId: args.sessionId,
       userId: args.userId,
       teamId: args.teamId,
@@ -237,7 +257,26 @@ export async function persistHandedOffPreviewTurn(args: {
       provider: args.provider,
       preserveTitle: true,
     })
+
+    if (args.onLocalDisconnect) {
+      args.onLocalDisconnect(
+        await storedTranscriptTail(
+          args.sessionId,
+          args.userId,
+          args.teamId,
+          stored,
+          args.steered.length + (args.orderedParts.length ? 2 : 1),
+        ),
+      )
+    }
   } catch (err) {
+    if (disconnectNotice)
+      args.onLocalDisconnect?.(
+        turnInterruptedPart(disconnectNotice.id, {
+          reason: 'cancelled',
+          message: LOCAL_TURN_DISCONNECT_NOTICE,
+        }),
+      )
     traceAgentChatError('agent.chat.preview_handoff_persist.error', err, args.run.trace, {
       message_count: transcriptMessages.length,
     })

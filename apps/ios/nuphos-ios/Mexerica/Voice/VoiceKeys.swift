@@ -5,6 +5,8 @@ struct VoiceKey: Equatable, Sendable, Identifiable {
     let provider: String
     let last4: String
     let working: Bool
+    /// When the server last saved or checked the key: the same key saved again gets a new one.
+    var checkedAt: String = ""
     var id: String { provider }
 
     /// The saved keys shown only to be removed: where the offer has no keys to manage, because voice
@@ -37,8 +39,8 @@ struct VoiceKey: Equatable, Sendable, Identifiable {
               let provider = entry["provider"] as? String, providers.contains(provider),
               let last4 = entry["last4"] as? String, last4.count <= 4,
               let status = entry["status"] as? String, status == "ok" || status == "invalid",
-              entry["checkedAt"] is String else { return nil }
-        return VoiceKey(provider: provider, last4: last4, working: status == "ok")
+              let checkedAt = entry["checkedAt"] as? String else { return nil }
+        return VoiceKey(provider: provider, last4: last4, working: status == "ok", checkedAt: checkedAt)
     }
 
     /// Nil for a broken answer, which is never shown as "no key". A provider this app does not know

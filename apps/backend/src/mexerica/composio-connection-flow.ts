@@ -25,7 +25,6 @@ import {
   ownedComposioConnection,
   pendingConnections,
   ready,
-  reconnectComposioId,
   sha256,
   validComposioAccountId,
   verifiedComposioAccount,
@@ -39,6 +38,8 @@ import {
   isGenericKeyPending,
 } from './composio-generic-keys'
 import { googleToolkitOpen } from './composio-google-toolkits'
+import { reconnectComposioId } from './composio-reconnect'
+import { departureRevoker } from './composio-revocation-queue'
 import { deleteSetupRequestsOf } from './composio-setup-requests'
 import {
   canCompletePersonalKey,
@@ -49,6 +50,8 @@ import {
   requirePersonalKeyConfig,
 } from './composio-personal-key'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
+import { leavingAmong } from './composio-team-connections'
+import { closeAuthorizedBy } from './team-data/sign-in-erasure'
 
 import type {
   Catalog,
@@ -94,6 +97,7 @@ export function createComposioConnectionStore(
     reconnect?: string
     personalKey?: true
     projectCandidate?: true
+    space?: 'team'
   }) {
     const callbackUrl = composioConnectionCallbackUrl()
 
@@ -113,7 +117,7 @@ export function createComposioConnectionStore(
     }
     await ready()
 
-    const reconnectOf = await reconnectComposioId(args)
+    const reconnectOf = args.space ? undefined : await reconnectComposioId(args)
 
     await revokePending({}, EXPIRED_SWEEP_BATCH)
     const service = await catalog.findService(toolkit)
@@ -150,6 +154,8 @@ export function createComposioConnectionStore(
         ? { personalKeyAlias: `mx-${randomBytes(16).toString('hex')}` }
         : {}),
       ...(reconnectOf ? { reconnectOf } : {}),
+      // An earlier build never mints a code for it, so only a team completion adopts it.
+      ...(args.space ? { space: args.space, codeHash: '' } : {}),
       openedAt,
       expiresAt,
     }
@@ -183,8 +189,14 @@ export function createComposioConnectionStore(
 
     const slot = accountId ? await recordAccount(reserved, accountId) : null
 
-    if (!opened || !slot) {
+    // The deletion request is saved without the member's lock: one saved while the link was
+    // made sends the new account to be revoked. One saved after this check still leaves a row
+    // no bot can use, which the hourly sweep closes and revokes.
+    const leaving = Boolean(slot && args.space && (await leavingAmong([userId])).size)
+
+    if (!opened || !slot || leaving) {
       if (slot) await retire(slot)
+      if (leaving) throw new AppError(403, 'forbidden', 'This account is being deleted')
       if (!accountId && !reserved.personalKeyAlias) await discardReservation(state)
       throw (
         invalid ?? new AppError(404, 'composio_connection_not_found', 'No connection is waiting')
@@ -200,6 +212,7 @@ export function createComposioConnectionStore(
     state: string
     code: string
     asNew?: boolean
+    space?: 'team'
   }): Promise<ComposioConnection> {
     await ready()
     await revokePending({}, EXPIRED_SWEEP_BATCH)
@@ -210,11 +223,16 @@ export function createComposioConnectionStore(
       {
         _id: args.state,
         $expr: { $eq: [{ $toLower: { $concat: ['$teamId', ':', '$userId'] } }, owner] },
-        $or: [
-          { personalKey: { $ne: true }, codeHash: hash },
-          { personalKey: true, genericKey: { $ne: true }, personalKeyCodeHash: hash },
-          { genericKey: true, genericCodeHash: hash },
-        ],
+        ...(args.space
+          ? { space: args.space, teamCodeHash: hash }
+          : {
+              space: { $exists: false },
+              $or: [
+                { personalKey: { $ne: true }, codeHash: hash },
+                { personalKey: true, genericKey: { $ne: true }, personalKeyCodeHash: hash },
+                { genericKey: true, genericCodeHash: hash },
+              ],
+            }),
         composioAccountId: { $ne: '' },
         processing: { $ne: true },
         cancelled: { $ne: true },
@@ -247,6 +265,7 @@ export function createComposioConnectionStore(
       await retire(pending)
       throw new AppError(400, 'composio_not_connected', 'The account was not connected')
     }
+    const team = pending.space === 'team'
     const previous =
       pending.reconnectOf && !args.asNew
         ? await composioConnections().findOne({
@@ -273,8 +292,12 @@ export function createComposioConnectionStore(
     const connection: ComposioConnection = {
       _id: new ObjectId(),
       teamId: normalizeId(pending.teamId),
-      userId: normalizeId(pending.userId),
-      space: 'personal',
+      // A team row has no owner: every read of a server without team connections names one,
+      // so it never takes the row for someone's own. Who authorized it is kept apart.
+      ...(team
+        ? { authorizedBy: normalizeId(pending.userId), memberAllowList: [] }
+        : { userId: normalizeId(pending.userId) }),
+      space: team ? 'team' : 'personal',
       toolkit: pending.toolkit,
       serviceName: pending.serviceName,
       composioUserId: composioUserIdFor(pending.teamId, pending.userId),
@@ -299,6 +322,12 @@ export function createComposioConnectionStore(
     if (refused) {
       await retire(pending)
       throw refused
+    }
+    // A deletion request saved while it was adopted: the row is closed and its account queued.
+    // One saved after this check leaves a row no bot can use until the hourly sweep closes it.
+    if (team && (await leavingAmong([pending.userId])).size) {
+      await closeAuthorizedBy(pending.userId)
+      throw new AppError(403, 'forbidden', 'This account is being deleted')
     }
 
     return connection
@@ -332,14 +361,21 @@ export function createComposioConnectionStore(
     await composioConnections().deleteOne({ _id: connection._id })
   }
 
+  /** Sends the queued revocations of these accounts now; what fails waits for the sweep. */
+  const revokeQueued = (accountIds: string[]) =>
+    departureRevoker(deleteAccount).processRevocations(accountIds, accountIds.length)
+
   async function sweep() {
     await ready()
     await revokePending({}, EXPIRED_SWEEP_BATCH)
   }
 
   async function removeEverythingOf(userId: string) {
-    await removeAll(userId)
+    const queued = await removeAll(userId)
+
     await deleteSetupRequestsOf(userId)
+    // Already closed and queued: a provider that fails now leaves them to the queue.
+    if (queued.length) await revokeQueued(queued).catch(() => undefined)
   }
 
   return {
@@ -349,6 +385,7 @@ export function createComposioConnectionStore(
     remove,
     removeAll: removeEverythingOf,
     removeTeam,
+    revokeQueued,
     sweep,
     catalog,
   }

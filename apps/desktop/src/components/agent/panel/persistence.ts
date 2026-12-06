@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readCloudSetupHandoff } from '../../../mexerica/cloud-setup-handoff.ts'
+import { readStickerPart } from '../../../mexerica/reactions/sticker.ts'
 
 import { isAgentMemoryIngestEventItem } from './memoryIngestEvent'
 import { normalizeMemoryProvenanceLabels } from './memoryProvenanceLabels'
@@ -42,6 +43,7 @@ export function normalizePersistedPart(part: unknown): Part | null {
       ? { type: 'data-model-context', data: { text: data.text } }
       : null
   }
+  if (value.type === 'data-sticker') return readStickerPart(value)
   if (value.type === 'local-file' && typeof value.path === 'string') {
     return { type: 'local-file', path: value.path }
   }

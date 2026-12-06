@@ -73,7 +73,11 @@ struct VoiceSettingsView: View {
                     .listRowBackground(Theme.surface)
             }
 
-            if !voice.stt.isEmpty || VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)) {
+            if let keys {
+                LiveCallSettingsSection(voice: voice, keys: keys)
+            }
+
+            if !voice.stt.isEmpty || OnDeviceSpeech.available || VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)) {
                 VoiceToTextPicker(voice: voice, keys: keys ?? [], account: VoiceToText.account(session.user?.id, token: session.token))
                     .listRowBackground(Theme.surface)
             }

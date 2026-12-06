@@ -78,6 +78,7 @@ final class VoiceOffer {
                                        offered: read ? capabilities : nil, keys: read ? keys : []) {
         case .server: return nil
         case .provider(let provider): return provider
+        case .device: return VoiceToTextChoice.device
         case .unconfirmed:
             throw Whisper.Failure(errorDescription: String(localized: "Could not reach the voice provider. Try again."))
         case .lost:

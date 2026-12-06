@@ -9,6 +9,7 @@ import type {
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
+import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
 
 type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 
@@ -94,6 +95,18 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaStopSpeaking: (requestId: string) =>
       ipcRenderer.invoke('mexerica:stopSpeaking', requestId),
     mexericaReadingStarted: () => ipcRenderer.invoke('mexerica:readingStarted'),
+    mexericaLiveCallOptions: (provider: string) =>
+      ipcRenderer.invoke('mexerica:liveCallOptions', provider),
+    mexericaLiveCallPreview: (
+      requestId: string,
+      provider: string,
+      voice: string,
+      language: string,
+      model?: string,
+    ) =>
+      ipcRenderer.invoke('mexerica:liveCallPreview', requestId, provider, voice, language, model),
+    mexericaStopLiveCallPreview: (requestId: string) =>
+      ipcRenderer.invoke('mexerica:stopLiveCallPreview', requestId),
     onMexericaStopReading: (cb: () => void) => {
       const handler = () => cb()
 
@@ -160,5 +173,27 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaDeviceAppsRequestAccess', app),
     mexericaDeviceAppsOpenSettings: (app: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsOpenSettings', app),
+    ...whatsappPreloadApi(),
+  }
+}
+
+function whatsappPreloadApi() {
+  return {
+    mexericaWhatsappCapabilities: () => ipcRenderer.invoke('mexerica:whatsappCapabilities'),
+    mexericaWhatsapp: (teamId: string, botId: string, op: WhatsappOp) =>
+      ipcRenderer.invoke('mexerica:whatsapp', teamId, botId, op),
+    mexericaWhatsappPairStart: (teamId: string, botId: string) =>
+      ipcRenderer.invoke('mexerica:whatsappPairStart', teamId, botId),
+    mexericaWhatsappPairStop: (botId: string) =>
+      ipcRenderer.invoke('mexerica:whatsappPairStop', botId),
+    onMexericaWhatsappPairing: (cb: (message: unknown) => void) => {
+      const handler = (_e: unknown, message: unknown) => cb(message)
+
+      ipcRenderer.on('mexerica:whatsappPairing', handler)
+
+      return () => {
+        ipcRenderer.removeListener('mexerica:whatsappPairing', handler)
+      }
+    },
   }
 }

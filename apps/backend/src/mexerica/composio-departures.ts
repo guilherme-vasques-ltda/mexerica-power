@@ -9,11 +9,13 @@ import {
   composioConnections,
   deleteComposioAccountWith,
   EXPIRED_SWEEP_BATCH,
+  PERSONAL_ROWS,
   pendingConnections,
   ready,
 } from './composio-connections'
 import {
   ANY_CASE,
+  authorized,
   endedRows,
   markDeparted,
   membershipIn,
@@ -54,8 +56,12 @@ type Departed = { accounts: string[]; attempts: string[] }
  * that comes later reads the team's record (or, for a team this server does not know,
  * the mark) and is refused. A member who has joined again keeps what the new membership
  * created. A stopped attempt can no longer become a connection; it stays as its own
- * revocation record until Composio confirms, as it always has.
+ * revocation record until Composio confirms, as it always has. A team connection the member
+ * authorized is not deleted: its account is queued the same way and the row waits, stopped,
+ * with its name, list and releases, for an administrator to remove it (MEP-96).
+ * Only a deleted team takes it with the rest.
  */
+
 export async function departPair(
   teamId: string,
   userId: string,
@@ -73,18 +79,35 @@ export async function departPair(
         ? { state: 'ended' }
         : membershipIn(await teamMembers(team, session), user)
     const rows = endedRows(team, user, membership)
+    const gone =
+      via === 'team_deleted'
+        ? { $or: [rows.connections, authorized(rows.connections)] }
+        : { ...rows.connections, ...PERSONAL_ROWS }
+    const stop =
+      via === 'team_deleted'
+        ? null
+        : {
+            ...authorized(rows.connections),
+            space: 'team' as const,
+            orphanedAt: { $exists: false },
+          }
 
     if (membership.state !== 'active') await markDeparted(team, user, via, session)
     const connections = await composioConnections()
-      .find(rows.connections, {
+      .find(gone, {
         session,
         collation: ANY_CASE,
         projection: { composioAccountId: 1, migratedFrom: 1 },
       })
       .toArray()
+    const stopped = stop
+      ? await composioConnections()
+          .find(stop, { session, collation: ANY_CASE, projection: { composioAccountId: 1 } })
+          .toArray()
+      : []
 
     departed.accounts = [
-      ...new Set(connections.map((row) => row.composioAccountId).filter(Boolean)),
+      ...new Set([...connections, ...stopped].map((row) => row.composioAccountId).filter(Boolean)),
     ]
     departed.attempts = (
       await pendingConnections()
@@ -110,7 +133,14 @@ export async function departPair(
       )
     }
     await retireOrigins(connections, session)
-    await composioConnections().deleteMany(rows.connections, { session, collation: ANY_CASE })
+    await composioConnections().deleteMany(gone, { session, collation: ANY_CASE })
+    if (stopped.length) {
+      await composioConnections().updateMany(
+        { _id: { $in: stopped.map((row) => row._id) } },
+        { $set: { status: 'needs_reconnect', orphanedAt: now, updatedAt: now } },
+        { session },
+      )
+    }
     if (departed.attempts.length) {
       await pendingConnections().updateMany(
         { _id: { $in: departed.attempts } },
@@ -145,8 +175,16 @@ export async function departTeam(teamId: string) {
       { teamId: team },
       { collation: ANY_CASE },
     )) {
-      users.add(normalizeId(String(userId)))
+      if (typeof userId === 'string') users.add(normalizeId(userId))
     }
+  }
+  // A team connection has no owner: it goes with the administrator who authorized it.
+  for (const userId of await composioConnections().distinct(
+    'authorizedBy',
+    { teamId: team },
+    { collation: ANY_CASE },
+  )) {
+    if (typeof userId === 'string') users.add(normalizeId(userId))
   }
   const departed: Departed = { accounts: [], attempts: [] }
 
@@ -170,7 +208,12 @@ export async function reconcileDepartures(): Promise<number> {
   await departureIndexes()
   const pairs = new Map<string, { teamId: string; userId: string }>()
   const group = {
-    $group: { _id: { teamId: { $toLower: '$teamId' }, userId: { $toLower: '$userId' } } },
+    $group: {
+      _id: {
+        teamId: { $toLower: '$teamId' },
+        userId: { $toLower: { $ifNull: ['$authorizedBy', '$userId'] } },
+      },
+    },
   }
   const groups = [
     ...(await composioConnections()
@@ -206,6 +249,11 @@ export async function reconcileDepartures(): Promise<number> {
         collation: ANY_CASE,
         limit: 1,
       })) +
+      // A stopped team connection already waits for its administrators.
+      (await composioConnections().countDocuments(
+        { ...authorized(rows.connections), orphanedAt: { $exists: false } },
+        { collation: ANY_CASE, limit: 1 },
+      )) +
       (await pendingConnections().countDocuments(
         { ...rows.pending, cancelled: { $ne: true } },
         { collation: ANY_CASE, limit: 1 },

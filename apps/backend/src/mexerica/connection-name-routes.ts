@@ -7,6 +7,7 @@ import { zv } from '@/lib/validate'
 import { requireAuth, requireTeamRole } from '@/middleware/auth'
 
 import { composioNameSource } from './composio-name-source'
+import { composioTeamNameSource } from './composio-team-connections'
 import { mcpNameSource, ownerNameSource, teamNameSource } from './connection-name-sources'
 import { connectionNames, connectionRename } from './connection-names'
 
@@ -54,19 +55,25 @@ async function personalSource(service: string, userId: string): Promise<Source |
   return source && { scope: `personal:${userId}:${service}`, ...source }
 }
 
-function teamSource(
+async function teamSource(
   service: string,
   teamId: string,
   userId: string,
   role: string,
   space: string | undefined,
-): Source | undefined {
+): Promise<Source | undefined> {
   validateConnectionType(service)
   if (space !== undefined && space !== 'mine' && space !== 'team') {
     throw new AppError(400, 'invalid_connection_space', 'Unknown connection space')
   }
   const team = parseObjectId(teamId, 'teamId').toHexString()
   const privateSpace = space === 'mine'
+  // The team's catalog connections (MEP-96) are named only in the team's space.
+  const composio = privateSpace
+    ? undefined
+    : await composioTeamNameSource(service, team, userId, role)
+
+  if (composio) return { scope: `team:${team}:shared:${service}`, ...composio }
   const source = teamNameSource(service, team, userId, role, privateSpace)
 
   if (privateSpace && source) {
@@ -102,7 +109,7 @@ teamConnectionNameRoutes.use('*', humanWithNames)
 teamConnectionNameRoutes.get('/:service', async (c) =>
   c.json(
     await list(
-      teamSource(
+      await teamSource(
         c.req.param('service'),
         c.get('teamId'),
         c.get('userId'),
@@ -114,7 +121,7 @@ teamConnectionNameRoutes.get('/:service', async (c) =>
 )
 teamConnectionNameRoutes.patch('/:service', zv('json', connectionRename), async (c) => {
   await rename(
-    teamSource(
+    await teamSource(
       c.req.param('service'),
       c.get('teamId'),
       c.get('userId'),
