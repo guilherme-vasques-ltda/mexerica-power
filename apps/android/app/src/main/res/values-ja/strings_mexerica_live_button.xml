@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_voice_button">ライブ音声</string>
+    <string name="mexerica_live_voice_off">このサーバーではライブ音声を利用できません。</string>
+    <string name="mexerica_live_voice_needs_key">ライブで話すには、設定 &gt; 音声 で OpenAI または Google のキーを保存してください。</string>
+</resources>

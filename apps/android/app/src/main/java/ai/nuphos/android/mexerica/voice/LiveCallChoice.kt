@@ -22,6 +22,17 @@ object LiveCallChoice {
         }
     }
 
+    /** Why a live call cannot start yet; saved keys not read yet are never taken as "no key". */
+    enum class Blocker { Off, KeysUnread, Key }
+
+    /** What is missing for a call: null when one can start. [keys] is null while they are not read. */
+    fun blocker(offer: VoiceCapabilities?, keys: List<VoiceKey>?): Blocker? = when {
+        offer?.relay?.providers.orEmpty().none { it in SUPPORTED } -> Blocker.Off
+        keys == null -> Blocker.KeysUnread
+        usable(offer, keys).isEmpty() -> Blocker.Key
+        else -> null
+    }
+
     /** Why a call with [provider] cannot start here: Gemini terms in a version this app cannot show. */
     fun refusal(provider: String, offer: VoiceCapabilities.Relay): LiveCallProblem? =
         LiveCallProblem.UpdateApp.takeIf { provider == LiveCallOptions.GOOGLE && !GeminiTerms.known(offer.geminiTerms) }
