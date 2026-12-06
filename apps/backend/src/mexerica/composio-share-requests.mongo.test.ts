@@ -6,14 +6,16 @@ import { config } from '@/config'
 import { closeDb, connectDb, db, withTransaction } from '@/lib/db'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
+import { personalCredentials } from '@/models'
 
 import { createComposioConnectionStore } from './composio-connection-flow'
 import { holdTeamRow } from './composio-connection-slots'
-import { catalogRowsOf } from './composio-connection-views'
+import { catalogRowsOf, namedViews } from './composio-connection-views'
 import {
   MAX_CONNECTIONS_PER_MEMBER,
   MAX_CONNECTIONS_PER_TEAM,
   composioConnections,
+  offeredToTeam,
 } from './composio-connections'
 import { composioNameSource, removeNamed } from './composio-name-source'
 import { composioShareAdapter } from './composio-share-requests'
@@ -246,6 +248,46 @@ describe.skipIf(!mongoEnabled)('a member offering their own connection to the te
       { $set: { migratedFrom: { kind: 'personal', id: new ObjectId() } } },
     )
     expect((await ask(moved)).status).toBe(404)
+  })
+
+  test('the list says which rows can be offered, by the same rule the request follows', async () => {
+    const own = await personal()
+    const moved = await personal()
+
+    const older = new ObjectId()
+
+    config.byos.mexericaComposioCatalogGmail = true
+    await personalCredentials().insertOne({
+      _id: older,
+      userId: member,
+      teamId: team,
+      provider: 'gmail',
+      login: `${member}@example.test`,
+      composioAccountId: `ca_${moved}`,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as never)
+    await composioConnections().updateOne(
+      { _id: new ObjectId(moved) },
+      {
+        $set: {
+          toolkit: 'gmail',
+          serviceName: 'Gmail',
+          migratedFrom: { kind: 'personal', id: older },
+        },
+      },
+    )
+    const views = await namedViews(member, await catalogRowsOf(team, member), true)
+
+    expect(Object.fromEntries(views.map((view) => [view.id, view.shareable]))).toEqual({
+      [own]: true,
+      [moved]: false,
+    })
+    expect(views.find((view) => view.id === own)?.identity).toBe(`${member}@example.test`)
+    expect((await ask(moved)).status).toBe(404)
+    expect((await ask(own)).status).toBe(201)
+    expect(offeredToTeam({ space: 'team', migratedFrom: undefined })).toBe(false)
+    await personalCredentials().deleteOne({ _id: older })
   })
 
   test('only an administrator of its own team decides it', async () => {

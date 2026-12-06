@@ -121,6 +121,7 @@ test('the connection list reads version 1 with name and number; other versions s
       displayName: 'Notes 1',
       name: null,
       number: 1,
+      identity: 'someone',
     },
     {
       id: 'c2',
@@ -239,4 +240,34 @@ test('setup request errors become a short reason the app words itself', () => {
   assert.equal(setupRequestError('something_else'), 'failed')
   assert.equal(setupRequestError(undefined), 'failed')
   assert.equal(setupRequestError('toString'), 'failed')
+})
+
+test('a row says whether it can go to the team; an older server says nothing, and the app offers it', () => {
+  const row = (extra: object) => ({
+    id: 'c1',
+    toolkit: 'gmail',
+    serviceName: 'Gmail',
+    status: 'active',
+    displayName: 'Gmail 1',
+    name: null,
+    number: 1,
+    ...extra,
+  })
+  const parsed = parseCatalogConnections({
+    version: 1,
+    connections: [
+      row({ shareable: false, identity: 'ana@example.test' }),
+      row({ shareable: true, identity: null }),
+      row({ shareable: 'no', identity: '  ' }),
+    ],
+  })
+
+  assert.deepEqual(
+    parsed?.map(({ shareable, identity }) => [shareable, identity]),
+    [
+      [false, 'ana@example.test'],
+      [true, undefined],
+      [undefined, undefined],
+    ],
+  )
 })

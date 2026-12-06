@@ -37,6 +37,13 @@ export const discardReservation = (state: string) =>
 
 /** A member's own rows: a team connection is never one of them, whoever authorized it. */
 export const PERSONAL_ROWS = { space: { $ne: 'team' as const } }
+
+/**
+ * Whether a row can be offered to the team: only a member's own row, and not a Google row
+ * brought over from an older record, which stays tied to it and so stays private.
+ */
+export const offeredToTeam = (row: Pick<ComposioConnection, 'space' | 'userId' | 'migratedFrom'>) =>
+  row.space !== 'team' && Boolean(row.userId) && row.migratedFrom === undefined
 export async function ownedComposioConnection(teamId: string, userId: string, id: string) {
   return ObjectId.isValid(id)
     ? composioConnections().findOne({ _id: new ObjectId(id), teamId, userId, ...PERSONAL_ROWS })

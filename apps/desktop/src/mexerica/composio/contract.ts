@@ -26,6 +26,10 @@ export type CatalogConnection = {
   project?: 'pending' | 'bound'
   /** Connected with the member's own key: it reconnects through the key flow. */
   key?: true
+  /** The account in the service, when the server shows it, to tell accounts of one service apart. */
+  identity?: string | null
+  /** False when the server says the row stays private; absent on an older server. */
+  shareable?: boolean
 }
 
 export type CatalogCapabilities = {
@@ -246,6 +250,8 @@ function catalogConnection(value: unknown): CatalogConnection | null {
     number,
     ...(row.project === 'pending' || row.project === 'bound' ? { project: row.project } : {}),
     ...(row.key === true ? { key: true as const } : {}),
+    ...(typeof row.identity === 'string' && row.identity.trim() ? { identity: row.identity } : {}),
+    ...(typeof row.shareable === 'boolean' ? { shareable: row.shareable } : {}),
   }
 }
 

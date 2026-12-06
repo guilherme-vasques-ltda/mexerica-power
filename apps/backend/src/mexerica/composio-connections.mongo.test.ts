@@ -18,6 +18,8 @@ import {
   migratePendingIndexes,
   pendingConnections,
 } from './composio-connections'
+import { catalogConnectionKey } from './connection-policy'
+import { mongoConnectionPolicyStore } from './connection-policy-store'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 
@@ -215,6 +217,7 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
 
   afterAll(async () => {
     Object.assign(config.agent, { publicBackendUrl: originalPublicBackendUrl })
+    await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
     await composioConnections().deleteMany({ teamId: team })
     await db().collection('mexerica_composio_connection_pending').deleteMany({ teamId: team })
     await db()
@@ -398,6 +401,37 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     expect((await flow.app.request(`/c/${saved.id}`, { method: 'DELETE' })).status).toBe(204)
     expect(deleted).toContain(flow.accountId)
     expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('removing a connection closes every Bot choice that names it, and only those', async () => {
+    const first = await connect(alice, 'notion')
+    const removed = (await (await complete(first.app, first.state, first.code)).json()) as {
+      id: string
+    }
+    const second = await connect(alice, 'notion')
+    const kept = (await (await complete(second.app, second.state, second.code)).json()) as {
+      id: string
+    }
+    const pair = (id: string) => ({
+      teamId: team,
+      botId: 'bot-1',
+      connection: catalogConnectionKey(id),
+    })
+
+    for (const id of [removed.id, kept.id]) {
+      await mongoConnectionPolicyStore.save(pair(id), { mode: 'all', effects: [] }, 0, alice)
+    }
+    expect((await first.app.request(`/c/${removed.id}`, { method: 'DELETE' })).status).toBe(204)
+    expect(await mongoConnectionPolicyStore.read(pair(removed.id))).toEqual(
+      expect.objectContaining({ mode: 'none', effects: [] }),
+    )
+    expect(await mongoConnectionPolicyStore.read(pair(kept.id))).toEqual(
+      expect.objectContaining({ mode: 'all' }),
+    )
+    await store.removeAll(alice)
+    expect(await mongoConnectionPolicyStore.read(pair(kept.id))).toEqual(
+      expect.objectContaining({ mode: 'none' }),
+    )
   })
 
   test('removing all of a member connections clears them here and at Composio', async () => {

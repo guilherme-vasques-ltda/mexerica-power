@@ -15,7 +15,7 @@ import { normalizeId } from '../composio-departure-marks'
 import { notHeldByBinding } from '../composio-figma-live'
 import { queueRevocation } from '../composio-revocation-queue'
 
-import { closePersonalRows, pullNames } from './personal-sign-in-closure'
+import { closePersonalRows, forgetRemovedRows, pullNames } from './personal-sign-in-closure'
 
 import type { ClientSession } from 'mongodb'
 
@@ -38,7 +38,7 @@ async function revoked(filter: { teamId: RegExp } | { userId: string }) {
 
 type NameLists = { _id: string; revision: number; entries: { id: string }[] }
 
-export { pullNames }
+export { forgetRemovedRows, pullNames }
 
 /**
  * Moves the revision of the team's names for one service, created empty when there is none, in

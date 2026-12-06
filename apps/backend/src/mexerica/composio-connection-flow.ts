@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { config } from '@/config'
 import { pauseComposioTriggersForAccount } from '@/lib/agent/trigger-service/composio'
 import { composioAuthConfigId, composioRequest } from '@/lib/composio'
+import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { personalCredentials } from '@/models'
@@ -39,6 +40,7 @@ import {
 } from './composio-personal-key'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { leavingAmong } from './composio-team-connections'
+import { closeRemovedCatalogPolicies } from './team-data/personal-sign-in-closure'
 
 import type { Catalog, PendingConnection, Request } from './composio-connections'
 import type { PersonalKeyConfigs } from './composio-personal-key'
@@ -207,13 +209,16 @@ export function createComposioConnectionStore(
       })
     }
     await deleteAccount(connection.composioAccountId)
-    if (connection.migratedFrom) {
-      await personalCredentials().deleteOne({
-        _id: connection.migratedFrom.id,
-        composioAccountId: connection.composioAccountId,
-      })
-    }
-    await composioConnections().deleteOne({ _id: connection._id })
+    await withTransaction(async (session) => {
+      if (connection.migratedFrom) {
+        await personalCredentials().deleteOne(
+          { _id: connection.migratedFrom.id, composioAccountId: connection.composioAccountId },
+          { session },
+        )
+      }
+      await composioConnections().deleteOne({ _id: connection._id }, { session })
+      await closeRemovedCatalogPolicies([connection], userId, session)
+    })
   }
 
   /** Sends the queued revocations of these accounts now; what fails waits for the sweep. */
