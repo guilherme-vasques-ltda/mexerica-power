@@ -4,9 +4,9 @@ import { ObjectId } from 'mongodb'
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
-import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
+import { voiceCapabilities } from './capabilities'
 import { createMexericaVoiceRoutes } from './routes'
-import { memoryDeps } from './test-doubles'
+import { memoryDeps, READ_ALOUD_KEPT } from './test-doubles'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
@@ -31,11 +31,11 @@ const lastDay = new Date('2027-01-05T23:59:59Z')
 const shutdown = new Date('2027-01-06T00:00:00Z')
 
 test('OpenAI reads aloud until the day it shuts its speech models down, then leaves the offer', () => {
-  expect(voiceCapabilities(on, VOICE_IMPLEMENTED, lastDay)).toMatchObject({
+  expect(voiceCapabilities(on, READ_ALOUD_KEPT, lastDay)).toMatchObject({
     tts: ['openai', 'google', 'xai'],
     speechVoices: ['openai', 'google', 'xai'],
   })
-  expect(voiceCapabilities(on, VOICE_IMPLEMENTED, shutdown)).toMatchObject({
+  expect(voiceCapabilities(on, READ_ALOUD_KEPT, shutdown)).toMatchObject({
     keys: ['openai', 'google', 'xai'],
     tts: ['google', 'xai'],
     speechVoices: ['google', 'xai'],
