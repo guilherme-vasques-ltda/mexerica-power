@@ -10,7 +10,7 @@ import {
   ListObjectsV2Command,
   S3Client,
 } from '@aws-sdk/client-s3'
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { closeDb, connectDb } from '@/lib/db'
@@ -659,6 +659,54 @@ describe.skipIf(!ready)('moving files to another place', () => {
       expect(await keysOf(move.id, id)).toEqual([])
     } finally {
       starting = undefined
+      await handOver(id, OWNER)
+      await storageUsage().deleteOne({ _id: OTHER })
+    }
+  })
+
+  test('a hand-over that lands just after the copy was written removes it at once', async () => {
+    await call(connection, 'DELETE')
+    const id = await upload('depois.txt', 'depois da escrita')
+
+    expect((await call(connection, 'PUT', keys)).status).toBe(200)
+    const move = await start()
+
+    const warned: string[] = []
+    const warn = spyOn(console, 'warn').mockImplementation((line: unknown) => {
+      warned.push(String(line))
+    })
+
+    during = async (key) => {
+      if (key.includes(`${id}-${move.id.replaceAll('-', '')}-`)) await handOver(id, OTHER)
+    }
+    try {
+      await sweep()
+      during = undefined
+      const item = (await storageMoveItems().findOne({ _id: `${move.id}:${id}` }))!
+
+      expect(item).toMatchObject({ state: 'skipped', reason: 'payer_changed', attempt: 1 })
+      expect((await row(id)).location).toEqual({ provider: 'local' })
+      expect(await download(id)).toBe('depois da escrita')
+      // Gone before any leftover sweep: the former payer's bucket holds nothing of it.
+      expect(await keysOf(move.id, id)).toEqual([])
+      const audit = warned
+        .filter((line) => line.startsWith('{'))
+        .map((line) => JSON.parse(line) as Record<string, unknown>)
+        .filter((line) => line.event === 'mexerica.bot_storage.move_destination_revoked')
+
+      // Ids and the outcome alone: no name, key or content.
+      expect(audit).toEqual([
+        expect.objectContaining({
+          moveId: move.id,
+          fileId: id,
+          reason: 'payer_changed',
+          removed: true,
+        }),
+      ])
+      expect(JSON.stringify(audit)).not.toContain('depois.txt')
+    } finally {
+      warn.mockRestore()
+      during = undefined
       await handOver(id, OWNER)
       await storageUsage().deleteOne({ _id: OTHER })
     }

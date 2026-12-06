@@ -1,6 +1,8 @@
 // One file of a move (MEP-180 S6): copied to a key of its own, read back and checked, then the
 // file record points at the copy in one conditional write, and only then is the old copy noted
 // as one to remove. Nothing here removes a key a file record points to.
+import { logEvent } from '@/lib/observability'
+
 import { providerFor } from './files'
 import { MoveStop, heartbeat, ours, sha256Of } from './move-beat'
 import { refusedDestination } from './move-guard'
@@ -98,6 +100,29 @@ function settled(item: StorageMoveItem, reason: string, at: Date, attempt: numbe
   }
 }
 
+/** Reasons that mean the destination is no longer the move's to write. */
+const REVOKED = new Set(['payer_changed', 'destination_changed'])
+const REVOKED_TRIES = 3
+
+/**
+ * A copy written where the move may no longer write goes at once, tried a few times, and the
+ * event is logged with ids alone; if it still stands, the leftover sweep takes it later.
+ */
+async function dropRevoked(target: BotStorageProvider, item: StorageMoveItem, reason: string) {
+  let removed = false
+
+  for (let tryNo = 1; tryNo <= REVOKED_TRIES && !removed; tryNo++) {
+    removed = await removeUnused(target, item.toKey!).catch(() => false)
+    if (!removed && tryNo < REVOKED_TRIES) await Bun.sleep(200 * tryNo)
+  }
+  logEvent('warn', 'mexerica.bot_storage.move_destination_revoked', {
+    moveId: item.moveId,
+    fileId: item.fileId,
+    reason,
+    removed,
+  })
+}
+
 /** Removes a copy no file points to; a key a file points to is never removed. */
 export async function removeUnused(
   provider: BotStorageProvider,
@@ -145,6 +170,11 @@ export async function copyItem(
         throw error instanceof StorageSizeError ? new MoveStop('source_changed') : error
       })
 
+    // The payer or the bucket may have changed while the last bytes went: a copy that landed
+    // where it may no longer be is removed at once below, not left for the leftover sweep.
+    const after = await refused()
+
+    if (after) throw new MoveStop(after)
     if (file.sha256 && sha256 !== file.sha256) throw new MoveStop('checksum_mismatch')
     // Read back from where it went: what is there is what is checked.
     const back = await target.read(item.toKey!)
@@ -171,7 +201,8 @@ export async function copyItem(
         ? { $push: { leftovers: { key: item.toKey!, after: leftoverAfter(item.startedAt!) } } }
         : {}),
     })
-    if (wrote && target) await removeUnused(target, item.toKey!).catch(() => undefined)
+    if (wrote && target && REVOKED.has(reason)) await dropRevoked(target, item, reason)
+    else if (wrote && target) await removeUnused(target, item.toKey!).catch(() => undefined)
 
     return false
   } finally {
