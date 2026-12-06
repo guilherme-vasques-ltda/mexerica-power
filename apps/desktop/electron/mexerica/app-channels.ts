@@ -1,0 +1,60 @@
+import { shell } from 'electron'
+
+import { openExternal } from '../main/open-external'
+import { botStorageChannels } from './bot-storage'
+import { chatConnectChannels } from './chat-connect-channels'
+import * as catalog from './composio-connections'
+import { readConnectionNames, renameConnection } from './connection-names'
+import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
+import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
+import { voiceChannels } from './voice-realtime'
+
+import type {
+  ConnectionNameTarget,
+  ConnectionRenameChange,
+} from '../../src/mexerica/connection-names'
+import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
+import type { GmailChange } from '../../src/mexerica/gmail-contract'
+
+/** The app-level IPC channels Mexerica adds to the Desktop main process. */
+export const mexericaAppChannels = {
+  ...voiceChannels,
+  ...botStorageChannels,
+  'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
+    readGmailAccounts(teamId, botId),
+  'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>
+    writeGmailAccount(teamId, change),
+  'atlas:catalogCapabilities': () => catalog.readCatalogCapabilities(),
+  'atlas:catalogServices': (_e: unknown, query: { q?: string; cursor?: string; team?: string }) =>
+    catalog.listCatalogServices(query),
+  'atlas:catalogConnections': (_e: unknown, teamId: string) =>
+    catalog.listCatalogConnections(teamId),
+  'atlas:startCatalogConnection': (_e: unknown, teamId: string, toolkit: string, again?: string) =>
+    catalog.startCatalogConnection(teamId, toolkit, again).then(openExternal),
+  ...chatConnectChannels,
+  'atlas:catalogConnectionAsNew': (_e: unknown, state: string) =>
+    catalog.completeCatalogConnectionAsNew(state),
+  'atlas:waitingCatalogConnections': (_e: unknown, teamId: string) =>
+    catalog.waitingCatalogConnections(teamId),
+  'atlas:forgetCatalogConnection': (_e: unknown, state: string) =>
+    catalog.forgetCatalogConnection(state),
+  'atlas:removeCatalogConnection': (_e: unknown, teamId: string, id: string) =>
+    catalog.removeCatalogConnection(teamId, id),
+  'atlas:connectionNames': (_e: unknown, target: ConnectionNameTarget) =>
+    readConnectionNames(target),
+  'atlas:renameConnection': (
+    _e: unknown,
+    target: ConnectionNameTarget,
+    change: ConnectionRenameChange,
+  ) => renameConnection(target, change),
+  'atlas:connectionPolicies': (_e: unknown, teamId: string, botId: string) =>
+    readConnectionPolicies(teamId, botId),
+  'atlas:writeConnectionPolicy': (_e: unknown, teamId: string, change: ConnectionPolicyChange) =>
+    writeConnectionPolicy(teamId, change),
+  'app:openScreenRecordingSettings': () =>
+    process.platform === 'darwin'
+      ? shell.openExternal(
+          'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
+        )
+      : Promise.resolve(),
+}
