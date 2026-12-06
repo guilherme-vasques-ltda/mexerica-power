@@ -62,10 +62,15 @@ describe('the card the server knows', () => {
   })
 
   test('the one card is what its request asked when it was registered, a copy nothing changes', async () => {
-    const asked = { title: 'Edit src/app.ts', rawInput: { file_path: 'src/app.ts', lines: [1] } }
+    const asked = {
+      title: 'Edit src/app.ts',
+      name: 'Edit',
+      rawInput: { file_path: 'src/app.ts', lines: [1] },
+    }
 
     rememberPermissionCard('wait-7', asked)
     asked.title = 'Read src/app.ts'
+    asked.name = 'Read'
     asked.rawInput.file_path = 'src/other.ts'
     asked.rawInput.lines.push(2)
     const pending = spyOn(waiter, 'listPendingPreviewWaits').mockResolvedValue([
@@ -79,6 +84,7 @@ describe('the card the server knows', () => {
         waitId: 'wait-7',
         toolCallId: 'call-7',
         approvalId: 'openab:wait-7',
+        tool: 'Edit',
         title: 'Edit src/app.ts',
         input: { file_path: 'src/app.ts', lines: [1] },
       })
@@ -89,8 +95,16 @@ describe('the card the server knows', () => {
   })
 
   test('two cards waiting, or one not registered here: no card is known', async () => {
-    rememberPermissionCard('wait-8', { title: 'Read a.ts', rawInput: { file_path: 'a.ts' } })
-    rememberPermissionCard('wait-9', { title: 'Read b.ts', rawInput: { file_path: 'b.ts' } })
+    rememberPermissionCard('wait-8', {
+      title: 'Read a.ts',
+      name: 'Read',
+      rawInput: { file_path: 'a.ts' },
+    })
+    rememberPermissionCard('wait-9', {
+      title: 'Read b.ts',
+      name: 'Read',
+      rawInput: { file_path: 'b.ts' },
+    })
     for (const waits of [
       [waitOf('wait-8', 'call-8'), waitOf('wait-9', 'call-9')],
       [waitOf('wait-unknown', 'call-0')],

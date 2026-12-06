@@ -9,6 +9,7 @@ const CARD: CardFacts = {
   waitId: 'wait-1',
   toolCallId: 'call-1',
   approvalId: 'openab:wait-1',
+  tool: 'Read',
   title: 'read',
   input: { file_path: 'src/a.ts' },
 }
@@ -63,10 +64,11 @@ describe('consuming the announced card', () => {
     expect(resolved).toEqual(['deny wait-1'])
   })
 
-  test('another wait, another title, another input or a second card changes it and decides nothing', async () => {
+  test('another wait, another tool, another title, another input or a second card changes it and decides nothing', async () => {
     for (const cards of [
       [{ ...CARD, waitId: 'wait-2', approvalId: 'openab:wait-2' }],
       [{ ...CARD, input: { file_path: 'src/b.ts' } }],
+      [{ ...CARD, tool: 'Write' }],
       [{ ...CARD, title: 'write' }],
       [CARD, { ...CARD, toolCallId: 'call-2' }],
       [],

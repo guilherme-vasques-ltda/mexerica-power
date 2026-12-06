@@ -269,7 +269,7 @@ export class LiveOperator {
     }
     const id = `card-${++this.cards}`
     const full = `the Bot wants to: ${plainTitle(facts.title)}`
-    const read = sensitive(facts.title, facts.input) ? undefined : await forProvider(full, 'card')
+    const read = sensitive(facts) ? undefined : await forProvider(full, 'card')
     const voice = (read as string | undefined) === full
     const what = voice ? read : fixedText(APP_ONLY_WHAT)
 

@@ -1,12 +1,14 @@
 import policy from './approval-policy.json'
 
 /**
- * What voice may allow once in a live call, read from approval-policy.json: a card with nothing
- * sensitive in its tool name or input, and no path outside the plain relative ones. Anything
- * else, or anything unclear, is approved in the app.
+ * What voice may allow once in a live call, read from approval-policy.json: a card whose tool,
+ * by its own name, is one of the few that only read, with nothing sensitive in that name, its
+ * title or its input, and no path outside the plain relative ones. Shell, writing, deleting and
+ * the network are never among them. Anything else, or anything unclear, is approved in the app.
  */
 
 const SPACE = new Set(policy.spaces)
+const READ_TOOLS = new Set(policy.readTools)
 
 /** NFKC, lower case, then every listed space as one space: the same steps on every app. */
 export function voiceNormalize(text: string): string {
@@ -43,10 +45,14 @@ const outsidePath = (text: string) =>
         /^[/\\~]|^[a-z]:/u.test(word) || word.split(/[/\\]/u).some((part) => part.startsWith('.')),
     )
 
-/** Whether the tool name or anything in its input holds a sensitive word or such a path. */
-export function sensitive(toolName: string, input: unknown): boolean {
-  const named = [toolName, ...strings(input)]
-  const fragments = [...named, JSON.stringify(input) ?? '']
+/**
+ * Whether the card stays in the app: a tool not known to only read, or its name, its title or
+ * anything in its input holds a sensitive word or a path outside the plain relative ones.
+ */
+export function sensitive(card: { tool: string; title: string; input: unknown }): boolean {
+  if (!READ_TOOLS.has(voiceNormalize(card.tool).trim())) return true
+  const named = [card.tool, card.title, ...strings(card.input)]
+  const fragments = [...named, JSON.stringify(card.input) ?? '']
 
   return (
     fragments.some((fragment) => {
@@ -68,10 +74,18 @@ const sortedKeys = (value: unknown): unknown => {
   )
 }
 
-/** The call, its approval, its title and its input in one value: any change is another card. */
+/** The call, its approval, tool, title and input in one value: any change is another card. */
 export const cardSignature = (card: {
   toolCallId: string
   approvalId: string
+  tool: string
   title: string
   input: unknown
-}) => JSON.stringify([card.toolCallId, card.approvalId, card.title, sortedKeys(card.input) ?? null])
+}) =>
+  JSON.stringify([
+    card.toolCallId,
+    card.approvalId,
+    card.tool,
+    card.title,
+    sortedKeys(card.input) ?? null,
+  ])

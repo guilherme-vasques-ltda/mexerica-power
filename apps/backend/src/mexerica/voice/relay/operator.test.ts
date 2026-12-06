@@ -13,6 +13,7 @@ const READ: CardFacts = {
   waitId: 'wait-1',
   toolCallId: 'call-1',
   approvalId: 'openab:wait-1',
+  tool: 'Read',
   title: 'read',
   input: { file_path: 'src/app.ts' },
 }
@@ -277,21 +278,34 @@ describe('voice approvals', () => {
     expect(h.told.at(-1)?.text).toBe('The card was refused.')
   })
 
-  test('the card is read in one sentence by its title, redacted, and voice may answer any tool', async () => {
-    const card = {
-      ...READ,
-      title: 'write_file',
-      input: { file_path: 'src/app.ts', content: 'x' },
-    }
+  test('the card is read in one sentence by its title, redacted, and voice may answer a reading tool', async () => {
+    const card = { ...READ, title: 'read_file' }
     const h = harness({ cards: [card], proposal: allow() })
 
-    await h.announce('Cartão card 1: o Bot quer: Write File.')
+    await h.announce('Cartão card 1: o Bot quer: Read File.')
     expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: true }])
     expect(h.told[0]?.text).toBe(
-      `${UPDATE_PREFIX}Approval card card-1: the Bot wants to: write file.`,
+      `${UPDATE_PREFIX}Approval card card-1: the Bot wants to: read file.`,
     )
     await h.say('pode')
     expect(h.allowed).toEqual(['wait-1'])
+  })
+
+  test('a harmless title over a tool that writes, runs or fetches is only for the app', async () => {
+    for (const card of [
+      { ...READ, tool: 'Write', input: { file_path: 'src/app.ts', content: 'x' } },
+      { ...READ, tool: 'Bash', input: { command: 'cat src/app.ts' } },
+      { ...READ, tool: 'WebFetch', input: { url: 'https://example.com/a' } },
+      { ...READ, tool: 'mcp__files__delete', input: { path: 'src/app.ts' } },
+    ]) {
+      const h = harness({ cards: [card], proposal: allow() })
+
+      await h.announce()
+      expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: false }])
+      expect(h.told[0]?.text).not.toContain('read')
+      await h.say('sim')
+      expect(h.allowed).toEqual([])
+    }
   })
 
   test('a secret in the title never reaches the provider', async () => {
