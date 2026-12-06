@@ -20,6 +20,10 @@ struct LiveCallSettingsSection: View {
     @State private var previewTask: Task<Void, Never>?
     /// The sample whose end may bring the button back: an older one ending leaves a newer one alone.
     @State private var previewGeneration = 0
+    @State private var silence: Int?
+    /// Whether Google's terms for Gemini calls are accepted; nil until read.
+    @State private var geminiAccepted: Bool?
+    @State private var showingTerms = false
 
     private var userID: String? { session.user?.id }
 
@@ -40,6 +44,20 @@ struct LiveCallSettingsSection: View {
                 }
                 if let note = LiveCallModel.note(provider: current) {
                     Text(note).font(.footnote).foregroundStyle(.secondary)
+                }
+                if current == "google", geminiAccepted == false {
+                    Button("Accept Google's terms") { showingTerms = true }
+                }
+                if let choices = voice.relay?.silenceChoices, !choices.isEmpty {
+                    Picker("End the call after silence", selection: Binding(
+                        get: { silence ?? LiveCallModel.silence(saved: LiveCallChoice.silence(for: userID), offer: voice.relay)
+                            ?? (choices.contains(voice.silenceSeconds) ? voice.silenceSeconds : choices[0]) },
+                        set: { value in
+                            LiveCallChoice.setSilence(value, for: userID)
+                            silence = value
+                        })) {
+                        ForEach(choices, id: \.self) { Text(Self.silenceName($0)).tag($0) }
+                    }
                 }
                 if let options, options.provider == current, let current {
                     Picker("Model", selection: Binding(get: { model ?? options.model(saved: nil) ?? "" }, set: { value in
@@ -73,7 +91,35 @@ struct LiveCallSettingsSection: View {
             }
             .listRowBackground(Theme.surface)
             .task(id: LiveCallModel.optionsLoad(provider: current, keys: keys)) { await load(current) }
+            .task(id: current) { await loadTerms(current) }
+            .sheet(isPresented: $showingTerms) {
+                GeminiTermsSheet(accept: acceptTerms, decline: { showingTerms = false })
+            }
             .onDisappear { stopPreview() }
+        }
+    }
+
+    static func silenceName(_ seconds: Int) -> String {
+        seconds < 60 ? String(localized: "\(seconds) seconds") : String(localized: "\(seconds / 60) min")
+    }
+
+    private func loadTerms(_ provider: String?) async {
+        geminiAccepted = nil
+        guard provider == "google", voice.relay?.geminiTerms != nil, let token = session.token else { return }
+        geminiAccepted = (try? await LiveCallAPI.geminiTerms(token: token))?.accepted
+    }
+
+    private func acceptTerms() {
+        showingTerms = false
+        guard let token = session.token else { return }
+        Task {
+            do {
+                let terms = try await LiveCallAPI.geminiTerms(token: token)
+                if !terms.accepted { try await LiveCallAPI.acceptGeminiTerms(version: terms.version, token: token) }
+                geminiAccepted = true
+            } catch {
+                failure = (error as? LiveCallRefusal)?.errorDescription ?? String(localized: "Could not reach the voice provider. Try again.")
+            }
         }
     }
 
