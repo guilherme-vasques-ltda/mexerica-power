@@ -1,15 +1,18 @@
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server (a replica set).
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb, db } from '@/lib/db'
-import { AppError } from '@/lib/errors'
+import { AppError, errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 import { teamByosBindings } from '@/models'
 
 import { createCatalogActions } from './composio-actions'
+import { createComposioConnectionStore } from './composio-connection-flow'
+import { createComposioConnectionRoutes } from './composio-connection-routes'
 import { composioConnections } from './composio-connections'
 import { departPair } from './composio-departures'
 import {
@@ -29,6 +32,7 @@ import { closeAuthorizedBy } from './team-data/sign-in-erasure'
 
 import type { CatalogBot } from './composio-action-parts'
 import type { ComposioConnection } from './composio-connections'
+import type { TeamAuthVariables } from '@/middleware/auth'
 import type { BindingAccess, FigmaIntegrationBinding } from '@/models'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
@@ -91,6 +95,39 @@ const request = <T>(method: string, path: string): Promise<T> => {
   return Promise.reject(new Error(`unexpected ${method} ${path}`))
 }
 const actions = createCatalogActions({ request, store: mongoConnectionPolicyStore })
+const routes = createComposioConnectionRoutes(
+  {
+    mexericaComposioCatalog: true,
+    mexericaConnectionNames: true,
+    mexericaComposioTeam: true,
+    composio: { apiKey: 'test-key' },
+  },
+  createComposioConnectionStore({ request, authConfigId: () => Promise.resolve(AUTH_CONFIG) }),
+)
+
+function removeOnCatalog(id: string) {
+  const app = new Hono<{ Variables: TeamAuthVariables }>()
+
+  app.onError(errorHandler)
+  app.use('*', async (c, next) => {
+    c.set('userId', admin)
+    c.set('teamId', team)
+    c.set('teamRole', 'ADMINISTRATOR')
+    c.set('sessionId', 'session')
+    await next()
+  })
+  app.route('/c', routes.team)
+
+  return app.request(`/c/team/${id}`, { method: 'DELETE' })
+}
+
+const queued = async () =>
+  (await revocations().find({ teamId: team }).toArray()).map((entry) => entry._id)
+const bindingAccounts = async () =>
+  (await teamByosBindings().findOne({ _id: new ObjectId(team) }))?.figmaIntegrations?.map(
+    (binding) => binding.composioAccountId,
+  )
+
 const migrate = (options: Parameters<typeof migrateFigmaTeam>[1] = {}) =>
   migrateFigmaTeam(team, { authConfigId: () => Promise.resolve(AUTH_CONFIG), ...options })
 
@@ -448,10 +485,14 @@ describe.skipIf(!mongoEnabled)('Figma moves to the catalog as a team connection 
       },
     )
     await expect(
-      withTeamRow(team, (session) => removeFigmaOrigin(row, admin, session)),
+      withTeamRow(team, async (session) => {
+        await removeFigmaOrigin(row, admin, session)
+      }),
     ).rejects.toMatchObject({ code: 'binding_private' })
     await seedBinding()
-    await withTeamRow(team, (session) => removeFigmaOrigin(row, admin, session))
+    await withTeamRow(team, async (session) => {
+      await removeFigmaOrigin(row, admin, session)
+    })
     expect(
       (await teamByosBindings().findOne({ _id: new ObjectId(team) }))?.figmaIntegrations,
     ).toEqual([])
@@ -534,5 +575,59 @@ describe.skipIf(!mongoEnabled)('Figma moves to the catalog as a team connection 
     )
     expect(await run(member, id)).toBe('forbidden')
     expect(executed).toEqual(['FIGMA_GET_FILE'])
+  })
+
+  test('removing on the catalog without a reconnect takes the binding and queues the account', async () => {
+    await migrate()
+
+    expect((await removeOnCatalog(await movedId())).status).toBe(204)
+    expect(await bindingAccounts()).toEqual([])
+    expect(await queued()).toEqual([ACCOUNT])
+  })
+
+  test('removing on the catalog right after an older reconnect keeps the new binding', async () => {
+    await migrate()
+    const id = await movedId()
+    const NEW = 'ca_figma2'
+
+    accounts.set(NEW, { ...accounts.get(ACCOUNT)! })
+    await teamByosBindings().updateOne(
+      { _id: new ObjectId(team) },
+      { $set: { 'figmaIntegrations.0.composioAccountId': NEW } },
+    )
+    const holder = {
+      ...(await teamByosBindings().findOne({ _id: new ObjectId(team) }))!.figmaIntegrations![0]!,
+      id: new ObjectId(),
+      composioAccountId: ACCOUNT,
+    }
+
+    await teamByosBindings().updateOne(
+      { _id: new ObjectId(team) },
+      { $push: { figmaIntegrations: holder } },
+    )
+    expect((await removeOnCatalog(id)).status).toBe(204)
+    expect(await movedRow()).toBeNull()
+    expect(await bindingAccounts()).toEqual([NEW, ACCOUNT])
+    // Another binding still holds the old account: nothing is queued.
+    expect(await queued()).toEqual([])
+
+    await teamByosBindings().updateOne(
+      { _id: new ObjectId(team) },
+      { $pull: { figmaIntegrations: { id: holder.id } } },
+    )
+    await teamByosBindings().updateOne(
+      { _id: new ObjectId(team) },
+      { $set: { 'figmaIntegrations.0.composioAccountId': ACCOUNT } },
+    )
+    await migrate()
+    const again = await movedId()
+
+    await teamByosBindings().updateOne(
+      { _id: new ObjectId(team) },
+      { $set: { 'figmaIntegrations.0.composioAccountId': NEW } },
+    )
+    expect((await removeOnCatalog(again)).status).toBe(204)
+    expect(await bindingAccounts()).toEqual([NEW])
+    expect(await queued()).toEqual([ACCOUNT])
   })
 })

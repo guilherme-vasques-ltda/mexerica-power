@@ -123,14 +123,14 @@ const routes = createComposioConnectionRoutes(
   }),
 )
 
-function appAs(userId: string, role: 'ADMINISTRATOR' | 'MEMBER' = 'ADMINISTRATOR') {
+function appAs(userId: string) {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
   app.onError(errorHandler)
   app.use('*', async (c, next) => {
     c.set('userId', userId)
     c.set('teamId', team)
-    c.set('teamRole', role)
+    c.set('teamRole', 'ADMINISTRATOR')
     c.set('sessionId', 'session')
     await next()
   })
