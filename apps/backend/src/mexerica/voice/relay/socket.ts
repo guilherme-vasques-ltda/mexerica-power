@@ -5,6 +5,7 @@ import { createMiddleware } from 'hono/factory'
 import { AppError } from '@/lib/errors'
 
 import { voiceCapabilities } from '../capabilities'
+import { holdLiveCall } from '../live-calls'
 import { listRealtimeModels } from '../realtime'
 
 import { RelayCall } from './call'
@@ -169,6 +170,7 @@ export function mountRelayRoutes(
   ) {
     let call: RelayCall | undefined
     let releaseSignIn = () => {}
+    let releaseLive = () => {}
     const operator =
       ticket.provider === 'openai'
         ? new LiveOperator({
@@ -231,6 +233,7 @@ export function mountRelayRoutes(
           failed: (error) => endReasonOf(error, check),
           onEnd: (summary) => {
             releaseSignIn()
+            releaseLive()
             operator?.close()
             slots.release(ticket.id)
             relay.log({
@@ -245,6 +248,7 @@ export function mountRelayRoutes(
           silenceSeconds: ticket.silenceSeconds,
           watch: operator ? watchAll(operator, silence) : silence,
         })
+        releaseLive = holdLiveCall(ticket.userId, () => call?.end('consent'))
         releaseSignIn = watchSignIn(relay, ticket.userId, signInId, (reason) => call?.end(reason))
         void call.open()
       },
@@ -253,6 +257,7 @@ export function mountRelayRoutes(
       },
       onClose: () => {
         releaseSignIn()
+        releaseLive()
         if (call) call.appGone()
         else slots.release(ticket.id)
       },

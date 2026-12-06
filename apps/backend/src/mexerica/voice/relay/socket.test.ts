@@ -6,6 +6,7 @@ import { createLocalTunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { AppError, errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
+import { endLiveCallsOf } from '../live-calls'
 import { createMexericaVoiceRoutes } from '../routes'
 import { GEMINI_TERMS_VERSION } from './protocol'
 import { RelaySlots } from './limits'
@@ -431,6 +432,33 @@ describe('relay routes', () => {
     expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
     await until(() => h.logs.length === 1)
     expect(h.logs[0]).toMatchObject({ reason: 'consent' })
+  }, 15_000)
+
+  test('withdrawing consent or asking to delete the account ends the call at once; no frame reaches the provider after', async () => {
+    const h = harness()
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    socket.send(new Uint8Array(1920).fill(7))
+    await until(() => got.binary.length === 1)
+    const audio = () => h.provider.opened.sent.filter((sent) => String(sent.type).includes('audio'))
+    const before = audio().length
+
+    expect(before).toBeGreaterThan(0)
+    const started = Date.now()
+
+    endLiveCallsOf(person)
+    socket.send(new Uint8Array(1920).fill(7))
+    socket.send(new Uint8Array(1920).fill(7))
+    await got.closed
+    expect(Date.now() - started).toBeLessThan(1000)
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+    await until(() => h.logs.length === 1)
+    expect(audio()).toHaveLength(before)
+    expect(got.binary).toHaveLength(1)
   }, 15_000)
 
   test('starting to delete the account mid-call ends the call with consent', async () => {

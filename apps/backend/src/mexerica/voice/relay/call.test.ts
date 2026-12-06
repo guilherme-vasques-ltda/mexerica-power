@@ -363,6 +363,19 @@ describe('a relay call', () => {
     expect(h.ends).toMatchObject([{ reason: 'consent' }])
   })
 
+  test('once the call ended, no frame reaches the provider', async () => {
+    const h = harness()
+
+    await h.call.open()
+    h.call.receive(FRAME)
+    expect(h.upstream.audio).toBe(1)
+    h.call.end('consent')
+    h.call.receive(FRAME)
+    h.call.receive(FRAME)
+    expect(h.upstream.audio).toBe(1)
+    expect(h.ended()).toBe('consent')
+  })
+
   test('a consent check that fails ends the call too', async () => {
     const h = harness({ allowed: () => Promise.reject(new Error('down')) })
 

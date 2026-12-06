@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 import { users } from '@/lib/identity/shared'
+import { endLiveCallsOf } from '@/mexerica/voice/live-calls'
 
 // Bump when the recipients, data, or purposes in the iOS disclosure change.
 // Shipped iOS and Android clients send this exact value, and the auth middleware rejects any
@@ -50,6 +51,7 @@ export async function saveAIConsent(userId: string, input: unknown) {
 
   if (!result.matchedCount)
     throw new AppError(401, 'unauthorized', 'Account is no longer available')
+  if (!body.accepted) endLiveCallsOf(userId)
 
   return { version, accepted: body.accepted }
 }

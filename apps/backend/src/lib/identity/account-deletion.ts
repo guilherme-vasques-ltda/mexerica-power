@@ -7,6 +7,7 @@ import { deleteUserAvatars } from '@/lib/identity/avatar-upload'
 import { signInWithPassword } from '@/lib/identity/password'
 import { users } from '@/lib/identity/shared'
 import { deleteAllPersonalCredentials } from '@/lib/personal-credentials'
+import { endLiveCallsOf } from '@/mexerica/voice/live-calls'
 
 import type { NuphosUser } from '@/lib/identity'
 
@@ -73,6 +74,7 @@ export async function requestAccountDeletion(user: NuphosUser, input: unknown) {
     },
     { upsert: true },
   )
+  endLiveCallsOf(user.id)
   // Stop acting as this member at GitHub / Linear right away.
   await deleteAllPersonalCredentials(user.id)
   await deleteUserAvatars(user.id)
