@@ -20,6 +20,7 @@ import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
+import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
 import { mexericaReactionsConfig } from './config/mexerica-reactions'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
@@ -55,6 +56,7 @@ export const config = {
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
+  mexericaPublicBots: mexericaPublicBotsConfig(),
   mexericaReactions: mexericaReactionsConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),

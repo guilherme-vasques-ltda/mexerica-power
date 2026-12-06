@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
+import { config } from '@/config'
 import { mayAddChannelAgent } from '@/lib/agent/db/bot-guests'
 import { setBotPublic } from '@/lib/agent/db/bot-membership'
 import { agentConversations } from '@/lib/agent/db/shared'
@@ -14,7 +15,7 @@ let memory = portabilityDb()
 
 useDb({ db: (() => memory) as unknown as typeof dbActual.db })
 
-const saved = process.env.MEXERICA_PUBLIC_BOTS
+const saved = config.mexericaPublicBots.enabled
 
 async function seed(sessionId: string, extra: Record<string, unknown> = {}) {
   await agentConversations().insertOne({
@@ -34,19 +35,18 @@ async function seed(sessionId: string, extra: Record<string, unknown> = {}) {
 
 beforeEach(async () => {
   memory = portabilityDb()
-  delete process.env.MEXERICA_PUBLIC_BOTS
+  config.mexericaPublicBots.enabled = false
   await seed('bot')
 })
 
 afterEach(() => {
-  if (saved === undefined) delete process.env.MEXERICA_PUBLIC_BOTS
-  else process.env.MEXERICA_PUBLIC_BOTS = saved
+  config.mexericaPublicBots.enabled = saved
 })
 
 test('public Bots are off unless the server turns them on', () => {
   expect(publicBotsEnabled()).toBe(false)
   expect(isPublicBot({ public: true })).toBe(false)
-  process.env.MEXERICA_PUBLIC_BOTS = 'true'
+  config.mexericaPublicBots.enabled = true
   expect(isPublicBot({ public: true })).toBe(true)
   expect(isPublicBot({})).toBe(false)
 })

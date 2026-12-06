@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, expect, test } from 'bun:test'
 
 import {
@@ -159,16 +160,17 @@ test("the agent's own reason is what the user sees", async () => {
 
 test('an agent without a usage API is never probed', async () => {
   const { deps, calls } = probing({ error: 'Sign in required' })
-  const opencode: RuntimeInstance = {
+  // OpenCode reports its usage here, so the agent without one is Antigravity off a computer.
+  const antigravity: RuntimeInstance = {
     ...claude,
-    id: 'oc-1',
-    provider: 'opencode',
-    label: 'OpenCode',
+    id: 'agy-1',
+    provider: 'antigravity',
+    label: 'Antigravity',
   }
 
-  expect(await fetchRuntimeQuota('t', opencode, Date.now, deps)).toMatchObject({
+  expect(await fetchRuntimeQuota('t', antigravity, Date.now, deps)).toMatchObject({
     available: false,
-    reason: 'OpenCode does not report usage',
+    reason: 'Antigravity does not report usage',
   })
   expect(calls()).toBe(0)
 })
