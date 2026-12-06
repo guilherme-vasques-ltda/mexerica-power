@@ -361,5 +361,5 @@ test('the remote file program reads only the selected runtime environment', () =
     )
 
   expect(match).not.toBeNull()
-  expect(match?.[1].replaceAll('${RUNTIME_FILE_LIMIT}', '')).not.toContain('${')
+  expect(match?.[1]?.replaceAll('${RUNTIME_FILE_LIMIT}', '')).not.toContain('${')
 })
