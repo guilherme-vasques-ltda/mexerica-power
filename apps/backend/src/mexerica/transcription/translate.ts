@@ -6,6 +6,7 @@ import { decryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
+import { transcriptionJobs } from './jobs'
 import { mongoTranscriptionKeyStore } from './key-store'
 import { TRANSCRIPTION_KEY_PROVIDER } from './keys'
 import { createTranslation, readTranslation, translationRequest } from './mamute-translations'
@@ -51,6 +52,8 @@ export type TranslateDeps = {
   /** The person's own provider key, opened; null when they saved none. */
   ownerKey(userId: string): Promise<string | null>
   deletionPending(userId: string): Promise<boolean>
+  /** Whether a transcript the operator's key made was this person's: all share one account. */
+  ownsTranscript?(userId: string, transcriptId: string): Promise<boolean>
   upstream?: Upstream
   now?: () => Date
   sleep?: (ms: number) => Promise<void>
@@ -70,6 +73,9 @@ const defaultDeps = (): TranslateDeps => ({
   },
   deletionPending: accountDeletionRequested,
 })
+
+const ownsTranscript = async (userId: string, transcriptId: string) =>
+  (await transcriptionJobs().countDocuments({ ownerId: userId, transcriptId }, { limit: 1 })) === 1
 
 const KNOWN = new Set<string>([
   'translation_request_invalid',
@@ -110,41 +116,43 @@ async function untilEnded(
 const complete = (texts: TranslatedText[]): texts is { language: string; content: string }[] =>
   texts.every((text) => text.content !== null)
 
-/** What the provider ended with, as the service's answer, and what it billed. */
+/**
+ * What the provider ended with, as the service's answer. `billed` follows what the provider may
+ * charge: nothing before the translation exists; once it does, the whole hold, unless it ended and
+ * said what it billed or that it failed, so a timeout or a lost read never gives the hold back.
+ */
 async function run(
   key: string,
   request: TranslationRequest,
   payment: TranscriptionPayment,
   settings: MexericaTranscriptionSettings,
   deps: TranslateDeps,
-): Promise<{ result: TranslateResult; billed: number | null }> {
+  billed: { chars: number | null },
+): Promise<TranslateResult> {
   const read = (id: string) => readTranslation(settings.apiUrl, key, id, deps.upstream)
   const first = await createTranslation(settings.apiUrl, key, request, deps.upstream)
+
+  billed.chars = request.maxBilled
   const state = await untilEnded(first, read, deps)
 
-  if (state.status === 'pending') return { result: fail('translation_timeout'), billed: null }
+  if (state.status === 'pending') return fail('translation_timeout')
   if (state.status === 'failed') {
-    const code =
-      state.reason === 'insufficient_balance' ? 'translation_no_balance' : 'translation_failed'
+    billed.chars = null
 
-    return { result: fail(code), billed: null }
+    return fail(
+      state.reason === 'insufficient_balance' ? 'translation_no_balance' : 'translation_failed',
+    )
   }
-  const billed = state.billedCharacters ?? request.maxBilled
-
-  if (!complete(state.translations)) {
-    return { result: fail('translation_result_too_large'), billed }
-  }
+  billed.chars = state.billedCharacters ?? request.maxBilled
+  if (!complete(state.translations)) return fail('translation_result_too_large')
   const { translations, characters, billedCharacters, expiresAt } = state
 
-  return {
-    result: { ok: true, payment, translations, characters, billedCharacters, expiresAt },
-    billed,
-  }
+  return { ok: true, payment, translations, characters, billedCharacters, expiresAt }
 }
 
 /**
  * Translates `text`, `vtt` or a provider transcript for `userId` and returns the texts or an error
- * code. A hold taken is always ended: by what was billed, or given back when nothing was.
+ * code. A hold taken is always ended: by what was or may be billed, or given back when nothing was.
  */
 export async function translate(
   input: TranslationInput & { userId: string },
@@ -167,6 +175,13 @@ export async function translate(
   const key = own ?? settings.managedKey
 
   if (!key) return fail('translation_off')
+  if (
+    !own &&
+    input.transcriptId !== undefined &&
+    !(await (deps.ownsTranscript ?? ownsTranscript)(input.userId, input.transcriptId))
+  ) {
+    return fail('translation_request_invalid')
+  }
   let hold: CharHold | null = null
 
   if (!own) {
@@ -179,17 +194,13 @@ export async function translate(
     }
     hold = reserved.held
   }
-  let billed: number | null = null
+  const billed = { chars: null as number | null }
 
   try {
-    const ended = await run(key, request, own ? 'personal' : 'managed', settings, deps)
-
-    billed = ended.billed
-
-    return ended.result
+    return await run(key, request, own ? 'personal' : 'managed', settings, deps, billed)
   } catch (error) {
     return fail(codeOf(error))
   } finally {
-    if (hold) await settleChars(hold, billed, translation, now())
+    if (hold) await settleChars(hold, billed.chars, translation, now())
   }
 }

@@ -4,9 +4,11 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
 
+import { transcriptionJobs } from './jobs'
 import { transcriptionUsage, usageId } from './store'
 import { translate } from './translate'
 
+import type { TranscriptionJob } from './jobs'
 import type { TranslateDeps } from './translate'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 
@@ -64,6 +66,7 @@ describe.skipIf(!mongoEnabled)('the translate service with MongoDB', () => {
 
   afterAll(async () => {
     await transcriptionUsage().deleteMany({ userId: { $regex: `^${run}` } })
+    await transcriptionJobs().deleteMany({ ownerId: { $regex: `^${run}` } })
     await closeDb()
   })
 
@@ -108,6 +111,50 @@ describe.skipIf(!mongoEnabled)('the translate service with MongoDB', () => {
       code: 'translation_provider_unreachable',
     })
     expect(await usage(userId)).toMatchObject({ chars: 0, charsReserved: 0, charHolds: {} })
+  })
+
+  test('managed: a translation lost after it was made settles by the whole hold', async () => {
+    const userId = person()
+    const { deps } = answering([
+      [202, { data: { id: 'abc', status: 'queued' } }],
+      [503, null],
+    ])
+    const input = { userId, text: 'x'.repeat(40), source: 'pt', targets: ['en'] }
+
+    expect(await translate(input, deps)).toEqual({
+      ok: false,
+      code: 'translation_provider_unreachable',
+    })
+    expect(await usage(userId)).toMatchObject({ chars: 40, charsReserved: 0, charHolds: {} })
+  })
+
+  test("managed: only the person's own transcript is translated", async () => {
+    const userId = person()
+    const job = (ownerId: string, transcriptId: string) =>
+      ({ _id: `${ownerId}-${transcriptId}`, ownerId, transcriptId }) as unknown as TranscriptionJob
+
+    await transcriptionJobs().insertMany([job(userId, 'tr-mine'), job(person(), 'tr-other')])
+    const provider = answering([[200, done(5)]])
+    const keys = provider.keys
+    const translation = { ...full.translation!, maxChars: 50 }
+    const deps = { ...provider.deps, settings: () => ({ ...full, translation }) }
+    const other = { userId, transcriptId: 'tr-other', targets: ['en'] }
+
+    expect(await translate(other, deps)).toEqual({
+      ok: false,
+      code: 'translation_request_invalid',
+    })
+    expect(keys).toEqual([])
+    expect(await translate({ ...other, transcriptId: 'tr-mine' }, deps)).toMatchObject({
+      ok: true,
+      payment: 'managed',
+    })
+    const own = answering([[200, done(5)]])
+
+    expect(await translate(other, { ...own.deps, ownerKey: ownKey })).toMatchObject({
+      ok: true,
+      payment: 'personal',
+    })
   })
 
   test('managed: an empty provider balance is told apart', async () => {
