@@ -26,6 +26,7 @@ final class LiveCall: Identifiable {
     private var socket: URLSessionWebSocketTask?
     private var urlSession: URLSession?
     private var tasks: [Task<Void, Never>] = []
+    private var owedScheduled = false
     private let clock = ContinuousClock.now
 
     init(chat: ChatSession, token: String, provider: String, userID: String?, silenceSeconds: Int?) {
@@ -79,8 +80,7 @@ final class LiveCall: Identifiable {
         needsTerms = false
         tasks = [Task {
             do {
-                let terms = try await LiveCallAPI.geminiTerms(token: token)
-                if !terms.accepted { try await LiveCallAPI.acceptGeminiTerms(version: terms.version, token: token) }
+                try await LiveCallAPI.acceptKnownGeminiTerms(token: token)
                 await open()
             } catch {
                 if LiveCallModel.asksForGeminiTerms(error) { needsTerms = true } else { fail(error) }
@@ -157,8 +157,23 @@ final class LiveCall: Identifiable {
     }
 
     private func heard(seq: Int, ms: Int) {
-        guard state.phase == .live, let played = state.playback.heard(seq: seq, ms: ms, nowMs: nowMs()) else { return }
-        send(played)
+        guard state.phase == .live else { return }
+        if let played = state.playback.heard(seq: seq, ms: ms, nowMs: nowMs()) { send(played) }
+        sendOwedLater()
+    }
+
+    /// A `played` held back by the rate floor goes out once its wait passed; one timer at a time.
+    private func sendOwedLater() {
+        guard state.playback.owed != nil, !owedScheduled else { return }
+        owedScheduled = true
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(LiveCallPlayback.playedFloorMs))
+            guard let self else { return }
+            self.owedScheduled = false
+            guard self.state.phase == .live else { return }
+            if let played = self.state.playback.due(nowMs: self.nowMs()) { self.send(played) }
+            self.sendOwedLater()
+        }
     }
 
     private func apply(_ effects: [LiveCallState.Effect]) {
@@ -166,7 +181,7 @@ final class LiveCall: Identifiable {
             switch effect {
             case .send(let text): send(text)
             case .startAudio: startAudio()
-            case .interrupt: audio.interrupt()
+            case .interrupt: audio.interrupt(); sendOwedLater()
             case .close(let hangUp): close(hangUp: hangUp)
             }
         }

@@ -79,6 +79,12 @@ nonisolated enum LiveCallModel {
         }
     }
 
+    /// The version of Google's terms whose text this app shows (`geminiTermsText`).
+    static let geminiTermsVersion = 1
+
+    /// Only the version this app can show may be accepted: accepting another would agree to words never read.
+    static func knowsGeminiTerms(_ version: Int) -> Bool { version == geminiTermsVersion }
+
     /// What a person accepts before their first Gemini call, in plain words.
     static var geminiTermsText: String {
         String(localized: "On the free tier, Google may use what you say to improve its products, including with human review. On the paid tier, it does not.")
@@ -154,7 +160,7 @@ nonisolated struct LiveCallRefusal: LocalizedError, Equatable {
         case "voice_preview_too_large": String(localized: "Could not play the voice preview.")
         case "voice_gemini_terms_required", "voice_gemini_terms_changed": String(localized: "Accept Google's terms to call with Gemini.")
         case "voice_relay_busy": String(localized: "The server is busy. Try again in a moment.")
-        case "voice_relay_upgrade", "upgrade_required": String(localized: "Update the app to call.")
+        case "voice_relay_upgrade", "upgrade_required", "voice_gemini_terms_unknown": String(localized: "Update the app to call.")
         default: String(localized: "Could not reach the voice provider. Try again.")
         }
     }

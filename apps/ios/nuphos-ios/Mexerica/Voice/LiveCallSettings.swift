@@ -114,8 +114,7 @@ struct LiveCallSettingsSection: View {
         guard let token = session.token else { return }
         Task {
             do {
-                let terms = try await LiveCallAPI.geminiTerms(token: token)
-                if !terms.accepted { try await LiveCallAPI.acceptGeminiTerms(version: terms.version, token: token) }
+                try await LiveCallAPI.acceptKnownGeminiTerms(token: token)
                 geminiAccepted = true
             } catch {
                 failure = (error as? LiveCallRefusal)?.errorDescription ?? String(localized: "Could not reach the voice provider. Try again.")

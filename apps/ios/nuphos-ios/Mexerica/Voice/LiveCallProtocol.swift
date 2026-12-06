@@ -60,15 +60,20 @@ nonisolated enum LiveCallAppMessage {
 }
 
 /// Which binary frame belongs to which `audio {seq}`, what a `flush` drops and when to say `played`.
+/// The server ends a call that sends more than 10 `played` a second, so one goes out at most every 125 ms, a margin
+/// for messages the network bunches up; one that comes too soon is owed and goes out by `due` once the time passed.
 nonisolated struct LiveCallPlayback: Equatable, Sendable {
-    /// `played` goes at most every this many milliseconds (the server takes 10 a second), and always at the end.
+    /// While more is queued, `played` waits this long; when the voice stops, only the floor.
     static let playedEveryMs = 200
+    static let playedFloorMs = 125
 
     private(set) var announced: Int?
     private(set) var flushed = 0
     private(set) var queued = 0
     private(set) var reported = 0
     private(set) var heardMs = 0
+    /// The newest heard or flushed seq not yet said.
+    private(set) var owed: Int?
     private var reportedAt = -Int.max / 2
 
     mutating func announce(_ seq: Int) { announced = seq }
@@ -82,14 +87,12 @@ nonisolated struct LiveCallPlayback: Equatable, Sendable {
         return seq
     }
 
-    /// Drops what was not heard. The `played` it returns tells the server the voice stopped at the flush.
+    /// Drops what was not heard and owes a `played` saying the voice stopped at the flush.
     mutating func flush(_ seq: Int, nowMs: Int) -> String? {
         flushed = max(flushed, seq)
         queued = 0
-        guard seq > reported else { return nil }
-        reported = seq
-        reportedAt = nowMs
-        return LiveCallAppMessage.played(seq: seq, ms: heardMs)
+        owe(seq)
+        return due(nowMs: nowMs)
     }
 
     /// One frame finished playing; the `played` to send, if it is time.
@@ -97,13 +100,24 @@ nonisolated struct LiveCallPlayback: Equatable, Sendable {
         guard seq > flushed else { return nil }
         queued = max(0, queued - 1)
         heardMs += ms
-        guard seq > reported, queued == 0 || nowMs - reportedAt >= Self.playedEveryMs else { return nil }
+        owe(seq)
+        return due(nowMs: nowMs)
+    }
+
+    /// The owed `played`, once its wait passed: 200 ms while more is queued, the floor when the voice stopped.
+    mutating func due(nowMs: Int) -> String? {
+        guard let seq = owed, nowMs - reportedAt >= (queued == 0 ? Self.playedFloorMs : Self.playedEveryMs) else { return nil }
+        owed = nil
         reported = seq
         reportedAt = nowMs
         return LiveCallAppMessage.played(seq: seq, ms: heardMs)
     }
 
     var playing: Bool { queued > 0 }
+
+    private mutating func owe(_ seq: Int) {
+        if seq > max(reported, owed ?? 0) { owed = seq }
+    }
 }
 
 /// The words for each code the server sends: the server never sends text, the app translates.

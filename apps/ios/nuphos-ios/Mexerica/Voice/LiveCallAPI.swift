@@ -43,6 +43,13 @@ enum LiveCallAPI {
         return terms
     }
 
+    /// Accepts Google's terms only in the version whose text this app shows; a newer one asks to update the app.
+    static func acceptKnownGeminiTerms(token: String) async throws {
+        let terms = try await geminiTerms(token: token)
+        guard LiveCallModel.knowsGeminiTerms(terms.version) else { throw LiveCallRefusal(code: "voice_gemini_terms_unknown") }
+        if !terms.accepted { try await acceptGeminiTerms(version: terms.version, token: token) }
+    }
+
     /// Records that the person accepted this version of Google's terms; a newer one answers 409 `voice_gemini_terms_changed`.
     static func acceptGeminiTerms(version: Int, token: String) async throws {
         _ = try await checked("PUT", "mexerica-voice/relay/gemini-terms", token: token,

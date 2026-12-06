@@ -55,6 +55,10 @@ enum LiveCallModelTests {
         check(LiveCallModel.geminiTerms(Data(#"{"version":1,"accepted":false}"#.utf8)).map { "\($0.version)\($0.accepted)" } == "1false",
               "the terms status is read")
         check(LiveCallModel.geminiTerms(Data(#"{"version":"1"}"#.utf8)) == nil, "a broken status is refused")
+        check(LiveCallModel.knowsGeminiTerms(1) && !LiveCallModel.knowsGeminiTerms(2),
+              "only the version whose text this app shows may be accepted")
+        check(LiveCallRefusal(code: "voice_gemini_terms_unknown").errorDescription == "Update the app to call.",
+              "newer terms ask to update the app, never to accept words not shown")
         check(LiveCallModel.geminiTermsText.contains("human review") && LiveCallModel.geminiTermsText.contains("paid tier"),
               "the terms say free-tier speech may be used, with human review, and paid-tier speech is not")
 
@@ -98,13 +102,51 @@ enum LiveCallModelTests {
         _ = state.receive(.audio(seq: 2), nowMs: 0)
         check(state.playback.frame() == 2 && state.playback.playing, "frame 2 queued")
         check(state.playback.heard(seq: 1, ms: 40, nowMs: 1000) == #"{"type":"played","seq":1,"ms":40}"#, "the first heard frame is reported")
-        check(state.playback.heard(seq: 2, ms: 40, nowMs: 1010) == #"{"type":"played","seq":2,"ms":80}"#, "the last queued frame is always reported")
+        check(state.playback.heard(seq: 2, ms: 40, nowMs: 1010) == nil && state.playback.owed == 2,
+              "the last frame 10 ms later is owed, not sent: never two played within the floor")
+        check(state.playback.due(nowMs: 1100) == nil, "still too soon")
+        check(state.playback.due(nowMs: 1125) == #"{"type":"played","seq":2,"ms":80}"# && state.playback.owed == nil,
+              "the owed played goes out once 125 ms passed")
         _ = state.receive(.audio(seq: 3), nowMs: 0); _ = state.playback.frame()
         _ = state.receive(.audio(seq: 4), nowMs: 0); _ = state.playback.frame()
-        check(state.playback.heard(seq: 3, ms: 40, nowMs: 1020) == nil, "played waits while more is queued and it is too soon")
-        check(state.receive(.flush(seq: 4), nowMs: 1030) == [.interrupt, .send(#"{"type":"played","seq":4,"ms":120}"#)],
+        check(state.playback.heard(seq: 3, ms: 40, nowMs: 1200) == nil, "played waits 200 ms while more is queued")
+        check(state.receive(.flush(seq: 4), nowMs: 1260) == [.interrupt, .send(#"{"type":"played","seq":4,"ms":120}"#)],
               "flush stops the voice and says where it stopped")
-        check(!state.playback.playing && state.playback.heard(seq: 4, ms: 40, nowMs: 1040) == nil, "a flushed frame is never heard")
+        check(!state.playback.playing && state.playback.heard(seq: 4, ms: 40, nowMs: 1270) == nil, "a flushed frame is never heard")
+        var quick = LiveCallState()
+        _ = quick.receive(.ready(maxCallSeconds: 60, silenceSeconds: nil), nowMs: 0)
+        _ = quick.receive(.audio(seq: 1), nowMs: 0); _ = quick.playback.frame()
+        _ = quick.playback.heard(seq: 1, ms: 40, nowMs: 0)
+        _ = quick.receive(.audio(seq: 2), nowMs: 0); _ = quick.playback.frame()
+        check(quick.receive(.flush(seq: 2), nowMs: 30) == [.interrupt] && quick.playback.owed == 2,
+              "a flush right after a played owes its played instead of breaking the rate")
+
+        // The server ends a call with more than 10 played a second: frames that play one by one, each heard as soon
+        // as it is queued, with flushes in between and the owed timer firing at the floor, never pass that.
+        var burst = LiveCallState()
+        _ = burst.receive(.ready(maxCallSeconds: 60, silenceSeconds: nil), nowMs: 0)
+        var sentAt: [Int] = []
+        var seq = 0
+        var timerAt = 100
+        for now in stride(from: 0, through: 5000, by: 5) {
+            if now % 20 == 0 {
+                seq += 1
+                _ = burst.receive(.audio(seq: seq), nowMs: now)
+                if let frame = burst.playback.frame(), let played = burst.playback.heard(seq: frame, ms: 20, nowMs: now) { sentAt.append(now); _ = played }
+            }
+            if now % 370 == 0, case .send = burst.receive(.flush(seq: seq), nowMs: now).last { sentAt.append(now) }
+            if now >= timerAt {
+                timerAt = now + LiveCallPlayback.playedFloorMs
+                if burst.playback.due(nowMs: now) != nil { sentAt.append(now) }
+            }
+        }
+        let busiest = sentAt.map { start in sentAt.filter { $0 >= start && $0 < start + 1000 }.count }.max() ?? 0
+        check(!sentAt.isEmpty && busiest <= 10, "never more than 10 played in any second (busiest: \(busiest))")
+        check(zip(sentAt, sentAt.dropFirst()).allSatisfy { $1 - $0 >= LiveCallPlayback.playedFloorMs }, "played are at least the floor apart")
+        check(sentAt.count > 20, "the burst really sends played (\(sentAt.count))")
+        check(burst.playback.owed == nil || burst.playback.due(nowMs: 5000 + LiveCallPlayback.playedFloorMs) != nil,
+              "an owed played still goes out once the floor passed")
+
         _ = state.receive(.audio(seq: 4), nowMs: 0)
         check(state.playback.frame() == nil, "audio up to the flush is dropped")
 
