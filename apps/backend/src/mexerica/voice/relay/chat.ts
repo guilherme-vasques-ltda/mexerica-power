@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { getConversationWithMessages } from '@/lib/agent/db'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
+import { requeuePendingAtHead } from '@/lib/agent/pending-queue'
 import { activeRunForSession, conversationTurnInFlight } from '@/lib/agent/run-admission'
 import {
   findPreviewWaitByRef,
@@ -153,7 +154,11 @@ export function replyTo(
   return texts.length ? texts.join('\n') : null
 }
 
-/** The person's words as their own chat message, through the same turn `nuphos_ask` starts. */
+/**
+ * The person's words as their own chat message, through the same turn `nuphos_ask` starts. When the
+ * last turn ended while this one was claimed, what waited in the queue goes back to it as it was
+ * sent, files and all: the queue starts each as its own turn once this one is over.
+ */
 async function sendToBot(
   call: { userId: string; sessionId: string; teamId?: string },
   text: string,
@@ -175,17 +180,16 @@ async function sendToBot(
   const id = randomUUID()
 
   try {
+    await requeuePendingAtHead(
+      userId,
+      sessionId,
+      claim.carried.filter((message) => message.id !== pending.id),
+    )
     const prior = (await history())
       .map(persistedMessageToUiMessage)
       .filter((message): message is UIMessage => message !== null)
     const messages: UIMessage[] = [
       ...prior,
-      ...claim.carried.map((message): UIMessage => ({
-        id: message.id,
-        role: 'user',
-        metadata: message.metadata,
-        parts: [{ type: 'text', text: message.renderedText }],
-      })),
       { id, role: 'user', metadata, parts: [{ type: 'text', text }] },
     ]
     const done = runAgentForTrigger({

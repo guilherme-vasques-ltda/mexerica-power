@@ -178,3 +178,70 @@ describe('the answer to one message', () => {
     expect(replyTo([...chat.slice(0, 3), chat[5], chat[6]] as typeof chat, 'u-1')).toBeNull()
   })
 })
+
+describe('a message sent by voice', () => {
+  const USER = '64b000000000000000000001'
+
+  test('a photo queued with no caption, carried by the send, keeps its file part for its own turn', async () => {
+    const agent = await import('@/routes/agent')
+    const db = await import('@/lib/agent/db')
+    const attribution = await import('@/lib/agent/message-attribution')
+    const queue = await import('@/lib/agent/pending-queue')
+    const { queuedChatBody } = await import('@/routes/agent/session-queue-body')
+    const { clearPendingUserMessages } = await import('@/lib/agent/pending-messages')
+    const file = {
+      type: 'file' as const,
+      mediaType: 'image/png',
+      url: 'https://files.example/photo.png',
+    }
+    const photo = {
+      id: 'photo-1',
+      actorUserId: USER,
+      renderedText: '',
+      source: 'app',
+      receivedAt: new Date(0).toISOString(),
+      chat: {
+        streamId: 'photo-stream',
+        message: { id: 'photo-1', role: 'user' as const, parts: [file] },
+        locale: 'en',
+        localTools: false,
+      },
+    }
+    let released = 0
+    const turns: { messages: { id: string; parts: unknown[] }[] }[] = []
+    const spies = [
+      spyOn(agent, 'claimAgentRunOrEnqueue').mockImplementation(async ({ message }) => ({
+        mode: 'run',
+        release: () => {
+          released++
+        },
+        carried: [structuredClone(photo), message],
+      })),
+      spyOn(agent, 'runAgentForTrigger').mockImplementation(async (params) => {
+        turns.push(params as unknown as (typeof turns)[number])
+
+        return { status: 'completed', finishReason: 'stop' } as never
+      }),
+      spyOn(db, 'getConversationWithMessages').mockResolvedValue({ messages: [] } as never),
+      spyOn(attribution, 'createMessageMetadata').mockResolvedValue({} as never),
+    ]
+
+    try {
+      const sent = await conversationBridge({ userId: USER, sessionId: 's1' }).send('hello')
+
+      await sent?.done
+      expect(turns).toHaveLength(1)
+      expect(turns[0]?.messages.map((message) => message.id)).not.toContain('photo-1')
+      const [head] = await queue.listPendingUserMessages(USER, 's1')
+
+      expect(head?.id).toBe('photo-1')
+      expect(head?.chat ? queuedChatBody('s1', 't1', head.chat).messages[0]?.parts : []).toEqual([
+        file,
+      ])
+      expect(released).toBe(1)
+    } finally {
+      for (const spy of spies) spy.mockRestore()
+      await clearPendingUserMessages(USER, 's1')
+    }
+  })
+})
