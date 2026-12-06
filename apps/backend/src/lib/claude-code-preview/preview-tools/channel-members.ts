@@ -35,8 +35,11 @@ export async function memberChannel(ctx: PreviewToolContext, id: string) {
     !channel.agentSessionIds?.includes(ctx.sessionId)
   )
     throw new Error('This conversation is not in that channel.')
+  const self = await owner(ctx)
 
-  return { channel, self: await owner(ctx) }
+  assertGuestPostAllowed(channel, ctx.sessionId, self.userId)
+
+  return { channel, self }
 }
 
 /**

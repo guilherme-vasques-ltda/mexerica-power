@@ -20,7 +20,7 @@ export const guestOf = (
   ownerId: string,
 ) => Boolean(chat.guestAgentIds?.includes(agentSessionId)) && ownerAbsent(chat, ownerId)
 
-/** Off, a Bot posts nowhere it is only a guest, even before the sweep takes it out (MEP-207). */
+/** Off, a Bot reads and posts nowhere it is only a guest, even before the sweep takes it out (MEP-207). */
 export function assertGuestPostAllowed(
   chat: Pick<AgentConversation, 'userId' | 'participantIds' | 'guestAgentIds'>,
   agentSessionId: string,

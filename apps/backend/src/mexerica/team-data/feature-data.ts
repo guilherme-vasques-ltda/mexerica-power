@@ -133,6 +133,13 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     keptBecause: 'It holds only one date',
   },
   {
+    collection: 'mexerica_public_bots_state',
+    holds: 'When this server started running with public Bots off',
+    exported: false,
+    why: 'A record of this server, not of a team',
+    keptBecause: 'It holds only one date',
+  },
+  {
     collection: 'mexerica_storage_deletions',
     holds: "A bot's requests to delete files for good, with the bot's reason",
     exported: false,
