@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { connectAiOptions, httpsAddress, proveKey } from '../image/mexerica/connect-ai-login.mjs'
+import {
+  CONNECT_AI_CARDS,
+  cardProvider,
+  connectAiOptions,
+  httpsAddress,
+  proveKey,
+} from '../image/mexerica/connect-ai-login.mjs'
 import { runOpenCodeLogin, runOpenCodeLoginV2 } from '../image/opencode-login.mjs'
 
 const KEY = 'sk-card-secret-1234'
@@ -55,6 +61,12 @@ async function login(answers, { configFile, ai = () => json({ data: [] }) } = {}
 
 const saves = (calls) => calls.filter(({ url }) => url.startsWith(`${SERVER.base}/auth/`))
 const withoutKey = (value) => assert.ok(!JSON.stringify(value).includes(KEY), 'the key leaked')
+
+const otherProvider = (baseURL) =>
+  cardProvider(
+    CONNECT_AI_CARDS.find(({ id }) => id === 'other'),
+    baseURL,
+  )
 
 async function tempConfig() {
   const dir = await mkdtemp(join(tmpdir(), 'connect-ai-'))
@@ -185,10 +197,13 @@ test('another AI takes its address and a listed model, and keeps the rest of the
     const config = JSON.parse(await readFile(file, 'utf8'))
     assert.equal(config.model, 'openai/gpt')
     assert.deepEqual(config.provider.x, { name: 'X' })
-    assert.deepEqual(config.provider['mexerica-other'].options, {
+    assert.deepEqual(config.provider[otherProvider('https://ai.example.com/v1')].options, {
       baseURL: 'https://ai.example.com/v1',
     })
-    assert.deepEqual(Object.keys(config.provider['mexerica-other'].models), ['m-2'])
+    assert.deepEqual(
+      Object.keys(config.provider[otherProvider('https://ai.example.com/v1')].models),
+      ['m-2'],
+    )
     assert.ok(!JSON.stringify(config).includes(KEY))
     withoutKey(frames)
   } finally {
@@ -207,7 +222,10 @@ test('another AI that lists no models has its model typed', async () => {
     assert.equal(error, undefined)
     assert.deepEqual(frames.at(-2), { type: 'input', message: 'Model name' })
     const config = JSON.parse(await readFile(file, 'utf8'))
-    assert.deepEqual(Object.keys(config.provider['mexerica-other'].models), ['typed-model'])
+    assert.deepEqual(
+      Object.keys(config.provider[otherProvider('https://ai.example.com/v1')].models),
+      ['typed-model'],
+    )
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
@@ -215,7 +233,14 @@ test('another AI that lists no models has its model typed', async () => {
 
 test('only an https address is taken, without credentials in it', async () => {
   assert.equal(httpsAddress(' https://a.example/v1// '), 'https://a.example/v1')
-  for (const text of ['http://a.example/v1', 'https://u:p@a.example', 'not a url', 'file:///etc'])
+  for (const text of [
+    'http://a.example/v1',
+    'https://u:p@a.example',
+    'https://a.example/v1?key=x',
+    'https://a.example/v1#x',
+    'not a url',
+    'file:///etc',
+  ])
     assert.equal(httpsAddress(text), undefined, text)
   const { calls, error } = await login(['mexerica-card:other', 'http://a.example', KEY])
   assert.ok(error)
@@ -275,3 +300,70 @@ test('OpenCode 2.x connects a card it knows through its own store', async () => 
   assert.equal(frames.at(-1).type, 'authenticated')
   withoutKey(frames)
 })
+
+test('another address never gets the previous key, even when saving the new one fails', async () => {
+  const { dir, file } = await tempConfig()
+  const before = otherProvider('https://old.example/v1')
+  const after = otherProvider('https://new.example/v1')
+  assert.notEqual(before, after)
+  try {
+    await login(['mexerica-card:other', 'https://old.example/v1', KEY, 'm'], { configFile: file })
+    const failed = await loginWith(file, (pathname, method) =>
+      method === 'PUT' ? json(false) : undefined,
+    )(['mexerica-card:other', 'https://new.example/v1', 'sk-new', 'm'])
+    assert.ok(failed.error)
+    let config = JSON.parse(await readFile(file, 'utf8'))
+    assert.equal(config.provider[before].options.baseURL, 'https://old.example/v1')
+    assert.equal(config.provider[after].options.baseURL, 'https://new.example/v1')
+    assert.ok(!failed.calls.some(({ method }) => method === 'DELETE'))
+
+    const done = await loginWith(file)([
+      'mexerica-card:other',
+      'https://new.example/v1',
+      'sk-new',
+      'm',
+    ])
+    assert.equal(done.error, undefined)
+    config = JSON.parse(await readFile(file, 'utf8'))
+    assert.deepEqual(
+      Object.keys(config.provider).filter((id) => id.startsWith('mexerica-other')),
+      [after],
+    )
+    const order = done.calls
+      .filter(({ url }) => url.startsWith(`${SERVER.base}/auth/`))
+      .map(({ url, method }) => `${method} ${url.slice(SERVER.base.length)}`)
+    assert.deepEqual(order, [`PUT /auth/${after}`, `DELETE /auth/${before}`])
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+/** A sign-in whose OpenCode answers some calls otherwise. */
+function loginWith(configFile, answer = () => undefined) {
+  return async (answers) => {
+    const frames = []
+    const calls = []
+    const fetchImpl = async (url, init = {}) => {
+      const { origin, pathname } = new URL(url)
+      calls.push({ url: String(url), method: init.method })
+      if (origin !== SERVER.base) return json({ data: [] })
+      const special = answer(pathname, init.method)
+      if (special) return special
+      if (pathname === '/provider') return json(PROVIDERS)
+      if (pathname === '/provider/auth') return json({})
+      return json(true)
+    }
+    async function* lines() {
+      yield* answers
+    }
+    let error
+    await runOpenCodeLogin({
+      server: SERVER,
+      lines: lines(),
+      emit: (frame) => frames.push(frame),
+      fetchImpl,
+      configFile,
+    }).catch((cause) => (error = cause))
+    return { frames, calls, error }
+  }
+}

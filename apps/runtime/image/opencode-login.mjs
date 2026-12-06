@@ -203,7 +203,8 @@ export async function runOpenCodeLogin({
   if (isConnectAiCard(providerID)) {
     const saveKey = (id, key) =>
       saved('PUT', `/auth/${encodeURIComponent(id)}`, { type: 'api', key })
-    await connectAiCard(providerID, { choose, input, saveKey, configFile, fetchImpl })
+    const removeKey = (id) => saved('DELETE', `/auth/${encodeURIComponent(id)}`)
+    await connectAiCard(providerID, { choose, input, saveKey, removeKey, configFile, fetchImpl })
     return emit({ type: 'authenticated' })
   }
   const name = providers.all.find((provider) => provider.id === providerID).name

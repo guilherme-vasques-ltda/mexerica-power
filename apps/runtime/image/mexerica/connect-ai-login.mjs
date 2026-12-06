@@ -4,12 +4,15 @@
 // OpenCode's config here, with only the address and the models. The key goes only to
 // OpenCode's own credential store, through the save the caller passes; it is never written to
 // the config, never part of a frame, and never in an error.
+import { createHash } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 const PREFIX = 'mexerica-card:'
 const OPENAI_COMPATIBLE = '@ai-sdk/openai-compatible'
 const ATTEMPTS = 3
+// Another AI's provider id names its address, so a saved key never follows a new address.
+const OTHER = 'mexerica-other'
 
 /** The cards, in the order they are offered. `provider` is OpenCode's own id for that AI. */
 export const CONNECT_AI_CARDS = [
@@ -36,10 +39,17 @@ export const CONNECT_AI_CARDS = [
     baseURL: 'https://openrouter.ai/api/v1',
     proof: '/key',
   },
-  { id: 'other', label: 'Other compatible AI', provider: 'mexerica-other' },
+  { id: 'other', label: 'Other compatible AI', provider: OTHER },
 ]
 
 const written = (card) => card.id === 'maritaca' || card.id === 'other'
+const isOther = (id) => id.startsWith(`${OTHER}-`)
+
+/** The provider id a card's key is saved under: another AI's is bound to its address. */
+export function cardProvider(card, baseURL) {
+  if (card.provider !== OTHER) return card.provider
+  return `${OTHER}-${createHash('sha256').update(baseURL).digest('hex').slice(0, 16)}`
+}
 
 /**
  * The cards OpenCode can take here, first in the provider list. A card OpenCode does not know
@@ -52,7 +62,9 @@ export function connectAiOptions({ all, connected = [], config = true }) {
     (card) => ({
       value: PREFIX + card.id,
       label: card.label,
-      ...(connected.includes(card.provider) ? { hint: 'Connected' } : {}),
+      ...(connected.some((id) => id === card.provider || (card.provider === OTHER && isOther(id)))
+        ? { hint: 'Connected' }
+        : {}),
     }),
   )
 }
@@ -63,7 +75,8 @@ export const isConnectAiCard = (value) => value.startsWith(PREFIX)
 export function httpsAddress(text) {
   try {
     const url = new URL(text.trim())
-    if (url.protocol !== 'https:' || url.username || url.password) return undefined
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
+      return undefined
     return url.href.replace(/\/+$/u, '')
   } catch {
     return undefined
@@ -119,13 +132,26 @@ export async function writeCardProvider(file, provider, { name, baseURL, models 
   await rename(temporary, file)
 }
 
+/** Takes every other address's provider out of the config, keeping \`kept\`; returns their ids. */
+export async function forgetOtherProviders(file, kept) {
+  const config = JSON.parse(await readFile(file, 'utf8'))
+  const gone = Object.keys(config.provider ?? {}).filter((id) => isOther(id) && id !== kept)
+  if (!gone.length) return gone
+  for (const id of gone) delete config.provider[id]
+  const temporary = `${file}.${String(process.pid)}.tmp`
+  await writeFile(temporary, `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 })
+  await rename(temporary, file)
+  return gone
+}
+
 /**
  * Signs OpenCode in with the card the person chose: the key, proved before it is saved, and
- * for a written provider its address and models first. `saveKey(provider, key)` stores it.
+ * for a written provider its address and models first. `saveKey(provider, key)` stores it and
+ * `removeKey(provider)` drops the key of an address another AI no longer uses.
  */
 export async function connectAiCard(
   value,
-  { choose, input, saveKey, configFile, fetchImpl = fetch },
+  { choose, input, saveKey, removeKey, configFile, fetchImpl = fetch },
 ) {
   const card = CONNECT_AI_CARDS.find(({ id }) => PREFIX + id === value)
   if (!card) throw new Error('Unknown card')
@@ -145,11 +171,17 @@ export async function connectAiCard(
       message = `${card.label} refused this key. Paste the API key again.`
       continue
     }
+    const provider = cardProvider(card, baseURL)
     if (written(card)) {
       const models = await cardModels(card, proof.models, { choose, input })
-      await writeCardProvider(configFile, card.provider, { name: card.label, baseURL, models })
+      await writeCardProvider(configFile, provider, { name: card.label, baseURL, models })
     }
-    return saveKey(card.provider, key)
+    await saveKey(provider, key)
+    // The previous address keeps its own key until the new one is saved; then both go.
+    if (card.provider === OTHER)
+      for (const id of await forgetOtherProviders(configFile, provider).catch(() => []))
+        if (removeKey) await removeKey(id).catch(() => {})
+    return
   }
 }
 
