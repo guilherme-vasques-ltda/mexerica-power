@@ -230,6 +230,7 @@ export type PanelCtx = {
     readOnly: boolean
   }
   removeQueued: (tabId: string, queuedId: string) => Promise<boolean>
+  moveQueuedUp: (tabId: string, queuedId: string) => Promise<void>
   stopActive: () => void
   retractLatest: ComposerRecall['retract']
   openGenerationRef: Ref<number>

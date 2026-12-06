@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
+  ArrowUp,
   Ban,
   CircleAlert,
   CornerDownRight,
@@ -12,6 +13,7 @@ import {
 
 import { t } from '../../../i18n'
 
+import { sendingDraftIds } from './queuedAutoSend'
 import { fileNameFromPath } from './textUtils'
 
 import type { QueuedMessage } from './model'
@@ -19,11 +21,12 @@ import type { HTMLAttributes } from 'react'
 
 // This person's messages waiting in the session queue, in the order they run.
 // Rendered between the conversation and the composer so the user can see what
-// runs next and take back anything they no longer want. A usage hold on messages
+// runs next, run one sooner, and take back anything they no longer want. A usage hold on messages
 // from someone else (an agent or a Trigger) shows its status line alone.
 export function QueuedStrip({
   items,
   onRemove,
+  onMoveUp,
   onSteer,
   onRetry,
   canSteer = false,
@@ -34,6 +37,7 @@ export function QueuedStrip({
 }: {
   items: QueuedMessage[]
   onRemove: (queuedId: string) => void
+  onMoveUp: (queuedId: string) => void
   onSteer: (queuedId: string) => void
   /** Send a message that was not sent again. */
   onRetry?: (item: QueuedMessage) => void
@@ -47,6 +51,8 @@ export function QueuedStrip({
   itemProps?: (queuedId: string) => HTMLAttributes<HTMLDivElement>
 }) {
   if (items.length === 0 && !approval) return null
+  // A message being sent is no longer in the queue, so it cannot change places.
+  const sending = sendingDraftIds()
 
   return (
     <div className="flex flex-col gap-2 pb-2 pt-3">
@@ -112,6 +118,21 @@ export function QueuedStrip({
                   )}
                 </div>
               </div>
+              {index > 0 &&
+                !item.failed &&
+                !items[index - 1]!.failed &&
+                !sending.has(item.id) &&
+                !sending.has(items[index - 1]!.id) && (
+                  <button
+                    type="button"
+                    onClick={() => onMoveUp(item.id)}
+                    className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded text-tertiary transition-colors hover:bg-state-hover hover:text-main"
+                    title={t('Move up')}
+                    aria-label={t('Move up')}
+                  >
+                    <ArrowUp className="h-3 w-3" strokeWidth={2.2} />
+                  </button>
+                )}
               {item.failed ? (
                 <button
                   type="button"
