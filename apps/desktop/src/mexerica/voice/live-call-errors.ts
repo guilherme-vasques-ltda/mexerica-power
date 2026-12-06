@@ -18,11 +18,26 @@ export const LIVE_CALL_ERROR_CODES = [
 /** The English text this app's main process gives a voice request refused during account deletion. */
 export const VOICE_WHILE_DELETING = 'Voice cannot be used while this account is being deleted.'
 
+/**
+ * The English text this app's main process gives the voice refusals whose codes other requests use
+ * too: only that text marks the refusal as a voice one.
+ */
+const SHARED_CODE_TEXT: Readonly<Record<string, string>> = {
+  account_deletion_pending: VOICE_WHILE_DELETING,
+  ai_consent_required: 'Confirm your AI sharing choice before using voice',
+  not_found: 'Voice is not available on this server',
+}
+
 /** The voice refusal a server error toast reads in the language of the app, or undefined for another error. */
 export function voiceErrorText(code: string | undefined, message: string): string | undefined {
-  if (code === 'account_deletion_pending') {
-    return message === VOICE_WHILE_DELETING ? liveCallErrorText(code) : undefined
+  if (code !== undefined && Object.hasOwn(SHARED_CODE_TEXT, code)) {
+    if (message !== SHARED_CODE_TEXT[code]) return undefined
+
+    return code === 'not_found'
+      ? t('Voice is not available on this server.')
+      : liveCallErrorText(code)
   }
+  if (code === 'voice_provider_unreachable') return liveCallErrorText(undefined)
 
   return code?.startsWith('voice_') && (LIVE_CALL_ERROR_CODES as readonly string[]).includes(code)
     ? liveCallErrorText(code)

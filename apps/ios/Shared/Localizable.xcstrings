@@ -4406,6 +4406,64 @@
         }
       }
     },
+    "Actions you ask for by voice also use an OpenAI text model, billed to this same key." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As ações pedidas por voz também usam um modelo de texto da OpenAI, cobrado nesta mesma chave."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las acciones que pides por voz también usan un modelo de texto de OpenAI, que se cobra a esta misma clave."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les actions demandées à la voix utilisent aussi un modèle de texte d’OpenAI, facturé sur cette même clé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tindakan yang Anda minta lewat suara juga memakai model teks OpenAI, ditagihkan ke kunci yang sama ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声で頼んだ操作には OpenAI のテキストモデルも使われ、このキーに課金されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성으로 요청한 작업에는 OpenAI 텍스트 모델도 사용되며, 이 키로 함께 청구됩니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การทำงานที่คุณสั่งด้วยเสียงจะใช้โมเดลข้อความของ OpenAI ด้วย โดยคิดค่าใช้จ่ายกับคีย์เดียวกันนี้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过语音要求的操作也会使用 OpenAI 的文本模型，费用计入同一个密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過語音要求的操作也會使用 OpenAI 的文字模型，費用計入同一把金鑰。"
+          }
+        }
+      }
+    },
     "Add a voice key in Account > Voice to use the microphone." : {
       "localizations" : {
         "es" : {
@@ -29230,6 +29288,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "如果遺失驗證器，每組復原碼可登入一次。這些復原碼只會顯示這一次。"
+          }
+        }
+      }
+    },
+    "If your key is on the free tier, Google may use these conversations to improve its products." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se a sua chave for do plano gratuito, o Google pode usar as conversas para melhorar os produtos dele."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tu clave es del plan gratuito, Google puede usar estas conversaciones para mejorar sus productos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si votre clé relève de l’offre gratuite, Google peut utiliser ces conversations pour améliorer ses produits."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jika kunci Anda memakai paket gratis, Google dapat menggunakan percakapan ini untuk meningkatkan produknya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーが無料枠の場合、Google はこの会話を自社製品の改善に使うことがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키가 무료 등급이라면 Google이 이 대화를 자사 제품 개선에 사용할 수 있습니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากคีย์ของคุณเป็นแพ็กเกจฟรี Google อาจใช้บทสนทนาเหล่านี้เพื่อปรับปรุงผลิตภัณฑ์ของตน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你的密钥属于免费层级，Google 可能会使用这些对话来改进其产品。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你的金鑰屬於免費方案，Google 可能會使用這些對話來改善其產品。"
           }
         }
       }

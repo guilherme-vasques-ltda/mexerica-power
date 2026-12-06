@@ -1,173 +1,176 @@
-import { connectProviderSocket, providerFailed, providerSocketError } from './provider-socket'
+import { gatherSample, LIVE_PREVIEW_RATE, parseEvent, record } from './live-sample'
+import {
+  connectProviderSocket,
+  googleLiveTarget,
+  openaiLiveTarget,
+  providerFailed,
+  providerSocketError,
+  socketText,
+} from './provider-socket'
 
-import type { OpenProviderSocket } from './provider-socket'
+import type { LiveEvent } from './live-sample'
+import type { OpenProviderSocket, ProviderSocket } from './provider-socket'
 
-/** Live models speak 16-bit mono PCM at this rate. */
-export const LIVE_PREVIEW_RATE = 24_000
+/** GPT-Live has no end-of-speech event: its sample ends once the audio has paused this long. */
+const OPENAI_QUIET_MS = 1_200
+/** How long a closing GPT-Live session may take to confirm before its socket is closed anyway. */
+const OPENAI_CLOSE_WAIT_MS = 2_000
+/** GPT-Live listens all the time, so it gets silence in pieces of this length while it speaks. */
+const SILENCE_MS = 100
+const SILENCE = Buffer.alloc((LIVE_PREVIEW_RATE / 1000) * SILENCE_MS * 2).toString('base64')
 
-const LIVE_PREVIEW_TIMEOUT_MS = 30_000
+const SAY_IT =
+  'Read the given text aloud exactly as written, in its language, warmly and naturally. Say nothing else.'
 
-/** A WAV file around raw 16-bit mono PCM, so every app can play it from memory. */
-export function wavOf(pcm: Uint8Array, rate = LIVE_PREVIEW_RATE): Uint8Array {
-  const wav = new Uint8Array(44 + pcm.byteLength)
-  const view = new DataView(wav.buffer)
-  const ascii = (at: number, text: string) => {
-    for (let i = 0; i < text.length; i++) view.setUint8(at + i, text.charCodeAt(i))
-  }
+/** What a sample says and how: the model, the voice, the sentence and the call's language tag. */
+export type LiveSampleChoice = { model: string; voice: string; sentence: string; language: string }
 
-  ascii(0, 'RIFF')
-  view.setUint32(4, 36 + pcm.byteLength, true)
-  ascii(8, 'WAVE')
-  ascii(12, 'fmt ')
-  view.setUint32(16, 16, true)
-  view.setUint16(20, 1, true)
-  view.setUint16(22, 1, true)
-  view.setUint32(24, rate, true)
-  view.setUint32(28, rate * 2, true)
-  view.setUint16(32, 2, true)
-  view.setUint16(34, 16, true)
-  ascii(36, 'data')
-  view.setUint32(40, pcm.byteLength, true)
-  wav.set(pcm, 44)
-
-  return wav
-}
-
-/**
- * Has the picked live model say one sentence in the picked voice, the way it would on a call,
- * and returns it as WAV. The audio is only held in memory and the provider's words never read.
- * A failure while the socket opens leaves the key in doubt (see `connectProviderSocket`).
- */
-export async function speakWithLiveModel(
+export type SpeakLive = (
   open: OpenProviderSocket,
   key: string,
-  choice: { model: string; voice: string; sentence: string },
+  choice: LiveSampleChoice,
   maxBytes: number,
   signal?: AbortSignal,
-): Promise<Uint8Array> {
-  const socket = await connectProviderSocket(open, key, choice.model, undefined, signal)
+) => Promise<Uint8Array>
 
-  return new Promise((resolve, reject) => {
-    const parts: Uint8Array[] = []
-    let size = 0
-    let settled = false
-    const finish = (outcome: Uint8Array | Error) => {
-      if (settled) return
-      settled = true
+/** Ends a GPT-Live session the documented way, waits briefly for `session.closed`, then closes. */
+function closeOpenAISession(socket: ProviderSocket): Promise<void> {
+  return new Promise((resolve) => {
+    let closed = false
+    const close = () => {
+      if (closed) return
+      closed = true
       clearTimeout(timer)
-      signal?.removeEventListener('abort', cancelled)
       try {
         socket.close()
       } catch {
         // already closed
       }
-      if (outcome instanceof Error) reject(outcome)
-      else resolve(outcome)
+      resolve()
     }
-    const timer = setTimeout(() => {
-      finish(providerFailed())
-    }, LIVE_PREVIEW_TIMEOUT_MS)
-    const cancelled = () => finish(providerFailed())
+    const timer = setTimeout(close, OPENAI_CLOSE_WAIT_MS)
 
-    if (signal?.aborted) {
-      cancelled()
+    socket.addEventListener('message', ({ data }) => {
+      const text = socketText(data)
+
+      if (text !== undefined && parseEvent(text)?.type === 'session.closed') close()
+    })
+    socket.addEventListener('close', close)
+    try {
+      socket.send(JSON.stringify({ type: 'session.close' }))
+    } catch {
+      close()
+    }
+  })
+}
+
+/**
+ * Has GPT-Live say one sentence in the picked voice, the way it would on a call, and returns it as
+ * WAV. The session is never stored; the sentence goes in as a developer message, silence plays as
+ * the microphone, and the sample ends when the audio pauses (GPT-Live has no end event) or at the
+ * ceiling. A failure while the socket opens leaves the key in doubt (see `connectProviderSocket`).
+ */
+export const speakWithOpenAILive: SpeakLive = async (open, key, choice, maxBytes, signal) => {
+  const socket = await connectProviderSocket(open, openaiLiveTarget(key), undefined, signal)
+  let quiet: (() => void) | undefined
+  const { sample, done } = gatherSample(socket, maxBytes, signal, (event, sample) => {
+    if (event.type === 'error') sample.fail(providerSocketError(event))
+    else if (event.type === 'session.closed') sample.fail(providerFailed())
+    else if (event.type === 'session.started') {
+      const listen = () => {
+        sample.send({ type: 'session.input_audio.append', audio: SILENCE })
+        sample.after(SILENCE_MS, listen)
+      }
+
+      listen()
+    } else if (event.type === 'session.output_audio.delta' && typeof event.delta === 'string') {
+      sample.add(event.delta)
+      quiet?.()
+      quiet = sample.after(OPENAI_QUIET_MS, sample.end)
+    }
+  })
+
+  sample.send({
+    type: 'session.start',
+    session: {
+      model: choice.model,
+      instructions: SAY_IT,
+      audio: {
+        format: { type: 'audio/pcm', rate: LIVE_PREVIEW_RATE },
+        output: { voice: choice.voice },
+      },
+      delegation: { type: 'client' },
+      input: [{ role: 'developer', content: [{ type: 'input_text', text: choice.sentence }] }],
+      store: false,
+    },
+  })
+  const wav = await done
+
+  await closeOpenAISession(socket)
+
+  return wav
+}
+
+/** The base64 PCM pieces of one Gemini Live answer, in order. */
+const geminiAudio = (content: LiveEvent): string[] => {
+  const parts = record(content.modelTurn)?.parts
+
+  return (Array.isArray(parts) ? parts : []).flatMap((part) => {
+    const inline = record(record(part)?.inlineData)
+    const type = inline?.mimeType
+
+    return typeof inline?.data === 'string' &&
+      (type === undefined || (typeof type === 'string' && type.startsWith('audio/pcm')))
+      ? [inline.data]
+      : []
+  })
+}
+
+/**
+ * Has Gemini Live say one sentence in the picked voice and language and returns it as WAV: `setup`,
+ * then the sentence as one complete turn once `setupComplete` arrives, and the audio until
+ * `turnComplete`. A failure while the socket opens leaves the key in doubt.
+ */
+export const speakWithGeminiLive: SpeakLive = async (open, key, choice, maxBytes, signal) => {
+  const socket = await connectProviderSocket(open, googleLiveTarget(key), undefined, signal)
+  const { sample, done } = gatherSample(socket, maxBytes, signal, (event, sample) => {
+    if (event.setupComplete !== undefined) {
+      sample.send({
+        clientContent: {
+          turns: [{ role: 'user', parts: [{ text: choice.sentence }] }],
+          turnComplete: true,
+        },
+      })
 
       return
     }
-    signal?.addEventListener('abort', cancelled, { once: true })
+    const content = record(event.serverContent)
 
-    socket.addEventListener('message', ({ data }) => {
-      if (typeof data !== 'string') return
-      if (data.length > maxBytes) {
-        finish(providerFailed())
-
-        return
-      }
-      let event: {
-        type?: unknown
-        delta?: unknown
-        response?: { status?: unknown }
-        error?: { code?: unknown; type?: unknown }
-      }
-
-      try {
-        const parsed: unknown = JSON.parse(data)
-
-        if (typeof parsed !== 'object' || parsed === null) return
-        event = parsed as typeof event
-      } catch {
-        return
-      }
-      if (event.type === 'error') {
-        finish(providerSocketError(event))
-
-        return
-      }
-      if (
-        (event.type === 'response.output_audio.delta' || event.type === 'response.audio.delta') &&
-        typeof event.delta === 'string'
-      ) {
-        if (size + 44 + Math.floor((event.delta.length * 3) / 4) > maxBytes) {
-          finish(providerFailed())
-
-          return
-        }
-        const chunk = Uint8Array.from(Buffer.from(event.delta, 'base64'))
-
-        size += chunk.byteLength
-        parts.push(chunk)
-
-        return
-      }
-      if (event.type === 'response.done') {
-        if (event.response?.status !== 'completed' || size === 0) {
-          finish(providerFailed())
-
-          return
-        }
-        const pcm = new Uint8Array(size)
-        let at = 0
-
-        for (const part of parts) {
-          pcm.set(part, at)
-          at += part.byteLength
-        }
-        finish(wavOf(pcm))
-      }
-    })
-    socket.addEventListener('error', () => {
-      finish(providerFailed())
-    })
-    socket.addEventListener('close', () => {
-      finish(providerFailed())
-    })
-    socket.send(
-      JSON.stringify({
-        type: 'session.update',
-        session: {
-          type: 'realtime',
-          output_modalities: ['audio'],
-          instructions:
-            'Read the user text aloud exactly as written, in its language, warmly and naturally. Say nothing else.',
-          audio: {
-            output: {
-              voice: choice.voice,
-              format: { type: 'audio/pcm', rate: LIVE_PREVIEW_RATE },
-            },
-          },
-        },
-      }),
-    )
-    socket.send(
-      JSON.stringify({
-        type: 'conversation.item.create',
-        item: {
-          type: 'message',
-          role: 'user',
-          content: [{ type: 'input_text', text: choice.sentence }],
-        },
-      }),
-    )
-    socket.send(JSON.stringify({ type: 'response.create' }))
+    if (!content) return
+    for (const piece of geminiAudio(content)) sample.add(piece)
+    if (content.turnComplete === true) sample.end()
   })
+
+  sample.send({
+    setup: {
+      model: `models/${choice.model}`,
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: { prebuiltVoiceConfig: { voiceName: choice.voice } },
+          languageCode: choice.language,
+        },
+      },
+      systemInstruction: { parts: [{ text: SAY_IT }] },
+    },
+  })
+  const wav = await done
+
+  try {
+    socket.close()
+  } catch {
+    // already closed
+  }
+
+  return wav
 }

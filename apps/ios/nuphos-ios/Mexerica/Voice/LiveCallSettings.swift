@@ -18,6 +18,8 @@ struct LiveCallSettingsSection: View {
     @State private var previewing = false
     @State private var player = LivePreviewPlayer()
     @State private var previewTask: Task<Void, Never>?
+    /// The sample whose end may bring the button back: an older one ending leaves a newer one alone.
+    @State private var previewGeneration = 0
 
     private var userID: String? { session.user?.id }
 
@@ -35,6 +37,9 @@ struct LiveCallSettingsSection: View {
                     }
                 } else if let current {
                     LabeledContent("Provider", value: VoiceKey.names[current] ?? current)
+                }
+                if let note = LiveCallModel.note(provider: current) {
+                    Text(note).font(.footnote).foregroundStyle(.secondary)
                 }
                 if let options, options.provider == current, let current {
                     Picker("Model", selection: Binding(get: { model ?? options.model(saved: nil) ?? "" }, set: { value in
@@ -101,8 +106,11 @@ struct LiveCallSettingsSection: View {
         previewing = true
         failure = nil
         previewTask?.cancel()
-        previewTask = Task {
-            defer { if !Task.isCancelled { previewing = false } }
+        previewGeneration += 1
+        let generation = previewGeneration
+        let task = Task {
+            // Read aloud may cancel the sample from outside; the button comes back unless a newer sample took it.
+            defer { if generation == previewGeneration { previewing = false } }
             do {
                 let audio = try await LiveCallAPI.preview(provider: provider, model: model ?? options?.defaultModel, voice: voice, language: LiveCallAPI.language, token: token)
                 guard !Task.isCancelled else { return }
@@ -114,12 +122,16 @@ struct LiveCallSettingsSection: View {
                 failure = (error as? LiveCallRefusal)?.errorDescription ?? String(localized: "Could not play the voice preview.")
             }
         }
+        // Held before the sample is fetched, so read aloud starting cancels it while it still downloads.
+        previewTask = task
+        player.hold(task)
     }
 
     /// Leaving the screen cancels a sample still loading and stops one playing, so nothing plays after.
     private func stopPreview() {
         previewTask?.cancel()
         previewTask = nil
+        previewGeneration += 1
         player.stop()
         previewing = false
     }

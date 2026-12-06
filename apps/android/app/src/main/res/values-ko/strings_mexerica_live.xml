@@ -16,6 +16,8 @@
     <string name="mexerica_live_title">실시간</string>
     <string name="mexerica_live_help">통화로 봇과 이야기하세요. 음성이 요청을 봇에게 전하고 답을 알려 줍니다.</string>
     <string name="mexerica_live_cost">미리 듣기와 통화 요금은 본인의 키로 청구됩니다.</string>
+    <string name="mexerica_live_openai_text_model">음성으로 요청한 작업에는 OpenAI 텍스트 모델도 사용되며, 이 키로 함께 청구됩니다.</string>
+    <string name="mexerica_live_google_free_tier">키가 무료 등급이라면 Google이 이 대화를 자사 제품 개선에 사용할 수 있습니다.</string>
     <string name="mexerica_live_no_key">봇에게 전화하려면 통화를 지원하는 제공업체의 작동하는 키를 저장하세요.</string>
     <string name="mexerica_live_provider">제공업체</string>
     <string name="mexerica_live_model">모델</string>

@@ -39,7 +39,7 @@ export function parseRealtimeOptions(value: unknown): RealtimeOptions {
 }
 
 /** The providers this app can place a live call with; the main process opens no other. */
-export const LIVE_CALL_PROVIDERS: readonly VoiceProvider[] = ['openai']
+export const LIVE_CALL_PROVIDERS: readonly VoiceProvider[] = ['openai', 'google']
 
 /**
  * The providers this person can call now: offered by the server, placed by this app and with a

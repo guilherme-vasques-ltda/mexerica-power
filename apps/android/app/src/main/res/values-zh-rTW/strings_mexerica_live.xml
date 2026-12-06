@@ -16,6 +16,8 @@
     <string name="mexerica_live_title">即時</string>
     <string name="mexerica_live_help">透過通話與你的機器人交談。語音會把你的請求轉給機器人，並告訴你它的回答。</string>
     <string name="mexerica_live_cost">試聽和通話費用由你自己的金鑰支付。</string>
+    <string name="mexerica_live_openai_text_model">透過語音要求的操作也會使用 OpenAI 的文字模型，費用計入同一把金鑰。</string>
+    <string name="mexerica_live_google_free_tier">如果你的金鑰屬於免費方案，Google 可能會使用這些對話來改善其產品。</string>
     <string name="mexerica_live_no_key">要撥打給機器人，請儲存支援通話之供應商的有效金鑰。</string>
     <string name="mexerica_live_provider">供應商</string>
     <string name="mexerica_live_model">模型</string>

@@ -23,8 +23,33 @@ import {
 } from './realtime-contract'
 import { voiceKey } from './use-voice'
 
-import type { VoiceCapabilities, VoiceKey } from './contract'
+import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
 import type { LiveCallPicks } from './realtime-contract'
+
+/**
+ * What the picked provider does with a call beyond the voice: OpenAI bills a text model for the
+ * actions too; Google may keep free-tier conversations, and its API does not say the tier.
+ */
+function LiveCallProviderNote({ provider }: { provider: VoiceProvider | undefined }) {
+  if (provider === 'openai') {
+    return (
+      <p className="text-[12px] text-tertiary">
+        {t('Actions you ask for by voice also use an OpenAI text model, billed to this same key.')}
+      </p>
+    )
+  }
+  if (provider === 'google') {
+    return (
+      <p role="note" className="text-[12px] text-secondary">
+        {t(
+          'If your key is on the free tier, Google may use these conversations to improve its products.',
+        )}
+      </p>
+    )
+  }
+
+  return null
+}
 
 /** Live calls on this computer: provider, model of the person's account, voice and its preview. */
 export function LiveCallSetting({
@@ -146,6 +171,7 @@ export function LiveCallSetting({
             }
             ariaLabel={t('Provider')}
           />
+          <LiveCallProviderNote provider={provider} />
           {options.isLoading && <Loader2 className="h-4 w-4 animate-spin text-tertiary" />}
           {options.isError && (
             <p className="text-[12px] text-secondary">

@@ -7,7 +7,7 @@ object LiveCallChoice {
     private const val PREFS = "mexerica_voice"
 
     /** The providers this app can list live models and voices for. */
-    val SUPPORTED = listOf(LiveCallOptions.OPENAI)
+    val SUPPORTED = listOf(LiveCallOptions.OPENAI, LiveCallOptions.GOOGLE)
 
     /**
      * Providers a call can use now: offered for live calls by the server, placed by this app and

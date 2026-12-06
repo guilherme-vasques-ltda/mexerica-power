@@ -35,28 +35,114 @@ const key = (provider: VoiceKey['provider'], status: VoiceKey['status']): VoiceK
 test('live call settings show only where the server offers live calls and the key works', () => {
   assert.deepEqual(liveCallProviders(offer, [key('openai', 'ok')]), ['openai'])
   assert.deepEqual(liveCallProviders(offer, [key('openai', 'invalid')]), [])
+  // Google is placed by this app, but this server does not offer it.
   assert.deepEqual(liveCallProviders(offer, [key('google', 'ok')]), [])
   assert.deepEqual(liveCallProviders({ ...offer, call: [] }, [key('openai', 'ok')]), [])
   // A provider the server offers but this app cannot call is never shown, even with a good key.
-  assert.deepEqual(LIVE_CALL_PROVIDERS, ['openai'])
+  assert.deepEqual(LIVE_CALL_PROVIDERS, ['openai', 'google'])
   assert.deepEqual(
     liveCallProviders({ ...offer, realtime: ['google', 'openai', 'xai'] }, [
       key('google', 'ok'),
       key('xai', 'ok'),
       key('openai', 'ok'),
     ]),
-    ['openai'],
+    ['google', 'openai'],
   )
-  assert.deepEqual(liveCallProviders({ ...offer, realtime: ['google'] }, [key('google', 'ok')]), [])
+  assert.deepEqual(liveCallProviders({ ...offer, realtime: ['google'] }, [key('google', 'ok')]), [
+    'google',
+  ])
+  assert.deepEqual(
+    liveCallProviders({ ...offer, realtime: ['google'] }, [key('google', 'invalid')]),
+    [],
+  )
+  assert.deepEqual(liveCallProviders({ ...offer, realtime: ['google'] }, [key('openai', 'ok')]), [])
+  assert.deepEqual(
+    liveCallProviders({ ...offer, call: [], realtime: ['google'] }, [key('google', 'ok')]),
+    [],
+  )
   // A server from before live calls has no offer at all.
   assert.deepEqual(liveCallProviders(null, [key('openai', 'ok')]), [])
+})
+
+test('the default voice is the one the server picks, among all 38 GPT-Live voices or the Gemini ones', () => {
+  const voices = [
+    'marin',
+    'cedar',
+    'alloy',
+    'ash',
+    'ballad',
+    'coral',
+    'echo',
+    'sage',
+    'shimmer',
+    'verse',
+    'pearl',
+    'quartz',
+    'ripple',
+    'halo',
+    'vesper',
+    'willow',
+    'stone',
+    'gleam',
+    'meridian',
+    'bossa',
+    'tempo',
+    'beacon',
+    'delta',
+    'cinder',
+    'calandria',
+    'compas',
+    'hornero',
+    'luciernaga',
+    'destello',
+    'nuri',
+    'juni',
+    'flitz',
+    'brise',
+    'sillage',
+    'nira',
+    'harema',
+    'shida',
+    'noeul',
+  ]
+  const openai = parseRealtimeOptions({
+    options: {
+      provider: 'openai',
+      models: ['gpt-live-1.1', 'gpt-live-1'],
+      defaultModel: 'gpt-live-1.1',
+      voices,
+      defaultVoice: 'marin',
+    },
+  })
+
+  assert.equal(openai.voices.length, 38)
+  assert.deepEqual(openai.voices, voices)
+  assert.equal(openai.defaultVoice, 'marin')
+  assert.deepEqual(
+    parseRealtimeOptions({
+      options: {
+        provider: 'google',
+        models: ['gemini-4-live', 'gemini-3.8-live'],
+        defaultModel: 'gemini-4-live',
+        voices: ['Zephyr', 'Kore', 'Puck'],
+        defaultVoice: 'Kore',
+      },
+    }),
+    {
+      provider: 'google',
+      models: ['gemini-4-live', 'gemini-3.8-live'],
+      defaultModel: 'gemini-4-live',
+      voices: ['Zephyr', 'Kore', 'Puck'],
+      defaultVoice: 'Kore',
+    },
+  )
 })
 
 test('options keep only well-formed ids and fall back to the first when the default is unknown', () => {
   const options = parseRealtimeOptions({
     options: {
       provider: 'openai',
-      models: ['gpt-realtime-2.1', 'bad model', 7],
+      models: ['gpt-live-1.1', 'bad model', 7],
       defaultModel: 'gone',
       voices: ['marin', 'cedar'],
       defaultVoice: 'cedar',
@@ -65,8 +151,8 @@ test('options keep only well-formed ids and fall back to the first when the defa
 
   assert.deepEqual(options, {
     provider: 'openai',
-    models: ['gpt-realtime-2.1'],
-    defaultModel: 'gpt-realtime-2.1',
+    models: ['gpt-live-1.1'],
+    defaultModel: 'gpt-live-1.1',
     voices: ['marin', 'cedar'],
     defaultVoice: 'cedar',
   })
@@ -96,7 +182,7 @@ test('a saved model or voice the account no longer lists gives way to the defaul
 test('a key saved or removed reads the live call models again, even for the same provider', async () => {
   const client = new QueryClient()
   const root = ['user', 'u1', 'mexerica-voice'] as const
-  let models = ['gpt-realtime-old-key']
+  let models = ['gpt-live-old-key']
   const read = () =>
     client.fetchQuery({
       queryKey: liveCallOptionsKey(root, 'openai'),
@@ -104,11 +190,11 @@ test('a key saved or removed reads the live call models again, even for the same
       staleTime: 24 * 60 * 60 * 1000,
     })
 
-  assert.deepEqual(await read(), ['gpt-realtime-old-key'])
-  models = ['gpt-realtime-new-key']
-  assert.deepEqual(await read(), ['gpt-realtime-old-key'])
+  assert.deepEqual(await read(), ['gpt-live-old-key'])
+  models = ['gpt-live-new-key']
+  assert.deepEqual(await read(), ['gpt-live-old-key'])
   await client.invalidateQueries({ queryKey: liveCallOptionsRoot(root) })
-  assert.deepEqual(await read(), ['gpt-realtime-new-key'])
+  assert.deepEqual(await read(), ['gpt-live-new-key'])
   client.clear()
 })
 
@@ -128,14 +214,12 @@ test('a key saved again while the first read is still out reads the list of the 
   const pending = read([first], () => firstAnswer.promise)
 
   await client.invalidateQueries({ queryKey: liveCallOptionsRoot(root) })
-  const fresh = read([again], () => Promise.resolve(['gpt-realtime-new-key']))
+  const fresh = read([again], () => Promise.resolve(['gpt-live-new-key']))
 
-  firstAnswer.resolve(['gpt-realtime-old-key'])
-  assert.deepEqual(await pending, ['gpt-realtime-old-key'])
-  assert.deepEqual(await fresh, ['gpt-realtime-new-key'])
-  assert.deepEqual(await read([again], () => Promise.resolve(['never-read'])), [
-    'gpt-realtime-new-key',
-  ])
+  firstAnswer.resolve(['gpt-live-old-key'])
+  assert.deepEqual(await pending, ['gpt-live-old-key'])
+  assert.deepEqual(await fresh, ['gpt-live-new-key'])
+  assert.deepEqual(await read([again], () => Promise.resolve(['never-read'])), ['gpt-live-new-key'])
   assert.equal(liveCallKeyRevision([{ ...again, status: 'invalid' }], 'openai'), undefined)
   client.clear()
 })

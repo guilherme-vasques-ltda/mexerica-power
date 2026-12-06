@@ -24,10 +24,11 @@ export const VOICE_IMPLEMENTED: {
 }
 
 /**
- * Providers whose live models and voices this build can list and preview, behind the live switch.
- * Not in the offer: no app sees live voice until the server can carry a call itself.
+ * Providers whose live models and voices this build can list and preview, behind the live switch:
+ * OpenAI with GPT-Live and Google with Gemini Live. Not in the offer: no app sees live voice until
+ * the server can carry a call itself.
  */
-export const VOICE_LIVE_PROVIDERS: readonly VoiceProvider[] = ['openai']
+export const VOICE_LIVE_PROVIDERS: readonly VoiceProvider[] = ['openai', 'google']
 
 export type VoiceCapabilities = {
   version: 1

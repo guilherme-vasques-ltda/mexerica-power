@@ -16,6 +16,8 @@
     <string name="mexerica_live_title">实时</string>
     <string name="mexerica_live_help">通过通话与你的机器人交谈。语音会把你的请求转给机器人，并告诉你它的回答。</string>
     <string name="mexerica_live_cost">试听和通话费用由你自己的密钥支付。</string>
+    <string name="mexerica_live_openai_text_model">通过语音要求的操作也会使用 OpenAI 的文本模型，费用计入同一个密钥。</string>
+    <string name="mexerica_live_google_free_tier">如果你的密钥属于免费层级，Google 可能会使用这些对话来改进其产品。</string>
     <string name="mexerica_live_no_key">要呼叫机器人，请保存支持通话的提供商的有效密钥。</string>
     <string name="mexerica_live_provider">提供商</string>
     <string name="mexerica_live_model">模型</string>
