@@ -9,7 +9,12 @@ import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 import { transcriptionJobs } from './jobs'
 import { mongoTranscriptionKeyStore } from './key-store'
 import { TRANSCRIPTION_KEY_PROVIDER } from './keys'
-import { createTranslation, readTranslation, translationRequest } from './mamute-translations'
+import {
+  createTranslation,
+  readTranslation,
+  refusedByProvider,
+  translationRequest,
+} from './mamute-translations'
 import { reserveChars, settleChars } from './translation-usage'
 
 import type {
@@ -118,8 +123,8 @@ const complete = (texts: TranslatedText[]): texts is { language: string; content
 
 /**
  * What the provider ended with, as the service's answer. `billed` follows what the provider may
- * charge: nothing before the translation exists; once it does, the whole hold, unless it ended and
- * said what it billed or that it failed, so a timeout or a lost read never gives the hold back.
+ * charge: the whole hold from the moment the request is sent, unless the provider refused it, or it
+ * ended and said what it billed or that it failed. A timeout, a lost answer or a 5xx keeps the hold.
  */
 async function run(
   key: string,
@@ -130,9 +135,16 @@ async function run(
   billed: { chars: number | null },
 ): Promise<TranslateResult> {
   const read = (id: string) => readTranslation(settings.apiUrl, key, id, deps.upstream)
-  const first = await createTranslation(settings.apiUrl, key, request, deps.upstream)
+  let first: TranslationState
 
+  // Once the request is sent, only a refusal the provider answered proves nothing will be billed.
   billed.chars = request.maxBilled
+  try {
+    first = await createTranslation(settings.apiUrl, key, request, deps.upstream)
+  } catch (error) {
+    if (refusedByProvider(error)) billed.chars = null
+    throw error
+  }
   const state = await untilEnded(first, read, deps)
 
   if (state.status === 'pending') return fail('translation_timeout')

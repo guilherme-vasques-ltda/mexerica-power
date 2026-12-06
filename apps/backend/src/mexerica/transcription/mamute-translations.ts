@@ -104,6 +104,7 @@ async function translationCall(
         error.status,
         error.code.replace('transcription_', 'translation_'),
         error.message.replace('transcription', 'translation'),
+        error.details,
       )
     }
     throw error
@@ -156,6 +157,18 @@ function stateOf(data: Record<string, unknown> | null, id?: string): Translation
   }
   if (PENDING.has(data.status)) return { status: 'pending', id: found }
   throw unavailable()
+}
+
+/** Whether the provider answered and refused: a 4xx means nothing was made or will be billed. */
+export const refusedByProvider = (error: unknown) => {
+  const status = (error as AppError | null)?.details as { providerStatus?: number } | undefined
+
+  return (
+    error instanceof AppError &&
+    typeof status?.providerStatus === 'number' &&
+    status.providerStatus >= 400 &&
+    status.providerStatus < 500
+  )
 }
 
 /** Starts a translation; it answers at once and is read later. */

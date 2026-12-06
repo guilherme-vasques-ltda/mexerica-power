@@ -100,17 +100,38 @@ describe.skipIf(!mongoEnabled)('the translate service with MongoDB', () => {
     expect(keys).toEqual([])
   })
 
-  test('managed: a failure or an unreachable provider gives the hold back', async () => {
+  test('managed: a failure or a refusal the provider answered gives the hold back', async () => {
     const userId = person()
     const failing = answering([[200, { data: { id: 'abc', status: 'error', error: 'x' } }]])
     const input = { userId, text: 'Olá', source: 'pt', targets: ['en'] }
 
     expect(await translate(input, failing.deps)).toEqual({ ok: false, code: 'translation_failed' })
+    expect(await translate(input, answering([[400, null]]).deps)).toEqual({
+      ok: false,
+      code: 'translation_provider_unreachable',
+    })
+    expect(await translate(input, answering([[402, null]]).deps)).toEqual({
+      ok: false,
+      code: 'translation_no_balance',
+    })
+    expect(await usage(userId)).toMatchObject({ chars: 0, charsReserved: 0, charHolds: {} })
+  })
+
+  test('managed: a request whose answer is unknown keeps the whole hold', async () => {
+    const userId = person()
+    const input = { userId, text: 'x'.repeat(30), source: 'pt', targets: ['en'] }
+    const lost = answering([])
+
+    lost.deps.upstream = () => Promise.reject(new Error('socket hang up'))
+    expect(await translate(input, lost.deps)).toEqual({
+      ok: false,
+      code: 'translation_provider_unreachable',
+    })
     expect(await translate(input, answering([[503, null]]).deps)).toEqual({
       ok: false,
       code: 'translation_provider_unreachable',
     })
-    expect(await usage(userId)).toMatchObject({ chars: 0, charsReserved: 0, charHolds: {} })
+    expect(await usage(userId)).toMatchObject({ chars: 60, charsReserved: 0, charHolds: {} })
   })
 
   test('managed: a translation lost after it was made settles by the whole hold', async () => {
