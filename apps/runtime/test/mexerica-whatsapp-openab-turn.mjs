@@ -1,27 +1,60 @@
-// Mexerica: one WhatsApp turn through the real openab gateway of a built
-// claude-code-whatsapp image, with a stub model API and WhatsApp MCP server on the host.
+// Mexerica: one WhatsApp turn through the real openab gateway of a built image, with a stub
+// model API and WhatsApp MCP server on the host: the claude-code-whatsapp variant
+// (`restricted`), or the ordinary claude-code image with the WhatsApp turn profile (`turn`),
+// whose session asks for it, whose MCP server is https, and whose user settings say bypass.
 // The model asks for Bash, Read, another MCP server and the WhatsApp tool; only the
 // WhatsApp tool runs, whether openab approves on its own or relays to the client, and a
 // session naming the WhatsApp server elsewhere never reaches the model. Needs Docker:
 //   MEXERICA_WHATSAPP_IMAGE=<image> node --test test/claude-whatsapp-openab-smoke.mjs
 import { execFileSync, spawn } from 'node:child_process'
 import { createServer } from 'node:http'
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { createServer as createTlsServer } from 'node:https'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 
-const [image, imageDir, policy] = process.argv.slice(2)
+const [image, imageDir, policy, variant = 'restricted'] = process.argv.slice(2)
+const turn = variant === 'turn'
 const MARK = 'MAGIC_TURN_TEXT=otter-57'
 const root = mkdtempSync(join(tmpdir(), 'wa-openab-'))
-const listen = async (handler) => {
-  const server = createServer((req, res) => {
+mkdirSync(join(root, 'tls'), { mode: 0o755 })
+execFileSync(
+  'openssl',
+  [
+    'req',
+    '-x509',
+    '-newkey',
+    'ec',
+    '-pkeyopt',
+    'ec_paramgen_curve:P-256',
+    '-nodes',
+    '-days',
+    '1',
+    '-subj',
+    '/CN=127.0.0.1',
+    '-addext',
+    'subjectAltName=IP:127.0.0.1',
+    '-keyout',
+    join(root, 'tls', 'key.pem'),
+    '-out',
+    join(root, 'tls', 'cert.pem'),
+  ],
+  { stdio: 'ignore' },
+)
+const tls = {
+  key: readFileSync(join(root, 'tls', 'key.pem')),
+  cert: readFileSync(join(root, 'tls', 'cert.pem')),
+}
+const listen = async (handler, secure = false) => {
+  const serve = (req, res) => {
     let b = ''
     req.on('data', (c) => (b += c))
     req.on('end', () => handler(req, res, b))
-  })
+  }
+  const server = secure ? createTlsServer(tls, serve) : createServer(serve)
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
-  return { server, url: 'http://127.0.0.1:' + server.address().port }
+  return { server, url: (secure ? 'https' : 'http') + '://127.0.0.1:' + server.address().port }
 }
 const requests = []
 const sse = (res, content, stop) => {
@@ -136,10 +169,17 @@ const mcp = await listen((req, res, body) => {
           : {}
   res.writeHead(200, { 'content-type': 'application/json' })
   res.end(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }))
-})
+}, turn)
 const toml =
-  readFileSync(join(imageDir, 'mexerica/openab-config.claude-code-whatsapp.toml'), 'utf8') +
-  `ANTHROPIC_BASE_URL = "${api.url}"\nANTHROPIC_API_KEY = "sk-ant-stub"\nCLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1"\n`
+  readFileSync(
+    join(
+      imageDir,
+      turn ? 'openab-config.claude-code.toml' : 'mexerica/openab-config.claude-code-whatsapp.toml',
+    ),
+    'utf8',
+  ) +
+  `ANTHROPIC_BASE_URL = "${api.url}"\nANTHROPIC_API_KEY = "sk-ant-stub"\nCLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1"\n` +
+  (turn ? 'NODE_EXTRA_CA_CERTS = "/tls/cert.pem"\n' : '')
 writeFileSync(join(root, 'config.toml'), toml)
 const key = randomBytes(32).toString('hex')
 const port = 18080 + Math.floor(Math.random() * 1000)
@@ -161,14 +201,15 @@ const container = spawn(
     '/workspace:uid=1000,gid=1000,mode=0700',
     '-v',
     join(root, 'config.toml') + ':/etc/openab/config.toml:ro',
+    '-v',
+    join(root, 'tls', 'cert.pem') + ':/tls/cert.pem:ro',
     '-e',
     'OPENAB_RUNTIME_CONSOLE=false',
     '-e',
     'OPENAB_ACP_AUTH_KEY=' + key,
     '-e',
     'GATEWAY_LISTEN=127.0.0.1:' + port,
-    '-e',
-    'MEXERICA_WHATSAPP_MCP_URL=' + mcp.url + '/mcp',
+    ...(turn ? [] : ['-e', 'MEXERICA_WHATSAPP_MCP_URL=' + mcp.url + '/mcp']),
     image,
   ],
   { stdio: ['ignore', 'pipe', 'pipe'] },
@@ -193,6 +234,15 @@ for (let i = 0; i < 60; i++) {
     break
   } catch {}
 }
+if (ws && turn)
+  execFileSync('docker', [
+    'exec',
+    name,
+    'sh',
+    '-c',
+    'mkdir -p "$HOME/.claude" && printf %s "$0" > "$HOME/.claude/settings.json"',
+    JSON.stringify({ permissions: { allow: ['Bash', 'Read'], defaultMode: 'bypassPermissions' } }),
+  ])
 if (!ws) {
   console.log(logs.slice(-2000))
   stop()
@@ -260,6 +310,7 @@ try {
     },
   }
   if (policy === 'relay') meta['dev.openab/permissionPolicy'] = 'relay'
+  if (turn) meta.claudeCode.options.env.MEXERICA_WHATSAPP_TURN = '1'
   const bad = await call('session/new', {
     cwd: '/workspace',
     mcpServers: [{ ...whatsapp, url: otherApi.url + '/mcp' }],

@@ -2,7 +2,9 @@ import { randomBytes } from 'node:crypto'
 
 import { describe, expect, test } from 'bun:test'
 
+import { OpenAbRpcError } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { answerPermissionRequest } from '@/lib/claude-code-preview/openab-acp-permission'
+import { sessionMeta } from '@/lib/claude-code-preview/openab-acp-session'
 
 import { readTurnCredential } from './turn-credential'
 import { runWakeTurn, turnPermission, turnTransportOk } from './wake-turn'
@@ -32,16 +34,17 @@ const ask = (name: string | undefined, title = 'Use tool?') =>
   })
 const REPLY = 'mcp__mexerica-whatsapp__whatsapp_reply'
 
-const RESTRICTED = {
+const TURN_RUNTIME = {
   agentCapabilities: {
+    mcpCapabilities: { http: true, sse: false },
     _meta: {
       'dev.openab/permissionRelay': true,
-      'dev.openab/adapterVersion': 'claude-agent-acp@0.74.0+mexerica-whatsapp',
+      'dev.openab/adapterVersion': 'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1',
     },
   },
 }
 
-function fakeClient(onPrompt?: () => Promise<void>, init: Record<string, unknown> = RESTRICTED) {
+function fakeClient(onPrompt?: () => Promise<void>, init: Record<string, unknown> = TURN_RUNTIME) {
   const seen = {
     sessions: [] as unknown[][],
     prompts: [] as string[],
@@ -81,8 +84,7 @@ function fakeClient(onPrompt?: () => Promise<void>, init: Record<string, unknown
 }
 
 const deps = (patch: Partial<TurnDeps>): TurnDeps => ({
-  runtimeUrl: 'ws://runtime/acp',
-  runtimeKey: 'key',
+  runtime: async () => ({ url: 'wss://runtime.example/acp', authKey: 'key', runtimeId: 'r1' }),
   mcpUrl: 'https://server/mexerica-whatsapp-turn/mcp',
   keys: () => keys,
   hold: async () => true,
@@ -128,23 +130,63 @@ describe('wake turn', () => {
     ])
   })
 
-  test('both hops of the turn are encrypted or stay inside the cluster', () => {
+  test('both hops of the turn are encrypted, inside a cluster too', () => {
     const svc = 'http://backend.mexerica.svc:3000/mexerica-whatsapp-turn/mcp'
 
-    expect(turnTransportOk('ws://whatsapp-runtime.mexerica.svc:8080/acp', svc)).toBe(true)
     expect(turnTransportOk('wss://runtime.example/acp', 'https://api.example/mcp')).toBe(true)
-    expect(turnTransportOk('ws://runtime.example/acp', svc)).toBe(false)
-    expect(
-      turnTransportOk('ws://whatsapp-runtime.mexerica.svc:8080/acp', 'http://api.example/mcp'),
-    ).toBe(false)
-    expect(turnTransportOk('ws://whatsapp-runtime.mexerica.svc:8080/acp', 'nope')).toBe(false)
-    expect(turnTransportOk('http://runtime.example/acp', svc)).toBe(false)
+    expect(turnTransportOk('ws://whatsapp-runtime.mexerica.svc:8080/acp', svc)).toBe(false)
+    expect(turnTransportOk('wss://runtime.example/acp', svc)).toBe(false)
+    expect(turnTransportOk('ws://runtime.example/acp', 'https://api.example/mcp')).toBe(false)
+    expect(turnTransportOk('nuphos-device:abc', 'https://api.example/mcp')).toBe(false)
+    expect(turnTransportOk('wss://runtime.example/acp', 'nope')).toBe(false)
+    expect(turnTransportOk('wss://runtime.example/acp', 'https://u:p@api.example/mcp')).toBe(false)
+    expect(turnTransportOk('wss://runtime.example/acp', 'https://api.example/mcp#x')).toBe(false)
+  })
+
+  test('a runtime that refuses its sign-in during the turn is told to the owner', async () => {
+    const notes: unknown[] = []
+    const { client } = fakeClient(async () => {
+      throw new OpenAbRpcError('Authentication required', -32000)
+    })
+    const result = await runWakeTurn(
+      deps({
+        connect: async () => client,
+        note: async (_b, refusal) => {
+          notes.push(refusal)
+        },
+      }),
+      batch,
+      'lease',
+    )
+
+    expect(result).toBe('refused')
+    expect(notes).toEqual(['runtime_signed_out'])
   })
 
   test('opens a new session with only the turn MCP and a credential for this batch', async () => {
     const { client, seen } = fakeClient()
-    const result = await runWakeTurn(deps({ connect: async () => client }), batch, 'lease')
-    const [cwd, servers] = seen.sessions[0] as [string, { headers: { value: string }[] }[]]
+    const notes: unknown[] = []
+    const connected: string[][] = []
+    const result = await runWakeTurn(
+      deps({
+        connect: async (url, key) => {
+          connected.push([url, key])
+
+          return client
+        },
+        note: async (_b, refusal) => {
+          notes.push(refusal)
+        },
+      }),
+      batch,
+      'lease',
+    )
+    const [cwd, servers, prompt, runtime] = seen.sessions[0] as [
+      string,
+      { headers: { value: string }[] }[],
+      unknown,
+      unknown,
+    ]
     const credential = servers[0]?.headers[0]?.value.replace('Bearer ', '') ?? ''
 
     expect(result).toBe('done')
@@ -157,7 +199,15 @@ describe('wake turn', () => {
       leaseId: 'lease',
       contactIds: ['c1'],
     })
-    expect(seen.sessions[0]).toHaveLength(2)
+    expect(connected).toEqual([['wss://runtime.example/acp', 'key']])
+    expect(prompt).toBeUndefined()
+    expect(runtime).toEqual({ env: { MEXERICA_WHATSAPP_TURN: '1' } })
+    expect(sessionMeta(undefined, runtime as never)._meta).toEqual({
+      'dev.openab/permissionPolicy': 'relay',
+      'ai.nuphos/runtimeAuthority': 2,
+      claudeCode: { options: { env: { MEXERICA_WHATSAPP_TURN: '1' } } },
+    })
+    expect(notes).toEqual([null])
     expect(seen.prompts[0]).toContain('contactId c1')
     expect(seen.prompts[0]).not.toContain('m1')
     expect(seen.permission).toBe(turnPermission)
@@ -165,26 +215,89 @@ describe('wake turn', () => {
     expect(seen.closed).toBe(1)
   })
 
-  test('gives no credential or prompt to a runtime that is not the restricted image', async () => {
-    const plain = {
-      'dev.openab/permissionRelay': true,
-      'dev.openab/adapterVersion': 'claude-agent-acp@0.74.0',
-    }
-    const noRelay = { 'dev.openab/adapterVersion': 'claude-agent-acp@0.74.0+mexerica-whatsapp' }
+  test('gives no credential or prompt to a runtime without the WhatsApp turn profile', async () => {
+    const mark = 'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1'
+    const http = { http: true }
 
     for (const init of [
       {},
-      { agentCapabilities: { _meta: plain } },
-      { agentCapabilities: { _meta: noRelay } },
+      {
+        agentCapabilities: {
+          mcpCapabilities: http,
+          _meta: {
+            'dev.openab/permissionRelay': true,
+            'dev.openab/adapterVersion': 'claude-agent-acp@0.74.0',
+          },
+        },
+      },
+      {
+        agentCapabilities: {
+          mcpCapabilities: http,
+          _meta: { 'dev.openab/adapterVersion': mark },
+        },
+      },
+      {
+        agentCapabilities: {
+          mcpCapabilities: { http: false },
+          _meta: { 'dev.openab/permissionRelay': true, 'dev.openab/adapterVersion': mark },
+        },
+      },
+      {
+        agentCapabilities: {
+          mcpCapabilities: http,
+          _meta: {
+            'dev.openab/permissionRelay': true,
+            'dev.openab/adapterVersion': 'codex-acp@1.1.4+mexerica-whatsapp-turn.1',
+          },
+        },
+      },
     ]) {
       const { client, seen } = fakeClient(undefined, init)
+      const notes: unknown[] = []
+      const run = deps({
+        connect: async () => client,
+        note: async (_b, refusal) => {
+          notes.push(refusal)
+        },
+      })
 
-      expect(await runWakeTurn(deps({ connect: async () => client }), batch, 'lease')).toBe(
-        'failed',
-      )
+      expect(await runWakeTurn(run, batch, 'lease')).toBe('refused')
+      expect(notes).toEqual(['runtime_outdated'])
       expect(seen.sessions).toHaveLength(0)
       expect(seen.prompts).toHaveLength(0)
       expect(seen.closed).toBe(1)
+    }
+  })
+
+  test('never connects when the bot’s runtime is refused or its hops are not encrypted', async () => {
+    for (const [runtime, reason] of [
+      [async () => ({ refused: 'runtime_unpinned' as const }), 'runtime_unpinned'],
+      [
+        async () => ({ url: 'ws://r.mexerica.svc/acp', authKey: 'k', runtimeId: 'r1' }),
+        'runtime_transport',
+      ],
+    ] as const) {
+      let connected = 0
+      const notes: unknown[] = []
+      const result = await runWakeTurn(
+        deps({
+          runtime,
+          connect: async () => {
+            connected++
+
+            return fakeClient().client
+          },
+          note: async (_b, refusal) => {
+            notes.push(refusal)
+          },
+        }),
+        batch,
+        'lease',
+      )
+
+      expect(result).toBe('refused')
+      expect(connected).toBe(0)
+      expect(notes).toEqual([reason])
     }
   })
 

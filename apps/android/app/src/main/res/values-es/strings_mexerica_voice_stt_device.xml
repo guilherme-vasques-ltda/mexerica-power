@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">Este teléfono (sin conexión, gratis)</string>
+    <string name="mexerica_voice_stt_device_help">Este teléfono convierte tu voz en texto por sí mismo. La grabación nunca sale de él.</string>
+    <string name="mexerica_voice_stt_device_language">Este teléfono no reconoce tu idioma sin conexión. Descárgalo en los ajustes de Android o elige otra opción en Cuenta &gt; Voz.</string>
+    <string name="mexerica_voice_stt_device_unavailable">Este teléfono no tiene reconocimiento de voz sin conexión. Elige otra opción en Cuenta &gt; Voz.</string>
+    <string name="mexerica_voice_stt_device_failed">Este teléfono no pudo convertir la grabación en texto. Inténtalo de nuevo.</string>
+</resources>
