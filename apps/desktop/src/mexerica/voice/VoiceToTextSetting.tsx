@@ -2,9 +2,9 @@ import { useState } from 'react'
 
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
-import { SubHeader } from '../../views/settings/shared'
 
 import { VOICE_PROVIDER_INFO } from './providers'
+import { SettingsRow } from './SettingsCard'
 import {
   currentVoiceToTextAccount,
   saveVoiceToText,
@@ -42,27 +42,28 @@ export function VoiceToTextSetting({
   ]
 
   return (
-    <div className="mt-8 space-y-2">
-      <SubHeader title={t('Voice to text')} />
-      <AppSelect
-        value={shown}
-        options={options}
-        onValueChange={(value) => {
-          saveVoiceToText(currentVoiceToTextAccount(userId), value as VoiceToText)
-          setChosen(value as VoiceToText)
-        }}
-        ariaLabel={t('Voice to text')}
-      />
+    <SettingsRow
+      label={t('Voice to text')}
+      description={t('The microphone in the message box.')}
+      control={
+        <AppSelect
+          size="sm"
+          className="w-52"
+          value={shown}
+          options={options}
+          onValueChange={(value) => {
+            saveVoiceToText(currentVoiceToTextAccount(userId), value as VoiceToText)
+            setChosen(value as VoiceToText)
+          }}
+          ariaLabel={t('Voice to text')}
+        />
+      }
+    >
       {lost && (
         <p role="status" className="text-[12px] text-error">
           {t('The voice key you chose is not working. Change it in Settings > Voice.')}
         </p>
       )}
-      <p className="text-[12px] text-tertiary">
-        {t(
-          'Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.',
-        )}
-      </p>
-    </div>
+    </SettingsRow>
   )
 }

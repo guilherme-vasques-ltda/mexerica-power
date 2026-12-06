@@ -6,23 +6,21 @@ import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { SubHeader } from '../../views/settings/shared'
 
 import { liveCallErrorText } from './live-call-errors'
 import { GeminiTermsCard } from './live-call/GeminiTerms'
 import { previewPlayer } from './preview-player'
 import { exclusivePreview } from './preview-turn'
-import { VOICE_PROVIDER_INFO } from './providers'
 import {
   liveCallKeyRevision,
   liveCallOptionsKey,
   liveCallProviders,
   pickedChoice,
-  pickedProvider,
   pickedSilence,
   saveLiveCallPicks,
   savedLiveCallPicks,
 } from './realtime-contract'
+import { SettingsRow } from './SettingsCard'
 import { voiceKey } from './use-voice'
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
@@ -51,23 +49,27 @@ function LiveCallProviderNote({
   return null
 }
 
-/** Live calls on this computer: provider, model of the person's account, voice and its preview. */
+/**
+ * Live calls with the engine, as rows of its card: model of the person's account, voice and its
+ * preview, and the silence that ends a call. Nothing while the engine cannot call yet.
+ */
 export function LiveCallSetting({
   userId,
   voice,
   keys,
+  engine,
 }: {
   userId: string
   voice: VoiceCapabilities
   keys: VoiceKey[] | undefined
+  engine: VoiceProvider
 }) {
   const [picks, setPicks] = useState<LiveCallPicks>(() => savedLiveCallPicks(userId))
   const [previewing, setPreviewing] = useState(false)
   const player = useRef<ReturnType<typeof previewPlayer> | null>(null)
   const request = useRef<string | null>(null)
   const turn = useRef<ReturnType<typeof exclusivePreview> | null>(null)
-  const providers = liveCallProviders(voice, keys)
-  const provider = pickedProvider(providers, picks)
+  const provider = liveCallProviders(voice, keys).includes(engine) ? engine : undefined
 
   useEffect(() => {
     const current = previewPlayer()
@@ -142,40 +144,87 @@ export function LiveCallSetting({
     }
   }
 
+  if (!provider) return null
+
   return (
-    <div className="mt-8 space-y-2">
-      <SubHeader title={t('Live call')} />
-      <p className="text-[12px] text-tertiary">
-        {t(
-          'Talk with the Bot like a phone call, with the phone button beside the microphone. The voice takes your requests to the Bot and reads its answers; the Bot keeps its tools and approvals. Calls and previews are billed to your key.',
-        )}
-      </p>
-      {providers.length === 0 ? (
-        <p className="text-[12px] text-secondary">
-          {t('Save a working key for {providers} below to call your Bots.', {
-            providers: relay.providers.map((entry) => VOICE_PROVIDER_INFO[entry].name).join(', '),
-          })}
+    <>
+      <div className="space-y-2 px-4 py-3">
+        <div className="text-[12px] font-medium text-secondary">{t('Live call')}</div>
+        <LiveCallProviderNote provider={provider} userId={userId} />
+      </div>
+      {options.isLoading && (
+        <div className="px-4 py-3">
+          <Loader2 className="h-4 w-4 animate-spin text-tertiary" />
+        </div>
+      )}
+      {options.isError && (
+        <p className="px-4 py-3 text-[12px] text-secondary">
+          {t('Could not read the models of your key.')}{' '}
+          <button type="button" className="underline" onClick={() => void options.refetch()}>
+            {t('Try again')}
+          </button>
         </p>
-      ) : (
+      )}
+      {options.data && (
         <>
-          <AppSelect
-            value={provider ?? ''}
-            options={providers.map((entry) => ({
-              value: entry,
-              label: VOICE_PROVIDER_INFO[entry].name,
-            }))}
-            onValueChange={(value) =>
-              pick({
-                provider: providers.find((entry) => entry === value),
-                model: undefined,
-                voice: undefined,
-              })
+          <SettingsRow
+            label={t('Model')}
+            control={
+              <AppSelect
+                size="sm"
+                className="w-52"
+                value={choice.model ?? ''}
+                options={options.data.models.map((model) => ({
+                  value: model,
+                  label:
+                    model === options.data?.defaultModel ? t('{model} (newest)', { model }) : model,
+                }))}
+                onValueChange={(model) => pick({ model })}
+                ariaLabel={t('Model')}
+              />
             }
-            ariaLabel={t('Provider')}
           />
-          <LiveCallProviderNote provider={provider} userId={userId} />
-          {relay.silenceChoices.length > 0 && (
+          <SettingsRow
+            label={t('Voice')}
+            description={t(
+              'The preview is a short sentence in this voice, billed to your key and never stored.',
+            )}
+            control={
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => void preview()}
+                  disabled={previewing}
+                  aria-label={t('Hear preview')}
+                  title={t('Hear preview')}
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-secondary hover:bg-state-hover hover:text-main disabled:opacity-50"
+                >
+                  {previewing ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Volume2 className="h-4 w-4" />
+                  )}
+                </button>
+                <AppSelect
+                  size="sm"
+                  className="w-40"
+                  value={choice.voice ?? ''}
+                  options={options.data.voices.map((entry) => ({ value: entry, label: entry }))}
+                  onValueChange={(entry) => pick({ voice: entry })}
+                  ariaLabel={t('Voice')}
+                />
+              </div>
+            }
+          />
+        </>
+      )}
+      {relay.silenceChoices.length > 0 && (
+        <SettingsRow
+          label={t('Silence before the call ends')}
+          control={
             <AppSelect
+              size="sm"
+              className="w-52"
               value={String(silence ?? '')}
               options={[
                 {
@@ -194,60 +243,9 @@ export function LiveCallSetting({
               }
               ariaLabel={t('Silence before the call ends')}
             />
-          )}
-          {options.isLoading && <Loader2 className="h-4 w-4 animate-spin text-tertiary" />}
-          {options.isError && (
-            <p className="text-[12px] text-secondary">
-              {t('Could not read the models of your key.')}{' '}
-              <button type="button" className="underline" onClick={() => void options.refetch()}>
-                {t('Try again')}
-              </button>
-            </p>
-          )}
-          {options.data && (
-            <>
-              <AppSelect
-                value={choice.model ?? ''}
-                options={options.data.models.map((model) => ({
-                  value: model,
-                  label:
-                    model === options.data?.defaultModel ? t('{model} (newest)', { model }) : model,
-                }))}
-                onValueChange={(model) => pick({ model })}
-                ariaLabel={t('Model')}
-              />
-              <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <AppSelect
-                    value={choice.voice ?? ''}
-                    options={options.data.voices.map((entry) => ({ value: entry, label: entry }))}
-                    onValueChange={(entry) => pick({ voice: entry })}
-                    ariaLabel={t('Voice')}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void preview()}
-                  disabled={previewing}
-                  className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[13px] text-secondary hover:bg-state-hover hover:text-main disabled:opacity-50"
-                >
-                  {previewing ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Volume2 className="h-4 w-4" />
-                  )}
-                  {t('Hear preview')}
-                </button>
-              </div>
-              <p className="text-[12px] text-tertiary">
-                {t(
-                  'The preview is a short sentence in this voice, billed to your key and never stored.',
-                )}
-              </p>
-            </>
-          )}
-        </>
+          }
+        />
       )}
-    </div>
+    </>
   )
 }
