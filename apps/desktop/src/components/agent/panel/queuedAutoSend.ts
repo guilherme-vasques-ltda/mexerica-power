@@ -86,7 +86,8 @@ export function syncQueued(
     .map((item) => {
       // The server holds it, so it was sent after all (a request that threw can still arrive).
       const { failed: _failed, ...waits } =
-        local.get(item.id) ?? fromServerPreview({ id: item.id, text: item.text, filePaths: [] })
+        local.get(item.id) ??
+        fromServerPreview<QueuedMessage>({ id: item.id, text: item.text, filePaths: [] })
 
       return waits
     })

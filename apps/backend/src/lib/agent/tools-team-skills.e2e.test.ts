@@ -199,8 +199,7 @@ const {
   promoteSkill,
   putSkillObject,
   putSkillObjects,
-} =
-  await import('./skill-store/service')
+} = await import('./skill-store/service')
 const { claimSkillNames } = await import('./skill-store/github/claims')
 const { materializeMergedSkillsDir, resolveSkillsDirectory } = await import('./skill-store/merge')
 const { getScopeCacheDir } = await import('./skill-store/sync')

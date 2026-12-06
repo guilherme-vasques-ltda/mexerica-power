@@ -6,7 +6,7 @@ import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
 
 import { getReadableConversation } from '@/lib/agent/db'
 import { snoozeInputRequest } from '@/lib/agent/db/pending-decision'
-import { dismissDecision } from '@/lib/agent/decision-answer'
+import { answerDecision, dismissDecision } from '@/lib/agent/decision-answer'
 import { answerWithSameScreen } from '@/lib/agent/decision-same-screen'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'

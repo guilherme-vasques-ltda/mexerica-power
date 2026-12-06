@@ -1129,9 +1129,10 @@ mod tests {
         let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
         let dir = tempfile::tempdir().unwrap();
         std::env::set_var("NUPHOS_CLI_CONFIG", dir.path().join("cli.yaml"));
-        let rejected = Session { token: Some("old".into()), ..Session::default() };
+        let rejected =
+            Session { token: Some("old".into()), api: Some("https://a.example.com".into()), ..Session::default() };
         // `nuphos login` in another terminal while the rejected request was in flight.
-        write_private(&dir.path().join("cli.yaml"), b"token: new\n").unwrap();
+        write_private(&dir.path().join("cli.yaml"), b"api: https://a.example.com\ntoken: new\n").unwrap();
 
         let result = forget_rejected(&rejected);
         let saved = read_session_file();

@@ -3,7 +3,7 @@
 
 import { randomUUID } from 'node:crypto'
 
-import { agentConversations, appendConversationMessages } from './db'
+import { agentConversations, appendConversationMessages, getConversationBySessionId } from './db'
 import { conversationParticipantIds } from './db/participants'
 
 import type { AgentConversation } from './db'
