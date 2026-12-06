@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { Loader2, Mic, MicOff, Phone, PhoneOff } from 'lucide-react'
+import { AudioWaveform, Loader2, Mic, MicOff, Phone, PhoneOff } from 'lucide-react'
 import { useEffect, useSyncExternalStore } from 'react'
 
 import { parseAtlasError } from '../../../api/errors'
@@ -8,6 +8,7 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { locale, t } from '../../../i18n'
 import { liveCallErrorText } from '../live-call-errors'
 import {
+  liveCallBlocker,
   liveCallProviders,
   pickedProvider,
   pickedSilence,
@@ -185,7 +186,16 @@ function LiveCallBar({ sessionId }: { sessionId: string }) {
   )
 }
 
-/** The phone button beside the microphone: a live call with the Bot of this conversation. */
+/** What is missing before a live call, in one plain sentence. */
+const BLOCKED = {
+  off: () => t('Live voice is not available on this server.'),
+  key: () => t('To talk live, save an OpenAI or Google key in Settings > Voice.'),
+}
+
+/**
+ * The live voice button beside the microphone: a live call with the Bot of this conversation.
+ * Shown whenever voice is on; while a call cannot start yet, a click says what is missing.
+ */
 export function LiveCallButton({
   hero,
   editor,
@@ -199,10 +209,16 @@ export function LiveCallButton({
   const keys = useVoiceKeys(userId, Boolean(voice?.relay))
   const state = useLiveCallState()
   const providers = liveCallProviders(voice, keys)
+  const blocked = liveCallBlocker(voice, keys)
 
-  if (!sessionId || providers.length === 0) return null
+  if (!sessionId || !voice) return null
   const inCall = state?.sessionId === sessionId && state.phase !== 'ended'
   const call = () => {
+    if (blocked) {
+      toast.info(t('Live voice'), BLOCKED[blocked]())
+
+      return
+    }
     const picks = savedLiveCallPicks(userId)
     const provider = pickedProvider(providers, picks)
 
@@ -226,16 +242,18 @@ export function LiveCallButton({
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => (inCall ? liveCalls.end(sessionId) : call())}
       className={clsx(
-        hero ? 'h-8 w-8 rounded-full' : 'h-7 w-7 rounded-md',
-        'flex items-center justify-center transition-colors',
+        hero ? 'h-8 w-8' : 'h-7 w-7',
+        'flex items-center justify-center rounded-full transition-colors',
         inCall
           ? 'text-error hover:bg-state-hover'
-          : 'text-secondary hover:bg-state-hover hover:text-main',
+          : blocked
+            ? 'bg-action-primary/30 text-inverse hover:bg-action-primary/60'
+            : 'bg-action-primary text-inverse hover:bg-action-primary/90',
       )}
-      title={inCall ? t('Hang up') : t('Call the Bot')}
-      aria-label={inCall ? t('Hang up') : t('Call the Bot')}
+      title={inCall ? t('Hang up') : blocked ? t('Live voice') : t('Call the Bot')}
+      aria-label={inCall ? t('Hang up') : blocked ? t('Live voice') : t('Call the Bot')}
     >
-      {inCall ? <PhoneOff className="h-4 w-4" /> : <Phone className="h-4 w-4" />}
+      {inCall ? <PhoneOff className="h-4 w-4" /> : <AudioWaveform className="h-4 w-4" />}
     </button>
   )
 }

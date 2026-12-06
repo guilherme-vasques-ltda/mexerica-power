@@ -57,6 +57,17 @@ export function liveCallProviders(
   )
 }
 
+/** Why a live call cannot start yet: the server does not offer it, or no saved key fits it. */
+export function liveCallBlocker(
+  voice: VoiceCapabilities | null | undefined,
+  keys: VoiceKey[] | undefined,
+): 'off' | 'key' | null {
+  if (!voice?.relay?.providers.some((provider) => LIVE_CALL_PROVIDERS.includes(provider)))
+    return 'off'
+
+  return liveCallProviders(voice, keys).length > 0 ? null : 'key'
+}
+
 /** The person's live call picks on this computer, per account. */
 export type LiveCallPicks = {
   provider?: VoiceProvider

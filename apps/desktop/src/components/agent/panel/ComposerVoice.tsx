@@ -91,8 +91,8 @@ export function ComposerVoice({
 
   return (
     <>
-      <LiveCallButton hero={hero} editor={editor} />
       <ComposerVoiceButton hero={hero} onStart={() => void voice.start()} />
+      <LiveCallButton hero={hero} editor={editor} />
       {!idle &&
         surface &&
         createPortal(
