@@ -79,7 +79,7 @@ enum VoiceCapabilitiesTests {
         for broken in ["null", "{}", "7", #"{"provider":""}"#, #"{"provider":1}"#] {
             check(VoiceKey.parseList(Data((#"{"keys":["# + broken + "]}").utf8)) == nil, "an entry without a provider fails the list")
         }
-        check(keys == [VoiceKey(provider: "openai", last4: "WXYZ", working: true)], "saved keys show only their last four, known providers only")
+        check(keys == [VoiceKey(provider: "openai", last4: "WXYZ", working: true, checkedAt: "2026-12-05T12:00:00.000Z")], "saved keys show only their last four, known providers only")
         check(VoiceKey.parseOne(Data((#"{"key":"# + key.replacingOccurrences(of: "\"ok\"", with: "\"invalid\"") + "}").utf8))?.working == false,
               "a key that stopped working is shown as such")
         check(VoiceKey.parseOne(Data("{}".utf8)) == nil, "a broken answer is refused")

@@ -30,6 +30,13 @@ export const VOICE_IMPLEMENTED: {
   ttsEnds: { openai: new Date('2027-01-06T00:00:00Z') },
 }
 
+/**
+ * Providers whose live models and voices this build can list and preview, behind the live switch:
+ * OpenAI with GPT-Live and Google with Gemini Live. Not in the offer: no app sees live voice until
+ * the server can carry a call itself.
+ */
+export const VOICE_LIVE_PROVIDERS: readonly VoiceProvider[] = ['openai', 'google']
+
 export type VoiceCapabilities = {
   version: 1
   call: VoiceEngine[]

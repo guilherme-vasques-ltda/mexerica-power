@@ -12,6 +12,8 @@ import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
 import { requireVoiceConsent, savedConsent } from './consent'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
+import { openProviderSocket } from './provider-socket'
+import { mountRealtimeRoutes } from './realtime-routes'
 import { SPEECH_MAX_AUDIO_BYTES, speechText, synthesize } from './speech'
 import { mongoSpeechChoiceStore, speechChoiceFor, speechVoiceRoutes } from './speech-voices'
 import { transcribe } from './transcription'
@@ -25,7 +27,7 @@ import {
 
 import type { VoiceProvider } from './capabilities'
 import type { VoiceConsent } from './consent'
-import type { Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
+import type { StoredVoiceKey, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
 import type { SpeechChoiceStore } from './speech-voices'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
@@ -61,6 +63,7 @@ export type VoiceRouteDeps = {
   /** The same sealer and key as the personal Google and Linear credentials. */
   sealer: VoiceKeySealer
   upstream: Upstream
+  openProviderSocket: typeof openProviderSocket
   now: () => Date
   consented: VoiceConsent
   /** What this build offers; tests of the read-aloud code kept off turn it on here. */
@@ -83,6 +86,7 @@ const defaultDeps = (): VoiceRouteDeps => ({
   choices: mongoSpeechChoiceStore(),
   sealer: { seal: encryptLinearSecret, open: decryptLinearSecret },
   upstream: fetch,
+  openProviderSocket,
   now: () => new Date(),
   consented: savedConsent,
   implemented: VOICE_IMPLEMENTED,
@@ -115,6 +119,12 @@ export function createMexericaVoiceRoutes(
 
     return checkVoiceKey(provider, key, deps.upstream)
   }
+  const markIfRefused = (stored: StoredVoiceKey) => async (error: unknown) => {
+    if ((error as { code?: unknown }).code === 'voice_key_invalid') {
+      await deps.store.mark(stored.userId, stored.provider, stored.revision, 'invalid', deps.now())
+    }
+    throw error
+  }
 
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
@@ -142,10 +152,8 @@ export function createMexericaVoiceRoutes(
     await next()
   })
 
-  app.use('/keys/*', refuseWhileDeleting)
-  app.use('/speech', refuseWhileDeleting)
-  app.use('/speech/*', refuseWhileDeleting)
-  app.use('/transcription', refuseWhileDeleting)
+  for (const path of ['/keys/*', '/speech', '/realtime/*', '/speech/*', '/transcription'])
+    app.use(path, refuseWhileDeleting)
 
   const offer = () =>
     voiceCapabilities(
@@ -246,16 +254,12 @@ export function createMexericaVoiceRoutes(
       c.req.raw.signal,
       SPEECH_MAX_AUDIO_BYTES,
       choice,
-    ).catch(async (error: unknown) => {
-      if ((error as { code?: unknown }).code === 'voice_key_invalid') {
-        await deps.store.mark(userId, provider, stored.revision, 'invalid', deps.now())
-      }
-      throw error
-    })
+    ).catch(markIfRefused(stored))
 
     return c.body(audio.body, 200, { 'Content-Type': audio.type, 'Cache-Control': 'no-store' })
   })
 
+  mountRealtimeRoutes(app, settings, deps)
   const transcriptionQuota = transcriptionQuotaFor(settings.stt, (userId) =>
     deps.store.reserve(`transcription:${userId}`, VOICE_TRANSCRIPTIONS_PER_HOUR, HOUR_MS),
   )
@@ -285,12 +289,7 @@ export function createMexericaVoiceRoutes(
         deps.upstream,
         transcriptionPrompt(body.prompt),
         c.req.raw.signal,
-      ).catch(async (error: unknown) => {
-        if ((error as { code?: unknown }).code === 'voice_key_invalid') {
-          await deps.store.mark(userId, provider, stored.revision, 'invalid', deps.now())
-        }
-        throw error
-      })
+      ).catch(markIfRefused(stored))
 
       return c.json(transcript)
     },
