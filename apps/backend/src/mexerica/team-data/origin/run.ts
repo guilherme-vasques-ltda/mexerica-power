@@ -4,7 +4,6 @@
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { revokeOpenRouterKey } from '@/lib/agent/devices/box-openrouter'
 import { teams } from '@/lib/identity/shared'
 import { logError, logEvent } from '@/lib/observability'
 
@@ -12,7 +11,6 @@ import { TEAM_RETENTION_MS } from '../retention'
 
 import { accountIdentity, accountPersonal, accountVault } from './account-domains'
 import { accountTeams, deletionRequests } from './account-teams'
-import { sweepOwedKeys } from './box-keys'
 import { pendingCollections } from './catalog'
 import { runJob } from './executor'
 import { teamBoxes, teamRuntimes } from './machines'
@@ -119,8 +117,6 @@ export async function eraseOriginData(
 
   for (const { kind, id, generation } of await due(now)) await ensureJob(kind, id, generation, now)
   await reopen(domains)
-  // A key owed after its team's receipt, or by a team never erased, is revoked here.
-  await sweepOwedKeys(revokeOpenRouterKey, now)
   const ready = await jobs()
     .find({
       state: { $nin: ['done', 'superseded'] },

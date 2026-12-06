@@ -8,8 +8,6 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
-import { closeKeyGift, noteKeyGift, openKeyGift } from '@/mexerica/team-data/origin/box-keys'
-
 import { QUICK_TIMEOUT_MS } from './box-instabox-client'
 import { agentDevices } from './store'
 
@@ -129,29 +127,22 @@ export async function giveBoxOpenRouterKey(
   teamId: string,
   connect: () => Promise<Sandbox>,
 ): Promise<string | undefined> {
-  const owed = await openKeyGift(teamId, userId, deviceId)
   const gift = await giftOpenRouterKey(teamId).catch((error: unknown) => {
     logError('agent.box.openrouter_gift_failed', error, { user_id: userId, team_id: teamId })
 
     return undefined
   })
 
-  if (!gift) {
-    await closeKeyGift(owed)
-
-    return undefined
-  }
-  await noteKeyGift(owed, gift.hash)
+  if (!gift) return undefined
   const { matchedCount } = await agentDevices().updateOne(
     { userId, deviceId, box: { $exists: true } },
     { $set: { 'box.openRouterKeyHash': gift.hash } },
   )
 
   if (!matchedCount) {
-    if (await revokeOpenRouterKey(gift.hash)) await closeKeyGift(owed)
+    await revokeOpenRouterKey(gift.hash)
     throw new AppError(409, 'box_gone', 'The computer was deleted while it was being created')
   }
-  await closeKeyGift(owed)
   await connect()
     .then((sandbox) =>
       sandbox.commands.run(OPENCODE_CONFIG_COMMAND, {

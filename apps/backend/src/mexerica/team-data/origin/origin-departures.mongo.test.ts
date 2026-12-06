@@ -1,10 +1,9 @@
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same replica set.
-// A Box leaves under the fence, a key given or owed afterwards is revoked, the tunnel close is
+// A Box leaves under the fence, a key owed afterwards is revoked, the tunnel close is
 // repeated, and a team the person no longer has is not this account's to revoke (MEP-183).
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 
 import { config } from '@/config'
-import { giveBoxOpenRouterKey } from '@/lib/agent/devices/box-openrouter'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { accountTeams } from './account-teams'
@@ -60,58 +59,11 @@ if (process.env.TEST_MONGODB_URI) {
       await closeDb()
     })
 
-    test('a key given once its Box left, and refused at OpenRouter, is still revoked', async () => {
-      const { owner, hex, id } = await teamJob()
-      const device = { userId: owner.hex, deviceId: `b-${hex}` }
-      const revoked = new Set<string>()
-      const refusedDeletes: string[] = []
-
-      config.box.openRouterManagementKey = 'mgmt'
-      // OpenRouter gives a key and refuses every revocation the giver asks for.
-      globalThis.fetch = Object.assign(
-        (input: string | URL | Request, init?: RequestInit) => {
-          if (init?.method === 'POST')
-            return Promise.resolve(Response.json({ key: 'sk-or', data: { hash: `h2-${hex}` } }))
-          refusedDeletes.push(input instanceof Request ? input.url : input.toString())
-
-          return Promise.resolve(new Response('', { status: 500 }))
-        },
-        { preconnect: savedFetch.preconnect },
-      )
-      const boxes = boxesDomain(
-        async () => true,
-        async (hash: string) => {
-          revoked.add(hash)
-
-          return true
-        },
-        // The Box is given its key while the provider kills it.
-        async () => {
-          await giveBoxOpenRouterKey(device.userId, device.deviceId, hex, () =>
-            Promise.reject(new Error('unreachable')),
-          ).catch(() => undefined)
-
-          return true
-        },
-      )
-
-      await col('agent_devices').insertOne({
-        ...device,
-        box: { provider: 'instabox', teamId: hex, openRouterKeyHash: `h1-${hex}` },
-      })
-      expect((await runJob(id, plan([boxes]), NOW)).state).toBe('done')
-      expect(refusedDeletes).toHaveLength(1)
-      expect([...revoked].sort((a, b) => a.localeCompare(b))).toEqual([`h1-${hex}`, `h2-${hex}`])
-      expect(await count('mexerica_box_orphan_keys')).toBe(0)
-      expect(await count('agent_devices', device)).toBe(0)
-    })
-
     test('a key owed stays until OpenRouter confirms its revocation', async () => {
       const { owner, hex, id } = await teamJob()
 
       await col('mexerica_box_orphan_keys').insertOne({
-        _id: `key:h-${hex}` as never,
-        hash: `h-${hex}`,
+        _id: `h-${hex}` as never,
         teamId: hex,
         userId: owner.hex,
         deviceId: `b-${hex}`,

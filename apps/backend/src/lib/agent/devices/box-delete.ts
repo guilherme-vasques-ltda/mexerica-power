@@ -9,8 +9,7 @@ import {
   revokeAgentDeviceCredential,
 } from '@/lib/agent/devices/store'
 import { logError } from '@/lib/observability'
-import { keepBoxDeparture } from '@/mexerica/team-data/origin/box-departures'
-import { keepOrphanKey } from '@/mexerica/team-data/origin/box-keys'
+import { keepBoxDeparture, keepOrphanKey } from '@/mexerica/team-data/origin/box-departures'
 
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
