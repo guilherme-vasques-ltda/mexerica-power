@@ -65,6 +65,8 @@ const enumOf = (definition: unknown) =>
   ((definition as Definition).inputSchema as { properties: { tool: { enum: string[] } } })
     .properties.tool.enum
 
+const byName = (a: string, b: string) => a.localeCompare(b)
+
 describe('lean tools on OpenCode', () => {
   test('declare the eager tools in full and the rest behind the dispatcher', () => {
     const all = names(declared())
@@ -74,7 +76,7 @@ describe('lean tools on OpenCode', () => {
     expect(eager.length).toBeGreaterThan(2)
     expect(names(lean)).toEqual([...eager, DISPATCH_TOOL])
     // Every tool is still reachable: declared, or named in the dispatcher's enum.
-    expect([...eager, ...enumOf(lean.at(-1))].sort()).toEqual([...all].sort())
+    expect([...eager, ...enumOf(lean.at(-1))].sort(byName)).toEqual([...all].sort(byName))
     expect(enumOf(lean.at(-1))).not.toContain('request_user_decision')
     // The eager tools keep their own declaration, schema and description alike.
     for (const name of eager)
