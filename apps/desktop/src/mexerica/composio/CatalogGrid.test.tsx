@@ -10,6 +10,8 @@ import type { CatalogCapabilities, CatalogConnection, CatalogPage } from './cont
 const calls: { name: string; args: unknown[] }[] = []
 let role: string | undefined = 'MEMBER'
 let caps: CatalogCapabilities = { catalog: true, connections: true }
+let showSetup: boolean | undefined
+let filter = ''
 
 const page: CatalogPage = {
   items: [
@@ -101,11 +103,12 @@ const native: string[] = []
 function Grid() {
   const grid = useCatalogGrid({
     teamId: 'team',
-    filter: '',
+    filter,
     catalog: AVAILABLE_CATALOG,
     rows: [],
     onAdd: (key) => native.push(key),
     onOpen: () => {},
+    showSetup,
   })
   const sentry = AVAILABLE_CATALOG.flatMap(({ items }) => items).find(({ key }) => key === 'sentry')
   const openSentry = sentry && grid.activate(sentry, null, () => {})
@@ -114,6 +117,9 @@ function Grid() {
     'div',
     null,
     openSentry && createElement('button', { onClick: openSentry }, 'Native Sentry'),
+    grid
+      .searchProps(() => {})
+      .extra.map(({ key, name }) => createElement('p', { key, 'data-suggestion': key }, name)),
     grid
       .categories([])
       .map(({ id, title }) =>
@@ -258,10 +264,13 @@ test('a connected service opens its accounts with Add another account', async ()
   await view.unmount()
 })
 
-test('an administrator gets the collapsed list of services that still need setup', async () => {
+test('with the setup key on, an administrator gets the collapsed list of services that still need setup', async () => {
   caps = { catalog: true, connections: true, mcpQueryProfiles: ['context7'] }
   role = 'ADMINISTRATOR'
+  showSetup = true
   const view = await render()
+
+  showSetup = undefined
 
   assert.ok((view.container.textContent ?? '').includes('Need setup by an administrator ('))
   await view.click('Need setup by an administrator')
@@ -298,5 +307,44 @@ test('Sentry stays one native card whose detail offers the Mexerica Plugins read
   assert.ok(text.includes('Connect with Mexerica Plugins'))
   await view.click('Set up Sentry')
   assert.deepEqual(native, ['sentry'])
+  await view.unmount()
+})
+
+test('with the setup key off, nothing that still needs setup shows in the grid or the search', async () => {
+  caps = { catalog: true, connections: true, genericKeys: true }
+  role = 'ADMINISTRATOR'
+  const view = await render()
+  const text = view.container.textContent ?? ''
+
+  assert.ok(!text.includes('Need setup by an administrator'))
+  assert.ok(!text.includes('Some Service'))
+  assert.ok(!text.includes('PostHog'), 'no second PostHog card')
+  assert.ok(!text.includes('Request setup'))
+  assert.ok(!text.includes('Not available on this server'))
+  await view.unmount()
+
+  filter = 'some'
+  const search = await render()
+  const suggested = [...search.container.querySelectorAll('[data-suggestion]')].map(
+    (item) => item.textContent,
+  )
+
+  filter = ''
+  assert.ok(suggested.length > 0)
+  for (const name of ['Some Service', 'PostHog', 'Brave Search', 'Context7', 'Firecrawl'])
+    assert.ok(!suggested.includes(name), name)
+  await search.unmount()
+})
+
+test('with the setup key off, a read-only connector the server turned on still shows', async () => {
+  caps = { catalog: true, connections: true, braveQuery: true, mcpQueryProfiles: ['context7'] }
+  role = 'ADMINISTRATOR'
+  const view = await render()
+  const text = view.container.textContent ?? ''
+
+  assert.ok(text.includes('Brave Search'))
+  assert.ok(!text.includes('Need setup by an administrator'))
+  assert.ok(!text.includes('Context7'))
+  assert.ok(!text.includes('Setup guide'))
   await view.unmount()
 })
