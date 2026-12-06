@@ -1318,6 +1318,12 @@ computers go at once and that Mexerica erases the rest of the team's data after
 - apps/backend/src/routes/agent/steer-queue-flow.test.ts
 - apps/desktop/src/views/settings/dangerZoneCopy.test.ts
 
+Modified paths for Google sign-in on the Mexerica server (a verified Google email
+joins the account that already has it; the decision is in
+apps/backend/src/mexerica/social-link.ts):
+
+- apps/backend/src/lib/identity/social.ts
+
 Modified inherited paths for the Mexerica open-source release preparation
 (canonical Apache-2.0 LICENSE and trademark/governance alignment, removal of
 unused upstream artwork under assets/ and apps/desktop/public/, repository
