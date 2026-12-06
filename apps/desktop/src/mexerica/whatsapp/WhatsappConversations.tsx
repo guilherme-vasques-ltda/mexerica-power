@@ -107,6 +107,9 @@ export function WhatsappConversations({
       <aside className="flex w-72 shrink-0 flex-col border-r border-line-control">
         <div className="space-y-2 border-b border-line-control p-3">
           {!connected && <p className="text-xs text-warning">{waText.notConnected()}</p>}
+          {list.isError && (
+            <ReadFailed text={waText.conversationsFailed()} onRetry={() => void list.refetch()} />
+          )}
           <InputGroup>
             <InputGroupInput
               className={`${fieldClass} h-8`}

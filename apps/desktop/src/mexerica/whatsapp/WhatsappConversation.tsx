@@ -107,6 +107,11 @@ export function WhatsappConversation({
       <p className="border-b border-line-control bg-surface-sunken px-4 py-1.5 text-xs text-secondary">
         {waText.onlyYou()}
       </p>
+      {read.isError && read.data && (
+        <div className="border-b border-line-control px-4 py-1">
+          <ReadFailed text={waText.conversationFailed()} onRetry={() => void read.refetch()} />
+        </div>
+      )}
       {(read.isError && !read.data) || pages[0] === null ? (
         <ReadFailed text={waText.conversationFailed()} onRetry={() => void read.refetch()} />
       ) : (

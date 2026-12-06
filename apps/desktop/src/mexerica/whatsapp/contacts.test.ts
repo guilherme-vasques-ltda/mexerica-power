@@ -266,4 +266,9 @@ test('search looks at the name, the masked number and the newest message, withou
   }).contacts
 
   assert.equal(long?.last?.text?.length, 200)
+  const [emoji] = parseContactsPage({
+    contacts: [{ id: ID, last: { by: 'contact', text: '😀'.repeat(250) } }],
+  }).contacts
+
+  assert.equal(emoji?.last?.text, '😀'.repeat(200))
 })

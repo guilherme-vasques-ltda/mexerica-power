@@ -76,7 +76,7 @@ export function parseLast(value: unknown): LastMessage | null {
 
   return {
     by: authorOf(body),
-    text: typeof body.text === 'string' ? body.text.slice(0, LAST_TEXT) : null,
+    text: typeof body.text === 'string' ? Array.from(body.text).slice(0, LAST_TEXT).join('') : null,
     media: oneOf(MEDIA, body.media),
   }
 }
