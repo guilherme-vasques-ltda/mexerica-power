@@ -241,11 +241,11 @@ Com `GITHUB_APP_WEBHOOK_SECRET` vazio e o webhook desligado, instalar, listar re
 
 1. Crie um repositorio de teste numa organizacao real e instale o app so nele. Se o app ja existia sem Members (leitura), o dono da organizacao precisa aceitar a permissao nova na pagina da instalacao (Settings da organizacao, GitHub Apps, Configure, aviso de permissoes pendentes).
 2. No app, Conectores, Conectar GitHub, entre como administrador do time, instale e confirme o time. Quem administra a organizacao no GitHub deve conseguir ligar.
-2a. Repita com uma pessoa que e so membro comum da organizacao, ou colaboradora de um repositorio: o vinculo deve ser recusado com a mensagem pedindo um administrador da conta.
-3. Peca ao bot para listar os repositorios (so o de teste) e ler o README.
-4. Peca um branch, um commit e um PR. Confira autor `<slug>[bot]` com o logo e commit verificado.
-5. Desinstale o app no GitHub. O bot deve falhar com erro de acesso; com o webhook ligado, o time tambem perde o vinculo.
-6. Repita a instalacao no Desktop, no iOS e no Android.
+3. Repita com uma pessoa que e so membro comum da organizacao, ou colaboradora de um repositorio: o vinculo deve ser recusado com a mensagem pedindo um administrador da conta.
+4. Peca ao bot para listar os repositorios (so o de teste) e ler o README.
+5. Peca um branch, um commit e um PR. Confira autor `<slug>[bot]` com o logo e commit verificado.
+6. Desinstale o app no GitHub. O bot deve falhar com erro de acesso; com o webhook ligado, o time tambem perde o vinculo.
+7. Repita a instalacao no Desktop, no iOS e no Android.
 
 ### Quem pode ligar o app a um time
 
