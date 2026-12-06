@@ -143,7 +143,8 @@ async function boundedJson(response: Response): Promise<{ data?: unknown } | nul
   }
 }
 
-async function call(
+/** One call with the provider key, bounded in time and size; the translation client shares it. */
+export async function call(
   upstream: Upstream,
   url: string,
   key: string,

@@ -15,12 +15,14 @@ import { requireKeyOwner } from '@/mexerica/voice/routes'
 import { unconfirmOwnerBots } from './bot-settings'
 import { mongoTranscriptionKeyStore, startCandidateSweep } from './key-store'
 import { checkTranscriptionKey, TRANSCRIPTION_KEY_PROVIDER, transcriptionKeyText } from './keys'
+import { checkTranslationKey } from './mamute-translations'
 import { monthUsage } from './usage'
 import {
   DEFAULT_TRANSCRIPTION_SETTINGS,
   TRANSCRIPTION_CONTACTS,
   TRANSCRIPTION_MEDIA,
 } from './settings'
+import { monthChars } from './translation-usage'
 
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { AuthVariables } from '@/middleware/auth'
@@ -40,6 +42,16 @@ export type TranscriptionCapabilities = {
     /** Present only where the operator also offers buying more than the free minutes. */
     overage?: true
   }
+  /** Beside `transcription` only, where the operator turned translation on too. */
+  translation?: {
+    version: 1
+    personalKey?: true
+    managed?: true
+    /** Present only where the operator also offers buying more than the free characters. */
+    overage?: true
+    /** The longest text or WebVTT one request may send. */
+    maxChars: number
+  }
 }
 
 /**
@@ -48,12 +60,20 @@ export type TranscriptionCapabilities = {
  * can keep, or the operator's.
  */
 export function transcriptionCapabilities(
-  settings: Pick<MexericaTranscriptionSettings, 'enabled' | 'managedKey' | 'overageUsdPerHour'>,
+  settings: Pick<
+    MexericaTranscriptionSettings,
+    'enabled' | 'managedKey' | 'overageUsdPerHour' | 'translation'
+  >,
   personalKey = false,
 ): TranscriptionCapabilities {
   const managed = Boolean(settings.managedKey)
 
   if (!settings.enabled || (!managed && !personalKey)) return {}
+  const { translation } = settings
+  const payers = {
+    ...(personalKey ? { personalKey: true as const } : {}),
+    ...(managed ? { managed: true as const } : {}),
+  }
 
   return {
     transcription: {
@@ -65,6 +85,14 @@ export function transcriptionCapabilities(
       ...(managed ? { managed: true as const } : {}),
       ...(managed && settings.overageUsdPerHour !== null ? { overage: true as const } : {}),
     },
+    ...(translation && {
+      translation: {
+        version: 1,
+        ...payers,
+        ...(managed && translation.overageUsdPerMChars !== null ? { overage: true as const } : {}),
+        maxChars: translation.maxChars,
+      },
+    }),
   }
 }
 
@@ -77,6 +105,7 @@ export type TranscriptionKeyDeps = Pick<
   /** Called once the person's key was saved or removed, so their bots' media are sent again. */
   keyChanged?: (userId: string) => Promise<void>
   monthUsage?: typeof monthUsage
+  monthChars?: typeof monthChars
 }
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
@@ -135,6 +164,13 @@ export function createTranscriptionRoutes(
 
     return checkTranscriptionKey(settings().apiUrl, key, deps.upstream)
   }
+  // Told apart from the key's state: a key without translation balance still transcribes.
+  const translationCheck = async (key: string) =>
+    settings().translation
+      ? {
+          translation: { status: await checkTranslationKey(settings().apiUrl, key, deps.upstream) },
+        }
+      : {}
 
   app.use(`${base}/*`, async (c, next) => {
     c.header('Cache-Control', 'no-store')
@@ -152,9 +188,16 @@ export function createTranscriptionRoutes(
     if (!current.enabled || !current.managedKey) return c.json({})
     const usage = await (deps.monthUsage ?? monthUsage)(c.get('userId'), current, deps.now())
     const full = usage.usedMinutes + usage.reservedMinutes >= usage.limitMinutes
+    const chars =
+      current.translation &&
+      (await (deps.monthChars ?? monthChars)(c.get('userId'), current.translation, deps.now()))
+    const charsFull = chars && chars.usedChars + chars.reservedChars >= chars.limitChars
 
     return c.json({
       usage: { ...usage, ...(full ? { code: 'transcription_quota_exceeded' } : {}) },
+      ...(chars && {
+        translation: { ...chars, ...(charsFull ? { code: 'translation_quota_exceeded' } : {}) },
+      }),
     })
   })
 
@@ -206,7 +249,7 @@ export function createTranscriptionRoutes(
     }
     await deps.keyChanged?.(userId)
 
-    return c.json({ key: voiceKeyView(entry) })
+    return c.json({ key: voiceKeyView(entry), ...(await translationCheck(key)) })
   })
 
   app.post(`${keyPath}/test`, requireKeyOwner, requireKeys, async (c) => {
@@ -216,7 +259,8 @@ export function createTranscriptionRoutes(
     if (!stored) {
       throw new AppError(404, 'transcription_key_missing', 'No transcription key saved')
     }
-    const status = await check(userId, deps.sealer.open(stored.secret))
+    const key = deps.sealer.open(stored.secret)
+    const status = await check(userId, key)
     const checkedAt = deps.now()
 
     if (!(await deps.store.mark(userId, provider, stored.revision, status, checkedAt))) {
@@ -229,7 +273,10 @@ export function createTranscriptionRoutes(
       return c.json({ key: voiceKeyView(current) })
     }
 
-    return c.json({ key: voiceKeyView({ ...stored, status, checkedAt }) })
+    return c.json({
+      key: voiceKeyView({ ...stored, status, checkedAt }),
+      ...(status === 'ok' ? await translationCheck(key) : {}),
+    })
   })
 
   return app

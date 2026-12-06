@@ -16,7 +16,12 @@ const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const person = `person_${randomBytes(6).toString('hex')}`
 let enabled = true
 const settings = () =>
-  ({ enabled, freeMinutes: 120, alertMinutes: null }) as unknown as MexericaTranscriptionSettings
+  ({
+    enabled,
+    freeMinutes: 120,
+    alertMinutes: null,
+    translation: { freeChars: 1000 },
+  }) as unknown as MexericaTranscriptionSettings
 const admin = new Hono<{ Variables: AdminVars }>()
 
 registerTranscriptionAdminRoutes(admin, settings)
@@ -64,5 +69,20 @@ describe.skipIf(!mongoEnabled)('the admin route for transcription limits', () =>
     enabled = false
     expect((await call('GET', person)).status).toBe(404)
     enabled = true
+  })
+
+  test('sets the monthly characters apart from the minutes', async () => {
+    expect((await call('PUT', person, { limitChars: 5000 })).body).toEqual({
+      quota: { limitChars: 5000, source: 'admin' },
+    })
+    expect((await call('GET', person)).body).toMatchObject({
+      usage: { limitMinutes: 120 },
+      translation: { usedChars: 0, limitChars: 5000 },
+    })
+    expect((await call('PUT', person, { limitMinutes: 60 })).body).toEqual({
+      quota: { limitMinutes: 60, limitChars: 5000, source: 'admin' },
+    })
+    expect((await call('PUT', person, {})).status).toBe(400)
+    expect((await call('DELETE', person)).status).toBe(204)
   })
 })

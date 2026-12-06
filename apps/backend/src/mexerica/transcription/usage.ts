@@ -19,6 +19,7 @@ import {
   usageId,
   usageMonth,
 } from './store'
+import { releaseStaleCharHolds } from './translation-usage'
 
 import type { TranscriptionJob } from './jobs'
 import type { TranscriptionUsage } from './types'
@@ -51,7 +52,7 @@ export const minutesOf = (seconds: number) => Math.max(1, Math.ceil(seconds / 60
 export async function limitMinutes(userId: string, settings: Settings): Promise<number> {
   const quota = await transcriptionQuotas().findOne({ _id: userId })
 
-  return quota ? quota.limitMinutes : settings.freeMinutes
+  return quota?.limitMinutes ?? settings.freeMinutes
 }
 
 /** The month a record counts against: the month its message arrived, whenever it ends. */
@@ -177,7 +178,8 @@ async function toLedger(usage: TranscriptionUsage, jobId: string) {
 
 /**
  * Gives back the holds of records that are gone, left by a server that stopped mid-file, and
- * writes to the ledger the settled files a stopped server had not written yet.
+ * writes to the ledger the settled files a stopped server had not written yet; translation
+ * characters too.
  */
 export async function releaseStaleHolds(now: Date): Promise<number> {
   let released = 0
@@ -200,7 +202,7 @@ export async function releaseStaleHolds(now: Date): Promise<number> {
     }
   }
 
-  return released
+  return released + (await releaseStaleCharHolds(now))
 }
 
 /** A person's minutes this month, as their app shows them. */
