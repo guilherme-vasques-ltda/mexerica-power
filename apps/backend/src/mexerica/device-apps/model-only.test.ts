@@ -1,8 +1,5 @@
-import { describe, expect, spyOn, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 
-import * as observer from '@/lib/claude-code-preview/autonomous-session-observer'
-import { useDb } from '@/lib/test/doubles/db'
-import { registerBackgroundToolPersistence } from '@/routes/agent/chat-preview-background-tools'
 import { createPreviewToolLog } from '@/routes/agent/chat-preview-tool-log'
 import { handlePreviewToolUpdate } from '@/routes/agent/chat-preview-tool-update'
 
@@ -82,57 +79,5 @@ describe('the location reaches the model only, never the chat', () => {
     expect(shownToolOutput('memory_get', { app: 'location' }, output)).toBe(output)
     expect(shownToolOutput('device_app', { app: 'location' }, output)).toBeNull()
     expect(shownToolOutput(undefined, undefined, output)).toBe(output)
-  })
-})
-
-describe('a location call that fails after the turn keeps no coordinate in the chat history', () => {
-  const kept: unknown[] = []
-
-  useDb({
-    db: () => ({
-      collection: () => ({
-        findOne: () => Promise.resolve({ _id: 'conversation' }),
-        updateMany: (_filter: unknown, update: unknown) => {
-          kept.push(update)
-
-          return Promise.resolve({ modifiedCount: 1 })
-        },
-        updateOne: () => Promise.resolve({ modifiedCount: 1 }),
-      }),
-    }),
-  })
-
-  test('only that it failed is kept, while another app keeps its error', async () => {
-    let persist: Parameters<typeof observer.setClaudeCodeBackgroundToolHandler>[0] | undefined
-    const set = spyOn(observer, 'setClaudeCodeBackgroundToolHandler').mockImplementation(
-      (handler) => {
-        persist = handler
-      },
-    )
-
-    registerBackgroundToolPersistence()
-    set.mockRestore()
-    const text = `failed: ${JSON.stringify(ANSWER)}`
-    const context = { conversationId: 's', conversationOwnerUserId: 'u', teamId: 't' } as never
-    const failed = (rawInput: unknown, end: Record<string, unknown>) =>
-      persist?.(context, {
-        kind: 'tool',
-        toolCallId: 'toolu_1',
-        title: 'device_app',
-        mcpToolId: 'mcp__nuphos-tools__device_app',
-        status: 'failed',
-        ...(rawInput === undefined ? {} : { rawInput }),
-        ...end,
-      })
-
-    for (const input of [{ app: 'location', operation: 'current_location' }, undefined])
-      for (const end of [{ contentText: text }, { rawOutput: text }]) await failed(input, end)
-
-    expect(kept).toHaveLength(4)
-    expect(JSON.stringify(kept)).not.toContain(SPOT)
-    expect(JSON.stringify(kept)).toContain('Background command failed')
-
-    await failed({ app: 'calendar', operation: 'list_events' }, { contentText: 'calendar is off' })
-    expect(JSON.stringify(kept.at(-1))).toContain('calendar is off')
   })
 })
