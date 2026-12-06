@@ -23,6 +23,7 @@ import type {
 } from './connection-names'
 import type { ConnectionPolicies, ConnectionPolicyChange } from './connection-policy-contract'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
+import type { GoogleLinkStatus } from './google-link'
 import type {
   DeviceAppAccess,
   DeviceAppDecision,
@@ -66,6 +67,9 @@ export type MexericaWindowApi = {
   atlasWriteGmailAccount(teamId: string, change: GmailChange): Promise<void>
   atlasConnectionPolicies(teamId: string, botId: string): Promise<ConnectionPolicies | null>
   atlasWriteConnectionPolicy(teamId: string, change: ConnectionPolicyChange): Promise<void>
+  atlasGoogleLinkStatus(): Promise<GoogleLinkStatus>
+  atlasConnectGoogle(): Promise<void>
+  atlasDisconnectGoogle(): Promise<GoogleLinkStatus>
   atlasCatalogCapabilities(): Promise<CatalogCapabilities>
   atlasCatalogServices(query: { q?: string; cursor?: string; team?: string }): Promise<CatalogPage>
   atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
