@@ -117,6 +117,8 @@ export async function writeCardProvider(file, provider, { name, baseURL, models 
   } catch (error) {
     if (error.code !== 'ENOENT') throw new Error('OpenCode config is not plain JSON')
   }
+  if (typeof config !== 'object' || config === null || Array.isArray(config))
+    throw new Error('OpenCode config is not plain JSON')
   config.provider = {
     ...config.provider,
     [provider]: {

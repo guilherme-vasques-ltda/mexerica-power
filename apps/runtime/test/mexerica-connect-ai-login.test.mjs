@@ -367,3 +367,16 @@ function loginWith(configFile, answer = () => undefined) {
     return { frames, calls, error }
   }
 }
+
+test('a config that is not a JSON object is refused before the key is saved', async () => {
+  const { dir, file } = await tempConfig()
+  try {
+    await mkdir(join(dir, 'opencode'))
+    await writeFile(file, 'null')
+    const { calls, error } = await login(['mexerica-card:maritaca', KEY], { configFile: file })
+    assert.equal(error?.message, 'OpenCode config is not plain JSON')
+    assert.equal(saves(calls).length, 0)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
