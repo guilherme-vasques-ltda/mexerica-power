@@ -16,6 +16,8 @@ export type BotStorageProvider = {
   read(key: string): Promise<{ body: ReadableStream<Uint8Array>; size: number } | null>
   /** Removes the object; a missing one is not an error. */
   remove(key: string): Promise<void>
+  /** Throws when the bytes may not be reached now, before anything about the file is marked. */
+  reachable?(): Promise<void>
 }
 
 export class StorageSizeError extends Error {

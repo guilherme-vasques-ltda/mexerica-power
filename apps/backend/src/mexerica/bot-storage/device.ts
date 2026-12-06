@@ -8,12 +8,14 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
 
 import { DeviceStorageProvider } from './providers/device'
-import { storageFiles } from './store'
+import { storageFiles, storageSpaces } from './store'
 
-import type { DevicePlace, OpenDeviceStorage } from './providers/device'
+import type { OpenDeviceStorage } from './providers/device'
 import type { StorageLocation, StorageSpace } from './types'
 import type { Filter } from 'mongodb'
 import type { StorageFile } from './types'
+
+type DeviceLocation = Extract<StorageLocation, { provider: 'device' }>
 
 export type DeviceDeps = {
   bot?: (
@@ -41,30 +43,63 @@ export const openDeviceStorage: OpenDeviceStorage = (place) =>
   )
 
 /**
- * The owner's computer, for a bot's private space only: the bot runs there, in this team, for the
- * person who pays for the space, and that computer said it keeps bots' files. Else null.
+ * The computer the bot's owner runs it on, for a bot's private space only: the bot is in the
+ * space's team, the person who owns it pays for the space, and the runtime is that person's.
  */
-export async function devicePlace(
-  space: StorageSpace,
-  deps: DeviceDeps = {},
-): Promise<StorageLocation | null> {
+async function ownersComputer(space: StorageSpace, deps: DeviceDeps) {
   if (space.kind !== 'bot') return null
   const bot = await (deps.bot ?? liveBot)(space.ref)
 
   if (!bot?.bot || bot.teamId !== space.teamId || bot.userId !== space.payerUserId) return null
   const ref = bot.runtimeId ? parseLocalRuntimeId(bot.runtimeId) : undefined
 
-  if (ref?.userId !== bot.userId) return null
-  if (!(await (deps.supports ?? liveSupports)(ref.userId, ref.deviceId))) return null
-
-  return { provider: 'device', teamId: space.teamId, userId: ref.userId, deviceId: ref.deviceId }
+  return ref?.userId === bot.userId ? ref : null
 }
 
-export function deviceProvider(place: DevicePlace, maxBytes: number, deps: DeviceDeps = {}) {
+/** Where a new file of the space goes on that computer, if it said it keeps bots' files. */
+export async function devicePlace(
+  space: StorageSpace,
+  deps: DeviceDeps = {},
+): Promise<StorageLocation | null> {
+  const ref = await ownersComputer(space, deps)
+
+  if (!ref || !(await (deps.supports ?? liveSupports)(ref.userId, ref.deviceId))) return null
+
+  return {
+    provider: 'device',
+    teamId: space.teamId,
+    spaceId: space._id,
+    userId: ref.userId,
+    deviceId: ref.deviceId,
+  }
+}
+
+/**
+ * A file on a computer is reached only while the person whose computer it is still owns the bot
+ * and pays for its space. After the bot changes hands, the bytes stay with that person, out of
+ * everyone's reach; nothing is deleted or marked.
+ */
+async function stillTheirs(location: DeviceLocation, deps: DeviceDeps) {
+  const space = await storageSpaces().findOne({ _id: location.spaceId })
+
+  if (space?.teamId !== location.teamId || space.payerUserId !== location.userId) return false
+
+  return (await ownersComputer(space, deps))?.userId === location.userId
+}
+
+export function deviceProvider(
+  location: DeviceLocation,
+  maxBytes: number,
+  deps: DeviceDeps = {},
+  // Only an erasure skips it: it deletes the erased team's or person's files on that same computer.
+  guarded = true,
+) {
   return new DeviceStorageProvider(
-    { teamId: place.teamId, userId: place.userId, deviceId: place.deviceId },
+    { teamId: location.teamId, userId: location.userId, deviceId: location.deviceId },
     deps.open ?? openDeviceStorage,
     maxBytes,
+    undefined,
+    guarded ? () => stillTheirs(location, deps) : undefined,
   )
 }
 
@@ -85,12 +120,12 @@ export async function dropDeviceFiles(
   let kept = 0
 
   for (const file of files) {
-    const place = file.location as DevicePlace
+    const place = file.location as DeviceLocation
     const device = `${place.userId}/${place.deviceId}`
 
     if (off.has(device)) kept++
     else
-      await deviceProvider(place, maxBytes, deps)
+      await deviceProvider(place, maxBytes, deps, false)
         .remove(file.objectKey)
         .catch(() => {
           off.add(device)

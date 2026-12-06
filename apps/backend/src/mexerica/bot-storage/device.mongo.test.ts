@@ -40,14 +40,15 @@ const conversation = { sessionId: BOT, userId: OWNER, teamId: TEAM, avatar: 'a' 
 let root = ''
 let online = true
 let announces = true
+let viewer = OWNER
 let runtimeId = localRuntimeId({ userId: OWNER, deviceId: MAC, provider: 'claude-code' })
 const disk = new Map<string, Buffer>()
 const reached: DevicePlace[] = []
 
-useIdentity({ authenticateToken: async () => ({ user: { id: OWNER }, sessionId: 'sign-in' }) })
+useIdentity({ authenticateToken: async () => ({ user: { id: viewer }, sessionId: 'sign-in' }) })
 useAgentDb({
-  getReadableConversation: async (sessionId: string, viewer: string) =>
-    sessionId === BOT && viewer === OWNER ? (conversation as AgentConversation) : null,
+  getReadableConversation: async (sessionId: string, who: string) =>
+    sessionId === BOT && who === conversation.userId ? (conversation as AgentConversation) : null,
 })
 
 /** The owner's computer, on or off. It answers as the Desktop does. */
@@ -113,7 +114,8 @@ const deps = (): Partial<BotStorageRouteDeps> => ({
   settings,
   context: (current) => ({
     provider: new LocalDiskProvider(root),
-    providers: async (location) => deviceProvider(location as DevicePlace, 64, device),
+    providers: async (location) =>
+      deviceProvider(location as Parameters<typeof deviceProvider>[0], 64, device),
     place: (space, session) => placeFile(current, space, session, device),
     maxFileBytes: current.maxFileBytes,
     trashDays: current.trashDays,
@@ -160,6 +162,8 @@ describe.skipIf(!mongoEnabled)('a bot’s files on its owner’s computer', () =
   })
 
   beforeEach(() => {
+    viewer = OWNER
+    conversation.userId = OWNER
     online = true
     announces = true
     runtimeId = localRuntimeId({ userId: OWNER, deviceId: MAC, provider: 'claude-code' })
@@ -185,6 +189,7 @@ describe.skipIf(!mongoEnabled)('a bot’s files on its owner’s computer', () =
     expect(stored?.location).toEqual({
       provider: 'device',
       teamId: TEAM,
+      spaceId: stored!.spaceId,
       userId: OWNER,
       deviceId: MAC,
     })
@@ -259,6 +264,41 @@ describe.skipIf(!mongoEnabled)('a bot’s files on its owner’s computer', () =
         provider: 'local',
       },
     )
+  })
+
+  test('after the bot changes hands, its files stay on the old owner’s computer, untouched', async () => {
+    const kept = await upload('meu.txt', 'do dono antigo')
+    const trashed = await upload('lixo.txt', 'na lixeira')
+
+    expect((await call(`files/${trashed.id}/trash`, 'POST')).status).toBe(200)
+    const before = await storageFiles()
+      .find({ _id: { $in: [kept.id, trashed.id] } })
+      .toArray()
+
+    conversation.userId = OTHER
+    viewer = OTHER
+    const seen = reached.length
+    const unavailable = async (response: Response) => {
+      expect(response.status).toBe(503)
+      expect(((await response.json()) as { error?: { code?: string } }).error?.code).toBe(
+        'storage_unavailable',
+      )
+    }
+
+    await unavailable(await download(kept.id))
+    await unavailable(await call(`files/${kept.id}/trash`, 'POST'))
+    await unavailable(await call(`files/${trashed.id}`, 'DELETE'))
+    // The bot still runs on the old owner's computer: the new owner's files go elsewhere.
+    const fresh = await upload('novo.txt', 'do dono novo')
+
+    expect((await storageFiles().findOne({ _id: fresh.id }))?.location.provider).not.toBe('device')
+    expect(reached).toHaveLength(seen)
+    expect(
+      await storageFiles()
+        .find({ _id: { $in: [kept.id, trashed.id] } })
+        .toArray(),
+    ).toEqual(before)
+    expect(disk.has(before[0]!.objectKey) && disk.has(before[1]!.objectKey)).toBe(true)
   })
 
   test('an erasure deletes on a computer that is on and never waits on one that is off', async () => {

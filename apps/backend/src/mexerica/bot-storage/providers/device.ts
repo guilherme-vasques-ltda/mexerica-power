@@ -96,9 +96,16 @@ export class DeviceStorageProvider implements BotStorageProvider {
     private readonly openSocket: OpenDeviceStorage,
     private readonly maxBytes: number,
     private readonly waitMs = WAIT_MS,
+    /** Checked before every stream: a no opens none and reads as unavailable. */
+    private readonly allowed: () => Promise<boolean> = async () => true,
   ) {}
 
+  async reachable() {
+    if (!(await this.allowed().catch(() => false))) throw deviceUnavailable()
+  }
+
   private async connect() {
+    await this.reachable()
     const socket = this.openSocket(this.place)
     const stream = channel(socket, this.waitMs)
 

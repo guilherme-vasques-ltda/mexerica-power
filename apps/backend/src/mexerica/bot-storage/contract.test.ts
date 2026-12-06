@@ -152,6 +152,8 @@ test('the computer option is announced only where the operator turned it on', ()
   )
   expect(botStorageCapabilities({ enabled: false, device: true })).toEqual({})
   // A file on a person's computer takes none of the room the operator gives.
-  expect(counts({ provider: 'device', teamId: 't', userId: 'u', deviceId: 'd' })).toBe(false)
+  expect(
+    counts({ provider: 'device', teamId: 't', spaceId: 's', userId: 'u', deviceId: 'd' }),
+  ).toBe(false)
   expect(counts({ provider: 'local' })).toBe(true)
 })

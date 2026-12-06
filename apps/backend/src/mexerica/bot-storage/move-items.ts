@@ -50,7 +50,8 @@ export function samePlace(a: StorageLocation, b: StorageLocation): boolean {
       b.provider === 'device' &&
       a.userId === b.userId &&
       a.deviceId === b.deviceId &&
-      a.teamId === b.teamId
+      a.teamId === b.teamId &&
+      a.spaceId === b.spaceId
     )
   if (a.provider === 's3' || b.provider === 's3')
     return a.provider === b.provider && a.connectionId === b.connectionId
