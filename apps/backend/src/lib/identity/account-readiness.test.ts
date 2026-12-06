@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHmac, randomBytes } from 'node:crypto'
 
 import { beforeEach, expect, spyOn, test } from 'bun:test'
