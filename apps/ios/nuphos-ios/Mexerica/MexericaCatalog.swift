@@ -32,6 +32,8 @@ enum MexericaCatalog {
         let name: String
         let description: String
         let authState: String
+        /// The service's logo, only over https.
+        var logoURL: URL? = nil
 
         var id: String { slug }
     }
@@ -46,9 +48,17 @@ enum MexericaCatalog {
             guard let slug = row["slug"]?.stringValue, Connect.isSlug(slug), let name = row["name"]?.stringValue,
                   let description = row["description"]?.stringValue, let auth = row["authState"]?.stringValue,
                   ["composio_managed", "personal_key", "needs_setup"].contains(auth) else { return nil }
-            return Entry(slug: slug, name: Connect.pluginsText(name), description: Connect.pluginsText(description), authState: auth)
+            return Entry(slug: slug, name: Connect.pluginsText(name), description: Connect.pluginsText(description), authState: auth,
+                         logoURL: httpsURL(row["logoUrl"]?.stringValue))
         }
         return Page(items: items, nextCursor: body?["nextCursor"]?.stringValue)
+    }
+
+    /// An https address without a user or password; anything else is no logo.
+    static func httpsURL(_ text: String?) -> URL? {
+        guard let text, let url = URL(string: text), url.scheme?.lowercased() == "https", url.host?.isEmpty == false,
+              url.user == nil, url.password == nil else { return nil }
+        return url
     }
 
     /// Services with steps of their own (a project, a personal key, a query MCP server): Desktop draws them

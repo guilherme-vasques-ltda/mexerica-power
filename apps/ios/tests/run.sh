@@ -49,6 +49,11 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
   tests/MexericaCatalogTests.swift -o "$test_dir/mexerica-catalog-tests"
 "$test_dir/mexerica-catalog-tests"
 "$test_dir/mexerica-chat-connect-tests"
+# The catalog inside the Connectors list: places, one card per service, our words, one search (MEP-280).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+  nuphos-ios/Models/Connector.swift nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift \
+  nuphos-ios/Mexerica/MexericaCatalogGrid.swift tests/support/LinuxLocalized.swift tests/MexericaCatalogGridTests.swift -o "$test_dir/mexerica-catalog-grid-tests"
+"$test_dir/mexerica-catalog-grid-tests" nuphos-ios/Mexerica/MexericaCatalogGrid.swift Shared/Localizable.xcstrings
 # Team connections and requests to share, against servers with and without each announcement (MEP-96).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift nuphos-ios/Mexerica/MexericaTeam.swift \

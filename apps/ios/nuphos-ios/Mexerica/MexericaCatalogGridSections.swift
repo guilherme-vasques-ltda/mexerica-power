@@ -1,0 +1,255 @@
+import SwiftUI
+
+/// The Connectors list with the Mexerica Plugins catalog in it (MEP-280): one search, then each category with
+/// its native connectors and catalog services in one block sorted by name, and "More services" last. The page
+/// draws this only while the server announces the catalog; otherwise it keeps its own list as it was.
+struct MexericaCatalogGridSections<NativeRow: View>: View {
+    @Bindable var model: MexericaCatalogModel
+    let sections: [(category: Connector.Category, connectors: [Connector])]
+    let inventory: ConnectorInventory?
+    @ViewBuilder let nativeRow: (Connector, ConnectorBinding) -> NativeRow
+
+    var body: some View {
+        let cards = model.cards
+        Section {
+            HStack(spacing: 8) {
+                LucideIcon("search")
+                    .foregroundStyle(Theme.muted)
+                TextField("Search connectors", text: $model.query)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("mexericaCatalog.search")
+                if !model.query.isEmpty {
+                    Button { model.query = "" } label: { LucideIcon("x").foregroundStyle(Theme.muted) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Clear search"))
+                }
+            }
+        }
+        .listRowBackground(Theme.surface)
+        ForEach(MexericaCatalogGrid.order(enabled: true), id: \.self) { place in
+            let items = MexericaCatalogGrid.items(place, native: native(place), cards: cards, query: model.query)
+            if !items.isEmpty {
+                Section(MexericaCatalogGrid.title(place, enabled: true)) {
+                    ForEach(items) { item in
+                        switch item {
+                        case .native(let connector, let binding): nativeRow(connector, binding)
+                        case .catalog(let card): MexericaCatalogCardRow(model: model, card: card)
+                        }
+                    }
+                }
+                .listRowBackground(Theme.surface)
+            }
+        }
+        let more = cards.filter { $0.place == .more }
+        if !more.isEmpty || model.servicesCursor != nil || model.servicesFailed {
+            Section(MexericaCatalogGrid.title(.more, enabled: true)) {
+                ForEach(more) { MexericaCatalogCardRow(model: model, card: $0) }
+                if model.servicesFailed && model.services.isEmpty {
+                    Text("Could not load the catalog. Try again.").font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                }
+                if model.servicesCursor != nil {
+                    Button {
+                        Task { await model.moreServices() }
+                    } label: {
+                        HStack {
+                            Text("Show more")
+                            if model.loadingServices { ProgressView().controlSize(.small) }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .disabled(model.loadingServices)
+                    .accessibilityIdentifier("mexericaCatalog.showMore")
+                }
+            }
+            .listRowBackground(Theme.surface)
+        }
+    }
+
+    private func native(_ place: MexericaCatalogGrid.Place) -> [(Connector, [ConnectorBinding])] {
+        guard case .native(let category) = place else { return [] }
+        let connectors = sections.first { $0.category == category }?.connectors ?? []
+        return connectors.map { ($0, inventory?.bindings(for: $0) ?? []) }
+    }
+}
+
+extension View {
+    /// Reads the catalog's services for the list's search, a moment after the typing stops.
+    func mexericaCatalogServices(_ model: MexericaCatalogModel, teamId: String) -> some View {
+        task(id: "\(teamId)|\(model.overview != nil)|\(MexericaCatalog.trimmedQuery(model.query))") {
+            guard model.overview != nil else { return }
+            if !model.query.isEmpty { try? await Task.sleep(for: .milliseconds(300)) }
+            guard !Task.isCancelled else { return }
+            await model.loadServices()
+        }
+    }
+}
+
+/// A service as a row of the list: its logo, our line or who is connected, and Connect, Manage or Reconnect.
+struct MexericaCatalogCardRow: View {
+    let model: MexericaCatalogModel
+    let card: MexericaCatalogGrid.Card
+
+    var body: some View {
+        let state = MexericaCatalogGrid.state(card.accounts)
+        HStack(spacing: 12) {
+            MexericaCatalogCardLogo(card: card, size: 20)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: card.name)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.heading)
+                    .lineLimit(1)
+                line(state)
+                    .font(.system(size: 12))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            Spacer(minLength: 0)
+            action(state)
+        }
+        .padding(.vertical, 2)
+        .contentShape(Rectangle())
+        .onTapGesture { if state.accounts > 0 { model.opened = card.slug } }
+        .accessibilityIdentifier("mexericaCatalog.card.\(card.slug)")
+    }
+
+    @ViewBuilder
+    private func line(_ state: MexericaCatalogGrid.CardState) -> some View {
+        if let summary = MexericaCatalogGrid.summary(state) {
+            (Text(verbatim: "● ").foregroundStyle(state.needing > 0 ? Color.red : Color.green) + Text(verbatim: summary))
+                .foregroundStyle(state.needing > 0 ? Color.red : Theme.muted)
+                .accessibilityIdentifier("mexericaCatalog.cardState.\(card.slug)")
+        } else if let text = MexericaCatalogGrid.line(card.slug, card.place) {
+            Text(verbatim: text).foregroundStyle(Theme.muted)
+        }
+    }
+
+    @ViewBuilder
+    private func action(_ state: MexericaCatalogGrid.CardState) -> some View {
+        if model.busy == card.slug || card.accounts.contains(where: { $0.id == model.busy }) {
+            ProgressView().controlSize(.small)
+        } else {
+            switch state.action {
+            case .connect:
+                if MexericaCatalogGrid.connectRoute(card.slug, model.overview?.capabilities) != nil {
+                    Button("Connect") { Task { await model.connect(card.slug) } }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(model.busy != nil)
+                        .accessibilityLabel(Text("Connect \(card.name)"))
+                        .accessibilityIdentifier("mexericaCatalog.connect.\(card.slug)")
+                }
+            case .manage:
+                Button("Manage") { model.opened = card.slug }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityIdentifier("mexericaCatalog.manage.\(card.slug)")
+            case .reconnect:
+                Button("Reconnect") {
+                    if card.accounts.count == 1, card.accounts[0].canReconnect {
+                        Task { await model.reconnect(card.accounts[0]) }
+                    } else {
+                        model.opened = card.slug
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(model.busy != nil)
+                .accessibilityIdentifier("mexericaCatalog.reconnect.\(card.slug)")
+            }
+        }
+    }
+}
+
+/// The catalog's https logo through `RemoteImage`, the native connector's mark, else a coloured initial.
+struct MexericaCatalogCardLogo: View {
+    let card: MexericaCatalogGrid.Card
+    var size: CGFloat = 20
+
+    var body: some View {
+        RemoteImage(url: card.logoURL) { phase in
+            if let image = phase.image {
+                image.resizable().scaledToFit()
+            } else if let native = card.nativeKey.flatMap(Connector.named) {
+                BrandLogo(name: native.logo, size: size)
+            } else {
+                Text(verbatim: String(card.name.prefix(1)).uppercased())
+                    .font(.system(size: size * 0.55, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: size, height: size)
+                    .background(Color(hue: MexericaCatalogGrid.initialHue(card.name), saturation: 0.55, brightness: 0.7), in: Circle())
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// One service's accounts: each renamed, offered to the team or removed, and one more added.
+struct MexericaCatalogServiceSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let model: MexericaCatalogModel
+
+    var body: some View {
+        let card = model.cards.first { $0.slug == model.opened }
+        NavigationStack {
+            List {
+                if let card {
+                    Section {
+                        HStack(spacing: 12) {
+                            MexericaCatalogCardLogo(card: card, size: 28)
+                            Text(verbatim: ["Mexerica Plugins", MexericaCatalogGrid.line(card.slug, card.place)].compactMap { $0 }.joined(separator: " · "))
+                                .font(Theme.Text.caption)
+                                .foregroundStyle(Theme.muted)
+                                .lineLimit(2)
+                        }
+                    }
+                    .listRowBackground(Theme.surface)
+                    Section {
+                        let shares = model.overview.map { MexericaTeam.screens($0.capabilities).shares } ?? false
+                        ForEach(card.accounts) { row in
+                            MexericaCatalogConnectionRow(row: row, busy: model.busy != nil,
+                                                         onReconnect: { Task { await model.reconnect(row) } },
+                                                         onRename: { model.draft = row.connection.name ?? ""; model.renaming = row },
+                                                         onRemove: { model.removing = row },
+                                                         onShare: shares && !row.needsReconnect ? { model.sharing = row } : nil)
+                        }
+                        if MexericaCatalogGrid.connectRoute(card.slug, model.overview?.capabilities) != nil {
+                            Button {
+                                Task { await model.connect(card.slug) }
+                            } label: {
+                                HStack {
+                                    Group {
+                                        if card.accounts.isEmpty {
+                                            Label("Connect", image: "lucide-plus")
+                                        } else {
+                                            Label("Add another account", image: "lucide-plus")
+                                        }
+                                    }
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(Theme.brandText)
+                                    if model.busy == card.slug { ProgressView().controlSize(.small) }
+                                }
+                            }
+                            .disabled(model.busy != nil)
+                            .accessibilityIdentifier("mexericaCatalog.addAnother")
+                        }
+                    } footer: {
+                        Text("Each connection starts with no Bot allowed. Allow it per Bot in Bot details.")
+                    }
+                    .listRowBackground(Theme.surface)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.canvas)
+            .navigationTitle(Text(verbatim: card?.name ?? ""))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        .interactiveDismissDisabled(model.busy != nil)
+    }
+}

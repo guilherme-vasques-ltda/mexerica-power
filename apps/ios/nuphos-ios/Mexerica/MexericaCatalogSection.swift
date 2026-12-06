@@ -21,12 +21,19 @@ final class MexericaCatalogModel {
     private(set) var busy: String?
     var notice: Notice?
     var otherAccount: OtherAccount?
-    var picking = false
     var renaming: MexericaCatalog.Row?
     var removing: MexericaCatalog.Row?
     /// A connection of the person's own being offered to the team.
     var sharing: MexericaCatalog.Row?
     var draft = ""
+    /// The one search of the Connectors list, over native connectors and catalog services (MEP-280).
+    var query = ""
+    /// The service whose accounts sheet is open.
+    var opened: String?
+    private(set) var services: [MexericaCatalog.Entry] = []
+    private(set) var servicesCursor: String?
+    private(set) var servicesFailed = false
+    private(set) var loadingServices = false
     /// The team's connections and the requests to share (MEP-96), read with the same announcement.
     let team = MexericaTeamModel()
 
@@ -44,7 +51,10 @@ final class MexericaCatalogModel {
             renaming = nil
             removing = nil
             sharing = nil
-            picking = false
+            opened = nil
+            query = ""
+            services = []
+            servicesCursor = nil
         }
         self.token = token
         self.teamId = teamId
@@ -63,7 +73,10 @@ final class MexericaCatalogModel {
         await team.load(token: token, teamId: teamId, capabilities: overview?.capabilities, isAdmin: isAdministrator)
     }
 
-    func reload() async { await load(token: token, teamId: teamId, isAdministrator: isAdministrator) }
+    func reload() async {
+        await load(token: token, teamId: teamId, isAdministrator: isAdministrator)
+        if servicesFailed { await loadServices() }
+    }
 
     func sheet(_ url: URL) async -> MexericaCatalog.Sheet {
         switch await login.open(url) {
@@ -75,10 +88,56 @@ final class MexericaCatalogModel {
 
     private var tryAgain: String { String(localized: "The connection could not be finished. Try again.") }
 
-    /// The catalog is not there for this server (404): the page drops it and the picker closes.
+    /// The catalog is not there for this server (404): the page drops it.
     func unavailable() {
         overview = nil
-        picking = false
+        opened = nil
+    }
+
+    /// The list's catalog cards for the current search.
+    var cards: [MexericaCatalogGrid.Card] {
+        guard let overview else { return [] }
+        return MexericaCatalogGrid.cards(services: services, rows: overview.rows, query: query)
+    }
+
+    /// The first page of services for the current search; a server without the catalog drops it.
+    func loadServices() async {
+        guard overview != nil else { return }
+        let team = teamId, search = MexericaCatalog.trimmedQuery(query)
+        loadingServices = true
+        defer { loadingServices = false }
+        do {
+            let page = try await api.services(query: search, cursor: nil)
+            guard !Task.isCancelled, teamId == team else { return }
+            guard let page else { return unavailable() }
+            services = MexericaCatalog.appending(page, to: [])
+            servicesCursor = page.nextCursor
+            servicesFailed = false
+        } catch {
+            guard !Task.isCancelled, teamId == team else { return }
+            servicesFailed = true
+        }
+    }
+
+    func moreServices() async {
+        guard let next = servicesCursor, !loadingServices else { return }
+        let team = teamId, search = MexericaCatalog.trimmedQuery(query)
+        loadingServices = true
+        defer { loadingServices = false }
+        guard let page = try? await api.services(query: search, cursor: next),
+              teamId == team, search == MexericaCatalog.trimmedQuery(query), servicesCursor == next else { return }
+        services = MexericaCatalog.appending(page, to: services)
+        servicesCursor = page.nextCursor
+    }
+
+    /// Connects one more account of a service through the same sign-in as the chat card.
+    func connect(_ slug: String) async {
+        guard let route = MexericaCatalogGrid.connectRoute(slug, overview?.capabilities) else { return }
+        let team = teamId
+        busy = slug
+        defer { busy = nil }
+        let outcome = await MexericaCatalog.connect(server: api, teamId: team, toolkit: slug, route: route, open: { await sheet($0) })
+        await finish(outcome, team: team)
     }
 
     func rename(_ row: MexericaCatalog.Row, to text: String) async {
@@ -147,44 +206,14 @@ final class MexericaCatalogModel {
     }
 }
 
-/// "My catalog connections" and "Add from the catalog", as rows of the Connectors list. Nothing is drawn
-/// until the model has an overview, so an older server shows no trace of it.
+/// The team's catalog connections, below the Connectors list; the person's own are cards of the list
+/// (`MexericaCatalogGridSections`). Nothing is drawn until the model has an overview, so an older server
+/// shows no trace of it.
 struct MexericaCatalogSections: View {
     let model: MexericaCatalogModel
 
     var body: some View {
-        if let overview = model.overview {
-            let shares = MexericaTeam.screens(overview.capabilities).shares
-            Section {
-                if overview.rows.isEmpty {
-                    Text("Connect other services with your own account. Allow each Bot in Bot details.")
-                        .font(Theme.Text.caption)
-                        .foregroundStyle(Theme.muted)
-                        .accessibilityIdentifier("mexericaCatalog.empty")
-                }
-                ForEach(overview.rows) { row in
-                    ConnectionRow(row: row, busy: model.busy != nil,
-                                  onReconnect: { Task { await model.reconnect(row) } },
-                                  onRename: { model.draft = row.connection.name ?? ""; model.renaming = row },
-                                  onRemove: { model.removing = row },
-                                  onShare: shares && !row.needsReconnect ? { model.sharing = row } : nil)
-                }
-                Button {
-                    model.picking = true
-                } label: {
-                    Label("Add from the catalog", image: "lucide-plus")
-                        .font(.system(size: 15))
-                        .foregroundStyle(Theme.brandText)
-                }
-                .accessibilityIdentifier("mexericaCatalog.add")
-            } header: {
-                Text("My catalog connections")
-            } footer: {
-                if !overview.rows.isEmpty {
-                    Text("Each connection starts with no Bot allowed. Allow it per Bot in Bot details.")
-                }
-            }
-            .listRowBackground(Theme.surface)
+        if model.overview != nil {
             MexericaTeamSections(model: model.team)
         }
     }
@@ -204,11 +233,9 @@ private struct MexericaCatalogPrompts: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: $model.picking) {
-                if let overview = model.overview {
-                    MexericaCatalogPicker(teamId: teamId, capabilities: overview.capabilities, model: model)
-                        .environment(store)
-                }
+            .sheet(isPresented: Binding(get: { model.opened != nil }, set: { if !$0 { model.opened = nil } })) {
+                MexericaCatalogServiceSheet(model: model)
+                    .mexericaCatalogAccountPrompts(model, active: true)
             }
             .sheet(isPresented: Binding(get: { model.team.picking }, set: { model.team.picking = $0 })) {
                 if let overview = model.team.overview {
@@ -216,7 +243,27 @@ private struct MexericaCatalogPrompts: ViewModifier {
                         .environment(store)
                 }
             }
-            .alert("Rename connection", isPresented: Binding(get: { model.renaming != nil }, set: { if !$0 { model.renaming = nil } }),
+            // While a service's sheet is open, its own copy of these prompts shows them.
+            .mexericaCatalogAccountPrompts(model, active: model.opened == nil)
+            .mexericaTeamPrompts(model.team)
+    }
+}
+
+extension View {
+    /// The rename, remove, share and error prompts of a catalog connection; `active` is false while another
+    /// copy, on a sheet above, shows them.
+    func mexericaCatalogAccountPrompts(_ model: MexericaCatalogModel, active: Bool) -> some View {
+        modifier(MexericaCatalogAccountPrompts(model: model, active: active))
+    }
+}
+
+private struct MexericaCatalogAccountPrompts: ViewModifier {
+    @Bindable var model: MexericaCatalogModel
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .alert("Rename connection", isPresented: Binding(get: { active && model.renaming != nil }, set: { if !$0 { model.renaming = nil } }),
                    presenting: model.renaming) { row in
                 TextField("Connection name", text: $model.draft)
                 Button("Cancel", role: .cancel) {}
@@ -224,35 +271,34 @@ private struct MexericaCatalogPrompts: ViewModifier {
             } message: { _ in
                 Text("Leave it empty to use the automatic name with a number.")
             }
-            .confirmationDialog("Remove this connection?", isPresented: Binding(get: { model.removing != nil }, set: { if !$0 { model.removing = nil } }),
+            .confirmationDialog("Remove this connection?", isPresented: Binding(get: { active && model.removing != nil }, set: { if !$0 { model.removing = nil } }),
                                 titleVisibility: .visible, presenting: model.removing) { row in
                 Button("Remove", role: .destructive) { Task { await model.remove(row) } }
             } message: { row in
                 Text("Bots lose access to \(row.label) right away, and the account is disconnected at the service.")
             }
-            .alert("Another account was connected", isPresented: Binding(get: { model.otherAccount != nil }, set: { if !$0 { model.otherAccount = nil } }),
+            .alert("Another account was connected", isPresented: Binding(get: { active && model.otherAccount != nil }, set: { if !$0 { model.otherAccount = nil } }),
                    presenting: model.otherAccount) { other in
                 Button("Cancel", role: .cancel) {}
                 Button("Add as new") { Task { await model.keepAsNew(other) } }
             } message: { _ in
                 Text("The account that came back is not the one you were reconnecting. Add it as a new connection?")
             }
-            .confirmationDialog("Ask to share with the team?", isPresented: Binding(get: { model.sharing != nil }, set: { if !$0 { model.sharing = nil } }),
+            .confirmationDialog("Ask to share with the team?", isPresented: Binding(get: { active && model.sharing != nil }, set: { if !$0 { model.sharing = nil } }),
                                 titleVisibility: .visible, presenting: model.sharing) { row in
                 Button("Ask to share") { Task { await model.team.requestShare(row.id) } }
             } message: { row in
                 Text("An administrator reviews \(row.label). Once approved, it becomes a team connection, and the Bots you allowed keep it.")
             }
-            .alert(model.notice?.title ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
+            .alert(model.notice?.title ?? "", isPresented: Binding(get: { active && model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
                 Button("OK") { model.notice = nil }
             } message: {
                 Text(model.notice?.message ?? "")
             }
-            .mexericaTeamPrompts(model.team)
     }
 }
 
-private struct ConnectionRow: View {
+struct MexericaCatalogConnectionRow: View {
     let row: MexericaCatalog.Row
     let busy: Bool
     let onReconnect: () -> Void
