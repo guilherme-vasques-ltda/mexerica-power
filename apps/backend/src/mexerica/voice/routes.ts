@@ -27,8 +27,7 @@ import {
 
 import type { VoiceProvider } from './capabilities'
 import type { VoiceConsent } from './consent'
-import type { Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
-import type { OpenProviderSocket } from './provider-socket'
+import type { StoredVoiceKey, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
 import type { SpeechChoiceStore } from './speech-voices'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
@@ -64,9 +63,11 @@ export type VoiceRouteDeps = {
   /** The same sealer and key as the personal Google and Linear credentials. */
   sealer: VoiceKeySealer
   upstream: Upstream
-  openProviderSocket: OpenProviderSocket
+  openProviderSocket: typeof openProviderSocket
   now: () => Date
   consented: VoiceConsent
+  /** What this build offers; tests of the read-aloud code kept off turn it on here. */
+  implemented: typeof VOICE_IMPLEMENTED
   /** An account being deleted keeps no voice key, even one saved while the request was made. */
   deletionPending: (userId: string) => Promise<boolean>
   removeAll: (userId: string) => Promise<void>
@@ -88,6 +89,7 @@ const defaultDeps = (): VoiceRouteDeps => ({
   openProviderSocket,
   now: () => new Date(),
   consented: savedConsent,
+  implemented: VOICE_IMPLEMENTED,
   deletionPending: accountDeletionPending,
   removeAll: deleteAllVoiceKeys,
 })
@@ -117,6 +119,12 @@ export function createMexericaVoiceRoutes(
 
     return checkVoiceKey(provider, key, deps.upstream)
   }
+  const markIfRefused = (stored: StoredVoiceKey) => async (error: unknown) => {
+    if ((error as { code?: unknown }).code === 'voice_key_invalid') {
+      await deps.store.mark(stored.userId, stored.provider, stored.revision, 'invalid', deps.now())
+    }
+    throw error
+  }
 
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
@@ -144,16 +152,14 @@ export function createMexericaVoiceRoutes(
     await next()
   })
 
-  app.use('/keys/*', refuseWhileDeleting)
-  app.use('/speech', refuseWhileDeleting)
-  app.use('/realtime/*', refuseWhileDeleting)
-  app.use('/speech/*', refuseWhileDeleting)
-  app.use('/transcription', refuseWhileDeleting)
+  for (const path of ['/keys/*', '/speech', '/realtime/*', '/speech/*', '/transcription'])
+    app.use(path, refuseWhileDeleting)
 
   const offer = () =>
     voiceCapabilities(
       settings,
-      canSeal(deps.sealer) ? VOICE_IMPLEMENTED : { ...VOICE_IMPLEMENTED, keys: [] },
+      canSeal(deps.sealer) ? deps.implemented : { ...deps.implemented, keys: [] },
+      deps.now(),
     )
 
   app.get('/capabilities', (c) => {
@@ -222,6 +228,9 @@ export function createMexericaVoiceRoutes(
     const userId = c.get('userId')
     const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
     const provider = providerOf(typeof body?.provider === 'string' ? body.provider : '')
+
+    if (!offer()?.tts.includes(provider))
+      throw new AppError(404, 'not_found', 'Read aloud is not available')
     const text = speechText(body?.text)
     const stored = await deps.store.get(userId, provider)
 
@@ -245,12 +254,7 @@ export function createMexericaVoiceRoutes(
       c.req.raw.signal,
       SPEECH_MAX_AUDIO_BYTES,
       choice,
-    ).catch(async (error: unknown) => {
-      if ((error as { code?: unknown }).code === 'voice_key_invalid') {
-        await deps.store.mark(userId, provider, stored.revision, 'invalid', deps.now())
-      }
-      throw error
-    })
+    ).catch(markIfRefused(stored))
 
     return c.body(audio.body, 200, { 'Content-Type': audio.type, 'Cache-Control': 'no-store' })
   })
@@ -285,12 +289,7 @@ export function createMexericaVoiceRoutes(
         deps.upstream,
         transcriptionPrompt(body.prompt),
         c.req.raw.signal,
-      ).catch(async (error: unknown) => {
-        if ((error as { code?: unknown }).code === 'voice_key_invalid') {
-          await deps.store.mark(userId, provider, stored.revision, 'invalid', deps.now())
-        }
-        throw error
-      })
+      ).catch(markIfRefused(stored))
 
       return c.json(transcript)
     },

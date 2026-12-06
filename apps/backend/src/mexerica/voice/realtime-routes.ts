@@ -5,16 +5,11 @@ import { AppError } from '@/lib/errors'
 
 import { VOICE_LIVE_PROVIDERS } from './capabilities'
 import { voiceProvider } from './keys'
-import { speakWithLiveModel } from './live-preview'
+import { LIVE_MODELS, realtimeModelText, realtimeVoiceText } from './live-catalog'
+import { speakWithGeminiLive, speakWithOpenAILive } from './live-preview'
 import { callLanguage, previewSentence } from './preview-sentence'
 import { settleKeyDoubt } from './provider-socket'
-import {
-  PREVIEW_MAX_BYTES,
-  previewVoice,
-  realtimeModelText,
-  realtimeOptions,
-  realtimeVoiceText,
-} from './realtime'
+import { listRealtimeModels, PREVIEW_MAX_BYTES, realtimeOptions } from './realtime'
 
 import type { VoiceProvider } from './capabilities'
 import type { VoiceRouteDeps } from './routes'
@@ -132,13 +127,13 @@ export function mountRealtimeRoutes(
     )
 
     return c.json({
-      options: await realtimeOptions(provider, key, deps.upstream).catch(markInvalid),
+      options: await realtimeOptions(provider, key, deps.upstream, deps.now()).catch(markInvalid),
     })
   })
 
   /**
-   * A short sample of a live voice, billed to the person's key and never kept. With a model it is
-   * spoken by that live model, as on a call; an app that sends none gets the speech model's sample.
+   * A short sample of a live voice, billed to the person's key and never kept: a short live session
+   * with the picked model (or the provider's current one) and voice, as on a call, always as WAV.
    */
   app.post(
     '/realtime/:provider/preview',
@@ -147,48 +142,33 @@ export function mountRealtimeRoutes(
     previewBodyLimit,
     async (c) => {
       const body = await choices(c.req)
-      const providerName = c.req.param('provider')
-      const model = realtimeModelText(body.model)
-      const voice = realtimeVoiceText(providerOf(providerName), body.voice)
+      const live = providerOf(c.req.param('provider'))
+      const model = realtimeModelText(live, body.model) ?? LIVE_MODELS[live]?.[0] ?? ''
+      const voice = realtimeVoiceText(live, body.voice)
       const language = callLanguage(body.language)
       const { provider, key, markInvalid } = await realtimeKey(
         c.get('userId'),
-        providerName,
+        live,
         'realtime-read',
         VOICE_REALTIME_READS_PER_HOUR,
       )
-
-      if (model && provider === 'openai') {
-        const audio = await speakWithLiveModel(
-          deps.openProviderSocket,
-          key,
-          { model, voice, sentence: previewSentence(language) },
-          PREVIEW_MAX_BYTES,
-          c.req.raw.signal,
-        ).catch((error: unknown) =>
-          // A socket failure is not a 401: the key changes state only if the provider's HTTP API,
-          // asked now, answers 401 for it. Anything else leaves the key as it is.
-          settleKeyDoubt(error, () =>
-            realtimeOptions(provider, key, deps.upstream).catch(markInvalid),
-          ),
-        )
-
-        return c.body(Uint8Array.from(audio), 200, {
-          'Content-Type': 'audio/wav',
-          'Cache-Control': 'no-store',
-        })
-      }
-      const audio = await previewVoice(
-        provider,
+      const speak = provider === 'google' ? speakWithGeminiLive : speakWithOpenAILive
+      const audio = await speak(
+        deps.openProviderSocket,
         key,
-        voice,
-        language,
-        deps.upstream,
+        { model, voice, sentence: previewSentence(language), language },
+        PREVIEW_MAX_BYTES,
         c.req.raw.signal,
-      ).catch(markInvalid)
+      ).catch((error: unknown) =>
+        // A socket failure is not a 401: the key changes state only if the provider's HTTP API,
+        // asked now, answers 401 for it. Anything else leaves the key as it is.
+        settleKeyDoubt(error, () =>
+          listRealtimeModels(provider, key, deps.upstream, deps.now()).catch(markInvalid),
+        ),
+      )
 
       return c.body(Uint8Array.from(audio), 200, {
-        'Content-Type': 'audio/mpeg',
+        'Content-Type': 'audio/wav',
         'Cache-Control': 'no-store',
       })
     },

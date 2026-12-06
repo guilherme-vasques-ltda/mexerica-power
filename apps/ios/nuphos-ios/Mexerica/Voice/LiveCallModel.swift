@@ -5,7 +5,7 @@ import Foundation
 nonisolated enum LiveCallModel {
     /// The engine the server must announce, and the providers whose live calls this app can place.
     static let engine = "realtime"
-    static let supported = ["openai"]
+    static let supported = ["openai", "google"]
 
     /// Providers a call can use: live calls announced, the app knows how to call it and the person has a working key.
     static func providers(offer: VoiceCapabilities?, keys: [VoiceKey]) -> [String] {
@@ -26,6 +26,16 @@ nonisolated enum LiveCallModel {
         if let saved, offered.contains(saved) { return saved }
         if let fallback, offered.contains(fallback) { return fallback }
         return offered.first
+    }
+
+    /// What the picked provider does with a call beyond the voice: OpenAI bills a text model for the actions too;
+    /// Google may keep free-tier conversations, and its API does not say the tier.
+    static func note(provider: String?) -> String? {
+        switch provider {
+        case "openai": return String(localized: "Actions you ask for by voice also use an OpenAI text model, billed to this same key.")
+        case "google": return String(localized: "If your key is on the free tier, Google may use these conversations to improve its products.")
+        default: return nil
+        }
     }
 
     /// `POST …/preview`: the voice as heard with the model picked for calls, when there is one.

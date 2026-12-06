@@ -1,7 +1,8 @@
 import { AppError } from '@/lib/errors'
 import { redactSecretsSync } from '@/lib/secrets/scan'
 
-import { doubtedFailure, providerFailed } from '../../provider-socket'
+import { parseEvent } from '../../live-sample'
+import { providerFailed, providerSocketError, socketText } from '../../provider-socket'
 
 import type { UpstreamEvent } from './types'
 
@@ -72,35 +73,20 @@ export function geminiCloseError(code: unknown, reason: unknown): AppError {
     )
   }
   if (code === 1008 || /API key|PERMISSION_DENIED|UNAUTHENTICATED/i.test(text)) {
-    return doubtedFailure()
+    return providerSocketError({ error: { code: 'invalid_api_key' } })
   }
 
   return providerFailed()
 }
 
-function textOf(data: unknown): string | undefined {
-  if (typeof data === 'string') return data
-  if (data instanceof ArrayBuffer) return new TextDecoder().decode(data)
-  if (ArrayBuffer.isView(data)) {
-    return new TextDecoder().decode(new Uint8Array(data.buffer, data.byteOffset, data.byteLength))
-  }
-
-  return undefined
-}
-
 /** A provider frame as JSON; `null` when it is not one, `oversized` past the size cap. */
 export function parseServerMessage(data: unknown): ServerMessage | null {
-  const text = textOf(data)
+  const text = socketText(data)
 
   if (text === undefined) return null
   if (text.length > MAX_MESSAGE_CHARS) return { oversized: true }
-  try {
-    const parsed: unknown = JSON.parse(text)
 
-    return typeof parsed === 'object' && parsed !== null ? parsed : null
-  } catch {
-    return null
-  }
+  return parseEvent(text) ?? null
 }
 
 const nonEmpty = (value: unknown): value is string => typeof value === 'string' && value !== ''

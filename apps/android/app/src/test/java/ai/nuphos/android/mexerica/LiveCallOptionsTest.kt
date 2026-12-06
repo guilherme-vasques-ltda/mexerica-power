@@ -9,6 +9,7 @@ import ai.nuphos.android.mexerica.voice.VoiceApi
 import ai.nuphos.android.mexerica.voice.VoiceCapabilities
 import ai.nuphos.android.mexerica.voice.VoiceKey
 import ai.nuphos.android.mexerica.voice.problemText
+import ai.nuphos.android.mexerica.voice.providerNote
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -27,12 +28,12 @@ import java.net.InetSocketAddress
 class LiveCallOptionsTest {
     @Test fun optionsAreReadAndASavedModelGoneFromTheListFallsBackToTheDefault() {
         val options = LiveCallOptions.parse(
-            """{"options":{"provider":"openai","models":["gpt-realtime-2","gpt-realtime"],"defaultModel":"gpt-realtime-2","voices":["marin","cedar"],"defaultVoice":"marin"}}""",
+            """{"options":{"provider":"openai","models":["gpt-live-1.1","gpt-live-1"],"defaultModel":"gpt-live-1.1","voices":["marin","cedar"],"defaultVoice":"marin"}}""",
         )!!
-        assertEquals(listOf("gpt-realtime-2", "gpt-realtime"), options.models)
-        assertEquals("gpt-realtime", options.model("gpt-realtime"))
-        assertEquals("gpt-realtime-2", options.model("gpt-realtime-old"))
-        assertEquals("gpt-realtime-2", options.model(null))
+        assertEquals(listOf("gpt-live-1.1", "gpt-live-1"), options.models)
+        assertEquals("gpt-live-1", options.model("gpt-live-1"))
+        assertEquals("gpt-live-1.1", options.model("gpt-realtime"))
+        assertEquals("gpt-live-1.1", options.model(null))
         assertEquals("cedar", options.voice("cedar"))
         assertEquals("marin", options.voice("gone"))
         assertNull(LiveCallOptions.parse("""{"options":{"provider":"openai","models":[],"voices":["marin"]}}"""))
@@ -41,6 +42,34 @@ class LiveCallOptionsTest {
         val fixed = LiveCallOptions.parse("""{"options":{"provider":"openai","models":["a","b c"],"defaultModel":"zzz","voices":["v"]}}""")!!
         assertEquals(listOf("a"), fixed.models)
         assertEquals("a", fixed.defaultModel)
+    }
+
+    @Test fun theServerPicksTheDefaultVoiceAmongAll38GptLiveVoicesOrTheGeminiOnes() {
+        val voices = listOf(
+            "marin", "cedar", "alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse",
+            "pearl", "quartz", "ripple", "halo", "vesper", "willow", "stone", "gleam", "meridian", "bossa",
+            "tempo", "beacon", "delta", "cinder", "calandria", "compas", "hornero", "luciernaga",
+            "destello", "nuri", "juni", "flitz", "brise", "sillage", "nira", "harema", "shida", "noeul",
+        )
+        val openai = LiveCallOptions.parse(
+            """{"options":{"provider":"openai","models":["gpt-live-1.1"],"defaultModel":"gpt-live-1.1","voices":${voices.joinToString(",", "[", "]") { "\"$it\"" }},"defaultVoice":"marin"}}""",
+        )!!
+        assertEquals(38, openai.voices.size)
+        assertEquals(voices, openai.voices)
+        assertEquals("marin", openai.voice(null))
+        val google = LiveCallOptions.parse(
+            """{"options":{"provider":"google","models":["gemini-4-live","gemini-3.8-live"],"defaultModel":"gemini-4-live","voices":["Zephyr","Kore","Puck"],"defaultVoice":"Kore"}}""",
+        )!!
+        assertEquals(LiveCallOptions.GOOGLE, google.provider)
+        assertEquals("gemini-4-live", google.model(null))
+        assertEquals("Kore", google.voice(null))
+        assertEquals("Puck", google.voice("Puck"))
+    }
+
+    @Test fun eachProviderCarriesItsNoteAndAnyOtherNone() {
+        assertEquals(R.string.mexerica_live_openai_text_model, providerNote(LiveCallOptions.OPENAI))
+        assertEquals(R.string.mexerica_live_google_free_tier, providerNote(LiveCallOptions.GOOGLE))
+        assertNull(providerNote("xai"))
     }
 
     @Test fun everyServerCodeHasItsOwnProblemAndUnknownOnesAreGeneric() {
@@ -88,6 +117,7 @@ class LiveCallOptionsTest {
                     "/mexerica-voice/realtime/openai/options" -> Triple(429, "application/json",
                         """{"error":{"code":"voice_calls_limited","message":"provider said sk-secret"}}""".toByteArray())
                     "/mexerica-voice/realtime/openai/preview" -> Triple(200, "audio/wav", byteArrayOf(1, 2, 3))
+                    "/mexerica-voice/realtime/google/preview" -> Triple(200, "audio/wav", byteArrayOf(4, 5))
                     else -> Triple(404, "application/json", "{}".toByteArray())
                 }
                 exchange.responseHeaders.add("Content-Type", type)
@@ -109,8 +139,10 @@ class LiveCallOptionsTest {
             val before = seen.size
             assertThrows(VoiceApi.Refused::class.java) { runBlocking { api.liveOptions("../keys") } }
             assertThrows(VoiceApi.Refused::class.java) { runBlocking { api.liveOptions("xai") } }
-            assertThrows(VoiceApi.Refused::class.java) { runBlocking { api.livePreview("google", null, "v1", "en") } }
+            assertThrows(VoiceApi.Refused::class.java) { runBlocking { api.livePreview("xai", null, "v1", "en") } }
             assertEquals(before, seen.size)
+            assertArrayEquals(byteArrayOf(4, 5), runBlocking { api.livePreview("google", "gemini-4-live", "Kore", "pt-BR") })
+            assertEquals("POST /mexerica-voice/realtime/google/preview", seen.last().substringBefore(" {"))
         } finally { server.stop(0) }
     }
 
@@ -143,7 +175,14 @@ class LiveCallOptionsTest {
         assertEquals(emptyList<String>(), LiveCallChoice.usable(offer, listOf(VoiceKey("openai", "abcd", false))))
         assertEquals(emptyList<String>(), LiveCallChoice.usable(offer.copy(call = listOf("speech")), ok))
         assertEquals(emptyList<String>(), LiveCallChoice.usable(offer.copy(realtime = emptyList()), ok))
-        assertEquals(emptyList<String>(), LiveCallChoice.usable(offer.copy(realtime = listOf("google")), listOf(VoiceKey("google", "abcd", true))))
+        // Google is placed by this app too, but only where the server offers it and its key works.
+        assertEquals(emptyList<String>(), LiveCallChoice.usable(offer, listOf(VoiceKey("google", "abcd", true))))
+        assertEquals(listOf("google"), LiveCallChoice.usable(offer.copy(realtime = listOf("google")), listOf(VoiceKey("google", "abcd", true))))
+        assertEquals(emptyList<String>(), LiveCallChoice.usable(offer.copy(realtime = listOf("google")), listOf(VoiceKey("google", "abcd", false))))
+        assertEquals(
+            listOf("google", "openai"),
+            LiveCallChoice.usable(offer.copy(realtime = listOf("google", "xai", "openai")), ok + VoiceKey("google", "abcd", true) + VoiceKey("xai", "abcd", true)),
+        )
         assertEquals(emptyList<String>(), LiveCallChoice.usable(null, ok))
         assertEquals("openai", LiveCallChoice.provider("xai", listOf("openai")))
         assertNull(LiveCallChoice.provider(null, emptyList()))

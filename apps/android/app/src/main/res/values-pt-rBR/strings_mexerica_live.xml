@@ -16,6 +16,8 @@
     <string name="mexerica_live_title">Ao vivo</string>
     <string name="mexerica_live_help">Fale com o seu bot numa ligação. A voz leva os seus pedidos ao bot e conta as respostas dele.</string>
     <string name="mexerica_live_cost">A prévia e as ligações são cobradas na sua própria chave.</string>
+    <string name="mexerica_live_openai_text_model">As ações pedidas por voz também usam um modelo de texto da OpenAI, cobrado nesta mesma chave.</string>
+    <string name="mexerica_live_google_free_tier">Se a sua chave for do plano gratuito, o Google pode usar as conversas para melhorar os produtos dele.</string>
     <string name="mexerica_live_no_key">Para ligar para o seu bot, salve uma chave que funcione de um provedor que aceite ligações.</string>
     <string name="mexerica_live_provider">Provedor</string>
     <string name="mexerica_live_model">Modelo</string>

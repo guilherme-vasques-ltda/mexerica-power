@@ -16,6 +16,8 @@
     <string name="mexerica_live_title">สด</string>
     <string name="mexerica_live_help">คุยกับบอตผ่านการโทร เสียงจะส่งคำขอของคุณไปให้บอตและบอกคำตอบให้คุณฟัง</string>
     <string name="mexerica_live_cost">การฟังตัวอย่างและการโทรคิดค่าใช้จ่ายกับคีย์ของคุณเอง</string>
+    <string name="mexerica_live_openai_text_model">การทำงานที่คุณสั่งด้วยเสียงจะใช้โมเดลข้อความของ OpenAI ด้วย โดยคิดค่าใช้จ่ายกับคีย์เดียวกันนี้</string>
+    <string name="mexerica_live_google_free_tier">หากคีย์ของคุณเป็นแพ็กเกจฟรี Google อาจใช้บทสนทนาเหล่านี้เพื่อปรับปรุงผลิตภัณฑ์ของตน</string>
     <string name="mexerica_live_no_key">หากต้องการโทรหาบอต ให้บันทึกคีย์ที่ใช้งานได้ของผู้ให้บริการที่รองรับการโทร</string>
     <string name="mexerica_live_provider">ผู้ให้บริการ</string>
     <string name="mexerica_live_model">โมเดล</string>

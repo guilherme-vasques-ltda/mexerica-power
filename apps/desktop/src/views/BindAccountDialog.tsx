@@ -20,6 +20,7 @@ import { bindFormValid, providerLabelOf } from './bind-account/validity'
 import { useResetOnKey } from './useResetOnKey'
 
 import type { Provider } from './bind-account/constants'
+import type { CloudSetupHandoffPart } from '../mexerica/cloud-setup-handoff'
 
 export { StepList, ConsoleLink, CopyableValue, Field } from './bind-account/shared'
 
@@ -29,7 +30,10 @@ type Props = {
   initialProvider?: Provider
   onClose: () => void
   onBound: () => void
-  onOpenAgentChat?: (prompt: string) => void
+  onOpenAgentChat?: (
+    prompt: string,
+    options?: { send?: boolean; handoff?: CloudSetupHandoffPart },
+  ) => void
 }
 
 export function BindAccountDialog({

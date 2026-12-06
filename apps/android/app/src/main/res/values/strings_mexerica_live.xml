@@ -16,6 +16,8 @@
     <string name="mexerica_live_title">Live</string>
     <string name="mexerica_live_help">Talk to your Bot in a call. The voice takes your requests to the Bot and tells you its answers.</string>
     <string name="mexerica_live_cost">Previews and calls are charged to your own key.</string>
+    <string name="mexerica_live_openai_text_model">Actions you ask for by voice also use an OpenAI text model, charged to this same key.</string>
+    <string name="mexerica_live_google_free_tier">If your key is on the free tier, Google may use these conversations to improve its products.</string>
     <string name="mexerica_live_no_key">To call your Bot, save a working key for a provider that supports calls.</string>
     <string name="mexerica_live_provider">Provider</string>
     <string name="mexerica_live_model">Model</string>

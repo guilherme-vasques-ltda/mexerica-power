@@ -12,8 +12,10 @@ import { accountDeletionRequested, deleteAllVoiceKeys } from '@/mexerica/voice/k
 import { canSeal, voiceKeyView } from '@/mexerica/voice/keys'
 import { requireKeyOwner } from '@/mexerica/voice/routes'
 
+import { unconfirmOwnerBots } from './bot-settings'
 import { mongoTranscriptionKeyStore, startCandidateSweep } from './key-store'
 import { checkTranscriptionKey, TRANSCRIPTION_KEY_PROVIDER, transcriptionKeyText } from './keys'
+import { monthUsage } from './usage'
 import {
   DEFAULT_TRANSCRIPTION_SETTINGS,
   TRANSCRIPTION_CONTACTS,
@@ -70,7 +72,12 @@ export function transcriptionCapabilities(
 export type TranscriptionKeyDeps = Pick<
   VoiceRouteDeps,
   'sealer' | 'upstream' | 'now' | 'deletionPending' | 'removeAll'
-> & { store: StagedKeyStore }
+> & {
+  store: StagedKeyStore
+  /** Called once the person's key was saved or removed, so their bots' media are sent again. */
+  keyChanged?: (userId: string) => Promise<void>
+  monthUsage?: typeof monthUsage
+}
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
 export const TRANSCRIPTION_KEY_CHECKS_PER_HOUR = 30
@@ -93,6 +100,7 @@ const defaultDeps = (): TranscriptionKeyDeps => ({
   now: () => new Date(),
   deletionPending: accountDeletionRequested,
   removeAll: deleteAllVoiceKeys,
+  keyChanged: unconfirmOwnerBots,
 })
 
 export function createTranscriptionRoutes(
@@ -137,6 +145,19 @@ export function createTranscriptionRoutes(
     c.json(transcriptionCapabilities(settings(), canSeal(deps.sealer))),
   )
 
+  // The person's managed minutes this month; nothing where the operator offers no managed service.
+  app.get(`${base}/usage`, requireKeyOwner, async (c) => {
+    const current = settings()
+
+    if (!current.enabled || !current.managedKey) return c.json({})
+    const usage = await (deps.monthUsage ?? monthUsage)(c.get('userId'), current, deps.now())
+    const full = usage.usedMinutes + usage.reservedMinutes >= usage.limitMinutes
+
+    return c.json({
+      usage: { ...usage, ...(full ? { code: 'transcription_quota_exceeded' } : {}) },
+    })
+  })
+
   // Seeing and removing the saved key only needs the person's own sign-in, so it can always be
   // removed, with transcription off. No provider is called.
   app.get(`${base}/keys`, requireKeyOwner, async (c) => {
@@ -150,6 +171,7 @@ export function createTranscriptionRoutes(
 
   app.delete(keyPath, requireKeyOwner, async (c) => {
     await deps.store.remove(c.get('userId'), provider)
+    await deps.keyChanged?.(c.get('userId'))
 
     return c.body(null, 204)
   })
@@ -182,6 +204,7 @@ export function createTranscriptionRoutes(
     if (!(await deps.store.confirm(userId, provider, entry.revision))) {
       throw new AppError(409, 'transcription_key_changed', 'The key changed while it was saved')
     }
+    await deps.keyChanged?.(userId)
 
     return c.json({ key: voiceKeyView(entry) })
   })

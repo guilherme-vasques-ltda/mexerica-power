@@ -73,6 +73,9 @@ internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: S
             }
         }
     }
+    providerNote(provider)?.let {
+        Text(stringResource(it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("mexerica-live-provider-note"))
+    }
     val savedKey = LiveCallChoice.optionsLoad(provider, VoiceOffer.keys)
     var options by remember(provider, savedKey) { mutableStateOf<LiveCallOptions?>(null) }
     var problem by remember(provider, savedKey) { mutableStateOf<LiveCallProblem?>(null) }

@@ -288,6 +288,32 @@ test('a provider error mid-call ends it with a code and never the key', async ()
   expect(upstream.sendAudio(new Uint8Array([1]))).toBe(false)
 })
 
+test('a model or voice outside the live catalog is refused before the provider is asked', async () => {
+  const fake = fakeGemini()
+  const refusal = async (choice: { model: string; voice: string }) => {
+    try {
+      await startGeminiLive({
+        key: KEY,
+        url: fake.url,
+        onEvent: () => {
+          // no events before it opens
+        },
+        ...choice,
+      })
+    } catch (error) {
+      return (error as { code?: string }).code
+    }
+
+    return 'opened'
+  }
+
+  expect(await refusal({ model: 'gemini-3.1-flash-live-preview', voice: 'Zephyr' })).toBe(
+    'voice_model_unavailable',
+  )
+  expect(await refusal({ model: 'gemini-4-live', voice: 'marin' })).toBe('voice_voice_unavailable')
+  expect(fake.requests).toHaveLength(0)
+})
+
 test('close codes map to our errors without passing the reason on', () => {
   expect(geminiCloseError(1011, 'models/x is not found for API version v1beta').code).toBe(
     'voice_model_unavailable',

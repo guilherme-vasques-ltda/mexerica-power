@@ -1,6 +1,6 @@
 import { AppError } from '@/lib/errors'
 
-import { previewSentence } from './preview-sentence'
+import { byVersion, isLiveModel, LIVE_MODELS, REALTIME_VOICES, retired } from './live-catalog'
 
 import type { VoiceProvider } from './capabilities'
 import type { Upstream } from './keys'
@@ -9,41 +9,16 @@ import type { Upstream } from './keys'
 export type RealtimeOptions = {
   provider: VoiceProvider
   models: string[]
-  /** The newest model the account has. */
+  /** The provider's current model when the account has it, else its newest. */
   defaultModel: string
   voices: string[]
   defaultVoice: string
 }
 
 const PROVIDER_TIMEOUT_MS = 15_000
-
-/** The voices each provider offers for live calls; the first is the default. */
-export const REALTIME_VOICES: Partial<Record<VoiceProvider, readonly string[]>> = {
-  openai: ['marin', 'cedar', 'alloy', 'ash', 'ballad', 'coral', 'echo', 'sage', 'shimmer', 'verse'],
-}
-
-const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$/u
-
-/** A model the app picked, in the shape model ids have; the provider still decides if it exists. */
-export function realtimeModelText(value: unknown): string | undefined {
-  if (value === undefined || value === null || value === '') return undefined
-  if (typeof value !== 'string' || !MODEL_ID.test(value)) {
-    throw new AppError(422, 'voice_model_unavailable', 'This model is not available for live calls')
-  }
-
-  return value
-}
-
-export function realtimeVoiceText(provider: VoiceProvider, value: unknown): string {
-  const voices = REALTIME_VOICES[provider] ?? []
-
-  if (value === undefined || value === null || value === '') return voices[0] ?? ''
-  if (typeof value !== 'string' || !voices.includes(value)) {
-    throw new AppError(422, 'voice_voice_unavailable', 'This voice is not available')
-  }
-
-  return value
-}
+const GOOGLE_API = 'https://generativelanguage.googleapis.com/v1beta'
+/** Pages of a Google list read at most, each of up to 1000 entries. */
+const GOOGLE_MAX_PAGES = 5
 
 const unreachable = () =>
   new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
@@ -131,126 +106,132 @@ async function askProvider(
   }
 }
 
-/** The conversational live families, with their numbered versions (and their mini) and dated
- * snapshots; translate, transcribe and other realtime models speak another protocol and are never
- * offered for calls. */
-const OPENAI_CALL_MODEL =
-  /^(?:gpt-realtime(?:-mini)?|gpt-4o(?:-mini)?-realtime-preview)(?:-\d+(?:\.\d+)*(?:-mini)?)?$/u
-const OPENAI_SNAPSHOT = /-\d{4}-\d{2}-\d{2}$/u
-
-/** Whether an OpenAI model id is a live (speech to speech) model a call can use. */
-export const isOpenAIRealtimeModel = (id: string) =>
-  OPENAI_CALL_MODEL.test(id.replace(OPENAI_SNAPSHOT, ''))
-
-/** The live models of the account, newest first. */
-export async function listRealtimeModels(
-  provider: VoiceProvider,
-  key: string,
-  upstream: Upstream,
-): Promise<string[]> {
-  if (provider !== 'openai') throw new AppError(404, 'not_found', 'Unknown voice provider')
+/** The ids of the account's OpenAI models; a body that is not a model list is a provider failure. */
+async function openaiModelIds(key: string, upstream: Upstream): Promise<string[]> {
   const answer = await askProvider(upstream, 'https://api.openai.com/v1/models', {
     headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
   })
   const data =
     typeof answer === 'object' && answer !== null && 'data' in answer ? answer.data : undefined
 
-  // A body that is not the provider's model list says nothing about the key: a provider failure.
   if (
     !Array.isArray(data) ||
-    !data.every(
-      (entry: unknown) =>
-        typeof entry === 'object' &&
-        entry !== null &&
-        typeof (entry as { id?: unknown }).id === 'string',
-    )
+    !data.every((entry: unknown) => typeof (entry as { id?: unknown } | null)?.id === 'string')
   ) {
     throw unreachable()
   }
-  const models = (data as { id: string; created?: unknown }[])
-    .filter((entry) => MODEL_ID.test(entry.id) && isOpenAIRealtimeModel(entry.id))
-    .map((entry) => ({
-      id: entry.id,
-      created: typeof entry.created === 'number' ? entry.created : 0,
-    }))
 
-  models.sort((a, b) => b.created - a.created || a.id.localeCompare(b.id))
+  return (data as { id: string }[]).map((entry) => entry.id)
+}
 
-  return [...new Set(models.map((model) => model.id))].slice(0, 50)
+/**
+ * Every entry of a paged Google list. The key goes only in the `x-goog-api-key` header, never in
+ * the URL; a body that is not the list is a provider failure.
+ */
+async function googleList(
+  key: string,
+  upstream: Upstream,
+  path: string,
+  field: string,
+): Promise<Record<string, unknown>[]> {
+  const entries: Record<string, unknown>[] = []
+  const url = new URL(`${GOOGLE_API}/${path}`)
+
+  url.searchParams.set('pageSize', '1000')
+  for (let page = 0; page < GOOGLE_MAX_PAGES; page++) {
+    const answer = await askProvider(upstream, url.toString(), {
+      headers: { 'x-goog-api-key': key, Accept: 'application/json' },
+    })
+
+    if (typeof answer !== 'object' || answer === null) throw unreachable()
+    const body = answer as Record<string, unknown>
+    // Google leaves an empty list out of the answer.
+    const list = body[field] ?? []
+
+    if (!Array.isArray(list) || !list.every((entry) => typeof entry === 'object' && entry)) {
+      throw unreachable()
+    }
+    entries.push(...(list as Record<string, unknown>[]))
+    const next = body.nextPageToken ?? body.next_page_token
+
+    if (typeof next !== 'string' || next === '') break
+    url.searchParams.set('pageToken', next)
+  }
+
+  return entries
+}
+
+/** The ids of the account's Gemini models, named `models/<id>` in Google's list. */
+async function googleModelIds(key: string, upstream: Upstream): Promise<string[]> {
+  const names = (await googleList(key, upstream, 'models', 'models')).map((model) => model.name)
+
+  if (!names.every((name) => typeof name === 'string')) throw unreachable()
+
+  return (names as string[]).map((name) => name.replace(/^models\//u, ''))
+}
+
+/**
+ * The Gemini Live voices this build offers that the account lists as prebuilt. When the list
+ * cannot be read, no voice is offered on that read.
+ */
+export async function listGoogleLiveVoices(key: string, upstream: Upstream): Promise<string[]> {
+  const listed = await googleList(key, upstream, 'voices?type=prebuilt', 'voices').catch(() => [])
+  const ids = new Set(listed.map((voice) => voice.id))
+
+  return (REALTIME_VOICES.google ?? []).filter((voice) => ids.has(voice))
+}
+
+/**
+ * The live models of the account, newest version first and without retired ones. The account's
+ * list wins when it names any live model; otherwise the fixed list stands in for it.
+ */
+export async function listRealtimeModels(
+  provider: VoiceProvider,
+  key: string,
+  upstream: Upstream,
+  now = new Date(),
+): Promise<string[]> {
+  const known = LIVE_MODELS[provider]
+
+  if (!known) throw new AppError(404, 'not_found', 'Unknown voice provider')
+  const listed =
+    provider === 'google'
+      ? await googleModelIds(key, upstream)
+      : await openaiModelIds(key, upstream)
+  const usable = (ids: readonly string[]) =>
+    ids.filter((id) => isLiveModel(provider, id) && !retired(id, now))
+  const live = usable(listed)
+
+  return [...new Set(live.length > 0 ? live : usable(known))].sort(byVersion).slice(0, 50)
 }
 
 export async function realtimeOptions(
   provider: VoiceProvider,
   key: string,
   upstream: Upstream,
+  now = new Date(),
 ): Promise<RealtimeOptions> {
-  const models = await listRealtimeModels(provider, key, upstream)
-  const voices = [...(REALTIME_VOICES[provider] ?? [])]
+  const models = await listRealtimeModels(provider, key, upstream, now)
 
   if (models.length === 0) {
     throw new AppError(409, 'voice_no_realtime_model', 'This key has no model for live calls')
   }
+  const voices =
+    provider === 'google'
+      ? await listGoogleLiveVoices(key, upstream)
+      : [...(REALTIME_VOICES[provider] ?? [])]
 
-  return { provider, models, defaultModel: models[0] ?? '', voices, defaultVoice: voices[0] ?? '' }
+  if (voices.length === 0) throw unreachable()
+  const current = LIVE_MODELS[provider]?.[0] ?? ''
+
+  return {
+    provider,
+    models,
+    defaultModel: models.includes(current) ? current : (models[0] ?? ''),
+    voices,
+    defaultVoice: voices[0] ?? '',
+  }
 }
 
 /** The most audio a preview may carry: a short sentence is far below it. */
 export const PREVIEW_MAX_BYTES = 2 * 1024 * 1024
-
-/** An ID3 tag or an MPEG audio frame sync: what an MP3 answer sent without an audio type starts with. */
-const looksLikeMp3 = (audio: Uint8Array) =>
-  (audio[0] === 0x49 && audio[1] === 0x44 && audio[2] === 0x33) ||
-  (audio[0] === 0xff && ((audio[1] ?? 0) & 0xe0) === 0xe0)
-
-/**
- * A short sample of a live voice, made with the person's key and handed straight back. The
- * provider's speech model reads it with the same voice; nothing is kept.
- */
-export async function previewVoice(
-  provider: VoiceProvider,
-  key: string,
-  voice: string,
-  language: string,
-  upstream: Upstream,
-  signal?: AbortSignal,
-): Promise<Uint8Array> {
-  if (provider !== 'openai') throw new AppError(404, 'not_found', 'Unknown voice provider')
-  let response: Response
-
-  try {
-    response = await upstream('https://api.openai.com/v1/audio/speech', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini-tts',
-        voice,
-        input: previewSentence(language),
-        response_format: 'mp3',
-      }),
-      redirect: 'error',
-      signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(30_000)])
-        : AbortSignal.timeout(30_000),
-    })
-  } catch {
-    throw unreachable()
-  }
-  if (!response.ok) {
-    await response.body?.cancel().catch(() => undefined)
-    throw response.status === 400 || response.status === 404
-      ? unreachable()
-      : refusal(response.status)
-  }
-  const type = response.headers.get('content-type')?.toLowerCase() ?? ''
-  const untyped = type.startsWith('application/octet-stream')
-
-  if (!type.startsWith('audio/') && !untyped) {
-    await response.body?.cancel().catch(() => undefined)
-    throw unreachable()
-  }
-  const audio = await readCapped(response, PREVIEW_MAX_BYTES)
-
-  if (audio.byteLength === 0 || (untyped && !looksLikeMp3(audio))) throw unreachable()
-
-  return audio
-}

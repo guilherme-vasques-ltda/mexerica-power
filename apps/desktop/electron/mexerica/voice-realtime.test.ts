@@ -5,8 +5,8 @@ const requests: { method: string; path: string; body?: unknown }[] = []
 let reply: unknown = {
   options: {
     provider: 'openai',
-    models: ['gpt-realtime-2.1', 'gpt-realtime'],
-    defaultModel: 'gpt-realtime-2.1',
+    models: ['gpt-live-1.1', 'gpt-live-1'],
+    defaultModel: 'gpt-live-1.1',
     voices: ['marin', 'cedar'],
     defaultVoice: 'marin',
   },
@@ -51,8 +51,8 @@ test('the window gets the live models and voices the server lists for the accoun
 
   assert.deepEqual(options, {
     provider: 'openai',
-    models: ['gpt-realtime-2.1', 'gpt-realtime'],
-    defaultModel: 'gpt-realtime-2.1',
+    models: ['gpt-live-1.1', 'gpt-live-1'],
+    defaultModel: 'gpt-live-1.1',
     voices: ['marin', 'cedar'],
     defaultVoice: 'marin',
   })
@@ -61,6 +61,20 @@ test('the window gets the live models and voices the server lists for the accoun
     path: '/mexerica-voice/realtime/openai/options',
     body: undefined,
   })
+  reply = {
+    options: {
+      provider: 'google',
+      models: ['gemini-4-live', 'gemini-3.8-live'],
+      defaultModel: 'gemini-4-live',
+      voices: ['Zephyr', 'Kore'],
+      defaultVoice: 'Kore',
+    },
+  }
+  assert.equal(
+    (await liveCallChannels['mexerica:liveCallOptions'](undefined, 'google')).defaultVoice,
+    'Kore',
+  )
+  assert.equal(requests.at(-1)?.path, '/mexerica-voice/realtime/google/options')
   reply = { options: { provider: 'openai', models: [], voices: ['marin'] } }
   await assert.rejects(liveCallChannels['mexerica:liveCallOptions'](undefined, 'openai'))
 })
@@ -70,15 +84,30 @@ test('a voice preview asks for the picked model and voice and plays what comes b
     () =>
       new Response(new Uint8Array([82, 73, 70, 70]), { headers: { 'content-type': 'audio/wav' } }),
   )
-  const { type, audio } = await previewLiveVoice('openai', 'cedar', 'pt-BR', 'gpt-realtime-mini')
+  const { type, audio } = await previewLiveVoice('openai', 'cedar', 'pt-BR', 'gpt-live-1')
 
   assert.equal(type, 'audio/wav')
   assert.deepEqual([...audio], [82, 73, 70, 70])
   assert.equal(seen[0]?.url, 'https://api.test/mexerica-voice/realtime/openai/preview')
   assert.equal(seen[0]?.init?.redirect, 'error')
   assert.deepEqual(JSON.parse(String(seen[0]?.init?.body)), {
-    model: 'gpt-realtime-mini',
+    model: 'gpt-live-1',
     voice: 'cedar',
+    language: 'pt-BR',
+  })
+})
+
+test('a Gemini Live preview goes to the server like any other', async () => {
+  const seen = server(
+    () =>
+      new Response(new Uint8Array([82, 73, 70, 70]), { headers: { 'content-type': 'audio/wav' } }),
+  )
+
+  await previewLiveVoice('google', 'Kore', 'pt-BR', 'gemini-4-live')
+  assert.equal(seen[0]?.url, 'https://api.test/mexerica-voice/realtime/google/preview')
+  assert.deepEqual(JSON.parse(String(seen[0]?.init?.body)), {
+    model: 'gemini-4-live',
+    voice: 'Kore',
     language: 'pt-BR',
   })
 })
@@ -92,7 +121,7 @@ test('a provider this app cannot use is refused before the server is asked', asy
   const seen = server(() => new Response(null))
   const before = requests.length
 
-  for (const asked of ['google', 'xai', 'other']) {
+  for (const asked of ['xai', 'other']) {
     await assert.rejects(liveCallChannels['mexerica:liveCallOptions'](undefined, asked))
     await assert.rejects(previewLiveVoice(asked, 'marin', 'en'))
   }

@@ -1,6 +1,12 @@
 import { AppError } from '@/lib/errors'
 
-import { connectProviderTarget, openProviderSocket, providerFailed } from '../../provider-socket'
+import { LIVE_MODELS, realtimeModelText, realtimeVoiceText } from '../../live-catalog'
+import {
+  connectProviderSocket,
+  googleLiveTarget,
+  openProviderSocket,
+  providerFailed,
+} from '../../provider-socket'
 
 import {
   eventsOf,
@@ -15,9 +21,6 @@ import type { OpenProviderSocket, ProviderSocket } from '../../provider-socket'
 
 export { geminiCloseError } from './gemini-live-messages'
 
-export const GEMINI_LIVE_URL =
-  'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent'
-
 const SETUP_TIMEOUT_MS = 15_000
 const QUEUED_AUDIO_SECONDS = 5
 const DROP_LIMIT = 3
@@ -29,12 +32,13 @@ export type GeminiLiveOptions = GeminiSetupChoice & {
   inputRate?: number
   onEvent: UpstreamListener
   open?: OpenProviderSocket
+  /** Only for tests: the provider's address is \`googleLiveTarget\`'s. */
   url?: string
   timeoutMs?: number
   signal?: AbortSignal
 }
 
-type LiveSocket = ProviderSocket & { bufferedAmount?: number; binaryType?: string }
+type LiveSocket = ProviderSocket & { bufferedAmount?: number }
 
 const closeQuietly = (socket: ProviderSocket | undefined) => {
   try {
@@ -168,14 +172,13 @@ class GeminiLiveSession implements Upstream {
   private async connect(handle?: string): Promise<LiveSocket> {
     const { options } = this
     const timeoutMs = options.timeoutMs ?? SETUP_TIMEOUT_MS
-    const socket: LiveSocket = await connectProviderTarget(
+    const target = googleLiveTarget(options.key)
+    const socket: LiveSocket = await connectProviderSocket(
       options.open ?? openProviderSocket,
-      { url: options.url ?? GEMINI_LIVE_URL, headers: { 'x-goog-api-key': options.key } },
+      { ...target, url: options.url ?? target.url },
       timeoutMs,
       options.signal,
     )
-
-    if (socket.binaryType !== undefined) socket.binaryType = 'arraybuffer'
 
     return new Promise((resolve, reject) => {
       let ready = false
@@ -270,7 +273,11 @@ class GeminiLiveSession implements Upstream {
  * A failure while it opens may leave the key in doubt (see `connectProviderSocket`).
  */
 export async function startGeminiLive(options: GeminiLiveOptions): Promise<Upstream> {
-  const session = new GeminiLiveSession(options)
+  const session = new GeminiLiveSession({
+    ...options,
+    model: realtimeModelText('google', options.model) ?? LIVE_MODELS.google?.[0] ?? '',
+    voice: realtimeVoiceText('google', options.voice),
+  })
 
   await session.start()
 

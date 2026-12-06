@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
+import { randomUUID } from 'node:crypto'
 
 import {
   isAccountId,
@@ -53,6 +54,18 @@ type Upload = {
   bytes: number
   controller: AbortController
 }
+
+type Held = {
+  upload: Upload
+  bytes: Uint8Array
+  mimetype: string
+  generation: number
+  signal: AbortSignal
+  timer: ReturnType<typeof setTimeout>
+}
+
+/** How long a downloaded media waits for the server to send or drop it. */
+const HOLD_MS = 60_000
 
 type Account = {
   id: string
@@ -152,6 +165,10 @@ export class Accounts {
   private readonly queues = new Map<string, Promise<unknown>>()
   /** The media types the server lets each running number keep for transcription; none by default. */
   private readonly mediaTypes = new Map<string, Set<MediaType>>()
+  /** The newest choice revision each number's attempt applied. */
+  private readonly mediaRevs = new Map<string, { generation: number; rev: number }>()
+  /** Media downloaded and waiting for the server's `media.put`, by one-time token. */
+  private readonly held = new Map<string, Held>()
   /** Downloads and PUTs in flight; revoking a type or stopping the number cancels them. */
   private readonly uploads = new Set<Upload>()
 
@@ -329,33 +346,58 @@ export class Accounts {
 
   /**
    * Which received media of this number the server may later ask for. Until it says so, and after
-   * the number stops, no media reference is kept and nothing can be downloaded.
+   * the number stops, no media reference is kept and nothing can be downloaded. Every choice carries
+   * its revision: an older one changes nothing and a different list under the same one is refused,
+   * so servers answering out of order cannot bring back a kind turned off. The answer says which
+   * revision holds.
    */
-  media(id: unknown, generation: unknown, types: unknown): { types: MediaType[] } {
+  media(
+    id: unknown,
+    generation: unknown,
+    types: unknown,
+    rev?: unknown,
+  ): { types: MediaType[]; rev: number } {
     if (typeof generation !== 'number')
       throw new ProtocolError('bad_request', 'generation required')
+    if (rev === undefined) throw new ProtocolError('bad_request', 'revision required')
+    if (typeof rev !== 'number' || !Number.isSafeInteger(rev) || rev < 0)
+      throw new ProtocolError('bad_request', 'invalid revision')
     const account = this.running(id, generation)
+    const last = this.mediaRevs.get(account.id)
+    const held = this.mediaTypes.get(account.id) ?? new Set<MediaType>()
+
+    if (last?.generation === generation && rev < last.rev)
+      return { types: [...held], rev: last.rev }
     const allowed = mediaTypesOf(types)
+
+    if (last?.generation === generation && rev === last.rev) {
+      if (allowed.size !== held.size || [...allowed].some((type) => !held.has(type))) {
+        throw new ProtocolError('stale', 'this revision already holds another list')
+      }
+
+      return { types: [...held], rev }
+    }
+    this.mediaRevs.set(account.id, { generation, rev })
 
     if (allowed.size) this.mediaTypes.set(account.id, allowed)
     else this.mediaTypes.delete(account.id)
     this.mediaCache.forget(account.id, (media) => allowed.has(media.type))
     this.cancelUploads(account, (upload) => !allowed.has(upload.type))
 
-    return { types: [...allowed] }
+    return { types: [...allowed], rev }
   }
 
   /**
-   * Downloads one received audio or video and PUTs it to the one-time address the server got from
-   * its provider. The bytes live only in memory; each media goes out at most once.
+   * Downloads one received audio or video into memory and holds it for a short while under a
+   * one-time token. Nothing leaves yet: the server checks again that its owner still wants it sent,
+   * then calls `media.put`, or `media.drop`.
    */
-  async uploadMedia(params: unknown): Promise<{ bytes: number }> {
+  async fetchMedia(params: unknown): Promise<{ token: string; bytes: number }> {
     const {
       account: id,
       generation,
       chat,
       id: messageId,
-      uploadUrl,
       maxBytes,
     } = (params ?? {}) as Record<string, unknown>
     if (typeof generation !== 'number')
@@ -374,12 +416,17 @@ export class Accounts {
     ) {
       throw new ProtocolError('bad_request', 'invalid size limit')
     }
-    const url = uploadUrlOf(uploadUrl)
     let reserved = 0
 
     for (const upload of this.uploads) reserved += upload.bytes
     if (this.uploads.size >= MAX_UPLOADS || reserved + maxBytes * 2 > UPLOAD_MEMORY_BYTES) {
       throw new ProtocolError('busy', 'too many media transfers')
+    }
+    const socket = account.socket
+
+    // Checked before the media is taken, so a number that is reconnecting keeps it for a retry.
+    if (account.state !== 'open' || !socket?.downloadMedia) {
+      throw new ProtocolError('not_connected', 'account is not connected')
     }
     const entry = this.mediaCache.take(account.id, chat, messageId)
 
@@ -390,11 +437,6 @@ export class Accounts {
       throw new ProtocolError('media_not_allowed', 'media type is not allowed')
     }
     if (entry.media.bytes > maxBytes) throw new ProtocolError('media_too_large', 'media too large')
-    const socket = account.socket
-
-    if (account.state !== 'open' || !socket?.downloadMedia) {
-      throw new ProtocolError('not_connected', 'account is not connected')
-    }
     const upload: Upload = {
       account,
       type: entry.media.type,
@@ -418,13 +460,75 @@ export class Accounts {
         throw new ProtocolError('download_failed', 'media download failed')
       }
       this.stillAllowed(upload, entry.generation, signal)
-      await putMedia(url, bytes, entry.media.mimetype, this.put, signal)
-      this.stillAllowed(upload, entry.generation, signal)
+      const token = randomUUID()
+      const timer = setTimeout(() => this.release(token), HOLD_MS)
 
-      return { bytes: bytes.length }
-    } finally {
+      timer.unref?.()
+      this.held.set(token, {
+        upload,
+        bytes,
+        mimetype: entry.media.mimetype,
+        generation: entry.generation,
+        signal,
+        timer,
+      })
+
+      return { token, bytes: bytes.length }
+    } catch (error) {
       this.uploads.delete(upload)
+      throw error
     }
+  }
+
+  /** PUTs a held media, once, to the one-time address the server got from its provider. */
+  async sendMedia(params: unknown): Promise<{ bytes: number }> {
+    const { account: id, generation, token, uploadUrl } = (params ?? {}) as Record<string, unknown>
+
+    if (typeof generation !== 'number')
+      throw new ProtocolError('bad_request', 'generation required')
+    const account = this.running(id, generation)
+    const held = typeof token === 'string' ? this.held.get(token) : undefined
+
+    if (!held || held.upload.account !== account) {
+      throw new ProtocolError('media_gone', 'media is no longer available')
+    }
+    this.held.delete(token as string)
+    clearTimeout(held.timer)
+    // One try per token: a bad address also frees what was held.
+    try {
+      const url = uploadUrlOf(uploadUrl)
+
+      this.stillAllowed(held.upload, held.generation, held.signal)
+      await putMedia(url, held.bytes, held.mimetype, this.put, held.signal)
+      this.stillAllowed(held.upload, held.generation, held.signal)
+
+      return { bytes: held.bytes.length }
+    } finally {
+      this.uploads.delete(held.upload)
+    }
+  }
+
+  /** Forgets a held media without sending it. */
+  dropMedia(params: unknown): Record<string, never> {
+    const { account: id, generation, token } = (params ?? {}) as Record<string, unknown>
+
+    if (typeof generation !== 'number')
+      throw new ProtocolError('bad_request', 'generation required')
+    const account = this.running(id, generation)
+    const held = typeof token === 'string' ? this.held.get(token) : undefined
+
+    if (held?.upload.account === account) this.release(token as string)
+
+    return {}
+  }
+
+  private release(token: string): void {
+    const held = this.held.get(token)
+
+    if (!held) return
+    clearTimeout(held.timer)
+    this.held.delete(token)
+    this.uploads.delete(held.upload)
   }
 
   /** Right before and after the PUT: the number, its attempt and its permission still hold. */
@@ -446,6 +550,9 @@ export class Accounts {
   private cancelUploads(account: Account, which: (upload: Upload) => boolean = () => true): void {
     for (const upload of this.uploads) {
       if (upload.account === account && which(upload)) upload.controller.abort()
+    }
+    for (const [token, held] of this.held) {
+      if (held.upload.controller.signal.aborted) this.release(token)
     }
   }
 

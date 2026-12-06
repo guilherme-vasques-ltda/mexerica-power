@@ -16,6 +16,14 @@ enum LiveCallModelTests {
                                       maxCallSeconds: 1800, silenceSeconds: 60)
         let working = VoiceKey(provider: "openai", last4: "WXYZ", working: true)
         check(LiveCallModel.providers(offer: offer, keys: [working]) == ["openai"], "a provider with a working key calls")
+        let google = VoiceKey(provider: "google", last4: "GGGG", working: true)
+        check(LiveCallModel.providers(offer: offer, keys: [working, google]) == ["openai", "google"], "Gemini calls like OpenAI when offered with a key")
+        check(LiveCallModel.providers(offer: offer, keys: [VoiceKey(provider: "google", last4: "GGGG", working: false)]).isEmpty,
+              "a Gemini key that stopped working offers no call")
+        let openaiOnly = VoiceCapabilities(call: ["realtime"], keys: ["openai", "google"], realtime: ["openai", "xai"], tts: [], stt: [],
+                                           maxCallSeconds: 1800, silenceSeconds: 60)
+        check(LiveCallModel.providers(offer: openaiOnly, keys: [working, google, VoiceKey(provider: "xai", last4: "XXXX", working: true)]) == ["openai"],
+              "a provider the server does not offer, or this app cannot call, is never shown")
         check(LiveCallModel.providers(offer: offer, keys: [VoiceKey(provider: "openai", last4: "WXYZ", working: false)]).isEmpty,
               "a key that stopped working offers no call")
         check(LiveCallModel.providers(offer: nil, keys: [working]).isEmpty, "an older server offers no call")
@@ -26,12 +34,12 @@ enum LiveCallModelTests {
 
         // Options and the saved model.
         let options = LiveCallOptions.parse(Data("""
-        {"options":{"provider":"openai","models":["gpt-realtime-2","gpt-realtime"],"defaultModel":"gpt-realtime-2","voices":["marin","cedar"],"defaultVoice":"marin"}}
+        {"options":{"provider":"openai","models":["gpt-live-1.1","gpt-live-1"],"defaultModel":"gpt-live-1.1","voices":["marin","cedar"],"defaultVoice":"marin"}}
         """.utf8))
-        check(options?.models == ["gpt-realtime-2", "gpt-realtime"] && options?.defaultVoice == "marin", "options decode")
-        check(options?.model(saved: "gpt-realtime") == "gpt-realtime", "a saved model still offered is kept")
-        check(options?.model(saved: "gpt-old") == "gpt-realtime-2", "a saved model no longer offered falls back to the default")
-        check(options?.model(saved: nil) == "gpt-realtime-2", "no choice uses the default")
+        check(options?.models == ["gpt-live-1.1", "gpt-live-1"] && options?.defaultVoice == "marin", "options decode")
+        check(options?.model(saved: "gpt-live-1") == "gpt-live-1", "a saved model still offered is kept")
+        check(options?.model(saved: "gpt-realtime") == "gpt-live-1.1", "a saved model no longer offered falls back to the default")
+        check(options?.model(saved: nil) == "gpt-live-1.1", "no choice uses the default")
         check(options?.voice(saved: "cedar") == "cedar" && options?.voice(saved: "gone") == "marin", "voices fall back the same way")
         check(LiveCallModel.pick(saved: nil, offered: ["a", "b"], fallback: "z") == "a", "a default not offered takes the first")
         check(LiveCallOptions.parse(Data(#"{"options":{"provider":"openai","models":[],"defaultModel":"x","voices":["a"],"defaultVoice":"a"}}"#.utf8)) == nil,
@@ -39,6 +47,19 @@ enum LiveCallModelTests {
         check(LiveCallOptions.parse(Data(#"{"options":{"provider":"openai","models":["m",3],"defaultModel":"m","voices":["a"],"defaultVoice":"a"}}"#.utf8)) == nil,
               "a broken list is refused")
         check(LiveCallOptions.parse(Data("{}".utf8)) == nil, "an empty answer is refused")
+        let voices = ["marin", "cedar", "alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse", "pearl", "quartz", "ripple",
+                      "halo", "vesper", "willow", "stone", "gleam", "meridian", "bossa", "tempo", "beacon", "delta", "cinder", "calandria",
+                      "compas", "hornero", "luciernaga", "destello", "nuri", "juni", "flitz", "brise", "sillage", "nira", "harema", "shida", "noeul"]
+        let all = LiveCallOptions.parse(try! JSONSerialization.data(withJSONObject: ["options": [
+            "provider": "openai", "models": ["gpt-live-1.1"], "defaultModel": "gpt-live-1.1", "voices": voices, "defaultVoice": "marin",
+        ]]))
+        check(voices.count == 38 && all?.voices == voices && all?.voice(saved: nil) == "marin", "all 38 GPT-Live voices are listed, marin by default")
+        let gemini = LiveCallOptions.parse(Data(#"{"options":{"provider":"google","models":["gemini-4-live","gemini-3.8-live"],"defaultModel":"gemini-4-live","voices":["Zephyr","Kore","Puck"],"defaultVoice":"Kore"}}"#.utf8))
+        check(gemini?.model(saved: nil) == "gemini-4-live" && gemini?.voice(saved: nil) == "Kore", "Gemini takes the model and voice the server picks")
+        check(LiveCallModel.note(provider: "openai") == "Actions you ask for by voice also use an OpenAI text model, billed to this same key.",
+              "an OpenAI call says its actions also bill a text model")
+        check(LiveCallModel.note(provider: "google")?.hasPrefix("If your key is on the free tier") == true, "a Gemini call always shows the free-tier note")
+        check(LiveCallModel.note(provider: "xai") == nil && LiveCallModel.note(provider: nil) == nil, "no other provider has a note")
 
         // A saved or removed key reads the options again, even for the same provider.
         let oldKey = VoiceKey(provider: "openai", last4: "AAAA", working: true)
@@ -57,8 +78,8 @@ enum LiveCallModelTests {
               "the same key saved again, or another with the same last four, reads the options again")
 
         // Request bodies.
-        check(LiveCallModel.previewBody(model: "gpt-realtime-2", voice: "cedar", language: "pt-BR")
-              == ["model": "gpt-realtime-2", "voice": "cedar", "language": "pt-BR"], "the preview carries the model picked in Settings")
+        check(LiveCallModel.previewBody(model: "gpt-live-1.1", voice: "cedar", language: "pt-BR")
+              == ["model": "gpt-live-1.1", "voice": "cedar", "language": "pt-BR"], "the preview carries the model picked in Settings")
         check(LiveCallModel.previewBody(model: nil, voice: "cedar", language: "en") == ["voice": "cedar", "language": "en"],
               "a preview without a model still works on the older contract")
 

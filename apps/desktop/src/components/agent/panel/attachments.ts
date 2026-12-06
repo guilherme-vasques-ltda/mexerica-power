@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../../api.ts'
 
 import { optimisticSenderMetadata } from './optimisticSender.ts'
@@ -8,6 +9,7 @@ import { fileNameFromPath } from './textUtils.ts'
 import type { Message } from './model'
 import type { TransferUploadPart } from './parts'
 import type { AgentMessageMention } from '../../../api/agent-types'
+import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { UserInfo } from '../../../types'
 
 // Build the optimistic-upload turn helpers. Shared by the active-tab
@@ -32,12 +34,15 @@ export function makeAttachmentTurn(
     currentUser,
     mentions,
     previews,
+    handoff,
   }: {
     turnKind?: Message['turnKind']
     currentUser?: UserInfo | null
     /** The composer's mention chips: the server resolves them, this shows them meanwhile. */
     mentions?: AgentMessageMention[]
     previews?: Readonly<Record<string, string>>
+    /** An instruction for the bot that the chat never draws. */
+    handoff?: CloudSetupHandoffPart
   } = {},
 ) {
   const trimmed = text.trim()
@@ -63,6 +68,7 @@ export function makeAttachmentTurn(
     role: 'user',
     parts: [
       ...(trimmed ? [{ type: 'text' as const, text: trimmed }] : []),
+      ...(handoff ? [handoff] : []),
       ...(uploadPart ? [uploadPart] : []),
     ],
     createdAt,

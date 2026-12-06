@@ -7,7 +7,12 @@ import { errorHandler } from '@/lib/errors'
 import { busBodyRelay, FETCH_MS } from './bodies'
 import { deviceAppHosts } from './devices'
 import { CREDENTIAL_HEADER } from './installation-routes'
-import { hashInstallationCredential, MAX_INSTALLATIONS } from './installations'
+import {
+  CREDENTIAL_RENEW_MS,
+  CREDENTIAL_TTL_MS,
+  hashInstallationCredential,
+  MAX_INSTALLATIONS,
+} from './installations'
 import {
   ALIVE_MS,
   CLAIM_WINDOW_MS,
@@ -48,7 +53,7 @@ type BusHooks = Parameters<typeof recordingBus>[1] & object
 
 function world(enabled = true, redis = true) {
   let clock = 1_000_000
-  const installations = memoryInstallationStore()
+  const installations = memoryInstallationStore([], () => new Date(clock))
   const pending = memoryPendingStore()
   const grants = memoryGrantStore()
   const now = () => new Date(clock)
@@ -374,6 +379,188 @@ describe('each install proves itself with its own secret', () => {
     expect(again.body.installationId).not.toBe(first.body.installationId)
     expect(String(again.body.credential)).toMatch(/^idc_/)
     expect(w.installations.rows).toHaveLength(2)
+  })
+})
+
+const code = async (res: Response) =>
+  ((await res.json()) as { error?: { code?: string } }).error?.code
+
+describe("an install's secret has a deadline and the open app renews it", () => {
+  test('a new secret works for CREDENTIAL_TTL_MS and then gets 401, waiting and answering', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    const [row] = w.installations.rows
+
+    expect(row?.credentialExpiresAt?.getTime()).toBe(w.now().getTime() + CREDENTIAL_TTL_MS)
+    expect((await next(root, phone)).status).toBe(204)
+    w.advance(CREDENTIAL_TTL_MS)
+    const waited = await next(root, phone)
+    const answered = await answer(root, phone, 'call-x')
+
+    expect([waited.status, answered.status]).toEqual([401, 401])
+    expect(await code(waited)).toBe('device_credential_expired')
+    expect(await code(answered)).toBe('device_credential_expired')
+  })
+
+  test('registering with the expired secret is refused; a new install starts without grants', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    const oldHash = w.installations.rows[0]?.credentialHash
+
+    w.advance(CREDENTIAL_TTL_MS)
+    const late = await root.request(
+      '/mexerica-device-apps/installations',
+      json('POST', {
+        label: 'iPhone',
+        platform: 'ios',
+        operations: OPS,
+        installationId: phone.id,
+        credential: phone.credential,
+      }),
+    )
+
+    expect(late.status).toBe(401)
+    expect(await code(late)).toBe('device_credential_expired')
+    expect(JSON.stringify(w.installations.rows)).not.toContain(oldHash)
+    expect(w.installations.rows).toEqual([])
+    expect(w.grants.rows).toEqual([])
+    expect((await next(root, phone)).status).toBe(404)
+
+    const fresh = await register(root)
+    const again = {
+      id: String(fresh.body.installationId),
+      credential: String(fresh.body.credential),
+    }
+
+    expect(fresh.status).toBe(200)
+    expect(again.id).not.toBe(phone.id)
+    expect(again.credential).toMatch(/^idc_[\w-]{43}$/)
+    expect(w.installations.rows).toHaveLength(1)
+    expect(w.grants.rows).toEqual([])
+    expect((await next(root, again)).status).toBe(204)
+    expect(
+      (await register(root, { installationId: phone.id, credential: phone.credential })).body
+        .installationId,
+    ).not.toBe(phone.id)
+  })
+
+  test('a renewal between reading the expired secret and removing it leaves everything in place', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    const read = w.installations.register.bind(w.installations)
+    let renewed: string | undefined
+
+    w.advance(CREDENTIAL_TTL_MS - 1)
+    // This request reads the install, another one renews it and writes before the deadline, and
+    // only then does the deadline pass: the removal rests on this request's old read.
+    w.installations.register = async (...args) => {
+      const found = await read(...args)
+      const stale = found && { ...found, install: { ...found.install } }
+      const row = w.installations.rows[0]
+
+      if (row)
+        renewed = (await w.installations.rotate(row.userId, row._id, row.credentialHash, w.now()))
+          ?.credential
+      w.advance(1)
+
+      return stale
+    }
+    const late = await root.request(
+      '/mexerica-device-apps/installations',
+      json('POST', {
+        label: 'iPhone',
+        platform: 'ios',
+        operations: OPS,
+        installationId: phone.id,
+        credential: phone.credential,
+      }),
+    )
+    const [row] = w.installations.rows
+
+    expect(late.status).toBe(403)
+    expect(await code(late)).toBe('device_credential_invalid')
+    expect(w.installations.rows).toHaveLength(1)
+    expect(row?._id).toBe(phone.id)
+    expect(row?.credentialHash).toBe(hashInstallationCredential(String(renewed)))
+    expect(w.grants.rows).toHaveLength(1)
+    expect((await next(root, { id: phone.id, credential: String(renewed) })).status).toBe(204)
+  })
+
+  test('the deadline passing between reading the secret and renewing it: nothing is renewed', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    const rotate = w.installations.rotate.bind(w.installations)
+    const deadline = w.installations.rows[0]?.credentialExpiresAt?.getTime() ?? 0
+
+    w.advance(CREDENTIAL_TTL_MS - 1)
+    w.installations.rotate = (...args) => {
+      w.advance(1)
+
+      return rotate(...args)
+    }
+    const late = await root.request(
+      '/mexerica-device-apps/installations',
+      json('POST', {
+        label: 'iPhone',
+        platform: 'ios',
+        operations: OPS,
+        installationId: phone.id,
+        credential: phone.credential,
+      }),
+    )
+    const body = await late.text()
+
+    expect(w.now().getTime()).toBe(deadline)
+    expect(late.status).toBe(401)
+    expect(body).toContain('device_credential_expired')
+    expect(body).not.toContain('idc_')
+    expect(w.installations.rows).toEqual([])
+    expect(w.grants.rows).toEqual([])
+  })
+
+  test('near the deadline the open app gets a new secret; before that it keeps its own', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    const again = { installationId: phone.id, credential: phone.credential }
+
+    w.advance(CREDENTIAL_TTL_MS - CREDENTIAL_RENEW_MS - 1)
+    expect((await register(root, again)).body.credential).toBeUndefined()
+    w.advance(2)
+    const renewed = await register(root, again)
+
+    expect(renewed.body.installationId).toBe(phone.id)
+    expect(String(renewed.body.credential)).toMatch(/^idc_/)
+    expect((await next(root, phone)).status).toBe(403)
+    expect(
+      (await next(root, { id: phone.id, credential: String(renewed.body.credential) })).status,
+    ).toBe(204)
+  })
+
+  test('an install made before deadlines keeps working and gets one on its next call', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    const row = w.installations.rows[0]
+    const forget = () => row && Reflect.deleteProperty(row, 'credentialExpiresAt')
+    const deadline = () => w.installations.rows[0]?.credentialExpiresAt?.getTime()
+
+    forget()
+    w.advance(CREDENTIAL_TTL_MS * 3)
+    expect((await next(root, phone)).status).toBe(204)
+    expect(deadline()).toBe(w.now().getTime() + CREDENTIAL_TTL_MS)
+    expect(row?.credentialHash).toBe(hashInstallationCredential(phone.credential))
+
+    forget()
+    const kept = await register(root, { installationId: phone.id, credential: phone.credential })
+
+    expect(kept.body.installationId).toBe(phone.id)
+    expect(kept.body.credential).toBeUndefined()
+    expect(deadline()).toBe(w.now().getTime() + CREDENTIAL_TTL_MS)
   })
 })
 
@@ -938,6 +1125,48 @@ describe('two answers at once', () => {
   })
 })
 
+/** Another registration gives the install a new secret; the one the test holds stops. */
+const rotate = async (w: World) => {
+  const row = w.installations.rows[0]
+
+  if (row) await w.installations.rotate(row.userId, row._id, row.credentialHash, w.now())
+}
+
+/** The install's secret reaches its deadline now, leaving leases and turns untouched. */
+const expire = (w: World) => {
+  const row = w.installations.rows[0]
+
+  if (row) row.credentialExpiresAt = w.now()
+}
+
+describe('the secret that made the request is checked again before handing out or accepting', () => {
+  for (const lost of ['rotation', 'deadline'] as const)
+    test(`a ${lost} while the answer is on its way: refused, never reaching the tool`, async () => {
+      const w = world()
+      const root = w.server()
+      const phone = await enroll(w, root)
+      const reserve = w.pending.reserve.bind(w.pending)
+      let status = 0
+
+      w.pending.reserve = async (...args) => {
+        if (lost === 'rotation') await rotate(w)
+        else expire(w)
+
+        return reserve(...args)
+      }
+      const result = await tool(w, async (tick) => {
+        if (tick !== 1) return
+        status = (await answer(root, phone, (await take(root, phone)).id)).status
+      }).call(target(phone.id), call())
+
+      expect(status).toBe(409)
+      expect(result).toMatchObject({ ok: false })
+      expect(JSON.stringify(result)).not.toContain(PRIVATE)
+      expect(w.pending.docs).toEqual([])
+      expect(w.held()).toBe(0)
+    })
+})
+
 describe('the call is offered only once its body can be asked for', () => {
   test('nothing can be taken before the body is held', async () => {
     const w = world()
@@ -974,7 +1203,7 @@ describe('the call is offered only once its body can be asked for', () => {
     expect(result).toEqual(ok)
   })
 
-  for (const lost of ['grant', 'device', 'team', 'turn'] as const)
+  for (const lost of ['grant', 'device', 'team', 'turn', 'rotation', 'deadline'] as const)
     test(`the ${lost} ends while the body is on its way: never handed out, the call is closed`, async () => {
       const w = world()
       const root = w.server()
@@ -988,6 +1217,8 @@ describe('the call is offered only once its body can be asked for', () => {
         if (lost === 'device') await remove(root, phone.id)
         if (lost === 'team') w.left.add(ANA)
         if (lost === 'turn') w.ended.add('turn-1')
+        if (lost === 'rotation') await rotate(w)
+        if (lost === 'deadline') expire(w)
       }
       const result = await tool(w, async (tick) => {
         if (tick !== 1) return

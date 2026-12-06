@@ -30,6 +30,7 @@ data class LiveCallOptions(
 
     companion object {
         const val OPENAI = "openai"
+        const val GOOGLE = "google"
 
         fun parse(body: String): LiveCallOptions? {
             val options = root(body)?.get("options") as? JsonObject ?: return null
@@ -88,6 +89,16 @@ internal fun problemText(problem: LiveCallProblem): Int = when (problem) {
     LiveCallProblem.AccountDeletionPending -> R.string.mexerica_live_error_deleting
     LiveCallProblem.PreviewNotPlayed -> R.string.mexerica_live_error_preview
     LiveCallProblem.Failed -> R.string.mexerica_live_error_failed
+}
+
+/**
+ * What the picked provider does with a call beyond the voice: OpenAI bills a text model for the
+ * actions too; Google may keep free-tier conversations, and its API does not say the tier.
+ */
+internal fun providerNote(provider: String): Int? = when (provider) {
+    LiveCallOptions.OPENAI -> R.string.mexerica_live_openai_text_model
+    LiveCallOptions.GOOGLE -> R.string.mexerica_live_google_free_tier
+    else -> null
 }
 
 /** The phone could not play a voice sample the server sent. */

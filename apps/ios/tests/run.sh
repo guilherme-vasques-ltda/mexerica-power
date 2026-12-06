@@ -25,6 +25,8 @@ swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voi
 "$test_dir/voice-capabilities-tests"
 "$test_dir/speech-voices-tests"
 "$test_dir/origin-host-guard-tests"
+swiftc nuphos-ios/Mexerica/SkillPacks/SkillPacksContract.swift tests/SkillPacksContractTests.swift -o "$test_dir/skill-packs-contract-tests"
+"$test_dir/skill-packs-contract-tests"
 # The Mexerica Plugins card's logic, apart from its SwiftUI view (MEP-159).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Mexerica/MexericaChatConnect.swift tests/support/LinuxLocalized.swift tests/MexericaChatConnectTests.swift -o "$test_dir/mexerica-chat-connect-tests"
@@ -44,6 +46,7 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Mexeri
 "$test_dir/mexerica-no-redirect-tests"
 # The iPhone's side of the device apps contract, both ways (MEP-194).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsWire.swift \
+  nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsModel.swift \
   tests/MexericaDeviceAppsTests.swift -o "$test_dir/mexerica-device-apps-tests"
 "$test_dir/mexerica-device-apps-tests"
 swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"

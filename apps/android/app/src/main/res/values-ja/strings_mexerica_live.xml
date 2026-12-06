@@ -16,6 +16,8 @@
     <string name="mexerica_live_title">ライブ</string>
     <string name="mexerica_live_help">通話でBotと話せます。音声があなたの依頼をBotに伝え、その回答を教えてくれます。</string>
     <string name="mexerica_live_cost">プレビューと通話の料金はご自身のキーに請求されます。</string>
+    <string name="mexerica_live_openai_text_model">音声で頼んだ操作には OpenAI のテキストモデルも使われ、このキーに請求されます。</string>
+    <string name="mexerica_live_google_free_tier">キーが無料枠の場合、Google はこの会話を自社製品の改善に使うことがあります。</string>
     <string name="mexerica_live_no_key">Botに電話するには、通話に対応したプロバイダーの有効なキーを保存してください。</string>
     <string name="mexerica_live_provider">プロバイダー</string>
     <string name="mexerica_live_model">モデル</string>

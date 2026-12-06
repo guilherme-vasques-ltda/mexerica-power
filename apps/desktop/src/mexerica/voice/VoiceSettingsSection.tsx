@@ -61,12 +61,14 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
         </p>
       )}
       <LiveCallSetting userId={userId} voice={voice} keys={keys} />
-      <ReadAloudSetting
-        userId={userId}
-        providers={voice.tts}
-        choices={voice.speechVoices}
-        keys={keys}
-      />
+      {voice.tts.length > 0 && (
+        <ReadAloudSetting
+          userId={userId}
+          providers={voice.tts}
+          choices={voice.speechVoices}
+          keys={keys}
+        />
+      )}
       {(voice.stt.length > 0 || pickedProvider) && (
         <VoiceToTextSetting userId={userId} voice={voice} keys={keys} />
       )}

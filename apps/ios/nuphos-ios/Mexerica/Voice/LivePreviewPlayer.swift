@@ -8,8 +8,10 @@ final class LivePreviewPlayer: NSObject, AVAudioPlayerDelegate {
     private var continuation: CheckedContinuation<Bool, Never>?
     /// Only a session this player turned on is turned off again.
     private var activated = false
-    /// The sample playing now, so read aloud starting stops it and the two never share the audio session.
+    /// The sample being fetched or playing now, so read aloud starting stops it and the two never share the audio session.
     private static weak var playing: LivePreviewPlayer?
+    /// The preview fetching the sample, held from before the network call so read aloud can cancel it too.
+    private var fetching: Task<Void, Never>?
     nonisolated(unsafe) private var interruptions: NSObjectProtocol?
 
     override init() {
@@ -26,13 +28,21 @@ final class LivePreviewPlayer: NSObject, AVAudioPlayerDelegate {
         if let interruptions { NotificationCenter.default.removeObserver(interruptions) }
     }
 
-    /// Stops the sample playing anywhere in the app, handing the audio session back first.
+    /// Stops the sample being fetched or playing anywhere in the app, handing the audio session back first.
     static func stopPlaying() { playing?.stop() }
 
-    /// Plays `audio` to the end; false when it could not be decoded, was interrupted or was stopped.
-    /// A reply being read aloud stops first, so only one of them holds the audio session.
+    /// Holds `preview` as this player's sample before it fetches the audio, so stopping cancels it even then.
+    func hold(_ preview: Task<Void, Never>) {
+        fetching?.cancel()
+        fetching = preview
+        Self.playing = self
+    }
+
+    /// Plays `audio` until it ends or is stopped; false only when it could not be decoded or started.
+    /// An interruption or a stop is no failure. A reply being read aloud stops first, so only one of them
+    /// holds the audio session.
     func play(_ audio: Data) async throws -> Bool {
-        stop()
+        endSample()
         ReadAloud.shared.stop()
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playback, mode: .spokenAudio)
@@ -50,27 +60,34 @@ final class LivePreviewPlayer: NSObject, AVAudioPlayerDelegate {
         self.player = player
         return await withCheckedContinuation { continuation in
             self.continuation = continuation
-            if !player.play() { finish(player, played: false) }
+            if !player.play() { finish(player, decoded: false) }
         }
     }
 
+    /// Cancels the sample still being fetched and stops the one playing; neither reads as a failure.
     func stop() {
+        fetching?.cancel()
+        fetching = nil
+        endSample()
+    }
+
+    private func endSample() {
         if let player {
             player.stop()
-            finish(player, played: false)
+            finish(player, decoded: true)
         } else {
             deactivate()
         }
     }
 
     /// Ends the current sample once: later callbacks from the same player find nothing to resume.
-    private func finish(_ ended: AVAudioPlayer, played: Bool) {
+    private func finish(_ ended: AVAudioPlayer, decoded: Bool) {
         guard ended === player else { return }
         player = nil
         deactivate()
         let waiting = continuation
         continuation = nil
-        waiting?.resume(returning: played)
+        waiting?.resume(returning: decoded)
     }
 
     private func deactivate() {
@@ -80,11 +97,12 @@ final class LivePreviewPlayer: NSObject, AVAudioPlayerDelegate {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
+    /// `flag` is false only when the audio could not be decoded.
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        Task { @MainActor in self.finish(player, played: flag) }
+        Task { @MainActor in self.finish(player, decoded: flag) }
     }
 
     nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
-        Task { @MainActor in self.finish(player, played: false) }
+        Task { @MainActor in self.finish(player, decoded: false) }
     }
 }

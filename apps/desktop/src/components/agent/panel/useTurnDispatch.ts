@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback } from 'react'
 
 import { api } from '../../../api.ts'
@@ -21,6 +22,7 @@ import type { PanelCtx } from './ctx'
 import type { Message } from './model'
 import type { TransferUploadPart } from './parts'
 import type { AgentMessageMention } from '../../../api/agent-types'
+import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 
 type Acc = Pick<
   PanelCtx,
@@ -220,6 +222,7 @@ export function useTurnDispatch(acc: Acc) {
       questionId?: string,
       mentions?: AgentMessageMention[],
       mode?: 'queue',
+      handoff?: CloudSetupHandoffPart,
     ): boolean => {
       const trimmed = text.trim()
 
@@ -238,7 +241,7 @@ export function useTurnDispatch(acc: Acc) {
           text,
           filePaths,
           teamId!,
-          { turnKind, currentUser, mentions },
+          { turnKind, currentUser, mentions, handoff },
         )
 
         return startChatWith(

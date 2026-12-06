@@ -12,6 +12,7 @@ import { SearchBox } from '../components/Toolbar'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
 import { boxConnectorCatalog } from '../mexerica/box-connector-catalog'
+import { DeviceAppsSection } from '../mexerica/device-apps/DeviceAppsSection'
 import { PRODUCT_SITE_URL } from '../mexerica/product-urls.ts'
 
 import { useBoxAvailable } from './settings/useAgentDevices'
@@ -77,10 +78,12 @@ export function AddIntegrationModal({
   open,
   onClose,
   onPick,
+  teamId,
 }: {
   open: boolean
   onClose: () => void
   onPick: (key: AddIntegrationKey) => void
+  teamId?: string
 }) {
   const [query, setQuery] = useState('')
   const catalog = boxConnectorCatalog(useBoxAvailable())
@@ -161,6 +164,7 @@ export function AddIntegrationModal({
             {visible.map((cat) => (
               <CatalogSection key={cat.title} cat={cat} onPick={onPick} />
             ))}
+            {teamId && !query.trim() && <DeviceAppsSection teamId={teamId} />}
           </div>
         )}
       </div>

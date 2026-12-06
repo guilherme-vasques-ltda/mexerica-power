@@ -9,8 +9,41 @@ export type ProviderSocket = {
 
 export type OpenProviderSocket = (url: string, headers: Record<string, string>) => ProviderSocket
 
-export const openProviderSocket: OpenProviderSocket = (url, headers) =>
-  new WebSocket(url, { headers } as unknown as string[])
+/** Opens a socket whose frames, text or binary, arrive as text or an ArrayBuffer. */
+export const openProviderSocket: OpenProviderSocket = (url, headers) => {
+  const socket = new WebSocket(url, { headers } as unknown as string[])
+
+  socket.binaryType = 'arraybuffer'
+
+  return socket
+}
+
+/** Where a provider's live socket opens, with the person's key in a header and never in the URL. */
+export type LiveTarget = { url: string; headers: Record<string, string> }
+
+/** GPT-Live: the session's model and settings go in its first message, so the URL has no query. */
+export const openaiLiveTarget = (key: string): LiveTarget => ({
+  url: 'wss://api.openai.com/v1/live/sessions',
+  headers: { Authorization: `Bearer ${key}` },
+})
+
+/**
+ * Gemini Live: the key only in the `x-goog-api-key` header. The documented `key` query parameter
+ * is never used, not even to retry: a URL ends up in proxy and error logs.
+ */
+export const googleLiveTarget = (key: string): LiveTarget => ({
+  url: 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent',
+  headers: { 'x-goog-api-key': key },
+})
+
+/** A socket frame as text: Gemini sends its JSON in binary frames, GPT-Live in text ones. */
+export function socketText(data: unknown): string | undefined {
+  if (typeof data === 'string') return data
+  if (data instanceof ArrayBuffer || data instanceof Uint8Array)
+    return new TextDecoder().decode(data)
+
+  return undefined
+}
 
 const CONNECT_TIMEOUT_MS = 15_000
 
@@ -20,7 +53,7 @@ export const providerFailed = () =>
 const doubted = new WeakSet<object>()
 
 /** A failure that may come from a key the provider no longer takes, but did not say so over HTTP. */
-export function doubtedFailure(): AppError {
+function doubtedFailure(): AppError {
   const error = providerFailed()
 
   doubted.add(error)
@@ -48,19 +81,29 @@ export async function settleKeyDoubt(
   throw error
 }
 
-/** The provider's error event as one of ours; its text may echo the key, so it is never read. */
-export function providerSocketError(event: {
-  error?: { code?: unknown; type?: unknown }
-}): AppError {
-  const code = typeof event.error?.code === 'string' ? event.error.code : ''
+/**
+ * GPT-Live's `error` event as one of ours, from its code, type and the setting it names; its text
+ * may echo the key, so it is never read.
+ */
+export function providerSocketError(event: { error?: unknown }): AppError {
+  const error = (typeof event.error === 'object' && event.error ? event.error : {}) as {
+    code?: unknown
+    type?: unknown
+    param?: unknown
+  }
+  const code = typeof error.code === 'string' ? error.code : ''
+  const param = typeof error.param === 'string' ? error.param : ''
 
-  if (code === 'invalid_api_key' || event.error?.type === 'invalid_request_error_auth') {
+  if (code === 'invalid_api_key' || error.type === 'invalid_request_error_auth') {
     return doubtedFailure()
   }
   if (code === 'rate_limit_exceeded' || code === 'insufficient_quota') {
     return new AppError(429, 'voice_provider_limited', 'The voice provider is limiting requests')
   }
-  if (code === 'model_not_found') {
+  if (/(?:^|\.)voice$/u.test(param)) {
+    return new AppError(422, 'voice_voice_unavailable', 'This voice is not available')
+  }
+  if (code === 'model_not_found' || /(?:^|\.)model$/u.test(param)) {
     return new AppError(
       422,
       'voice_model_unavailable',
@@ -72,35 +115,14 @@ export function providerSocketError(event: {
 }
 
 /**
- * Opens the provider's live socket for one model with the person's key and waits until it is open.
+ * Opens the provider's live socket with the person's key and waits until it is open.
  * The handshake hides the provider's HTTP answer: an error, a close, a timeout or a throw before
  * `open` may be a key it refused (401), a model it does not give (403) or the network, so it leaves
  * the key in doubt.
  */
-export const connectProviderSocket = (
+export function connectProviderSocket(
   open: OpenProviderSocket,
-  key: string,
-  model: string,
-  timeoutMs = CONNECT_TIMEOUT_MS,
-  signal?: AbortSignal,
-): Promise<ProviderSocket> =>
-  connectProviderTarget(
-    open,
-    {
-      url: `wss://api.openai.com/v1/realtime?model=${encodeURIComponent(model)}`,
-      headers: { Authorization: `Bearer ${key}` },
-    },
-    timeoutMs,
-    signal,
-  )
-
-/** Where a provider's live socket opens; the key only ever goes in a header. */
-export type ProviderTarget = { url: string; headers: Record<string, string> }
-
-/** `connectProviderSocket` for any provider's socket address. */
-export function connectProviderTarget(
-  open: OpenProviderSocket,
-  target: ProviderTarget,
+  target: LiveTarget,
   timeoutMs = CONNECT_TIMEOUT_MS,
   signal?: AbortSignal,
 ): Promise<ProviderSocket> {

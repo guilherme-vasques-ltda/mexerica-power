@@ -16,6 +16,8 @@
     <string name="mexerica_live_title">Langsung</string>
     <string name="mexerica_live_help">Bicara dengan bot Anda lewat panggilan. Suara membawa permintaan Anda ke bot dan menyampaikan jawabannya.</string>
     <string name="mexerica_live_cost">Pratinjau dan panggilan ditagihkan ke kunci Anda sendiri.</string>
+    <string name="mexerica_live_openai_text_model">Tindakan yang Anda minta lewat suara juga memakai model teks OpenAI, ditagihkan ke kunci yang sama ini.</string>
+    <string name="mexerica_live_google_free_tier">Jika kunci Anda memakai paket gratis, Google dapat menggunakan percakapan ini untuk meningkatkan produknya.</string>
     <string name="mexerica_live_no_key">Untuk menelepon bot, simpan kunci yang berfungsi dari penyedia yang mendukung panggilan.</string>
     <string name="mexerica_live_provider">Penyedia</string>
     <string name="mexerica_live_model">Model</string>
