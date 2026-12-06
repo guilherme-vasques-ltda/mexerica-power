@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the bot's WhatsApp screen (MEP-174). -->
+<resources>
+    <string name="mexerica_whatsapp_title" translatable="false">WhatsApp</string>
+    <string name="mexerica_whatsapp_entry_hint">Connect a WhatsApp number to this bot</string>
+    <string name="mexerica_whatsapp_open">Open</string>
+    <string name="mexerica_whatsapp_state_off">Not connected</string>
+    <string name="mexerica_whatsapp_state_pairing">Waiting for the code</string>
+    <string name="mexerica_whatsapp_state_connected">Connected</string>
+    <string name="mexerica_whatsapp_state_reconnecting">Reconnecting…</string>
+    <string name="mexerica_whatsapp_state_needs_reconnect">The phone disconnected this bot. Connect again.</string>
+    <string name="mexerica_whatsapp_state_unknown">Status unknown</string>
+    <string name="mexerica_whatsapp_risk_title">Before you connect</string>
+    <string name="mexerica_whatsapp_risk_body">This connection uses WhatsApp Web. It is not an official WhatsApp integration, and WhatsApp may limit or block the number. Use a number you can afford to lose, not your main one. Received messages are stored on this server so the bot can read them.</string>
+    <string name="mexerica_whatsapp_risk_accept">I understand</string>
+    <string name="mexerica_whatsapp_risk_newer">Update the app to connect a number on this server.</string>
+    <string name="mexerica_whatsapp_pair_title">Connect with a code</string>
+    <string name="mexerica_whatsapp_phone_label">WhatsApp number</string>
+    <string name="mexerica_whatsapp_phone_hint">5511912345678</string>
+    <string name="mexerica_whatsapp_phone_help">With the country code, digits only.</string>
+    <string name="mexerica_whatsapp_get_code">Get code</string>
+    <string name="mexerica_whatsapp_code_title">Type this code on the phone</string>
+    <string name="mexerica_whatsapp_code_steps">On the phone with this number, open WhatsApp > Linked devices > Link a device > Link with phone number instead, and type the code.</string>
+    <string name="mexerica_whatsapp_settings_title">Settings</string>
+    <string name="mexerica_whatsapp_wake_label">When the bot checks WhatsApp</string>
+    <string name="mexerica_whatsapp_wake_on_demand">Only when asked in the chat</string>
+    <string name="mexerica_whatsapp_wake_each_message">On every new message</string>
+    <string name="mexerica_whatsapp_wake_interval">At regular intervals</string>
+    <string name="mexerica_whatsapp_interval_label">Check every</string>
+    <string name="mexerica_whatsapp_minutes">%1$d min</string>
+    <string name="mexerica_whatsapp_power_label">What the bot may do</string>
+    <string name="mexerica_whatsapp_power_view">Only read</string>
+    <string name="mexerica_whatsapp_power_reply_direct">Reply in private chats</string>
+    <string name="mexerica_whatsapp_power_reply_groups">Reply in private chats and groups</string>
+    <string name="mexerica_whatsapp_send_label">Before sending</string>
+    <string name="mexerica_whatsapp_send_ask">Ask me before each message</string>
+    <string name="mexerica_whatsapp_send_auto">Send without asking</string>
+    <string name="mexerica_whatsapp_retention_label">Keep received messages for</string>
+    <plurals name="mexerica_whatsapp_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="mexerica_whatsapp_transcription_title">Transcription</string>
+    <string name="mexerica_whatsapp_transcription_audio">Transcribe audios</string>
+    <string name="mexerica_whatsapp_transcription_video">Transcribe videos</string>
+    <string name="mexerica_whatsapp_transcription_audio_help">Includes voice notes. The bot gets the text along with the audio.</string>
+    <string name="mexerica_whatsapp_transcription_video_help">Only the video\'s sound becomes text.</string>
+    <string name="mexerica_whatsapp_transcription_contacts_label">Whose messages to transcribe</string>
+    <string name="mexerica_whatsapp_transcription_contacts_marked">Only marked contacts</string>
+    <string name="mexerica_whatsapp_transcription_contacts_all">All contacts</string>
+    <string name="mexerica_whatsapp_transcription_not_ready">Set up your transcription key in the voice settings.</string>
+    <string name="mexerica_whatsapp_transcription_pending">Applying to WhatsApp…</string>
+    <string name="mexerica_whatsapp_transcription_notice">Audio leaves your server for the transcription provider only from these chats, and is deleted there within 7 days.</string>
+    <string name="mexerica_whatsapp_refusal_title">The bot could not answer on WhatsApp</string>
+    <string name="mexerica_whatsapp_refusal_bot_gone">This bot no longer exists.</string>
+    <string name="mexerica_whatsapp_refusal_runtime_unpinned">Choose a Claude Code runtime for this bot.</string>
+    <string name="mexerica_whatsapp_refusal_runtime_unavailable">This bot\'s runtime is unavailable. Check that it is on.</string>
+    <string name="mexerica_whatsapp_refusal_runtime_device">WhatsApp needs a cloud runtime, not one on your computer.</string>
+    <string name="mexerica_whatsapp_refusal_runtime_not_claude">WhatsApp needs a Claude Code runtime for this bot.</string>
+    <string name="mexerica_whatsapp_refusal_runtime_transport">Could not reach this bot\'s runtime. Try again later.</string>
+    <string name="mexerica_whatsapp_refusal_runtime_signed_out">Sign in to your Claude account on this bot\'s runtime.</string>
+    <string name="mexerica_whatsapp_refusal_runtime_outdated">Update this bot\'s runtime.</string>
+    <string name="mexerica_whatsapp_refusal_other">Check this bot\'s runtime.</string>
+    <string name="mexerica_whatsapp_disconnect">Disconnect</string>
+    <string name="mexerica_whatsapp_disconnect_title">Disconnect WhatsApp?</string>
+    <string name="mexerica_whatsapp_disconnect_body">The bot stops reading and answering this number.</string>
+    <string name="mexerica_whatsapp_disconnect_stopped">Disconnected here. If the phone still lists this device, remove it in WhatsApp > Linked devices.</string>
+    <string name="mexerica_whatsapp_error_unavailable">WhatsApp is not available right now. Try again later.</string>
+    <string name="mexerica_whatsapp_error_failed">WhatsApp did not answer. Try again.</string>
+    <string name="mexerica_whatsapp_error_already_linked">This bot already has a number. Disconnect it first.</string>
+    <string name="mexerica_whatsapp_error_expired">Connecting took too long. Get a new code.</string>
+    <string name="mexerica_whatsapp_error_notice_required">Accept the notice first.</string>
+    <string name="mexerica_whatsapp_error_other">Something went wrong. Try again.</string>
+</resources>
