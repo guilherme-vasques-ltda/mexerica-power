@@ -12,6 +12,8 @@ export type CallTicket = {
   id: string
   userId: string
   sessionId: string
+  /** The team the conversation was checked in, checked again when the socket opens. */
+  teamId?: string
   provider: VoiceProvider
   model: string
   voice: string

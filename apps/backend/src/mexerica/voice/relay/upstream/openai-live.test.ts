@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test'
 
 import { keyInDoubt } from '../../provider-socket'
 
-import { OPENAI_LIVE_FRAME_MAX, startOpenAILive } from './openai-live'
+import { startOpenAILive } from './openai-live'
+import { OPENAI_LIVE_FRAME_MAX } from './openai-live-messages'
 
 import type { OpenProviderSocket } from '../../provider-socket'
 import type { UpstreamEvent } from './types'

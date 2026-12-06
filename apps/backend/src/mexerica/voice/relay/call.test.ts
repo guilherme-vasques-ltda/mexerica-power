@@ -9,7 +9,10 @@ import type { Upstream, UpstreamListener } from './upstream/types'
 
 const FRAME = new Uint8Array(1920)
 
-function harness(options: { expiresIn?: number; maxCallSeconds?: number; fail?: boolean } = {}) {
+function harness(
+  options: { expiresIn?: number; maxCallSeconds?: number; fail?: boolean; hold?: boolean } = {},
+) {
+  const opening: { signal?: AbortSignal; settle?: (error?: Error) => void } = {}
   let now = 1_000_000
   let shutting = false
   let listener: UpstreamListener | undefined
@@ -45,8 +48,13 @@ function harness(options: { expiresIn?: number; maxCallSeconds?: number; fail?: 
       bufferedAmount: () => app.buffered,
     },
     maxCallSeconds: options.maxCallSeconds ?? 1800,
-    connect: (onEvent) => {
+    connect: (onEvent, signal) => {
       listener = onEvent
+      opening.signal = signal
+      if (options.hold)
+        return new Promise<Upstream>((resolve, reject) => {
+          opening.settle = (error) => (error ? reject(error) : resolve(provider))
+        })
 
       return options.fail ? Promise.reject(new Error('refused')) : Promise.resolve(provider)
     },
@@ -60,12 +68,16 @@ function harness(options: { expiresIn?: number; maxCallSeconds?: number; fail?: 
     call.tick()
   }
   /** Time passes with an app that answers every ping. */
+  let answered: unknown
   const live = (seconds: number) => {
     for (let i = 0; i < seconds; i++) {
       advance(1)
       const ping = app.texts.at(-1)
 
-      if (ping?.type === 'ping') call.receive(JSON.stringify({ type: 'pong', n: ping.n }))
+      if (ping?.type === 'ping' && ping.n !== answered) {
+        answered = ping.n
+        call.receive(JSON.stringify({ type: 'pong', n: ping.n }))
+      }
     }
   }
   const types = () => app.texts.map((text) => text.type)
@@ -73,6 +85,7 @@ function harness(options: { expiresIn?: number; maxCallSeconds?: number; fail?: 
 
   return {
     call,
+    opening,
     app,
     upstream,
     ends,
@@ -157,11 +170,66 @@ describe('a relay call', () => {
     h.emit({ type: 'audio', pcm: FRAME })
     expect(h.app.binary).toBe(0)
     h.advance(5)
-    h.call.receive('{"type":"pong","n":0}')
     expect(h.ended()).toBeUndefined()
     h.advance(6)
     expect(h.ended()).toBe('dropped')
     expect(h.ends[0]).toMatchObject({ droppedOut: 1 })
+  })
+
+  test('more than 75 frames a second are dropped, however small', async () => {
+    const h = harness()
+
+    await h.call.open()
+    for (let i = 0; i < 100; i++) h.call.receive(new Uint8Array(2))
+    expect(h.upstream.audio).toBe(75)
+    h.call.end('hangup')
+    expect(h.ends[0]).toMatchObject({ droppedIn: 25 })
+  })
+
+  test('one pong per ping, for that ping only', async () => {
+    const early = harness()
+
+    await early.call.open()
+    early.call.receive('{"type":"pong","n":0}')
+    expect(early.ended()).toBe('protocol')
+    const twice = harness()
+
+    await twice.call.open()
+    twice.advance(10)
+    twice.call.receive('{"type":"pong","n":1}')
+    expect(twice.ended()).toBeUndefined()
+    twice.call.receive('{"type":"pong","n":1}')
+    expect(twice.ended()).toBe('protocol')
+    const wrong = harness()
+
+    await wrong.call.open()
+    wrong.advance(10)
+    wrong.call.receive('{"type":"pong","n":2}')
+    expect(wrong.ended()).toBe('protocol')
+  })
+
+  test('an app gone while the provider opens cancels the opening and keeps the slot until it ends', async () => {
+    const h = harness({ hold: true })
+    const opened = h.call.open()
+
+    h.call.appGone()
+    expect(h.opening.signal?.aborted).toBe(true)
+    expect(h.ends).toEqual([])
+    h.opening.settle?.(new Error('cancelled'))
+    await opened
+    expect(h.ends).toEqual([expect.objectContaining({ reason: 'dropped' })])
+  })
+
+  test('a provider that opens anyway after the app left is closed before the slot is freed', async () => {
+    const h = harness({ hold: true })
+    const opened = h.call.open()
+
+    h.call.appGone()
+    h.opening.settle?.()
+    await opened
+    expect(h.upstream.closes).toBe(1)
+    expect(h.ends).toEqual([expect.objectContaining({ reason: 'dropped' })])
+    expect(h.types()).not.toContain('ready')
   })
 
   test('an app that stops answering pings is dropped', async () => {

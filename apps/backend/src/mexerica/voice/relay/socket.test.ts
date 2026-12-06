@@ -2,10 +2,11 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { websocket } from 'hono/bun'
 import { ObjectId } from 'mongodb'
 
-import { errorHandler } from '@/lib/errors'
+import { AppError, errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { createMexericaVoiceRoutes } from '../routes'
+import { RelaySlots } from './limits'
 import { fakeLiveSocket, gptLiveEcho, memoryDeps } from '../test-doubles'
 
 import type { RelayDeps } from './socket'
@@ -42,17 +43,39 @@ afterEach(() => {
   for (const server of servers.splice(0)) void server.stop(true)
 })
 
-function harness(settings = on, state = { consent: true, deleting: false, shutting: false }) {
-  const provider = fakeLiveSocket(gptLiveEcho)
+function harness(
+  settings = on,
+  state = { consent: true, deleting: false, shutting: false, writable: true },
+  answers = gptLiveEcho,
+) {
+  const provider = fakeLiveSocket(answers)
+  const providerCloses: { count: number; seen?: () => void } = { count: 0 }
+  const open: typeof provider.open = (url, headers) => {
+    const socket = provider.open(url, headers)
+
+    return {
+      ...socket,
+      close: () => {
+        providerCloses.count++
+        providerCloses.seen?.()
+        socket.close()
+      },
+    }
+  }
   const logs: unknown[] = []
+  const slots = new RelaySlots(() => settings)
   const relay: Partial<RelayDeps> = {
-    conversation: () => Promise.resolve(),
+    conversation: () =>
+      state.writable
+        ? Promise.resolve(undefined)
+        : Promise.reject(new AppError(403, 'conversation_read_only', 'Read only')),
     shuttingDown: () => state.shutting,
     log: (entry) => logs.push(entry),
+    slots,
   }
   const deps = Object.assign(
     memoryDeps({
-      openProviderSocket: provider.open,
+      openProviderSocket: open,
       consented: () => Promise.resolve(state.consent),
       deletionPending: () => Promise.resolve(state.deleting),
     }),
@@ -102,7 +125,20 @@ function harness(settings = on, state = { consent: true, deleting: false, shutti
     return server
   }
 
-  return { app, deps, provider, logs, state, saveKey, send, openCall, upgrade, serve }
+  return {
+    app,
+    deps,
+    provider,
+    providerCloses,
+    slots,
+    logs,
+    state,
+    saveKey,
+    send,
+    openCall,
+    upgrade,
+    serve,
+  }
 }
 
 type Received = { texts: Record<string, unknown>[]; binary: Uint8Array[]; closed: Promise<void> }
@@ -263,6 +299,43 @@ describe('relay routes', () => {
       'session.start',
       'session.close',
     ])
+  })
+
+  test('the socket checks again that the person may still write in the conversation', async () => {
+    const h = harness()
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+
+    h.state.writable = false
+    expect((await h.upgrade(id, 'fixture-person')).status).toBe(403)
+    h.state.writable = true
+    expect((await h.openCall()).res.status).toBe(200)
+    expect(h.provider.opened.opens).toBe(0)
+  })
+
+  test('an app gone while the provider opens closes the provider socket, then frees the slot', async () => {
+    const h = harness(on, undefined, () => [])
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => h.provider.opened.sent.length === 1)
+    expect(got.texts).toEqual([{ type: 'phase', name: 'connecting' }])
+    expect((await h.openCall()).res.status).toBe(409)
+    let takenAtClose = 0
+
+    h.providerCloses.seen = () => {
+      takenAtClose = h.slots.size
+    }
+    socket.close()
+    await until(() => h.logs.length === 1)
+    expect(h.providerCloses.count).toBe(1)
+    expect(takenAtClose).toBe(1)
+    expect(h.slots.size).toBe(0)
+    expect(h.logs[0]).toMatchObject({ reason: 'dropped' })
+    expect((await h.openCall()).res.status).toBe(200)
   })
 
   test('a ticket connects once', async () => {

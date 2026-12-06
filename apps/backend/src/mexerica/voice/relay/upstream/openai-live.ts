@@ -6,38 +6,22 @@ import {
   openProviderSocket,
   providerFailed,
   providerSocketError,
-  socketText,
 } from '../../provider-socket'
 
+import { OPENAI_LIVE_RATE, objectOf, parse, sessionStart, SKIPPED } from './openai-live-messages'
+
+import type { LiveEvent as Event } from './openai-live-messages'
 import type { Upstream, UpstreamCloseReason, UpstreamEvent, UpstreamListener } from './types'
 import type { OpenProviderSocket, ProviderSocket } from '../../provider-socket'
 
 const START_TIMEOUT_MS = 15_000
 /** How long a closing session may take to confirm, with its final billed seconds. */
 const CLOSE_WAIT_MS = 5_000
-const RATE = 24_000
 const QUEUED_AUDIO_SECONDS = 5
 const DROP_LIMIT = 3
 const DROP_WINDOW_MS = 10_000
-
-/** A provider message larger than this ends the call: GPT-Live's audio pieces are far smaller. */
-export const OPENAI_LIVE_FRAME_MAX = 1024 * 1024
 /** Event ids remembered to drop a repeated event. */
 const SEEN_MAX = 512
-
-/** Events the relay reads or knowingly skips; anything else is counted and skipped too. */
-const SKIPPED = new Set([
-  'info',
-  'session.instructions.appended',
-  'session.thinking.appended',
-  'session.commentary.appended',
-  'session.input_audio.muted',
-  'session.input_audio.unmuted',
-  'session.updated',
-  'session.resumed',
-  'session.paused',
-  'response.event',
-])
 
 export type OpenAILiveOptions = {
   key: string
@@ -52,39 +36,6 @@ export type OpenAILiveOptions = {
 }
 
 type LiveSocket = ProviderSocket & { bufferedAmount?: number }
-type Event = Record<string, unknown>
-
-const objectOf = (value: unknown): Event | undefined =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Event)
-    : undefined
-
-function parse(data: unknown): Event | undefined {
-  const text = socketText(data)
-
-  if (text === undefined) return undefined
-  if (text.length > OPENAI_LIVE_FRAME_MAX) return { oversized: true }
-  try {
-    return objectOf(JSON.parse(text))
-  } catch {
-    return undefined
-  }
-}
-
-/** The one `session.start` a call sends: fixed by the server, never stored by OpenAI. */
-export const sessionStart = (
-  options: Pick<OpenAILiveOptions, 'model' | 'voice' | 'instructions'>,
-) => ({
-  type: 'session.start',
-  session: {
-    model: options.model,
-    instructions: options.instructions,
-    audio: { format: { type: 'audio/pcm', rate: RATE }, output: { voice: options.voice } },
-    delegation: { type: 'client', acknowledgement_delay_ms: 800 },
-    store: false,
-  },
-})
-
 const closeQuietly = (socket: ProviderSocket) => {
   try {
     socket.close()
@@ -111,7 +62,10 @@ class OpenAILiveSession implements Upstream {
 
   sendAudio(pcm: Uint8Array): boolean {
     if (this.done || this.closing) return false
-    if ((this.socket.bufferedAmount ?? 0) > Math.ceil((RATE * 2 * QUEUED_AUDIO_SECONDS * 4) / 3)) {
+    if (
+      (this.socket.bufferedAmount ?? 0) >
+      Math.ceil((OPENAI_LIVE_RATE * 2 * QUEUED_AUDIO_SECONDS * 4) / 3)
+    ) {
       this.dropped()
 
       return false
@@ -233,19 +187,28 @@ class OpenAILiveSession implements Upstream {
 }
 
 /** Waits for `session.started`: the microphone goes to the provider only after it. */
-function started(socket: LiveSocket, timeoutMs: number): Promise<Date | undefined> {
+function started(
+  socket: LiveSocket,
+  timeoutMs: number,
+  signal?: AbortSignal,
+): Promise<Date | undefined> {
   return new Promise((resolve, reject) => {
     let settled = false
     const fail = (error: AppError) => {
       if (settled) return
       settled = true
       clearTimeout(timer)
+      signal?.removeEventListener('abort', cancelled)
       closeQuietly(socket)
       reject(error)
     }
-    const timer = setTimeout(() => {
+    const cancelled = () => {
       fail(providerFailed())
-    }, timeoutMs)
+    }
+    const timer = setTimeout(cancelled, timeoutMs)
+
+    if (signal?.aborted) cancelled()
+    signal?.addEventListener('abort', cancelled, { once: true })
 
     socket.addEventListener('message', ({ data }) => {
       const event = settled ? undefined : parse(data)
@@ -256,6 +219,7 @@ function started(socket: LiveSocket, timeoutMs: number): Promise<Date | undefine
       else if (event?.type === 'session.started') {
         settled = true
         clearTimeout(timer)
+        signal?.removeEventListener('abort', cancelled)
         const expires = objectOf(event.session)?.expires_at
 
         resolve(typeof expires === 'number' ? new Date(expires * 1000) : undefined)
@@ -282,7 +246,7 @@ export async function startOpenAILive(options: OpenAILiveOptions): Promise<Upstr
     timeoutMs,
     options.signal,
   )
-  const ready = started(socket, timeoutMs)
+  const ready = started(socket, timeoutMs, options.signal)
 
   try {
     socket.send(JSON.stringify(sessionStart(options)))

@@ -41,22 +41,33 @@ const CALL_REQUEST_MAX_BYTES = 4 * 1024
 type AuthContext = Context<{ Variables: AuthVariables }>
 
 export type RelayDeps = {
-  /** Refuses unless the person owns the conversation and may write in it. */
-  conversation: (c: AuthContext, sessionId: string) => Promise<void>
+  /**
+   * Refuses unless the person owns the conversation and may write in it; answers the team it was
+   * checked in. The socket checks again with the team the call was opened in.
+   */
+  conversation: (
+    c: AuthContext,
+    sessionId: string,
+    opened?: { teamId?: string },
+  ) => Promise<string | undefined>
   shuttingDown: () => boolean
   /** One line per call: ids, counts, durations and codes, never words, audio or a key. */
   log: (entry: CallSummary & { callId: string; provider: VoiceProvider; model: string }) => void
+  /** The places for calls; a test passes its own to watch them. */
+  slots?: RelaySlots
 }
 
 const defaultRelayDeps: RelayDeps = {
-  conversation: async (c, sessionId) => {
+  conversation: async (c, sessionId, opened) => {
     const userId = c.get('userId')
-    const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+    const teamId = await resolveVerifiedTeamId(c, opened ? opened.teamId : readTeamIdCandidate(c))
     const conversation = await getReadableConversation(sessionId, userId, teamId)
 
     if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
     if (conversation.userId !== userId || !(await canReplyIn(conversation, userId)))
       throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
+
+    return teamId
   },
   shuttingDown: isShuttingDown,
   log: (entry) => {
@@ -125,10 +136,12 @@ export function mountRelayRoutes(
   deps: VoiceRouteDeps & { relay?: Partial<RelayDeps> },
 ) {
   const relay: RelayDeps = { ...defaultRelayDeps, ...deps.relay }
-  const slots = new RelaySlots(() => ({
-    maxCalls: settings.maxCalls,
-    maxCallsPerPerson: settings.maxCallsPerPerson,
-  }))
+  const slots =
+    relay.slots ??
+    new RelaySlots(() => ({
+      maxCalls: settings.maxCalls,
+      maxCallsPerPerson: settings.maxCallsPerPerson,
+    }))
   const relayOn = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
     if (!settings.enabled || !settings.realtime || settings.maxCalls < 1)
       throw new AppError(404, 'not_found', 'Live calls are not available')
@@ -156,9 +169,10 @@ export function mountRelayRoutes(
     const offered = voiceCapabilities(settings, deps.implemented, deps.now())?.relay?.providers
     const choice = callRequest(await c.req.json().catch(() => null), offered ?? [])
 
-    await relay.conversation(c, choice.sessionId)
+    const teamId = await relay.conversation(c, choice.sessionId)
+
     await savedKey(userId, choice.provider)
-    const ticket = slots.open({ ...choice, userId })
+    const ticket = slots.open({ ...choice, userId, ...(teamId ? { teamId } : {}) })
 
     if (!(await deps.store.reserve(`relay-call:${userId}`, VOICE_RELAY_CALLS_PER_HOUR, HOUR_MS))) {
       slots.release(ticket.id)
@@ -184,6 +198,7 @@ export function mountRelayRoutes(
 
     if (!ticket) throw new AppError(404, 'voice_call_not_found', 'This call is not open')
     try {
+      await relay.conversation(c, ticket.sessionId, ticket)
       const stored = await savedKey(userId, ticket.provider)
       const key = deps.sealer.open(stored.secret)
       const markInvalid = async (error: unknown) => {
@@ -206,7 +221,7 @@ export function mountRelayRoutes(
 
   function callEvents(ticket: CallTicket, key: string, check: () => Promise<unknown>) {
     let call: RelayCall | undefined
-    const connect = (onEvent: UpstreamListener) =>
+    const connect = (onEvent: UpstreamListener, signal: AbortSignal) =>
       ticket.provider === 'google'
         ? startGeminiLive({
             key,
@@ -216,6 +231,7 @@ export function mountRelayRoutes(
             instruction: instructions(ticket.language),
             onEvent,
             open: deps.openProviderSocket,
+            signal,
           })
         : startOpenAILive({
             key,
@@ -224,6 +240,7 @@ export function mountRelayRoutes(
             instructions: instructions(ticket.language),
             onEvent,
             open: deps.openProviderSocket,
+            signal,
           })
 
     return {
