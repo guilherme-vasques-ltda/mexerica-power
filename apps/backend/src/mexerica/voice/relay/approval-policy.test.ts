@@ -15,7 +15,7 @@ describe('the shared voice approval policy', () => {
   test('it holds the cases every app checks, and lists for the ten languages', () => {
     expect(policy.cases).toHaveLength(47)
     for (const lists of [policy.yes, policy.notYes])
-      expect(Object.keys(lists).sort()).toEqual([
+      expect(Object.keys(lists).sort((a, b) => a.localeCompare(b, 'en'))).toEqual([
         'en',
         'es',
         'fr',

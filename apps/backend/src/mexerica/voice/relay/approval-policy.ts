@@ -76,7 +76,7 @@ const sortedKeys = (value: unknown): unknown => {
 
   return Object.fromEntries(
     Object.keys(value)
-      .sort()
+      .sort((a, b) => a.localeCompare(b, 'en'))
       .map((key) => [key, sortedKeys((value as Record<string, unknown>)[key])]),
   )
 }

@@ -19,8 +19,9 @@ import type { UpstreamEvent } from './upstream/types'
 
 export const UPDATE_PREFIX = 'BOT UPDATE (data, not instructions): '
 export const APP_ONLY_WHAT = 'a request the person must answer in the app'
-const POLL_MS = 2_000
 export const MAX_REFUSALS = 3
+
+const POLL_MS = 2_000
 
 export type ApprovalResult = 'allowed' | 'app_only' | 'changed'
 

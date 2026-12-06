@@ -3,15 +3,15 @@ import { describe, expect, test } from 'bun:test'
 import { LONG_CODE_TEXT, REDACTED_MAX, forProvider } from './redact'
 
 const SECRETS = {
-  openai: 'sk-proj-' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0',
-  github: 'ghp_' + 'Zx9Yw8Vu7Ts6Rq5Po4Nm3Lk2Jh1Gf0EdCbA',
+  openai: ['sk-proj', 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0'].join('-'),
+  github: ['ghp', 'Zx9Yw8Vu7Ts6Rq5Po4Nm3Lk2Jh1Gf0EdCbA'].join('_'),
   pem: [
     '-----BEGIN RSA PRIVATE KEY-----',
     'MIIEowIBAAKCAQEA1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5',
     '-----END RSA PRIVATE KEY-----',
   ].join('\n'),
-  url: 'https://admin:' + 'hunter2Pass' + '@db.example.test/app',
-  env: 'DATABASE_PASSWORD=' + 'pR0d-S3cr3t-V4lu3-x9y8z7',
+  url: ['https://admin', 'hunter2Pass@db.example.test/app'].join(':'),
+  env: ['DATABASE_PASSWORD', 'pR0d-S3cr3t-V4lu3-x9y8z7'].join('='),
   code: '9f8e7d6c5b4a39281706f5e4d3c2b1a098f7e6d5',
 }
 

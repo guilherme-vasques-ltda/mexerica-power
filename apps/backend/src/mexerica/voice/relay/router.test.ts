@@ -15,7 +15,7 @@ function fakeOpenAI(output: unknown[] = [], status = 200) {
     requests.push({
       url,
       headers: init.headers as Record<string, string>,
-      body: JSON.parse(String(init.body)) as Record<string, unknown>,
+      body: JSON.parse(init.body as string) as Record<string, unknown>,
     })
 
     return Promise.resolve(new Response(JSON.stringify({ output }), { status }))
@@ -51,7 +51,7 @@ describe('the GPT-Live router', () => {
 
   test('the request holds only the person words, redacted, and the card id', async () => {
     const api = fakeOpenAI()
-    const secret = 'ghp_' + 'Zx9Yw8Vu7Ts6Rq5Po4Nm3Lk2Jh1Gf0EdCbA'
+    const secret = ['ghp', 'Zx9Yw8Vu7Ts6Rq5Po4Nm3Lk2Jh1Gf0EdCbA'].join('_')
 
     await openAIRouter(
       KEY,
@@ -63,7 +63,7 @@ describe('the GPT-Live router', () => {
       { role: 'developer', content: 'Announced card: card-3.' },
       { role: 'user', content: expect.not.stringContaining(secret) },
     ])
-    expect((body?.tools as unknown[]).length).toBe(5)
+    expect(body?.tools as unknown[]).toHaveLength(5)
   })
 
   test('only one known function with valid arguments is a proposal', () => {

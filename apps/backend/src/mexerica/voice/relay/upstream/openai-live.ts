@@ -10,7 +10,14 @@ import {
   providerSocketError,
 } from '../../provider-socket'
 
-import { OPENAI_LIVE_RATE, objectOf, parse, sessionStart, SKIPPED } from './openai-live-messages'
+import {
+  OPENAI_LIVE_RATE,
+  objectOf,
+  offsets,
+  parse,
+  sessionStart,
+  SKIPPED,
+} from './openai-live-messages'
 
 import type { LiveEvent as Event } from './openai-live-messages'
 import type { Redacted } from '../redact'
@@ -210,19 +217,6 @@ class OpenAILiveSession implements Upstream {
     closeQuietly(this.socket)
     if (error) this.emit({ type: 'error', error })
     this.emit({ type: 'closed', reason })
-  }
-}
-
-const offset = (value: unknown) =>
-  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
-
-function offsets(event: Event): { startMs?: number; endMs?: number } {
-  const startMs = offset(event.start_ms)
-  const endMs = offset(event.end_ms)
-
-  return {
-    ...(startMs === undefined ? {} : { startMs }),
-    ...(endMs === undefined ? {} : { endMs }),
   }
 }
 
