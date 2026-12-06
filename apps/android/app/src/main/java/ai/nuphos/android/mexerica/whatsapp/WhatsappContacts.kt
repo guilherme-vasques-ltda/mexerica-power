@@ -2,13 +2,8 @@ package ai.nuphos.android.mexerica.whatsapp
 
 import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -17,11 +12,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -105,17 +98,9 @@ internal fun ContactsSection(contacts: WhatsappContacts) {
         style = MaterialTheme.typography.bodySmall)
     if (list != null && list.isEmpty()) Hint(R.string.mexerica_whatsapp_contacts_empty)
     list?.forEach { contact ->
-        Row(Modifier.fillMaxWidth().toggleable(contact.marked, enabled = !contacts.busy, role = Role.Switch) {
+        SwitchRow(contact.name ?: contact.maskedNumber ?: stringResource(R.string.mexerica_whatsapp_contacts_unknown),
+            contact.maskedNumber.takeIf { contact.name != null }, contact.marked, !contacts.busy, "mexerica-whatsapp-contact") {
             scope.launch { contacts.mark(contact.id, it) }
-        }.testTag("mexerica-whatsapp-contact"), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(contact.name ?: contact.maskedNumber ?: stringResource(R.string.mexerica_whatsapp_contacts_unknown),
-                    style = MaterialTheme.typography.bodyMedium)
-                if (contact.name != null) contact.maskedNumber?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Switch(contact.marked, null, enabled = !contacts.busy)
         }
     }
     if (contacts.next != null) TextButton(onClick = { scope.launch { contacts.more() } }, enabled = !contacts.busy,

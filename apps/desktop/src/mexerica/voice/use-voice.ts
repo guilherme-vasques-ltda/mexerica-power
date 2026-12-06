@@ -1,10 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 
+import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-
-import { parseAtlasError } from '../../api/errors'
+import { refreshBotTranscriptions } from '../bot-tools/use-bot-tools'
 
 import { keysOnlyToRemove, savedKeysAfterRead } from './contract'
 import { liveCallOptionsRoot } from './realtime-contract'
@@ -102,6 +102,8 @@ export type KeyVault<P extends string> = {
   test: (provider: P) => Promise<SavedKey<P>>
   remove: (provider: P) => Promise<void>
   failed: () => string
+  /** Reads that depend on this key, read again once it is saved or removed. */
+  dependents?: () => Promise<unknown>
 }
 
 export const VOICE_KEY_VAULT: KeyVault<VoiceProvider> = {
@@ -120,6 +122,7 @@ export const TRANSCRIPTION_KEY_VAULT: KeyVault<TranscriptionProvider> = {
   test: () => window.api.mexericaTestTranscriptionKey(),
   remove: () => window.api.mexericaRemoveTranscriptionKey(),
   failed: () => t('Could not update the transcription key'),
+  dependents: refreshBotTranscriptions,
 }
 
 /**
@@ -163,10 +166,12 @@ export function useVoiceKeyChange<P extends string>(userId: string, vault: KeyVa
               ],
         ),
       // A key saved or removed may list other models, so its live call options are read again.
-      onSettled: () =>
+      // The bots' transcription switches follow the key without waiting for their next read.
+      onSettled: (_key, _err, change) =>
         Promise.all([
           queryClient.invalidateQueries({ queryKey }),
           queryClient.invalidateQueries({ queryKey: liveCallOptionsRoot(voiceKey(userId)) }),
+          change.kind === 'test' ? null : vault.dependents?.(),
         ]),
     },
     queryClient,

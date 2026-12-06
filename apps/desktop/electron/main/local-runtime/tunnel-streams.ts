@@ -35,6 +35,8 @@ export type TunnelClientDeps = {
   connectBrowserView?: () => SocketLike
   connectVnc?: () => SocketLike
   connectDeviceApps?: () => SocketLike
+  /** A bot's files kept on this computer (\`mexerica/bot-storage-device.ts\`). */
+  connectStorage?: () => SocketLike
   activity?: RuntimeTaskActivity
   sampleMetrics?: () => Promise<DeviceMetrics | null>
   status: () => LocalRuntimeTunnelStatus
@@ -66,6 +68,7 @@ export function connectLocalStream(
     browserView: deps.connectBrowserView,
     vnc: deps.connectVnc,
     deviceApps: deps.connectDeviceApps,
+    storage: deps.connectStorage,
   }
 
   return connectors[purpose]?.(instanceId)

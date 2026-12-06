@@ -11,6 +11,7 @@ import {
   useBotDetailsOpen,
 } from '../../lib/botDetailsPanel'
 import { useChatSummaryDocked } from '../../lib/chatSummaryPanel'
+import { BotToolsSection } from '../../mexerica/bot-tools/BotToolsSection'
 import { BotFilesSection } from '../../mexerica/files/BotFiles'
 import { BotWhatsappSection } from '../../mexerica/whatsapp/WhatsappSection'
 import { selectInboxQuestion } from '../../views/inbox/inboxSelection'
@@ -240,6 +241,7 @@ export function BotDetailsPanel({
             />
             <BotFilesSection teamId={teamId} bot={bot} owned={owned} />
             <BotWhatsappSection teamId={teamId} bot={bot} owned={owned} />
+            <BotToolsSection teamId={teamId} bot={bot} owned={owned} />
           </>
         }
       />

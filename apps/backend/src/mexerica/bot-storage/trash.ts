@@ -5,7 +5,14 @@ import { storageFiles, storageSpaces } from './store'
 import type { BotStorageContext } from './files'
 import type { StorageFile } from './types'
 
+/** A file on a computer it may not be reached on is neither trashed nor deleted: it stays as is. */
+async function reachable(ctx: BotStorageContext, file: StorageFile) {
+  if (file.location.provider === 'device')
+    await (await providerFor(ctx, file.location)).reachable?.()
+}
+
 export async function trashFile(ctx: BotStorageContext, file: StorageFile) {
+  if (!file.trashedAt) await reachable(ctx, file)
   const at = now(ctx)
   const trashed = await storageFiles().findOneAndUpdate(
     { _id: file._id, trashedAt: { $exists: false } },
@@ -58,6 +65,7 @@ const PURGE_RETRY_MS = 10 * 60_000
 export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
   if (!file.trashedAt)
     throw new BotStorageError(409, 'storage_not_in_trash', 'Move the file to the trash first')
+  await reachable(ctx, file)
   const at = now(ctx)
   const claimed = await storageFiles().findOneAndUpdate(
     {

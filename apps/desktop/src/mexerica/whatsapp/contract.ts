@@ -225,7 +225,7 @@ export function parsePairingEvent(event: string, data: string): PairingEvent | n
   return null
 }
 
-const ID = /^[A-Za-z0-9_-]{1,64}$/u
+export const ID = /^[A-Za-z0-9_-]{1,64}$/u
 
 /** The bot's path under the area; ids are checked so nothing else reaches the URL. */
 export function botPath(teamId: string, botId: string, rest = '') {
