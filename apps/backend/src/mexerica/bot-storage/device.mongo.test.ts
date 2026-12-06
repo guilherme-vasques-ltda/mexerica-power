@@ -4,8 +4,9 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
+import { Collection } from 'mongodb'
 
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { closeDb, connectDb, db } from '@/lib/db'
@@ -316,6 +317,42 @@ describe.skipIf(!mongoEnabled)('a bot’s files on its owner’s computer', () =
     await storageFiles().deleteMany({ teamId: TEAM, 'location.provider': 'local' })
     await eraseTeamStorage(TEAM)
     expect(await storageFiles().countDocuments({ teamId: TEAM })).toBe(0)
+    expect(await storageSpaces().countDocuments({ teamId: TEAM })).toBe(0)
+    const receipt = await db()
+      .collection<{ _id: string; notes?: string[] }>('mexerica_data_erasures')
+      .findOne({ _id: `team:${TEAM}` })
+
+    expect(receipt?.notes).toContain(DEVICE_FILES_KEPT_BY_OWNER)
+  })
+
+  test('an erasure cut short after the records went still ends with the note', async () => {
+    await db()
+      .collection<{ _id: string }>('mexerica_data_erasures')
+      .deleteOne({ _id: `team:${TEAM}` })
+    const ids = [(await upload('a.txt', 'a')).id, (await upload('b.txt', 'b')).id]
+    const deleteOne = Object.getOwnPropertyDescriptor(Collection.prototype, 'deleteOne')!
+      .value as Collection['deleteOne']
+    let gone = 0
+    // The process dies right after the last of the team's records on the computer went.
+    const crash = spyOn(Collection.prototype, 'deleteOne').mockImplementation(async function (
+      this: Collection,
+      ...args: Parameters<Collection['deleteOne']>
+    ) {
+      const result = await deleteOne.apply(this, args)
+
+      if (ids.includes(String((args[0] as { _id?: unknown })._id)) && ++gone === ids.length)
+        throw new Error('the process stopped')
+
+      return result
+    })
+
+    online = false
+    await expect(eraseTeamStorage(TEAM)).rejects.toThrow('the process stopped')
+    crash.mockRestore()
+    expect(await storageFiles().countDocuments({ _id: { $in: ids } })).toBe(0)
+    expect(await storageSpaces().countDocuments({ teamId: TEAM })).toBeGreaterThan(0)
+
+    await eraseTeamStorage(TEAM)
     expect(await storageSpaces().countDocuments({ teamId: TEAM })).toBe(0)
     const receipt = await db()
       .collection<{ _id: string; notes?: string[] }>('mexerica_data_erasures')

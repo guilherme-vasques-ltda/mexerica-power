@@ -36,9 +36,15 @@ class Refused extends Error {}
 
 const ignore = () => null
 
+/** Only a file that is not there reads as missing; any other failure stays an error. */
+const absent = (error: unknown) => {
+  if ((error as NodeJS.ErrnoException | null)?.code === 'ENOENT') return null
+  throw error
+}
+
 /** A real folder, made if missing; a link or anything else in its place is refused. */
 async function folder(dir: string) {
-  const found = await lstat(dir).catch(() => null)
+  const found = await lstat(dir).catch(absent)
 
   if (!found) await mkdir(dir, { mode: 0o700 })
   else if (found.isSymbolicLink() || !found.isDirectory()) throw new Refused()
@@ -178,7 +184,7 @@ export class BotStorageDeviceStream implements SocketLike {
 
     if (typeof max !== 'number' || !Number.isSafeInteger(max) || max < 0) throw new Refused()
     const { file } = await placeOf(this.root, request.key)
-    const found = await lstat(file).catch(() => null)
+    const found = await lstat(file).catch(absent)
 
     if (!found) {
       this.answer({ error: 'missing' })
@@ -211,7 +217,7 @@ export class BotStorageDeviceStream implements SocketLike {
 
   private async remove(request: Request) {
     const { space, file } = await placeOf(this.root, request.key)
-    const found = await lstat(file).catch(() => null)
+    const found = await lstat(file).catch(absent)
 
     if (found && (found.isSymbolicLink() || !found.isFile())) throw new Refused()
     if (found) await unlink(file)

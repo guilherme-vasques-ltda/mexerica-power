@@ -16,8 +16,9 @@ export async function noteOwnBuckets(key: string, buckets: unknown[]) {
 }
 
 /**
- * Files a bot kept on a computer that was off were left there (under ~/.mexerica/storage); only
- * their records went. A stable code, like the one above.
+ * The erased data had files on a person's computer (under ~/.mexerica/storage): those it was off
+ * for stay there; only their records went. Written before any of them goes. A stable code, like
+ * the one above.
  */
 export const DEVICE_FILES_KEPT_BY_OWNER = 'device_files_kept_by_owner'
 

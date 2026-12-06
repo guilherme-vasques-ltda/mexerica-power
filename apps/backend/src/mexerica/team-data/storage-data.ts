@@ -19,9 +19,17 @@ const storage = (
 ) => collection(`mexerica_storage_${name}`)
 const STORAGE_FIRST = 'Bot storage removes these bytes, or hands them over, first'
 
-/** Files on a person's computer are deleted there if it is on; it being off never holds this up. */
-const dropOffDevices = (filter: Record<string, unknown>) =>
-  dropDeviceFiles(filter, config.mexericaBotStorage.maxFileBytes)
+/**
+ * Files on a person's computer are deleted there if it is on; it being off never holds this up.
+ * The receipt says some may stay there before any record goes, so an erasure cut half way and
+ * taken up again never ends without it.
+ */
+async function dropOffDevices(key: string, filter: Record<string, unknown>) {
+  const onDevice = { ...filter, 'location.provider': 'device' }
+
+  await noteDeviceFiles(key, await storage('files').countDocuments(onDevice, { limit: 1 }))
+  await dropDeviceFiles(filter, config.mexericaBotStorage.maxFileBytes)
+}
 
 /**
  * A move's rows go once none names bytes: a copy on its way, an old copy kept for the person's yes
@@ -52,7 +60,7 @@ export async function eraseTeamStorage(teamId: string) {
 
   // Noted as soon as a bucket is seen, before anything that defers the erasure.
   await noteOwnBuckets(`team:${teamId}`, [...buckets, ...inBuckets])
-  await noteDeviceFiles(`team:${teamId}`, await dropOffDevices({ teamId: sameTeam(teamId) }))
+  await dropOffDevices(`team:${teamId}`, { teamId: sameTeam(teamId) })
   if (await storage('files').findOne({ teamId: sameTeam(teamId) }, { projection: { _id: 1 } })) {
     throw new Error(`A team's stored files are left. ${STORAGE_FIRST}`)
   }
@@ -88,7 +96,7 @@ export async function eraseAccountStorage(userId: string) {
   ).map((row) => row._id)
 
   await noteOwnBuckets(`account:${userId}`, buckets)
-  await noteDeviceFiles(`account:${userId}`, await dropOffDevices({ 'location.userId': userId }))
+  await dropOffDevices(`account:${userId}`, { 'location.userId': userId })
   const theirs = { $or: [{ payerUserId: userId }, { 'location.connectionId': { $in: buckets } }] }
   const spaces = await storage('spaces')
     .find(theirs, { projection: { _id: 1 } })

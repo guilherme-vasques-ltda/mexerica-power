@@ -162,3 +162,19 @@ test('one request per stream, and only known ones', posix, async () => {
 test('the computer announces that it keeps bots files', () => {
   assert.deepEqual(withBotStorage(() => ({ agents: {} }))(), { agents: {}, botStorageDevice: true })
 })
+
+test('a file it may not look at is an error, never missing or removed', posix, async (t) => {
+  if (process.getuid?.() === 0) return t.skip('root reads through any mode')
+  const root = botStorageRoot(home())
+  const space = path.join(root, 'space-1')
+
+  await write(root, 'kept')
+  fs.chmodSync(space, 0o000)
+  try {
+    assert.deepEqual(await run(root, [{ op: 'read', key: KEY, max: 100 }]), [])
+    assert.deepEqual(await run(root, [{ op: 'remove', key: KEY }]), [])
+  } finally {
+    fs.chmodSync(space, 0o700)
+  }
+  assert.equal(fs.readFileSync(path.join(space, 'file-1'), 'utf8'), 'kept')
+})
