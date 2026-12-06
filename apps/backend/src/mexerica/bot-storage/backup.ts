@@ -12,7 +12,15 @@ import type { AgentConversation } from '@/lib/agent/db'
 import type { BotBundle } from '@/lib/agent/bot-import/manifest'
 
 /** The import format's own limits, so the copy always goes back in. */
-const MAX = { instructions: 8000, memories: 100, memory: 500, prompt: 8000, name: 120 }
+const MAX = {
+  instructions: 8000,
+  memories: 100,
+  memory: 500,
+  prompt: 8000,
+  name: 120,
+  schedules: 64,
+  manualTasks: 100,
+}
 
 const slug = (text: string, fallback: string) =>
   text
@@ -32,27 +40,30 @@ const named = async (text: string | undefined, fallback: string) =>
   (await masked(text)).slice(0, MAX.name).trim() || fallback
 
 async function memoriesOf(bot: AgentConversation) {
+  const filter = {
+    ...LIVE_RECORD_FILTER,
+    scope: 'personal' as const,
+    type: 'fact' as const,
+    ownerUserId: bot.userId,
+    restrictedToSessionId: bot.sessionId,
+  }
+  // Only as many as the format takes are read: the newest ones.
   const rows = await agentMemories()
-    .find(
-      {
-        ...LIVE_RECORD_FILTER,
-        scope: 'personal',
-        type: 'fact',
-        ownerUserId: bot.userId,
-        restrictedToSessionId: bot.sessionId,
-      },
-      { projection: { text: 1 } },
-    )
+    .find(filter, { projection: { text: 1 } })
     .sort({ createdAt: -1 })
+    .limit(MAX.memories)
     .toArray()
-  const texts = (await Promise.all(rows.map((row) => masked(row.text)))).filter(Boolean)
-  const kept = texts.filter((text) => text.length <= MAX.memory).slice(0, MAX.memories)
+  const texts = await Promise.all(rows.map((row) => masked(row.text)))
+  const kept = texts.filter((text) => text && text.length <= MAX.memory)
+  const total =
+    rows.length < MAX.memories ? rows.length : await agentMemories().countDocuments(filter)
 
-  return { kept: kept.toReversed(), left: texts.length - kept.length }
+  return { kept: kept.toReversed(), left: total - kept.length }
 }
 
 async function schedulesOf(bot: AgentConversation) {
   // Only what a schedule is made of is read: a webhook's secret or an account binding never is.
+  const read = MAX.schedules + MAX.manualTasks
   const triggers = await agentTriggers()
     .find(
       { targetSessionId: bot.sessionId },
@@ -68,21 +79,28 @@ async function schedulesOf(bot: AgentConversation) {
       },
     )
     .sort({ createdAt: 1 })
+    .limit(read)
     .toArray()
   const schedules: BotBundle['bots'][number]['schedules'] = []
   const manualTasks: BotBundle['bots'][number]['manualTasks'] = []
   const keys = new Set<string>()
-  let left = 0
+  let left =
+    triggers.length < read
+      ? 0
+      : (await agentTriggers().countDocuments({ targetSessionId: bot.sessionId })) - read
 
   for (const trigger of triggers) {
     const name = await named(trigger.name, 'Rotina')
     const prompt = await masked(trigger.messageTemplate)
 
-    if (!prompt || prompt.length > MAX.prompt) {
+    const cron = trigger.triggerType === 'cron' && trigger.cronExpression
+    const room = cron ? schedules.length < MAX.schedules : manualTasks.length < MAX.manualTasks
+
+    if (!prompt || prompt.length > MAX.prompt || !room) {
       left++
       continue
     }
-    if (trigger.triggerType === 'cron' && trigger.cronExpression) {
+    if (cron && trigger.cronExpression) {
       const base = slug(name, 'rotina')
       let key = base
       let n = 1

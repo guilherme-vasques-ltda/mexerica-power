@@ -6,6 +6,8 @@ import { redactSecrets } from '@/lib/secrets/scan'
 
 import { BotStorageError } from './files'
 
+import type { FileHandle } from 'node:fs/promises'
+
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db'
 
 type Part = {
@@ -54,9 +56,9 @@ async function message(row: AgentMessage) {
   }
 }
 
-/** The bot's conversations the person can read: the bot's own, its 1:1 chats and its groups. */
-async function readable(bot: AgentConversation, userId: string, only?: string) {
-  const rows = await agentConversations()
+/** The bot's conversations, its own, its 1:1 chats and its groups, read one at a time. */
+function candidates(bot: AgentConversation, only?: string) {
+  return agentConversations()
     .find(
       {
         teamId: bot.teamId,
@@ -66,62 +68,117 @@ async function readable(bot: AgentConversation, userId: string, only?: string) {
       { projection: { sessionId: 1 } },
     )
     .sort({ createdAt: 1 })
-    .toArray()
-  const found: AgentConversation[] = []
+}
 
-  for (const row of rows) {
-    const conversation = await getReadableConversation(row.sessionId, userId, bot.teamId)
+/** The same messages the history shows: the conversation's own, kept under its owner. */
+const historyOf = (conversation: AgentConversation) => ({
+  sessionId: conversation.sessionId,
+  userId: conversation.userId,
+})
 
-    if (conversation) found.push(conversation)
+/** Room kept for the closing brackets and the count of what was left out. */
+const TAIL = 160
+const FLUSH = 64 * 1024
+
+/** Writes in small batches, so no more than one batch is ever held. */
+function writer(out: FileHandle) {
+  let pending: string[] = []
+  let held = 0
+  let bytes = 0
+
+  const flush = async () => {
+    if (!pending.length) return
+    await out.write(pending.join(''))
+    pending = []
+    held = 0
   }
 
-  return found
+  return {
+    get bytes() {
+      return bytes
+    },
+    async push(text: string) {
+      const size = Buffer.byteLength(text)
+
+      bytes += size
+      held += size
+      pending.push(text)
+      if (held >= FLUSH) await flush()
+    },
+    flush,
+  }
 }
 
 /**
- * The history, built up to `maxBytes` and given up past it: nothing is stored when it does not fit.
- * One conversation when `only` names it, else every one of the bot's the person can read.
+ * Writes the history into `out` as it is read, up to `maxBytes`: what does not fit is left out and
+ * counted, so memory never holds more than a batch. One conversation when `only` names it, else
+ * every one of the bot's the person can read.
  */
 export async function exportConversations(
   bot: AgentConversation,
   userId: string,
+  out: FileHandle,
   options: { only?: string; maxBytes: number; at: Date },
 ) {
-  const conversations = await readable(bot, userId, options.only)
+  const file = writer(out)
+  const left = { conversations: 0, messages: 0 }
+  const fits = (text: string) => file.bytes + Buffer.byteLength(text) + TAIL <= options.maxBytes
+  const header = `{"format":"mexerica-conversations","version":1,"exportedAt":${JSON.stringify(options.at.toISOString())},"bot":${JSON.stringify({ id: bot.sessionId, name: await mask(bot.title) })},"conversations":[`
 
-  if (options.only && !conversations.length)
-    throw new BotStorageError(404, 'not_found', 'Conversation not found')
-  const chunks: string[] = []
-  let bytes = 0
-  const push = (text: string) => {
-    bytes += Buffer.byteLength(text)
-    if (bytes > options.maxBytes) throw tooLarge()
-    chunks.push(text)
-  }
+  if (!fits(header)) throw tooLarge()
+  await file.push(header)
+  let written = 0
+  let full = false
+  const rows = candidates(bot, options.only)
 
-  push(
-    `{"format":"mexerica-conversations","version":1,"exportedAt":${JSON.stringify(options.at.toISOString())},"bot":${JSON.stringify({ id: bot.sessionId, name: await mask(bot.title) })},"conversations":[`,
-  )
-  for (const [n, conversation] of conversations.entries()) {
-    push(
-      `${n ? ',' : ''}{"id":${JSON.stringify(conversation.sessionId)},"title":${JSON.stringify((await mask(conversation.title)) ?? '')},"messages":[`,
-    )
-    const cursor = agentMessages()
-      .find({ sessionId: conversation.sessionId })
-      .sort({ index: 1, messageId: 1 })
-    let first = true
+  try {
+    for await (const row of rows) {
+      const conversation = await getReadableConversation(row.sessionId, userId, bot.teamId)
 
-    try {
-      for await (const row of cursor) {
-        push(`${first ? '' : ','}${JSON.stringify(await message(row))}`)
-        first = false
+      if (!conversation) continue
+      if (full) {
+        left.conversations++
+        continue
       }
-    } finally {
-      await cursor.close()
-    }
-    push(']}')
-  }
-  push(']}')
+      const opener = `${written ? ',' : ''}{"id":${JSON.stringify(conversation.sessionId)},"title":${JSON.stringify((await mask(conversation.title)) ?? '')},"messages":[`
 
-  return { bytes: Buffer.from(chunks.join('')), conversations: conversations.length }
+      if (!fits(opener)) {
+        full = true
+        left.conversations++
+        continue
+      }
+      await file.push(opener)
+      written++
+      const messages = agentMessages().find(historyOf(conversation)).sort({ index: 1 })
+      let first = true
+
+      try {
+        for await (const stored of messages) {
+          const line = `${first ? '' : ','}${JSON.stringify(await message(stored))}`
+
+          if (!fits(line)) {
+            full = true
+            left.messages = await agentMessages().countDocuments({
+              ...historyOf(conversation),
+              index: { $gte: stored.index },
+            })
+            break
+          }
+          await file.push(line)
+          first = false
+        }
+      } finally {
+        await messages.close()
+      }
+      await file.push(']}')
+    }
+  } finally {
+    await rows.close()
+  }
+  if (options.only && !written && !left.conversations)
+    throw new BotStorageError(404, 'not_found', 'Conversation not found')
+  await file.push(`],"left":${JSON.stringify(left)}}`)
+  await file.flush()
+
+  return { size: file.bytes, conversations: written, left }
 }

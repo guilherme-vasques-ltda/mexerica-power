@@ -20,6 +20,7 @@ import { requireAuth } from '@/middleware/auth'
 
 import { LocalDiskProvider } from './providers/local'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from './routes'
+import { copySlot } from './backup-routes'
 import { storageFiles, storageSpaces, storageUsage } from './store'
 
 import type { BotStorageRouteDeps } from './routes'
@@ -52,6 +53,7 @@ const conversations: Record<string, AgentConversation> = {
   [GROUP]: {
     sessionId: GROUP,
     teamId: TEAM,
+    userId: OWNER,
     title: 'Vendas',
     kind: 'channel',
   } as AgentConversation,
@@ -232,6 +234,7 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
     ] as never)
     const message = (sessionId: string, index: number, parts: unknown[], metadata?: unknown) => ({
       sessionId,
+      userId: OWNER,
       messageId: `${sessionId}-${index}`,
       index,
       role: 'user',
@@ -254,6 +257,8 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
         },
       ]),
       message(HIDDEN, 0, [{ type: 'text', text: 'Conversa que a pessoa não lê' }]),
+      // Kept under someone else, as the history never shows it in this conversation.
+      { ...message(BOT, 2, [{ type: 'text', text: 'Cópia de outra pessoa' }]), userId: 'outra' },
     ] as never)
   })
 
@@ -353,6 +358,8 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
     expect(exported.conversations[0]!.messages[1]!.text).toContain('[REDACTED:')
     expect(text).not.toContain(TOKEN)
     expect(text).not.toContain('Conversa que a pessoa não lê')
+    // The same messages the history shows: none kept under someone else.
+    expect(text).not.toContain('Cópia de outra pessoa')
     expect(text).not.toContain('files.example.test')
   })
 
@@ -390,5 +397,67 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
     limit = 1_000_000
     expect(await stored()).toBe(before)
     expect((await storageUsage().findOne({ _id: OWNER }))?.bytes).toBe(usage)
+  })
+
+  test('a copy past the cap stops reading there and says what it left out', async () => {
+    await agentMessages().insertMany(
+      Array.from({ length: 300 }, (_, n) => ({
+        sessionId: BOT,
+        userId: OWNER,
+        messageId: `${BOT}-long-${n}`,
+        index: 100 + n,
+        role: 'assistant',
+        parts: [{ type: 'text', text: 'x'.repeat(200) }],
+        createdAt: now,
+      })) as never,
+    )
+    maxFileBytes = 8 * 1024
+    try {
+      const response = await post('conversations/export')
+
+      expect(response.status).toBe(200)
+      const { file, left } = (await response.json()) as {
+        file: { id: string; size: number }
+        left: { conversations: number; messages: number }
+      }
+      const { bytes } = await bytesOf(file.id)
+      const exported = JSON.parse(Buffer.from(bytes).toString('utf8')) as {
+        conversations: { id: string; messages: unknown[] }[]
+        left: typeof left
+      }
+
+      expect(bytes.byteLength).toBeLessThanOrEqual(8 * 1024)
+      expect(left.conversations).toBe(1)
+      expect(left.messages).toBeGreaterThan(250)
+      expect(exported.left).toEqual(left)
+      expect(exported.conversations.map((conversation) => conversation.id)).toEqual([BOT])
+      expect(exported.conversations[0]!.messages.length + left.messages).toBe(302)
+    } finally {
+      maxFileBytes = 1_000_000
+      await agentMessages().deleteMany({ sessionId: BOT, index: { $gte: 100 } })
+    }
+  })
+
+  test('one copy per person and two on the server; past that, a plain 429', async () => {
+    const mine = copySlot(OWNER)
+
+    try {
+      for (const path of ['backup', 'conversations/export']) {
+        const response = await post(path)
+
+        expect(response.status).toBe(429)
+        expect(await response.json()).toMatchObject({ error: { code: 'storage_export_busy' } })
+      }
+    } finally {
+      mine()
+    }
+    const others = [copySlot('ana'), copySlot('bia')]
+
+    try {
+      expect((await post('backup')).status).toBe(429)
+    } finally {
+      for (const release of others) release()
+    }
+    expect((await post('backup')).status).toBe(200)
   })
 })
