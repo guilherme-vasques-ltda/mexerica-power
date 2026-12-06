@@ -48,7 +48,7 @@ export function CalendarPeriod({
   now: Date
   events: Map<string, CalendarOccurrence[]>
   notice?: ReactNode
-  empty?: string
+  empty?: ReactNode
   botName: (row: CalendarOccurrence) => string | undefined
   openDay: (date: Date) => void
   openOccurrence: (key: string) => void
