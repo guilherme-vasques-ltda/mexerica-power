@@ -18,6 +18,12 @@ The client can catch up on events that reached the server and on the saved
 conversation. Output produced during the outage is not guaranteed to arrive.
 There is no two-hour execution or delivery guarantee.
 
+If the turn was already paused and its stream is closed, the warning is
+available through the target conversation's saved history. If that write also
+fails, there is no live stream left to deliver it. For work sent from another
+conversation, check the target conversation; the warning does not start a new
+turn in the sender's conversation.
+
 ## Future end-to-end test
 
 Use a disposable Mac and an isolated test server. Start an admitted local turn

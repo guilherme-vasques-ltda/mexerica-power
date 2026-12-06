@@ -235,13 +235,14 @@ export async function persistHandedOffPreviewTurn(args: {
   steered: UIMessage[]
   onLocalDisconnect?: (frame: Record<string, unknown>) => void
 }): Promise<void> {
+  const disconnectNotice = args.onLocalDisconnect ? localTurnDisconnectNotice(args.run) : undefined
   const transcriptMessages = uiMessagesToTranscript([
     ...args.messages,
     ...args.steered,
     ...(args.orderedParts.length > 0
       ? [{ id: replyMessageId(args.run), role: 'assistant' as const, parts: args.orderedParts }]
       : []),
-    ...(args.onLocalDisconnect ? [localTurnDisconnectNotice(args.run)] : []),
+    ...(disconnectNotice ? [disconnectNotice] : []),
   ])
 
   try {
@@ -269,7 +270,13 @@ export async function persistHandedOffPreviewTurn(args: {
       )
     }
   } catch (err) {
-    args.onLocalDisconnect?.({ type: 'error', errorText: LOCAL_TURN_DISCONNECT_NOTICE })
+    if (disconnectNotice)
+      args.onLocalDisconnect?.(
+        turnInterruptedPart(disconnectNotice.id, {
+          reason: 'cancelled',
+          message: LOCAL_TURN_DISCONNECT_NOTICE,
+        }),
+      )
     traceAgentChatError('agent.chat.preview_handoff_persist.error', err, args.run.trace, {
       message_count: transcriptMessages.length,
     })

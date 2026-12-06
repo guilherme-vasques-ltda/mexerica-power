@@ -304,7 +304,11 @@ test('local disconnect still warns on the stream if storing or reading back the 
       disconnectStorageFailure = undefined
     }
     expect(frames).toEqual([
-      { type: 'error', errorText: expect.stringContaining('The turn was not sent again.') },
+      expect.objectContaining({
+        type: 'turn-interrupted',
+        reason: 'cancelled',
+        message: expect.stringContaining('The turn was not sent again.'),
+      }),
     ])
   }
 })
