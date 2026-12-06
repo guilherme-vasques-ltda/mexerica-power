@@ -40,7 +40,9 @@ function ownerChecked(module: PreviewToolModule, deps?: ReactionToolDeps): Previ
       const allowed = async () => {
         const owner = await (deps?.ownerOf ?? conversationOwner)(ctx.sessionId).catch(() => null)
 
-        return Boolean(owner) && (await turnReactionMode(owner, ctx.userId, deps)) === 'on'
+        if (!owner) return false
+
+        return (await turnReactionMode(owner, ctx.userId, deps)) === 'on'
       }
       const guarded =
         (handler: ToolHandler): ToolHandler =>
