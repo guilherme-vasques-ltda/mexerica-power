@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import ai.nuphos.android.R
@@ -18,8 +19,8 @@ object NewRuntime {
     fun nameTaken(existing: List<AgentRuntime>, name: String) = existing.any {
         (it.local?.agentLabel ?: RuntimeIdentity.name(it.provider)).equals(name.trim(), ignoreCase = true)
     }
-    fun defaultName(existing: List<AgentRuntime>, provider: String): String {
-        val base = RuntimeIdentity.name(provider)
+    fun defaultName(existing: List<AgentRuntime>, provider: String): String = freeName(existing, RuntimeIdentity.name(provider))
+    fun freeName(existing: List<AgentRuntime>, base: String): String {
         var name = base; var n = 1
         while (nameTaken(existing, name)) { n++; name = "$base $n" }
         return name
@@ -68,6 +69,11 @@ class NewRuntimeStore(
             is NewRuntime.Action.SignIn -> { provider = candidate; runtime = action.runtime }
             null -> Unit
         }
+    }
+    /** Mexerica: a Connect your AI card always adds its own OpenCode, named after the card. */
+    fun chooseCard(cardName: String) {
+        if (closed || !current() || !device.canAddRuntime || busy) return
+        provider = "opencode"; name = NewRuntime.freeName(existing(), cardName)
     }
     fun create() {
         val candidate = provider ?: return
