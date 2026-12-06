@@ -8,6 +8,6 @@
 		<string>com.apple.widgetkit-extension</string>
 	</dict>
 	<key>NuphosSharedKeychainGroup</key>
-	<string>$(AppIdentifierPrefix)ai.nuphos.ios.shared-auth</string>
+	<string>$(AppIdentifierPrefix)computer.mexerica.appios.shared-auth</string>
 </dict>
 </plist>

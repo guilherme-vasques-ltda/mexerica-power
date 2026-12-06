@@ -5,7 +5,7 @@
 <dict>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)ai.nuphos.ios.shared-auth</string>
+		<string>$(AppIdentifierPrefix)computer.mexerica.appios.shared-auth</string>
 	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>
