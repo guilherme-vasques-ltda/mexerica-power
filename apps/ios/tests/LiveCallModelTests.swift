@@ -253,6 +253,24 @@ enum LiveCallModelTests {
         check(deleting.status == 409 && deleting.code == "account_deletion_pending", "a 409 for an account being deleted is read by its code")
         check(deleting.errorDescription == "Voice cannot be used while this account is being deleted.",
               "an account being deleted is told voice cannot be used, never to try again")
+        // What the live voice button says when it cannot call (MEP-198): shown wherever voice is on, faded while blocked.
+        check(LiveCallModel.blocker(offer: offer, keys: .read([working])) == nil, "a relay and a working key call")
+        check(LiveCallModel.blocker(offer: offer, keys: .read([google])) == nil, "a working Google key calls where the terms are announced")
+        check(LiveCallModel.blocker(offer: offer, keys: .read([])) == .key, "no saved key asks for an OpenAI or Google key")
+        check(LiveCallModel.blocker(offer: offer, keys: .read([VoiceKey(provider: "openai", last4: "WXYZ", working: false)])) == .key,
+              "a key that stopped working asks for one that works")
+        check(LiveCallModel.blocker(offer: offer, keys: .read([VoiceKey(provider: "xai", last4: "XXXX", working: true)])) == .key,
+              "a key for a provider that cannot call live asks for an OpenAI or Google key")
+        check(LiveCallModel.blocker(offer: offer, keys: .loading) == .keysLoading, "keys still loading never read as no key")
+        check(LiveCallModel.blocker(offer: offer, keys: .failed) == .keysFailed, "keys that could not be read never read as no key")
+        check(LiveCallModel.blocker(offer: mainOffer, keys: .read([working])) == .off, "a server without the relay offers no live voice")
+        check(LiveCallModel.blocker(offer: mainOffer, keys: .loading) == .off, "without the relay, keys loading still says live voice is off")
+        check(LiveCallModel.blocker(offer: nil, keys: .read([working])) == .off, "a server without voice offers no live voice")
+        let grokOnly = VoiceCapabilities.parse(Data(#"{"voice":{"version":1,"call":[],"keys":["openai"],"realtime":[],"tts":[],"stt":[],"limits":{"maxCallSeconds":1800,"silenceSeconds":60},"relay":{"protocol":1,"providers":["grok"],"audio":["pcm16-24k"],"maxCallSeconds":1800}}}"#.utf8))
+        check(LiveCallModel.blocker(offer: grokOnly, keys: .read([working])) == .off, "a relay with no provider this app calls is no live voice")
+        check(LiveCallModel.blocker(offer: noTerms, keys: .read([google])) == .key, "Gemini without geminiTerms asks for a key that can call")
+        let insecure = offer?.forOrigin(URL(string: "http://api.example.test")!)
+        check(LiveCallModel.blocker(offer: insecure, keys: .read([working])) == .insecure, "a plain-HTTP server says why voice is off")
         print("live-call-model-tests: ok")
     }
 }

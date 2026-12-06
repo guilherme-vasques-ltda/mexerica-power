@@ -31,11 +31,62 @@ enum VoiceToText {
         return try await VoiceAPI.transcribe(try Data(contentsOf: file), provider: provider, prompt: prompt, token: token)
     }
 
+    static var personalNoKey: String { String(localized: "To dictate in a personal chat, use your own voice key in Settings > Voice.") }
+
+    /// A chat without a team: only the person's own key or this iPhone transcribes, never the server's own
+    /// dictation, which is billed per team.
+    static func transcribePersonal(_ file: URL, token: String) async throws -> String {
+        let prompt = (UserDefaults.standard.string(forKey: Whisper.promptKey) ?? Whisper.defaultPrompt).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let words = try await transcribe(file, token: token, prompt: prompt) else { throw Whisper.Failure(errorDescription: personalNoKey) }
+        return words
+    }
+
+    /// In a chat without a team: whether the microphone shows.
+    @MainActor static func personalShown(_ auth: AuthSession) -> Bool {
+        VoiceToTextChoice.personalShown(offered: VoiceOffer.shared.capabilities(for: auth.token, consent: auth.aiConsentAccepted))
+    }
+
+    /// In a chat without a team: the one sentence that says why the microphone does not open, nil to open it.
+    /// Saved keys that could not be read are asked for again.
+    @MainActor static func personalHold(_ auth: AuthSession) -> String? {
+        switch VoiceOffer.shared.personalDictationHold(for: auth.token, consent: auth.aiConsentAccepted) {
+        case nil: return nil
+        case .insecure: return VoiceHoldText.insecure
+        case .keysLoading: return VoiceHoldText.keysLoading
+        case .keysFailed:
+            VoiceHoldText.retryKeys(auth)
+            return VoiceHoldText.keysFailed
+        case .noKey: return personalNoKey
+        }
+    }
+
     /// The server's dictation without its own key, where the person could add one: says what to do.
     static func explain(_ error: Error, token: String) async -> Error {
         guard let failure = error as? Whisper.Failure, failure.errorDescription == "Voice input is not available on this server.",
               await VoiceOffer.shared.offersDictation(for: token) else { return error }
         return Whisper.Failure(errorDescription: String(localized: "Add a voice key in Account > Voice to use the microphone."))
+    }
+}
+
+/// The sentences the microphone and the live voice button share when voice cannot start.
+enum VoiceHoldText {
+    static var insecure: String {
+        String(localized: "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.")
+    }
+    static var keysLoading: String { String(localized: "Loading your saved keys…") }
+    static var keysFailed: String { String(localized: "Could not load your saved keys.") }
+
+    @MainActor static func retryKeys(_ auth: AuthSession) {
+        Task { await VoiceOffer.shared.refresh(token: auth.token, consent: auth.aiConsentAccepted, force: true) }
+    }
+}
+
+extension View {
+    /// One sentence on why voice did not start, as a short alert.
+    func mexericaVoiceNote(_ note: Binding<String?>) -> some View {
+        alert(note.wrappedValue ?? "", isPresented: Binding(get: { note.wrappedValue != nil }, set: { if !$0 { note.wrappedValue = nil } })) {
+            Button("OK", role: .cancel) { note.wrappedValue = nil }
+        }
     }
 }
 

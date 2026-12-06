@@ -39011,6 +39011,64 @@
         }
       }
     },
+    "Live voice is not available on this server." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La voz en vivo no está disponible en este servidor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La voix en direct n'est pas disponible sur ce serveur."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suara langsung tidak tersedia di server ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーではライブ音声を利用できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버에서는 실시간 음성을 사용할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A voz ao vivo não está disponível neste servidor."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสียงสดไม่พร้อมใช้งานบนเซิร์ฟเวอร์นี้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此服务器不提供实时语音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此伺服器不提供即時語音。"
+          }
+        }
+      }
+    },
     "Load more" : {
       "localizations" : {
         "es" : {
@@ -76366,6 +76424,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "給 %@。更換 Bot"
+          }
+        }
+      }
+    },
+    "To dictate in a personal chat, use your own voice key in Settings > Voice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para dictar en un chat personal, usa tu propia clave de voz en Ajustes > Voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour dicter dans une discussion personnelle, utilisez votre propre clé vocale dans Réglages > Voix."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untuk mendikte di chat pribadi, gunakan kunci suara Anda sendiri di Pengaturan > Suara."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "個人チャットで音声入力するには、設定 > 音声 でご自身の音声キーを使ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인 채팅에서 받아쓰기를 하려면 설정 > 음성에서 본인의 음성 키를 사용하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para ditar num chat pessoal, use sua própria chave de voz em Ajustes > Voz."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากต้องการพูดเพื่อพิมพ์ในแชทส่วนตัว ให้ใช้คีย์เสียงของคุณเองใน การตั้งค่า > เสียง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要在个人聊天中听写，请在 设置 > 语音 中使用你自己的语音密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要在個人聊天中聽寫，請在 設定 > 語音 中使用你自己的語音金鑰。"
+          }
+        }
+      }
+    },
+    "To talk live, save an OpenAI or Google key in Settings > Voice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para hablar en vivo, guarda una clave de OpenAI o de Google en Ajustes > Voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour parler en direct, enregistrez une clé OpenAI ou Google dans Réglages > Voix."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untuk berbicara langsung, simpan kunci OpenAI atau Google di Pengaturan > Suara."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブで話すには、設定 > 音声 で OpenAI または Google のキーを保存してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실시간으로 대화하려면 설정 > 음성에서 OpenAI 또는 Google 키를 저장하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para falar ao vivo, salve uma chave da OpenAI ou do Google em Ajustes > Voz."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากต้องการคุยสด ให้บันทึกคีย์ OpenAI หรือ Google ใน การตั้งค่า > เสียง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要实时通话，请在 设置 > 语音 中保存 OpenAI 或 Google 密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要即時通話，請在 設定 > 語音 中儲存 OpenAI 或 Google 金鑰。"
           }
         }
       }

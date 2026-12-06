@@ -46,6 +46,8 @@ struct ChatComposerBar<Controls: View>: View {
     @State private var dictation: VoiceDictation?
     @State private var transcription: Task<Void, Never>?
     @State private var dictationError: String?
+    /// Mexerica: why the microphone did not open in a chat without a team (MEP-198).
+    @State private var voiceNote: String?
     /// The `@Title`s picked into the draft, and the links they are sent as.
     @State private var mentionLinks: [String: URL] = [:]
     /// The field's height, animated toward the hidden text's.
@@ -335,6 +337,7 @@ struct ChatComposerBar<Controls: View>: View {
         } message: {
             Text(dictationError ?? "")
         }
+        .mexericaVoiceNote($voiceNote)
     }
 
     // MARK: Mentions
@@ -392,8 +395,7 @@ struct ChatComposerBar<Controls: View>: View {
     /// iOS only: the macOS build has no microphone entitlement.
     @ViewBuilder private var micButton: some View {
         #if os(iOS)
-        LiveCallComposerButton()
-        if voiceTeamId != nil {
+        if voiceTeamId != nil || VoiceToText.personalShown(auth) {
             Button(action: startDictation) {
                 LucideIcon("mic")
                     .font(.system(size: 17, weight: .medium))
@@ -406,6 +408,7 @@ struct ChatComposerBar<Controls: View>: View {
             .disabled(preparingSubmission)
             .accessibilityLabel("Voice input")
         }
+        LiveCallComposerButton()
         #endif
     }
 
@@ -464,6 +467,7 @@ struct ChatComposerBar<Controls: View>: View {
 
     private func startDictation() {
         guard dictation == nil else { return }
+        if voiceTeamId == nil, let held = VoiceToText.personalHold(auth) { voiceNote = held; return }
         focused = false
         let take = VoiceDictation()
         dictation = take
@@ -481,10 +485,10 @@ struct ChatComposerBar<Controls: View>: View {
     }
 
     private func finishDictation(thenSend: Bool) {
-        guard let take = dictation, let token = auth.token, let teamId = voiceTeamId else { return }
+        guard let take = dictation, let token = auth.token else { return }
         transcription = Task {
             do {
-                let words = try await take.finish(token: token, teamId: teamId)
+                let words = try await take.finish(token: token, teamId: voiceTeamId)
                 if !Task.isCancelled, !words.isEmpty {
                     text = text.isEmpty || text.last?.isWhitespace == true ? text + words : text + " " + words
                     if thenSend { send() }

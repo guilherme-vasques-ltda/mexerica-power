@@ -9,6 +9,8 @@ final class VoiceOffer {
     private var capabilities: VoiceCapabilities?
     /// The person's saved keys, read only when the server takes keys.
     private var keys: [VoiceKey] = []
+    /// The keys could not be read with this offer: never shown as "no key", read again on the next refresh.
+    private var keysFailed = false
     private var session: String?
     /// The account of the sign-in the offer was read for, so dictation follows that person's pick only.
     private var account: (token: String, userID: String)?
@@ -86,6 +88,19 @@ final class VoiceOffer {
         }
     }
 
+    /// This sign-in's saved keys for a live call or dictation: loading until the offer and its keys are read.
+    func keysRead(for token: String?, consent: Bool) -> VoiceKeysRead {
+        guard capabilities(for: token, consent: consent) != nil, loaded else { return .loading }
+        return keysFailed ? .failed : .read(keys)
+    }
+
+    /// Why a chat without a team cannot dictate now with this sign-in, nil when it can.
+    func personalDictationHold(for token: String?, consent: Bool) -> PersonalDictationHold? {
+        let offer = capabilities(for: token, consent: consent)
+        let chosen = account?.token == token ? VoiceToText.chosen(for: VoiceToText.account(account?.userID, token: token)) : nil
+        return VoiceToTextChoice.personalHold(offered: offer, chosen: chosen, keys: keysRead(for: token, consent: consent))
+    }
+
     /// Whether this sign-in's server turns dictation into text with the person's own key.
     func offersDictation(for token: String) -> Bool {
         session == token && capabilities?.stt.isEmpty == false
@@ -123,10 +138,11 @@ final class VoiceOffer {
         let offered: VoiceCapabilities?
         do { offered = try await VoiceAPI.capabilities(token: token) } catch { return }
         guard session == token, generation == asked else { return }
-        let saved = offered?.keys.isEmpty == false ? (try? await VoiceAPI.keys(token: token)) ?? [] : []
+        let saved: [VoiceKey]? = offered?.keys.isEmpty == false ? (try? await VoiceAPI.keys(token: token)) : []
         guard session == token, generation == asked else { return }
         capabilities = offered
-        keys = saved
+        keys = saved ?? []
+        keysFailed = saved == nil
         loaded = true
         loadedAt = Date()
     }
@@ -135,6 +151,7 @@ final class VoiceOffer {
         generation += 1
         capabilities = nil
         keys = []
+        keysFailed = false
         session = nil
         loaded = false
         loading = nil
