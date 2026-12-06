@@ -11,7 +11,7 @@ import { teamWebhooksRoutes } from '@/routes/team-webhooks'
 import { teamWebhooks } from '@/lib/webhooks/store'
 import { nextRevision, savedState } from '@/mexerica/webhook-secrets'
 
-process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY = 'd'.repeat(64)
+const savedKey = process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY
 
 const teamId = randomUUID()
 const OLD = 'https://hooks.example.com/old'
@@ -68,11 +68,14 @@ const oldSecretLeft = (doc: { headers: { value: never }[] }) =>
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('concurrent webhook edits', () => {
   beforeAll(async () => {
+    process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY = 'd'.repeat(64)
     await connectDb()
   })
   afterAll(async () => {
     await teamWebhooks().deleteMany({ teamId })
     await closeDb()
+    if (savedKey === undefined) delete process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY
+    else process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY = savedKey
   })
 
   test.each([false, true])(

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { decryptWebhookSecret, sealers } from '@/lib/byos/secrets'
@@ -10,9 +10,24 @@ import { teamWebhooksRoutes } from '@/routes/team-webhooks'
 
 import type { TeamWebhook } from '@/lib/webhooks/store'
 
-delete process.env.LINODE_BYOK_ENCRYPTION_KEY
-delete process.env.CLOUDFLARE_BYOK_ENCRYPTION_KEY
-process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY = 'c'.repeat(64)
+const KEY_ENVS = [
+  'LINODE_BYOK_ENCRYPTION_KEY',
+  'CLOUDFLARE_BYOK_ENCRYPTION_KEY',
+  'MEXERICA_WEBHOOK_ENCRYPTION_KEY',
+] as const
+const savedEnv = Object.fromEntries(KEY_ENVS.map((name) => [name, process.env[name]]))
+
+beforeAll(() => {
+  delete process.env.LINODE_BYOK_ENCRYPTION_KEY
+  delete process.env.CLOUDFLARE_BYOK_ENCRYPTION_KEY
+  process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY = 'c'.repeat(64)
+})
+afterAll(() => {
+  for (const name of KEY_ENVS) {
+    if (savedEnv[name] === undefined) delete process.env[name]
+    else process.env[name] = savedEnv[name]
+  }
+})
 
 type Doc = Record<string, unknown>
 const tables = new Map<string, Doc[]>()
