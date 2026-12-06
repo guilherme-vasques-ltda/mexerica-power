@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">Archivos</string>
+    <string name="mexerica_files_open">Archivos y multimedia</string>
+    <string name="mexerica_files_takes_up">Ocupa %1$s</string>
+    <string name="mexerica_files_usage">%1$d%% usado · %2$s de %3$s · %4$s libre</string>
+    <string name="mexerica_files_usage_near">Casi sin espacio. Elimina archivos o vacía la papelera para liberar espacio.</string>
+    <string name="mexerica_files_usage_full">Sin espacio. El Bot no puede guardar archivos nuevos hasta que liberes espacio.</string>
+    <string name="mexerica_files_usage_zero">Esta cuenta no tiene espacio para archivos. El Bot no puede guardar archivos nuevos.</string>
+    <string name="mexerica_files_biggest">Lo que más espacio ocupa</string>
+    <string name="mexerica_files_folder_received">Recibidos</string>
+    <string name="mexerica_files_folder_generated">Generados</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">Conversaciones</string>
+    <string name="mexerica_files_folder_backups">Copias de seguridad</string>
+    <string name="mexerica_files_folder_exports">Exportaciones</string>
+    <string name="mexerica_files_trash">Papelera</string>
+    <string name="mexerica_files_trash_note">Los archivos en la papelera siguen ocupando espacio. Restáuralos o elimínalos para siempre.</string>
+    <string name="mexerica_files_empty_trash">Vaciar papelera</string>
+    <string name="mexerica_files_empty_trash_title">¿Vaciar la papelera?</string>
+    <string name="mexerica_files_delete_many_title">¿Eliminar estos archivos para siempre?</string>
+    <string name="mexerica_files_delete_many_body">No se puede deshacer. %1$s (%2$s) se eliminarán para siempre y no se podrán recuperar.</string>
+    <string name="mexerica_files_delete_one_title">¿Eliminar «%1$s» para siempre?</string>
+    <string name="mexerica_files_delete_one_body">No se puede deshacer. El archivo se elimina para siempre y no se puede recuperar.</string>
+    <string name="mexerica_files_delete_for_good">Eliminar para siempre</string>
+    <string name="mexerica_files_cancel">Cancelar</string>
+    <string name="mexerica_files_move_to_trash">Mover a la papelera</string>
+    <string name="mexerica_files_restore">Restaurar</string>
+    <string name="mexerica_files_download">Descargar</string>
+    <string name="mexerica_files_deletion_title">El Bot pide eliminar archivos para siempre</string>
+    <string name="mexerica_files_deletion_lost">Lo que se perderá: %1$s, %2$s. No se puede deshacer.</string>
+    <string name="mexerica_files_and_more">y %1$d más</string>
+    <string name="mexerica_files_already_confirmed">Ya lo confirmaste. La eliminación se detuvo antes de terminar.</string>
+    <string name="mexerica_files_decline">Rechazar</string>
+    <string name="mexerica_files_confirm">Confirmar</string>
+    <string name="mexerica_files_finish_deleting">Terminar de eliminar</string>
+    <string name="mexerica_files_trash_empty">La papelera está vacía</string>
+    <string name="mexerica_files_folder_empty">No hay nada en esta carpeta</string>
+    <string name="mexerica_files_failed_load">No se pudieron cargar los archivos</string>
+    <string name="mexerica_files_failed_change">No se pudo cambiar el archivo</string>
+    <string name="mexerica_files_failed_download">No se pudo descargar el archivo</string>
+    <string name="mexerica_files_saved">Archivo guardado</string>
+    <string name="mexerica_files_not_available">No disponible</string>
+    <string name="mexerica_files_purge_on">Se elimina para siempre el %1$s</string>
+    <string name="mexerica_files_bucket_note">Si los archivos están en un bucket propio, las versiones antiguas y las copias que queden allí siguen a cargo de quien sea dueño del bucket.</string>
+    <string name="mexerica_files_back">Atrás</string>
+    <string name="mexerica_files_retry">Volver a intentar</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="one">1 archivo</item>
+        <item quantity="other">%1$d archivos</item>
+    </plurals>
+</resources>

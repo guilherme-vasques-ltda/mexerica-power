@@ -201,7 +201,7 @@ fun ChannelScreen(
         }
     }
     val tasks = botFace?.let { store.tasks(under = it.id, teamId = session.teamId) }.orEmpty()
-    var detailsOpen by remember(session.channelId) { mutableStateOf(false) }
+    var detailsOpen by androidx.compose.runtime.saveable.rememberSaveable(session.channelId) { mutableStateOf(false) }
     // The Bot's own agent list: from its details, or from the offline strip, as on its Task screen.
     var switching by remember(bot) { mutableStateOf(false) }
     var showMembers by remember(session.channelId) { mutableStateOf(false) }
@@ -220,6 +220,7 @@ fun ChannelScreen(
                 BotDetailsCard(session, openTask = openBotTask?.let { open -> { detailsOpen = false; open() } })
                 BotRuntimeCard(session, bot, onSwitchAgent = { detailsOpen = false; switching = true })
                 BotInstructionsCard(bot.sessionId, onLink = { link -> detailsOpen = false; onLink(link) })
+                ai.nuphos.android.mexerica.whatsapp.WhatsappBotCard(session.teamId, bot.sessionId, auth.token!!, bot.loaded && bot.loadError == null && bot.isOwner)
             },
             canManage = bot.canManage)
     }

@@ -103,7 +103,7 @@ internal fun SpeechVoicePicker(api: VoiceApi, provider: String) {
 }
 
 @Composable
-private fun Choice(
+internal fun Choice(
     title: Int,
     value: String,
     options: List<String>,

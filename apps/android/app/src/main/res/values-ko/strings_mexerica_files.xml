@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">파일</string>
+    <string name="mexerica_files_open">파일 및 미디어</string>
+    <string name="mexerica_files_takes_up">%1$s 사용 중</string>
+    <string name="mexerica_files_usage">%1$d%% 사용 · %3$s 중 %2$s · %4$s 남음</string>
+    <string name="mexerica_files_usage_near">공간이 거의 없습니다. 파일을 삭제하거나 휴지통을 비워 공간을 확보하세요.</string>
+    <string name="mexerica_files_usage_full">공간이 없습니다. 공간을 확보할 때까지 Bot이 새 파일을 보관할 수 없습니다.</string>
+    <string name="mexerica_files_usage_zero">이 계정에는 파일 공간이 없습니다. Bot이 새 파일을 보관할 수 없습니다.</string>
+    <string name="mexerica_files_biggest">가장 많은 공간을 차지하는 항목</string>
+    <string name="mexerica_files_folder_received">받은 파일</string>
+    <string name="mexerica_files_folder_generated">생성됨</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">대화</string>
+    <string name="mexerica_files_folder_backups">백업</string>
+    <string name="mexerica_files_folder_exports">내보내기</string>
+    <string name="mexerica_files_trash">휴지통</string>
+    <string name="mexerica_files_trash_note">휴지통의 파일도 공간을 차지합니다. 복원하거나 영구 삭제하세요.</string>
+    <string name="mexerica_files_empty_trash">휴지통 비우기</string>
+    <string name="mexerica_files_empty_trash_title">휴지통을 비울까요?</string>
+    <string name="mexerica_files_delete_many_title">이 파일들을 영구 삭제할까요?</string>
+    <string name="mexerica_files_delete_many_body">되돌릴 수 없습니다. %1$s(%2$s)이 영구 삭제되며 복구할 수 없습니다.</string>
+    <string name="mexerica_files_delete_one_title">“%1$s”을(를) 영구 삭제할까요?</string>
+    <string name="mexerica_files_delete_one_body">되돌릴 수 없습니다. 파일이 영구 삭제되며 복구할 수 없습니다.</string>
+    <string name="mexerica_files_delete_for_good">영구 삭제</string>
+    <string name="mexerica_files_cancel">취소</string>
+    <string name="mexerica_files_move_to_trash">휴지통으로 이동</string>
+    <string name="mexerica_files_restore">복원</string>
+    <string name="mexerica_files_download">다운로드</string>
+    <string name="mexerica_files_deletion_title">Bot이 파일 영구 삭제를 요청합니다</string>
+    <string name="mexerica_files_deletion_lost">잃게 되는 항목: %1$s, %2$s. 되돌릴 수 없습니다.</string>
+    <string name="mexerica_files_and_more">외 %1$d개</string>
+    <string name="mexerica_files_already_confirmed">이미 확인했습니다. 삭제가 끝나기 전에 멈췄습니다.</string>
+    <string name="mexerica_files_decline">거절</string>
+    <string name="mexerica_files_confirm">확인</string>
+    <string name="mexerica_files_finish_deleting">삭제 마치기</string>
+    <string name="mexerica_files_trash_empty">휴지통이 비어 있습니다</string>
+    <string name="mexerica_files_folder_empty">이 폴더에 항목이 없습니다</string>
+    <string name="mexerica_files_failed_load">파일을 불러올 수 없습니다</string>
+    <string name="mexerica_files_failed_change">파일을 변경할 수 없습니다</string>
+    <string name="mexerica_files_failed_download">파일을 다운로드할 수 없습니다</string>
+    <string name="mexerica_files_saved">파일을 저장했습니다</string>
+    <string name="mexerica_files_not_available">사용할 수 없음</string>
+    <string name="mexerica_files_purge_on">%1$s에 영구 삭제</string>
+    <string name="mexerica_files_bucket_note">이 파일이 자체 버킷에 있다면, 그곳에 남은 이전 버전과 복사본은 버킷 소유자의 몫으로 남습니다.</string>
+    <string name="mexerica_files_back">뒤로</string>
+    <string name="mexerica_files_retry">다시 시도</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="other">파일 %1$d개</item>
+    </plurals>
+</resources>
