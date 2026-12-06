@@ -12,18 +12,22 @@ import {
   parseRealtimeOptions,
   pickedChoice,
   pickedProvider,
+  pickedSilence,
 } from './realtime-contract.ts'
 
 import type { VoiceCapabilities, VoiceKey } from './contract.ts'
 
+const relay = { protocol: 1, providers: ['openai'], maxCallSeconds: 1800, silenceChoices: [30] }
 const offer: VoiceCapabilities = {
   version: 1,
-  call: ['realtime'],
+  call: [],
   keys: ['openai', 'google', 'xai'],
-  realtime: ['openai'],
+  realtime: [],
   tts: [],
   stt: [],
+  speechVoices: [],
   limits: { maxCallSeconds: 1800, silenceSeconds: 60 },
+  relay: { ...relay, providers: ['openai'] },
 }
 const key = (provider: VoiceKey['provider'], status: VoiceKey['status']): VoiceKey => ({
   provider,
@@ -31,37 +35,45 @@ const key = (provider: VoiceKey['provider'], status: VoiceKey['status']): VoiceK
   status,
   checkedAt: '2026-12-05T12:00:00.000Z',
 })
+const relayOf = (providers: VoiceKey['provider'][]) => ({
+  ...offer,
+  relay: { ...relay, providers },
+})
 
-test('live call settings show only where the server offers live calls and the key works', () => {
+test('live call settings show only where the server carries live calls and the key works', () => {
   assert.deepEqual(liveCallProviders(offer, [key('openai', 'ok')]), ['openai'])
   assert.deepEqual(liveCallProviders(offer, [key('openai', 'invalid')]), [])
-  // Google is placed by this app, but this server does not offer it.
+  // Google is placed by this app, but this server does not carry it.
   assert.deepEqual(liveCallProviders(offer, [key('google', 'ok')]), [])
-  assert.deepEqual(liveCallProviders({ ...offer, call: [] }, [key('openai', 'ok')]), [])
+  // A server without the relay shows no call, whatever else it offers.
+  assert.deepEqual(
+    liveCallProviders({ ...offer, relay: undefined, call: ['realtime'], realtime: ['openai'] }, [
+      key('openai', 'ok'),
+    ]),
+    [],
+  )
   // A provider the server offers but this app cannot call is never shown, even with a good key.
   assert.deepEqual(LIVE_CALL_PROVIDERS, ['openai', 'google'])
   assert.deepEqual(
-    liveCallProviders({ ...offer, realtime: ['google', 'openai', 'xai'] }, [
+    liveCallProviders(relayOf(['google', 'openai', 'xai']), [
       key('google', 'ok'),
       key('xai', 'ok'),
       key('openai', 'ok'),
     ]),
     ['google', 'openai'],
   )
-  assert.deepEqual(liveCallProviders({ ...offer, realtime: ['google'] }, [key('google', 'ok')]), [
-    'google',
-  ])
-  assert.deepEqual(
-    liveCallProviders({ ...offer, realtime: ['google'] }, [key('google', 'invalid')]),
-    [],
-  )
-  assert.deepEqual(liveCallProviders({ ...offer, realtime: ['google'] }, [key('openai', 'ok')]), [])
-  assert.deepEqual(
-    liveCallProviders({ ...offer, call: [], realtime: ['google'] }, [key('google', 'ok')]),
-    [],
-  )
+  assert.deepEqual(liveCallProviders(relayOf(['google']), [key('google', 'ok')]), ['google'])
+  assert.deepEqual(liveCallProviders(relayOf(['google']), [key('google', 'invalid')]), [])
+  assert.deepEqual(liveCallProviders(relayOf(['google']), [key('openai', 'ok')]), [])
   // A server from before live calls has no offer at all.
   assert.deepEqual(liveCallProviders(null, [key('openai', 'ok')]), [])
+})
+
+test('the silence picked stays while the server still offers it; else the server decides', () => {
+  assert.equal(pickedSilence([30, 60, 120], { silenceSeconds: 120 }), 120)
+  assert.equal(pickedSilence([30, 60], { silenceSeconds: 120 }), undefined)
+  assert.equal(pickedSilence(undefined, { silenceSeconds: 30 }), undefined)
+  assert.equal(pickedSilence([30], {}), undefined)
 })
 
 test('the default voice is the one the server picks, among all 38 GPT-Live voices or the Gemini ones', () => {

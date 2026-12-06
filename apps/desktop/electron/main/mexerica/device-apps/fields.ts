@@ -77,7 +77,8 @@ export const int =
     return value
   }
 
-const CONTACT_FIELDS = new Set(['phones', 'emails', 'birthday', 'organization', 'addresses'])
+/** Besides the name, a contact search reads only these: never photos, notes, birthdays or addresses. */
+const CONTACT_FIELDS = new Set(['phones', 'emails', 'organization'])
 
 export const contactFields: Field = (value, name) => {
   if (!Array.isArray(value) || value.some((item) => !CONTACT_FIELDS.has(item as string)))

@@ -19,6 +19,7 @@ import { mountInstallationRoutes } from './installation-routes'
 import { mongoDeviceAppInstallationStore } from './installations'
 import { turnStillLive } from './live-turn'
 import { mongoPendingCallStore } from './pending'
+import { READY_DEVICE_APPS } from './policy'
 import { DEVICE_APP_IDS, DEVICE_APP_INSTALLATIONS_VERSION, DEVICE_APPS_VERSION } from './types'
 
 import type { DeviceAppCardStore } from './cards'
@@ -28,15 +29,6 @@ import type { InstallationRouteDeps } from './installation-routes'
 import type { DeviceAppOffer, DeviceAppsAnnouncement } from './types'
 import type { MexericaDeviceAppsSettings } from '@/config/mexerica-device-apps'
 import type { AuthVariables } from '@/middleware/auth'
-
-/**
- * The apps this server reaches end to end. Each one joins this list only in the change that
- * makes it work on a device, so turning the flag on never offers an app that does nothing.
- */
-export const READY_DEVICE_APPS: readonly DeviceAppOffer[] = [
-  { app: 'calendar', platforms: ['macos', 'ios'], write: true },
-  { app: 'reminders', platforms: ['macos', 'ios'], write: true },
-]
 
 /** What this server supports, present only when on: an old app reads none of it. */
 export function deviceAppsCapabilities(

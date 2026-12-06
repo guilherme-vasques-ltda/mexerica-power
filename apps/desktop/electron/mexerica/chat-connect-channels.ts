@@ -20,8 +20,8 @@ export const chatConnectChannels = {
   ...catalogProjectChannels,
   ...chatSettingsChannels,
   ...teamConnectionChannels,
-  'atlas:startTeamConnection': (_e: unknown, teamId: string, toolkit: string) =>
-    startCatalogConnection(teamId, toolkit, undefined, undefined, 'team').then(openExternal),
+  'atlas:startTeamConnection': (_e: unknown, teamId: string, toolkit: string, reconnect?: string) =>
+    startCatalogConnection(teamId, toolkit, reconnect, undefined, 'team').then(openExternal),
   'atlas:connectCatalogInWindow': (e: IpcMainInvokeEvent, teamId: string, toolkit: string) =>
     connectCatalogInWindow(
       teamId,

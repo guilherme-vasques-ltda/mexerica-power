@@ -17,6 +17,8 @@ internal object ToolLabels {
         "read_conversation" -> R.string.mx_tool_read_conversation
         "update_self" -> R.string.mx_tool_update_self
         "create_bot" -> R.string.mx_tool_create_bot
+        "transcribe_media" -> R.string.mx_tool_transcribe_media
+        "translate_text" -> R.string.mx_tool_translate_text
         else -> null
     }
 

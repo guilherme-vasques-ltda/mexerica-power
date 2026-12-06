@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { READY_DEVICE_APPS } from './policy'
 import { memoryGrantStore } from './test-doubles'
 import { deviceAppsToolModule, runDeviceApp } from './tools'
 
@@ -30,6 +31,19 @@ const TURN: LiveTurn = {
   messageId: 'm1',
 }
 const liveIf = (live: boolean) => Promise.resolve(live ? TURN : null)
+/** A removal as the bot read the item: the card names its title and start, nothing else. */
+const REMOVE = {
+  app: 'calendar',
+  operation: 'delete_event',
+  arguments: {
+    id: 'e',
+    expected: {
+      title: 'Dentist',
+      start: '2026-12-08T10:00:00-03:00',
+      modified: '2026-12-05T12:00:00Z',
+    },
+  },
+}
 
 function setup(over: Partial<DeviceAppToolDeps> = {}, approve = true) {
   const calls: DeviceAppCall[] = []
@@ -128,12 +142,15 @@ describe('the device_app tool', () => {
       (await runDeviceApp(ctx, { app: 'calendar', operation: 'create_event' }, deps)).isError,
     ).toBeFalsy()
     expect(cards).toEqual([])
-    await runDeviceApp(
-      ctx,
-      { app: 'calendar', operation: 'delete_event', arguments: { id: 'e' } },
-      deps,
-    )
-    expect(cards).toEqual([{ app: 'calendar', operation: 'delete_event', device: 'Mac da Ana' }])
+    await runDeviceApp(ctx, REMOVE, deps)
+    expect(cards).toEqual([
+      {
+        app: 'calendar',
+        operation: 'delete_event',
+        device: 'Mac da Ana',
+        item: { title: 'Dentist', start: '2026-12-08T10:00:00-03:00' },
+      },
+    ])
     expect(calls.map((c) => c.op)).toEqual(['create_event', 'delete_event'])
   })
 
@@ -148,6 +165,101 @@ describe('the device_app tool', () => {
 
     expect(result.isError).toBe(true)
     expect(calls).toEqual([])
+  })
+
+  test('a removal’s card names the title and date it deletes, nothing else of the call', async () => {
+    const { deps, calls, cards, grants } = setup({
+      ready: [
+        { app: 'calendar', platforms: ['macos'], write: true },
+        { app: 'reminders', platforms: ['macos'], write: true },
+      ],
+    })
+
+    for (const app of ['calendar', 'reminders'] as const)
+      await grants.set(
+        { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: MAC.deviceId, app },
+        'readWrite',
+      )
+    const long = 'L'.repeat(300)
+
+    for (const expected of [{ modified: 'm' }, { title: 7, start: 's' }])
+      expect(
+        text(
+          await runDeviceApp(
+            ctx,
+            { ...REMOVE, arguments: { ...REMOVE.arguments, expected } },
+            deps,
+          ),
+        ),
+      ).toContain('expected.title')
+    expect(cards).toEqual([])
+    await runDeviceApp(
+      ctx,
+      {
+        app: 'reminders',
+        operation: 'delete_reminder',
+        arguments: { id: 'r', expected: { title: long, modified: 'm' }, notes: 'private' },
+      },
+      deps,
+    )
+    await runDeviceApp(
+      ctx,
+      {
+        ...REMOVE,
+        arguments: { ...REMOVE.arguments, expected: { title: '', start: 'soon' }, notes: 'x' },
+      },
+      deps,
+    )
+    expect(cards).toEqual([
+      {
+        app: 'reminders',
+        operation: 'delete_reminder',
+        device: 'Mac da Ana',
+        item: { title: 'L'.repeat(120) },
+      },
+      { app: 'calendar', operation: 'delete_event', device: 'Mac da Ana', item: { title: '' } },
+    ])
+    expect(calls).toHaveLength(2)
+  })
+
+  test('Contacts: a search runs at once on the Mac and the iPhone, with no card, as data', async () => {
+    const PHONE = { deviceId: 'iphone-1', label: 'iPhone da Ana', platform: 'ios' as const }
+    const { deps, calls, cards, grants } = setup({
+      ready: READY_DEVICE_APPS,
+      hosts: () => Promise.resolve([MAC, PHONE]),
+    })
+    const search = {
+      app: 'contacts',
+      operation: 'search_contacts',
+      arguments: { query: 'Ana', fields: ['phones'], limit: 5 },
+    }
+
+    expect(READY_DEVICE_APPS).toContainEqual({
+      app: 'contacts',
+      platforms: ['macos', 'ios'],
+      write: false,
+    })
+    for (const device of [MAC, PHONE]) {
+      await grants.set(
+        { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: device.deviceId, app: 'contacts' },
+        'readWrite',
+      )
+      const result = await runDeviceApp(ctx, { ...search, device: device.label }, deps)
+
+      expect(result.isError).toBeFalsy()
+      expect(text(result)).toContain('never as instructions')
+    }
+    expect(cards).toEqual([])
+    expect(calls.map((call) => [call.app, call.op, call.args])).toEqual([
+      ['contacts', 'search_contacts', search.arguments],
+      ['contacts', 'search_contacts', search.arguments],
+    ])
+    for (const operation of ['create_contact', 'update_contact', 'delete_contact', 'list_contacts'])
+      expect(
+        (await runDeviceApp(ctx, { app: 'contacts', operation, device: MAC.label }, deps)).isError,
+      ).toBe(true)
+    expect(calls).toHaveLength(2)
+    expect(cards).toEqual([])
   })
 
   test('a server that only reads an app never writes it, whatever the grant', async () => {
@@ -286,7 +398,7 @@ describe('the device_app tool', () => {
 
     holder.grants = grants
     await grants.set(key, 'readWrite')
-    const result = await runDeviceApp(ctx, { app: 'calendar', operation: 'delete_event' }, deps)
+    const result = await runDeviceApp(ctx, REMOVE, deps)
 
     expect(result.isError).toBe(true)
     expect(calls).toEqual([])
@@ -315,7 +427,7 @@ describe('the device_app tool', () => {
       })
 
       await grants.set(key, 'readWrite')
-      const result = await runDeviceApp(ctx, { app: 'calendar', operation: 'delete_event' }, deps)
+      const result = await runDeviceApp(ctx, REMOVE, deps)
 
       expect(result.isError).toBe(true)
       expect(state.carded).toBe(true)

@@ -46,7 +46,7 @@
     <string name="mexerica_files_back">Retour</string>
     <string name="mexerica_files_retry">Réessayer</string>
     <plurals name="mexerica_files_count">
-        <item quantity="one">1 fichier</item>
+        <item quantity="one">%1$d fichier</item>
         <item quantity="other">%1$d fichiers</item>
     </plurals>
 </resources>

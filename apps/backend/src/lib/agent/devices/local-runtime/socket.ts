@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { errorTelemetryProperties, logEvent } from '@/lib/observability'
@@ -61,6 +62,7 @@ const CAPABILITY: Partial<Record<TunnelPurpose, keyof LocalRuntimeStatus>> = {
   browser: 'localBrowser',
   browserView: 'localBrowserView',
   instances: 'agentInstances',
+  storage: 'botStorageDevice',
 }
 
 /** Why a connected computer cannot take this stream; the person still reads "offline". */

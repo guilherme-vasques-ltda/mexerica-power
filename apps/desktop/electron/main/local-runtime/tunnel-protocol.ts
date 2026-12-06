@@ -19,6 +19,7 @@ export type StreamPurpose =
   | 'vnc'
   | 'instances'
   | 'deviceApps'
+  | 'storage'
 
 export type BackendFrame =
   | {
@@ -96,4 +97,6 @@ export type LocalRuntimeTunnelStatus = {
   desktopOpen?: boolean
   /** What it opens is this computer's own screen, not a desktop per conversation (#5321). */
   ownScreen?: boolean
+  /** This computer keeps bots' files under ~/.mexerica/storage (`mexerica/bot-storage-device.ts`). */
+  botStorageDevice?: boolean
 }

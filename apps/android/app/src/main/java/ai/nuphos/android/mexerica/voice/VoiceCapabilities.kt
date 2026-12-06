@@ -24,10 +24,40 @@ data class VoiceCapabilities(
     val speechVoices: List<String> = emptyList(),
     /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
     val insecureServer: Boolean = false,
+    /** Live calls carried by the server; null on servers before them or with them off: no call button. */
+    val relay: Relay? = null,
 ) {
+    /** What `relay` offers: the providers a call may use, its silences and the Gemini terms' version. */
+    data class Relay(
+        val providers: List<String>,
+        val maxCallSeconds: Int,
+        val silenceChoices: List<Int>,
+        val geminiTerms: Int?,
+    ) {
+        companion object {
+            const val PROTOCOL = 1
+            const val AUDIO = "pcm16-24k"
+
+            /** Only the protocol and audio this app speaks; an offer outside them is no offer. */
+            fun parse(relay: JsonObject?): Relay? {
+                relay ?: return null
+                if (relay.number("protocol") != PROTOCOL) return null
+                val audio = (relay["audio"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content }
+                if (AUDIO !in audio) return null
+                val offered = (relay["providers"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content }
+                val providers = PROVIDERS.filter(offered::contains)
+                val maxCall = relay.number("maxCallSeconds")?.takeIf { it > 0 } ?: return null
+                if (providers.isEmpty()) return null
+                val silences = (relay["silenceChoices"] as? JsonArray).orEmpty()
+                    .mapNotNull { (it as? JsonPrimitive)?.takeUnless(JsonElement::isStringOrBool)?.intOrNull?.takeIf { s -> s > 0 } }
+                return Relay(providers, maxCall, silences.distinct().sorted(), relay.number("geminiTerms")?.takeIf { it > 0 })
+            }
+        }
+    }
+
     /** On a server that is not safe for voice, the offer stays only to say why: nothing can be used. */
     fun forOrigin(origin: String): VoiceCapabilities = if (originIsSafe(origin)) this
-        else copy(call = emptyList(), keys = emptyList(), realtime = emptyList(), tts = emptyList(), stt = emptyList(), speechVoices = emptyList(), insecureServer = true)
+        else copy(call = emptyList(), keys = emptyList(), realtime = emptyList(), tts = emptyList(), stt = emptyList(), speechVoices = emptyList(), insecureServer = true, relay = null)
 
     companion object {
         private val LOOPBACK = setOf("localhost", "127.0.0.1", "::1")
@@ -85,13 +115,15 @@ data class VoiceCapabilities(
                 speechVoices = known("speechVoices", PROVIDERS),
                 maxCallSeconds = maxCall,
                 silenceSeconds = silence,
+                relay = Relay.parse(voice["relay"] as? JsonObject),
             )
         }
 
-        private fun JsonObject.number(key: String): Int? =
-            (this[key] as? JsonPrimitive)?.takeUnless(JsonElement::isStringOrBool)?.intOrNull
     }
 }
+
+private fun JsonObject.number(key: String): Int? =
+    (this[key] as? JsonPrimitive)?.takeUnless(JsonElement::isStringOrBool)?.intOrNull
 
 private fun JsonElement.isStringOrBool(): Boolean =
     this is JsonPrimitive && (isString || content == "true" || content == "false")

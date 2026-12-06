@@ -5,7 +5,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SenderIdentityTest {
-    private val base = "https://api.nuphos.ai"
+    private val base = ai.nuphos.android.BuildConfig.API_BASE_URL
     private val path = "/avatars/" + "a".repeat(24) + "/" + "b".repeat(64) + ".webp"
     private val me = MessageAttribution("me", "Maya 林 / A very long name", "user", "nuphos")
 

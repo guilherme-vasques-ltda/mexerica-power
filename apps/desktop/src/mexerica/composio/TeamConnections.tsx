@@ -10,7 +10,7 @@ import { useConnectionNames } from '../use-connection-names'
 import { CatalogPicker, ServiceLogo } from './CatalogPicker'
 import { catalogNameService } from './contract'
 import { ShareRequests } from './ShareRequests'
-import { teamScreens } from './team-contract'
+import { canMakePrivate, reconnectTarget, teamScreens } from './team-contract'
 import { TeamMembersDialog } from './TeamMembersDialog'
 import {
   useRemoveTeamConnection,
@@ -115,7 +115,12 @@ export function TeamConnections({
                     size="sm"
                     variant="secondary"
                     disabled={busy}
-                    onClick={() => start.mutate(connection.toolkit)}
+                    onClick={() =>
+                      start.mutate({
+                        toolkit: connection.toolkit,
+                        reconnect: reconnectTarget(connection, capabilities),
+                      })
+                    }
                   >
                     {t('Reconnect')}
                   </Button>
@@ -133,7 +138,7 @@ export function TeamConnections({
                   </Button>
                 )}
                 {rename && <ConnectionRename connection={rename} teamId={teamId} />}
-                {screens.shares && !connection.stopped && (
+                {canMakePrivate(connection, capabilities) && (
                   <Button
                     type="button"
                     size="sm"

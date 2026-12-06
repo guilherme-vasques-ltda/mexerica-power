@@ -1,13 +1,15 @@
 import { ipcRenderer } from 'electron'
 
+import type { BotTools } from '../../src/mexerica/bot-tools/client'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { ChatSettingsDecision } from '../../src/mexerica/chat-settings/contract'
 import type { CatalogProject } from '../../src/mexerica/composio/contract'
-import type { BotStorageOp } from '../../src/mexerica/files/contract'
 import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
+import type { BotStorageOp } from '../../src/mexerica/files/contract'
+import type { StoragePlaceOp } from '../../src/mexerica/files/places'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
 
@@ -59,8 +61,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     atlasRemoveCatalogConnection: (teamId: string, id: string) =>
       ipcRenderer.invoke('atlas:removeCatalogConnection', teamId, id),
     atlasTeamConnections: (teamId: string) => ipcRenderer.invoke('atlas:teamConnections', teamId),
-    atlasStartTeamConnection: (teamId: string, toolkit: string) =>
-      ipcRenderer.invoke('atlas:startTeamConnection', teamId, toolkit),
+    atlasStartTeamConnection: (teamId: string, toolkit: string, reconnect?: string) =>
+      ipcRenderer.invoke('atlas:startTeamConnection', teamId, toolkit, reconnect),
     atlasSetTeamConnectionMembers: (
       teamId: string,
       id: string,
@@ -150,6 +152,24 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:liveCallPreview', requestId, provider, voice, language, model),
     mexericaStopLiveCallPreview: (requestId: string) =>
       ipcRenderer.invoke('mexerica:stopLiveCallPreview', requestId),
+    mexericaLiveCallStart: (callKey: string, request: unknown) =>
+      ipcRenderer.invoke('mexerica:liveCallStart', callKey, request),
+    mexericaLiveCallSend: (callKey: string, message: unknown) =>
+      ipcRenderer.invoke('mexerica:liveCallSend', callKey, message),
+    mexericaLiveCallHangup: (callKey: string) =>
+      ipcRenderer.invoke('mexerica:liveCallHangup', callKey),
+    onMexericaLiveCallEvent: (cb: (callKey: string, event: unknown) => void) => {
+      const handler = (_e: unknown, callKey: string, event: unknown) => cb(callKey, event)
+
+      ipcRenderer.on('mexerica:liveCallEvent', handler)
+
+      return () => {
+        ipcRenderer.removeListener('mexerica:liveCallEvent', handler)
+      }
+    },
+    mexericaGeminiTerms: () => ipcRenderer.invoke('mexerica:geminiTerms'),
+    mexericaAcceptGeminiTerms: (version: number) =>
+      ipcRenderer.invoke('mexerica:acceptGeminiTerms', version),
     onMexericaStopReading: (cb: () => void) => {
       const handler = () => cb()
 
@@ -163,6 +183,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaStorageQuota: () => ipcRenderer.invoke('mexerica:storageQuota'),
     mexericaBotStorage: (teamId: string | undefined, sessionId: string, op: BotStorageOp) =>
       ipcRenderer.invoke('mexerica:botStorage', teamId, sessionId, op),
+    mexericaStoragePlace: (teamId: string, op: StoragePlaceOp) =>
+      ipcRenderer.invoke('mexerica:storagePlace', teamId, op),
     mexericaBotStorageDownload: (...args: [string | undefined, string, string, string]) =>
       ipcRenderer.invoke('mexerica:botStorageDownload', ...args),
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
@@ -230,6 +252,10 @@ function whatsappPreloadApi() {
       ipcRenderer.invoke('mexerica:whatsappPairStart', teamId, botId),
     mexericaWhatsappPairStop: (botId: string) =>
       ipcRenderer.invoke('mexerica:whatsappPairStop', botId),
+    mexericaBotToolsOffer: () => ipcRenderer.invoke('mexerica:botToolsOffer'),
+    mexericaBotTools: (botId: string) => ipcRenderer.invoke('mexerica:botTools', botId),
+    mexericaSaveBotTools: (botId: string, tools: BotTools) =>
+      ipcRenderer.invoke('mexerica:saveBotTools', botId, tools),
     onMexericaWhatsappPairing: (cb: (message: unknown) => void) => {
       const handler = (_e: unknown, message: unknown) => cb(message)
 

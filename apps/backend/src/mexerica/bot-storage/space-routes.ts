@@ -127,7 +127,9 @@ export function registerSpaceRoutes(
   app.post(`${base}/files/:fileId/trash`, async (c) => {
     const { ctx, access } = await enter(c)
 
-    return c.json({ file: publicFile(await trashFile(ctx, await file(writable(access), c))) })
+    return c.json({
+      file: publicFile(await trashFile(ctx, await file(writable(access), c)).catch(failed)),
+    })
   })
 
   app.post(`${base}/files/:fileId/restore`, async (c) => {

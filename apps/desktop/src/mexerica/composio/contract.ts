@@ -39,9 +39,14 @@ export type CatalogCapabilities = {
   personalKeys?: ('posthog' | 'brave_search')[]
   braveQuery?: true
   mcpQueryProfiles?: ('context7' | 'firecrawl')[]
-  /** Team connections and share requests (MEP-96); an older server announces neither. */
+  /**
+   * Team connections and share requests (MEP-96), who shared each one and reconnecting a stopped
+   * one in place; an older server announces none of them.
+   */
   teamConnections?: true
   shareRequests?: true
+  teamOwnership?: true
+  teamReconnect?: true
 }
 
 export const queryCatalogCards = [
@@ -114,6 +119,8 @@ export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
     ...(mcpQueryProfiles.length ? { mcpQueryProfiles } : {}),
     ...(teamConnections ? { teamConnections: true } : {}),
     ...(teamConnections && body?.composioShareRequests === 1 ? { shareRequests: true } : {}),
+    ...(teamConnections && body?.composioTeamOwnership === 1 ? { teamOwnership: true } : {}),
+    ...(teamConnections && body?.composioTeamReconnect === 1 ? { teamReconnect: true } : {}),
     ...(connections &&
     typeof chatConnect === 'number' &&
     Number.isSafeInteger(chatConnect) &&

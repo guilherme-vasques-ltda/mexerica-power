@@ -120,6 +120,41 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         }
     }
 
+    /**
+     * Keeps a place for a live call in this conversation, carried by the server with the person's
+     * saved key; the key never comes here. Sent once: each request counts against the hour's calls.
+     */
+    suspend fun openRelayCall(call: RelayCallRequest): RelayTicket {
+        val body = buildJsonObject {
+            put("sessionId", call.sessionId); put("provider", liveProvider(call.provider)); put("language", call.language)
+            call.model?.let { put("model", it) }
+            call.voice?.let { put("voice", it) }
+            call.silenceSeconds?.let { put("silenceSeconds", it) }
+        }.toString()
+        return RelayTicket.parse(send("POST", "relay/calls", body, expect = 200)) ?: throw IOException("unexpected live call answer")
+    }
+
+    /** The call's socket on this server, with this sign-in and the same checks as every other request. */
+    fun relaySocket(id: String, listener: okhttp3.WebSocketListener): okhttp3.WebSocket {
+        if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
+        val request = Request.Builder()
+            .url("$origin/$routes/relay/calls/${java.net.URLEncoder.encode(id, "UTF-8")}/socket")
+            .header("Authorization", "Bearer $token")
+            .header("x-atlas-client", Http.clientHeader())
+            .build()
+        return client.newBuilder().pingInterval(0, java.util.concurrent.TimeUnit.SECONDS).followRedirects(false).build()
+            .newWebSocket(request, listener)
+    }
+
+    /** The version of Google's terms for Gemini calls and whether this person accepted it. */
+    suspend fun geminiTerms(): GeminiTermsState =
+        GeminiTermsState.parse(send("GET", "relay/gemini-terms", expect = 200)) ?: throw IOException("unexpected terms answer")
+
+    /** Records the acceptance of exactly this [version]; a newer one answers `voice_gemini_terms_changed`. */
+    suspend fun acceptGeminiTerms(version: Int): GeminiTermsState =
+        GeminiTermsState.parse(send("PUT", "relay/gemini-terms", buildJsonObject { put("version", version) }.toString(), expect = 200))
+            ?: throw IOException("unexpected terms answer")
+
     /** The person's live models and the voices a call may use, read with their own key. */
     suspend fun liveOptions(provider: String): LiveCallOptions =
         LiveCallOptions.parse(send("GET", "realtime/${liveProvider(provider)}/options")) ?: throw IOException("unexpected live options answer")

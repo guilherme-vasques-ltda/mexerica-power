@@ -60,13 +60,8 @@ internal fun TranscriptionSection(model: WhatsappModel, transcription: Transcrip
         "video" to (R.string.mexerica_whatsapp_transcription_video to R.string.mexerica_whatsapp_transcription_video_help),
     )) {
         val on = if (media == "audio") transcription.audio else transcription.video
-        Row(Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Switch) { scope.launch { model.transcribe(media, JsonValue.Bool(it)) } }
-            .testTag("mexerica-whatsapp-transcription-$media"), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(words.first), style = MaterialTheme.typography.bodyMedium)
-                Note(words.second)
-            }
-            Switch(on, null, enabled = enabled)
+        SwitchRow(stringResource(words.first), stringResource(words.second), on, enabled, "mexerica-whatsapp-transcription-$media") {
+            scope.launch { model.transcribe(media, JsonValue.Bool(it)) }
         }
     }
     Group(R.string.mexerica_whatsapp_transcription_contacts_label, WhatsappContract.TRANSCRIPTION_CONTACTS, transcription.contacts,
@@ -76,6 +71,19 @@ internal fun TranscriptionSection(model: WhatsappModel, transcription: Transcrip
     }
     if (transcription.pending) Note(R.string.mexerica_whatsapp_transcription_pending)
     Note(R.string.mexerica_whatsapp_transcription_notice)
+}
+
+/** A labelled switch, with an optional line below; the whole row toggles it. */
+@Composable
+internal fun SwitchRow(title: String, help: String?, on: Boolean, enabled: Boolean, tag: String, change: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = change).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            help?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        Switch(on, null, enabled = enabled)
+    }
 }
 
 @Composable

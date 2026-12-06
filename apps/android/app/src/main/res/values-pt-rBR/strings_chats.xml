@@ -107,4 +107,9 @@
     <string name="chats_new_group_partial">Não foi possível adicionar algumas pessoas ou Bots. Adicione-os em Membros.</string>
     <string name="chats_is_thinking">%1$s está pensando</string>
     <string name="chats_working_two">%1$s e %2$s estão trabalhando…</string>
+    <plurals name="chats_working_others">
+        <item quantity="one">%1$s, %2$s e mais %3$d estão trabalhando…</item>
+        <item quantity="many">%1$s, %2$s e mais %3$d estão trabalhando…</item>
+        <item quantity="other">%1$s, %2$s e mais %3$d estão trabalhando…</item>
+    </plurals>
 </resources>

@@ -8,7 +8,7 @@ import { createMemoryPresenceStore } from '@/lib/agent/devices/local-runtime/pre
 import { UNSUPPORTED_CLOSE_CODE } from '@/lib/agent/devices/local-runtime/socket'
 
 import { macTransport } from './mac-transport'
-import { READY_DEVICE_APPS } from './routes'
+import { READY_DEVICE_APPS } from './policy'
 import { memoryGrantStore } from './test-doubles'
 import { deviceAppsToolModule, runDeviceApp } from './tools'
 import { writeKey } from './writes'
@@ -201,7 +201,11 @@ const createReminder = () =>
 
 describe('Calendar and Reminders through the Mac', () => {
   test('offered only with the flag on, which stays off by default', () => {
-    expect(READY_DEVICE_APPS.map((offer) => offer.app)).toEqual(['calendar', 'reminders'])
+    expect(READY_DEVICE_APPS.map((offer) => offer.app)).toEqual([
+      'calendar',
+      'reminders',
+      'contacts',
+    ])
     expect(
       deviceAppsToolModule({ enabled: () => false, ready: READY_DEVICE_APPS } as DeviceAppToolDeps)
         .definitions,

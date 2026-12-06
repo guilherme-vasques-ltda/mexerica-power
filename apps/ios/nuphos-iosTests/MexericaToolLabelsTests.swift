@@ -18,6 +18,7 @@ import Testing
         #expect(MexericaToolLabels.tools("bash") == nil)
         #expect(MexericaToolLabels.text("select:Read,mcp__nuphos-tools__rename_conversation") == "Read, Rename conversation")
         #expect(MexericaToolLabels.text("select:something") == "select:something")
+        #expect(MexericaToolLabels.text("select:mcp__nuphos-tools__transcribe_media,mcp__nuphos-tools__translate_text") == "Transcribe audio or video, Translate text")
     }
 
     @Test func anUnknownToolIsShownWithoutTheProductWord() {

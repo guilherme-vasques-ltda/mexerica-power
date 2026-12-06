@@ -221,6 +221,7 @@ fun ChannelScreen(
                 BotRuntimeCard(session, bot, onSwitchAgent = { detailsOpen = false; switching = true })
                 BotInstructionsCard(bot.sessionId, onLink = { link -> detailsOpen = false; onLink(link) })
                 ai.nuphos.android.mexerica.whatsapp.WhatsappBotCard(session.teamId, bot.sessionId, auth.token!!, bot.loaded && bot.loadError == null && bot.isOwner)
+                ai.nuphos.android.mexerica.bottools.BotToolsCard(bot.sessionId, auth.token!!, bot.loaded && bot.loadError == null && bot.isOwner)
             },
             canManage = bot.canManage)
     }

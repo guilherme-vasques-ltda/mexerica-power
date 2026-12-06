@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the bot tools card (MEP-191). -->
+<resources>
+    <string name="mexerica_bot_tools_title">Bot tools</string>
+    <string name="mexerica_bot_tools_transcription">Transcription tools</string>
+    <string name="mexerica_bot_tools_translation">Translation tools</string>
+    <string name="mexerica_bot_tools_notice">Anyone who talks to the bot can use these, and you pay for them.</string>
+</resources>

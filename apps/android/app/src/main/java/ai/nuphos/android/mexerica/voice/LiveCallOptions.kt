@@ -48,7 +48,9 @@ data class LiveCallOptions(
 /** Why live options or a preview could not be had, as the app says it; never what a provider said. */
 enum class LiveCallProblem {
     KeyMissing, KeyInvalid, ModelUnavailable, VoiceUnavailable, CallsLimited, ProviderLimited,
-    ProviderUnreachable, NoRealtimeModel, NotAvailable, ConsentRequired, AccountDeletionPending, PreviewNotPlayed, Failed;
+    ProviderUnreachable, NoRealtimeModel, NotAvailable, ConsentRequired, AccountDeletionPending, PreviewNotPlayed, Failed,
+    /** A call: the microphone was refused, the sound could not open, the server never got ready or the line dropped. */
+    Microphone, AudioFailed, NoAnswer, ConnectionLost, ServerBusy, UpdateApp, GeminiTerms;
 
     companion object {
         fun of(code: String?): LiveCallProblem = when (code) {
@@ -63,6 +65,9 @@ enum class LiveCallProblem {
             "not_found", "voice_insecure_server" -> NotAvailable
             "ai_consent_required" -> ConsentRequired
             "account_deletion_pending" -> AccountDeletionPending
+            "voice_relay_busy" -> ServerBusy
+            "voice_relay_upgrade" -> UpdateApp
+            "voice_gemini_terms_required", "voice_gemini_terms_changed" -> GeminiTerms
             else -> Failed
         }
 
@@ -89,6 +94,13 @@ internal fun problemText(problem: LiveCallProblem): Int = when (problem) {
     LiveCallProblem.AccountDeletionPending -> R.string.mexerica_live_error_deleting
     LiveCallProblem.PreviewNotPlayed -> R.string.mexerica_live_error_preview
     LiveCallProblem.Failed -> R.string.mexerica_live_error_failed
+    LiveCallProblem.Microphone -> R.string.mexerica_live_error_microphone
+    LiveCallProblem.AudioFailed -> R.string.mexerica_live_error_audio
+    LiveCallProblem.NoAnswer -> R.string.mexerica_live_error_no_answer
+    LiveCallProblem.ConnectionLost -> R.string.mexerica_live_error_connection
+    LiveCallProblem.ServerBusy -> R.string.mexerica_live_error_busy
+    LiveCallProblem.UpdateApp -> R.string.mexerica_live_error_update
+    LiveCallProblem.GeminiTerms -> R.string.mexerica_live_gemini_needed
 }
 
 /**

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
-import { createDeviceAppsRoutes, deviceAppsCapabilities, READY_DEVICE_APPS } from './routes'
+import { READY_DEVICE_APPS } from './policy'
+import { createDeviceAppsRoutes, deviceAppsCapabilities } from './routes'
 import { DEVICE_APP_IDS, DEVICE_APP_PLATFORMS } from './types'
 
 import type { DeviceAppOffer } from './types'
@@ -34,10 +35,11 @@ describe('the server announces device apps only when on', () => {
     expect(deviceAppsCapabilities({ enabled: false }, [calendar])).toEqual({})
   })
 
-  test('only Calendar and Reminders work end to end, on the Mac and the iPhone, with writing', () => {
+  test('Calendar and Reminders work end to end with writing, Contacts reading only, on the Mac and the iPhone', () => {
     expect(READY_DEVICE_APPS).toEqual([
       { app: 'calendar', platforms: ['macos', 'ios'], write: true },
       { app: 'reminders', platforms: ['macos', 'ios'], write: true },
+      { app: 'contacts', platforms: ['macos', 'ios'], write: false },
     ])
   })
 

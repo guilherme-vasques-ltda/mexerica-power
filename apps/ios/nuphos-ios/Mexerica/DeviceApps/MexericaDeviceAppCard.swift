@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The card a Bot's change on a device waits on (MEP-194): which Bot, which app, which device and
 /// what it would do, with Approve once and Decline. The call's own arguments are never shown, so
-/// nothing of the person's data lands in the transcript. Location asks here every time.
+/// nothing of the person's data lands in the transcript but a removal's title and date, which name
+/// the one item it deletes. Location asks here every time.
 struct MexericaDeviceAppCard: View {
     let part: ChatPart.ToolPart
     let card: MexericaDeviceAppsModel.Card
@@ -28,6 +29,9 @@ struct MexericaDeviceAppCard: View {
                     .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
                 Text(MexericaDeviceAppsLabels.summary(card, bot: bot))
                     .font(Theme.Text.body).foregroundStyle(Theme.heading)
+                if let item = card.item.map(MexericaDeviceAppsLabels.item), !item.isEmpty {
+                    Text(verbatim: item).font(Theme.Text.body).foregroundStyle(Theme.heading)
+                }
                 if state == .open {
                     HStack(spacing: 10) {
                         Button("Approve once") { decide(true) }.buttonStyle(.borderedProminent)

@@ -19,21 +19,65 @@ enum LiveCallAPI {
         return try await checked("POST", "mexerica-voice/realtime/\(provider)/preview", token: token, body: body, timeout: 60, audio: true)
     }
 
+    /// `POST /mexerica-voice/relay/calls`: keeps a place for a call with this chat's Bot and answers its id.
+    static func openCall(teamId: String, body: [String: Any], token: String) async throws -> String {
+        let data = try await checked("POST", "mexerica-voice/relay/calls", token: token, teamId: teamId,
+                                     body: try JSONSerialization.data(withJSONObject: body))
+        guard let id = LiveCallModel.openedCall(data) else { throw LiveCallRefusal(code: "voice_relay_upgrade") }
+        return id
+    }
+
+    /// The call's socket on our server, with the session's token; the provider and its key are never reached from here.
+    static func socket(callId: String, teamId: String, token: String) throws -> (URLSession, URLSessionWebSocketTask) {
+        var request = try Self.request("GET", "mexerica-voice/relay/calls/\(callId)/socket", token: token, teamId: teamId)
+        request.timeoutInterval = 20
+        let session = URLSession(configuration: .ephemeral, delegate: LiveCallNoRedirect.shared, delegateQueue: nil)
+        let task = session.webSocketTask(with: request)
+        task.maximumMessageSize = 64 * 1024
+        return (session, task)
+    }
+
+    static func geminiTerms(token: String) async throws -> (version: Int, accepted: Bool) {
+        let data = try await checked("GET", "mexerica-voice/relay/gemini-terms", token: token)
+        guard let terms = LiveCallModel.geminiTerms(data) else { throw NuphosAPI.Failure.invalidResponse }
+        return terms
+    }
+
+    /// Accepts Google's terms only in the version whose text this app shows; a newer one asks to update the app.
+    static func acceptKnownGeminiTerms(token: String) async throws {
+        let terms = try await geminiTerms(token: token)
+        guard LiveCallModel.knowsGeminiTerms(terms.version) else { throw LiveCallRefusal(code: "voice_gemini_terms_unknown") }
+        if !terms.accepted { try await acceptGeminiTerms(version: terms.version, token: token) }
+    }
+
+    /// Records that the person accepted this version of Google's terms; a newer one answers 409 `voice_gemini_terms_changed`.
+    static func acceptGeminiTerms(version: Int, token: String) async throws {
+        _ = try await checked("PUT", "mexerica-voice/relay/gemini-terms", token: token,
+                              body: try JSONSerialization.data(withJSONObject: ["version": version]))
+    }
+
     /// The app's language as a tag the server reads, such as `pt-BR`.
     static var language: String { Bundle.main.preferredLocalizations.first ?? "en" }
 
-    private static func checked(_ method: String, _ path: String, token: String, body: Data? = nil,
-                                timeout: TimeInterval = 30, audio: Bool = false) async throws -> Data {
+    private static func request(_ method: String, _ path: String, token: String, teamId: String? = nil) throws -> URLRequest {
         let origin = NuphosAPI.baseURL(for: token)
         guard VoiceCapabilities.originIsSafe(origin) else { throw LiveCallRefusal(code: "voice_insecure_server") }
-        var request = URLRequest(url: origin.appending(path: path))
+        var url = origin.appending(path: path)
+        if let teamId { url.append(queryItems: [URLQueryItem(name: "teamId", value: teamId)]) }
+        var request = URLRequest(url: url)
         request.httpMethod = method
-        request.timeoutInterval = timeout
-        request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        request.setValue(audio ? "audio/*, application/json" : "application/json", forHTTPHeaderField: "Accept")
         request.setValue(AgentChatAPI.clientVersion, forHTTPHeaderField: "x-atlas-client")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
+        return request
+    }
+
+    private static func checked(_ method: String, _ path: String, token: String, teamId: String? = nil, body: Data? = nil,
+                                timeout: TimeInterval = 30, audio: Bool = false) async throws -> Data {
+        var request = try Self.request(method, path, token: token, teamId: teamId)
+        request.timeoutInterval = timeout
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue(audio ? "audio/*, application/json" : "application/json", forHTTPHeaderField: "Accept")
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = body

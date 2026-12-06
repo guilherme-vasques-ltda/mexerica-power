@@ -1,7 +1,7 @@
 // What Desktop's "Device apps" screen and card show (MEP-194), apart from React so it can be
 // checked state by state. Three things stay apart on each row: what the system allows this app,
 // what the person allowed this bot, and whether the bot can use it right now, which needs both.
-import { t } from '../../i18n/index.ts'
+import { locale, t } from '../../i18n/index.ts'
 
 import { deviceAppsFor } from './contract.ts'
 
@@ -135,6 +135,8 @@ export type DeviceAppCardView = {
   app: DeviceAppId
   operation: string
   device: string
+  /** For a removal: the title and start the device checks before it deletes. */
+  item?: { title: string; start?: number }
 }
 
 const APPS: ReadonlySet<string> = new Set([
@@ -164,13 +166,36 @@ export function parseDeviceAppCard(input: unknown): DeviceAppCardView | null {
   )
     return null
 
+  const item = cardItem(body.item)
+
   return {
     cardId,
     expiresAt: expires,
     app: app as DeviceAppId,
     operation: operation.slice(0, 60),
     device: device.slice(0, 80),
+    ...(item ? { item } : {}),
   }
+}
+
+function cardItem(value: unknown): DeviceAppCardView['item'] {
+  const { title, start } = (value ?? {}) as { title?: unknown; start?: unknown }
+
+  if (typeof title !== 'string') return undefined
+  const at = typeof start === 'string' ? Date.parse(start) : Number.NaN
+
+  return { title: title.slice(0, 120), ...(Number.isNaN(at) ? {} : { start: at }) }
+}
+
+const itemDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
+
+/** The item a removal deletes, in one line: its title and, for an event, when it starts. */
+export function cardItemText(item: DeviceAppCardView['item']): string {
+  if (!item) return ''
+
+  return [item.title, item.start === undefined ? '' : itemDate.format(item.start)]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 export type CardState = 'open' | 'approved' | 'declined' | 'expired'
