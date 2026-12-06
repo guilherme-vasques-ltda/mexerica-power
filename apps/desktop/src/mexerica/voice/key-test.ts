@@ -1,11 +1,13 @@
 import { t } from '../../i18n/index.ts'
 
+import { transcriptionErrorText } from './transcription-text.ts'
+
 import type { VoiceKey, VoiceProvider } from './contract'
 
 export type VoiceKeyTestResult = { ok: boolean; text: string }
 
 /** What a finished test says: the key works or the provider refused it. */
-export function voiceKeyTested(key: VoiceKey | null): VoiceKeyTestResult {
+export function voiceKeyTested(key: Pick<VoiceKey, 'status'> | null): VoiceKeyTestResult {
   return key?.status === 'ok'
     ? { ok: true, text: t('This key works.') }
     : { ok: false, text: t('The provider did not accept this key.') }
@@ -22,7 +24,12 @@ export function voiceKeyTestFailed(code: string | undefined): VoiceKeyTestResult
     voice_provider_unreachable: t('Could not reach the voice provider. Try again.'),
   }
 
-  return { ok: false, text: (code && text[code]) || t('Could not test the key. Try again.') }
+  return {
+    ok: false,
+    text:
+      (code && (text[code] ?? transcriptionErrorText(code))) ||
+      t('Could not test the key. Try again.'),
+  }
 }
 
 /** Each name read the way its language says it: "do Google", "da OpenAI". */

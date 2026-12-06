@@ -1,5 +1,6 @@
 import { t } from '../i18n/index.ts'
 
+import { transcriptionErrorText } from './voice/transcription-text.ts'
 import { voiceErrorText } from './voice/live-call-errors.ts'
 
 /**
@@ -10,5 +11,5 @@ export function localizedServerError(code: string | undefined, message: string):
   if (code === 'disposable_email_not_allowed')
     return t('Temporary email addresses are not accepted. Use another email address.')
 
-  return voiceErrorText(code, message) ?? message
+  return transcriptionErrorText(code) ?? voiceErrorText(code, message) ?? message
 }

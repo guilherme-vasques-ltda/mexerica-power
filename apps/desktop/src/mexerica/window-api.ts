@@ -36,8 +36,14 @@ import type {
   SkillPackUpdate,
 } from './skill-packs/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
+import type { SavedKey } from './voice/saved-keys'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
+import type {
+  TranscriptionCapabilities,
+  TranscriptionProvider,
+  TranscriptionUsage,
+} from './voice/transcription'
 import type { WhatsappOp, WhatsappResult } from './whatsapp/client'
 import type { PairingEvent, WhatsappCapabilities } from './whatsapp/contract'
 
@@ -75,6 +81,12 @@ export type MexericaWindowApi = {
   mexericaSaveVoiceKey(provider: VoiceProvider, key: string): Promise<VoiceKey>
   mexericaTestVoiceKey(provider: VoiceProvider): Promise<VoiceKey>
   mexericaRemoveVoiceKey(provider: VoiceProvider): Promise<void>
+  mexericaTranscriptionCapabilities(): Promise<TranscriptionCapabilities | null>
+  mexericaTranscriptionKeys(): Promise<SavedKey<TranscriptionProvider>[]>
+  mexericaSaveTranscriptionKey(key: string): Promise<SavedKey<TranscriptionProvider>>
+  mexericaTestTranscriptionKey(): Promise<SavedKey<TranscriptionProvider>>
+  mexericaRemoveTranscriptionKey(): Promise<void>
+  mexericaTranscriptionUsage(): Promise<TranscriptionUsage | null>
   /** With a choice, reads in that model and voice without saving it, as the preview does. */
   mexericaSpeak(
     requestId: string,
