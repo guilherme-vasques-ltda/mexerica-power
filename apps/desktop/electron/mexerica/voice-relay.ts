@@ -22,6 +22,8 @@ import type { RelayCallRequest, RelayEvent } from '../../src/mexerica/voice/rela
 const RELAY = '/mexerica-voice/relay'
 /** A hang-up the server does not close within this long closes from this side. */
 const HANGUP_CLOSE_MS = 3000
+/** The server ends a call that sends more mutes than this in a second; the rest is dropped here. */
+const MUTES_PER_SECOND = 5
 
 /** The few parts of a WebSocket a call uses, so a test can stand in for the server. */
 export type RelaySocketLike = {
@@ -44,6 +46,7 @@ export class RelaySocket {
   private seq: number | undefined
   private over = false
   private hangupTimer: ReturnType<typeof setTimeout> | undefined
+  private mutes: number[] = []
   private readonly socket: RelaySocketLike
   private readonly emit: (event: RelayEvent) => void
 
@@ -56,11 +59,17 @@ export class RelaySocket {
     socket.addEventListener('error', () => this.finish('dropped'))
   }
 
-  send(message: unknown) {
+  send(message: unknown, now = Date.now()) {
     if (this.over || this.socket.readyState !== 1) return
     const wire = relayWire(message)
 
-    if (wire !== undefined) this.socket.send(wire)
+    if (wire === undefined) return
+    if ((message as { type?: unknown }).type === 'mute') {
+      this.mutes = this.mutes.filter((at) => now - at < 1000)
+      if (this.mutes.length >= MUTES_PER_SECOND) return
+      this.mutes.push(now)
+    }
+    this.socket.send(wire)
   }
 
   /** The person hung up: the server ends the call and closes; this side closes if it does not. */
@@ -146,28 +155,57 @@ type Sender = {
 
 /** Calls in progress, by the window's own id for each, so events reach it before the id returns. */
 const calls = new Map<string, RelaySocket>()
+/** Calls still being placed: a hang-up or a closed window marks them, and they close once dialed. */
+const placing = new Map<string, { cancelled: boolean }>()
 const keyOf = (value: unknown) => text(value, 100)
+
+function hangupCall(callKey: string) {
+  calls.get(callKey)?.hangup()
+  const attempt = placing.get(callKey)
+
+  if (attempt) attempt.cancelled = true
+}
+
+/** A call cancelled while it was placed: the server hears the hang-up and the socket closes. */
+function closeCancelled(socket: RelaySocketLike) {
+  if (socket.readyState === 1) socket.send(JSON.stringify({ type: 'hangup' }))
+  socket.close(1000)
+}
 
 /** Opens a call: the place on the server, then its socket. The token never reaches the window. */
 export async function startRelayCall(sender: Sender, key: unknown, request: unknown) {
   const callKey = keyOf(key)
 
   if (!callKey) throw buildAtlasError('Voice is not available on this server', 'not_found')
-  calls.get(callKey)?.hangup()
-  const opened = parseOpenedCall(
-    await voiceRequest('POST', `${RELAY}/calls`, callRequestOf(request)),
-  )
+  hangupCall(callKey)
+  const attempt: { cancelled: boolean; call?: RelaySocket } = { cancelled: false }
 
-  if (!opened) throw buildAtlasError('Update the app to call your Bot', 'voice_relay_upgrade')
-  const socket = await dialCall(opened.id)
-  const call = new RelaySocket(socket, (event) => {
-    if (event.type === 'ended' && calls.get(callKey) === call) calls.delete(callKey)
+  placing.set(callKey, attempt)
+  // A window that closes, even while the call is placed, leaves no microphone open on the server.
+  sender.once('destroyed', () => {
+    attempt.cancelled = true
+    attempt.call?.hangup()
+  })
+  let socket: RelaySocketLike
+
+  try {
+    const opened = parseOpenedCall(
+      await voiceRequest('POST', `${RELAY}/calls`, callRequestOf(request)),
+    )
+
+    if (!opened) throw buildAtlasError('Update the app to call your Bot', 'voice_relay_upgrade')
+    socket = await dialCall(opened.id)
+  } finally {
+    if (placing.get(callKey) === attempt) placing.delete(callKey)
+  }
+  if (attempt.cancelled || sender.isDestroyed()) return closeCancelled(socket)
+  const placed = new RelaySocket(socket, (event) => {
+    if (event.type === 'ended' && calls.get(callKey) === placed) calls.delete(callKey)
     if (!sender.isDestroyed()) sender.send('mexerica:liveCallEvent', callKey, event)
   })
 
-  calls.set(callKey, call)
-  // A window that closes mid-call leaves no microphone open on the server.
-  sender.once('destroyed', () => call.hangup())
+  attempt.call = placed
+  calls.set(callKey, placed)
 }
 
 type Invoke = { sender: Sender }
@@ -179,7 +217,7 @@ export const relayChannels = {
     calls.get(keyOf(key) ?? '')?.send(message)
   },
   'mexerica:liveCallHangup': (_e: unknown, key: unknown) => {
-    calls.get(keyOf(key) ?? '')?.hangup()
+    hangupCall(keyOf(key) ?? '')
   },
   'mexerica:geminiTerms': async () =>
     parseGeminiTerms(await voiceRequest('GET', `${RELAY}/gemini-terms`)),

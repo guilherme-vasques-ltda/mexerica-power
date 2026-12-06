@@ -8,7 +8,7 @@ import type { RelayAppMessage, RelayEvent } from '../relay-contract.ts'
 import type { PlayerContext } from './audio.ts'
 import type { CallState } from './state.ts'
 
-function harness(openFails = false) {
+function harness({ openFails = false, startFails = false } = {}) {
   const sent: RelayAppMessage[] = []
   const played: [string, number][] = []
   const states: CallState[] = []
@@ -16,11 +16,14 @@ function harness(openFails = false) {
   let frame = (_pcm: Uint8Array): void => undefined
   let closed = 0
   let hungUp = 0
+  let opened = 0
   const call = new LiveCall({
     key: 'k',
     request: { sessionId: 's1', provider: 'openai', language: 'en' },
     bridge: {
-      start: async () => undefined,
+      start: async () => {
+        if (startFails) throw new Error('voice_relay_busy')
+      },
       send: async (_key, message) => {
         sent.push(message)
       },
@@ -36,6 +39,7 @@ function harness(openFails = false) {
       },
     },
     openAudio: async (onFrame) => {
+      opened++
       if (openFails) throw new Error('denied')
       frame = onFrame
 
@@ -62,13 +66,51 @@ function harness(openFails = false) {
     speak: () => frame(new Uint8Array(1920)),
     closed: () => closed,
     hungUp: () => hungUp,
+    opened: () => opened,
+    /** The server says the call is ready, and the microphone has had its turn to open. */
+    ready: async () => {
+      listener('k', { type: 'ready', maxCallSeconds: 1800 })
+      await new Promise((resolve) => setImmediate(resolve))
+    },
   }
 }
+
+test('the microphone opens only after the server is ready', async () => {
+  const h = harness()
+
+  await h.call.start()
+  assert.equal(h.opened(), 0)
+  await h.ready()
+  assert.equal(h.opened(), 1)
+  h.say({ type: 'phase', name: 'live' })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(h.opened(), 1)
+})
+
+test('a call the server refuses never opens the microphone', async () => {
+  const h = harness({ startFails: true })
+
+  await h.call.start()
+  assert.equal(h.opened(), 0)
+  assert.equal(h.call.current.ended, 'other')
+})
+
+test("the Bot's voice that comes while the speaker opens plays once it is open", async () => {
+  const h = harness()
+
+  await h.call.start()
+  h.say({ type: 'ready', maxCallSeconds: 1800 })
+  h.say({ type: 'audio', seq: 1, pcm: new Uint8Array(4) })
+  assert.deepEqual(h.played, [])
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(h.played, [['play', 1]])
+})
 
 test('the microphone goes out only once the call is live and not muted', async () => {
   const h = harness()
 
   await h.call.start()
+  await h.ready()
   h.speak()
   assert.equal(h.sent.length, 0)
   h.say({ type: 'phase', name: 'live' })
@@ -86,6 +128,7 @@ test("the Bot's voice plays and flushes; a warning shows, then clears; another c
   const h = harness()
 
   await h.call.start()
+  await h.ready()
   h.say({ type: 'audio', seq: 1, pcm: new Uint8Array(4) })
   h.say({ type: 'audio', seq: 9, pcm: new Uint8Array(4) }, 'other')
   h.say({ type: 'flush', seq: 1 })
@@ -109,6 +152,7 @@ test('hanging up tells the server and stops here at once', async () => {
   const h = harness()
 
   await h.call.start()
+  await h.ready()
   h.call.end()
   h.call.end()
   assert.equal(h.hungUp(), 1)
@@ -116,11 +160,13 @@ test('hanging up tells the server and stops here at once', async () => {
   assert.equal(h.closed(), 1)
 })
 
-test('a microphone that will not open ends the call before the server is asked', async () => {
-  const h = harness(true)
+test('a microphone that will not open ends the call and hangs up on the server', async () => {
+  const h = harness({ openFails: true })
 
   await h.call.start()
+  await h.ready()
   assert.equal(h.call.current.ended, 'microphone')
+  assert.equal(h.hungUp(), 1)
 })
 
 function fakeContext() {

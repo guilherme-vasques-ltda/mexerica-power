@@ -24,12 +24,16 @@ export type CallOptions = {
 }
 
 /**
- * One live call through the server: the microphone goes out only once the call is live and not
- * muted, the Bot's voice plays as it comes, and the call shows its phase, warnings and end.
+ * One live call through the server: the microphone opens only once the server is ready, goes out
+ * only while the call is live and not muted, the Bot's voice plays as it comes, and the call shows
+ * its phase, warnings and end. A call the server refuses never opens the microphone.
  */
 export class LiveCall {
   private state: CallState
   private audio: CallAudio | undefined
+  private opening = false
+  /** The Bot's voice that came while the speaker was still opening, played once it is open. */
+  private early: Extract<RelayEvent, { type: 'audio' | 'flush' }>[] = []
   private unsubscribe = () => {}
   private readonly key: string
   private readonly options: CallOptions
@@ -61,6 +65,19 @@ export class LiveCall {
       if (key === this.key) this.received(event)
     })
     try {
+      await bridge.start(this.key, this.options.request)
+    } catch (error) {
+      if (!this.over) this.finish('other', error)
+    }
+  }
+
+  /** The server is ready: only now does this device open the microphone and the speaker. */
+  private async openDevice() {
+    if (this.opening || this.over) return
+    this.opening = true
+    const { bridge } = this.options
+
+    try {
       const audio = await this.options.openAudio(
         (pcm) => this.frame(pcm),
         (seq, ms) => void bridge.send(this.key, { type: 'played', seq, ms }).catch(() => undefined),
@@ -68,14 +85,18 @@ export class LiveCall {
 
       if (this.over) return audio.close()
       this.audio = audio
+      for (const event of this.early.splice(0)) this.toSpeaker(event)
     } catch {
-      return this.finish('microphone')
+      if (this.over) return
+      void bridge.hangup(this.key).catch(() => undefined)
+      this.finish('microphone')
     }
-    try {
-      await bridge.start(this.key, this.options.request)
-    } catch (error) {
-      if (!this.over) this.finish('other', error)
-    }
+  }
+
+  private toSpeaker(event: Extract<RelayEvent, { type: 'audio' | 'flush' }>) {
+    if (!this.audio) this.early.push(event)
+    else if (event.type === 'audio') this.audio.player.play(event.seq, event.pcm)
+    else this.audio.player.flush(event.seq)
   }
 
   setMuted(muted: boolean) {
@@ -99,12 +120,15 @@ export class LiveCall {
   private received(event: RelayEvent) {
     if (this.over) return
     switch (event.type) {
+      case 'ready':
+        return void this.openDevice()
       case 'phase':
+        if (event.name === 'live') void this.openDevice()
+
         return this.set({ phase: event.name })
       case 'audio':
-        return this.audio?.player.play(event.seq, event.pcm)
       case 'flush':
-        return this.audio?.player.flush(event.seq)
+        return this.toSpeaker(event)
       case 'card':
         return this.set({ card: true })
       case 'ending':
@@ -113,7 +137,6 @@ export class LiveCall {
         return this.set({ ending: undefined })
       case 'ended':
         return this.finish(event.reason)
-      case 'ready':
       default:
         return undefined
     }
@@ -124,6 +147,7 @@ export class LiveCall {
     this.unsubscribe()
     this.audio?.close()
     this.audio = undefined
+    this.early = []
     this.set({ phase: 'ended', ended, ending: undefined, ...(error ? { error } : {}) })
   }
 

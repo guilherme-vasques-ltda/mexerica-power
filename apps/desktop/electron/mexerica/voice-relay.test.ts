@@ -3,6 +3,8 @@ import { mock, test } from 'node:test'
 
 const requests: { method: string; path: string; body?: unknown }[] = []
 let reply: unknown = null
+/** While set, the server has not answered the POST yet. */
+let answer: Promise<void> | null = null
 const dialed: { url: string; headers: Record<string, string> }[] = []
 
 /** A server stand-in: what the call sends, and what the server says back. */
@@ -41,6 +43,7 @@ mock.module('./voice.ts', {
   namedExports: {
     voiceRequest: async (method: string, path: string, body?: unknown) => {
       requests.push({ method, path, body })
+      if (answer) await answer
 
       return reply
     },
@@ -240,4 +243,74 @@ test('terms newer than the text this app shows are never accepted from here', as
     /voice_relay_upgrade/u,
   )
   assert.equal(requests.length, before)
+})
+
+/** A call placed while the POST is still out, and the hand that lets the server answer. */
+function slowCall(key: string) {
+  let release = () => {}
+  let destroyed = () => {}
+  const sent: unknown[] = []
+
+  answer = new Promise((resolve) => {
+    release = () => resolve()
+  })
+  reply = { call: { id: 'call-9', protocol: 1, audio: 'pcm16-24k' } }
+  server = new FakeServer()
+  const sender = {
+    send: (...args: unknown[]) => sent.push(args),
+    isDestroyed: () => false,
+    once: (_event: 'destroyed', listener: () => void) => {
+      destroyed = listener
+    },
+  }
+  const placed = relayChannels['mexerica:liveCallStart']({ sender }, key, {
+    sessionId: 's1',
+    provider: 'openai',
+    language: 'en',
+  })
+
+  return {
+    placed,
+    sent,
+    destroy: () => destroyed(),
+    answered: async () => {
+      answer = null
+      release()
+      await placed
+    },
+  }
+}
+
+test('hanging up while the call is placed closes its socket once dialed, leaving nothing open', async () => {
+  const slow = slowCall('k-slow')
+
+  await new Promise((resolve) => setImmediate(resolve))
+  relayChannels['mexerica:liveCallHangup'](undefined, 'k-slow')
+  await slow.answered()
+  assert.deepEqual(server.texts(), [{ type: 'hangup' }])
+  assert.equal(server.closed, true)
+  relayChannels['mexerica:liveCallSend'](undefined, 'k-slow', { type: 'mute', on: true })
+  assert.deepEqual(server.texts(), [{ type: 'hangup' }])
+  assert.deepEqual(slow.sent, [])
+})
+
+test('a window closed while the call is placed closes its socket once dialed', async () => {
+  const slow = slowCall('k-gone')
+
+  await new Promise((resolve) => setImmediate(resolve))
+  slow.destroy()
+  await slow.answered()
+  assert.deepEqual(server.texts(), [{ type: 'hangup' }])
+  assert.equal(server.closed, true)
+  relayChannels['mexerica:liveCallSend'](undefined, 'k-gone', { type: 'mute', on: true })
+  assert.deepEqual(server.texts(), [{ type: 'hangup' }])
+})
+
+test('mute goes out at most 5 times a second; the rest is dropped', () => {
+  const { fake, socket } = call()
+
+  for (let i = 0; i < 8; i++) socket.send({ type: 'mute', on: i % 2 === 0 }, 1000 + i)
+  assert.equal(fake.texts().length, 5)
+  socket.send({ type: 'mute', on: true }, 2001)
+  assert.equal(fake.texts().length, 6)
 })
