@@ -66,9 +66,14 @@ data class VoiceKey(val provider: String, val last4: String, val working: Boolea
 
 /**
  * Seeing or removing one's own saved voice keys is an account action, like signing out: it needs no
- * AI sharing consent. Only these two; every other voice route stays consent-gated.
+ * AI sharing consent. So is seeing one's transcription key and month. Only these; saving or testing a
+ * key, and every other voice or transcription route, stays consent-gated.
  */
 fun isVoiceKeyOwnerRequest(method: String, segments: List<String>): Boolean =
     (method == "GET" && segments == listOf("mexerica-voice", "keys")) ||
         (method == "DELETE" && segments.size == 3 && segments.take(2) == listOf("mexerica-voice", "keys") &&
-            segments[2] in VoiceCapabilities.PROVIDERS)
+            segments[2] in VoiceCapabilities.PROVIDERS) ||
+        (method == "GET" && (segments == TRANSCRIPTION + "keys" || segments == TRANSCRIPTION + "usage")) ||
+        (method == "DELETE" && segments == TRANSCRIPTION + listOf("keys", "mamute"))
+
+private val TRANSCRIPTION = listOf("agent", "mexerica-transcription")

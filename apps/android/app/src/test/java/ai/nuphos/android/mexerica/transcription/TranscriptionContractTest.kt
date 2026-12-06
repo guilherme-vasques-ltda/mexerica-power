@@ -4,10 +4,12 @@ import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.voice.VoiceApi
 import ai.nuphos.android.mexerica.voice.VoiceKey
 import ai.nuphos.android.mexerica.voice.VoiceKeyTest
+import ai.nuphos.android.mexerica.voice.isVoiceKeyOwnerRequest
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -133,5 +135,18 @@ class TranscriptionContractTest {
         } finally {
             server.stop(0)
         }
+    }
+
+    @Test fun onlySeeingTheKeyAndMonthAndRemovingTheKeyNeedNoAiConsent() {
+        val base = listOf("agent", "mexerica-transcription")
+        assertTrue(isVoiceKeyOwnerRequest("GET", base + "keys"))
+        assertTrue(isVoiceKeyOwnerRequest("GET", base + "usage"))
+        assertTrue(isVoiceKeyOwnerRequest("DELETE", base + listOf("keys", "mamute")))
+        assertFalse(isVoiceKeyOwnerRequest("PUT", base + listOf("keys", "mamute")))
+        assertFalse(isVoiceKeyOwnerRequest("POST", base + listOf("keys", "mamute", "test")))
+        assertFalse(isVoiceKeyOwnerRequest("GET", base + "capabilities"))
+        assertFalse(isVoiceKeyOwnerRequest("DELETE", base + listOf("keys", "other")))
+        assertFalse(isVoiceKeyOwnerRequest("DELETE", base + listOf("keys", "mamute", "extra")))
+        assertFalse(isVoiceKeyOwnerRequest("GET", listOf("mexerica-transcription", "keys")))
     }
 }
