@@ -7,6 +7,7 @@ import { locale, t } from '../../../i18n'
 import {
   useDictationTranscriber,
   useOwnKeyDictation,
+  usePersonalDictation,
 } from '../../../mexerica/voice/use-dictation-transcriber'
 import { toast } from '../../ui/toast'
 
@@ -98,6 +99,7 @@ export function useVoiceDictation({
   const [phase, setPhase] = useState<VoicePhase>({ kind: 'idle' })
   const transcribe = useDictationTranscriber()
   const ownKey = useOwnKeyDictation()
+  const personal = usePersonalDictation()
   const [now, setNow] = useState(() => Date.now())
   const [levels, setLevels] = useState<number[]>([])
   const recorder = useRef<MediaRecorder | null>(null)
@@ -140,11 +142,24 @@ export function useVoiceDictation({
 
   const start = useCallback(async () => {
     // One take at a time, including one still waiting on the permission prompt.
-    if (!teamId || recorder.current || opening.current) return
+    if ((!teamId && !personal.offered) || recorder.current || opening.current) return
     opening.current = true
     discard.current = false
+    const personalHeld = teamId ? null : await personal.held()
+
+    if (personalHeld) {
+      opening.current = false
+      toast.info(t('Voice input'), personalHeld)
+
+      return
+    }
     // Refused before: ask the plan again, since a teammate may have subscribed since.
-    if (needsVoiceSubscription(teamId) && !(await ownKey()) && !(await planAllowsVoice(teamId))) {
+    if (
+      teamId &&
+      needsVoiceSubscription(teamId) &&
+      !(await ownKey()) &&
+      !(await planAllowsVoice(teamId))
+    ) {
       opening.current = false
       voiceSubscriptionToast(teamId, canSubscribe.current)
 
@@ -226,7 +241,7 @@ export function useVoiceDictation({
             toast.info(t('No speech was heard'), t('Try again closer to the microphone.'))
         })
         .catch((err: unknown) => {
-          if (!isSubscriptionRequired(err)) {
+          if (!teamId || !isSubscriptionRequired(err)) {
             if (takes.isCurrent(id)) toast.apiError(t('Voice input failed'), err)
 
             return
@@ -242,7 +257,7 @@ export function useVoiceDictation({
     media.start(1000)
     setNow(Date.now())
     setPhase({ kind: 'recording', startedAt: Date.now() })
-  }, [teamId, meter, takes, transcribe])
+  }, [teamId, meter, takes, transcribe, personal.offered, personal.held])
 
   const toggle = useCallback(() => {
     if (phase.kind === 'recording') stop()
@@ -273,7 +288,7 @@ export function useVoiceDictation({
     phase,
     elapsedMs: phase.kind === 'recording' ? now - phase.startedAt : 0,
     levels,
-    available: Boolean(teamId),
+    available: Boolean(teamId) || personal.offered,
     start,
     stop,
     cancel,

@@ -146,3 +146,35 @@ test('on plain HTTP the take is checked against the account that recorded it bef
   await sendTake(stayed, 'team', file, undefined, () => false)
   assert.deepEqual(sent, [`nuphos as ${a}`])
 })
+
+test("in a personal chat, with no team, a take goes only to the person's own key", async () => {
+  const { deps, sent, release } = harness('https://a.example')
+
+  release()
+  await sendTake(deps, undefined, file, undefined, () => false)
+  assert.deepEqual(sent, ['google'])
+})
+
+test('in a personal chat, Standard dictation picked sends nothing and says to use your own key', async () => {
+  const { deps, sent, release } = harness('https://a.example')
+
+  saveVoiceToText(voiceToTextAccount('u1', 'https://a.example'), 'server', deps.storage as never)
+  release()
+  await assert.rejects(
+    sendTake(deps, undefined, file, undefined, () => false),
+    /own voice key/,
+  )
+  assert.deepEqual(sent, [])
+})
+
+test('in a personal chat on plain HTTP nothing is sent, not even to the server', async () => {
+  const { deps, sent, release } = harness('http://a.example')
+
+  deps.signed = Promise.resolve({ account: 'u1@http://a.example', safe: false })
+  release()
+  await assert.rejects(
+    sendTake(deps, undefined, file, undefined, () => false),
+    /HTTPS/,
+  )
+  assert.deepEqual(sent, [])
+})
