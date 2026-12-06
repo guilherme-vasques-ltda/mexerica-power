@@ -3,7 +3,12 @@ import { app } from 'electron'
 
 import { isDev } from './env.ts'
 
-export { applyAppIcon, readAppIcon, setAppIcon } from './mexerica/app-icon.ts'
+export {
+  applyAppIcon,
+  appIconPath as appIconFile,
+  readAppIcon,
+  setAppIcon,
+} from './mexerica/app-icon.ts'
 
 /** Shows the number of unread Bots, unread Tasks and open Inbox items on the Dock tile. */
 export function setDockBadge(count: unknown) {
