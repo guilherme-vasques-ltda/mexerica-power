@@ -5,6 +5,21 @@ enum PersonalDictationHold: Equatable {
     case insecure, keysLoading, keysFailed, noKey
 }
 
+/// The sign-in, account and team a dictation take started with; its words go only there.
+struct DictationScope: Equatable {
+    let token: String
+    let userID: String?
+    let teamId: String?
+
+    /// Where a take goes when it finishes: the scope it started with, or nil to discard it unsent when the sign-in,
+    /// the account or the team changed while it recorded. A take started without a team never reaches a team's
+    /// dictation, which is billed per team, even when a team is picked meanwhile.
+    static func finish(started: DictationScope?, now: DictationScope?) -> DictationScope? {
+        guard let started, started == now else { return nil }
+        return started
+    }
+}
+
 /// Who turns dictation into text: the server's own dictation, this iPhone alone, or a provider with the
 /// person's key.
 /// Kept free of UI so it is tested alone.

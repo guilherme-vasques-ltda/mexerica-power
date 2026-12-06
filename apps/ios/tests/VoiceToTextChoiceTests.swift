@@ -112,6 +112,24 @@ enum VoiceToTextChoiceTests {
               "an account not confirmed yet holds the microphone before recording, as no take would be sent")
         check(VoiceToTextChoice.personalHold(offered: offered, confirmed: false, chosen: VoiceToTextChoice.device, keys: .read([])) == .keysLoading,
               "an account not confirmed yet holds even this iPhone, whose pick is not known yet")
+        // A take goes only where it started (MEP-198): a team picked while recording never gets a personal take.
+        let personalStart = DictationScope(token: "t1", userID: "u1", teamId: nil)
+        check(DictationScope.finish(started: personalStart, now: personalStart)?.teamId == nil,
+              "a personal take that stays personal finishes without a team, so the team's dictation is never called")
+        check(DictationScope.finish(started: personalStart, now: DictationScope(token: "t1", userID: "u1", teamId: "team-1")) == nil,
+              "a team picked while a personal take records discards it unsent, never routes it to the team's dictation")
+        let teamStart = DictationScope(token: "t1", userID: "u1", teamId: "team-1")
+        check(DictationScope.finish(started: teamStart, now: teamStart) == teamStart, "a team take finishes with its team")
+        check(DictationScope.finish(started: teamStart, now: DictationScope(token: "t1", userID: "u1", teamId: "team-2")) == nil,
+              "another team picked while recording discards the take")
+        check(DictationScope.finish(started: teamStart, now: DictationScope(token: "t1", userID: "u1", teamId: nil)) == nil,
+              "a team dropped while recording discards the take")
+        check(DictationScope.finish(started: personalStart, now: DictationScope(token: "t2", userID: "u1", teamId: nil)) == nil,
+              "another sign-in discards the take")
+        check(DictationScope.finish(started: personalStart, now: DictationScope(token: "t1", userID: "u2", teamId: nil)) == nil,
+              "another account discards the take")
+        check(DictationScope.finish(started: personalStart, now: nil) == nil, "signed out while recording discards the take")
+        check(DictationScope.finish(started: nil, now: personalStart) == nil, "a take with no recorded start is never sent")
         let plain = offered.forOrigin(URL(string: "http://api.example.test")!)
         check(VoiceToTextChoice.personalHold(offered: plain, confirmed: true, chosen: nil, keys: .read([openai])) == .insecure, "a plain-HTTP server says why voice is off")
         check(VoiceToTextChoice.personalShown(offered: offered), "the microphone shows where the server transcribes with the person's keys")

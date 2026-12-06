@@ -68,6 +68,13 @@ enum VoiceToText {
     }
 }
 
+extension DictationScope {
+    /// The composer's scope now; nil when signed out.
+    @MainActor static func current(_ auth: AuthSession, teamId: String?) -> DictationScope? {
+        auth.token.map { DictationScope(token: $0, userID: auth.user?.id, teamId: teamId) }
+    }
+}
+
 /// The sentences the microphone and the live voice button share when voice cannot start.
 enum VoiceHoldText {
     static var insecure: String {
