@@ -13,24 +13,25 @@ const MEDIA = {
   video: { label: () => waText.transcribeVideo(), hint: () => waText.transcribeVideoHint() },
 } satisfies Record<TranscriptionMedia, { label: () => string; hint: () => string }>
 
-function Toggle({
-  media,
+/** A labelled switch with an optional hint, as the bot's settings draw them. */
+export function SwitchRow({
+  label,
+  hint,
   checked,
   disabled,
   onChange,
 }: {
-  media: TranscriptionMedia
+  label: string
+  hint?: string
   checked: boolean
   disabled: boolean
   onChange: (on: boolean) => void
 }) {
-  const label = MEDIA[media].label()
-
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="space-y-0.5">
         <p className="text-[13px] text-main">{label}</p>
-        <p className="text-xs text-secondary">{MEDIA[media].hint()}</p>
+        {hint && <p className="text-xs text-secondary">{hint}</p>}
       </div>
       <Switch checked={checked} disabled={disabled} label={label} onChange={onChange} />
     </div>
@@ -68,9 +69,10 @@ export function WhatsappTranscription({
         <p className="text-xs text-secondary">{waText.transcriptionNotReady()}</p>
       )}
       {offer.media.map((media) => (
-        <Toggle
+        <SwitchRow
           key={media}
-          media={media}
+          label={MEDIA[media].label()}
+          hint={MEDIA[media].hint()}
           checked={transcription[media]}
           disabled={locked}
           onChange={(on) => save({ [media]: on })}

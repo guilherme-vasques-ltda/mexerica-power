@@ -72,6 +72,7 @@ describe('capabilities', () => {
         contacts: ['marked', 'all'],
         defaults: DEFAULT_TRANSCRIPTION_SETTINGS,
         personalKey: true,
+        botTools: 1,
       },
     })
   })

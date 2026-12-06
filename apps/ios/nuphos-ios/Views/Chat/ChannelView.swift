@@ -92,6 +92,7 @@ struct ChannelView: View {
             }
             BotInstructionsCard(botId: bot.sessionId) { url in detailsOpen = false; open(link: url) }
             MexericaWhatsappCard(bot: bot)
+            BotToolsCard(bot: bot)
         }
         return AgentSummaryPanel(session: bot, close: { detailsOpen = false }, archive: {}, lead: AnyView(lead)) { task in
             open(task.sessionId, title: task.displayTitle)

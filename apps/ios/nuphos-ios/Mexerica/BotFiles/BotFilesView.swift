@@ -101,6 +101,7 @@ struct MexericaBotFilesView: View {
     @State private var known: [StoredFile] = []
     @State private var listing: FileListing?
     @State private var failure: String?
+    @State private var deviceOff = false
     @State private var busy = false
     @State private var version = 0
     @State private var ask: BotFilesAsk?
@@ -118,8 +119,13 @@ struct MexericaBotFilesView: View {
                     }
                 }
             }
+            if deviceOff { Section { MexericaDeviceOffNote() } }
             if let usage {
                 Section { usageBar(usage).accessibilityIdentifier("mexerica-files-usage") }
+                if capabilities.move { MexericaStoragePlaceSection(api: api) }
+                if capabilities.backup {
+                    MexericaSaveCopiesSection(api: api, onOpen: { place = $0 }, onDeviceOff: { deviceOff = true })
+                }
                 ForEach(deletions) { request in Section { deletionCard(request) } }
                 biggestSection(usage)
                 Section { folderTabs(usage) }
@@ -165,8 +171,15 @@ struct MexericaBotFilesView: View {
     private func change(_ action: @escaping () async throws -> Void) {
         guard !busy else { return }
         busy = true
+        deviceOff = false
         Task {
-            do { try await action() } catch { failure = String(localized: "Could not change the file") }
+            do {
+                try await action()
+            } catch let failed as BotStorageAPI.Failed where failed.deviceOff {
+                deviceOff = true
+            } catch {
+                failure = String(localized: "Could not change the file")
+            }
             busy = false
             version += 1
         }
@@ -294,7 +307,13 @@ struct MexericaBotFilesView: View {
         running.append(export)
         export.start({ [api] folder in try await api.download(file.id, name: file.name, into: folder) }) { shared in
             running.removeAll { $0 === export }
-            if shared { ready.append(export) } else { failure = String(localized: "Could not download the file") }
+            if shared {
+                ready.append(export)
+            } else if (export.error as? BotStorageAPI.Failed)?.deviceOff == true {
+                deviceOff = true
+            } else {
+                failure = String(localized: "Could not download the file")
+            }
         }
     }
 

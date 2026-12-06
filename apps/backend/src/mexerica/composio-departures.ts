@@ -23,6 +23,7 @@ import {
   teamMembers,
   unboundRows,
 } from './composio-departure-marks'
+import { notHeldByBinding } from './composio-figma-live'
 import { queueOrphanedCopies, retireOrigins } from './composio-google-migrated'
 import { departureRevoker, revocations, sweepStep } from './composio-revocation-queue'
 import { notErased } from './live-teams'
@@ -102,12 +103,20 @@ export async function departPair(
       .toArray()
     const stopped = stop
       ? await composioConnections()
-          .find(stop, { session, collation: ANY_CASE, projection: { composioAccountId: 1 } })
+          .find(stop, {
+            session,
+            collation: ANY_CASE,
+            projection: { composioAccountId: 1, migratedFrom: 1 },
+          })
           .toArray()
       : []
 
     departed.accounts = [
-      ...new Set([...connections, ...stopped].map((row) => row.composioAccountId).filter(Boolean)),
+      ...new Set(
+        [...connections, ...(await notHeldByBinding(team, stopped, session))]
+          .map((row) => row.composioAccountId)
+          .filter(Boolean),
+      ),
     ]
     departed.attempts = (
       await pendingConnections()

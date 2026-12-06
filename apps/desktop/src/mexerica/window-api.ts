@@ -1,3 +1,4 @@
+import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
 import type {
   ChatSettingsCapabilities,
@@ -30,6 +31,7 @@ import type {
 } from './device-apps/contract'
 import type { BotStorageResult } from './files/client'
 import type { BotStorageOp, StorageCapabilities, StorageQuota } from './files/contract'
+import type { StoragePlaceOp, StoragePlaceResult } from './files/places'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type {
@@ -39,9 +41,9 @@ import type {
   SkillPackUpdate,
 } from './skill-packs/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
-import type { SavedKey } from './voice/saved-keys'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
+import type { SavedKey } from './voice/saved-keys'
 import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
 import type {
   TranscriptionCapabilities,
@@ -169,6 +171,10 @@ export type MexericaWindowApi = {
     sessionId: string,
     op: Op,
   ): Promise<BotStorageResult<Op['kind']>>
+  mexericaStoragePlace<Op extends StoragePlaceOp>(
+    teamId: string,
+    op: Op,
+  ): Promise<StoragePlaceResult<Op['kind']>>
   mexericaBotStorageDownload(
     teamId: string | undefined,
     sessionId: string,
@@ -251,4 +257,8 @@ export type MexericaWindowApi = {
   mexericaWhatsappPairStart(teamId: string, botId: string): Promise<void>
   mexericaWhatsappPairStop(botId: string): Promise<void>
   onMexericaWhatsappPairing(cb: (message: WhatsappPairingMessage) => void): () => void
+  mexericaBotToolsOffer(): Promise<BotToolsOffer | null>
+  /** Null on a 404: the card is not shown. */
+  mexericaBotTools(botId: string): Promise<BotTools | null>
+  mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
 }

@@ -7,8 +7,10 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
 import { NO_STORAGE } from './contract'
+import { deviceOff, toastDeviceOff } from './use-storage-place'
 
 import type { BotStorageOp, StorageCapabilities } from './contract'
+import type { StoragePlaceOp } from './places'
 
 const CAPABILITIES_MS = 5 * 60 * 1000
 
@@ -86,7 +88,8 @@ export function useBotFilesChange(teamId: string, bot: string) {
   return useMutation(
     {
       mutationFn: (op: BotStorageOp) => window.api.mexericaBotStorage(teamId, bot, op),
-      onError: (err) => toast.apiError(t('Could not change the file'), err),
+      onError: (err) =>
+        deviceOff(err) ? toastDeviceOff() : toast.apiError(t('Could not change the file'), err),
       onSettled: () =>
         Promise.all([
           queryClient.invalidateQueries({ queryKey: filesKey(teamId, bot) }),
@@ -105,5 +108,21 @@ export function downloadBotFile(teamId: string, bot: string, fileId: string, nam
     .then((saved) => {
       if (saved) toast.success(t('File saved'))
     })
-    .catch((err: unknown) => toast.apiError(t('Could not download the file'), err))
+    .catch((err: unknown) =>
+      deviceOff(err) ? toastDeviceOff() : toast.apiError(t('Could not download the file'), err),
+    )
+}
+
+/** A copy of the Bot, or of its conversations, saved into its own space; its lists refresh. */
+export function useSaveCopy(teamId: string, bot: string) {
+  return useMutation(
+    {
+      mutationFn: (kind: Extract<StoragePlaceOp['kind'], 'backup' | 'exportConversations'>) =>
+        window.api.mexericaStoragePlace(teamId, { kind, bot }),
+      onError: (err) =>
+        deviceOff(err) ? toastDeviceOff() : toast.apiError(t('Could not save the copy'), err),
+      onSettled: () => queryClient.invalidateQueries({ queryKey: filesKey(teamId, bot) }),
+    },
+    queryClient,
+  )
 }

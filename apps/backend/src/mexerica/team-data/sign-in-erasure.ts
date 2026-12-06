@@ -12,6 +12,7 @@ import {
   pendingConnections,
 } from '../composio-connections'
 import { normalizeId } from '../composio-departure-marks'
+import { notHeldByBinding } from '../composio-figma-live'
 import { queueRevocation } from '../composio-revocation-queue'
 
 import { closePersonalRows, pullNames } from './personal-sign-in-closure'
@@ -243,18 +244,18 @@ export async function closeAuthorizedBy(userId: string) {
     const closed: string[] = []
 
     queued.length = 0
-    for (const row of await composioConnections()
-      .find(authorized, { session, projection: { teamId: 1, toolkit: 1, composioAccountId: 1 } })
-      .toArray()) {
-      await queueRevocation(
-        row.composioAccountId,
-        { teamId: row.teamId, userId: id },
-        'account_deleted',
-        session,
-      )
+    for (const row of await composioConnections().find(authorized, { session }).toArray()) {
+      if ((await notHeldByBinding(row.teamId, [row], session)).length) {
+        await queueRevocation(
+          row.composioAccountId,
+          { teamId: row.teamId, userId: id },
+          'account_deleted',
+          session,
+        )
+        queued.push(row.composioAccountId)
+      }
       await composioConnections().deleteOne({ _id: row._id }, { session })
       await moveTeamNames(row.teamId, row.toolkit, session)
-      queued.push(row.composioAccountId)
       closed.push(row._id.toHexString())
     }
     // The names they gave in the team's space go with the rows, as one removed by hand.

@@ -5,7 +5,18 @@ import FoundationNetworking
 
 /// The routes of one Bot's files (MEP-180) on the signed-in server. Redirects are never followed.
 nonisolated struct BotStorageAPI: Sendable {
-    struct Failed: Error, Equatable { let status: Int }
+    struct Failed: Error, Equatable {
+        let status: Int
+        /// The server's own error code, e.g. `storage_unavailable` when the file is on a computer that is off.
+        var code: String?
+
+        /// The file is kept on the person's computer and that computer is off (MEP-180 S11): not a failure, a place.
+        var deviceOff: Bool { status == 503 && code == "storage_unavailable" }
+
+        static func from(_ status: Int, _ body: Data?) -> Failed {
+            Failed(status: status, code: (BotStorageJSON.object(body)?["error"] as? [String: Any])?["code"] as? String)
+        }
+    }
     struct RefusedLink: Error {}
 
     let token: String
@@ -34,8 +45,8 @@ nonisolated struct BotStorageAPI: Sendable {
         return StorageQuota.parse(data)
     }
 
-    private static func request(_ url: URL, method: String, token: String?, clientHeader: String?,
-                                consentVersion: String?) -> URLRequest {
+    static func request(_ url: URL, method: String, token: String?, clientHeader: String?,
+                        consentVersion: String?, body: [String: String] = [:]) -> URLRequest {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.timeoutInterval = 30
@@ -46,14 +57,14 @@ nonisolated struct BotStorageAPI: Sendable {
         if let consentVersion { request.setValue(consentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version") }
         if method == "POST" || method == "PATCH" {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = Data("{}".utf8)
+            request.httpBody = (try? JSONSerialization.data(withJSONObject: body)) ?? Data("{}".utf8)
         }
         return request
     }
 
-    private static func send(_ session: URLSession, _ request: URLRequest) async throws -> Data {
+    static func send(_ session: URLSession, _ request: URLRequest) async throws -> Data {
         let (data, response) = try await MexericaNoRedirect.data(for: request, session: session)
-        guard (200..<300).contains(response.statusCode) else { throw Failed(status: response.statusCode) }
+        guard (200..<300).contains(response.statusCode) else { throw Failed.from(response.statusCode, data) }
         return data
     }
 
@@ -89,8 +100,13 @@ nonisolated struct BotStorageAPI: Sendable {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let target = directory.appendingPathComponent(botSavedName(name))
         try Task.checkCancellation()
-        let response = try await MexericaNoRedirect.download(for: request, to: target, session: session)
-        guard (200..<300).contains(response.statusCode) else { throw Failed(status: response.statusCode) }
+        let refusal = directory.appendingPathComponent(UUID().uuidString + ".error")
+        let response = try await MexericaNoRedirect.download(for: request, to: target, errorBody: refusal, session: session)
+        guard (200..<300).contains(response.statusCode) else {
+            let body = try? Data(contentsOf: refusal)
+            try? FileManager.default.removeItem(at: refusal)
+            throw Failed.from(response.statusCode, body)
+        }
         return target
     }
 
@@ -102,6 +118,8 @@ nonisolated struct BotStorageAPI: Sendable {
     let id = UUID()
     let folder: URL
     private(set) var file: URL?
+    /// Why the download failed, when it did.
+    private(set) var error: Error?
     private var task: Task<Void, Never>?
     private var discarded = false
 
@@ -112,7 +130,8 @@ nonisolated struct BotStorageAPI: Sendable {
     /// Runs `fetch` into this export's folder; `done` says whether a file is ready to share, never after a discard.
     func start(_ fetch: @escaping @MainActor (URL) async throws -> URL, done: @escaping @MainActor (Bool) -> Void) {
         task = Task { [folder] in
-            let landed = try? await fetch(folder)
+            var landed: URL?
+            do { landed = try await fetch(folder) } catch { self.error = error }
             if discarded || landed == nil {
                 remove()
                 if !discarded { done(false) }

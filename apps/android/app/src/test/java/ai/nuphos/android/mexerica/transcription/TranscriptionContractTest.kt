@@ -41,6 +41,7 @@ class TranscriptionContractTest {
             TranscriptionUsage.parse("""{"usage":{"month":"2026-12","usedMinutes":90,"reservedMinutes":0,"limitMinutes":120}}"""))
         assertEquals(true, TranscriptionUsage.parse("""{"usage":{"month":"2026-12","usedMinutes":120,"reservedMinutes":0,"limitMinutes":120,"code":"transcription_quota_exceeded"}}""")?.quotaExceeded)
         assertEquals(1 to 30, TranscriptionUsage.hoursAndMinutes(90))
+        assertNull(TranscriptionUsage.parse("""{"usage":{"month":"2026-12","usedMinutes":90,"reservedMinutes":0,"limitMinutes":120}}""")?.translation)
         assertEquals(2 to 0, TranscriptionUsage.hoursAndMinutes(120))
     }
 
@@ -50,6 +51,19 @@ class TranscriptionContractTest {
         assertEquals(true, TranscriptionApi("token", "http://127.0.0.1:8787").ownKey(offer))
         assertEquals(false, TranscriptionApi("token", "http://api.example.test").ownKey(offer))
         assertEquals(false, TranscriptionApi("token", "https://api.example.test").ownKey(offer.copy(personalKey = false)))
+    }
+
+    @Test fun theMonthTranslationIsReadOnlyWhenTheServerSendsIt() {
+        val usage = """"usage":{"month":"2026-12","usedMinutes":90,"reservedMinutes":0,"limitMinutes":120}"""
+        val chars = TranscriptionUsage.parse("""{$usage,"translation":{"month":"2026-12","usedChars":1200,"reservedChars":300,"limitChars":50000}}""")?.translation
+        assertEquals(TranslationUsage("2026-12", 1200, 300, 50000, false), chars)
+        assertEquals(1500, chars?.shownChars)
+        assertEquals("1,500", TranslationUsage.number(1500, java.util.Locale.US))
+        assertEquals("50.000", TranslationUsage.number(50000, java.util.Locale.forLanguageTag("pt-BR")))
+        assertEquals(true, TranscriptionUsage.parse("""{$usage,"translation":{"month":"2026-12","usedChars":50000,"reservedChars":0,"limitChars":50000,"code":"translation_quota_exceeded"}}""")?.translation?.quotaExceeded)
+        val broken = TranscriptionUsage.parse("""{$usage,"translation":{"month":"2026-12","usedChars":-1,"reservedChars":0,"limitChars":50000}}""")
+        assertEquals(90, broken?.usedMinutes)
+        assertNull(broken?.translation)
     }
 
     @Test fun noManagedServiceIsNotAFailedUsage() {

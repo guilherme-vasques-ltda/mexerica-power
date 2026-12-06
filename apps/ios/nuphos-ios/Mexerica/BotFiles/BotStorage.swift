@@ -6,13 +6,20 @@ nonisolated struct StorageCapabilities: Equatable, Sendable {
     let botStorage: Bool
     let shared: Bool
     let quota: Bool
+    /// Moving the person's files to where new files go (S6), backups and exports (S10), files on the person's computer (S11).
+    var move = false
+    var backup = false
+    var device = false
 
     static let none = StorageCapabilities(botStorage: false, shared: false, quota: false)
 
     static func parse(_ data: Data?) -> StorageCapabilities {
         guard let root = BotStorageJSON.object(data), BotStorageJSON.isTrue(root["botStorage"]) else { return .none }
         return StorageCapabilities(botStorage: true, shared: BotStorageJSON.isTrue(root["botStorageShared"]),
-                                   quota: BotStorageJSON.isTrue(root["botStorageQuota"]))
+                                   quota: BotStorageJSON.isTrue(root["botStorageQuota"]),
+                                   move: BotStorageJSON.isTrue(root["botStorageMove"]),
+                                   backup: BotStorageJSON.isTrue(root["botStorageBackup"]),
+                                   device: BotStorageJSON.isTrue(root["botStorageDevice"]))
     }
 }
 

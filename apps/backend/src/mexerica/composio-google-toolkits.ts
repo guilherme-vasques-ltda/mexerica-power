@@ -32,6 +32,51 @@ export const migratedGoogleToolkits = (flags: GoogleCatalogFlags = config.byos):
   migratedGoogleServices(flags).map(({ toolkit }) => toolkit)
 
 /**
+ * The team bindings that move to the catalog as team connections (MEP-99), each by its own
+ * switch: where the team keeps them, the bot's older pick of one, and the catalog's name.
+ */
+export const TEAM_CATALOG_SERVICES = {
+  figma: {
+    flag: 'mexericaComposioCatalogFigma',
+    bindings: 'figmaIntegrations',
+    picks: 'figmaIntegrationIds',
+    serviceName: 'Figma',
+  },
+  trello: {
+    flag: 'mexericaComposioCatalogTrello',
+    bindings: 'trelloIntegrations',
+    picks: 'trelloIntegrationIds',
+    serviceName: 'Trello',
+  },
+} as const
+
+export type TeamCatalogKind = keyof typeof TEAM_CATALOG_SERVICES
+
+export const TEAM_CATALOG_KINDS = Object.keys(TEAM_CATALOG_SERVICES) as TeamCatalogKind[]
+
+export const isTeamCatalogKind = (kind: unknown): kind is TeamCatalogKind =>
+  typeof kind === 'string' && Object.hasOwn(TEAM_CATALOG_SERVICES, kind)
+
+export type CatalogMigrationFlags = GoogleCatalogFlags & {
+  mexericaComposioTeam?: boolean
+} & Partial<Record<(typeof TEAM_CATALOG_SERVICES)[TeamCatalogKind]['flag'], boolean>>
+
+/** A team binding moves as a team connection, so its switch needs team connections on too. */
+export const teamCatalogOn = (kind: TeamCatalogKind, flags: CatalogMigrationFlags = config.byos) =>
+  flags.mexericaComposioCatalog &&
+  flags.mexericaComposioTeam === true &&
+  flags[TEAM_CATALOG_SERVICES[kind].flag] === true
+
+export const figmaCatalogOn = (flags: CatalogMigrationFlags = config.byos) =>
+  teamCatalogOn('figma', flags)
+
+/** Every older service whose switch is on: the Google ones, Figma and Trello. */
+export const migratedCatalogToolkits = (flags: CatalogMigrationFlags = config.byos): string[] => [
+  ...migratedGoogleToolkits(flags),
+  ...TEAM_CATALOG_KINDS.filter((kind) => teamCatalogOn(kind, flags)),
+]
+
+/**
  * What counts toward a member's cap of catalog connections: a moved row whose switch is off is
  * hidden and does not count while hidden. Once its switch is on again it counts again, which
  * can leave a member over the cap; new connections are then refused until under it. A team
@@ -42,14 +87,15 @@ export const countedCatalogRows = (migrated: readonly string[] = migratedGoogleT
   $nor: [{ 'migratedFrom.id': { $exists: true }, toolkit: { $nin: [...migrated] } }],
 })
 
-const isGoogleCatalogToolkit = (toolkit: string) =>
+const isSwitchedToolkit = (toolkit: string) =>
+  isTeamCatalogKind(toolkit) ||
   GOOGLE_CATALOG_SERVICES.some((service) => service.toolkit === toolkit)
 
-/** A Google service runs on the catalog only while its switch is on; any other service is not held here. */
+/** A Google service, Figma or Trello runs on the catalog only while its switch is on; any other is not held here. */
 export const googleToolkitOpen = (
   toolkit: string,
-  migrated: readonly string[] = migratedGoogleToolkits(),
-) => !isGoogleCatalogToolkit(toolkit) || migrated.includes(toolkit)
+  migrated: readonly string[] = migratedCatalogToolkits(),
+) => !isSwitchedToolkit(toolkit) || migrated.includes(toolkit)
 
 /**
  * Permanently deleting mail stays refused on the catalog too: a migrated Gmail connection

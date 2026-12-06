@@ -12,6 +12,8 @@ import { DeletionCard } from './DeletionCard'
 import { FileRow, FolderTabs } from './FileRows'
 import { fileCount, folderPath, size } from './labels'
 import { MoveDialog } from './MoveDialog'
+import { SaveCopies } from './SaveCopies'
+import { StoragePlace } from './StoragePlace'
 import { StorageUsageBar } from './StorageUsageBar'
 import {
   downloadBotFile,
@@ -63,6 +65,7 @@ export function BotFilesView({
   const known = useKnownFiles(teamId, bot, deletions.length > 0)
   const listing = useBotListing(teamId, bot, place)
   const change = useBotFilesChange(teamId, bot)
+  const capabilities = useStorageCapabilities()
   const inTrash = place === null
   const files = listing.data?.files ?? []
   const subfolders = listing.data?.folders ?? []
@@ -71,6 +74,8 @@ export function BotFilesView({
   return (
     <div className="space-y-4 px-4 py-3">
       <StorageUsageBar quota={quota ? storageQuota : null} usage={usage} />
+      {capabilities.move && <StoragePlace teamId={teamId} />}
+      {capabilities.backup && <SaveCopies teamId={teamId} bot={bot} onOpen={setPlace} />}
       {deletions.map((request) => (
         <DeletionCard
           key={request.id}

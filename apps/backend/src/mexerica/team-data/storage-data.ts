@@ -1,10 +1,13 @@
 // What bot storage keeps, for the registry: its rows go only once their bytes are gone (MEP-180).
 import { db } from '@/lib/db'
 
+import { config } from '@/config'
+
 import { forgetConnection } from '../bot-storage/connections'
+import { dropDeviceFiles } from '../bot-storage/device'
 import { HOLDS_BYTES, bytesIn } from '../bot-storage/move-items'
 
-import { noteOwnBuckets } from './receipt-note'
+import { noteDeviceFiles, noteOwnBuckets } from './receipt-note'
 import { sameTeam } from './sign-in-erasure'
 
 const collection = (name: string) =>
@@ -15,6 +18,16 @@ const storage = (
     'files' | 'spaces' | 'connections' | 'connection_heads' | 'deletions' | 'moves' | 'move_items',
 ) => collection(`mexerica_storage_${name}`)
 const STORAGE_FIRST = 'Bot storage removes these bytes, or hands them over, first'
+
+/**
+ * Files on a person's computer are deleted there if it is on; it being off never holds this up.
+ * The receipt says some may stay there before any batch of their records goes, so an erasure cut
+ * half way and taken up again, or one that met a file written meanwhile, never ends without it.
+ */
+const dropOffDevices = (key: string, filter: Record<string, unknown>) =>
+  dropDeviceFiles(filter, config.mexericaBotStorage.maxFileBytes, {}, (batch) =>
+    noteDeviceFiles(key, batch.length),
+  )
 
 /**
  * A move's rows go once none names bytes: a copy on its way, an old copy kept for the person's yes
@@ -45,6 +58,7 @@ export async function eraseTeamStorage(teamId: string) {
 
   // Noted as soon as a bucket is seen, before anything that defers the erasure.
   await noteOwnBuckets(`team:${teamId}`, [...buckets, ...inBuckets])
+  await dropOffDevices(`team:${teamId}`, { teamId: sameTeam(teamId) })
   if (await storage('files').findOne({ teamId: sameTeam(teamId) }, { projection: { _id: 1 } })) {
     throw new Error(`A team's stored files are left. ${STORAGE_FIRST}`)
   }
@@ -80,6 +94,7 @@ export async function eraseAccountStorage(userId: string) {
   ).map((row) => row._id)
 
   await noteOwnBuckets(`account:${userId}`, buckets)
+  await dropOffDevices(`account:${userId}`, { 'location.userId': userId })
   const theirs = { $or: [{ payerUserId: userId }, { 'location.connectionId': { $in: buckets } }] }
   const spaces = await storage('spaces')
     .find(theirs, { projection: { _id: 1 } })

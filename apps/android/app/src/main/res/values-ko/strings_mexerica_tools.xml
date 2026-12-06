@@ -5,6 +5,8 @@
     <string name="mx_tool_read_conversation">대화 읽기</string>
     <string name="mx_tool_update_self">이 Bot 업데이트</string>
     <string name="mx_tool_create_bot">Bot 만들기</string>
+    <string name="mx_tool_transcribe_media">오디오 또는 동영상 받아쓰기</string>
+    <string name="mx_tool_translate_text">텍스트 번역</string>
     <string name="mx_step_naming_this_task">이 작업 이름 짓는 중</string>
     <string name="mx_tool_failed">%1$s 실패</string>
 </resources>

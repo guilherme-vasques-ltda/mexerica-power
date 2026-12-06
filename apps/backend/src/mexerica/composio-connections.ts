@@ -10,6 +10,7 @@ import { canonicalIds } from './composio-id-case'
 import { requirePersonalKeyMasking } from './composio-personal-key'
 
 import type { createComposioCatalog } from './composio-catalog'
+import type { TeamCatalogKind } from './composio-google-toolkits'
 import type { ComposioProject } from './composio-project-tools'
 
 export type ComposioConnection = {
@@ -28,8 +29,12 @@ export type ComposioConnection = {
   genericKey?: true
   projectBinding?: { revision: string; project: ComposioProject }
   membership?: number // Its team entry (see `membershipIn`); absent on earlier rows.
-  /** The older personal record this row was moved from; that record stays for triggers and the profile. */
-  migratedFrom?: { kind: 'personal'; id: ObjectId }
+  /**
+   * The older record this row was moved from, which stays: a member's personal record (for
+   * triggers and the profile), or a team's Figma or Trello binding (MEP-99), still served by its
+   * own route.
+   */
+  migratedFrom?: { kind: 'personal' | TeamCatalogKind; id: ObjectId }
   /** The name and number the older record had, taken once by the names API. */
   migratedName?: { name?: string; number?: number }
   /** A team connection's members whose bots may use it; empty or missing: no one. */

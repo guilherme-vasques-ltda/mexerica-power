@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_storage_place_title">파일 보관 위치</string>
+    <string name="mexerica_storage_place_bucket">새 파일은 내 버킷 “%1$s”에 저장됩니다.</string>
+    <string name="mexerica_storage_place_none">이 팀에 연결된 내 버킷이 없습니다.</string>
+    <string name="mexerica_storage_move_start">내 파일 옮기기</string>
+    <string name="mexerica_storage_move_start_note">이 팀의 내 파일을 새 파일이 저장되는 곳으로 복사합니다. 예전 사본은 동의할 때까지 남아 있습니다.</string>
+    <string name="mexerica_storage_move_progress">파일 옮기는 중… %2$d개 중 %1$d개</string>
+    <string name="mexerica_storage_move_to_bucket">내 버킷 “%1$s”(으)로</string>
+    <string name="mexerica_storage_move_to_device">내 컴퓨터로</string>
+    <string name="mexerica_storage_move_to_server">이 서버 공간으로</string>
+    <string name="mexerica_storage_move_cancel">옮기기 중지</string>
+    <string name="mexerica_storage_move_copied">파일이 복사되었습니다. 예전 사본이 아직 공간을 차지합니다: %1$s.</string>
+    <string name="mexerica_storage_move_cancelled">옮기기가 중지되었습니다. 이미 복사된 파일은 동의할 때까지 예전 사본이 남습니다: %1$s.</string>
+    <string name="mexerica_storage_move_destination_changed">새 파일 저장 위치가 바뀌어 옮기기가 중지되었습니다.</string>
+    <string name="mexerica_storage_move_cleaning">예전 사본 삭제 중…</string>
+    <string name="mexerica_storage_move_done">옮기기가 끝났습니다.</string>
+    <string name="mexerica_storage_move_remove_old">예전 사본 삭제</string>
+    <string name="mexerica_storage_move_confirm_title">예전 사본을 삭제할까요?</string>
+    <string name="mexerica_storage_move_confirm_body">%1$s은(는) 이미 새 위치에 사본이 있습니다. 예전 사본은 영구 삭제되며 되돌릴 수 없습니다.</string>
+    <string name="mexerica_storage_move_confirm_yes">예, 삭제</string>
+    <string name="mexerica_storage_move_failed">옮기지 못한 항목:</string>
+    <string name="mexerica_storage_move_unnamed">파일</string>
+    <string name="mexerica_storage_move_retrying">다시 시도 예정</string>
+    <string name="mexerica_storage_move_running">이미 옮기기가 진행 중입니다. 끝날 때까지 기다리세요.</string>
+    <string name="mexerica_storage_backup_title">백업 및 내보내기</string>
+    <string name="mexerica_storage_backup_note">Bot 또는 대화의 사본을 Bot 공간에 파일로 저장합니다.</string>
+    <string name="mexerica_storage_backup_make">Bot 백업</string>
+    <string name="mexerica_storage_export_make">대화 내보내기</string>
+    <string name="mexerica_storage_backup_done">백업이 백업 폴더에 저장되었습니다.</string>
+    <string name="mexerica_storage_backup_left">백업에 들어가지 못한 항목: %1$d개.</string>
+    <string name="mexerica_storage_open_folder">폴더 열기</string>
+    <string name="mexerica_storage_busy">다른 사본을 만드는 중입니다. 잠시 후 다시 시도하세요.</string>
+    <string name="mexerica_storage_device_off">이 항목은 내 컴퓨터에 있는데 컴퓨터가 꺼져 있습니다. 컴퓨터에서 Mexerica를 켜고 다시 시도하세요.</string>
+    <string name="mexerica_storage_failed">실패했습니다. 다시 시도하세요.</string>
+    <string name="mexerica_storage_cancel">취소</string>
+    <plurals name="mexerica_storage_exported">
+        <item quantity="other">대화 %1$d개를 대화 폴더에 저장했습니다.</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="other">대화 %1$d개가 들어가지 못해 제외되었습니다.</item>
+    </plurals>
+</resources>

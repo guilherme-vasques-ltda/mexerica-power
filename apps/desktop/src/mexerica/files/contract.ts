@@ -1,7 +1,15 @@
 // The bot's files (MEP-180), as the server announces and answers them. An app shows nothing of it
 // unless /agent/mexerica-storage/capabilities says botStorage: an old server answers 404 or {}.
 
-export type StorageCapabilities = { botStorage: boolean; shared: boolean; quota: boolean }
+export type StorageCapabilities = {
+  botStorage: boolean
+  shared: boolean
+  quota: boolean
+  /** Moving the person's files to where new ones go (S6), copies of a Bot (S10), a computer (S11). */
+  move?: true
+  backup?: true
+  device?: true
+}
 
 export const NO_STORAGE: StorageCapabilities = { botStorage: false, shared: false, quota: false }
 
@@ -78,10 +86,13 @@ export function parseStorageCapabilities(raw: unknown): StorageCapabilities {
     botStorage: true,
     shared: raw.botStorageShared === true,
     quota: raw.botStorageQuota === true,
+    ...(raw.botStorageMove === true ? { move: true } : {}),
+    ...(raw.botStorageBackup === true ? { backup: true } : {}),
+    ...(raw.botStorageDevice === true ? { device: true } : {}),
   }
 }
 
-function parseFile(raw: unknown): StoredFile | null {
+export function parseFile(raw: unknown): StoredFile | null {
   if (!isObject(raw)) return null
   const { id, folder, name, size, contentType, state, origin, createdAt, updatedAt } = raw
 

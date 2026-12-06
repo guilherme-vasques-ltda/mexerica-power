@@ -2,7 +2,7 @@ import { config } from '@/config'
 
 import { activeComposioAccount } from './composio-connections'
 import { canDispatchGenericKey, verifyGenericKeyAccount } from './composio-generic-keys'
-import { googleToolkitOpen, migratedGoogleToolkits } from './composio-google-toolkits'
+import { googleToolkitOpen, migratedCatalogToolkits } from './composio-google-toolkits'
 import {
   canDispatchCatalogConnection,
   projectAction,
@@ -26,7 +26,7 @@ export const reachableCatalogConnection = (
   projectConnectors = config.byos.mexericaComposioProjectConnectors,
   braveQuery = config.byos.mexericaComposioBraveQuery,
   genericKeys = config.byos.mexericaComposioGenericKeys,
-  migrated: readonly string[] = migratedGoogleToolkits(),
+  migrated: readonly string[] = migratedCatalogToolkits(),
 ) =>
   googleToolkitOpen(connection.toolkit, migrated) &&
   (connection.genericKey

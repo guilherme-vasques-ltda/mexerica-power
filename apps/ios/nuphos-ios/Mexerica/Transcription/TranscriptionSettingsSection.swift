@@ -22,6 +22,12 @@ struct TranscriptionSettingsSection: View {
                 if usage.quotaExceeded {
                     Text(TranscriptionText.quotaExceeded(usage, offer: offer)).foregroundStyle(Theme.attention)
                 }
+                if let translation = usage.translation {
+                    Text(TranscriptionText.translation(translation))
+                    if translation.quotaExceeded {
+                        Text(TranscriptionText.translationExceeded).foregroundStyle(Theme.attention)
+                    }
+                }
             }
             if offer.personalKey {
                 if let key {

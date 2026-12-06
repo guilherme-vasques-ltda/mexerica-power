@@ -6,7 +6,7 @@ import { AppError } from '@/lib/errors'
 
 import { pluginsBrandText } from './brand'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
-import { migratedGoogleToolkits, refusedCatalogAction } from './composio-google-toolkits'
+import { migratedCatalogToolkits, refusedCatalogAction } from './composio-google-toolkits'
 import { PAUSED_CONNECTOR_PROVIDERS } from './connector-availability'
 import { isMcpOnlyCatalogToolkit } from './connector-query-tools'
 
@@ -131,7 +131,7 @@ export function createComposioCatalog(
 ) {
   const genericKeys =
     options.genericKeys ?? (() => config.byos.mexericaComposioGenericKeys === true)
-  const migrated = options.migrated ?? (() => migratedGoogleToolkits())
+  const migrated = options.migrated ?? (() => migratedCatalogToolkits())
 
   type Services = { items: ReturnType<typeof service>; nextCursor: string | null }
   type Actions = {

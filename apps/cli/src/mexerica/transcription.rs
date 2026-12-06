@@ -59,6 +59,17 @@ pub struct Usage {
     pub reserved_minutes: u64,
     pub limit_minutes: u64,
     pub quota_exceeded: bool,
+    /// Absent on an older server or with translation off.
+    pub translation: Option<TranslationUsage>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TranslationUsage {
+    pub month: String,
+    pub used_chars: u64,
+    pub reserved_chars: u64,
+    pub limit_chars: u64,
+    pub quota_exceeded: bool,
 }
 
 /// Version 1 only, and only when something can pay for a transcription; `{}` or anything else is none.
@@ -99,7 +110,37 @@ pub fn parse_usage(answer: &Value) -> Option<Usage> {
         reserved_minutes: usage["reservedMinutes"].as_u64()?,
         limit_minutes: usage["limitMinutes"].as_u64()?,
         quota_exceeded: usage["code"] == "transcription_quota_exceeded",
+        translation: parse_translation(&answer["translation"]),
     })
+}
+
+/// The translated characters of the month; anything malformed is left out.
+fn parse_translation(chars: &Value) -> Option<TranslationUsage> {
+    Some(TranslationUsage {
+        month: chars["month"].as_str()?.to_string(),
+        used_chars: chars["usedChars"].as_u64()?,
+        reserved_chars: chars["reservedChars"].as_u64()?,
+        limit_chars: chars["limitChars"].as_u64()?,
+        quota_exceeded: chars["code"] == "translation_quota_exceeded",
+    })
+}
+
+/// A count grouped by thousands the way `language` writes it: 1,500, 1.500 or 1 500.
+pub fn grouped(count: u64, language: Option<&str>) -> String {
+    let separator = match language {
+        Some("pt-BR" | "es" | "id") => ".",
+        Some("fr") => "\u{202f}",
+        _ => ",",
+    };
+    let digits = count.to_string();
+    let mut out = String::new();
+    for (i, digit) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            out.push_str(separator);
+        }
+        out.push(digit);
+    }
+    out
 }
 
 /// What the server offers; a 404, a refusal or no answer at all means nothing.
@@ -138,6 +179,18 @@ pub fn usage_lines(usage: &Usage, offer: &Offer, language: Option<&str>) -> Vec<
             (false, false) => "You used your {limit} of free transcription this month.",
         };
         lines.push(lang::tr_in(language, text, &[("limit", &limit)]));
+    }
+    if let Some(chars) = &usage.translation {
+        let used = grouped(chars.used_chars + chars.reserved_chars, language);
+        let limit = grouped(chars.limit_chars, language);
+        lines.push(lang::tr_in(
+            language,
+            "Translation: {used} of {limit} characters",
+            &[("used", &used), ("limit", &limit)],
+        ));
+        if chars.quota_exceeded {
+            lines.push(lang::tr_in(language, "You used this month's translation characters.", &[]));
+        }
     }
     lines
 }
@@ -306,7 +359,9 @@ async fn status(api: &Api, json: bool, language: Option<&str>) -> Result<i32> {
     if json {
         let usage = usage.as_ref().map(|u| {
             json!({ "month": u.month, "usedMinutes": u.used_minutes, "reservedMinutes": u.reserved_minutes,
-                "limitMinutes": u.limit_minutes, "quotaExceeded": u.quota_exceeded })
+                "limitMinutes": u.limit_minutes, "quotaExceeded": u.quota_exceeded,
+                "translation": u.translation.as_ref().map(|c| json!({ "month": c.month, "usedChars": c.used_chars,
+                    "reservedChars": c.reserved_chars, "limitChars": c.limit_chars, "quotaExceeded": c.quota_exceeded })) })
         });
         let key =
             saved.as_ref().map(|(last4, ok)| json!({ "last4": last4, "status": if *ok { "ok" } else { "invalid" } }));
@@ -403,6 +458,42 @@ mod tests {
     }
 
     #[test]
+    fn the_month_translation_is_shown_only_when_the_server_sends_it() {
+        let minutes = json!({ "month": "2026-12", "usedMinutes": 90, "reservedMinutes": 0, "limitMinutes": 120 });
+        let chars = json!({ "month": "2026-12", "usedChars": 1200, "reservedChars": 300, "limitChars": 50000 });
+        let offer = Offer { personal_key: false, managed: true, overage: true };
+        let usage = parse_usage(&json!({ "usage": minutes, "translation": chars })).unwrap();
+        assert_eq!(
+            usage.translation,
+            Some(TranslationUsage {
+                month: "2026-12".into(),
+                used_chars: 1200,
+                reserved_chars: 300,
+                limit_chars: 50000,
+                quota_exceeded: false
+            })
+        );
+        assert_eq!(usage_lines(&usage, &offer, None)[1], "Translation: 1,500 of 50,000 characters");
+        assert_eq!(usage_lines(&usage, &offer, Some("pt-BR"))[1], "Tradução: 1.500 de 50.000 caracteres");
+        let mut full = chars.clone();
+        full["code"] = json!("translation_quota_exceeded");
+        let lines = usage_lines(
+            &parse_usage(&json!({ "usage": minutes, "translation": full })).unwrap(),
+            &offer,
+            Some("pt-BR"),
+        );
+        assert_eq!(lines[2], "Você usou os caracteres de tradução deste mês.");
+        assert!(lines.iter().all(|line| !line.contains("Compre")));
+        let mut broken = chars.clone();
+        broken["usedChars"] = json!(-1);
+        let older = parse_usage(&json!({ "usage": minutes, "translation": broken })).unwrap();
+        assert_eq!(older.translation, None);
+        assert_eq!(usage_lines(&older, &offer, None).len(), 1);
+        assert_eq!(grouped(999, Some("fr")), "999");
+        assert_eq!(grouped(1234567, Some("fr")), "1\u{202f}234\u{202f}567");
+    }
+
+    #[test]
     fn the_month_reads_in_hours_and_minutes_with_the_quota_notice() {
         assert_eq!(parse_usage(&json!({})), None);
         let usage = parse_usage(&json!({ "usage": { "month": "2026-12", "usedMinutes": 90, "reservedMinutes": 0,
@@ -410,6 +501,7 @@ mod tests {
         .unwrap();
         let offer = |personal_key, overage| Offer { personal_key, managed: true, overage };
         assert_eq!(usage_lines(&usage, &offer(true, true), Some("pt-BR")), ["1 h 30 min de 2 h usados este mês"]);
+        assert_eq!(usage.translation, None);
         let full = Usage { used_minutes: 120, quota_exceeded: true, ..usage };
         let notice =
             |personal_key, overage| usage_lines(&full, &offer(personal_key, overage), Some("pt-BR"))[1].clone();
