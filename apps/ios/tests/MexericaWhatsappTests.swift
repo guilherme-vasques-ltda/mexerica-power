@@ -90,13 +90,15 @@ struct MexericaWhatsappTests {
         check(refused?.turnRefusal?.reason == "runtime_outdated" && refused?.turnRefusal?.at != nil, "turnRefusal read")
         check(W.number(json(#"{"state":"off"}"#)) == nil && W.number(nil) == nil, "an unreadable number")
 
-        // Every reason has its own text; an unknown one gets the general one.
+        // Each reason says what to do; an unknown one gets the general text.
         let reasons = ["bot_gone", "runtime_unpinned", "runtime_unavailable", "runtime_device", "runtime_not_claude",
                        "runtime_transport", "runtime_signed_out", "runtime_outdated"]
         let general = MexericaWhatsappText.refusal("something_new")
-        check(Set(reasons.map(MexericaWhatsappText.refusal)).count == reasons.count, "one text per reason")
+        check(Set(reasons.map(MexericaWhatsappText.refusal)).count == reasons.count - 1, "one text per reason, unavailable and transport share")
+        check(MexericaWhatsappText.refusal("runtime_transport") == MexericaWhatsappText.refusal("runtime_unavailable"), "unreachable computer reads the same")
+        check(!reasons.map(MexericaWhatsappText.refusal).contains { $0.localizedCaseInsensitiveContains("runtime") }, "no raw runtime in refusals")
         check(!reasons.map(MexericaWhatsappText.refusal).contains(general), "known reasons are not the general text")
-        check(MexericaWhatsappText.refusal("runtime_outdated") == "Update this bot's runtime", "runtime_outdated")
+        check(MexericaWhatsappText.refusal("runtime_outdated") == "Update the computer where this bot runs", "runtime_outdated")
 
         // Transcription's offer: `{}` from a server without it, version 1 with it.
         let transcriptionOffer = W.transcriptionOffer(json(#"{"transcription":{"version":1,"media":["audio","video"],"contacts":["marked","all"],"defaults":{"audio":false,"video":false,"contacts":"marked"},"personalKey":true}}"#))

@@ -84,15 +84,14 @@ enum MexericaWhatsappText {
 
     static func refusal(_ reason: String) -> String {
         switch reason {
-        case "bot_gone": String(localized: "This bot no longer exists, so it can't answer on WhatsApp.")
-        case "runtime_unpinned": String(localized: "Choose a Claude Code runtime for this bot")
-        case "runtime_unavailable": String(localized: "This bot's runtime is unavailable. Check it in the runtime settings.")
-        case "runtime_device": String(localized: "WhatsApp needs a cloud runtime, not this computer")
-        case "runtime_not_claude": String(localized: "WhatsApp works only with a Claude Code runtime")
-        case "runtime_transport": String(localized: "Couldn't reach this bot's runtime. Try again in a moment.")
-        case "runtime_signed_out": String(localized: "Sign in to your Claude account on this bot's runtime")
-        case "runtime_outdated": String(localized: "Update this bot's runtime")
-        default: String(localized: "The bot couldn't answer on WhatsApp. Check its runtime.")
+        case "bot_gone": String(localized: "This bot no longer exists")
+        case "runtime_unpinned": String(localized: "Choose where this bot runs")
+        case "runtime_unavailable", "runtime_transport": String(localized: "The computer where this bot runs isn't available")
+        case "runtime_device": String(localized: "For WhatsApp, this bot needs to run in the cloud, not on your computer")
+        case "runtime_not_claude": String(localized: "For WhatsApp, this bot needs to run with Claude Code")
+        case "runtime_signed_out": String(localized: "Sign in to your Claude account on the computer where this bot runs")
+        case "runtime_outdated": String(localized: "Update the computer where this bot runs")
+        default: String(localized: "Check where this bot runs")
         }
     }
     static let refusalTitle = String(localized: "The bot didn't answer on WhatsApp")
