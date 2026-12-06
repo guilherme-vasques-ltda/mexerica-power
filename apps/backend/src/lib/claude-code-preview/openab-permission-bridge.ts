@@ -214,7 +214,6 @@ export async function handleOpenAbPermissionRequest(
   })
 
   rememberPermissionCard(wait.waitId, request.toolCall)
-
   // Close both sides of the enqueue/register race. If the message arrived
   // first, this check resolves the wait we just registered. If the wait was
   // already visible first, the Slack enqueue path resolves it. In neither
