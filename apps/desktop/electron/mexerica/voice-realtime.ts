@@ -16,6 +16,7 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.t
 
 import { voiceChannels as keyAndSpeechChannels, voiceErrorFor, voiceRequest } from './voice.ts'
 import { INSECURE_SERVER } from './voice-errors.ts'
+import { relayChannels } from './voice-relay.ts'
 
 import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
 
@@ -132,5 +133,5 @@ export const liveCallChannels = {
   },
 }
 
-/** Every voice call the window makes: keys, read aloud and live voice options and previews. */
-export const voiceChannels = { ...keyAndSpeechChannels, ...liveCallChannels }
+/** Every voice call the window makes: keys, read aloud, live voice options, previews and calls. */
+export const voiceChannels = { ...keyAndSpeechChannels, ...liveCallChannels, ...relayChannels }
