@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the bot tools card (MEP-191). -->
+<resources>
+    <string name="mexerica_bot_tools_title">เครื่องมือของบอท</string>
+    <string name="mexerica_bot_tools_transcription">เครื่องมือถอดความ</string>
+    <string name="mexerica_bot_tools_translation">เครื่องมือแปลภาษา</string>
+    <string name="mexerica_bot_tools_notice">ใครก็ตามที่คุยกับบอทใช้ได้ และคุณเป็นผู้จ่าย</string>
+</resources>
