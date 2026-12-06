@@ -20,6 +20,8 @@ swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voi
 "$test_dir/voice-to-text-choice-tests"
 "$test_dir/voice-capabilities-tests"
 "$test_dir/speech-voices-tests"
+swiftc -parse-as-library nuphos-ios/Mexerica/Transcription/TranscriptionCapabilities.swift tests/TranscriptionContractTests.swift -o "$test_dir/transcription-contract-tests"
+"$test_dir/transcription-contract-tests"
 "$test_dir/origin-host-guard-tests"
 swiftc nuphos-ios/Mexerica/SkillPacks/SkillPacksContract.swift tests/SkillPacksContractTests.swift -o "$test_dir/skill-packs-contract-tests"
 "$test_dir/skill-packs-contract-tests"

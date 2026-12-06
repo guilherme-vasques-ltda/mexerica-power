@@ -93,7 +93,7 @@ enum VoiceAPI {
         return text
     }
 
-    private static func checked(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
+    static func checked(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
                                 expect: Int? = nil, audio: Bool = false, contentType: String = "application/json") async throws -> Data {
         let (data, status) = try await send(method, path, token: token, body: body, timeout: timeout, audio: audio, contentType: contentType)
         guard (200..<300).contains(status) else {

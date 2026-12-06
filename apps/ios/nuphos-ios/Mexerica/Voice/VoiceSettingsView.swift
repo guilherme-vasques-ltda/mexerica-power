@@ -46,6 +46,8 @@ struct VoiceSettingsView: View {
     /// The outcome of the last test of each key, shown under it.
     @State private var tested: [String: VoiceKeyTest] = [:]
     @State private var testing: String?
+    /// Nil on a server without transcription, where it is off, or before it answers.
+    @State private var transcription: TranscriptionCapabilities?
 
     var body: some View {
         List {
@@ -95,11 +97,16 @@ struct VoiceSettingsView: View {
                         .listRowBackground(Theme.surface)
                 }
             }
+
+            if let transcription {
+                TranscriptionSettingsSection(offer: transcription)
+            }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.canvas)
         .navigationTitle("Voice")
         .task { if !voice.keys.isEmpty { await reload() } }
+        .task { transcription = await TranscriptionAPI.capabilities(token: session.token) }
         .alert("Could not update the voice key", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -111,36 +118,12 @@ struct VoiceSettingsView: View {
     private func keySection(_ provider: String, saved: VoiceKey?) -> some View {
         let name = VoiceKey.names[provider] ?? provider
         Section {
-            if let saved {
-                Text(saved.working ? "Key ending in \(saved.last4)" : "Key ending in \(saved.last4) stopped working")
-                    .foregroundStyle(saved.working ? Theme.body : Theme.attention)
-                if let result = tested[provider] {
-                    Text(result.text).foregroundStyle(result.ok ? Theme.success : Theme.attention)
-                }
-                HStack {
-                    Button(testing == provider ? "Testing…" : "Test") { test(provider) }
-                        .disabled(busy)
-                    Spacer()
-                    Button("Remove", role: .destructive) { run(provider) { try await VoiceAPI.removeKey(provider: provider, token: $0); return nil } }
-                        .disabled(busy)
-                }
-                .buttonStyle(.borderless)
-            } else {
-                Text("No key").foregroundStyle(.secondary)
-            }
-            SecureField(saved == nil ? "Paste a key" : "Replace the key", text: Binding(
-                get: { drafts[provider] ?? "" }, set: { drafts[provider] = $0 }))
-                #if os(iOS)
-                .textInputAutocapitalization(.never)
-                #endif
-                .autocorrectionDisabled()
-                .privacySensitive()
-            Button("Save") {
-                let key = (drafts[provider] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                drafts[provider] = nil
-                run(provider) { try await VoiceAPI.saveKey(key, provider: provider, token: $0) }
-            }
-            .disabled(busy || (drafts[provider] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            VoiceKeyRows(
+                saved: saved, tested: tested[provider], testing: testing == provider, busy: busy,
+                draft: Binding(get: { drafts[provider] ?? "" }, set: { drafts[provider] = $0.isEmpty ? nil : $0 }),
+                onTest: { test(provider) },
+                onRemove: { run(provider) { try await VoiceAPI.removeKey(provider: provider, token: $0); return nil } },
+                onSave: { key in run(provider) { try await VoiceAPI.saveKey(key, provider: provider, token: $0) } })
             if let page = VoiceKey.keyPages[provider] {
                 Link(keyPageLabel(provider), destination: page)
             }

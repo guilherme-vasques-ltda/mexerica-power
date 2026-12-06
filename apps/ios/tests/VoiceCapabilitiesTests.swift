@@ -32,6 +32,10 @@ enum VoiceCapabilitiesTests {
         check(VoiceKey.onlyToRemove(offer: full.forOrigin(URL(string: "http://api.example.test")!), saved: [savedKey]) == [savedKey],
               "on a plain HTTP server, a saved key can still be removed")
         check(VoiceKey.onlyToRemove(offer: full, saved: [savedKey]).isEmpty, "where keys are managed, they are not listed twice")
+        let mamute = Data(#"{"keys":[{"provider":"mamute","last4":"ABCD","status":"invalid","checkedAt":"2026-12-05T00:00:00.000Z"}]}"#.utf8)
+        check(VoiceKey.parseList(mamute) == [], "the transcription key is not a voice key")
+        check(VoiceKey.parseList(mamute, providers: ["mamute"]) == [VoiceKey(provider: "mamute", last4: "ABCD", working: false)],
+              "the transcription key reads like a voice key")
         let first = VoiceKey.afterRead(previous: [], read: [savedKey], refusedStatus: nil)
         check(first.keys == [savedKey] && !first.offline, "a list is an answer")
         let failed = VoiceKey.afterRead(previous: first.keys, read: nil, refusedStatus: 503)
