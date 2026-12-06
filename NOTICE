@@ -1351,6 +1351,17 @@ comment notice):
 - packages/design-tokens/README.md
 - packages/design-tokens/package.json
 
+Inherited files modified for Connect your AI on Android (the cards, their marks
+and their tests are in apps/android/app/src/main/java/ai/nuphos/android/mexerica/
+and apps/android/app/src/test/java/ai/nuphos/android/mexerica/):
+
+- apps/android/app/src/main/java/ai/nuphos/android/session/NewRuntimeStore.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/AgentChip.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/NewRuntimeSheet.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimeChoiceList.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimeSetupSheet.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimesPage.kt
+
 Inherited files modified for Connect your AI in the agent runtime (the cards
 and their sign-in are in apps/runtime/image/mexerica/connect-ai-login.mjs):
 

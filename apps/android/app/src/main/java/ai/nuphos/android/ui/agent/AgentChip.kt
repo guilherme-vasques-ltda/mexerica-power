@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.agent
 
 import ai.nuphos.android.R
@@ -28,7 +29,8 @@ fun AgentChip(selection: RuntimeSelections.Selection?, enabled: Boolean, onClick
     val selected = selection?.selected
     val label = labelOverride ?: when {
         selection?.reselectionRequired == true -> stringResource(R.string.agent_choose_available_runtime)
-        selected != null -> ai.nuphos.android.model.RuntimeIdentity.detail(selected.provider, selected.label)
+        selected != null -> ai.nuphos.android.mexerica.connectAiCardOf(selected)?.let { selected.label }
+            ?: ai.nuphos.android.model.RuntimeIdentity.detail(selected.provider, selected.label)
         else -> stringResource(R.string.agent_choose_runtime)
     }
     val description = if (labelOverride == null) stringResource(R.string.agent_runtime_for_new_tasks, label)
@@ -38,7 +40,7 @@ fun AgentChip(selection: RuntimeSelections.Selection?, enabled: Boolean, onClick
         enabled = enabled,
         onClick = onClick,
     ) {
-        if (selected != null) ai.nuphos.android.ui.components.RuntimeMark(selected.provider, 16.dp)
+        if (selected != null) ai.nuphos.android.mexerica.RuntimeOrCardMark(selected, selected.provider, 16.dp)
         else Icon(Icons.Outlined.Memory, contentDescription = null, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
         Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis,
