@@ -176,6 +176,11 @@ export async function runDeviceApp(
   if ('problem' in picked) return toolError(picked.problem)
   const { host } = picked
 
+  if (offer.app === 'location' && host.sealsLocation !== true)
+    return toolError(
+      `Mexerica on ${host.label} needs an update to share the location. Tell the person, in their language. Nothing was read.`,
+    )
+
   const turn = await deps.liveTurn(ctx)
 
   if (!turn)

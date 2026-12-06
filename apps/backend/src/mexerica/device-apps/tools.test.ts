@@ -368,6 +368,44 @@ describe('the device_app tool', () => {
     ])
   })
 
+  test('the location: only an iPhone whose app seals it, with a card on every call', async () => {
+    const PHONE = { deviceId: 'ios-1', label: 'iPhone da Ana', platform: 'ios' as const }
+    const where = { app: 'location', operation: 'current_location' }
+    const key = { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: PHONE.deviceId }
+    const old = setup({ hosts: () => Promise.resolve([PHONE, MAC]) })
+
+    await old.grants.set({ ...key, app: 'location' }, 'readWrite')
+    const refused = await runDeviceApp(ctx, where, old.deps)
+
+    expect(refused.isError).toBe(true)
+    expect(text(refused)).toContain('needs an update')
+    expect([old.cards, old.calls]).toEqual([[], []])
+
+    const sealing = setup({
+      hosts: () => Promise.resolve([{ ...PHONE, sealsLocation: true }, MAC]),
+    })
+
+    await sealing.grants.set({ ...key, app: 'location' }, 'readWrite')
+    for (const _ of [1, 2])
+      expect((await runDeviceApp(ctx, where, sealing.deps)).isError).toBeFalsy()
+    expect(sealing.cards).toEqual([
+      { app: 'location', operation: 'current_location', device: 'iPhone da Ana' },
+      { app: 'location', operation: 'current_location', device: 'iPhone da Ana' },
+    ])
+    expect(sealing.calls.map((call) => [call.app, call.op])).toEqual([
+      ['location', 'current_location'],
+      ['location', 'current_location'],
+    ])
+    const declined = setup(
+      { hosts: () => Promise.resolve([{ ...PHONE, sealsLocation: true }]) },
+      false,
+    )
+
+    await declined.grants.set({ ...key, app: 'location' }, 'read')
+    expect((await runDeviceApp(ctx, where, declined.deps)).isError).toBe(true)
+    expect([declined.cards.length, declined.calls.length]).toEqual([1, 0])
+  })
+
   test('a card title loses control and bidi characters, and is cut without splitting one', () => {
     expect(shownTitle('Pay\u202Etxt.exe\u2066\u200F')).toBe('Paytxt.exe')
     expect(shownTitle('Buy\nmilk\u0000\u007F\t')).toBe('Buy milk   ')

@@ -7,6 +7,7 @@ import {
   runtimeToolOutput,
 } from '@/lib/claude-code-preview/preview-tool-presentation'
 import { INTERRUPTED_TOOL_ERROR } from '@/lib/claude-code-preview/preview-transcript'
+import { shownToolError, shownToolOutput } from '@/mexerica/device-apps/model-only'
 
 import type { createPreviewToolLog } from './chat-preview-tool-log'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
@@ -118,9 +119,11 @@ export function handlePreviewToolUpdate(
   // unchanged.
   if (update.parentToolUseId || update.subagent) log.attribute(update.toolCallId, attribution)
   if (update.status === 'completed') {
-    const output = result
-      ? runtimeToolOutput(result)
-      : (update.rawOutput ?? update.contentText ?? null)
+    const output = shownToolOutput(
+      classic,
+      input,
+      result ? runtimeToolOutput(result) : (update.rawOutput ?? update.contentText ?? null),
+    )
 
     if (result?.isError === true) {
       const errorText = log.fail(
@@ -136,9 +139,7 @@ export function handlePreviewToolUpdate(
     log.complete(update.toolCallId, output)
     if (!hidden) emit({ type: 'tool-output-available', toolCallId: update.toolCallId, output })
   } else if (update.status === 'failed') {
-    const errorText =
-      update.contentText ??
-      (typeof update.rawOutput === 'string' ? update.rawOutput : `${name} failed`)
+    const errorText = shownToolError(classic, input, update, `${name} failed`)
 
     const cause = log.fail(update.toolCallId, errorText)
 

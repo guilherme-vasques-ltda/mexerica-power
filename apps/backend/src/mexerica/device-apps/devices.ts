@@ -9,7 +9,13 @@ import type { DeviceAppInstallation } from './installations'
 import type { DeviceAppPlatform } from './types'
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
-export type DeviceAppHost = { deviceId: string; label: string; platform: DeviceAppPlatform }
+export type DeviceAppHost = {
+  deviceId: string
+  label: string
+  platform: DeviceAppPlatform
+  /** An iPhone whose app seals the location's answer; any other device is never asked for it. */
+  sealsLocation?: boolean
+}
 
 export function deviceAppPlatform(
   device: Pick<AgentDevice, 'platform' | 'box' | 'credentialHash'>,
@@ -33,7 +39,12 @@ export async function deviceAppHosts(
   })
   const phones = installs
     .filter((install) => install.userId === userId)
-    .map((install) => ({ deviceId: install._id, label: install.label, platform: install.platform }))
+    .map((install) => ({
+      deviceId: install._id,
+      label: install.label,
+      platform: install.platform,
+      ...(install.sealsLocation === true ? { sealsLocation: true } : {}),
+    }))
 
   return [...computers, ...phones]
 }

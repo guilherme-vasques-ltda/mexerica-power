@@ -12,6 +12,7 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
+import { iphoneOperations, keepsWriteKeys, sealsLocation } from './announced'
 import {
   allowedNow,
   parseFrame,
@@ -21,13 +22,9 @@ import {
   stillTaken,
   view,
 } from './installation-calls'
-import {
-  credentialInTime,
-  credentialMatches,
-  iphoneOperations,
-  keepsWriteKeys,
-} from './installations'
+import { credentialInTime, credentialMatches } from './installations'
 import { LEASE_MS } from './iphone-transport'
+import { sealedAnswer } from './seal'
 import { parseDeviceAppResult } from './transport'
 
 import type { InstallationRouteDeps } from './installation-calls'
@@ -98,14 +95,17 @@ export function mountInstallationRoutes(
 
     if (!body.success) throw new AppError(400, 'invalid_request', 'Invalid request')
     const { installationId, credential, label, operations } = body.data
-    const found = await deps
-      .installations()
-      .register(
-        c.get('userId'),
-        installationId ? { id: installationId, credential } : undefined,
-        { label, operations: iphoneOperations(operations), writeKeys: keepsWriteKeys(operations) },
-        deps.now(),
-      )
+    const found = await deps.installations().register(
+      c.get('userId'),
+      installationId ? { id: installationId, credential } : undefined,
+      {
+        label,
+        operations: iphoneOperations(operations),
+        writeKeys: keepsWriteKeys(operations),
+        sealsLocation: sealsLocation(operations),
+      },
+      deps.now(),
+    )
 
     if (!found) throw new AppError(409, 'device_app_installation_limit', 'Remove an iPhone first')
     const { registered, outcome } = await renewedIfDue(deps, found)
@@ -215,14 +215,20 @@ export function mountInstallationRoutes(
       // Only the one request that reserves the answer may hand it back or close the call.
       if (!(await deps.pending().reserve(userId, id, callId, deps.now()))) throw closed()
       const reserved = { ...doc, status: 'answering' as const }
+      // The location travels on only as its sealed box: anything else closes the call unpublished.
+      const sent = doc.app === 'location' ? sealedAnswer(result) : result
 
+      if (!sent) {
+        await closeCall(reserved)
+        throw new AppError(400, 'invalid_request', 'Invalid request')
+      }
       // The secret may have been rotated or run out while the result was on its way.
       const install = await deps.installations().get(userId, id)
 
       if (
         !sameCredential(install, credentialHash, deps.now()) ||
         !(await stillAllowed(reserved)) ||
-        !(await deps.bodies().deliver(callId, result))
+        !(await deps.bodies().deliver(callId, sent))
       ) {
         await closeCall(reserved)
         throw closed()

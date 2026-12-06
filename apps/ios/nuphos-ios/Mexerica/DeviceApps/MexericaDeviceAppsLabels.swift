@@ -85,7 +85,7 @@ enum MexericaDeviceAppsLabels {
     }
 
     /// The item a removal deletes, in one line: its title and, for an event, when it starts.
-    static func item(_ item: MexericaDeviceAppsModel.Item) -> String {
+    nonisolated static func item(_ item: MexericaDeviceAppsModel.Item) -> String {
         [item.title, item.start?.formatted(date: .abbreviated, time: .shortened) ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }
