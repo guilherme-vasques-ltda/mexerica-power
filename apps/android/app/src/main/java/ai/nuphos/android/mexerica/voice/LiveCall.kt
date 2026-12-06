@@ -76,12 +76,26 @@ class LiveCall(
 
     fun start(request: RelayCallRequest) {
         scope.launch {
+            if (request.provider == LiveCallOptions.GOOGLE) geminiProblem()?.let { fail(it); return@launch }
             val ticket = try { open(request) } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 fail(LiveCallProblem.of(e)); return@launch
             }
             if (phase == Phase.Ended) return@launch
             if (ticket.protocol != VoiceCapabilities.Relay.PROTOCOL) { fail(LiveCallProblem.UpdateApp); return@launch }
             connect(ticket)
+        }
+    }
+
+    /**
+     * A Gemini call starts only on a fresh answer that this person accepted the terms in the
+     * version this app shows; anything else, failures included, ends it before the microphone opens.
+     */
+    private suspend fun geminiProblem(): LiveCallProblem? {
+        val terms = try { api.geminiTerms() } catch (e: CancellationException) { throw e } catch (e: Exception) { return LiveCallProblem.of(e) }
+        return when {
+            !GeminiTerms.known(terms.version) -> LiveCallProblem.UpdateApp
+            !terms.accepted -> LiveCallProblem.GeminiTerms
+            else -> null
         }
     }
 

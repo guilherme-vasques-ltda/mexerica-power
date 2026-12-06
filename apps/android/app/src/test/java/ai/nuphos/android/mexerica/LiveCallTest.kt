@@ -215,10 +215,14 @@ class LiveCallTest {
                 else -> 200 to """{"version":${current.get()},"accepted":false}"""
             }
         }).use { server ->
-            val call = call(server, FakeSound())
+            val sound = FakeSound()
+            val call = call(server, sound)
             call.start(request.copy(provider = "google"))
             waitFor("ended") { call.phase == LiveCall.Phase.Ended }
+            // Terms not accepted: the acceptance shows and no call is opened.
             assertEquals(LiveCallProblem.GeminiTerms, call.problem)
+            assertFalse(server.requests.any { it.startsWith("POST /mexerica-voice/relay/calls") })
+            assertFalse(sound.started)
             assertEquals(LiveCallProblem.GeminiTerms, LiveCallProblem.of("voice_gemini_terms_changed"))
 
             val api = VoiceApi("token", OkHttpClient(), server.origin)
@@ -233,6 +237,52 @@ class LiveCallTest {
             assertEquals(listOf("""{"version":1}""", """{"version":1}"""), puts.toList())
             assertTrue(server.requests.any { it.startsWith("GET /mexerica-voice/relay/gemini-terms") })
         }
+    }
+
+    @Test fun aGeminiCallWithTheTermsAcceptedConnects() {
+        val sound = FakeSound()
+        FakeRelayServer({ method, path, _ ->
+            if (method == "GET" && path.endsWith("/relay/gemini-terms")) 200 to """{"version":1,"accepted":true}""" else 200 to ticket
+        }) { sendText(ready) }.use { server ->
+            val call = call(server, sound)
+            call.start(request.copy(provider = "google"))
+            waitFor("live") { call.phase == LiveCall.Phase.Live }
+            assertTrue(server.requests[0].startsWith("GET /mexerica-voice/relay/gemini-terms"))
+            assertTrue(server.requests[1].startsWith("POST /mexerica-voice/relay/calls"))
+            assertTrue(sound.started)
+            call.hangUp()
+        }
+    }
+
+    @Test fun aGeminiCallWhoseTermsCannotBeConfirmedNeverOpens() {
+        val answers = listOf(
+            500 to """{"error":{"code":"internal"}}""" to null,
+            200 to """{"version":1}""" to null,
+            200 to "not json" to null,
+            200 to """{"version":2,"accepted":true}""" to LiveCallProblem.UpdateApp,
+        )
+        for ((answer, expected) in answers) {
+            val sound = FakeSound()
+            FakeRelayServer({ method, path, _ ->
+                if (method == "GET" && path.endsWith("/relay/gemini-terms")) answer else 200 to ticket
+            }) { sendText(ready) }.use { server ->
+                val call = call(server, sound)
+                call.start(request.copy(provider = "google"))
+                waitFor("ended") { call.phase == LiveCall.Phase.Ended }
+                assertTrue("$answer", call.problem != null)
+                expected?.let { assertEquals(it, call.problem) }
+                assertFalse("$answer", server.requests.any { it.startsWith("POST ") })
+                assertFalse("$answer", sound.started)
+            }
+        }
+        // No server at all: the lookup fails and nothing opens.
+        val sound = FakeSound()
+        val api = VoiceApi("token", OkHttpClient(), "http://127.0.0.1:1")
+        val call = LiveCall(api, { sound }, dispatcher, 5_000)
+        call.start(request.copy(provider = "google"))
+        waitFor("ended") { call.phase == LiveCall.Phase.Ended }
+        assertTrue(call.problem != null)
+        assertFalse(sound.started)
     }
 
     @Test fun geminiIsOfferedOnlyWhereTheServerAsksForItsTermsInAKnownVersion() {
