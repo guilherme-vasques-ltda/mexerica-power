@@ -101,14 +101,6 @@ async function started(
 
 const send = (peer: Peer | undefined, message: unknown) => peer?.ws.send(JSON.stringify(message))
 
-const audioOf = (peer: Peer | undefined) =>
-  (peer?.received ?? []).flatMap((message) => {
-    const data = (message as { realtimeInput?: { audio?: { data?: string } } }).realtimeInput?.audio
-      ?.data
-
-    return data ? [Buffer.from(data, 'base64').toString()] : []
-  })
-
 test('opens with the key only in the header and sends the full setup', async () => {
   const fake = fakeGemini()
   const { upstream } = await started(fake)
@@ -130,7 +122,6 @@ test('opens with the key only in the header and sends the full setup', async () 
       inputAudioTranscription: {},
       outputAudioTranscription: {},
       contextWindowCompression: { slidingWindow: {} },
-      sessionResumption: {},
     },
   })
   expect(upstream.sendAudio(new TextEncoder().encode('mic'))).toBe(true)
@@ -140,6 +131,7 @@ test('opens with the key only in the header and sends the full setup', async () 
       audio: { data: Buffer.from('mic').toString('base64'), mimeType: 'audio/pcm;rate=16000' },
     },
   })
+  expect(JSON.stringify(fake.peers[0]?.received[0])).not.toContain('sessionResumption')
   upstream.close()
 })
 
@@ -209,71 +201,30 @@ test('a secret in a transcript is redacted before it reaches the relay', async (
   upstream.close()
 })
 
-test('goAway moves to a new socket with the latest handle without losing audio', async () => {
+test('goAway ends the call without opening another socket', async () => {
   const fake = fakeGemini()
-  let hold: (() => void) | undefined
-
   const { upstream, events } = await started(fake)
-  const first = fake.peers[0]
 
-  fake.onSetup = (peer) => {
-    hold = () => peer.ws.send(JSON.stringify({ setupComplete: {} }))
-  }
-  send(first, { sessionResumptionUpdate: { newHandle: 'h-old', resumable: true } })
-  send(first, { sessionResumptionUpdate: { newHandle: 'h-new', resumable: true } })
-  upstream.sendAudio(new TextEncoder().encode('a'))
-  await until(() => audioOf(first).length === 1)
-  send(first, { goAway: { timeLeft: '5s' } })
-  await until(() => fake.peers.length === 2 && hold !== undefined)
-  const second = fake.peers[1]
-
-  expect(fake.requests[1]?.key).toBe(KEY)
-  expect(fake.requests[1]?.url).not.toContain(KEY)
-  expect(
-    (second?.received[0] as { setup: { sessionResumption: unknown } }).setup.sessionResumption,
-  ).toEqual({
-    handle: 'h-new',
-  })
-  upstream.sendAudio(new TextEncoder().encode('b'))
-  send(first, { serverContent: { outputTranscription: { text: 'ainda' } } })
-  hold?.()
-  upstream.sendAudio(new TextEncoder().encode('c'))
-  await until(() => audioOf(second).length === 2)
-  expect(audioOf(first)).toEqual(['a'])
-  expect(audioOf(second)).toEqual(['b', 'c'])
-  await until(() => first?.ws.readyState === 3)
-  send(second, { serverContent: { turnComplete: true } })
-  await until(() => events.some((event) => event.type === 'turn_end'))
-  expect(events.some((event) => event.type === 'closed')).toBe(false)
-  expect(events).toContainEqual({ type: 'transcript', speaker: 'operator', text: 'ainda' })
-  upstream.close()
-})
-
-test('goAway while the session is not resumable ends it instead of using an old handle', async () => {
-  const fake = fakeGemini()
-  const { events } = await started(fake)
-  const first = fake.peers[0]
-
-  send(first, { sessionResumptionUpdate: { newHandle: 'h-old', resumable: true } })
-  send(first, { sessionResumptionUpdate: { resumable: false } })
-  send(first, { goAway: { timeLeft: '1s' } })
+  send(fake.peers[0], { goAway: { timeLeft: '5s' } })
   await until(() => events.some((event) => event.type === 'closed'))
-  expect(fake.requests).toHaveLength(1)
-  expect(events.at(-1)).toEqual({ type: 'closed', reason: 'not_resumable' })
+  expect(events.at(-1)).toEqual({ type: 'closed', reason: 'provider' })
   expect(events.find((event) => event.type === 'error')).toMatchObject({
-    error: { code: 'voice_provider_not_resumable' },
+    error: { code: 'voice_provider_unreachable' },
   })
+  await Bun.sleep(50)
+  expect(fake.requests).toHaveLength(1)
+  expect(upstream.sendAudio(new Uint8Array([1]))).toBe(false)
 })
 
-test('a resume the provider refuses ends the call with resume_failed', async () => {
+test('a dropped connection ends the call without reconnecting', async () => {
   const fake = fakeGemini()
   const { events } = await started(fake)
 
-  fake.onSetup = (peer) => peer.ws.close(1011, 'Internal error')
-  send(fake.peers[0], { sessionResumptionUpdate: { newHandle: 'h', resumable: true } })
-  send(fake.peers[0], { goAway: { timeLeft: '1s' } })
+  fake.peers[0]?.ws.close(1011, 'Internal error')
   await until(() => events.some((event) => event.type === 'closed'))
-  expect(events.at(-1)).toEqual({ type: 'closed', reason: 'resume_failed' })
+  expect(events.at(-1)).toEqual({ type: 'closed', reason: 'provider' })
+  await Bun.sleep(50)
+  expect(fake.requests).toHaveLength(1)
 })
 
 test('a provider error mid-call ends it with a code and never the key', async () => {
