@@ -3,11 +3,13 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { closeDb, connectDb, db } from '@/lib/db'
+import { closeDb, connectDb, db, withTransaction } from '@/lib/db'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 
 import { createComposioConnectionStore } from './composio-connection-flow'
+import { holdTeamRow } from './composio-connection-slots'
+import { catalogRowsOf } from './composio-connection-views'
 import {
   MAX_CONNECTIONS_PER_MEMBER,
   MAX_CONNECTIONS_PER_TEAM,
@@ -19,7 +21,8 @@ import { composioTeamNameSource, teamRowUsable } from './composio-team-connectio
 import { connectionNames } from './connection-names'
 import { catalogConnectionKey } from './connection-policy'
 import { createShareRequestRoutes, shareRequests } from './connection-share-requests'
-import { mongoConnectionPolicyStore } from './connection-policy-store'
+import { defaultConnectionPolicyDeps } from './connection-policy-routes'
+import { inheritConnectionPolicies, mongoConnectionPolicyStore } from './connection-policy-store'
 import { MEXERICA_TEAM_DATA } from './team-data/registry'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -672,6 +675,127 @@ describe.skipIf(!mongoEnabled)('a member offering their own connection to the te
         [`${other}-bot`, 'none'],
       ].sort(([a = ''], [b = '']) => a.localeCompare(b)),
     )
+  })
+
+  /** Lists `other` on the shared row, as the administrator's list does. */
+  const list = (id: string) =>
+    composioConnections().updateOne({ _id: new ObjectId(id) }, [
+      {
+        $set: {
+          memberAllowList: [member, other],
+          listedAs: { [member]: '$membership', [other]: '$membership' },
+        },
+      },
+    ])
+  const reaches = async (id: string) =>
+    (await catalogRowsOf(team, other, true)).some((row) => row._id.toHexString() === id)
+  const open = (id: string, botId = `${other}-bot`, revision = 0) =>
+    defaultConnectionPolicyDeps.store.save(
+      { teamId: team, botId, connection: catalogConnectionKey(id) },
+      { mode: 'all', effects: [] },
+      revision,
+      other,
+    )
+  const modes = async (id: string) =>
+    Object.fromEntries(
+      (
+        await policies()
+          .find({ connection: catalogConnectionKey(id) })
+          .toArray()
+      ).map((doc) => [doc.botId as string, doc.mode as string]),
+    )
+
+  test("race: a listed member's release that read the connection before it went back and was shared again is not written", async () => {
+    const id = await personal()
+    const share = async () => {
+      await ask(id)
+      const [{ preview }] = await listed()
+
+      expect((await approve(id, { revision: preview.revision })).status).toBe(200)
+    }
+
+    await share()
+    await list(id)
+    // What the save reads first: the connection is one this member's bots may use.
+    expect(await reaches(id)).toBe(true)
+    expect(await open(id, `${other}-first`)).toEqual({ mode: 'all', effects: [], revision: 1 })
+    expect((await appFor(member).request(`/r/${id}/unshare`, json({}))).status).toBe(204)
+    await share()
+    // The write comes only now, after both clean-ups: it is refused and nothing is stored.
+    await expect(open(id)).rejects.toMatchObject({ status: 404 })
+    await list(id)
+    expect(await modes(id)).toEqual({ [`${other}-first`]: 'none' })
+    // Listed again, a release asked now is a new one.
+    expect(await open(id)).toEqual({ mode: 'all', effects: [], revision: 1 })
+  })
+
+  test("a release, and a new bot copying its maker's, wait for a change of space in flight", async () => {
+    const id = await personal()
+
+    await ask(id)
+    const [{ preview }] = await listed()
+
+    expect((await approve(id, { revision: preview.revision })).status).toBe(200)
+    await list(id)
+    await open(id, `${other}-maker`)
+    const done: string[] = []
+    let waiting: Promise<unknown>[] = []
+
+    await withTransaction(async (session) => {
+      await holdTeamRow(team, session)
+      if (waiting.length) return
+      waiting = [
+        open(id).then(() => done.push('release')),
+        inheritConnectionPolicies(team, `${other}-maker`, `${other}-child`, other).then(() =>
+          done.push('copy'),
+        ),
+      ]
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect(done).toEqual([])
+      expect(await modes(id)).toEqual({ [`${other}-maker`]: 'all' })
+    })
+    await Promise.all(waiting)
+    expect(new Set(done)).toEqual(new Set(['copy', 'release']))
+    expect(await modes(id)).toEqual({
+      [`${other}-maker`]: 'all',
+      [`${other}-child`]: 'all',
+      [`${other}-bot`]: 'all',
+    })
+  })
+
+  test('race: a cancel drops only the offer it read, not one asked again meanwhile', async () => {
+    const id = await personal()
+    const proto = Object.getPrototypeOf(shareRequests()) as {
+      findOne: (...args: unknown[]) => Promise<unknown>
+    }
+    const findOne = proto.findOne
+    let again = true
+
+    await ask(id)
+    proto.findOne = async function (this: unknown, ...args: unknown[]) {
+      const doc = await findOne.apply(this, args)
+
+      // Right after the cancel read the request, its owner cancels and asks again.
+      if (
+        again &&
+        (this as { collectionName: string }).collectionName === shareRequests().collectionName
+      ) {
+        again = false
+        await shareRequests().updateOne({ teamId: team }, { $set: { offer: 'asked-again' } })
+      }
+
+      return doc
+    }
+    try {
+      expect((await appFor(member).request(`/r/${id}`, { method: 'DELETE' })).status).toBe(204)
+    } finally {
+      proto.findOne = findOne
+    }
+    expect(await shareRequests().findOne({ teamId: team })).toEqual(
+      expect.objectContaining({ offer: 'asked-again' }),
+    )
+    expect((await appFor(member).request(`/r/${id}`, { method: 'DELETE' })).status).toBe(204)
+    expect(await shareRequests().countDocuments({ teamId: team })).toBe(0)
   })
 
   test("taking it back never passes its owner's own limit", async () => {

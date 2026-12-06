@@ -236,7 +236,7 @@ export function createShareRequestRoutes(adapter: ShareAdapter) {
     ) {
       throw notFound()
     }
-    await shareRequests().deleteOne({ _id })
+    await shareRequests().deleteOne({ _id, offer: request.offer })
 
     return c.body(null, 204)
   })
