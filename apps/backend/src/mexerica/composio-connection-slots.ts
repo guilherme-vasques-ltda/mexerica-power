@@ -8,7 +8,7 @@ import {
   composioConnections,
   pendingConnections,
 } from './composio-connections'
-import { inMembership, normalizeId, pairMembership } from './composio-departure-marks'
+import { inMembership, normalizeId, pairMembership, teamMembers } from './composio-departure-marks'
 import { countedCatalogRows } from './composio-google-toolkits'
 import { canonicalIds } from './composio-id-case'
 import { leavingAmong } from './composio-team-connections'
@@ -102,18 +102,21 @@ export async function teamAtLimit(teamId: string, session: ClientSession) {
   )
 }
 
-/** Whether one more connection fits: a team's own cap for a team attempt, else the member's. */
-async function atLimit(slot: PendingConnection, session: ClientSession) {
-  const teamId = normalizeId(slot.teamId)
-  const userId = normalizeId(slot.userId)
-
-  return slot.space === 'team'
-    ? await teamAtLimit(teamId, session)
-    : (await composioConnections().countDocuments(
-        { teamId, userId, ...countedCatalogRows() },
-        { session },
-      )) >= MAX_CONNECTIONS_PER_MEMBER
+/** Whether the member already has all the connections of their own that one may have. */
+export async function memberAtLimit(teamId: string, userId: string, session: ClientSession) {
+  return (
+    (await composioConnections().countDocuments(
+      { teamId: normalizeId(teamId), userId: normalizeId(userId), ...countedCatalogRows() },
+      { session },
+    )) >= MAX_CONNECTIONS_PER_MEMBER
+  )
 }
+
+/** Whether one more connection fits: a team's own cap for a team attempt, else the member's. */
+const atLimit = (slot: PendingConnection, session: ClientSession) =>
+  slot.space === 'team'
+    ? teamAtLimit(slot.teamId, session)
+    : memberAtLimit(slot.teamId, slot.userId, session)
 
 /**
  * Runs body in a transaction that holds the user's row, so the counts it reads and the
@@ -128,6 +131,35 @@ export async function withMemberLock(
     if (row?.removedAt) throw removed()
     await body(session)
   })
+}
+
+/** The owner's lock and then the team's, the order a team attempt takes them in. */
+export async function withOwnerAndTeam(
+  userId: string,
+  teamId: string,
+  body: (session: ClientSession) => Promise<void>,
+) {
+  await ensureTeamRow({ space: 'team', teamId })
+  await withMemberLock(userId, async (session) => {
+    await holdTeamRow(teamId, session)
+    await body(session)
+  })
+}
+
+/**
+ * Inside the caller's transaction, holding their own row: whether they administer the team now
+ * and their account is not on its way out. The role read at the door is older than the wait for
+ * the locks, and someone demoted meanwhile decides nothing.
+ */
+export async function administratorNow(teamId: string, userId: string, session: ClientSession) {
+  await holdMemberRows([userId], session)
+  const user = normalizeId(userId)
+  const doc = await teamMembers(teamId, session)
+  const mine = doc?.deletedAt
+    ? undefined
+    : doc?.members.find((member) => member.userId.toHexString() === user && !member.deletedAt)
+
+  return mine?.role === 'ADMINISTRATOR' && !(await leavingAmong([user], session)).size
 }
 
 /** Recorded before the user's connections are removed; no slot is taken or adopted after. */

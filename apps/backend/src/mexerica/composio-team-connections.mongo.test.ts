@@ -372,6 +372,52 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     expect(await composioConnections().countDocuments({ _id: new ObjectId(id) })).toBe(1)
   })
 
+  test('with the switch off no member can offer a connection to the team', async () => {
+    const res = await appFor(member, 'EDITOR', offRoutes).request(
+      '/c/team/requests',
+      json({ id: new ObjectId().toHexString() }),
+    )
+
+    expect(res.status).toBe(404)
+    expect(JSON.stringify(await res.json())).toContain('composio_team_connections_disabled')
+  })
+
+  test('with names off no member can offer a connection to the team', async () => {
+    flags.mexericaConnectionNames = false
+    try {
+      const res = await teamApp(member, 'EDITOR').request(
+        '/c/team/requests',
+        json({ id: new ObjectId().toHexString() }),
+      )
+
+      expect(res.status).toBe(404)
+      expect(JSON.stringify(await res.json())).toContain('composio_share_requests_disabled')
+    } finally {
+      flags.mexericaConnectionNames = true
+    }
+  })
+
+  test('whoever is being deleted reads and changes no request to share a connection', async () => {
+    const requests = db().collection('account_deletion_requests')
+
+    await requests.insertOne({ _id: admin, status: 'requested' } as never)
+    try {
+      const app = teamApp(admin)
+      const id = new ObjectId().toHexString()
+      const refused = [
+        await app.request('/c/team/requests'),
+        await app.request('/c/team/requests', json({ id })),
+        await app.request(`/c/team/requests/${id}/approve`, json({ revision: 0 })),
+        await app.request(`/c/team/requests/${id}`, { method: 'DELETE' }),
+        await app.request(`/c/team/requests/${id}/unshare`, json({})),
+      ]
+
+      expect(refused.map((res) => res.status)).toEqual([403, 403, 403, 403, 403])
+    } finally {
+      await requests.deleteOne({ _id: admin } as never)
+    }
+  })
+
   test('only an administrator connects, lists members and removes', async () => {
     const plain = teamApp(member, 'EDITOR')
 

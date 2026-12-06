@@ -42,6 +42,8 @@ export type ComposioConnection = {
   orphanedAt?: Date
   /** Who authorized a team connection, kept apart so no server reads the row as their own. */
   authorizedBy?: string
+  /** When its owner's own connection became a team connection; taking it back clears it. */
+  sharedAt?: Date
   identity: string | null
   /** `active_key`: a key connection, a value earlier builds do not treat as active. */
   status: 'active' | 'active_key' | 'needs_reconnect'

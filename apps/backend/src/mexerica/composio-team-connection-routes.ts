@@ -12,16 +12,19 @@ import { holdMemberRows, withTeamRow } from './composio-connection-slots'
 import { composioConnections } from './composio-connections'
 import { membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
 import { queueRevocation } from './composio-revocation-queue'
+import { composioShareAdapter } from './composio-share-requests'
 import {
   leavingAmong,
   listedNowIn,
   listedTeamConnections,
   teamConnectionsOn,
 } from './composio-team-connections'
+import { createShareRequestRoutes } from './connection-share-requests'
 import { moveTeamNames, pullNames } from './team-data/sign-in-erasure'
 
 import type { ComposioConnection } from './composio-connections'
 import type { TeamFlags } from './composio-team-connections'
+import type { ShareAdapter } from './connection-share-adapter'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { ClientSession } from 'mongodb'
 
@@ -78,6 +81,9 @@ async function refuseLeaving(userId: string, session?: ClientSession) {
   }
 }
 
+const sharesOff = () =>
+  new AppError(404, 'composio_share_requests_disabled', 'Share requests are not available')
+
 /**
  * Team connections (MEP-96), under the member routes, which already require a signed-in
  * session. Only an administrator connects, lists members and removes one; a member lists
@@ -87,6 +93,7 @@ export function createTeamConnectionRoutes(deps: {
   flags: TeamFlags & { mexericaConnectionNames: boolean }
   store: TeamStore
   views: Views
+  shares?: ShareAdapter
 }) {
   const { flags, store, views } = deps
   const app = new Hono<{ Variables: TeamAuthVariables }>()
@@ -132,6 +139,14 @@ export function createTeamConnectionRoutes(deps: {
       await next()
     }),
   )
+  // A member's own connection offered to the team (MEP-96, plan 8.3). It shows and moves names,
+  // so it needs them on. Whoever is being deleted reads and changes no request, as on the list.
+  app.use('/requests/*', async (c, next) => {
+    if (!flags.mexericaConnectionNames) throw sharesOff()
+    await refuseLeaving(c.get('userId'))
+    await next()
+  })
+  app.route('/requests', createShareRequestRoutes(deps.shares ?? composioShareAdapter()))
 
   app.get('/', async (c) => {
     const teamId = c.get('teamId')
