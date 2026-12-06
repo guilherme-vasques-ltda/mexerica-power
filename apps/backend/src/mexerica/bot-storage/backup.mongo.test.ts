@@ -33,6 +33,8 @@ const GROUP = `group-${crypto.randomUUID()}`
 const HIDDEN = `group-${crypto.randomUUID()}`
 const WEBHOOK_SECRET = 'whsec_9f8e7d6c5b4a39281706f5e4d3c2b1a0'
 const TOKEN = 'ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8'
+// Short secrets whose mask is longer than they are: a text near a limit no longer fits once masked.
+const GROWS = 'password: hunter2'
 let root = ''
 let limit = 1_000_000
 let maxFileBytes = 1_000_000
@@ -157,6 +159,19 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
         restrictedToSessionId: GROUP,
         createdAt: now,
       },
+      {
+        _id: new ObjectId(),
+        scope: 'personal',
+        ownerUserId: OWNER,
+        teamId: TEAM,
+        type: 'fact',
+        text: `${'m'.repeat(490 - GROWS.length)} ${GROWS}`,
+        categories: [],
+        source: 'save_memory',
+        conversationId: null,
+        restrictedToSessionId: BOT,
+        createdAt: new Date(now.getTime() + 2),
+      },
     ] as never)
     await agentTriggers().insertMany([
       {
@@ -186,6 +201,19 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
         createdAt: new Date(now.getTime() + 1),
         updatedAt: now,
       },
+      {
+        _id: new ObjectId(),
+        userId: OWNER,
+        teamId: TEAM,
+        targetSessionId: BOT,
+        name: 'Relatório longo',
+        triggerType: 'cron',
+        cronExpression: '0 18 * * *',
+        messageTemplate: `${'r'.repeat(7990 - GROWS.length)} ${GROWS}`,
+        enabled: true,
+        createdAt: new Date(now.getTime() + 2),
+        updatedAt: now,
+      },
     ] as never)
     await agentConversations().insertMany([
       { sessionId: BOT, teamId: TEAM, userId: OWNER, createdAt: now },
@@ -202,17 +230,20 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
         createdAt: new Date(now.getTime() + 2),
       },
     ] as never)
-    const message = (sessionId: string, index: number, parts: unknown[]) => ({
+    const message = (sessionId: string, index: number, parts: unknown[], metadata?: unknown) => ({
       sessionId,
       messageId: `${sessionId}-${index}`,
       index,
       role: 'user',
       parts,
       createdAt: now,
+      ...(metadata ? { metadata } : {}),
     })
 
     await agentMessages().insertMany([
       message(BOT, 0, [{ type: 'text', text: 'Oi, bot' }]),
+      // A message with metadata but no sender, as an older or a system one may have.
+      message(BOT, 1, [{ type: 'text', text: `Guarde a chave ${TOKEN}` }], { sentAt: now }),
       message(GROUP, 0, [
         { type: 'text', text: 'Segue a planilha' },
         {
@@ -269,6 +300,21 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
     expect(copy!.manualTasks).toEqual([expect.objectContaining({ name: 'Pedido novo' })])
   })
 
+  test('an item the mask pushes past a limit is left out, and the copy still goes', async () => {
+    const response = await post('backup')
+
+    expect(response.status).toBe(200)
+    const { file, left } = (await response.json()) as {
+      file: { id: string }
+      left: { memories: number; routines: number }
+    }
+    const [copy] = (await readBotBundle((await bytesOf(file.id)).bytes)).manifest.bots
+
+    expect(left).toMatchObject({ memories: 1, routines: 1 })
+    expect(copy!.memories.some((memory) => memory.includes('mmm'))).toBe(false)
+    expect(copy!.schedules.map((schedule) => schedule.name)).toEqual(['Resumo diário'])
+  })
+
   test('no secret goes into the backup', async () => {
     const { file } = (await (await post('backup')).json()) as { file: { id: string } }
     const text = Buffer.from((await bytesOf(file.id)).bytes).toString('latin1')
@@ -303,6 +349,9 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
       text: 'Segue a planilha',
       attachments: [{ name: 'vendas.xlsx', mediaType: 'application/vnd.ms-excel' }],
     })
+    expect(exported.conversations[0]!.messages[1]).not.toHaveProperty('author')
+    expect(exported.conversations[0]!.messages[1]!.text).toContain('[REDACTED:')
+    expect(text).not.toContain(TOKEN)
     expect(text).not.toContain('Conversa que a pessoa não lê')
     expect(text).not.toContain('files.example.test')
   })

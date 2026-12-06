@@ -2,6 +2,7 @@
 // read goes in; an attachment is named, never copied, and no link or inline bytes leave with it.
 import { getReadableConversation } from '@/lib/agent/db'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { redactSecrets } from '@/lib/secrets/scan'
 
 import { BotStorageError } from './files'
 
@@ -20,24 +21,35 @@ const tooLarge = () =>
 
 const textOf = (value: unknown) => (typeof value === 'string' ? value : undefined)
 
-function message(row: AgentMessage) {
+/** Whatever a person typed is masked like the backup is: a token pasted in a chat stays out. */
+const mask = async (value: unknown) => {
+  const text = textOf(value)
+
+  return text === undefined ? undefined : (await redactSecrets(text)).redacted
+}
+
+async function message(row: AgentMessage) {
   const parts = row.parts as Part[]
-  const attachments = parts
-    .filter((part) => part?.type === 'file' || part?.type === 'image')
-    .map((part) => ({
-      name: textOf(part.filename) ?? textOf(part.name),
-      mediaType: textOf(part.mediaType),
-    }))
+  const attachments = await Promise.all(
+    parts
+      .filter((part) => part?.type === 'file' || part?.type === 'image')
+      .map(async (part) => ({
+        name: await mask(textOf(part.filename) ?? part.name),
+        mediaType: textOf(part.mediaType),
+      })),
+  )
 
   return {
     id: row.messageId,
     role: row.role,
-    author: row.metadata?.sender.displayName,
+    author: await mask(row.metadata?.sender?.displayName),
     at: (row.metadata?.sentAt ? new Date(row.metadata.sentAt) : row.createdAt).toISOString(),
-    text: parts
-      .filter((part) => part?.type === 'text')
-      .map((part) => textOf(part.text) ?? '')
-      .join('\n'),
+    text: await mask(
+      parts
+        .filter((part) => part?.type === 'text')
+        .map((part) => textOf(part.text) ?? '')
+        .join('\n'),
+    ),
     ...(attachments.length ? { attachments } : {}),
   }
 }
@@ -88,11 +100,11 @@ export async function exportConversations(
   }
 
   push(
-    `{"format":"mexerica-conversations","version":1,"exportedAt":${JSON.stringify(options.at.toISOString())},"bot":${JSON.stringify({ id: bot.sessionId, name: bot.title })},"conversations":[`,
+    `{"format":"mexerica-conversations","version":1,"exportedAt":${JSON.stringify(options.at.toISOString())},"bot":${JSON.stringify({ id: bot.sessionId, name: await mask(bot.title) })},"conversations":[`,
   )
   for (const [n, conversation] of conversations.entries()) {
     push(
-      `${n ? ',' : ''}{"id":${JSON.stringify(conversation.sessionId)},"title":${JSON.stringify(conversation.title ?? '')},"messages":[`,
+      `${n ? ',' : ''}{"id":${JSON.stringify(conversation.sessionId)},"title":${JSON.stringify((await mask(conversation.title)) ?? '')},"messages":[`,
     )
     const cursor = agentMessages()
       .find({ sessionId: conversation.sessionId })
@@ -101,7 +113,7 @@ export async function exportConversations(
 
     try {
       for await (const row of cursor) {
-        push(`${first ? '' : ','}${JSON.stringify(message(row))}`)
+        push(`${first ? '' : ','}${JSON.stringify(await message(row))}`)
         first = false
       }
     } finally {

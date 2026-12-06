@@ -4,12 +4,9 @@
 import { strToU8, zipSync } from 'fflate'
 
 import { botBundleSchema } from '@/lib/agent/bot-import/manifest'
-import {
-  LIVE_RECORD_FILTER,
-  agentMemories,
-  redactSecretBearingContent,
-} from '@/lib/agent/memory-native/store/shared'
+import { LIVE_RECORD_FILTER, agentMemories } from '@/lib/agent/memory-native/store/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { redactSecrets } from '@/lib/secrets/scan'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { BotBundle } from '@/lib/agent/bot-import/manifest'
@@ -27,8 +24,12 @@ const slug = (text: string, fallback: string) =>
     .slice(0, 48)
     .replace(/-$/u, '') || fallback
 
-const named = (text: string | undefined, fallback: string) =>
-  (text ?? '').trim().slice(0, MAX.name).trim() || fallback
+/** Masked before any limit is applied: a cut never splits a secret, and a mask that grows the text
+ * past a limit leaves the item out instead of failing the whole copy. */
+const masked = async (text: string | undefined) => (await redactSecrets(text ?? '')).redacted.trim()
+
+const named = async (text: string | undefined, fallback: string) =>
+  (await masked(text)).slice(0, MAX.name).trim() || fallback
 
 async function memoriesOf(bot: AgentConversation) {
   const rows = await agentMemories()
@@ -44,7 +45,7 @@ async function memoriesOf(bot: AgentConversation) {
     )
     .sort({ createdAt: -1 })
     .toArray()
-  const texts = rows.map((row) => row.text.trim()).filter((text) => text.length > 0)
+  const texts = (await Promise.all(rows.map((row) => masked(row.text)))).filter(Boolean)
   const kept = texts.filter((text) => text.length <= MAX.memory).slice(0, MAX.memories)
 
   return { kept: kept.toReversed(), left: texts.length - kept.length }
@@ -71,12 +72,17 @@ async function schedulesOf(bot: AgentConversation) {
   const schedules: BotBundle['bots'][number]['schedules'] = []
   const manualTasks: BotBundle['bots'][number]['manualTasks'] = []
   const keys = new Set<string>()
+  let left = 0
 
   for (const trigger of triggers) {
-    const name = named(trigger.name, 'Rotina')
-    const prompt = trigger.messageTemplate.slice(0, MAX.prompt)
+    const name = await named(trigger.name, 'Rotina')
+    const prompt = await masked(trigger.messageTemplate)
 
-    if (trigger.triggerType === 'cron' && trigger.cronExpression && prompt.trim()) {
+    if (!prompt || prompt.length > MAX.prompt) {
+      left++
+      continue
+    }
+    if (trigger.triggerType === 'cron' && trigger.cronExpression) {
       const base = slug(name, 'rotina')
       let key = base
       let n = 1
@@ -94,22 +100,23 @@ async function schedulesOf(bot: AgentConversation) {
     } else manualTasks.push({ name, prompt, reason: 'Set this up again by hand' })
   }
 
-  return { schedules, manualTasks }
+  return { schedules, manualTasks, left }
 }
 
 /** The bot as a bundle ZIP, and what did not fit the import format's limits. */
 export async function botBackup(bot: AgentConversation, at: Date) {
   const memories = await memoriesOf(bot)
-  const { schedules, manualTasks } = await schedulesOf(bot)
-  const instructions = bot.instructions ?? ''
+  const { schedules, manualTasks, left } = await schedulesOf(bot)
+  const instructions = await masked(bot.instructions)
+  const name = await named(bot.title, 'Bot')
   const draft = {
     format: 'nuphos-bot-bundle',
     version: 1,
     source: { application: 'mexerica-backup', exportedAt: at.toISOString() },
     bots: [
       {
-        key: slug(bot.title ?? '', 'bot'),
-        name: named(bot.title, 'Bot'),
+        key: slug(name, 'bot'),
+        name,
         instructions: instructions.slice(0, MAX.instructions),
         memories: memories.kept,
         schedules,
@@ -117,13 +124,13 @@ export async function botBackup(bot: AgentConversation, at: Date) {
       },
     ],
   }
-  const { redacted } = await redactSecretBearingContent(draft)
-  const manifest = botBundleSchema.parse(redacted)
+  const manifest = botBundleSchema.parse(draft)
 
   return {
     bytes: zipSync({ 'manifest.json': strToU8(JSON.stringify(manifest, null, 2)) }),
     left: {
       memories: memories.left,
+      routines: left,
       instructionCharacters: Math.max(0, instructions.length - MAX.instructions),
     },
   }
