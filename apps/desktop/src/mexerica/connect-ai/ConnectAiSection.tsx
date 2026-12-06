@@ -88,7 +88,7 @@ export function ConnectAiSection({ teamId }: { teamId: string | undefined }) {
   const pick = (id: CardId) => {
     setKey('')
     setReplacing(false)
-    change({ ...cards, selected: selected === id ? null : id })
+    change({ ...cards, selected: selected === id ? null : id, model: '' })
   }
 
   const done = () => {
@@ -113,18 +113,18 @@ export function ConnectAiSection({ teamId }: { teamId: string | undefined }) {
         if (!instanceId) throw new Error(t('Could not connect {name}', { name }))
         try {
           await api.localRuntimeSetCustomProvider('opencode', value, instanceId)
+          setConnectAiLinks(
+            user?.id,
+            await window.api.mexericaConnectAiLink({
+              instanceId,
+              runtimeId: agent.runtimeId,
+              card: selected,
+            }),
+          )
         } catch (cause) {
           void api.boxRemoveAgent(here.deviceId, teamId, instanceId).catch(() => {})
           throw cause
         }
-        setConnectAiLinks(
-          user?.id,
-          await window.api.mexericaConnectAiLink({
-            instanceId,
-            runtimeId: agent.runtimeId,
-            card: selected,
-          }),
-        )
       }
       done()
     } catch (cause) {

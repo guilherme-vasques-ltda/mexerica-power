@@ -14,8 +14,10 @@ const OTHER_PROTOCOLS: CompatibleProtocol[] = ['openai-chat', 'anthropic-message
 
 export const hostOf = (url: string) => URL.parse(url.trim())?.hostname ?? ''
 
-const statusOf = (check: CustomProviderCheck | null): Status => {
-  if (!check) return { kind: 'key' }
+/** A refused check is about the key only when it says so; any other failure is not the key's. */
+const statusOf = (check: CustomProviderCheck | Error): Status => {
+  if (check instanceof Error)
+    return { kind: check.message.includes('API key') ? 'key' : 'unreached' }
   if (!check.reached) return { kind: 'unreached' }
 
   return check.failure ? { kind: check.failure.reason } : { kind: 'idle' }
@@ -52,7 +54,7 @@ export async function verify(
   let failed: Status | undefined
 
   for (const protocol of protocols) {
-    const check: CustomProviderCheck | null = await api
+    const check: CustomProviderCheck | Error = await api
       .localRuntimeCheckCustomProvider('opencode', {
         baseUrl,
         models: model ? [model] : [],
@@ -60,7 +62,7 @@ export async function verify(
         name,
         apiKey: key,
       })
-      .catch(() => null)
+      .catch((cause: unknown) => (cause instanceof Error ? cause : new Error(String(cause))))
     let status = statusOf(check)
 
     if (status.kind === 'idle' && entry?.keyProof) status = await proofOf(baseUrl, protocol, key)
@@ -68,7 +70,7 @@ export async function verify(
       if (!failed || status.kind === 'key') failed = status
       continue
     }
-    const listed = check?.reached ? check.modelIds : undefined
+    const listed = !(check instanceof Error) && check.reached ? check.modelIds : undefined
     const models = model ? [model] : chosenModels(entry?.models ?? [], listed)
 
     if (!models.length) return { status: { kind: 'nomodels' } }

@@ -28,8 +28,16 @@ function readLinks(): ConnectAiLink[] {
   const file = linksFile()
 
   if (!file) return []
+  let text: string
+
   try {
-    return parseConnectAiLinks(JSON.parse(readFileSync(file, 'utf8')))
+    text = readFileSync(file, 'utf8')
+  } catch (cause) {
+    if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw cause
+  }
+  try {
+    return parseConnectAiLinks(JSON.parse(text))
   } catch {
     return []
   }
