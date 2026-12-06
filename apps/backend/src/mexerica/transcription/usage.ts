@@ -40,6 +40,10 @@ const ALERT_EVERY_MS = 60 * 60_000
 type Settings = Pick<MexericaTranscriptionSettings, 'freeMinutes' | 'alertMinutes'>
 type Job = Pick<TranscriptionJob, '_id' | 'ownerId' | 'seconds' | 'createdAt'>
 
+const ignoreDuplicate = (error: unknown) => {
+  if (!(error instanceof MongoServerError && error.code === 11000)) throw error
+}
+
 /** Whole minutes, at least one: what a file holds, and what it costs without a billed length. */
 export const minutesOf = (seconds: number) => Math.max(1, Math.ceil(seconds / 60))
 
@@ -67,13 +71,14 @@ export async function reserveMinutes(job: Job, settings: Settings, now: Date): P
   const limit = await limitMinutes(job.ownerId, settings)
   const hold = `holds.${job._id}`
 
-  await transcriptionUsage().updateOne(
-    { _id },
-    {
-      $setOnInsert: { userId: job.ownerId, month, minutes: 0, reserved: 0, updatedAt: now },
-    },
-    { upsert: true },
-  )
+  // Two first files of a month may both insert: the loser finds the document there.
+  await transcriptionUsage()
+    .updateOne(
+      { _id },
+      { $setOnInsert: { userId: job.ownerId, month, minutes: 0, reserved: 0, updatedAt: now } },
+      { upsert: true },
+    )
+    .catch(ignoreDuplicate)
   const held = await transcriptionUsage().updateOne(
     {
       _id,
@@ -159,9 +164,7 @@ async function toLedger(usage: TranscriptionUsage, jobId: string) {
         minutes: note.past,
         at: note.at,
       })
-      .catch((error: unknown) => {
-        if (!(error instanceof MongoServerError && error.code === 11000)) throw error
-      })
+      .catch(ignoreDuplicate)
     // An entry written once the account's deletion was asked for never outlives its erasure.
     if (await accountDeletionRequested(usage.userId))
       await transcriptionLedger().deleteOne({ _id: note.entry })
@@ -215,6 +218,10 @@ export async function monthUsage(userId: string, settings: Settings, now: Date) 
 /** Warns the operator, at most once an hour across every server, past the month's alert. */
 export async function warnPastAlert(alertMinutes: number | null, month: string, now: Date) {
   if (alertMinutes === null) return false
+  // The month is summed only once the last warning is an hour old, not on every file.
+  const last = await transcriptionAlerts().findOne({ _id: 'usage' })
+
+  if (last && last.at.getTime() > now.getTime() - ALERT_EVERY_MS) return false
   const [total] = await transcriptionUsage()
     .aggregate<{ minutes: number }>([
       { $match: { month } },
