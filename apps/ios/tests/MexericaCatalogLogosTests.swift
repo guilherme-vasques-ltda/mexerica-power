@@ -49,7 +49,7 @@ struct MexericaCatalogLogosTests {
 
         await logos.resolve(["dropbox", "zoom", "dropbox", "github", "hubspot", "plain", "obscure", "calendly", "", "zoom"],
                             lookup: MexericaCatalogLogos.lookup(server))
-        check(server.queries == ["dropbox", "zoom", "obscure", "calendly"],
+        check(server.queries.sorted() == ["calendly", "dropbox", "obscure", "zoom"],
               "one query per distinct service, none for a native one or one a page brought: \(server.queries)")
         check(logos.source("dropbox") == .remote(URL(string: "https://logos.example/dropbox.svg")!), "the exact service's logo, not a near match")
         check(logos.source("zoom") == .remote(URL(string: "https://logos.example/zoom.svg")!), "a looked-up logo is kept")
@@ -65,7 +65,10 @@ struct MexericaCatalogLogosTests {
         server.failing = []
         server.pages["calendly"] = Catalog.Page(items: [entry("calendly")], nextCursor: nil)
         await logos.resolve(["dropbox", "zoom", "obscure", "calendly"], lookup: MexericaCatalogLogos.lookup(server))
-        check(server.queries == ["calendly"], "only the failed lookup is asked again: \(server.queries)")
+        check(server.queries.isEmpty, "a failed lookup waits before it is asked again: \(server.queries)")
+        await logos.resolve(["dropbox", "zoom", "obscure", "calendly"], now: Date().addingTimeInterval(MexericaCatalogLogos.retryDelay + 1),
+                            lookup: MexericaCatalogLogos.lookup(server))
+        check(server.queries == ["calendly"], "only the failed lookup is asked again, after the wait: \(server.queries)")
         check(logos.source("calendly") == .remote(URL(string: "https://logos.example/calendly.svg")!), "the retry keeps its logo")
 
         print("MexericaCatalogLogosTests passed")

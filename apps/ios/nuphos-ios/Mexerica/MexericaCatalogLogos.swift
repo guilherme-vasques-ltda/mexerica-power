@@ -17,6 +17,9 @@ final class MexericaCatalogLogos {
 
     private(set) var urls: [String: URL] = [:]
     @ObservationIgnored private var asked: Set<String> = []
+    /// A lookup that failed is asked again only after this time.
+    @ObservationIgnored private var retryAt: [String: Date] = [:]
+    static let retryDelay: TimeInterval = 60
 
     /// What a row of `slug` draws: the native logo first, then the catalog's (`known` when the caller has it).
     func source(_ slug: String, known: URL? = nil) -> Source {
@@ -33,27 +36,37 @@ final class MexericaCatalogLogos {
     }
 
     /// The services of `slugs` still to look up, each once and never a native one; from here they count as asked.
-    func pending(_ slugs: [String]) -> [String] {
+    func pending(_ slugs: [String], now: Date = Date()) -> [String] {
         var out: [String] = []
-        for slug in slugs where !slug.isEmpty && MexericaCatalogGrid.nativeKey(slug) == nil && asked.insert(slug).inserted {
+        for slug in slugs where !slug.isEmpty && MexericaCatalogGrid.nativeKey(slug) == nil
+            && retryAt[slug].map({ $0 <= now }) ?? true && asked.insert(slug).inserted {
             out.append(slug)
         }
         return out
     }
 
-    /// Looks each pending service up; one that failed is asked again next time, one the catalog has no logo for is not.
-    func resolve(_ slugs: [String], lookup: (String) async throws -> URL?) async {
-        for slug in pending(slugs) {
-            do {
-                if let url = try await lookup(slug) { urls[slug] = url }
-            } catch {
-                asked.remove(slug)
+    /// Looks the pending services up, a few at a time; one that failed is asked again after \`retryDelay\`,
+    /// one the catalog has no logo for is not asked again.
+    func resolve(_ slugs: [String], now: Date = Date(), lookup: @escaping @MainActor (String) async throws -> URL?) async {
+        let slugs = pending(slugs, now: now)
+        await withTaskGroup(of: Void.self) { group in
+            for (index, slug) in slugs.enumerated() {
+                if index >= 4 { await group.next() }
+                group.addTask { @MainActor in
+                    do {
+                        if let url = try await lookup(slug) { self.urls[slug] = url }
+                        self.retryAt[slug] = nil
+                    } catch {
+                        self.asked.remove(slug)
+                        self.retryAt[slug] = now.addingTimeInterval(Self.retryDelay)
+                    }
+                }
             }
         }
     }
 
     /// The catalog's logo of one service, from the services search the catalog already has.
-    static func lookup(_ server: some MexericaCatalog.Server) -> (String) async throws -> URL? {
+    static func lookup(_ server: some MexericaCatalog.Server) -> @MainActor (String) async throws -> URL? {
         { slug in try await server.services(query: slug, cursor: nil)?.items.first { $0.slug == slug }?.logoURL }
     }
 }
