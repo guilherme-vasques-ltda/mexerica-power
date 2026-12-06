@@ -1,4 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { faOpenai } from '@fortawesome/free-brands-svg-icons'
+
+import { ConnectAiRuntimeIcon } from '../../../mexerica/connect-ai/RuntimeIcon'
 
 import type { AgentProvider } from '../../../types/runtime'
 import type { ReactElement, SVGProps } from 'react'
@@ -112,9 +116,21 @@ const PROVIDER_ICON: Record<AgentProvider, (props: SVGProps<SVGSVGElement>) => R
 /** The agent's mark. Until the provider is known it holds the same space empty, never a guess. */
 export function AgentProviderIcon({
   provider,
+  runtimeId,
   ...props
-}: SVGProps<SVGSVGElement> & { provider: AgentProvider | null | undefined }) {
+}: SVGProps<SVGSVGElement> & {
+  provider: AgentProvider | null | undefined
+  /** Shows the mark of the Connect your AI card the runtime stands for, when it is one. */
+  runtimeId?: string | null
+}) {
   const Icon = provider ? PROVIDER_ICON[provider] : undefined
+  const icon = Icon ? <Icon {...props} /> : <svg aria-hidden="true" {...props} />
 
-  return Icon ? <Icon {...props} /> : <svg aria-hidden="true" {...props} />
+  return runtimeId ? (
+    <ConnectAiRuntimeIcon runtimeId={runtimeId} className={props.className}>
+      {icon}
+    </ConnectAiRuntimeIcon>
+  ) : (
+    icon
+  )
 }

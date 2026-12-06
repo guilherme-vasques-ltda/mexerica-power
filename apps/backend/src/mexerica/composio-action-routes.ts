@@ -77,7 +77,7 @@ export function createComposioActionRoutes(
   const actions = deps.actions ?? createCatalogActions()
   let shared: ReturnType<typeof createComposioCatalog> | undefined
   const catalog = deps.catalog ?? (shared ??= createComposioCatalog())
-  const services = deps.services ?? (shared ??= createComposioCatalog())
+  const services = deps.services ?? shared ?? createComposioCatalog()
   const app = new Hono<{ Variables: Variables }>()
 
   app.use(

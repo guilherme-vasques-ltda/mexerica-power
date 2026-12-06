@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Drive the Agent from the terminal — one turn, against a running backend, no
 // desktop app. Prints the tool trace so you can see what the agent actually
 // ran, and can assert on it, which is what makes this a test rather than a
@@ -53,6 +54,16 @@ async function findLocalBackend(): Promise<string> {
   )
 }
 
+function isLoopbackBase(raw: string): boolean {
+  try {
+    const { hostname } = new URL(raw)
+
+    return hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]'
+  } catch {
+    return false
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2))
 
@@ -62,7 +73,9 @@ async function main() {
   // The dev server terminates TLS itself with a local cert, so plain http gets
   // an empty reply and reads as a hung backend. Verification is off for
   // loopback only.
-  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
+  if (!args.base || isLoopbackBase(args.base)) {
+    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
+  }
   const base = args.base ? args.base.replace(/\/$/, '') : await findLocalBackend()
 
   await connectDb()

@@ -61,9 +61,10 @@ export function useCatalogServices(
   )
 }
 
-export function useCatalogServicePages(teamId: string, q: string) {
+export function useCatalogServicePages(teamId: string, q: string, enabled = true) {
   return useInfiniteQuery(
     {
+      enabled,
       queryKey: [...catalogKey(teamId), 'service-pages', q],
       queryFn: ({ pageParam }) => api.atlasCatalogServices({ q, cursor: pageParam, team: teamId }),
       initialPageParam: undefined as string | undefined,

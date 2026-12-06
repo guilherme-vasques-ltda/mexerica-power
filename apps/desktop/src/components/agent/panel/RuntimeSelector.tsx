@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import clsx from 'clsx'
 import { ChevronDown, Plus, Settings2 } from 'lucide-react'
 import { useState } from 'react'
@@ -6,6 +8,7 @@ import { useAgentUpdates } from '../../../hooks/useAgentUpdates'
 import { useThisComputer } from '../../../hooks/useThisComputer'
 import { t } from '../../../i18n'
 import { agentName } from '../../../lib/agentName'
+import { useConnectAiCard } from '../../../mexerica/connect-ai/state'
 import { agentProvider } from '../../../types/runtime'
 import { RuntimeUsageBar } from '../../../views/settings/RuntimeUsageBar'
 import { useAgentDevices } from '../../../views/settings/useAgentDevices'
@@ -138,6 +141,7 @@ export function RuntimeSelector({
     : loading
       ? t('Loading runtimes…')
       : (emptyLabel ?? t('Choose runtime'))
+  const card = useConnectAiCard(value?.id)
   const updates = useAgentUpdates(teamId, options, canUpdateTeamAgents)
   const { fixes, dialogs } = usePickerFixes({
     teamId,
@@ -151,7 +155,11 @@ export function RuntimeSelector({
   const dot = reachability ? AGENT_DOT[reachability] : null
   const content = (
     <>
-      <AgentProviderIcon provider={value?.provider} className="h-3.5 w-3.5 shrink-0" />
+      <AgentProviderIcon
+        provider={value?.provider}
+        runtimeId={value?.id}
+        className="h-3.5 w-3.5 shrink-0"
+      />
       {loading && !value ? (
         <span
           aria-label={t('Loading runtime')}
@@ -205,11 +213,17 @@ export function RuntimeSelector({
           <SummaryMenuRow
             aria-label={t('Runtime: {label}', { label })}
             title={title}
-            icon={<AgentProviderIcon provider={value?.provider} className="size-3.5" />}
+            icon={
+              <AgentProviderIcon
+                provider={value?.provider}
+                runtimeId={value?.id}
+                className="size-3.5"
+              />
+            }
             label={t('Runtime')}
             note={
               <SummaryMenuNote>
-                {(value && threadRuntimeName(value.provider, label)) ?? label}
+                {(value && !card && threadRuntimeName(value.provider, label)) || label}
                 {unavailable && ` · ${t('Unavailable')}`}
               </SummaryMenuNote>
             }

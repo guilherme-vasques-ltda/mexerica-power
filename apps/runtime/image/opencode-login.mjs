@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Run through OpenAB's operator-gated `_openab/runtime/login`. stdout is a private
 // NDJSON protocol, never pod logs; stdin carries one answer per line.
 //
@@ -22,6 +23,8 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
+
+import { connectAiCard, connectAiOptions, isConnectAiCard } from './mexerica/connect-ai-login.mjs'
 
 // OpenCode answers on OpenCode Zen's free models with nothing signed in, so choosing them
 // ends the sign-in at once.
@@ -192,8 +195,18 @@ export async function runOpenCodeLogin({
     api('GET', '/provider'),
     api('GET', '/provider/auth'),
   ])
-  const providerID = await choose('Choose a model provider', providerOptions(providers))
+  const providerID = await choose('Choose a model provider', [
+    ...connectAiOptions(providers),
+    ...providerOptions(providers),
+  ])
   if (providerID === FREE_MODELS.value) return emit({ type: 'authenticated' })
+  if (isConnectAiCard(providerID)) {
+    const saveKey = (id, key) =>
+      saved('PUT', `/auth/${encodeURIComponent(id)}`, { type: 'api', key })
+    const removeKey = (id) => saved('DELETE', `/auth/${encodeURIComponent(id)}`)
+    await connectAiCard(providerID, { choose, input, saveKey, removeKey, configFile, fetchImpl })
+    return emit({ type: 'authenticated' })
+  }
   const name = providers.all.find((provider) => provider.id === providerID).name
   if (providerID === BEDROCK) {
     const how = await choose(`Sign in to ${name}`, BEDROCK_METHODS)
@@ -387,8 +400,17 @@ export async function runOpenCodeLoginV2({
     (integration.methods ?? []).some((method) => method.type !== 'env'),
   )
   const connected = all.filter(({ connections }) => connections?.length).map(({ id }) => id)
-  const integrationID = await choose('Choose a model provider', providerOptions({ all, connected }))
+  const integrationID = await choose('Choose a model provider', [
+    ...connectAiOptions({ all, connected, config: false }),
+    ...providerOptions({ all, connected }),
+  ])
   if (integrationID === FREE_MODELS.value) return emit({ type: 'authenticated' })
+  if (isConnectAiCard(integrationID)) {
+    const saveKey = (id, key) =>
+      api('POST', `/api/integration/${encodeURIComponent(id)}/connect/key`, { key })
+    await connectAiCard(integrationID, { choose, input, saveKey, fetchImpl })
+    return emit({ type: 'authenticated' })
+  }
   const integration = all.find(({ id }) => id === integrationID)
   const offered = integration.methods.filter((method) => method.type !== 'env')
   const choice =

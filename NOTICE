@@ -1173,6 +1173,13 @@ Modified paths for skill packs from official sources:
 - apps/backend/src/lib/agent/tools-team-skills.e2e.test.ts
 - apps/backend/src/lib/agent/tools-team-skills.ts
 
+Inherited files modified for Connect your AI on iOS (the cards, their marks and
+their tests are in apps/ios/nuphos-ios/Mexerica/ConnectAiCards.swift,
+apps/ios/nuphos-ios/Mexerica/ConnectAiMark.swift and
+apps/ios/tests/ConnectAiCardsTests.swift):
+
+- apps/ios/nuphos-ios/Views/Home/NewRuntimeSheet.swift
+
 Inherited files modified for emoji reactions on the phones:
 
 - apps/android/app/src/main/java/ai/nuphos/android/model/Channel.kt
@@ -1226,6 +1233,16 @@ the chat and hands the bot its full instruction in a part the chat never draws
 - apps/desktop/src/views/ConnectorInfoView.tsx
 - apps/desktop/src/views/bind-account/cli-setup.tsx
 - apps/desktop/src/views/cloud/team-home-bind-flow.tsx
+
+Inherited files modified for Connect your AI on Desktop (the cards, their
+catalog, logos and own OpenCode runtimes are in
+apps/desktop/src/mexerica/connect-ai/ and apps/desktop/electron/mexerica/):
+
+- apps/desktop/src/components/agent/panel/RuntimeSelector.tsx
+- apps/desktop/src/components/agent/panel/SelectorBoxMenu.tsx
+- apps/desktop/src/components/agent/panel/icons.tsx
+- apps/desktop/src/components/channels/BotRuntimeSection.tsx
+- apps/desktop/src/views/settings/RuntimeInstanceCard.tsx
 
 Inherited files modified so a bot can send its Mexeriquinha sticker, which the
 reply carries as its emoji plus a part the apps draw (additions only):
@@ -1351,12 +1368,31 @@ comment notice):
 - packages/design-tokens/README.md
 - packages/design-tokens/package.json
 
-Inherited files modified for Connect your AI on iOS (the cards, their marks and
-their tests are in apps/ios/nuphos-ios/Mexerica/ConnectAiCards.swift,
-apps/ios/nuphos-ios/Mexerica/ConnectAiMark.swift and
-apps/ios/tests/ConnectAiCardsTests.swift):
+Inherited files modified to offer the API key first for Claude Code and Codex,
+with a custom address under Advanced:
 
-- apps/ios/nuphos-ios/Views/Home/NewRuntimeSheet.swift
+- apps/desktop/src/views/settings/BoxAgentSetup.test.tsx
+- apps/desktop/src/views/settings/BoxAgentSetup.tsx
+- apps/desktop/src/views/settings/MethodRows.tsx
+- apps/desktop/src/views/settings/RuntimeLoginBody.test.tsx
+
+Inherited files modified for Connect your AI on Android (the cards, their marks
+and their tests are in apps/android/app/src/main/java/ai/nuphos/android/mexerica/
+and apps/android/app/src/test/java/ai/nuphos/android/mexerica/):
+
+- apps/android/app/src/main/java/ai/nuphos/android/session/NewRuntimeStore.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/AgentChip.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/NewRuntimeSheet.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimeChoiceList.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimeSetupSheet.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/RuntimesPage.kt
+
+Inherited files modified for Connect your AI in the agent runtime (the cards
+and their sign-in are in apps/runtime/image/mexerica/connect-ai-login.mjs):
+
+- apps/desktop/local-runtime/bundle-stamp.mjs
+- apps/desktop/local-runtime/prepare.mjs
+- apps/runtime/image/opencode-login.mjs
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

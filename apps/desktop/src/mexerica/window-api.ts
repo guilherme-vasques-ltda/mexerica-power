@@ -5,6 +5,7 @@ import type {
   ChatSettingsDecision,
   SettingProposal,
 } from './chat-settings/contract'
+import type { CompatibleProtocol } from './compatible-provider-types'
 import type {
   CatalogCapabilities,
   CatalogConnection,
@@ -14,11 +15,14 @@ import type {
   CatalogWaitingChoice,
 } from './composio/contract'
 import type { ShareRequest, TeamConnection } from './composio/team-contract'
+import type { ConnectAiLink } from './connect-ai/links'
 import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
   NamedConnection,
 } from './connection-names'
+import type { ConnectionPolicies, ConnectionPolicyChange } from './connection-policy-contract'
+import type { GmailAccounts, GmailChange } from './gmail-contract'
 import type {
   DeviceAppAccess,
   DeviceAppDecision,
@@ -58,6 +62,10 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
+  atlasGmailAccounts(teamId: string, botId?: string): Promise<GmailAccounts | null>
+  atlasWriteGmailAccount(teamId: string, change: GmailChange): Promise<void>
+  atlasConnectionPolicies(teamId: string, botId: string): Promise<ConnectionPolicies | null>
+  atlasWriteConnectionPolicy(teamId: string, change: ConnectionPolicyChange): Promise<void>
   atlasCatalogCapabilities(): Promise<CatalogCapabilities>
   atlasCatalogServices(query: { q?: string; cursor?: string; team?: string }): Promise<CatalogPage>
   atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
@@ -229,6 +237,15 @@ export type MexericaWindowApi = {
     scope?: SkillPackScope,
   ): Promise<{ removed: string[] }>
   mexericaReactionCapabilities(): Promise<ReactionCapabilities>
+  mexericaAiOffered(): Promise<boolean>
+  mexericaConnectAiLinks(): Promise<ConnectAiLink[]>
+  mexericaConnectAiLink(link: ConnectAiLink): Promise<ConnectAiLink[]>
+  mexericaConnectAiUnlink(instanceId: string): Promise<ConnectAiLink[]>
+  mexericaConnectAiProveKey(
+    baseUrl: string,
+    protocol: CompatibleProtocol,
+    key: string,
+  ): Promise<{ failure?: { reason: 'key' | 'api'; request: string } } | undefined>
   mexericaBotReactions(): Promise<BotReactionsPreference>
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>

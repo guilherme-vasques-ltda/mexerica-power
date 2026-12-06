@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.agent
 
 import ai.nuphos.android.R
@@ -230,10 +231,10 @@ fun RuntimeInventory(store: RuntimesStore, onRuntime: (String) -> Unit, onAdd: (
                                 Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 48.dp),
                                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Box(Modifier.width(28.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                        ai.nuphos.android.ui.components.RuntimeMark(runtime.provider, 20.dp)
+                                        ai.nuphos.android.mexerica.RuntimeOrCardMark(runtime, runtime.provider, 20.dp)
                                     }
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        val provider = inventoryProviderName(runtime.provider)
+                                        val provider = ai.nuphos.android.mexerica.runtimeKindName(runtime, inventoryProviderName(runtime.provider))
                                         val name = runtime.local?.agentLabel ?: if (runtime.local != null) provider else runtime.label
                                         Text(name, style = MaterialTheme.typography.titleMedium)
                                         if (name != provider) Text(provider, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -365,11 +366,11 @@ internal fun RuntimeInventoryInstructions(runtime: ai.nuphos.android.data.AgentR
         RuntimePickerHeader(stringResource(R.string.agent_sign_in), onClose = onClose)
         Column(Modifier.fillMaxWidth().heightIn(max = 640.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-            runtime?.let { ai.nuphos.android.ui.components.RuntimeMark(it.provider, 56.dp) }
+            runtime?.let { ai.nuphos.android.mexerica.RuntimeOrCardMark(it, it.provider, 56.dp) }
             val host = runtime?.local?.deviceLabel
             Text(when { runtime == null -> stringResource(R.string.agent_runtime_unavailable); destination == InventoryDestination.Unavailable -> stringResource(R.string.agent_runtime_unavailable)
                 host != null && teammate -> stringResource(R.string.agent_ask_owner_sign_in); host != null -> stringResource(R.string.agent_sign_in_on, host); else -> stringResource(R.string.agent_ask_admin_sign_in) }, style = MaterialTheme.typography.titleMedium)
-            runtime?.let { Text(ai.nuphos.android.model.RuntimeIdentity.detail(it.provider, it.label), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            runtime?.let { Text(ai.nuphos.android.mexerica.connectAiCardOf(it)?.let { _ -> it.label } ?: ai.nuphos.android.model.RuntimeIdentity.detail(it.provider, it.label), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text(when {
                 runtime == null -> stringResource(R.string.agent_runtime_gone_body)
                 destination == InventoryDestination.Unavailable -> stringResource(R.string.agent_runtime_disabled_body)

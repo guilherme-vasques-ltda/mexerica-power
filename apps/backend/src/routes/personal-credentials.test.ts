@@ -798,15 +798,20 @@ test('older clients keep using their original Gmail account and cannot overwrite
       humanTurn: true,
     })
 
-    return handout.request(`/personal-credentials/gmail/token${id ? `?connectionId=${id}` : ''}`, {
+    const query = id ? `?connectionId=${id}` : ''
+
+    return handout.request(`/personal-credentials/gmail/token${query}`, {
       headers: { Authorization: `Bearer ${bearer}` },
     })
   }
-  const disconnect = (id?: string) =>
-    app.request(`/personal-credentials/gmail?teamId=${TEAM}${id ? `&connectionId=${id}` : ''}`, {
+  const disconnect = (id?: string) => {
+    const connection = id ? `&connectionId=${id}` : ''
+
+    return app.request(`/personal-credentials/gmail?teamId=${TEAM}${connection}`, {
       method: 'DELETE',
       headers: auth,
     })
+  }
   const rename = (id: string, name: string, team = TEAM) =>
     app.request(`/personal-credentials/gmail-accounts/${team}/accounts/${id}`, {
       method: 'PATCH',

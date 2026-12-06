@@ -5,12 +5,14 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 
 import { sendTake } from './dictation-take'
-import { voiceKey } from './use-voice'
+import { useVoiceCapabilities, voiceKey } from './use-voice'
 import {
   currentVoiceToTextAccount,
+  personalDictationHeld,
   pickedVoiceProvider,
   savedVoiceToText,
   voiceToTextLost,
+  voiceToTextFailure,
   voiceToTextProvider,
 } from './voice-to-text'
 
@@ -65,7 +67,12 @@ export function useDictationTranscriber() {
   }, [user?.id])
 
   return useCallback(
-    (teamId: string, file: Recording, prompt: string | undefined, discarded: () => boolean) =>
+    (
+      teamId: string | undefined,
+      file: Recording,
+      prompt: string | undefined,
+      discarded: () => boolean,
+    ) =>
       sendTake(
         {
           userId: () => userId.current,
@@ -120,4 +127,35 @@ export function useOwnKeyDictation() {
     // A lost pick still opens the microphone, so the take says what to change instead of the plan.
     return voiceToTextProvider(chosen, voice, keys) !== null || voiceToTextLost(chosen, voice, keys)
   }, [])
+}
+
+/**
+ * Dictation in a personal chat, with no team: `offered` while the server turns voice into text, and
+ * `held` reads, before the microphone opens, the sentence saying what is missing, or null.
+ */
+export function usePersonalDictation() {
+  const user = useCurrentUser()
+  const userId = useRef(user?.id)
+  const offered = Boolean(useVoiceCapabilities(user?.id ?? '')?.stt.length)
+
+  useEffect(() => {
+    userId.current = user?.id
+  }, [user?.id])
+
+  const held = useCallback(async (): Promise<string | null> => {
+    const id = userId.current
+
+    if (!id) return null
+    const signed = await window.api.mexericaDictationAccount().catch(() => null)
+
+    // The take itself refuses a switched account; here only what the person can fix is said.
+    if (!signed || signed.account !== currentVoiceToTextAccount(id)) return null
+    if (!signed.safe) return voiceToTextFailure('voice_insecure_server', null)
+    const { voice, keys, unknown } = await voiceOffer(id)
+    const code = personalDictationHeld(savedVoiceToText(signed.account), voice, keys, unknown)
+
+    return code ? voiceToTextFailure(code, voice) : null
+  }, [])
+
+  return { offered, held }
 }

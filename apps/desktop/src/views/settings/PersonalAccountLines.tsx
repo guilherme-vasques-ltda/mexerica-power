@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { visibleWorkspaceName } from '../../mexerica/workspace-name'
 
 import type { PersonalCredential } from '../../types'
 import type { ReactNode } from 'react'
@@ -42,7 +43,7 @@ export function PersonalAccountLines({
                 {account.available === false ? `${t('Unavailable')} · ` : CONNECTED_AS[0]}
                 <span className="font-medium text-main">{account.login}</span>
                 {account.available !== false && CONNECTED_AS[1]}
-                {account.workspaceName && ` · ${account.workspaceName}`}
+                {visibleWorkspaceName(account.workspaceName) && ` · ${account.workspaceName}`}
               </p>
               {extraAction?.(account.id)}
               <Button
