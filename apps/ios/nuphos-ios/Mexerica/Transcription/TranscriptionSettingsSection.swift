@@ -20,7 +20,7 @@ struct TranscriptionSettingsSection: View {
             if offer.managed, let usage {
                 Text(TranscriptionText.used(usage))
                 if usage.quotaExceeded {
-                    Text(TranscriptionText.quotaExceeded(usage, overage: offer.overage)).foregroundStyle(Theme.attention)
+                    Text(TranscriptionText.quotaExceeded(usage, offer: offer)).foregroundStyle(Theme.attention)
                 }
             }
             if offer.personalKey {
@@ -88,6 +88,44 @@ struct TranscriptionSettingsSection: View {
             keyFailed = false
         } catch {
             keyFailed = key == nil
+        }
+    }
+}
+
+/// A transcription key saved while the server took one, shown where it no longer does: it can only be removed.
+struct SavedTranscriptionKeySection: View {
+    @Environment(AuthSession.self) private var session
+    @State private var busy = false
+    @State private var failure: String?
+
+    var body: some View {
+        if let saved = VoiceOffer.shared.transcriptionKeyToRemove(for: session.token) {
+            Section {
+                HStack {
+                    Text(saved.working ? "Key ending in \(saved.last4)" : "Key ending in \(saved.last4) stopped working")
+                    Spacer()
+                    Button("Remove", role: .destructive) { remove() }
+                        .buttonStyle(.borderless)
+                        .disabled(busy)
+                }
+                if let failure { Text(failure).foregroundStyle(Theme.attention) }
+            } header: {
+                Text("Audio and video transcription")
+            } footer: {
+                Text("Transcription with your own key is off right now. You can still remove the key you saved.")
+            }
+            .listRowBackground(Theme.surface)
+        }
+    }
+
+    private func remove() {
+        guard let token = session.token, !busy else { return }
+        busy = true
+        failure = nil
+        Task {
+            defer { busy = false }
+            do { try await TranscriptionAPI.removeKey(token: token) } catch { failure = TranscriptionAPI.message(for: error) }
+            await VoiceOffer.shared.refreshTranscription(token: token)
         }
     }
 }

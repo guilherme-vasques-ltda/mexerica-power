@@ -68551,6 +68551,64 @@
         }
       }
     },
+    "Transcription with your own key is off right now. You can still remove the key you saved." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La transcripción con tu propia clave está desactivada por ahora. Aún puedes eliminar la clave que guardaste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La transcription avec votre propre clé est désactivée pour le moment. Vous pouvez toujours supprimer la clé enregistrée."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkripsi dengan kunci Anda sendiri sedang nonaktif. Anda tetap bisa menghapus kunci yang sudah disimpan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分のキーでの文字起こしは現在オフです。保存したキーは削除できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 내 키로 전사하는 기능이 꺼져 있습니다. 저장한 키는 계속 삭제할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A transcrição com a sua chave própria está desligada agora. Você ainda pode remover a chave que salvou."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การถอดเสียงด้วยคีย์ของคุณเองปิดอยู่ในขณะนี้ คุณยังลบคีย์ที่บันทึกไว้ได้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用你自己密钥的转写目前已关闭。你仍可以移除已保存的密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用你自己金鑰的轉寫目前已關閉。你仍可以移除已儲存的金鑰。"
+          }
+        }
+      }
+    },
     "Trello is connected. Please sum up up to three cards on my boards." : {
       "comment" : "Sent as the person's message by an onboarding chat's Try button once the tool is connected.",
       "localizations" : {
@@ -77088,6 +77146,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你在服務頁面登入；Mexerica 永遠看不到你的密碼。新連線開始時不允許任何 Bot。"
+          }
+        }
+      }
+    },
+    "You used your %@ of free transcription this month." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usaste tus %@ de transcripción gratis de este mes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez utilisé vos %@ de transcription gratuite ce mois-ci."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anda sudah memakai %@ transkripsi gratis bulan ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今月の無料文字起こし %@ を使い切りました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 달 무료 전사 %@을(를) 모두 사용했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você usou as %@ de transcrição grátis deste mês."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณใช้การถอดเสียงฟรี %@ ของเดือนนี้หมดแล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已用完本月 %@ 的免费转写。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已用完本月 %@ 的免費轉寫。"
+          }
+        }
+      }
+    },
+    "You used your %@ of free transcription this month. Get more." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usaste tus %@ de transcripción gratis de este mes. Contrata más."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez utilisé vos %@ de transcription gratuite ce mois-ci. Achetez-en plus."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anda sudah memakai %@ transkripsi gratis bulan ini. Beli lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今月の無料文字起こし %@ を使い切りました。追加で購入してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 달 무료 전사 %@을(를) 모두 사용했습니다. 추가로 구매하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você usou as %@ de transcrição grátis deste mês. Contrate mais."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณใช้การถอดเสียงฟรี %@ ของเดือนนี้หมดแล้ว ซื้อเพิ่ม"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已用完本月 %@ 的免费转写。请购买更多。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已用完本月 %@ 的免費轉寫。請購買更多。"
           }
         }
       }

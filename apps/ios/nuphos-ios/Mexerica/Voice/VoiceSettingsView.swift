@@ -17,7 +17,7 @@ struct VoiceSettingsLink: View {
         } else if TranscriptionCapabilities.opensVoiceEntry(
                     savedVoice: !VoiceKey.onlyToRemove(offer: nil, saved: VoiceOffer.shared.savedKeys(for: session.token)).isEmpty
                         || VoiceOffer.shared.savedKeysOffline(for: session.token) || VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)),
-                    transcription: transcription) {
+                    transcription: transcription, keyToRemove: VoiceOffer.shared.transcriptionKeyToRemove(for: session.token)) {
             NavigationLink {
                 List {
                     if let transcription { TranscriptionSettingsSection(offer: transcription) }
@@ -27,6 +27,7 @@ struct VoiceSettingsLink: View {
                         VoiceToTextPicker(voice: nil, keys: [], account: VoiceToText.account(session.user?.id, token: session.token)).listRowBackground(Theme.surface)
                     }
                     SavedVoiceKeysSection()
+                    SavedTranscriptionKeySection()
                 }
                     .scrollContentBackground(.hidden)
                     .background(Theme.canvas)
@@ -103,6 +104,7 @@ struct VoiceSettingsView: View {
             if let transcription = VoiceOffer.shared.transcription(for: session.token) {
                 TranscriptionSettingsSection(offer: transcription)
             }
+            SavedTranscriptionKeySection()
         }
         .scrollContentBackground(.hidden)
         .background(Theme.canvas)

@@ -101,11 +101,16 @@ final class VoiceOffer {
         let asked = transcriptionOffer.ask(token)
         guard let token else { return }
         let offer = await TranscriptionAPI.capabilities(token: token)
-        transcriptionOffer.answer(offer, token: token, generation: asked)
+        let saved = offer?.personalKey == true ? nil : (try? await TranscriptionAPI.key(token: token))
+        transcriptionOffer.answer(offer, saved: saved, token: token, generation: asked)
     }
 
     func transcription(for token: String?) -> TranscriptionCapabilities? {
         transcriptionOffer.offer(for: token)
+    }
+
+    func transcriptionKeyToRemove(for token: String?) -> VoiceKey? {
+        transcriptionOffer.keyToRemove(for: token)
     }
 
     /// The saved keys of this sign-in only.

@@ -12,10 +12,10 @@ struct TranscriptionCapabilities: Equatable, Sendable {
     /// The operator sells more minutes than the free ones.
     let overage: Bool
 
-    /// The Voice entry in Settings opens where voice was used before or where only transcription is
-    /// offered, then with just what is left to manage. With voice offered, it opens the voice screen.
-    static func opensVoiceEntry(savedVoice: Bool, transcription: TranscriptionCapabilities?) -> Bool {
-        savedVoice || transcription != nil
+    /// The Voice entry in Settings opens where voice was used before, where only transcription is offered,
+    /// or where a transcription key is left to remove. With voice offered, it opens the voice screen.
+    static func opensVoiceEntry(savedVoice: Bool, transcription: TranscriptionCapabilities?, keyToRemove: VoiceKey?) -> Bool {
+        savedVoice || transcription != nil || keyToRemove != nil
     }
 
     static func parse(_ data: Data) -> TranscriptionCapabilities? {
@@ -29,27 +29,34 @@ struct TranscriptionCapabilities: Equatable, Sendable {
     }
 }
 
-/// The transcription offer of one sign-in. A change of account clears it at once; an answer is kept,
-/// with the sign-in it was read for, only while no later read was asked.
+/// The transcription offer of one sign-in, and the key saved there that can only be removed because
+/// the offer no longer takes one. A change of account clears both at once; an answer is kept, with the
+/// sign-in it was read for, only while no later read was asked.
 struct TranscriptionOfferSlot {
     private var token: String?
     private var offer: TranscriptionCapabilities?
+    private var keyToRemove: VoiceKey?
     private var generation = 0
 
     mutating func ask(_ token: String?) -> Int {
         generation += 1
-        if self.token != token { self.token = nil; offer = nil }
+        if self.token != token { self.token = nil; offer = nil; keyToRemove = nil }
         return generation
     }
 
-    mutating func answer(_ offer: TranscriptionCapabilities?, token: String, generation asked: Int) {
+    mutating func answer(_ offer: TranscriptionCapabilities?, saved: VoiceKey?, token: String, generation asked: Int) {
         guard asked == generation else { return }
         self.token = token
         self.offer = offer
+        keyToRemove = offer?.personalKey == true ? nil : saved
     }
 
     func offer(for token: String?) -> TranscriptionCapabilities? {
         token != nil && self.token == token ? offer : nil
+    }
+
+    func keyToRemove(for token: String?) -> VoiceKey? {
+        token != nil && self.token == token ? keyToRemove : nil
     }
 }
 
@@ -84,12 +91,15 @@ enum TranscriptionText {
         String(localized: "\(duration(minutes: usage.usedMinutes)) of \(duration(minutes: usage.limitMinutes)) used this month")
     }
 
-    /// "Get more" only where the operator sells more minutes.
-    static func quotaExceeded(_ usage: TranscriptionUsage, overage: Bool) -> String {
+    /// "Your own key" only where the server takes one; "get more" only where the operator sells more minutes.
+    static func quotaExceeded(_ usage: TranscriptionUsage, offer: TranscriptionCapabilities) -> String {
         let limit = duration(minutes: usage.limitMinutes)
-        return overage
-            ? String(localized: "You used your \(limit) of free transcription this month. Use your own key or get more.")
-            : String(localized: "You used your \(limit) of free transcription this month. Use your own key.")
+        switch (offer.personalKey, offer.overage) {
+        case (true, true): return String(localized: "You used your \(limit) of free transcription this month. Use your own key or get more.")
+        case (true, false): return String(localized: "You used your \(limit) of free transcription this month. Use your own key.")
+        case (false, true): return String(localized: "You used your \(limit) of free transcription this month. Get more.")
+        case (false, false): return String(localized: "You used your \(limit) of free transcription this month.")
+        }
     }
 
     /// What a refusal from the transcription routes means; nil for a code these routes do not send.
