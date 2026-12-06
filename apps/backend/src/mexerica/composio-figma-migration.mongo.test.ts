@@ -1,14 +1,16 @@
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server (a replica set).
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
+import * as figmaLib from '@/lib/byos/figma'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 import { teamByosBindings } from '@/models'
+import { figmaIntegrationsRoutes, persistFigmaBinding } from '@/routes/figma-integrations'
 
 import { createCatalogActions } from './composio-actions'
 import { createComposioConnectionStore } from './composio-connection-flow'
@@ -119,6 +121,42 @@ function removeOnCatalog(id: string) {
   app.route('/c', routes.team)
 
   return app.request(`/c/team/${id}`, { method: 'DELETE' })
+}
+
+/** The older screen's disconnect, with the Composio account deletes it sends. */
+async function disconnectOnOlder(id = bindingId) {
+  const app = new Hono<{ Variables: TeamAuthVariables }>()
+  const deletes: string[] = []
+  const realFetch = globalThis.fetch
+  const key = config.byos.composio.apiKey
+
+  app.onError(errorHandler)
+  app.use('*', async (c, next) => {
+    c.set('userId', admin)
+    c.set('teamId', team)
+    c.set('teamRole', 'ADMINISTRATOR')
+    await next()
+  })
+  app.route('/figma-integrations', figmaIntegrationsRoutes)
+  config.byos.composio.apiKey = 'test-key'
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    if (init?.method === 'DELETE')
+      deletes.push(
+        decodeURIComponent((url instanceof Request ? url.url : url.toString()).split('/').pop()!),
+      )
+
+    return new Response('{}')
+  }) as typeof fetch
+  try {
+    const response = await app.request(`/figma-integrations/${id.toHexString()}`, {
+      method: 'DELETE',
+    })
+
+    return { status: response.status, deletes }
+  } finally {
+    globalThis.fetch = realFetch
+    config.byos.composio.apiKey = key
+  }
 }
 
 const queued = async () =>
@@ -629,5 +667,61 @@ describe.skipIf(!mongoEnabled)('Figma moves to the catalog as a team connection 
     expect((await removeOnCatalog(again)).status).toBe(204)
     expect(await bindingAccounts()).toEqual([NEW])
     expect(await queued()).toEqual([ACCOUNT])
+  })
+
+  test('the older disconnect without a reconnect takes the binding and the row, then the account', async () => {
+    await migrate()
+
+    expect(await disconnectOnOlder()).toEqual({ status: 204, deletes: [ACCOUNT] })
+    expect(await bindingAccounts()).toEqual([])
+    expect(await movedRow()).toBeNull()
+    expect(await queued()).toEqual([ACCOUNT])
+  })
+
+  test('the older disconnect keeps an account another binding still holds', async () => {
+    await migrate()
+    const holder = { ...(await figmaLib.findFigmaIntegration(new ObjectId(team), bindingId))! }
+
+    await teamByosBindings().updateOne(
+      { _id: new ObjectId(team) },
+      { $push: { figmaIntegrations: { ...holder, id: new ObjectId(), figmaUserId: 'figma-2' } } },
+    )
+    expect(await disconnectOnOlder()).toEqual({ status: 204, deletes: [] })
+    expect(await bindingAccounts()).toEqual([ACCOUNT])
+    expect(await movedRow()).toBeNull()
+    expect(await queued()).toEqual([])
+  })
+
+  test('an older reconnect landing inside the older disconnect keeps the new binding', async () => {
+    await migrate()
+    const NEW = 'ca_figma2'
+    const read = figmaLib.findFigmaIntegration
+    const spy = spyOn(figmaLib, 'findFigmaIntegration').mockImplementation(async (...args) => {
+      const binding = await read(...args)
+
+      // The disconnect read the binding; the older screen reconnects it before its pull.
+      await persistFigmaBinding(
+        new ObjectId(team),
+        { ...binding!, composioAccountId: NEW },
+        binding!.access!,
+      )
+
+      return binding
+    })
+
+    try {
+      const { status, deletes } = await disconnectOnOlder()
+
+      expect(status).toBe(204)
+      expect(deletes).not.toContain(NEW)
+    } finally {
+      spy.mockRestore()
+    }
+    expect(await bindingAccounts()).toEqual([NEW])
+    expect(await queued()).toEqual([])
+    // The row waits for its binding, then follows the new account.
+    expect((await movedRow())?.composioAccountId).toBe(ACCOUNT)
+    await migrate()
+    expect((await movedRow())?.composioAccountId).toBe(NEW)
   })
 })
