@@ -1,0 +1,112 @@
+import { describe, expect, test } from 'bun:test'
+
+import { forProvider } from './redact'
+import { ROUTER_MODEL, ROUTER_TOOLS, openAIRouter, proposalOf } from './router'
+
+const KEY = 'fixture-router-key-0123456789'
+
+function fakeOpenAI(output: unknown[] = [], status = 200) {
+  const requests: {
+    url: string
+    headers: Record<string, string>
+    body: Record<string, unknown>
+  }[] = []
+  const fetcher = (url: string, init: RequestInit) => {
+    requests.push({
+      url,
+      headers: init.headers as Record<string, string>,
+      body: JSON.parse(String(init.body)) as Record<string, unknown>,
+    })
+
+    return Promise.resolve(new Response(JSON.stringify({ output }), { status }))
+  }
+
+  return { fetcher, requests }
+}
+
+const call = (name: string, args: unknown) => ({
+  type: 'function_call',
+  name,
+  arguments: JSON.stringify(args),
+  call_id: 'c1',
+})
+
+describe('the GPT-Live router', () => {
+  test('every request is store false, on the person key in the header only', async () => {
+    const api = fakeOpenAI([call('bot_status', {})])
+    const route = openAIRouter(KEY, api.fetcher)
+
+    for (const said of ['hello', 'sim', 'tchau'])
+      await route({ said: [await forProvider(said, 'request')], card: 'card-1' })
+    expect(api.requests).toHaveLength(3)
+    for (const request of api.requests) {
+      expect(request.url).toBe('https://api.openai.com/v1/responses')
+      expect(request.body.store).toBe(false)
+      expect(request.body.model).toBe(ROUTER_MODEL)
+      expect(request.body).not.toHaveProperty('previous_response_id')
+      expect(request.headers.Authorization).toBe(`Bearer ${KEY}`)
+      expect(JSON.stringify(request.body)).not.toContain(KEY)
+    }
+  })
+
+  test('the request holds only the person words, redacted, and the card id', async () => {
+    const api = fakeOpenAI()
+    const secret = 'ghp_' + 'Zx9Yw8Vu7Ts6Rq5Po4Nm3Lk2Jh1Gf0EdCbA'
+
+    await openAIRouter(
+      KEY,
+      api.fetcher,
+    )({ said: [await forProvider(`use ${secret}`, 'request')], card: 'card-3' })
+    const body = api.requests[0]?.body
+
+    expect(body?.input).toEqual([
+      { role: 'developer', content: 'Announced card: card-3.' },
+      { role: 'user', content: expect.not.stringContaining(secret) },
+    ])
+    expect((body?.tools as unknown[]).length).toBe(5)
+  })
+
+  test('only one known function with valid arguments is a proposal', () => {
+    expect(proposalOf({ output: [call('send_to_bot', { text: ' run it ' })] })).toEqual({
+      name: 'send_to_bot',
+      text: 'run it',
+    })
+    expect(proposalOf({ output: [call('recent_messages', { count: 99 })] })).toEqual({
+      name: 'recent_messages',
+      count: 20,
+    })
+    expect(proposalOf({ output: [call('answer_approval', { card: 'card-1' })] })).toEqual({
+      name: 'answer_approval',
+      card: 'card-1',
+    })
+    expect(proposalOf({ output: [call('allow_always', {})] })).toBeNull()
+    expect(proposalOf({ output: [call('bot_status', {}), call('end_call', {})] })).toBeNull()
+    expect(
+      proposalOf({ output: [{ type: 'function_call', name: 'end_call', arguments: '{' }] }),
+    ).toBeNull()
+    expect(proposalOf({ output: [{ type: 'message', content: 'end_call' }] })).toBeNull()
+    expect(proposalOf(null)).toBeNull()
+  })
+
+  test('a refusal from the API is a code, never its text or the key', async () => {
+    const api = fakeOpenAI([], 401)
+    const error = await openAIRouter(
+      KEY,
+      api.fetcher,
+    )({ said: [], card: null }).catch((caught: unknown) => caught)
+
+    expect(error).toMatchObject({ code: 'voice_router_failed' })
+    expect(JSON.stringify(error)).not.toContain(KEY)
+  })
+
+  test('the five tools are strict functions', () => {
+    expect(ROUTER_TOOLS.map((tool) => tool.name)).toEqual([
+      'send_to_bot',
+      'bot_status',
+      'recent_messages',
+      'answer_approval',
+      'end_call',
+    ])
+    for (const tool of ROUTER_TOOLS) expect(tool).toMatchObject({ type: 'function', strict: true })
+  })
+})

@@ -9,8 +9,6 @@ export const OPENAI_LIVE_FRAME_MAX = 1024 * 1024
 export const SKIPPED = new Set([
   'info',
   'session.instructions.appended',
-  'session.thinking.appended',
-  'session.commentary.appended',
   'session.input_audio.muted',
   'session.input_audio.unmuted',
   'session.updated',

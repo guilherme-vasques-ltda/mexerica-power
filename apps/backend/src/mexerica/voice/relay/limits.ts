@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 
 import type { VoiceProvider } from '../capabilities'
+import type { AppMessage } from './protocol'
 
 /** A call asked for and not yet connected keeps its place this long, once, for its person only. */
 export const TICKET_MS = 30_000
@@ -81,5 +82,24 @@ export class RelaySlots {
     for (const [id, place] of this.places) {
       if (!place.connected && place.expiresAt <= now) this.places.delete(id)
     }
+  }
+}
+
+const PER_SECOND: Partial<Record<AppMessage['type'], number>> = { mute: 5, played: 10 }
+
+/** How many of each control message an app may send in any second. */
+export class MessageRate {
+  private readonly sent = new Map<string, number[]>()
+
+  allows(type: AppMessage['type'], now: number) {
+    const limit = PER_SECOND[type]
+
+    if (limit === undefined) return true
+    const times = (this.sent.get(type) ?? []).filter((at) => now - at < 1000)
+
+    times.push(now)
+    this.sent.set(type, times)
+
+    return times.length <= limit
   }
 }

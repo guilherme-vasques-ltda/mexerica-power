@@ -10,7 +10,13 @@ import type { Upstream, UpstreamListener } from './upstream/types'
 const FRAME = new Uint8Array(1920)
 
 function harness(
-  options: { expiresIn?: number; maxCallSeconds?: number; fail?: boolean; hold?: boolean } = {},
+  options: {
+    expiresIn?: number
+    maxCallSeconds?: number
+    fail?: boolean
+    hold?: boolean
+    allowed?: () => Promise<boolean>
+  } = {},
 ) {
   const opening: { signal?: AbortSignal; settle?: (error?: Error) => void } = {}
   let now = 1_000_000
@@ -61,6 +67,7 @@ function harness(
     failed: () => Promise.resolve('key'),
     onEnd: (summary) => ends.push(summary),
     shuttingDown: () => shutting,
+    ...(options.allowed ? { allowed: options.allowed } : {}),
     now: () => now,
   })
   const advance = (seconds: number) => {
@@ -295,5 +302,38 @@ describe('a relay call', () => {
     h.emit({ type: 'closed', reason: 'provider' })
     expect(h.ended()).toBe('busy')
     expect(h.ends).toEqual([expect.objectContaining({ reason: 'busy', usageSeconds: 42 })])
+  })
+
+  test('withdrawing consent or starting to delete the account ends the call within 5 s', async () => {
+    let allowed = true
+    let checks = 0
+    const h = harness({
+      allowed: () => {
+        checks++
+
+        return Promise.resolve(allowed)
+      },
+    })
+
+    await h.call.open()
+    h.live(5)
+    await Bun.sleep(0)
+    expect(checks).toBe(1)
+    expect(h.ended()).toBeUndefined()
+    allowed = false
+    h.live(5)
+    await Bun.sleep(0)
+    expect(h.ended()).toBe('consent')
+    expect(h.upstream.closes).toBe(1)
+    expect(h.ends).toMatchObject([{ reason: 'consent' }])
+  })
+
+  test('a consent check that fails ends the call too', async () => {
+    const h = harness({ allowed: () => Promise.reject(new Error('down')) })
+
+    await h.call.open()
+    h.live(5)
+    await Bun.sleep(0)
+    expect(h.ended()).toBe('consent')
   })
 })

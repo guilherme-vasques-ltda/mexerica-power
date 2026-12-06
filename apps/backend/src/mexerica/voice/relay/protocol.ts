@@ -18,6 +18,8 @@ export type EndReason =
   | 'busy'
   | 'protocol'
   | 'server'
+  /** The person withdrew the AI sharing consent or started deleting the account. */
+  | 'consent'
 
 /** What an app may send: audio as binary frames and these few controls, nothing else. */
 export type AppMessage =
@@ -33,6 +35,8 @@ export type ServerMessage =
   | { type: 'audio'; seq: number }
   | { type: 'flush'; seq: number }
   | { type: 'notice'; code: string }
+  /** A card waits in the conversation; the app shows it, never its text here. */
+  | { type: 'card'; id: string; canAllowByVoice: boolean }
   | { type: 'ending'; reason: EndReason; inSeconds: number }
   | { type: 'ended'; reason: EndReason }
   | { type: 'ping'; n: number }

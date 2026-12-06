@@ -1,0 +1,36 @@
+import { redactSecrets } from '@/lib/secrets/scan'
+import { shannonEntropy } from '@/lib/secrets/nuphos-rule'
+
+/**
+ * The one way text reaches a voice provider or the router: secrets redacted, long codes hidden,
+ * then cut to size, in that order so no secret is left half cut. Only `Redacted` text can be sent,
+ * so a string that skipped this does not compile.
+ */
+
+declare const redacted: unique symbol
+export type Redacted = string & { readonly [redacted]: true }
+
+/** How long each kind of text may be once redacted; an update fits one GPT-Live append. */
+export const REDACTED_MAX = { update: 1_800, message: 1_500, card: 300, request: 4_000 } as const
+export type RedactedKind = keyof typeof REDACTED_MAX
+
+const MORE = ' (the rest is in the chat)'
+const LONG_CODE = /[A-Za-z0-9_+/=-]{24,}/gu
+export const LONG_CODE_TEXT = '[long code]'
+
+/** A long run of letters and digits that looks random: a hash, a key, an id nobody should hear. */
+const looksLikeCode = (run: string) =>
+  /\d/u.test(run) && /[A-Za-z]/u.test(run) && shannonEntropy(run) >= 3
+
+/** The server's own fixed sentences, which carry nobody's words. */
+export const fixedText = (text: string) => text as Redacted
+
+export async function forProvider(text: string, kind: RedactedKind): Promise<Redacted> {
+  const { redacted: clean } = await redactSecrets(text)
+  const hidden = clean.replace(LONG_CODE, (run) => (looksLikeCode(run) ? LONG_CODE_TEXT : run))
+  const max = REDACTED_MAX[kind]
+
+  if (hidden.length <= max) return hidden as Redacted
+
+  return `${hidden.slice(0, max - MORE.length).trimEnd()}${MORE}` as Redacted
+}

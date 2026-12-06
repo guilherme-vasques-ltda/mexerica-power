@@ -7,7 +7,9 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { createMexericaVoiceRoutes } from '../routes'
 import { RelaySlots } from './limits'
-import { fakeLiveSocket, gptLiveEcho, memoryDeps } from '../test-doubles'
+import { fakeLiveSocket, geminiLiveSays, gptLiveEcho, memoryDeps } from '../test-doubles'
+
+import { sameTeam } from './requests'
 
 import type { RelayDeps } from './socket'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
@@ -82,10 +84,10 @@ function harness(
     { relay },
   )
   const app = createMexericaVoiceRoutes(settings, deps).onError(errorHandler)
-  const saveKey = (userId = person) =>
+  const saveKey = (userId = person, provider: 'openai' | 'google' = 'openai') =>
     deps.store.put({
       userId,
-      provider: 'openai',
+      provider,
       secret: deps.sealer.seal(KEY),
       revision: 'fixture-revision',
       last4: KEY.slice(-4),
@@ -351,5 +353,64 @@ describe('relay routes', () => {
     first.socket.close()
     await until(() => h.logs.length === 1)
     expect(h.logs[0]).toMatchObject({ reason: 'dropped' })
+  })
+
+  test('the call opens and connects only in the team it was verified in, never the personal scope', () => {
+    const team = new ObjectId().toHexString()
+    const refused = (run: () => void) => expect(run).toThrow(AppError)
+
+    expect(() => sameTeam(team, team)).not.toThrow()
+    expect(() => sameTeam(undefined, undefined)).not.toThrow()
+    expect(() => sameTeam(team, team, { teamId: team })).not.toThrow()
+    refused(() => sameTeam(team, undefined))
+    refused(() => sameTeam(undefined, team))
+    refused(() => sameTeam(team, undefined, { teamId: team }))
+    refused(() => sameTeam(undefined, undefined, { teamId: team }))
+    refused(() => sameTeam(team, team, {}))
+  })
+
+  test('withdrawing consent mid-call ends the call with consent', async () => {
+    const h = harness()
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    h.state.consent = false
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+    await until(() => h.logs.length === 1)
+    expect(h.logs[0]).toMatchObject({ reason: 'consent' })
+  }, 15_000)
+
+  test('starting to delete the account mid-call ends the call with consent', async () => {
+    const h = harness()
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    h.state.deleting = true
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+  }, 15_000)
+
+  test('Gemini hears the app audio labelled at the relay rate, 24 kHz', async () => {
+    const h = harness(on, undefined, geminiLiveSays([]))
+
+    await h.saveKey(person, 'google')
+    const res = await h.send('POST', '/relay/calls', { sessionId: 'conv-1', provider: 'google' })
+    const { id } = ((await res.json()) as { call: { id: string } }).call
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    socket.send(new Uint8Array(1920))
+    await until(() => h.provider.opened.sent.some((sent) => 'realtimeInput' in sent))
+    expect(h.provider.opened.sent.find((sent) => 'realtimeInput' in sent)).toMatchObject({
+      realtimeInput: { audio: { mimeType: 'audio/pcm;rate=24000' } },
+    })
+    socket.close()
   })
 })
