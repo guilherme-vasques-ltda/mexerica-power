@@ -1,3 +1,5 @@
+import { RELAY_AUDIO, RELAY_PROTOCOL } from './relay/protocol'
+
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
 export const VOICE_PROVIDERS = ['openai', 'google', 'xai'] as const
@@ -14,6 +16,8 @@ export const VOICE_IMPLEMENTED: {
   tts: readonly VoiceProvider[]
   stt: readonly VoiceProvider[]
   speechVoices: readonly VoiceProvider[]
+  /** Providers whose live calls the server itself carries, behind the live switch. */
+  relay?: readonly VoiceProvider[]
   /** The moment a provider stops reading aloud, when it shuts down the models this build calls. */
   ttsEnds?: Partial<Record<VoiceProvider, Date>>
 } = {
@@ -25,10 +29,18 @@ export const VOICE_IMPLEMENTED: {
   tts: [],
   stt: VOICE_PROVIDERS,
   speechVoices: [],
+  relay: ['openai', 'google'],
   // OpenAI shuts down tts-1, tts-1-hd and gpt-4o-mini-tts on this day, with no replacement on its
   // speech endpoint; the apps read with the device's voice from then on.
   ttsEnds: { openai: new Date('2027-01-06T00:00:00Z') },
 }
+
+/**
+ * Providers whose live models and voices this build can list and preview, behind the live switch:
+ * OpenAI with GPT-Live and Google with Gemini Live. Not in the offer: no app sees live voice until
+ * the server can carry a call itself.
+ */
+export const VOICE_LIVE_PROVIDERS: readonly VoiceProvider[] = ['openai', 'google']
 
 export type VoiceCapabilities = {
   version: 1
@@ -40,6 +52,8 @@ export type VoiceCapabilities = {
   /** Where the person picks the model and voice that read aloud; absent on servers before it. */
   speechVoices: VoiceProvider[]
   limits: { maxCallSeconds: number; silenceSeconds: number }
+  /** Live calls through the server; absent with the live switch off or no room for calls. */
+  relay?: { protocol: number; providers: VoiceProvider[]; audio: string[]; maxCallSeconds: number }
 }
 
 /**
@@ -62,6 +76,12 @@ export function voiceCapabilities(
 
     return implemented.tts.includes(provider) && !(end && now >= end)
   }
+  const relay =
+    settings.realtime && settings.maxCalls > 0
+      ? withKey(implemented.relay ?? []).filter((provider) =>
+          VOICE_LIVE_PROVIDERS.includes(provider),
+        )
+      : []
 
   return {
     version: 1,
@@ -72,5 +92,15 @@ export function voiceCapabilities(
     stt: settings.stt ? withKey(implemented.stt) : [],
     speechVoices: settings.tts ? withKey(implemented.speechVoices).filter(reads) : [],
     limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: settings.silenceSeconds },
+    ...(relay.length
+      ? {
+          relay: {
+            protocol: RELAY_PROTOCOL,
+            providers: relay,
+            audio: [RELAY_AUDIO],
+            maxCallSeconds: settings.maxCallSeconds,
+          },
+        }
+      : {}),
   }
 }

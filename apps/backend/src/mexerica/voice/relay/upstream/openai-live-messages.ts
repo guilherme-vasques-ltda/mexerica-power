@@ -1,0 +1,54 @@
+import { socketText } from '../../provider-socket'
+
+/** GPT-Live audio is PCM16 LE mono at this rate, both ways. */
+export const OPENAI_LIVE_RATE = 24_000
+
+/** A provider message larger than this ends the call: GPT-Live's audio pieces are far smaller. */
+export const OPENAI_LIVE_FRAME_MAX = 1024 * 1024
+/** Events the relay reads or knowingly skips; anything else is counted and skipped too. */
+export const SKIPPED = new Set([
+  'info',
+  'session.instructions.appended',
+  'session.thinking.appended',
+  'session.commentary.appended',
+  'session.input_audio.muted',
+  'session.input_audio.unmuted',
+  'session.updated',
+  'session.resumed',
+  'session.paused',
+  'response.event',
+])
+
+export type LiveEvent = Record<string, unknown>
+
+export const objectOf = (value: unknown): LiveEvent | undefined =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as LiveEvent)
+    : undefined
+
+export function parse(data: unknown): LiveEvent | undefined {
+  const text = socketText(data)
+
+  if (text === undefined) return undefined
+  if (text.length > OPENAI_LIVE_FRAME_MAX) return { oversized: true }
+  try {
+    return objectOf(JSON.parse(text))
+  } catch {
+    return undefined
+  }
+}
+
+/** The one `session.start` a call sends: fixed by the server, never stored by OpenAI. */
+export const sessionStart = (options: { model: string; voice: string; instructions: string }) => ({
+  type: 'session.start',
+  session: {
+    model: options.model,
+    instructions: options.instructions,
+    audio: {
+      format: { type: 'audio/pcm', rate: OPENAI_LIVE_RATE },
+      output: { voice: options.voice },
+    },
+    delegation: { type: 'client', acknowledgement_delay_ms: 800 },
+    store: false,
+  },
+})

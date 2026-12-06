@@ -38,6 +38,8 @@ const off: MexericaVoiceSettings = {
   stt: false,
   maxCallSeconds: 1800,
   silenceSeconds: 60,
+  maxCalls: 20,
+  maxCallsPerPerson: 1,
 }
 const on = { ...off, enabled: true }
 const consented = new Set<string>()

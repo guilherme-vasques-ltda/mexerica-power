@@ -26,6 +26,8 @@ const on: MexericaVoiceSettings = {
   stt: true,
   maxCallSeconds: 1800,
   silenceSeconds: 60,
+  maxCalls: 20,
+  maxCallsPerPerson: 1,
 }
 
 test('no provider reads aloud: the apps read with the device, while keys and dictation stay', () => {

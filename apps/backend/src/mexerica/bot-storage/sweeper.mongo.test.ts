@@ -366,6 +366,58 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect(await storageFiles().countDocuments({ teamId: TEAM, state: 'pending' })).toBe(0)
   })
 
+  test('an upload that never started is dropped once a removal that failed is retried', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const disk = new LocalDiskProvider(root)
+    const old = new Date(Date.now() - 7 * 3_600_000)
+    const id = `unstarted-${crypto.randomUUID()}`
+    let fails = 1
+    const once = (removal: (key: string) => Promise<void>) => async (key: string) => {
+      if (fails-- > 0) throw new Error('disk busy')
+      await removal(key)
+    }
+    const flaky = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      remove: once((key) => disk.remove(key)),
+      removeFenced: once((key) => disk.removeFenced(key)),
+    })
+
+    await storageFiles().insertOne({
+      _id: id,
+      spaceId: space?._id ?? '',
+      teamId: TEAM,
+      folder: 'gerados',
+      name: 'nunca-comecou.txt',
+      size: 1,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+      location: { provider: 'local' },
+      objectKey: `mexerica/v1/t/bot/s/${id}`,
+      state: 'pending',
+      sending: true,
+      createdAt: old,
+      updatedAt: old,
+    })
+    const pass = (hours: number) =>
+      dropStaleUploads({
+        ...deps().context,
+        provider: flaky,
+        now: () => new Date(Date.now() + hours * 3_600_000),
+      })
+
+    expect(await pass(0)).toBe(0)
+    expect((await storageFiles().findOne({ _id: id }))?.state).toBe('discarding')
+    expect(await pass(2)).toBe(1)
+    expect(await storageFiles().findOne({ _id: id })).toBeNull()
+    // No writer ever held it, so nothing was fenced on the disk.
+    const target = join(root, 'mexerica/v1/t/bot/s', id)
+
+    expect(await stat(target).catch(() => null)).toBeNull()
+    expect(
+      await stat(join(root, 'mexerica/v1/t/bot/s', `.${id}.partial`)).catch(() => null),
+    ).toBeNull()
+  })
+
   test('a file that lands while its space changes hands counts for the new payer', async () => {
     const before = `antes-${crypto.randomUUID()}`
     const after = `depois-${crypto.randomUUID()}`
@@ -1103,11 +1155,15 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     const after = await Promise.all(ids.map((id) => storageFiles().findOne({ _id: id })))
 
     expect(after.map((file) => [file?.state, file?.sending])).toEqual([
-      ['pending', true],
+      ['pending', undefined],
       ['discarding', true],
       ['discarding', undefined],
     ])
-    // One the clean-up took first is known as well once its bytes were seen stored; a ready one is untouched.
+    // One the clean-up took first is known as well once its writer saw the outcome; a ready one is untouched.
+    await storageFiles().updateOne({ _id: ids[2] }, { $set: { sending: true } })
+    await failUpload(ids[2]!, new Date(), 'before')
+    expect(await storageFiles().findOne({ _id: ids[2] })).toMatchObject({ state: 'discarding' })
+    expect((await storageFiles().findOne({ _id: ids[2] }))?.sending).toBeUndefined()
     await storageFiles().updateOne({ _id: ids[1] }, { $set: { sending: true } })
     await storageFiles().updateOne({ _id: ids[0] }, { $set: { state: 'ready', sending: true } })
     await failUpload(ids[1]!, new Date(), 'stored')
@@ -1118,6 +1174,37 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       sending: true,
     })
     await storageFiles().deleteMany({ _id: { $in: ids } })
+  })
+
+  test('an attempt that failed before sending never touches the next attempt’s mark', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const file = await createPendingFile(deps().context, space!, {
+      folder: 'gerados',
+      name: 'duas-vezes.txt',
+      size: 1,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+
+    // The first attempt sends nothing and gives the upload back in one write.
+    await storageFiles().updateOne(
+      { _id: file._id },
+      { $set: { state: 'uploading', guarded: true, sending: true } },
+    )
+    await failUpload(file._id, new Date(), 'before')
+    expect(await storageFiles().findOne({ _id: file._id })).toMatchObject({ state: 'pending' })
+    // The next one takes it, lets its last bytes go and loses the answer.
+    await storageFiles().updateOne(
+      { _id: file._id, state: 'pending' },
+      { $set: { state: 'uploading', sending: true } },
+    )
+    await failUpload(file._id, new Date(), 'sent')
+    expect(await storageFiles().findOne({ _id: file._id })).toMatchObject({
+      state: 'discarding',
+      sending: true,
+    })
+    await storageFiles().deleteOne({ _id: file._id })
   })
 
   test('bytes that landed on a disk the clean-up already fenced leave no record behind', async () => {
