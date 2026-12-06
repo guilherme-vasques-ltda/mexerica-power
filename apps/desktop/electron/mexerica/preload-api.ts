@@ -4,6 +4,7 @@ import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract
 import type { ChatSettingsDecision } from '../../src/mexerica/chat-settings/contract'
 import type { CatalogProject } from '../../src/mexerica/composio/contract'
 import type { BotStorageOp } from '../../src/mexerica/files/contract'
+import type { StoragePlaceOp } from '../../src/mexerica/files/places'
 import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
@@ -181,6 +182,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaStorageQuota: () => ipcRenderer.invoke('mexerica:storageQuota'),
     mexericaBotStorage: (teamId: string | undefined, sessionId: string, op: BotStorageOp) =>
       ipcRenderer.invoke('mexerica:botStorage', teamId, sessionId, op),
+    mexericaStoragePlace: (teamId: string, op: StoragePlaceOp) =>
+      ipcRenderer.invoke('mexerica:storagePlace', teamId, op),
     mexericaBotStorageDownload: (...args: [string | undefined, string, string, string]) =>
       ipcRenderer.invoke('mexerica:botStorageDownload', ...args),
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
