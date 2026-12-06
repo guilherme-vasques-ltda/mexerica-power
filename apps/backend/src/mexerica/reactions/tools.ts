@@ -1,18 +1,22 @@
-// The bot gets message_react only when reactions are on for its owner and for the person
+// The bot gets message_react and send_sticker only when reactions are on for its owner and for the person
 // driving the turn. Off, the module is dropped whole, handler included, so the tool cannot be
 // called by name; on, its handler asks again on each call, from the conversation's own owner.
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { toolError } from '@/lib/mcp/protocol'
 
 import { turnReactionMode } from './settings'
+import { STICKER_TOOL } from './sticker'
 
 import type { ReactionSettingsDeps } from './settings'
 import type {
   PreviewToolContext,
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
+import type { ToolHandler } from '@/lib/mcp/protocol'
 
 export const REACT_TOOL = 'message_react'
+
+const GATED = [REACT_TOOL, STICKER_TOOL]
 
 export const REACTIONS_OFF = 'Reactions are turned off for this conversation.'
 
@@ -33,21 +37,22 @@ function ownerChecked(module: PreviewToolModule, deps?: ReactionToolDeps): Previ
     ...module,
     handlers: (ctx) => {
       const handlers = module.handlers(ctx)
-      const react = handlers[REACT_TOOL]
+      const allowed = async () => {
+        const owner = await (deps?.ownerOf ?? conversationOwner)(ctx.sessionId).catch(() => null)
 
-      if (!react) return handlers
-
-      return {
-        ...handlers,
-        [REACT_TOOL]: async (args) => {
-          const owner = await (deps?.ownerOf ?? conversationOwner)(ctx.sessionId).catch(() => null)
-
-          if (!owner || (await turnReactionMode(owner, ctx.userId, deps)) !== 'on')
-            return toolError(REACTIONS_OFF)
-
-          return react(args)
-        },
+        return Boolean(owner) && (await turnReactionMode(owner, ctx.userId, deps)) === 'on'
       }
+      const guarded =
+        (handler: ToolHandler): ToolHandler =>
+        async (...args) =>
+          (await allowed()) ? handler(...args) : toolError(REACTIONS_OFF)
+
+      return Object.fromEntries(
+        Object.entries(handlers).map(([name, handler]) => [
+          name,
+          GATED.includes(name) ? guarded(handler) : handler,
+        ]),
+      )
     },
   }
 }
@@ -60,9 +65,9 @@ export async function withReactionTools(
   const owner = ctx.conversationOwnerUserId ?? ctx.userId
 
   if ((await turnReactionMode(owner, ctx.userId, deps)) !== 'on')
-    return modules.filter((module) => !declares(module, REACT_TOOL))
+    return modules.filter((module) => !GATED.some((name) => declares(module, name)))
 
   return modules.map((module) =>
-    declares(module, REACT_TOOL) ? ownerChecked(module, deps) : module,
+    GATED.some((name) => declares(module, name)) ? ownerChecked(module, deps) : module,
   )
 }
