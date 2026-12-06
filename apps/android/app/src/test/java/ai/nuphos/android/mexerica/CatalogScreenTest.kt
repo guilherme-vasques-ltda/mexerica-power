@@ -1,5 +1,6 @@
 package ai.nuphos.android.mexerica
 
+import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
 import kotlinx.coroutines.CompletableDeferred
@@ -734,5 +735,59 @@ class CatalogScreenTest {
         val calls = mutableListOf<Call>()
         api(calls) { """{"state":"s","authorizeUrl":"https://connect.composio.dev/l"}""" }.start("t1", "github")
         assertEquals(JsonValue.parse("""{"toolkit":"github"}"""), calls.single().body)
+    }
+
+    // A server that keeps a row private, and shows the account in the service (MEP-291 on the server).
+    @Test fun identityAndShareableAreReadWhenPresentAndIgnoredWhenAbsentOrInvalid() {
+        val present = ChatConnectContract.parseConnection(json(connectionJson(""","shareable":false""")))!!
+        assertEquals("a@b.c", present.identity)
+        assertEquals(false, present.shareable)
+        val absent = ChatConnectContract.parseConnection(json("""{"id":"$id","toolkit":"gmail","serviceName":"Gmail","status":"active","displayName":"Gmail 1","name":null,"number":1}"""))!!
+        assertNull(absent.identity)
+        assertNull(absent.shareable)
+        val invalid = ChatConnectContract.parseConnection(json(connectionJson().replace("\"a@b.c\"", "7").dropLast(1) + ""","shareable":"no"}"""))!!
+        assertNull(invalid.identity)
+        assertNull(invalid.shareable)
+        assertNull(ChatConnectContract.parseConnection(json(connectionJson().replace("\"a@b.c\"", "null")))!!.identity)
+        assertNull(ChatConnectContract.parseConnection(json(connectionJson().replace("\"a@b.c\"", "\" \"")))!!.identity)
+        assertEquals(true, ChatConnectContract.parseConnection(json(connectionJson(""","shareable":true""")))!!.shareable)
+    }
+
+    @Test fun aPrivateRowOffersNoShareAndNeitherDoesAScreenWithoutTeamShares() {
+        val shares = TeamScreens(team = true, shares = true)
+        assertTrue(CatalogScreenContract.canShare(connectionRow, shares))
+        assertTrue(CatalogScreenContract.canShare(connectionRow.copy(shareable = true), shares))
+        assertFalse(CatalogScreenContract.canShare(connectionRow.copy(shareable = false), shares))
+        assertFalse(CatalogScreenContract.canShare(connectionRow.copy(status = "needs_reconnect"), shares))
+        assertFalse(CatalogScreenContract.canShare(connectionRow, TeamContract.screens(null)))
+        assertFalse(CatalogScreenContract.canShare(connectionRow, TeamScreens(team = false, shares = false)))
+    }
+
+    @Test fun theRowShowsTheAccountUnlessItIsTheLabelOrHidden() {
+        assertEquals("a@b.c", CatalogScreenContract.account(connectionRow, "Gmail 1"))
+        assertNull(CatalogScreenContract.account(connectionRow, "a@b.c"))
+        assertNull(CatalogScreenContract.account(connectionRow.copy(identity = null), "Gmail 1"))
+    }
+
+    @Test fun askingToShareAConnectionThatIsGoneSaysItCouldNotBeShared() {
+        assertEquals(R.string.mexerica_team_reason_share_gone, shareReason(TeamContract.error("connection_not_found")))
+        assertEquals(R.string.mexerica_team_reason_gone, teamReason(TeamContract.error("connection_not_found")))
+        assertEquals(R.string.mexerica_team_reason_limit, shareReason(TeamError.Limit))
+    }
+
+    @Test fun aRemovalRefusedBecauseTheConnectionChangedReloadsTheListAndSaysSo() = runTest {
+        val calls = mutableListOf<Call>()
+        val model = CatalogModel(api(calls) { call ->
+            when {
+                call.method == "DELETE" -> throw AgentChatApi.Conflict.Other("composio_connection_changed", "", 409)
+                call.path == "composio-catalog/capabilities" -> """{"composioCatalog":true,"composioConnections":true}"""
+                call.path == "teams/t1/composio-connections" -> """{"version":1,"connections":[${connectionJson()}]}"""
+                else -> throw AgentChatApi.Conflict.Other("connection_names_disabled", "", 404)
+            }
+        }, "t1")
+        val error = runCatching { model.remove(connectionRow) }.exceptionOrNull()
+        assertEquals(R.string.mexerica_catalog_remove_changed, CatalogScreenContract.removeReason((error as? AgentChatApi.Conflict.Other)?.code))
+        assertTrue(calls.any { it.method == "GET" && it.path == "teams/t1/composio-connections" })
+        assertNull(CatalogScreenContract.removeReason("connection_not_found"))
     }
 }

@@ -203,7 +203,7 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
             label = model::label,
             canReconnect = { CatalogScreenContract.canReconnect(it, model.capabilities) },
             canRename = { model.renamable(it) != null },
-            canShare = { team.screens.shares && it.status == "active" },
+            canShare = { CatalogScreenContract.canShare(it, team.screens) },
             canAdd = ChatConnectContract.startRoute(card.slug, model.capabilities) == "start" &&
                 (pages.items.firstOrNull { it.slug == card.slug } ?: entries.known[card.slug])?.let(CatalogScreenContract::canConnect) == true,
             idle = progress.busy == null && !model.busy,
@@ -229,7 +229,7 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
                     shareSent = false
                     scope.launch {
                         val error = team.requestShare(target.id)
-                        if (error == null) shareSent = true else shareProblem = ChatConnectProblem(R.string.mexerica_team_error_share, teamReason(error))
+                        if (error == null) shareSent = true else shareProblem = ChatConnectProblem(R.string.mexerica_team_error_share, shareReason(error))
                     }
                 }, enabled = !team.busy, modifier = Modifier.testTag("mexerica-team-share-confirm")) { Text(stringResource(R.string.mexerica_team_share_confirm)) }
             },
@@ -245,8 +245,9 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
                     removing = null
                     connected = null
                     scope.launch {
-                        try { model.remove(target) } catch (e: CancellationException) { throw e } catch (_: Exception) {
-                            progress.problem = ChatConnectProblem(R.string.mexerica_catalog_remove_failed)
+                        try { model.remove(target) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                            progress.problem = ChatConnectProblem(R.string.mexerica_catalog_remove_failed,
+                                CatalogScreenContract.removeReason((e as? AgentChatApi.Conflict.Other)?.code))
                         }
                     }
                 }, enabled = !model.busy, modifier = Modifier.testTag("mexerica-catalog-remove-confirm")) { Text(stringResource(R.string.mexerica_catalog_remove)) }

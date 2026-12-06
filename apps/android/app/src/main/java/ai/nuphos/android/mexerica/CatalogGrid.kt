@@ -291,13 +291,19 @@ internal fun CatalogServiceDetail(card: CatalogCard, loader: ImageLoader?, notic
             Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth().testTag("mexerica-catalog-row-${connection.id}")) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(accounts.label(connection), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(when {
+                    val label = accounts.label(connection)
+                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val state = stringResource(when {
                         attention -> R.string.mexerica_catalog_reconnect_required
                         connection.project == "bound" -> R.string.mexerica_catalog_project_confirmed
                         else -> R.string.mexerica_catalog_only_me
-                    }), style = MaterialTheme.typography.bodySmall,
-                        color = if (attention) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    })
+                    Text(listOfNotNull(connection.serviceName, CatalogScreenContract.account(connection, label), state).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (attention) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (connection.shareable == false) Text(stringResource(R.string.mexerica_catalog_stays_private), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("mexerica-catalog-private-${connection.id}"))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (accounts.canReconnect(connection)) TextButton({ accounts.reconnect(connection) }, enabled = accounts.idle,
                             modifier = Modifier.testTag("mexerica-catalog-reconnect-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_reconnect)) }

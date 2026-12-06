@@ -48,6 +48,7 @@
     <string name="mexerica_team_reason_limit">The limit of catalog connections was reached.</string>
     <string name="mexerica_team_reason_forbidden">You can no longer do this in this team.</string>
     <string name="mexerica_team_reason_gone">This connection or request no longer exists.</string>
+    <string name="mexerica_team_reason_share_gone">Could not share this connection.</string>
     <string name="mexerica_team_reason_unavailable">Team connections are not available on this server.</string>
     <string name="mexerica_team_reason_make_private_owner">Only a connection shared from a member’s own account goes back to private, by that member or an administrator.</string>
 </resources>

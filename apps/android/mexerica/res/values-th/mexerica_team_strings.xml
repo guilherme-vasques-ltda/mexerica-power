@@ -48,6 +48,7 @@
     <string name="mexerica_team_reason_limit">ถึงขีดจำกัดการเชื่อมต่อจากแค็ตตาล็อกแล้ว</string>
     <string name="mexerica_team_reason_forbidden">คุณไม่สามารถทำสิ่งนี้ในทีมนี้ได้อีกต่อไป</string>
     <string name="mexerica_team_reason_gone">การเชื่อมต่อหรือคำขอนี้ไม่มีอยู่แล้ว</string>
+    <string name="mexerica_team_reason_share_gone">ไม่สามารถแชร์การเชื่อมต่อนี้ได้</string>
     <string name="mexerica_team_reason_unavailable">การเชื่อมต่อของทีมไม่พร้อมใช้งานบนเซิร์ฟเวอร์นี้</string>
     <string name="mexerica_team_reason_make_private_owner">เฉพาะการเชื่อมต่อที่แชร์จากบัญชีของสมาชิกเองเท่านั้นที่กลับเป็นส่วนตัวได้ โดยสมาชิกคนนั้นหรือผู้ดูแลระบบ</string>
 </resources>

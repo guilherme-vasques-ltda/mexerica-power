@@ -48,6 +48,7 @@
     <string name="mexerica_team_reason_limit">已達到目錄連線的上限。</string>
     <string name="mexerica_team_reason_forbidden">你已無法在此團隊中執行此操作。</string>
     <string name="mexerica_team_reason_gone">此連線或要求已不存在。</string>
+    <string name="mexerica_team_reason_share_gone">無法共用此連線。</string>
     <string name="mexerica_team_reason_unavailable">此伺服器不支援團隊連線。</string>
     <string name="mexerica_team_reason_make_private_owner">只有從成員自己的帳號共用的連線才能設回私人，由該成員或管理員操作。</string>
 </resources>

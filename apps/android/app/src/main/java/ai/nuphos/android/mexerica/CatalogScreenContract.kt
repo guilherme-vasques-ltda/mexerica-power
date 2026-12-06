@@ -1,5 +1,6 @@
 package ai.nuphos.android.mexerica
 
+import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
 import java.net.URI
 
@@ -74,6 +75,16 @@ object CatalogScreenContract {
         "connection_name_changed", "connection_identity_changed", "connection_names_changed" -> CatalogRename.Stale
         else -> CatalogRename.Failed
     }
+
+    /** "Share with the team" is offered on an active row the server does not keep private, only with share requests in a team. */
+    fun canShare(connection: CatalogConnection, screens: TeamScreens): Boolean =
+        screens.shares && connection.status == "active" && connection.shareable != false
+
+    /** The account in the service, shown on the row unless it is already its label. */
+    fun account(connection: CatalogConnection, label: String): String? = connection.identity?.takeIf { it != label }
+
+    /** The reason a refused removal shows: a connection changed meanwhile asks to try again on the reloaded list. */
+    fun removeReason(code: String?): Int? = if (code == "composio_connection_changed") R.string.mexerica_catalog_remove_changed else null
 
     /** Reconnect is drawn only on a connection that needs it, and only for a service the plain sign-in reconnects. */
     fun canReconnect(connection: CatalogConnection, capabilities: CatalogCapabilities?): Boolean =
