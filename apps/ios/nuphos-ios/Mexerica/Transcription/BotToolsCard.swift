@@ -12,7 +12,9 @@ struct BotToolsCard: View {
             if let model, let tools = model.tools {
                 SummaryCard("Bot tools") {
                     toggle("Transcription tools", tools.transcription, id: "transcription") { $0.transcription = $1 }
-                    toggle("Translation tools", tools.translation, id: "translation") { $0.translation = $1 }
+                    if model.offersTranslation {
+                        toggle("Translation tools", tools.translation, id: "translation") { $0.translation = $1 }
+                    }
                     Text("Anyone who talks to the bot can use these, and you pay for them.")
                         .font(Theme.Text.caption).foregroundStyle(Theme.muted)
                     if let error = model.error {

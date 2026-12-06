@@ -7,10 +7,10 @@ struct BotToolsAPI: BotToolsServer {
 
     private var path: String { "agent/mexerica-transcription/bots/\(botId)/tools" }
 
-    func offered() async -> Bool {
+    func offer() async -> BotTools.Offer? {
         guard let answer = try? await VoiceAPI.send("GET", "agent/mexerica-transcription/capabilities", token: token),
-              (200..<300).contains(answer.1) else { return false }
-        return BotTools.offered(answer.0)
+              (200..<300).contains(answer.1) else { return nil }
+        return BotTools.offer(answer.0)
     }
 
     func tools() async throws -> BotTools? {

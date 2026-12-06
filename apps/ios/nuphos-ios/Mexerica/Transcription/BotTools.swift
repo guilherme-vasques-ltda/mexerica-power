@@ -6,11 +6,17 @@ struct BotTools: Equatable, Sendable {
     var transcription = false
     var translation = false
 
+    /// What the server offers: translation only where it announces it too, else that switch would always come back off.
+    struct Offer: Equatable, Sendable {
+        let translation: Bool
+    }
+
     /// The transcription offer announces `botTools: 1`; any other answer, or none, hides the card.
-    static func offered(_ data: Data) -> Bool {
+    static func offer(_ data: Data) -> Offer? {
         let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        let offer = root?["transcription"] as? [String: Any]
-        return offer?["version"] as? Int == 1 && offer?["botTools"] as? Int == 1
+        guard let offer = root?["transcription"] as? [String: Any],
+              offer["version"] as? Int == 1, offer["botTools"] as? Int == 1 else { return nil }
+        return Offer(translation: (root?["translation"] as? [String: Any])?["version"] as? Int == 1)
     }
 
     static func parse(_ data: Data) -> BotTools? {
@@ -25,8 +31,8 @@ struct BotTools: Equatable, Sendable {
 }
 
 protocol BotToolsServer {
-    /// Whether the server offers bot tools at all; an older server says no.
-    func offered() async -> Bool
+    /// Nil when the server does not offer bot tools, as an older one.
+    func offer() async -> BotTools.Offer?
     /// Nil on a 404: not this person's bot, or the tools are off on this server.
     func tools() async throws -> BotTools?
     func save(_ tools: BotTools) async throws -> BotTools
@@ -37,6 +43,7 @@ protocol BotToolsServer {
 final class BotToolsModel {
     /// Nil hides the card.
     private(set) var tools: BotTools?
+    private(set) var offersTranslation = false
     private(set) var busy = false
     private(set) var error: String?
     @ObservationIgnored private let server: BotToolsServer
@@ -44,7 +51,8 @@ final class BotToolsModel {
     init(server: BotToolsServer) { self.server = server }
 
     func load() async {
-        guard await server.offered() else { tools = nil; return }
+        guard let offer = await server.offer() else { tools = nil; return }
+        offersTranslation = offer.translation
         tools = try? await server.tools()
     }
 
