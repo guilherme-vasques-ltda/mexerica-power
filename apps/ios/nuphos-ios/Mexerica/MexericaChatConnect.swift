@@ -61,6 +61,11 @@ enum MexericaChatConnect {
         var projectConnectors = false
         var personalKeys: [String] = []
         var braveQuery = false
+        /// Team connections (MEP-96); share requests, the owner's "Make private" and a team reconnect only with them.
+        var teamConnections = false
+        var shareRequests = false
+        var teamOwnership = false
+        var teamReconnect = false
 
         static let none = Capabilities()
     }
@@ -78,11 +83,16 @@ enum MexericaChatConnect {
            number.rounded() == number {
             chatConnect = Int(number)
         }
+        let team = connections && body["composioTeamConnections"]?.numberValue == 1
         return Capabilities(
             catalog: catalog, connections: connections, chatConnect: chatConnect,
             projectConnectors: connections && body["composioProjectConnectors"]?.boolValue == true,
             personalKeys: personalKeys,
-            braveQuery: personalKeys.contains("brave_search") && body["composioBraveQuery"]?.boolValue == true)
+            braveQuery: personalKeys.contains("brave_search") && body["composioBraveQuery"]?.boolValue == true,
+            teamConnections: team,
+            shareRequests: team && body["composioShareRequests"]?.numberValue == 1,
+            teamOwnership: team && body["composioTeamOwnership"]?.numberValue == 1,
+            teamReconnect: team && body["composioTeamReconnect"]?.numberValue == 1)
     }
 
     static func ready(_ capabilities: Capabilities?) -> Bool {

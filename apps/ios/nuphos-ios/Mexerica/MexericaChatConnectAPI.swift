@@ -172,22 +172,120 @@ extension MexericaChatConnectAPI: MexericaCatalog.Server {
 
     /// An empty name is sent as `null`, which brings back the automatic name.
     func setName(service: String, id: String, name: String?, revision: Int) async throws {
-        struct Body: Encodable {
-            let id: String
-            let name: String?
-            let revision: Int
-
-            private enum Keys: String, CodingKey { case id, name, revision }
-
-            func encode(to encoder: Encoder) throws {
-                var body = encoder.container(keyedBy: Keys.self)
-                try body.encode(id, forKey: .id)
-                if let name { try body.encode(name, forKey: .name) } else { try body.encodeNil(forKey: .name) }
-                try body.encode(revision, forKey: .revision)
-            }
-        }
-        _ = try await post("personal-credentials/connection-names/\(service)", Body(id: id, name: name, revision: revision), method: "PATCH")
+        _ = try await post("personal-credentials/connection-names/\(service)", NameBody(id: id, name: name, revision: revision), method: "PATCH")
     }
 
     func errorCode(_ error: Error) -> String? { Self.code(error) }
+}
+
+/// A rename; an empty name is sent as `null`, which brings back the automatic name.
+private struct NameBody: Encodable {
+    let id: String
+    let name: String?
+    let revision: Int
+
+    private enum Keys: String, CodingKey { case id, name, revision }
+
+    func encode(to encoder: Encoder) throws {
+        var body = encoder.container(keyedBy: Keys.self)
+        try body.encode(id, forKey: .id)
+        if let name { try body.encode(name, forKey: .name) } else { try body.encodeNil(forKey: .name) }
+        try body.encode(revision, forKey: .revision)
+    }
+}
+
+/// Team connections and share requests (MEP-96), the same routes Desktop uses. A server without them answers
+/// with one of the catalog's codes, 404, or one of its own below, and the screens stay out of the way.
+extension MexericaChatConnectAPI: MexericaTeam.Server {
+    private static func teamUnavailable(_ error: Error) -> Bool {
+        if unavailable(error) { return true }
+        guard case AgentChatAPI.Conflict.other(let code, _, _) = error else { return false }
+        return code == "composio_team_connections_disabled" || code == "composio_share_requests_disabled"
+    }
+
+    private func teamPath(_ teamId: String) -> String { "\(connectionsPath(teamId))/team" }
+
+    /// The server's ids are plain words; anything else is refused before it reaches a path.
+    private func segment(_ id: String) throws -> String {
+        guard !id.isEmpty, id.count <= 64, id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") })
+        else { throw NuphosAPI.Failure.invalidResponse }
+        return id
+    }
+
+    func teamConnections(teamId: String) async throws -> [MexericaTeam.Connection]? {
+        do {
+            return MexericaTeam.parseConnections(try await get(teamPath(teamId)))
+        } catch where Self.teamUnavailable(error) {
+            return nil
+        }
+    }
+
+    /// `reconnect` goes only to a server that announced it reconnects the same team connection.
+    func startTeam(teamId: String, toolkit: String, reconnect: String?) async throws -> (state: String, url: URL) {
+        struct Body: Encodable { let toolkit: String; let reconnect: String? }
+        let started = try await post("\(teamPath(teamId))/start", Body(toolkit: toolkit, reconnect: reconnect))
+        guard let state = started?["state"]?.stringValue, !state.isEmpty,
+              let url = started?["authorizeUrl"]?.stringValue.flatMap(URL.init(string:)),
+              MexericaChatConnect.isConnectLink(url) else { throw NuphosAPI.Failure.invalidResponse }
+        return (state, url)
+    }
+
+    func completeTeam(teamId: String, state: String, code: String, asNew: Bool) async throws -> MexericaChatConnect.Connection {
+        struct Body: Encodable { let state: String; let code: String }
+        struct AsNew: Encodable { let state: String; let code: String; let asNew = true }
+        let path = "\(teamPath(teamId))/complete"
+        let view = asNew ? try await postSecret(path, AsNew(state: state, code: code))
+            : try await postSecret(path, Body(state: state, code: code))
+        guard let connection = MexericaChatConnect.parseConnection(view) else { throw NuphosAPI.Failure.invalidResponse }
+        return connection
+    }
+
+    func setMembers(teamId: String, id: String, members: [String], revision: Int) async throws {
+        struct Body: Encodable { let memberAllowList: [String]; let listRevision: Int }
+        _ = try await post("\(teamPath(teamId))/\(try segment(id))/members", Body(memberAllowList: members, listRevision: revision), method: "PATCH")
+    }
+
+    func removeTeam(teamId: String, id: String) async throws {
+        try await AgentChatAPI.send("DELETE", "\(teamPath(teamId))/\(try segment(id))", token: token, body: Optional<Int>.none)
+    }
+
+    func teamNames(teamId: String, service: String) async throws -> [MexericaChatConnect.NamedConnection]? {
+        do {
+            return MexericaChatConnect.parseNames(try await get("teams/\(teamId)/connection-names/\(service)"))
+        } catch AgentChatAPI.Conflict.other(_, _, let status) where status == 404 || status == 403 {
+            return nil
+        }
+    }
+
+    func setTeamName(teamId: String, service: String, id: String, name: String?, revision: Int) async throws {
+        _ = try await post("teams/\(teamId)/connection-names/\(service)", NameBody(id: id, name: name, revision: revision), method: "PATCH")
+    }
+
+    func shareRequests(teamId: String) async throws -> [MexericaTeam.ShareRequest]? {
+        do {
+            return MexericaTeam.parseShareRequests(try await get("\(teamPath(teamId))/requests"))
+        } catch where Self.teamUnavailable(error) {
+            return nil
+        }
+    }
+
+    func requestShare(teamId: String, id: String) async throws {
+        struct Body: Encodable { let id: String }
+        _ = try await post("\(teamPath(teamId))/requests", Body(id: id))
+    }
+
+    func approveShare(teamId: String, connectionId: String, revision: Int, name: String?) async throws {
+        struct Body: Encodable { let revision: Int; let name: String? }
+        _ = try await post("\(teamPath(teamId))/requests/\(try segment(connectionId))/approve", Body(revision: revision, name: name))
+    }
+
+    /// An administrator refuses a request, or its owner withdraws it.
+    func declineShare(teamId: String, connectionId: String) async throws {
+        try await AgentChatAPI.send("DELETE", "\(teamPath(teamId))/requests/\(try segment(connectionId))", token: token, body: Optional<Int>.none)
+    }
+
+    /// Back to its owner's private connections.
+    func unshare(teamId: String, connectionId: String) async throws {
+        try await AgentChatAPI.send("POST", "\(teamPath(teamId))/requests/\(try segment(connectionId))/unshare", token: token, body: Optional<Int>.none)
+    }
 }
