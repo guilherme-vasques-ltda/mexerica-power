@@ -71,4 +71,9 @@
     <string name="mexerica_whatsapp_error_expired">A conexão demorou demais. Gere um novo código.</string>
     <string name="mexerica_whatsapp_error_notice_required">Aceite o aviso primeiro.</string>
     <string name="mexerica_whatsapp_error_other">Algo deu errado. Tente de novo.</string>
+    <string name="mexerica_whatsapp_contacts_title">Contatos</string>
+    <string name="mexerica_whatsapp_contacts_help">Só os contatos marcados acordam o bot.</string>
+    <string name="mexerica_whatsapp_contacts_empty">Um contato aparece aqui depois que manda uma mensagem ao número.</string>
+    <string name="mexerica_whatsapp_contacts_unknown">Contato</string>
+    <string name="mexerica_whatsapp_contacts_more">Mostrar mais</string>
 </resources>

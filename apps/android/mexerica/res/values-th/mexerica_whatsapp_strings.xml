@@ -69,4 +69,9 @@
     <string name="mexerica_whatsapp_error_expired">การเชื่อมต่อใช้เวลานานเกินไป รับรหัสใหม่</string>
     <string name="mexerica_whatsapp_error_notice_required">ยอมรับประกาศก่อน</string>
     <string name="mexerica_whatsapp_error_other">เกิดข้อผิดพลาด ลองอีกครั้ง</string>
+    <string name="mexerica_whatsapp_contacts_title">ผู้ติดต่อ</string>
+    <string name="mexerica_whatsapp_contacts_help">เฉพาะผู้ติดต่อที่ทำเครื่องหมายไว้เท่านั้นที่ปลุกบอทได้</string>
+    <string name="mexerica_whatsapp_contacts_empty">ผู้ติดต่อจะแสดงที่นี่หลังจากส่งข้อความมาที่หมายเลขนี้</string>
+    <string name="mexerica_whatsapp_contacts_unknown">ผู้ติดต่อ</string>
+    <string name="mexerica_whatsapp_contacts_more">แสดงเพิ่มเติม</string>
 </resources>

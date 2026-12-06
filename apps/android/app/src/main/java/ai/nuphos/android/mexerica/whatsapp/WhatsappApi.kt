@@ -62,6 +62,18 @@ class WhatsappApi(
 
     private fun parsed(body: JsonValue?) = WhatsappContract.parseNumber(body) ?: throw NuphosApi.Failure.InvalidResponse
 
+    /** Null on a server without the inbox routes (404): the list stays hidden. */
+    suspend fun contacts(teamId: String, botId: String, cursor: String?): WhatsappContactPage? = try {
+        WhatsappContactsContract.parsePage(json("GET", "${bot(teamId, botId)}/contacts", query = listOfNotNull(cursor?.let { "cursor" to it })))
+            ?: throw NuphosApi.Failure.InvalidResponse
+    } catch (e: CancellationException) { throw e } catch (e: AgentChatApi.Conflict.Other) {
+        if (e.status == 404) null else throw e
+    }
+
+    suspend fun markContact(teamId: String, botId: String, contactId: String, marked: Boolean): WhatsappContact =
+        WhatsappContactsContract.parseContact(json("PATCH", "${bot(teamId, botId)}/contacts/${segment(contactId)}",
+            JsonValue.obj("marked" to JsonValue.Bool(marked)))) ?: throw NuphosApi.Failure.InvalidResponse
+
     private fun bot(teamId: String, botId: String) = "$ROOT/${segment(teamId)}/bots/${segment(botId)}"
 
     private fun segment(value: String): String {

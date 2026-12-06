@@ -142,6 +142,7 @@ private fun WhatsappSheet(model: WhatsappModel, onDismiss: () -> Unit) {
                 WhatsappSettingsSection(model, capabilities, number.settings)
                 model.transcription?.let { TranscriptionSection(model, it) }
             }
+            if (linked && capabilities.inbox) ContactsSection(model.contacts)
             if (number.state != "off" && number.state != "pairing") {
                 OutlinedButton(onClick = { confirm = true }, enabled = !model.busy,
                     modifier = Modifier.fillMaxWidth().testTag("mexerica-whatsapp-disconnect")) {

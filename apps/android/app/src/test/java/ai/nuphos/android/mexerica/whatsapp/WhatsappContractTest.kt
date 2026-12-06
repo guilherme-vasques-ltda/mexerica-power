@@ -161,6 +161,39 @@ class WhatsappContractTest {
         assertNull(model.code)
     }
 
+    @Test fun contactsListPagesAndMarks() = runTest {
+        val first = """{"contacts":[{"id":"c1","name":"Ana","maskedNumber":"+55 •• ••••-••21","group":false,"marked":false,"unread":0,
+            "lastAt":"2026-12-05T12:00:00.000Z"}],"next":"abc"}"""
+        val server = Server(mutableMapOf(
+            "GET $bot/contacts" to { first },
+            "GET $bot/contacts?cursor=abc" to { """{"contacts":[{"id":"c2","name":null,"maskedNumber":null,"marked":true}],"next":null}""" },
+            "PATCH $bot/contacts/c1" to { """{"id":"c1","name":"Ana","maskedNumber":"+55 •• ••••-••21","marked":true}""" },
+        ))
+        assertTrue(WhatsappContract.parseCapabilities(JsonValue.parse(capabilities))!!.inbox)
+        val contacts = WhatsappContacts(server.api, "t1", "b1")
+        contacts.load()
+        assertEquals("abc", contacts.next)
+        contacts.more()
+        assertEquals(listOf(WhatsappContact("c1", "Ana", "+55 •• ••••-••21", false), WhatsappContact("c2", null, null, true)), contacts.list)
+        assertNull(contacts.next)
+        contacts.mark("c1", true)
+        assertTrue(contacts.list!!.first().marked)
+        assertEquals("""PATCH $bot/contacts/c1 ${JsonValue.obj("marked" to JsonValue.Bool(true))}""", server.calls.last())
+        assertFalse(contacts.failed)
+    }
+
+    @Test fun serverWithoutContactsRoutesHidesTheList() = runTest {
+        val caps = capabilities.replace(""","inbox":{"retentionDays":[7,30,90],"defaultRetentionDays":30}""", "")
+        assertFalse(WhatsappContract.parseCapabilities(JsonValue.parse(caps))!!.inbox)
+        val contacts = WhatsappContacts(Server(mutableMapOf()).api, "t1", "b1")
+        contacts.load()
+        assertNull(contacts.list)
+        assertFalse(contacts.failed)
+        val empty = WhatsappContacts(Server(mutableMapOf("GET $bot/contacts" to { """{"contacts":[],"next":null}""" })).api, "t1", "b1")
+        empty.load()
+        assertEquals(emptyList<WhatsappContact>(), empty.list)
+    }
+
     @Test fun phoneAndCodeRules() {
         assertEquals("5511912345678", WhatsappContract.phoneDigits("+55 (11) 91234-5678"))
         assertNull(WhatsappContract.phoneDigits("1234"))

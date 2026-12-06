@@ -71,4 +71,9 @@
     <string name="mexerica_whatsapp_error_expired">Connecting took too long. Get a new code.</string>
     <string name="mexerica_whatsapp_error_notice_required">Accept the notice first.</string>
     <string name="mexerica_whatsapp_error_other">Something went wrong. Try again.</string>
+    <string name="mexerica_whatsapp_contacts_title">Contacts</string>
+    <string name="mexerica_whatsapp_contacts_help">Only marked contacts wake the bot.</string>
+    <string name="mexerica_whatsapp_contacts_empty">A contact shows up here after they send a message to the number.</string>
+    <string name="mexerica_whatsapp_contacts_unknown">Contact</string>
+    <string name="mexerica_whatsapp_contacts_more">Show more</string>
 </resources>

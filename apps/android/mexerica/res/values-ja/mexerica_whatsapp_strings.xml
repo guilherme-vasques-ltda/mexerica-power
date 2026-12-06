@@ -69,4 +69,9 @@
     <string name="mexerica_whatsapp_error_expired">接続に時間がかかりすぎました。新しいコードを取得してください。</string>
     <string name="mexerica_whatsapp_error_notice_required">先に注意事項に同意してください。</string>
     <string name="mexerica_whatsapp_error_other">問題が発生しました。もう一度お試しください。</string>
+    <string name="mexerica_whatsapp_contacts_title">連絡先</string>
+    <string name="mexerica_whatsapp_contacts_help">マークした連絡先だけがボットを起こします。</string>
+    <string name="mexerica_whatsapp_contacts_empty">連絡先は、この番号にメッセージを送るとここに表示されます。</string>
+    <string name="mexerica_whatsapp_contacts_unknown">連絡先</string>
+    <string name="mexerica_whatsapp_contacts_more">さらに表示</string>
 </resources>

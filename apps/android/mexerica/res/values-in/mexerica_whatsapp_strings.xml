@@ -69,4 +69,9 @@
     <string name="mexerica_whatsapp_error_expired">Penautan terlalu lama. Dapatkan kode baru.</string>
     <string name="mexerica_whatsapp_error_notice_required">Terima pemberitahuannya terlebih dahulu.</string>
     <string name="mexerica_whatsapp_error_other">Terjadi kesalahan. Coba lagi.</string>
+    <string name="mexerica_whatsapp_contacts_title">Kontak</string>
+    <string name="mexerica_whatsapp_contacts_help">Hanya kontak yang ditandai yang membangunkan bot.</string>
+    <string name="mexerica_whatsapp_contacts_empty">Kontak muncul di sini setelah mengirim pesan ke nomor ini.</string>
+    <string name="mexerica_whatsapp_contacts_unknown">Kontak</string>
+    <string name="mexerica_whatsapp_contacts_more">Tampilkan lebih banyak</string>
 </resources>

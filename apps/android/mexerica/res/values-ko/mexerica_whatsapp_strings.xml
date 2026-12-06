@@ -69,4 +69,9 @@
     <string name="mexerica_whatsapp_error_expired">연결 시간이 너무 오래 걸렸습니다. 새 코드를 받으세요.</string>
     <string name="mexerica_whatsapp_error_notice_required">먼저 안내에 동의하세요.</string>
     <string name="mexerica_whatsapp_error_other">문제가 발생했습니다. 다시 시도하세요.</string>
+    <string name="mexerica_whatsapp_contacts_title">연락처</string>
+    <string name="mexerica_whatsapp_contacts_help">표시한 연락처만 봇을 깨웁니다.</string>
+    <string name="mexerica_whatsapp_contacts_empty">연락처는 이 번호로 메시지를 보낸 후 여기에 나타납니다.</string>
+    <string name="mexerica_whatsapp_contacts_unknown">연락처</string>
+    <string name="mexerica_whatsapp_contacts_more">더 보기</string>
 </resources>

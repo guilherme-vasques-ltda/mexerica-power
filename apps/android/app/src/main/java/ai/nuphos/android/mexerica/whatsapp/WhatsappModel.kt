@@ -28,6 +28,7 @@ internal class WhatsappModel(private val api: WhatsappApi, private val teamId: S
     /** How the last disconnect ended, when the phone may still list the device. */
     var disconnected by mutableStateOf<String?>(null)
         private set
+    val contacts = WhatsappContacts(api, teamId, botId)
 
     val offered: Boolean get() = capabilities != null
 

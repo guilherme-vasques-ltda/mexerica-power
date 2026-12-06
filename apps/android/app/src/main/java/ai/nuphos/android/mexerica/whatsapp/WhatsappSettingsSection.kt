@@ -2,15 +2,13 @@ package ai.nuphos.android.mexerica.whatsapp
 
 import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
-import androidx.compose.foundation.layout.Arrangement
+import ai.nuphos.android.mexerica.voice.Choice
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +19,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /** What the bot does with the number: each choice the server offers, saved on its own as soon as it is picked. */
@@ -87,14 +84,8 @@ private fun Note(text: Int) = Text(stringResource(text), style = MaterialTheme.t
 @Composable
 private fun <T> Group(title: Int, options: List<T>, selected: T, tag: String, busy: Boolean, label: @Composable (T) -> String, pick: (T) -> Unit) {
     if (options.isEmpty()) return
-    Column(Modifier.fillMaxWidth().testTag("mexerica-whatsapp-$tag"), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        Text(stringResource(title), style = MaterialTheme.typography.labelLarge)
-        for (option in options) {
-            Row(Modifier.fillMaxWidth().selectable(option == selected, enabled = !busy, role = Role.RadioButton) { if (option != selected) pick(option) },
-                verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(option == selected, null, enabled = !busy)
-                Text(label(option), style = MaterialTheme.typography.bodyMedium)
-            }
-        }
+    val labels = (options + selected).associate { it.toString() to label(it) }
+    Choice(title, selected.toString(), options.map { it.toString() }, { labels[it] ?: it }, !busy, "mexerica-whatsapp-$tag") { key ->
+        options.firstOrNull { it.toString() == key }?.let(pick)
     }
 }

@@ -69,4 +69,9 @@
     <string name="mexerica_whatsapp_error_expired">连接耗时过长。请获取新代码。</string>
     <string name="mexerica_whatsapp_error_notice_required">请先接受提示。</string>
     <string name="mexerica_whatsapp_error_other">出了点问题。请重试。</string>
+    <string name="mexerica_whatsapp_contacts_title">联系人</string>
+    <string name="mexerica_whatsapp_contacts_help">只有已标记的联系人会唤醒机器人。</string>
+    <string name="mexerica_whatsapp_contacts_empty">联系人向此号码发送消息后会显示在这里。</string>
+    <string name="mexerica_whatsapp_contacts_unknown">联系人</string>
+    <string name="mexerica_whatsapp_contacts_more">显示更多</string>
 </resources>

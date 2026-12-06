@@ -13,6 +13,8 @@ data class WhatsappCapabilities(
     val intervalMax: Int,
     val retentionDays: List<Int>,
     val localDisconnect: Boolean,
+    /** The inbox routes (`/contacts`) exist on this server. */
+    val inbox: Boolean = false,
 )
 
 data class WhatsappSettings(
@@ -71,6 +73,7 @@ object WhatsappContract {
             intervalMax = interval?.get("max")?.numberValue?.toInt() ?: 1440,
             retentionDays = json["inbox"]?.get("retentionDays")?.arrayValue.orEmpty().mapNotNull { it.numberValue?.toInt() },
             localDisconnect = json["disconnect"]?.get("local")?.boolValue == true,
+            inbox = json["inbox"] is JsonValue.Obj,
         )
     }
 
