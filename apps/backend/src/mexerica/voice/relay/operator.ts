@@ -62,6 +62,8 @@ export class LiveOperator {
   private card: Card | undefined
   private cards = 0
   private cardSet = ''
+  /** Waits already told as for the app: each is told once. */
+  private toldWaits = new Set<string>()
   private tasks = new Set<string>()
   private waitingTask: string | undefined
   private last: Utterance | undefined
@@ -251,7 +253,7 @@ export class LiveOperator {
 
   private async watchCards(waiting: Waiting, again = false) {
     const facts = waiting.count === 1 ? waiting.card : null
-    const set = facts ? cardSignature(facts) : `${waiting.count}`
+    const set = facts ? cardSignature(facts) : waiting.ids.join(',')
 
     if (set === this.cardSet && !again) return
     this.cardSet = set
@@ -259,10 +261,14 @@ export class LiveOperator {
     this.ledger.forget()
     if (waiting.count === 0) return
     if (!facts) {
-      this.sayData(
-        waiting.count > 1 ? SAID.many : fixedText(`${UPDATE_PREFIX}${APP_ONLY_WHAT}`),
-        null,
-      )
+      const fresh = waiting.ids.filter((waitId) => !this.toldWaits.has(waitId))
+
+      for (const waitId of fresh) this.toldWaits.add(waitId)
+      if (fresh.length > 0)
+        this.sayData(
+          fresh.length > 1 ? SAID.many : fixedText(`${UPDATE_PREFIX}${APP_ONLY_WHAT}`),
+          null,
+        )
 
       return
     }

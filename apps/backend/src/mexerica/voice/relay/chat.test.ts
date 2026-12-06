@@ -41,7 +41,7 @@ describe('the card the server knows', () => {
     } as unknown as typeof agentRuns extends Map<string, infer R> ? R : never)
     try {
       expect(await conversationBridge({ userId: 'person', sessionId: 'conv-1' }).waiting()).toEqual(
-        { count: 1, card: null },
+        { count: 1, ids: ['wait-1'], card: null },
       )
     } finally {
       pending.mockRestore()
@@ -55,7 +55,7 @@ describe('every write checks access again', () => {
     const inner: ChatBridge = {
       recent: () => Promise.resolve([]),
       working: () => Promise.resolve(false),
-      waiting: () => Promise.resolve({ count: 0, card: null }),
+      waiting: () => Promise.resolve({ count: 0, ids: [], card: null }),
       find: () => Promise.resolve(null),
       allowOnce: (waitId) => {
         done.push(`allow ${waitId}`)

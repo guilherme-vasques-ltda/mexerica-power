@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { cardSignature } from './approval-policy'
-import { LiveOperator, MAX_REFUSALS, UPDATE_PREFIX } from './operator'
+import { APP_ONLY_WHAT, LiveOperator, MAX_REFUSALS, UPDATE_PREFIX } from './operator'
 
 import type { CardFacts, ChatBridge, ChatLine } from './chat'
 import type { Proposal, RouterAsk } from './router'
@@ -57,6 +57,7 @@ function harness(
   const state = {
     cards: options.cards ?? [READ],
     working: false,
+    known: true,
     recent: [] as ChatLine[],
     proposal: options.proposal === undefined ? null : options.proposal,
     winner: undefined as string | undefined,
@@ -73,7 +74,8 @@ function harness(
     waiting: () =>
       Promise.resolve({
         count: state.cards.length,
-        card: state.cards.length === 1 ? (state.cards[0] ?? null) : null,
+        ids: state.cards.map((card) => card.waitId),
+        card: state.known && state.cards.length === 1 ? (state.cards[0] ?? null) : null,
       }),
     find: (toolCallId) => {
       const card = state.cards.find((item) => item.toolCallId === toolCallId)
@@ -368,6 +370,32 @@ describe('voice approvals', () => {
     await h.advance(2_000)
     h.state.cards = []
     await h.advance(2_000)
+    expect(h.appCards).toEqual([])
+  })
+
+  test('a card the server does not know is told once as for the app, and each new card once', async () => {
+    const h = harness({ cards: [READ] })
+    const forApp = () => h.told.filter((note) => note.text.includes(APP_ONLY_WHAT)).length
+    const many = () => h.told.filter((note) => note.text.includes('More than one')).length
+
+    h.state.known = false
+    await h.advance(10_000)
+    expect(forApp()).toBe(1)
+    h.state.cards = [READ, { ...READ, waitId: 'wait-2' }]
+    await h.advance(4_000)
+    expect(forApp()).toBe(2)
+    h.state.cards = [{ ...READ, waitId: 'wait-2' }]
+    await h.advance(4_000)
+    h.state.cards = [{ ...READ, waitId: 'wait-3' }]
+    await h.advance(4_000)
+    expect(forApp()).toBe(3)
+    h.state.cards = [
+      { ...READ, waitId: 'wait-4' },
+      { ...READ, waitId: 'wait-5' },
+    ]
+    await h.advance(4_000)
+    expect(many()).toBe(1)
+    expect(h.told).toHaveLength(4)
     expect(h.appCards).toEqual([])
   })
 

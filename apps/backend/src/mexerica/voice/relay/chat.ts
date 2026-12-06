@@ -31,8 +31,8 @@ export type CardFacts = {
   input: unknown
 }
 
-/** How many cards wait, and the one card when exactly one waits and its facts are known. */
-export type Waiting = { count: number; card: CardFacts | null }
+/** How many cards wait and their wait ids, and the one card when only it waits and is known. */
+export type Waiting = { count: number; ids: string[]; card: CardFacts | null }
 
 export type ChatBridge = {
   recent: (count: number) => Promise<ChatLine[]>
@@ -101,12 +101,13 @@ export function conversationBridge(call: {
      * and the turn's frames can change after the card is shown: no card is known on the server,
      * so voice allows nothing and the app shows it.
      */
-    waiting: async () => ({
-      count: (await listPendingPreviewWaits(userId, sessionId)).filter(
-        (wait) => wait.kind === 'agent-permission',
-      ).length,
-      card: null,
-    }),
+    waiting: async () => {
+      const ids = (await listPendingPreviewWaits(userId, sessionId))
+        .filter((wait) => wait.kind === 'agent-permission')
+        .map((wait) => wait.waitId)
+
+      return { count: ids.length, ids, card: null }
+    },
     find: async (toolCallId) => {
       const wait = await findPreviewWaitByRef('agent-permission', toolCallId)
 

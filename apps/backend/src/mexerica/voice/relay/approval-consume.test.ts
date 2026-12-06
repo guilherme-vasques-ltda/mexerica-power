@@ -25,6 +25,7 @@ function chat(
     waiting: () =>
       Promise.resolve({
         count: cards.length,
+        ids: cards.map((card) => card.waitId),
         card: cards.length === 1 ? (cards[0] ?? null) : null,
       }),
     find: () =>
