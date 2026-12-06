@@ -204,6 +204,56 @@ Servidor que ainda usa `ghcr.io/nuphos/runtime`: a troca passa para a imagem mon
 
 Para voltar, devolva o `RUNTIME_TAG` antigo ao `.env`, ponha no override uma linha `image: ghcr.io/nuphos/runtime:${RUNTIME_TAG}` no serviço `runtime` e repita o passo 4. Cada versão nova do runtime é a mesma troca: mude o `RUNTIME_TAG`, faça o `podman pull` e o passo 4.
 
+## GitHub App
+
+Liga o conector nativo do GitHub (MEP-289). Sem estas variaveis o servidor responde `github_app_not_configured` ao pedir a instalacao. As variaveis estao no `env.exemplo`; o override as repassa vazias por padrao.
+
+### Criar o app (organizacao dona do servidor)
+
+Em `https://github.com/organizations/<organizacao>/settings/apps/new`:
+
+1. Nome e slug proprios (o slug e o final de `github.com/apps/<slug>`); logo do produto, que aparece em commits e PRs do bot.
+2. Homepage URL: o site publico do produto.
+3. Callback URL, duas linhas: `<NUPHOS_PUBLIC_BACKEND_URL>/github-app/setup` e `<NUPHOS_PUBLIC_BACKEND_URL>/personal-credentials/github/callback`. Deixe ligado "Expire user authorization tokens" e desligado "Request user authorization (OAuth) during installation".
+4. Setup URL: `<NUPHOS_PUBLIC_BACKEND_URL>/github-app/setup`, com "Redirect on update".
+5. Webhook: desmarque "Active" nesta primeira etapa.
+6. Permissoes de repositorio, so estas: Contents (leitura e escrita), Pull requests (leitura e escrita), Issues (leitura e escrita), Checks (leitura), Commit statuses (leitura), Metadata (leitura). Nenhuma de conta ou organizacao; sem Actions nem Workflows.
+7. Instalavel em "Only on this account" no comeco; abra a outras contas depois, em Advanced.
+8. Depois de criar: anote App ID e Client ID, gere um client secret e uma chave privada (.pem). Quem instala o app deve escolher "Only select repositories".
+
+### Valores no servidor
+
+Quem faz o deploy preenche o `.env` (modo 600), nunca o repositorio:
+
+- `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`: da pagina do app.
+- `GITHUB_APP_PRIVATE_KEY_BASE64`: o `.pem` em uma linha (comando no `env.exemplo`), porque variavel nao aguenta varias linhas.
+- `GITHUB_TOKEN_ENCRYPTION_KEY`: gerada no servidor com `openssl rand -hex 32`.
+- `GITHUB_APP_SETUP_REDIRECT`: deixe vazio (vale `mexerica://github-callback`).
+- Aplique com `docker compose up -d backend`.
+
+Obrigatorias para o conector: id, slug, chave, client id e secret e o endereco publico. Sem `GITHUB_TOKEN_ENCRYPTION_KEY` so a conta pessoal deixa de funcionar.
+
+### Sem o webhook (segunda etapa)
+
+Com `GITHUB_APP_WEBHOOK_SECRET` vazio e o webhook desligado, instalar, listar repositorios, ler, abrir PR e emitir token funcionam. Nao funcionam: desvincular o time sozinho quando o app e desinstalado no GitHub (o acesso cai mesmo assim, porque o token deixa de ser emitido) e acordar a conversa por PR, revisao, comentario ou resultado de CI. Para ligar depois: marque "Active", Webhook URL `<NUPHOS_PUBLIC_BACKEND_URL>/github-app/webhook`, um segredo novo em `GITHUB_APP_WEBHOOK_SECRET`, e assine Pull request, Pull request review, Issue comment, Check suite e Status.
+
+### Roteiro de prova
+
+1. Crie um repositorio de teste e instale o app so nele.
+2. No app, Conectores, Conectar GitHub, entre como administrador do time, instale e confirme o time.
+3. Peca ao bot para listar os repositorios (so o de teste) e ler o README.
+4. Peca um branch, um commit e um PR. Confira autor `<slug>[bot]` com o logo e commit verificado.
+5. Desinstale o app no GitHub. O bot deve falhar com erro de acesso; com o webhook ligado, o time tambem perde o vinculo.
+6. Repita a instalacao no Desktop, no iOS e no Android.
+
+### Quem pode ligar o app a um time
+
+So quem administra a conta onde o app esta instalado (a propria conta, ou dono da organizacao) consegue ligar a instalacao a um time; colaborador de repositorio e membro comum sao recusados. Essa conferencia vem da correcao do servidor da MEP-289: implante a receita so depois de a versao com ela estar no ar. O servidor confere o papel so na hora de ligar. Se o administrador sair da organizacao depois, o vinculo continua ate um administrador do time desconectar ou o app ser desinstalado (sem webhook, o servidor nao fica sabendo da saida).
+
+### Riscos
+
+A chave privada gera tokens de 1 hora para qualquer instalacao do app: so no `.env` do servidor. Se vazar, gere outra na pagina do app e apague a antiga. O token do bot vale tudo o que o app tem nos repositorios escolhidos na instalacao.
+
 ## Funções ligáveis
 
 Arquivos dos bots (`MEXERICA_BOT_STORAGE=true`): ficam no volume `bot-storage`, montado em `/data/bot-storage` (`MEXERICA_BOT_STORAGE_DIR`). Num volume novo a pasta é do root; passe a posse dela ao usuário `bun` uma vez, antes de ligar a função: `docker compose run --rm --no-deps --user root --entrypoint chown backend -R bun:bun /data/bot-storage`.
