@@ -80,7 +80,10 @@ const until = async (check: () => boolean, ms = 2_000) => {
   }
 }
 
-async function started(fake: Fake, extra: { inputRate?: number } = {}) {
+async function started(
+  fake: Fake,
+  extra: { inputRate?: number; signal?: AbortSignal; timeoutMs?: number } = {},
+) {
   const events: UpstreamEvent[] = []
   const upstream = await startGeminiLive({
     key: KEY,
@@ -313,4 +316,19 @@ test('a provider socket that stops draining drops frames and ends the call', asy
   expect(events).toEqual([])
   upstream.sendAudio(new Uint8Array(2))
   expect(events.at(-1)).toEqual({ type: 'closed', reason: 'dropped' })
+})
+
+test('an aborted opening stops waiting for setupComplete and closes the socket', async () => {
+  const fake = fakeGemini()
+  const opening = new AbortController()
+
+  fake.onSetup = () => undefined
+  const result = started(fake, { signal: opening.signal, timeoutMs: 30_000 }).catch(
+    (error: unknown) => error,
+  )
+
+  await until(() => fake.peers[0]?.received.length === 1)
+  opening.abort()
+  expect(await result).toMatchObject({ code: 'voice_provider_unreachable' })
+  await until(() => fake.peers[0]?.ws.readyState === WebSocket.CLOSED)
 })

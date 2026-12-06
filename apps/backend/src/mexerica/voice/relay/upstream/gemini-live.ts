@@ -131,12 +131,17 @@ class GeminiLiveSession implements Upstream {
         if (ready) return
         ready = true
         clearTimeout(timer)
+        options.signal?.removeEventListener('abort', cancelled)
         closeQuietly(socket)
         reject(error)
       }
-      const timer = setTimeout(() => {
+      const cancelled = () => {
         fail(providerFailed())
-      }, timeoutMs)
+      }
+      const timer = setTimeout(cancelled, timeoutMs)
+
+      if (options.signal?.aborted) cancelled()
+      options.signal?.addEventListener('abort', cancelled, { once: true })
 
       socket.addEventListener('message', ({ data }) => {
         const message = parseServerMessage(data)
@@ -147,6 +152,7 @@ class GeminiLiveSession implements Upstream {
           else if (message.setupComplete !== undefined) {
             ready = true
             clearTimeout(timer)
+            options.signal?.removeEventListener('abort', cancelled)
             resolve(socket)
           }
 

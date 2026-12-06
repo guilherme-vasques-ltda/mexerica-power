@@ -175,6 +175,26 @@ export const gptLiveSays =
     ]
   }
 
+/**
+ * GPT-Live for relay tests: starts a session that expires in an hour, says back each piece of
+ * microphone audio and confirms a close with the billed seconds, as its socket documents.
+ */
+export const gptLiveEcho = (sent: SentEvent): object[] => {
+  if (sent.type === 'session.start')
+    return [
+      {
+        type: 'session.started',
+        session: { id: 'live_fixture', expires_at: Math.floor(Date.now() / 1000) + 3600 },
+      },
+    ]
+  if (sent.type === 'session.input_audio.append')
+    return [{ type: 'session.output_audio.delta', delta: sent.audio }]
+  if (sent.type === 'session.close')
+    return [{ type: 'session.closed', reason: 'close_requested', usage: { seconds: 3 } }]
+
+  return []
+}
+
 /** Gemini Live: completes the setup, then says `pieces` for the turn and completes it. */
 export const geminiLiveSays =
   (pieces: Uint8Array[]) =>
