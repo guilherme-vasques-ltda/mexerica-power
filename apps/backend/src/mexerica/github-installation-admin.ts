@@ -54,9 +54,12 @@ export async function requireInstallationAdmin(
   installationId: number,
   flow: { t: string; u: string },
 ): Promise<void> {
-  const { account } = await getInstallation(installationId)
+  const account = await getInstallation(installationId).then(
+    (installation) => installation.account,
+    () => null,
+  )
 
-  if (await userAdministersAccount(token, account)) return
+  if (account && (await userAdministersAccount(token, account))) return
   logEvent('warn', 'github.install.admin_rejected', {
     team_id: flow.t,
     user_id: flow.u,
