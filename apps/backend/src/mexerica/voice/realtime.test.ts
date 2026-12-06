@@ -30,6 +30,8 @@ const on: MexericaVoiceSettings = {
   stt: false,
   maxCallSeconds: 1800,
   silenceSeconds: 60,
+  maxCalls: 20,
+  maxCallsPerPerson: 1,
 }
 const KEY = 'fixture-key-0123456789abcdefghij'
 const GOOGLE = 'https://generativelanguage.googleapis.com/v1beta'

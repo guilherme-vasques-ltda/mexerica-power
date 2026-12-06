@@ -27,6 +27,8 @@ const on: MexericaVoiceSettings = {
   stt: true,
   maxCallSeconds: 1800,
   silenceSeconds: 60,
+  maxCalls: 20,
+  maxCallsPerPerson: 1,
 }
 const KEY = 'sk-fixture-0123456789abcdefWXYZ'
 const AUDIO = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3])

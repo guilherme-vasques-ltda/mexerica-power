@@ -1,0 +1,83 @@
+import { randomUUID } from 'node:crypto'
+
+import { AppError } from '@/lib/errors'
+
+import type { VoiceProvider } from '../capabilities'
+
+/** A call asked for and not yet connected keeps its place this long, once, for its person only. */
+export const TICKET_MS = 30_000
+
+/** What a call was opened with; never the key, read again when the socket opens. */
+export type CallTicket = {
+  id: string
+  userId: string
+  sessionId: string
+  provider: VoiceProvider
+  model: string
+  voice: string
+  language: string
+}
+
+type Place = CallTicket & { connected: boolean; expiresAt: number }
+
+export type RelayLimits = { maxCalls: number; maxCallsPerPerson: number }
+
+/**
+ * The calls of this process: at most `maxCalls` in all and `maxCallsPerPerson` per person, counting
+ * calls asked for and not yet connected until their ticket lapses. In memory: one process, one map.
+ */
+export class RelaySlots {
+  private readonly places = new Map<string, Place>()
+
+  constructor(
+    private readonly limits: () => RelayLimits,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  /** Keeps a place for a new call, or refuses: the server is full or the person is already on one. */
+  open(call: Omit<CallTicket, 'id'>): CallTicket {
+    this.sweep()
+    const { maxCalls, maxCallsPerPerson } = this.limits()
+    const mine = [...this.places.values()].filter((place) => place.userId === call.userId)
+
+    if (mine.length >= maxCallsPerPerson)
+      throw new AppError(409, 'voice_call_active', 'A live call is already open for this person')
+    if (this.places.size >= maxCalls)
+      throw new AppError(503, 'voice_relay_busy', 'The server has no room for another call')
+    const ticket = { ...call, id: randomUUID() }
+
+    this.places.set(ticket.id, { ...ticket, connected: false, expiresAt: this.now() + TICKET_MS })
+
+    return ticket
+  }
+
+  /** The ticket, once, unexpired and only for the person who asked for it; the place stays taken. */
+  take(id: string, userId: string): CallTicket | undefined {
+    this.sweep()
+    const place = this.places.get(id)
+
+    if (!place || place.connected || place.userId !== userId) return undefined
+    place.connected = true
+    const { connected: _connected, expiresAt: _expiresAt, ...ticket } = place
+
+    return ticket
+  }
+
+  release(id: string) {
+    this.places.delete(id)
+  }
+
+  get size() {
+    this.sweep()
+
+    return this.places.size
+  }
+
+  private sweep() {
+    const now = this.now()
+
+    for (const [id, place] of this.places) {
+      if (!place.connected && place.expiresAt <= now) this.places.delete(id)
+    }
+  }
+}

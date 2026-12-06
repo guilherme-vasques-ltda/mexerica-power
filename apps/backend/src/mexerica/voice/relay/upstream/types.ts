@@ -10,7 +10,8 @@ export type UpstreamEvent =
   | { type: 'transcript'; speaker: 'person' | 'operator'; text: string }
   | { type: 'turn_end' }
   | { type: 'interrupted' }
-  | { type: 'usage'; totalTokens: number }
+  /** Gemini counts tokens; GPT-Live counts the session's billed seconds, already summed. */
+  | { type: 'usage'; totalTokens?: number; seconds?: number }
   | { type: 'error'; error: AppError }
   | { type: 'closed'; reason: UpstreamCloseReason }
 
@@ -22,6 +23,8 @@ export type Upstream = {
   endAudio: () => void
   /** Ends the session; `closed` follows with `client`. */
   close: () => void
+  /** When the provider itself ends the session (GPT-Live says so); the call ends before it. */
+  readonly expiresAt?: Date
 }
 
 export type UpstreamListener = (event: UpstreamEvent) => void

@@ -315,6 +315,8 @@
   "GET /mexerica-voice/speech/voices": "user",
   "PUT /mexerica-voice/speech/voices/:provider": "user",
   "POST /mexerica-voice/transcription": "user",
+  "POST /mexerica-voice/relay/calls": "user",
+  "GET /mexerica-voice/relay/calls/:id/socket": "user",
   "GET /mexerica-settings/capabilities": "user",
   "GET /mexerica-settings/proposals/:id": "user",
   "POST /mexerica-settings/proposals/:id/approve": "user",

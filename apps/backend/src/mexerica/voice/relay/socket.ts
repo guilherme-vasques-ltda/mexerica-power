@@ -1,0 +1,268 @@
+import { bodyLimit } from 'hono/body-limit'
+import { upgradeWebSocket } from 'hono/bun'
+import { createMiddleware } from 'hono/factory'
+
+import { getReadableConversation } from '@/lib/agent/db'
+import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
+import { AppError } from '@/lib/errors'
+import { isShuttingDown } from '@/lib/lifecycle'
+import { logEvent } from '@/lib/observability'
+import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
+
+import { voiceCapabilities } from '../capabilities'
+import { voiceProvider } from '../keys'
+import { LIVE_MODELS, realtimeModelText, realtimeVoiceText } from '../live-catalog'
+import { callLanguage } from '../preview-sentence'
+import { settleKeyDoubt } from '../provider-socket'
+import { listRealtimeModels } from '../realtime'
+
+import { RelayCall } from './call'
+import { RelaySlots } from './limits'
+import { RELAY_AUDIO, RELAY_PROTOCOL } from './protocol'
+import { startGeminiLive } from './upstream/gemini-live'
+import { startOpenAILive } from './upstream/openai-live'
+
+import type { VoiceProvider } from '../capabilities'
+import type { VoiceRouteDeps } from '../routes'
+import type { CallSummary } from './call'
+import type { CallTicket } from './limits'
+import type { EndReason } from './protocol'
+import type { UpstreamListener } from './upstream/types'
+import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
+import type { AuthVariables } from '@/middleware/auth'
+import type { Context, Hono } from 'hono'
+import type { WSContext } from 'hono/ws'
+
+/** Live calls one person may open per hour, each billed to their own key. */
+export const VOICE_RELAY_CALLS_PER_HOUR = 60
+const HOUR_MS = 60 * 60 * 1000
+const CALL_REQUEST_MAX_BYTES = 4 * 1024
+
+type AuthContext = Context<{ Variables: AuthVariables }>
+
+export type RelayDeps = {
+  /** Refuses unless the person owns the conversation and may write in it. */
+  conversation: (c: AuthContext, sessionId: string) => Promise<void>
+  shuttingDown: () => boolean
+  /** One line per call: ids, counts, durations and codes, never words, audio or a key. */
+  log: (entry: CallSummary & { callId: string; provider: VoiceProvider; model: string }) => void
+}
+
+const defaultRelayDeps: RelayDeps = {
+  conversation: async (c, sessionId) => {
+    const userId = c.get('userId')
+    const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+    const conversation = await getReadableConversation(sessionId, userId, teamId)
+
+    if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
+    if (conversation.userId !== userId || !(await canReplyIn(conversation, userId)))
+      throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
+  },
+  shuttingDown: isShuttingDown,
+  log: (entry) => {
+    logEvent('info', 'mexerica.voice.relay.call_ended', entry)
+  },
+}
+
+const callBodyLimit = bodyLimit({
+  maxSize: CALL_REQUEST_MAX_BYTES,
+  onError: () => {
+    throw new AppError(413, 'payload_too_large', 'The call request is too large')
+  },
+})
+
+/** Fixed server text: the call's language and that it can do nothing yet; never anyone's words. */
+const instructions = (language: string) =>
+  `Talk with the person in the language tagged ${language}, warmly and briefly. This call cannot ` +
+  'do anything in the app yet: if asked to act, say so. Never read long codes aloud.'
+
+function callRequest(body: unknown, providers: readonly VoiceProvider[]) {
+  const fields = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>
+  const { sessionId } = fields
+  const provider = typeof fields.provider === 'string' ? fields.provider : ''
+
+  if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 200)
+    throw new AppError(400, 'invalid_request', 'A conversation is required')
+  if (!voiceProvider(provider) || !providers.includes(provider))
+    throw new AppError(404, 'not_found', 'Live calls are not available')
+  const model =
+    fields.model === undefined
+      ? LIVE_MODELS[provider]?.[0]
+      : realtimeModelText(provider, fields.model)
+
+  if (!model)
+    throw new AppError(422, 'voice_model_unavailable', 'This model is not available for live calls')
+
+  return {
+    sessionId,
+    provider,
+    model,
+    voice: realtimeVoiceText(provider, fields.voice),
+    language: callLanguage(fields.language),
+  }
+}
+
+/** How a provider that would not open ends the call, after settling a key left in doubt. */
+async function endReasonOf(error: unknown, check: () => Promise<unknown>): Promise<EndReason> {
+  const code = await settleKeyDoubt(error, check).catch(
+    (settled: unknown) => (settled as { code?: unknown }).code,
+  )
+
+  if (code === 'voice_key_invalid') return 'key'
+  if (code === 'voice_provider_limited') return 'busy'
+
+  return 'provider'
+}
+
+/**
+ * Live calls carried by the server: `POST /relay/calls` keeps a place and `GET
+ * /relay/calls/:id/socket` connects the app to it. Mounted behind the voice routes' sign-in and
+ * consent checks; an account being deleted is refused on both. The key stays on the server.
+ */
+export function mountRelayRoutes(
+  app: Hono<{ Variables: AuthVariables }>,
+  settings: MexericaVoiceSettings,
+  deps: VoiceRouteDeps & { relay?: Partial<RelayDeps> },
+) {
+  const relay: RelayDeps = { ...defaultRelayDeps, ...deps.relay }
+  const slots = new RelaySlots(() => ({
+    maxCalls: settings.maxCalls,
+    maxCallsPerPerson: settings.maxCallsPerPerson,
+  }))
+  const relayOn = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+    if (!settings.enabled || !settings.realtime || settings.maxCalls < 1)
+      throw new AppError(404, 'not_found', 'Live calls are not available')
+    const userId = c.get('userId')
+
+    if (await deps.deletionPending(userId)) {
+      await deps.removeAll(userId)
+      throw new AppError(409, 'account_deletion_pending', 'This account is being deleted')
+    }
+    await next()
+  })
+  const savedKey = async (userId: string, provider: VoiceProvider) => {
+    const stored = await deps.store.get(userId, provider)
+
+    if (stored?.status !== 'ok')
+      throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
+
+    return stored
+  }
+
+  app.post('/relay/calls', relayOn, callBodyLimit, async (c) => {
+    if (relay.shuttingDown())
+      throw new AppError(503, 'voice_relay_busy', 'The server has no room for another call')
+    const userId = c.get('userId')
+    const offered = voiceCapabilities(settings, deps.implemented, deps.now())?.relay?.providers
+    const choice = callRequest(await c.req.json().catch(() => null), offered ?? [])
+
+    await relay.conversation(c, choice.sessionId)
+    await savedKey(userId, choice.provider)
+    const ticket = slots.open({ ...choice, userId })
+
+    if (!(await deps.store.reserve(`relay-call:${userId}`, VOICE_RELAY_CALLS_PER_HOUR, HOUR_MS))) {
+      slots.release(ticket.id)
+      throw new AppError(429, 'voice_calls_limited', 'Too many live call requests; try again later')
+    }
+
+    return c.json({
+      call: {
+        id: ticket.id,
+        protocol: RELAY_PROTOCOL,
+        audio: RELAY_AUDIO,
+        limits: { maxCallSeconds: settings.maxCallSeconds },
+      },
+    })
+  })
+
+  app.get('/relay/calls/:id/socket', relayOn, async (c) => {
+    const userId = c.get('userId')
+
+    if (c.req.header('upgrade')?.toLowerCase() !== 'websocket')
+      throw new AppError(426, 'upgrade_required', 'Connect with a WebSocket')
+    const ticket = slots.take(c.req.param('id'), userId)
+
+    if (!ticket) throw new AppError(404, 'voice_call_not_found', 'This call is not open')
+    try {
+      const stored = await savedKey(userId, ticket.provider)
+      const key = deps.sealer.open(stored.secret)
+      const markInvalid = async (error: unknown) => {
+        if ((error as { code?: unknown }).code === 'voice_key_invalid')
+          await deps.store.mark(userId, ticket.provider, stored.revision, 'invalid', deps.now())
+        throw error
+      }
+      const check = () =>
+        listRealtimeModels(ticket.provider, key, deps.upstream, deps.now()).catch(markInvalid)
+      const response = await upgradeWebSocket(c, callEvents(ticket, key, check))
+
+      if (!response) slots.release(ticket.id)
+
+      return response
+    } catch (error) {
+      slots.release(ticket.id)
+      throw error
+    }
+  })
+
+  function callEvents(ticket: CallTicket, key: string, check: () => Promise<unknown>) {
+    let call: RelayCall | undefined
+    const connect = (onEvent: UpstreamListener) =>
+      ticket.provider === 'google'
+        ? startGeminiLive({
+            key,
+            model: ticket.model,
+            voice: ticket.voice,
+            languageCode: ticket.language,
+            instruction: instructions(ticket.language),
+            onEvent,
+            open: deps.openProviderSocket,
+          })
+        : startOpenAILive({
+            key,
+            model: ticket.model,
+            voice: ticket.voice,
+            instructions: instructions(ticket.language),
+            onEvent,
+            open: deps.openProviderSocket,
+          })
+
+    return {
+      onOpen: (_event: Event, ws: WSContext) => {
+        call = new RelayCall({
+          socket: {
+            send: (data) => {
+              ws.send(data as string | Uint8Array<ArrayBuffer>)
+            },
+            close: (code, reason) => {
+              ws.close(code, reason)
+            },
+            bufferedAmount: () =>
+              (ws.raw as { getBufferedAmount?: () => number } | undefined)?.getBufferedAmount?.() ??
+              0,
+          },
+          maxCallSeconds: settings.maxCallSeconds,
+          connect,
+          failed: (error) => endReasonOf(error, check),
+          onEnd: (summary) => {
+            slots.release(ticket.id)
+            relay.log({
+              ...summary,
+              callId: ticket.id,
+              provider: ticket.provider,
+              model: ticket.model,
+            })
+          },
+          shuttingDown: relay.shuttingDown,
+        })
+        void call.open()
+      },
+      onMessage: (event: MessageEvent) => {
+        call?.receive(event.data)
+      },
+      onClose: () => {
+        if (call) call.appGone()
+        else slots.release(ticket.id)
+      },
+    }
+  }
+}

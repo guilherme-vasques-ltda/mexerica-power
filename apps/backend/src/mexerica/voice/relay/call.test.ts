@@ -1,0 +1,231 @@
+import { describe, expect, test } from 'bun:test'
+
+import { AppError } from '@/lib/errors'
+
+import { OUT_QUEUE_BYTES, RelayCall } from './call'
+
+import type { CallSummary } from './call'
+import type { Upstream, UpstreamListener } from './upstream/types'
+
+const FRAME = new Uint8Array(1920)
+
+function harness(options: { expiresIn?: number; maxCallSeconds?: number; fail?: boolean } = {}) {
+  let now = 1_000_000
+  let shutting = false
+  let listener: UpstreamListener | undefined
+  const app = { texts: [] as Record<string, unknown>[], binary: 0, closed: 0, buffered: 0 }
+  const upstream = { audio: 0, endAudio: 0, closes: 0 }
+  const ends: CallSummary[] = []
+  const provider: Upstream = {
+    sendAudio: () => {
+      upstream.audio++
+
+      return true
+    },
+    endAudio: () => {
+      upstream.endAudio++
+    },
+    close: () => {
+      upstream.closes++
+      listener?.({ type: 'closed', reason: 'client' })
+    },
+    ...(options.expiresIn === undefined
+      ? {}
+      : { expiresAt: new Date(now + options.expiresIn * 1000) }),
+  }
+  const call = new RelayCall({
+    socket: {
+      send: (data) => {
+        if (typeof data === 'string') app.texts.push(JSON.parse(data) as Record<string, unknown>)
+        else app.binary++
+      },
+      close: () => {
+        app.closed++
+      },
+      bufferedAmount: () => app.buffered,
+    },
+    maxCallSeconds: options.maxCallSeconds ?? 1800,
+    connect: (onEvent) => {
+      listener = onEvent
+
+      return options.fail ? Promise.reject(new Error('refused')) : Promise.resolve(provider)
+    },
+    failed: () => Promise.resolve('key'),
+    onEnd: (summary) => ends.push(summary),
+    shuttingDown: () => shutting,
+    now: () => now,
+  })
+  const advance = (seconds: number) => {
+    now += seconds * 1000
+    call.tick()
+  }
+  /** Time passes with an app that answers every ping. */
+  const live = (seconds: number) => {
+    for (let i = 0; i < seconds; i++) {
+      advance(1)
+      const ping = app.texts.at(-1)
+
+      if (ping?.type === 'ping') call.receive(JSON.stringify({ type: 'pong', n: ping.n }))
+    }
+  }
+  const types = () => app.texts.map((text) => text.type)
+  const ended = () => app.texts.find((text) => text.type === 'ended')?.reason
+
+  return {
+    call,
+    app,
+    upstream,
+    ends,
+    advance,
+    live,
+    types,
+    ended,
+    emit: (event: Parameters<UpstreamListener>[0]) => listener?.(event),
+    shutDown: () => {
+      shutting = true
+    },
+  }
+}
+
+describe('a relay call', () => {
+  test('says ready only after the provider started, then carries audio both ways', async () => {
+    const h = harness()
+
+    await h.call.open()
+    expect(h.types()).toEqual(['phase', 'ready', 'phase'])
+    expect(h.app.texts[1]).toMatchObject({ protocol: 1, audio: 'pcm16-24k' })
+    h.call.receive(FRAME)
+    h.emit({ type: 'audio', pcm: FRAME })
+    expect(h.upstream.audio).toBe(1)
+    expect(h.app.texts.at(-1)).toEqual({ type: 'audio', seq: 1 })
+    expect(h.app.binary).toBe(1)
+    h.call.receive('{"type":"hangup"}')
+    expect(h.ended()).toBe('hangup')
+  })
+
+  test('anything outside the allowlist ends the call with protocol and closes the provider', async () => {
+    const h = harness()
+
+    await h.call.open()
+    h.call.receive('{"type":"session.update","session":{"instructions":"x"}}')
+    expect(h.ended()).toBe('protocol')
+    expect(h.app.closed).toBe(1)
+    expect(h.upstream.closes).toBe(1)
+    expect(h.upstream.audio).toBe(0)
+  })
+
+  test('too many controls a second end the call', async () => {
+    const h = harness()
+
+    await h.call.open()
+    for (let i = 0; i < 5; i++) h.call.receive('{"type":"mute","on":false}')
+    expect(h.ended()).toBeUndefined()
+    h.call.receive('{"type":"mute","on":false}')
+    expect(h.ended()).toBe('protocol')
+  })
+
+  test('the microphone may run at 1.5x real time; the excess is dropped and counted', async () => {
+    const h = harness()
+
+    await h.call.open()
+    for (let i = 0; i < 60; i++) h.call.receive(FRAME)
+    expect(h.upstream.audio).toBe(37)
+    h.advance(1)
+    for (let i = 0; i < 60; i++) h.call.receive(FRAME)
+    expect(h.upstream.audio).toBe(74)
+    h.call.end('hangup')
+    expect(h.ends[0]).toMatchObject({ reason: 'hangup', droppedIn: 46 })
+  })
+
+  test('muted audio never reaches the provider', async () => {
+    const h = harness()
+
+    await h.call.open()
+    h.call.receive('{"type":"mute","on":true}')
+    h.call.receive(FRAME)
+    expect(h.upstream).toMatchObject({ audio: 0, endAudio: 1 })
+    h.call.receive('{"type":"mute","on":false}')
+    h.call.receive(FRAME)
+    expect(h.upstream.audio).toBe(1)
+  })
+
+  test('an app that cannot keep up loses audio, then the call after 10 s', async () => {
+    const h = harness()
+
+    await h.call.open()
+    h.app.buffered = OUT_QUEUE_BYTES
+    h.emit({ type: 'audio', pcm: FRAME })
+    expect(h.app.binary).toBe(0)
+    h.advance(5)
+    h.call.receive('{"type":"pong","n":0}')
+    expect(h.ended()).toBeUndefined()
+    h.advance(6)
+    expect(h.ended()).toBe('dropped')
+    expect(h.ends[0]).toMatchObject({ droppedOut: 1 })
+  })
+
+  test('an app that stops answering pings is dropped', async () => {
+    const h = harness()
+
+    await h.call.open()
+    h.advance(10)
+    expect(h.app.texts.at(-1)).toEqual({ type: 'ping', n: 1 })
+    h.call.receive('{"type":"pong","n":1}')
+    h.advance(15)
+    expect(h.ended()).toBeUndefined()
+    h.advance(15)
+    expect(h.ended()).toBe('dropped')
+  })
+
+  test('the call ends a minute before the provider session expires, with a warning', async () => {
+    const h = harness({ expiresIn: 180 })
+
+    await h.call.open()
+    expect(h.app.texts[1]).toMatchObject({ limits: { maxCallSeconds: 120 } })
+    h.live(60)
+    expect(h.app.texts).toContainEqual({ type: 'ending', reason: 'limit', inSeconds: 60 })
+    h.live(59)
+    expect(h.ended()).toBeUndefined()
+    h.live(1)
+    expect(h.ended()).toBe('limit')
+  })
+
+  test('the maximum call time wins when it is shorter', async () => {
+    const h = harness({ expiresIn: 7200, maxCallSeconds: 60 })
+
+    await h.call.open()
+    expect(h.app.texts[1]).toMatchObject({ limits: { maxCallSeconds: 60 } })
+  })
+
+  test('a draining server warns its calls and ends them 5 s later', async () => {
+    const h = harness()
+
+    await h.call.open()
+    h.shutDown()
+    h.advance(1)
+    expect(h.app.texts.at(-1)).toEqual({ type: 'ending', reason: 'server', inSeconds: 5 })
+    h.advance(5)
+    expect(h.ended()).toBe('server')
+    expect(h.upstream.closes).toBe(1)
+  })
+
+  test('a provider that would not open ends the call with the settled reason', async () => {
+    const h = harness({ fail: true })
+
+    await h.call.open()
+    expect(h.ended()).toBe('key')
+    expect(h.types()).not.toContain('ready')
+    expect(h.ends).toEqual([expect.objectContaining({ reason: 'key' })])
+  })
+
+  test('a provider that fails mid-call ends it once, with the billed seconds', async () => {
+    const h = harness()
+
+    await h.call.open()
+    h.emit({ type: 'usage', seconds: 42 })
+    h.emit({ type: 'error', error: new AppError(429, 'voice_provider_limited', 'limited') })
+    h.emit({ type: 'closed', reason: 'provider' })
+    expect(h.ended()).toBe('busy')
+    expect(h.ends).toEqual([expect.objectContaining({ reason: 'busy', usageSeconds: 42 })])
+  })
+})
