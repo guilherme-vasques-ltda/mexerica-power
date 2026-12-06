@@ -29804,7 +29804,6 @@
       }
     },
     "Email" : {
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -31429,6 +31428,7 @@
       }
     },
     "File saved" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -87206,6 +87206,20 @@
           }
         }
       }
+    },
+    "“%@”" : {
+      "shouldTranslate" : false
+    },
+    "• %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "• %1$@ · %2$@"
+          }
+        }
+      },
+      "shouldTranslate" : false
     },
     "Actions you ask for by voice also use an OpenAI text model, billed to this same key." : {
       "localizations" : {
