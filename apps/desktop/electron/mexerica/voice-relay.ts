@@ -178,12 +178,12 @@ type Sender = {
 
 /** Calls in progress, by the window's own id for each, so events reach it before the id returns. */
 const calls = new Map<string, RelaySocket>()
+
 /**
  * Calls still being placed: a hang-up or a closed window stops the request out, and a call
  * already opened on the server closes as soon as its socket is dialed.
  */
 type Attempt = { cancelled: boolean; stop: AbortController; call?: RelaySocket }
-
 const placing = new Map<string, Attempt>()
 const keyOf = (value: unknown) => text(value, 100)
 
