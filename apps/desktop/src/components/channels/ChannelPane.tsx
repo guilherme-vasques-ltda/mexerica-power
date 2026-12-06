@@ -25,6 +25,7 @@ import { ChannelMessages } from './ChannelMessages'
 import { ReplyingBanner } from './channelParts'
 import { consumeChannelSeed, useChannelSeed } from './channelSeed'
 import { ChannelTitlebar } from './ChannelTitlebar'
+import { GroupBotDetails } from './GroupBotDetails'
 import { OnboardingConnectorActions } from './OnboardingConnectorActions'
 import { sendingPost, stillSending } from './sendingPosts'
 import { toolApprovalRows } from './toolApprovalRows'
@@ -34,6 +35,7 @@ import { useBotComposerControls } from './useBotComposerControls'
 import { useBotDesktops } from './useBotDesktops'
 import { useBotTaskEntry } from './useBotTaskEntry'
 import { useChannel } from './useChannel'
+import { useNamedBot } from './useNamedBot'
 import { useStickToBottom } from './useStickToBottom'
 
 import type { AgentMessageReply, AgentPersistedMessage } from '../../api'
@@ -82,6 +84,7 @@ export function ChannelPane({
   const dropRef = useRef<((dt: DataTransfer) => void) | null>(null)
   const title = chat ? chat.title || t('New Group Chat') : ''
   const bot = botOfChannel(chat)
+  const [named, openBot] = useNamedBot(bot)
   const botState = useSyncExternalStore(subscribeRuntimeStates, () => runtimeStateOf(bot))
   const preparingFirstReply = runtimeTurnActive(botState)
   const botOwned = ownsBot(teamId, bot, user.id, detail && agents)
@@ -215,7 +218,7 @@ export function ChannelPane({
                     agents={agents}
                     viewerId={user.id}
                     teamId={teamId}
-                    onOpenSession={onOpenSession}
+                    onOpenBot={openBot}
                     onOpenNuphosLink={onOpenNuphosLink}
                     channelId={channelId}
                     extraRows={[...questions.rows, ...approvals, ...cards]}
@@ -284,6 +287,12 @@ export function ChannelPane({
             onEditTrigger={(text) => setRestore({ text, nonce: Date.now() })}
             credentials={questions.credentials}
             runtime={controls.runtime}
+          />
+        )}
+        {!bot && (
+          <GroupBotDetails
+            {...{ teamId, user, agents, refresh, named, onOpenSession, onOpenTask }}
+            onOpenLink={onOpenNuphosLink}
           />
         )}
       </HeaderEdge>

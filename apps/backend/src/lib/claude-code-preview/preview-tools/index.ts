@@ -189,6 +189,7 @@ const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(channelToolModule()),
   () => Promise.resolve(reactionToolModule()),
   () => Promise.resolve(channelInviteToolModule()),
+  () => Promise.resolve(reactionToolModule()),
   () => Promise.resolve(meetingToolModule()),
   (ctx) => Promise.resolve(connectorToolModule(ctx)),
   (ctx) => Promise.resolve(boxToolModule(ctx)),

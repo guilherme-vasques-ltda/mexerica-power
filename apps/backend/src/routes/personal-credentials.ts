@@ -122,18 +122,20 @@ personalCredentialRoutes.get('/:provider/callback', async (c) => {
   const error = c.req.query('error') ?? (composio === 'failed' ? 'access_denied' : undefined)
   const back = (params: Record<string, string>) =>
     desktopCallbackResponse(c, DESKTOP_RETURN, params)
-  // An error names the sign-in it ends, so the app can tell it from another return.
-  const failed = (reason: string) => back({ provider, ...(state ? { state } : {}), error: reason })
 
   if (!state || error || (!code && composio !== 'success')) {
-    return failed(error ?? 'missing_code')
+    return back({ provider, ...(state ? { state } : {}), error: error ?? 'missing_code' })
   }
   try {
     return back({ provider, ...(await stagePersonalCredentialOAuth(provider, state, code)) })
   } catch (error) {
     logError('personal_credential.callback_failed', error, { provider })
 
-    return failed(error instanceof AppError ? error.code : 'exchange_failed')
+    return back({
+      provider,
+      state,
+      error: error instanceof AppError ? error.code : 'exchange_failed',
+    })
   }
 })
 

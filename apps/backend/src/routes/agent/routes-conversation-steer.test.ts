@@ -13,6 +13,8 @@ import { usePendingMessages } from '@/lib/test/doubles/pending-messages'
 import { usePendingQueue } from '@/lib/test/doubles/pending-queue'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 
+import { AppError, errorHandler } from '@/lib/errors'
+
 import { agent } from './router'
 
 import type * as dbActual from '@/lib/db'
@@ -22,6 +24,8 @@ const userId = 'bbbbbbbbbbbbbbbbbbbbbbbb'
 const conversation = { sessionId: 'steer-1', userId, teamId, title: 'Chat' }
 let waiting: Record<string, unknown>[] = []
 let asked: Record<string, unknown>[] = []
+const removed: string[] = []
+let refuse = false
 const pulled: unknown[] = []
 
 useIdentity({
@@ -36,10 +40,20 @@ useConversationComputer({ canReplyIn: async () => true })
 useAgentRunStore({ getActiveAgentRunForSession: async () => null })
 useSessionExecutionState({
   conversationExecutionState: async () => ({ state: 'active', actions: { steer: true } }),
-  steerConversationRuntime: async (_conversation, steer) => steer.text,
+  steerConversationRuntime: async (_conversation, steer) => {
+    if (refuse) throw new AppError(409, 'runtime_steering_unavailable', 'No running turn')
+
+    return steer.text
+  },
 })
 usePendingQueue({ listPendingUserMessages: async () => waiting })
-usePendingMessages({ removePendingUserMessage: async () => true })
+usePendingMessages({
+  removePendingUserMessage: async (_userId, _sessionId, id) => {
+    removed.push(id)
+
+    return true
+  },
+})
 useDb({
   db: () => ({
     collection: () => ({
@@ -52,7 +66,7 @@ useDb({
   }),
 })
 
-const app = new Hono().route('/agent', agent)
+const app = new Hono().route('/agent', agent).onError(errorHandler)
 const steer = (body: Record<string, unknown>) =>
   app.request(`/agent/conversations/steer-1/steer?teamId=${teamId}`, {
     method: 'POST',
@@ -64,6 +78,8 @@ beforeEach(() => {
   waiting = []
   asked = [{ id: 'decision-1' }]
   pulled.length = 0
+  removed.length = 0
+  refuse = false
 })
 
 test('a waiting decision answer steered in resolves its request', async () => {
@@ -115,4 +131,20 @@ test('a Mexerica Plugins card steered a free reply stays open; only its option, 
   waiting = [queued([{ type: 'text', text: 'Not now' }])]
   expect((await steer({ text: 'Not now', queuedId: 'q1' })).status).toBe(200)
   expect(pulled).toEqual([{ id: 'decision-1' }])
+})
+
+test('a waiting message leaves the queue once its steer is accepted', async () => {
+  waiting = [{ id: 'q1', source: 'app', actorUserId: userId }]
+  await steer({ text: 'also this', queuedId: 'q1' })
+
+  expect(removed).toEqual(['q1'])
+})
+
+test('a refused steer leaves the waiting message queued', async () => {
+  waiting = [{ id: 'q1', source: 'app', actorUserId: userId }]
+  refuse = true
+  const res = await steer({ text: 'also this', queuedId: 'q1' })
+
+  expect(res.status).toBe(409)
+  expect(removed).toEqual([])
 })
