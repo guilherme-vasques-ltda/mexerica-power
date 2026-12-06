@@ -63,16 +63,19 @@ async function download(
 
 /** The most bytes of one media read into the app to be shown; a larger one is only downloaded. */
 export const MEDIA_SHOWN_MAX = 64 * 1024 * 1024
+/** A media read never hangs: the app reads only a few at once and the others wait for it. */
+const LINK_TIMEOUT_MS = 30_000
+const MEDIA_READ_TIMEOUT_MS = 2 * 60_000
 
 /** One file's bytes, to show a WhatsApp media inside the app; null when too large to show. */
 async function readBytes(teamId: string | undefined, sessionId: string, fileId: string) {
   safeId(fileId)
   const account = await agentAccount()
   const asAccount: StorageRequest = (method, path, body) =>
-    callJson(method, path, body, undefined, account)
+    callJson(method, path, body, LINK_TIMEOUT_MS, account)
   const url = await botDownloadLink(asAccount, account.api, teamId, sessionId, fileId)
 
-  return readDownload(account, url, MEDIA_SHOWN_MAX)
+  return readDownload(account, url, MEDIA_SHOWN_MAX, MEDIA_READ_TIMEOUT_MS)
 }
 
 /** The bot files' IPC channels, spread into the app's (channels-app.ts). */

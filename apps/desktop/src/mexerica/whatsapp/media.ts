@@ -78,12 +78,13 @@ export function removalBatches(fileIds: readonly string[]): string[][] {
 
 /**
  * Removes a selection in turns. When a turn fails after others removed media, what was removed
- * is still told and that turn and the rest count as not removed; a first turn that fails throws.
+ * is still told, that turn and the rest count as not removed and `error` says why; a first
+ * turn that fails throws.
  */
 export async function removeInTurns(
   fileIds: readonly string[],
   removeTurn: (fileIds: string[]) => Promise<MediaRemoval>,
-): Promise<MediaRemoval> {
+): Promise<MediaRemoval & { error?: unknown }> {
   const total: MediaRemoval = { removed: [], failed: [], freedBytes: 0 }
   const batches = removalBatches(fileIds)
 
@@ -97,7 +98,8 @@ export async function removeInTurns(
     } catch (error) {
       if (!total.removed.length) throw error
       total.failed.push(...batches.slice(at).flat())
-      break
+
+      return { ...total, error }
     }
   }
 

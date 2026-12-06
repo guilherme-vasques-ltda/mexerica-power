@@ -103,6 +103,7 @@ test('a turn that fails after others keeps what they removed and counts the rest
   assert.equal(answer.removed.length, 199)
   assert.deepEqual(answer.failed, ['f0', ...ids.slice(200)])
   assert.equal(answer.freedBytes, 10)
+  assert.match(String(answer.error), /offline/u)
   await assert.rejects(
     removeInTurns(['a'], () => Promise.reject(new Error('offline'))),
     /offline/u,

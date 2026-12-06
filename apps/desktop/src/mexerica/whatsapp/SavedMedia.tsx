@@ -121,7 +121,7 @@ function SavedMediaShown({
   if (shown.state !== 'ready')
     return (
       <div className="flex items-center gap-2">
-        {wanted ? (
+        {wanted || auto ? (
           <span className="flex-1 text-xs text-secondary">{waText.mediaLoading()}</span>
         ) : (
           <Button size="xs" variant="secondary" onClick={() => setAsked(true)}>
@@ -129,7 +129,7 @@ function SavedMediaShown({
             {kind === 'image' ? waText.showMedia() : waText.playMedia()}
           </Button>
         )}
-        {!wanted && about}
+        {!(wanted || auto) && about}
         {download}
       </div>
     )

@@ -10,14 +10,14 @@ import { useBotListing } from '../files/use-bot-files'
 import { mediaFiles, removeInTurns } from './media'
 import { waText } from './texts'
 
-import type { MediaRemoval } from '../files/whatsapp-media'
-
 /** The bot's saved WhatsApp media, newest first; the list is read again after each removal. */
 export function useWhatsappMedia(teamId: string, bot: string) {
   const listing = useBotListing(teamId, bot, 'whatsapp')
 
   return { ...listing, files: mediaFiles(listing.data?.files ?? []) }
 }
+
+const IDLE: MediaShown = { state: 'idle' }
 
 /** At most this many media are read at once; the others wait their turn. */
 const READS_AT_ONCE = 4
@@ -54,7 +54,7 @@ export function useMediaUrl(
   type: string | null,
   wanted: boolean,
 ) {
-  const [shown, setShown] = useState<MediaShown>({ state: 'idle' })
+  const [shown, setShown] = useState<MediaShown>(IDLE)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -85,10 +85,12 @@ export function useMediaUrl(
     return () => {
       active = false
       if (made) URL.revokeObjectURL(made)
+      setShown(IDLE)
     }
   }, [teamId, bot, fileId, type, wanted, attempt])
 
-  return { shown, retry: () => setAttempt((n) => n + 1) }
+  // A media let go shows as never read, never with the link it had.
+  return { shown: wanted && type ? shown : IDLE, retry: () => setAttempt((n) => n + 1) }
 }
 
 /**
@@ -98,17 +100,18 @@ export function useMediaUrl(
 export function useRemoveMedia(teamId: string, bot: string) {
   return useMutation(
     {
-      mutationFn: (fileIds: string[]): Promise<MediaRemoval> =>
+      mutationFn: (fileIds: string[]) =>
         removeInTurns(fileIds, (batch) =>
           window.api.mexericaBotStorage(teamId, bot, {
             kind: 'removeWhatsappMedia',
             fileIds: batch,
           }),
         ),
-      onSuccess: ({ removed, failed, freedBytes }) => {
+      onSuccess: ({ removed, failed, freedBytes, error }) => {
         if (removed.length)
           toast.success(waText.mediaRemovedCount(removed.length, size(freedBytes)))
-        if (failed.length) toast.error(waText.mediaNotRemoved(failed.length))
+        if (error) toast.apiError(waText.mediaNotRemoved(failed.length), error)
+        else if (failed.length) toast.error(waText.mediaNotRemoved(failed.length))
       },
       onError: (err) => toast.apiError(waText.mediaRemoveFailed(), err),
       onSettled: () =>
