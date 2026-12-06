@@ -1,5 +1,6 @@
 import { forgetConnection } from './connections'
-import { storageConnectionHeads, storageConnections, storageFiles } from './store'
+import { bytesIn } from './move-items'
+import { storageConnectionHeads, storageConnections, storageFiles, storageMoveItems } from './store'
 
 import type { StorageConnection } from './types'
 
@@ -35,11 +36,14 @@ async function inUse(connection: StorageConnection) {
     { projection: { _id: 1 } },
   )
 
+  // Files before moves: a move hands a file's old copy to its row in the same write, so one of the
+  // two reads always sees it.
   return (
     head !== null ||
     (await storageFiles().countDocuments(
       { 'location.connectionId': connection._id },
       { limit: 1 },
-    )) > 0
+    )) > 0 ||
+    (await storageMoveItems().countDocuments(bytesIn(connection._id), { limit: 1 })) > 0
   )
 }

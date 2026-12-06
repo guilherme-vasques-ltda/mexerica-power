@@ -14,6 +14,7 @@ import { fileTransferGroups, fileTransferItems } from '@/models'
 import { dropRetiredConnections } from './connection-cleanup'
 import { storageContext } from './context'
 import { BotStorageError, createPendingFile, receiveFile } from './files'
+import { sweepMoves } from './move-sweep'
 import { fileName } from './names'
 import { warnPastAlert } from './operator-usage'
 import { discardUpload } from './quota'
@@ -243,6 +244,7 @@ export function startBotStorageSweep(
         () => purgeExpiredTrash(sweep.context),
         () => dropStaleUploads(sweep.context),
         () => dropAbandonedPartials(sweep.context),
+        () => sweepMoves(sweep.context, { copy: config.mexericaBotStorage.s3 }),
         () => dropRetiredConnections(),
         () => warnPastAlert(config.mexericaBotStorage.alertBytes),
       ])

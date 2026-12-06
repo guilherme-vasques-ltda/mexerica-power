@@ -80,7 +80,8 @@ export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
     return
   }
   try {
-    await (await providerFor(ctx, file.location)).remove(file.objectKey)
+    // The claimed record, not the one read before: a move may have changed where the bytes are.
+    await (await providerFor(ctx, claimed.location)).remove(claimed.objectKey)
   } catch (error) {
     await storageFiles().updateOne({ _id: file._id, purgingAt: at }, { $unset: { purgingAt: '' } })
     throw error

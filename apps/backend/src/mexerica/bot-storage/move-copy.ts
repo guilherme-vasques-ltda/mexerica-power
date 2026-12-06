@@ -1,0 +1,196 @@
+// One file of a move (MEP-180 S6): copied to a key of its own, read back and checked, then the
+// file record points at the copy in one conditional write, and only then is the old copy noted
+// as one to remove. Nothing here removes a key a file record points to.
+import { providerFor } from './files'
+import { heartbeat, ours, sha256Of } from './move-beat'
+import { samePlace } from './move-items'
+import { MoveStop, swap } from './move-swap'
+import { StorageSizeError } from './provider'
+import { LocalDiskProvider } from './providers/local'
+import { storageFiles, storageMoveItems } from './store'
+import { writerDeadline } from './upload-beat'
+
+import type { BotStorageContext } from './files'
+import type { BotStorageProvider } from './provider'
+import type { StorageMoveItem } from './types'
+
+const ATTEMPTS = 3
+const RETRY_MS = 5 * 60_000
+
+/** Reasons that trying again cannot change. */
+const FINAL = new Set(['file_gone', 'file_unavailable', 'already_there', 'payer_changed'])
+/** Final reasons that are no failure: the file had nothing to move. */
+const SKIPPED = new Set(['file_gone', 'already_there', 'payer_changed'])
+
+/** A key of the copy's own, next to the file's first one: ids only, one per move and attempt. */
+export function moveKey(
+  item: Pick<StorageMoveItem, 'moveId' | 'fileId'>,
+  fromKey: string,
+  attempt: number,
+) {
+  return `${fromKey.slice(0, fromKey.lastIndexOf('/'))}/${item.fileId}-${item.moveId.replaceAll('-', '')}-${String(attempt)}`
+}
+
+/** Past this, no writer of the attempt can still publish its copy. */
+export const leftoverAfter = (startedAt: Date) => new Date(writerDeadline({ createdAt: startedAt }))
+
+/** Takes the row for one more attempt, noting where the file is now; null when it is not to go. */
+async function claim(item: StorageMoveItem, at: Date) {
+  const file = await storageFiles().findOne({ _id: item.fileId })
+  const skip = !file
+    ? 'file_gone'
+    : file.state !== 'ready'
+      ? 'file_unavailable'
+      : samePlace(file.location, item.to)
+        ? 'already_there'
+        : undefined
+
+  if (skip || file?.purgingAt) {
+    await storageMoveItems().updateOne(
+      { _id: item._id, state: item.state, attempt: item.attempt },
+      settled(item, skip ?? 'file_busy', at, item.attempt + 1),
+    )
+
+    return null
+  }
+  const attempt = item.attempt + 1
+  const claimed = await storageMoveItems().findOneAndUpdate(
+    { _id: item._id, state: item.state, attempt: item.attempt },
+    {
+      $set: {
+        state: 'copying',
+        attempt,
+        from: file!.location,
+        fromKey: file!.objectKey,
+        toKey: moveKey(item, file!.objectKey, attempt),
+        startedAt: at,
+        beatAt: at,
+        updatedAt: at,
+      },
+      $unset: { reason: '', retryAt: '' },
+    },
+    { returnDocument: 'after' },
+  )
+
+  return claimed && { item: claimed, file: file! }
+}
+
+/** The row's end for this attempt: tried again later, unless it cannot change or ran out. */
+function settled(item: StorageMoveItem, reason: string, at: Date, attempt: number) {
+  const again = !FINAL.has(reason) && attempt < ATTEMPTS
+
+  return {
+    $set: {
+      state: SKIPPED.has(reason) ? ('skipped' as const) : ('failed' as const),
+      reason,
+      updatedAt: at,
+      ...(again ? { retryAt: new Date(at.getTime() + RETRY_MS * attempt) } : {}),
+      ...(item.attempt === attempt ? {} : { attempt }),
+    },
+    ...(again ? {} : { $unset: { retryAt: '' as const } }),
+  }
+}
+
+/** Removes a copy no file points to; a key a file points to is never removed. */
+export async function removeUnused(
+  provider: BotStorageProvider,
+  key: string,
+  fenced = false,
+): Promise<boolean> {
+  if (await storageFiles().countDocuments({ objectKey: key }, { limit: 1 })) return false
+  await (fenced && provider instanceof LocalDiskProvider
+    ? provider.removeFenced(key)
+    : provider.remove(key))
+
+  return true
+}
+
+/** Copies one file of a move; returns whether it moved. */
+export async function copyItem(
+  ctx: BotStorageContext,
+  queued: StorageMoveItem,
+  clock: () => Date,
+): Promise<boolean> {
+  const taken = await claim(queued, clock())
+
+  if (!taken) return false
+  const { item, file } = taken
+  const beat = heartbeat(item, clock)
+  let target: BotStorageProvider | undefined
+  let wrote = false
+
+  try {
+    const source = await providerFor(ctx, item.from!)
+
+    target = await providerFor(ctx, item.to)
+    const stored = await source.read(item.fromKey!)
+
+    if (!stored || stored.size !== file.size) throw new MoveStop('source_missing')
+    wrote = true
+    const { sha256 } = await target
+      .write(item.toKey!, beat.guard(stored.body), file.size, beat.signal)
+      .catch((error: unknown) => {
+        throw error instanceof StorageSizeError ? new MoveStop('source_changed') : error
+      })
+
+    if (file.sha256 && sha256 !== file.sha256) throw new MoveStop('checksum_mismatch')
+    // Read back from where it went: what is there is what is checked.
+    const back = await target.read(item.toKey!)
+    const seen = back && (await sha256Of(back.body))
+
+    if (!seen || seen.size !== file.size || seen.sha256 !== sha256)
+      throw new MoveStop('checksum_mismatch')
+    await swap(ctx, item, file, clock())
+
+    return true
+  } catch (error) {
+    const reason = error instanceof MoveStop ? error.reason : 'copy_failed'
+
+    if (reason === 'lost') return false
+    const at = clock()
+
+    // The leftover is noted in the same write that lets the row go, so its bytes are never out
+    // of sight; whoever took the row first (a cancel, a take-over) noted it already.
+    await storageMoveItems().updateOne(ours(item), {
+      ...settled(item, reason, at, item.attempt),
+      ...(wrote
+        ? { $push: { leftovers: { key: item.toKey!, after: leftoverAfter(item.startedAt!) } } }
+        : {}),
+    })
+    if (wrote && target) await removeUnused(target, item.toKey!).catch(() => undefined)
+
+    return false
+  } finally {
+    beat.stop()
+  }
+}
+
+/**
+ * Removes the copies that may have landed where nothing uses them, once no writer of them can
+ * still publish; the row goes with its last one when nothing else of it is left.
+ */
+export async function dropLeftovers(ctx: BotStorageContext, at: Date, limit = 200) {
+  const rows = await storageMoveItems()
+    .find({ 'leftovers.after': { $lte: at } })
+    .limit(limit)
+    .toArray()
+  let dropped = 0
+
+  for (const row of rows) {
+    for (const leftover of row.leftovers ?? []) {
+      if (leftover.after > at) continue
+      try {
+        await removeUnused(await providerFor(ctx, row.to), leftover.key, true)
+        await storageMoveItems().updateOne(
+          { _id: row._id },
+          { $pull: { leftovers: { key: leftover.key } } },
+        )
+        dropped++
+      } catch {
+        // Tried again on the next pass.
+      }
+    }
+  }
+
+  return dropped
+}

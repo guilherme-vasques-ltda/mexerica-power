@@ -2,6 +2,7 @@
 import { db } from '@/lib/db'
 
 import { forgetConnection } from '../bot-storage/connections'
+import { HOLDS_BYTES } from '../bot-storage/move-items'
 
 import { noteOwnBuckets } from './receipt-note'
 import { sameTeam } from './sign-in-erasure'
@@ -9,9 +10,23 @@ import { sameTeam } from './sign-in-erasure'
 const collection = (name: string) =>
   db().collection<{ _id: string } & Record<string, unknown>>(name)
 
-const storage = (name: 'files' | 'spaces' | 'connections' | 'connection_heads' | 'deletions') =>
-  collection(`mexerica_storage_${name}`)
+const storage = (
+  name:
+    'files' | 'spaces' | 'connections' | 'connection_heads' | 'deletions' | 'moves' | 'move_items',
+) => collection(`mexerica_storage_${name}`)
 const STORAGE_FIRST = 'Bot storage removes these bytes, or hands them over, first'
+
+/**
+ * A move's rows go once none names bytes: a copy on its way, an old copy kept for the person's yes
+ * or a leftover. Rows that hold nothing go first, each in one write, so a copy that starts at the
+ * same time either finds its row gone or keeps it, and the erasure waits for it.
+ */
+async function eraseMoves(filter: Record<string, unknown>) {
+  await storage('move_items').deleteMany({ ...filter, $nor: [HOLDS_BYTES as never] })
+  if (await storage('move_items').findOne(filter, { projection: { _id: 1 } }))
+    throw new Error(`A move still holds copies of files. ${STORAGE_FIRST}`)
+  await storage('moves').deleteMany(filter)
+}
 
 /**
  * A stored file goes with its bytes, which only bot storage can remove from where they are; until
@@ -40,6 +55,7 @@ export async function eraseTeamStorage(teamId: string) {
     )
   )
     throw new Error(`Another team still points at this team's bucket. ${STORAGE_FIRST}`)
+  await eraseMoves({ teamId: sameTeam(teamId) })
   // A bot's open requests to delete files name the team's spaces, so they go first.
   const spaces = await storage('spaces')
     .find({ teamId: sameTeam(teamId) }, { projection: { _id: 1 } })
@@ -103,6 +119,7 @@ export async function eraseAccountStorage(userId: string) {
     ))
 
   if (left) throw new Error(`A team's storage still holds this person's data. ${STORAGE_FIRST}`)
+  await eraseMoves({ payerUserId: userId })
   await storage('connection_heads').deleteMany({ userId })
   await storage('connections').deleteMany({ userId })
   for (const id of buckets) forgetConnection(id)
@@ -126,22 +143,33 @@ async function dropEmptySpaces(filter: Record<string, unknown>) {
  * that bytes still need stay, and the pass reports them.
  */
 export async function sweepErasedStorage() {
-  const [authors, payers, asked, owners, counted, spaceTeams, bucketTeams] = await Promise.all([
-    storage('files').distinct('createdBy.userId'),
-    storage('spaces').distinct('payerUserId'),
-    // A bot's request read before its space changed hands may be all that still names a payer.
-    storage('deletions').distinct('payerUserId'),
-    storage('connections').distinct('userId'),
-    storage('connection_heads').distinct('userId'),
-    storage('spaces').distinct('teamId'),
-    storage('connections').distinct('teamId'),
-  ])
+  const [authors, payers, asked, owners, counted, spaceTeams, bucketTeams, movers, moveTeams] =
+    await Promise.all([
+      storage('files').distinct('createdBy.userId'),
+      storage('spaces').distinct('payerUserId'),
+      // A bot's request read before its space changed hands may be all that still names a payer.
+      storage('deletions').distinct('payerUserId'),
+      storage('connections').distinct('userId'),
+      storage('connection_heads').distinct('userId'),
+      storage('spaces').distinct('teamId'),
+      storage('connections').distinct('teamId'),
+      storage('moves').distinct('payerUserId'),
+      storage('moves').distinct('teamId'),
+    ])
   const users = [
-    ...new Set([...authors, ...payers, ...asked, ...owners, ...counted, ...(await usageIds())]),
+    ...new Set([
+      ...authors,
+      ...payers,
+      ...asked,
+      ...owners,
+      ...counted,
+      ...movers,
+      ...(await usageIds()),
+    ]),
   ]
   // Receipts name a team by its lowercase id; rows may keep the case a route was given.
   const teamIds = [
-    ...new Set([...spaceTeams, ...bucketTeams].map((id) => String(id).toLowerCase())),
+    ...new Set([...spaceTeams, ...bucketTeams, ...moveTeams].map((id) => String(id).toLowerCase())),
   ]
   const receipts = await db()
     .collection<{ _id: string }>('mexerica_data_erasures')
