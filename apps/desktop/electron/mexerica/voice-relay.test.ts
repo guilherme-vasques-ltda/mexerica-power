@@ -231,3 +231,13 @@ test('Google terms are read and accepted at the version the server announced', a
     body: { version: 1 },
   })
 })
+
+test('terms newer than the text this app shows are never accepted from here', async () => {
+  const before = requests.length
+
+  await assert.rejects(
+    relayChannels['mexerica:acceptGeminiTerms'](undefined, 2),
+    /voice_relay_upgrade/u,
+  )
+  assert.equal(requests.length, before)
+})

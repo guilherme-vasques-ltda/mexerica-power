@@ -43,6 +43,7 @@ function harness(openFails = false) {
         player: {
           play: (seq) => played.push(['play', seq]),
           flush: (seq) => played.push(['flush', seq]),
+          stop: () => undefined,
         },
         close: () => {
           closed++
@@ -151,14 +152,41 @@ function fakeContext() {
   return { ctx, sources }
 }
 
+/** A clock the test moves by hand, with the tasks waiting on it. */
+function fakeClock() {
+  const clock = {
+    now: 0,
+    tasks: [] as { at: number; task: () => void }[],
+    schedule: (task: () => void, ms: number) => {
+      const entry = { at: clock.now + ms, task }
+
+      clock.tasks.push(entry)
+
+      return () => {
+        clock.tasks = clock.tasks.filter((other) => other !== entry)
+      }
+    },
+    advance: (ms: number) => {
+      clock.now += ms
+      for (const entry of clock.tasks.filter((other) => other.at <= clock.now)) {
+        clock.tasks = clock.tasks.filter((other) => other !== entry)
+        entry.task()
+      }
+    },
+  }
+
+  return clock
+}
+
 test('chunks play back to back, report what played, and a flush stops them up to its number', () => {
   const { ctx, sources } = fakeContext()
   const reports: [number, number][] = []
-  let now = 0
+  const clock = fakeClock()
   const player = new RelayPlayer(
     ctx,
     (seq, ms) => reports.push([seq, ms]),
-    () => now,
+    () => clock.now,
+    clock.schedule,
   )
   const chunk = new Uint8Array(2400 * 2)
 
@@ -167,8 +195,8 @@ test('chunks play back to back, report what played, and a flush stops them up to
   player.play(3, chunk)
   assert.equal(sources[1]?.at, (sources[0]?.at ?? 0) + 0.1)
   sources[0]?.end()
-  now = 50
-  // Within 150 ms of the last report, with more still playing, it waits.
+  clock.advance(50)
+  // Within 125 ms of the last report, it waits.
   sources[1]?.end()
   assert.deepEqual(reports, [[1, 100]])
   player.flush(3)
@@ -176,11 +204,67 @@ test('chunks play back to back, report what played, and a flush stops them up to
   player.play(3, chunk)
   assert.equal(sources.length, 3)
   player.play(4, chunk)
+  // The queue is empty now, and the report still waits for its time; only the latest goes.
   sources[3]?.end()
+  assert.deepEqual(reports, [[1, 100]])
+  clock.advance(75)
   assert.deepEqual(reports, [
     [1, 100],
     [4, 100],
   ])
+})
+
+test('a burst of chunks never reports played more than 10 times a second', () => {
+  const { ctx, sources } = fakeContext()
+  const times: number[] = []
+  const seqs: number[] = []
+  const clock = fakeClock()
+  const player = new RelayPlayer(
+    ctx,
+    (seq) => {
+      times.push(clock.now)
+      seqs.push(seq)
+    },
+    () => clock.now,
+    clock.schedule,
+  )
+  const chunk = new Uint8Array(48)
+
+  for (let seq = 1; seq <= 200; seq++) player.play(seq, chunk)
+  // Two chunks end every 10 ms, then the queue empties and a flush comes.
+  for (let i = 0; i < 200; i += 2) {
+    sources[i]?.end()
+    sources[i + 1]?.end()
+    clock.advance(10)
+  }
+  player.flush(200)
+  clock.advance(1000)
+  for (let i = 1; i < times.length; i++) {
+    assert.ok((times[i] ?? 0) - (times[i - 1] ?? 0) >= 125, String(times))
+  }
+  for (const at of times) assert.ok(times.filter((t) => t > at - 1000 && t <= at).length <= 10)
+  assert.equal(seqs.at(-1), 200)
+  assert.equal(clock.tasks.length, 0)
+})
+
+test('a report still waiting is dropped when the call ends', () => {
+  const { ctx, sources } = fakeContext()
+  const seqs: number[] = []
+  const clock = fakeClock()
+  const player = new RelayPlayer(
+    ctx,
+    (seq) => seqs.push(seq),
+    () => clock.now,
+    clock.schedule,
+  )
+
+  player.play(1, new Uint8Array(48))
+  player.play(2, new Uint8Array(48))
+  sources[0]?.end()
+  sources[1]?.end()
+  player.stop()
+  clock.advance(1000)
+  assert.deepEqual(seqs, [1])
 })
 
 test('PCM16 little endian reads as samples between -1 and 1', () => {

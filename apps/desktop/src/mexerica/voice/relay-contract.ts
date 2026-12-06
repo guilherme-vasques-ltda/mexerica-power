@@ -50,8 +50,14 @@ export function parseRelayOffer(value: unknown): RelayOffer | undefined {
   if (!relay || typeof relay !== 'object' || relay.protocol !== RELAY_PROTOCOL) return undefined
   if (!Array.isArray(relay.audio) || !relay.audio.includes(RELAY_AUDIO)) return undefined
   if (!positive(relay.maxCallSeconds)) return undefined
+  const geminiTerms = positive(relay.geminiTerms) ? relay.geminiTerms : undefined
+  // A server that does not ask for Google's terms never gets a microphone for Gemini.
   const providers = Array.isArray(relay.providers)
-    ? RELAY_PROVIDERS.filter((provider) => (relay.providers as unknown[]).includes(provider))
+    ? RELAY_PROVIDERS.filter(
+        (provider) =>
+          (relay.providers as unknown[]).includes(provider) &&
+          (provider !== 'google' || geminiTerms !== undefined),
+      )
     : []
 
   if (providers.length === 0) return undefined
@@ -64,8 +70,18 @@ export function parseRelayOffer(value: unknown): RelayOffer | undefined {
     providers,
     maxCallSeconds: relay.maxCallSeconds,
     silenceChoices,
-    ...(positive(relay.geminiTerms) ? { geminiTerms: relay.geminiTerms } : {}),
+    ...(geminiTerms === undefined ? {} : { geminiTerms }),
   }
+}
+
+/** The version of Google's terms whose text this app shows; only this one can be accepted here. */
+export const GEMINI_TERMS_VERSION = 1
+
+/** What a Gemini call does with the server's terms: call, ask first, or ask for a newer app. */
+export function geminiTermsStep(terms: { version: number; accepted: boolean }) {
+  if (terms.version !== GEMINI_TERMS_VERSION) return 'upgrade'
+
+  return terms.accepted ? 'call' : 'ask'
 }
 
 /** What the window asks the main process to open. */

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { queryClient } from '../../../lib/query/client'
+import { geminiTermsStep } from '../relay-contract'
 import { voiceKey } from '../use-voice'
 
 /** Whether this account accepted Google's terms for Gemini calls, as the server keeps it. */
@@ -16,11 +17,20 @@ const set = (next: TermsAsk | null) => {
   for (const listener of listeners) listener()
 }
 
-/** Places the call now when the terms are accepted; else asks first, with the server's version. */
-export async function callWithGeminiTerms(sessionId: string, call: () => void) {
+/**
+ * Places the call now when the terms are accepted; else asks first, with the server's version.
+ * Terms newer than the text this app shows are never accepted here: the person updates the app.
+ */
+export async function callWithGeminiTerms(
+  sessionId: string,
+  call: () => void,
+  upgrade: () => void,
+) {
   const terms = await window.api.mexericaGeminiTerms()
+  const step = geminiTermsStep(terms)
 
-  if (terms.accepted) call()
+  if (step === 'upgrade') upgrade()
+  else if (step === 'call') call()
   else set({ sessionId, version: terms.version, call })
 }
 

@@ -8,6 +8,7 @@ import { toast } from '../../../components/ui/toast'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 import { liveCallErrorText } from '../live-call-errors'
+import { geminiTermsStep } from '../relay-contract'
 
 import {
   acceptGeminiTerms,
@@ -51,7 +52,9 @@ export function GeminiTermsCard({ userId }: { userId: string }) {
     <div role="note" className="space-y-1.5 rounded-lg bg-state-hover px-3 py-2">
       <p className="text-[12px] font-medium text-main">{t("Google's terms for Gemini calls")}</p>
       <p className="text-[12px] text-secondary">{termsText()}</p>
-      {terms.data?.accepted ? (
+      {terms.data && geminiTermsStep(terms.data) === 'upgrade' ? (
+        <p className="text-[12px] text-tertiary">{liveCallErrorText('voice_relay_upgrade')}</p>
+      ) : terms.data?.accepted ? (
         <p className="text-[12px] text-tertiary">{t('You accepted these terms.')}</p>
       ) : (
         terms.data && (

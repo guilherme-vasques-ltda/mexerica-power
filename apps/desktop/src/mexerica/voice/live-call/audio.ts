@@ -36,9 +36,18 @@ export function pcm16ToFloat(pcm: Uint8Array): Float32Array {
   return samples
 }
 
-/** How far ahead the next chunk starts, and how often at most the server hears what played. */
+/** How far ahead the next chunk starts. */
 const LEAD_S = 0.05
-const REPORT_MS = 150
+/** The least time between two played reports: the server ends a call that sends more than 10/s. */
+export const REPORT_MS = 125
+
+/** Runs a task after a delay and returns how to cancel it; a test passes its own clock. */
+export type Schedule = (task: () => void, ms: number) => () => void
+const later: Schedule = (task, ms) => {
+  const timer = setTimeout(task, ms)
+
+  return () => clearTimeout(timer)
+}
 
 type Source = {
   buffer: AudioBuffer | null
@@ -58,26 +67,32 @@ export type PlayerContext = {
 
 /**
  * The Bot's voice: a short queue of numbered chunks played back to back. Each finished chunk is
- * reported as played (at most every 150 ms, and always when the queue empties); a flush stops
- * every chunk up to its number at once, so the Bot goes quiet when the person speaks.
+ * reported as played, never two reports within 125 ms: a report due sooner waits, and only the
+ * latest one is sent when its time comes. A flush stops every chunk up to its number at once, so
+ * the Bot goes quiet when the person speaks.
  */
 export class RelayPlayer {
   private next = 0
   private flushed = 0
   private playing = new Map<Source, number>()
   private reportedAt = -Infinity
+  private pending: { seq: number; ms: number } | null = null
+  private cancelWait: (() => void) | null = null
   private readonly ctx: PlayerContext
   private readonly report: (seq: number, ms: number) => void
   private readonly now: () => number
+  private readonly schedule: Schedule
 
   constructor(
     ctx: PlayerContext,
     report: (seq: number, ms: number) => void,
     now: () => number = () => Date.now(),
+    schedule: Schedule = later,
   ) {
     this.ctx = ctx
     this.report = report
     this.now = now
+    this.schedule = schedule
   }
 
   play(seq: number, pcm: Uint8Array) {
@@ -111,15 +126,40 @@ export class RelayPlayer {
     if (this.playing.size === 0) this.next = 0
   }
 
+  /** The call ended: a report still waiting is dropped. */
+  stop() {
+    this.cancelWait?.()
+    this.cancelWait = null
+    this.pending = null
+  }
+
   private finished(seq: number, ms: number) {
-    if (this.playing.size > 0 && this.now() - this.reportedAt < REPORT_MS) return
+    this.pending = { seq, ms }
+    this.sendDue()
+  }
+
+  private sendDue() {
+    if (!this.pending || this.cancelWait) return
+    const wait = this.reportedAt + REPORT_MS - this.now()
+
+    if (wait > 0) {
+      this.cancelWait = this.schedule(() => {
+        this.cancelWait = null
+        this.sendDue()
+      }, wait)
+
+      return
+    }
+    const { seq, ms } = this.pending
+
+    this.pending = null
     this.reportedAt = this.now()
     this.report(seq, ms)
   }
 }
 
 export type CallAudio = {
-  player: Pick<RelayPlayer, 'play' | 'flush'>
+  player: Pick<RelayPlayer, 'play' | 'flush' | 'stop'>
   close: () => void
 }
 
@@ -163,10 +203,13 @@ export async function openCallAudio(
     node.connect(mute).connect(ctx.destination)
     await ctx.resume()
 
+    const player = new RelayPlayer(ctx as unknown as PlayerContext, report)
+
     return {
-      player: new RelayPlayer(ctx as unknown as PlayerContext, report),
+      player,
       close: () => {
         node.port.onmessage = null
+        player.stop()
         close()
       },
     }

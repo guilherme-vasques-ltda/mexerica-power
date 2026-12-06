@@ -384,6 +384,11 @@ Desktop:
 - apps/desktop/src/views/settings/McpServerCard.tsx
 - apps/desktop/src/views/settings/McpServersSection.tsx
 
+Additional inherited files modified to offer a live voice call from the Desktop
+conversation:
+
+- apps/desktop/src/components/agent/panel/ComposerVoice.tsx
+
 Additional inherited files modified to disable direct Google OAuth by default:
 
 - apps/backend/src/lib/personal-credentials/google.ts

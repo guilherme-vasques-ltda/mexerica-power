@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { capabilitiesFromResponse, parseVoiceCapabilities } from './contract.ts'
-import { liveCallProviders } from './realtime-contract.ts'
+import { liveCallProviders, pickedProvider } from './realtime-contract.ts'
 import {
+  GEMINI_TERMS_VERSION,
+  geminiTermsStep,
   parseGeminiTerms,
   parseOpenedCall,
   parseRelayOffer,
@@ -122,4 +124,33 @@ test('an opened call needs this protocol and audio; Google terms need a version'
   assert.equal(parseOpenedCall({ call: { id: 'a', protocol: 2, audio: 'pcm16-24k' } }), undefined)
   assert.deepEqual(parseGeminiTerms({ version: 1, accepted: true }), { version: 1, accepted: true })
   assert.throws(() => parseGeminiTerms({ accepted: true }))
+})
+
+test('Gemini is offered only when the server asks for its terms, even if Gemini was the pick', () => {
+  const { geminiTerms: _dropped, ...oldRelay } = serverRelay
+  const old = parseVoiceCapabilities({ voice: { ...base, relay: oldRelay } })
+  const providers = liveCallProviders(old, okKeys)
+
+  assert.deepEqual(old?.relay?.providers, ['openai'])
+  assert.deepEqual(providers, ['openai'])
+  assert.equal(pickedProvider(providers, { provider: 'google' }), 'openai')
+
+  const fresh = parseVoiceCapabilities({ voice: { ...base, relay: serverRelay } })
+  const both = liveCallProviders(fresh, okKeys)
+
+  assert.deepEqual(both, ['openai', 'google'])
+  assert.equal(pickedProvider(both, { provider: 'google' }), 'google')
+  assert.equal(
+    parseVoiceCapabilities({ voice: { ...base, relay: { ...oldRelay, providers: ['google'] } } })
+      ?.relay,
+    undefined,
+  )
+})
+
+test('only the terms whose text this app shows are accepted; newer ones ask for an update', () => {
+  assert.equal(GEMINI_TERMS_VERSION, 1)
+  assert.equal(geminiTermsStep({ version: 1, accepted: true }), 'call')
+  assert.equal(geminiTermsStep({ version: 1, accepted: false }), 'ask')
+  assert.equal(geminiTermsStep({ version: 2, accepted: false }), 'upgrade')
+  assert.equal(geminiTermsStep({ version: 2, accepted: true }), 'upgrade')
 })

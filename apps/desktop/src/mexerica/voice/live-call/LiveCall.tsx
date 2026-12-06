@@ -62,7 +62,11 @@ function useComposerSession(editor: RefObject<HTMLElement | null>): string | nul
 /** Opens a call, after Google's terms when the provider is Gemini. */
 function placeCall(request: RelayCallRequest) {
   if (request.provider !== 'google') return liveCalls.start(request)
-  callWithGeminiTerms(request.sessionId, () => liveCalls.start(request)).catch((error: unknown) =>
+  callWithGeminiTerms(
+    request.sessionId,
+    () => liveCalls.start(request),
+    () => toast.error(liveCallErrorText('voice_relay_upgrade')),
+  ).catch((error: unknown) =>
     toast.apiError(t('The call could not start'), error, {
       fallback: liveCallErrorText(undefined),
     }),

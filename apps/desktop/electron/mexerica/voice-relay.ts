@@ -1,4 +1,5 @@
 import {
+  GEMINI_TERMS_VERSION,
   parseGeminiTerms,
   parseOpenedCall,
   parseRelayText,
@@ -182,6 +183,12 @@ export const relayChannels = {
   },
   'mexerica:geminiTerms': async () =>
     parseGeminiTerms(await voiceRequest('GET', `${RELAY}/gemini-terms`)),
-  'mexerica:acceptGeminiTerms': async (_e: unknown, version: unknown) =>
-    parseGeminiTerms(await voiceRequest('PUT', `${RELAY}/gemini-terms`, { version })),
+  'mexerica:acceptGeminiTerms': async (_e: unknown, version: unknown) => {
+    // Only the terms whose text this app shows are accepted from here.
+    if (version !== GEMINI_TERMS_VERSION) {
+      throw buildAtlasError('Update the app to call your Bot', 'voice_relay_upgrade')
+    }
+
+    return parseGeminiTerms(await voiceRequest('PUT', `${RELAY}/gemini-terms`, { version }))
+  },
 }
