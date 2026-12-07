@@ -26,6 +26,12 @@ export async function publicBotsOffSince(started: Date): Promise<Date> {
   return (await offState().findOne({ _id: 'off' }))?.since ?? started
 }
 
+/** Moves each Bot's read cursor past every post so far, never back. */
+const pastEveryPost = (messageCount: number | undefined, ids: string[]) =>
+  messageCount && ids.length
+    ? { $max: Object.fromEntries(ids.map((id) => [`agentReadIndex.${id}`, messageCount - 1])) }
+    : {}
+
 /**
  * Every span a Bot's owner may read ends at `offSince`, one still open or closed later included,
  * and one a server still on opened later ends where it began. With `drop` (public Bots off), a Bot
@@ -84,11 +90,6 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
     if (drop && !moved && !leaving.length) continue
     // Back on, every Bot that was a guest here skips what it missed, one taken out earlier too.
     const skipped = drop ? leaving : [...new Set(spans.map((span) => span.agentSessionId))]
-    const last = skipped.length && chat.messageCount ? chat.messageCount - 1 : undefined
-    const read =
-      last === undefined
-        ? {}
-        : Object.fromEntries(skipped.map((id) => [`agentReadIndex.${id}`, last]))
 
     await agentConversations().updateOne(
       { sessionId: chat.sessionId },
@@ -103,7 +104,7 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
             }
           : {}),
         ...(lead ? { $unset: { leadAgentSessionId: '' } } : {}),
-        ...(last === undefined ? {} : { $max: read }),
+        ...pastEveryPost(chat.messageCount, skipped),
       },
     )
     dropped += leaving.length
