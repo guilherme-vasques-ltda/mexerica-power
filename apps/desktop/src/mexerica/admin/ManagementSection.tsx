@@ -1,0 +1,60 @@
+import { useState } from 'react'
+
+import { Button } from '../../components/ui/button'
+import { HeaderEdge } from '../../components/ui/header-edge'
+import { SectionHeader } from '../../views/settings/shared'
+
+import { AuditTab } from './AuditTab'
+import { OverviewTab } from './OverviewTab'
+import { PeopleTab } from './PeopleTab'
+import { adminText } from './text'
+import { UsageTab } from './UsageTab'
+import { useAdminAccess } from './use-admin'
+
+const TABS = ['overview', 'usage', 'people', 'audit'] as const
+
+type Tab = (typeof TABS)[number]
+
+const TAB_LABEL: Record<Tab, () => string> = {
+  overview: () => adminText('tabOverview'),
+  usage: () => adminText('tabUsage'),
+  people: () => adminText('tabPeople'),
+  audit: () => adminText('tabAudit'),
+}
+
+/** The server admins' management panel, in Settings; nothing renders for anyone else. */
+export function ManagementSection() {
+  const isAdmin = useAdminAccess()
+  const [tab, setTab] = useState<Tab>('overview')
+  const [month, setMonth] = useState<string>()
+
+  if (!isAdmin) return null
+
+  return (
+    <HeaderEdge className="flex-1 overflow-y-auto scrollbar-thin">
+      <div className="mx-auto max-w-[960px] px-8 py-10">
+        <SectionHeader title={adminText('title')} description={adminText('description')} />
+        <div role="tablist" className="mb-2 flex flex-wrap gap-1.5">
+          {TABS.map((key) => (
+            <Button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              size="sm"
+              variant={tab === key ? 'secondary' : 'ghost'}
+              onClick={() => setTab(key)}
+            >
+              {TAB_LABEL[key]()}
+            </Button>
+          ))}
+        </div>
+        <p className="mb-6 text-[12px] text-tertiary">{adminText('timezone')}</p>
+        {tab === 'overview' && <OverviewTab />}
+        {tab === 'usage' && <UsageTab month={month} onMonth={setMonth} />}
+        {tab === 'people' && <PeopleTab month={month} />}
+        {tab === 'audit' && <AuditTab />}
+      </div>
+    </HeaderEdge>
+  )
+}

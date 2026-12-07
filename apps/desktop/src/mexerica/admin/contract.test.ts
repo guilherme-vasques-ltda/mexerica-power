@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import {
+  adminPath,
+  parseAudit,
+  parseFinops,
+  parsePerson,
+  parseSummary,
+  parseUsage,
+} from './contract.ts'
+import { MANAGEMENT_SECTION, withManagementSettings } from './settings-nav.ts'
+import { ADMIN_TEXT_KEYS, ADMIN_TEXT_PT_BR, adminText } from './text.ts'
+
+import type { SettingsNavGroup } from '../../views/settings/settingsNav.ts'
+
+const ID = '6b140ad20bb2753991bd2a6e'
+
+test('each read goes to one fixed admin route, and odd input never leaves the app', () => {
+  assert.equal(adminPath({ kind: 'session' }), '/admin/session')
+  assert.equal(adminPath({ kind: 'summary' }), '/admin/mexerica/summary')
+  assert.equal(adminPath({ kind: 'usage' }), '/admin/mexerica/usage')
+  assert.equal(
+    adminPath({ kind: 'usage', month: '2026-12' }),
+    '/admin/mexerica/usage?month=2026-12',
+  )
+  assert.equal(adminPath({ kind: 'finops', range: '7d' }), '/admin/finops/summary?range=7d')
+  assert.equal(adminPath({ kind: 'audit', before: ID }), `/admin/mexerica/audit?before=${ID}`)
+  assert.equal(adminPath({ kind: 'person', userId: ID }), `/admin/directory/users/${ID}`)
+  assert.throws(() => adminPath({ kind: 'usage', month: '2026-13' }))
+  assert.throws(() => adminPath({ kind: 'usage', month: '2026-12&x=1' }))
+  assert.throws(() => adminPath({ kind: 'finops', range: 'all' as '7d' }))
+  assert.throws(() => adminPath({ kind: 'person', userId: '../agent/conversations/x' }))
+  assert.throws(() => adminPath({ kind: 'audit', before: 'x' }))
+  assert.throws(() => adminPath({ kind: 'conversation' } as never))
+})
+
+// What the server of this version answers (apps/backend/src/mexerica/admin).
+const SERVER_USAGE = {
+  month: '2026-12',
+  months: ['2026-12', '2026-11'],
+  timezone: 'UTC',
+  ai: {
+    requests: 3,
+    failed: 1,
+    promptTokens: 30,
+    completionTokens: 15,
+    costUsd: 0.85,
+    people: 2,
+    byPlan: [{ plan: 'none', requests: 3, costUsd: 0.85 }],
+  },
+  transcription: { minutes: 34, chars: 1000, people: 2 },
+  topPeople: [
+    {
+      userId: ID,
+      teamName: 'Acme',
+      aiRequests: 2,
+      aiTokens: 30,
+      aiCostUsd: 0.75,
+      transcriptionMinutes: 4,
+      translationChars: 0,
+    },
+  ],
+}
+
+test('reads what the server of this version answers', () => {
+  assert.deepEqual(parseUsage(SERVER_USAGE), {
+    month: '2026-12',
+    months: ['2026-12', '2026-11'],
+    ai: SERVER_USAGE.ai,
+    transcription: SERVER_USAGE.transcription,
+    topPeople: SERVER_USAGE.topPeople,
+  })
+  assert.deepEqual(
+    parseSummary({
+      generatedAt: '2026-12-07T00:00:00.000Z',
+      timezone: 'UTC',
+      people: { day: 1, week: 2, month: 3 },
+      bots: { total: 4, public: 1, active7d: 2, active30d: 3, created30d: 1 },
+    }),
+    {
+      people: { day: 1, week: 2, month: 3 },
+      bots: { total: 4, public: 1, active7d: 2, active30d: 3, created30d: 1 },
+    },
+  )
+  assert.deepEqual(
+    parseAudit({
+      entries: [
+        {
+          id: ID,
+          at: '2026-12-07T00:00:00.000Z',
+          adminUserId: 'a',
+          method: 'GET',
+          path: '/admin/overview',
+          status: 200,
+        },
+      ],
+    }),
+    [
+      {
+        id: ID,
+        at: '2026-12-07T00:00:00.000Z',
+        adminUserId: 'a',
+        method: 'GET',
+        path: '/admin/overview',
+        status: 200,
+      },
+    ],
+  )
+})
+
+test('a server one version apart, or a strange answer, reads as zeros and empty lists', () => {
+  const usage = parseUsage({ month: '2026-12', ai: { requests: 'x', byPlan: [{}] }, extra: true })
+
+  assert.equal(usage.ai.requests, 0)
+  assert.deepEqual(usage.ai.byPlan, [{ plan: 'none', requests: 0, costUsd: 0 }])
+  assert.deepEqual(usage.topPeople, [])
+  assert.deepEqual(usage.months, [])
+  assert.deepEqual(parseSummary(null).people, { day: 0, week: 0, month: 0 })
+  assert.deepEqual(parseAudit({ entries: [{ path: '/x' }] }), [])
+})
+
+test('the model costs keep totals and team names, never the people the server lists', () => {
+  const finops = parseFinops({
+    totals: { costUsd: 2, totalTokens: 10, hasUnpricedModel: true },
+    providers: [{ provider: 'anthropic', costUsd: 2, totalTokens: 10, modelIds: ['m'] }],
+    teams: [
+      {
+        teamId: 't',
+        name: 'Acme',
+        costUsd: 2,
+        totalTokens: 10,
+        userCount: 1,
+        users: [{ email: 'x@y.z' }],
+      },
+    ],
+  })
+
+  assert.equal(finops.totals.hasUnpricedModel, true)
+  assert.doesNotMatch(JSON.stringify(finops), /@/)
+})
+
+test('a person record keeps only what the panel shows', () => {
+  const person = parsePerson({
+    user: {
+      id: ID,
+      name: 'Ana',
+      email: 'ana@example.com',
+      createdAt: '2026-01-01',
+      avatarURL: 'u',
+    },
+    teams: [{ id: 't', name: 'Acme', contactEmails: ['billing@example.com'] }],
+  })
+
+  assert.deepEqual(person, {
+    id: ID,
+    name: 'Ana',
+    email: 'ana@example.com',
+    createdAt: '2026-01-01',
+    teams: [{ id: 't', name: 'Acme' }],
+  })
+})
+
+test('Management shows in Account only for a server admin', () => {
+  const groups: SettingsNavGroup[] = [
+    {
+      title: 'Account',
+      items: [{ key: 'account.profile', label: 'Profile', icon: (() => null) as never }],
+    },
+    { title: 'This computer', items: [] },
+  ]
+
+  assert.equal(withManagementSettings(groups, false), groups)
+  const shown = withManagementSettings(groups, true)
+
+  assert.deepEqual(
+    shown[0]!.items.map((item) => item.key),
+    ['account.profile', MANAGEMENT_SECTION],
+  )
+  assert.deepEqual(shown[1]!.items, [])
+})
+
+test('every panel word exists in Portuguese and English', () => {
+  for (const key of ADMIN_TEXT_KEYS) {
+    assert.ok(ADMIN_TEXT_PT_BR[key].trim(), key)
+    assert.ok(adminText(key, 'en').trim(), key)
+  }
+  assert.equal(adminText('nav', 'pt-BR'), 'Gestão')
+  assert.equal(adminText('nav', 'fr'), 'Management')
+})

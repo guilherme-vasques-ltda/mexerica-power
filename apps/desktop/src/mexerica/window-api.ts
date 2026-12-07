@@ -1,3 +1,4 @@
+import type { AdminOp } from './admin/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
 import type {
@@ -242,6 +243,8 @@ export type MexericaWindowApi = {
     scope?: SkillPackScope,
   ): Promise<{ removed: string[] }>
   mexericaReactionCapabilities(): Promise<ReactionCapabilities>
+  /** A read of the server's admin routes, for the management panel. */
+  mexericaAdmin(op: AdminOp): Promise<unknown>
   mexericaAiOffered(): Promise<boolean>
   mexericaConnectAiLinks(): Promise<ConnectAiLink[]>
   mexericaConnectAiLink(link: ConnectAiLink): Promise<ConnectAiLink[]>
