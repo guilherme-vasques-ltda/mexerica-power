@@ -4,6 +4,8 @@ import { teams } from '@/lib/identity/shared'
 import { aiGatewayUsage } from '@/mexerica/ai-gateway-store'
 import { transcriptionUsage, usageMonth } from '@/mexerica/transcription/store'
 
+import { idsFrom } from './ids'
+
 export const MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/
 const MONTHS_SHOWN = 12
 const TOP_PEOPLE = 20
@@ -64,12 +66,19 @@ function monthBounds(month: string): { since: Date; until: Date } {
   }
 }
 
-async function aiByPerson(month: string) {
+function inMonth(month: string) {
   const { since, until } = monthBounds(month)
 
+  return {
+    _id: { $gte: idsFrom(since), $lt: idsFrom(until, 1) },
+    createdAt: { $gte: since, $lt: until },
+  }
+}
+
+async function aiByPerson(month: string) {
   return aiGatewayUsage()
     .aggregate<AiPersonRow>([
-      { $match: { createdAt: { $gte: since, $lt: until } } },
+      { $match: inMonth(month) },
       { $sort: { createdAt: 1 } },
       {
         $group: {
@@ -88,10 +97,9 @@ async function aiByPerson(month: string) {
 }
 
 async function aiByPlan(month: string): Promise<PlanRow[]> {
-  const { since, until } = monthBounds(month)
   const rows = await aiGatewayUsage()
     .aggregate<{ _id: string | null; requests: number; costUsd: number }>([
-      { $match: { createdAt: { $gte: since, $lt: until } } },
+      { $match: inMonth(month) },
       {
         $group: {
           _id: '$plan',

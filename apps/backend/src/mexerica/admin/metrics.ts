@@ -1,6 +1,8 @@
 import { agentConversations } from '@/lib/agent/db'
 import { agentTokenUsage } from '@/lib/agent/token-usage-db'
 
+import { idsFrom } from './ids'
+
 const DAY_MS = 86_400_000
 const CACHE_MS = 60_000
 
@@ -32,7 +34,7 @@ export async function activePeople(now: Date): Promise<ActivePeople> {
   const since = (days: number) => new Date(now.getTime() - days * DAY_MS)
   const rows = await agentTokenUsage()
     .aggregate<{ last: Date }>([
-      { $match: { createdAt: { $gte: since(30), $lte: now } } },
+      { $match: { _id: { $gte: idsFrom(since(30)) }, createdAt: { $gte: since(30), $lte: now } } },
       { $group: { _id: { $ifNull: ['$actorUserId', '$userId'] }, last: { $max: '$createdAt' } } },
       { $match: { _id: { $type: 'string', $ne: '' } } },
       { $project: { _id: 0, last: 1 } },
@@ -51,9 +53,9 @@ export async function botFigures(now: Date): Promise<BotFigures> {
   const [total, isPublic, active7d, active30d, created30d] = await Promise.all([
     count(live),
     count({ ...live, public: true }),
-    count({ lastActiveAt: { $gte: since(7) } }),
-    count({ lastActiveAt: { $gte: since(30) } }),
-    count({ createdAt: { $gte: since(30) } }),
+    count({ ...live, lastActiveAt: { $gte: since(7) } }),
+    count({ ...live, lastActiveAt: { $gte: since(30) } }),
+    count({ ...live, createdAt: { $gte: since(30) } }),
   ])
 
   return { total, public: isPublic, active7d, active30d, created30d }

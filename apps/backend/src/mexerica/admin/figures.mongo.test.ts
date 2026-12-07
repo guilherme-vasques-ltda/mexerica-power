@@ -26,6 +26,13 @@ const id = (name: string) => `${name}_${tag}`
 const NOW = new Date('2099-03-20T12:00:00Z')
 const MONTH = '2099-03'
 const hoursAgo = (hours: number) => new Date(NOW.getTime() - hours * 3_600_000)
+/** Usage records get their id when written, which the figures' time windows rely on. */
+const writtenAt = (at: Date) =>
+  new ObjectId(
+    Math.floor(at.getTime() / 1000)
+      .toString(16)
+      .padStart(8, '0') + randomBytes(8).toString('hex'),
+  )
 const teamId = new ObjectId()
 const admin = id('admin')
 
@@ -59,6 +66,7 @@ describe.skipIf(!mongoEnabled)('the management panel figures', () => {
 
   test('counts each person once per window, by who sent the turn', async () => {
     const turn = (n: number, userId: string, hours: number, actorUserId?: string) => ({
+      _id: writtenAt(hoursAgo(hours)),
       recordId: id(`turn${n}`),
       sessionId: id('session'),
       userId,
@@ -102,7 +110,7 @@ describe.skipIf(!mongoEnabled)('the management panel figures', () => {
     await agentConversations().insertMany([
       bot(1, { public: true, lastActiveAt: hoursAgo(1), createdAt: hoursAgo(2) }),
       bot(2, { lastActiveAt: hoursAgo(24 * 10) }),
-      bot(3, { archivedAt: hoursAgo(1) }),
+      bot(3, { archivedAt: hoursAgo(1), lastActiveAt: hoursAgo(1), createdAt: hoursAgo(2) }),
       bot(4, { avatar: undefined }),
       bot(5, { kind: 'channel', lastActiveAt: hoursAgo(1) }),
     ] as never)
@@ -116,6 +124,7 @@ describe.skipIf(!mongoEnabled)('the management panel figures', () => {
   test('sums the month of the included AI models and transcription, with the top people', async () => {
     await teams().insertOne({ _id: teamId, name: 'Acme', members: [] } as never)
     const call = (userId: string, cost: number, status = 200, plan = 'none') => ({
+      _id: writtenAt(new Date('2099-03-02T10:00:00Z')),
       userId,
       teamId: teamId.toHexString(),
       plan,
@@ -133,7 +142,7 @@ describe.skipIf(!mongoEnabled)('the management panel figures', () => {
       call(id('a'), 0.25),
       call(id('b'), 0.1, 502),
       { ...call(id('b'), 9), createdAt: new Date('2099-02-28T23:59:59Z') },
-    ])
+    ] as never)
     await transcriptionUsage().insertMany([
       {
         _id: id('t1'),

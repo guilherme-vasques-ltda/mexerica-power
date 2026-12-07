@@ -1,10 +1,6 @@
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
-import { logError } from '@/lib/observability'
-
-import type { AdminVars } from '@/routes/admin/auth'
-import type { MiddlewareHandler } from 'hono'
 
 export type AdminAuditEntry = {
   _id?: ObjectId
@@ -20,10 +16,6 @@ export type AdminAuditView = Omit<AdminAuditEntry, '_id' | 'at'> & { id: string;
 
 /** Thirteen months, so a full year can be looked back on. */
 export const ADMIN_AUDIT_RETENTION_DAYS = 395
-const MAX_PATH = 300
-/** The check the panel makes before it shows itself; it reads no data. */
-const UNRECORDED = /^(?:\/admin)?\/session$/
-
 export const adminAudit = () => db().collection<AdminAuditEntry>('mexerica_admin_audit')
 
 let indexes: Promise<unknown> | undefined
@@ -39,28 +31,9 @@ function ensureAuditIndexes(): Promise<unknown> {
   return indexes
 }
 
-/**
- * Keeps who opened which admin route and when, after the admin check let them in. Only the
- * method, the path and the answer's status are kept: never the query, the body or the answer.
- */
-export const recordAdminAccess: MiddlewareHandler<{ Variables: AdminVars }> = async (c, next) => {
-  await next()
-  const adminUserId = c.get('adminUserId')
-  const { method, path } = c.req
-
-  if (!adminUserId || method === 'OPTIONS' || method === 'HEAD' || UNRECORDED.test(path)) return
-  try {
-    await ensureAuditIndexes()
-    await adminAudit().insertOne({
-      adminUserId,
-      method,
-      path: path.slice(0, MAX_PATH),
-      status: c.res.status,
-      at: new Date(),
-    })
-  } catch (error) {
-    logError('mexerica.admin_audit.write_failed', error)
-  }
+export async function recordAdminEntry(entry: Omit<AdminAuditEntry, '_id'>) {
+  await ensureAuditIndexes()
+  await adminAudit().insertOne({ ...entry })
 }
 
 /** The newest entries first; `before` is the id of the last entry of the previous page. */

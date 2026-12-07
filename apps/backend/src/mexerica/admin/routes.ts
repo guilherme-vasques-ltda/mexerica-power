@@ -1,14 +1,18 @@
 import { AppError } from '@/lib/errors'
+import { logError } from '@/lib/observability'
 import { usageMonth } from '@/mexerica/transcription/store'
 
-import { listAdminAudit, recordAdminAccess } from './audit'
+import { listAdminAudit, recordAdminEntry } from './audit'
 import { adminSummary } from './metrics'
 import { MONTH, monthUsage } from './usage'
 
 import type { AdminVars } from '@/routes/admin/auth'
-import type { Hono } from 'hono'
+import type { Hono, MiddlewareHandler } from 'hono'
 
 const AUDIT_PAGE = 50
+const MAX_PATH = 300
+/** The check the panel makes before it shows itself; it reads no data. */
+const UNRECORDED = /^(?:\/admin)?\/session$/
 const AUDIT_PAGE_MAX = 200
 
 function pageSize(raw: string | undefined): number {
@@ -17,6 +21,29 @@ function pageSize(raw: string | undefined): number {
   if (!Number.isInteger(value) || value < 1) throw new AppError(400, 'bad_request', 'Invalid limit')
 
   return Math.min(value, AUDIT_PAGE_MAX)
+}
+
+/**
+ * Keeps who opened which admin route and when, after the admin check let them in. Only the
+ * method, the path and the answer's status are kept: never the query, the body or the answer.
+ */
+export const recordAdminAccess: MiddlewareHandler<{ Variables: AdminVars }> = async (c, next) => {
+  await next()
+  const adminUserId = c.get('adminUserId')
+  const { method, path } = c.req
+
+  if (!adminUserId || method === 'OPTIONS' || method === 'HEAD' || UNRECORDED.test(path)) return
+  try {
+    await recordAdminEntry({
+      adminUserId,
+      method,
+      path: path.slice(0, MAX_PATH),
+      status: c.res.status,
+      at: new Date(),
+    })
+  } catch (error) {
+    logError('mexerica.admin_audit.write_failed', error)
+  }
 }
 
 /**
