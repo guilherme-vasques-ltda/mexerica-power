@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 
 import type { AdminVars } from '@/routes/admin/auth'
 
 import { listDeletionRequests, updateDeletionRequest } from '@/lib/identity/account-deletion'
+import { registerMexericaAdminRoutes } from '@/mexerica/admin/routes'
 import { registerTranscriptionAdminRoutes } from '@/mexerica/transcription/admin-routes'
 import { registerAdminAgentRoutes } from '@/routes/admin/agent'
 import { requireAdmin } from '@/routes/admin/auth'
@@ -15,6 +17,7 @@ import { adminSkillsRoutes } from '@/routes/admin-skills'
 export const adminRoutes = new Hono<{ Variables: AdminVars }>()
 
 adminRoutes.use('*', requireAdmin)
+registerMexericaAdminRoutes(adminRoutes)
 
 // Lightweight validation endpoint used by the Admin frontend before it
 // renders protected pages. The auth middleware has already verified both the

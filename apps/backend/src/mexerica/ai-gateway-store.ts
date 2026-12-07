@@ -7,13 +7,16 @@ type Counter = { _id: string; count: number; expiresAt: Date }
 const DAY_MS = 24 * 60 * 60 * 1000
 let indexes: Promise<unknown> | undefined
 
+/** One record per request to the included AI models, read back by the admin usage figures. */
+export const aiGatewayUsage = () => db().collection<AiUsage>('mexerica_ai_gateway_usage')
+
 /**
  * The daily count and the usage record in Mongo. A count is one atomic update that only matches
  * below the limit, so requests sent at once from any number of servers cannot pass it together.
  */
 export function mongoAiGatewayStore(): AiGatewayStore {
   const counters = () => db().collection<Counter>('mexerica_ai_gateway_counters')
-  const usage = () => db().collection<AiUsage>('mexerica_ai_gateway_usage')
+  const usage = aiGatewayUsage
   const ready = () => {
     indexes ??= Promise.all([
       counters().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
