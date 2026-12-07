@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="profile_consent_title">Before you use AI agents</string>
     <string name="profile_consent_intro" tools:ignore="MissingTranslation">Using an agent sends your prompts, conversation history, uploaded images and files, and relevant results from connected tools to the providers needed to carry out your request.</string>
@@ -133,5 +134,5 @@
     <string name="account_danger_zone">Danger zone</string>
     <string name="account_delete_account">Delete account</string>
     <string name="profile_usage_data">Send usage data</string>
-    <string name="profile_usage_data_help">This setting is saved on this device. Nuphos for Android does not send usage data yet.</string>
+    <string name="profile_usage_data_help">This setting is saved on this device. Mexerica for Android does not send usage data yet.</string>
 </resources>

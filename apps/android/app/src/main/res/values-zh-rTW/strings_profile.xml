@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="profile_consent_title">使用 AI Agent 之前</string>
     <string name="profile_consent_recipients_title">誰會收到這些資料</string>
@@ -131,5 +132,5 @@
     <string name="account_danger_zone">危險區域</string>
     <string name="account_delete_account">刪除帳號</string>
     <string name="profile_usage_data">傳送使用資料</string>
-    <string name="profile_usage_data_help">此設定儲存在這台裝置上。Nuphos Android 版目前不會傳送使用資料。</string>
+    <string name="profile_usage_data_help">此設定儲存在這台裝置上。Mexerica Android 版目前不會傳送使用資料。</string>
 </resources>

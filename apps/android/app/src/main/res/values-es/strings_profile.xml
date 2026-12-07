@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="profile_consent_title">Antes de usar agentes de IA</string>
     <string name="profile_consent_recipients_title">Quién recibe estos datos</string>
@@ -126,5 +127,5 @@
     <string name="account_danger_zone">Zona de peligro</string>
     <string name="account_delete_account">Eliminar cuenta</string>
     <string name="profile_usage_data">Enviar datos de uso</string>
-    <string name="profile_usage_data_help">Este ajuste se guarda en este dispositivo. Nuphos para Android todavía no envía datos de uso.</string>
+    <string name="profile_usage_data_help">Este ajuste se guarda en este dispositivo. Mexerica para Android todavía no envía datos de uso.</string>
 </resources>

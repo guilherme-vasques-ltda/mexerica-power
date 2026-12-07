@@ -421,7 +421,7 @@ private fun Modifier.trimBottom(amount: Dp) = layout { measurable, constraints -
 
 @Composable
 private fun NuphosCodeBlock(code: String, language: String?, style: TextStyle) {
-    if (Visualize.runs(language, code) && !LocalMarkdownStreaming.current) {
+    if (ai.nuphos.android.mexerica.MexericaVisualize.runs(language, code) && !LocalMarkdownStreaming.current) {
         VisualizeBlock(code) { CodeBlockBody(code, language, style) }
     } else {
         CodeBlockBody(code, language, style)

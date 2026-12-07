@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="profile_consent_title">ก่อนใช้เอเจนต์ AI</string>
     <string name="profile_consent_recipients_title">ผู้ที่ได้รับข้อมูลนี้</string>
@@ -124,5 +125,5 @@
     <string name="account_danger_zone">โซนอันตราย</string>
     <string name="account_delete_account">ลบบัญชี</string>
     <string name="profile_usage_data">ส่งข้อมูลการใช้งาน</string>
-    <string name="profile_usage_data_help">การตั้งค่านี้บันทึกไว้ในอุปกรณ์เครื่องนี้ Nuphos สำหรับ Android ยังไม่ส่งข้อมูลการใช้งาน</string>
+    <string name="profile_usage_data_help">การตั้งค่านี้บันทึกไว้ในอุปกรณ์เครื่องนี้ Mexerica สำหรับ Android ยังไม่ส่งข้อมูลการใช้งาน</string>
 </resources>

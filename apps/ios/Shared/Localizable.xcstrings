@@ -21460,6 +21460,12 @@
             "value" : "봇 ID 복사"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar ID do Bot"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21570,6 +21576,12 @@
             "value" : "링크 복사"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar link"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21620,6 +21632,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "태스크 ID 복사"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar ID da tarefa"
           }
         },
         "th" : {
