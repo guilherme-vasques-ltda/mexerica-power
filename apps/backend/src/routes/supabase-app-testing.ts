@@ -47,6 +47,8 @@ export const s = {
   // An owner changed who may use the binding after its disconnect was allowed.
   accessChanged: false,
   accessAtWrite: null as BindingAccess | null,
+  // Runs between a disconnect reading the binding and pulling it, e.g. a reconnect.
+  beforePull: undefined as undefined | (() => Promise<void>),
 }
 
 /** Installs the doubles and hooks; call once at the top of each test file. */
@@ -111,15 +113,20 @@ export function installSupabaseHarness() {
         },
         update: {
           $push?: { supabaseIntegrations: SupabaseIntegrationBinding }
-          $pull?: { supabaseIntegrations: { id: ObjectId } }
+          $pull?: { supabaseIntegrations: { id: ObjectId; composioAccountId?: string } }
           $set?: Record<string, unknown>
         },
       ) => {
         if (update.$pull) {
+          await s.beforePull?.()
           if (s.accessChanged) return { matchedCount: 0 }
-          const { id } = update.$pull.supabaseIntegrations
+          const { id, composioAccountId } = update.$pull.supabaseIntegrations
+          const hit = (b: SupabaseIntegrationBinding) =>
+            b.id.equals(id) &&
+            (composioAccountId === undefined || b.composioAccountId === composioAccountId)
 
-          s.stored = s.stored.filter((b) => !b.id.equals(id))
+          if (!s.stored.some(hit)) return { matchedCount: 0 }
+          s.stored = s.stored.filter((b) => !hit(b))
 
           return { matchedCount: 1 }
         }
@@ -147,7 +154,14 @@ export function installSupabaseHarness() {
 
         return { matchedCount: 1 }
       },
-      countDocuments: async () => s.stored.length,
+      countDocuments: async (filter?: {
+        supabaseIntegrations?: { $elemMatch?: { composioAccountId?: string } }
+      }) => {
+        const account = filter?.supabaseIntegrations?.$elemMatch?.composioAccountId
+
+        return s.stored.filter((b) => account === undefined || b.composioAccountId === account)
+          .length
+      },
     }),
   })
 
@@ -166,6 +180,7 @@ export function installSupabaseHarness() {
       role: 'ADMINISTRATOR',
       accessChanged: false,
       accessAtWrite: null,
+      beforePull: undefined,
     })
     Object.assign(config.byos.composio, { apiKey: 'fixture-key' })
     config.agent.publicBackendUrl = 'https://app.example'
