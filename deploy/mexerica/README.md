@@ -271,6 +271,26 @@ Arquivos dos bots (`MEXERICA_BOT_STORAGE=true`): ficam no volume `bot-storage`, 
 
 O `docker-compose.override.yml` repassa ao backend todas as flags `MEXERICA_*` de função, cada uma com `false` quando o `.env` não a define, mais `MEXERICA_CLI_INSTALL_URL` e as variáveis de `MEXERICA_TRANSCRIPTION_*` (vazias por padrão; a transcrição só liga com `MEXERICA_TRANSCRIPTION=true`). Para ligar uma, ponha `MEXERICA_<NOME>=true` no `.env`, rode `docker compose up -d backend` e confira com `docker compose exec -T backend printenv MEXERICA_<NOME>`. Variável nova só chega ao backend se estiver no `environment` do override em uso: ao acrescentar uma flag no código, acrescente a linha aqui também.
 
+## IA do Mexerica
+
+A IA do próprio Mexerica: o backend repassa os pedidos ao Cloudflare AI Gateway, conta o uso por pessoa e só atende contas liberadas. Fica desligada até tudo abaixo estar no `.env`.
+
+1. No Cloudflare, crie um AI Gateway com autenticação ligada e um token dele. Crie uma rota dinâmica chamada `mexerica` que aponte para o modelo escolhido. A rota dinâmica deixa trocar o modelo no painel sem mexer no servidor.
+2. No `.env`:
+   - `MEXERICA_AI_GATEWAY=true`;
+   - `MEXERICA_AI_GATEWAY_URL` com o endereço `.../compat` do gateway e `MEXERICA_AI_GATEWAY_TOKEN` com o token;
+   - `MEXERICA_AI_GATEWAY_ROUTES=<nome>=dynamic/mexerica` (à esquerda, o nome que o app mostra; à direita, a rota);
+   - `MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK=<entrada>:<saída>`, o preço do modelo em dólares por milhão de tokens de entrada e de saída. É obrigatório: sem ele o teto de gasto não tem como ser medido e a função fica desligada.
+3. Quem pode usar: só as contas com e-mail confirmado que estejam em `MEXERICA_AI_GATEWAY_ALLOWED_USERS` (ids de usuário separados por vírgula) ou que tenham um direito próprio na coleção `mexerica_ai_access`. Vazio, ninguém usa, e o app não mostra o cartão.
+4. Tetos por dia (UTC), todos ajustáveis:
+   - `MEXERICA_AI_GATEWAY_DAILY_REQUESTS` (padrão 200) e `MEXERICA_AI_GATEWAY_DAILY_TOKENS` (padrão 1.000.000) por pessoa;
+   - `MEXERICA_AI_GATEWAY_DAILY_USD` (padrão 20) para o servidor inteiro. Ao chegar nele, o app deixa de oferecer a função e os pedidos são recusados até o dia seguinte.
+   - `MEXERICA_AI_GATEWAY_MAX_OUTPUT_TOKENS` (padrão 16.384): a resposta mais longa de um pedido.
+   - Antes de enviar, cada pedido reserva o máximo que pode usar (o tamanho do pedido mais a resposta mais longa) e devolve o que não usou ao terminar. Quando a resposta não diz quanto leu e quanto escreveu, ou termina antes da hora, fica valendo o máximo reservado. Só texto é aceito na entrada: imagem, áudio, arquivo ou endereço de mídia recebem 400.
+5. Rode `docker compose up -d backend` e confira `docker compose exec -T backend printenv MEXERICA_AI_GATEWAY_ROUTES`.
+
+O runtime da nuvem com OpenCode recebe a função sozinho, na imagem que traz `MEXERICA_AI_RELAY=1`.
+
 ## Login com Google
 
 Com `GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET` no `.env` (veja `env.exemplo`), o servidor anuncia o Google e os apps mostram o botão sozinhos; com as duas vazias nada muda. No Google Cloud, crie um cliente OAuth do tipo "Aplicativo da Web" com o único endereço de retorno `<NUPHOS_PUBLIC_BACKEND_URL>/auth/social/google/callback` e os escopos `openid`, `email` e `profile`. Depois de preencher, rode `docker compose up -d backend`.
