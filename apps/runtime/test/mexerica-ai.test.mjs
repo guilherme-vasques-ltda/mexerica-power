@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { connect } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
@@ -142,6 +143,41 @@ test('the relay refuses another key, an unknown path and a session without a tur
   assert.equal((await get('/other', apiKey)).status, 404)
   assert.equal((await get('/models', apiKey)).status, 401)
   assert.equal(api.seen.length, 0)
+})
+
+test('a request body cut mid-upload closes only that request', async (t) => {
+  const api = await backend(t)
+  const dir = await credentials(t, 'turn-1')
+  const ours = await openCodeMexericaAi({
+    MEXERICA_AI_RELAY: '1',
+    MEXERICA_AI_MODELS: 'mexerica-model',
+    NUPHOS_BACKEND_URL: api.url,
+    OPENAB_CREDENTIALS_DIR: dir,
+  })
+  t.after(() => ours.close())
+  const { baseURL, apiKey } = provider(ours.env).options
+  const { hostname, port, pathname } = new URL(`${baseURL}/chat/completions`)
+  const rejected = []
+  const onRejection = (error) => rejected.push(error)
+  process.on('unhandledRejection', onRejection)
+  t.after(() => process.off('unhandledRejection', onRejection))
+
+  const socket = connect(Number(port), hostname)
+  await new Promise((resolve) => socket.once('connect', resolve))
+  socket.write(
+    `POST ${pathname} HTTP/1.1\r\nhost: ${hostname}\r\nauthorization: Bearer ${apiKey}\r\n` +
+      'content-type: application/json\r\ncontent-length: 1000\r\n\r\n{"model":',
+  )
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  socket.destroy()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+
+  assert.deepEqual(rejected, [])
+  const models = await fetch(`${baseURL}/models`, {
+    headers: { authorization: `Bearer ${apiKey}` },
+  })
+  assert.equal(models.status, 200)
+  assert.equal(api.seen.filter((s) => s.method === 'POST').length, 0)
 })
 
 test('the OpenCode the shim starts in the image gets the provider from the session', async (t) => {

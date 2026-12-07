@@ -111,4 +111,19 @@ describe.skipIf(!mongoEnabled)('IA do Mexerica store with MongoDB', () => {
       1,
     )
   })
+
+  test('holds a request that adds nothing to a counter, as with a free estimate', async () => {
+    const store = mongoAiGatewayStore()
+
+    expect(await store.reserve(hold(`${user}-free`, 10, 0), limits)).toBe('held')
+  })
+
+  test('counts a field a counter was written without as zero', async () => {
+    const store = mongoAiGatewayStore()
+    const who = `${user}-older`
+
+    await counters().insertOne({ _id: `${who}:${day}`, count: 1 } as never)
+    expect(await store.reserve(hold(who), limits)).toBe('held')
+    expect(await counter(`${who}:${day}`)).toMatchObject({ count: 2, tokens: 10 })
+  })
 })

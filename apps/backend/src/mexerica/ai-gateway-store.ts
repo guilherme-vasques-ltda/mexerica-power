@@ -49,13 +49,17 @@ export function mongoAiGatewayStore(): AiGatewayStore {
       // Another request created the counter first.
       if ((error as { code?: unknown }).code !== 11000) throw error
     }
-    // `field + inc <= limit` as `field <= limit - inc`, so one atomic update checks and adds.
+    // `field + inc <= limit` as `not field > limit - inc`, so one atomic update checks and adds,
+    // and a counter written before a field existed counts that field as zero.
     const fits = Object.fromEntries(
-      Object.entries(limits).map(([field, limit]) => [field, { $lte: limit - (inc[field] ?? 0) }]),
+      Object.entries(limits).map(([field, limit]) => [
+        field,
+        { $not: { $gt: limit - (inc[field] ?? 0) } },
+      ]),
     )
     const counted = await counters().updateOne({ _id: id, ...fits }, { $inc: inc })
 
-    return counted.modifiedCount === 1
+    return counted.matchedCount === 1
   }
 
   return {

@@ -106,7 +106,12 @@ export async function openCodeMexericaAi(env, fetchImpl = fetch) {
     if (!target) return reply(res, 404, 'not_found', 'Not found')
     const token = turnToken(dir)
     if (!token) return reply(res, 401, 'turn_required', 'IA do Mexerica answers only an agent turn')
-    const body = req.method === 'POST' ? await readBody(req) : undefined
+    let body
+    try {
+      body = req.method === 'POST' ? await readBody(req) : undefined
+    } catch {
+      return res.destroy()
+    }
     if (body === null) return reply(res, 413, 'payload_too_large', 'Request body is too large')
     const abort = new AbortController()
     requests.add(abort)

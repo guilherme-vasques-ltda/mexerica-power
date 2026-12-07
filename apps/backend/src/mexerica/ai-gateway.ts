@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
+import { logError } from '@/lib/observability'
+
 import {
   costOf,
   gatewayPayload,
@@ -10,6 +12,7 @@ import {
   textOnly,
   utcDay,
 } from './ai-gateway-budget'
+
 import { aiErrorResponse, errorBody, upstreamError } from './ai-gateway-errors'
 import { scrubCompletion, sseParser } from './ai-gateway-response'
 
@@ -157,7 +160,9 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
         },
         reservation,
       )
-      .catch(() => undefined)
+      .catch((error: unknown) =>
+        logError('mexerica_ai.usage_record.failed', error, { request_id: id }),
+      )
   }
   const failed = async () => {
     await record(FAILED)
