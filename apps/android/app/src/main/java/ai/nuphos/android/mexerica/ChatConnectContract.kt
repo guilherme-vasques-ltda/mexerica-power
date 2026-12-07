@@ -42,6 +42,10 @@ data class CatalogConnection(
     val name: String?,
     /** `pending` or `bound` for a Sentry or PostHog connection that asks for a project; null for any other. */
     val project: String? = null,
+    /** The account in the service, when the server shows it, to tell accounts of one service apart. */
+    val identity: String? = null,
+    /** False when the server says the row stays private; null on an older server. */
+    val shareable: Boolean? = null,
 )
 
 data class NamedConnection(val id: String, val displayName: String, val name: String?, val revision: Long, val editable: Boolean)
@@ -211,7 +215,8 @@ object ChatConnectContract {
         val generated = name == null && (number != null || (displayRaw == serviceRaw && displayRaw != json["identity"]?.stringValue))
         return CatalogConnection(id, toolkit, serviceName, status,
             if (generated) PluginsCopy.errorMessage(displayRaw) else displayRaw.ifEmpty { serviceName }, name,
-            json["project"]?.stringValue?.takeIf { it == "pending" || it == "bound" })
+            json["project"]?.stringValue?.takeIf { it == "pending" || it == "bound" },
+            json["identity"]?.stringValue?.takeIf { it.isNotBlank() }, json["shareable"]?.boolValue)
     }
 
     /** Version 1 of the list; any other version reads as "no catalog connections". */

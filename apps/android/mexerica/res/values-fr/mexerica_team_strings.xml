@@ -48,6 +48,7 @@
     <string name="mexerica_team_reason_limit">La limite de connexions du catalogue est atteinte.</string>
     <string name="mexerica_team_reason_forbidden">Vous ne pouvez plus faire cela dans cette équipe.</string>
     <string name="mexerica_team_reason_gone">Cette connexion ou demande n’existe plus.</string>
+    <string name="mexerica_team_reason_share_gone">Impossible de partager cette connexion.</string>
     <string name="mexerica_team_reason_unavailable">Les connexions d’équipe ne sont pas disponibles sur ce serveur.</string>
     <string name="mexerica_team_reason_make_private_owner">Seule une connexion partagée depuis le compte personnel d’un membre redevient privée, par ce membre ou un administrateur.</string>
 </resources>

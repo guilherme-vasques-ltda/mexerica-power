@@ -48,6 +48,7 @@
     <string name="mexerica_team_reason_limit">カタログ接続の上限に達しました。</string>
     <string name="mexerica_team_reason_forbidden">このチームではこの操作を行えなくなりました。</string>
     <string name="mexerica_team_reason_gone">この接続または依頼はもう存在しません。</string>
+    <string name="mexerica_team_reason_share_gone">この接続を共有できませんでした。</string>
     <string name="mexerica_team_reason_unavailable">このサーバーではチームの接続を利用できません。</string>
     <string name="mexerica_team_reason_make_private_owner">個人用に戻せるのは、メンバー自身のアカウントから共有された接続だけです。そのメンバーか管理者が操作できます。</string>
 </resources>

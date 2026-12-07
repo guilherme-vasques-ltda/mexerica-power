@@ -13,6 +13,8 @@
     <string name="mexerica_catalog_remove_title">Hapus koneksi ini?</string>
     <string name="mexerica_catalog_remove_body">Bot langsung kehilangan akses ke %1$s, dan akun diputuskan di layanan.</string>
     <string name="mexerica_catalog_remove_failed">Tidak dapat menghapus koneksi</string>
+    <string name="mexerica_catalog_remove_changed">Koneksi berubah; daftar telah dimuat ulang, coba lagi.</string>
+    <string name="mexerica_catalog_stays_private">Akun yang dibawa dari koneksi langsung dengan Google: hanya tetap milik Anda.</string>
     <string name="mexerica_catalog_rename_title">Ganti nama koneksi</string>
     <string name="mexerica_catalog_rename_hint">Kosongkan untuk memakai nama otomatis dengan nomor.</string>
     <string name="mexerica_catalog_rename_taken">Nama ini sudah digunakan.</string>

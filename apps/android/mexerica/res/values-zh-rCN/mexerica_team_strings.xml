@@ -48,6 +48,7 @@
     <string name="mexerica_team_reason_limit">已达到目录连接的上限。</string>
     <string name="mexerica_team_reason_forbidden">你已无法在此团队中执行此操作。</string>
     <string name="mexerica_team_reason_gone">此连接或请求已不存在。</string>
+    <string name="mexerica_team_reason_share_gone">无法共享此连接。</string>
     <string name="mexerica_team_reason_unavailable">此服务器不支持团队连接。</string>
     <string name="mexerica_team_reason_make_private_owner">只有从成员自己的账号共享的连接才能设回私人，由该成员或管理员操作。</string>
 </resources>

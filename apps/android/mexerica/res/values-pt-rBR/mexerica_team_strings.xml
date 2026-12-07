@@ -48,6 +48,7 @@
     <string name="mexerica_team_reason_limit">O limite de conexões do catálogo foi atingido.</string>
     <string name="mexerica_team_reason_forbidden">Você não pode mais fazer isso nesta equipe.</string>
     <string name="mexerica_team_reason_gone">Esta conexão ou pedido não existe mais.</string>
+    <string name="mexerica_team_reason_share_gone">Não foi possível compartilhar esta conexão.</string>
     <string name="mexerica_team_reason_unavailable">Conexões da equipe não estão disponíveis neste servidor.</string>
     <string name="mexerica_team_reason_make_private_owner">Só uma conexão compartilhada a partir da conta própria de um membro volta a ser privada, por esse membro ou por um administrador.</string>
 </resources>
