@@ -16,6 +16,7 @@ import {
   renameContact,
   wakeFields,
 } from './inbox-docs'
+import { historyRefused, markHistoryRead, markWiped } from './inbox-history'
 import { cleanRetired, inboxIsLive, liveInbox, rekeyInbox, retireInbox } from './inbox-life'
 import { PAGE_READ_BATCH, transcriptPage } from './inbox-transcript'
 import { keepSentReply } from './inbox-sent'
@@ -115,12 +116,14 @@ export function mongoInbox(keys: () => SessionSealKeys) {
       botId: string,
       message: InboxIncoming,
       now: Date,
-      { stillLive = async () => true, generation = 0, wake }: ReceiveOptions = {},
+      { stillLive = async () => true, generation = 0, wake, history }: ReceiveOptions = {},
     ): Promise<boolean> {
+      const at = new Date(Math.min(message.timestamp * 1000, now.getTime()))
+
+      if (history && (await historyRefused(botId, at))) return false
       const inbox = await liveInbox(keys(), botId, { generation })
 
       if (!inbox) return false
-      const at = new Date(Math.min(message.timestamp * 1000, now.getTime()))
       const contact = await contactOf(botId, inbox, message, at)
       const text = message.kind === 'text' ? message.text?.slice(0, MAX_KEPT_TEXT) : undefined
       const secret: MessageSecret = {
@@ -148,7 +151,7 @@ export function mongoInbox(keys: () => SessionSealKeys) {
           kind: message.kind,
           sealed,
           at,
-          receivedAt: now,
+          receivedAt: history ? at : now,
           ...wakeFields(wake, contact, message.fromMe),
         })
       } catch (error) {
@@ -161,6 +164,7 @@ export function mongoInbox(keys: () => SessionSealKeys) {
 
         return false
       }
+      if (history && !message.fromMe) await markHistoryRead(contact._id, at)
       await renameContact(keys(), contact, message)
 
       return true
@@ -260,7 +264,10 @@ export function mongoInbox(keys: () => SessionSealKeys) {
      * With `upTo`, only an inbox begun by that number generation or earlier.
      */
     async wipe(botId: string, upTo?: number): Promise<void> {
-      await retireInbox(botId, new Date(), { upTo })
+      const now = new Date()
+
+      if (upTo === undefined) await markWiped(botId, now)
+      await retireInbox(botId, now, { upTo })
     },
 
     cleanRetired,

@@ -23,6 +23,7 @@ import {
   uploadUrlOf,
   type Put,
 } from './media'
+import { dropReason, Tally } from './tally'
 import type { MediaType } from './protocol'
 import type { SessionKeys } from './session'
 
@@ -41,6 +42,9 @@ export type SocketLike = {
 export type Connect = (account: string, keys: SessionKeys) => Promise<SocketLike>
 
 export type Emit = (event: string, payload: unknown) => void
+
+/** The longest a server keeps a message (its widest retention); older history stays behind. */
+export const HISTORY_DAYS = 90
 
 const LOGGED_OUT = 401
 const REPLACED = 440
@@ -180,6 +184,8 @@ export class Accounts {
   private readonly held = new Map<string, Held>()
   /** Downloads and PUTs in flight; revoking a type or stopping the number cancels them. */
   private readonly uploads = new Set<Upload>()
+  /** What the sockets heard, said now and then by the process (`index.ts`). */
+  readonly tally = new Tally()
 
   constructor(
     private readonly connect: Connect,
@@ -634,11 +640,17 @@ export class Accounts {
     account.qrReady = false
     account.registered = keys.registered()
     socket.ev.on('connection.update', (update) => this.onConnection(account, socket, update))
+    socket.ev.on('messaging-history.set', (history) => {
+      if (account.socket === socket) this.emitHistory(account, history?.messages)
+    })
     socket.ev.on('messages.upsert', (upsert) => {
-      if (account.socket !== socket || upsert?.type !== 'notify') return
+      if (account.socket !== socket) return
+      if (upsert?.type === 'append') this.emitHistory(account, upsert.messages)
+      if (upsert?.type !== 'notify') return
       for (const message of upsert.messages ?? []) {
         const incoming = toIncoming(account.id, message)
 
+        this.tally.add(incoming ? 'received' : `dropped_${dropReason(message)}`)
         if (!incoming) continue
         if (incoming.media && this.mediaTypes.get(account.id)?.has(incoming.media.type)) {
           this.mediaCache.put({
@@ -655,6 +667,24 @@ export class Accounts {
     })
   }
 
+  /**
+   * Messages WhatsApp hands over after pairing or appends while the socket was away, as
+   * `message.history`: the server keeps them without waking the bot or counting them unread.
+   * Media stay metadata only, and nothing older than `HISTORY_DAYS` leaves the bridge.
+   */
+  private emitHistory(account: Account, messages: unknown): void {
+    if (!Array.isArray(messages)) return
+    const oldest = Date.now() / 1000 - HISTORY_DAYS * 86_400
+
+    for (const message of messages) {
+      const incoming = toIncoming(account.id, message)
+
+      if (!incoming || incoming.timestamp < oldest) continue
+      this.tally.add('history')
+      this.emit('message.history', { ...incoming, generation: account.generation })
+    }
+  }
+
   private onConnection(account: Account, socket: SocketLike, update: any): void {
     if (account.socket !== socket || account.stopped) return
     if (typeof update?.qr === 'string') {
@@ -667,6 +697,7 @@ export class Accounts {
       for (const resolve of account.awaitingQr.splice(0)) resolve()
     }
     if (update?.connection === 'open') {
+      this.tally.add('opened')
       account.attempts = 0
       account.registered = true
       this.setState(account, 'open', undefined, socket.user?.id)
@@ -674,6 +705,7 @@ export class Accounts {
     if (update?.connection !== 'close') return
     const code = statusCode(update)
 
+    this.tally.add(`closed_${code ?? 'none'}`)
     account.socket = undefined
     if (code === LOGGED_OUT) {
       this.halt(account)

@@ -77,8 +77,11 @@ function whatsappService(settings: MexericaWhatsappSettings): WhatsappService | 
     numbers,
     inbox: whatsappInbox(settings),
     botAlive,
-    log: (event) => {
-      console.info(`[mexerica-whatsapp] ${event}`)
+    keepGroups: settings.keepGroups ?? true,
+    log: (event, fields) => {
+      const detail = fields ? JSON.stringify(fields) : ''
+
+      console.info(`[mexerica-whatsapp] ${event} ${detail}`.trimEnd())
     },
     ...transcriptionServiceHooks(transcriptionWiring(settings)),
     store: whatsappMediaStore({

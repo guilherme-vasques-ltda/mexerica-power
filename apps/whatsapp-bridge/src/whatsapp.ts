@@ -8,6 +8,7 @@ import makeWASocket, {
   fetchLatestWaWebVersion,
   initAuthCreds,
   makeCacheableSignalKeyStore,
+  proto,
 } from 'baileys'
 import pino from 'pino'
 
@@ -57,7 +58,9 @@ export const connectWhatsApp: Connect = async (_account, keys) => {
     browser: Browsers.ubuntu('Mexerica'),
     markOnlineOnConnect: false,
     syncFullHistory: false,
-    shouldSyncHistoryMessage: () => false,
+    shouldSyncHistoryMessage: ({ syncType }) =>
+      syncType === proto.HistorySync.HistorySyncType.INITIAL_BOOTSTRAP ||
+      syncType === proto.HistorySync.HistorySyncType.RECENT,
     generateHighQualityLinkPreview: false,
   })
 

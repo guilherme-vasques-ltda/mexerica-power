@@ -113,6 +113,8 @@ const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { BotWhatsappSection } = await import('./WhatsappSection')
+const { BotWhatsappPane } = await import('./WhatsappPane')
+const { closeWhatsappPane } = await import('./pane-state')
 
 const viewer = { id: 'viewer', name: 'Test', username: 'test', email: '' }
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
@@ -127,6 +129,7 @@ async function render(owned = true) {
     root.render(
       <CurrentUserContext value={viewer}>
         <BotWhatsappSection teamId="team" bot="bot" owned={owned} />
+        <BotWhatsappPane teamId="team" bot="bot" owned={owned} />
       </CurrentUserContext>,
     ),
   )
@@ -143,6 +146,7 @@ async function render(owned = true) {
       await settle()
     },
     unmount: async () => {
+      closeWhatsappPane('bot')
       await act(() => root.unmount())
       container.remove()
       queryClient.clear()

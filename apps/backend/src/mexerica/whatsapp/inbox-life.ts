@@ -26,10 +26,10 @@ export type LiveInbox = { id: ObjectId; key: Buffer }
 /** How long a cleaned retired inbox is kept, so a delivery that raced the wipe is still caught. */
 const RETIRED_KEPT_MS = 86_400_000
 
-type FloorDoc = { _id: string; floor: number }
+type FloorDoc = { _id: string; floor: number; wipedAt?: Date }
 
 /** The lowest number generation an inbox of the bot may still belong to; raised by a removal. */
-const inboxFloors = () => db().collection<FloorDoc>('mexerica_whatsapp_inbox_floors')
+export const inboxFloors = () => db().collection<FloorDoc>('mexerica_whatsapp_inbox_floors')
 
 async function floorOf(botId: string): Promise<number> {
   return (await inboxFloors().findOne({ _id: botId }))?.floor ?? 0

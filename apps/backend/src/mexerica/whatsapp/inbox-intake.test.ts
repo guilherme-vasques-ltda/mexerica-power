@@ -1,6 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 
-import { admitsMessage, intakeOf, receiveMessage, sweepInbox } from './inbox-intake'
+import { BridgeError } from './bridge-wire'
+import {
+  admitsMessage,
+  historyIntakeOf,
+  intakeOf,
+  reasonOf,
+  receiveMessage,
+  refusalOf,
+  sweepInbox,
+} from './inbox-intake'
 
 import type { BridgeEvents } from './bridge-client'
 import type { WhatsappNumber } from './numbers'
@@ -54,6 +63,127 @@ describe('WhatsApp inbox intake', () => {
     expect(
       admitsMessage(number({ settings: { power: 'reply-groups' } }), { ...group, group: false }),
     ).toBe(false)
+  })
+
+  test('a server that keeps groups stores them to read, but only reply-groups lets them wake the bot', async () => {
+    const group = event({ chat: '120363000000000000@g.us', group: true })
+    const asked: unknown[] = []
+    const deps = (settings: WhatsappNumber['settings']) => ({
+      keepGroups: true,
+      numbers: { get: async () => number({ settings, replyTo: ['c1'] }) },
+      inbox: {
+        receive: async (_bot: string, _m: unknown, _now: Date, options?: { wake?: unknown }) => {
+          asked.push(options?.wake ?? null)
+
+          return true
+        },
+      },
+    })
+
+    expect(admitsMessage(number(), group, { keepGroups: true })).toBe(true)
+    expect(await receiveMessage(deps({}), group)).toBe(true)
+    await receiveMessage(deps({ wake: 'each-message', power: 'reply-direct' }), group)
+    await receiveMessage(deps({ wake: 'each-message', power: 'reply-groups' }), group)
+    expect(asked).toEqual([null, null, { generation: 3, mode: 'each-message', replyTo: ['c1'] }])
+  })
+
+  test('history never wakes nor fetches media, may land while pairing closes, and keeps the retention', async () => {
+    const seen: unknown[] = []
+    const offered: string[] = []
+    const media = { type: 'audio', seconds: 3, bytes: 10, mimetype: 'audio/ogg' }
+    const now = new Date('2026-12-07T12:00:00Z')
+    const deps = (over: Partial<WhatsappNumber> = {}) => ({
+      now: () => now,
+      numbers: {
+        get: async () =>
+          number({ settings: { wake: 'each-message', power: 'reply-direct' }, ...over }),
+      },
+      inbox: {
+        receive: async (_bot: string, _m: unknown, _now: Date, options?: object) => {
+          seen.push(options && { ...options, stillLive: undefined })
+
+          return true
+        },
+      },
+      transcribe: async (_n: WhatsappNumber, received: BridgeEvents['message.received']) => {
+        offered.push(received.id)
+      },
+    })
+    const day = (days: number) => Math.floor(now.getTime() / 1000) - days * 86_400
+
+    expect(await receiveMessage(deps(), event({ timestamp: day(2), media }), true)).toBe(true)
+    expect(
+      await receiveMessage(deps({ state: 'pairing' }), event({ timestamp: day(2) }), true),
+    ).toBe(true)
+    expect(await receiveMessage(deps({ state: 'pairing' }), event({ timestamp: day(2) }))).toBe(
+      false,
+    )
+    expect(await receiveMessage(deps(), event({ timestamp: day(31) }), true)).toBe(false)
+    expect(
+      await receiveMessage(deps({ retentionDays: 90 }), event({ timestamp: day(31) }), true),
+    ).toBe(true)
+    expect(seen).toEqual([
+      { generation: 3, history: true, stillLive: undefined },
+      { generation: 3, history: true, stillLive: undefined },
+      { generation: 3, history: true, stillLive: undefined },
+    ])
+    expect(offered).toEqual([])
+  })
+
+  test('a refused or failed message leaves a reason in the log, never its content', async () => {
+    const logged: unknown[] = []
+    const log = (name: string, fields?: Record<string, unknown>) => logged.push([name, fields])
+    const failing = {
+      log,
+      numbers: { get: async () => number() },
+      inbox: {
+        receive: async () => {
+          throw Object.assign(new Error('E11000 secret'), { code: 11000 })
+        },
+      },
+    }
+
+    expect(
+      await receiveMessage(
+        { ...failing, inbox: { receive: async () => true } },
+        event({ generation: 2 }),
+      ),
+    ).toBe(false)
+    intakeOf(failing)(event())
+    historyIntakeOf(failing)(event({ timestamp: Math.floor(Date.now() / 1000) }))
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(logged).toEqual([
+      ['whatsapp.intake_refused', { reason: 'other_attempt' }],
+      ['whatsapp.intake_failed', { reason: 'code_11000' }],
+      ['whatsapp.intake_failed', { reason: 'code_11000' }],
+    ])
+    expect(refusalOf(null, event())).toBe('not_linked')
+    expect(refusalOf(number(), event({ chat: 'x@hosted' }))).toBe('bad_chat')
+    expect(reasonOf(new BridgeError('bridge_unavailable', 'x'))).toBe('bridge_unavailable')
+  })
+
+  test('history is stored one message at a time, in the order it came', async () => {
+    const order: string[] = []
+    let open = 0
+    const take = historyIntakeOf({
+      numbers: { get: async () => number() },
+      inbox: {
+        receive: async (_bot: string, message: { id: string }) => {
+          open++
+          expect(open).toBe(1)
+          await new Promise((resolve) => setTimeout(resolve, 2))
+          order.push(message.id)
+          open--
+
+          return true
+        },
+      },
+    })
+
+    for (const id of ['H1', 'H2', 'H3'])
+      take(event({ id, timestamp: Math.floor(Date.now() / 1000) }))
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(order).toEqual(['H1', 'H2', 'H3'])
   })
 
   test('only a stored audio or video from someone else is offered to transcription', async () => {

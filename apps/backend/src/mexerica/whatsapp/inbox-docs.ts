@@ -90,6 +90,11 @@ export type ReceiveOptions = {
   generation?: number
   /** Whether this message may wake the bot, decided as it arrives. */
   wake?: WakeRequest
+  /**
+   * From before the link: kept as received when sent (so retention counts from then), already
+   * read, and refused when the owner cleared the inbox after it was sent.
+   */
+  history?: true
 }
 
 export type MessageDoc = {

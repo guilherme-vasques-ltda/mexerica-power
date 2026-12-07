@@ -1,62 +1,104 @@
 import { readSettings, retentionOf } from './settings'
 
-import type { BridgeEvents } from './bridge-client'
+import type { BridgeClient, BridgeEvents } from './bridge-client'
 import type { Inbox } from './inbox'
 import type { WhatsappNumber } from './numbers'
 
 const CHAT = /^[0-9A-Za-z.:_-]{1,96}@(s\.whatsapp\.net|g\.us|lid)$/
 const MESSAGE_ID = /^[0-9A-Za-z_-]{1,128}$/
+const DAY_MS = 86_400_000
+
+/** Whether groups enter the inbox of a bot that may not answer them (only read there). */
+export type GroupRule = { keepGroups?: boolean }
 
 /**
- * Whether a message the bridge heard enters the bot's inbox: only for a linked number, from the
- * attempt that holds it now, and from a group only when the owner let the bot answer groups. An
- * event without its attempt (a bridge older than the inbox) never enters: it could belong to the
- * number linked before.
+ * Why a message the bridge heard stays out of the bot's inbox, or null when it enters: only for a
+ * linked number, from the attempt that holds it now, and from a group when the owner let the bot
+ * answer groups or this server keeps groups to read. History may also land while the pairing
+ * that brought it still closes. An event without its attempt (a bridge older than the inbox)
+ * never enters: it could belong to the number linked before.
  */
+export function refusalOf(
+  number: WhatsappNumber | null,
+  event: BridgeEvents['message.received'],
+  { keepGroups = false }: GroupRule = {},
+  history = false,
+): string | null {
+  const linked = ['connected', 'reconnecting', ...(history ? ['pairing'] : [])]
+
+  if (!number || !linked.includes(number.state)) return 'not_linked'
+  if (event.generation !== number.generation) return 'other_attempt'
+  if (!CHAT.test(event.chat)) return 'bad_chat'
+  if (!MESSAGE_ID.test(event.id)) return 'bad_id'
+  if (event.group !== event.chat.endsWith('@g.us')) return 'bad_chat'
+  if (event.group && !keepGroups && readSettings(number.settings).power !== 'reply-groups') {
+    return 'group_off'
+  }
+
+  return null
+}
+
 export function admitsMessage(
   number: WhatsappNumber | null,
   event: BridgeEvents['message.received'],
+  rule: GroupRule = {},
 ): number is WhatsappNumber {
-  if (number?.state !== 'connected' && number?.state !== 'reconnecting') return false
-  if (event.generation !== number.generation) return false
-  if (!CHAT.test(event.chat) || !MESSAGE_ID.test(event.id)) return false
-  if (event.group !== event.chat.endsWith('@g.us')) return false
-
-  return !event.group || readSettings(number.settings).power === 'reply-groups'
+  return refusalOf(number, event, rule) === null
 }
 
-export type IntakeDeps = {
+export type IntakeDeps = GroupRule & {
   numbers: { get(botId: string): Promise<WhatsappNumber | null> }
   inbox: Pick<Inbox, 'receive'>
   now?: () => Date
+  log?: (event: string, fields?: Record<string, unknown>) => void
   /** Queues a stored audio or video to be transcribed when its owner turned that on. */
   transcribe?: (number: WhatsappNumber, event: BridgeEvents['message.received']) => Promise<void>
   /** Saves a stored audio or video in the bot's own storage, when that is on. */
   store?: (number: WhatsappNumber, event: BridgeEvents['message.received']) => Promise<void>
 }
 
-/** Stores one received message when admitted; true only on the copy that stored it first. */
+/**
+ * Stores one received message when admitted; true only on the copy that stored it first. History
+ * (`history`) is kept as already read and never wakes the bot nor fetches its media; what is
+ * older than the number's retention stays out.
+ */
 export async function receiveMessage(
   deps: IntakeDeps,
   event: BridgeEvents['message.received'],
+  history = false,
 ): Promise<boolean> {
   const number = await deps.numbers.get(event.account)
+  const refusal = refusalOf(number, event, deps, history)
 
-  if (!admitsMessage(number, event)) return false
+  if (refusal || !number) {
+    deps.log?.('whatsapp.intake_refused', { reason: refusal })
 
-  const stillLive = async () => admitsMessage(await deps.numbers.get(event.account), event)
+    return false
+  }
+  const now = (deps.now ?? (() => new Date()))()
+
+  if (history && event.timestamp * 1000 < now.getTime() - retentionOf(number) * DAY_MS) {
+    return false
+  }
+  const stillLive = async () =>
+    refusalOf(await deps.numbers.get(event.account), event, deps, history) === null
   const { wake: mode, power } = readSettings(number.settings)
-  const wakes = mode !== 'on-demand' && power !== 'view'
+  const wakes =
+    !history &&
+    mode !== 'on-demand' &&
+    power !== 'view' &&
+    (!event.group || power === 'reply-groups')
 
-  const stored = await deps.inbox.receive(number.botId, event, (deps.now ?? (() => new Date()))(), {
+  const stored = await deps.inbox.receive(number.botId, event, now, {
     stillLive,
     generation: number.generation,
+    ...(history ? { history: true as const } : {}),
     ...(wakes
       ? { wake: { generation: number.generation, mode, replyTo: number.replyTo ?? [] } }
       : {}),
   })
 
-  if (stored && event.media && !event.fromMe) {
+  if (stored && !history && event.media && !event.fromMe) {
     await Promise.all([
       deps.transcribe?.(number, event).catch(() => {}),
       deps.store?.(number, event).catch(() => {}),
@@ -66,12 +108,46 @@ export async function receiveMessage(
   return stored
 }
 
-/** The bridge listener that feeds the inbox; it drops everything when there is no inbox. */
-export function intakeOf(deps: Omit<IntakeDeps, 'inbox'> & { inbox?: IntakeDeps['inbox'] }) {
-  return (event: BridgeEvents['message.received']) => {
-    const { inbox } = deps
+/** A failure's fixed name for the log: an error code or class, never its message. */
+export function reasonOf(error: unknown): string {
+  const code = (error as { code?: unknown })?.code
 
-    if (inbox) void receiveMessage({ ...deps, inbox }, event).catch(() => {})
+  if (typeof code === 'string' && /^[a-z_]{1,40}$/.test(code)) return code
+  if (typeof code === 'number') return `code_${code}`
+
+  return error instanceof Error ? error.name : 'unknown'
+}
+
+type ListenerDeps = Omit<IntakeDeps, 'inbox'> & { inbox?: IntakeDeps['inbox'] }
+
+function take(deps: ListenerDeps, event: BridgeEvents['message.received'], history: boolean) {
+  const { inbox } = deps
+
+  if (!inbox) return Promise.resolve()
+
+  return receiveMessage({ ...deps, inbox }, event, history).then(
+    () => undefined,
+    (error: unknown) => deps.log?.('whatsapp.intake_failed', { reason: reasonOf(error) }),
+  )
+}
+
+/** The bridge listener that feeds the inbox; it drops everything when there is no inbox. */
+export function intakeOf(deps: ListenerDeps) {
+  return (event: BridgeEvents['message.received']) => void take(deps, event, false)
+}
+
+/** Feeds the inbox from the bridge: live messages, and history (from a bridge that sends it). */
+export function listenInbox(client: Pick<BridgeClient, 'on'>, deps: ListenerDeps): void {
+  client.on('message.received', intakeOf(deps))
+  client.on('message.history', historyIntakeOf(deps))
+}
+
+/** The listener for history, which arrives in bursts after a pairing: one message at a time. */
+export function historyIntakeOf(deps: ListenerDeps) {
+  let backlog = Promise.resolve()
+
+  return (event: BridgeEvents['message.received']) => {
+    backlog = backlog.then(() => take(deps, event, true))
   }
 }
 

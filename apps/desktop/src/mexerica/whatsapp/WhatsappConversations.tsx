@@ -103,7 +103,7 @@ export function WhatsappConversations({
     return <ReadFailed text={waText.conversationsFailed()} onRetry={() => void list.refetch()} />
 
   return (
-    <div className="flex h-[70vh] min-h-0">
+    <div className="flex h-full min-h-0">
       <aside className="flex w-72 shrink-0 flex-col border-r border-line-control">
         <div className="space-y-2 border-b border-line-control p-3">
           {!connected && <p className="text-xs text-warning">{waText.notConnected()}</p>}

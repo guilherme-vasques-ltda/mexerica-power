@@ -5,6 +5,7 @@ import { api } from '../../api'
 import { t } from '../../i18n'
 import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
 import { runtimeTurnActive } from '../../lib/runtimeExecution'
+import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
 import { makeAttachmentTurn } from '../agent/panel/attachments'
 import { ChatColumn } from '../agent/panel/ChatColumn'
 import { Composer } from '../agent/panel/Composer'
@@ -271,6 +272,7 @@ export function ChannelPane({
             </div>
           </ChatColumn>
         </div>
+        {bot && <BotWhatsappPane teamId={teamId} bot={bot} owned={botOwned} />}
         {bot && (
           <BotDetailsPanel
             teamId={teamId}

@@ -97,6 +97,46 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
     expect((await inbox.contact(bot, contact!.id))?.unread).toBe(1)
   })
 
+  test('history is kept as already read and ages from when it was sent; new messages stay unread', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+    const sent = Math.floor(at(-10).getTime() / 1000)
+
+    expect(await inbox.receive(bot, message({ timestamp: sent }), now, { history: true })).toBe(
+      true,
+    )
+    expect(
+      await inbox.receive(bot, message({ timestamp: sent + 60 }), now, { history: true }),
+    ).toBe(true)
+    let [contact] = (await inbox.contacts(bot)).contacts
+
+    expect(contact).toMatchObject({ unread: 0, lastAt: new Date((sent + 60) * 1000).toISOString() })
+    expect(
+      (await inboxMessages().find({ botId: bot }).toArray()).map((doc) => doc.receivedAt.getTime()),
+    ).toEqual(expect.arrayContaining([sent * 1000, (sent + 60) * 1000]))
+    await inbox.receive(bot, message(), now)
+    ;[contact] = (await inbox.contacts(bot)).contacts
+    expect(contact?.unread).toBe(1)
+    await inbox.expire(bot, 7, now)
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(1)
+  })
+
+  test('after the owner clears the inbox, history from before never comes back', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+    const clock = Date.now()
+    const before = message({ timestamp: Math.floor(clock / 1000) - 3600 })
+    const later = new Date(clock + 120_000)
+
+    await inbox.receive(bot, before, new Date(clock), { history: true })
+    await inbox.wipe(bot)
+    expect(await inbox.receive(bot, before, later, { history: true })).toBe(false)
+    expect(await inbox.receive(bot, before, later)).toBe(true)
+    const after = message({ timestamp: Math.floor(clock / 1000) + 60 })
+
+    expect(await inbox.receive(bot, after, later, { history: true })).toBe(true)
+  })
+
   test('marking, deleting one conversation, and another bot never sees it', async () => {
     const bot = newBot()
     const other = newBot()
