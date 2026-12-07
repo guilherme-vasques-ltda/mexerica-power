@@ -63,7 +63,7 @@ function turnArgs(extra: Partial<PreviewChatTurnArgs> = {}): PreviewChatTurnArgs
     messages: MESSAGES,
     firstMessage: 'start',
     locale: 'pt-BR',
-    endpoint: { url: 'ws://runtime.invalid/acp', authKey: 'k', provider: 'claude-code' },
+    endpoint: { url: 'wss://runtime.invalid/acp', authKey: 'k', provider: 'claude-code' },
     currentUrl: `/teams/${TEAM}/clusters/c1`,
     ...extra,
   }
