@@ -26,6 +26,11 @@ export async function publicBotsOffSince(started: Date): Promise<Date> {
   return (await offState().findOne({ _id: 'off' }))?.since ?? started
 }
 
+/** Read right before the write, so a post the snapshot of the chat missed is skipped too. */
+const messageCountOf = async (sessionId: string) =>
+  (await agentConversations().findOne({ sessionId }, { projection: { messageCount: 1 } }))
+    ?.messageCount
+
 /** Moves each Bot's read cursor past every post so far, never back. */
 const pastEveryPost = (messageCount: number | undefined, ids: string[]) =>
   messageCount && ids.length
@@ -53,7 +58,6 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
           guestAgentIds: 1,
           guestSpans: 1,
           leadAgentSessionId: 1,
-          messageCount: 1,
         },
       },
     )
@@ -104,7 +108,7 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
             }
           : {}),
         ...(lead ? { $unset: { leadAgentSessionId: '' } } : {}),
-        ...pastEveryPost(chat.messageCount, skipped),
+        ...pastEveryPost(skipped.length ? await messageCountOf(chat.sessionId) : 0, skipped),
       },
     )
     dropped += leaving.length

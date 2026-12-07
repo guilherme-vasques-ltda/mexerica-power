@@ -26,6 +26,7 @@ const { agentConversations, agentMessages } = await import('@/lib/agent/db/share
 const { dropGuestBotsWhileOff, publicBotsOffSince, sweepPublicBots } =
   await import('./public-bots-sweep')
 const { postAsAgent } = await import('@/lib/agent/channel-chat')
+const { channelNoticeSender, withChannelPosts } = await import('@/lib/agent/channel-wake')
 const { memberChannel, speakerIn } =
   await import('@/lib/claude-code-preview/preview-tools/channel-members')
 
@@ -441,4 +442,55 @@ test('back on, a guest Bot taken out while off and brought in again reads nothin
 
   expect(read.join()).toContain('back on')
   expect(read.join()).not.toContain('while off')
+})
+
+const queued = (chatId: string) =>
+  withChannelPosts('bot', 'owner', [
+    {
+      source: 'agent.resource',
+      metadata: channelNoticeSender('team', { sessionId: chatId }, chatId),
+      renderedText: 'notice',
+    },
+  ]).then((taken) => taken.messages.map((one) => one.renderedText).join())
+
+test('a notice queued before public Bots went off brings nothing posted while they were', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  at(3)
+  await post('mate-group', 1, 'while off, never swept')
+  expect(await queued('mate-group')).toBe('')
+
+  // Back on before any sweep, and taken out by one while off: still nothing.
+  config.mexericaPublicBots.enabled = true
+  expect(await queued('mate-group')).toBe('')
+  config.mexericaPublicBots.enabled = false
+  expect(await sweepPublicBots(new Date())).toBe(1)
+  at(4)
+  await post('mate-group', 2, 'while off, after it left')
+  expect(await queued('mate-group')).toBe('')
+
+  config.mexericaPublicBots.enabled = true
+  await sweepPublicBots(new Date())
+  expect(await queued('mate-group')).not.toContain('while off')
+})
+
+test('back on before any sweep, its owner sees no activity in a chat after public Bots went off', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  const off = new Date()
+
+  await publicBotsOffSince(off)
+  at(3)
+  await agentConversations().updateOne(
+    { sessionId: 'mate-group' },
+    { $set: { lastActiveAt: new Date() } },
+  )
+
+  config.mexericaPublicBots.enabled = true
+  const listed = await botGuestChats('bot', 'owner', 'team')
+
+  expect(listed?.find((one) => one.sessionId === 'mate-group')?.lastActiveAt).toBe(
+    off.toISOString(),
+  )
 })

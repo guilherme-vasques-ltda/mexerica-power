@@ -21,16 +21,31 @@ export const guestOf = (
   ownerId: string,
 ) => Boolean(chat.guestAgentIds?.includes(agentSessionId)) && ownerAbsent(chat, ownerId)
 
+type GuestChat = Pick<
+  AgentConversation,
+  'userId' | 'participantIds' | 'guestAgentIds' | 'guestSpans'
+>
+
 /**
- * Off, or back on before a sweep closed what was posted while off, a Bot reads and posts nowhere it
- * is only a guest, even before the sweep takes it out (MEP-207).
+ * Off, or back on before a sweep closed what was posted while off, a Bot reads nothing where it is
+ * or was only a guest, even before the sweep takes it out or moves its read cursor (MEP-207).
  */
+export async function guestShutOut(chat: GuestChat, agentSessionId: string, ownerId: string) {
+  const wasGuest =
+    guestOf(chat, agentSessionId, ownerId) ||
+    (Boolean(chat.guestSpans?.some((span) => span.agentSessionId === agentSessionId)) &&
+      ownerAbsent(chat, ownerId))
+
+  return wasGuest && !(await guestBotsOpen())
+}
+
+/** Nor does it post there. */
 export async function assertGuestPostAllowed(
-  chat: Pick<AgentConversation, 'userId' | 'participantIds' | 'guestAgentIds'>,
+  chat: GuestChat,
   agentSessionId: string,
   ownerId: string,
 ) {
-  if (guestOf(chat, agentSessionId, ownerId) && !(await guestBotsOpen()))
+  if (await guestShutOut(chat, agentSessionId, ownerId))
     throw new AppError(403, 'public_bots_disabled', 'Public Bots are turned off on this server')
 }
 
