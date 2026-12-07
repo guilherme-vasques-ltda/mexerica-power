@@ -1,5 +1,6 @@
 import { ipcRenderer } from 'electron'
 
+import type { AdminOp } from '../../src/mexerica/admin/contract'
 import type { BotTools } from '../../src/mexerica/bot-tools/client'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { ChatSettingsDecision } from '../../src/mexerica/chat-settings/contract'
@@ -238,6 +239,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       scope?: SkillPackScope,
     ) => ipcRenderer.invoke('mexerica:skillPackRemove', teamId, id, names, scope),
     mexericaReactionCapabilities: () => ipcRenderer.invoke('agent:mexericaReactionCapabilities'),
+    mexericaAdmin: (op: AdminOp) => ipcRenderer.invoke('mexerica:admin', op),
     mexericaAiOffered: () => ipcRenderer.invoke('agent:mexericaAiOffered'),
     mexericaConnectAiLinks: () => ipcRenderer.invoke('agent:mexericaConnectAiLinks'),
     mexericaConnectAiLink: (link: unknown) =>
