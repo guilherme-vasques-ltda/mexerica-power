@@ -667,3 +667,61 @@ test('off, a Bot whose owner joins the chat while the sweep runs stays in it', a
   await dropGuestBotsWhileOff(new Date())
   expect((await chat('mate-group'))?.agentSessionIds).toEqual(['bot'])
 })
+
+test('back on, a quote of a post made while off reaches the guest Bot without its words', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  at(3)
+  await agentMessages().insertOne({
+    sessionId: 'mate-group',
+    userId: 'mate',
+    index: 1,
+    messageId: 'hidden-post',
+    role: 'user',
+    parts: [{ type: 'text', text: 'while off, never swept' }],
+    createdAt: new Date(),
+  } as never)
+
+  config.mexericaPublicBots.enabled = true
+  at(5)
+  await sweepPublicBots(new Date())
+  at(6)
+  const quoting = (id: string, text: string) => ({
+    version: 1,
+    source: 'nuphos',
+    sentAt: new Date().toISOString(),
+    sender: { type: 'user', id: 'mate', displayName: 'Tom' },
+    replyTo: { id, authorName: 'Tom', text },
+  })
+
+  await agentMessages().insertOne({
+    sessionId: 'mate-group',
+    userId: 'mate',
+    index: 2,
+    messageId: 'quoting-post',
+    role: 'user',
+    parts: [{ type: 'text', text: 'back on' }],
+    metadata: quoting('hidden-post', 'while off, never swept'),
+    createdAt: new Date(),
+  } as never)
+  await agentMessages().insertOne({
+    sessionId: 'mate-group',
+    userId: 'mate',
+    index: 3,
+    messageId: 'quoting-again',
+    role: 'user',
+    parts: [{ type: 'text', text: 'and again' }],
+    metadata: quoting('quoting-post', 'back on'),
+    createdAt: new Date(),
+  } as never)
+  await agentConversations().updateOne({ sessionId: 'mate-group' }, { $set: { messageCount: 4 } })
+  const found = (await chat('mate-group'))!
+  const quotes = (await readChannelMessages(found, 'bot', 'owner')).messages.map(
+    (one) => (one as { replyTo?: string }).replyTo ?? '',
+  )
+
+  expect(quotes.join()).not.toContain('while off')
+  expect(quotes.join()).toContain('Message unavailable')
+  expect(quotes.join()).toContain('Tom: back on')
+})

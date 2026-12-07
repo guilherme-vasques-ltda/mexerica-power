@@ -9,7 +9,7 @@ import {
   readableSpans,
 } from '@/mexerica/public-bots-state'
 
-import { agentConversations } from './shared'
+import { agentConversations, agentMessages } from './shared'
 
 import type { AgentConversation } from './shared'
 
@@ -119,4 +119,29 @@ export async function mayAddChannelAgent(agentSessionId: string, userId: string,
     !agent.archivedAt &&
     (await getTeamMembership(agent.userId, teamId)),
   )
+}
+
+/** What a guest is told of a quoted post it may not read. */
+export const UNAVAILABLE_QUOTE = 'Message unavailable'
+
+/** Of the posts quoted by id, those a guest may read, kept from it by `hidden`. */
+export async function readableQuotes(
+  channel: Pick<AgentConversation, 'sessionId' | 'userId'>,
+  ids: string[],
+  hidden: object[],
+): Promise<Set<string>> {
+  if (!ids.length) return new Set()
+  const docs = await agentMessages()
+    .find(
+      {
+        $nor: hidden,
+        sessionId: channel.sessionId,
+        userId: channel.userId,
+        messageId: { $in: ids },
+      },
+      { projection: { messageId: 1 } },
+    )
+    .toArray()
+
+  return new Set(docs.map((doc) => doc.messageId))
 }
