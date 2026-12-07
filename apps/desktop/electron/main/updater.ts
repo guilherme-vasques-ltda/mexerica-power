@@ -146,14 +146,7 @@ export function installUpdate() {
   }
   // quitAndInstall closes every window before before-quit fires.
   markAppQuitting()
-  try {
-    autoUpdater.quitAndInstall()
-  } catch (err) {
-    const failure = describeUpdateFailure(err, 'install')
-
-    logUpdateFailure('install', failure)
-    setUpdaterState({ kind: 'error', installerUrl: installerUrl(), ...failure })
-  }
+  autoUpdater.quitAndInstall()
 }
 
 /** The version the last restart was meant to install, if this app is older than
