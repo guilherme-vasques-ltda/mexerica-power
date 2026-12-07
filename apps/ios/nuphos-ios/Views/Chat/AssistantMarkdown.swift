@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import MarkdownParser
 // `TextLabelView` comes from Litext, which MarkdownView
 // re-exports — no separate product to link.
@@ -39,7 +38,7 @@ struct AssistantMarkdown: View {
     }
 
     var body: some View {
-        let segments = MarkdownImages.segments(of: rendered)
+        let segments = MarkdownImages.segments(of: rendered, visualize: !streaming)
         let firstText = segments.firstIndex { if case .markdown = $0 { return true }; return false }
         if segments.count == 1, case .markdown(let text) = segments[0] {
             markdown(text, selectionRequest: selectionRequest)
@@ -48,11 +47,10 @@ struct AssistantMarkdown: View {
                 ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
                     switch segment {
                     case .markdown(let text): markdown(text, selectionRequest: index == firstText ? selectionRequest : 0)
+                    case .visualize(let html): visualization(html)
                     case .image(let url, let alt):
                         if let resolveTransfer, let groupId = MarkdownImages.replyGroupId(url) {
                             TransferCard(groupIds: [groupId], fromUser: false, resolve: resolveTransfer)
-                        } else if MarkdownImages.isReplyMarker(url) {
-                            Text(alt).foregroundStyle(.secondary)
                         } else {
                             MarkdownImage(url: url, alt: alt, onLink: onLink)
                         }
@@ -60,6 +58,26 @@ struct AssistantMarkdown: View {
                 }
             }
         }
+    }
+
+    /// A finished page runs in a sandboxed web view; where it cannot, or fails, it stays the code it was.
+    @ViewBuilder private func visualization(_ html: String) -> some View {
+        #if canImport(UIKit)
+        VisualizeBlock(html: html) { markdown(Self.fenced(html), selectionRequest: 0) }
+        #else
+        markdown(Self.fenced(html), selectionRequest: 0)
+        #endif
+    }
+
+    /// `html` as a code fence that no backtick run inside it can close.
+    private static func fenced(_ html: String) -> String {
+        var longest = 0, run = 0
+        for character in html {
+            run = character == "`" ? run + 1 : 0
+            longest = max(longest, run)
+        }
+        let fence = String(repeating: "`", count: max(3, longest + 1))
+        return "\(fence)nuphos-visualize\n\(html)\n\(fence)"
     }
 
     private func markdown(_ text: String, selectionRequest: Int) -> some View {
@@ -132,8 +150,7 @@ struct PlainMessageText: View {
 
 /// A Markdown image on its own line: as wide as the reply allows, at most
 /// 260 pt tall. Tapping it opens the pager. If it can't load, its URL is
-/// shown as a link, as before, unless the origin-host policy stopped it: then
-/// only its caption shows, with nothing to tap.
+/// shown as a link, as before.
 private struct MarkdownImage: View {
     let url: URL
     let alt: String
@@ -145,7 +162,7 @@ private struct MarkdownImage: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        RemoteImage(url: url) { phase in
+        AsyncImage(url: url) { phase in
             switch phase {
             case .success(let image):
                 Button { previewing = true } label: {
@@ -156,15 +173,11 @@ private struct MarkdownImage: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(alt.isEmpty ? String(localized: "Image") : alt)
                 .frame(maxHeight: Self.side, alignment: .leading)
-            case .failure(let error):
-                if let link = OriginHostGuard.failureLink(for: url, error: error) {
-                    Button(link.absoluteString) { onLink?(link) }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.tint)
-                        .multilineTextAlignment(.leading)
-                } else {
-                    Text(alt.isEmpty ? String(localized: "File unavailable") : alt).foregroundStyle(.secondary)
-                }
+            case .failure:
+                Button(url.absoluteString) { onLink?(url) }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.tint)
+                    .multilineTextAlignment(.leading)
             default:
                 shape.fill(Theme.bubble).frame(width: Self.side * 0.75, height: Self.side / 2)
             }
@@ -203,7 +216,7 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
             case .url(let u): u
             case .string(let s): URL(string: s)
             }
-            if let url, !MarkdownImages.isReplyMarker(url) { coordinator?.onLink?(url) }
+            if let url { coordinator?.onLink?(url) }
         }
 
         return view
@@ -321,9 +334,9 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
             let content = if plain {
                 MarkdownContent(blocks: [.paragraph(content: [.text(text)])], rendered: [:], highlightMaps: [:])
             } else if keepsLineBreaks {
-                MarkdownContent(markdown: text, theme: theme).endingBareURLs.replyMarkersAsText.keepingLineBreaks
+                MarkdownContent(markdown: text, theme: theme).endingBareURLs.keepingLineBreaks
             } else {
-                MarkdownContent(markdown: text, theme: theme).endingBareURLs.replyMarkersAsText
+                MarkdownContent(markdown: text, theme: theme).endingBareURLs
             }
             fills = content.blocks.contains(where: \.isWide)
             view.setContentImmediately(content, theme: theme)
@@ -421,24 +434,6 @@ private extension MarkdownContent {
             return [.link(destination: url, children: [.text(split.url)]), .text(split.rest)]
         }
         return MarkdownContent(blocks: ended, rendered: rendered, highlightMaps: highlightMaps, locale: locale)
-    }
-}
-
-/// A file citation (`![caption](https://nuphos.ai/_reply-images/<id>)`) or a link to one,
-/// in the middle of the text: its caption as plain text, with no link to the marker's host.
-private extension MarkdownContent {
-    var replyMarkersAsText: MarkdownContent {
-        let plain = blocks.rewrite { (node: MarkdownInlineNode) -> [MarkdownInlineNode] in
-            switch node {
-            case let .image(source, children), let .link(source, children):
-                guard let url = URL(string: source), MarkdownImages.isReplyMarker(url) else { return [node] }
-                let caption = children.filter { if case .text(let t) = $0 { return !t.trimmingCharacters(in: .whitespaces).isEmpty }; return true }
-                return caption.isEmpty ? [.text(String(localized: "File unavailable"))] : caption
-            default:
-                return [node]
-            }
-        }
-        return MarkdownContent(blocks: plain, rendered: rendered, highlightMaps: highlightMaps, locale: locale)
     }
 }
 

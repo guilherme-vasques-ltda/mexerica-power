@@ -2,7 +2,6 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 
 import { appLink, isPublicAppLink } from '../../../backend/src/mexerica/app-link.ts'
-import { isConnectAgentLink, parseConnectAgentLink } from '../../src/lib/connectAgentLink'
 import * as agentChatDeepLink from '../agent-chat-deeplink'
 import { captureMain } from '../analytics'
 import * as appOpenDeepLink from '../app-open-deeplink'
@@ -85,7 +84,6 @@ export function findDeepLinkInArgv(argv: readonly string[]): string | null {
     if (appOpenDeepLink.isAppOpenUrl(arg)) return arg
     if (personalCredentialDeepLink.isPersonalCredentialUrl(arg)) return arg
     if (catalogConnection.isCatalogConnectionUrl(arg)) return arg
-    if (isConnectAgentLink(arg)) return arg
   }
 
   return null
@@ -228,14 +226,6 @@ export function handleDeepLink(url: string) {
     void catalogConnection.completeCatalogConnectionUrl(url).then((result) => {
       if (result) queueDeepLink('deep-link:catalog-connection', result)
     })
-
-    return
-  }
-  if (isConnectAgentLink(url)) {
-    const payload = parseConnectAgentLink(url)
-
-    captureMain('deep_link_opened', { kind: 'connect_agent', valid: Boolean(payload) })
-    if (payload) queueDeepLink('deep-link:connect-agent', payload)
   }
 }
 

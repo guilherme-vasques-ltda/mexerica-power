@@ -229,7 +229,7 @@ specifications are in [`deploy/railway`](deploy/railway/README.md).
 
 What to know before you plan around it:
 
-- **The runtime signs in to Claude itself**, once, from its own console. You
+- **The runtime signs in to Claude itself**, once, from the computer view in Settings. You
   supply your own account; there is no key to configure on the server.
 - **Point the clients at your backend from the sign-in screen.** Desktop and
   iOS both have a "Self-hosted? Set API endpoint" link there, Android has

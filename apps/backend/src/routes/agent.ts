@@ -25,6 +25,7 @@ import './agent/routes-plans'
 import './agent/routes-auto-mode'
 import './agent/routes-devices'
 import './agent/routes-device-runtime'
+import './agent/routes-group-photo'
 
 import { createBotStorageRoutes } from '@/mexerica/bot-storage/routes'
 import { createDeviceAppsRoutes } from '@/mexerica/device-apps/routes'
