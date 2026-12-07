@@ -4,8 +4,6 @@ import { teams } from '@/lib/identity/shared'
 import { aiGatewayUsage } from '@/mexerica/ai-gateway-store'
 import { transcriptionUsage, usageMonth } from '@/mexerica/transcription/store'
 
-import { idsFrom } from './ids'
-
 export const MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/
 const MONTHS_SHOWN = 12
 const TOP_PEOPLE = 20
@@ -69,10 +67,7 @@ function monthBounds(month: string): { since: Date; until: Date } {
 function inMonth(month: string) {
   const { since, until } = monthBounds(month)
 
-  return {
-    _id: { $gte: idsFrom(since), $lt: idsFrom(until, 1) },
-    createdAt: { $gte: since, $lt: until },
-  }
+  return { createdAt: { $gte: since, $lt: until } }
 }
 
 async function aiByPerson(month: string) {

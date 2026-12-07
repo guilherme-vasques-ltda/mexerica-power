@@ -227,13 +227,15 @@ function appFor(actionStore: ConnectionPolicyStore = store) {
       )
     },
     async catalogList() {
+      return (await this.catalogViews()).map((each) => each.id)
+    },
+    async catalogViews() {
       const response = await send('GET', '/catalog/c')
 
       expect(response.status).toBe(200)
 
-      return ((await response.json()) as { connections: { id: string }[] }).connections.map(
-        (each) => each.id,
-      )
+      return ((await response.json()) as { connections: { id: string; olderRecord?: string }[] })
+        .connections
     },
     /** What the bot is offered: the connections it may use now. */
     async granted(botId = 'bot-a') {
@@ -393,6 +395,24 @@ describe.skipIf(!mongoEnabled)(
       await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
       await agentConversations().deleteMany({ sessionId: LEGACY_SESSION })
       await closeDb()
+    })
+
+    test('a moved row names its older record, so the apps list the account once (MEP-297)', async () => {
+      const drive = await credential('google-drive')
+      const app = appFor()
+
+      switches('mexericaComposioCatalogGoogledrive')
+      const [view] = await app.catalogViews()
+      const row = (await migratedRow(drive._id))!
+
+      expect(view).toMatchObject({
+        id: row._id.toHexString(),
+        olderRecord: drive._id.toHexString(),
+      })
+      expect(await personalCredentials().countDocuments({ _id: drive._id })).toBe(1)
+
+      await composioConnections().updateOne({ _id: row._id }, { $unset: { migratedFrom: '' } })
+      expect((await app.catalogViews())[0]).not.toHaveProperty('olderRecord')
     })
 
     test('with every switch off nothing moves; a row moved earlier is out of reach once its switch is off', async () => {

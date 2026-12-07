@@ -55,6 +55,8 @@ COPY grok-login.mjs antigravity-login.mjs antigravity-status.mjs antigravity-sta
      hermes-login.mjs hermes-providers.json dsh-login.mjs dsh-sign-in.mjs cmd-shell.mjs /opt/nuphos-runtime/
 # Mexerica: the Connect your AI cards opencode-login.mjs offers.
 COPY mexerica/connect-ai-login.mjs /opt/nuphos-runtime/mexerica/
+# Mexerica: the IA do Mexerica relay acp-shim.mjs starts for OpenCode.
+COPY mexerica/mexerica-ai.mjs /opt/mexerica/
 # COPY --chmod also affects newly created destination directories.
 # Runtime helpers must be traversable by the non-root init and agent containers.
 RUN chmod 755 /opt/nuphos-runtime /opt/nuphos-runtime/mexerica \
@@ -148,7 +150,8 @@ ENV OPENAB_AGENT_COMMAND="node /opt/acp-shim.mjs opencode" \
     OPENAB_AGENT_AUTH_COMMAND="opencode providers login" \
     OPENAB_RUNTIME_AUTH_COMMAND="echo true" \
     OPENAB_ADAPTER_VERSION="opencode@1.18.35" \
-    NUPHOS_RUNTIME_PREINSTALL=opencode
+    NUPHOS_RUNTIME_PREINSTALL=opencode \
+    MEXERICA_AI_RELAY=1
 
 # Hermes Agent speaks ACP itself too, but ships no binaries and its PyPI package is stale:
 # the tagged source installs from its own uv.lock, on the only Python it supports (3.14),

@@ -68,7 +68,7 @@
     <string name="onboarding_claim_title_ready">你的电脑准备好了</string>
     <string name="onboarding_claim_title_naming">为第一个 Bot 取名</string>
     <string name="onboarding_claim_title_created">跟 %1$s 打个招呼</string>
-    <string name="onboarding_claim_detail_offer">上面的 OpenCode 已经就绪，Bot 可以马上开始。你也可以随时连接自己的电脑。</string>
+    <string name="onboarding_claim_detail_offer">上面的 Mexerica Engine 已经就绪，Bot 可以马上开始。你也可以随时连接自己的电脑。</string>
     <string name="onboarding_claim_detail_claimed">正在打开你的电脑…</string>
     <string name="onboarding_claim_detail_starting">在它启动时，为你的第一个 Bot 选一张脸。</string>
     <string name="onboarding_claim_detail_slow">你现在可以继续，电脑会在后台继续启动。</string>
@@ -90,7 +90,7 @@
     <string name="onboarding_claim_idea_week">规划本周行程</string>
     <string name="onboarding_claim_idea_meeting">准备会议</string>
     <string name="onboarding_claim_check_allocating">正在分配你的电脑</string>
-    <string name="onboarding_claim_check_installing">正在安装 OpenCode</string>
+    <string name="onboarding_claim_check_installing">正在安装 Mexerica Engine</string>
     <string name="onboarding_claim_check_connecting">正在连接 Nuphos</string>
     <string name="onboarding_claim_slow">比平常久一些</string>
     <string name="onboarding_claim_ready">就绪</string>

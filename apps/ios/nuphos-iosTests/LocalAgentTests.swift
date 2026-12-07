@@ -164,7 +164,7 @@ enum LocalAgentTests {
         #expect(grok.providerName == "Grok Build" && RuntimeInstance.Provider.logo("grok") == "logo-grok")
         #expect(antigravity.providerName == "Antigravity" && RuntimeInstance.Provider.logo("antigravity") == "logo-antigravity")
         let opencode = agent(#"{"id":"rt_4","provider":"opencode","label":"Team OpenCode","status":"active","kind":"managed"}"#)
-        #expect(opencode.providerName == "OpenCode" && RuntimeInstance.Provider.logo("opencode") == "logo-opencode")
+        #expect(opencode.providerName == "Mexerica Engine" && RuntimeInstance.Provider.logo("opencode") == "logo-opencode")
         let dsh = agent(#"{"id":"rt_5","provider":"dsh","label":"Team DSH","status":"active","kind":"managed"}"#)
         #expect(dsh.providerName == "DeepSeek Harness" && RuntimeInstance.Provider.logo("dsh") == "logo-deepseek")
     }

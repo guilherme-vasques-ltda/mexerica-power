@@ -157,21 +157,34 @@ export async function disconnectTeamBinding(
   const pull = async (session?: ClientSession) =>
     (await disconnectBinding(c, new ObjectId(team), collection, match, session)).matchedCount > 0
 
+  // The binding read before the pull is gone or holds another account: that account must stay.
+  const reconnected = () =>
+    new AppError(
+      409,
+      `${kind}_reconnect_conflict`,
+      `This ${TEAM_CATALOG_SERVICES[kind].serviceName} connection was reconnected or removed while you were disconnecting it. Reload and try again.`,
+    )
+
   if (!(await hasMovedRow(kind, team, binding.id))) {
-    return (await pull()) && !(await heldAfterPull(kind, team, binding.composioAccountId))
-      ? binding.composioAccountId
-      : undefined
+    if (!(await pull())) throw reconnected()
+
+    return (await heldAfterPull(kind, team, binding.composioAccountId))
+      ? undefined
+      : binding.composioAccountId
   }
   let unheld: string | undefined
+  let pulled = false
 
   await withTeamRow(team, async (session) => {
     unheld = undefined
-    if (!(await pull(session))) return
+    pulled = await pull(session)
+    if (!pulled) return
     await forgetRow(kind, team, binding.id, session)
     if (!(await accountHeld(kind, team, binding.composioAccountId, null, session))) {
       unheld = binding.composioAccountId
     }
   })
+  if (!pulled) throw reconnected()
 
   return unheld
 }

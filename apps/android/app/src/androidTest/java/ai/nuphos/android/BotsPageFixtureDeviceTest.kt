@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.navigation.compose.NavHost
@@ -349,22 +351,38 @@ class BotsPageFixtureDeviceTest {
         assertEquals("The Bot wasn't added after the team changed", 0, posts("/agents"))
     }
 
-    @Test fun anEmptyPageStillOffersPlus() {
+    // As iOS's: the empty page says what a Bot is and has no button of its own; the top bar's "+" makes one.
+    @Test fun anEmptyPageSaysWhatABotIsWithoutAButton() {
         render()
-        compose.waitUntil(8_000) { compose.onAllNodesWithContentDescription("New Bot").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("New Bot").assertIsEnabled()
+        waitText(empty)
+        compose.onNodeWithText("A Bot is a teammate you chat with and hand work to. Tap + to make your first one.").assertExists()
+        noPlus()
+    }
+
+    private val empty = "No Bots yet"
+    private fun waitEmpty() = waitText(empty)
+
+    // The sheet the top bar's New Bot opens on Home, hosted beside the page here.
+    private fun renderSheet() = render { nav ->
+        androidx.compose.foundation.layout.Box {
+            ChatsPage(nav)
+            var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            androidx.compose.material3.TextButton(onClick = { open = true },
+                modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) { Text("Open New Bot") }
+            if (open) ai.nuphos.android.ui.chats.CreateBotDialog(nav) { open = false }
+        }
     }
 
     private fun openSheet() {
-        compose.waitUntil(8_000) { compose.onAllNodesWithContentDescription("New Bot").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("New Bot").performClick()
+        compose.waitUntil(8_000) { compose.onAllNodesWithText("Open New Bot").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Open New Bot").performClick()
         waitText("Create")
     }
     private fun nameField() = compose.onNodeWithTag("new-bot-name")
     private fun create() = compose.onNodeWithText("Create")
 
     @Test fun createNeedsAValidNameAndSaysWhatTheBotGets() {
-        render()
+        renderSheet()
         openSheet()
         compose.onNodeWithText("A new Bot starts with full access, so it can act without asking first.").assertExists()
         create().assertIsNotEnabled()
@@ -378,7 +396,7 @@ class BotsPageFixtureDeviceTest {
     }
 
     @Test fun aWorkspaceWithNoRuntimeMakesNoBotAndSaysWhy() {
-        render()
+        renderSheet()
         openSheet()
         // The last runtime went away after the page listed them.
         noRuntimes = true
@@ -397,7 +415,7 @@ class BotsPageFixtureDeviceTest {
 
     @Test fun aRuntimeListThatFailsMakesNoBotAndCanBeRetried() {
         runtimesFail = true
-        render()
+        renderSheet()
         openSheet()
         nameField().performTextInput("Grace")
         create().performClick()
@@ -413,7 +431,7 @@ class BotsPageFixtureDeviceTest {
 
     private fun changeWhileTheListLoads(change: () -> Unit) {
         val release = CountDownLatch(1)
-        render()
+        renderSheet()
         openSheet()
         runtimesHeld = release
         nameField().performTextInput("Grace")
@@ -470,7 +488,7 @@ class BotsPageFixtureDeviceTest {
         noRuntimes = true
         render()
         assertTrue(runtimesEntered.await(5, TimeUnit.SECONDS))
-        compose.waitUntil(8_000) { compose.onAllNodesWithContentDescription("New Bot").fetchSemanticsNodes().isNotEmpty() }
+        waitEmpty()
         gone(prompt)
         release.countDown()
         waitText(prompt)
@@ -487,7 +505,6 @@ class BotsPageFixtureDeviceTest {
         chats = oneOnOne
         render()
         waitRow("chat-bot")
-        compose.onNodeWithContentDescription("New Bot").assertIsEnabled()
         gone(prompt)
     }
 
@@ -499,7 +516,7 @@ class BotsPageFixtureDeviceTest {
         compose.waitUntil(8_000) { !store.isRefreshing }
         noRuntimes = false
         compose.runOnIdle { store.refresh() }
-        compose.waitUntil(8_000) { compose.onAllNodesWithContentDescription("New Bot").fetchSemanticsNodes().isNotEmpty() }
+        waitEmpty()
         gone(prompt)
     }
 
@@ -512,7 +529,7 @@ class BotsPageFixtureDeviceTest {
         // No refresh here: leaving the app and coming back is what must read the runtimes again.
         compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
         compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
-        compose.waitUntil(8_000) { compose.onAllNodesWithContentDescription("New Bot").fetchSemanticsNodes().isNotEmpty() }
+        waitEmpty()
         gone(prompt)
     }
 
@@ -522,7 +539,7 @@ class BotsPageFixtureDeviceTest {
         waitText(prompt)
         noRuntimes = false
         compose.runOnIdle { store.select(teamB) }
-        compose.waitUntil(8_000) { compose.onAllNodesWithContentDescription("New Bot").fetchSemanticsNodes().isNotEmpty() }
+        waitEmpty()
         gone(prompt)
     }
 
@@ -548,7 +565,7 @@ class BotsPageFixtureDeviceTest {
         gone(prompt)
     }
     @Test fun aNewBotSendsItsNameAndFaceAndOpensItsChat() {
-        render()
+        renderSheet()
         openSheet()
         nameField().performTextInput("  Grace  ")
         compose.onNodeWithTag("new-bot-face:berga").performScrollTo().performClick()
@@ -561,7 +578,7 @@ class BotsPageFixtureDeviceTest {
     }
 
     @Test fun aRefusedBotKeepsTheSheetAndTryingAgainOpensTheChat() {
-        render()
+        renderSheet()
         openSheet()
         nameField().performTextInput("Grace")
         compose.onNodeWithTag("new-bot-face:berga").performScrollTo().performClick()
@@ -578,7 +595,7 @@ class BotsPageFixtureDeviceTest {
     }
 
     @Test fun aChatThatFailsAfterTheBotExistsDoesNotMakeASecondBot() {
-        render()
+        renderSheet()
         openSheet()
         nameField().performTextInput("Grace")
         failAddingBot = true
@@ -595,7 +612,7 @@ class BotsPageFixtureDeviceTest {
     @Test fun switchingTeamWhileABotIsMadeOpensNothing() {
         val release = CountDownLatch(1)
         channelHeld = release
-        render()
+        renderSheet()
         openSheet()
         nameField().performTextInput("Grace")
         create().performClick()

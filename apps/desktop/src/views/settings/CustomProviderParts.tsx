@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
 const NAMES: Record<CustomProviderAgent, string> = {
   'claude-code': 'Claude Code',
   codex: 'Codex',
-  opencode: 'OpenCode',
+  opencode: 'Mexerica Engine',
 }
 
 const Line = ({ ok, children }: { ok: boolean; children: ReactNode }) => (

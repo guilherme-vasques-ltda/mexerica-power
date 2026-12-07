@@ -126,7 +126,7 @@ extension RuntimeInstance.Provider {
         case "claude-code": "Claude Code"
         case "grok": "Grok Build"
         case "antigravity": "Antigravity"
-        case "opencode": "OpenCode"
+        case "opencode": "Mexerica Engine"
         case "hermes": "Hermes Agent"
         case "dsh": "DeepSeek Harness"
         case "pi": "Pi"

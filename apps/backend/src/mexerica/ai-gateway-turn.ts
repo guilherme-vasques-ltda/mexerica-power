@@ -21,10 +21,13 @@ import { signInternalToken } from '@/lib/internal-token'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
 
 import type { AiCaller } from './ai-gateway'
+import type { MexericaAiRoute } from '@/config/mexerica-ai-gateway'
 import type { Collection } from 'mongodb'
 
 /** The runtime credential that carries the turn's token; OpenAB writes it to the turn's folder. */
 export const MEXERICA_AI_TOKEN_ENV = 'MEXERICA_AI_TOKEN'
+/** The route names a cloud runtime lists for OpenCode, comma-separated, beside the token. */
+export const MEXERICA_AI_MODELS_ENV = 'MEXERICA_AI_MODELS'
 
 const AUDIENCE = 'mexerica-ai-turn'
 // Renewed every minute while the feature is on (`turn-credential-renewal.ts`): a turn whose cleanup
@@ -137,17 +140,25 @@ export async function mintMexericaAiTurnToken(turn: MexericaAiTurn): Promise<str
   return (await signInternalToken(claims)) ?? signClaims(claims)
 }
 
-/** The runtime env of a turn, with its IA do Mexerica token when the feature is on. */
+/** The runtime env of a turn, with its IA do Mexerica token and route names when it is on. */
 export async function withMexericaAiTurn<T extends { runtimeEnv?: Record<string, string> }>(
   access: T,
   turn: MexericaAiTurn,
   enabled = config.mexericaAiGateway.enabled,
+  routes: readonly MexericaAiRoute[] = config.mexericaAiGateway.routes,
 ): Promise<T> {
   if (!enabled || !access.runtimeEnv) return access
   const token = await mintMexericaAiTurnToken(turn).catch(() => null)
 
   return token
-    ? { ...access, runtimeEnv: { ...access.runtimeEnv, [MEXERICA_AI_TOKEN_ENV]: token } }
+    ? {
+        ...access,
+        runtimeEnv: {
+          ...access.runtimeEnv,
+          [MEXERICA_AI_TOKEN_ENV]: token,
+          [MEXERICA_AI_MODELS_ENV]: routes.map((r) => r.id).join(','),
+        },
+      }
     : access
 }
 

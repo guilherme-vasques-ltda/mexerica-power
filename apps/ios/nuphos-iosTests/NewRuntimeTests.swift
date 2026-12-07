@@ -65,14 +65,14 @@ enum NewRuntimeTests {
     }
 
     private static func namesANewRuntimePastTheOnesAlreadyThere() {
-        #expect(box([]).defaultRuntimeName(.opencode) == "OpenCode")
-        #expect(box([named(.opencode, "g", "OpenCode")]).defaultRuntimeName(.opencode) == "OpenCode 2")
-        #expect(box([named(.opencode, "g", "OpenCode"), named(.opencode, "h", "OpenCode 2")])
-            .defaultRuntimeName(.opencode) == "OpenCode 3")
+        #expect(box([]).defaultRuntimeName(.opencode) == "Mexerica Engine")
+        #expect(box([named(.opencode, "g", "Mexerica Engine")]).defaultRuntimeName(.opencode) == "Mexerica Engine 2")
+        #expect(box([named(.opencode, "g", "Mexerica Engine"), named(.opencode, "h", "Mexerica Engine 2")])
+            .defaultRuntimeName(.opencode) == "Mexerica Engine 3")
         // A runtime goes by its provider's name while it has none of its own.
-        #expect(box([signedIn(.opencode, "i")]).defaultRuntimeName(.opencode) == "OpenCode 2")
+        #expect(box([signedIn(.opencode, "i")]).defaultRuntimeName(.opencode) == "Mexerica Engine 2")
         // Another provider's runtime never pushes the number along.
-        #expect(box([signedIn(.codex, "j")]).defaultRuntimeName(.opencode) == "OpenCode")
+        #expect(box([signedIn(.codex, "j")]).defaultRuntimeName(.opencode) == "Mexerica Engine")
         let taken = box([named(.opencode, "k", "Spare")])
         #expect(taken.nameTaken("spare") && taken.nameTaken("  Spare  ") && !taken.nameTaken("Spare 2"))
     }

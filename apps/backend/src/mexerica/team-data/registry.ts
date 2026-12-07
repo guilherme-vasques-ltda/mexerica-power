@@ -229,10 +229,18 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_ai_gateway_counters',
-    holds: 'Daily counters of the included AI models',
+    holds:
+      'Daily counters of the included AI models: requests and tokens per person, spend per server',
     exported: false,
     why: 'Rate limit state',
     expiresWithin: '2 days',
+  },
+  {
+    collection: 'mexerica_ai_access',
+    holds: "Each person's right to the included AI models, and what granted it",
+    exported: false,
+    why: 'A right of the account, not of the team',
+    eraseAccount: (userId) => collection('mexerica_ai_access').deleteOne({ _id: userId }),
   },
   {
     collection: 'mexerica_reaction_preferences',

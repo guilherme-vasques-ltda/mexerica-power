@@ -68,7 +68,7 @@
     <string name="onboarding_claim_title_ready">コンピュータの準備ができました</string>
     <string name="onboarding_claim_title_naming">最初のボットに名前をつける</string>
     <string name="onboarding_claim_title_created">%1$s にあいさつ</string>
-    <string name="onboarding_claim_detail_offer">OpenCode の準備はできているので、ボットはすぐ始められます。自分のコンピュータもいつでも接続できます。</string>
+    <string name="onboarding_claim_detail_offer">Mexerica Engine の準備はできているので、ボットはすぐ始められます。自分のコンピュータもいつでも接続できます。</string>
     <string name="onboarding_claim_detail_claimed">コンピュータを開梱しています…</string>
     <string name="onboarding_claim_detail_starting">起動を待つあいだに、最初のボットの顔を選んでください。</string>
     <string name="onboarding_claim_detail_slow">このまま続行できます。コンピュータはバックグラウンドで起動を続けます。</string>
@@ -90,7 +90,7 @@
     <string name="onboarding_claim_idea_week">今週の予定を立てる</string>
     <string name="onboarding_claim_idea_meeting">会議の準備</string>
     <string name="onboarding_claim_check_allocating">コンピュータを割り当てています</string>
-    <string name="onboarding_claim_check_installing">OpenCode をインストールしています</string>
+    <string name="onboarding_claim_check_installing">Mexerica Engine をインストールしています</string>
     <string name="onboarding_claim_check_connecting">Nuphos に接続しています</string>
     <string name="onboarding_claim_slow">いつもより時間がかかっています</string>
     <string name="onboarding_claim_ready">準備完了</string>

@@ -113,7 +113,7 @@ describe.skipIf(!mongoEnabled)('the management panel figures', () => {
       bot(3, { archivedAt: hoursAgo(1), lastActiveAt: hoursAgo(1), createdAt: hoursAgo(2) }),
       bot(4, { avatar: undefined }),
       bot(5, { kind: 'channel', lastActiveAt: hoursAgo(1) }),
-    ] as never)
+    ])
     const after = await botFigures(NOW)
 
     expect(after.total - before.total).toBe(2)
@@ -123,19 +123,25 @@ describe.skipIf(!mongoEnabled)('the management panel figures', () => {
 
   test('sums the month of the included AI models and transcription, with the top people', async () => {
     await teams().insertOne({ _id: teamId, name: 'Acme', members: [] } as never)
-    const call = (userId: string, cost: number, status = 200, plan = 'none') => ({
-      _id: writtenAt(new Date('2099-03-02T10:00:00Z')),
-      userId,
-      teamId: teamId.toHexString(),
-      plan,
-      route: id('route'),
-      status,
-      promptTokens: 10,
-      completionTokens: 5,
-      totalTokens: 15,
-      costUsd: cost,
-      createdAt: new Date('2099-03-02T10:00:00Z'),
-    })
+    const call = (userId: string, cost: number, status = 200, plan = 'none') => {
+      const requestId = id(randomBytes(4).toString('hex'))
+
+      return {
+        _id: requestId,
+        requestId,
+        usageKnown: true,
+        userId,
+        teamId: teamId.toHexString(),
+        plan,
+        route: id('route'),
+        status,
+        promptTokens: 10,
+        completionTokens: 5,
+        totalTokens: 15,
+        costUsd: cost,
+        createdAt: new Date('2099-03-02T10:00:00Z'),
+      }
+    }
 
     await aiGatewayUsage().insertMany([
       call(id('a'), 0.5),

@@ -77,18 +77,18 @@ final class NewRuntimeUITests: XCTestCase {
         let app = computers()
         reveal(app, "new-runtime-device:mac-mini").tap()
         let opencode = app.buttons["provider-opencode"]
-        XCTAssertTrue(opencode.waitForExistence(timeout: 15), "OpenCode is missing from the New runtime list")
+        XCTAssertTrue(opencode.waitForExistence(timeout: 15), "Mexerica Engine is missing from the New runtime list")
         opencode.tap()
 
         // A name field carrying the provider's name is the settings step, so there is
         // nothing left for the step's title to prove, and the title is being shortened.
         let name = app.textFields.firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 15), "The new runtime has no name field")
-        XCTAssertEqual(name.value as? String, "OpenCode", "A new runtime does not start with its provider's name")
+        XCTAssertEqual(name.value as? String, "Mexerica Engine", "A new runtime does not start with its provider's name")
 
         button(app, "Continue").tap()
         // Step three is the same sign-in a listed runtime uses.
-        XCTAssertTrue(text(app, "Sign in to OpenCode").waitForExistence(timeout: 60),
+        XCTAssertTrue(text(app, "Sign in to Mexerica Engine").waitForExistence(timeout: 60),
                       "The new runtime did not reach its sign-in")
         XCTAssertTrue(button(app, "Cancel").exists, "Leaving the sign-in is the only way to undo the runtime")
     }
