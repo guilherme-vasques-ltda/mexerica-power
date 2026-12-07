@@ -86,6 +86,7 @@ export function ChannelPane({
   const title = chat ? chat.title || t('New Group Chat') : ''
   const bot = botOfChannel(chat)
   const [named, openBot] = useNamedBot(bot)
+  const paneBot = bot ?? named?.bot
   const botState = useSyncExternalStore(subscribeRuntimeStates, () => runtimeStateOf(bot))
   const preparingFirstReply = runtimeTurnActive(botState)
   const botOwned = ownsBot(teamId, bot, user.id, detail && agents)
@@ -272,7 +273,13 @@ export function ChannelPane({
             </div>
           </ChatColumn>
         </div>
-        {bot && <BotWhatsappPane teamId={teamId} bot={bot} owned={botOwned} />}
+        {paneBot && (
+          <BotWhatsappPane
+            teamId={teamId}
+            bot={paneBot}
+            owned={bot ? botOwned : ownsBot(teamId, named?.bot, user.id, agents)}
+          />
+        )}
         {bot && (
           <BotDetailsPanel
             teamId={teamId}

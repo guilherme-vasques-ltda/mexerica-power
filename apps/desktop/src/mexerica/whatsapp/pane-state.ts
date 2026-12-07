@@ -33,8 +33,9 @@ function readWidth(): number {
   return PANE_WIDTH.default
 }
 
-export const clampWidth = (value: number) =>
-  Math.round(Math.min(PANE_WIDTH.max, Math.max(PANE_WIDTH.min, value)))
+export function clampWidth(value: number): number {
+  return Math.round(Math.min(PANE_WIDTH.max, Math.max(PANE_WIDTH.min, value)))
+}
 
 /** Opens the Bot's WhatsApp panel on a tab; the chat beside it stays as it was. */
 export function openWhatsappPane(bot: string, tab: PaneTab): void {
