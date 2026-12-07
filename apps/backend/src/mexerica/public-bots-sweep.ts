@@ -5,6 +5,8 @@ import { logError, logEvent } from '@/lib/observability'
 import { publicBotsEnabled } from './public-bots'
 import { endBy, offState, publicBotsCut } from './public-bots-state'
 
+import type { AgentConversation } from '@/lib/agent/db/shared'
+
 const FIRST_SWEEP_MS = 30_000
 const SWEEP_EVERY_MS = 5 * 60_000
 const NOTE_RETRY_MS = 2_000
@@ -25,6 +27,17 @@ export async function publicBotsOffSince(started: Date): Promise<Date> {
 
   return (await offState().findOne({ _id: 'off' }))?.since ?? started
 }
+
+const GUARDED = ['guestSpans', 'participantIds', 'agentSessionIds', 'guestAgentIds'] as const
+
+/** A filter matching the chat only while these fields are still as read. */
+const unchanged = (chat: Pick<AgentConversation, (typeof GUARDED)[number]>) =>
+  Object.fromEntries(
+    GUARDED.map((field) => [
+      field,
+      chat[field] === undefined ? { $exists: false } : { $not: { $ne: chat[field] } },
+    ]),
+  )
 
 /**
  * Every span a Bot's owner may read ends at `offSince`, one still open or closed later included,
@@ -83,9 +96,9 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
 
     if (!moved && !leaving.length) continue
 
-    // Only over the spans read: a chat changed meanwhile waits for the next pass.
+    // Only over the chat as read: one changed meanwhile waits for the next pass.
     const written = await agentConversations().updateOne(
-      { sessionId: chat.sessionId, guestSpans: { $not: { $ne: chat.guestSpans } } },
+      { sessionId: chat.sessionId, ...unchanged(chat) },
       {
         $set: { guestSpans: spans },
         ...(leaving.length

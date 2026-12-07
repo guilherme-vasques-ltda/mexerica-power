@@ -626,3 +626,44 @@ test('a guest taken out while the sweep turns public Bots back on gets no span r
   await sweepPublicBots(new Date())
   expect(await offState()).toBeNull()
 })
+
+test('off, a Bot whose owner joins the chat while the sweep runs stays in it', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  const healthy = memory
+  let joined = false
+
+  memory = {
+    collection: (name: string) => {
+      const real = healthy.collection(name)
+
+      if (name !== 'agent_conversations') return real
+
+      return {
+        ...real,
+        find: (...args: Parameters<typeof real.find>) => {
+          const cursor = real.find(...args)
+
+          return { ...cursor, toArray: async () => structuredClone(await cursor.toArray()) }
+        },
+        updateOne: async (...args: Parameters<typeof real.updateOne>) => {
+          if (!joined && (args[0] as { sessionId?: string }).sessionId === 'mate-group') {
+            joined = true
+            await real.updateOne(
+              { sessionId: 'mate-group' },
+              { $set: { participantIds: ['owner'] } },
+            )
+          }
+
+          return real.updateOne(...args)
+        },
+      }
+    },
+  } as typeof memory
+  await expect(dropGuestBotsWhileOff(new Date())).rejects.toThrow()
+  memory = healthy
+
+  expect((await chat('mate-group'))?.agentSessionIds).toEqual(['bot'])
+  await dropGuestBotsWhileOff(new Date())
+  expect((await chat('mate-group'))?.agentSessionIds).toEqual(['bot'])
+})
