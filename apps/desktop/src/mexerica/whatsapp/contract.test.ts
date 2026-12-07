@@ -113,6 +113,7 @@ test('a server with the area reads its offer, and an unknown version or shape hi
     intervalMinutes: { min: 15, max: 1440 },
     disconnectLocal: true,
     mediaStored: false,
+    historyChoice: false,
     contacts: true,
     transcription: { media: ['audio', 'video'], contacts: ['marked', 'all'] },
   })
@@ -124,6 +125,11 @@ test('a server with the area reads its offer, and an unknown version or shape hi
   assert.equal(
     parseWhatsappCapabilities({ ...CAPABILITIES, inbox: { sent: true } })?.mediaStored,
     false,
+  )
+  assert.equal(
+    parseWhatsappCapabilities({ ...CAPABILITIES, inbox: { sent: true, history: true } })
+      ?.historyChoice,
+    true,
   )
   assert.equal(parseWhatsappCapabilities({ ...CAPABILITIES, version: 2 }), null)
   assert.equal(parseWhatsappCapabilities({ ...CAPABILITIES, pairing: ['nfc'] }), null)

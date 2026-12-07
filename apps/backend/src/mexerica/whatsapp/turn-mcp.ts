@@ -109,14 +109,14 @@ function batchDeps(deps: TurnMcpDeps, credential: string, current: () => LiveTur
     },
     inbox: () =>
       inbox && {
-        contacts: async (botId) => ({
+        contacts: async (botId, _cursor, view) => ({
           contacts: (
-            await Promise.all(current().allowed.map((id) => inbox.contact(botId, id)))
+            await Promise.all(current().allowed.map((id) => inbox.contact(botId, id, view)))
           ).filter((contact) => contact !== null),
           next: null,
         }),
-        messages: async (botId, contactId, cursor) =>
-          allowed(contactId) ? inbox.messages(botId, contactId, cursor) : null,
+        messages: async (botId, contactId, cursor, view) =>
+          allowed(contactId) ? inbox.messages(botId, contactId, cursor, view) : null,
         update: async (botId, contactId, patch) =>
           allowed(contactId) ? inbox.update(botId, contactId, patch) : null,
         keepSent: async (botId, contactId, sent) =>

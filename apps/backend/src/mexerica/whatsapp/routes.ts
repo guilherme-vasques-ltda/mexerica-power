@@ -65,6 +65,7 @@ export function numberView(number: WhatsappNumber | null) {
       ...readSettings(number?.settings),
       retentionDays: retentionOf(number),
       replyLimits: replyLimitsOf(number),
+      botReadsHistory: number?.botReadsHistory === true,
     },
     riskAccepted: number?.risk?.version === RISK_NOTICE_VERSION,
     turnRefusal: number?.turnRefusal
@@ -150,8 +151,13 @@ export function createMexericaWhatsappRoutes(
     const { teamId, botId, userId } = await owned(c)
 
     await deps.numbers.ensure({ botId, teamId, ownerId: userId })
-    const { retentionDays, replyLimits, ...settings } = c.req.valid('json')
-    const number = await deps.numbers.setChoices(botId, { settings, replyLimits, retentionDays })
+    const { retentionDays, replyLimits, botReadsHistory, ...settings } = c.req.valid('json')
+    const number = await deps.numbers.setChoices(botId, {
+      settings,
+      replyLimits,
+      retentionDays,
+      botReadsHistory,
+    })
 
     return c.json(numberView(number))
   })

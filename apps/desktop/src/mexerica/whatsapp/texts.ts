@@ -48,6 +48,9 @@ export const waText = {
   intervalRange: (min: number, max: number) => t('Between {min} and {max} minutes.', { min, max }),
   power: () => t('What the bot may do'),
   sendMode: () => t('Sending'),
+  botReadsHistory: () => t('Let the bot read older messages'),
+  botReadsHistoryHint: () =>
+    t('Messages brought from the phone when it was linked. Off: only you see them here.'),
   transcription: () => t('Transcription'),
   transcribeAudio: () => t('Transcribe audio'),
   transcribeAudioHint: () => t('Includes voice notes. The bot gets the text along with the audio.'),

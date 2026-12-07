@@ -34,6 +34,11 @@ export type WhatsappCapabilities = {
     defaultRetentionDays: number
     sent: true
     stored?: true
+    /**
+     * Recent history is imported from the phone, and the settings take `botReadsHistory`: the
+     * bot's tools see that history only when it is on.
+     */
+    history: true
   }
   /** The bot reads and answers its WhatsApp through tools, at the pace in `replyLimits`. */
   botTools: { replyLimits: typeof REPLY_LIMITS }
@@ -69,6 +74,7 @@ export function whatsappCapabilities(
       retentionDays: RETENTION_DAYS,
       defaultRetentionDays: DEFAULT_RETENTION_DAYS,
       sent: true,
+      history: true,
       ...(options.stored ? { stored: true as const } : {}),
     },
     botTools: { replyLimits: REPLY_LIMITS },

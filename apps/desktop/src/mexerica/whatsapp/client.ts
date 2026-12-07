@@ -103,7 +103,7 @@ function transcriptionBody(change: TranscriptionChange) {
 function settingsBody(settings: Partial<WhatsappSettings>) {
   const body: Partial<WhatsappSettings> = {}
 
-  for (const name of ['wake', 'intervalMinutes', 'power', 'sendMode'] as const)
+  for (const name of ['wake', 'intervalMinutes', 'power', 'sendMode', 'botReadsHistory'] as const)
     if (settings[name] !== undefined) Object.assign(body, { [name]: settings[name] })
 
   return body

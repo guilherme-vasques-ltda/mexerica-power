@@ -55,6 +55,8 @@ export type ContactDoc = {
   lastAt: Date
   touchedAt: Date
   createdAt: Date
+  /** Only history from the phone so far: hidden from the bot unless the owner allowed it. */
+  historyOnly?: boolean
 }
 
 /**
@@ -92,7 +94,7 @@ export type ReceiveOptions = {
   wake?: WakeRequest
   /**
    * From before the link: kept as received when sent (so retention counts from then), already
-   * read, and refused when the owner cleared the inbox after it was sent.
+   * read, and hidden from the bot unless the owner allowed it.
    */
   history?: true
 }
@@ -108,6 +110,8 @@ export type MessageDoc = {
   sealed: SealedValue | null
   at: Date
   receivedAt: Date
+  /** Imported from the phone's history, not received live. */
+  history?: true
   wake?: WakeIntent
   by?: 'bot'
   delivery?: 'unknown'

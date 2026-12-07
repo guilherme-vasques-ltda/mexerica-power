@@ -1,6 +1,8 @@
 import { contactContext, inboxMessages, messageContext, open } from './inbox-docs'
+import { messageScope } from './inbox-history'
 import { maskNumber } from './settings'
 
+import type { BotView } from './inbox-history'
 import type { ContactDoc, ContactSecret, MessageDoc, MessageSecret } from './inbox-docs'
 import type { SessionSealKeys } from './session-crypto'
 import type { StoredMediaView } from './stored-media'
@@ -65,9 +67,10 @@ export const authorOf = (doc: Pick<MessageDoc, 'fromMe' | 'by'>): MessageAuthor 
 export async function lastMessage(
   keys: SessionSealKeys,
   contact: Pick<ContactDoc, '_id' | 'botId'>,
+  view?: BotView,
 ): Promise<LastMessage | undefined> {
   const message = await inboxMessages().findOne(
-    { contactId: contact._id },
+    { contactId: contact._id, ...messageScope(view) },
     {
       sort: { at: -1, _id: -1 },
       projection: { waId: 1, fromMe: 1, by: 1, kind: 1, sealed: 1, media: 1, at: 1 },
@@ -91,15 +94,20 @@ export async function lastMessage(
 }
 
 /** A contact as the apps and the bot see it: a masked number, never the address. */
-export async function contactViewOf(keys: SessionSealKeys, doc: ContactDoc): Promise<ContactView> {
+export async function contactViewOf(
+  keys: SessionSealKeys,
+  doc: ContactDoc,
+  view?: BotView,
+): Promise<ContactView> {
   const secret = open<ContactSecret>(keys, contactContext(doc.botId, doc._id), doc.sealed)
   const [unread, last] = await Promise.all([
     inboxMessages().countDocuments({
       contactId: doc._id,
       fromMe: false,
+      ...messageScope(view),
       ...(doc.readAt ? { receivedAt: { $gt: doc.readAt } } : {}),
     }),
-    lastMessage(keys, doc),
+    lastMessage(keys, doc, view),
   ])
 
   return {
