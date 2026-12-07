@@ -16,13 +16,7 @@ import {
   renameContact,
   wakeFields,
 } from './inbox-docs'
-import {
-  contactScope,
-  markHistoryRead,
-  markWiped,
-  messageScope,
-  wipedBefore,
-} from './inbox-history'
+import { markWiped, readScope, wipedBefore } from './inbox-history'
 import { contactOf } from './inbox-contact'
 import { cleanRetired, inboxIsLive, liveInbox, rekeyInbox, retireInbox } from './inbox-life'
 import { PAGE_READ_BATCH, transcriptPage } from './inbox-transcript'
@@ -40,7 +34,7 @@ import type {
   MessageSecret,
   ReceiveOptions,
 } from './inbox-docs'
-import type { BotView } from './inbox-history'
+import type { BotView, ReadScope } from './inbox-history'
 import type { SentReply } from './inbox-sent'
 import type { LiveInbox } from './inbox-life'
 import type { ContactView, MessageView } from './inbox-views'
@@ -58,15 +52,13 @@ export type { ContactView, MessageView } from './inbox-views'
  * contact by its id and only see a masked number.
  */
 export function mongoInbox(keys: () => SessionSealKeys) {
-  const contactView = (doc: ContactDoc, view?: BotView) => contactViewOf(keys(), doc, view)
+  const contactView = (doc: ContactDoc, scope: ReadScope) => contactViewOf(keys(), doc, scope)
   /** One of the bot's live contacts in `view`; null for another bot's, a retired inbox's or a bad id. */
-  const contactDoc = async (botId: string, contactId: string, view?: BotView) => {
+  const contactDoc = async (botId: string, contactId: string, scope: ReadScope) => {
     const _id = parseObjectId(contactId)
     const inbox = _id && (await liveInbox(keys(), botId, false))
 
-    return (
-      inbox && inboxContacts().findOne({ _id, inboxId: inbox.id, botId, ...contactScope(view) })
-    )
+    return inbox && inboxContacts().findOne({ _id, inboxId: inbox.id, botId, ...scope.contact })
   }
 
   /** Deletes an unmarked contact with no message left that nothing touched since `before`. */
@@ -140,8 +132,7 @@ export function mongoInbox(keys: () => SessionSealKeys) {
 
         return false
       }
-      if (history && !message.fromMe) await markHistoryRead(contact._id, at)
-      await renameContact(keys(), contact, message)
+      await renameContact(keys(), contact, message, history)
 
       return true
     },
@@ -154,32 +145,35 @@ export function mongoInbox(keys: () => SessionSealKeys) {
       const inbox = await liveInbox(keys(), botId, false)
 
       if (!inbox) return { contacts: [], next: null }
+      const scope = await readScope(botId, view)
       const docs = await inboxContacts()
-        .find({ inboxId: inbox.id, ...contactScope(view), ...afterCursor('lastAt', cursor) })
+        .find({ inboxId: inbox.id, ...scope.contact, ...afterCursor('lastAt', cursor) })
         .sort({ lastAt: -1, _id: -1 })
         .limit(PAGE_LIMIT)
         .toArray()
       const last = docs.length === PAGE_LIMIT ? docs.at(-1) : undefined
 
       return {
-        contacts: await Promise.all(docs.map((doc) => contactView(doc, view))),
+        contacts: await Promise.all(docs.map((doc) => contactView(doc, scope))),
         next: last ? cursorOf(last.lastAt, last._id) : null,
       }
     },
 
     async contact(botId: string, contactId: string, view?: BotView): Promise<ContactView | null> {
-      const doc = await contactDoc(botId, contactId, view)
+      const scope = await readScope(botId, view)
+      const doc = await contactDoc(botId, contactId, scope)
 
-      return doc ? contactView(doc, view) : null
+      return doc ? contactView(doc, scope) : null
     },
 
     /** Newest first; null when the contact is not one of this bot's, or not in `view`. */
     async messages(botId: string, contactId: string, cursor?: Cursor, view?: BotView) {
-      const contact = await contactDoc(botId, contactId, view)
+      const scope = await readScope(botId, view)
+      const contact = await contactDoc(botId, contactId, scope)
 
       if (!contact) return null
       const docs = inboxMessages()
-        .find({ contactId: contact._id, ...messageScope(view), ...afterCursor('at', cursor) })
+        .find({ contactId: contact._id, ...scope.message, ...afterCursor('at', cursor) })
         .sort({ at: -1, _id: -1 })
         .limit(PAGE_LIMIT)
         .batchSize(PAGE_READ_BATCH)
@@ -208,7 +202,8 @@ export function mongoInbox(keys: () => SessionSealKeys) {
       patch: { marked?: boolean; read?: true },
       now = new Date(),
     ): Promise<ContactView | null> {
-      const contact = await contactDoc(botId, contactId)
+      const scope = await readScope(botId)
+      const contact = await contactDoc(botId, contactId, scope)
       const set = {
         ...(patch.marked !== undefined ? { marked: patch.marked } : {}),
         ...(patch.read ? { readAt: now } : {}),
@@ -221,12 +216,12 @@ export function mongoInbox(keys: () => SessionSealKeys) {
           { returnDocument: 'after' },
         ))
 
-      return doc ? contactView(doc) : null
+      return doc ? contactView(doc, scope) : null
     },
 
     /** Deletes one conversation here; WhatsApp and the phone keep theirs. */
     async forget(botId: string, contactId: string): Promise<boolean> {
-      const contact = await contactDoc(botId, contactId)
+      const contact = await contactDoc(botId, contactId, await readScope(botId))
 
       if (!contact) return false
       await inboxContacts().deleteOne({ _id: contact._id })

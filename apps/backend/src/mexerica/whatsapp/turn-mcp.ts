@@ -122,8 +122,10 @@ function batchDeps(deps: TurnMcpDeps, credential: string, current: () => LiveTur
         keepSent: async (botId, contactId, sent) =>
           allowed(contactId) && inbox.keepSent(botId, contactId, sent),
       },
-    target: async (botId, contactId, inReplyTo) => {
-      const target = allowed(contactId) ? await deps.target(botId, contactId, inReplyTo) : null
+    target: async (botId, contactId, inReplyTo, view) => {
+      const target = allowed(contactId)
+        ? await deps.target(botId, contactId, inReplyTo, view)
+        : null
 
       if (target) chats.set(target.chat, target.contactId)
 

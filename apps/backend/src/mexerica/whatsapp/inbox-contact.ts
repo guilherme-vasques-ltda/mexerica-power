@@ -27,10 +27,11 @@ export async function contactOf(
     inboxContacts().findOneAndUpdate(
       { inboxId: inbox.id, key },
       {
-        $max: { lastAt: at },
+        // History never moves a contact the bot may already see; it orders only its own ones.
+        ...(history ? {} : { $max: { lastAt: at } }),
         $set: { touchedAt: now, ...(history ? {} : { historyOnly: false }) },
         $setOnInsert: {
-          ...(history ? { historyOnly: true } : {}),
+          ...(history ? { historyOnly: true, lastAt: at } : {}),
           _id,
           botId,
           sealed: sealSessionValue(
@@ -52,6 +53,9 @@ export async function contactOf(
   })
 
   if (!doc) throw new Error('contact not stored')
+  if (history && doc.historyOnly) {
+    await inboxContacts().updateOne({ _id: doc._id, historyOnly: true }, { $max: { lastAt: at } })
+  }
 
   return doc
 }

@@ -194,7 +194,8 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
     ready: () => whatsappReady(settings),
     numbers: mongoNumberStore(),
     inbox: () => whatsappInbox(settings),
-    target: (botId, contactId, inReplyTo) => replyTarget(keys(), botId, contactId, inReplyTo),
+    target: (botId, contactId, inReplyTo, view) =>
+      replyTarget(keys(), botId, contactId, inReplyTo, view),
     reserve: reserveReply,
     forget: forgetPace,
     send: async (params) => {
