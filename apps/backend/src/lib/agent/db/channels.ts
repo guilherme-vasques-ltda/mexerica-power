@@ -179,13 +179,8 @@ export async function readChannelMessages(
   const docs = history ? found.toReversed() : found
   const page = history ? docs.slice(-size) : docs.slice(0, size)
   // A quote is the post it answers: a guest gets it only where it may read that post (MEP-207).
-  const quotable =
-    hidden &&
-    (await readableQuotes(
-      channel,
-      page.flatMap((doc) => parseMessageMetadata(doc.metadata)?.replyTo?.id ?? []),
-      hidden,
-    ))
+  const replyIds = page.flatMap((doc) => parseMessageMetadata(doc.metadata)?.replyTo?.id ?? [])
+  const quotable = hidden && (await readableQuotes(channel, replyIds, hidden))
   // A teammate's direct chat with this Bot, even once others join: their posts ask it for work (#5683).
   const requester =
     guestOf(channel, agentSessionId, ownerId) && !channel.group ? channel.userId : undefined
