@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { beforeEach, expect, test } from 'bun:test'
@@ -243,4 +244,15 @@ test('a ZIP over 100 MB is refused with 413, and one of exactly 100 MB reaches t
   expect(exact.status).toBe(400)
   expect(reads).toBe(0)
   expect(writes).toBe(0)
+})
+
+test('the export skill names the product from the brand', async () => {
+  const response = await app.request('/agent/bot-imports/export-skill', {
+    headers: { authorization: 'Bearer fixture' },
+  })
+  const text = await response.text()
+
+  expect(response.status).toBe(200)
+  expect(text).toContain('Prepare a portable Mexerica Bot bundle')
+  expect(text).not.toMatch(/\bNuphos\b(?![_-])/u)
 })

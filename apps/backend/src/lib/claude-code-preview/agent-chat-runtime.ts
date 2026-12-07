@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationPreviewAttachment } from '@/lib/agent/db'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { RunHandoff } from '@/lib/lifecycle'
+import { brandInstructionsUpdate } from '@/mexerica/model-brand'
 
 import { registry } from './agent-chat-registry'
 import {
@@ -232,7 +234,9 @@ async function promptTurn(args: {
     )
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    const update = await instructionsUpdate(args.teamId, args.userId, args.conversationId, fresh)
+    const update = brandInstructionsUpdate(
+      await instructionsUpdate(args.teamId, args.userId, args.conversationId, fresh),
+    )
     // The lead ends with the current message's header, nearest its words.
     const lead = [
       attachments.length

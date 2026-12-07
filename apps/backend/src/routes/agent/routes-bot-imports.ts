@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -29,6 +30,7 @@ import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
 
 import type { ImportOwner } from '@/lib/agent/bot-import/batch'
 import type { AuthVariables } from '@/middleware/auth'
+import { brandForModel } from '@/mexerica/model-brand'
 import type { Context } from 'hono'
 
 export const botImportRoutes = new Hono<{ Variables: AuthVariables }>()
@@ -100,7 +102,9 @@ botImportRoutes.get('/bot-imports/export-skill', async (c) => {
     'utf8',
   )
 
-  return c.text(content, 200, { 'content-disposition': 'attachment; filename="SKILL.md"' })
+  return c.text(brandForModel(content), 200, {
+    'content-disposition': 'attachment; filename="SKILL.md"',
+  })
 })
 
 botImportRoutes.post('/bot-imports/preview', (c) =>

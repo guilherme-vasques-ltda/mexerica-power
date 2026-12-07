@@ -1434,6 +1434,19 @@ apps/backend/src/mexerica/github-installation-admin.ts):
 - apps/backend/src/routes/github-app.ts
 - apps/backend/src/routes/github-app.test.ts
 
+Inherited files modified so that the text the agent's model reads names the
+product from the brand: the opening of the system prompt, what the server writes
+into a turn, and the built-in skills a runtime installs (the decisions are in
+apps/backend/src/mexerica/model-brand.ts and model-brand-skills.ts):
+
+- apps/backend/src/lib/claude-code-preview/agent-chat-runtime.ts
+- apps/backend/src/lib/claude-code-preview/native-skills.ts
+- apps/backend/src/lib/claude-code-preview/session-config-restore.ts
+- apps/backend/src/routes/agent/chat-preview-prepare.ts
+- apps/backend/src/routes/agent/chat-preview-turn.ts
+- apps/backend/src/routes/agent/routes-bot-imports.ts
+- apps/backend/src/routes/agent/routes-bot-imports.test.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

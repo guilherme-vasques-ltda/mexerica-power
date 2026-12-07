@@ -23,7 +23,7 @@ import { steeringReceipt } from '@/lib/claude-code-preview/steering-receipt'
 import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostics'
 import { RunHandoff } from '@/lib/lifecycle'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
-import { brandForModel } from '@/mexerica/model-brand'
+import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
 import {
@@ -76,7 +76,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const handOff = queuedHandOff(args, state)
 
   appendAgentRunPhase(run, 'connecting-model')
-  const [prepared, desktops] = await Promise.all([preparePreviewTurn(args, requestId), tracking])
+  const [prepared, desktops] = await Promise.all([
+    preparePreviewTurn(args, requestId).then(brandPreparedTurn),
+    tracking,
+  ])
   const clearActiveTurn = () => prepared.clearActiveTurn()
 
   installPreviewFrameConsumer(state, toolLog, prepared.memory)
@@ -128,7 +131,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       onDecision: adopt,
       run,
     })
-  const systemPrompt = appendMcpServerNotices(brandForModel(prepared.systemPrompt), access.notices)
+  const systemPrompt = appendMcpServerNotices(
+    brandSystemPrompt(prepared.systemPrompt),
+    access.notices,
+  )
   const promptOnce = () =>
     runClaudeCodePreviewPrompt({
       teamId,
