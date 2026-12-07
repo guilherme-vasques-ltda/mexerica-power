@@ -14,6 +14,7 @@ import { googleSlugOf, nativeKeyOf } from './catalog-dedupe'
 import { catalogServiceText, queryCardDetail } from './catalog-text'
 import { ConnectionLogo } from './ConnectionLogo'
 import { catalogStartRoute, isQueryCatalogCard, queryCatalogCards } from './contract'
+import { withoutMovedCopies } from './moved-copies'
 import { SHOW_SETUP_SERVICES } from './setup-services'
 import {
   useCatalogCapabilities,
@@ -209,7 +210,12 @@ export function useCatalogGrid({
 
     if (!service && plugin.length === 0) return null
 
-    return { slug, service, plugin, direct: credentialsFor(credentials, provider, teamId) }
+    return {
+      slug,
+      service,
+      plugin,
+      direct: withoutMovedCopies(credentialsFor(credentials, provider, teamId), plugin),
+    }
   }
 
   /** A search result for a Google account handled here; false leaves it to the direct path. */

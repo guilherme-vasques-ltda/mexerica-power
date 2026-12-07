@@ -10,6 +10,7 @@ import { queryKeys } from '../../lib/query/keys'
 import { refreshConnectionNames } from '../use-connection-names'
 
 import { catalogConnectError, setupRequestError } from './contract'
+import { withoutMovedCopies } from './moved-copies'
 
 import type {
   CatalogConnectError,
@@ -42,6 +43,14 @@ export function useCatalogConnections(teamId: string, enabled: boolean) {
     },
     queryClient,
   ).data
+}
+
+/** A Google service's direct accounts, without those listed as Mexerica Plugins rows (MEP-297). */
+export function useDirectGoogleAccounts<T extends { id: string }>(teamId: string, accounts: T[]) {
+  const caps = useCatalogCapabilities(teamId)
+  const connections = useCatalogConnections(teamId, caps?.connections === true)
+
+  return connections ? withoutMovedCopies(accounts, connections) : accounts
 }
 
 export function useCatalogServices(

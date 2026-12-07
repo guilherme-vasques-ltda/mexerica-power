@@ -9,6 +9,7 @@ import { toast } from '../../components/ui/toast'
 import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
 import { GoogleCatalogAccounts } from '../../mexerica/composio/CatalogPersonal'
+import { useDirectGoogleAccounts } from '../../mexerica/composio/use-catalog'
 import { usePersonalConnectionNames } from '../../mexerica/connection-name-surfaces'
 import { GmailAccountRename } from '../../mexerica/GmailAccountRename'
 import { canConnectGoogle } from '../../mexerica/google-direct-oauth'
@@ -72,6 +73,7 @@ export function PersonalAccountManager({
   const [disconnecting, setDisconnecting] = useState<PersonalCredential | null>(null)
   const name = nameOf(provider)
   const accounts = credentialsFor(credentials, provider, teamId)
+  const listed = useDirectGoogleAccounts(teamId, accounts)
   const hasUsableAccount = accounts.some((account) => account.available !== false)
   const named = usePersonalConnectionNames(
     teamId,
@@ -118,7 +120,7 @@ export function PersonalAccountManager({
         </Button>
       ) : (
         <PersonalAccountLines
-          accounts={accounts}
+          accounts={listed}
           busy={busy}
           canAddMore={
             canConnect &&
