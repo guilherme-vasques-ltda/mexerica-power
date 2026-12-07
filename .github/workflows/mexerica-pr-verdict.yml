@@ -18,8 +18,11 @@ name: Mexerica PR verdict
 #   3. Environment mexerica-pr-verdict, deployment branches limited to main,
 #      no required reviewers, with the secret MEXERICA_PR_VERDICT_APP_KEY = the
 #      App's private key. Jobs from pull request refs cannot enter it.
-#   4. In the Protect main ruleset, require "Mexerica PR verdict" with that
-#      App as its source, then drop "Mexerica PR checks ok".
+#   4. Once the App, a fork pull request and the open pull requests show the
+#      expected verdict, require "Mexerica PR verdict" in the Protect main
+#      ruleset with that App as its source, then drop "Mexerica PR checks ok".
+#      This check never stands alone: the ruleset keeps requiring a native
+#      approving review at merge time alongside it.
 # Until step 2 is done this workflow does nothing.
 #
 # To judge an open pull request again, for example after approving one that
