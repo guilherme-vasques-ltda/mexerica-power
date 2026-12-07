@@ -31,6 +31,39 @@ export async function overDailySpend(
   return (await store.spentUsd(day)) >= settings.dailyUsd
 }
 
+/**
+ * Whether the request carries only text, so its bytes bound what the model reads: an image, audio
+ * or file, inline or by address, could cost more than its bytes, and is refused.
+ */
+export function textOnly(request: Json): boolean {
+  if ('audio' in request) return false
+  if (
+    request.modalities !== undefined &&
+    !(
+      Array.isArray(request.modalities) &&
+      request.modalities.every((modality) => modality === 'text')
+    )
+  ) {
+    return false
+  }
+  if (!Array.isArray(request.messages)) return false
+
+  return request.messages.every((message: unknown) => {
+    if (!message || typeof message !== 'object' || 'audio' in message) return false
+    const { content } = message as Json
+
+    return (
+      content === undefined ||
+      content === null ||
+      typeof content === 'string' ||
+      (Array.isArray(content) &&
+        content.every(
+          (part: unknown) => !!part && typeof part === 'object' && (part as Json).type === 'text',
+        ))
+    )
+  })
+}
+
 const positiveInt = (value: unknown) =>
   typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined
 
@@ -84,5 +117,41 @@ export function reservationFor(
     outputTokens,
     tokens: inputTokens + outputTokens,
     usd: costOf(settings, inputTokens, outputTokens),
+  }
+}
+
+const tokens = (usage: Json | undefined, key: string) => {
+  const value = usage?.[key]
+
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
+}
+
+/**
+ * What a request used. Only a finished answer that said both what it read and what it wrote
+ * measures it; anything less keeps the whole reservation as what it used.
+ */
+export function measured(usage: Json | undefined, status: number, reservation: AiReservation) {
+  const promptTokens = tokens(usage, 'prompt_tokens')
+  const completionTokens = tokens(usage, 'completion_tokens')
+
+  if (
+    status < 200 ||
+    status >= 300 ||
+    promptTokens === undefined ||
+    completionTokens === undefined
+  ) {
+    return {
+      usageKnown: false,
+      promptTokens: reservation.inputTokens,
+      completionTokens: reservation.outputTokens,
+      totalTokens: reservation.tokens,
+    }
+  }
+
+  return {
+    usageKnown: true,
+    promptTokens,
+    completionTokens,
+    totalTokens: Math.max(tokens(usage, 'total_tokens') ?? 0, promptTokens + completionTokens),
   }
 }

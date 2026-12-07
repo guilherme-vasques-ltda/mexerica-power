@@ -415,6 +415,57 @@ describe('IA do Mexerica gateway', () => {
     expect([...memory.spent.values()][0]).toBeGreaterThan(0)
   })
 
+  test('takes only text in, so the bytes held bound what the model reads', async () => {
+    const { sent, upstream } = gateway(completion)
+    const routes = app({ upstream })
+    const part = (extra: Record<string, unknown>) =>
+      ask({ messages: [{ role: 'user', content: [{ type: 'text', text: 'oi' }, extra] }] })
+    const refused = [
+      part({ type: 'image_url', image_url: { url: 'https://example.test/big.png' } }),
+      part({ type: 'input_audio', input_audio: { data: 'AAAA', format: 'wav' } }),
+      part({ type: 'file', file: { file_id: 'file-1' } }),
+      ask({ modalities: ['text', 'audio'], audio: { voice: 'alloy', format: 'wav' } }),
+      ask({ messages: [{ role: 'assistant', content: null, audio: { id: 'audio-1' } }] }),
+      ask({ messages: 'oi' }),
+    ]
+
+    for (const body of refused) expect((await routes.request(request(body))).status).toBe(400)
+    expect(sent).toHaveLength(0)
+    expect((await routes.request(request(part({ type: 'text', text: 'tudo' })))).status).toBe(200)
+  })
+
+  test('an answer that says only part of what it used keeps the whole reservation', async () => {
+    const partial = () =>
+      Response.json({
+        id: 'chatcmpl-vendor',
+        object: 'chat.completion',
+        created: 1,
+        model: REAL_MODEL,
+        choices: [{ index: 0, message: { role: 'assistant', content: 'oi' } }],
+        usage: { total_tokens: 3 },
+      })
+    const { upstream } = gateway(partial)
+    const memory = memoryStore()
+
+    expect((await app({ upstream, store: memory.store }).request(request(ask()))).status).toBe(200)
+    expect(memory.usage[0]).toMatchObject({ usageKnown: false, completionTokens: 100 })
+    expect(memory.usage[0]?.totalTokens).toBeGreaterThan(100)
+    expect([...memory.tokens.values()]).toEqual([memory.usage[0]?.totalTokens ?? -1])
+  })
+
+  test('a stream cut after its usage arrived keeps the whole reservation', async () => {
+    const { upstream } = gateway(() =>
+      sse([
+        `data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 1, completion_tokens: 1 } })}\n\n`,
+      ]),
+    )
+    const memory = memoryStore()
+    const res = await app({ upstream, store: memory.store }).request(request(ask({ stream: true })))
+
+    await res.text()
+    expect(memory.usage[0]).toMatchObject({ usageKnown: false, completionTokens: 100 })
+  })
+
   test('holds every answer to the server’s length and to a single choice', async () => {
     const { sent, upstream } = gateway(completion)
     const routes = app({ upstream })

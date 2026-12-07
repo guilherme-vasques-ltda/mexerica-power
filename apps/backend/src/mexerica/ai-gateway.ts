@@ -3,9 +3,11 @@ import { randomUUID } from 'node:crypto'
 import {
   costOf,
   gatewayPayload,
+  measured,
   nextUtcMidnight,
   overDailySpend,
   reservationFor,
+  textOnly,
   utcDay,
 } from './ai-gateway-budget'
 import { aiErrorResponse, errorBody, upstreamError } from './ai-gateway-errors'
@@ -72,12 +74,6 @@ export type AiGatewayStore = {
 }
 type Json = Record<string, unknown>
 
-const tokens = (usage: Json | undefined, key: string) => {
-  const value = usage?.[key]
-
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0
-}
-
 const SSE_HEADERS = {
   'content-type': 'text/event-stream; charset=utf-8',
   'cache-control': 'no-store',
@@ -106,6 +102,7 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const route: MexericaAiRoute | undefined = settings.routes.find((r) => r.id === request.model)
 
   if (!route) return aiErrorResponse('unknownModel')
+  if (!textOnly(request)) return aiErrorResponse('badRequest')
   const started = now()
   const id = `mexerica-${randomUUID()}`
   const day = utcDay(started)
@@ -142,17 +139,7 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const record = async (status: number) => {
     if (recorded) return
     recorded = true
-    const promptTokens = tokens(usage, 'prompt_tokens')
-    const completionTokens = tokens(usage, 'completion_tokens')
-    const totalTokens = tokens(usage, 'total_tokens') || promptTokens + completionTokens
-    const usageKnown = totalTokens > 0
-    const used = usageKnown
-      ? { promptTokens, completionTokens, totalTokens }
-      : {
-          promptTokens: reservation.inputTokens,
-          completionTokens: reservation.outputTokens,
-          totalTokens: reservation.tokens,
-        }
+    const { usageKnown, ...used } = measured(usage, status, reservation)
 
     await store
       .record(
