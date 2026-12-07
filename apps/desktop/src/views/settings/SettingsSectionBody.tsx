@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
+import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
+import { GoogleAccountSection } from '../../mexerica/GoogleAccountSection'
 import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSection'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
 
@@ -49,10 +51,14 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
     <ProfileSection user={user} onSignOut={onSignOut} onUserUpdated={onUserUpdated} />
   ),
   'account.devices': ({ onSignOut }) => <SignedInDevicesSection onSignOut={onSignOut} />,
+  'account.google': ({ user, onSignOut }) => (
+    <GoogleAccountSection email={user.email} onSignOut={onSignOut} />
+  ),
   'account.mfa': ({ onSignOut }) => <TwoFactorSection onSignOut={onSignOut} />,
   'account.vault': ({ user }) => <VaultSection userId={user.id} />,
   'account.voice': ({ user }) => <VoiceSettingsSection userId={user.id} />,
   'device.appearance': () => <AppearanceSection />,
+  'device.connectAi': ({ team }) => <ConnectAiSection teamId={team?.id} />,
   'device.updates': () => <UpdatesSection />,
   'device.privacy': () => <PrivacySection />,
   'device.localExec': ({ team, onOpenConversation }) => (

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
@@ -27,6 +28,29 @@ let botUserId: string | null = null
 let awaitingHeartbeatAck = false
 const leaseOwnerId = randomUUID()
 const LEASE_MS = 30_000
+const DISCORD_GATEWAY_HOST_RE = /^[a-z0-9-]+\.discord\.gg$/i
+
+function parseDiscordGatewayUrl(raw: string): string | null {
+  try {
+    const parsed = new URL(raw)
+
+    if (
+      parsed.protocol !== 'wss:' ||
+      !DISCORD_GATEWAY_HOST_RE.test(parsed.hostname) ||
+      parsed.port ||
+      parsed.username ||
+      parsed.password
+    ) {
+      return null
+    }
+
+    const pathname = parsed.pathname === '/' ? '' : parsed.pathname
+
+    return `wss://${parsed.hostname.toLowerCase()}${pathname}`
+  } catch {
+    return null
+  }
+}
 
 function clearTimers(): void {
   if (heartbeat) clearInterval(heartbeat)
@@ -87,9 +111,15 @@ function onConnectError(err: unknown): void {
 
 async function connect(): Promise<void> {
   if (!config.discord.botToken || stopping) return
-  const gatewayUrl = resumeUrl ?? (await discordApi<{ url: string }>('/gateway/bot')).url
+  const rawGatewayUrl = resumeUrl ?? (await discordApi<{ url: string }>('/gateway/bot')).url
+  const safeGatewayUrl = parseDiscordGatewayUrl(rawGatewayUrl)
 
-  socket = new WebSocket(`${gatewayUrl}?v=10&encoding=json`)
+  if (!safeGatewayUrl) {
+    resumeUrl = null
+    throw new Error('Refused non-Discord gateway URL')
+  }
+
+  socket = new WebSocket(`${safeGatewayUrl}?v=10&encoding=json`)
   socket.addEventListener('message', (event) => {
     void handlePayload(JSON.parse(String(event.data)) as GatewayPayload).catch((err) => {
       logError('discord.gateway.payload_error', err)
@@ -113,7 +143,11 @@ async function connect(): Promise<void> {
 async function handlePayload(payload: GatewayPayload): Promise<void> {
   if (typeof payload.s === 'number') sequence = payload.s
   if (payload.op === 10) {
-    const interval = (payload.d as { heartbeat_interval: number }).heartbeat_interval
+    const rawInterval = (payload.d as { heartbeat_interval?: unknown }).heartbeat_interval
+    const interval =
+      typeof rawInterval === 'number' && Number.isFinite(rawInterval)
+        ? Math.min(Math.max(Math.trunc(rawInterval), 1_000), 300_000)
+        : 41_250
 
     heartbeat = setInterval(() => {
       if (awaitingHeartbeatAck) {
@@ -170,7 +204,7 @@ async function handlePayload(payload: GatewayPayload): Promise<void> {
     }
 
     sessionId = ready.session_id
-    resumeUrl = ready.resume_gateway_url
+    resumeUrl = parseDiscordGatewayUrl(ready.resume_gateway_url)
     botUserId = ready.user.id
     logEvent('info', 'discord.gateway.ready', { bot_user_id: botUserId })
     void recoverDiscordMentions(botUserId).catch((err: unknown) => {

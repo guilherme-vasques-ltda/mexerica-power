@@ -69,6 +69,24 @@ describe('Discord attachments', () => {
       }),
     ).toBe(inboundFiles.INBOUND_FILE_FAILURE_NOTE)
   })
+
+  test('rejects non-HTTPS Discord CDN attachment URLs', async () => {
+    const download = spyOn(globalThis, 'fetch')
+
+    try {
+      expect(
+        await ingestDiscordAttachments({
+          ...scope,
+          attachments: [
+            { filename: 'notes.txt', url: 'http://cdn.discordapp.com/attachments/1/2/notes.txt' },
+          ],
+        }),
+      ).toBe(inboundFiles.INBOUND_FILE_FAILURE_NOTE)
+      expect(download).not.toHaveBeenCalled()
+    } finally {
+      download.mockRestore()
+    }
+  })
 })
 
 describe('Discord message text', () => {

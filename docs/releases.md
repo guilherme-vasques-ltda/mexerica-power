@@ -6,6 +6,13 @@ Desktop, Backend and iOS have independent versions in their `apps/*/package.json
 files. Release workflows publish software for download, self-hosting or
 TestFlight; they do not deploy the hosted service.
 
+> **Mexerica status:** Mexerica currently publishes multi-arch runtime container
+> images to `ghcr.io/guilherme-vasques-ltda/mexerica-runtime` via
+> [`apps/runtime/mexerica/README.md`](../apps/runtime/mexerica/README.md). The
+> GitHub Actions release workflows documented below are inherited templates that
+> require repository environment and target configuration before running on
+> `guilherme-vasques-ltda/mexerica-power`.
+
 ## Release a component
 
 1. Merge a version-only PR after the required CI checks pass. Use a Patch for
@@ -68,11 +75,13 @@ minimum system version, matching macOS 12 in the package configuration.
 
 ## Self-hosted Backend image
 
-`release-backend.yml` publishes the existing `apps/backend/Dockerfile` for
-`linux/amd64` and `linux/arm64` as:
+`release-backend.yml` builds and publishes `apps/backend/Dockerfile` for
+`linux/amd64` and `linux/arm64` to GHCR (for example
+`ghcr.io/guilherme-vasques-ltda/mexerica-backend:vX.Y.Z` once the workflow's
+target image name is updated from its inherited upstream value):
 
 ```text
-ghcr.io/nuphos/backend:vX.Y.Z
+ghcr.io/guilherme-vasques-ltda/mexerica-backend:vX.Y.Z
 ```
 
 The workflow uses the repository's built-in `GITHUB_TOKEN` with `packages: write`;
@@ -142,8 +151,8 @@ Environment secrets:
   Distribution identity, created once and reused so builds never request new
   certificates.
 - `APPLE_APPSTORE_PROFILE_BASE64`, the App Store provisioning profile for
-  `ai.nuphos.ios`. Its name must match `PROVISIONING_PROFILE_SPECIFIER` in the
+  `computer.mexerica.appios`. Its name must match `PROVISIONING_PROFILE_SPECIFIER` in the
   project and `ExportOptions.plist`. If it lacks Push Notifications, the build ships without push
   and the run warns.
 - `APPLE_WIDGETS_APPSTORE_PROFILE_BASE64`, the App Store provisioning profile
-  for the Live Activity extension, `ai.nuphos.ios.widgets`, named the same way.
+  for the Live Activity extension, `computer.mexerica.appios.widgets`, named the same way.

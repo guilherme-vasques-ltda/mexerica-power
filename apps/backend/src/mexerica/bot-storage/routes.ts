@@ -1,6 +1,7 @@
 // Per-bot storage (MEP-180), announced on /agent/mexerica-storage/capabilities; an old server answers
 // 404. A bot's private space is its owner's alone: nobody else, a team admin included, opens it.
 import { Hono } from 'hono'
+import { z } from 'zod'
 
 import { config } from '@/config'
 
@@ -9,12 +10,13 @@ import { registerBackupRoutes } from './backup-routes'
 import { registerConnectionRoutes } from './connection-routes'
 import { storageContext } from './context'
 import { confirmDeletion, dismissDeletion, openDeletions } from './deletions'
-import { failed, personOnly, unavailable } from './http'
+import { failed, json, parsed, personOnly, unavailable } from './http'
 import { createBotStorageObjectRoutes as objectRoutes } from './objects'
 import { registerMoveRoutes } from './move-routes'
 import { userUsage } from './quota'
 import { registerSpaceRoutes } from './space-routes'
 import { startBotStorageSweep } from './sweeper'
+import { removeWhatsappMedia } from './whatsapp-media'
 
 import type { BotStorageRouteDeps } from './space-routes'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
@@ -46,6 +48,10 @@ export function botStorageCapabilities(
     ...(settings.device ? { botStorageDevice: true } : {}),
   }
 }
+
+const removeMediaBody = z
+  .object({ fileIds: z.array(z.string().min(1).max(64)).min(1).max(200) })
+  .strict()
 
 const liveDeps: BotStorageRouteDeps = {
   settings: () => config.mexericaBotStorage,
@@ -99,6 +105,16 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
     if (!current.enabled || !current.s3) unavailable()
 
     return current
+  })
+
+  // The owner deletes their bot's saved WhatsApp media for good, from where the bytes are.
+  app.post('/bots/:sessionId/whatsapp/media/remove', async (c) => {
+    personOnly(c)
+    const ctx = ready()
+    const { space } = await botAccess(c)
+    const { fileIds } = parsed(removeMediaBody, await json(c))
+
+    return c.json(await removeWhatsappMedia(ctx, space, fileIds).catch(failed))
   })
 
   app.get('/bots/:sessionId/mexerica-storage/deletions', async (c) => {

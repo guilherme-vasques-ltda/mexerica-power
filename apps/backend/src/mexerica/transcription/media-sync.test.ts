@@ -7,6 +7,7 @@ import { addTranscriptionBotRoutes } from './bot-routes'
 import {
   bridgeMediaTypes,
   mediaOnOpen,
+  mediaSyncDue,
   resyncBridgeMedia,
   someonePays,
   syncBotMedia,
@@ -117,6 +118,87 @@ describe('which media the bridge may keep', () => {
     ]) {
       expect(await bridgeMediaTypes({ ...deps, botSettings: audio }, number())).toEqual([])
     }
+  })
+
+  test('while the bot storage keeps media, the bridge keeps every kind; off, only those chosen', async () => {
+    const none = choice()
+
+    for (const deps of [sync(), sync({ settings: { enabled: false } }), sync({ key: false })]) {
+      expect(
+        await bridgeMediaTypes({ ...deps, botSettings: none, storesMedia: () => true }, number()),
+      ).toEqual(['audio', 'video', 'image', 'document'])
+      expect(
+        await bridgeMediaTypes({ ...deps, botSettings: none, storesMedia: () => false }, number()),
+      ).toEqual([])
+    }
+  })
+
+  test('the storage turning on or off raises the revisions first; an older server marks none', async () => {
+    const marked: [boolean, string | undefined][] = []
+    const markStorage = (on: boolean, botId?: string) => {
+      marked.push([on, botId])
+
+      return Promise.resolve()
+    }
+    const empty = {
+      unsynced: () => Promise.resolve([]),
+      numbers: { get: () => Promise.resolve(null) },
+    }
+
+    await resyncBridgeMedia({ ...sync(), ...empty, storesMedia: () => true, markStorage }, bridge())
+    await resyncBridgeMedia(
+      { ...sync(), ...empty, storesMedia: () => false, markStorage },
+      bridge(),
+    )
+    await resyncBridgeMedia({ ...sync(), ...empty, markStorage }, bridge())
+    await mediaOnOpen({
+      ...sync(),
+      ...empty,
+      unconfirm: () => Promise.resolve(),
+      delay: () => Promise.resolve(),
+      storesMedia: () => true,
+      markStorage,
+    })(bridge(), { account: 'bot_1', generation: 3, state: 'open' } as never)
+    expect(marked).toEqual([
+      [true, undefined],
+      [false, undefined],
+      [true, 'bot_1'],
+    ])
+  })
+
+  test('the storage turned off with transcription off still sends the bridge an empty list', async () => {
+    let stores = true
+    let left = false
+    const marked: boolean[] = []
+    const deps = {
+      ...sync({ settings: { enabled: false } }),
+      storesMedia: () => stores,
+      storedLeft: () => Promise.resolve(left),
+      markStorage: (on: boolean) => {
+        marked.push(on)
+        left = on
+
+        return Promise.resolve()
+      },
+      unsynced: () => Promise.resolve(['bot_1']),
+      numbers: { get: () => Promise.resolve(number()) },
+      choice: choiceAt(2),
+      markSynced: () => Promise.resolve(),
+    }
+    const sent = bridge()
+    const tick = async () => {
+      if (await mediaSyncDue(deps)) await resyncBridgeMedia(deps, sent)
+    }
+
+    await tick()
+    stores = false
+    await tick()
+    await tick()
+    expect(marked).toEqual([true, false])
+    expect(sent.calls.map((call) => (call.params as { types: string[] }).types)).toEqual([
+      ['audio', 'video'],
+      [],
+    ])
   })
 
   test('an owner without a key of their own is paid for where the operator offers it', async () => {
@@ -347,6 +429,12 @@ describe('queueing received media', () => {
       number(),
       received({ media: { type: 'image', seconds: 0, bytes: 1, mimetype: 'image/png' } }),
     )
+    for (const media of [
+      { type: 'image', seconds: 0, bytes: 1, mimetype: 'image/jpeg' },
+      { type: 'document', seconds: 0, bytes: 1, mimetype: 'audio/mpeg', name: 'a.mp3' },
+    ]) {
+      await intake(choice({ audio: true, video: true }))(number(), received({ media }))
+    }
     await intake(choice())(number(), received())
     await intake(choice({ audio: true }), sync({ settings: { enabled: false } }))(
       number(),

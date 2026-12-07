@@ -96,7 +96,7 @@ struct AgentSetupView: View {
         Section {
             VStack(spacing: 12) {
                 ZStack(alignment: .bottomTrailing) {
-                    ProviderIcon(provider: runtime.provider, size: 64)
+                    if let card = ConnectAiCards.of(runtime) { ConnectAiMark(card: card, size: 64) } else { ProviderIcon(provider: runtime.provider, size: 64) }
                     if connected {
                         LucideIcon("circle-check")
                             .font(.system(size: 22))
@@ -217,7 +217,8 @@ struct AgentSetupView: View {
                         submitCode()
                     } label: {
                         HStack {
-                            Text(option.label).foregroundStyle(Theme.heading)
+                            if let card = ConnectAiCards.option(option.value) { ConnectAiMark(card: card, size: 24) }
+                            Text(ConnectAiCards.option(option.value)?.displayName ?? option.label).foregroundStyle(Theme.heading)
                             Spacer()
                             if let hint = option.hint { Text(hint).font(.footnote).foregroundStyle(Theme.body) }
                         }
@@ -228,6 +229,13 @@ struct AgentSetupView: View {
                 }
             } header: {
                 Text(step.message ?? String(localized: "Choose"))
+            }
+            // A card's own runtime picks its card by itself; the list stays for a retry.
+            .task(id: login.attemptId) {
+                guard let value = ConnectAiCards.answer(ConnectAiCards.of(runtime), options: (step.options ?? []).map(\.value)),
+                      !busy else { return }
+                code = value
+                submitCode()
             }
         } else if step.kind == "input" {
             Section {

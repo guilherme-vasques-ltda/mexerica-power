@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { readWhatsappCapabilities, runWhatsapp } from './client.ts'
-import { parseContactsPage } from './contacts.ts'
+import { contactMatches, parseContactsPage } from './contacts.ts'
+import { conversationOf, parseMessagesPage } from './messages.ts'
 
 import type { WhatsappRequest } from './client.ts'
 
@@ -25,6 +26,18 @@ const CONTACT = {
   lastAt: '2026-12-05T10:00:00.000Z',
 }
 
+/** inbox.ts messages, as `GET .../contacts/:id/messages` pages them. */
+const MESSAGE = {
+  id: 'c'.repeat(24),
+  fromMe: true,
+  by: 'bot',
+  delivery: 'unknown',
+  kind: 'text',
+  text: 'Olá, Ana',
+  senderName: null,
+  at: '2026-12-05T10:01:00.000Z',
+}
+
 class HttpError extends Error {
   readonly status: number
 
@@ -42,7 +55,8 @@ function server(routes: boolean) {
     if (path === '/mexerica-whatsapp/capabilities')
       return routes ? { ...CAPABILITIES, inbox: { retentionDays: [30] } } : CAPABILITIES
     if (!routes || !path.includes('/contacts')) throw new HttpError(404)
-    if (method === 'PATCH') return { ...CONTACT, marked: (body as { marked: boolean }).marked }
+    if (method === 'PATCH') return { ...CONTACT, ...(body as object) }
+    if (path.includes('/messages')) return { messages: [MESSAGE], next: null }
 
     return { contacts: [CONTACT], next: path.includes('cursor') ? null : NEXT }
   }
@@ -65,7 +79,16 @@ test('a server with them lists pages and marks one contact with only `marked`', 
 
   assert.deepEqual(first, {
     contacts: [
-      { id: ID, name: 'Ana', maskedNumber: '+55 •• ••••-••50', group: false, marked: false },
+      {
+        id: ID,
+        name: 'Ana',
+        maskedNumber: '+55 •• ••••-••50',
+        group: false,
+        marked: false,
+        unread: 2,
+        lastAt: '2026-12-05T10:00:00.000Z',
+        last: null,
+      },
     ],
     next: NEXT,
   })
@@ -101,4 +124,151 @@ test('ids, cursors and contacts the app cannot send back are refused or left out
   await assert.rejects(
     runWhatsapp(() => Promise.reject(new HttpError(403)), 't', 'b', { kind: 'contacts' }),
   )
+})
+
+test('a conversation reads its pages and opening it marks it read with only `read`', async () => {
+  const { request, seen } = server(true)
+  const page = await runWhatsapp(request, 't', 'b', { kind: 'messages', contactId: ID })
+
+  assert.deepEqual(page?.messages[0], {
+    id: 'c'.repeat(24),
+    by: 'bot',
+    unconfirmed: true,
+    kind: 'text',
+    text: 'Olá, Ana',
+    senderName: null,
+    at: '2026-12-05T10:01:00.000Z',
+    media: null,
+    transcript: null,
+    stored: null,
+  })
+  await runWhatsapp(request, 't', 'b', { kind: 'readContact', contactId: ID })
+  assert.deepEqual(seen.slice(-2), [
+    ['GET', `/mexerica-whatsapp/t/bots/b/contacts/${ID}/messages`, undefined],
+    ['PATCH', `/mexerica-whatsapp/t/bots/b/contacts/${ID}`, { read: true }],
+  ])
+  await assert.rejects(runWhatsapp(request, 't', 'b', { kind: 'messages', contactId: '../x' }))
+  await assert.rejects(
+    runWhatsapp(request, 't', 'b', { kind: 'messages', contactId: ID, cursor: '1?x' }),
+  )
+  assert.equal(
+    await runWhatsapp(() => Promise.reject(new HttpError(404)), 't', 'b', {
+      kind: 'messages',
+      contactId: ID,
+    }),
+    null,
+  )
+})
+
+test('an older server: no `by`, `last` or `stored`; what came from the number was the phone', () => {
+  const page = parseMessagesPage(
+    {
+      messages: [
+        { id: 'd'.repeat(24), fromMe: true, kind: 'text', text: 'oi', at: 'x' },
+        {
+          id: 'e'.repeat(24),
+          fromMe: false,
+          kind: 'other',
+          at: 'y',
+          media: { type: 'audio', seconds: 4 },
+        },
+        { id: 'bad', at: 'z' },
+      ],
+      next: 'nope',
+    },
+    /^\d+\.[a-f0-9]{24}$/u,
+  )
+
+  assert.deepEqual(
+    page.messages.map((m) => [m.by, m.unconfirmed, m.media, m.stored]),
+    [
+      ['phone', false, null, null],
+      ['contact', false, { type: 'audio', seconds: 4 }, null],
+    ],
+  )
+  assert.equal(page.next, null)
+})
+
+test('a saved media without a file id is not saved; a removed one keeps no id', () => {
+  const page = parseMessagesPage(
+    {
+      messages: [
+        { id: 'd'.repeat(24), kind: 'other', at: 'x', stored: { state: 'saved' } },
+        { id: 'e'.repeat(24), kind: 'other', at: 'y', stored: { state: 'removed', fileId: 'f1' } },
+        {
+          id: 'f'.repeat(24),
+          kind: 'other',
+          at: 'z',
+          stored: { state: 'saved', fileId: 'f-2', size: 10 },
+        },
+        { id: 'a'.repeat(24), kind: 'other', at: 'z', stored: { state: 'later' } },
+      ],
+    },
+    /x/u,
+  )
+
+  assert.deepEqual(
+    page.messages.map((m) => [m.stored?.state ?? null, m.stored?.fileId ?? null]),
+    [
+      ['not_saved', null],
+      ['removed', null],
+      ['saved', 'f-2'],
+      [null, null],
+    ],
+  )
+})
+
+test('a transcript split across pages shows once, whole, newest message first', () => {
+  const at = '2026-12-05T10:00:00.000Z'
+  const voice = {
+    id: 'v',
+    by: 'contact',
+    unconfirmed: false,
+    kind: 'other',
+    text: null,
+    senderName: null,
+    at,
+    media: null,
+    stored: null,
+  } as const
+  const newer = { ...voice, id: 'n', transcript: null }
+
+  assert.deepEqual(
+    conversationOf([
+      { messages: [newer, { ...voice, transcript: 'Bom ' }], next: 'a' },
+      { messages: [{ ...voice, transcript: 'dia' }], next: null },
+    ]).map((m) => [m.id, m.transcript]),
+    [
+      ['n', null],
+      ['v', 'Bom dia'],
+    ],
+  )
+})
+
+test('search looks at the name, the masked number and the newest message, without accents', () => {
+  const ana = {
+    id: ID,
+    name: 'Ana Conceição',
+    maskedNumber: '+55 •• ••••-••50',
+    group: false,
+    marked: false,
+    unread: 0,
+    lastAt: null,
+    last: { by: 'contact', text: 'Orçamento do jardim', media: null },
+  } as const
+
+  for (const query of ['', 'conceicao', 'ANA', '50', 'orcamento', 'JARDIM'])
+    assert.ok(contactMatches(ana, query), query)
+  for (const query of ['maria', '99', 'piscina']) assert.ok(!contactMatches(ana, query), query)
+  assert.ok(!contactMatches({ ...ana, last: null }, 'jardim'))
+  const [long] = parseContactsPage({
+    contacts: [{ id: ID, last: { by: 'contact', text: 'x'.repeat(300) } }],
+  }).contacts
+
+  assert.equal(long?.last?.text?.length, 200)
+  const [emoji] = parseContactsPage({
+    contacts: [{ id: ID, last: { by: 'contact', text: '😀'.repeat(250) } }],
+  }).contacts
+
+  assert.equal(emoji?.last?.text, '😀'.repeat(200))
 })

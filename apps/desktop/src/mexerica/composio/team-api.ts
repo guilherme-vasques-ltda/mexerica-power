@@ -1,5 +1,8 @@
+import { googleLinkApi } from '../google-link-api.ts'
+
 /** Team connections and share requests (MEP-96), spread into the app API. */
 export const teamConnectionApi = {
+  ...googleLinkApi,
   atlasTeamConnections: (teamId: string) => window.api.atlasTeamConnections(teamId),
   atlasStartTeamConnection: (teamId: string, toolkit: string, reconnect?: string) =>
     window.api.atlasStartTeamConnection(teamId, toolkit, reconnect),
@@ -11,6 +14,7 @@ export const teamConnectionApi = {
   ) => window.api.atlasSetTeamConnectionMembers(teamId, id, memberAllowList, listRevision),
   atlasRemoveTeamConnection: (teamId: string, id: string) =>
     window.api.atlasRemoveTeamConnection(teamId, id),
+  atlasGithubAppReady: (teamId: string) => window.api.atlasGithubAppReady(teamId),
   atlasShareRequests: (teamId: string) => window.api.atlasShareRequests(teamId),
   atlasRequestShare: (teamId: string, id: string) => window.api.atlasRequestShare(teamId, id),
   atlasApproveShare: (teamId: string, connectionId: string, revision: number, name?: string) =>

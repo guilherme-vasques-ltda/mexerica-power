@@ -220,9 +220,9 @@ private struct AgentSignInInstructions: View {
     var body: some View {
         List {
             VStack(spacing: 12) {
-                BrandLogo(name: RuntimeInstance.Provider.logo(runtime.provider.rawValue), size: 56)
+                RuntimeOrCardLogo(runtime: runtime, size: 56)
                 Text(title).font(.title3.weight(.semibold))
-                Text(RuntimeInstance.Provider.detail(runtime.provider.rawValue, instance: runtime.label)).font(.subheadline).foregroundStyle(Theme.muted)
+                Text(ConnectAiCards.of(runtime) == nil ? RuntimeInstance.Provider.detail(runtime.provider.rawValue, instance: runtime.label) : runtime.label).font(.subheadline).foregroundStyle(Theme.muted)
                 Text(steps)
                     .font(.subheadline).foregroundStyle(Theme.body).multilineTextAlignment(.center)
             }.frame(maxWidth: .infinity).padding(.vertical, 16).listRowBackground(Color.clear)

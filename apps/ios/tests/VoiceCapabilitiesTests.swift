@@ -46,6 +46,12 @@ enum VoiceCapabilitiesTests {
         check(lost.keys == [savedKey] && lost.offline, "a lost connection keeps the saved keys and offers a retry")
         let none = VoiceKey.afterRead(previous: [savedKey], read: nil, refusedStatus: 404)
         check(none.keys.isEmpty && !none.offline, "a server without voice has no keys to show")
+        // The keys read with the offer (MEP-198): only a server error or a lost connection is a failed read, never "no key".
+        check(VoiceKeysRead.after(read: [savedKey], refusedStatus: nil).keys == [savedKey], "a list read with the offer is its keys")
+        check(VoiceKeysRead.after(read: nil, refusedStatus: 404).keys == [], "a refusal (4xx) read with the offer is no keys")
+        check(VoiceKeysRead.after(read: nil, refusedStatus: 403).keys == [], "a 403 read with the offer is no keys")
+        check(VoiceKeysRead.after(read: nil, refusedStatus: 503).keys == nil, "a server error read with the offer is a failed read")
+        check(VoiceKeysRead.after(read: nil, refusedStatus: nil).keys == nil, "a lost connection read with the offer is a failed read")
         check(VoiceKey.isOwnerRequest(method: "GET", path: "mexerica-voice/keys"), "seeing saved keys carries no AI notice")
         check(VoiceKey.isOwnerRequest(method: "DELETE", path: "mexerica-voice/keys/openai"), "removing a saved key carries no AI notice")
         for (method, path) in [("GET", "agent/mexerica-transcription/keys"), ("GET", "agent/mexerica-transcription/usage"),

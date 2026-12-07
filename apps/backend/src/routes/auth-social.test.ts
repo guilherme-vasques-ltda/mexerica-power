@@ -188,29 +188,29 @@ test('Apple private relay sign-up is keyed by subject on subsequent logins', asy
 test('same email does not silently link accounts', async () => {
   await signInSocial('google', {
     sub: 'google-sub',
-    email: 'person@example.com',
+    email: 'person@gmail.com',
     email_verified: true,
   })
   await expect(
-    signInSocial('apple', { sub: 'apple-sub', email: 'person@example.com', email_verified: true }),
+    signInSocial('apple', { sub: 'apple-sub', email: 'person@gmail.com', email_verified: true }),
   ).rejects.toThrow('existing account')
 })
 test('OIDC links a verified email to an existing account, once', async () => {
   const existing = await signInSocial('google', {
     sub: 'google-sub',
-    email: 'person@example.com',
+    email: 'person@gmail.com',
     email_verified: true,
   })
   const linked = await signInSocial('oidc', {
     sub: 'logto-sub',
-    email: 'Person@example.com',
+    email: 'Person@gmail.com',
     email_verified: true,
   })
 
   expect(linked.user.id).toBe(existing.user.id)
   docs.get('users')![0]!.oidcID = 'logto-sub'
   await expect(
-    signInSocial('oidc', { sub: 'other-sub', email: 'person@example.com', email_verified: true }),
+    signInSocial('oidc', { sub: 'other-sub', email: 'person@gmail.com', email_verified: true }),
   ).rejects.toThrow('existing account')
   await expect(
     signInSocial('oidc', { sub: 'new-sub', email: 'new@example.com', email_verified: false }),
@@ -242,7 +242,7 @@ test('chooser names the OIDC provider', async () => {
 })
 test('unverified email cannot create an account', async () => {
   await expect(
-    signInSocial('apple', { sub: 'apple-sub', email: 'person@example.com', email_verified: false }),
+    signInSocial('apple', { sub: 'apple-sub', email: 'person@gmail.com', email_verified: false }),
   ).rejects.toThrow()
 })
 
@@ -275,7 +275,7 @@ for (const native of [true, false]) {
         iss: 'https://accounts.google.com',
         aud: 'test-client',
         sub: 'native-subject',
-        email: 'native@example.com',
+        email: 'native@gmail.com',
         email_verified: true,
         nonce: authorization.searchParams.get('nonce'),
         iat: Math.floor(Date.now() / 1000),
@@ -308,7 +308,7 @@ for (const native of [true, false]) {
         const identity = await authenticateToken(sessionToken)
 
         expect(identity?.sessionId).toBeTruthy()
-        expect(identity?.user.email).toBe('native@example.com')
+        expect(identity?.user.email).toBe('native@gmail.com')
         expect((await app.request('/session', { headers: { cookie } })).status).toBe(200)
         await revokeUserSession(identity!.user.id, identity!.sessionId!)
         expect((await app.request('/session', { headers: { cookie } })).status).toBe(401)
@@ -325,7 +325,7 @@ for (const native of [true, false]) {
 
       await expect(redeemNativeSession(registration.handle, 'x'.repeat(43), code)).rejects.toThrow()
       expect((await redeemNativeSession(registration.handle, verifier, code)).email).toBe(
-        'native@example.com',
+        'native@gmail.com',
       )
       await expect(redeemNativeSession(registration.handle, verifier, code)).rejects.toThrow()
     },
@@ -383,7 +383,7 @@ test('device page counts every code lookup and decision against the approval quo
   )
   const { user } = await signInSocial('google', {
     sub: 'google-sub',
-    email: 'person@example.com',
+    email: 'person@gmail.com',
     email_verified: true,
   })
   const headers = { cookie: `__Host-nuphos-social=${await createUserSession(user.id)}` }
@@ -416,7 +416,7 @@ test('device approval and its result pages use the browser brand', async () => {
   )
   const { user } = await signInSocial('google', {
     sub: 'google-sub',
-    email: 'person@example.test',
+    email: 'person@gmail.com',
     email_verified: true,
   })
   const headers = {

@@ -8,6 +8,7 @@ import { INLINE_LINK } from '../../components/ui/inline-link'
 import { toast } from '../../components/ui/toast'
 import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
+import { GoogleCatalogAccounts } from '../../mexerica/composio/CatalogPersonal'
 import { usePersonalConnectionNames } from '../../mexerica/connection-name-surfaces'
 import { GmailAccountRename } from '../../mexerica/GmailAccountRename'
 import { canConnectGoogle } from '../../mexerica/google-direct-oauth'
@@ -137,6 +138,7 @@ export function PersonalAccountManager({
           onConnectAnother={() => void connect()}
         />
       )}
+      {accounts.length > 0 && <GoogleCatalogAccounts teamId={teamId} provider={provider} />}
       {needsTeamClient && (
         <GoogleClientHint teamId={teamId} onOpenTeamSettings={onOpenTeamSettings} />
       )}

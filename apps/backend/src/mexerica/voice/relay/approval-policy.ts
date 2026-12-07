@@ -39,7 +39,7 @@ const strings = (value: unknown): string[] => {
  */
 const outsidePath = (text: string) =>
   text
-    .split(' ')
+    .split(/[ =:,;|&]/u)
     .map((word) => word.replace(/^["'`(<]+/u, ''))
     .some(
       (word) =>
@@ -92,7 +92,7 @@ export function sensitive(card: { tool: string; title: string; input: unknown })
   const fragments = [...named, JSON.stringify(card.input) ?? '']
 
   return (
-    named.some((fragment) => GROUPS.test(fragment)) ||
+    named.some((fragment) => GROUPS.test(fragment) || GROUPS.test(voiceNormalize(fragment))) ||
     fragments.some((fragment) => {
       const text = voiceNormalize(fragment)
 

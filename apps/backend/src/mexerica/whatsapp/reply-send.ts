@@ -21,7 +21,7 @@ export const MAX_REPLY_TEXT = 4096
 export type BotToolDeps = {
   ready: () => boolean
   numbers: Pick<NumberStore, 'get'>
-  inbox: () => Pick<Inbox, 'contacts' | 'messages' | 'update'> | undefined
+  inbox: () => Pick<Inbox, 'contacts' | 'messages' | 'update' | 'keepSent'> | undefined
   target: (botId: string, contactId: string, inReplyTo?: string) => Promise<ReplyTarget | null>
   reserve: (
     botId: string,
@@ -181,23 +181,58 @@ export async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: R
 const usable = (number: WhatsappNumber, generation: number) =>
   number.state === 'connected' && number.generation === generation
 
-function send(deps: BotToolDeps, number: WhatsappNumber, target: ReplyTarget, text: string) {
-  return deps
-    .send({
+async function send(deps: BotToolDeps, number: WhatsappNumber, target: ReplyTarget, text: string) {
+  let id: string | undefined
+
+  try {
+    const sent = (await deps.send({
       account: number.botId,
       generation: number.generation,
       to: target.chat,
       text,
       ...(target.quote ? { quote: target.quote } : {}),
+    })) as { id?: unknown } | null
+
+    id = typeof sent?.id === 'string' && sent.id ? sent.id : undefined
+  } catch (error) {
+    if (NOT_SENT.has(String((error as { code?: unknown })?.code)))
+      return { status: 'unavailable', note: 'The message could not be sent; nothing went out.' }
+    await keepReply(deps, number, target, text)
+
+    return {
+      status: 'delivery_unknown',
+      note: 'It is not known whether the message went out. Do not send it again; check the chat later.',
+    }
+  }
+  await keepReply(deps, number, target, text, id)
+
+  return { status: 'sent' }
+}
+
+/**
+ * Keeps the bot's reply in the chat it answered, under the id the bridge gave it; without one it
+ * is kept marked unconfirmed. A failure here never changes what the bot is told.
+ */
+async function keepReply(
+  deps: BotToolDeps,
+  number: WhatsappNumber,
+  target: ReplyTarget,
+  text: string,
+  id?: string,
+) {
+  await deps
+    .inbox()
+    ?.keepSent(number.botId, target.contactId, {
+      ...(id ? { id } : {}),
+      text,
+      at: new Date(),
+      stillLive: async () => {
+        const live = await deps.numbers.get(number.botId)
+
+        return live?.generation === number.generation
+      },
     })
-    .then(
-      () => ({ status: 'sent' }),
-      (error: unknown) =>
-        NOT_SENT.has(String((error as { code?: unknown })?.code))
-          ? { status: 'unavailable', note: 'The message could not be sent; nothing went out.' }
-          : {
-              status: 'delivery_unknown',
-              note: 'It is not known whether the message went out. Do not send it again; check the chat later.',
-            },
-    )
+    .catch((error: unknown) => {
+      logError('whatsapp.reply_keep_failed', error)
+    })
 }

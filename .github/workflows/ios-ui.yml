@@ -1,3 +1,4 @@
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 # The iOS UI tests on a simulator: every night on main, dispatched with `nightly`
 # by a Nuphos Trigger (GitHub fired this repository's cron hours late or not at
 # all), on any branch when dispatched by hand (Actions > iOS UI tests > Run workflow, or
@@ -37,7 +38,10 @@ concurrency:
 jobs:
   scope:
     name: Approved iOS change
-    if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'
+    if: >-
+      github.repository == 'nuphos/nuphos' && (github.event_name != 'pull_request_review' ||
+      (github.event.review.state == 'approved' &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.review.author_association)))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -91,7 +95,7 @@ jobs:
   ui:
     name: iOS UI tests (simulator)
     needs: scope
-    if: needs.scope.outputs.run == 'true'
+    if: github.repository == 'nuphos/nuphos' && needs.scope.outputs.run == 'true'
     # Standard hosted Macs cost nothing on a public repository, but macOS jobs have a
     # concurrency limit, so the suite takes the least busy of `LANES` lanes (see `scope`).
     concurrency:
@@ -218,7 +222,7 @@ jobs:
   report:
     name: Report a failed nightly run
     needs: ui
-    if: failure() && inputs.nightly
+    if: github.repository == 'nuphos/nuphos' && failure() && inputs.nightly
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

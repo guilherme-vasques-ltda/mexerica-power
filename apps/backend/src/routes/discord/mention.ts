@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
 import { logError } from '@/lib/observability'
 
@@ -44,12 +45,25 @@ export async function handleDiscordMention(
     turnRunner,
   } = dependencies
 
-  if (!event.guild_id || !event.author || event.author.id === botUserId) return
+  if (
+    typeof event.id !== 'string' ||
+    typeof event.guild_id !== 'string' ||
+    typeof event.channel_id !== 'string' ||
+    !event.author ||
+    typeof event.author.id !== 'string' ||
+    !event.guild_id ||
+    event.author.id === botUserId
+  ) {
+    return
+  }
+  const guildId = event.guild_id
+  const channelId = event.channel_id
+  const authorId = event.author.id
   const mentioned =
     !event.author.bot && !event.webhook_id && isDirectDiscordMention(event, botUserId)
   const registeredThread = await discordAgentThreads().findOne({
-    guildId: event.guild_id,
-    threadChannelId: event.channel_id,
+    guildId: { $eq: guildId },
+    threadChannelId: { $eq: channelId },
   })
 
   if (!mentioned && !registeredThread) return
@@ -60,7 +74,7 @@ export async function handleDiscordMention(
 
   try {
     const installation = await discordInstallations().findOne({
-      guildId: event.guild_id,
+      guildId: { $eq: guildId },
       enabled: true,
     })
 
@@ -69,15 +83,17 @@ export async function handleDiscordMention(
 
       return
     }
-    const channel = await getDiscordChannel(event.channel_id)
+    const channel = await getDiscordChannel(channelId)
     const isThread = channel.type === 10 || channel.type === 11 || channel.type === 12
-    const parentChannelId = isThread ? channel.parent_id : event.channel_id
+    const parentChannelId = isThread ? channel.parent_id : channelId
 
-    if (!parentChannelId) throw new Error('Discord thread has no parent channel')
+    if (typeof parentChannelId !== 'string' || !parentChannelId) {
+      throw new Error('Discord thread has no parent channel')
+    }
     const channelMapping = await discordChannelMappings().findOne({
-      guildId: event.guild_id,
-      channelId: parentChannelId,
-      teamId: installation.teamId,
+      guildId: { $eq: guildId },
+      channelId: { $eq: parentChannelId },
+      teamId: { $eq: installation.teamId },
       enabled: true,
     })
 
@@ -105,9 +121,9 @@ export async function handleDiscordMention(
       return
     }
     const userMapping = await discordUserMappings().findOne({
-      guildId: event.guild_id,
-      discordUserId: event.author.id,
-      teamId: installation.teamId,
+      guildId: { $eq: guildId },
+      discordUserId: { $eq: authorId },
+      teamId: { $eq: installation.teamId },
       enabled: true,
     })
 

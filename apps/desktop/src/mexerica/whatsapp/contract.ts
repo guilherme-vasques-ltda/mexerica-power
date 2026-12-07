@@ -51,6 +51,8 @@ export type WhatsappCapabilities = {
   disconnectLocal: boolean
   /** The server has the bot's contact routes (`inbox` in its offer). */
   contacts: boolean
+  /** Received media are saved in the bot's own storage (`inbox.stored`): they can be seen here. */
+  mediaStored: boolean
   /** From /agent/mexerica-transcription/capabilities; null hides the transcription block. */
   transcription: TranscriptionCapabilities | null
 }
@@ -135,6 +137,7 @@ export function parseWhatsappCapabilities(
     intervalMinutes: { min, max },
     disconnectLocal: record(body.disconnect).local === true,
     contacts: Boolean(body.inbox) && typeof body.inbox === 'object',
+    mediaStored: record(body.inbox).stored === true,
     transcription,
   }
 }

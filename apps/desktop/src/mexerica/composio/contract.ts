@@ -26,6 +26,10 @@ export type CatalogConnection = {
   project?: 'pending' | 'bound'
   /** Connected with the member's own key: it reconnects through the key flow. */
   key?: true
+  /** The account in the service, when the server shows it, to tell accounts of one service apart. */
+  identity?: string | null
+  /** False when the server says the row stays private; absent on an older server. */
+  shareable?: boolean
 }
 
 export type CatalogCapabilities = {
@@ -246,6 +250,8 @@ function catalogConnection(value: unknown): CatalogConnection | null {
     number,
     ...(row.project === 'pending' || row.project === 'bound' ? { project: row.project } : {}),
     ...(row.key === true ? { key: true as const } : {}),
+    ...(typeof row.identity === 'string' && row.identity.trim() ? { identity: row.identity } : {}),
+    ...(typeof row.shareable === 'boolean' ? { shareable: row.shareable } : {}),
   }
 }
 
@@ -278,50 +284,10 @@ export function catalogUnavailable(error: unknown): boolean {
   )
 }
 
-/** The Composio page the browser may open; anything else is refused before it leaves the app. */
-export function isComposioConnectLink(url: string): boolean {
-  const parsed = URL.parse(url)
-
-  return (
-    parsed?.protocol === 'https:' &&
-    parsed.hostname === 'connect.composio.dev' &&
-    !parsed.username &&
-    !parsed.password &&
-    parsed.port === ''
-  )
-}
-
-/** The names API type of a catalog connection (same space and numbering as MEP-74). */
-export const catalogNameService = (toolkit: string) => `composio-${toolkit}`
-
-const CONNECT_ERRORS = {
-  composio_identity_mismatch: 'other_account',
-  access_denied: 'cancelled',
-  composio_connection_limit: 'limit',
-  composio_connection_pending_limit: 'pending_limit',
-  composio_service_needs_setup: 'needs_setup',
-  composio_connections_not_configured: 'not_configured',
-} as const
-
-const SETUP_REQUEST_ERRORS = {
-  composio_setup_request_limit: 'limit',
-  composio_setup_not_needed: 'not_needed',
-  composio_setup_requests_disabled: 'unavailable',
-} as const
-
-export type SetupRequestError =
-  (typeof SETUP_REQUEST_ERRORS)[keyof typeof SETUP_REQUEST_ERRORS] | 'failed'
-
-export function setupRequestError(code: string | undefined): SetupRequestError {
-  return code && Object.hasOwn(SETUP_REQUEST_ERRORS, code)
-    ? SETUP_REQUEST_ERRORS[code as keyof typeof SETUP_REQUEST_ERRORS]
-    : 'failed'
-}
-
-export type CatalogConnectError = (typeof CONNECT_ERRORS)[keyof typeof CONNECT_ERRORS] | 'failed'
-
-export function catalogConnectError(code: string | undefined): CatalogConnectError {
-  return code && Object.hasOwn(CONNECT_ERRORS, code)
-    ? CONNECT_ERRORS[code as keyof typeof CONNECT_ERRORS]
-    : 'failed'
-}
+export { catalogNameService, isComposioConnectLink } from './connect-link.ts'
+export {
+  catalogConnectError,
+  setupRequestError,
+  type CatalogConnectError,
+  type SetupRequestError,
+} from './connect-errors.ts'

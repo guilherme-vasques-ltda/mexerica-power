@@ -7,7 +7,8 @@ import { t } from '../../i18n'
 import { ConnectionRename } from '../ConnectionRename'
 import { useConnectionNames } from '../use-connection-names'
 
-import { CatalogPicker, ServiceLogo } from './CatalogPicker'
+import { CatalogPicker } from './CatalogPicker'
+import { ConnectionLogo } from './ConnectionLogo'
 import { catalogNameService } from './contract'
 import { ShareRequests } from './ShareRequests'
 import { canMakePrivate, reconnectTarget, teamScreens } from './team-contract'
@@ -100,7 +101,11 @@ export function TeamConnections({
 
             return (
               <div key={connection.id} className="flex items-center gap-3 rounded-lg px-2 py-2">
-                <ServiceLogo service={{ name: connection.serviceName, logoUrl: null }} />
+                <ConnectionLogo
+                  teamId={teamId}
+                  toolkit={connection.toolkit}
+                  name={connection.serviceName}
+                />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13.5px] font-medium text-main">
                     {label}

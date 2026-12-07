@@ -1,17 +1,14 @@
 import { randomBytes } from 'node:crypto'
 
-import { ObjectId } from 'mongodb'
-
 import { config } from '@/config'
 import { pauseComposioTriggersForAccount } from '@/lib/agent/trigger-service/composio'
 import { composioAuthConfigId, composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
-import { personalCredentials } from '@/models'
 
 import { createComposioCatalog } from './composio-catalog'
 import { composioRevoker } from './composio-connection-revoke'
-import { adoptSlot, releaseSlot, reserveSlot } from './composio-connection-slots'
+import { reserveSlot, withMemberRow } from './composio-connection-slots'
 import {
   EXPIRED_SWEEP_BATCH,
   PENDING_TTL_MS,
@@ -23,27 +20,18 @@ import {
   discardReservation,
   mintCompletionCode,
   ownedComposioConnection,
-  pendingConnections,
   ready,
-  sha256,
+  sameRowAsRead,
   validComposioAccountId,
-  verifiedComposioAccount,
 } from './composio-connections'
-import { normalizeId } from './composio-departure-marks'
-import {
-  canCompleteGenericKey,
-  genericKeyConfigFor,
-  genericKeyToolkit,
-  genericKeysEnabled,
-  isGenericKeyPending,
-} from './composio-generic-keys'
+import { completeConnection } from './composio-connection-complete'
+import { genericKeyConfigFor, genericKeyToolkit, genericKeysEnabled } from './composio-generic-keys'
+import { retireOrigins } from './composio-google-migrated'
 import { googleToolkitOpen } from './composio-google-toolkits'
 import { reconnectComposioId } from './composio-reconnect'
-import { teamAdoption } from './composio-team-reconnect'
-import { departureRevoker } from './composio-revocation-queue'
+import { departureRevoker, queueRevocation } from './composio-revocation-queue'
 import { deleteSetupRequestsOf } from './composio-setup-requests'
 import {
-  canCompletePersonalKey,
   definitivePersonalKeyRefusal,
   personalKeyNeedsSetup,
   preparedPersonalKeyConfig,
@@ -52,14 +40,9 @@ import {
 } from './composio-personal-key'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { leavingAmong } from './composio-team-connections'
-import { closeAuthorizedBy } from './team-data/sign-in-erasure'
+import { closeRemovedCatalogPolicies } from './composio-removed-policies'
 
-import type {
-  Catalog,
-  ComposioConnection,
-  PendingConnection,
-  Request,
-} from './composio-connections'
+import type { Catalog, PendingConnection, Request } from './composio-connections'
 import type { PersonalKeyConfigs } from './composio-personal-key'
 
 export function createComposioConnectionStore(
@@ -207,141 +190,40 @@ export function createComposioConnectionStore(
     return { state, authorizeUrl: opened.authorizeUrl, expiresAt: expiresAt.toISOString() }
   }
 
-  async function complete(args: {
-    teamId: string
-    userId: string
-    state: string
-    code: string
-    asNew?: boolean
-    space?: 'team'
-  }): Promise<ComposioConnection> {
-    await ready()
-    await revokePending({}, EXPIRED_SWEEP_BATCH)
-    // Claimed, not removed: the account stays referenced until it is a connection or revoked.
-    const hash = sha256(args.code)
-    const owner = `${normalizeId(args.teamId)}:${normalizeId(args.userId)}`
-    const pending = await pendingConnections().findOneAndUpdate(
-      {
-        _id: args.state,
-        $expr: { $eq: [{ $toLower: { $concat: ['$teamId', ':', '$userId'] } }, owner] },
-        ...(args.space
-          ? { space: args.space, teamCodeHash: hash }
-          : {
-              space: { $exists: false },
-              $or: [
-                { personalKey: { $ne: true }, codeHash: hash },
-                { personalKey: true, genericKey: { $ne: true }, personalKeyCodeHash: hash },
-                { genericKey: true, genericCodeHash: hash },
-              ],
-            }),
-        composioAccountId: { $ne: '' },
-        processing: { $ne: true },
-        cancelled: { $ne: true },
-        revokingAt: { $exists: false },
-        expiresAt: { $gt: new Date() },
-      },
-      { $set: { processing: true } },
-      { returnDocument: 'after' },
-    )
-
-    if (!pending) {
-      throw new AppError(404, 'composio_connection_not_ready', 'No connection is waiting')
-    }
-    if (!canCompletePersonalKey(keyConfigs, pending)) {
-      await retire(pending)
-      throw personalKeyNeedsSetup()
-    }
-    if (!(await canCompleteGenericKey(pending, genericKeys()))) {
-      await retire(pending)
-      throw personalKeyNeedsSetup()
-    }
-    const verified = await verifiedComposioAccount(request, pending).catch(
-      async (error: unknown) => {
-        await releaseSlot(pending)
-        throw pending.personalKey ? redactPersonalKeyError(error) : error
-      },
-    )
-
-    if (!verified) {
-      await retire(pending)
-      throw new AppError(400, 'composio_not_connected', 'The account was not connected')
-    }
-    const team = pending.space === 'team'
-    const previous =
-      pending.reconnectOf && !args.asNew
-        ? await composioConnections().findOne({
-            _id: pending.reconnectOf,
-            teamId: normalizeId(pending.teamId),
-            userId: normalizeId(pending.userId),
-          })
-        : null
-
-    if (
-      previous &&
-      previous.identity !== null &&
-      verified.identity !== null &&
-      previous.identity !== verified.identity
-    ) {
-      await releaseSlot(pending)
-      throw new AppError(
-        409,
-        'composio_identity_mismatch',
-        'Another account was connected; add it as a new connection instead',
-      )
-    }
-    const now = new Date()
-    const connection: ComposioConnection = {
-      _id: new ObjectId(),
-      teamId: normalizeId(pending.teamId),
-      // A team row has no owner: every read of a server without team connections names one,
-      // so it never takes the row for someone's own. Who authorized it is kept apart.
-      ...(team
-        ? { authorizedBy: normalizeId(pending.userId), memberAllowList: [] }
-        : { userId: normalizeId(pending.userId) }),
-      space: team ? 'team' : 'personal',
-      toolkit: pending.toolkit,
-      serviceName: pending.serviceName,
-      composioUserId: composioUserIdFor(pending.teamId, pending.userId),
-      composioAccountId: pending.composioAccountId,
-      authConfigId: pending.authConfigId,
-      ...(isGenericKeyPending(pending)
-        ? { genericKey: true as const }
-        : pending.projectCandidate || pending.personalKey
-          ? { projectCandidate: true as const }
-          : {}),
-      identity: verified.identity,
-      status: isGenericKeyPending(pending) ? 'active_key' : 'active',
-      createdAt: now,
-      updatedAt: now,
-    }
-    // A personal reconnection never touches the record it replaces: only the member removes it.
-    // A team one takes the place of the stopped row it names, unless asked for as a new one.
-    const write = await teamAdoption(pending, connection, args.asNew)
-    const refused = await adoptSlot(pending, connection, write).catch(async (error: unknown) => {
-      await releaseSlot(pending)
-      throw error
-    })
-
-    if (refused) {
-      await retire(pending)
-      throw refused
-    }
-    // A deletion request saved while it was adopted: the row is closed and its account queued.
-    // One saved after this check leaves a row no bot can use until the hourly sweep closes it.
-    if (team && (await leavingAmong([pending.userId])).size) {
-      await closeAuthorizedBy(pending.userId)
-      throw new AppError(403, 'forbidden', 'This account is being deleted')
-    }
-
-    return connection
-  }
-
   async function remove(teamId: string, userId: string, id: string) {
     const connection = await ownedComposioConnection(teamId, userId, id)
 
     // A moved Google row whose switch is off stays out of reach, so it is not removed here.
     if (!connection || (connection.migratedFrom && !googleToolkitOpen(connection.toolkit))) {
       throw new AppError(404, 'composio_connection_not_found', 'Connection not found')
+    }
+    let removed = false
+
+    // Under its owner's lock, the lock sharing takes, and only the row as it was read: one
+    // shared, taken back or reconnected meanwhile is not this one, and keeps its account.
+    await withMemberRow(userId, async (session) => {
+      removed = false
+      const { deletedCount } = await composioConnections().deleteOne(sameRowAsRead(connection), {
+        session,
+      })
+
+      if (!deletedCount) return
+      await queueRevocation(
+        connection.composioAccountId,
+        { teamId: connection.teamId, userId },
+        'connection_removed',
+        session,
+      )
+      await retireOrigins([connection], session)
+      await closeRemovedCatalogPolicies([connection], userId, session)
+      removed = true
+    })
+    if (!removed) {
+      throw new AppError(
+        409,
+        'composio_connection_changed',
+        'This connection changed meanwhile. Try again.',
+      )
     }
     if (connection.migratedFrom) {
       // The older record watched the same account for triggers: they pause before it goes.
@@ -354,14 +236,8 @@ export function createComposioConnectionStore(
         })
       })
     }
-    await deleteAccount(connection.composioAccountId)
-    if (connection.migratedFrom) {
-      await personalCredentials().deleteOne({
-        _id: connection.migratedFrom.id,
-        composioAccountId: connection.composioAccountId,
-      })
-    }
-    await composioConnections().deleteOne({ _id: connection._id })
+    // Already queued: a provider that fails now leaves it to the sweep.
+    await revokeQueued([connection.composioAccountId]).catch(() => undefined)
   }
 
   /** Sends the queued revocations of these accounts now; what fails waits for the sweep. */
@@ -384,7 +260,8 @@ export function createComposioConnectionStore(
   return {
     start,
     callback: mintCompletionCode,
-    complete,
+    complete: (args: Parameters<typeof completeConnection>[1]) =>
+      completeConnection({ request, keyConfigs, genericKeys, revokePending, retire }, args),
     remove,
     removeAll: removeEverythingOf,
     removeTeam,

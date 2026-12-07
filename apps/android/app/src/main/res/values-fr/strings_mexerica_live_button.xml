@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_voice_button">Voix en direct</string>
+    <string name="mexerica_live_voice_off">La voix en direct n\'est pas disponible sur ce serveur.</string>
+    <string name="mexerica_live_voice_needs_key">Pour parler en direct, enregistrez une clé OpenAI ou Google dans Paramètres &gt; Voix.</string>
+</resources>

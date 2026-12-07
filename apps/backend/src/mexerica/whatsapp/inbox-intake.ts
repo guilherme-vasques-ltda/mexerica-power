@@ -31,6 +31,8 @@ export type IntakeDeps = {
   now?: () => Date
   /** Queues a stored audio or video to be transcribed when its owner turned that on. */
   transcribe?: (number: WhatsappNumber, event: BridgeEvents['message.received']) => Promise<void>
+  /** Saves a stored audio or video in the bot's own storage, when that is on. */
+  store?: (number: WhatsappNumber, event: BridgeEvents['message.received']) => Promise<void>
 }
 
 /** Stores one received message when admitted; true only on the copy that stored it first. */
@@ -54,7 +56,12 @@ export async function receiveMessage(
       : {}),
   })
 
-  if (stored && event.media && !event.fromMe) await deps.transcribe?.(number, event).catch(() => {})
+  if (stored && event.media && !event.fromMe) {
+    await Promise.all([
+      deps.transcribe?.(number, event).catch(() => {}),
+      deps.store?.(number, event).catch(() => {}),
+    ])
+  }
 
   return stored
 }

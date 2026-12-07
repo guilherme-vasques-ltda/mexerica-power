@@ -60,14 +60,14 @@ export function ComposerVoice({
       if (send) onSend()
     },
   })
-  const { toggle } = voice
+  const { toggle, available } = voice
   const idle = voice.phase.kind === 'idle'
   const took = useRef(false)
 
   useEffect(() => {
     const el = editor.current
 
-    if (!el || !teamId) return
+    if (!el || !available) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (!isVoiceShortcut(event, isMac)) return
       event.preventDefault()
@@ -78,7 +78,7 @@ export function ComposerVoice({
     el.addEventListener('keydown', onKeyDown)
 
     return () => el.removeEventListener('keydown', onKeyDown)
-  }, [editor, teamId, toggle])
+  }, [editor, available, toggle])
 
   // When a take ends, however it ends, the keyboard goes back to the editor.
   useEffect(() => {
@@ -91,8 +91,8 @@ export function ComposerVoice({
 
   return (
     <>
-      <LiveCallButton hero={hero} editor={editor} />
       <ComposerVoiceButton hero={hero} onStart={() => void voice.start()} />
+      <LiveCallButton hero={hero} editor={editor} />
       {!idle &&
         surface &&
         createPortal(

@@ -1,3 +1,21 @@
+Mexerica Runtime
+Copyright 2026 Guilherme Vasques Ltda
+
+Mexerica Runtime is a modified version of Nuphos Runtime (described in the
+second block of this file), used under the Apache License, Version 2.0.
+Guilherme Vasques Ltda added Mexerica-specific packaging, WhatsApp runtime
+profiles, and tests (including apps/runtime/mexerica/ and
+apps/runtime/image/mexerica/) and modified upstream runtime files (including
+image/Dockerfile, image/acp-shim.mjs, image/runtime-start.sh, image/ helper
+scripts, openab/ gateway files, and tests). Each modified file that accepts
+comments carries a modification notice at its top; the repository root NOTICE
+file and Git history record the full list of changes.
+
+The notice below is kept as received, as section 4 of the Apache License,
+Version 2.0 requires.
+
+--------------------------------------------------------------------------------
+
 Nuphos Runtime
 Copyright 2026 Zeabur
 

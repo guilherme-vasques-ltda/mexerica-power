@@ -5,7 +5,8 @@ import { contactKey, cursorOf, inboxContacts, inboxMessages, open, PAGE_LIMIT } 
 import { sealSessionValue } from './session-crypto'
 import { TRANSCRIPT_STATES } from './transcript-field'
 
-import type { Cursor, MessageDoc, MessageView } from './inbox-docs'
+import type { Cursor, MessageDoc } from './inbox-docs'
+import type { MessageView } from './inbox-views'
 import type { SessionSealKeys } from './session-crypto'
 import type { MessageMedia, TranscriptField, TranscriptState } from './transcript-field'
 import type { ObjectId } from 'mongodb'
@@ -21,6 +22,8 @@ export type TranscriptTarget = {
   waId: string
   /** Whether the owner marked the contact in the inbox. */
   marked: boolean
+  /** The message's own id, as the app sees it. */
+  messageId?: ObjectId
 }
 
 export { transcriptContext }
@@ -47,7 +50,14 @@ export async function findTranscriptTarget(
   )
 
   return message
-    ? { botId, inboxId: inbox.id, contactId: contact._id, waId, marked: contact.marked }
+    ? {
+        botId,
+        inboxId: inbox.id,
+        contactId: contact._id,
+        waId,
+        marked: contact.marked,
+        messageId: message._id,
+      }
     : null
 }
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.agent
 
 import ai.nuphos.android.R
@@ -17,6 +18,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun NewRuntimeSheet(store: NewRuntimeStore, setup: RuntimeSetupStore) {
     val runtime = store.runtime
+    var card by remember { mutableStateOf<String?>(null) }
     if (runtime != null) {
         RuntimeSetupSheet(setup, onDismiss = store::cancel, initialManaging = true,
             initialSignInRuntimeId = runtime.id, inventoryMode = true, devices = listOf(store.device),
@@ -47,8 +49,9 @@ internal fun NewRuntimeSheet(store: NewRuntimeStore, setup: RuntimeSetupStore) {
                         }
                     }
                 }
+                if (store.device.canAddRuntime) ai.nuphos.android.mexerica.ConnectAiNewRuntimeCards(!store.busy) { name -> card = name; store.chooseCard(name) }
             } else {
-                Text(inventoryProviderName(requireNotNull(store.provider)), style = MaterialTheme.typography.titleMedium)
+                Text(card ?: inventoryProviderName(requireNotNull(store.provider)), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.new_runtime_on_computer, store.device.label))
                 // The computer's own Antigravity takes no name: it is installed and signed in at once.
                 if (!NewRuntime.own(store.provider)) {

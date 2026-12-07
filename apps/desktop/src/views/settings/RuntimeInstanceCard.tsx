@@ -1,9 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { useState } from 'react'
 
 import { api } from '../../api'
-import { AgentProviderIcon } from '../../components/agent/panel/icons'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { InlineRename } from '../../components/ui/inline-rename'
 import { toast } from '../../components/ui/toast'
@@ -11,6 +11,7 @@ import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { useRuntimeStatusQuery } from '../../lib/query/runtime'
+import { RuntimeCardIcon } from '../../mexerica/connect-ai/RuntimeCardIcon'
 import { agentProvider } from '../../types/runtime'
 
 import { AgentAddedBy, AgentSignedInBy } from './AgentAddedBy'
@@ -107,7 +108,7 @@ export function RuntimeInstanceCard({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-5">
         <div className="flex min-w-0 flex-1 basis-52 items-center gap-3.5">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line-control/70 bg-main shadow-sm">
-            <AgentProviderIcon provider={instance.provider} className="h-5 w-5 text-secondary" />
+            <RuntimeCardIcon instance={instance} />
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">

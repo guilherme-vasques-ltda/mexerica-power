@@ -8,6 +8,8 @@ import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
+import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
+import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { BotStorageOp } from '../../src/mexerica/files/contract'
 import type { StoragePlaceOp } from '../../src/mexerica/files/places'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
@@ -26,6 +28,17 @@ const destinationsApi = {
 /** The bridge calls Mexerica adds to the Desktop window API (see src/mexerica/window-api.ts). */
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
+    atlasGmailAccounts: (teamId: string, botId?: string) =>
+      ipcRenderer.invoke('atlas:gmailAccounts', teamId, botId),
+    atlasWriteGmailAccount: (teamId: string, change: GmailChange) =>
+      ipcRenderer.invoke('atlas:writeGmailAccount', teamId, change),
+    atlasConnectionPolicies: (teamId: string, botId: string) =>
+      ipcRenderer.invoke('atlas:connectionPolicies', teamId, botId),
+    atlasWriteConnectionPolicy: (teamId: string, change: ConnectionPolicyChange) =>
+      ipcRenderer.invoke('atlas:writeConnectionPolicy', teamId, change),
+    atlasGoogleLinkStatus: () => ipcRenderer.invoke('atlas:googleLinkStatus'),
+    atlasConnectGoogle: () => ipcRenderer.invoke('atlas:connectGoogle'),
+    atlasDisconnectGoogle: () => ipcRenderer.invoke('atlas:disconnectGoogle'),
     atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
     atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
       ipcRenderer.invoke('atlas:catalogServices', query),
@@ -78,6 +91,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ),
     atlasRemoveTeamConnection: (teamId: string, id: string) =>
       ipcRenderer.invoke('atlas:removeTeamConnection', teamId, id),
+    atlasGithubAppReady: (teamId: string) => ipcRenderer.invoke('atlas:githubAppReady', teamId),
     atlasShareRequests: (teamId: string) => ipcRenderer.invoke('atlas:shareRequests', teamId),
     atlasRequestShare: (teamId: string, id: string) =>
       ipcRenderer.invoke('atlas:requestShare', teamId, id),
@@ -187,6 +201,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:storagePlace', teamId, op),
     mexericaBotStorageDownload: (...args: [string | undefined, string, string, string]) =>
       ipcRenderer.invoke('mexerica:botStorageDownload', ...args),
+    mexericaBotStorageBytes: (...args: [string | undefined, string, string]) =>
+      ipcRenderer.invoke('mexerica:botStorageBytes', ...args),
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
@@ -222,6 +238,14 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       scope?: SkillPackScope,
     ) => ipcRenderer.invoke('mexerica:skillPackRemove', teamId, id, names, scope),
     mexericaReactionCapabilities: () => ipcRenderer.invoke('agent:mexericaReactionCapabilities'),
+    mexericaAiOffered: () => ipcRenderer.invoke('agent:mexericaAiOffered'),
+    mexericaConnectAiLinks: () => ipcRenderer.invoke('agent:mexericaConnectAiLinks'),
+    mexericaConnectAiLink: (link: unknown) =>
+      ipcRenderer.invoke('agent:mexericaConnectAiLink', link),
+    mexericaConnectAiUnlink: (instanceId: string) =>
+      ipcRenderer.invoke('agent:mexericaConnectAiUnlink', instanceId),
+    mexericaConnectAiProveKey: (baseUrl: string, protocol: string, key: string) =>
+      ipcRenderer.invoke('agent:mexericaConnectAiProveKey', baseUrl, protocol, key),
     mexericaBotReactions: () => ipcRenderer.invoke('agent:mexericaBotReactions'),
     mexericaSetBotReactions: (on: boolean) =>
       ipcRenderer.invoke('agent:mexericaSetBotReactions', on),

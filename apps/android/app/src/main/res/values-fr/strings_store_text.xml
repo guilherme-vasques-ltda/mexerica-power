@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="storetext_connectors_load_failed">Impossible de charger les connecteurs. Réessayez.</string>
     <string name="storetext_connectors_check_fields">Vérifiez les champs en surbrillance.</string>

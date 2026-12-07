@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -23,6 +24,7 @@ import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { isOpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { assertRuntimeFileImportSupported } from '@/lib/claude-code-preview/runtime-file-import-capability'
 import { AppError } from '@/lib/errors'
+import { brandForModel } from '@/mexerica/model-brand'
 import { requireAuth } from '@/middleware/auth'
 
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
@@ -100,7 +102,9 @@ botImportRoutes.get('/bot-imports/export-skill', async (c) => {
     'utf8',
   )
 
-  return c.text(content, 200, { 'content-disposition': 'attachment; filename="SKILL.md"' })
+  return c.text(brandForModel(content), 200, {
+    'content-disposition': 'attachment; filename="SKILL.md"',
+  })
 })
 
 botImportRoutes.post('/bot-imports/preview', (c) =>

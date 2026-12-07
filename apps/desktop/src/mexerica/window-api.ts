@@ -5,6 +5,7 @@ import type {
   ChatSettingsDecision,
   SettingProposal,
 } from './chat-settings/contract'
+import type { CompatibleProtocol } from './compatible-provider-types'
 import type {
   CatalogCapabilities,
   CatalogConnection,
@@ -14,11 +15,15 @@ import type {
   CatalogWaitingChoice,
 } from './composio/contract'
 import type { ShareRequest, TeamConnection } from './composio/team-contract'
+import type { ConnectAiLink } from './connect-ai/links'
 import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
   NamedConnection,
 } from './connection-names'
+import type { ConnectionPolicies, ConnectionPolicyChange } from './connection-policy-contract'
+import type { GmailAccounts, GmailChange } from './gmail-contract'
+import type { GoogleLinkStatus } from './google-link'
 import type {
   DeviceAppAccess,
   DeviceAppDecision,
@@ -58,6 +63,13 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
+  atlasGmailAccounts(teamId: string, botId?: string): Promise<GmailAccounts | null>
+  atlasWriteGmailAccount(teamId: string, change: GmailChange): Promise<void>
+  atlasConnectionPolicies(teamId: string, botId: string): Promise<ConnectionPolicies | null>
+  atlasWriteConnectionPolicy(teamId: string, change: ConnectionPolicyChange): Promise<void>
+  atlasGoogleLinkStatus(): Promise<GoogleLinkStatus>
+  atlasConnectGoogle(): Promise<void>
+  atlasDisconnectGoogle(): Promise<GoogleLinkStatus>
   atlasCatalogCapabilities(): Promise<CatalogCapabilities>
   atlasCatalogServices(query: { q?: string; cursor?: string; team?: string }): Promise<CatalogPage>
   atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
@@ -88,6 +100,7 @@ export type MexericaWindowApi = {
     listRevision: number,
   ): Promise<TeamConnection | null>
   atlasRemoveTeamConnection(teamId: string, id: string): Promise<void>
+  atlasGithubAppReady(teamId: string): Promise<boolean>
   atlasShareRequests(teamId: string): Promise<ShareRequest[] | null>
   atlasRequestShare(teamId: string, id: string): Promise<void>
   atlasApproveShare(
@@ -181,6 +194,12 @@ export type MexericaWindowApi = {
     fileId: string,
     name: string,
   ): Promise<boolean>
+  /** A media's bytes to show it in the app; null when it is too large and only downloads. */
+  mexericaBotStorageBytes(
+    teamId: string | undefined,
+    sessionId: string,
+    fileId: string,
+  ): Promise<Uint8Array | null>
   mexericaQueueCapabilities(): Promise<QueueCapabilities>
   mexericaReorderQueue(
     sessionId: string,
@@ -223,6 +242,15 @@ export type MexericaWindowApi = {
     scope?: SkillPackScope,
   ): Promise<{ removed: string[] }>
   mexericaReactionCapabilities(): Promise<ReactionCapabilities>
+  mexericaAiOffered(): Promise<boolean>
+  mexericaConnectAiLinks(): Promise<ConnectAiLink[]>
+  mexericaConnectAiLink(link: ConnectAiLink): Promise<ConnectAiLink[]>
+  mexericaConnectAiUnlink(instanceId: string): Promise<ConnectAiLink[]>
+  mexericaConnectAiProveKey(
+    baseUrl: string,
+    protocol: CompatibleProtocol,
+    key: string,
+  ): Promise<{ failure?: { reason: 'key' | 'api'; request: string } } | undefined>
   mexericaBotReactions(): Promise<BotReactionsPreference>
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>

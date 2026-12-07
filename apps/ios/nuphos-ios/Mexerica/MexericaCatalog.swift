@@ -32,6 +32,8 @@ enum MexericaCatalog {
         let name: String
         let description: String
         let authState: String
+        /// The service's logo, only over https.
+        var logoURL: URL? = nil
 
         var id: String { slug }
     }
@@ -46,9 +48,17 @@ enum MexericaCatalog {
             guard let slug = row["slug"]?.stringValue, Connect.isSlug(slug), let name = row["name"]?.stringValue,
                   let description = row["description"]?.stringValue, let auth = row["authState"]?.stringValue,
                   ["composio_managed", "personal_key", "needs_setup"].contains(auth) else { return nil }
-            return Entry(slug: slug, name: Connect.pluginsText(name), description: Connect.pluginsText(description), authState: auth)
+            return Entry(slug: slug, name: Connect.pluginsText(name), description: Connect.pluginsText(description), authState: auth,
+                         logoURL: httpsURL(row["logoUrl"]?.stringValue))
         }
         return Page(items: items, nextCursor: body?["nextCursor"]?.stringValue)
+    }
+
+    /// An https address without a user or password; anything else is no logo.
+    static func httpsURL(_ text: String?) -> URL? {
+        guard let text, let url = URL(string: text), url.scheme?.lowercased() == "https", url.host?.isEmpty == false,
+              url.user == nil, url.password == nil else { return nil }
+        return url
     }
 
     /// Services with steps of their own (a project, a personal key, a query MCP server): Desktop draws them
@@ -58,7 +68,16 @@ enum MexericaCatalog {
         "context7_mcp", "firecrawl_mcp", "sentry_mcp", "posthog_mcp",
     ]
 
+    /// Whether services that need setup by whoever runs the server (`needs_setup`) are shown. Off: the list
+    /// and the search leave them out until the server prepares them. On brings back how they were shown.
+    static let showSetupServices = false
+
     static func isListed(_ entry: Entry) -> Bool { !ownStepServices.contains(entry.slug) }
+
+    /// A listed service as the search shows it: one that needs setup only while `showSetup` is on.
+    static func isShown(_ entry: Entry, showSetup: Bool = showSetupServices) -> Bool {
+        isListed(entry) && (showSetup || entry.authState != "needs_setup")
+    }
 
     /// Only a plain sign-in connects here; a service that asks for its own key, or that whoever runs the
     /// server has not prepared, stays off.
@@ -292,14 +311,34 @@ enum MexericaCatalog {
 
     /// The line under a connection's name.
     static func status(_ row: Row) -> String {
-        let service = row.connection.serviceName
-        if row.needsReconnect { return "\(service) · \(String(localized: "Reconnect required"))" }
-        switch row.connection.project {
-        case "bound": return "\(service) · \(String(localized: "Project confirmed"))"
-        case "pending": return "\(service) · \(String(localized: "Confirm the project in Mexerica on a computer"))"
-        default: return "\(service) · \(String(localized: "Only me"))"
+        let state: String
+        if row.needsReconnect {
+            state = String(localized: "Reconnect required")
+        } else {
+            switch row.connection.project {
+            case "bound": state = String(localized: "Project confirmed")
+            case "pending": state = String(localized: "Confirm the project in Mexerica on a computer")
+            default: state = String(localized: "Only me")
+            }
         }
+        let account = row.connection.identity.flatMap { $0 == row.label ? nil : $0 }
+        return [row.connection.serviceName, account, state].compactMap { $0 }.joined(separator: " · ")
     }
+
+    /// Whether a connection may be offered to the team: the server shares, a team is chosen, the connection
+    /// is active and the server did not keep it private.
+    static func canShare(_ row: Row, shares: Bool, hasTeam: Bool) -> Bool {
+        shares && hasTeam && !row.needsReconnect && row.connection.status == "active" && row.connection.shareable != false
+    }
+
+    /// What a private connection says in place of sharing it.
+    static func privateNote(_ row: Row) -> String? {
+        row.connection.shareable == false
+            ? String(localized: "Account brought over from the direct Google connection: it stays only with you.") : nil
+    }
+
+    /// Removing a connection the server saw change meanwhile: the list is read again and the person tries again.
+    static func removeChanged(_ code: String?) -> Bool { code == "composio_connection_changed" }
 
     static func authLabel(_ entry: Entry) -> String {
         switch entry.authState {

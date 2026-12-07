@@ -8,6 +8,8 @@ import type {
   TurnRefusalReason,
   WakeMode,
 } from './contract'
+import type { Period } from './media'
+import type { MediaKind } from './messages'
 
 /**
  * Every text of the WhatsApp screen, in one place. The transcription copy is final; the rest is
@@ -77,6 +79,88 @@ export const waText = {
     t('Also remove this device on your phone, in WhatsApp under Linked devices.'),
   changeFailed: () => t('Could not change WhatsApp'),
   linkFailed: () => t('Could not link WhatsApp'),
+  conversations: () => t('Conversations'),
+  unreadCount: (count: number) => t('{count} unread', { count }),
+  search: () => t('Search by name, number or message'),
+  filterAll: () => t('All'),
+  filterUnread: () => t('Unread'),
+  filterGroups: () => t('Groups'),
+  group: () => t('Group'),
+  conversationsEmpty: () =>
+    t('No messages yet. A conversation shows up here after someone writes to this number.'),
+  conversationsNoMatch: () => t('No conversation matches the search.'),
+  conversationsFailed: () => t('Could not load conversations'),
+  conversationFailed: () => t('Could not load this conversation'),
+  pickConversation: () => t('Choose a conversation'),
+  onlyYou: () => t('Only you see these messages. They give no orders to the bot.'),
+  notConnected: () =>
+    t('This number is not connected. New messages arrive again once it is linked.'),
+  loadOlder: () => t('Load older messages'),
+  byBot: () => t('Bot'),
+  byPhone: () => t('You (phone)'),
+  lastByBot: (text: string) => t('Bot: {text}', { text }),
+  lastByPhone: (text: string) => t('You: {text}', { text }),
+  unconfirmed: () => t('Not confirmed as sent'),
+  transcript: (text: string) => t('Transcript: {text}', { text }),
+  mediaNotSaved: () => t('Media not saved'),
+  mediaSaving: () => t('Saving media…'),
+  mediaRemoved: () => t('Media removed from this storage'),
+  mediaTab: () => t('Media|tab'),
+  mediaFile: () => t('Media file'),
+  download: () => t('Download'),
+  downloadMedia: (name: string) => t('Download {name}', { name }),
+  showMedia: () => t('Show photo'),
+  playMedia: () => t('Play'),
+  mediaLoading: () => t('Loading…'),
+  mediaReadFailed: () => t('Could not open this media'),
+  mediaDeviceOff: () => t('Turn on Mexerica on your computer to open it here.'),
+  mediaKept: () =>
+    t(
+      'Media stay in your storage until you delete them here. Deleting here does not delete them from the phone.',
+    ),
+  mediaListFailed: () => t('Could not load the media'),
+  noMedia: () => t('No saved media yet.'),
+  noMediaMatch: () => t('No media matches these filters.'),
+  photos: () => t('Photos'),
+  audios: () => t('Audio|media'),
+  videos: () => t('Videos'),
+  documents: () => t('Documents'),
+  byConversation: () => t('Conversation'),
+  allConversations: () => t('All conversations'),
+  otherConversation: () => t('Other conversation'),
+  byPeriod: () => t('Date'),
+  selectMedia: (name: string) => t('Select {name}', { name }),
+  selectAll: () => t('Select all'),
+  clearSelection: () => t('Clear selection'),
+  selectedMedia: (count: number, size: string) => t('{count} selected · {size}', { count, size }),
+  remove: () => t('Remove'),
+  removeMediaTitle: (count: number, size: string) =>
+    t('Remove {count} media ({size})?', { count, size }),
+  removeMediaBody: () =>
+    t(
+      "They are removed only from the bot's storage (this computer or your drive), not from WhatsApp on the phone or from the sender's chat. The messages stay in the conversation, marked “Media removed from this storage”. This cannot be undone.",
+    ),
+  mediaRemovedCount: (count: number, size: string) =>
+    t('{count} media removed · {size} freed', { count, size }),
+  mediaNotRemoved: (count: number) =>
+    t('{count} media could not be removed now. Try again.', { count }),
+  mediaRemoveFailed: () => t('Could not remove the media'),
+}
+
+export const periodText: Record<Period, () => string> = {
+  any: () => t('Any date'),
+  week: () => t('Last 7 days'),
+  month: () => t('Last 30 days'),
+  'older-month': () => t('Older than 30 days'),
+  'older-quarter': () => t('Older than 90 days'),
+}
+
+export const mediaText: Record<MediaKind | 'other', () => string> = {
+  audio: () => t('Voice message'),
+  video: () => t('Video'),
+  image: () => t('Photo'),
+  document: () => t('Document'),
+  other: () => t('Media'),
 }
 
 export const stateText: Record<NumberState | 'unknown', () => string> = {

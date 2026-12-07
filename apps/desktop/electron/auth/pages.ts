@@ -90,6 +90,10 @@ const CALLBACK_ERROR_COPY: Record<string, string> = {
   access_denied: 'Sign-in was cancelled.',
   disposable_email_not_allowed:
     'Temporary email addresses are not accepted. Use another email address.',
+  google_signup_needs_code:
+    'To create a new account with Google, use a @gmail.com email. With another email, sign in with the code sent to it and connect Google in Settings.',
+  account_exists:
+    'An account with this email already exists. Sign in with the code sent to it and connect Google in Settings.',
   invalid_request: 'Sign-in did not complete. Please try again.',
   server_error: brandText('Nuphos could not complete the sign-in. Please try again.'),
   temporarily_unavailable: brandText('Nuphos took too long to answer. Please try again.'),

@@ -5,10 +5,10 @@ import { useContext, useEffect, useMemo, useState } from 'react'
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { boxConnectorCatalog } from '../../mexerica/box-connector-catalog'
+import { useConnectorCatalog } from '../../mexerica/use-connector-catalog'
+import * as Plugins from '../../mexerica/composio/catalog-grid'
 import { credentialsFor } from '../settings/personalAccounts'
 import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
-import { useBoxAvailable } from '../settings/useAgentDevices'
 
 import { CatalogConnector } from './CatalogConnector'
 import { ConnectorGroups } from './connector-groups'
@@ -85,10 +85,11 @@ export function IntegrationCatalog({
 }) {
   const [catalogTab, setCatalogTab] = useState<'mine' | 'shared' | 'browse'>('browse')
   const installedKeys = useMemo(() => new Set<string>(rows.map((row) => row.provider)), [rows])
-  const catalog = boxConnectorCatalog(useBoxAvailable())
+  const catalog = useConnectorCatalog(installedKeys, teamId)
   const terms = useMemo(() => searchTerms(filter), [filter])
   const personal = useMemo(() => matchingPersonalConnectors(terms), [terms])
-  const visibleCategories = withVisibleConnectors(catalog, terms, personal)
+  const plugins = Plugins.useCatalogGrid({ teamId, filter, catalog, rows, onAdd, onOpen })
+  const visibleCategories = plugins.categories(withVisibleConnectors(catalog, terms, personal))
   const [personalProvider, setPersonalProvider] = useState<PersonalCredentialProvider | null>(null)
   const credentialsQuery = useQuery({
     queryKey: ['catalog-personal-credentials', personalProvider],
@@ -177,7 +178,7 @@ export function IntegrationCatalog({
                 item.provider === 'google-drive' ||
                 item.provider === 'google-calendar',
             )}
-            onPickPersonal={openPersonalCredentials}
+            {...plugins.searchProps(openPersonalCredentials)}
             onPick={(item) => {
               const installed = rows.filter((row) => row.provider === item.key)
 
@@ -228,7 +229,8 @@ export function IntegrationCatalog({
         )}
         {loading && <InstalledList loading rows={[]} filter={filter} onOpen={onOpen} />}
 
-        {catalogTab === 'browse' && (visibleCategories.length > 0 || personal.length > 0) ? (
+        {catalogTab === 'browse' &&
+        (visibleCategories.length > 0 || personal.length > 0 || plugins.hasRows) ? (
           <div className="space-y-8 pt-4">
             {visibleCategories.map((category) => (
               <section key={category.id}>
@@ -251,7 +253,8 @@ export function IntegrationCatalog({
                         key={item.key}
                         item={item}
                         installed={installed}
-                        connectedSummary={
+                        connectedSummary={plugins.summary(
+                          item.key,
                           own
                             ? {
                                 text: installed.length
@@ -259,22 +262,20 @@ export function IntegrationCatalog({
                                   : `${t('Only me')} · ${own.login}`,
                                 attention: summary?.attention ?? false,
                               }
-                            : summary
-                        }
+                            : summary,
+                        )}
                         sharingSummary={connectionOwnership(installed, sharing, own ? 1 : 0)}
-                        onActivate={
-                          personalProvider
-                            ? () => openPersonalCredentials(personalProvider)
-                            : undefined
-                        }
+                        onActivate={plugins.activate(item, personalProvider, setPersonalProvider)}
                         onAdd={onAdd}
                         onOpen={onOpen}
                       />
                     )
                   })}
+                  <Plugins.CatalogCategoryCards grid={plugins} category={category.id} />
                 </div>
                 {category.personalItems.length > 0 && (
-                  <PersonalConnectors
+                  <Plugins.CatalogPersonal
+                    grid={plugins}
                     hideHeading
                     teamId={teamId}
                     items={category.personalItems}
@@ -283,6 +284,7 @@ export function IntegrationCatalog({
                 )}
               </section>
             ))}
+            <Plugins.CatalogGrid grid={plugins} />
           </div>
         ) : catalogTab === 'browse' ? (
           <div className="flex min-h-44 items-center justify-center text-[12.5px] text-tertiary">

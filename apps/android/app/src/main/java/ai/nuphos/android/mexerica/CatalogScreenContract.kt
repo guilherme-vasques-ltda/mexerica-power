@@ -1,5 +1,6 @@
 package ai.nuphos.android.mexerica
 
+import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
 import java.net.URI
 
@@ -21,8 +22,12 @@ enum class CatalogRename { Done, Unavailable, Invalid, Stale, Failed, Busy }
 /** The rules Desktop's `composio/contract.ts` and `CatalogPicker.tsx` apply to the catalog list, for the Connectors screen. */
 object CatalogScreenContract {
     const val MANAGED = "composio_managed"
+    const val NEEDS_SETUP = "needs_setup"
+
+    /** Services that wait on a one-time setup on the server are hidden; true shows them again, each with why it cannot connect. */
+    const val SHOW_SETUP_SERVICES = false
     private val SLUG = Regex("^[a-z0-9_-]{1,100}$")
-    private val AUTH_STATES = setOf(MANAGED, "personal_key", "needs_setup")
+    private val AUTH_STATES = setOf(MANAGED, "personal_key", NEEDS_SETUP)
 
     /** The screen shows only when the server announces the catalog and the connections; an older server shows nothing. */
     fun available(capabilities: CatalogCapabilities?): Boolean = capabilities != null && capabilities.catalog && capabilities.connections
@@ -43,7 +48,8 @@ object CatalogScreenContract {
     private fun httpsLogo(value: String?): String? = value?.let { runCatching { URI(it) }.getOrNull() }?.takeIf { it.scheme == "https" }?.toString()
 
     /** Services with their own steps (a project, a key, a query-only server) are not offered as plain catalog entries. */
-    fun listed(items: List<CatalogEntry>): List<CatalogEntry> = items.filterNot { ChatConnectContract.isQueryCard(it.slug) }
+    fun listed(items: List<CatalogEntry>, showSetup: Boolean = SHOW_SETUP_SERVICES): List<CatalogEntry> =
+        items.filterNot { ChatConnectContract.isQueryCard(it.slug) || (!showSetup && it.authState == NEEDS_SETUP) }
 
     /** Only a service the hosted account manages connects with a sign-in; the others show why they cannot. */
     fun canConnect(entry: CatalogEntry): Boolean = entry.authState == MANAGED
@@ -69,6 +75,16 @@ object CatalogScreenContract {
         "connection_name_changed", "connection_identity_changed", "connection_names_changed" -> CatalogRename.Stale
         else -> CatalogRename.Failed
     }
+
+    /** "Share with the team" is offered on an active row the server does not keep private, only with share requests in a team. */
+    fun canShare(connection: CatalogConnection, screens: TeamScreens): Boolean =
+        screens.shares && connection.status == "active" && connection.shareable != false
+
+    /** The account in the service, shown on the row unless it is already its label. */
+    fun account(connection: CatalogConnection, label: String): String? = connection.identity?.takeIf { it != label }
+
+    /** The reason a refused removal shows: a connection changed meanwhile asks to try again on the reloaded list. */
+    fun removeReason(code: String?): Int? = if (code == "composio_connection_changed") R.string.mexerica_catalog_remove_changed else null
 
     /** Reconnect is drawn only on a connection that needs it, and only for a service the plain sign-in reconnects. */
     fun canReconnect(connection: CatalogConnection, capabilities: CatalogCapabilities?): Boolean =

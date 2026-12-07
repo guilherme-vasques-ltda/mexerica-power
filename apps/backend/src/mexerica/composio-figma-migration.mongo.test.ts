@@ -583,9 +583,18 @@ describe.skipIf(!mongoEnabled)('Figma moves to the catalog as a team connection 
 
   test('a deleted account takes the row; the account is queued only when no binding uses it', async () => {
     await migrate()
+    const id = await movedId()
 
+    await mongoConnectionPolicyStore.save(
+      { teamId: team, botId: `bot-${member}`, connection: catalogConnectionKey(id) },
+      { mode: 'all', effects: [] },
+      0,
+      admin,
+    )
     expect(await closeAuthorizedBy(admin)).toEqual([])
     expect(await movedRow()).toBeNull()
+    // No bot keeps a choice naming the row that went.
+    expect((await policyOf(member, id))?.mode).toBe('none')
     expect(await revocations().findOne({ _id: ACCOUNT } as never)).toBeNull()
     expect(
       (await teamByosBindings().findOne({ _id: new ObjectId(team) }))?.figmaIntegrations?.map(

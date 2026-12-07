@@ -13,6 +13,8 @@
     <string name="mexerica_catalog_remove_title">Remover esta conexão?</string>
     <string name="mexerica_catalog_remove_body">Os Bots perdem o acesso a %1$s na hora, e a conta é desconectada no serviço.</string>
     <string name="mexerica_catalog_remove_failed">Não foi possível remover a conexão</string>
+    <string name="mexerica_catalog_remove_changed">A conexão mudou; a lista foi recarregada, tente de novo.</string>
+    <string name="mexerica_catalog_stays_private">Conta trazida da conexão direta com o Google: fica só com você.</string>
     <string name="mexerica_catalog_rename_title">Renomear conexão</string>
     <string name="mexerica_catalog_rename_hint">Deixe em branco para usar o nome automático com número.</string>
     <string name="mexerica_catalog_rename_taken">Este nome já está em uso.</string>

@@ -72,4 +72,13 @@ class BotToolsContractTest {
         assertEquals(BotTools(transcription = true, translation = false), model.tools)
         assertTrue(model.failed)
     }
+
+    @Test fun anIdThatCouldChangeTheRouteIsRefused() = runTest {
+        val api = BotToolsApi { _, _, _, _ -> "{}" }
+        for (id in listOf("a/b", "..", "a?x=1", "a%2Fb", "a#b", "")) {
+            var refused = false
+            try { api.tools(id) } catch (e: IllegalArgumentException) { refused = true }
+            assertTrue(id, refused)
+        }
+    }
 }

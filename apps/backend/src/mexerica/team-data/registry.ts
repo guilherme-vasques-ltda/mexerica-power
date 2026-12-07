@@ -15,6 +15,7 @@ import { composioConnections } from '../composio-connections'
 
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
+import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import {
   eraseDepartureMarks,
   eraseTeamLock,
@@ -261,6 +262,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...WHATSAPP_TEAM_DATA,
   ...FEATURE_TEAM_DATA,
   ...DEVICE_APPS_TEAM_DATA,
+  ...GOOGLE_LINK_TEAM_DATA,
   {
     collection: 'mexerica_data_erasures',
     holds: 'Which deleted team or account already had this data erased, and when',

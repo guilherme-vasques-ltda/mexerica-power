@@ -24,7 +24,7 @@ import {
   teamConnectionsOn,
 } from './composio-team-connections'
 import { createShareRequestRoutes } from './connection-share-requests'
-import { moveTeamNames, pullNames } from './team-data/sign-in-erasure'
+import { forgetRemovedRows, moveTeamNames } from './team-data/sign-in-erasure'
 
 import type { ComposioConnection } from './composio-connections'
 import type { TeamFlags } from './composio-team-connections'
@@ -287,7 +287,7 @@ export function createTeamConnectionRoutes(deps: {
         )
       }
       await composioConnections().deleteOne({ _id: row._id }, { session })
-      await pullNames([row._id.toHexString()], session)
+      await forgetRemovedRows([row], c.get('userId'), session)
       await moveTeamNames(row.teamId, row.toolkit, session)
     })
     if (!accountId) throw notFound()

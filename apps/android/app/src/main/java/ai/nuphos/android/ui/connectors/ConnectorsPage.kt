@@ -49,6 +49,7 @@ fun ConnectorsPage() {
     val context = LocalContext.current
     val browserFailed = stringResource(R.string.connectors_browser_failed)
     val logoLoader = rememberConnectorImageLoader()
+    val plugins = ai.nuphos.android.mexerica.rememberCatalogGrid(store.team?.id, logoLoader)
     val scope = rememberCoroutineScope()
     var catalog by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -91,6 +92,7 @@ fun ConnectorsPage() {
                     TextButton(onClick = { scope.launch { store.refresh() } }) { Text(stringResource(R.string.connectors_retry)) }
                 }
             }
+            plugins.run { catalogHeader() }
             if (store.phase == ConnectorsStore.Phase.Loading && store.inventory.rows.isEmpty()) item {
                 Box(Modifier.fillMaxWidth().height(320.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
@@ -107,21 +109,23 @@ fun ConnectorsPage() {
                 }
             }
             val providerOrder = ConnectorCatalog.all.mapIndexed { index, provider -> provider.key to index }.toMap()
-            val groups = store.inventory.rows.sortedBy { providerOrder[it.provider] ?: Int.MAX_VALUE }
+            val groups = store.inventory.rows.filter(plugins::matches).sortedBy { providerOrder[it.provider] ?: Int.MAX_VALUE }
                 .groupBy { ConnectorCatalog.named(it.provider)?.category ?: "Other" }
-            ConnectorCatalog.categoryOrder.forEach { category ->
+            plugins.order(ConnectorCatalog.categoryOrder).forEach { category ->
                 val rows = groups[category].orEmpty()
-                if (rows.isNotEmpty()) {
-                    item(key = "category:$category") { ConnectorCategoryTitle(category) }
-                    itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
+                if (rows.isNotEmpty() || plugins.has(category)) {
+                    item(key = "category:$category") { plugins.Title(category) { ConnectorCategoryTitle(category) } }
+                    val entries = plugins.merge(category, rows)
+                    itemsIndexed(entries, key = { _, entry -> plugins.keyOf(entry) }) { index, entry ->
+                        val row = entry as? ConnectorBinding ?: return@itemsIndexed plugins.Card(entry, index, entries.size)
                         val copyId = stringResource(R.string.connectors_copy_id)
-                        Surface(color = MaterialTheme.colorScheme.surface, shape = connectorRowShape(index, rows.size),
+                        Surface(color = MaterialTheme.colorScheme.surface, shape = connectorRowShape(index, entries.size),
                             modifier = Modifier.fillMaxWidth().pointerInput(row.key) { detectTapGestures(onLongPress = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(row.bindingId)) }) }
                                 .semantics { customActions = listOf(CustomAccessibilityAction(copyId) { clipboard.setText(androidx.compose.ui.text.AnnotatedString(row.bindingId)); true }) }) {
                             Column {
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 36.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    ConnectorLogo(row.provider, logoLoader)
+                                    ai.nuphos.android.mexerica.MexericaConnectorLogo(row.provider, logoLoader)
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(row.label, fontSize = 15.sp, lineHeight = 20.sp)
                                         Text(when (row.detail.takeIf { row.provider == "github" }) {
@@ -133,12 +137,13 @@ fun ConnectorsPage() {
                                             maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                                     }
                                 }
-                                if (index < rows.lastIndex) HorizontalDivider(Modifier.padding(start = 48.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                                if (index < entries.lastIndex) HorizontalDivider(Modifier.padding(start = 48.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                             }
                         }
                     }
                 }
             }
+            plugins.run { catalogMore() }
             if (store.inventory.rows.isNotEmpty() && store.team?.isAdministrator == true) item {
                 Spacer(Modifier.height(20.dp))
                 Surface(onClick = ::openCatalog, enabled = store.canAdd, color = MaterialTheme.colorScheme.surface,
@@ -149,7 +154,7 @@ fun ConnectorsPage() {
                     }
                 }
             }
-            item { ai.nuphos.android.mexerica.MexericaCatalogSection(store.team?.id) }
+            item { plugins.team() }
             item { ai.nuphos.android.mexerica.skillpacks.MexericaSkillPacksSection(store.team) }
             item { Spacer(Modifier.height(24.dp)) }
         }

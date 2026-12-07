@@ -116,11 +116,11 @@ cd ~/mexerica-power/deploy/compose
 cp ../mexerica/docker-compose.override.yml .
 ```
 
-Acrescente ao `.env` as linhas de [`env.exemplo`](env.exemplo), com os seus valores. Num servidor novo, gere `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` com `openssl rand -base64 32` e `REDIS_PASSWORD` com `openssl rand -hex 32`. Em `NUPHOS_PUBLIC_BACKEND_URL`, ponha o endereço público que o túnel vai servir, por exemplo `https://api.example.com`; sem ele, o `docker compose` para com erro. Em `NUPHOS_EMAIL_FROM`, use um remetente de um domínio seu verificado no Resend, por exemplo `Mexerica <no-reply@example.com>`. Sem o Resend, o código de login sai só pelo `nuphos-admin sign-in-code` (veja [producao.md](producao.md#antes-do-dia)).
+Acrescente ao `.env` as linhas de [`env.exemplo`](env.exemplo), com os seus valores. Num servidor novo, gere `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` com `openssl rand -base64 32` e `REDIS_PASSWORD` com `openssl rand -hex 32`. Para webhooks de saída com cabeçalho, gere também `MEXERICA_WEBHOOK_ENCRYPTION_KEY` (veja [Chave dos cabeçalhos de webhook](#chave-dos-cabeçalhos-de-webhook)). Em `NUPHOS_PUBLIC_BACKEND_URL`, ponha o endereço público que o túnel vai servir, por exemplo `https://api.example.com`; sem ele, o `docker compose` para com erro. Em `NUPHOS_EMAIL_FROM`, use um remetente de um domínio seu verificado no Resend, por exemplo `Mexerica <no-reply@example.com>`. Sem o Resend, o código de login sai só pelo `nuphos-admin sign-in-code` (veja [producao.md](producao.md#antes-do-dia)).
 
 ### Acesso à imagem do runtime
 
-O runtime vem de `ghcr.io/guilherme-vasques-ltda/mexerica-runtime`, publicado pela Mexerica (veja [apps/runtime/mexerica](../../apps/runtime/mexerica/README.md)). Enquanto o pacote for privado, o servidor precisa de um token do GitHub só de leitura: token clássico com **só** `read:packages`, guardado no cofre. Como `mexerica`, uma vez:
+O runtime vem de `ghcr.io/guilherme-vasques-ltda/mexerica-runtime`, publicado pela Mexerica (veja [apps/runtime/mexerica](../../apps/runtime/mexerica/README.md)). Com o pacote público no GHCR, o `podman pull` funciona sem autenticação; se usar um registro privado ou quiser evitar limites de taxa, autentique com um token só de leitura (`read:packages`) guardado no cofre. Como `mexerica`, uma vez:
 
 ```sh
 podman login ghcr.io -u <usuario-do-github> --authfile ~/.config/containers/auth.json   # cole o token e tecle Enter
@@ -200,15 +200,82 @@ Servidor que ainda usa `ghcr.io/nuphos/runtime`: a troca passa para a imagem mon
    ```
 
 5. No app, abra um agente desse runtime e mande uma mensagem.
-6. Opcional, para o app avisar de versão nova do runtime enquanto o repositório for privado: crie um token fine-grained com **Contents: read-only** só no repositório do Mexerica, ponha em `MEXERICA_RELEASES_TOKEN` no `.env` e rode `docker compose up -d backend`. É outro token, não o do `podman login`: o de pacotes não lê releases, e um token clássico que lê releases de repositório privado escreveria em todos os repositórios. Sem ele, o card do runtime fica sem aviso de atualização, sem erro.
+6. Opcional: em repositório público, o backend já lê as releases `runtime-vX.Y.Z` anonimamente; se quiser aumentar o limite de taxa da API do GitHub ou apontar `MEXERICA_RELEASES_REPOSITORY` para um fork privado, crie um token fine-grained com **Contents: read-only** nesse repositório, ponha em `MEXERICA_RELEASES_TOKEN` no `.env` e rode `docker compose up -d backend`.
 
 Para voltar, devolva o `RUNTIME_TAG` antigo ao `.env`, ponha no override uma linha `image: ghcr.io/nuphos/runtime:${RUNTIME_TAG}` no serviço `runtime` e repita o passo 4. Cada versão nova do runtime é a mesma troca: mude o `RUNTIME_TAG`, faça o `podman pull` e o passo 4.
+
+## Chave dos cabeçalhos de webhook
+
+`MEXERICA_WEBHOOK_ENCRYPTION_KEY` cifra só os valores dos cabeçalhos dos webhooks de saída (Ajustes › Webhooks). Nenhum outro recurso a usa. Sem ela, salvar ou testar um webhook com cabeçalho dá erro 503; um webhook sem cabeçalho funciona sem ela.
+
+- **Gerar** (uma vez, no servidor): `openssl rand -hex 32`. Tem de ter 32 bytes: 64 caracteres hexadecimais ou base64 de 32 bytes; outro tamanho dá erro 503. Ponha no `.env`, na linha `MEXERICA_WEBHOOK_ENCRYPTION_KEY=`, e recrie o backend (`docker compose up -d backend`).
+- **Cópia de segurança:** guarde o valor no cofre de senhas, fora do servidor. O backup da pilha já leva o `.env` (veja [backup](backup/README.md)), então a restauração traz a chave junto; o pacote do backup é cifrado e deve ser tratado como segredo.
+- **Restaurar:** ao restaurar em outra máquina, o `.env` do backup devolve a mesma chave. Se restaurar só o banco, ponha a mesma chave no `.env` novo antes de subir o backend.
+- **Se for trocada ou perdida:** os cabeçalhos já salvos não abrem mais. As entregas desses webhooks falham (e o botão de teste também) até alguém editar o webhook e digitar os cabeçalhos de novo; nada mais é afetado. Para trocar de propósito, ponha a nova chave em `MEXERICA_WEBHOOK_ENCRYPTION_KEY` e a antiga em `MEXERICA_WEBHOOK_ENCRYPTION_KEY_PREVIOUS` (não passada pela receita por padrão: acrescente-a ao override), e rode o script de reencriptação do backend, ou digite os cabeçalhos de novo.
+- **Mudou a URL do webhook:** os cabeçalhos salvos são descartados e é preciso digitá-los de novo na edição.
+
+## GitHub App
+
+Liga o conector nativo do GitHub (MEP-289). Sem estas variaveis o servidor responde `github_app_not_configured` ao pedir a instalacao. As variaveis estao no `env.exemplo`; o override as repassa vazias por padrao.
+
+### Criar o app (organizacao dona do servidor)
+
+Em `https://github.com/organizations/<organizacao>/settings/apps/new`:
+
+1. Nome e slug proprios (o slug e o final de `github.com/apps/<slug>`); logo do produto, que aparece em commits e PRs do bot.
+2. Homepage URL: o site publico do produto.
+3. Callback URL, duas linhas: `<NUPHOS_PUBLIC_BACKEND_URL>/github-app/setup` e `<NUPHOS_PUBLIC_BACKEND_URL>/personal-credentials/github/callback`. Deixe ligado "Expire user authorization tokens" e desligado "Request user authorization (OAuth) during installation".
+4. Setup URL: `<NUPHOS_PUBLIC_BACKEND_URL>/github-app/setup`, com "Redirect on update".
+5. Webhook: desmarque "Active" nesta primeira etapa.
+6. Permissoes de repositorio, so estas: Contents (leitura e escrita), Pull requests (leitura e escrita), Issues (leitura e escrita), Checks (leitura), Commit statuses (leitura), Metadata (leitura). De organizacao, so Members (leitura): sem ela o GitHub nega a conferencia de papel e todo vinculo de organizacao e recusado. Nenhuma de conta; sem Actions nem Workflows.
+7. Instalavel em "Only on this account" no comeco; abra a outras contas depois, em Advanced.
+8. Depois de criar: anote App ID e Client ID, gere um client secret e uma chave privada (.pem). Quem instala o app deve escolher "Only select repositories".
+
+### Valores no servidor
+
+Quem faz o deploy preenche o `.env` (modo 600), nunca o repositorio:
+
+- `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`: da pagina do app.
+- `GITHUB_APP_PRIVATE_KEY_BASE64`: o `.pem` em uma linha (comando no `env.exemplo`), porque variavel nao aguenta varias linhas.
+- `GITHUB_TOKEN_ENCRYPTION_KEY`: gerada no servidor com `openssl rand -hex 32`.
+- `GITHUB_APP_SETUP_REDIRECT`: deixe vazio (vale `mexerica://github-callback`).
+- Aplique com `docker compose up -d backend`.
+
+Obrigatorias para o conector: id, slug, chave, client id e secret e o endereco publico. Sem `GITHUB_TOKEN_ENCRYPTION_KEY` so a conta pessoal deixa de funcionar.
+
+### Sem o webhook (segunda etapa)
+
+Com `GITHUB_APP_WEBHOOK_SECRET` vazio e o webhook desligado, instalar, listar repositorios, ler, abrir PR e emitir token funcionam. Nao funcionam: desvincular o time sozinho quando o app e desinstalado no GitHub (o acesso cai mesmo assim, porque o token deixa de ser emitido) e acordar a conversa por PR, revisao, comentario ou resultado de CI. Para ligar depois: marque "Active", Webhook URL `<NUPHOS_PUBLIC_BACKEND_URL>/github-app/webhook`, um segredo novo em `GITHUB_APP_WEBHOOK_SECRET`, e assine Pull request, Pull request review, Issue comment, Check suite e Status.
+
+### Roteiro de prova
+
+1. Crie um repositorio de teste numa organizacao real e instale o app so nele. Se o app ja existia sem Members (leitura), o dono da organizacao precisa aceitar a permissao nova na pagina da instalacao (Settings da organizacao, GitHub Apps, Configure, aviso de permissoes pendentes).
+2. No app, Conectores, Conectar GitHub, entre como administrador do time, instale e confirme o time. Quem administra a organizacao no GitHub deve conseguir ligar.
+3. Repita com uma pessoa que e so membro comum da organizacao, ou colaboradora de um repositorio: o vinculo deve ser recusado com a mensagem pedindo um administrador da conta.
+4. Peca ao bot para listar os repositorios (so o de teste) e ler o README.
+5. Peca um branch, um commit e um PR. Confira autor `<slug>[bot]` com o logo e commit verificado.
+6. Desinstale o app no GitHub. O bot deve falhar com erro de acesso; com o webhook ligado, o time tambem perde o vinculo.
+7. Repita a instalacao no Desktop, no iOS e no Android.
+
+### Quem pode ligar o app a um time
+
+So quem administra a conta onde o app esta instalado (a propria conta, ou dono da organizacao) consegue ligar a instalacao a um time; colaborador de repositorio e membro comum sao recusados. Essa conferencia vem da correcao do servidor da MEP-289: implante a receita so depois de a versao com ela estar no ar. O servidor confere o papel so na hora de ligar, com o token da pessoa no GitHub. A conferencia nao prova que a conta do GitHub e a conta do Mexerica sao a mesma pessoa: um administrador do GitHub pode concluir um vinculo iniciado por um administrador do time, e a tela mostra a conta e o time para a confirmacao. Perder o papel depois nao revoga o vinculo; revisar os vinculos de tempos em tempos e desconectar os que nao fazem mais sentido. Se o administrador sair da organizacao depois, o vinculo continua ate um administrador do time desconectar ou o app ser desinstalado (sem webhook, o servidor nao fica sabendo da saida).
+
+### Riscos
+
+A chave privada gera tokens de 1 hora para qualquer instalacao do app: so no `.env` do servidor. Se vazar, gere outra na pagina do app e apague a antiga. O token do bot vale tudo o que o app tem nos repositorios escolhidos na instalacao.
 
 ## Funções ligáveis
 
 Arquivos dos bots (`MEXERICA_BOT_STORAGE=true`): ficam no volume `bot-storage`, montado em `/data/bot-storage` (`MEXERICA_BOT_STORAGE_DIR`). Num volume novo a pasta é do root; passe a posse dela ao usuário `bun` uma vez, antes de ligar a função: `docker compose run --rm --no-deps --user root --entrypoint chown backend -R bun:bun /data/bot-storage`.
 
 O `docker-compose.override.yml` repassa ao backend todas as flags `MEXERICA_*` de função, cada uma com `false` quando o `.env` não a define, mais `MEXERICA_CLI_INSTALL_URL` e as variáveis de `MEXERICA_TRANSCRIPTION_*` (vazias por padrão; a transcrição só liga com `MEXERICA_TRANSCRIPTION=true`). Para ligar uma, ponha `MEXERICA_<NOME>=true` no `.env`, rode `docker compose up -d backend` e confira com `docker compose exec -T backend printenv MEXERICA_<NOME>`. Variável nova só chega ao backend se estiver no `environment` do override em uso: ao acrescentar uma flag no código, acrescente a linha aqui também.
+
+## Login com Google
+
+Com `GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET` no `.env` (veja `env.exemplo`), o servidor anuncia o Google e os apps mostram o botão sozinhos; com as duas vazias nada muda. No Google Cloud, crie um cliente OAuth do tipo "Aplicativo da Web" com o único endereço de retorno `<NUPHOS_PUBLIC_BACKEND_URL>/auth/social/google/callback` e os escopos `openid`, `email` e `profile`. Depois de preencher, rode `docker compose up -d backend`.
+
+Esta etapa só liga o Google para contas novas. Quem já tem conta com o mesmo e-mail recebe a mensagem de que a conta já existe e entra pelo código; o Google não junta contas por e-mail.
 
 ## Chave própria no catálogo do Mexerica Plugins: atualizar e voltar
 

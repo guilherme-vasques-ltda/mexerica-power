@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.agent
 
 import ai.nuphos.android.R
@@ -127,11 +128,12 @@ fun RuntimeSetupSheet(store: RuntimeSetupStore, onDismiss: () -> Unit,
                                     val step = attempt.step
                                     if (attempt.codeSubmitted) Text(stringResource(R.string.agent_continuing_sign_in))
                                     else if (step?.kind == "choose") {
+                                        ai.nuphos.android.mexerica.ConnectAiAutoAnswer(store, attempt.attemptId, step.options.map { it.value }) { code = ""; store.submitCode(it) }
                                         step.message?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
                                         step.options.forEach { option ->
                                             OutlinedButton(onClick = { code = ""; store.submitCode(option.value) }, enabled = !state.busy,
                                                 modifier = Modifier.fillMaxWidth()) {
-                                                Column { Text(option.label); option.hint?.let { Text(it, style = MaterialTheme.typography.bodySmall) } }
+                                                ai.nuphos.android.mexerica.SignInOptionLabel(option.value, option.label, option.hint)
                                             }
                                         }
                                     }

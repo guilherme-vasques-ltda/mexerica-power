@@ -19,14 +19,27 @@ import { connectorSuggestions, searchTerms } from './connector-suggestions'
 
 import type { CatalogCategory, CatalogItem } from '../addIntegrationCatalog'
 import type { PersonalConnector } from '../settings/personalCredentials'
+import type { ReactNode } from 'react'
+
+/** A suggestion another source supplies with its own logo, subtitle, status and action. */
+export type ExtraSuggestion = {
+  key: string
+  name: string
+  logo: ReactNode
+  subtitle: string
+  status: string | null
+  pick: () => void
+}
 
 type Suggestion =
   | { kind: 'team'; key: string; name: string; item: CatalogItem }
   | { kind: 'personal'; key: string; name: string; item: PersonalConnector }
+  | { kind: 'extra'; key: string; name: string; item: ExtraSuggestion }
 
 function statusOf(suggestion: Suggestion, installed: ReadonlySet<string>) {
   // The subtitle already names it as personal.
   if (suggestion.kind === 'personal') return null
+  if (suggestion.kind === 'extra') return suggestion.item.status
 
   return installed.has(suggestion.item.key) ? t('Connected') : t('Add')
 }
@@ -43,6 +56,7 @@ export function ConnectorSearch({
   personal,
   onPick,
   onPickPersonal,
+  extra = [],
 }: {
   catalog: CatalogCategory[]
   filter: string
@@ -52,6 +66,7 @@ export function ConnectorSearch({
   personal: PersonalConnector[]
   onPick: (item: CatalogItem) => void
   onPickPersonal: (provider: PersonalConnector['provider']) => void
+  extra?: ExtraSuggestion[]
 }) {
   const [open, setOpen] = useState(false)
   const items = useMemo<Suggestion[]>(
@@ -68,8 +83,9 @@ export function ConnectorSearch({
         name: nameOf(item.provider),
         item,
       })),
+      ...extra.map((item) => ({ kind: 'extra' as const, key: item.key, name: item.name, item })),
     ],
-    [catalog, filter, installed, personal],
+    [catalog, filter, installed, personal, extra],
   )
 
   return (
@@ -90,6 +106,7 @@ export function ConnectorSearch({
         if (!suggestion) return
         setOpen(false)
         if (suggestion.kind === 'personal') onPickPersonal(suggestion.item.provider)
+        else if (suggestion.kind === 'extra') suggestion.item.pick()
         else onPick(suggestion.item)
       }}
       itemToStringLabel={(item) => item.name}
@@ -116,7 +133,9 @@ export function ConnectorSearch({
           {(suggestion: Suggestion) => (
             <ComboboxItem key={suggestion.key} value={suggestion} className="rounded-md">
               <span className="flex min-w-0 items-center gap-2">
-                {suggestion.kind === 'personal' ? (
+                {suggestion.kind === 'extra' ? (
+                  suggestion.item.logo
+                ) : suggestion.kind === 'personal' ? (
                   <CloudLogo provider={suggestion.item.provider} size={16} />
                 ) : (
                   <CatalogLogo provider={suggestion.item.key} size={16} />
@@ -125,9 +144,11 @@ export function ConnectorSearch({
                 <span className="min-w-0">
                   <span className="block truncate">{suggestion.name}</span>
                   <span className="block truncate text-[11.5px] text-tertiary">
-                    {suggestion.kind === 'personal'
-                      ? t('Your personal account')
-                      : t('Team connector')}
+                    {suggestion.kind === 'extra'
+                      ? suggestion.item.subtitle
+                      : suggestion.kind === 'personal'
+                        ? t('Your personal account')
+                        : t('Team connector')}
                   </span>
                 </span>
                 <span className="ml-auto flex-none pl-3 text-[11.5px] text-tertiary">

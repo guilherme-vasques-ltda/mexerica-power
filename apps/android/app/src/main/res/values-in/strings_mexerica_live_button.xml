@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_voice_button">Suara langsung</string>
+    <string name="mexerica_live_voice_off">Suara langsung tidak tersedia di server ini.</string>
+    <string name="mexerica_live_voice_needs_key">Untuk berbicara langsung, simpan kunci OpenAI atau Google di Pengaturan &gt; Suara.</string>
+</resources>

@@ -65,10 +65,12 @@ final class VoiceDictation {
     }
 
     /// Stops recording and returns what was said.
-    func finish(token: String, teamId: String) async throws -> String {
+    func finish(token: String, teamId: String?) async throws -> String {
         stopRecording()
         phase = .transcribing
         defer { try? FileManager.default.removeItem(at: file) }
+        // Mexerica: without a team, only the person's own voice key or this iPhone (MEP-198).
+        guard let teamId else { return try await VoiceToText.transcribePersonal(file, token: token) }
         do { return try await Whisper.transcribe(file, token: token, teamId: teamId) } catch { throw await VoiceToText.explain(error, token: token) }
     }
 

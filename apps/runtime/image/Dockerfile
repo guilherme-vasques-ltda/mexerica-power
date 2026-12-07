@@ -53,15 +53,18 @@ COPY --chmod=644 runtime-guard.sh /opt/nuphos-runtime/runtime-guard.sh
 COPY codex-login.mjs claude-login.mjs mcp-http-bridge.mjs panel-job.mjs /opt/nuphos-runtime/
 COPY grok-login.mjs antigravity-login.mjs antigravity-status.mjs antigravity-status-cli.mjs opencode-login.mjs \
      hermes-login.mjs hermes-providers.json dsh-login.mjs dsh-sign-in.mjs cmd-shell.mjs /opt/nuphos-runtime/
+# Mexerica: the Connect your AI cards opencode-login.mjs offers.
+COPY mexerica/connect-ai-login.mjs /opt/nuphos-runtime/mexerica/
 # COPY --chmod also affects newly created destination directories.
 # Runtime helpers must be traversable by the non-root init and agent containers.
-RUN chmod 755 /opt/nuphos-runtime \
+RUN chmod 755 /opt/nuphos-runtime /opt/nuphos-runtime/mexerica \
  && chmod 644 /opt/nuphos-runtime/runtime-guard.sh /opt/nuphos-runtime/codex-login.mjs \
       /opt/nuphos-runtime/claude-login.mjs /opt/nuphos-runtime/grok-login.mjs \
       /opt/nuphos-runtime/antigravity-login.mjs /opt/nuphos-runtime/opencode-login.mjs \
       /opt/nuphos-runtime/hermes-login.mjs /opt/nuphos-runtime/hermes-providers.json \
       /opt/nuphos-runtime/dsh-login.mjs /opt/nuphos-runtime/dsh-sign-in.mjs \
-      /opt/nuphos-runtime/mcp-http-bridge.mjs /opt/nuphos-runtime/panel-job.mjs
+      /opt/nuphos-runtime/mcp-http-bridge.mjs /opt/nuphos-runtime/panel-job.mjs \
+      /opt/nuphos-runtime/mexerica/connect-ai-login.mjs
 
 FROM common AS claude-code
 # Pin the SDK used by the adapter so the model picker lists current models and
@@ -322,6 +325,7 @@ RUN test -x /opt/nuphos-runtime \
  && test -r /opt/nuphos-runtime/antigravity-status.mjs \
  && test -r /opt/nuphos-runtime/antigravity-status-cli.mjs \
  && test -r /opt/nuphos-runtime/opencode-login.mjs \
+ && test -r /opt/nuphos-runtime/mexerica/connect-ai-login.mjs \
  && test -r /opt/nuphos-runtime/hermes-login.mjs \
  && test -r /opt/nuphos-runtime/hermes-providers.json \
  && test -r /opt/nuphos-runtime/dsh-login.mjs \

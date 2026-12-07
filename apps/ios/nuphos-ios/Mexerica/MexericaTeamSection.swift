@@ -197,7 +197,8 @@ final class MexericaTeamModel {
             notice = Notice(title: String(localized: "Share with the team"),
                             message: String(localized: "Request sent. An administrator of the team reviews it."))
         } catch {
-            show(String(localized: "Could not ask to share it"), error)
+            let reason = MexericaTeam.failure(api.errorCode(error))
+            notice = Notice(title: String(localized: "Could not ask to share it"), message: MexericaTeam.shareMessage(reason) ?? tryAgain)
         }
     }
 
@@ -261,7 +262,7 @@ struct MexericaTeamSections: View {
                 Section {
                     ForEach(overview.requests) { request in
                         HStack(spacing: 12) {
-                            MexericaCatalogLogo(name: request.serviceName)
+                            MexericaCatalogLogo(slug: request.toolkit, name: request.serviceName)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: request.preview.displayName)
                                     .font(.system(size: 15)).foregroundStyle(Theme.heading).lineLimit(1)
@@ -292,7 +293,7 @@ private struct TeamConnectionRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            MexericaCatalogLogo(name: row.connection.serviceName)
+            MexericaCatalogLogo(slug: row.connection.toolkit, name: row.connection.serviceName)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: row.label)
                     .font(.system(size: 15))

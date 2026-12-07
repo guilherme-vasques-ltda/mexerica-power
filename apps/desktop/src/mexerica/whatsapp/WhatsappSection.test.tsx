@@ -4,9 +4,11 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
+import type { BotStorageOp, StoredFile } from '../files/contract'
 import type { WhatsappOp } from './client'
 import type { ContactsPage } from './contacts'
 import type { BotTranscription, WhatsappCapabilities, WhatsappNumber } from './contract'
+import type { MessagesPage } from './messages'
 import type { ReactNode } from 'react'
 
 const OFFER: WhatsappCapabilities = {
@@ -17,6 +19,7 @@ const OFFER: WhatsappCapabilities = {
   sendModes: ['ask', 'auto'],
   intervalMinutes: { min: 15, max: 1440 },
   disconnectLocal: true,
+  mediaStored: false,
   contacts: false,
   transcription: null,
 }
@@ -37,7 +40,11 @@ let capabilities: WhatsappCapabilities | null = null
 let number: WhatsappNumber = LINKED
 let transcription: BotTranscription | null = null
 let contactsPage: ContactsPage | null = null
+let messagesPage: MessagesPage | null = null
 const calls: WhatsappOp['kind'][] = []
+let mediaFiles: StoredFile[] = []
+const storageOps: BotStorageOp[] = []
+const bytesRead: string[] = []
 
 const unsubscribe = () => null
 const dom = new Window()
@@ -50,9 +57,30 @@ Object.defineProperty(dom, 'api', {
       calls.push(op.kind)
 
       if (op.kind === 'contacts') return contactsPage
+      if (op.kind === 'messages') return messagesPage
+      if (op.kind === 'readContact') return contactsPage?.contacts[0]
       if (op.kind === 'markContact') return { ...contactsPage?.contacts[0], marked: op.marked }
 
       return op.kind === 'transcription' ? transcription : number
+    },
+    mexericaBotStorage: async (_team: string, _bot: string, op: BotStorageOp) => {
+      storageOps.push(op)
+      if (op.kind === 'list') return { files: mediaFiles, folders: [], canWrite: true }
+      if (op.kind !== 'removeWhatsappMedia') return null
+      const gone = mediaFiles.filter((file) => op.fileIds.includes(file.id))
+
+      mediaFiles = mediaFiles.filter((file) => !op.fileIds.includes(file.id))
+
+      return {
+        removed: op.fileIds,
+        failed: [],
+        freedBytes: gone.reduce((sum, file) => sum + file.size, 0),
+      }
+    },
+    mexericaBotStorageBytes: async (_team: string, _bot: string, fileId: string) => {
+      bytesRead.push(fileId)
+
+      return new Uint8Array([1, 2, 3])
     },
     mexericaWhatsappPairStart: () => Promise.resolve(),
     mexericaWhatsappPairStop: () => Promise.resolve(),
@@ -119,6 +147,8 @@ async function render(owned = true) {
       container.remove()
       queryClient.clear()
       calls.length = 0
+      storageOps.length = 0
+      bytesRead.length = 0
     },
   }
 }
@@ -256,7 +286,15 @@ test('contacts: none yet says how one appears; a listed one is marked with its s
   } finally {
     await view.unmount()
   }
-  const ana = { id: 'a'.repeat(24), name: 'Ana', maskedNumber: '+55 •• ••••-••50', group: false }
+  const ana = {
+    id: 'a'.repeat(24),
+    name: 'Ana',
+    maskedNumber: '+55 •• ••••-••50',
+    group: false,
+    unread: 0,
+    lastAt: null,
+    last: null,
+  }
 
   contactsPage = { contacts: [{ ...ana, marked: false }], next: null }
   view = await render()
@@ -274,5 +312,254 @@ test('contacts: none yet says how one appears; a listed one is marked with its s
     assert.ok(calls.includes('markContact'))
   } finally {
     await view.unmount()
+  }
+})
+
+test('Conversations: the owner reads a chat, plain, marked read on opening; search filters the list', async () => {
+  capabilities = { ...OFFER, contacts: true }
+  number = LINKED
+  const at = new Date().toISOString()
+  const ana = {
+    id: 'a'.repeat(24),
+    name: 'Ana',
+    maskedNumber: '+55 •• ••••-••50',
+    group: false,
+    marked: true,
+    unread: 2,
+    lastAt: at,
+    last: { by: 'bot' as const, text: 'Até amanhã', media: null },
+  }
+  const bia = { ...ana, id: 'b'.repeat(24), name: 'Bia', unread: 0, last: null }
+  const message = {
+    by: 'contact' as const,
+    unconfirmed: false,
+    kind: 'text' as const,
+    senderName: null,
+    at,
+    media: null,
+    transcript: null,
+    stored: null,
+  }
+
+  contactsPage = { contacts: [ana, bia], next: null }
+  messagesPage = {
+    messages: [
+      { ...message, id: 'c'.repeat(24), by: 'bot', unconfirmed: true, text: 'Até amanhã' },
+      { ...message, id: 'd'.repeat(24), text: 'veja https://exemplo.test' },
+      {
+        ...message,
+        id: 'e'.repeat(24),
+        kind: 'other',
+        text: null,
+        media: { type: 'audio', seconds: 65 },
+        transcript: 'Bom dia',
+      },
+    ],
+    next: null,
+  }
+  const view = await render()
+
+  try {
+    const row = [...view.container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Conversations'),
+    )
+
+    assert.match(row?.textContent ?? '', /2 unread/u)
+    await act(async () => row?.click())
+    await settle()
+    let text = view.container.textContent ?? ''
+
+    assert.match(text, /Bot: Até amanhã/u)
+    assert.match(text, /Choose a conversation/u)
+    const search = view.container.querySelector<HTMLInputElement>('input[type="search"]')
+
+    assert.ok(search)
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
+
+      set?.call(search, 'bia')
+      search.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+    text = view.container.textContent ?? ''
+    assert.doesNotMatch(text, /Bot: Até amanhã/u)
+    assert.match(text, /Bia/u)
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
+
+      set?.call(search, '')
+      search.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+    const open = [...view.container.querySelectorAll('li button')].find((b) =>
+      b.textContent?.includes('Ana'),
+    ) as HTMLButtonElement | undefined
+
+    await act(async () => open?.click())
+    await settle()
+    text = view.container.textContent ?? ''
+    assert.match(text, /Only you see these messages/u)
+    assert.match(text, /Not confirmed as sent/u)
+    assert.match(text, /Voice message · 1:05 · Media not saved/u)
+    assert.match(text, /Transcript: Bom dia/u)
+    assert.equal(view.container.querySelector('a[href]'), null)
+    assert.ok(calls.includes('messages'))
+    assert.ok(calls.includes('readContact'))
+    assert.ok(!calls.some((kind) => kind === 'markContact'))
+  } finally {
+    await view.unmount()
+    contactsPage = null
+    messagesPage = null
+  }
+})
+
+test('Conversations stays hidden on a server without the contact routes, or with the number off', async () => {
+  capabilities = OFFER
+  number = LINKED
+  let view = await render()
+
+  try {
+    assert.doesNotMatch(view.container.textContent ?? '', /Conversations/u)
+  } finally {
+    await view.unmount()
+  }
+  capabilities = { ...OFFER, contacts: true }
+  number = { ...LINKED, state: 'off' }
+  view = await render()
+  try {
+    assert.doesNotMatch(view.container.textContent ?? '', /Conversations/u)
+    assert.ok(!calls.includes('contacts'))
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('Media: a saved photo shows from the bot storage; the Media tab removes only what was chosen, after the warning', async () => {
+  capabilities = { ...OFFER, contacts: true, mediaStored: true }
+  number = LINKED
+  const at = new Date().toISOString()
+  const old = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString()
+  const ana = {
+    id: 'a'.repeat(24),
+    name: 'Ana',
+    maskedNumber: '+55 •• ••••-••50',
+    group: false,
+    marked: true,
+    unread: 0,
+    lastAt: at,
+    last: null,
+  }
+  const file = (id: string, contentType: string, size: number, when: string): StoredFile => ({
+    id,
+    folder: 'whatsapp',
+    name: `${id}.bin`,
+    size,
+    contentType,
+    state: 'ready',
+    origin: 'whatsapp',
+    createdAt: when,
+    updatedAt: when,
+    whatsapp: { messageId: 'm', contactId: ana.id, at: when },
+  })
+
+  mediaFiles = [
+    file('photo', 'image/jpeg', 2_000_000, at),
+    file('voice', 'audio/ogg; codecs=opus', 500_000, at),
+    file('report', 'application/pdf', 1_000_000, old),
+  ]
+  contactsPage = { contacts: [ana], next: null }
+  messagesPage = {
+    messages: [
+      {
+        id: 'c'.repeat(24),
+        by: 'contact',
+        unconfirmed: false,
+        kind: 'other',
+        text: null,
+        senderName: null,
+        at,
+        media: { type: 'image', seconds: null },
+        transcript: null,
+        stored: {
+          state: 'saved',
+          fileId: 'photo',
+          name: 'photo.jpg',
+          size: 2_000_000,
+          contentType: 'image/jpeg',
+        },
+      },
+      {
+        id: 'd'.repeat(24),
+        by: 'contact',
+        unconfirmed: false,
+        kind: 'other',
+        text: null,
+        senderName: null,
+        at,
+        media: { type: 'video', seconds: 3 },
+        transcript: null,
+        stored: { state: 'removed', fileId: null, name: null, size: null, contentType: null },
+      },
+    ],
+    next: null,
+  }
+  const view = await render()
+  const button = (label: RegExp) =>
+    [...dom.document.body.querySelectorAll('button')].find((b) =>
+      label.test(b.textContent ?? ''),
+    ) as HTMLButtonElement | undefined
+  const click = async (target: { click(): void } | null | undefined) => {
+    assert.ok(target)
+    await act(async () => target.click())
+    await settle()
+  }
+
+  try {
+    await click(button(/^Conversations/u))
+    await click(
+      [...view.container.querySelectorAll('li button')].find((b) => b.textContent?.includes('Ana')),
+    )
+    let text = view.container.textContent ?? ''
+
+    assert.ok(view.container.querySelector('img[alt="photo.jpg"]'))
+    assert.deepEqual(bytesRead, ['photo'])
+    assert.match(text, /Video · 0:03 · Media removed from this storage/u)
+    assert.doesNotMatch(text, /Photo · Media/u)
+
+    await click(button(/^Media$/u))
+    text = view.container.textContent ?? ''
+    assert.match(text, /until you delete them here/u)
+    assert.match(
+      view.container.querySelector('[data-testid="media-total"]')?.textContent ?? '',
+      /3 files · 3\.5 MB/u,
+    )
+    assert.ok(!storageOps.some((op) => op.kind === 'removeWhatsappMedia'))
+
+    await click(button(/^Documents$/u))
+    await click(button(/^Select all$/u))
+    assert.match(view.container.textContent ?? '', /1 selected · 1 MB/u)
+    await click(button(/^Remove$/u))
+    const warning = dom.document.body.textContent ?? ''
+
+    assert.match(warning, /only from the bot's storage/u)
+    assert.match(warning, /not from WhatsApp on the phone/u)
+    assert.ok(!storageOps.some((op) => op.kind === 'removeWhatsappMedia'))
+    const buttons = [...dom.document.body.querySelectorAll('button')].filter(
+      (b) => b.textContent === 'Remove',
+    )
+
+    await click(buttons.at(-1))
+    assert.deepEqual(
+      storageOps.filter((op) => op.kind === 'removeWhatsappMedia'),
+      [{ kind: 'removeWhatsappMedia', fileIds: ['report'] }],
+    )
+    await click(button(/^All$/u))
+    assert.match(
+      view.container.querySelector('[data-testid="media-total"]')?.textContent ?? '',
+      /2 files · 2\.5 MB/u,
+    )
+  } finally {
+    await view.unmount()
+    contactsPage = null
+    messagesPage = null
+    mediaFiles = []
   }
 })

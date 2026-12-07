@@ -121,11 +121,27 @@ export function installCommand(provider: Installable, env: NodeJS.ProcessEnv): C
   return null
 }
 
-/** Installs the agent's CLI the way its vendor documents, as the signed-in user. */
+const installing = new Map<LocalAgentProvider, Promise<void>>()
+
+/** Installs the agent's CLI the way its vendor documents, as the signed-in user. A request
+ *  that arrives while the same CLI is installing joins that install, so only one runs; every
+ *  caller passes the same user environment, so the joiner's env is the one in use. */
 export function installAgentCli(
   provider: LocalAgentProvider,
   env: NodeJS.ProcessEnv,
 ): Promise<void> {
+  const running = installing.get(provider)
+
+  if (running) return running
+
+  const install = runAgentCliInstall(provider, env).finally(() => installing.delete(provider))
+
+  installing.set(provider, install)
+
+  return install
+}
+
+function runAgentCliInstall(provider: LocalAgentProvider, env: NodeJS.ProcessEnv): Promise<void> {
   const installable = (INSTALLABLE as readonly string[]).includes(provider)
   const command = installable ? installCommand(provider as Installable, env) : null
 

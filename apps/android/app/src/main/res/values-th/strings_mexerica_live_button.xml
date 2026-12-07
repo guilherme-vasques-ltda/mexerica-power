@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_voice_button">เสียงสด</string>
+    <string name="mexerica_live_voice_off">เสียงสดไม่พร้อมใช้งานบนเซิร์ฟเวอร์นี้</string>
+    <string name="mexerica_live_voice_needs_key">หากต้องการคุยสด ให้บันทึกคีย์ OpenAI หรือ Google ใน การตั้งค่า &gt; เสียง</string>
+</resources>

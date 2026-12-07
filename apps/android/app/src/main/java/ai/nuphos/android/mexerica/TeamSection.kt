@@ -49,6 +49,10 @@ internal fun teamReason(error: TeamError): Int = when (error) {
     TeamError.Failed -> R.string.mexerica_chat_connect_error_failed
 }
 
+/** Asking to share a connection the server no longer finds says it could not be shared; other refusals read as [teamReason]. */
+internal fun shareReason(error: TeamError): Int =
+    if (error == TeamError.Gone) R.string.mexerica_team_reason_share_gone else teamReason(error)
+
 /**
  * "Team connections" in Mexerica Plugins (MEP-96), the Android side of Desktop's `TeamConnections.tsx` and
  * `ShareRequests.tsx`: an administrator connects for the team, chooses who may use each one, renames, reconnects a
