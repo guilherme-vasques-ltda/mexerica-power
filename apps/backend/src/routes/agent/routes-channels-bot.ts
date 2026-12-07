@@ -1,5 +1,6 @@
 import { postAsAgent, wakeChannelAgents } from '@/lib/agent/channel-chat'
 import { agentConversations, agentMessages, getConversationBySessionId } from '@/lib/agent/db'
+import { assertGuestPostAllowed, guestHiddenPosts } from '@/lib/agent/db/bot-guests'
 import { isChannel, postText, READ_PAGE } from '@/lib/agent/db/channels'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
@@ -36,20 +37,27 @@ async function botChannel(c: BotContext, botSessionId: string) {
     !channel.agentSessionIds?.includes(bot.sessionId)
   )
     throw new AppError(404, 'not_found', 'Channel not found')
+  await assertGuestPostAllowed(channel, bot.sessionId, bot.userId)
 
   return { bot, channel }
 }
 
 /** The posts after index `after` (the latest page without it), oldest first, as they were sent. */
 export async function readAsBot(c: BotContext, botSessionId: string) {
-  const { channel } = await botChannel(c, botSessionId)
+  const { bot, channel } = await botChannel(c, botSessionId)
   const query = c.req.query('after')
   const after = query ? Number(query) : channel.messageCount - READ_PAGE - 1
 
   if (!Number.isInteger(after))
     throw new AppError(400, 'invalid_request', 'after must be a message index')
+  const hidden = await guestHiddenPosts(channel.sessionId, bot.sessionId, bot.userId)
   const docs = await agentMessages()
-    .find({ sessionId: channel.sessionId, userId: channel.userId, index: { $gt: after } })
+    .find({
+      ...(hidden ? { $nor: hidden } : {}),
+      sessionId: channel.sessionId,
+      userId: channel.userId,
+      index: { $gt: after },
+    })
     .sort({ index: 1 })
     .limit(READ_PAGE + 1)
     .toArray()

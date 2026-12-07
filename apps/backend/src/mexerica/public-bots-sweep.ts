@@ -60,6 +60,7 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
     ).map((bot) => [bot.sessionId, bot.userId]),
   )
   let dropped = 0
+  let changed = 0
 
   for (const chat of chats) {
     const leaving = (drop ? (chat.guestAgentIds ?? []) : []).filter((id) => {
@@ -82,8 +83,9 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
 
     if (!moved && !leaving.length) continue
 
-    await agentConversations().updateOne(
-      { sessionId: chat.sessionId },
+    // Only over the spans read: a chat changed meanwhile waits for the next pass.
+    const written = await agentConversations().updateOne(
+      { sessionId: chat.sessionId, guestSpans: { $not: { $ne: chat.guestSpans } } },
       {
         $set: { guestSpans: spans },
         ...(leaving.length
@@ -97,8 +99,12 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
         ...(lead ? { $unset: { leadAgentSessionId: '' } } : {}),
       },
     )
-    dropped += leaving.length
+
+    if (!written.matchedCount) changed++
+    else dropped += leaving.length
   }
+  // Back on, public Bots stay shut until every chat is cut.
+  if (changed) throw new Error(`${changed} chats changed during the public Bots sweep`)
 
   return dropped
 }

@@ -9,9 +9,9 @@ import type * as dbActual from '@/lib/db'
 
 let memory = portabilityDb()
 
-useDb({ db: (() => memory) as unknown as typeof dbActual.db })
+useDb({ db: () => memory })
 useIdentity({
-  getTeamMembership: async () => ({ role: 'MEMBER' }) as never,
+  getTeamMembership: async () => ({ role: 'MEMBER' }),
   getTeamMembers: async () =>
     [
       { id: 'owner', name: 'Olive', email: 'olive@example.com', avatarURL: '' },
@@ -20,8 +20,10 @@ useIdentity({
 })
 
 const { botGuestChatMessages, botGuestChats } = await import('@/lib/agent/bot-guest-chats')
-const { addChannelAgent, readChannelMessages } = await import('@/lib/agent/db/channels')
+const { addChannelAgent, readChannelMessages, removeChannelAgent } =
+  await import('@/lib/agent/db/channels')
 const { mayAddChannelAgent } = await import('@/lib/agent/db/bot-guests')
+const { readAsBot } = await import('@/routes/agent/routes-channels-bot')
 const { agentConversations, agentMessages } = await import('@/lib/agent/db/shared')
 const { dropGuestBotsWhileOff, publicBotsOffSince, sweepPublicBots } =
   await import('./public-bots-sweep')
@@ -551,4 +553,76 @@ test('a post landing while the sweep turns public Bots back on reaches the Bot o
   expect(bot).not.toContain('while off')
   for (const text of owner ?? []) expect(bot).toContain(text)
   expect(bot.includes('during the release')).toBe(Boolean(owner?.includes('during the release')))
+})
+
+const tokenReads = async (chatId: string) => {
+  const vars: Record<string, unknown> = { userId: 'owner', cliToken: { teamId: 'team' } }
+  const c = { get: (key: string) => vars[key], req: { param: () => chatId, query: () => '-1' } }
+
+  return (await readAsBot(c as never, 'bot')).messages.map((one) => one.text).join()
+}
+
+test("reading with the Bot's token gets only what its owner may read, nothing posted while off", async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  at(3)
+  await post('mate-group', 1, 'while off, never swept')
+  await expect(tokenReads('mate-group')).rejects.toMatchObject({ code: 'public_bots_disabled' })
+
+  config.mexericaPublicBots.enabled = true
+  await expect(tokenReads('mate-group')).rejects.toMatchObject({ code: 'public_bots_disabled' })
+  at(5)
+  await sweepPublicBots(new Date())
+  at(6)
+  await post('mate-group', 2, 'back on')
+  const read = await tokenReads('mate-group')
+
+  expect(read).toContain('back on')
+  expect(read).not.toContain('while off')
+})
+
+test('a guest taken out while the sweep turns public Bots back on gets no span reopened', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  config.mexericaPublicBots.enabled = true
+  at(5)
+
+  // Its teammate takes it out after the sweep read the chat, before it wrote it.
+  const healthy = memory
+  let taken = false
+
+  memory = {
+    collection: (name: string) => {
+      const real = healthy.collection(name)
+
+      if (name !== 'agent_conversations') return real
+
+      return {
+        ...real,
+        // As from Mongo, what the sweep reads is a copy.
+        find: (...args: Parameters<typeof real.find>) => {
+          const cursor = real.find(...args)
+
+          return { ...cursor, toArray: async () => structuredClone(await cursor.toArray()) }
+        },
+        updateOne: async (...args: Parameters<typeof real.updateOne>) => {
+          if (!taken && (args[0] as { sessionId?: string }).sessionId === 'mate-group') {
+            taken = true
+            await removeChannelAgent('mate-group', 'bot')
+          }
+
+          return real.updateOne(...args)
+        },
+      }
+    },
+  } as typeof memory
+  await expect(sweepPublicBots(new Date())).rejects.toThrow()
+  memory = healthy
+
+  expect((await chat('mate-group'))?.guestSpans?.every((span) => span.to)).toBe(true)
+  expect(await offState()).not.toBeNull()
+  await sweepPublicBots(new Date())
+  expect(await offState()).toBeNull()
 })
