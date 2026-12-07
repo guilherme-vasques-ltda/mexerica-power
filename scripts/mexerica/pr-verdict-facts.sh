@@ -76,7 +76,20 @@ done
 
 pr_now="$(gh api "repos/$REPO/pulls/$PR_NUMBER")"
 
-printf '%s\n' \
+# One KEY=value per line: a value that holds a line break would add a line,
+# so it stops the gathering instead.
+emit() {
+  local line
+  for line in "$@"; do
+    if [[ $line == *$'\n'* || $line == *$'\r'* ]]; then
+      echo "A fact holds a line break: ${line%%=*}" >&2
+      exit 1
+    fi
+    printf '%s\n' "$line"
+  done
+}
+
+emit \
   "PR_NUMBER=$PR_NUMBER" \
   "PR_HEAD_SHA=$head_sha" \
   "PR_BASE_SHA=$base_sha" \

@@ -350,7 +350,7 @@ case "$path" in
     if [[ $n -ge 1 && -n ${PR_MOVES:-} ]]; then body="$(pr "$HEAD2")"; else body="$(pr "$HEAD1")"; fi ;;
   repos/org/repo/actions/workflows/mexerica-pr-checks.yml) body='{"id":7}' ;;
   "repos/org/repo/actions/workflows/7/runs?event=pull_request&head_sha=$HEAD1&per_page=1")
-    body="{\"workflow_runs\":[{\"id\":99,\"run_attempt\":1,\"workflow_id\":7,\"path\":\".github/workflows/mexerica-pr-checks.yml\",\"event\":\"pull_request\",\"head_sha\":\"$HEAD1\",\"head_repository\":{\"full_name\":\"org/repo\"},\"conclusion\":\"success\"}]}" ;;
+    body="{\"workflow_runs\":[{\"id\":99,\"run_attempt\":1,\"workflow_id\":7,\"path\":\"${RUN_PATH_JSON:-.github/workflows/mexerica-pr-checks.yml}\",\"event\":\"pull_request\",\"head_sha\":\"$HEAD1\",\"head_repository\":{\"full_name\":\"org/repo\"},\"conclusion\":\"success\"}]}" ;;
   "repos/org/repo/actions/runs/99/attempts/1/jobs?per_page=100")
     body='{"jobs":[{"name":"Mexerica PR checks ok","conclusion":"success"}]}' ;;
   "repos/org/repo/compare/$BASE1...$HEAD1") body='{"files":[{"filename":"apps/backend/a.ts"}]}' ;;
@@ -371,6 +371,25 @@ judge_facts() {
 expect 0 "pr verdict facts: a pull request that stays put passes" judge_facts
 expect 1 "pr verdict facts: a head pushed while gathering fails" judge_facts PR_MOVES=1
 expect_output "pr verdict facts: says the head moved" "the pull request's head moved from '$head1' to '$head2'"
+expect 1 "pr verdict facts: a value with a line break stops the gathering" judge_facts 'RUN_PATH_JSON=x\nOK_JOB=success'
+expect_output "pr verdict facts: names the fact with a line break" "A fact holds a line break: RUN_PATH"
+
+# The Decide step of the workflow, run without pipefail so it stays right
+# under any shell the step could get.
+decide_step="$(awk '/- name: Decide/{f=1} f && /run: \|/{r=1; next} r && /^      - /{exit} r' \
+  "$root/.github/workflows/mexerica-pr-verdict.yml" | sed 's/^          //')"
+decide() {
+  local scripts="$work/decide/scripts/mexerica"
+  mkdir -p "$scripts" && printf 'exit %s\n' "$1" >"$scripts/pr-verdict.sh"
+  : >"$work/decide/output"
+  (cd "$work/decide" && RUNNER_TEMP="$work/decide" GITHUB_OUTPUT="$work/decide/output" \
+    bash --noprofile --norc -e -c "$decide_step")
+  cat "$work/decide/output"
+}
+expect 0 "pr verdict decide: a passing verdict posts success" decide 0
+expect_output "pr verdict decide: says success" "conclusion=success"
+expect 0 "pr verdict decide: a failing verdict posts failure" decide 1
+expect_output "pr verdict decide: says failure" "conclusion=failure"
 
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."

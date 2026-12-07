@@ -41,6 +41,12 @@ on:
 
 permissions: {}
 
+# An explicit bash shell runs with pipefail, so a failing command in a pipe
+# fails its step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   verdict:
     name: Judge
@@ -97,7 +103,10 @@ jobs:
           PATHS_COMPLETE: ${{ steps.facts.outputs.PATHS_COMPLETE }}
           HEAD_APPROVED: ${{ steps.facts.outputs.HEAD_APPROVED }}
         run: |
-          if bash scripts/mexerica/pr-verdict.sh | tee "$RUNNER_TEMP/verdict.txt"; then
+          code=0
+          bash scripts/mexerica/pr-verdict.sh >"$RUNNER_TEMP/verdict.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/verdict.txt"
+          if [[ $code -eq 0 ]]; then
             echo "conclusion=success" >>"$GITHUB_OUTPUT"
           else
             echo "conclusion=failure" >>"$GITHUB_OUTPUT"
