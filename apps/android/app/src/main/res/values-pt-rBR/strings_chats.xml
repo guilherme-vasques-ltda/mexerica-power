@@ -31,9 +31,6 @@
     <string name="chats_bots">Bots</string>
     <string name="chats_bot">Bot</string>
     <string name="chats_new_bot">Novo Bot</string>
-    <string name="chats_first_bot_title">Comece com seu primeiro Bot</string>
-    <string name="chats_first_bot_body">Um rosto conhecido para o trabalho contínuo. Escolha um nome e traga sua equipe.</string>
-    <string name="chats_archive_bot">Arquivar Bot</string>
     <string name="chats_more_actions">Mais ações</string>
     <string name="chats_is_typing">%1$s está digitando</string>
     <string name="chats_unread_posts">posts não lidos</string>
@@ -77,10 +74,8 @@
     <string name="chats_members_add_bot">Adicionar Bot</string>
     <string name="chats_members_your_bots">Seus Bots</string>
     <string name="chats_members_add_bot_note">Ao adicionar seu Bot, todos aqui poderão conversar com ele. O que precisar de aprovação continua esperando por você no chat dele.</string>
-    <string name="chats_members_no_bots">Todos os seus Bots já estão aqui.</string>
     <string name="chats_members_owner_only">Só o dono pode adicionar pessoas.</string>
     <string name="chats_members_you">%1$s (você)</string>
-    <string name="chats_members_more">Mais opções para %1$s</string>
     <string name="chats_members_add">Adicionar %1$s</string>
     <string name="chats_members_leave">Sair do chat</string>
     <string name="chats_members_leave_title">Sair de “%1$s”?</string>
@@ -111,4 +106,10 @@
         <item quantity="many">%1$s, %2$s e mais %3$d estão trabalhando…</item>
         <item quantity="other">%1$s, %2$s e mais %3$d estão trabalhando…</item>
     </plurals>
+    <string name="chats_empty_title">Nenhum Bot ainda</string>
+    <string name="chats_empty_body">Um Bot é um colega com quem você conversa e para quem passa tarefas. Toque em + para criar o primeiro.</string>
+    <string name="chat_integration_pick_hint">Escolha uma conta conectada para esta tarefa usar.</string>
+    <string name="chat_integration_owner_hint">Quem é dono da tarefa pode escolher as credenciais dela.</string>
+    <string name="chat_integration_connect_hint_admin">A conta ainda não está conectada? Adicione em Conectores, volte aqui e escolha.</string>
+    <string name="chat_integration_connect_hint_member">A conta ainda não está conectada? Peça a um administrador da equipe para adicionar em Conectores, depois volte aqui e escolha.</string>
 </resources>
