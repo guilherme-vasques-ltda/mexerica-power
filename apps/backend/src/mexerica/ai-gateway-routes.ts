@@ -6,7 +6,7 @@ import { AppError } from '@/lib/errors'
 import { requireAuth } from '@/middleware/auth/core'
 
 import { forwardChatCompletion } from './ai-gateway'
-import { overDailySpend, utcDay } from './ai-gateway-day'
+import { overDailySpend, utcDay } from './ai-gateway-budget'
 import { mexericaAiAllowed } from './ai-gateway-account'
 import { mongoAiGatewayStore } from './ai-gateway-store'
 import { turnCaller } from './ai-gateway-turn'

@@ -285,6 +285,8 @@ A IA do próprio Mexerica: o backend repassa os pedidos ao Cloudflare AI Gateway
 4. Tetos por dia (UTC), todos ajustáveis:
    - `MEXERICA_AI_GATEWAY_DAILY_REQUESTS` (padrão 200) e `MEXERICA_AI_GATEWAY_DAILY_TOKENS` (padrão 1.000.000) por pessoa;
    - `MEXERICA_AI_GATEWAY_DAILY_USD` (padrão 20) para o servidor inteiro. Ao chegar nele, o app deixa de oferecer a função e os pedidos são recusados até o dia seguinte.
+   - `MEXERICA_AI_GATEWAY_MAX_OUTPUT_TOKENS` (padrão 16.384): a resposta mais longa de um pedido.
+   - Antes de enviar, cada pedido reserva o máximo que pode usar (o tamanho do pedido mais a resposta mais longa) e devolve o que não usou ao terminar. Quando a resposta não diz quanto usou, fica valendo o máximo reservado.
 5. Rode `docker compose up -d backend` e confira `docker compose exec -T backend printenv MEXERICA_AI_GATEWAY_ROUTES`.
 
 O runtime da nuvem com OpenCode recebe a função sozinho, na imagem que traz `MEXERICA_AI_RELAY=1`.

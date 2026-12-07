@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto'
 
-import { nextUtcMidnight, overDailySpend, utcDay } from './ai-gateway-day'
+import {
+  costOf,
+  gatewayPayload,
+  nextUtcMidnight,
+  overDailySpend,
+  reservationFor,
+  utcDay,
+} from './ai-gateway-budget'
+import { aiErrorResponse, errorBody, upstreamError } from './ai-gateway-errors'
 import { scrubCompletion, sseParser } from './ai-gateway-response'
 
 import type { SseEvent } from './ai-gateway-response'
@@ -27,57 +35,42 @@ export type AiUsage = {
   completionTokens: number
   totalTokens: number
   costUsd: number | null
+  /** False when the answer never said what it used: the numbers are then the reserved most. */
+  usageKnown: boolean
   createdAt: Date
 }
 
-/** What one person may use per day: requests sent, and tokens already used before a request. */
-export type AiDailyLimits = { requests: number; tokens: number }
+/** The most one request may use, held against the day's limits before it is sent. */
+export type AiReservation = {
+  userId: string
+  day: string
+  inputTokens: number
+  outputTokens: number
+  tokens: number
+  usd: number
+}
+
+export type AiHold = 'held' | 'person' | 'server'
+
+/** Per person: requests and tokens. For the whole server: estimated USD. */
+export type AiDailyLimits = { requests: number; tokens: number; usd: number }
 
 export type AiGatewayStore = {
-  /** Counts one request for the person and day; false, and nothing counted, at either limit. */
-  reserve: (userId: string, day: string, limits: AiDailyLimits) => Promise<boolean>
-  /** The estimated USD the whole server spent that day. */
+  /**
+   * Holds the reservation against the person's requests and tokens and the server's USD, in one
+   * atomic step each. Nothing is held when either would pass its limit: it says whose.
+   */
+  reserve: (reservation: AiReservation, limits: AiDailyLimits) => Promise<AiHold>
+  /** The estimated USD the whole server spent or holds that day. */
   spentUsd: (day: string) => Promise<number>
   /**
-   * Keeps the usage record and adds its tokens and cost to the day's totals. Every request ends
-   * here exactly once, with who pays, the team, the model and the tokens in and out: the one
-   * point where a credit debit plugs in.
+   * Keeps the usage record and replaces the reservation with what it used, once per request id.
+   * Every request ends here exactly once, with who pays, the team, the model and the tokens in
+   * and out: the one point where a credit debit plugs in.
    */
-  record: (usage: AiUsage) => Promise<void>
+  record: (usage: AiUsage, reservation: AiReservation) => Promise<void>
 }
 type Json = Record<string, unknown>
-
-/** Fields a client could use to name someone else, or to change what the gateway keeps. */
-const CLIENT_ONLY = ['user', 'safety_identifier', 'metadata', 'store']
-
-const errors = {
-  limit: [429, 'mexerica_ai_limit', 'You have used today’s IA do Mexerica allowance.'],
-  exhausted: [503, 'mexerica_ai_exhausted', 'IA do Mexerica is unavailable until tomorrow.'],
-  busy: [429, 'mexerica_ai_busy', 'IA do Mexerica is busy. Try again in a moment.'],
-  badRequest: [400, 'mexerica_ai_bad_request', 'IA do Mexerica could not handle this request.'],
-  unknownModel: [400, 'mexerica_ai_unknown_model', 'Choose an IA do Mexerica model.'],
-  unavailable: [502, 'mexerica_ai_unavailable', 'IA do Mexerica is unavailable right now.'],
-} as const
-
-type ErrorKind = keyof typeof errors
-
-const errorBody = (kind: ErrorKind) => ({
-  error: { message: errors[kind][2], type: 'mexerica_ai_error', code: errors[kind][1] },
-})
-
-export function aiErrorResponse(kind: ErrorKind, extra: Record<string, string> = {}): Response {
-  return Response.json(errorBody(kind), {
-    status: errors[kind][0],
-    headers: { 'cache-control': 'no-store', ...extra },
-  })
-}
-
-function upstreamError(status: number): ErrorKind {
-  if (status === 429) return 'busy'
-  if (status === 400 || status === 413 || status === 422) return 'badRequest'
-
-  return 'unavailable'
-}
 
 const tokens = (usage: Json | undefined, key: string) => {
   const value = usage?.[key]
@@ -101,22 +94,6 @@ export type ForwardInput = {
   now?: () => Date
 }
 
-function gatewayPayload(request: Json, route: MexericaAiRoute): Json {
-  const payload: Json = { ...request, model: route.route }
-
-  for (const key of CLIENT_ONLY) delete payload[key]
-  if (request.stream === true) {
-    const options =
-      request.stream_options && typeof request.stream_options === 'object'
-        ? (request.stream_options as Json)
-        : {}
-
-    payload.stream_options = { ...options, include_usage: true }
-  }
-
-  return payload
-}
-
 /** Forwards one Chat Completions request and returns the response its caller may see. */
 export async function forwardChatCompletion(input: ForwardInput): Promise<Response> {
   const { settings, store, caller } = input
@@ -134,14 +111,26 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const day = utcDay(started)
   const reset = { 'x-mexerica-ai-reset': nextUtcMidnight(started).toISOString() }
 
+  const payload = gatewayPayload(request, route, settings.maxOutputTokens)
+  const sentBody = JSON.stringify(payload)
+  const reservation = reservationFor(settings, caller.userId, day, sentBody, payload)
+
+  if (reservation.tokens > settings.dailyTokensPerPerson || reservation.usd > settings.dailyUsd) {
+    return aiErrorResponse('tooLarge')
+  }
   if (await overDailySpend(settings, store, day)) return aiErrorResponse('exhausted', reset)
-  if (
-    !(await store.reserve(caller.userId, day, {
-      requests: settings.dailyRequestsPerPerson,
-      tokens: settings.dailyTokensPerPerson,
-    }))
-  ) {
-    return aiErrorResponse('limit', reset)
+  const hold = await store.reserve(reservation, {
+    requests: settings.dailyRequestsPerPerson,
+    tokens: settings.dailyTokensPerPerson,
+    usd: settings.dailyUsd,
+  })
+
+  if (hold === 'person') return aiErrorResponse('limit', reset)
+  if (hold === 'server') {
+    // Below the cap, what is held for requests still running may come back: try again soon.
+    return (await overDailySpend(settings, store, day))
+      ? aiErrorResponse('exhausted', reset)
+      : aiErrorResponse('busy')
   }
 
   const metadata: Record<string, string> = { user_id: caller.userId, plan: caller.plan }
@@ -155,24 +144,32 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
     recorded = true
     const promptTokens = tokens(usage, 'prompt_tokens')
     const completionTokens = tokens(usage, 'completion_tokens')
-    const price = settings.estimate
+    const totalTokens = tokens(usage, 'total_tokens') || promptTokens + completionTokens
+    const usageKnown = totalTokens > 0
+    const used = usageKnown
+      ? { promptTokens, completionTokens, totalTokens }
+      : {
+          promptTokens: reservation.inputTokens,
+          completionTokens: reservation.outputTokens,
+          totalTokens: reservation.tokens,
+        }
 
     await store
-      .record({
-        requestId: id,
-        userId: caller.userId,
-        teamId: caller.teamId,
-        plan: caller.plan,
-        route: route.id,
-        status,
-        promptTokens,
-        completionTokens,
-        totalTokens: tokens(usage, 'total_tokens') || promptTokens + completionTokens,
-        costUsd: price
-          ? (promptTokens * price.input + completionTokens * price.output) / 1_000_000
-          : null,
-        createdAt: started,
-      })
+      .record(
+        {
+          requestId: id,
+          userId: caller.userId,
+          teamId: caller.teamId,
+          plan: caller.plan,
+          route: route.id,
+          status,
+          ...used,
+          costUsd: costOf(settings, used.promptTokens, used.completionTokens),
+          usageKnown,
+          createdAt: started,
+        },
+        reservation,
+      )
       .catch(() => undefined)
   }
   const failed = async () => {
@@ -194,7 +191,7 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
         'cf-aig-skip-cache': 'true',
       },
       redirect: 'error',
-      body: JSON.stringify(gatewayPayload(request, route)),
+      body: sentBody,
       signal: input.signal,
     })
   } catch {

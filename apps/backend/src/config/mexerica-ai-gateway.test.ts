@@ -64,6 +64,7 @@ describe('mexericaAiGatewayConfig', () => {
     env('https://gateway.ai.cloudflare.com/v1/acct/gw/compat')
     expect(mexericaAiGatewayConfig()).toMatchObject({
       dailyTokensPerPerson: 1_000_000,
+      maxOutputTokens: 16_384,
       dailyUsd: 20,
     })
     process.env.MEXERICA_AI_GATEWAY_DAILY_TOKENS = '250000'

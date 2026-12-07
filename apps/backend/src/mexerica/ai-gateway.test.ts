@@ -31,6 +31,7 @@ const settings = (overrides: Partial<AiGatewaySettings> = {}): AiGatewaySettings
   allowedUsers: [],
   dailyRequestsPerPerson: 100,
   dailyTokensPerPerson: 1_000_000,
+  maxOutputTokens: 100,
   dailyUsd: 20,
   estimate: { input: 1, output: 2 },
   ...overrides,
@@ -42,31 +43,35 @@ function memoryStore() {
   const spent = new Map<string, number>()
   const usage: AiUsage[] = []
   const store: AiGatewayStore = {
-    reserve: (userId, day, limits) => {
-      const key = `${userId}:${day}`
+    reserve: (r, limits) => {
+      const key = `${r.userId}:${r.day}`
       const count = counts.get(key) ?? 0
+      const held = tokens.get(key) ?? 0
+      const usd = spent.get(r.day) ?? 0
 
-      if (count >= limits.requests || (tokens.get(key) ?? 0) >= limits.tokens) {
-        return Promise.resolve(false)
+      if (count >= limits.requests || held + r.tokens > limits.tokens) {
+        return Promise.resolve('person' as const)
       }
+      if (usd + r.usd > limits.usd) return Promise.resolve('server' as const)
       counts.set(key, count + 1)
+      tokens.set(key, held + r.tokens)
+      spent.set(r.day, usd + r.usd)
 
-      return Promise.resolve(true)
+      return Promise.resolve('held' as const)
     },
     spentUsd: (day) => Promise.resolve(spent.get(day) ?? 0),
-    record: (entry) => {
-      const day = entry.createdAt.toISOString().slice(0, 10)
-      const key = `${entry.userId}:${day}`
+    record: (entry, r) => {
+      const key = `${r.userId}:${r.day}`
 
       usage.push(entry)
-      tokens.set(key, (tokens.get(key) ?? 0) + entry.totalTokens)
-      spent.set(day, (spent.get(day) ?? 0) + (entry.costUsd ?? 0))
+      tokens.set(key, (tokens.get(key) ?? 0) + entry.totalTokens - r.tokens)
+      spent.set(r.day, (spent.get(r.day) ?? 0) + (entry.costUsd ?? 0) - r.usd)
 
       return Promise.resolve()
     },
   }
 
-  return { store, usage }
+  return { store, usage, spent, tokens }
 }
 
 const leakyHeaders = {
@@ -321,31 +326,127 @@ describe('IA do Mexerica gateway', () => {
     expect(sent).toHaveLength(3)
   })
 
-  test('stops a person once their tokens for the day reach the cap', async () => {
-    const { sent, upstream } = gateway(completion)
-    const routes = app({ upstream, settings: settings({ dailyTokensPerPerson: 20 }) })
+  test('holds the most a request can use before sending it, so requests at once cannot pass the token cap', async () => {
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const { sent, upstream } = gateway(async () => {
+      await gate
 
-    expect((await routes.request(request(ask()))).status).toBe(200)
-    expect((await routes.request(request(ask()))).status).toBe(200)
-    const third = await routes.request(request(ask()))
+      return completion()
+    })
+    const memory = memoryStore()
+    const routes = app({
+      upstream,
+      store: memory.store,
+      settings: settings({ dailyTokensPerPerson: 1_000 }),
+    })
+    const pending = Array.from({ length: 10 }, () => routes.request(request(ask())))
 
-    expect(third.status).toBe(429)
-    expect(((await third.json()) as { error: { code: string } }).error.code).toBe(
-      'mexerica_ai_limit',
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    release()
+    const statuses = (await Promise.all(pending)).map((res) => res.status)
+    const passed = statuses.filter((s) => s === 200).length
+
+    expect(passed).toBeGreaterThan(0)
+    expect(passed).toBeLessThan(10)
+    expect(statuses.filter((s) => s === 429)).toHaveLength(10 - passed)
+    expect(sent).toHaveLength(passed)
+    // The answers said they used 15 tokens each: what was held beyond that is free again.
+    expect([...memory.tokens.values()]).toEqual([15 * passed])
+    expect((await routes.request(request(ask()))).status).toBe(200)
+  })
+
+  test('holds the server’s spending cap across requests at once', async () => {
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const { sent, upstream } = gateway(async () => {
+      await gate
+
+      return completion()
+    })
+    const routes = app({ upstream, settings: settings({ dailyUsd: 0.001 }) })
+    const pending = Array.from({ length: 10 }, () => routes.request(request(ask())))
+
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    release()
+    const statuses = (await Promise.all(pending)).map((res) => res.status)
+    const passed = statuses.filter((s) => s === 200).length
+
+    expect(passed).toBeGreaterThan(0)
+    expect(passed).toBeLessThan(10)
+    expect(statuses.filter((s) => s === 429)).toHaveLength(10 - passed)
+    expect(sent).toHaveLength(passed)
+  })
+
+  test('an answer that never says what it used keeps the most that was held', async () => {
+    const { upstream } = gateway(() =>
+      sse([
+        `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: 'oi' } }] })}\n\n`,
+        'data: [DONE]\n\n',
+      ]),
     )
-    expect(third.headers.get('x-mexerica-ai-reset')).toBeTruthy()
-    expect(sent).toHaveLength(2)
+    const memory = memoryStore()
+    const routes = app({ upstream, store: memory.store })
+    const res = await routes.request(request(ask({ stream: true })))
+
+    await res.text()
+    expect(memory.usage).toHaveLength(1)
+    expect(memory.usage[0]).toMatchObject({ usageKnown: false, completionTokens: 100 })
+    expect(memory.usage[0]?.promptTokens).toBeGreaterThan(0)
+    expect([...memory.tokens.values()]).toEqual([memory.usage[0]?.totalTokens ?? -1])
+    expect([...memory.spent.values()][0]).toBeCloseTo(memory.usage[0]?.costUsd ?? 0)
+  })
+
+  test('a record that fails to save leaves the most that was held in place', async () => {
+    const { upstream } = gateway(completion)
+    const memory = memoryStore()
+    const store: AiGatewayStore = {
+      ...memory.store,
+      record: () => Promise.reject(new Error('write failed')),
+    }
+    const res = await app({ upstream, store }).request(request(ask()))
+
+    expect(res.status).toBe(200)
+    expect([...memory.tokens.values()][0]).toBeGreaterThan(100)
+    expect([...memory.spent.values()][0]).toBeGreaterThan(0)
+  })
+
+  test('holds every answer to the server’s length and to a single choice', async () => {
+    const { sent, upstream } = gateway(completion)
+    const routes = app({ upstream })
+
+    await routes.request(request(ask({ max_completion_tokens: 50_000, n: 4 })))
+    await routes.request(request(ask({ max_tokens: 40 })))
+    expect(sent[0]?.body).toMatchObject({ max_tokens: 100 })
+    expect(sent[0]?.body).not.toHaveProperty('n')
+    expect(sent[0]?.body).not.toHaveProperty('max_completion_tokens')
+    expect(sent[1]?.body).toMatchObject({ max_tokens: 40 })
+  })
+
+  test('refuses a request that alone could pass a cap', async () => {
+    const { sent, upstream } = gateway(completion)
+    const res = await app({ upstream, settings: settings({ dailyTokensPerPerson: 50 }) }).request(
+      request(ask()),
+    )
+
+    expect(res.status).toBe(413)
+    expect(sent).toHaveLength(0)
   })
 
   test('withdraws the offer for everyone once the day’s spending reaches the cap', async () => {
     const { sent, upstream } = gateway(completion)
-    const routes = app({ upstream, settings: settings({ dailyUsd: 0.00002 }) })
+    const memory = memoryStore()
+    const routes = app({ upstream, store: memory.store })
     const auth = { headers: { Authorization: 'Bearer alice-session' } }
 
     expect(await (await routes.request('/mexerica-ai/capabilities', auth)).json()).toMatchObject({
       mexericaAi: { version: 1 },
     })
-    expect((await routes.request(request(ask()))).status).toBe(200)
+    memory.spent.set(new Date().toISOString().slice(0, 10), 20)
     const after = await routes.request(request(ask()))
 
     expect(after.status).toBe(503)
@@ -353,7 +454,7 @@ describe('IA do Mexerica gateway', () => {
       'mexerica_ai_exhausted',
     )
     expect(await (await routes.request('/mexerica-ai/capabilities', auth)).json()).toEqual({})
-    expect(sent).toHaveLength(1)
+    expect(sent).toHaveLength(0)
   })
 
   test('offers and serves nothing to an account that is not allowed', async () => {
@@ -455,6 +556,7 @@ describe('IA do Mexerica gateway', () => {
         'status',
         'teamId',
         'totalTokens',
+        'usageKnown',
         'userId',
       ].sort((a, b) => a.localeCompare(b)),
     )

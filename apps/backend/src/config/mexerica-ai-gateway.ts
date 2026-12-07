@@ -87,6 +87,11 @@ export function mexericaAiGatewayConfig() {
       min: 1_000,
       max: 10_000_000_000,
     }),
+    /** The longest answer one request may ask for, in tokens; every request is held to it. */
+    maxOutputTokens: boundedInt('MEXERICA_AI_GATEWAY_MAX_OUTPUT_TOKENS', 16_384, {
+      min: 256,
+      max: 1_000_000,
+    }),
     /** Estimated USD the whole server may spend per UTC day; at it, the offer is withdrawn. */
     dailyUsd: boundedFloat('MEXERICA_AI_GATEWAY_DAILY_USD', 20, { min: 0.01, max: 1_000_000 }),
     /** USD per million input and output tokens, for the usage record's estimate and the cap. */
