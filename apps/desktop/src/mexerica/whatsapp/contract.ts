@@ -55,6 +55,8 @@ export type WhatsappCapabilities = {
   mediaStored: boolean
   /** History is imported from the phone, and the bot reads it only with `botReadsHistory`. */
   historyChoice: boolean
+  /** Contacts' profile pictures come from `/contacts/:id/picture` (`inbox.pictures`). */
+  pictures: boolean
   /** From /agent/mexerica-transcription/capabilities; null hides the transcription block. */
   transcription: TranscriptionCapabilities | null
 }
@@ -142,6 +144,7 @@ export function parseWhatsappCapabilities(
     contacts: Boolean(body.inbox) && typeof body.inbox === 'object',
     mediaStored: record(body.inbox).stored === true,
     historyChoice: record(body.inbox).history === true,
+    pictures: record(body.inbox).pictures === true,
     transcription,
   }
 }

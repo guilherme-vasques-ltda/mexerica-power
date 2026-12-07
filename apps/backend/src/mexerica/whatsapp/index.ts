@@ -16,6 +16,7 @@ import { whatsappReady } from './capabilities'
 import { whatsappToolModule } from './bot-tools'
 import { mongoInbox } from './inbox'
 import { liveInbox } from './inbox-life'
+import { contactPictures } from './contact-pictures'
 import { replyTarget } from './inbox-reply'
 import { mongoNumberStore } from './numbers'
 import { createMexericaWhatsappRoutes, ownBotOf } from './routes'
@@ -165,6 +166,7 @@ export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
     link: () => whatsappService(settings) ?? offline,
     inbox: whatsappInbox(settings),
     replyList: mongoReplyList(),
+    pictures: pictureReader(settings),
     ownBot: ownBotOf,
   })
 
@@ -174,6 +176,25 @@ export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
   })
 
   return app
+}
+
+/** Profile pictures through the bridge, for the owner's screens; none while the area is off. */
+function pictureReader(settings: MexericaWhatsappSettings) {
+  if (!whatsappReady(settings)) return undefined
+  const keys = sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
+
+  return contactPictures({
+    numbers: mongoNumberStore(),
+    chatOf: async (botId, contactId) => (await replyTarget(keys, botId, contactId))?.chat ?? null,
+    fetch: async (number, chat) => {
+      const client = whatsappService(settings)?.bridge()
+
+      if (!client?.features.has('contact.picture')) return null
+      const target = { account: number.botId, generation: number.generation, chat }
+
+      return client.request('contact.picture', target, 20_000)
+    },
+  })
 }
 
 /** The bot is still a live bot of its owner, and the owner still on its team. */

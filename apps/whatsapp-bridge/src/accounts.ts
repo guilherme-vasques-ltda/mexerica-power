@@ -36,6 +36,8 @@ export type SocketLike = {
   sendMessage(jid: string, content: { text: string }, options?: { quoted?: unknown }): Promise<any>
   /** Downloads and decrypts a received media in memory, refusing more than \`maxBytes\`. */
   downloadMedia?(message: unknown, maxBytes: number, signal: AbortSignal): Promise<Uint8Array>
+  /** A chat's small profile picture; null when it has none or its privacy hides it. */
+  profilePicture?(jid: string, signal: AbortSignal): Promise<Uint8Array | null>
   user?: { id?: string }
 }
 
@@ -51,6 +53,7 @@ const REPLACED = 440
 const RESTART_REQUIRED = 515
 const MAX_BACKOFF_MS = 60_000
 const PAIRING_READY_MS = 20_000
+const PICTURE_TIMEOUT_MS = 15_000
 
 type Upload = {
   account: Account
@@ -261,6 +264,30 @@ export class Accounts {
     }
 
     return { state: account.state }
+  }
+
+  /**
+   * A chat's profile picture as base64, or null when it has none, its privacy hides it or it
+   * cannot be fetched now. Only the bytes leave the bridge, never WhatsApp's address for them.
+   */
+  async picture(
+    id: unknown,
+    generation: unknown,
+    chat: unknown,
+  ): Promise<{ image: string | null }> {
+    const account = this.running(id, generation)
+
+    if (!isJid(chat)) throw new ProtocolError('bad_request', 'invalid chat')
+    const socket = account.socket
+
+    if (account.state !== 'open' || !socket?.profilePicture) {
+      throw new ProtocolError('not_connected', 'account is not connected')
+    }
+    const bytes = await socket
+      .profilePicture(chat, AbortSignal.timeout(PICTURE_TIMEOUT_MS))
+      .catch(() => null)
+
+    return { image: bytes ? Buffer.from(bytes).toString('base64') : null }
   }
 
   async pairingCode(id: unknown, phone: unknown, generation?: unknown): Promise<{ code: string }> {

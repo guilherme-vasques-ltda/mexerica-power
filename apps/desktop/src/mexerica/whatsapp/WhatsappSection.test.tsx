@@ -36,6 +36,8 @@ const LINKED: WhatsappNumber = {
   turnRefusal: null,
 }
 
+const PICTURE = 'data:image/jpeg;base64,AQID'
+
 let capabilities: WhatsappCapabilities | null = null
 let number: WhatsappNumber = LINKED
 let transcription: BotTranscription | null = null
@@ -59,6 +61,7 @@ Object.defineProperty(dom, 'api', {
       if (op.kind === 'contacts') return contactsPage
       if (op.kind === 'messages') return messagesPage
       if (op.kind === 'readContact') return contactsPage?.contacts[0]
+      if (op.kind === 'picture') return op.contactId === 'a'.repeat(24) ? PICTURE : null
       if (op.kind === 'markContact') return { ...contactsPage?.contacts[0], marked: op.marked }
 
       return op.kind === 'transcription' ? transcription : number
@@ -317,6 +320,45 @@ test('contacts: none yet says how one appears; a listed one is marked with its s
   } finally {
     await view.unmount()
   }
+})
+
+test('contacts show their picture when the server offers it, else initials; an older server is not asked', async () => {
+  const ana = {
+    id: 'a'.repeat(24),
+    name: 'Ana',
+    maskedNumber: '+55 •• ••••-••50',
+    group: false,
+    marked: false,
+    unread: 0,
+    lastAt: null,
+    last: null,
+  }
+
+  number = LINKED
+  contactsPage = { contacts: [ana, { ...ana, id: 'b'.repeat(24), name: 'Bia' }], next: null }
+  for (const pictures of [true, false]) {
+    capabilities = { ...OFFER, contacts: true, pictures }
+    const view = await render()
+
+    try {
+      await view.open()
+      await settle()
+      const images = [...view.container.querySelectorAll('img')]
+
+      if (pictures) {
+        assert.ok(images.some((img) => img.getAttribute('alt') === 'Ana'))
+        assert.ok(images.every((img) => img.getAttribute('src') === PICTURE))
+        assert.ok(!images.some((img) => img.getAttribute('alt') === 'Bia'))
+        assert.match(view.container.textContent ?? '', /BIBia/u)
+      } else {
+        assert.equal(images.length, 0)
+        assert.ok(!calls.includes('picture'))
+      }
+    } finally {
+      await view.unmount()
+    }
+  }
+  contactsPage = null
 })
 
 test('Conversations: the owner reads a chat, plain, marked read on opening; search filters the list', async () => {

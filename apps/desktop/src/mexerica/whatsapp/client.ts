@@ -40,6 +40,7 @@ export type WhatsappOp =
   | { kind: 'markContact'; contactId: string; marked: boolean }
   | { kind: 'messages'; contactId: string; cursor?: string }
   | { kind: 'readContact'; contactId: string }
+  | { kind: 'picture'; contactId: string }
 
 export type TranscriptionChange = {
   audio?: boolean
@@ -60,6 +61,7 @@ type Results = {
   markContact: WhatsappContact
   messages: MessagesPage | null
   readContact: WhatsappContact
+  picture: string | null
 }
 
 export type WhatsappResult<K extends WhatsappOp['kind'] = WhatsappOp['kind']> = Results[K]
@@ -192,6 +194,28 @@ async function messages(
   }
 }
 
+const PICTURE = /^[A-Za-z0-9+/]+={0,2}$/u
+
+/** A contact's profile picture as a data URL; null when it has none or is gone (404). */
+async function picture(
+  request: WhatsappRequest,
+  path: string,
+  contactId: string,
+): Promise<string | null> {
+  if (!CONTACT_ID.test(contactId)) throw new Error('Invalid contact')
+  try {
+    const image = ((await request('GET', `${path}/${contactId}/picture`)) as { image?: unknown })
+      ?.image
+
+    return typeof image === 'string' && image.length <= 400_000 && PICTURE.test(image)
+      ? `data:image/jpeg;base64,${image}`
+      : null
+  } catch (error) {
+    if (status(error) === 404) return null
+    throw error
+  }
+}
+
 async function run(
   request: WhatsappRequest,
   teamId: string,
@@ -227,6 +251,8 @@ async function run(
       return contacts(request, path('/contacts'), op)
     case 'messages':
       return messages(request, path('/contacts'), op)
+    case 'picture':
+      return picture(request, path('/contacts'), op.contactId)
     default:
       throw new Error('Unknown WhatsApp change')
   }

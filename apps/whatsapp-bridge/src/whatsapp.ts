@@ -14,6 +14,7 @@ import pino from 'pino'
 
 import type { Connect, SocketLike } from './accounts'
 import { fetchMedia, mediaPartOf, mediaSourceOf } from './media'
+import { fetchPicture } from './picture'
 import { ProtocolError } from './protocol'
 import { say } from './quiet'
 import type { Codec } from './session'
@@ -90,5 +91,12 @@ export const connectWhatsApp: Connect = async (_account, keys) => {
     return fetchMedia(url, { iv, cipherKey, macKey }, maxBytes, signal)
   }
 
-  return Object.assign(socket, { downloadMedia }) as unknown as SocketLike
+  /** The chat's profile picture, small; null when it has none or its privacy hides it. */
+  const profilePicture = async (jid: string, signal: AbortSignal) => {
+    const address = await socket.profilePictureUrl(jid, 'preview', 10_000).catch(() => undefined)
+
+    return address ? fetchPicture(address, signal) : null
+  }
+
+  return Object.assign(socket, { downloadMedia, profilePicture }) as unknown as SocketLike
 }

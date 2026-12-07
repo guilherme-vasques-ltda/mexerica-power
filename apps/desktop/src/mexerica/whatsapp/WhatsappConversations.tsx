@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button'
 import { CountBadge } from '../../components/ui/count-badge'
 import { fieldClass, InputGroup, InputGroupInput } from '../../components/ui/input-group'
 
+import { ContactAvatar } from './ContactAvatar'
 import { contactMatches } from './contacts'
 import { contactName, shortTime } from './conversation-format'
 import { ReadFailed } from './ReadFailed'
@@ -35,10 +36,14 @@ function preview(contact: WhatsappContact) {
 }
 
 function Row({
+  teamId,
+  bot,
   contact,
   open,
   onOpen,
 }: {
+  teamId: string
+  bot: string
   contact: WhatsappContact
   open: boolean
   onOpen: () => void
@@ -56,6 +61,7 @@ function Row({
           open && 'bg-state-hover',
         )}
       >
+        <ContactAvatar teamId={teamId} bot={bot} contact={contact} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
             <p className="truncate text-[13px] font-medium text-main">{contactName(contact)}</p>
@@ -143,6 +149,8 @@ export function WhatsappConversations({
           {shown.map((contact) => (
             <Row
               key={contact.id}
+              teamId={teamId}
+              bot={bot}
               contact={contact}
               open={contact.id === openId}
               onOpen={() => setOpenId(contact.id)}

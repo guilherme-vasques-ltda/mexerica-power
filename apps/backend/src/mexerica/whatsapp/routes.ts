@@ -16,6 +16,7 @@ import { guardWhatsappRoutes, ownedBy } from './route-guards'
 import { readSettings, retentionOf, RISK_NOTICE_VERSION, settingsBody } from './settings'
 import { stillAllowedOf } from './stream-access'
 
+import type { ContactPictures } from './contact-pictures'
 import type { InboxRoutesStore } from './inbox-routes'
 import type { NumberStore, WhatsappNumber } from './numbers'
 import type { ReplyList } from './reply-list'
@@ -39,6 +40,7 @@ export type WhatsappRouteDeps = {
   link: () => WhatsappLink
   inbox?: InboxRoutesStore
   replyList?: ReplyList
+  pictures?: ContactPictures
   ownBot: (userId: string, teamId: string, botId: string) => Promise<boolean>
   /** Rechecked while a pairing stream is open: the same app session, still a member, still owner. */
   stillAllowed?: (access: StreamAccess) => Promise<boolean>
@@ -268,7 +270,12 @@ export function createMexericaWhatsappRoutes(
 
     return answer(unlinked ? 'unlinked' : 'stopped')
   })
-  addInboxRoutes(app, { inbox: deps.inbox, owned, replyList: deps.replyList })
+  addInboxRoutes(app, {
+    inbox: deps.inbox,
+    owned,
+    replyList: deps.replyList,
+    pictures: deps.pictures,
+  })
 
   return app
 }

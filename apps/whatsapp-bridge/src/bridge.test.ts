@@ -37,6 +37,11 @@ class FakeSocket implements SocketLike {
   async requestPairingCode() {
     return 'ABCD1234'
   }
+  profilePicture = async (jid: string) => {
+    if (jid.startsWith('5511777')) throw new Error('privacy')
+
+    return jid.startsWith('5511888') ? new Uint8Array([1, 2, 3]) : null
+  }
   logout = async () => {
     this.loggedOut = true
   }
@@ -405,6 +410,25 @@ describe('accounts', () => {
     expect(events.some(([name]) => name === 'message.received')).toBe(false)
     expect(accounts.tally.take()).toBe('dropped_no_content=1 dropped_no_date=2 history=2 opened=1')
     expect(accounts.tally.take()).toBeUndefined()
+  })
+
+  test('a picture leaves as bytes only, for this attempt, null when hidden or missing', async () => {
+    const { accounts, sockets } = harness()
+
+    await accounts.start('bot_1', 2)
+    await expect(accounts.picture('bot_1', 2, '5511888880000@s.whatsapp.net')).rejects.toThrow(
+      'not connected',
+    )
+    sockets[0]!.fire('connection.update', { connection: 'open' })
+    expect(await accounts.picture('bot_1', 2, '5511888880000@s.whatsapp.net')).toEqual({
+      image: 'AQID',
+    })
+    expect(await accounts.picture('bot_1', 2, '5511777770000@s.whatsapp.net')).toEqual({
+      image: null,
+    })
+    expect(await accounts.picture('bot_1', 2, '1203630@g.us')).toEqual({ image: null })
+    await expect(accounts.picture('bot_1', 1, '5511888880000@s.whatsapp.net')).rejects.toThrow()
+    await expect(accounts.picture('bot_1', 2, 'everyone')).rejects.toThrow('invalid chat')
   })
 
   test('sending checks the recipient and the size, and quotes the message', async () => {

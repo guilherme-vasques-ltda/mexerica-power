@@ -630,6 +630,7 @@ test('the hello answer announces media upload with ordered choices', () => {
     'media.staged',
     'media.files',
     'message.history',
+    'contact.picture',
   ])
   expect(handshakeProof).toBeDefined()
 })
