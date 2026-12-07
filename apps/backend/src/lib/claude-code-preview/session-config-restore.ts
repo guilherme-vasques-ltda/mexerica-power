@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isBot } from '@/lib/agent/db/read-state'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
-import { brandForModel } from '@/mexerica/model-brand'
+import { brandSystemPrompt } from '@/mexerica/model-brand'
 
 import { previewSessionAccess } from './credentials-mcp'
 import { sessionMeta } from './openab-acp-session'
@@ -45,7 +45,7 @@ export async function sessionConfigRestoreContext(
       sessionId: conversation.sessionId,
       locale: conversation.metadata?.locale ?? 'en',
       ...conversation.claudeCodePreviewContext,
-    }).then(brandForModel),
+    }).then(brandSystemPrompt),
     access.notices,
   )
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
@@ -5,6 +6,7 @@ import { ObjectId } from 'mongodb'
 import { getConversationBySessionId, setConversationInstructionsDigest } from '@/lib/agent/db'
 import { findScopeInstructions } from '@/lib/instructions/service'
 import { logEvent } from '@/lib/observability'
+import { brandForModel } from '@/mexerica/model-brand'
 
 import type { AgentInstruction } from '@/models'
 
@@ -169,7 +171,7 @@ export async function instructionsUpdate(
     if (known === digest) return UNCHANGED
 
     return {
-      text: fresh || known === undefined ? '' : render(block),
+      text: fresh || known === undefined ? '' : brandForModel(render(block)),
       given: () =>
         setConversationInstructionsDigest(sessionId, teamId, digest).catch((error: unknown) => {
           logEvent('warn', 'agent.instructions.record_failed', {
