@@ -7,7 +7,7 @@ import { app, autoUpdater as nativeUpdater, BrowserWindow } from 'electron'
 import electronUpdater from 'electron-updater'
 
 import { captureMain, captureMainException } from '../analytics.ts'
-import { describeUpdateFailure, type UpdatePhase } from '../mexerica/update-failure.ts'
+import { describeUpdateFailure } from '../mexerica/update-failure.ts'
 import { logUpdateFailure } from '../mexerica/update-log.ts'
 import { onDefaultServer } from '../mexerica/default-server.ts'
 import { UPDATES_ENABLED } from '../mexerica/release-channel.ts'
@@ -24,6 +24,7 @@ import {
 } from './updater-error.ts'
 import { markAppQuitting } from './window-session.ts'
 
+import type { UpdatePhase } from '../mexerica/update-failure.ts'
 import type { UpdaterState } from './updater-state.ts'
 
 export const { autoUpdater } = electronUpdater
