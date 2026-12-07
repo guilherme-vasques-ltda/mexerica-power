@@ -1,8 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
-import { isPublicBot } from '@/mexerica/public-bots'
-import { guestBotsOpen } from '@/mexerica/public-bots-state'
+import { isPublicBot, publicBotsEnabled } from '@/mexerica/public-bots'
+import {
+  guestBotsOpen,
+  outsideSpans,
+  publicBotsCut,
+  readableSpans,
+} from '@/mexerica/public-bots-state'
 
 import { agentConversations } from './shared'
 
@@ -31,12 +36,31 @@ type GuestChat = Pick<
  * or was only a guest, even before the sweep takes it out or moves its read cursor (MEP-207).
  */
 export async function guestShutOut(chat: GuestChat, agentSessionId: string, ownerId: string) {
-  const wasGuest =
-    guestOf(chat, agentSessionId, ownerId) ||
-    (Boolean(chat.guestSpans?.some((span) => span.agentSessionId === agentSessionId)) &&
-      ownerAbsent(chat, ownerId))
+  return wasGuest(chat, agentSessionId, ownerId) && !(await guestBotsOpen())
+}
 
-  return wasGuest && !(await guestBotsOpen())
+const wasGuest = (chat: GuestChat, agentSessionId: string, ownerId: string) =>
+  guestOf(chat, agentSessionId, ownerId) ||
+  (Boolean(chat.guestSpans?.some((span) => span.agentSessionId === agentSessionId)) &&
+    ownerAbsent(chat, ownerId))
+
+/**
+ * Where a Bot is or was only a guest, the posts it never reads, whatever its read cursor says: all
+ * of them while public Bots are off, else those outside what its owner may read (MEP-207). The cut
+ * is read before the chat, so a sweep finishing in between never leaves a span open past it.
+ */
+export async function guestHiddenPosts(channelId: string, agentSessionId: string, ownerId: string) {
+  const cut = await publicBotsCut()
+  const chat = await agentConversations().findOne(
+    { sessionId: channelId },
+    { projection: { userId: 1, participantIds: 1, guestAgentIds: 1, guestSpans: 1 } },
+  )
+
+  if (!chat || !wasGuest(chat, agentSessionId, ownerId)) return undefined
+  if (!publicBotsEnabled()) return [{}]
+  const spans = (chat.guestSpans ?? []).filter((span) => span.agentSessionId === agentSessionId)
+
+  return outsideSpans(readableSpans(spans, cut))
 }
 
 /** Nor does it post there. */

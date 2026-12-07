@@ -26,24 +26,13 @@ export async function publicBotsOffSince(started: Date): Promise<Date> {
   return (await offState().findOne({ _id: 'off' }))?.since ?? started
 }
 
-/** Read right before the write, so a post the snapshot of the chat missed is skipped too. */
-const messageCountOf = async (sessionId: string) =>
-  (await agentConversations().findOne({ sessionId }, { projection: { messageCount: 1 } }))
-    ?.messageCount
-
-/** Moves each Bot's read cursor past every post so far, never back. */
-const pastEveryPost = (messageCount: number | undefined, ids: string[]) =>
-  messageCount && ids.length
-    ? { $max: Object.fromEntries(ids.map((id) => [`agentReadIndex.${id}`, messageCount - 1])) }
-    : {}
-
 /**
  * Every span a Bot's owner may read ends at `offSince`, one still open or closed later included,
  * and one a server still on opened later ends where it began. With `drop` (public Bots off), a Bot
  * a teammate brought into a chat without its owner leaves it; one whose owner is in the chat
  * stays, and leaves on a later sweep once they are gone. Without it (back on), each guest still in
- * a chat opens a new span from now. Either way the Bot's own read cursor moves past every post so
- * far, so nothing posted while they were off reaches it later. Returns how many Bots left.
+ * a chat opens a new span from now. What the Bot itself reads is held to the same spans, so nothing
+ * posted while they were off reaches it later. Returns how many Bots left.
  */
 async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
   const chats = await agentConversations()
@@ -91,9 +80,7 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
       reopened.length > 0 ||
       cut.some((span, at) => span.to.getTime() !== chat.guestSpans?.[at]?.to?.getTime())
 
-    if (drop && !moved && !leaving.length) continue
-    // Back on, every Bot that was a guest here skips what it missed, one taken out earlier too.
-    const skipped = drop ? leaving : [...new Set(spans.map((span) => span.agentSessionId))]
+    if (!moved && !leaving.length) continue
 
     await agentConversations().updateOne(
       { sessionId: chat.sessionId },
@@ -108,7 +95,6 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
             }
           : {}),
         ...(lead ? { $unset: { leadAgentSessionId: '' } } : {}),
-        ...pastEveryPost(skipped.length ? await messageCountOf(chat.sessionId) : 0, skipped),
       },
     )
     dropped += leaving.length

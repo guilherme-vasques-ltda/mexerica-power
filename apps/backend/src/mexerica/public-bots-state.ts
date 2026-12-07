@@ -34,3 +34,21 @@ export async function guestBotsOpen(): Promise<boolean> {
  */
 export const readableSpans = (spans: GuestSpan[], cut: Date | undefined): GuestSpan[] =>
   cut ? spans.map((span) => ({ ...span, to: endBy(span, cut) })) : spans
+
+type CreatedAt = { createdAt?: { $gte?: Date; $lt?: Date } }
+
+/** The posts outside every span, as filters to exclude: everything when there is no span. */
+export function outsideSpans(spans: GuestSpan[]): CreatedAt[] {
+  const sorted = [...spans].sort((a, b) => a.from.getTime() - b.from.getTime())
+  const gaps: CreatedAt[] = []
+  let start: Date | undefined
+
+  for (const span of sorted) {
+    if (!start || span.from > start)
+      gaps.push({ createdAt: { ...(start ? { $gte: start } : {}), $lt: span.from } })
+    if (!span.to) return gaps
+    start = !start || span.to > start ? span.to : start
+  }
+
+  return start ? [...gaps, { createdAt: { $gte: start } }] : [{}]
+}

@@ -6,7 +6,7 @@ import { fenceUntrusted } from '../untrusted-content'
 
 import { canReply, readableConversationScope } from './access'
 import { chatName } from './archive'
-import { guestOf } from './bot-guests'
+import { guestHiddenPosts, guestOf } from './bot-guests'
 import { fromOwner, readNote } from './channel-notes'
 import { markChannelRead } from './channel-cursor'
 import { agentConversations, agentMessages } from './shared'
@@ -138,8 +138,10 @@ export async function readChannelMessages(
   peek = false,
 ) {
   const after = channel.agentReadIndex?.[agentSessionId] ?? channel.messageCount - READ_PAGE - 1
+  const hidden = await guestHiddenPosts(channel.sessionId, agentSessionId, ownerId)
   const docs = await agentMessages()
     .find({
+      ...(hidden ? { $nor: hidden } : {}),
       sessionId: channel.sessionId,
       userId: channel.userId,
       index: { $gt: after },

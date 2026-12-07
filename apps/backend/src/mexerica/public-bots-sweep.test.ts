@@ -494,3 +494,61 @@ test('back on before any sweep, its owner sees no activity in a chat after publi
     off.toISOString(),
   )
 })
+
+test('a read holding the chat from before the sweep that turns public Bots back on gets nothing posted while off', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  at(3)
+  await post('mate-group', 1, 'while off, never swept')
+
+  config.mexericaPublicBots.enabled = true
+  const before = (await chat('mate-group'))!
+
+  at(5)
+  await sweepPublicBots(new Date())
+  expect(await offState()).toBeNull()
+  const read = (await readChannelMessages(before, 'bot', 'owner')).messages.map((one) => one.text)
+
+  expect(read.join()).toContain('while public')
+  expect(read.join()).not.toContain('while off')
+})
+
+test('a post landing while the sweep turns public Bots back on reaches the Bot only as its owner may read it', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  at(3)
+  await post('mate-group', 1, 'while off, never swept')
+  config.mexericaPublicBots.enabled = true
+  at(5)
+
+  // A post lands after the chat is swept, before public Bots open again.
+  const healthy = memory
+
+  memory = {
+    collection: (name: string) => {
+      const real = healthy.collection(name)
+
+      if (name !== 'mexerica_public_bots_state') return real
+
+      return {
+        ...real,
+        deleteOne: async (...args: Parameters<typeof real.deleteOne>) => {
+          await post('mate-group', 2, 'during the release')
+
+          return real.deleteOne(...args)
+        },
+      }
+    },
+  } as typeof memory
+  await sweepPublicBots(new Date())
+  memory = healthy
+
+  const bot = (await botReads('mate-group')).join()
+  const owner = await readable('mate-group')
+
+  expect(bot).not.toContain('while off')
+  for (const text of owner ?? []) expect(bot).toContain(text)
+  expect(bot.includes('during the release')).toBe(Boolean(owner?.includes('during the release')))
+})
