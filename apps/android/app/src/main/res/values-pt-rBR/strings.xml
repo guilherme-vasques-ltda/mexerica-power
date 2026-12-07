@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="chat_bot_settings_owner_only">Só o proprietário pode alterar as configurações do modelo.</string>
     <string name="welcome_body">Entre ou crie uma conta.</string>
     <string name="sign_in">Entrar</string>
     <string name="signing_in">Entrando…</string>
     <string name="sign_out">Sair</string>
-    <string name="sign_out_confirm">Sair do Nuphos?</string>
     <string name="account">Conta</string>
     <string name="done">Concluído</string>
     <string name="cancel">Cancelar</string>
@@ -13,7 +11,6 @@
     <string name="search_plans">Pesquisar planos</string>
     <string name="filter_chats">Filtrar tarefas</string>
     <string name="filter_plans">Filtrar planos</string>
-    <string name="my_chats">Minhas tarefas</string>
     <string name="team_chats">Tarefas da equipe</string>
     <string name="show_dismissed">Mostrar dispensados</string>
     <string name="ask_nuphos">Pergunte qualquer coisa ao Nuphos…</string>
@@ -33,8 +30,6 @@
     <string name="switch_page">Trocar de página</string>
     <string name="approve">Aprovar</string>
     <string name="approve_once">Aprovar uma vez</string>
-    <string name="for_session">Para esta tarefa</string>
-    <string name="always_allow">Sempre permitir…</string>
     <string name="deny">Negar</string>
     <string name="auto_mode">Modo automático</string>
     <string name="bypass_permissions">Ignorar permissões</string>
