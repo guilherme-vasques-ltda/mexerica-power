@@ -115,7 +115,7 @@ describe('sendEmail', () => {
 
     await expect(sendEmail({ to: 'a@example.com', ...invitation })).resolves.toBeUndefined()
 
-    expect(calls).toEqual(["You're invited to Acme Labs on Nuphos"])
+    expect(calls).toEqual(["You're invited to Acme Labs on Mexerica"])
   })
 
   test('names the missing key', async () => {

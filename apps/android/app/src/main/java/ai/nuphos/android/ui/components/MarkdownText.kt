@@ -101,7 +101,6 @@ import java.net.URI
 import androidx.compose.ui.res.stringResource
 import ai.nuphos.android.R
 import org.intellij.markdown.MarkdownElementTypes
-import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.ast.findChildOfType
 import org.intellij.markdown.flavours.gfm.GFMElementTypes.HEADER
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes
