@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
-import { renderAttributedMessage } from '@/lib/agent/message-metadata'
+import { attributionHeader, renderAttributedMessage } from '@/lib/agent/message-metadata'
 import { systemSender } from '@/lib/agent/message-system-sender'
 import { getSystemPrompt } from '@/lib/agent/system-prompt'
 import { backgroundWorkNotice } from '@/lib/claude-code-preview/background-work'
+import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
 import { withPageContext } from '@/lib/claude-code-preview/preview-prompt'
 import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
 import { toolModulesForRuntime } from '@/lib/claude-code-preview/preview-tools/index'
@@ -15,6 +16,7 @@ import {
   brandForModel,
   brandModules,
   brandPreparedTurn,
+  brandServerText,
   brandSurface,
   brandSystemPrompt,
   brandTurnForModel,
@@ -24,6 +26,7 @@ import type {
   PreviewToolContext,
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
+import type { UIMessage } from 'ai'
 
 describe('brandForModel', () => {
   test('names the product from the brand and keeps every identifier', () => {
@@ -148,6 +151,12 @@ describe('brandSystemPrompt', () => {
 })
 
 const sentAt = new Date(0).toISOString()
+const said = (id: string, text: string, metadata: unknown): UIMessage => ({
+  id,
+  role: 'user',
+  metadata,
+  parts: [{ type: 'text', text }],
+})
 const agentSender = (displayName: string) => ({
   version: 1,
   sender: { type: 'agent', id: 'child-session', displayName },
@@ -177,12 +186,19 @@ const WAKES: Record<string, unknown> = {
 
 describe('brandTurnForModel', () => {
   test('names the product in what the server writes on every wake', () => {
+    const notice = 'New messages in a Nuphos channel'
+
     for (const [kind, metadata] of Object.entries(WAKES)) {
-      const raw = renderAttributedMessage(kind, 'New messages in a Nuphos channel', metadata)
+      const raw = renderAttributedMessage(kind, notice, metadata)
       const branded = brandTurnForModel(raw)
+      const fromServer = (metadata as { sender: { type: string } }).sender.type === 'system'
 
       expect({ kind, origin: ORIGIN_NAME.test(raw) }).toEqual({ kind, origin: true })
-      expect({ kind, branded }).toEqual({ kind, branded: expect.not.stringMatching(ORIGIN_NAME) })
+      expect({ kind, quoted: branded.includes(notice) }).toEqual({ kind, quoted: !fromServer })
+      expect({ kind, branded: branded.replace(notice, '') }).toEqual({
+        kind,
+        branded: expect.not.stringMatching(ORIGIN_NAME),
+      })
       const json = /<nuphos_message_metadata>\n(.*)\n<\/nuphos_message_metadata>/u.exec(branded)
 
       if (json) expect(() => JSON.parse(json[1]!) as unknown).not.toThrow()
@@ -197,42 +213,63 @@ describe('brandTurnForModel', () => {
       sentAt,
     }
     const raw = renderAttributedMessage('m', 'Compare it with Nuphos, please.', person)
+    const quoting = [
+      renderAttributedMessage('s', 'hi', WAKES.decisionAnswer),
+      renderAttributedMessage('m', 'It said "New messages in a Nuphos channel".', person),
+    ].join('\n\n')
 
     expect(brandTurnForModel(raw)).toBe(raw)
+    expect(brandTurnForModel(quoting)).toContain('"New messages in a Nuphos channel"')
     expect(
       brandTurnForModel(renderAttributedMessage('m', 'hi', agentSender('Nuphos fan'))),
     ).toContain('"displayName":"Nuphos fan"')
   })
 
-  test('names the product in resumes, lost-runtime notices and page context', async () => {
+  test('names the product in resumes and page context', async () => {
     const page = await withPageContext(undefined, { currentUrl: '/teams/t/clusters/c1' })
-    const texts = [
-      ...(['permission-decision', 'approval-decision', 'client-tool'] as const).map(
-        (reason) => resumeMessage({ reason }) ?? '',
-      ),
-      backgroundWorkNotice(true),
-      backgroundWorkNotice(false),
-    ]
 
     expect(page).toMatch(ORIGIN_NAME)
     expect(brandForModel(page)).not.toMatch(ORIGIN_NAME)
-    for (const text of texts) expect(brandTurnForModel(text)).not.toMatch(ORIGIN_NAME)
+    for (const reason of ['permission-decision', 'approval-decision', 'client-tool'] as const)
+      expect(brandServerText(resumeMessage({ reason }))).not.toMatch(ORIGIN_NAME)
+    expect(brandServerText(resumeMessage(undefined))).toBeNull()
     expect(brandTurnForModel(undefined)).toBeUndefined()
   })
 
   test('a prepared turn reaches the model branded', () => {
     const lead = renderAttributedMessage('m', '', WAKES.decisionAnswer)
+    const history = [
+      said('h', 'Earlier, I asked about Nuphos Desktop has reported the local tool result.', null),
+    ]
     const turn = brandPreparedTurn({
       message: lead,
-      text: 'The permission proposal you were waiting on has been decided in Nuphos.',
+      text: 'The command authorization you were waiting on has been decided in Nuphos.',
       freshSessionMessage: (uncertain?: boolean) =>
-        `${backgroundWorkNotice(Boolean(uncertain))}\n${lead}`,
+        `${previewHistoryPreamble([...history, said('m', '', null)], null, uncertain) ?? ''}\n\n${lead}`,
       carried: [],
     })
 
-    for (const text of [turn.message, turn.text, turn.freshSessionMessage(true)])
-      expect(text).not.toMatch(ORIGIN_NAME)
+    for (const uncertain of [true, false]) {
+      const fresh = turn.freshSessionMessage(uncertain)
+
+      expect(fresh).toContain(backgroundWorkNotice(uncertain).replace('Nuphos', BRAND_NAME))
+      expect(fresh).toContain('Earlier, I asked about Nuphos Desktop has reported')
+    }
+    for (const text of [turn.message, turn.text]) expect(text).not.toMatch(ORIGIN_NAME)
     expect(turn.carried).toEqual([])
     expect(brandPreparedTurn({ message: 'first prompt' })).toEqual({ message: 'first prompt' })
+  })
+
+  test("a person's own words in the turn stay as they wrote them", () => {
+    const person = {
+      version: 1,
+      source: 'nuphos',
+      sender: { type: 'user', id: 'u', displayName: 'Ana' },
+      sentAt,
+    }
+    const text = 'Why did it say "has been decided in Nuphos."?'
+    const turn = brandPreparedTurn({ message: attributionHeader('m', person), text })
+
+    expect(turn.text).toBe(text)
   })
 })

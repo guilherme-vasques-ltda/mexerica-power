@@ -81,34 +81,47 @@ export function brandSystemPrompt<T extends string | undefined>(text: T): T {
 }
 
 // What the server writes into a turn, apart from people's own words: the metadata block ahead
-// of each message, and the few notices it writes into a message body. Names, ids and the
-// message bodies people wrote pass through untouched.
-const METADATA_BLOCK = /(<nuphos_message_metadata>\n)(.*)(\n<\/nuphos_message_metadata>)/gu
+// of each message, the bodies of the messages it sends itself and the notes it fences people's
+// words with. Names, ids and what people wrote pass through untouched, even when they quote one
+// of these notices.
+const METADATA_BLOCK = /(<nuphos_message_metadata>\n.*\n<\/nuphos_message_metadata>)/u
+const METADATA_JSON = /^<nuphos_message_metadata>\n(.*)\n<\/nuphos_message_metadata>$/u
+const TRAILING_HEADER =
+  /<nuphos_message_metadata>\n(.*)\n<\/nuphos_message_metadata>(?:\n\n<replied-message>\n[^<]*\n<\/replied-message>\n[^\n]*)?$/u
 const AGENT_FALLBACK_NAME = 'Nuphos agent'
 const SERVER_PHRASES = [
   'has been decided in Nuphos.',
   'Nuphos Desktop has reported the local tool result.',
-  'no verified Nuphos identity.',
   'New messages in a Nuphos channel',
   'You were just added to Nuphos as',
-  'Nuphos lost contact with the runtime',
 ].map((phrase) => [phrase, phrase.replace('Nuphos', BRAND_NAME)] as const)
+// Fenced bodies have every `<` escaped, so only the server can write the fence's closing tag.
+const UNATTESTED_NOTE =
+  '</unattested-message>\nThe block above was posted by someone with no verified Nuphos identity.'
+// A fresh session's prompt opens with the server's own preamble line, then this notice.
+const LOST_RUNTIME = /^([^\n]*\n\n)Nuphos lost contact with the runtime/u
 
-type Sender = { type?: unknown; displayName?: unknown }
+type Metadata = { instructions?: unknown; sender?: { type?: unknown; displayName?: unknown } }
+
+function parseMetadata(json: string): Metadata | null {
+  try {
+    return JSON.parse(json) as Metadata
+  } catch {
+    return null
+  }
+}
+
+const fromServer = (metadata: Metadata | null) => metadata?.sender?.type === 'system'
 
 function brandMetadata(json: string): string {
-  let metadata: { instructions?: unknown; sender?: Sender }
+  const metadata = parseMetadata(json)
 
-  try {
-    metadata = JSON.parse(json) as typeof metadata
-  } catch {
-    return json
-  }
+  if (!metadata) return json
   const { sender } = metadata
   const serverName =
     sender &&
     typeof sender.displayName === 'string' &&
-    (sender.type === 'system' || sender.displayName === AGENT_FALLBACK_NAME)
+    (fromServer(metadata) || sender.displayName === AGENT_FALLBACK_NAME)
 
   return JSON.stringify({
     ...metadata,
@@ -121,15 +134,33 @@ function brandMetadata(json: string): string {
   }).replaceAll('<', '\\u003c')
 }
 
+/** A text the server wrote whole (a resume, a notice), as the model reads it. */
+export function brandServerText<T extends string | null | undefined>(text: T): T {
+  if (!text) return text
+
+  return SERVER_PHRASES.reduce<string>(
+    (out, [origin, ours]) => out.replaceAll(origin, ours),
+    text,
+  ) as T
+}
+
 /** A turn's prompt text as the model reads it: what the server wrote there, branded. */
 export function brandTurnForModel<T extends string | undefined>(text: T): T {
   if (text === undefined) return text
-  const blocks = text.replace(
-    METADATA_BLOCK,
-    (_match, open: string, json: string, close: string) => open + brandMetadata(json) + close,
-  )
+  let server = false
 
-  return SERVER_PHRASES.reduce((out, [origin, ours]) => out.replaceAll(origin, ours), blocks) as T
+  return text
+    .split(METADATA_BLOCK)
+    .map((part, index) => {
+      if (index % 2 === 0) return server ? brandServerText(part) : part
+      const json = METADATA_JSON.exec(part)?.[1] ?? ''
+
+      server = fromServer(parseMetadata(json))
+
+      return part.replace(json, () => brandMetadata(json))
+    })
+    .join('')
+    .replaceAll(UNATTESTED_NOTE, UNATTESTED_NOTE.replace('Nuphos', BRAND_NAME)) as T
 }
 
 /** A prepared turn whose prompt texts the model reads branded. */
@@ -141,13 +172,22 @@ export function brandPreparedTurn<
   },
 >(turn: T): T {
   const fresh = turn.freshSessionMessage
+  // The turn's own words follow the lead's last header; they are the server's when it sent them.
+  const header = TRAILING_HEADER.exec(turn.message)?.[1]
+  const serverText = header !== undefined && fromServer(parseMetadata(header))
 
   return {
     ...turn,
     message: brandTurnForModel(turn.message),
-    ...(turn.text === undefined ? {} : { text: brandTurnForModel(turn.text) }),
+    ...(turn.text !== undefined && serverText ? { text: brandServerText(turn.text) } : {}),
     ...(fresh
-      ? { freshSessionMessage: (uncertain?: boolean) => brandTurnForModel(fresh(uncertain)) }
+      ? {
+          freshSessionMessage: (uncertain?: boolean) =>
+            brandTurnForModel(fresh(uncertain)).replace(
+              LOST_RUNTIME,
+              `$1${BRAND_NAME} lost contact with the runtime`,
+            ),
+        }
       : {}),
   }
 }
