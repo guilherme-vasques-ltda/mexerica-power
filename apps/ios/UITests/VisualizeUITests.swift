@@ -1,11 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// A reply with a `nuphos-visualize` page shows it inline, in a web view as tall as its content,
 /// and a button on it that asks to send a prompt only fills the composer: nothing is sent.
 final class VisualizeUITests: XCTestCase {
     private static let prompt = "Break this down by region"
+    /// Mirrors `MexericaVisualize.enabled`, which this test target cannot import.
+    private static let viewerOn = false
 
     func testButtonOnAVisualizationFillsTheComposer() throws {
+        try XCTSkipUnless(Self.viewerOn, "The chat's HTML viewer is off (MexericaVisualize.enabled)")
         let app = try launch()
 
         let block = app.webViews["visualize-block"].exists ? app.webViews["visualize-block"] : app.webViews.firstMatch
