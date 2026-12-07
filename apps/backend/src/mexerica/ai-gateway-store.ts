@@ -10,6 +10,10 @@ let indexes: Promise<unknown> | undefined
 
 const expires = (day: string) => new Date(Date.parse(day) + 2 * DAY_MS)
 
+/** One record per request to the included AI models, read back by the admin usage figures. */
+export const aiGatewayUsage = () =>
+  db().collection<AiUsage & { _id: string }>('mexerica_ai_gateway_usage')
+
 /**
  * The daily counts and the usage record in Mongo. A reservation is one atomic update per counter
  * that only matches while the reserved amount still fits under the limit, so requests sent at
@@ -18,12 +22,13 @@ const expires = (day: string) => new Date(Date.parse(day) + 2 * DAY_MS)
  */
 export function mongoAiGatewayStore(): AiGatewayStore {
   const counters = () => db().collection<Counter>('mexerica_ai_gateway_counters')
-  const usage = () => db().collection<AiUsage & { _id: string }>('mexerica_ai_gateway_usage')
+  const usage = aiGatewayUsage
   const ready = () => {
     indexes ??= Promise.all([
       counters().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       usage().createIndex({ userId: 1, createdAt: -1 }),
       usage().createIndex({ teamId: 1, createdAt: -1 }),
+      usage().createIndex({ createdAt: 1 }),
     ]).catch((error: unknown) => {
       indexes = undefined
       throw error
