@@ -69,7 +69,7 @@
     <string name="onboarding_claim_title_ready">Votre ordinateur est prêt</string>
     <string name="onboarding_claim_title_naming">Nommez votre premier Bot</string>
     <string name="onboarding_claim_title_created">Dites bonjour à %1$s</string>
-    <string name="onboarding_claim_detail_offer">OpenCode y est déjà prêt, vos Bots peuvent donc commencer tout de suite. Vous pouvez aussi connecter votre propre ordinateur à tout moment.</string>
+    <string name="onboarding_claim_detail_offer">Mexerica Engine y est déjà prêt, vos Bots peuvent donc commencer tout de suite. Vous pouvez aussi connecter votre propre ordinateur à tout moment.</string>
     <string name="onboarding_claim_detail_claimed">Déballage de votre ordinateur…</string>
     <string name="onboarding_claim_detail_starting">Pendant le démarrage, choisissez un visage pour votre premier Bot.</string>
     <string name="onboarding_claim_detail_slow">Vous pouvez continuer. Votre ordinateur poursuit son démarrage en arrière-plan.</string>
@@ -91,7 +91,7 @@
     <string name="onboarding_claim_idea_week">Planifier ma semaine</string>
     <string name="onboarding_claim_idea_meeting">Préparer une réunion</string>
     <string name="onboarding_claim_check_allocating">Attribution de votre ordinateur</string>
-    <string name="onboarding_claim_check_installing">Installation d’OpenCode</string>
+    <string name="onboarding_claim_check_installing">Installation d’Mexerica Engine</string>
     <string name="onboarding_claim_check_connecting">Connexion à Mexerica</string>
     <string name="onboarding_claim_slow">Plus long que d’habitude</string>
     <string name="onboarding_claim_ready">Prêt</string>

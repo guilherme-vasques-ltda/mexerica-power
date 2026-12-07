@@ -45,7 +45,7 @@ test('the way to update is the one this viewer has for this computer', () => {
     hint({ app: { version: '0.125.0' } }),
     'Open Mexerica on it and let the update download, then quit it fully (⌘Q on a Mac) and reopen it.',
   )
-  assert.equal(hint({ outdated: 'cli' }), 'Run “nuphos update” on it.')
+  assert.equal(hint({ outdated: 'cli' }), 'Run “mexerica update” on it.')
   // A teammate's computer is its owner's to update.
   assert.equal(hint({ access: 'use' }), 'Ask its owner to update Mexerica on it.')
   assert.equal(

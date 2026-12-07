@@ -47,7 +47,7 @@ const PROVIDERS: &[(&str, &str)] = &[
     ("codex", "Codex"),
     ("grok", "Grok Build"),
     ("antigravity", "Antigravity"),
-    ("opencode", "OpenCode"),
+    ("opencode", "Mexerica Engine"),
     ("hermes", "Hermes Agent"),
     ("dsh", "DeepSeek Harness"),
     ("pi", "Pi"),
