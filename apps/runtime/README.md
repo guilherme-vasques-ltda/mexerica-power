@@ -347,23 +347,11 @@ the app and does not report a sign-in state.
 
 ### Connecting it to Mexerica
 
-In the console, press **Connect to Mexerica**. Mexerica Desktop opens, shows the
-runtime's address and asks which team to connect it to. Only teams you administer
-can be picked. Confirm, and that team gets its own key for this runtime. To add the
-runtime to another team, press **Connect to Mexerica** again.
-
-The link carries a pairing code that works once and expires after 10 minutes. If
-Mexerica Desktop does not open, check that it is installed and signed in, then press
-**Connect to Mexerica** again. A Desktop run from source handles `mexerica://` links only
-with `ATLAS_REGISTER_NUPHOS_PROTOCOL=1`. **Settings → Computers → Add computer** does
-not accept a runtime's address or pairing code. Plain `ws://` is accepted only for an
-in-cluster `*.svc` host; anything reached over the internet has to be `wss://`.
-
-The URL Mexerica connects to is taken from the address you opened the console at. If
-Mexerica reaches the runtime at a different address, set it under **Agent URL Mexerica
-connects to** in the console, or with `OPENAB_RUNTIME_PUBLIC_URL`. The local compose
-stack is one example: your browser uses `127.0.0.1`, but the backend uses
-`ws://runtime:8080/acp`.
+A runtime joins a team as a computer: it connects out to the Mexerica backend, so Mexerica
+never needs its address. Create a one-time token with `nuphos-admin join-token`, then
+start the runtime with `mexerica agent --join` (see "Join a server as a computer" in
+`deploy/compose/README.md`). The console no longer pairs a runtime with a team by
+address, and the Mexerica backend rejects that request.
 
 A team's connection shows as waiting until Mexerica first uses it. Revoking it in the
 console closes its sessions at once, and Mexerica then reports the connection as
@@ -457,11 +445,8 @@ the password can already run code in the container through the agent.
 `/home/node/.nuphos-runtime/auth-key` needs no setup: that password becomes the
 console password, and every team already connected with it keeps working. The
 console lists them together as "Connected with the runtime password". To give each
-team its own key, press **Connect to Mexerica**, choose to update the existing
-connection in Mexerica, then revoke the password connection in the console. The
-`auth-key` file is left in place and never rewritten. One-click connect needs a
-Mexerica release that supports pairing codes; the password keeps working with earlier
-ones.
+team its own connection, join the team as a computer, then revoke the password
+connection in the console. The `auth-key` file is left in place and never rewritten.
 
 #### Upgrading from 0.0.6 or earlier
 

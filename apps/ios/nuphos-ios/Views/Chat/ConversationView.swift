@@ -552,6 +552,7 @@ struct ConversationView: View {
                 if !closing.text.isEmpty {
                     AssistantMarkdown(text: closing.text, streaming: false, onLink: open(link:),
                                       resolveTransfer: { try await session.transferGroup($0) })
+                        .environment(\.visualizePrompt, { draft = $0 })
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 BotStickerView(sticker: closing.sticker)
@@ -562,6 +563,7 @@ struct ConversationView: View {
             VStack(alignment: .leading, spacing: 2) {
                 AssistantMarkdown(text: text, streaming: streaming, onLink: open(link:),
                                   resolveTransfer: { try await session.transferGroup($0) })
+                    .environment(\.visualizePrompt, { draft = $0 })
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !streaming { ReadAloudButton(id: id, text: text) }
             }

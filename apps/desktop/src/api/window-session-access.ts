@@ -52,6 +52,11 @@ export type WindowSessionAccessApi = {
     background?: string,
   ): Promise<{ avatar: string | null; background?: string }>
   agentSetSuggestedBotFace(sessionId: string, avatar: string, teamId: string): Promise<void>
+  agentSetGroupPhoto(
+    sessionId: string,
+    image: Uint8Array | null,
+    teamId: string,
+  ): Promise<{ groupPhoto: string | null }>
   agentUploadConversationAvatar(
     sessionId: string,
     image: Uint8Array,

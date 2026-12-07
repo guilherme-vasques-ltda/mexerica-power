@@ -134,6 +134,8 @@ export const agentApi = {
   ) => window.api.agentSetConversationAvatar(sessionId, avatar, teamId, background),
   agentSetSuggestedBotFace: (sessionId: string, avatar: string, teamId: string) =>
     window.api.agentSetSuggestedBotFace(sessionId, avatar, teamId),
+  agentSetGroupPhoto: (sessionId: string, image: Uint8Array | null, teamId: string) =>
+    window.api.agentSetGroupPhoto(sessionId, image, teamId),
   agentUploadConversationAvatar: (sessionId: string, image: Uint8Array, teamId?: string) =>
     window.api.agentUploadConversationAvatar(sessionId, image, teamId),
   agentSetBotInstructions: (sessionId: string, instructions: string, teamId?: string) =>

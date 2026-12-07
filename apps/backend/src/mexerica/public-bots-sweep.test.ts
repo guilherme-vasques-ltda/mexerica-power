@@ -347,6 +347,22 @@ test('a span a server still on opened while public Bots were off never shows wha
   expect(await readable('late-group')).toEqual(['back on'])
 })
 
+test('reading history, the guest Bot still gets nothing posted while public Bots were off', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  at(3)
+  await post('mate-group', 1, 'while off')
+  config.mexericaPublicBots.enabled = true
+
+  const found = await chat('mate-group')
+  const history = (await readChannelMessages(found!, 'bot', 'owner', false, {})).messages
+
+  expect(history.map((one) => one.text)).toEqual([
+    '<channel-message>\nwhile public\n</channel-message>',
+  ])
+})
+
 test('a read racing the sweep that forgets when public Bots went off still ends there', async () => {
   config.mexericaPublicBots.enabled = false
   at(2)
