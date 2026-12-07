@@ -6,6 +6,8 @@ import { AppError } from '@/lib/errors'
 import { requireAuth } from '@/middleware/auth/core'
 
 import { forwardChatCompletion } from './ai-gateway'
+import { overDailySpend, utcDay } from './ai-gateway-day'
+import { mexericaAiAllowed } from './ai-gateway-account'
 import { mongoAiGatewayStore } from './ai-gateway-store'
 import { turnCaller } from './ai-gateway-turn'
 
@@ -25,6 +27,7 @@ export function createMexericaAiRoutes(
   store: AiGatewayStore = mongoAiGatewayStore(),
   upstream: typeof fetch = fetch,
   caller: (authorization: string | undefined) => Promise<AiCaller> = turnCaller,
+  allowed: (userId: string) => Promise<boolean> = mexericaAiAllowed(settings.allowedUsers),
 ) {
   const app = new Hono<{ Variables: AuthVariables }>()
   const requireEnabled = createMiddleware(async (_c, next) => {
@@ -41,21 +44,42 @@ export function createMexericaAiRoutes(
     await next()
   })
 
+  /** Who pays for the request, once they are known to be allowed. */
+  const payer = async (authorization: string | undefined) => {
+    const who = await caller(authorization)
+
+    if (!(await allowed(who.userId))) {
+      throw new AppError(
+        403,
+        'mexerica_ai_not_allowed',
+        'IA do Mexerica is not available for this account',
+      )
+    }
+
+    return who
+  }
+
+  /** Whether this person is offered IA do Mexerica today. */
+  const offered = async (userId: string) =>
+    settings.enabled &&
+    !(await overDailySpend(settings, store, utcDay(new Date()))) &&
+    (await allowed(userId))
+
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
     await next()
   })
 
-  app.get('/capabilities', requireAuth, requireSignedInPerson, (c) =>
+  app.get('/capabilities', requireAuth, requireSignedInPerson, async (c) =>
     c.json(
-      settings.enabled
+      (await offered(c.get('userId')))
         ? { mexericaAi: { version: 1, models: settings.routes.map((r) => r.id) } }
         : {},
     ),
   )
 
   app.get('/v1/models', requireToken, requireEnabled, async (c) => {
-    await caller(c.req.header('Authorization'))
+    await payer(c.req.header('Authorization'))
 
     return c.json({
       object: 'list',
@@ -67,7 +91,7 @@ export function createMexericaAiRoutes(
     forwardChatCompletion({
       settings,
       store,
-      caller: await caller(c.req.header('Authorization')),
+      caller: await payer(c.req.header('Authorization')),
       body: await c.req.json().catch(() => null),
       signal: c.req.raw.signal,
       fetch: upstream,

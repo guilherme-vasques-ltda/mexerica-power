@@ -28,26 +28,39 @@ const settings = (overrides: Partial<AiGatewaySettings> = {}): AiGatewaySettings
   url: 'https://gateway.test/compat',
   token: GATEWAY_TOKEN,
   routes: [{ id: 'mexerica', route: 'dynamic/mexerica' }],
+  allowedUsers: [],
   dailyRequestsPerPerson: 100,
+  dailyTokensPerPerson: 1_000_000,
+  dailyUsd: 20,
   estimate: { input: 1, output: 2 },
   ...overrides,
 })
 
 function memoryStore() {
   const counts = new Map<string, number>()
+  const tokens = new Map<string, number>()
+  const spent = new Map<string, number>()
   const usage: AiUsage[] = []
   const store: AiGatewayStore = {
-    reserve: (userId, day, limit) => {
+    reserve: (userId, day, limits) => {
       const key = `${userId}:${day}`
       const count = counts.get(key) ?? 0
 
-      if (count >= limit) return Promise.resolve(false)
+      if (count >= limits.requests || (tokens.get(key) ?? 0) >= limits.tokens) {
+        return Promise.resolve(false)
+      }
       counts.set(key, count + 1)
 
       return Promise.resolve(true)
     },
+    spentUsd: (day) => Promise.resolve(spent.get(day) ?? 0),
     record: (entry) => {
+      const day = entry.createdAt.toISOString().slice(0, 10)
+      const key = `${entry.userId}:${day}`
+
       usage.push(entry)
+      tokens.set(key, (tokens.get(key) ?? 0) + entry.totalTokens)
+      spent.set(day, (spent.get(day) ?? 0) + (entry.costUsd ?? 0))
 
       return Promise.resolve()
     },
@@ -126,6 +139,7 @@ function app(options: {
   settings?: AiGatewaySettings
   store?: AiGatewayStore
   upstream: typeof fetch
+  allowed?: boolean
 }) {
   const routes = createMexericaAiRoutes(
     options.settings ?? settings(),
@@ -135,6 +149,7 @@ function app(options: {
       authorization === 'Bearer alice-turn'
         ? Promise.resolve({ userId: alice.id, teamId: 'team-alice', plan: 'power' })
         : Promise.reject(new AppError(403, 'mexerica_ai_turn_required', 'turn only')),
+    () => Promise.resolve(options.allowed ?? true),
   )
 
   return new Hono().route('/mexerica-ai', routes).notFound(notFoundHandler).onError(errorHandler)
@@ -306,6 +321,62 @@ describe('IA do Mexerica gateway', () => {
     expect(sent).toHaveLength(3)
   })
 
+  test('stops a person once their tokens for the day reach the cap', async () => {
+    const { sent, upstream } = gateway(completion)
+    const routes = app({ upstream, settings: settings({ dailyTokensPerPerson: 20 }) })
+
+    expect((await routes.request(request(ask()))).status).toBe(200)
+    expect((await routes.request(request(ask()))).status).toBe(200)
+    const third = await routes.request(request(ask()))
+
+    expect(third.status).toBe(429)
+    expect(((await third.json()) as { error: { code: string } }).error.code).toBe(
+      'mexerica_ai_limit',
+    )
+    expect(third.headers.get('x-mexerica-ai-reset')).toBeTruthy()
+    expect(sent).toHaveLength(2)
+  })
+
+  test('withdraws the offer for everyone once the day’s spending reaches the cap', async () => {
+    const { sent, upstream } = gateway(completion)
+    const routes = app({ upstream, settings: settings({ dailyUsd: 0.00002 }) })
+    const auth = { headers: { Authorization: 'Bearer alice-session' } }
+
+    expect(await (await routes.request('/mexerica-ai/capabilities', auth)).json()).toMatchObject({
+      mexericaAi: { version: 1 },
+    })
+    expect((await routes.request(request(ask()))).status).toBe(200)
+    const after = await routes.request(request(ask()))
+
+    expect(after.status).toBe(503)
+    expect(((await after.json()) as { error: { code: string } }).error.code).toBe(
+      'mexerica_ai_exhausted',
+    )
+    expect(await (await routes.request('/mexerica-ai/capabilities', auth)).json()).toEqual({})
+    expect(sent).toHaveLength(1)
+  })
+
+  test('offers and serves nothing to an account that is not allowed', async () => {
+    const { sent, upstream } = gateway(completion)
+    const routes = app({ upstream, allowed: false })
+    const auth = { headers: { Authorization: 'Bearer alice-session' } }
+    const refused = await routes.request(request(ask()))
+
+    expect(await (await routes.request('/mexerica-ai/capabilities', auth)).json()).toEqual({})
+    expect(refused.status).toBe(403)
+    expect(((await refused.json()) as { error: { code: string } }).error.code).toBe(
+      'mexerica_ai_not_allowed',
+    )
+    expect(
+      (
+        await routes.request('/mexerica-ai/v1/models', {
+          headers: { Authorization: 'Bearer alice-turn' },
+        })
+      ).status,
+    ).toBe(403)
+    expect(sent).toHaveLength(0)
+  })
+
   test('replaces gateway errors with its own', async () => {
     const { upstream } = gateway(() =>
       Response.json(
@@ -379,6 +450,7 @@ describe('IA do Mexerica gateway', () => {
         'createdAt',
         'plan',
         'promptTokens',
+        'requestId',
         'route',
         'status',
         'teamId',
@@ -388,6 +460,7 @@ describe('IA do Mexerica gateway', () => {
     )
     expect(usage[0]).toMatchObject({ userId: alice.id, route: 'mexerica', status: 200 })
     expect(usage[0]?.costUsd).toBeCloseTo((10 * 1 + 5 * 2) / 1_000_000)
+    expect(usage[0]?.requestId).toMatch(/^mexerica-[\da-f-]{36}$/)
   })
 
   test('drops diagnostics nested in choices, messages, tool calls and usage', async () => {

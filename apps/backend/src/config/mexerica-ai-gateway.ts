@@ -1,4 +1,4 @@
-import { bool, boundedInt, optional, optionalList } from './env'
+import { bool, boundedFloat, boundedInt, optional, optionalList } from './env'
 
 function estimate(value: string | undefined) {
   if (!value) return null
@@ -51,6 +51,7 @@ export const MEXERICA_AI_ROUTE_NAME = /^[\w.:@-]{1,100}$/u
  * IA do Mexerica: the backend forwards Chat Completions to the deployment's Cloudflare AI
  * Gateway, stamped with who asked. Off unless MEXERICA_AI_GATEWAY is true, the URL is an HTTPS
  * AI Gateway address, and the token and at least one route are set, so a self-hosted server never offers it by accident.
+ * The cost estimate is required too: without it the server cannot hold the daily spending cap.
  */
 export function mexericaAiGatewayConfig() {
   const routes = optionalList('MEXERICA_AI_GATEWAY_ROUTES').flatMap((entry): MexericaAiRoute[] => {
@@ -67,17 +68,28 @@ export function mexericaAiGatewayConfig() {
   })
   const url = gatewayUrl(optional('MEXERICA_AI_GATEWAY_URL'))
   const token = optional('MEXERICA_AI_GATEWAY_TOKEN')
+  const price = estimate(optional('MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK'))
 
   return {
-    enabled: bool('MEXERICA_AI_GATEWAY', false) && Boolean(url && token) && routes.length > 0,
+    enabled:
+      bool('MEXERICA_AI_GATEWAY', false) && Boolean(url && token && price) && routes.length > 0,
     url: url ?? '',
     token: token ?? '',
     routes,
+    /** User ids allowed with no right of their own, such as the test team; empty is nobody. */
+    allowedUsers: optionalList('MEXERICA_AI_GATEWAY_ALLOWED_USERS'),
     dailyRequestsPerPerson: boundedInt('MEXERICA_AI_GATEWAY_DAILY_REQUESTS', 200, {
       min: 1,
       max: 1_000_000,
     }),
-    /** USD per million input and output tokens, for the usage record's estimate; unset is none. */
-    estimate: estimate(optional('MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK')),
+    /** Tokens one person may use per UTC day; a request starts only while the person is below it. */
+    dailyTokensPerPerson: boundedInt('MEXERICA_AI_GATEWAY_DAILY_TOKENS', 1_000_000, {
+      min: 1_000,
+      max: 10_000_000_000,
+    }),
+    /** Estimated USD the whole server may spend per UTC day; at it, the offer is withdrawn. */
+    dailyUsd: boundedFloat('MEXERICA_AI_GATEWAY_DAILY_USD', 20, { min: 0.01, max: 1_000_000 }),
+    /** USD per million input and output tokens, for the usage record's estimate and the cap. */
+    estimate: price,
   }
 }

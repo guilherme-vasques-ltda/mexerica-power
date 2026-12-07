@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { nextUtcMidnight, overDailySpend, utcDay } from './ai-gateway-day'
 import { scrubCompletion, sseParser } from './ai-gateway-response'
 
 import type { SseEvent } from './ai-gateway-response'
@@ -15,6 +16,8 @@ export type AiCaller = { userId: string; teamId: string | null; plan: string }
 
 /** What the usage record keeps: numbers about a request, never its content. */
 export type AiUsage = {
+  /** One per request, also the answer's id: the key a credit debit takes so it counts once. */
+  requestId: string
   userId: string
   teamId: string | null
   plan: string
@@ -27,9 +30,19 @@ export type AiUsage = {
   createdAt: Date
 }
 
+/** What one person may use per day: requests sent, and tokens already used before a request. */
+export type AiDailyLimits = { requests: number; tokens: number }
+
 export type AiGatewayStore = {
-  /** Counts one request for the person and day; false, and nothing counted, at the limit. */
-  reserve: (userId: string, day: string, limit: number) => Promise<boolean>
+  /** Counts one request for the person and day; false, and nothing counted, at either limit. */
+  reserve: (userId: string, day: string, limits: AiDailyLimits) => Promise<boolean>
+  /** The estimated USD the whole server spent that day. */
+  spentUsd: (day: string) => Promise<number>
+  /**
+   * Keeps the usage record and adds its tokens and cost to the day's totals. Every request ends
+   * here exactly once, with who pays, the team, the model and the tokens in and out: the one
+   * point where a credit debit plugs in.
+   */
   record: (usage: AiUsage) => Promise<void>
 }
 type Json = Record<string, unknown>
@@ -38,7 +51,8 @@ type Json = Record<string, unknown>
 const CLIENT_ONLY = ['user', 'safety_identifier', 'metadata', 'store']
 
 const errors = {
-  limit: [429, 'mexerica_ai_limit', 'You have used today’s IA do Mexerica requests.'],
+  limit: [429, 'mexerica_ai_limit', 'You have used today’s IA do Mexerica allowance.'],
+  exhausted: [503, 'mexerica_ai_exhausted', 'IA do Mexerica is unavailable until tomorrow.'],
   busy: [429, 'mexerica_ai_busy', 'IA do Mexerica is busy. Try again in a moment.'],
   badRequest: [400, 'mexerica_ai_bad_request', 'IA do Mexerica could not handle this request.'],
   unknownModel: [400, 'mexerica_ai_unknown_model', 'Choose an IA do Mexerica model.'],
@@ -56,16 +70,6 @@ export function aiErrorResponse(kind: ErrorKind, extra: Record<string, string> =
     status: errors[kind][0],
     headers: { 'cache-control': 'no-store', ...extra },
   })
-}
-
-const utcDay = (now: Date) => now.toISOString().slice(0, 10)
-
-function nextUtcMidnight(now: Date) {
-  const next = new Date(now)
-
-  next.setUTCHours(24, 0, 0, 0)
-
-  return next
 }
 
 function upstreamError(status: number): ErrorKind {
@@ -126,11 +130,18 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
 
   if (!route) return aiErrorResponse('unknownModel')
   const started = now()
+  const id = `mexerica-${randomUUID()}`
+  const day = utcDay(started)
+  const reset = { 'x-mexerica-ai-reset': nextUtcMidnight(started).toISOString() }
 
-  if (!(await store.reserve(caller.userId, utcDay(started), settings.dailyRequestsPerPerson))) {
-    return aiErrorResponse('limit', {
-      'x-mexerica-ai-reset': nextUtcMidnight(started).toISOString(),
-    })
+  if (await overDailySpend(settings, store, day)) return aiErrorResponse('exhausted', reset)
+  if (
+    !(await store.reserve(caller.userId, day, {
+      requests: settings.dailyRequestsPerPerson,
+      tokens: settings.dailyTokensPerPerson,
+    }))
+  ) {
+    return aiErrorResponse('limit', reset)
   }
 
   const metadata: Record<string, string> = { user_id: caller.userId, plan: caller.plan }
@@ -148,6 +159,7 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
 
     await store
       .record({
+        requestId: id,
         userId: caller.userId,
         teamId: caller.teamId,
         plan: caller.plan,
@@ -196,7 +208,6 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
     return aiErrorResponse(upstreamError(upstream.status))
   }
 
-  const id = `mexerica-${randomUUID()}`
   const streamed = (upstream.headers.get('content-type') ?? '').includes('text/event-stream')
 
   if (request.stream !== true || !streamed) {

@@ -7,6 +7,9 @@ const keys = [
   'MEXERICA_AI_GATEWAY_URL',
   'MEXERICA_AI_GATEWAY_TOKEN',
   'MEXERICA_AI_GATEWAY_ROUTES',
+  'MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK',
+  'MEXERICA_AI_GATEWAY_DAILY_TOKENS',
+  'MEXERICA_AI_GATEWAY_DAILY_USD',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 
@@ -44,6 +47,9 @@ describe('mexericaAiGatewayConfig', () => {
     process.env.MEXERICA_AI_GATEWAY_URL = url
     process.env.MEXERICA_AI_GATEWAY_TOKEN = 'token-fixture'
     process.env.MEXERICA_AI_GATEWAY_ROUTES = 'mexerica=dynamic/mexerica'
+    process.env.MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK = '0.5:2'
+    delete process.env.MEXERICA_AI_GATEWAY_DAILY_TOKENS
+    delete process.env.MEXERICA_AI_GATEWAY_DAILY_USD
   }
 
   test('turns on with an AI Gateway address', () => {
@@ -52,6 +58,28 @@ describe('mexericaAiGatewayConfig', () => {
       enabled: true,
       url: 'https://gateway.ai.cloudflare.com/v1/acct/gw/compat',
     })
+  })
+
+  test('caps each person at 1M tokens and the server at US$ 20 a day unless set', () => {
+    env('https://gateway.ai.cloudflare.com/v1/acct/gw/compat')
+    expect(mexericaAiGatewayConfig()).toMatchObject({
+      dailyTokensPerPerson: 1_000_000,
+      dailyUsd: 20,
+    })
+    process.env.MEXERICA_AI_GATEWAY_DAILY_TOKENS = '250000'
+    process.env.MEXERICA_AI_GATEWAY_DAILY_USD = '7.5'
+    expect(mexericaAiGatewayConfig()).toMatchObject({
+      dailyTokensPerPerson: 250_000,
+      dailyUsd: 7.5,
+    })
+    process.env.MEXERICA_AI_GATEWAY_DAILY_USD = '0'
+    expect(() => mexericaAiGatewayConfig()).toThrow()
+  })
+
+  test('stays off without a cost estimate, which the spending cap needs', () => {
+    env('https://gateway.ai.cloudflare.com/v1/acct/gw/compat')
+    delete process.env.MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK
+    expect(mexericaAiGatewayConfig()).toMatchObject({ enabled: false })
   })
 
   test('stays off when the address is anywhere else', () => {

@@ -54,6 +54,8 @@ const SESSION_ENV = new Set([
   'NUPHOS_SESSION_HOME_EPOCH',
   'NUPHOS_PLAN_API_BASE',
   'NUPHOS_PLAN_API_TOKEN',
+  // Mexerica: the IA do Mexerica route names the backend offers (mexerica/mexerica-ai.mjs).
+  'MEXERICA_AI_MODELS',
   // The backend clears these for a selected connector, so the runtime's own do
   // not beat it. Codex needs none of them: its shells inherit nothing.
   'AWS_ACCESS_KEY_ID',
@@ -447,6 +449,16 @@ export function runShim({
       : { env: childEnv }
 
     env = compatible.env
+    // Mexerica: IA do Mexerica through a loopback relay, only in an image that asks for it.
+    const ours =
+      provider === 'opencode' && !compatibleBridge && env.MEXERICA_AI_RELAY === '1'
+        ? await (await import('./mexerica/mexerica-ai.mjs')).openCodeMexericaAi(env)
+        : undefined
+    if (ours) env = ours.env
+    const closeProviders = () => {
+      compatible.close?.()
+      ours?.close()
+    }
     if (endpoint) env = { ...env, OPENCODE_SERVER_PASSWORD: endpoint.password }
     // A computer running the agent locally names its own CLI, which may be off PATH.
     const [command, ...args] = typeof spec.command === 'function' ? spec.command(env) : spec.command
@@ -480,11 +492,11 @@ export function runShim({
         Boolean(compatibleBridge),
       )
     } catch (error) {
-      compatible.close?.()
+      closeProviders()
       throw error
     }
-    child.once('exit', () => compatible.close?.())
-    child.once('error', () => compatible.close?.())
+    child.once('exit', closeProviders)
+    child.once('error', closeProviders)
     if (compatibleBridge && child.stderr) reportOpenCodeStderr(child.stderr, log)
     handoff = warm ? child.stdio[3] : undefined
     agent = child
