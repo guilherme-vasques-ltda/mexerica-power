@@ -10,6 +10,7 @@ dco="$root/scripts/check-dco.sh"
 ratchet="$root/scripts/mexerica/format-ratchet.mjs"
 areas="$root/scripts/mexerica/changed-areas.sh"
 verdict="$root/scripts/mexerica/pr-checks-verdict.sh"
+pr_verdict="$root/scripts/mexerica/pr-verdict.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 out="$work/out"
@@ -278,6 +279,34 @@ verdict_case 1 "an affected area that failed fails" BACKEND=failure
 verdict_case 1 "an unaffected area that ran anyway fails" DESKTOP=success
 verdict_case 1 "a missing area flag fails" DESKTOP_AFFECTED=
 verdict_case 1 "an invalid area flag fails" BACKEND_AFFECTED=yes
+
+# ---- PR verdict --------------------------------------------------------------
+printf '%s\n' apps/backend/a.ts >"$work/plain-paths"
+printf '%s\n' apps/backend/a.ts .github/workflows/mexerica-pr-checks.yml >"$work/github-paths"
+pr_verdict_case() {
+  local want="$1" name="$2"
+  shift 2
+  expect "$want" "pr verdict: $name" env -i PATH="$PATH" \
+    RUN_PATH=.github/workflows/mexerica-pr-checks.yml RUN_EVENT=pull_request \
+    RUN_HEAD_SHA=abc123 PR_HEAD_SHA=abc123 RUN_CONCLUSION=success OK_JOB=success \
+    CHANGED_PATHS="$work/plain-paths" PATHS_COMPLETE=true HEAD_APPROVED=false \
+    "$@" bash "$pr_verdict"
+}
+pr_verdict_case 0 "a passing run of main's checks on the head passes"
+pr_verdict_case 1 "a run from another workflow file fails" RUN_PATH=.github/workflows/other.yml
+pr_verdict_case 1 "a run from another event fails" RUN_EVENT=push
+pr_verdict_case 1 "a run on an older head fails" RUN_HEAD_SHA=def456
+pr_verdict_case 1 "a missing head fails" RUN_HEAD_SHA= PR_HEAD_SHA=
+pr_verdict_case 1 "a failed run fails" RUN_CONCLUSION=failure
+pr_verdict_case 1 "a failed ok job fails" OK_JOB=failure
+pr_verdict_case 1 "a missing ok job fails" OK_JOB=
+pr_verdict_case 1 "a change to .github/ without approval fails" CHANGED_PATHS="$work/github-paths"
+expect_output "pr verdict: says why a .github/ change fails" "a repository admin must approve its head"
+pr_verdict_case 0 "a change to .github/ approved on the head passes" CHANGED_PATHS="$work/github-paths" HEAD_APPROVED=true
+pr_verdict_case 1 "an incomplete file list without approval fails" PATHS_COMPLETE=false
+pr_verdict_case 1 "a missing file list without approval fails" CHANGED_PATHS="$work/no-such-file"
+pr_verdict_case 0 "an incomplete file list approved on the head passes" PATHS_COMPLETE=false HEAD_APPROVED=true
+pr_verdict_case 1 "approval does not excuse a failed run" HEAD_APPROVED=true OK_JOB=failure
 
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."
