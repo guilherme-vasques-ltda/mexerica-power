@@ -101,7 +101,7 @@ jobs:
           PR_HEAD_SHA: ${{ steps.facts.outputs.PR_HEAD_SHA }}
           CHANGED_PATHS: ${{ steps.facts.outputs.CHANGED_PATHS }}
           PATHS_COMPLETE: ${{ steps.facts.outputs.PATHS_COMPLETE }}
-          HEAD_APPROVED: ${{ steps.facts.outputs.HEAD_APPROVED }}
+          REVIEWS: ${{ steps.facts.outputs.REVIEWS }}
         run: |
           code=0
           bash scripts/mexerica/pr-verdict.sh >"$RUNNER_TEMP/verdict.txt" 2>&1 || code=$?

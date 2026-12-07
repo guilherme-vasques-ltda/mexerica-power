@@ -286,6 +286,14 @@ head2=2222222222222222222222222222222222222222
 base1=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 base2=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 printf '%s\n' apps/backend/a.ts >"$work/plain-paths"
+review() { printf '{"login":"%s","state":"%s","commit_id":"%s","admin":%s}' "$@"; }
+echo '[]' >"$work/no-reviews"
+echo "[$(review owner APPROVED "$head1" true)]" >"$work/admin-approved"
+echo "[$(review dev APPROVED "$head1" false)]" >"$work/member-approved"
+echo "[$(review owner APPROVED "$head2" true)]" >"$work/old-head-approved"
+echo "[$(review owner APPROVED "$head1" true),$(review owner CHANGES_REQUESTED "$head1" true)]" >"$work/approval-withdrawn"
+echo "[$(review owner APPROVED "$head1" true),$(review owner COMMENTED "$head1" true)]" >"$work/approved-then-commented"
+echo "[$(review owner DISMISSED "$head1" true),$(review owner APPROVED "$head1" true)]" >"$work/approved-after-dismissal"
 printf '%s\n' apps/backend/a.ts .github/workflows/mexerica-pr-checks.yml >"$work/github-paths"
 pr_verdict_case() {
   local want="$1" name="$2"
@@ -296,7 +304,7 @@ pr_verdict_case() {
     PR_HEAD_SHA="$head1" PR_BASE_SHA="$base1" PR_HEAD_REPO=org/repo \
     PR_HEAD_SHA_NOW="$head1" PR_BASE_SHA_NOW="$base1" PR_STATE_NOW=open \
     RUN_CONCLUSION=success OK_JOB=success \
-    CHANGED_PATHS="$work/plain-paths" PATHS_COMPLETE=true HEAD_APPROVED=false \
+    CHANGED_PATHS="$work/plain-paths" PATHS_COMPLETE=true REVIEWS="$work/no-reviews" \
     "$@" bash "$pr_verdict"
 }
 pr_verdict_case 0 "a passing run of main's checks on the head passes"
@@ -306,7 +314,7 @@ pr_verdict_case 1 "a run on an older head fails" RUN_HEAD_SHA="$head2"
 pr_verdict_case 1 "a missing head fails" RUN_HEAD_SHA= PR_HEAD_SHA= PR_HEAD_SHA_NOW=
 pr_verdict_case 1 "a head that is not a commit id fails" RUN_HEAD_SHA=abc PR_HEAD_SHA=abc PR_HEAD_SHA_NOW=abc
 pr_verdict_case 1 "a head that moved while judged fails" PR_HEAD_SHA_NOW="$head2"
-pr_verdict_case 1 "a head that moved fails even when approved" PR_HEAD_SHA_NOW="$head2" HEAD_APPROVED=true
+pr_verdict_case 1 "a head that moved fails even when approved" PR_HEAD_SHA_NOW="$head2" REVIEWS="$work/admin-approved"
 pr_verdict_case 1 "a base that moved while judged fails" PR_BASE_SHA_NOW="$base2"
 pr_verdict_case 1 "a pull request closed while judged fails" PR_STATE_NOW=closed
 pr_verdict_case 1 "a run of another workflow id fails" RUN_WORKFLOW_ID=8
@@ -317,11 +325,19 @@ pr_verdict_case 1 "a failed ok job fails" OK_JOB=failure
 pr_verdict_case 1 "a missing ok job fails" OK_JOB=
 pr_verdict_case 1 "a change to .github/ without approval fails" CHANGED_PATHS="$work/github-paths"
 expect_output "pr verdict: says why a .github/ change fails" "a repository admin must approve its head"
-pr_verdict_case 0 "a change to .github/ approved on the head passes" CHANGED_PATHS="$work/github-paths" HEAD_APPROVED=true
+pr_verdict_case 0 "a change to .github/ approved on the head passes" CHANGED_PATHS="$work/github-paths" REVIEWS="$work/admin-approved"
 pr_verdict_case 1 "an incomplete file list without approval fails" PATHS_COMPLETE=false
+pr_verdict_case 1 "an empty file list path without approval fails" CHANGED_PATHS=
+gh_change() { pr_verdict_case "$1" "$2" CHANGED_PATHS="$work/github-paths" REVIEWS="$3"; }
+gh_change 1 "a non-admin approval does not count" "$work/member-approved"
+gh_change 1 "an approval of an older head does not count" "$work/old-head-approved"
+gh_change 1 "an approval later replaced by a change request does not count" "$work/approval-withdrawn"
+gh_change 0 "a comment after an approval keeps it" "$work/approved-then-commented"
+gh_change 0 "an approval after a dismissal counts" "$work/approved-after-dismissal"
+gh_change 1 "a missing review list does not count" "$work/no-such-file"
 pr_verdict_case 1 "a missing file list without approval fails" CHANGED_PATHS="$work/no-such-file"
-pr_verdict_case 0 "an incomplete file list approved on the head passes" PATHS_COMPLETE=false HEAD_APPROVED=true
-pr_verdict_case 1 "approval does not excuse a failed run" HEAD_APPROVED=true OK_JOB=failure
+pr_verdict_case 0 "an incomplete file list approved on the head passes" PATHS_COMPLETE=false REVIEWS="$work/admin-approved"
+pr_verdict_case 1 "approval does not excuse a failed run" REVIEWS="$work/admin-approved" OK_JOB=failure
 
 # ---- PR verdict facts ----------------------------------------------------------
 # A stand-in for gh that answers from fixtures. The pull request is read twice;
@@ -354,7 +370,11 @@ case "$path" in
   "repos/org/repo/actions/runs/99/attempts/1/jobs?per_page=100")
     body='{"jobs":[{"name":"Mexerica PR checks ok","conclusion":"success"}]}' ;;
   "repos/org/repo/compare/$BASE1...$HEAD1") body='{"files":[{"filename":"apps/backend/a.ts"}]}' ;;
-  "repos/org/repo/pulls/5/reviews?per_page=100") body='[]' ;;
+  "repos/org/repo/pulls/5/reviews?per_page=100")
+    body="[{\"user\":{\"login\":\"owner\"},\"state\":\"APPROVED\",\"commit_id\":\"$HEAD1\"}]" ;;
+  repos/org/repo/collaborators/owner/permission)
+    [[ -z ${PERMISSION_FAILS:-} ]] || exit 1
+    body='{"permission":"admin","role_name":"admin"}' ;;
   *) echo "unexpected request: $path" >&2; exit 1 ;;
 esac
 if [[ -n $jq_expr ]]; then jq -r "$jq_expr" <<<"$body"; else echo "$body"; fi
@@ -371,6 +391,8 @@ judge_facts() {
 expect 0 "pr verdict facts: a pull request that stays put passes" judge_facts
 expect 1 "pr verdict facts: a head pushed while gathering fails" judge_facts PR_MOVES=1
 expect_output "pr verdict facts: says the head moved" "the pull request's head moved from '$head1' to '$head2'"
+expect 1 "pr verdict facts: a failed permission lookup stops the gathering" judge_facts PERMISSION_FAILS=1
+expect_output "pr verdict facts: names the reviewer whose permission failed" "Could not read the permission of reviewer owner"
 expect 1 "pr verdict facts: a value with a line break stops the gathering" judge_facts 'RUN_PATH_JSON=x\nOK_JOB=success'
 expect_output "pr verdict facts: names the fact with a line break" "A fact holds a line break: RUN_PATH"
 

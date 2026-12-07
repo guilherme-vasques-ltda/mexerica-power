@@ -60,19 +60,24 @@ jq -r '.files[] | .filename, (.previous_filename // empty)' "$OUT/compare.json" 
 paths_complete=false
 [[ "$(jq '.files | length' "$OUT/compare.json")" -lt 300 ]] && paths_complete=true
 
-# The newest approving or blocking review of each admin; an approval counts
-# only for the exact head being judged.
-head_approved=false
-approvers="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/reviews?per_page=100" |
-  jq -rs --arg sha "$head_sha" '
-    [.[][] | select(.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED")]
-    | group_by(.user.login) | map(last)
-    | .[] | select(.state == "APPROVED" and .commit_id == $sha) | .user.login')"
-for login in $approvers; do
-  if [[ "$(gh api "repos/$REPO/collaborators/$login/permission" --jq .permission)" == admin ]]; then
-    head_approved=true
+# Every review in the order it was given, each marked with whether its author
+# is a repository admin now (looked up only for authors who approved). pr-verdict.sh decides which ones count. A failed
+# permission lookup stops the gathering instead of reading as "not admin".
+reviews="$OUT/reviews.json"
+gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/reviews?per_page=100" |
+  jq -s '[.[][] | {login: .user.login, state, commit_id}]' >"$OUT/raw-reviews.json"
+echo '{}' >"$OUT/admins.json"
+for login in $(jq -r '[.[] | select(.state == "APPROVED") | .login] | unique | .[]' "$OUT/raw-reviews.json"); do
+  if ! permission="$(gh api "repos/$REPO/collaborators/$login/permission")"; then
+    echo "Could not read the permission of reviewer $login" >&2
+    exit 1
   fi
+  jq --arg login "$login" --argjson p "$permission" \
+    '.[$login] = ($p.permission == "admin" or $p.role_name == "admin" or $p.user.permissions.admin == true)' \
+    "$OUT/admins.json" >"$OUT/admins.next" && mv "$OUT/admins.next" "$OUT/admins.json"
 done
+jq --slurpfile admins "$OUT/admins.json" '[.[] | .admin = ($admins[0][.login] // false)]' \
+  "$OUT/raw-reviews.json" >"$reviews"
 
 pr_now="$(gh api "repos/$REPO/pulls/$PR_NUMBER")"
 
@@ -107,4 +112,4 @@ emit \
   "OK_JOB=$ok_job" \
   "CHANGED_PATHS=$paths" \
   "PATHS_COMPLETE=$paths_complete" \
-  "HEAD_APPROVED=$head_approved"
+  "REVIEWS=$reviews"

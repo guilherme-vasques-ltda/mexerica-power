@@ -19,7 +19,8 @@
 #   CHANGED_PATHS    file listing every path added, changed, removed or renamed
 #                    from between PR_BASE_SHA and PR_HEAD_SHA; one per line
 #   PATHS_COMPLETE   true when CHANGED_PATHS lists every changed file
-#   HEAD_APPROVED    true when a repository admin approved PR_HEAD_SHA itself
+#   REVIEWS          JSON array of the pull request's reviews in the order they
+#                    were given: {login, state, commit_id, admin}
 #
 # A pull request that changes .github/ could change the workflow that judged
 # it, so its run only counts once an admin approved that exact head.
@@ -58,13 +59,22 @@ done
   fail "Mexerica PR checks ok was '${OK_JOB:-missing}', not success"
 
 touches_github=false
-if [[ ${PATHS_COMPLETE:-} != true || ! -r ${CHANGED_PATHS:-} ]]; then
+if [[ ${PATHS_COMPLETE:-} != true || -z ${CHANGED_PATHS:-} || ! -r $CHANGED_PATHS ]]; then
   touches_github=true
   echo "The list of changed files is incomplete, so it is treated as changing .github/."
 elif grep -q '^\.github/' "$CHANGED_PATHS"; then
   touches_github=true
 fi
-if [[ $touches_github == true && ${HEAD_APPROVED:-} != true ]]; then
+# Each reviewer's newest approving or blocking review counts; an approval
+# counts only from a repository admin and only for the exact head judged.
+head_approved=false
+if [[ -r ${REVIEWS:-} ]] && jq -e --arg sha "${PR_HEAD_SHA:-}" '
+  [.[] | select(.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED")]
+  | group_by(.login) | map(last)
+  | any(.state == "APPROVED" and .commit_id == $sha and .admin == true)' "$REVIEWS" >/dev/null 2>&1; then
+  head_approved=true
+fi
+if [[ $touches_github == true && $head_approved != true ]]; then
   fail "the pull request changes .github/, so a repository admin must approve its head before the run counts"
 fi
 
