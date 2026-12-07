@@ -4,11 +4,11 @@
     <string name="box_setup">Configuración del entorno de ejecución</string>
     <string name="box_connect">Conectar un ordenador</string>
     <string name="box_guide_body">Tus Bots y tareas necesitan un entorno de ejecución. Conecta tu ordenador con Nuphos Desktop o pide a un administrador del equipo que comparta uno.</string>
-    <string name="box_description">Una computadora Linux que Nuphos ejecuta por ti, con Claude Code, Codex, OpenCode y otros agentes. Inicia sesión con tu propia cuenta.</string>
+    <string name="box_description">Una computadora Linux que Nuphos ejecuta por ti, con Claude Code, Codex, Mexerica Engine y otros agentes. Inicia sesión con tu propia cuenta.</string>
     <string name="box_step1">1. Abre Nuphos en tu ordenador.</string>
     <string name="box_step2">2. Inicia sesión y elige este equipo.</string>
     <string name="box_step3">3. Conecta tu ordenador y añade un entorno de ejecución.</string>
-    <string name="box_body">Una computadora Linux con Claude Code, Codex, OpenCode y otros agentes. Las computadoras en ejecución cuentan para las vCPU de tu plan; las que están en pausa, no.</string>
+    <string name="box_body">Una computadora Linux con Claude Code, Codex, Mexerica Engine y otros agentes. Las computadoras en ejecución cuentan para las vCPU de tu plan; las que están en pausa, no.</string>
     <string name="box_name_help">Déjalo vacío para llamarlo %1$s.</string>
     <string name="box_create">Crear computadora</string>
     <string name="box_creating">Creando…</string>

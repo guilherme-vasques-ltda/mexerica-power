@@ -23,7 +23,7 @@ const ENGINE_WORD = /(?<![\w./-])OpenCode(?: Zen)?(?![\w/-])/g
 
 // The terminal command that has a Mexerica twin. The Discord slash command and the sign-in
 // issuer carry the old word on the wire, so they are not rewritten.
-const CLI_COMMAND = /(?<=[`“"])nuphos(?= (?:update|vault)\b)/g
+const CLI_COMMAND = /(?<![\w./:-])nuphos(?= (?:update|vault)\b)/g
 
 /** UI text with the upstream product word shown as the brand name. */
 export function brandText(text: string): string {

@@ -68,7 +68,7 @@
     <string name="onboarding_claim_title_ready">คอมพิวเตอร์ของคุณพร้อมแล้ว</string>
     <string name="onboarding_claim_title_naming">ตั้งชื่อบอทตัวแรก</string>
     <string name="onboarding_claim_title_created">ทักทาย %1$s</string>
-    <string name="onboarding_claim_detail_offer">OpenCode พร้อมแล้ว บอทจึงเริ่มได้ทันที และคุณเชื่อมต่อคอมพิวเตอร์ของตัวเองได้ทุกเมื่อ</string>
+    <string name="onboarding_claim_detail_offer">Mexerica Engine พร้อมแล้ว บอทจึงเริ่มได้ทันที และคุณเชื่อมต่อคอมพิวเตอร์ของตัวเองได้ทุกเมื่อ</string>
     <string name="onboarding_claim_detail_claimed">กำลังเปิดคอมพิวเตอร์ของคุณ…</string>
     <string name="onboarding_claim_detail_starting">ระหว่างที่เริ่มทำงาน เลือกใบหน้าให้บอทตัวแรก</string>
     <string name="onboarding_claim_detail_slow">คุณดำเนินการต่อได้เลย คอมพิวเตอร์ของคุณจะเริ่มทำงานต่อในเบื้องหลัง</string>
@@ -90,7 +90,7 @@
     <string name="onboarding_claim_idea_week">วางแผนสัปดาห์นี้</string>
     <string name="onboarding_claim_idea_meeting">เตรียมการประชุม</string>
     <string name="onboarding_claim_check_allocating">กำลังจัดสรรคอมพิวเตอร์ของคุณ</string>
-    <string name="onboarding_claim_check_installing">กำลังติดตั้ง OpenCode</string>
+    <string name="onboarding_claim_check_installing">กำลังติดตั้ง Mexerica Engine</string>
     <string name="onboarding_claim_check_connecting">กำลังเชื่อมต่อกับ Nuphos</string>
     <string name="onboarding_claim_slow">ใช้เวลานานกว่าปกติ</string>
     <string name="onboarding_claim_ready">พร้อม</string>

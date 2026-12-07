@@ -57,5 +57,7 @@ test("the engine shows as the product's own, with no OpenCode", () => {
 test('terminal commands that have a Mexerica twin show it; the wire ones stay', () => {
   assert.equal(brandText('Run “nuphos update” on it.'), 'Run “mexerica update” on it.')
   assert.equal(brandText('as with `nuphos vault enroll`'), 'as with `mexerica vault enroll`')
+  assert.equal(brandText('Exécutez « nuphos update »'), 'Exécutez « mexerica update »')
+  assert.equal(brandText('「nuphos update」'), '「mexerica update」')
   assert.equal(brandText('use /nuphos enable'), 'use /nuphos enable')
 })

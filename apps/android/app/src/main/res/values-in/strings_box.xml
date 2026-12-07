@@ -4,11 +4,11 @@
     <string name="box_setup">Penyiapan runtime</string>
     <string name="box_connect">Hubungkan komputer</string>
     <string name="box_guide_body">Bot dan tugas Anda membutuhkan runtime. Hubungkan komputer dengan Nuphos Desktop, atau minta administrator tim membagikan runtime.</string>
-    <string name="box_description">Komputer Linux yang dijalankan Nuphos untuk Anda, dengan Claude Code, Codex, OpenCode, dan agen lainnya. Masuk dengan akun Anda sendiri.</string>
+    <string name="box_description">Komputer Linux yang dijalankan Nuphos untuk Anda, dengan Claude Code, Codex, Mexerica Engine, dan agen lainnya. Masuk dengan akun Anda sendiri.</string>
     <string name="box_step1">1. Buka Nuphos di komputer Anda.</string>
     <string name="box_step2">2. Masuk dan pilih tim ini.</string>
     <string name="box_step3">3. Hubungkan komputer dan tambahkan runtime.</string>
-    <string name="box_body">Komputer Linux dengan Claude Code, Codex, OpenCode, dan agen lainnya. Komputer yang berjalan dihitung dalam vCPU paket Anda; yang dijeda tidak.</string>
+    <string name="box_body">Komputer Linux dengan Claude Code, Codex, Mexerica Engine, dan agen lainnya. Komputer yang berjalan dihitung dalam vCPU paket Anda; yang dijeda tidak.</string>
     <string name="box_name_help">Biarkan kosong untuk menamainya %1$s.</string>
     <string name="box_create">Buat komputer</string>
     <string name="box_creating">Membuat…</string>
