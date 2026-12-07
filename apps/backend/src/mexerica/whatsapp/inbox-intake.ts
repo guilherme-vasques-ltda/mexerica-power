@@ -59,7 +59,8 @@ export type IntakeDeps = GroupRule & {
 
 /**
  * Stores one received message when admitted; true only on the copy that stored it first. History
- * (`history`) is kept as already read and never wakes the bot nor fetches its media; what is
+ * (`history`) is kept as already read and never wakes the bot nor fetches its media, whatever
+ * the owner allows the bot to read; nor does a group the bot may not answer. What is
  * older than the number's retention stays out.
  */
 export async function receiveMessage(
@@ -83,11 +84,8 @@ export async function receiveMessage(
   const stillLive = async () =>
     refusalOf(await deps.numbers.get(event.account), event, deps, history) === null
   const { wake: mode, power } = readSettings(number.settings)
-  const wakes =
-    !history &&
-    mode !== 'on-demand' &&
-    power !== 'view' &&
-    (!event.group || power === 'reply-groups')
+  const groupAllowed = !event.group || power === 'reply-groups'
+  const wakes = !history && mode !== 'on-demand' && power !== 'view' && groupAllowed
 
   const stored = await deps.inbox.receive(number.botId, event, now, {
     stillLive,
@@ -98,7 +96,8 @@ export async function receiveMessage(
       : {}),
   })
 
-  if (stored && !history && event.media && !event.fromMe) {
+  // Media of a chat the bot may not read is never fetched, transcribed or saved to its storage.
+  if (stored && !history && groupAllowed && event.media && !event.fromMe) {
     await Promise.all([
       deps.transcribe?.(number, event).catch(() => {}),
       deps.store?.(number, event).catch(() => {}),

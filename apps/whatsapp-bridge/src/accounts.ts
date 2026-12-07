@@ -100,13 +100,20 @@ function statusCode(update: any): number | undefined {
   return typeof code === 'number' ? code : undefined
 }
 
-function toSeconds(value: unknown): number {
-  if (typeof value === 'number') return value
-  if (value && typeof (value as { toNumber?: unknown }).toNumber === 'function') {
-    return (value as { toNumber(): number }).toNumber()
-  }
+/** When WhatsApp says the message was sent, in seconds; undefined when it does not say. */
+function sentSeconds(value: unknown): number | undefined {
+  const seconds =
+    value && typeof (value as { toNumber?: unknown }).toNumber === 'function'
+      ? (value as { toNumber(): number }).toNumber()
+      : value
 
-  return Math.floor(Date.now() / 1000)
+  return typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0
+    ? seconds
+    : undefined
+}
+
+function toSeconds(value: unknown): number {
+  return sentSeconds(value) ?? Math.floor(Date.now() / 1000)
 }
 
 const VIEW_ONCE = ['viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension'] as const
@@ -677,6 +684,13 @@ export class Accounts {
     const oldest = Date.now() / 1000 - HISTORY_DAYS * 86_400
 
     for (const message of messages) {
+      // A live message without a date arrived now; one from history did not, so it stays out.
+      if (
+        sentSeconds((message as { messageTimestamp?: unknown })?.messageTimestamp) === undefined
+      ) {
+        this.tally.add('dropped_no_date')
+        continue
+      }
       const incoming = toIncoming(account.id, message)
 
       if (!incoming || incoming.timestamp < oldest) continue

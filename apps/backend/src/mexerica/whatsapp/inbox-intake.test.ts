@@ -212,6 +212,32 @@ describe('WhatsApp inbox intake', () => {
     expect(offered).toEqual(['A1'])
   })
 
+  test('media of a group the bot may not answer, or from history, never reaches its storage', async () => {
+    const reached: string[] = []
+    const media = { type: 'audio', seconds: 3, bytes: 10, mimetype: 'audio/ogg' }
+    const intake = (settings: WhatsappNumber['settings'], over: Partial<WhatsappNumber> = {}) => ({
+      numbers: { get: () => Promise.resolve(number({ settings, ...over })) },
+      inbox: { receive: () => Promise.resolve(true) },
+      transcribe: async (_n: WhatsappNumber, received: BridgeEvents['message.received']) => {
+        reached.push(`transcribe ${received.id}`)
+      },
+      store: async (_n: WhatsappNumber, received: BridgeEvents['message.received']) => {
+        reached.push(`store ${received.id}`)
+      },
+    })
+    const group = { chat: '1203630@g.us', group: true, kind: 'other' as const, media }
+
+    await receiveMessage(intake({}), event({ id: 'G1', ...group }))
+    await receiveMessage(intake({ power: 'reply-direct' }), event({ id: 'G2', ...group }))
+    await receiveMessage(intake({ power: 'reply-groups' }), event({ id: 'G3', ...group }))
+    await receiveMessage(
+      intake({ power: 'reply-groups' }, { botReadsHistory: true }),
+      event({ id: 'H1', kind: 'other', media }),
+      true,
+    )
+    expect(reached).toEqual(['transcribe G3', 'store G3'])
+  })
+
   test('malformed addresses and ids are dropped', () => {
     expect(admitsMessage(number(), event({ chat: 'status@broadcast' }))).toBe(false)
     expect(admitsMessage(number(), event({ chat: 'x@evil.example' }))).toBe(false)

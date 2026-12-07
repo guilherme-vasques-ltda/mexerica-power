@@ -382,7 +382,12 @@ describe('accounts', () => {
 
     socket.fire('connection.update', { connection: 'open' })
     socket.fire('messaging-history.set', {
-      messages: [text('H1', now - 86_400), text('OLD', old)],
+      messages: [
+        text('H1', now - 86_400),
+        text('OLD', old),
+        { ...text('UNDATED', now), messageTimestamp: undefined },
+        { ...text('ZERO', now), messageTimestamp: 0 },
+      ],
       isLatest: true,
     })
     socket.fire('messages.upsert', { type: 'append', messages: [text('A1', now)] })
@@ -398,7 +403,7 @@ describe('accounts', () => {
       ['A1', 2],
     ])
     expect(events.some(([name]) => name === 'message.received')).toBe(false)
-    expect(accounts.tally.take()).toBe('dropped_no_content=1 history=2 opened=1')
+    expect(accounts.tally.take()).toBe('dropped_no_content=1 dropped_no_date=2 history=2 opened=1')
     expect(accounts.tally.take()).toBeUndefined()
   })
 
