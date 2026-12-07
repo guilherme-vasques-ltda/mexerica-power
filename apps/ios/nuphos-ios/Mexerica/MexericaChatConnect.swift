@@ -143,6 +143,10 @@ enum MexericaChatConnect {
         var number: Int?
         /// `pending` until the person confirms the project of a service that binds one; nil for the rest.
         var project: String?
+        /// The account in the service, when the server shows it, to tell accounts of one service apart.
+        var identity: String? = nil
+        /// False when the server says the connection stays private; nil on an older server.
+        var shareable: Bool? = nil
     }
 
     /// The provider's product word, shown to people as Mexerica Plugins.
@@ -178,7 +182,9 @@ enum MexericaChatConnect {
             id: id, toolkit: toolkit, serviceName: service, status: status,
             displayName: generated ? pluginsText(displayName) : (displayName.isEmpty ? service : displayName), name: name,
             number: number.flatMap { Int(exactly: $0) },
-            project: row["project"]?.stringValue.flatMap { ["pending", "bound"].contains($0) ? $0 : nil })
+            project: row["project"]?.stringValue.flatMap { ["pending", "bound"].contains($0) ? $0 : nil },
+            identity: row["identity"]?.stringValue.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 },
+            shareable: row["shareable"]?.boolValue)
     }
 
     /// Version 1 of the list; any other version reads as "no catalog connections".

@@ -210,6 +210,10 @@ enum MexericaTeamTests {
             check(Team.failure(code) == reason, "error \(code)")
         }
         check(Team.message(.failed) == nil && Team.message(.listChanged) != nil, "messages")
+        check(Team.shareMessage(.gone) == "Could not share this connection." && Team.failure("connection_not_found") == .gone,
+              "a connection gone when asked to share says it could not be shared")
+        check(Team.message(.gone) == "This connection or request no longer exists." && Team.shareMessage(.limit) == Team.message(.limit),
+              "approving or declining keeps the no-longer-exists message")
 
         print("MexericaTeamTests passed")
     }
