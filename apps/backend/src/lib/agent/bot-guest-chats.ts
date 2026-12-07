@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getTeamMembers } from '@/lib/identity'
 import { assertPublicBotsOn } from '@/mexerica/public-bots'
-import { publicBotsCut, readableSpans } from '@/mexerica/public-bots-sweep'
+import { publicBotsCut, readableSpans } from '@/mexerica/public-bots-state'
 
 import { postText } from './db/channels'
 import { agentConversations, agentMessages } from './db/shared'

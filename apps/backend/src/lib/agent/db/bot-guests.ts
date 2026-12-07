@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
-import { isPublicBot, publicBotsEnabled } from '@/mexerica/public-bots'
+import { isPublicBot } from '@/mexerica/public-bots'
+import { guestBotsOpen } from '@/mexerica/public-bots-state'
 
 import { agentConversations } from './shared'
 
@@ -20,13 +21,16 @@ export const guestOf = (
   ownerId: string,
 ) => Boolean(chat.guestAgentIds?.includes(agentSessionId)) && ownerAbsent(chat, ownerId)
 
-/** Off, a Bot reads and posts nowhere it is only a guest, even before the sweep takes it out (MEP-207). */
-export function assertGuestPostAllowed(
+/**
+ * Off, or back on before a sweep closed what was posted while off, a Bot reads and posts nowhere it
+ * is only a guest, even before the sweep takes it out (MEP-207).
+ */
+export async function assertGuestPostAllowed(
   chat: Pick<AgentConversation, 'userId' | 'participantIds' | 'guestAgentIds'>,
   agentSessionId: string,
   ownerId: string,
 ) {
-  if (!publicBotsEnabled() && guestOf(chat, agentSessionId, ownerId))
+  if (guestOf(chat, agentSessionId, ownerId) && !(await guestBotsOpen()))
     throw new AppError(403, 'public_bots_disabled', 'Public Bots are turned off on this server')
 }
 
@@ -71,6 +75,7 @@ export async function mayAddChannelAgent(agentSessionId: string, userId: string,
 
   return Boolean(
     isPublicBot(agent) &&
+    (await guestBotsOpen()) &&
     agent.avatar &&
     !agent.archivedAt &&
     (await getTeamMembership(agent.userId, teamId)),

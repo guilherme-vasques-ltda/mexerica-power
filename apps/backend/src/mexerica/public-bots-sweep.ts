@@ -1,24 +1,13 @@
 import { guestOf } from '@/lib/agent/db/bot-guests'
 import { agentConversations } from '@/lib/agent/db/shared'
-import { db } from '@/lib/db'
 import { logError, logEvent } from '@/lib/observability'
 
 import { publicBotsEnabled } from './public-bots'
-
-import type { GuestSpan } from '@/lib/agent/db/channels'
+import { endBy, offState, publicBotsCut } from './public-bots-state'
 
 const FIRST_SWEEP_MS = 30_000
 const SWEEP_EVERY_MS = 5 * 60_000
 const NOTE_RETRY_MS = 2_000
-
-/** When this server first ran with public Bots off, kept across restarts until they are on again. */
-const offState = () => db().collection<{ _id: 'off'; since: Date }>('mexerica_public_bots_state')
-
-/** A span its owner may read ends no later than `offSince`, and never before it began. */
-const endBy = (span: GuestSpan, offSince: Date): Date =>
-  new Date(
-    Math.max(span.from.getTime(), Math.min(span.to?.getTime() ?? Infinity, offSince.getTime())),
-  )
 
 /**
  * The earliest time public Bots were off without a pause, this process's start at the latest.
@@ -37,25 +26,13 @@ export async function publicBotsOffSince(started: Date): Promise<Date> {
   return (await offState().findOne({ _id: 'off' }))?.since ?? started
 }
 
-/** When public Bots went off, while a server still has to close what its owners may read. */
-export async function publicBotsCut(): Promise<Date | undefined> {
-  return (await offState().findOne({ _id: 'off' }))?.since
-}
-
-/**
- * What a Bot's owner may read, fail closed while public Bots are going back on: until a sweep has
- * ended every span at `cut`, every read ends there too, a span opened later included. `cut` is
- * read before the chat, so a sweep that ends spans and forgets it meanwhile never leaves one open.
- */
-export const readableSpans = (spans: GuestSpan[], cut: Date | undefined): GuestSpan[] =>
-  cut ? spans.map((span) => ({ ...span, to: endBy(span, cut) })) : spans
-
 /**
  * Every span a Bot's owner may read ends at `offSince`, one still open or closed later included,
  * and one a server still on opened later ends where it began. With `drop` (public Bots off), a Bot
  * a teammate brought into a chat without its owner leaves it; one whose owner is in the chat
  * stays, and leaves on a later sweep once they are gone. Without it (back on), each guest still in
- * a chat opens a new span from now. Returns how many Bots left.
+ * a chat opens a new span from now. Either way the Bot's own read cursor moves past every post so
+ * far, so nothing posted while they were off reaches it later. Returns how many Bots left.
  */
 async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
   const chats = await agentConversations()
@@ -70,6 +47,7 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
           guestAgentIds: 1,
           guestSpans: 1,
           leadAgentSessionId: 1,
+          messageCount: 1,
         },
       },
     )
@@ -103,7 +81,15 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
       reopened.length > 0 ||
       cut.some((span, at) => span.to.getTime() !== chat.guestSpans?.[at]?.to?.getTime())
 
-    if (!moved && !leaving.length) continue
+    if (drop && !moved && !leaving.length) continue
+    // Back on, every Bot that was a guest here skips what it missed, one taken out earlier too.
+    const skipped = drop ? leaving : [...new Set(spans.map((span) => span.agentSessionId))]
+    const last = skipped.length && chat.messageCount ? chat.messageCount - 1 : undefined
+    const read =
+      last === undefined
+        ? {}
+        : Object.fromEntries(skipped.map((id) => [`agentReadIndex.${id}`, last]))
+
     await agentConversations().updateOne(
       { sessionId: chat.sessionId },
       {
@@ -117,6 +103,7 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
             }
           : {}),
         ...(lead ? { $unset: { leadAgentSessionId: '' } } : {}),
+        ...(last === undefined ? {} : { $max: read }),
       },
     )
     dropped += leaving.length

@@ -20,7 +20,8 @@ useIdentity({
 })
 
 const { botGuestChatMessages, botGuestChats } = await import('@/lib/agent/bot-guest-chats')
-const { addChannelAgent } = await import('@/lib/agent/db/channels')
+const { addChannelAgent, readChannelMessages } = await import('@/lib/agent/db/channels')
+const { mayAddChannelAgent } = await import('@/lib/agent/db/bot-guests')
 const { agentConversations, agentMessages } = await import('@/lib/agent/db/shared')
 const { dropGuestBotsWhileOff, publicBotsOffSince, sweepPublicBots } =
   await import('./public-bots-sweep')
@@ -54,6 +55,7 @@ async function post(sessionId: string, index: number, text: string) {
     parts: [{ type: 'text', text }],
     createdAt: new Date(),
   } as never)
+  await agentConversations().updateOne({ sessionId }, { $max: { messageCount: index + 1 } })
 }
 
 const at = (minute: number) => setSystemTime(new Date(Date.UTC(2026, 0, 1, 0, minute)))
@@ -380,4 +382,63 @@ test('a read racing the sweep that forgets when public Bots went off still ends 
   memory = healthy
   expect(await offState()).toBeNull()
   expect(read).toEqual(['while public'])
+})
+
+const botReads = async (chatId: string) => {
+  const found = await chat(chatId)
+
+  return found
+    ? (await readChannelMessages(found, 'bot', 'owner')).messages.map((one) => one.text)
+    : []
+}
+
+test('back on before any sweep, the guest Bot reads, posts and is brought in nowhere until one runs', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  at(3)
+  await post('mate-group', 1, 'while off, never swept')
+  await seed('new-group', 'mate', { kind: 'channel', group: true, agentSessionIds: [] })
+
+  config.mexericaPublicBots.enabled = true
+  await expect(memberChannel(AS_BOT, 'mate-group')).rejects.toMatchObject({
+    code: 'public_bots_disabled',
+  })
+  await expect(speakerIn(AS_BOT, 'mate-group')).rejects.toMatchObject({
+    code: 'public_bots_disabled',
+  })
+  await expect(postAsAgent('mate-group', BOT, 'hello')).rejects.toMatchObject({
+    code: 'public_bots_disabled',
+  })
+  expect(await mayAddChannelAgent('bot', 'mate', 'team')).toBe(false)
+  expect((await memberChannel(AS_BOT, 'shared-group')).channel.sessionId).toBe('shared-group')
+
+  at(5)
+  await sweepPublicBots(new Date())
+  expect(await mayAddChannelAgent('bot', 'mate', 'team')).toBe(true)
+  at(6)
+  await post('mate-group', 2, 'back on')
+  const read = await botReads('mate-group')
+
+  expect(read.join()).toContain('back on')
+  expect(read.join()).not.toContain('while off')
+})
+
+test('back on, a guest Bot taken out while off and brought in again reads nothing posted while off', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  expect(await sweepPublicBots(new Date())).toBe(1)
+  at(3)
+  await post('mate-group', 1, 'while off, after it left')
+
+  config.mexericaPublicBots.enabled = true
+  at(4)
+  await sweepPublicBots(new Date())
+  await addChannelAgent('mate-group', 'bot', 'mate')
+  at(5)
+  await post('mate-group', 2, 'back on')
+  const read = await botReads('mate-group')
+
+  expect(read.join()).toContain('back on')
+  expect(read.join()).not.toContain('while off')
 })
