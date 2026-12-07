@@ -275,12 +275,12 @@ O `docker-compose.override.yml` repassa ao backend todas as flags `MEXERICA_*` d
 
 A IA do próprio Mexerica: o backend repassa os pedidos ao Cloudflare AI Gateway, conta o uso por pessoa e só atende contas liberadas. Fica desligada até tudo abaixo estar no `.env`.
 
-1. No Cloudflare, crie um AI Gateway com autenticação ligada e um token dele. Crie uma rota dinâmica chamada `mexerica` que aponte para o GLM-5.3 Flash (`@cf/zai-org/glm-5.3-flash` no Workers AI, ou o Z.ai como provedor). A rota dinâmica deixa trocar o modelo no painel sem mexer no servidor.
+1. No Cloudflare, crie um AI Gateway com autenticação ligada e um token dele. Crie uma rota dinâmica chamada `mexerica` que aponte para o modelo escolhido. A rota dinâmica deixa trocar o modelo no painel sem mexer no servidor.
 2. No `.env`:
    - `MEXERICA_AI_GATEWAY=true`;
    - `MEXERICA_AI_GATEWAY_URL` com o endereço `.../compat` do gateway e `MEXERICA_AI_GATEWAY_TOKEN` com o token;
-   - `MEXERICA_AI_GATEWAY_ROUTES=glm-5.3-flash=dynamic/mexerica` (à esquerda, o nome que o app mostra; à direita, a rota);
-   - `MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK=0.15:0.50`, o preço de tabela do GLM-5.3 Flash em dólares por milhão de tokens de entrada e de saída (dezembro de 2026). É obrigatório: sem ele o teto de gasto não tem como ser medido e a função fica desligada.
+   - `MEXERICA_AI_GATEWAY_ROUTES=<nome>=dynamic/mexerica` (à esquerda, o nome que o app mostra; à direita, a rota);
+   - `MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK=<entrada>:<saída>`, o preço do modelo em dólares por milhão de tokens de entrada e de saída. É obrigatório: sem ele o teto de gasto não tem como ser medido e a função fica desligada.
 3. Quem pode usar: só as contas com e-mail confirmado que estejam em `MEXERICA_AI_GATEWAY_ALLOWED_USERS` (ids de usuário separados por vírgula) ou que tenham um direito próprio na coleção `mexerica_ai_access`. Vazio, ninguém usa, e o app não mostra o cartão.
 4. Tetos por dia (UTC), todos ajustáveis:
    - `MEXERICA_AI_GATEWAY_DAILY_REQUESTS` (padrão 200) e `MEXERICA_AI_GATEWAY_DAILY_TOKENS` (padrão 1.000.000) por pessoa;

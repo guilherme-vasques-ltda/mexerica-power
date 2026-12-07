@@ -50,8 +50,8 @@ async function credentials(t, token) {
 const provider = (env) => JSON.parse(env.OPENCODE_CONFIG_CONTENT ?? '{}').provider?.['mexerica-ai']
 
 test('keeps only names the app could show, once each', () => {
-  assert.deepEqual(mexericaAiModels(' glm-5.3-flash, bad name ,glm-5.3-flash,,x@1 '), [
-    'glm-5.3-flash',
+  assert.deepEqual(mexericaAiModels(' mexerica-model, bad name ,mexerica-model,,x@1 '), [
+    'mexerica-model',
     'x@1',
   ])
   assert.deepEqual(mexericaAiModels(undefined), [])
@@ -61,7 +61,7 @@ test('adds nothing unless the image asks, the backend offers a model and the ses
   const dir = await credentials(t, 'turn-1')
   const base = {
     MEXERICA_AI_RELAY: '1',
-    MEXERICA_AI_MODELS: 'glm-5.3-flash',
+    MEXERICA_AI_MODELS: 'mexerica-model',
     NUPHOS_BACKEND_URL: 'https://api.example.test',
     OPENAB_CREDENTIALS_DIR: dir,
   }
@@ -82,7 +82,7 @@ test('OpenCode gets a relay key, never the turn token, and each request carries 
   const dir = await credentials(t, 'turn-1')
   const ours = await openCodeMexericaAi({
     MEXERICA_AI_RELAY: '1',
-    MEXERICA_AI_MODELS: 'glm-5.3-flash',
+    MEXERICA_AI_MODELS: 'mexerica-model',
     NUPHOS_BACKEND_URL: `${api.url}/`,
     OPENAB_CREDENTIALS_DIR: dir,
     OPENCODE_CONFIG_CONTENT: JSON.stringify({ agent: { title: { disable: true } } }),
@@ -93,7 +93,7 @@ test('OpenCode gets a relay key, never the turn token, and each request carries 
 
   assert.deepEqual(config.agent, { title: { disable: true } })
   assert.equal(entry.npm, '@ai-sdk/openai-compatible')
-  assert.deepEqual(Object.keys(entry.models), ['glm-5.3-flash'])
+  assert.deepEqual(Object.keys(entry.models), ['mexerica-model'])
   assert.match(entry.options.baseURL, /^http:\/\/127\.0\.0\.1:\d+\/v1$/)
   assert.doesNotMatch(JSON.stringify(ours.env), /turn-1/)
 
@@ -101,7 +101,7 @@ test('OpenCode gets a relay key, never the turn token, and each request carries 
     fetch(`${entry.options.baseURL}/chat/completions`, {
       method: 'POST',
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ model: 'glm-5.3-flash', stream: true }),
+      body: JSON.stringify({ model: 'mexerica-model', stream: true }),
     })
 
   const first = await ask()
@@ -121,7 +121,7 @@ test('OpenCode gets a relay key, never the turn token, and each request carries 
       ['GET', '/mexerica-ai/v1/models', 'Bearer turn-2'],
     ],
   )
-  assert.equal(api.seen[0].body, '{"model":"glm-5.3-flash","stream":true}')
+  assert.equal(api.seen[0].body, '{"model":"mexerica-model","stream":true}')
 })
 
 test('the relay refuses another key, an unknown path and a session without a turn token', async (t) => {
@@ -129,7 +129,7 @@ test('the relay refuses another key, an unknown path and a session without a tur
   const dir = await credentials(t)
   const ours = await openCodeMexericaAi({
     MEXERICA_AI_RELAY: '1',
-    MEXERICA_AI_MODELS: 'glm-5.3-flash',
+    MEXERICA_AI_MODELS: 'mexerica-model',
     NUPHOS_BACKEND_URL: api.url,
     OPENAB_CREDENTIALS_DIR: dir,
   })
@@ -208,14 +208,14 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', (l
           NUPHOS_SESSION_ID: 'conversation-1',
           NUPHOS_BACKEND_URL: api.url,
           NUPHOS_TOKEN: 'conversation-token',
-          MEXERICA_AI_MODELS: 'glm-5.3-flash',
+          MEXERICA_AI_MODELS: 'mexerica-model',
         },
       },
     },
   })
   const entry = provider({ OPENCODE_CONFIG_CONTENT: created.result.config })
 
-  assert.deepEqual(Object.keys(entry.models), ['glm-5.3-flash'])
+  assert.deepEqual(Object.keys(entry.models), ['mexerica-model'])
   const res = await fetch(`${entry.options.baseURL}/models`, {
     headers: { authorization: `Bearer ${entry.options.apiKey}` },
   })
