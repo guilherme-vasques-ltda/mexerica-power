@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
+import { parseAtlasError } from '../../src/api/errors.ts'
+import { buildAtlasError } from '../atlas/error.ts'
+
+/** As in agent/http.ts: the message carries the code across IPC, for parseAtlasError. */
 class AtlasHttpError extends Error {
   readonly status: number
-  readonly code?: string
 
   constructor(message: string, status: number, code?: string) {
-    super(message)
+    super(buildAtlasError(message, code).message)
     this.status = status
-    this.code = code
   }
 }
 
@@ -63,7 +65,11 @@ test('a figure is parsed, and a refusal keeps its code for the screen', async ()
   })
   answer = () =>
     Response.json({ error: { code: 'not_found', message: 'Not Found' } }, { status: 404 })
-  await assert.rejects(readAdmin({ kind: 'summary' }), { status: 404, code: 'not_found' })
+  await assert.rejects(readAdmin({ kind: 'summary' }), (error: unknown) => {
+    assert.equal(parseAtlasError(error).code, 'not_found')
+
+    return true
+  })
 })
 
 test('the channel refuses a read it does not know before anything is sent', async () => {
