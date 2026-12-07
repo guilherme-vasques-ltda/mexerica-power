@@ -30,6 +30,8 @@ export type CatalogConnection = {
   identity?: string | null
   /** False when the server says the row stays private; absent on an older server. */
   shareable?: boolean
+  /** The member's own Google record this row was moved from; absent on an older server. */
+  olderRecord?: string
 }
 
 export type CatalogCapabilities = {
@@ -89,6 +91,7 @@ export type CatalogConnectionResult =
 
 const AUTH_STATES = new Set<string>(['composio_managed', 'personal_key', 'needs_setup'])
 const SLUG = /^[a-z0-9_-]{1,100}$/u
+const OBJECT_ID = /^[0-9a-f]{24}$/u
 
 const record = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -252,6 +255,9 @@ function catalogConnection(value: unknown): CatalogConnection | null {
     ...(row.key === true ? { key: true as const } : {}),
     ...(typeof row.identity === 'string' && row.identity.trim() ? { identity: row.identity } : {}),
     ...(typeof row.shareable === 'boolean' ? { shareable: row.shareable } : {}),
+    ...(typeof row.olderRecord === 'string' && OBJECT_ID.test(row.olderRecord)
+      ? { olderRecord: row.olderRecord }
+      : {}),
   }
 }
 
