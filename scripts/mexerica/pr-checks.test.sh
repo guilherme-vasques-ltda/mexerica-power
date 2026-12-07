@@ -281,22 +281,37 @@ verdict_case 1 "a missing area flag fails" DESKTOP_AFFECTED=
 verdict_case 1 "an invalid area flag fails" BACKEND_AFFECTED=yes
 
 # ---- PR verdict --------------------------------------------------------------
+head1=1111111111111111111111111111111111111111
+head2=2222222222222222222222222222222222222222
+base1=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+base2=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 printf '%s\n' apps/backend/a.ts >"$work/plain-paths"
 printf '%s\n' apps/backend/a.ts .github/workflows/mexerica-pr-checks.yml >"$work/github-paths"
 pr_verdict_case() {
   local want="$1" name="$2"
   shift 2
   expect "$want" "pr verdict: $name" env -i PATH="$PATH" \
-    RUN_PATH=.github/workflows/mexerica-pr-checks.yml RUN_EVENT=pull_request \
-    RUN_HEAD_SHA=abc123 PR_HEAD_SHA=abc123 RUN_CONCLUSION=success OK_JOB=success \
+    CHECKS_WORKFLOW_ID=7 RUN_WORKFLOW_ID=7 RUN_PATH=.github/workflows/mexerica-pr-checks.yml \
+    RUN_EVENT=pull_request RUN_HEAD_SHA="$head1" RUN_HEAD_REPO=org/repo \
+    PR_HEAD_SHA="$head1" PR_BASE_SHA="$base1" PR_HEAD_REPO=org/repo \
+    PR_HEAD_SHA_NOW="$head1" PR_BASE_SHA_NOW="$base1" PR_STATE_NOW=open \
+    RUN_CONCLUSION=success OK_JOB=success \
     CHANGED_PATHS="$work/plain-paths" PATHS_COMPLETE=true HEAD_APPROVED=false \
     "$@" bash "$pr_verdict"
 }
 pr_verdict_case 0 "a passing run of main's checks on the head passes"
 pr_verdict_case 1 "a run from another workflow file fails" RUN_PATH=.github/workflows/other.yml
 pr_verdict_case 1 "a run from another event fails" RUN_EVENT=push
-pr_verdict_case 1 "a run on an older head fails" RUN_HEAD_SHA=def456
-pr_verdict_case 1 "a missing head fails" RUN_HEAD_SHA= PR_HEAD_SHA=
+pr_verdict_case 1 "a run on an older head fails" RUN_HEAD_SHA="$head2"
+pr_verdict_case 1 "a missing head fails" RUN_HEAD_SHA= PR_HEAD_SHA= PR_HEAD_SHA_NOW=
+pr_verdict_case 1 "a head that is not a commit id fails" RUN_HEAD_SHA=abc PR_HEAD_SHA=abc PR_HEAD_SHA_NOW=abc
+pr_verdict_case 1 "a head that moved while judged fails" PR_HEAD_SHA_NOW="$head2"
+pr_verdict_case 1 "a head that moved fails even when approved" PR_HEAD_SHA_NOW="$head2" HEAD_APPROVED=true
+pr_verdict_case 1 "a base that moved while judged fails" PR_BASE_SHA_NOW="$base2"
+pr_verdict_case 1 "a pull request closed while judged fails" PR_STATE_NOW=closed
+pr_verdict_case 1 "a run of another workflow id fails" RUN_WORKFLOW_ID=8
+pr_verdict_case 1 "a run of code from another repository fails" RUN_HEAD_REPO=fork/repo
+pr_verdict_case 0 "a fork pull request checked from its fork passes" RUN_HEAD_REPO=fork/repo PR_HEAD_REPO=fork/repo
 pr_verdict_case 1 "a failed run fails" RUN_CONCLUSION=failure
 pr_verdict_case 1 "a failed ok job fails" OK_JOB=failure
 pr_verdict_case 1 "a missing ok job fails" OK_JOB=
@@ -307,6 +322,55 @@ pr_verdict_case 1 "an incomplete file list without approval fails" PATHS_COMPLET
 pr_verdict_case 1 "a missing file list without approval fails" CHANGED_PATHS="$work/no-such-file"
 pr_verdict_case 0 "an incomplete file list approved on the head passes" PATHS_COMPLETE=false HEAD_APPROVED=true
 pr_verdict_case 1 "approval does not excuse a failed run" HEAD_APPROVED=true OK_JOB=failure
+
+# ---- PR verdict facts ----------------------------------------------------------
+# A stand-in for gh that answers from fixtures. The pull request is read twice;
+# PR_MOVES makes the second read return a newer head, as if a push landed while
+# the facts were gathered. Any other request fails, so the paths can only come
+# from comparing the exact base and head first read.
+facts="$root/scripts/mexerica/pr-verdict-facts.sh"
+mkdir -p "$work/bin"
+cat >"$work/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+set -euo pipefail
+shift # api
+path="" jq_expr=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --paginate) ;;
+    --jq) jq_expr="$2"; shift ;;
+    *) path="$1" ;;
+  esac
+  shift
+done
+pr() { printf '{"state":"open","base":{"ref":"main","sha":"%s"},"head":{"sha":"%s","repo":{"full_name":"org/repo"}}}' "$BASE1" "$1"; }
+case "$path" in
+  repos/org/repo/pulls/5)
+    n="$(cat "$FIXTURES/reads" 2>/dev/null || echo 0)"; echo $((n + 1)) >"$FIXTURES/reads"
+    if [[ $n -ge 1 && -n ${PR_MOVES:-} ]]; then body="$(pr "$HEAD2")"; else body="$(pr "$HEAD1")"; fi ;;
+  repos/org/repo/actions/workflows/mexerica-pr-checks.yml) body='{"id":7}' ;;
+  "repos/org/repo/actions/workflows/7/runs?event=pull_request&head_sha=$HEAD1&per_page=1")
+    body="{\"workflow_runs\":[{\"id\":99,\"run_attempt\":1,\"workflow_id\":7,\"path\":\".github/workflows/mexerica-pr-checks.yml\",\"event\":\"pull_request\",\"head_sha\":\"$HEAD1\",\"head_repository\":{\"full_name\":\"org/repo\"},\"conclusion\":\"success\"}]}" ;;
+  "repos/org/repo/actions/runs/99/attempts/1/jobs?per_page=100")
+    body='{"jobs":[{"name":"Mexerica PR checks ok","conclusion":"success"}]}' ;;
+  "repos/org/repo/compare/$BASE1...$HEAD1") body='{"files":[{"filename":"apps/backend/a.ts"}]}' ;;
+  "repos/org/repo/pulls/5/reviews?per_page=100") body='[]' ;;
+  *) echo "unexpected request: $path" >&2; exit 1 ;;
+esac
+if [[ -n $jq_expr ]]; then jq -r "$jq_expr" <<<"$body"; else echo "$body"; fi
+STUB
+chmod +x "$work/bin/gh"
+judge_facts() {
+  rm -f "$work/reads"
+  env -i PATH="$work/bin:$PATH" FIXTURES="$work" BASE1="$base1" HEAD1="$head1" HEAD2="$head2" \
+    REPO=org/repo PR_NUMBER=5 OUT="$work" "$@" bash "$facts" >"$work/facts" || return
+  local found
+  mapfile -t found <"$work/facts"
+  env -i PATH="$PATH" "${found[@]}" bash "$pr_verdict"
+}
+expect 0 "pr verdict facts: a pull request that stays put passes" judge_facts
+expect 1 "pr verdict facts: a head pushed while gathering fails" judge_facts PR_MOVES=1
+expect_output "pr verdict facts: says the head moved" "the pull request's head moved from '$head1' to '$head2'"
 
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."

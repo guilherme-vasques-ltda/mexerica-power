@@ -5,6 +5,11 @@
 # files. Needs GH_TOKEN with actions, contents and pull-requests read, REPO as
 # owner/name, and OUT, a directory for the list of changed paths.
 #
+# Every fact is tied to one snapshot of the pull request: its base and head
+# commits are read once, the changed paths come from comparing exactly those
+# two commits, and the pull request is read again at the end so the decision
+# can refuse when its head or base moved in between.
+#
 # Prints KEY=value lines for pr-verdict.sh. Prints nothing when there is no
 # open pull request to main to judge.
 set -euo pipefail
@@ -30,9 +35,12 @@ if [[ "$(jq -r '.state + " " + .base.ref' <<<"$pr")" != "open main" ]]; then
   exit 0
 fi
 head_sha="$(jq -r .head.sha <<<"$pr")"
+base_sha="$(jq -r .base.sha <<<"$pr")"
+head_repo="$(jq -r '.head.repo.full_name // ""' <<<"$pr")"
 
+checks_workflow_id="$(gh api "repos/$REPO/actions/workflows/mexerica-pr-checks.yml" --jq .id)"
 if [[ -z ${RUN_ID:-} ]]; then
-  run="$(gh api "repos/$REPO/actions/workflows/mexerica-pr-checks.yml/runs?event=pull_request&head_sha=$head_sha&per_page=1" |
+  run="$(gh api "repos/$REPO/actions/workflows/$checks_workflow_id/runs?event=pull_request&head_sha=$head_sha&per_page=1" |
     jq '.workflow_runs[0] // {}')"
 fi
 
@@ -44,17 +52,16 @@ if [[ -n $run_id ]]; then
     jq -rs '[.[].jobs[] | select(.name == "Mexerica PR checks ok")] | if length == 1 then .[0].conclusion // "" else "" end')"
 fi
 
-# The files API lists at most 3000 files; a shorter list than changed_files
-# is reported as incomplete.
-gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" | jq -s '[.[][]]' >"$OUT/files.json"
+# The paths between the merge base and exactly the head being judged. The
+# compare API lists at most 300 files, so 300 is reported as incomplete.
+gh api "repos/$REPO/compare/$base_sha...$head_sha" >"$OUT/compare.json"
 paths="$OUT/changed-paths"
-jq -r '.[] | .filename, (.previous_filename // empty)' "$OUT/files.json" >"$paths"
-listed="$(jq length "$OUT/files.json")"
+jq -r '.files[] | .filename, (.previous_filename // empty)' "$OUT/compare.json" >"$paths"
 paths_complete=false
-[[ $listed -eq "$(jq .changed_files <<<"$pr")" ]] && paths_complete=true
+[[ "$(jq '.files | length' "$OUT/compare.json")" -lt 300 ]] && paths_complete=true
 
 # The newest approving or blocking review of each admin; an approval counts
-# only for the exact head it was given on.
+# only for the exact head being judged.
 head_approved=false
 approvers="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/reviews?per_page=100" |
   jq -rs --arg sha "$head_sha" '
@@ -67,12 +74,22 @@ for login in $approvers; do
   fi
 done
 
+pr_now="$(gh api "repos/$REPO/pulls/$PR_NUMBER")"
+
 printf '%s\n' \
   "PR_NUMBER=$PR_NUMBER" \
   "PR_HEAD_SHA=$head_sha" \
+  "PR_BASE_SHA=$base_sha" \
+  "PR_HEAD_REPO=$head_repo" \
+  "PR_HEAD_SHA_NOW=$(jq -r '.head.sha // ""' <<<"$pr_now")" \
+  "PR_BASE_SHA_NOW=$(jq -r '.base.sha // ""' <<<"$pr_now")" \
+  "PR_STATE_NOW=$(jq -r '.state // ""' <<<"$pr_now")" \
+  "CHECKS_WORKFLOW_ID=$checks_workflow_id" \
+  "RUN_WORKFLOW_ID=$(jq -r '.workflow_id // ""' <<<"$run")" \
   "RUN_PATH=$(jq -r '.path // ""' <<<"$run" | sed 's/@.*//')" \
   "RUN_EVENT=$(jq -r '.event // ""' <<<"$run")" \
   "RUN_HEAD_SHA=$(jq -r '.head_sha // ""' <<<"$run")" \
+  "RUN_HEAD_REPO=$(jq -r '.head_repository.full_name // ""' <<<"$run")" \
   "RUN_CONCLUSION=$(jq -r '.conclusion // ""' <<<"$run")" \
   "OK_JOB=$ok_job" \
   "CHANGED_PATHS=$paths" \

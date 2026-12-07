@@ -56,11 +56,11 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      # main's copy of the verdict scripts. Nothing from the pull request is
-      # checked out.
+      # The verdict scripts of the main commit this run was started from.
+      # Nothing from the pull request is checked out.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: scripts/mexerica
       - name: Gather the facts
@@ -76,6 +76,14 @@ jobs:
         id: decide
         if: steps.facts.outputs.PR_HEAD_SHA != ''
         env:
+          CHECKS_WORKFLOW_ID: ${{ steps.facts.outputs.CHECKS_WORKFLOW_ID }}
+          RUN_WORKFLOW_ID: ${{ steps.facts.outputs.RUN_WORKFLOW_ID }}
+          RUN_HEAD_REPO: ${{ steps.facts.outputs.RUN_HEAD_REPO }}
+          PR_BASE_SHA: ${{ steps.facts.outputs.PR_BASE_SHA }}
+          PR_HEAD_REPO: ${{ steps.facts.outputs.PR_HEAD_REPO }}
+          PR_HEAD_SHA_NOW: ${{ steps.facts.outputs.PR_HEAD_SHA_NOW }}
+          PR_BASE_SHA_NOW: ${{ steps.facts.outputs.PR_BASE_SHA_NOW }}
+          PR_STATE_NOW: ${{ steps.facts.outputs.PR_STATE_NOW }}
           RUN_PATH: ${{ steps.facts.outputs.RUN_PATH }}
           RUN_EVENT: ${{ steps.facts.outputs.RUN_EVENT }}
           RUN_HEAD_SHA: ${{ steps.facts.outputs.RUN_HEAD_SHA }}
