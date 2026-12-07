@@ -44,7 +44,7 @@ struct AgentSetupView: View {
     }
 
     private static let providers: [(RuntimeInstance.Provider, vendor: String)] = [
-        (.claudeCode, "Anthropic"), (.codex, "OpenAI"), (.grok, "xAI"), (.antigravity, "Google"), (.opencode, "OpenCode"),
+        (.claudeCode, "Anthropic"), (.codex, "OpenAI"), (.grok, "xAI"), (.antigravity, "Google"), (.opencode, "Mexerica Engine"),
         (.hermes, "Nous Research"),
         (.dsh, "DeepSeek"),
     ]

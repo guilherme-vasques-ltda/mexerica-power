@@ -322,14 +322,14 @@ struct MobileOnboardingPreview: View {
         }
         let count = personalDevices.count
         if personalRuntimes.contains(where: { $0.provider == .opencode && $0.isSelectable }) {
-            return "Computers found: \(count). OpenCode is available."
+            return "Computers found: \(count). Mexerica Engine is available."
         }
         let subscriptions = personalRuntimes.filter { $0.provider == .codex || $0.provider == .claudeCode }
         if subscriptions.contains(where: { $0.local?.signedIn == true }) {
             return "Computers found: \(count). A model is signed in."
         }
         if !subscriptions.isEmpty && subscriptions.allSatisfy({ $0.local?.signedIn == false }) {
-            return "Computers found: \(count). Sign in to a model or use OpenCode."
+            return "Computers found: \(count). Sign in to a model or use Mexerica Engine."
         }
         return "Computers found: \(count). Check runtime and model setup."
     }
@@ -568,7 +568,7 @@ struct MobileOnboardingPreview: View {
             VStack(alignment: .leading, spacing: 18) {
                 computerStatus("A computer for your Bots", "Let your Bots work even when your own computer is off.", icon: "cloud")
                 Divider()
-                computerStatus("Choose how your Bots use AI", "Use OpenCode or connect your own ChatGPT or Claude subscription.", icon: "sparkles")
+                computerStatus("Choose how your Bots use AI", "Use Mexerica Engine or connect your own ChatGPT or Claude subscription.", icon: "sparkles")
             }
             .padding(20)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
@@ -583,8 +583,8 @@ struct MobileOnboardingPreview: View {
 
     private var modelSetup: some View {
         VStack(alignment: .leading, spacing: 18) {
-            intro("Choose how your Bot uses AI", "Use a free OpenCode model or bring your own subscription.")
-            setupOption("Use OpenCode", detail: "Start with a free model. No AI subscription required.", icon: "sparkles") {
+            intro("Choose how your Bot uses AI", "Use a free Mexerica Engine model or bring your own subscription.")
+            setupOption("Use Mexerica Engine", detail: "Start with a free model. No AI subscription required.", icon: "sparkles") {
                 if workspaceDraft == nil, let runtime = runtimes.first(where: { $0.provider == .opencode && $0.isSelectable }) {
                     store?.selectRuntime(runtime)
                 }
@@ -594,7 +594,7 @@ struct MobileOnboardingPreview: View {
                 path.append(.modelConnection)
             }
             if workspaceDraft != nil || !runtimes.contains(where: { $0.provider == .opencode && $0.isSelectable }) {
-                Text("OpenCode can be set up after your computer connects.")
+                Text("Mexerica Engine can be set up after your computer connects.")
                     .font(.footnote).foregroundStyle(Theme.muted)
             }
         }

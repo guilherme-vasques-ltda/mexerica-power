@@ -16,7 +16,18 @@ export {
 // are not text about the product and are left alone.
 const PRODUCT_WORD = /(?<![\w.-])Nuphos(?![\w-]|\.\w)/g
 
+export const ENGINE_BRAND_NAME = `${BRAND_NAME} Engine`
+
+// The engine runs underneath as OpenCode; people see it as the product's own.
+const ENGINE_WORD = /(?<![\w./-])OpenCode(?: Zen)?(?![\w/-])/g
+
+// The terminal command that has a Mexerica twin. The Discord slash command and the sign-in
+// issuer carry the old word on the wire, so they are not rewritten.
+const CLI_COMMAND = /(?<=[`“"])nuphos(?= (?:update|vault)\b)/g
+
 /** UI text with the upstream product word shown as the brand name. */
 export function brandText(text: string): string {
   return pluginsBrandText(text.replace(PRODUCT_WORD, BRAND_NAME))
+    .replace(ENGINE_WORD, ENGINE_BRAND_NAME)
+    .replace(CLI_COMMAND, 'mexerica')
 }

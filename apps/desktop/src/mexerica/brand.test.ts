@@ -43,3 +43,19 @@ test('text a person typed is not rewritten', () => {
 test('error reports carry the English text with the brand name', () => {
   assert.equal(sourceText(t('Send to Nuphos')), 'Send to Mexerica')
 })
+
+test("the engine shows as the product's own, with no OpenCode", () => {
+  assert.equal(
+    brandText('Opens OpenCode’s sign-in on {box}.'),
+    'Opens Mexerica Engine’s sign-in on {box}.',
+  )
+  assert.equal(brandText('OpenCode providers'), 'Mexerica Engine providers')
+  assert.equal(brandText('OpenCode Zen'), 'Mexerica Engine')
+  assert.equal(brandText('OpenCode/Big Pickle'), 'OpenCode/Big Pickle')
+})
+
+test('terminal commands that have a Mexerica twin show it; the wire ones stay', () => {
+  assert.equal(brandText('Run “nuphos update” on it.'), 'Run “mexerica update” on it.')
+  assert.equal(brandText('as with `nuphos vault enroll`'), 'as with `mexerica vault enroll`')
+  assert.equal(brandText('use /nuphos enable'), 'use /nuphos enable')
+})
