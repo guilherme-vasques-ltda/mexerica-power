@@ -68,7 +68,12 @@ export type UpdaterState =
   /** installerUrl: set when the last restart came back without this version. */
   | { kind: 'ready'; version: string; installerUrl: string | null }
   /** installerUrl: set when the update feed was not signed with the release key. */
-  | { kind: 'error'; installerUrl?: string | null }
+  | {
+      kind: 'error'
+      installerUrl?: string | null
+      reason?: 'offline' | 'feed' | 'download' | 'install'
+      detail?: string
+    }
 
 export type ChangelogEntry = {
   slug: string

@@ -9,6 +9,8 @@ import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
 import { useUpdaterState } from '../../components/useReadyUpdate'
 import { t } from '../../i18n'
+import { UpdateErrorDetails } from '../../mexerica/UpdateErrorDetails'
+import { updateErrorText } from '../../mexerica/updateErrorText'
 
 import { SectionHeader } from './shared'
 import { updateProgress } from './updateProgress'
@@ -35,7 +37,7 @@ function statusText(state: UpdaterState): string {
           )
         : t('Nuphos {version} is ready. Restart to finish updating.', { version: state.version })
     case 'error':
-      return t("Couldn't check for updates. Check your connection and try again.")
+      return updateErrorText(state)
   }
 }
 
@@ -78,6 +80,7 @@ export function UpdatesSection() {
             <p className="mt-1 min-h-[18px] text-[12px] text-tertiary" role="status">
               {statusText(state)}
             </p>
+            {state.kind === 'error' && state.detail && <UpdateErrorDetails detail={state.detail} />}
           </div>
           {state.kind === 'ready' ? (
             <div className="flex shrink-0 gap-2">

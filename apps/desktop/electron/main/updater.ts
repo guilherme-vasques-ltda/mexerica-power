@@ -7,6 +7,8 @@ import { app, autoUpdater as nativeUpdater, BrowserWindow } from 'electron'
 import electronUpdater from 'electron-updater'
 
 import { captureMain, captureMainException } from '../analytics.ts'
+import { describeUpdateFailure } from '../mexerica/update-failure.ts'
+import { logUpdateFailure } from '../mexerica/update-log.ts'
 import { onDefaultServer } from '../mexerica/default-server.ts'
 import { UPDATES_ENABLED } from '../mexerica/release-channel.ts'
 import { unsignedFeed, readSignedUpdateFeed } from '../mexerica/signed-update-feed.ts'
@@ -22,6 +24,7 @@ import {
 } from './updater-error.ts'
 import { markAppQuitting } from './window-session.ts'
 
+import type { UpdatePhase } from '../mexerica/update-failure.ts'
 import type { UpdaterState } from './updater-state.ts'
 
 export const { autoUpdater } = electronUpdater
@@ -81,6 +84,7 @@ export function checkForUpdates() {
  * every check, and on macOS 'update-downloaded' fires before Squirrel.Mac has the
  * update, so a restart then would wait on Squirrel with nothing on screen. */
 async function downloadNewest() {
+  let phase: UpdatePhase = 'check'
   const ready = updaterState.kind === 'ready' ? updaterState.version : null
 
   // An update that is ready stays on offer while the check runs.
@@ -97,6 +101,7 @@ async function downloadNewest() {
       return
     }
     if (version === ready) return
+    phase = 'download'
     setUpdaterState({ kind: 'downloading', version, transferred: 0, total: 0, bytesPerSecond: 0 })
     await Promise.all([autoUpdater.downloadUpdate(), stagedByOs()])
     captureMain('update_downloaded', { version })
@@ -106,9 +111,16 @@ async function downloadNewest() {
       installerUrl: version === failedVersion ? installerUrl() : null,
     })
   } catch (err) {
+    const failure = describeUpdateFailure(err, phase)
+
+    logUpdateFailure(phase, failure)
     // A failed check leaves a ready update on offer; a failed download leaves none.
     if (updaterState.kind !== 'ready')
-      setUpdaterState({ kind: 'error', installerUrl: unsignedFeed(err) ? installerUrl() : null })
+      setUpdaterState({
+        kind: 'error',
+        installerUrl: unsignedFeed(err) ? installerUrl() : null,
+        ...failure,
+      })
   }
 }
 
@@ -189,6 +201,10 @@ export function initAutoUpdaterEvents() {
       version: failedVersion,
       current_version: app.getVersion(),
     })
+    logUpdateFailure('install', {
+      reason: 'install',
+      detail: `restart into ${failedVersion} came back on ${app.getVersion()}`,
+    })
   }
   configureStableUpdateChannel(autoUpdater)
   readSignedUpdateFeed(autoUpdater, join(app.getPath('userData'), 'mexerica-update-feed.json'))
@@ -209,6 +225,8 @@ export function initAutoUpdaterEvents() {
   })
   autoUpdater.on('error', (err) => {
     const category = classifyUpdaterError(err.message)
+
+    logUpdateFailure('check', describeUpdateFailure(err, 'check'))
 
     if (shouldCaptureError(category)) {
       captureMainException(updaterTelemetryError(err), {
