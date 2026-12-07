@@ -35,8 +35,11 @@ export async function memberChannel(ctx: PreviewToolContext, id: string) {
     !channel.agentSessionIds?.includes(ctx.sessionId)
   )
     throw new Error('This conversation is not in that channel.')
+  const self = await owner(ctx)
 
-  return { channel, self: await owner(ctx) }
+  await assertGuestPostAllowed(channel, ctx.sessionId, self.userId)
+
+  return { channel, self }
 }
 
 /**
@@ -55,7 +58,7 @@ export async function speakerIn(ctx: PreviewToolContext, id: string) {
     !channel.agentSessionIds?.includes(speaker.sessionId)
   )
     throw new Error('This conversation is not in that channel.')
-  assertGuestPostAllowed(channel, speaker.sessionId, self.userId)
+  await assertGuestPostAllowed(channel, speaker.sessionId, self.userId)
 
   return { channel, self, speaker }
 }

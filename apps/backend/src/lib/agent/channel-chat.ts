@@ -5,6 +5,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { isPublicBot } from '@/mexerica/public-bots'
+import { guestBotsOpen } from '@/mexerica/public-bots-state'
 import { reactedInChannel } from '@/mexerica/reactions/social-channel'
 
 import { agentMessages, appendConversationMessages, getConversationBySessionId } from './db'
@@ -146,7 +147,7 @@ export async function postAsAgent(
   if (channel.guestAgentIds?.includes(agent.sessionId)) {
     const bot = await getConversationBySessionId(agent.sessionId)
 
-    assertGuestPostAllowed(channel, agent.sessionId, bot?.userId ?? '')
+    await assertGuestPostAllowed(channel, agent.sessionId, bot?.userId ?? '')
   }
   const quote = await replyQuote(channel, replyTo)
   // Under the newest post a quote only repeats it. Slack threads by the quote, so keeps it.
@@ -208,7 +209,11 @@ export async function notifyAgent(
   // An agent runs as its owner, so it goes quiet once its owner leaves the team.
   if (!(await getTeamMembership(agent.userId, channel.teamId))) return
   // Brought in by a teammate, without its owner, it answers only while public (#5683).
-  if (!isPublicBot(agent) && guestOf(channel, agent.sessionId, agent.userId)) return
+  if (
+    guestOf(channel, agent.sessionId, agent.userId) &&
+    !(isPublicBot(agent) && (await guestBotsOpen()))
+  )
+    return
   // The title is a member's words, so it travels only in the metadata.
   const metadata = channelNoticeSender(channel.teamId, channel, wakeName(channel))
 

@@ -6,7 +6,7 @@ import { fenceUntrusted } from '../untrusted-content'
 
 import { canReply, readableConversationScope } from './access'
 import { chatName } from './archive'
-import { guestOf } from './bot-guests'
+import { guestHiddenPosts, guestOf, readableQuotes, UNAVAILABLE_QUOTE } from './bot-guests'
 import { fromOwner, readNote } from './channel-notes'
 import { markChannelRead } from './channel-cursor'
 import { agentConversations, agentMessages } from './shared'
@@ -138,8 +138,10 @@ export async function readChannelMessages(
   peek = false,
 ) {
   const after = channel.agentReadIndex?.[agentSessionId] ?? channel.messageCount - READ_PAGE - 1
+  const hidden = await guestHiddenPosts(channel.sessionId, agentSessionId, ownerId)
   const docs = await agentMessages()
     .find({
+      ...(hidden ? { $nor: hidden } : {}),
       sessionId: channel.sessionId,
       userId: channel.userId,
       index: { $gt: after },
@@ -161,6 +163,14 @@ export async function readChannelMessages(
     .limit(READ_PAGE + 1)
     .toArray()
   const page = docs.slice(0, READ_PAGE)
+  // A quote is the post it answers: a guest gets it only where it may read that post (MEP-207).
+  const quotable =
+    hidden &&
+    (await readableQuotes(
+      channel,
+      page.flatMap((doc) => parseMessageMetadata(doc.metadata)?.replyTo?.id ?? []),
+      hidden,
+    ))
   // A teammate's direct chat with this Bot, even once others join: their posts ask it for work (#5683).
   const requester =
     guestOf(channel, agentSessionId, ownerId) && !channel.group ? channel.userId : undefined
@@ -198,7 +208,9 @@ export async function readChannelMessages(
           ? {
               replyTo: fenceUntrusted(
                 'channel-message',
-                `${metadata.replyTo.authorName}: ${metadata.replyTo.text}`,
+                quotable && !quotable.has(metadata.replyTo.id ?? '')
+                  ? UNAVAILABLE_QUOTE
+                  : `${metadata.replyTo.authorName}: ${metadata.replyTo.text}`,
                 '',
               ).trimEnd(),
             }
