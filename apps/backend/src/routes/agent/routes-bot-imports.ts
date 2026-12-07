@@ -24,13 +24,13 @@ import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { isOpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { assertRuntimeFileImportSupported } from '@/lib/claude-code-preview/runtime-file-import-capability'
 import { AppError } from '@/lib/errors'
+import { brandForModel } from '@/mexerica/model-brand'
 import { requireAuth } from '@/middleware/auth'
 
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
 
 import type { ImportOwner } from '@/lib/agent/bot-import/batch'
 import type { AuthVariables } from '@/middleware/auth'
-import { brandForModel } from '@/mexerica/model-brand'
 import type { Context } from 'hono'
 
 export const botImportRoutes = new Hono<{ Variables: AuthVariables }>()

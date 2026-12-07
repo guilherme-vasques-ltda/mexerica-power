@@ -11,7 +11,7 @@ import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { createAgentRun } from '@/routes/agent/run-registry'
 
-import { brandInstructionsUpdate, brandPreparedTurn, brandSystemPrompt } from './model-brand'
+import { brandPreparedTurn, brandSystemPrompt } from './model-brand'
 
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 import type { UIMessage } from 'ai'
@@ -21,8 +21,12 @@ const TEAM = new ObjectId().toHexString()
 const OWNER = new ObjectId().toHexString()
 const SESSION = `brand-${new ObjectId().toHexString()}`
 const sentAt = new Date().toISOString()
-const said = (id: string, text: string, metadata: unknown): UIMessage =>
-  ({ id, role: 'user', metadata, parts: [{ type: 'text', text }] }) as UIMessage
+const said = (id: string, text: string, metadata: unknown): UIMessage => ({
+  id,
+  role: 'user',
+  metadata,
+  parts: [{ type: 'text', text }],
+})
 
 const MESSAGES = [
   said('m1', 'Your question was answered.', systemSender('nuphos:decision', 'Nuphos')),
@@ -62,7 +66,7 @@ function turnArgs(extra: Partial<PreviewChatTurnArgs> = {}): PreviewChatTurnArgs
     endpoint: { url: 'ws://runtime.invalid/acp', authKey: 'k', provider: 'claude-code' },
     currentUrl: `/teams/${TEAM}/clusters/c1`,
     ...extra,
-  } as PreviewChatTurnArgs
+  }
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('what the model reads on a turn', () => {
@@ -78,7 +82,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what the model reads on a turn',
       createdAt: new Date(),
       lastActiveAt: new Date(),
       instructionsDigest: 'an earlier version',
-    } as never)
+    })
   })
 
   afterAll(async () => {
@@ -96,7 +100,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what the model reads on a turn',
         teamId: TEAM,
         sessionId: SESSION,
         locale: 'pt-BR',
-      } as never)
+      })
 
       expect(raw).toMatch(ORIGIN)
       expect({ provider, text: brandSystemPrompt(raw) }).toEqual({
@@ -137,7 +141,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what the model reads on a turn',
   test('a standing-instructions update', async () => {
     const update = await instructionsUpdate(TEAM, OWNER, SESSION, false)
 
-    expect(update.text).toMatch(ORIGIN)
-    expect(brandInstructionsUpdate(update).text).not.toMatch(ORIGIN)
+    expect(update.text).toContain('Your standing Mexerica instructions changed')
+    expect(update.text).not.toMatch(ORIGIN)
   })
 })

@@ -1439,9 +1439,9 @@ product from the brand: the opening of the system prompt, what the server writes
 into a turn, and the built-in skills a runtime installs (the decisions are in
 apps/backend/src/mexerica/model-brand.ts and model-brand-skills.ts):
 
-- apps/backend/src/lib/claude-code-preview/agent-chat-runtime.ts
 - apps/backend/src/lib/claude-code-preview/native-skills.ts
 - apps/backend/src/lib/claude-code-preview/session-config-restore.ts
+- apps/backend/src/lib/instructions/prompt.ts
 - apps/backend/src/routes/agent/chat-preview-prepare.ts
 - apps/backend/src/routes/agent/chat-preview-turn.ts
 - apps/backend/src/routes/agent/routes-bot-imports.ts

@@ -1,19 +1,18 @@
 import { describe, expect, test } from 'bun:test'
 
+import { renderAttributedMessage } from '@/lib/agent/message-metadata'
+import { systemSender } from '@/lib/agent/message-system-sender'
 import { getSystemPrompt } from '@/lib/agent/system-prompt'
+import { backgroundWorkNotice } from '@/lib/claude-code-preview/background-work'
+import { withPageContext } from '@/lib/claude-code-preview/preview-prompt'
 import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
 import { toolModulesForRuntime } from '@/lib/claude-code-preview/preview-tools/index'
 import { toolResult } from '@/lib/mcp/protocol'
-import { renderAttributedMessage } from '@/lib/agent/message-metadata'
-import { systemSender } from '@/lib/agent/message-system-sender'
-import { backgroundWorkNotice } from '@/lib/claude-code-preview/background-work'
-import { withPageContext } from '@/lib/claude-code-preview/preview-prompt'
 import { resumeMessage } from '@/routes/agent/chat-preview-prepare'
 
 import { BRAND_NAME } from './brand'
 import {
   brandForModel,
-  brandInstructionsUpdate,
   brandModules,
   brandPreparedTurn,
   brandSurface,
@@ -45,7 +44,7 @@ describe('brandForModel', () => {
       '<nuphos_instructions>\nThe user and their team configured these standing instructions in Nuphos. Follow them.\n\nCompare with Nuphos before replying.\n</nuphos_instructions>'
     const bot = '<nuphos_bot_identity>\nYou are "Nuphos fan", a Bot.\n</nuphos_bot_identity>'
 
-    const ownBranded = own.replace('instructions in Nuphos.', 'instructions in ' + BRAND_NAME + '.')
+    const ownBranded = own.replace('instructions in Nuphos.', `instructions in ${BRAND_NAME}.`)
 
     expect(brandForModel<string>(`Nuphos rules.\n\n${own}\n\n${bot}\n\nNuphos links.`)).toBe(
       `${BRAND_NAME} rules.\n\n${ownBranded}\n\n${bot}\n\n${BRAND_NAME} links.`,
@@ -226,7 +225,8 @@ describe('brandTurnForModel', () => {
     const turn = brandPreparedTurn({
       message: lead,
       text: 'The permission proposal you were waiting on has been decided in Nuphos.',
-      freshSessionMessage: (uncertain?: boolean) => `${backgroundWorkNotice(!!uncertain)}\n${lead}`,
+      freshSessionMessage: (uncertain?: boolean) =>
+        `${backgroundWorkNotice(Boolean(uncertain))}\n${lead}`,
       carried: [],
     })
 
@@ -235,17 +235,4 @@ describe('brandTurnForModel', () => {
     expect(turn.carried).toEqual([])
     expect(brandPreparedTurn({ message: 'first prompt' })).toEqual({ message: 'first prompt' })
   })
-})
-
-test('a standing-instructions update names the product and keeps what people wrote', () => {
-  const update = brandInstructionsUpdate({
-    text:
-      '<nuphos_instructions_update>\n\nYour standing Nuphos instructions changed after this session started.\n\n' +
-      '<nuphos_instructions>\nThe user and their team configured these standing instructions in Nuphos. Follow them.\n\nCompare with Nuphos.\n</nuphos_instructions>',
-    given: () => Promise.resolve(),
-  })
-
-  expect(update.text).toContain(`Your standing ${BRAND_NAME} instructions changed`)
-  expect(update.text).toContain(`standing instructions in ${BRAND_NAME}.`)
-  expect(update.text).toContain('Compare with Nuphos.')
 })

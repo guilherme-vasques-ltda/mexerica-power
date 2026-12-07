@@ -151,8 +151,3 @@ export function brandPreparedTurn<
       : {}),
   }
 }
-
-/** A standing-instructions update as the model reads it. */
-export function brandInstructionsUpdate<T extends { text: string }>(update: T): T {
-  return { ...update, text: brandForModel(update.text) }
-}
