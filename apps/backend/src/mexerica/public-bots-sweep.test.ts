@@ -741,3 +741,76 @@ test('back on, a quote of a post made while off reaches the guest Bot without it
   expect(quotes.join()).toContain('Message unavailable')
   expect(quotes.join()).toContain('Tom: back on')
 })
+
+test('a post made after the sweep cut the chats, before public Bots were released, is never readable', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  config.mexericaPublicBots.enabled = true
+  at(5)
+
+  // A post lands right before the sweep lets guests in again.
+  const healthy = memory
+  let posted = false
+  const postFirst = async () => {
+    if (posted) return
+    posted = true
+    await post('mate-group', 1, 'under the lock')
+  }
+
+  memory = {
+    collection: (name: string) => {
+      const real = healthy.collection(name)
+
+      if (name !== 'mexerica_public_bots_state') return real
+
+      return {
+        ...real,
+        updateOne: async (...args: Parameters<typeof real.updateOne>) => {
+          await postFirst()
+
+          return real.updateOne(...args)
+        },
+        deleteOne: async (...args: Parameters<typeof real.deleteOne>) => {
+          await postFirst()
+
+          return real.deleteOne(...args)
+        },
+      }
+    },
+  } as typeof memory
+  await sweepPublicBots(new Date())
+  memory = healthy
+  expect(await offState()).toBeNull()
+  at(6)
+  await post('mate-group', 2, 'released')
+
+  const found = (await chat('mate-group'))!
+  const history = (await readChannelMessages(found, 'bot', 'owner', true, {})).messages
+    .map((one) => one.text)
+    .join()
+
+  expect(posted).toBe(true)
+  expect(await readable('mate-group')).toEqual(['while public', 'released'])
+  expect((await botReads('mate-group')).join()).not.toContain('under the lock')
+  expect(history).toContain('released')
+  expect(history).not.toContain('under the lock')
+})
+
+test('turned off again before the release finished, guests stay shut until a new one', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  const since = await publicBotsOffSince(new Date())
+
+  await memory
+    .collection('mexerica_public_bots_state')
+    .updateOne({ _id: 'off' }, { $set: { releasedAt: new Date() } })
+  at(3)
+  await publicBotsOffSince(new Date())
+  config.mexericaPublicBots.enabled = true
+
+  expect((await offState())?.since).toEqual(since)
+  await expect(memberChannel(AS_BOT, 'mate-group')).rejects.toMatchObject({
+    code: 'public_bots_disabled',
+  })
+})

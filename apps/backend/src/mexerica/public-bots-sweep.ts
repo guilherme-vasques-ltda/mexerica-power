@@ -3,7 +3,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { logError, logEvent } from '@/lib/observability'
 
 import { publicBotsEnabled } from './public-bots'
-import { endBy, offState, publicBotsCut } from './public-bots-state'
+import { endBy, offState } from './public-bots-state'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
@@ -22,6 +22,11 @@ export async function publicBotsOffSince(started: Date): Promise<Date> {
     { upsert: true, returnDocument: 'after' },
   )
 
+  // Off again before a release was finished: guests stay shut until a new one.
+  await offState().updateOne(
+    { _id: 'off', releasedAt: { $exists: true } },
+    { $unset: { releasedAt: '' } },
+  )
   if (kept?.since && kept.since <= started) return kept.since
   await offState().updateOne({ _id: 'off', since: { $gt: started } }, { $set: { since: started } })
 
@@ -39,15 +44,21 @@ const unchanged = (chat: Pick<AgentConversation, (typeof GUARDED)[number]>) =>
     ]),
   )
 
+type Pass = {
+  /** Every span its owner may read ends here; one a server still on opened later ends where it began. */
+  cutAt?: Date
+  /** Public Bots off: a Bot a teammate brought into a chat without its owner leaves it. */
+  drop?: boolean
+  /** Released: each guest still in a chat with no open span opens one from this time. */
+  reopenFrom?: Date
+}
+
 /**
- * Every span a Bot's owner may read ends at `offSince`, one still open or closed later included,
- * and one a server still on opened later ends where it began. With `drop` (public Bots off), a Bot
- * a teammate brought into a chat without its owner leaves it; one whose owner is in the chat
- * stays, and leaves on a later sweep once they are gone. Without it (back on), each guest still in
- * a chat opens a new span from now. What the Bot itself reads is held to the same spans, so nothing
- * posted while they were off reaches it later. Returns how many Bots left.
+ * One change to every chat with guest spans. Off, a guest whose owner is in the chat stays, and
+ * leaves on a later sweep once they are gone. What the Bot itself reads is held to the same spans,
+ * so nothing posted while they were off reaches it later. Returns how many Bots left.
  */
-async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
+async function cutGuestSpans({ cutAt, drop = false, reopenFrom }: Pass): Promise<number> {
   const chats = await agentConversations()
     .find(
       { kind: 'channel', 'guestSpans.0': { $exists: true } },
@@ -81,18 +92,23 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
 
       return !owner || guestOf(chat, id, owner)
     })
-    const cut = (chat.guestSpans ?? []).map((span) => ({ ...span, to: endBy(span, offSince) }))
-    const now = new Date()
-    const reopened = drop
-      ? []
-      : (chat.guestAgentIds ?? [])
-          .filter((id) => chat.agentSessionIds?.includes(id))
-          .map((agentSessionId) => ({ agentSessionId, from: now }))
+    const cut = (chat.guestSpans ?? []).map((span) =>
+      cutAt ? { ...span, to: endBy(span, cutAt) } : span,
+    )
+    const reopened = reopenFrom
+      ? (chat.guestAgentIds ?? [])
+          .filter(
+            (id) =>
+              chat.agentSessionIds?.includes(id) &&
+              !cut.some((span) => span.agentSessionId === id && !span.to),
+          )
+          .map((agentSessionId) => ({ agentSessionId, from: reopenFrom }))
+      : []
     const spans = [...cut, ...reopened]
     const lead = chat.leadAgentSessionId && leaving.includes(chat.leadAgentSessionId)
     const moved =
       reopened.length > 0 ||
-      cut.some((span, at) => span.to.getTime() !== chat.guestSpans?.[at]?.to?.getTime())
+      cut.some((span, at) => span.to?.getTime() !== chat.guestSpans?.[at]?.to?.getTime())
 
     if (!moved && !leaving.length) continue
 
@@ -130,26 +146,37 @@ async function cutGuestSpans(offSince: Date, drop: boolean): Promise<number> {
 export async function dropGuestBotsWhileOff(offSince: Date): Promise<number> {
   if (publicBotsEnabled()) return 0
 
-  return cutGuestSpans(offSince, true)
+  return cutGuestSpans({ cutAt: offSince, drop: true })
 }
 
 /**
- * One pass: off, sweeps from the time they went off. On, ends every span at that time first, and
- * only then forgets it, unless another server moved it meanwhile.
+ * One pass: off, sweeps from the time they went off. On, ends every span at that time first, then
+ * releases guests by noting when, opens their spans from that time, and only then forgets it,
+ * unless another server moved it meanwhile. Nothing posted before the release is ever readable.
  */
 export async function sweepPublicBots(started: Date): Promise<number> {
-  if (publicBotsEnabled()) {
-    const since = await publicBotsCut()
+  if (!publicBotsEnabled()) return dropGuestBotsWhileOff(await publicBotsOffSince(started))
+  const state = await offState().findOne({ _id: 'off' })
 
-    if (since) {
-      await cutGuestSpans(since, false)
-      await offState().deleteOne({ _id: 'off', since })
-    }
+  if (!state) return 0
+  const { since } = state
+  let released = state.releasedAt
 
-    return 0
+  if (!released) {
+    await cutGuestSpans({ cutAt: since })
+    // Strictly after every post the cut could have missed.
+    released = new Date(Date.now() + 1)
+    const noted = await offState().updateOne(
+      { _id: 'off', since, releasedAt: { $exists: false } },
+      { $set: { releasedAt: released } },
+    )
+
+    if (!noted.matchedCount) return 0
   }
+  await cutGuestSpans({ reopenFrom: released })
+  await offState().deleteOne({ _id: 'off', since, releasedAt: released })
 
-  return dropGuestBotsWhileOff(await publicBotsOffSince(started))
+  return 0
 }
 
 /**

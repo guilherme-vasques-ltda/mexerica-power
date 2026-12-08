@@ -6,7 +6,7 @@ import type { GuestSpan } from '@/lib/agent/db/channels'
 
 /** When this server first ran with public Bots off, kept across restarts until they are on again. */
 export const offState = () =>
-  db().collection<{ _id: 'off'; since: Date }>('mexerica_public_bots_state')
+  db().collection<{ _id: 'off'; since: Date; releasedAt?: Date }>('mexerica_public_bots_state')
 
 /** A span its owner may read ends no later than `offSince`, and never before it began. */
 export const endBy = (span: GuestSpan, offSince: Date): Date =>
@@ -20,11 +20,14 @@ export async function publicBotsCut(): Promise<Date | undefined> {
 }
 
 /**
- * Whether a Bot may act where it is only a guest: public Bots are on and no server still has to
- * close what was posted while they were off. Until then it is shut out, fail closed.
+ * Whether a Bot may act where it is only a guest: public Bots are on, and every span was closed at
+ * the time they went off before they were released again. Until then it is shut out, fail closed.
  */
 export async function guestBotsOpen(): Promise<boolean> {
-  return publicBotsEnabled() && !(await publicBotsCut())
+  if (!publicBotsEnabled()) return false
+  const state = await offState().findOne({ _id: 'off' })
+
+  return !state || Boolean(state.releasedAt)
 }
 
 /**
