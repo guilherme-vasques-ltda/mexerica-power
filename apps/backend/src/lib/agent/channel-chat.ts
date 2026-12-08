@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { addressedAgents } from '@/mexerica/channel-router'
 import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
 import { reactedInChannel } from '@/mexerica/reactions/social-channel'
@@ -78,7 +79,7 @@ export async function postChannelMessage(
       { $addToSet: { channelWakes: channel.sessionId } },
     )
   } else if (!(await reactedInChannel({ ...channel, teamId }, post)))
-    await wakeChannelAgents({ ...channel, teamId }, undefined)
+    await wakeChannelAgents({ ...channel, teamId }, undefined, post)
 
   return true
 }
@@ -106,8 +107,13 @@ export async function wakeAfterTurn(agentSessionId: string): Promise<void> {
 export async function wakeChannelAgents(
   channel: AgentConversation & { teamId: string },
   authorSessionId: string | undefined,
+  post?: Pick<Post, 'text' | 'metadata'>,
 ): Promise<void> {
-  const recipients = (channel.agentSessionIds ?? []).filter((id) => id !== authorSessionId)
+  const recipients = await addressedAgents(
+    channel,
+    (channel.agentSessionIds ?? []).filter((id) => id !== authorSessionId),
+    post,
+  )
 
   if (recipients.length === 0) return
   await Promise.all(
