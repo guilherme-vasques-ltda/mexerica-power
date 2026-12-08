@@ -54,6 +54,7 @@ const { dropGuestBotsWhileOff, publicBotsOffSince, sweepPublicBots } =
   await import('./public-bots-sweep')
 const { postAsAgent } = await import('@/lib/agent/channel-chat')
 const { channelNoticeSender, withChannelPosts } = await import('@/lib/agent/channel-wake')
+const { reactionToolModule } = await import('@/lib/claude-code-preview/preview-tools/reactions')
 const { memberChannel, speakerIn } =
   await import('@/lib/claude-code-preview/preview-tools/channel-members')
 
@@ -206,6 +207,19 @@ test('off, the Bot posts nothing where it is only a guest, before any sweep', as
 test('on, its own turns still stay out of where a teammate brought it; only its guest turn speaks there', async () => {
   await expect(speakerIn(AS_BOT, 'mate-group')).rejects.toMatchObject({ code: 'guest_chat' })
   await expect(memberChannel(AS_BOT, 'mate-group')).rejects.toMatchObject({ code: 'guest_chat' })
+  const uuidChat = '00000000-0000-4000-8000-000000000001'
+
+  await seed(uuidChat, 'mate', { kind: 'channel', group: true, agentSessionIds: [] })
+  await addChannelAgent(uuidChat, 'bot', 'mate')
+  const reacted = await reactionToolModule().handlers(AS_BOT).message_react!({
+    label: 'React',
+    channelId: uuidChat,
+    messageId: 'm',
+    emoji: '👍',
+    action: 'add',
+  })
+
+  expect(JSON.stringify(reacted)).toContain('only in its guest turn')
 })
 
 test('on, a notice for a chat it is only a guest in brings its own turn nothing, however old', async () => {

@@ -117,9 +117,11 @@ export async function takeDailyTurn(job: GuestJob, limit: number, now: Date): Pr
   if (limit <= 0) return false
   const day = usageDay(now)
 
+  const today = { _id: `${job.botId}:${day}`, turns: { $lt: limit } }
+
   try {
     await usage().updateOne(
-      { _id: `${job.botId}:${day}`, turns: { $lt: limit } },
+      today,
       {
         $inc: { turns: 1 },
         $setOnInsert: { teamId: job.teamId, botId: job.botId, ownerId: job.ownerId, day },
@@ -129,8 +131,11 @@ export async function takeDailyTurn(job: GuestJob, limit: number, now: Date): Pr
 
     return true
   } catch (error) {
-    if (duplicate(error)) return false
-    throw error
+    if (!duplicate(error)) throw error
+    // The day's count exists, made by a racing turn or already at the limit: only the limit refuses.
+    const counted = await usage().updateOne(today, { $inc: { turns: 1 } })
+
+    return counted.modifiedCount === 1
   }
 }
 
