@@ -97,12 +97,13 @@ ENV PATH="/opt/nuphos-claude-agent-acp/node_modules/.bin:${PATH}" \
     OPENAB_AGENT_AUTH_COMMAND="claude auth login" \
     OPENAB_ADAPTER_VERSION="claude-agent-acp@0.74.0" \
     ENABLE_CLAUDEAI_MCP_SERVERS=false
-# Mexerica: a session that asks for it runs as a WhatsApp turn (mexerica/whatsapp-turn-profile.mjs),
-# and the backend sends a WhatsApp turn only to a runtime that reports this mark on initialize.
+# Mexerica: a session that asks for it runs as a WhatsApp turn or a public Bot's guest turn
+# (mexerica/whatsapp-turn-profile.mjs), and the backend sends either only to a runtime that
+# reports its mark on initialize.
 COPY mexerica/whatsapp-turn-profile.mjs /opt/nuphos-claude-agent-acp/
 RUN node /opt/nuphos-claude-agent-acp/whatsapp-turn-profile.mjs \
       /opt/nuphos-claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js
-ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-whatsapp-turn.1"
+ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-whatsapp-turn.1+mexerica-guest-turn.1"
 
 # Mexerica: the runtime a bot woken by WhatsApp runs in, with only its WhatsApp MCP
 # server (mexerica/whatsapp-profile.mjs). The claude-code stage above stays as it is.
