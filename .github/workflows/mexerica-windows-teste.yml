@@ -85,6 +85,9 @@ jobs:
           Start-Sleep -Seconds 20
           $alive = Get-Process -Name Mexerica -ErrorAction SilentlyContinue
           if (-not $alive) { throw 'Mexerica exited while starting' }
+          $mainWin = $alive | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+          if (-not $mainWin) { throw 'no main window' }
+          Write-Host "main window up (before kill): pid=$($mainWin.Id) title=$($mainWin.MainWindowTitle)"
           $nuphosData = Join-Path $env:APPDATA 'Nuphos'
           $lockNow = Get-ChildItem -Path $nuphosData -Filter 'SingletonLock' -ErrorAction SilentlyContinue |
             Select-Object -First 1
@@ -106,7 +109,13 @@ jobs:
           $userData = Join-Path $env:APPDATA 'Nuphos'
           $lock = Get-ChildItem -Path $userData -Filter 'SingletonLock' -ErrorAction SilentlyContinue |
             Select-Object -First 1
-          if (-not $lock -and -not $lockNow) { throw 'its main process never took its single-instance lock' }
+          if (-not $lock -and -not $lockNow) {
+            Write-Host "--- diagnostic: userData=$userData exists=$(Test-Path $userData)"
+            if (Test-Path $userData) { Get-ChildItem $userData -Force | ForEach-Object { Write-Host "userData item: $($_.Name)" } }
+            Write-Host "APPDATA=$env:APPDATA"
+            Get-ChildItem $env:APPDATA -Directory -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "APPDATA dir: $($_.Name)" }
+            throw 'its main process never took its single-instance lock'
+          }
           Write-Host "single-instance lock: $($lock.FullName)"
           Write-Host 'ok: installed app stayed open 20 s, took its lock and printed no main-process error'
       - name: Upload installer and proof logs
