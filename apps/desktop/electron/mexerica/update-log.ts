@@ -1,6 +1,11 @@
-import log from 'electron-log/main'
+import { createRequire } from 'node:module'
 
 import type { UpdateFailure, UpdatePhase } from './update-failure.ts'
+import type ElectronLog from 'electron-log/main'
+
+// Loaded at run time: electron-log is CommonJS, and bundled into the ES module main
+// process its require('electron') throws before the app opens.
+const log = createRequire(import.meta.url)('electron-log/main') as typeof ElectronLog
 
 const updaterLog = log.create({ logId: 'updater' })
 
