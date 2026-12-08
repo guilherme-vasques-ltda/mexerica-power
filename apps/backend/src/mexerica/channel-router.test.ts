@@ -118,6 +118,7 @@ describe('who a person’s channel post wakes', () => {
   test('a post that addresses no Bot wakes every Bot, as before', async () => {
     expect(await say('hello all')).toEqual(BOTS)
     expect(await say('mail me at a@b.com')).toEqual(BOTS)
+    expect(await say('mail john@rui.dev')).toEqual(BOTS)
   })
 
   test('@Name wakes only that Bot, case aside', async () => {
@@ -136,6 +137,17 @@ describe('who a person’s channel post wakes', () => {
 
     expect(await say('thanks, one more thing', reply)).toEqual(['rui'])
     expect(await say('@Ana see this', reply)).toEqual(['ana', 'rui'])
+  })
+
+  test('a post that is not a person’s wakes every Bot, whatever it names', async () => {
+    const trigger: MessageMetadata = {
+      version: 1,
+      sender: { type: 'system', id: 'trigger:t1', displayName: 'Daily report' },
+      source: 'agent.resource',
+      sentAt: new Date().toISOString(),
+    }
+
+    expect(await say('@Rui the report is in', trigger)).toEqual(BOTS)
   })
 
   test('a reply to a post the channel lacks, or with no id, wakes every Bot', async () => {
