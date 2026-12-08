@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { logError } from '@/lib/observability'
 
+import { ownRead } from './db/bot-guests'
 import { noticeChannelId, unansweredNotice } from './db/channel-notes'
 import { isChannel, postText } from './db/channels'
 import { agentConversations, agentMessages } from './db/shared'
@@ -196,6 +198,9 @@ async function remindOne(agent: AgentConversation, channelId: string, start: Sta
     userId: channel.userId,
     index: channel.messageCount - 1,
   })
+
+  // Never in its own turn where it is only a guest, judged once the post is in hand (MEP-207).
+  if ((await ownRead(channel, sessionId, agent.userId, false, [], false))[1]) return
   const metadata = parseMessageMetadata(newest?.metadata)
 
   // The Bot's own post is newest once it answered.

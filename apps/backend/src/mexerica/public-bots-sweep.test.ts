@@ -53,7 +53,8 @@ const { agentConversations, agentMessages } = await import('@/lib/agent/db/share
 const { dropGuestBotsWhileOff, publicBotsOffSince, sweepPublicBots } =
   await import('./public-bots-sweep')
 const { postAsAgent } = await import('@/lib/agent/channel-chat')
-const { channelNoticeSender, withChannelPosts } = await import('@/lib/agent/channel-wake')
+const { channelNoticeSender, remindUnanswered, withChannelPosts } =
+  await import('@/lib/agent/channel-wake')
 const { reactionToolModule } = await import('@/lib/claude-code-preview/preview-tools/reactions')
 const { memberChannel, speakerIn } =
   await import('@/lib/claude-code-preview/preview-tools/channel-members')
@@ -1071,4 +1072,37 @@ test('its own session reads nothing of a chat whose owner left after the check, 
   expect(read.messages).toEqual([])
   expect(read.sharedInstructions).toBeUndefined()
   expect(await queued('shared-group')).toBe('')
+})
+
+test('its own turn is never reminded of a guest chat’s unanswered post', async () => {
+  const started: unknown[] = []
+  const notice = {
+    id: 'n',
+    source: 'agent.resource' as const,
+    metadata: channelNoticeSender('team', { sessionId: 'mate-group' }, 'mate-group'),
+  }
+
+  await agentMessages().insertOne({
+    sessionId: 'mate-group',
+    userId: 'mate',
+    index: 1,
+    role: 'user',
+    parts: [{ type: 'text', text: 'a teammate asks' }],
+    metadata: {
+      version: 1,
+      sender: { type: 'user', id: 'mate', displayName: 'Tom' },
+      source: 'nuphos',
+      sentAt: new Date().toISOString(),
+    },
+  } as never)
+  await agentConversations().updateOne(
+    { sessionId: 'mate-group' },
+    { $set: { 'agentReadIndex.bot': 1, messageCount: 2 } },
+  )
+  await remindUnanswered((await chat('bot'))!, [notice], 'stop', async (...args) => {
+    started.push(args)
+
+    return { status: 'started', run: Promise.resolve(undefined) } as never
+  })
+  expect(started).toEqual([])
 })
