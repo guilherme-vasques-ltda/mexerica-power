@@ -5,6 +5,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { addressedAgents } from '@/mexerica/channel-router'
+import { installGuestPost } from '@/mexerica/guest-turn/post'
 import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
 import { reactedInChannel } from '@/mexerica/reactions/social-channel'
@@ -214,12 +215,17 @@ export async function notifyAgent(
     return
   // An agent runs as its owner, so it goes quiet once its owner leaves the team.
   if (!(await getTeamMembership(agent.userId, channel.teamId))) return
-  // Brought in by a teammate, without its owner, it answers only while public (#5683).
-  if (
-    guestOf(channel, agent.sessionId, agent.userId) &&
-    !(isPublicBot(agent) && (await guestBotsOpen()))
-  )
+  // Brought in by a teammate, without its owner, it answers only while public (#5683), and
+  // only in a guest turn of its own, never in its owner's conversation (MEP-207).
+  if (guestOf(channel, agent.sessionId, agent.userId)) {
+    if (isPublicBot(agent) && (await guestBotsOpen())) {
+      const { wakeGuestBot } = await import('@/mexerica/guest-turn/turn')
+
+      wakeGuestBot(channel, agent, fromAgent)
+    }
+
     return
+  }
   // The title is a member's words, so it travels only in the metadata.
   const metadata = channelNoticeSender(channel.teamId, channel, wakeName(channel))
 
@@ -274,3 +280,5 @@ async function startNotice(
 
   return status === 'queued' ? messageId : undefined
 }
+
+installGuestPost(postAsAgent)
