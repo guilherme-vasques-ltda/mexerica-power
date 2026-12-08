@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.content.Context
@@ -75,6 +76,8 @@ class BotWakeFixtureDeviceTest {
     private fun online() = checks.size > onlineAfter
 
     @Before fun before() {
+        // Mexerica: resuming a paused computer from the chat is off (MexericaChannelWake).
+        org.junit.Assume.assumeTrue(ai.nuphos.android.mexerica.MexericaChannelWake.ENABLED)
         val target = inst.targetContext
         val context = object : ContextWrapper(target) {
             override fun getSharedPreferences(name: String, mode: Int) = super.getSharedPreferences("bot-wake-fixture", mode)

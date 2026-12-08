@@ -1464,10 +1464,12 @@ signature check, and the brand in new texts):
 
 Inherited files modified while bringing in the upstream release of backend
 0.179.0 (the stored result of a Bot's settings change, and a Bot face named
-by its Mexeriquinha on Android):
+by its Mexeriquinha on Android, and its device test of resuming a paused
+computer skipped while that stays off):
 
 - apps/backend/src/lib/agent/db/transcript-tool-output.ts
 - apps/android/app/src/main/java/ai/nuphos/android/ui/chat/SettingsChangeCardView.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/BotWakeFixtureDeviceTest.kt
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
