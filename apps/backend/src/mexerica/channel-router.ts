@@ -1,7 +1,9 @@
 // Who a person's channel post wakes: a reply to a Bot's post, or an @Name naming a Bot of the
-// channel, wakes only the Bots it addresses. Any other post wakes every Bot, as before.
+// channel, wakes only the Bots it addresses. Any other post, a post that is not a person's (a
+// trigger's, say) or a failed lookup wakes every Bot, as before.
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
+import { logError } from '@/lib/observability'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
@@ -13,14 +15,20 @@ export async function addressedAgents(
   recipients: string[],
   post: Addressing | undefined,
 ): Promise<string[]> {
-  if (!post || recipients.length < 2) return recipients
-  const addressed = new Set([
-    ...(await repliedAgent(channel, post.metadata)),
-    ...(await namedAgents(recipients, post.text)),
-  ])
-  const picked = recipients.filter((id) => addressed.has(id))
+  if (!post || post.metadata.sender.type !== 'user' || recipients.length < 2) return recipients
+  try {
+    const addressed = new Set([
+      ...(await repliedAgent(channel, post.metadata)),
+      ...(await namedAgents(recipients, post.text)),
+    ])
+    const picked = recipients.filter((id) => addressed.has(id))
 
-  return picked.length > 0 ? picked : recipients
+    return picked.length > 0 ? picked : recipients
+  } catch (error) {
+    logError('mexerica.channel_router.failed', error, { channel_id: channel.sessionId })
+
+    return recipients
+  }
 }
 
 async function repliedAgent(
@@ -52,7 +60,10 @@ async function namedAgents(recipients: string[], text: string): Promise<string[]
   const found: string[] = []
 
   for (const { sessionId, name } of named) {
-    const pattern = new RegExp(`@${escapeRegExp(name.toLocaleLowerCase())}${WORD_END}`, 'u')
+    const pattern = new RegExp(
+      `${WORD_START}@${escapeRegExp(name.toLocaleLowerCase())}${WORD_END}`,
+      'u',
+    )
 
     if (!pattern.test(rest)) continue
     found.push(sessionId)
@@ -62,5 +73,6 @@ async function namedAgents(recipients: string[], text: string): Promise<string[]
   return found
 }
 
+const WORD_START = String.raw`(?<![\p{L}\p{N}_.+-])`
 const WORD_END = String.raw`(?![\p{L}\p{N}_])`
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
