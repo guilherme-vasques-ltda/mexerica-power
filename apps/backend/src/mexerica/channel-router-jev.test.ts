@@ -160,6 +160,18 @@ describe('Jev picks who answers a post the rule left open', () => {
     expect(JSON.stringify(event)).not.toContain('deploy')
   })
 
+  test('a usage record that cannot be written still leaves the metering event', async () => {
+    answer = choice({ '1. Ana': 1 })
+    usageDown = true
+    try {
+      await addressedAgents(CHANNEL, BOTS, post)
+    } finally {
+      usageDown = false
+    }
+
+    expect(await memory.collection('mexerica_usage_events').countDocuments({})).toBe(1)
+  })
+
   test('“nobody” with confidence wakes no Bot', async () => {
     answer = choice({ nobody: 0.8, '1. Ana': 0.2 })
 

@@ -231,6 +231,18 @@ async function keep(
   const { sender } = post.metadata
   const id = randomUUID()
 
+  if (inputTokens > 0)
+    await meterJevUse({
+      requestId: id,
+      payerUserId: sender.type === 'user' ? sender.id : channel.userId,
+      teamId: channel.teamId ?? '',
+      model: config.mexericaChannelRouter.model,
+      inputTokens,
+      costUsd,
+      ok: outcome !== 'failed',
+      at: now,
+    })
+
   try {
     await ready()
     await jevUsage().insertOne({
@@ -250,18 +262,6 @@ async function keep(
 
     return undefined
   }
-
-  if (inputTokens > 0)
-    await meterJevUse({
-      requestId: id,
-      payerUserId: sender.type === 'user' ? sender.id : channel.userId,
-      teamId: channel.teamId ?? '',
-      model: config.mexericaChannelRouter.model,
-      inputTokens,
-      costUsd,
-      ok: outcome !== 'failed',
-      at: now,
-    })
 
   return woken
 }
