@@ -235,7 +235,7 @@ async function keep(
     await meterJevUse({
       requestId: id,
       payerUserId: sender.type === 'user' ? sender.id : channel.userId,
-      teamId: channel.teamId ?? '',
+      teamId: channel.teamId ?? null,
       model: config.mexericaChannelRouter.model,
       inputTokens,
       costUsd,

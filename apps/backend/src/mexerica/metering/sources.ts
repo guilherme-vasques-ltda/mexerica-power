@@ -69,7 +69,7 @@ export const meterVoiceCall = (
 export const meterJevUse = (use: {
   requestId: string
   payerUserId: string
-  teamId: string
+  teamId: string | null
   model: string
   inputTokens: number
   costUsd: number
