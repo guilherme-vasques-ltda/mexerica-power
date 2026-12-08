@@ -4,9 +4,29 @@ import { publicBotsEnabled } from './public-bots'
 
 import type { GuestSpan } from '@/lib/agent/db/channels'
 
-/** When this server first ran with public Bots off, kept across restarts until they are on again. */
+/**
+ * When this server first ran with public Bots off, kept across restarts until they are on again.
+ * `cycle` is the sweep releasing them, `releasedAt` the database's time once it did.
+ */
 export const offState = () =>
-  db().collection<{ _id: 'off'; since: Date; releasedAt?: Date }>('mexerica_public_bots_state')
+  db().collection<{ _id: 'off'; since: Date; cycle?: number; releasedAt?: Date }>(
+    'mexerica_public_bots_state',
+  )
+
+/** A new sweep cycle, higher than every one before it. */
+export async function nextSweepCycle(): Promise<number> {
+  const counter = await db()
+    .collection<{ _id: 'cycle'; n: number }>('mexerica_public_bots_state')
+    .findOneAndUpdate(
+      { _id: 'cycle' },
+      { $inc: { n: 1 } },
+      { upsert: true, returnDocument: 'after' },
+    )
+
+  if (!counter) throw new Error('No public Bots sweep cycle')
+
+  return counter.n
+}
 
 /** A span its owner may read ends no later than `offSince`, and never before it began. */
 export const endBy = (span: GuestSpan, offSince: Date): Date =>

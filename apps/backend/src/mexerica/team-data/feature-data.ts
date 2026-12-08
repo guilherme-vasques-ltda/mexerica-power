@@ -134,10 +134,10 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_public_bots_state',
-    holds: 'When this server started running with public Bots off',
+    holds: 'When this server started running with public Bots off, and the sweep cycle count',
     exported: false,
     why: 'A record of this server, not of a team',
-    keptBecause: 'It holds only one date',
+    keptBecause: 'It holds only dates and a counter',
   },
   {
     collection: 'mexerica_storage_deletions',

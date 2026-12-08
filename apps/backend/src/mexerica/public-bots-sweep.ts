@@ -3,9 +3,10 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { logError, logEvent } from '@/lib/observability'
 
 import { publicBotsEnabled } from './public-bots'
-import { endBy, offState } from './public-bots-state'
+import { endBy, nextSweepCycle, offState } from './public-bots-state'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { Collection } from 'mongodb'
 
 const FIRST_SWEEP_MS = 30_000
 const SWEEP_EVERY_MS = 5 * 60_000
@@ -22,10 +23,10 @@ export async function publicBotsOffSince(started: Date): Promise<Date> {
     { upsert: true, returnDocument: 'after' },
   )
 
-  // Off again before a release was finished: guests stay shut until a new one.
+  // Off again before a release was finished: guests stay shut until a new one, in a new cycle.
   await offState().updateOne(
-    { _id: 'off', releasedAt: { $exists: true } },
-    { $unset: { releasedAt: '' } },
+    { _id: 'off', $or: [{ releasedAt: { $exists: true } }, { cycle: { $exists: true } }] },
+    { $unset: { releasedAt: '', cycle: '' } },
   )
   if (kept?.since && kept.since <= started) return kept.since
   await offState().updateOne({ _id: 'off', since: { $gt: started } }, { $set: { since: started } })
@@ -33,10 +34,20 @@ export async function publicBotsOffSince(started: Date): Promise<Date> {
   return (await offState().findOne({ _id: 'off' }))?.since ?? started
 }
 
-const GUARDED = ['guestSpans', 'participantIds', 'agentSessionIds', 'guestAgentIds'] as const
+/** A chat's guests as the sweep sees them: `guestCycle` is the last sweep cycle that wrote it. */
+type GuestChat = AgentConversation & { guestCycle?: number }
+const guestChats = () => agentConversations() as unknown as Collection<GuestChat>
+
+const GUARDED = [
+  'guestSpans',
+  'participantIds',
+  'agentSessionIds',
+  'guestAgentIds',
+  'guestCycle',
+] as const
 
 /** A filter matching the chat only while these fields are still as read. */
-const unchanged = (chat: Pick<AgentConversation, (typeof GUARDED)[number]>) =>
+const unchanged = (chat: Pick<GuestChat, (typeof GUARDED)[number]>) =>
   Object.fromEntries(
     GUARDED.map((field) => [
       field,
@@ -45,6 +56,11 @@ const unchanged = (chat: Pick<AgentConversation, (typeof GUARDED)[number]>) =>
   )
 
 type Pass = {
+  /**
+   * The sweep cycle. Cutting, it writes only chats an earlier cycle wrote last, and marks each one
+   * it writes; reopening, only chats it marked itself, so a pass from an older cycle writes none.
+   */
+  cycle: number
   /** Every span its owner may read ends here; one a server still on opened later ends where it began. */
   cutAt?: Date
   /** Public Bots off: a Bot a teammate brought into a chat without its owner leaves it. */
@@ -58,10 +74,14 @@ type Pass = {
  * leaves on a later sweep once they are gone. What the Bot itself reads is held to the same spans,
  * so nothing posted while they were off reaches it later. Returns how many Bots left.
  */
-async function cutGuestSpans({ cutAt, drop = false, reopenFrom }: Pass): Promise<number> {
-  const chats = await agentConversations()
+async function cutGuestSpans({ cycle, cutAt, drop = false, reopenFrom }: Pass): Promise<number> {
+  const chats = await guestChats()
     .find(
-      { kind: 'channel', 'guestSpans.0': { $exists: true } },
+      {
+        kind: 'channel',
+        'guestSpans.0': { $exists: true },
+        ...(reopenFrom ? {} : { $nor: [{ guestCycle: { $gte: cycle } }] }),
+      },
       {
         projection: {
           sessionId: 1,
@@ -70,6 +90,7 @@ async function cutGuestSpans({ cutAt, drop = false, reopenFrom }: Pass): Promise
           agentSessionIds: 1,
           guestAgentIds: 1,
           guestSpans: 1,
+          guestCycle: 1,
           leadAgentSessionId: 1,
         },
       },
@@ -87,6 +108,11 @@ async function cutGuestSpans({ cutAt, drop = false, reopenFrom }: Pass): Promise
   let changed = 0
 
   for (const chat of chats) {
+    // Reopening, a chat a newer cycle wrote waits for it; one no cut marked gained its guests since.
+    if (reopenFrom && chat.guestCycle !== cycle) {
+      if ((chat.guestCycle ?? 0) > cycle) changed++
+      continue
+    }
     const leaving = (drop ? (chat.guestAgentIds ?? []) : []).filter((id) => {
       const owner = owners.get(id)
 
@@ -110,13 +136,14 @@ async function cutGuestSpans({ cutAt, drop = false, reopenFrom }: Pass): Promise
       reopened.length > 0 ||
       cut.some((span, at) => span.to?.getTime() !== chat.guestSpans?.[at]?.to?.getTime())
 
-    if (!moved && !leaving.length) continue
+    // Cutting marks every chat, so an older cycle's reopening finds none it may write.
+    if (reopenFrom && !moved) continue
 
     // Only over the chat as read: one changed meanwhile waits for the next pass.
-    const written = await agentConversations().updateOne(
+    const written = await guestChats().updateOne(
       { sessionId: chat.sessionId, ...unchanged(chat) },
       {
-        $set: { guestSpans: spans },
+        $set: { guestSpans: spans, guestCycle: cycle },
         ...(leaving.length
           ? {
               $pull: {
@@ -146,13 +173,24 @@ async function cutGuestSpans({ cutAt, drop = false, reopenFrom }: Pass): Promise
 export async function dropGuestBotsWhileOff(offSince: Date): Promise<number> {
   if (publicBotsEnabled()) return 0
 
-  return cutGuestSpans({ cutAt: offSince, drop: true })
+  return cutGuestSpans({ cycle: await nextSweepCycle(), cutAt: offSince, drop: true })
+}
+
+/** The cycle releasing public Bots since `since`, one for every server racing to release them. */
+async function releaseCycle(since: Date): Promise<number | undefined> {
+  await offState().updateOne(
+    { _id: 'off', since, cycle: { $exists: false }, releasedAt: { $exists: false } },
+    { $set: { cycle: await nextSweepCycle() } },
+  )
+
+  return (await offState().findOne({ _id: 'off', since }))?.cycle
 }
 
 /**
  * One pass: off, sweeps from the time they went off. On, ends every span at that time first, then
- * releases guests by noting when, opens their spans from that time, and only then forgets it,
- * unless another server moved it meanwhile. Nothing posted before the release is ever readable.
+ * releases guests at the database's time, opens their spans only after it, and only then forgets
+ * it. Every step is tied to one cycle, so a pass from an earlier one changes nothing. Nothing
+ * posted before the release is ever readable.
  */
 export async function sweepPublicBots(started: Date): Promise<number> {
   if (!publicBotsEnabled()) return dropGuestBotsWhileOff(await publicBotsOffSince(started))
@@ -160,21 +198,24 @@ export async function sweepPublicBots(started: Date): Promise<number> {
 
   if (!state) return 0
   const { since } = state
-  let released = state.releasedAt
+  const cycle = state.cycle ?? (await releaseCycle(since))
 
-  if (!released) {
-    await cutGuestSpans({ cutAt: since })
-    // Strictly after every post the cut could have missed.
-    released = new Date(Date.now() + 1)
+  if (!cycle) return 0
+  if (!state.releasedAt) {
+    await cutGuestSpans({ cycle, cutAt: since })
     const noted = await offState().updateOne(
-      { _id: 'off', since, releasedAt: { $exists: false } },
-      { $set: { releasedAt: released } },
+      { _id: 'off', since, cycle, releasedAt: { $exists: false } },
+      { $currentDate: { releasedAt: true } },
     )
 
     if (!noted.matchedCount) return 0
   }
-  await cutGuestSpans({ reopenFrom: released })
-  await offState().deleteOne({ _id: 'off', since, releasedAt: released })
+  const released = (await offState().findOne({ _id: 'off', since, cycle }))?.releasedAt
+
+  if (!released) return 0
+  // Only posts written after the release the database confirmed.
+  await cutGuestSpans({ cycle, reopenFrom: new Date(released.getTime() + 1) })
+  await offState().deleteOne({ _id: 'off', since, cycle, releasedAt: released })
 
   return 0
 }
