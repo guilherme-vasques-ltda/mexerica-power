@@ -17,7 +17,10 @@ export const GUEST_TURN_ENV = 'MEXERICA_GUEST_TURN'
 export const GUEST_TURN_SERVER = 'mexerica-guest'
 
 /** Each turn the profile runs, by the session env that asks for it, with its one MCP server. */
-const TURN_SERVERS = { [WHATSAPP_TURN_ENV]: WHATSAPP_TURN_SERVER, [GUEST_TURN_ENV]: GUEST_TURN_SERVER }
+const TURN_SERVERS = {
+  [WHATSAPP_TURN_ENV]: WHATSAPP_TURN_SERVER,
+  [GUEST_TURN_ENV]: GUEST_TURN_SERVER,
+}
 
 /** Sessions opened with the profile, so none of them is reopened even without the flag. */
 const mexericaWhatsappTurnSessions = (globalThis.mexericaWhatsappTurnSessions ??= new Set())

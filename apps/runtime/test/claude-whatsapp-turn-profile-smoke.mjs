@@ -281,18 +281,22 @@ async function smoke(t, turn) {
     }),
   )
 
-  const output = execFileSync(process.execPath, ['--input-type=module', '-e', run(patched, root, turn)], {
-    env: {
-      PATH: process.env.PATH,
-      HOME: home,
-      CLAUDE_CONFIG_DIR: join(home, '.claude'),
-      ANTHROPIC_API_KEY: 'sk-ant-stub',
-      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
-      NODE_EXTRA_CA_CERTS: join(root, 'tls', 'cert.pem'),
+  const output = execFileSync(
+    process.execPath,
+    ['--input-type=module', '-e', run(patched, root, turn)],
+    {
+      env: {
+        PATH: process.env.PATH,
+        HOME: home,
+        CLAUDE_CONFIG_DIR: join(home, '.claude'),
+        ANTHROPIC_API_KEY: 'sk-ant-stub',
+        CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+        NODE_EXTRA_CA_CERTS: join(root, 'tls', 'cert.pem'),
+      },
+      encoding: 'utf8',
+      timeout: 180000,
     },
-    encoding: 'utf8',
-    timeout: 180000,
-  })
+  )
   const out = JSON.parse(output.trim().split('\n').at(-1))
   const started = (name) => existsSync(join(root, `${name}.log`))
 
