@@ -18,6 +18,15 @@ export function executable(target) {
   return target.endsWith('.app') ? join(target, 'Contents/MacOS/Mexerica') : target
 }
 
+/** Ends the app and the helper processes it started, which keep writing to `home`. */
+function stop(child) {
+  try {
+    process.kill(-child.pid, 'SIGKILL')
+  } catch {
+    child.kill('SIGKILL')
+  }
+}
+
 /** Whether the app took its single-instance lock somewhere under `home`. */
 function locked(home) {
   return readdirSync(home, { recursive: true }).some((name) =>
@@ -38,7 +47,11 @@ export function open(target, args = [], seconds = SECONDS) {
     ELECTRON_ENABLE_LOGGING: '1',
     ELECTRON_ENABLE_STACK_DUMPING: '1',
   }
-  const child = spawn(executable(target), args, { env, stdio: ['ignore', 'pipe', 'pipe'] })
+  const child = spawn(executable(target), args, {
+    env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    detached: true,
+  })
   let output = ''
 
   child.stdout.on('data', (chunk) => (output += chunk))
@@ -50,8 +63,8 @@ export function open(target, args = [], seconds = SECONDS) {
       clearTimeout(timer)
       clearInterval(poll)
       lock ||= locked(home)
-      child.kill('SIGKILL')
-      rmSync(home, { recursive: true, force: true })
+      stop(child)
+      rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 })
       resolve({ output, exit, locked: lock })
     }
     const timer = setTimeout(() => done(null), seconds * 1000)
