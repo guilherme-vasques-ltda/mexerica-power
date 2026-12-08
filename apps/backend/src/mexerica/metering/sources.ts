@@ -1,0 +1,66 @@
+import { recordUsage } from './events'
+
+import type { KeySource, UsageUnits } from './events'
+import type { AiCaller, AiUsage } from '@/mexerica/ai-gateway'
+import type { VoiceProvider } from '@/mexerica/voice/capabilities'
+import type { CallSummary } from '@/mexerica/voice/relay/call'
+import type { CallTicket } from '@/mexerica/voice/relay/limits'
+
+/** Where a use came from, when the caller knows: the team, the Bot and who asked. */
+export type UsageContext = { teamId?: string | null; botId?: string; actorUserId?: string }
+
+/** One call to the transcription provider, as its caller saw it end. */
+export type ProviderUse = {
+  requestId: string
+  payerUserId: string
+  keySource: KeySource
+  units: UsageUnits
+  ok: boolean
+  at: Date
+  context?: UsageContext
+}
+
+const MAMUTE = 'mamute'
+
+/** One Mexerica AI request: always on the server's gateway key. */
+export const meterAiUsage = (usage: AiUsage, caller: AiCaller) =>
+  recordUsage({
+    requestId: usage.requestId,
+    service: 'mexerica-ai',
+    provider: 'cloudflare-ai-gateway',
+    model: usage.route,
+    payerUserId: usage.userId,
+    actorUserId: caller.actorUserId,
+    teamId: usage.teamId,
+    botId: caller.botId,
+    keySource: 'ours',
+    units: { inputTokens: usage.promptTokens, outputTokens: usage.completionTokens },
+    ok: usage.status >= 200 && usage.status < 300,
+    estimatedCostUsd: usage.costUsd,
+    at: usage.createdAt,
+  })
+
+export const meterTranscription = ({ context, ...use }: ProviderUse) =>
+  recordUsage({ ...context, ...use, service: 'transcription', provider: MAMUTE })
+
+export const meterTranslation = ({ context, ...use }: ProviderUse) =>
+  recordUsage({ ...context, ...use, service: 'translation', provider: MAMUTE })
+
+/** One live voice call, from its ticket and how it ended. Today only on the person's own key. */
+export const meterVoiceCall = (
+  ticket: Pick<CallTicket, 'id' | 'userId' | 'teamId' | 'model'> & { provider: VoiceProvider },
+  summary: CallSummary,
+  at: Date,
+) =>
+  recordUsage({
+    requestId: ticket.id,
+    service: 'voice-live',
+    provider: ticket.provider,
+    model: ticket.model,
+    payerUserId: ticket.userId,
+    teamId: ticket.teamId,
+    keySource: 'own',
+    units: { seconds: summary.usageSeconds ?? summary.seconds },
+    ok: summary.seconds > 0,
+    at,
+  })

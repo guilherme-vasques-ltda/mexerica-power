@@ -238,5 +238,11 @@ export async function turnCaller(authorization: string | undefined): Promise<AiC
 
   if (!allowed) throw refuse()
 
-  return { userId: payer, teamId: claims.tid, plan: await teamPlan(claims.tid) }
+  return {
+    userId: payer,
+    teamId: claims.tid,
+    plan: await teamPlan(claims.tid),
+    actorUserId: actor,
+    ...(bot ? { botId: claims.sid } : {}),
+  }
 }

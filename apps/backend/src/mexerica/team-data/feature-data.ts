@@ -5,6 +5,7 @@ import { sweepSkillNotices } from '../live-teams'
 import { dropGoneBotTools } from '../transcription/bot-tools'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
+import { METERING_TEAM_DATA } from './metering-data'
 import { ORIGIN_TEAM_DATA } from './origin/registry-data'
 import { escape, sameTeam, sweepErasedAccountRows } from './sign-in-erasure'
 import { eraseAccountStorage, eraseTeamStorage, sweepErasedStorage } from './storage-data'
@@ -293,4 +294,5 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
         requestedBy: sameTeam(userId),
       }),
   },
+  ...METERING_TEAM_DATA,
 ]

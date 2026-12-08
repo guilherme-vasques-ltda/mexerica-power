@@ -291,6 +291,13 @@ A IA do próprio Mexerica: o backend repassa os pedidos ao Cloudflare AI Gateway
 
 O runtime da nuvem com OpenCode recebe a função sozinho, na imagem que traz `MEXERICA_AI_RELAY=1`.
 
+## Registro de uso
+
+O servidor guarda um registro por uso dos serviços medidos (Mexerica AI, transcrição, tradução e voz ao vivo): quem pagaria, a equipe, o Bot, o serviço, as unidades (tokens, segundos, caracteres), se foi com a chave do servidor ou com a chave própria da pessoa, e o custo estimado. Nada de conteúdo. Cada uso conta uma vez só. O registro fica 13 meses e sai junto quando a conta ou a equipe é apagada. Os admins o veem em Ajustes → Gestão → Medição e Custo. Não há saldo nem cobrança.
+
+- `MEXERICA_USAGE_PRICES`: a tabela de custo, em JSON, em dólares por unidade de cada serviço (o formato está no `apps/backend/.env.example`). Vazia, os usos são contados sem custo; a Mexerica AI continua usando a estimativa do gateway. O uso com a chave própria nunca tem custo.
+- `MEXERICA_USAGE_PRICE_VERSION`: um rótulo guardado em cada uso com preço, para separar uma troca de preço.
+
 ## Login com Google
 
 Com `GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET` no `.env` (veja `env.exemplo`), o servidor anuncia o Google e os apps mostram o botão sozinhos; com as duas vazias nada muda. No Google Cloud, crie um cliente OAuth do tipo "Aplicativo da Web" com o único endereço de retorno `<NUPHOS_PUBLIC_BACKEND_URL>/auth/social/google/callback` e os escopos `openid`, `email` e `profile`. Depois de preencher, rode `docker compose up -d backend`.

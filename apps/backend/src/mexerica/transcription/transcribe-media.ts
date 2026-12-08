@@ -9,6 +9,7 @@ import { config } from '@/config'
 import { decryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { meterTranscription } from '@/mexerica/metering/sources'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import { mongoTranscriptionKeyStore } from './key-store'
@@ -20,6 +21,7 @@ import { reserveMinutes, settleMinutes } from './usage'
 
 import type { MediaFile } from './media-source'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
+import type { ProviderUse, UsageContext } from '@/mexerica/metering/sources'
 import type { Upstream } from '@/mexerica/voice/keys'
 
 export type TranscribeResult =
@@ -37,6 +39,8 @@ export type TranscribeDeps = {
   /** The person's own provider key, opened; null when they saved none. */
   ownerKey(userId: string): Promise<string | null>
   deletionPending(userId: string): Promise<boolean>
+  /** Keeps the call in the usage record; it never throws. */
+  meter?: (use: ProviderUse) => Promise<void>
   upstream?: Upstream
   now?: () => Date
   sleep?: (ms: number) => Promise<void>
@@ -57,6 +61,7 @@ export const defaultTranscribeDeps = (): TranscribeDeps => ({
     return stored ? decryptLinearSecret(stored.secret) : null
   },
   deletionPending: accountDeletionRequested,
+  meter: meterTranscription,
 })
 
 const fail = (code: string): TranscribeResult => ({ ok: false, code })
@@ -113,6 +118,7 @@ export async function transcribeMedia(
   userId: string,
   file: MediaFile,
   deps: TranscribeDeps = defaultTranscribeDeps(),
+  context?: UsageContext,
 ): Promise<TranscribeResult> {
   const settings = deps.settings()
   const now = deps.now ?? (() => new Date())
@@ -177,5 +183,14 @@ export async function transcribeMedia(
       logEvent('warn', 'mexerica.transcription.tool_unknown_outcome', { heldSeconds: hold.seconds })
     }
     if (hold) await settleMinutes(hold, billed, settings, now())
+    await deps.meter?.({
+      requestId: hold?._id ?? `tool:${randomUUID()}`,
+      payerUserId: userId,
+      keySource: own ? 'own' : 'ours',
+      units: { seconds: billed ?? 0 },
+      ok: billed !== null,
+      at: now(),
+      context,
+    })
   }
 }

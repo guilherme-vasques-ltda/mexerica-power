@@ -15,6 +15,7 @@ import type { TranscriptionJob } from './jobs'
 import type { StoredMediaSource } from './media-upload'
 import type { BotChoice } from './bot-settings'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
+import type { ProviderUse } from '@/mexerica/metering/sources'
 import type { Upstream } from '@/mexerica/voice/keys'
 import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
 import type {
@@ -77,6 +78,8 @@ export type WorkerDeps = {
   queue: JobQueue
   /** The managed service's monthly minutes: held before a file is sent, settled when it ends. */
   usage: MinuteBook
+  /** Keeps each ended file in the usage record; it never throws. */
+  meter?: (use: ProviderUse) => Promise<void>
   upstream?: Upstream
   now?: () => Date
   log?: (event: string) => void
@@ -136,4 +139,36 @@ export async function allowed(
   if (started !== undefined && key.revision !== started) return { ok: false, state: 'off' }
 
   return { ok: true, key }
+}
+
+/**
+ * Ends a file's minutes: used only for a file the operator paid the provider for, else any hold
+ * goes back. A file that reached the provider goes in the usage record, with whose key paid.
+ */
+export async function settleFile(
+  deps: Pick<WorkerDeps, 'usage' | 'meter'>,
+  job: TranscriptionJob,
+  payer: string | undefined,
+  billedSeconds: number | undefined,
+  settings: MexericaTranscriptionSettings,
+  at: Date,
+): Promise<void> {
+  const managed = isManaged(payer)
+
+  await deps.usage.settle(
+    job,
+    managed && billedSeconds !== undefined ? billedSeconds : null,
+    settings,
+    at,
+  )
+  if (!payer) return
+  await deps.meter?.({
+    requestId: job._id,
+    payerUserId: job.ownerId,
+    keySource: managed ? 'ours' : 'own',
+    units: { seconds: billedSeconds ?? 0 },
+    ok: billedSeconds !== undefined,
+    at,
+    context: { teamId: job.teamId, botId: job.botId },
+  })
 }

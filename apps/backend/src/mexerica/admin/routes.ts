@@ -3,6 +3,7 @@ import { logError } from '@/lib/observability'
 import { usageMonth } from '@/mexerica/transcription/store'
 
 import { listAdminAudit, recordAdminEntry } from './audit'
+import { meteringReport } from './metering'
 import { adminSummary } from './metrics'
 import { MONTH, monthUsage } from './usage'
 
@@ -60,6 +61,13 @@ export function registerMexericaAdminRoutes(admin: Hono<{ Variables: AdminVars }
     if (!MONTH.test(month)) throw new AppError(400, 'bad_request', 'Invalid month')
 
     return c.json(await monthUsage(month))
+  })
+  admin.get('/mexerica/metering', async (c) => {
+    const month = c.req.query('month') ?? usageMonth(new Date())
+
+    if (!MONTH.test(month)) throw new AppError(400, 'bad_request', 'Invalid month')
+
+    return c.json(await meteringReport(month))
   })
   admin.get('/mexerica/audit', async (c) =>
     c.json({

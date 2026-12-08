@@ -244,6 +244,7 @@ export function mountRelayRoutes(
               provider: ticket.provider,
               model: ticket.model,
             })
+            void relay.meter?.(ticket, summary)
           },
           shuttingDown: relay.shuttingDown,
           allowed,

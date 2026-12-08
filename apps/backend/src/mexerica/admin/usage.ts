@@ -55,7 +55,7 @@ export function recentMonths(now: Date, count = MONTHS_SHOWN): string[] {
   )
 }
 
-function monthBounds(month: string): { since: Date; until: Date } {
+export function monthBounds(month: string): { since: Date; until: Date } {
   const [year, index] = month.split('-').map(Number) as [number, number]
 
   return {
@@ -113,7 +113,7 @@ async function aiByPlan(month: string): Promise<PlanRow[]> {
   }))
 }
 
-async function teamNames(ids: (string | null)[]): Promise<Map<string, string>> {
+export async function teamNames(ids: (string | null)[]): Promise<Map<string, string>> {
   const valid = [...new Set(ids)].filter((id): id is string => Boolean(id && ObjectId.isValid(id)))
 
   if (!valid.length) return new Map()

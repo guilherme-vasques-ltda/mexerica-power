@@ -26,7 +26,15 @@ import type { MexericaAiRoute, mexericaAiGatewayConfig } from '@/config/mexerica
  * the model or provider that answered stay on this side; only usage numbers are kept.
  */
 export type AiGatewaySettings = ReturnType<typeof mexericaAiGatewayConfig>
-export type AiCaller = { userId: string; teamId: string | null; plan: string }
+export type AiCaller = {
+  userId: string
+  teamId: string | null
+  plan: string
+  /** Who asked, when known: the payer may be a Bot's owner. */
+  actorUserId?: string
+  /** The Bot's conversation, when a Bot asked. */
+  botId?: string
+}
 
 /** What the usage record keeps: numbers about a request, never its content. */
 export type AiUsage = {
@@ -92,6 +100,8 @@ export type ForwardInput = {
   signal?: AbortSignal
   fetch?: typeof fetch
   now?: () => Date
+  /** Keeps the request in the usage record; it never throws. */
+  meter?: (usage: AiUsage, caller: AiCaller) => Promise<void>
 }
 
 /** Forwards one Chat Completions request and returns the response its caller may see. */
@@ -144,26 +154,25 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
     if (recorded) return
     recorded = true
     const { usageKnown, ...used } = measured(usage, status, reservation)
+    const entry: AiUsage = {
+      requestId: id,
+      userId: caller.userId,
+      teamId: caller.teamId,
+      plan: caller.plan,
+      route: route.id,
+      status,
+      ...used,
+      costUsd: costOf(settings, used.promptTokens, used.completionTokens),
+      usageKnown,
+      createdAt: started,
+    }
 
     await store
-      .record(
-        {
-          requestId: id,
-          userId: caller.userId,
-          teamId: caller.teamId,
-          plan: caller.plan,
-          route: route.id,
-          status,
-          ...used,
-          costUsd: costOf(settings, used.promptTokens, used.completionTokens),
-          usageKnown,
-          createdAt: started,
-        },
-        reservation,
-      )
+      .record(entry, reservation)
       .catch((error: unknown) =>
         logError('mexerica_ai.usage_record.failed', error, { request_id: id }),
       )
+    void input.meter?.(entry, caller)
   }
   const failed = async () => {
     await record(FAILED)

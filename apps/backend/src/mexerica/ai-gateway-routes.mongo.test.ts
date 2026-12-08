@@ -139,6 +139,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
       userId: ALICE,
       teamId: POWER_TEAM.toHexString(),
       plan: 'power',
+      actorUserId: ALICE,
     })
   })
 
@@ -157,6 +158,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
         userId: OWNER,
         teamId: POWER_TEAM.toHexString(),
         plan: 'power',
+        actorUserId: sender,
+        botId: BOT,
       })
     }
   })

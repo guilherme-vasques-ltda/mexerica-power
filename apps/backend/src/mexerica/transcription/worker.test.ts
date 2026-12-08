@@ -13,6 +13,7 @@ import type { TranscriptionJob } from './jobs'
 import type { BotTranscriptionSettings } from './settings'
 import type { OwnerKey, WorkerDeps } from './worker'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
+import type { ProviderUse } from '@/mexerica/metering/sources'
 import type { WhatsappNumber } from '@/mexerica/whatsapp/numbers'
 
 const keys = sessionSealKeys(randomBytes(32).toString('hex'))
@@ -136,6 +137,7 @@ function harness(options: Options = {}) {
   const releases: Partial<TranscriptionJob>[] = []
   const finished: string[] = []
   const minutes: string[] = []
+  const metered: ProviderUse[] = []
   const answers = [...(options.answers ?? [])]
   const deps: WorkerDeps = {
     settings: () => live.settings,
@@ -189,6 +191,11 @@ function harness(options: Options = {}) {
       },
       releaseStale: () => Promise.resolve(0),
     },
+    meter: (use) => {
+      metered.push(use)
+
+      return Promise.resolve()
+    },
     queue: {
       claim: () => Promise.resolve(null),
       checkpoint: (_job, change) => {
@@ -220,7 +227,18 @@ function harness(options: Options = {}) {
     now: () => now,
   }
 
-  return { deps, live, provider, bridgeCalls, writes, checkpoints, releases, finished, minutes }
+  return {
+    deps,
+    live,
+    provider,
+    bridgeCalls,
+    writes,
+    checkpoints,
+    releases,
+    finished,
+    minutes,
+    metered,
+  }
 }
 
 const UPLOAD: Answer = [200, { data: { uploadUrl: SIGNED, uploadKey: 'in/abc' } }]
@@ -393,6 +411,38 @@ describe('the transcription worker', () => {
     await workJob(nobody.deps, job())
     expect(nobody.provider).toEqual([])
     expect(nobody.writes.at(-1)).toEqual({ state: 'off' })
+  })
+
+  test('each file sent to the provider goes in the usage record once, with whose key paid', async () => {
+    const managed = { managedKey: 'operator-key' }
+    const billed: Answer = [
+      200,
+      { data: { id: 't-1', status: 'done', text: 'oi', durationSeconds: 125 } },
+    ]
+    const ours = harness({ key: null, settings: managed, answers: [UPLOAD, billed] })
+
+    await workJob(ours.deps, job())
+    expect(ours.metered).toEqual([
+      {
+        requestId: 'job-1',
+        payerUserId: job().ownerId,
+        keySource: 'ours',
+        units: { seconds: 125 },
+        ok: true,
+        at: now,
+        context: { teamId: job().teamId, botId: job().botId },
+      },
+    ])
+
+    const own = harness({ settings: managed, answers: [UPLOAD, billed] })
+
+    await workJob(own.deps, job())
+    expect(own.metered).toMatchObject([{ keySource: 'own', units: { seconds: 125 }, ok: true }])
+
+    const full = harness({ key: null, settings: managed, fits: false, answers: [UPLOAD] })
+
+    await workJob(full.deps, job())
+    expect(full.metered).toEqual([])
   })
 
   test('managed minutes are given back when the file ends without a text', async () => {
