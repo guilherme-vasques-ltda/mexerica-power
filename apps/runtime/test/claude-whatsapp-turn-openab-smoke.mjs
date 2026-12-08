@@ -29,10 +29,11 @@ for (const policy of ['auto', 'relay'])
       assert.match(out.badPrompt, /^refused .*must name mexerica-whatsapp once, over https/)
       assert.equal(out.badModelCalls, 0)
       assert.equal(out.runtime['dev.openab/permissionRelay'], true)
-      assert.match(
-        out.runtime['dev.openab/adapterVersion'],
-        /^claude-agent-acp@.*\+mexerica-whatsapp-turn\.1$/,
-      )
+      const adapterVersion = out.runtime['dev.openab/adapterVersion']
+
+      assert.match(adapterVersion, /^claude-agent-acp@/)
+      assert.ok(adapterVersion.split('+').includes('mexerica-whatsapp-turn.1'), adapterVersion)
+      assert.ok(adapterVersion.split('+').includes('mexerica-guest-turn.1'), adapterVersion)
       assert.equal(out.error, undefined)
       assert.equal(out.stopReason, 'end_turn')
       assert.equal(out.closed, true)
