@@ -12,7 +12,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { config } from '@/config'
-import { withPublicBotsOn } from '@/mexerica/public-bots-test-support'
+import { withIndexes, withPublicBotsOn } from '@/mexerica/public-bots-test-support'
 
 import { agentConversations, agentMessages } from './db'
 import { QUEUED_NOTICE_STEER, withChannelPosts } from './channel-wake'
@@ -81,7 +81,7 @@ afterEach(() => {
 })
 
 const TEAM = 'team'
-let memory = portabilityDb()
+let memory = withIndexes(portabilityDb())
 let wakes: Parameters<TurnRunner['claimAgentRunOrEnqueue']>[0][] = []
 
 // Fails the lookup for a Bot's post in a channel, which tells whether a cut-off turn answered there.
@@ -251,7 +251,7 @@ async function catchUp() {
 const wokenSessions = () => wakes.map((wake) => wake.sessionId).sort((a, b) => a.localeCompare(b))
 
 beforeEach(async () => {
-  memory = portabilityDb()
+  memory = withIndexes(portabilityDb())
   replyLookupFails = false
   wakes = []
   posts = 0

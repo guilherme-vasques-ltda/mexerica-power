@@ -1,16 +1,16 @@
-import type { postAsAgent } from '@/lib/agent/channel-chat'
+import type { postAsAgent, wakeChannelAgents } from '@/lib/agent/channel-chat'
 
-type PostAsAgent = typeof postAsAgent
+type ChatHooks = { post: typeof postAsAgent; wake: typeof wakeChannelAgents }
 
-let post: PostAsAgent | undefined
+let hooks: ChatHooks | undefined
 
-/** channel-chat hands its poster over when it loads, so the guest MCP needs no import of it. */
-export function installGuestPost(fn: PostAsAgent) {
-  post = fn
+/** channel-chat hands these over when it loads, so the guest turn needs no import of it. */
+export function installGuestChat(given: ChatHooks) {
+  hooks = given
 }
 
-export function guestPost(): PostAsAgent {
-  if (!post) throw new Error('The chat is not ready yet.')
+export function guestChatHooks(): ChatHooks {
+  if (!hooks) throw new Error('The chat is not ready yet.')
 
-  return post
+  return hooks
 }

@@ -1,13 +1,13 @@
 // What bot storage, transcription, chat settings and skill packs keep, for the registry (MEP-183).
 import { db } from '@/lib/db'
 
-import { eraseGuestTurns } from '../guest-turn/store'
 import { sweepSkillNotices } from '../live-teams'
 import { dropGoneBotTools } from '../transcription/bot-tools'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
 import { METERING_TEAM_DATA } from './metering-data'
 import { ORIGIN_TEAM_DATA } from './origin/registry-data'
+import { PUBLIC_BOTS_TEAM_DATA } from './public-bots-data'
 import { escape, sameTeam, sweepErasedAccountRows } from './sign-in-erasure'
 import { eraseAccountStorage, eraseTeamStorage, sweepErasedStorage } from './storage-data'
 
@@ -150,29 +150,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     why: 'A record of this server, not of a team',
     keptBecause: 'It holds only one date',
   },
-  {
-    collection: 'mexerica_public_bots_turns',
-    holds: "Which public Bot's guest turn runs in which chat, with its credential's hash",
-    exported: false,
-    why: 'A short-lived lease of a running turn, not data of the team',
-    eraseTeam: (teamId) => eraseGuestTurns({ teamId }),
-    eraseAccount: (ownerId) => eraseGuestTurns({ ownerId }),
-  },
-  {
-    collection: 'mexerica_public_bots_usage',
-    holds: 'How many guest turns each public Bot ran each day, and which notices its owner got',
-    exported: false,
-    why: 'A count of use, not data of the team',
-    eraseTeam: (teamId) => eraseGuestTurns({ teamId }),
-    eraseAccount: (ownerId) => eraseGuestTurns({ ownerId }),
-  },
-  {
-    collection: 'mexerica_public_bots_state',
-    holds: 'When this server started running with public Bots off, and the sweep cycle count',
-    exported: false,
-    why: 'A record of this server, not of a team',
-    keptBecause: 'It holds only dates and a counter',
-  },
+  ...PUBLIC_BOTS_TEAM_DATA,
   {
     collection: 'mexerica_storage_deletions',
     holds: "A bot's requests to delete files for good, with the bot's reason",

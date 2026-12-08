@@ -5,7 +5,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { addressedAgents } from '@/mexerica/channel-router'
-import { installGuestPost } from '@/mexerica/guest-turn/post'
+import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
 import { reactedInChannel } from '@/mexerica/reactions/social-channel'
@@ -16,7 +16,7 @@ import { channelNoticeSender, steerQueuedNotice, steerRunningTurn } from './chan
 import { noteReplyFailed } from './reply-failed'
 import { replyQuote } from './channel-reply'
 import { slackPost } from './channel-slack-post'
-import { assertGuestPostAllowed, guestOf } from './db/bot-guests'
+import { assertGuestPostAllowed, assertNotGuestChat, guestOf } from './db/bot-guests'
 import { chatName, isChannel } from './db/channels'
 import { bumpConversationActivity } from './db/read-state'
 import { clearReplyFailed } from './db/participants'
@@ -146,15 +146,21 @@ export async function postAsAgent(
   cliTokenId?: string,
   /** The Task that wrote the post in the Bot's name. */
   via?: string,
+  /** Posted by the Bot's guest turn, the only one that speaks where it is only a guest (MEP-207). */
+  asGuest = false,
 ): Promise<string | undefined> {
   const channel = await getConversationBySessionId(channelId)
 
   if (!channel || !isChannel(channel) || !channel.agentSessionIds?.includes(agent.sessionId))
     return undefined
-  if (channel.guestAgentIds?.includes(agent.sessionId)) {
-    const bot = await getConversationBySessionId(agent.sessionId)
+  if (
+    channel.guestAgentIds?.includes(agent.sessionId) ||
+    channel.guestSpans?.some((span) => span.agentSessionId === agent.sessionId)
+  ) {
+    const ownerId = (await getConversationBySessionId(agent.sessionId))?.userId ?? ''
 
-    await assertGuestPostAllowed(channel, agent.sessionId, bot?.userId ?? '')
+    await assertGuestPostAllowed(channel, agent.sessionId, ownerId)
+    if (!asGuest) assertNotGuestChat(channel, agent.sessionId, ownerId)
   }
   const quote = await replyQuote(channel, replyTo)
   // Under the newest post a quote only repeats it. Slack threads by the quote, so keeps it.
@@ -281,4 +287,4 @@ async function startNotice(
   return status === 'queued' ? messageId : undefined
 }
 
-installGuestPost(postAsAgent)
+installGuestChat({ post: postAsAgent, wake: wakeChannelAgents })

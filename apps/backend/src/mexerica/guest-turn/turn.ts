@@ -4,7 +4,8 @@
 // read and whose only tools reply and react in that chat. Everything else it asks is denied. A
 // runtime that does not report the guest profile gets no credential and no post, and the owner
 // is told. Each Bot runs at most MEXERICA_PUBLIC_BOTS_DAILY_TURNS such turns a day.
-import { appendConversationMessages } from '@/lib/agent/db'
+import { appendConversationMessages, getConversationBySessionId } from '@/lib/agent/db'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { readChannelMessages } from '@/lib/agent/db/channels'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { logError, logEvent } from '@/lib/observability'
@@ -17,8 +18,10 @@ import { onlyTools, runRestrictedTurn, turnMcpUrlOk } from '../whatsapp/wake-tur
 
 import { guestScene } from './live'
 import { GUEST_TOOLS, GUEST_TURN_SERVER } from './names'
+import { guestChatHooks } from './post'
 import {
   claimGuestTurn,
+  dailyTurnLeft,
   firstNoticeToday,
   guestTurnToken,
   holdGuestTurn,
@@ -129,7 +132,10 @@ async function guestTurn(
   const clock = deps.now ?? (() => new Date())
 
   if (!(await guestScene(job))) return false
-  if (!(await takeDailyTurn(job, settings.dailyTurns, clock()))) {
+  // A Bot at its limit starts no runtime; the turn is taken only once one was accepted.
+  let limited = !(await dailyTurnLeft(job, settings.dailyTurns, clock()))
+
+  if (limited) {
     await noticeOwner(job, 'daily_limit', settings, clock())
 
     return false
@@ -145,7 +151,13 @@ async function guestTurn(
       if (refusal) await noticeOwner(job, refusal, settings, clock())
     },
     hold: (now) => holdGuestTurn(job, lease, now),
-    credential: () => guestTurnToken(job, lease),
+    // Counted only once the runtime was accepted, so a refused one spends none of the day.
+    credential: async () => {
+      limited = !(await takeDailyTurn(job, settings.dailyTurns, clock()))
+      if (limited) throw new Error('Daily guest turns reached')
+
+      return guestTurnToken(job, lease)
+    },
     // Read when the turn starts, so it sees every post up to then.
     prompt: async () => {
       const scene = await guestScene(job)
@@ -161,7 +173,20 @@ async function guestTurn(
     log: deps.log ?? ((event) => logEvent('info', event, { bot_id: job.botId })),
   })
 
-  return outcome === 'done' || outcome === 'failed'
+  if (limited) await noticeOwner(job, 'daily_limit', settings, clock())
+
+  return !limited && (outcome === 'done' || outcome === 'failed')
+}
+
+/** Its posts in this chat wake the chat's other agents once the guest turn ends, as a turn's do. */
+async function wakeAfterGuestTurn(job: GuestJob) {
+  const pulled = await agentConversations().updateOne(
+    { sessionId: job.botId, channelWakes: job.channelId },
+    { $pull: { channelWakes: job.channelId } },
+  )
+  const channel = pulled.modifiedCount && (await getConversationBySessionId(job.channelId))
+
+  if (channel) await guestChatHooks().wake({ ...channel, teamId: job.teamId }, job.botId)
 }
 
 /** Runs the chat's guest turns for this Bot until no post waits; one at a time per Bot and chat. */
@@ -182,6 +207,9 @@ export async function runGuestTurns(
     try {
       next = await guestTurn(job, lease, mcpUrl, settings, deps)
     } finally {
+      await wakeAfterGuestTurn(job).catch((error: unknown) =>
+        logError('mexerica.public_bots.guest_wake_failed', error, { bot_id: job.botId }),
+      )
       // A post that came while it ran gets one more turn.
       const wanted = await releaseGuestTurn(job, lease, clock())
 
