@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 
 import { Button } from '../../components/ui/button'
 
+import { ContactAvatar } from './ContactAvatar'
 import { contactName, shortTime } from './conversation-format'
 import { conversationOf } from './messages'
 import { ReadFailed } from './ReadFailed'
@@ -118,12 +119,15 @@ export function WhatsappConversation({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col" aria-label={contactName(contact)}>
-      <header className="border-b border-line-control px-4 py-2.5">
-        <p className="truncate text-[14px] font-medium text-main">{contactName(contact)}</p>
-        <p className="text-xs text-secondary">
-          {contact.group && waText.group()}
-          {!contact.group && contact.name && contact.maskedNumber}
-        </p>
+      <header className="flex items-center gap-2.5 border-b border-line-control px-4 py-2.5">
+        <ContactAvatar teamId={teamId} bot={bot} contact={contact} size={36} />
+        <div className="min-w-0">
+          <p className="truncate text-[14px] font-medium text-main">{contactName(contact)}</p>
+          <p className="text-xs text-secondary">
+            {contact.group && waText.group()}
+            {!contact.group && contact.name && contact.maskedNumber}
+          </p>
+        </div>
       </header>
       <p className="border-b border-line-control bg-surface-sunken px-4 py-1.5 text-xs text-secondary">
         {waText.onlyYou()}

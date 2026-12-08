@@ -160,6 +160,36 @@ test('a conversation reads its pages and opening it marks it read with only `rea
   )
 })
 
+test('a picture is shown only as base64 bytes; an older server or a gone contact shows none', async () => {
+  const seen: string[] = []
+  const answer =
+    (body: unknown): WhatsappRequest =>
+    async (_method, path) => {
+      seen.push(path)
+
+      return body
+    }
+
+  assert.equal(
+    await runWhatsapp(answer({ image: 'AQID' }), 't', 'b', { kind: 'picture', contactId: ID }),
+    'data:image/jpeg;base64,AQID',
+  )
+  assert.deepEqual(seen, [`/mexerica-whatsapp/t/bots/b/contacts/${ID}/picture`])
+  for (const body of [{ image: null }, { image: 'https://pps.whatsapp.net/x' }, null])
+    assert.equal(
+      await runWhatsapp(answer(body), 't', 'b', { kind: 'picture', contactId: ID }),
+      null,
+    )
+  assert.equal(
+    await runWhatsapp(() => Promise.reject(new HttpError(404)), 't', 'b', {
+      kind: 'picture',
+      contactId: ID,
+    }),
+    null,
+  )
+  await assert.rejects(runWhatsapp(answer({}), 't', 'b', { kind: 'picture', contactId: '../x' }))
+})
+
 test('an older server: no `by`, `last` or `stored`; what came from the number was the phone', () => {
   const page = parseMessagesPage(
     {

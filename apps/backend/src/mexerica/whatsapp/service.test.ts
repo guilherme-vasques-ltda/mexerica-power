@@ -12,7 +12,7 @@ import type { BridgeDial } from './bridge-client'
 import type { WhatsappNumber } from './numbers'
 import { stopPending } from './service-types'
 
-import type { PairingEvent } from './service-types'
+import type { PairingEvent, ServiceDeps } from './service-types'
 
 type Sent = { t: string; id?: number; m?: string; p?: any }
 
@@ -71,7 +71,7 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 10))
 
 async function setup(
   rows: (Partial<WhatsappNumber> & { botId: string })[] = [],
-  options: { liveFailsOnce?: boolean; dead?: string[] } = {},
+  options: { liveFailsOnce?: boolean; dead?: string[]; deps?: Partial<ServiceDeps> } = {},
 ) {
   const bridge = fakeBridge()
   const numbers = memoryNumberStore()
@@ -102,6 +102,7 @@ async function setup(
     numbers,
     botAlive: async (number) => alive.has(number.botId),
     now: () => now,
+    ...options.deps,
   })
 
   service.start()
@@ -440,6 +441,63 @@ describe('WhatsApp service', () => {
     await new Promise((resolve) => setTimeout(resolve, 1100))
     expect(bridge.sent.filter((f) => f.m === 'account.start')).toHaveLength(1)
     expect((await numbers.get('bot_a'))?.state).toBe('connected')
+    service.stop()
+  })
+
+  test('a failed resume says why in the log', async () => {
+    const logged: unknown[] = []
+    const { service } = await setup([{ botId: 'bot_a', state: 'connected' }], {
+      liveFailsOnce: true,
+      deps: { log: (name, fields) => logged.push([name, fields]) },
+    })
+
+    expect(logged).toContainEqual(['whatsapp.resume_failed', { reason: 'Error', attempt: 0 }])
+    service.stop()
+  })
+
+  test('a linked number with no saved choices takes messages and history after a relink', async () => {
+    const stored: [string, boolean][] = []
+    const { bridge, service } = await setup(
+      [{ botId: 'bot_a', state: 'connected', generation: 1, settings: {} }],
+      {
+        deps: {
+          inbox: {
+            receive: async (_bot, message, _now, options) => {
+              stored.push([message.id, options?.history === true])
+
+              return true
+            },
+            wipe: async () => {},
+            expire: async () => {},
+            cleanRetired: async () => {},
+          },
+        },
+      },
+    )
+    const message = (id: string) => ({
+      account: 'bot_a',
+      generation: 1,
+      id,
+      chat: '5511987654321@s.whatsapp.net',
+      sender: '5511987654321@s.whatsapp.net',
+      fromMe: false,
+      group: false,
+      kind: 'text',
+      text: 'oi',
+      timestamp: Math.floor(new Date('2026-12-05T11:59:00Z').getTime() / 1000),
+    })
+
+    expect(bridge.sent.find((f) => f.m === 'account.start')?.p).toEqual({
+      account: 'bot_a',
+      generation: 1,
+    })
+    bridge.event('message.received', message('M1'))
+    bridge.event('message.history', message('H1'))
+    await tick()
+    expect(stored).toEqual([
+      ['M1', false],
+      ['H1', true],
+    ])
     service.stop()
   })
 

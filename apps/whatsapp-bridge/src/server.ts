@@ -190,6 +190,8 @@ export class Bridge {
           field(p, 'rev'),
         ),
       'media.fetch': (p: unknown) => this.accounts.fetchMedia(p),
+      'contact.picture': (p: unknown) =>
+        this.accounts.picture(field(p, 'account'), field(p, 'generation'), field(p, 'chat')),
       'media.put': (p: unknown) => this.accounts.sendMedia(p),
       'media.drop': (p: unknown) => this.accounts.dropMedia(p),
       stats: () => ({

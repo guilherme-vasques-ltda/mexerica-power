@@ -37,6 +37,11 @@ class FakeSocket implements SocketLike {
   async requestPairingCode() {
     return 'ABCD1234'
   }
+  profilePicture = async (jid: string) => {
+    if (jid.startsWith('5511777')) throw new Error('privacy')
+
+    return jid.startsWith('5511888') ? new Uint8Array([1, 2, 3]) : null
+  }
   logout = async () => {
     this.loggedOut = true
   }
@@ -365,6 +370,65 @@ describe('accounts', () => {
         },
       ],
     ])
+  })
+
+  test('history and appended messages go out as message.history, recent ones only', async () => {
+    const { accounts, sockets, events } = harness()
+
+    await accounts.start('bot_1', 2)
+    const socket = sockets[0]!
+    const now = Math.floor(Date.now() / 1000)
+    const old = now - 91 * 86_400
+    const text = (id: string, at: number) => ({
+      key: { remoteJid: '5511888880000@s.whatsapp.net', id, fromMe: false },
+      messageTimestamp: at,
+      message: { conversation: id },
+    })
+
+    socket.fire('connection.update', { connection: 'open' })
+    socket.fire('messaging-history.set', {
+      messages: [
+        text('H1', now - 86_400),
+        text('OLD', old),
+        { ...text('UNDATED', now), messageTimestamp: undefined },
+        { ...text('ZERO', now), messageTimestamp: 0 },
+      ],
+      isLatest: true,
+    })
+    socket.fire('messages.upsert', { type: 'append', messages: [text('A1', now)] })
+    socket.fire('messages.upsert', {
+      type: 'notify',
+      messages: [{ key: { remoteJid: '5511888880000@s.whatsapp.net', id: 'X' } }],
+    })
+
+    expect(
+      events.filter(([name]) => name === 'message.history').map(([, p]) => [p.id, p.generation]),
+    ).toEqual([
+      ['H1', 2],
+      ['A1', 2],
+    ])
+    expect(events.some(([name]) => name === 'message.received')).toBe(false)
+    expect(accounts.tally.take()).toBe('dropped_no_content=1 dropped_no_date=2 history=2 opened=1')
+    expect(accounts.tally.take()).toBeUndefined()
+  })
+
+  test('a picture leaves as bytes only, for this attempt, null when hidden or missing', async () => {
+    const { accounts, sockets } = harness()
+
+    await accounts.start('bot_1', 2)
+    await expect(accounts.picture('bot_1', 2, '5511888880000@s.whatsapp.net')).rejects.toThrow(
+      'not connected',
+    )
+    sockets[0]!.fire('connection.update', { connection: 'open' })
+    expect(await accounts.picture('bot_1', 2, '5511888880000@s.whatsapp.net')).toEqual({
+      image: 'AQID',
+    })
+    expect(await accounts.picture('bot_1', 2, '5511777770000@s.whatsapp.net')).toEqual({
+      image: null,
+    })
+    expect(await accounts.picture('bot_1', 2, '1203630@g.us')).toEqual({ image: null })
+    await expect(accounts.picture('bot_1', 1, '5511888880000@s.whatsapp.net')).rejects.toThrow()
+    await expect(accounts.picture('bot_1', 2, 'everyone')).rejects.toThrow('invalid chat')
   })
 
   test('sending checks the recipient and the size, and quotes the message', async () => {
