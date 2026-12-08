@@ -7,6 +7,7 @@ import { serve, type Listen } from './listen'
 import { codec, connectWhatsApp } from './whatsapp'
 
 const MIN_TOKEN_LENGTH = 32
+const TALLY_MS = 10 * 60_000
 
 /** Only an owner-only unix socket: the bridge never listens on a network port. */
 export function parseListen(value: string): Listen {
@@ -42,6 +43,11 @@ function main(): void {
   const bridge = new Bridge(token, connectWhatsApp, codec)
   serve(bridge, listen)
   say('listening (unix socket)')
+  setInterval(() => {
+    const line = bridge.accounts.tally.take()
+
+    if (line) say(`last 10 min: ${line}`)
+  }, TALLY_MS).unref()
 
   const shutdown = () => {
     void bridge.accounts.stopAll().finally(() => process.exit(0))

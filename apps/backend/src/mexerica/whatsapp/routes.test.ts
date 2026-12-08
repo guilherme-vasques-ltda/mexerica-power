@@ -148,7 +148,12 @@ describe('WhatsApp routes', () => {
       state: 'off',
       maskedNumber: null,
       pairedAt: null,
-      settings: { ...DEFAULT_SETTINGS, retentionDays: 30, replyLimits: DEFAULT_REPLY_LIMITS },
+      settings: {
+        ...DEFAULT_SETTINGS,
+        retentionDays: 30,
+        replyLimits: DEFAULT_REPLY_LIMITS,
+        botReadsHistory: false,
+      },
       riskAccepted: false,
       turnRefusal: null,
     })
@@ -231,6 +236,7 @@ describe('WhatsApp routes', () => {
       intervalMinutes: 30,
       retentionDays: 30,
       replyLimits: DEFAULT_REPLY_LIMITS,
+      botReadsHistory: false,
     })
     expect((await call('PATCH', `${base}/settings`, 'owner', { power: 'everything' })).status).toBe(
       400,
@@ -256,6 +262,23 @@ describe('WhatsApp routes', () => {
     for (const replyLimits of [{ perMinute: 0 }, { anyGapSeconds: 601 }, { other: 1 }])
       expect((await call('PATCH', `${base}/settings`, 'owner', { replyLimits })).status).toBe(400)
     expect((await numbers.get(bot))?.settings).toEqual({})
+  })
+
+  test('the bot reads imported history only once its owner turns it on, beside the settings', async () => {
+    const { call, numbers } = setup()
+
+    expect((await call('GET', '/capabilities')).body.inbox.history).toBe(true)
+    expect(
+      (await call('PATCH', `${base}/settings`, 'owner', { botReadsHistory: true })).body.settings
+        .botReadsHistory,
+    ).toBe(true)
+    expect((await numbers.get(bot))?.botReadsHistory).toBe(true)
+    expect((await numbers.get(bot))?.settings).toEqual({})
+    expect(
+      (await call('PATCH', `${base}/settings`, 'owner', { botReadsHistory: 'yes' })).status,
+    ).toBe(400)
+    await call('PATCH', `${base}/settings`, 'owner', { botReadsHistory: false })
+    expect((await numbers.get(bot))?.botReadsHistory).toBe(false)
   })
 
   test('the retention lives beside the settings, so a server from before the inbox keeps both', async () => {

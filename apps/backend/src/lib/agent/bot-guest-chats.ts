@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getTeamMembers } from '@/lib/identity'
 import { assertPublicBotsOn } from '@/mexerica/public-bots'
-import { publicBotsCut, readableSpans } from '@/mexerica/public-bots-state'
+import { publicBotsCut, readableSpans, spanPosts } from '@/mexerica/public-bots-state'
 
 import { postText } from './db/channels'
 import { agentConversations, agentMessages } from './db/shared'
@@ -129,9 +129,7 @@ export async function botGuestChatMessages(
     .find({
       sessionId: chatId,
       userId: chat.userId,
-      $or: readableSpans(spansOf(chat, botId), cut).map((span) => ({
-        createdAt: { $gte: span.from, ...(span.to ? { $lt: span.to } : {}) },
-      })),
+      $or: spanPosts(readableSpans(spansOf(chat, botId), cut)),
     })
     .sort({ index: 1 })
     .limit(MAX_MESSAGES)

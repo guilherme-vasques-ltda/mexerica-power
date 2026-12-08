@@ -1,6 +1,6 @@
 import { db } from '@/lib/db'
 
-import type { WhatsappSettings } from './settings'
+import type { NumberChoices, WhatsappSettings } from './settings'
 import type { TurnRefusal } from './turn-runtime'
 
 /**
@@ -30,6 +30,8 @@ export type WhatsappNumber = {
   retentionDays?: number | null
   /** The reply pace the person set; read through `replyLimitsOf`. */
   replyLimits?: Partial<Record<string, number>> | null
+  /** The bot's tools may read history imported from the phone; off unless the owner turns it on. */
+  botReadsHistory?: boolean
   risk: { version: number; acceptedAt: Date } | null
   /** Grows with every pairing and every disconnect; bridge events carry the one they belong to. */
   generation: number
@@ -45,13 +47,14 @@ export type WhatsappNumber = {
 }
 
 /** `settings.power`, `replyLimits.perMinute`…: one path per value sent. */
-function choicePaths(choices: { settings?: object; replyLimits?: object; retentionDays?: number }) {
+function choicePaths(choices: NumberChoices) {
   const paths: Record<string, unknown> = {}
 
   for (const group of ['settings', 'replyLimits'] as const)
     for (const [name, value] of Object.entries(choices[group] ?? {}))
       if (value !== undefined) paths[`${group}.${name}`] = value
   if (choices.retentionDays) paths.retentionDays = choices.retentionDays
+  if (choices.botReadsHistory !== undefined) paths.botReadsHistory = choices.botReadsHistory
 
   return paths
 }
@@ -68,10 +71,7 @@ export type NumberStore = {
    * Sets only the named choices, each on its own path, so two people changing different ones at
    * once never write back each other's old value; with none, only raises `policyRev`.
    */
-  setChoices(
-    botId: string,
-    choices: { settings?: object; replyLimits?: object; retentionDays?: number },
-  ): Promise<WhatsappNumber | null>
+  setChoices(botId: string, choices: NumberChoices): Promise<WhatsappNumber | null>
   /** Updates only while the number is in one of `states` and this generation; else null. */
   updateIf(
     botId: string,
@@ -253,7 +253,7 @@ export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappN
 
       return structuredClone(next)
     },
-    async setChoices(botId, { settings, replyLimits, retentionDays }) {
+    async setChoices(botId, { settings, replyLimits, retentionDays, botReadsHistory }) {
       const existing = rows.get(botId)
 
       if (!existing) return null
@@ -261,6 +261,7 @@ export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappN
         settings: { ...existing.settings, ...settings },
         ...(replyLimits ? { replyLimits: { ...existing.replyLimits, ...replyLimits } } : {}),
         ...(retentionDays ? { retentionDays } : {}),
+        ...(botReadsHistory !== undefined ? { botReadsHistory } : {}),
         policyRev: (existing.policyRev ?? 0) + 1,
         updatedAt: new Date(),
       })

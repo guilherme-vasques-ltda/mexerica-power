@@ -6,7 +6,7 @@ import { toast } from '../../components/ui/toast'
 
 import { powerText, sendModeText, waText, wakeText } from './texts'
 import { useWhatsappChange } from './use-whatsapp'
-import { WhatsappTranscription } from './WhatsappTranscription'
+import { SwitchRow, WhatsappTranscription } from './WhatsappTranscription'
 
 import type { WhatsappCapabilities, WhatsappNumber } from './contract'
 import type { ReactNode } from 'react'
@@ -108,6 +108,15 @@ export function WhatsappSettings({
             size="sm"
           />
         </Field>
+      )}
+      {capabilities.historyChoice && (
+        <SwitchRow
+          label={waText.botReadsHistory()}
+          hint={waText.botReadsHistoryHint()}
+          checked={settings.botReadsHistory === true}
+          disabled={change.isPending}
+          onChange={(on) => save({ botReadsHistory: on })}
+        />
       )}
       {capabilities.transcription && (
         <WhatsappTranscription teamId={teamId} bot={bot} offer={capabilities.transcription} />

@@ -17,6 +17,7 @@ import { meetingsConfig } from './config/meetings'
 import { messagingConfig } from './config/messaging'
 import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
 import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
+import { mexericaChannelRouterConfig } from './config/mexerica-channel-router'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
@@ -54,6 +55,7 @@ export const config = {
   meetings: meetingsConfig(),
   mexericaAiGateway: mexericaAiGatewayConfig(),
   mexericaBotStorage: mexericaBotStorageConfig(),
+  mexericaChannelRouter: mexericaChannelRouterConfig(),
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),

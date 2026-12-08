@@ -6,6 +6,7 @@ import { zv } from '@/lib/validate'
 import { parseCursor } from './inbox'
 import { CURSOR_PATTERN } from './inbox-docs'
 
+import type { ContactPictures } from './contact-pictures'
 import type { Inbox } from './inbox'
 import type { ReplyList } from './reply-list'
 import type { Owned } from './route-guards'
@@ -34,7 +35,12 @@ const missing = () => new AppError(404, 'not_found', 'Conversation not found')
  */
 export function addInboxRoutes(
   app: Hono<{ Variables: AuthVariables }>,
-  deps: { inbox?: InboxRoutesStore; owned: Owned; replyList?: ReplyList },
+  deps: {
+    inbox?: InboxRoutesStore
+    owned: Owned
+    replyList?: ReplyList
+    pictures?: ContactPictures
+  },
 ): void {
   const inbox = () => {
     if (!deps.inbox) throw new AppError(404, 'not_found', 'Not found')
@@ -52,6 +58,17 @@ export function addInboxRoutes(
     const { botId } = await deps.owned(c)
 
     return c.json(await inbox().contacts(botId, parseCursor(c.req.valid('query').cursor)))
+  })
+
+  // A contact's profile picture for the owner's screens; the bot's tools never see it.
+  app.get(`${base}/contacts/:contactId/picture`, async (c) => {
+    const { botId } = await deps.owned(c)
+    const image = deps.pictures && (await deps.pictures(botId, c.req.param('contactId')))
+
+    if (image === undefined) throw missing()
+    c.header('Cache-Control', 'no-store')
+
+    return c.json({ image })
   })
 
   app.get(`${base}/contacts/:contactId/messages`, zv('query', page), async (c) => {

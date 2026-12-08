@@ -110,6 +110,7 @@ function setup(settings = on, withInbox = true) {
       },
     },
     link: () => ({ connected: () => false }) as unknown as WhatsappLink,
+    pictures: async (_botId, id) => (id === contactId ? 'AQID' : undefined),
     ownBot: async (userId, teamId, botId) => userId === owner && teamId === team && botId === bot,
     ...(withInbox ? { inbox } : {}),
   }).onError(errorHandler)
@@ -131,6 +132,15 @@ function setup(settings = on, withInbox = true) {
 }
 
 describe('WhatsApp inbox routes', () => {
+  test('a contact picture goes to its owner only, as bytes, and none for a contact gone', async () => {
+    const { call } = setup()
+    const path = `${base}/contacts/${contactId}/picture`
+
+    expect(await call('GET', path)).toEqual({ status: 200, body: { image: 'AQID' } })
+    expect((await call('GET', `${base}/contacts/${'f'.repeat(24)}/picture`)).status).toBe(404)
+    expect((await call('GET', path, 'stranger')).status).toBe(404)
+  })
+
   test('only the owner, in an app, reads the inbox; a bot or the CLI never does', async () => {
     const { call, calls } = setup()
 
