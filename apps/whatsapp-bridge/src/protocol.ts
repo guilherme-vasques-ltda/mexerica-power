@@ -40,8 +40,15 @@ export type IncomingMedia = {
 /**
  * What this bridge can do beyond protocol 2, announced in the \`hello\` answer. \`media.files\`: it
  * takes \`image\` and \`document\` among the media types, so an older bridge is never sent them.
+ * \`contact.picture\`: it answers a chat's small profile picture, as bytes.
  */
-export const FEATURES = ['media.revision', 'media.staged', 'media.files'] as const
+export const FEATURES = [
+  'media.revision',
+  'media.staged',
+  'media.files',
+  'message.history',
+  'contact.picture',
+] as const
 
 export type IncomingMessage = {
   account: string

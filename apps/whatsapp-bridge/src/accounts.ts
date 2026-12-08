@@ -23,6 +23,7 @@ import {
   uploadUrlOf,
   type Put,
 } from './media'
+import { dropReason, Tally } from './tally'
 import type { MediaType } from './protocol'
 import type { SessionKeys } from './session'
 
@@ -35,6 +36,8 @@ export type SocketLike = {
   sendMessage(jid: string, content: { text: string }, options?: { quoted?: unknown }): Promise<any>
   /** Downloads and decrypts a received media in memory, refusing more than \`maxBytes\`. */
   downloadMedia?(message: unknown, maxBytes: number, signal: AbortSignal): Promise<Uint8Array>
+  /** A chat's small profile picture; null when it has none or its privacy hides it. */
+  profilePicture?(jid: string, signal: AbortSignal): Promise<Uint8Array | null>
   user?: { id?: string }
 }
 
@@ -42,11 +45,15 @@ export type Connect = (account: string, keys: SessionKeys) => Promise<SocketLike
 
 export type Emit = (event: string, payload: unknown) => void
 
+/** The longest a server keeps a message (its widest retention); older history stays behind. */
+export const HISTORY_DAYS = 90
+
 const LOGGED_OUT = 401
 const REPLACED = 440
 const RESTART_REQUIRED = 515
 const MAX_BACKOFF_MS = 60_000
 const PAIRING_READY_MS = 20_000
+const PICTURE_TIMEOUT_MS = 15_000
 
 type Upload = {
   account: Account
@@ -96,13 +103,20 @@ function statusCode(update: any): number | undefined {
   return typeof code === 'number' ? code : undefined
 }
 
-function toSeconds(value: unknown): number {
-  if (typeof value === 'number') return value
-  if (value && typeof (value as { toNumber?: unknown }).toNumber === 'function') {
-    return (value as { toNumber(): number }).toNumber()
-  }
+/** When WhatsApp says the message was sent, in seconds; undefined when it does not say. */
+function sentSeconds(value: unknown): number | undefined {
+  const seconds =
+    value && typeof (value as { toNumber?: unknown }).toNumber === 'function'
+      ? (value as { toNumber(): number }).toNumber()
+      : value
 
-  return Math.floor(Date.now() / 1000)
+  return typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0
+    ? seconds
+    : undefined
+}
+
+function toSeconds(value: unknown): number {
+  return sentSeconds(value) ?? Math.floor(Date.now() / 1000)
 }
 
 const VIEW_ONCE = ['viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension'] as const
@@ -180,6 +194,8 @@ export class Accounts {
   private readonly held = new Map<string, Held>()
   /** Downloads and PUTs in flight; revoking a type or stopping the number cancels them. */
   private readonly uploads = new Set<Upload>()
+  /** What the sockets heard, said now and then by the process (`index.ts`). */
+  readonly tally = new Tally()
 
   constructor(
     private readonly connect: Connect,
@@ -248,6 +264,30 @@ export class Accounts {
     }
 
     return { state: account.state }
+  }
+
+  /**
+   * A chat's profile picture as base64, or null when it has none, its privacy hides it or it
+   * cannot be fetched now. Only the bytes leave the bridge, never WhatsApp's address for them.
+   */
+  async picture(
+    id: unknown,
+    generation: unknown,
+    chat: unknown,
+  ): Promise<{ image: string | null }> {
+    const account = this.running(id, generation)
+
+    if (!isJid(chat)) throw new ProtocolError('bad_request', 'invalid chat')
+    const socket = account.socket
+
+    if (account.state !== 'open' || !socket?.profilePicture) {
+      throw new ProtocolError('not_connected', 'account is not connected')
+    }
+    const bytes = await socket
+      .profilePicture(chat, AbortSignal.timeout(PICTURE_TIMEOUT_MS))
+      .catch(() => null)
+
+    return { image: bytes ? Buffer.from(bytes).toString('base64') : null }
   }
 
   async pairingCode(id: unknown, phone: unknown, generation?: unknown): Promise<{ code: string }> {
@@ -634,11 +674,17 @@ export class Accounts {
     account.qrReady = false
     account.registered = keys.registered()
     socket.ev.on('connection.update', (update) => this.onConnection(account, socket, update))
+    socket.ev.on('messaging-history.set', (history) => {
+      if (account.socket === socket) this.emitHistory(account, history?.messages)
+    })
     socket.ev.on('messages.upsert', (upsert) => {
-      if (account.socket !== socket || upsert?.type !== 'notify') return
+      if (account.socket !== socket) return
+      if (upsert?.type === 'append') this.emitHistory(account, upsert.messages)
+      if (upsert?.type !== 'notify') return
       for (const message of upsert.messages ?? []) {
         const incoming = toIncoming(account.id, message)
 
+        this.tally.add(incoming ? 'received' : `dropped_${dropReason(message)}`)
         if (!incoming) continue
         if (incoming.media && this.mediaTypes.get(account.id)?.has(incoming.media.type)) {
           this.mediaCache.put({
@@ -655,6 +701,31 @@ export class Accounts {
     })
   }
 
+  /**
+   * Messages WhatsApp hands over after pairing or appends while the socket was away, as
+   * `message.history`: the server keeps them without waking the bot or counting them unread.
+   * Media stay metadata only, and nothing older than `HISTORY_DAYS` leaves the bridge.
+   */
+  private emitHistory(account: Account, messages: unknown): void {
+    if (!Array.isArray(messages)) return
+    const oldest = Date.now() / 1000 - HISTORY_DAYS * 86_400
+
+    for (const message of messages) {
+      // A live message without a date arrived now; one from history did not, so it stays out.
+      if (
+        sentSeconds((message as { messageTimestamp?: unknown })?.messageTimestamp) === undefined
+      ) {
+        this.tally.add('dropped_no_date')
+        continue
+      }
+      const incoming = toIncoming(account.id, message)
+
+      if (!incoming || incoming.timestamp < oldest) continue
+      this.tally.add('history')
+      this.emit('message.history', { ...incoming, generation: account.generation })
+    }
+  }
+
   private onConnection(account: Account, socket: SocketLike, update: any): void {
     if (account.socket !== socket || account.stopped) return
     if (typeof update?.qr === 'string') {
@@ -667,6 +738,7 @@ export class Accounts {
       for (const resolve of account.awaitingQr.splice(0)) resolve()
     }
     if (update?.connection === 'open') {
+      this.tally.add('opened')
       account.attempts = 0
       account.registered = true
       this.setState(account, 'open', undefined, socket.user?.id)
@@ -674,6 +746,7 @@ export class Accounts {
     if (update?.connection !== 'close') return
     const code = statusCode(update)
 
+    this.tally.add(`closed_${code ?? 'none'}`)
     account.socket = undefined
     if (code === LOGGED_OUT) {
       this.halt(account)

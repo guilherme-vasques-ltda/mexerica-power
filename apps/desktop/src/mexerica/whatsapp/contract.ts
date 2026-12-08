@@ -53,6 +53,10 @@ export type WhatsappCapabilities = {
   contacts: boolean
   /** Received media are saved in the bot's own storage (`inbox.stored`): they can be seen here. */
   mediaStored: boolean
+  /** History is imported from the phone, and the bot reads it only with `botReadsHistory`. */
+  historyChoice: boolean
+  /** Contacts' profile pictures come from `/contacts/:id/picture` (`inbox.pictures`). */
+  pictures: boolean
   /** From /agent/mexerica-transcription/capabilities; null hides the transcription block. */
   transcription: TranscriptionCapabilities | null
 }
@@ -67,6 +71,7 @@ export type WhatsappSettings = {
   intervalMinutes: number
   power: Power
   sendMode: SendMode
+  botReadsHistory: boolean
 }
 
 export type WhatsappNumber = {
@@ -138,6 +143,8 @@ export function parseWhatsappCapabilities(
     disconnectLocal: record(body.disconnect).local === true,
     contacts: Boolean(body.inbox) && typeof body.inbox === 'object',
     mediaStored: record(body.inbox).stored === true,
+    historyChoice: record(body.inbox).history === true,
+    pictures: record(body.inbox).pictures === true,
     transcription,
   }
 }
@@ -176,6 +183,7 @@ export function parseWhatsappNumber(value: unknown): WhatsappNumber {
       intervalMinutes: interval ?? undefined,
       power: oneOf(POWERS, settings.power),
       sendMode: oneOf(SEND_MODES, settings.sendMode),
+      botReadsHistory: settings.botReadsHistory === true,
     },
     riskAccepted: body.riskAccepted === true,
     turnRefusal: parseRefusal(body.turnRefusal),

@@ -1,5 +1,5 @@
 import { BridgeClient, BridgeError } from './bridge-client'
-import { intakeOf, sweepInbox } from './inbox-intake'
+import { listenInbox, reasonOf, sweepInbox } from './inbox-intake'
 import {
   applyBridgeState,
   leave,
@@ -184,7 +184,7 @@ export class WhatsappService {
     client.on('account.qr', (event) => void this.onQr(event))
     client.on('account.state', (event) => void this.onState(event).catch(() => {}))
     client.on('account.state', (event) => this.deps.onAccountState?.(client, event))
-    client.on('message.received', intakeOf(this.deps))
+    listenInbox(client, this.deps)
     client.onClose = () => {
       if (this.client !== client) return
       this.client = undefined
@@ -212,10 +212,10 @@ export class WhatsappService {
   /** The database may not be ready when the bridge is; retries until every number is back. */
   private async resumeUntilDone(client: BridgeClient, attempt = 0): Promise<void> {
     if (this.client !== client) return
-    const done = await this.resume(client).catch(() => false)
+    const reason = await this.resume(client).catch(reasonOf)
 
-    if (done) return
-    this.log('whatsapp.resume_failed')
+    if (reason === null) return
+    this.log('whatsapp.resume_failed', { reason, attempt })
     const delay = Math.min(MAX_RETRY_MS, 1000 * 2 ** Math.min(attempt, 6))
     const timer = setTimeout(() => void this.resumeUntilDone(client, attempt + 1), delay)
 
@@ -230,9 +230,9 @@ export class WhatsappService {
     this.retryTimer = setTimeout(() => void this.link(), delay)
   }
 
-  /** After a (re)link, the bridge gets back every number that was linked or pairing. */
-  private async resume(client: BridgeClient): Promise<boolean> {
-    let done = await stopPending(this.deps.numbers, client)
+  /** After a (re)link, every linked or pairing number goes back to the bridge; null, or why not. */
+  private async resume(client: BridgeClient): Promise<string | null> {
+    let reason = (await stopPending(this.deps.numbers, client)) ? null : 'stop_pending'
 
     for (const number of await this.deps.numbers.live()) {
       try {
@@ -247,12 +247,12 @@ export class WhatsappService {
             generation: number.generation,
           })
         }
-      } catch {
-        done = false
+      } catch (error) {
+        reason ??= reasonOf(error)
       }
     }
 
-    return done
+    return reason
   }
 
   private async onQr({ account, generation = 0, qr }: BridgeEvents['account.qr']): Promise<void> {

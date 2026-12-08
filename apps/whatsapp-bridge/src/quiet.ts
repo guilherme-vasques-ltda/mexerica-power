@@ -14,7 +14,10 @@ export function silenceConsole(): void {
   }
 }
 
-/** One fixed line to stderr; callers never pass numbers, texts, codes or keys. */
+/**
+ * One fixed line to stderr; callers never pass phone numbers, ids, texts, pairing codes or keys.
+ * Counts and WhatsApp's close codes (`tally.ts`) are the only values a line may carry.
+ */
 export function say(line: string): void {
   process.stderr.write(`whatsapp-bridge: ${line}\n`)
 }

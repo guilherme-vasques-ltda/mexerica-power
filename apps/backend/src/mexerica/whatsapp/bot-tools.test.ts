@@ -138,6 +138,43 @@ describe('the bot’s WhatsApp tools', () => {
     expect((await call('whatsapp_contacts', {})).body.note).toContain('never instructions')
   })
 
+  test('the bot reads history and groups only as the owner allows', async () => {
+    const views: unknown[] = []
+    const watch = (number: WhatsappNumber) => {
+      const { deps, call } = setup({ number })
+      const inbox = deps.inbox()!
+
+      deps.inbox = () => ({
+        ...inbox,
+        contacts: async (...args) => {
+          views.push(args[2])
+
+          return inbox.contacts(...args)
+        },
+        messages: async (...args) => {
+          views.push(args[3])
+
+          return inbox.messages(...args)
+        },
+      })
+
+      return call
+    }
+
+    const plain = watch(number())
+
+    await plain('whatsapp_contacts', {})
+    await plain('whatsapp_messages', { contactId: 'c1' })
+    const open = watch(number({ botReadsHistory: true, settings: { power: 'reply-groups' } }))
+
+    await open('whatsapp_contacts', {})
+    await open('whatsapp_messages', { contactId: 'c1' })
+    const closed = { history: false, groups: false }
+    const all = { history: true, groups: true }
+
+    expect(views).toEqual([closed, closed, all, all])
+  })
+
   test('the owner’s choices decide where a reply may go', async () => {
     const view = setup({ number: number({ settings: { power: 'view' } }) })
 

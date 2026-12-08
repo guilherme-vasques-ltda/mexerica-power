@@ -625,6 +625,12 @@ test('the hello answer announces media upload with ordered choices', () => {
       encodeFrame({ t: 'req', id: 1, m: 'hello', p: { client: 'c'.repeat(64), protocol: 2 } }),
     ),
   )
-  expect(JSON.parse(out[0]!).r.features).toEqual(['media.revision', 'media.staged', 'media.files'])
+  expect(JSON.parse(out[0]!).r.features).toEqual([
+    'media.revision',
+    'media.staged',
+    'media.files',
+    'message.history',
+    'contact.picture',
+  ])
   expect(handshakeProof).toBeDefined()
 })

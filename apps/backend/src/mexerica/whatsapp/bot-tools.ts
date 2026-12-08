@@ -6,6 +6,7 @@ import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { parseCursor } from './inbox-docs'
+import { botViewOf } from './inbox-history'
 import { MAX_REPLY_TEXT, ownNumber, Refused, reply } from './reply-send'
 
 import type { BotToolDeps } from './reply-send'
@@ -118,7 +119,9 @@ export async function whatsappToolModule(
     handlers: (call) => ({
       whatsapp_contacts: handle(contactsInput, async (input) => {
         const number = await ownNumber(deps, call)
-        const page = (await deps.inbox()?.contacts(number.botId, parseCursor(input.cursor))) ?? {
+        const page = (await deps
+          .inbox()
+          ?.contacts(number.botId, parseCursor(input.cursor), botViewOf(number))) ?? {
           contacts: [],
           next: null,
         }
@@ -129,7 +132,8 @@ export async function whatsappToolModule(
       whatsapp_messages: handle(messagesInput, async (input) => {
         const number = await ownNumber(deps, call)
         const inbox = deps.inbox()
-        const page = await inbox?.messages(number.botId, input.contactId, parseCursor(input.cursor))
+        const cursor = parseCursor(input.cursor)
+        const page = await inbox?.messages(number.botId, input.contactId, cursor, botViewOf(number))
 
         if (!page) throw new Refused('No such chat in this bot’s WhatsApp.')
         if (input.markRead) await inbox?.update(number.botId, input.contactId, { read: true })

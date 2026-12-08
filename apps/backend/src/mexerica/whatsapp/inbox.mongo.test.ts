@@ -7,9 +7,12 @@ import { closeDb, connectDb, db } from '@/lib/db'
 
 import { inboxContacts, inboxes, inboxMessages, mongoInbox } from './inbox'
 import { PAGE_LIMIT, parseCursor } from './inbox-docs'
+import { markWiped } from './inbox-history'
+import { replyTarget } from './inbox-reply'
 import { sessionSealKeys } from './session-crypto'
 
 import type { InboxIncoming } from './inbox'
+import type { BotView } from './inbox-history'
 import type { SentReply } from './inbox-sent'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
@@ -95,6 +98,214 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
     })
     await inbox.receive(bot, message(), at(0.002))
     expect((await inbox.contact(bot, contact!.id))?.unread).toBe(1)
+  })
+
+  test('history is kept as already read and ages from when it was sent; new messages stay unread', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+    const sent = Math.floor(at(-10).getTime() / 1000)
+
+    expect(await inbox.receive(bot, message({ timestamp: sent }), now, { history: true })).toBe(
+      true,
+    )
+    expect(
+      await inbox.receive(bot, message({ timestamp: sent + 60 }), now, { history: true }),
+    ).toBe(true)
+    let [contact] = (await inbox.contacts(bot)).contacts
+
+    expect(contact).toMatchObject({ unread: 0, lastAt: new Date((sent + 60) * 1000).toISOString() })
+    expect(
+      (await inboxMessages().find({ botId: bot }).toArray()).map((doc) => doc.receivedAt.getTime()),
+    ).toEqual(expect.arrayContaining([sent * 1000, (sent + 60) * 1000]))
+    await inbox.receive(bot, message(), now)
+    ;[contact] = (await inbox.contacts(bot)).contacts
+    expect(contact?.unread).toBe(1)
+    await inbox.expire(bot, 7, now)
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(1)
+  })
+
+  test('after the owner clears the inbox, history from before never comes back', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+    const clock = Date.now()
+    const before = message({ timestamp: Math.floor(clock / 1000) - 3600 })
+    const later = new Date(clock + 120_000)
+
+    await inbox.receive(bot, before, new Date(clock), { history: true })
+    await inbox.wipe(bot)
+    expect(await inbox.receive(bot, before, later, { history: true })).toBe(false)
+    expect(await inbox.receive(bot, before, later)).toBe(true)
+    const after = message({ timestamp: Math.floor(clock / 1000) + 60 })
+
+    expect(await inbox.receive(bot, after, later, { history: true })).toBe(true)
+  })
+
+  test('a clear that lands between the check and the write takes the write back', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+    const clock = Date.now()
+    const old = message({ timestamp: Math.floor(clock / 1000) - 3600 })
+    const seen: unknown[] = []
+    // The clear's mark lands after the first check, on a new inbox the write opened; until the
+    // write is taken back, no read shows it.
+    const stillLive = async () => {
+      await markWiped(bot, new Date(clock))
+      const owner = (await inbox.contacts(bot)).contacts
+      const contact = await inboxContacts().findOne({ botId: bot })
+
+      seen.push(owner.length, await inbox.messages(bot, contact!._id.toHexString()))
+
+      return true
+    }
+
+    expect(await inbox.receive(bot, old, new Date(clock), { history: true, stillLive })).toBe(false)
+    expect(seen).toEqual([0, null])
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
+    expect(await inboxContacts().countDocuments({ botId: bot })).toBe(0)
+  })
+
+  test('a history row written in the race of a clear is never read, in a chat that shows', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+    const clock = Date.now()
+    const live = message({ text: 'depois da limpeza', timestamp: Math.floor(clock / 1000) })
+    const old = message({ text: 'antes da limpeza', timestamp: Math.floor(clock / 1000) - 3600 })
+    let shown: unknown
+
+    await inbox.receive(bot, live, new Date(clock + 1000))
+    const stillLive = async () => {
+      await markWiped(bot, new Date(clock - 60_000))
+      const id = (await inbox.contacts(bot)).contacts[0]!.id
+
+      shown = (await inbox.messages(bot, id))?.messages.map((m) => m.text)
+
+      return true
+    }
+
+    await inbox.receive(bot, old, new Date(clock + 2000), { history: true, stillLive })
+    expect(shown).toEqual(['depois da limpeza'])
+  })
+
+  test('history never names, orders or adds unread to a chat the bot may see', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+    const sent = Math.floor(now.getTime() / 1000)
+    const strict = { history: false, groups: false }
+
+    await inbox.receive(bot, message({ timestamp: sent - 60 }), now)
+    const before = (await inbox.contacts(bot, undefined, strict)).contacts[0]!
+
+    await inbox.receive(bot, message({ pushName: 'Apelido antigo', timestamp: sent - 5 }), now, {
+      history: true,
+    })
+    for (const view of [undefined, strict]) {
+      const after = (await inbox.contacts(bot, undefined, view)).contacts[0]!
+
+      expect([after.name, after.lastAt, after.unread]).toEqual(['Maria', before.lastAt, 1])
+    }
+    const onlyOld = '5511900000002@s.whatsapp.net'
+
+    await inbox.receive(
+      bot,
+      message({
+        chat: onlyOld,
+        sender: onlyOld,
+        pushName: 'Só no histórico',
+        timestamp: sent - 30,
+      }),
+      now,
+      { history: true },
+    )
+    const owner = (await inbox.contacts(bot)).contacts.find((c) => c.name === 'Só no histórico')
+
+    expect(owner?.unread).toBe(0)
+    expect((await inbox.contacts(bot, undefined, strict)).contacts).toHaveLength(1)
+  })
+
+  test('a reply quotes a history message only when the bot may read history', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(bot, message({ text: 'nova' }), now)
+    await inbox.receive(bot, message({ text: 'antiga', timestamp: 1_700_000_000 }), now, {
+      history: true,
+    })
+    const contact = (await inbox.contacts(bot)).contacts[0]!
+    const page = await inbox.messages(bot, contact.id)
+    const quoteOf = async (text: string, history: boolean) => {
+      const id = page!.messages.find((m) => m.text === text)!.id
+      const target = await replyTarget(onlyA(), bot, contact.id, id, { history, groups: false })
+
+      return Boolean(target?.quote)
+    }
+
+    expect(await quoteOf('nova', false)).toBe(true)
+    expect(await quoteOf('antiga', false)).toBe(false)
+    expect(await quoteOf('antiga', true)).toBe(true)
+  })
+
+  test('history racing a clear never survives it', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+    const clock = Date.now()
+    const sent = Math.floor(clock / 1000) - 3600
+    const writes = Array.from({ length: 40 }, (_, i) =>
+      inbox.receive(bot, message({ timestamp: sent + i }), new Date(clock), { history: true }),
+    )
+
+    await Promise.all([...writes, inbox.wipe(bot)])
+    expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
+  })
+
+  test('a clear holds when the number is removed and linked again', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+    const clock = Date.now()
+    const old = message({ timestamp: Math.floor(clock / 1000) - 3600 })
+    const later = new Date(clock + 120_000)
+
+    await inbox.receive(bot, old, new Date(clock), { history: true, generation: 1 })
+    await inbox.wipe(bot)
+    await inbox.wipe(bot, 1)
+    expect(await inbox.receive(bot, old, later, { history: true, generation: 2 })).toBe(false)
+    const fresh = message({ timestamp: Math.floor(clock / 1000) + 60 })
+
+    expect(await inbox.receive(bot, fresh, later, { generation: 2 })).toBe(true)
+  })
+
+  test('the bot sees history and groups only as the owner allows; the owner sees all', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+    const group = '1203630@g.us'
+    const old = Math.floor(now.getTime() / 1000) - 3600
+    const onlyOld = '5511900000001@s.whatsapp.net'
+
+    await inbox.receive(bot, message({ chat: onlyOld, sender: onlyOld, timestamp: old }), now, {
+      history: true,
+    })
+    await inbox.receive(bot, message({ text: 'antiga', timestamp: old }), now, { history: true })
+    await inbox.receive(bot, message({ text: 'nova' }), now)
+    await inbox.receive(bot, message({ chat: group, group: true, text: 'grupo' }), now)
+    const names = async (view?: BotView) =>
+      (await inbox.contacts(bot, undefined, view)).contacts.length
+    const strict = { history: false, groups: false }
+    const maria = (await inbox.contacts(bot, undefined, strict)).contacts[0]!
+    const texts = async (view?: BotView) =>
+      (await inbox.messages(bot, maria.id, undefined, view))?.messages.map((m) => m.text)
+
+    expect(await names()).toBe(3)
+    expect(await names(strict)).toBe(1)
+    expect(await names({ history: true, groups: false })).toBe(2)
+    expect(await names({ history: false, groups: true })).toBe(2)
+    expect(await texts()).toEqual(['nova', 'antiga'])
+    expect(await texts(strict)).toEqual(['nova'])
+    expect(await texts({ history: true, groups: false })).toEqual(['nova', 'antiga'])
+    expect(maria.last?.text).toBe('nova')
+    const groupId = (await inbox.contacts(bot)).contacts.find((c) => c.group)!.id
+
+    expect(await inbox.contact(bot, groupId, strict)).toBeNull()
+    expect(await inbox.messages(bot, groupId, undefined, strict)).toBeNull()
+    expect(await inbox.contact(bot, groupId)).not.toBeNull()
   })
 
   test('marking, deleting one conversation, and another bot never sees it', async () => {
