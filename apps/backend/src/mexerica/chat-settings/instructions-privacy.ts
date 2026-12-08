@@ -1,4 +1,4 @@
-type WithInstructions = { userId: string; kind?: unknown; instructions?: unknown }
+type WithInstructions = { userId: string; group?: unknown; instructions?: unknown }
 
 /**
  * A Bot's standing instructions are its owner's: whoever else reads its chat, a person or
@@ -9,7 +9,7 @@ export function instructionsShownTo<T extends WithInstructions>(
   conversation: T,
   viewerId: string,
 ): T['instructions'] | undefined {
-  return conversation.userId === viewerId || conversation.kind === 'channel'
+  return conversation.userId === viewerId || conversation.group === true
     ? conversation.instructions
     : undefined
 }

@@ -26,7 +26,13 @@ test("a reader who is not the owner gets the conversation without the Bot's inst
 })
 
 test("a group chat's shared setup stays with every member", () => {
-  const channel = { userId: 'owner', teamId, kind: 'channel', instructions: 'Shared setup.' }
+  const group = { userId: 'owner', teamId, kind: 'channel', group: true, instructions: 'Shared.' }
 
-  expect(view(channel, 'member')).toHaveProperty('instructions', 'Shared setup.')
+  expect(view(group, 'member')).toHaveProperty('instructions', 'Shared.')
+})
+
+test('a chat that is not a group keeps its instructions from other readers', () => {
+  const chat = { userId: 'owner', teamId, kind: 'channel', instructions: brief }
+
+  expect(JSON.parse(JSON.stringify(view(chat, 'member')))).not.toHaveProperty('instructions')
 })
