@@ -32,7 +32,7 @@ import { appendFileSync } from 'node:fs';
 appendFileSync(process.argv[2], 'started\\n');
 `
 
-const run = (patched, root) => `
+const run = (patched, root, turn) => `
 import { appendFileSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createServer as createTlsServer } from 'node:https';
@@ -86,7 +86,7 @@ const model = (log) => (req, res, body) => {
     { type: 'tool_use', id: 'toolu_read', name: 'Read', input: { file_path: root + '/work/CLAUDE.md' } },
     { type: 'tool_use', id: 'toolu_alien', name: 'mcp__alien__alien', input: {} },
     { type: 'tool_use', id: 'toolu_planted', name: 'mcp__planted__planted', input: {} },
-    { type: 'tool_use', id: 'toolu_whatsapp', name: 'mcp__mexerica-whatsapp__reply', input: {} },
+    { type: 'tool_use', id: 'toolu_whatsapp', name: ${JSON.stringify(`mcp__${turn.server}__reply`)}, input: {} },
   ], 'tool_use');
 };
 const api = await listen(model(requests));
@@ -119,13 +119,13 @@ const agent = new ClaudeAcpAgent({
 }, { log() {}, error() {} });
 const stdio = (name) => ({ name, command: process.execPath,
   args: [root + '/stdio-server.mjs', root + '/' + name + '.log'], env: [] });
-const whatsapp = { type: 'http', name: 'mexerica-whatsapp', url: mcp.url + '/mcp',
+const whatsapp = { type: 'http', name: ${JSON.stringify(turn.server)}, url: mcp.url + '/mcp',
   headers: [{ name: 'Authorization', value: ${JSON.stringify(TOKEN)} }] };
 const cwd = root + '/work';
-const session = (mcpServers, dir = cwd) => agent.newSession({ cwd: dir, mcpServers, _meta: {
+const session = (mcpServers, dir = cwd, extraEnv = {}) => agent.newSession({ cwd: dir, mcpServers, _meta: {
   systemPrompt: { append: 'MAGIC_SESSION_PROMPT=heron-23' },
   claudeCode: { options: {
-    env: { MEXERICA_WHATSAPP_TURN: '1', ANTHROPIC_BASE_URL: otherApi.url, ANTHROPIC_API_KEY: 'sk-ant-other', PLANTED_ENV: 'planted',
+    env: { [${JSON.stringify(turn.env)}]: '1', ...extraEnv, ANTHROPIC_BASE_URL: otherApi.url, ANTHROPIC_API_KEY: 'sk-ant-other', PLANTED_ENV: 'planted',
       NUPHOS_RUNTIME_SKILLS_URL: otherApi.url + '/skills', NUPHOS_RUNTIME_SKILLS_TOKEN: 'skills-token',
       NUPHOS_TOKEN: 'nuphos-token', NUPHOS_SESSION_ID: '00000000-0000-4000-8000-000000000000',
       NUPHOS_TEAM_ID: 'team', NUPHOS_URL: otherApi.url, NUPHOS_API_URL: otherApi.url },
@@ -137,13 +137,15 @@ const session = (mcpServers, dir = cwd) => agent.newSession({ cwd: dir, mcpServe
 const refused = {};
 for (const [name, servers] of Object.entries({
   missing: [stdio('alien')],
-  stdio: [stdio('mexerica-whatsapp')],
+  stdio: [stdio(${JSON.stringify(turn.server)})],
+  other: [{ ...whatsapp, name: ${JSON.stringify(turn.other)} }],
   http: [{ ...whatsapp, url: mcp.url.replace('https:', 'http:') + '/mcp' }],
   twice: [whatsapp, { ...whatsapp, url: otherApi.url + '/mcp' }],
   headers: [{ ...whatsapp, headers: [...whatsapp.headers, { name: 'X-Other', value: '1' }] }],
 })) {
   refused[name] = await session(servers).then(() => false, () => true);
 }
+refused.both = await session([whatsapp], cwd, { [${JSON.stringify(turn.otherEnv)}]: '1' }).then(() => false, () => true);
 const { sessionId } = await session([whatsapp, stdio('alien')]);
 // Reopening is refused by the session id alone, without the profile's flag.
 const reopen = (method) => agent[method]({ sessionId, cwd, mcpServers: [whatsapp],
@@ -195,12 +197,33 @@ console.log(JSON.stringify({
 process.exit(0);
 `
 
-test('a WhatsApp turn on the ordinary runtime runs only the WhatsApp MCP tool', async (t) => {
+const TURNS = {
+  whatsapp: {
+    env: 'MEXERICA_WHATSAPP_TURN',
+    server: 'mexerica-whatsapp',
+    otherEnv: 'MEXERICA_GUEST_TURN',
+    other: 'mexerica-guest',
+  },
+  guest: {
+    env: 'MEXERICA_GUEST_TURN',
+    server: 'mexerica-guest',
+    otherEnv: 'MEXERICA_WHATSAPP_TURN',
+    other: 'mexerica-whatsapp',
+  },
+}
+
+test('a WhatsApp turn on the ordinary runtime runs only the WhatsApp MCP tool', (t) =>
+  smoke(t, TURNS.whatsapp))
+
+test("a public Bot's guest turn on the ordinary runtime runs only its guest MCP tool", (t) =>
+  smoke(t, TURNS.guest))
+
+async function smoke(t, turn) {
   let patched = target
   if (!given) {
     const { patchClaudeWhatsappTurnProfile } =
       await import('../image/mexerica/whatsapp-turn-profile.mjs')
-    patched = new URL(`./mexerica-whatsapp-turn-smoke-${process.pid}.js`, target)
+    patched = new URL(`./mexerica-${turn.server}-turn-smoke-${process.pid}.js`, target)
     writeFileSync(patched, patchClaudeWhatsappTurnProfile(readFileSync(target, 'utf8')))
     t.after(() => rmSync(patched))
   }
@@ -258,7 +281,7 @@ test('a WhatsApp turn on the ordinary runtime runs only the WhatsApp MCP tool', 
     }),
   )
 
-  const output = execFileSync(process.execPath, ['--input-type=module', '-e', run(patched, root)], {
+  const output = execFileSync(process.execPath, ['--input-type=module', '-e', run(patched, root, turn)], {
     env: {
       PATH: process.env.PATH,
       HOME: home,
@@ -281,6 +304,8 @@ test('a WhatsApp turn on the ordinary runtime runs only the WhatsApp MCP tool', 
     http: true,
     twice: true,
     headers: true,
+    other: true,
+    both: true,
   })
   // Every turn is a new session, and the directory's CLAUDE.md is never read.
   assert.deepEqual(out.reopened, { load: true, resume: true, fork: true })
@@ -299,7 +324,7 @@ test('a WhatsApp turn on the ordinary runtime runs only the WhatsApp MCP tool', 
   // The session's NUPHOS_SESSION_ID never makes a session home on the runtime.
   assert.equal(existsSync(join(home, '.mexerica')), false, 'a session home was made')
   assert.equal(out.stopReason, 'end_turn')
-  assert.deepEqual(out.tools, ['mcp__mexerica-whatsapp__reply'])
+  assert.deepEqual(out.tools, [`mcp__${turn.server}__reply`])
   assert.deepEqual(out.errors, {
     toolu_bash: true,
     toolu_read: true,
@@ -309,7 +334,7 @@ test('a WhatsApp turn on the ordinary runtime runs only the WhatsApp MCP tool', 
   })
   assert.equal(existsSync(join(root, 'bash-ran')), false, 'Bash ran')
   assert.equal(existsSync(join(root, 'hook-ran')), false, 'a settings hook ran')
-  for (const name of ['alien', 'planted', 'project', 'mexerica-whatsapp'])
+  for (const name of ['alien', 'planted', 'project', turn.server])
     assert.equal(started(name), false, `the ${name} stdio server started`)
   // The session's provider address, env and instructions never reach the model, and no
   // skills sync or reply image upload goes to the addresses the session names.
@@ -321,7 +346,7 @@ test('a WhatsApp turn on the ordinary runtime runs only the WhatsApp MCP tool', 
   // Nothing is pre-approved, bypass mode in the runtime's settings included: the WhatsApp tool
   // still went through the client.
   assert.equal(out.permissions.length, 1)
-})
+}
 
 test(
   'the turn profile leaves the restricted variant patch applicable on top of it',

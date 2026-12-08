@@ -6,17 +6,29 @@
 // say. Only the turn's WhatsApp MCP server, once, over https with a bearer token. Every other
 // session keeps the adapter as it was. The runtime reports the profile on initialize through the
 // adapter version (Dockerfile), and the backend checks it before it sends any credential.
+// The same profile runs a public Bot's turn in a teammate's chat its owner is not in
+// (MEXERICA_GUEST_TURN=1), with only that turn's mexerica-guest MCP server.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 export const WHATSAPP_TURN_ENV = 'MEXERICA_WHATSAPP_TURN'
 export const WHATSAPP_TURN_SERVER = 'mexerica-whatsapp'
+export const GUEST_TURN_ENV = 'MEXERICA_GUEST_TURN'
+export const GUEST_TURN_SERVER = 'mexerica-guest'
+
+/** Each turn the profile runs, by the session env that asks for it, with its one MCP server. */
+const TURN_SERVERS = { [WHATSAPP_TURN_ENV]: WHATSAPP_TURN_SERVER, [GUEST_TURN_ENV]: GUEST_TURN_SERVER }
 
 /** Sessions opened with the profile, so none of them is reopened even without the flag. */
 const mexericaWhatsappTurnSessions = (globalThis.mexericaWhatsappTurnSessions ??= new Set())
 
+/** The env a session asks for the profile with, if any; asking for two at once is refused. */
 export function mexericaWhatsappTurnAsked(params) {
-  return params?._meta?.claudeCode?.options?.env?.[WHATSAPP_TURN_ENV] === '1'
+  const env = params?._meta?.claudeCode?.options?.env ?? {}
+  const asked = Object.keys(TURN_SERVERS).filter((name) => env[name] === '1')
+  if (asked.length > 1) throw new Error('A session asks for one turn profile at most.')
+
+  return asked[0]
 }
 
 export function mexericaWhatsappTurn(params) {
@@ -29,21 +41,22 @@ export function mexericaWhatsappTurn(params) {
 
 /** A WhatsApp turn session keeps only the request and the model defaults of its metadata. */
 export function mexericaWhatsappTurnParams(params) {
-  if (!mexericaWhatsappTurnAsked(params)) return params
+  const asked = mexericaWhatsappTurnAsked(params)
+  if (!asked) return params
   const defaults = params._meta['ai.nuphos/runtimeDefaults']
 
   return {
     ...params,
     _meta: {
-      claudeCode: { options: { env: { [WHATSAPP_TURN_ENV]: '1' } } },
+      claudeCode: { options: { env: { [asked]: '1' } } },
       ...(defaults === undefined ? {} : { 'ai.nuphos/runtimeDefaults': defaults }),
     },
   }
 }
 
-/** The turn's WhatsApp MCP server: named once, over https, with one bearer header. */
-export function mexericaWhatsappTurnServer(sessionServers) {
-  const matching = (sessionServers ?? []).filter((server) => server?.name === WHATSAPP_TURN_SERVER)
+/** The turn's own MCP server: named once, over https, with one bearer header. */
+export function mexericaWhatsappTurnServer(sessionServers, name = WHATSAPP_TURN_SERVER) {
+  const matching = (sessionServers ?? []).filter((server) => server?.name === name)
   const [server] = matching
   const [header] = server?.headers ?? []
   let url
@@ -63,7 +76,7 @@ export function mexericaWhatsappTurnServer(sessionServers) {
     header.name.toLowerCase() !== 'authorization' ||
     !/^Bearer [\w.~+/-]+=*$/.test(header.value)
   )
-    throw new Error(`A WhatsApp turn must name ${WHATSAPP_TURN_SERVER} once, over https.`)
+    throw new Error(`A turn must name ${name} once, over https.`)
 
   return { type: 'http', url: server.url, headers: { Authorization: header.value } }
 }
@@ -73,10 +86,11 @@ export function mexericaWhatsappTurnProfile(options, params, sessionId) {
   if (options.resume !== undefined || options.forkSession)
     throw new Error('A WhatsApp turn starts a new session every time.')
 
-  const server = mexericaWhatsappTurnServer(params.mcpServers)
+  const name = TURN_SERVERS[mexericaWhatsappTurnAsked(params)]
+  const server = mexericaWhatsappTurnServer(params.mcpServers, name)
   mexericaWhatsappTurnSessions.add(sessionId)
-  options.mcpServers = { [WHATSAPP_TURN_SERVER]: server }
-  params.mcpServers = params.mcpServers.filter((entry) => entry.name === WHATSAPP_TURN_SERVER)
+  options.mcpServers = { [name]: server }
+  params.mcpServers = params.mcpServers.filter((entry) => entry.name === name)
   options.systemPrompt = { type: 'preset', preset: 'claude_code' }
   options.tools = []
   options.allowedTools = []
@@ -185,6 +199,7 @@ export function patchClaudeWhatsappTurnProfile(source) {
     ...functions.map(String),
     `const WHATSAPP_TURN_ENV = ${JSON.stringify(WHATSAPP_TURN_ENV)};`,
     `const WHATSAPP_TURN_SERVER = ${JSON.stringify(WHATSAPP_TURN_SERVER)};`,
+    `const TURN_SERVERS = ${JSON.stringify(TURN_SERVERS)};`,
     'const mexericaWhatsappTurnSessions = (globalThis.mexericaWhatsappTurnSessions ??= new Set());',
     patched,
   ].join('\n')
