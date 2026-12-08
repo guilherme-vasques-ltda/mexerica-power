@@ -474,9 +474,10 @@ describe('IA do Mexerica gateway', () => {
 
     await routes.request(request(ask({ max_completion_tokens: 50_000, n: 4 })))
     await routes.request(request(ask({ max_tokens: 40 })))
-    expect(sent[0]?.body).toMatchObject({ max_tokens: 100, max_completion_tokens: 100 })
+    expect(sent[0]?.body).toMatchObject({ max_tokens: 100 })
+    expect(sent[0]?.body).not.toHaveProperty('max_completion_tokens')
     expect(sent[0]?.body).not.toHaveProperty('n')
-    expect(sent[1]?.body).toMatchObject({ max_tokens: 40, max_completion_tokens: 40 })
+    expect(sent[1]?.body).toMatchObject({ max_tokens: 40 })
   })
 
   test('forwards only the allowed fields to the gateway', async () => {

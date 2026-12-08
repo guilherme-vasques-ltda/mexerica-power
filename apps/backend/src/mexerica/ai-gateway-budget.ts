@@ -83,12 +83,12 @@ const positiveInt = (value: unknown) =>
 
 /**
  * The payload for the gateway: our route, only the allowed fields, and an answer no longer than
- * the cap, sent as both `max_tokens` and `max_completion_tokens` so any compatible provider reads it.
+ * the cap, as `max_tokens`, the limit the route's compatible providers read.
  */
 export function gatewayPayload(request: Json, route: MexericaAiRoute, maxOutput: number): Json {
   const asked = positiveInt(request.max_completion_tokens) ?? positiveInt(request.max_tokens)
   const length = Math.min(asked ?? maxOutput, maxOutput)
-  const payload: Json = { model: route.route, max_tokens: length, max_completion_tokens: length }
+  const payload: Json = { model: route.route, max_tokens: length }
 
   for (const key of FORWARDED) if (request[key] !== undefined) payload[key] = request[key]
   if (request.stream === true) {
