@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useState } from 'react'
 
 import { api } from '../../api'
@@ -117,7 +118,7 @@ export function PullRequestActions({
           disabled={disabled}
           placeholder={t('Leave a comment')}
           rows={4}
-          className="w-full resize-y rounded-md border border-line-control bg-surface-sunken px-2.5 py-1.5 text-[12.5px] text-main outline-none transition-colors placeholder:text-quaternary focus:border-line-control disabled:opacity-50"
+          className="w-full resize-y rounded-md border border-line-control bg-surface-sunken px-2.5 py-1.5 text-[12.5px] text-main outline-none transition-colors placeholder:text-tertiary focus:border-line-control disabled:opacity-50"
         />
         <div className="flex flex-wrap justify-end gap-2">
           {!isAuthor && open && (

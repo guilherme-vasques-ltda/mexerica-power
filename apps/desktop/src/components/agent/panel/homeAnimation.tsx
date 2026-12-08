@@ -27,7 +27,7 @@ export function AgentHomeAnimation({ title = t('What should we work on?') }: { t
             : { opacity: 0, x: -18, rotate: -180, filter: 'blur(8px)' }
         }
         animate={
-          shouldReduceMotion ? { opacity: 1 } : { opacity: 1, x: 0, rotate: 0, filter: 'blur(0px)' }
+          shouldReduceMotion ? { opacity: 1 } : { opacity: 1, x: 0, rotate: 0, filter: 'none' }
         }
         transition={
           shouldReduceMotion
@@ -46,13 +46,19 @@ export function AgentHomeAnimation({ title = t('What should we work on?') }: { t
         {segments.map((segment, index) => (
           <motion.span
             key={`${String(index)}-${segment}`}
-            initial={{ opacity: 0, y: 8, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{
-              delay: titleStart + index * titlePerToken,
-              duration: 0.35,
-              ease: easeOut,
-            }}
+            initial={
+              shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, filter: 'blur(6px)' }
+            }
+            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'none' }}
+            transition={
+              shouldReduceMotion
+                ? { duration: 0.15 }
+                : {
+                    delay: titleStart + index * titlePerToken,
+                    duration: 0.35,
+                    ease: easeOut,
+                  }
+            }
             style={{ display: 'inline-block', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
             aria-hidden
           >

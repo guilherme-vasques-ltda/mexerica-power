@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { ArrowUp, Loader2, Square, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -18,7 +19,7 @@ const HEIGHT = 24
 
 const ROUND =
   'flex size-[30px] shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40'
-const GREY = `${ROUND} bg-surface-sunken text-main enabled:hover:bg-state-hover`
+const GREY = `${ROUND} bg-surface-sunken text-main enabled:hover:bg-surface-hover`
 
 /**
  * The live microphone level, newest at the right; the part not yet recorded is a

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Button as BaseButton } from '@base-ui/react/button'
 import { Search } from 'lucide-react'
 
@@ -23,7 +24,7 @@ export function ListSearchField({ onSearch }: { onSearch: () => void }) {
       onClick={open}
       aria-label={t('Search')}
       data-search-trigger
-      className="titlebar-no-drag flex h-8 w-full items-center gap-2 rounded-lg border border-line-control bg-surface-sheet px-2.5 text-left text-[13px] text-tertiary transition-colors hover:bg-state-hover hover:text-secondary"
+      className="titlebar-no-drag flex h-8 w-full items-center gap-2 rounded-lg border border-line-control bg-surface-sheet px-2.5 text-left text-[13px] text-tertiary transition-colors hover:bg-surface-sunken hover:text-secondary"
     >
       <Search className="h-[15px] w-[15px] flex-shrink-0" strokeWidth={1.5} />
       <span className="min-w-0 flex-1 truncate">{t('Search')}</span>

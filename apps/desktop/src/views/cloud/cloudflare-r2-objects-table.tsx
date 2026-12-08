@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   Download as DownloadIcon,
   File as FileIcon,
@@ -159,7 +160,7 @@ export function R2ObjectsTable({
           <button
             onClick={onLoadMore}
             disabled={paging || !cursor}
-            className="px-3 py-1 rounded-md bg-surface-sunken hover:bg-state-hover text-secondary text-[12px] disabled:opacity-50"
+            className="px-3 py-1 rounded-md bg-surface-sunken hover:bg-surface-hover text-secondary text-[12px] disabled:opacity-50"
           >
             {paging ? t('Loading…') : t('Load more')}
           </button>

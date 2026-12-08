@@ -1,7 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Collapsible } from '@base-ui/react/collapsible'
 import { Brain, ChevronRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { createHighlighter } from 'shiki'
 
 import { t } from '../../i18n'
 import { journalReasoningText, parseToolOutputPreview } from '../../lib/journalEvent'
@@ -16,7 +16,14 @@ let shikiPromise: Promise<Highlighter> | null = null
 
 function getShiki(): Promise<Highlighter> {
   if (!shikiPromise) {
-    shikiPromise = createHighlighter({ themes: ['night-owl'], langs: ['bash', 'json'] })
+    shikiPromise = import('shiki')
+      .then(({ createHighlighter }) =>
+        createHighlighter({ themes: ['night-owl'], langs: ['bash', 'json'] }),
+      )
+      .catch((error: unknown) => {
+        shikiPromise = null
+        throw error
+      })
   }
 
   return shikiPromise
@@ -96,7 +103,7 @@ export function CommandCard({ command, rest }: { command: string | null; rest?: 
   if (!command && !rest) return null
 
   return (
-    <div className="overflow-hidden rounded-md border border-line-control bg-state-selected">
+    <div className="overflow-hidden rounded-md border border-line-control bg-surface-muted">
       {command && (
         <div className="flex gap-1.5 px-2.5 py-1.5 text-[11px] leading-4">
           <span className="select-none font-mono text-tertiary">$</span>

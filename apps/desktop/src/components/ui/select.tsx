@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Select as SelectPrimitive } from '@base-ui/react/select'
 import clsx from 'clsx'
 import { Check, ChevronDown } from 'lucide-react'
@@ -115,7 +116,7 @@ export function AppSelect({
             <SelectPrimitive.Popup
               className={(state) =>
                 clsx(
-                  't-dropdown outline-none max-h-72 min-w-[var(--anchor-width)] overflow-auto scrollbar-thin rounded-lg border border-line-control/60 bg-main p-0 shadow-[0_4px_6px_-5px_rgba(0,0,0,0.2)]',
+                  't-dropdown outline-none max-h-72 min-w-[var(--anchor-width)] overflow-auto scrollbar-thin rounded-lg border border-line-control/60 bg-surface-raised p-0 shadow-[shadow:var(--surface-shadow)]',
                   state.open && 'is-open',
                   state.transitionStatus === 'ending' && 'is-closing',
                   contentClassName,

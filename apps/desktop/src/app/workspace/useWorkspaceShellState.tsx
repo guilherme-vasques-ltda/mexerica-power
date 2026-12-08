@@ -1,12 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useCallback, useEffect, useRef, useState } from 'react'
+
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage'
-import {} from '../../components/agent/AgentPanel'
 import { clearTwoFactorResume, wantsTwoFactorResume } from '../../views/settings/resumeTwoFactor'
 
 import { connectorsDialogFor } from './store/connectorsDialog'
-
-import {} from '../../views/SettingsPage'
-import { useCallback, useEffect, useRef, useState } from 'react'
-
 import { useWorkspaceStore } from './store/useWorkspaceStore'
 import { useWorkspacePane } from './WorkspacePaneContext'
 

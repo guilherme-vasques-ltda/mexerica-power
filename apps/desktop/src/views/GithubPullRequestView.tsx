@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { CircleDot, ExternalLink, GitMerge, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -57,7 +58,7 @@ function StateBadge({ pull }: { pull: GithubPRDetail }) {
 function BranchChip({ name }: { name: string }) {
   return (
     <span
-      className="inline-block max-w-[220px] truncate rounded bg-state-selected px-1.5 py-0.5 align-bottom font-mono text-[11px] text-primary"
+      className="inline-block max-w-[220px] truncate rounded bg-surface-muted px-1.5 py-0.5 align-bottom font-mono text-[11px] text-primary"
       title={name}
     >
       {name}

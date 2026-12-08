@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Copy, ShieldAlert } from 'lucide-react'
 import { useState } from 'react'
 
@@ -139,7 +140,7 @@ export function TailscalePrivateNetworkPanel({
             type="button"
             disabled={saving || !tagValid}
             onClick={() => void save(true)}
-            className="h-7 px-2.5 rounded-md bg-surface-sunken hover:bg-state-hover disabled:opacity-50 text-secondary hover:text-main text-[12px] font-medium"
+            className="h-7 px-2.5 rounded-md bg-surface-sunken hover:bg-surface-hover disabled:opacity-50 text-secondary hover:text-main text-[12px] font-medium"
           >
             {t('Save')}
           </button>
@@ -182,7 +183,7 @@ export function TailscalePrivateNetworkPanel({
             type="button"
             disabled={generating}
             onClick={() => void generate()}
-            className="h-7 px-2.5 rounded-md bg-surface-sunken hover:bg-state-hover disabled:opacity-50 text-secondary hover:text-main text-[12px] font-medium"
+            className="h-7 px-2.5 rounded-md bg-surface-sunken hover:bg-surface-hover disabled:opacity-50 text-secondary hover:text-main text-[12px] font-medium"
           >
             {generating ? t('Generating…') : t('Generate')}
           </button>
@@ -198,7 +199,7 @@ export function TailscalePrivateNetworkPanel({
                 void navigator.clipboard.writeText(snippet)
                 toast.success(t('ACL snippet copied'))
               }}
-              className="absolute top-2 right-2 h-6 px-2 rounded-md bg-surface-sunken hover:bg-state-hover text-tertiary hover:text-main text-[11px] font-medium flex items-center gap-1"
+              className="absolute top-2 right-2 h-6 px-2 rounded-md bg-surface-sunken hover:bg-surface-hover text-tertiary hover:text-main text-[11px] font-medium flex items-center gap-1"
             >
               <Copy className="w-3 h-3" strokeWidth={2} />
               {t('Copy')}

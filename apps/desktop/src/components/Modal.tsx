@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+import { useSuspendTitlebarDrag } from '../hooks/useSuspendTitlebarDrag'
 import { t } from '../i18n'
 import { cssDurationMs } from '../lib/motion'
 
@@ -83,7 +85,6 @@ export function Modal({
   footer,
   width = 460,
   appearance = 'default',
-  surface = 'dark',
   fillHeight = false,
   headerCompact = false,
   headerDivider = true,
@@ -96,7 +97,6 @@ export function Modal({
   scrollResetKey,
   layer = 'modal',
 }: Props) {
-  const isLight = surface === 'light'
   const isPrompt = appearance === 'prompt'
 
   // Two-phase visibility so the panel can animate on both open AND close:
@@ -137,6 +137,7 @@ export function Modal({
     return () => clearTimeout(timer)
   }, [open])
 
+  useSuspendTitlebarDrag(open)
   useModalEscape(open, onClose, panelRef)
 
   if (!mounted) return null
@@ -168,7 +169,7 @@ export function Modal({
         className={clsx(
           'titlebar-no-drag absolute inset-0 transition-opacity ease-[var(--modal-ease)] motion-reduce:transition-none',
           shown ? 'duration-[var(--modal-open-dur)]' : 'duration-[var(--modal-close-dur)]',
-          isLight ? 'bg-black/30' : 'bg-black/50',
+          'bg-black/50',
           shown ? 'opacity-100' : 'opacity-0',
         )}
       />
@@ -180,14 +181,12 @@ export function Modal({
         tabIndex={-1}
         style={{ width }}
         className={clsx(
-          'titlebar-no-drag relative isolate z-10 flex max-w-[calc(100vw-32px)] flex-col overflow-hidden border shadow-2xl outline-none',
+          'titlebar-no-drag relative isolate z-10 flex max-w-[calc(100vw-32px)] flex-col overflow-hidden border outline-none',
           isPrompt ? 'rounded-[20px]' : 'rounded-xl',
           fillHeight ? 'h-[80vh]' : 'max-h-[80vh]',
           't-modal',
           shown ? 'is-open' : !open && 'is-closing',
-          isLight
-            ? 'border-[rgb(208,206,212)] bg-white shadow-black/20'
-            : 'border-line-control bg-surface-sheet shadow-black/50',
+          'border-line-control bg-surface-raised shadow-[shadow:var(--surface-shadow-raised)]',
         )}
       >
         <div
@@ -204,14 +203,10 @@ export function Modal({
               : headerCompact
                 ? 'px-4 py-2.5 pr-12'
                 : 'px-5 py-4 pr-14',
-            headerDivider === true &&
-              !isPrompt && [
-                'border-b',
-                isLight ? 'border-[rgb(208,206,212)]' : 'border-line-control',
-              ],
+            headerDivider === true && !isPrompt && 'border-b border-line-control',
           )}
         >
-          {headerDivider === 'scroll' && bodyScrolled && <ModalScrollFade isLight={isLight} />}
+          {headerDivider === 'scroll' && bodyScrolled && <ModalScrollFade />}
           {headerLeading}
           <div className="min-w-0">
             <div
@@ -224,7 +219,7 @@ export function Modal({
                   : headerCompact
                     ? 'text-[12.5px] font-medium'
                     : 'text-[14px] font-semibold',
-                isLight ? 'text-[rgb(15,14,17)]' : headerCompact ? 'text-secondary' : 'text-main',
+                headerCompact ? 'text-secondary' : 'text-main',
               )}
             >
               {title}
@@ -233,7 +228,7 @@ export function Modal({
               <div
                 className={clsx(
                   isPrompt ? 'mt-1.5 text-sm leading-5' : 'mt-1 text-[12.5px] leading-5',
-                  isLight ? 'text-[rgb(101,97,107)]' : 'text-secondary',
+                  'text-secondary',
                 )}
               >
                 {description}
@@ -263,9 +258,7 @@ export function Modal({
               onClick={onClose}
               className={clsx(
                 'flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md transition-colors',
-                isLight
-                  ? 'text-[rgb(126,122,133)] hover:bg-[rgb(245,244,245)] hover:text-[rgb(15,14,17)]'
-                  : 'text-tertiary hover:bg-state-hover hover:text-main',
+                'text-tertiary hover:bg-state-hover hover:text-main',
               )}
             >
               <X className="h-3.5 w-3.5" strokeWidth={2} />
@@ -287,7 +280,7 @@ export function Modal({
             className={clsx(
               // shrink-0 pins the footer below the scrollable body.
               'relative z-20 shrink-0 border-t',
-              isLight ? 'border-[rgb(208,206,212)]' : 'border-line-control',
+              'border-line-control',
             )}
           >
             {footer}

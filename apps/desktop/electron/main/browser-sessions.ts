@@ -11,11 +11,10 @@ import { blockOriginHost } from './mexerica/origin-host-block.ts'
 import { initWebviewGuard } from './webview-guard.ts'
 
 /**
- * The in-app browser's sessions: the guard on every guest, then Chrome
- * extensions in the user's session. Runs before any window exists, so every
- * guest gets the guard and every Dock tab registers with the extension host.
+ * Fast security guards, media permission rules, and extension IPC registration.
+ * Runs before any window exists so the very first window gets `will-attach-webview`.
  */
-export function initBrowserSessions() {
+export function initBrowserSessionGuards() {
   initWebviewGuard()
   blockOriginHost(session.defaultSession)
   watchBrowserPasskeys(browserSession())
@@ -39,5 +38,9 @@ export function initBrowserSessions() {
   })
   for (const [name, handler] of Object.entries(browserExtensionChannels))
     ipcMain.handle(name, handler as never)
+}
+
+/** Deferred Chrome extension host startup; retroactively attaches any open Dock webviews. */
+export function startBrowserExtensions() {
   initBrowserExtensions().catch((error: unknown) => logError('failed to start:', error))
 }

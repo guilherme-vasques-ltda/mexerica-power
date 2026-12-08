@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Button as BaseButton } from '@base-ui/react/button'
 import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
@@ -169,8 +170,8 @@ export function SidebarSectionSkeleton() {
     <div className="space-y-1 px-2.5 py-1">
       {[0, 1, 2].map((item) => (
         <div key={item} className="h-8 flex items-center gap-3">
-          <div className="h-4 w-4 flex-shrink-0 rounded bg-state-selected animate-pulse" />
-          <div className="h-3 flex-1 rounded bg-state-selected animate-pulse" />
+          <div className="h-4 w-4 flex-shrink-0 rounded bg-surface-muted animate-pulse" />
+          <div className="h-3 flex-1 rounded bg-surface-muted animate-pulse" />
         </div>
       ))}
     </div>

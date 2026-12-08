@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { AlarmClock } from 'lucide-react'
 import { useState } from 'react'
@@ -19,7 +20,7 @@ import type { OpenLink } from './LocalUrlChip'
 import type { ToolPart } from './parts'
 
 const CARD =
-  't-chat-card-in w-full max-w-[520px] overflow-hidden rounded-xl border border-line-control bg-state-selected'
+  't-chat-card-in w-full max-w-[520px] overflow-hidden rounded-xl border border-line-control bg-surface-muted'
 
 function Placeholder({ missing }: { missing: boolean }) {
   return (

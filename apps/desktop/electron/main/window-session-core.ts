@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Pure halves of window-session.ts: the on-disk shape, its validation and
 // fitting saved bounds onto whatever displays exist now. No Electron imports,
 // so the rules are testable on their own.
@@ -16,7 +17,8 @@ export type PaneSurface = {
   dockOpen: boolean
 }
 
-export type PaneLayout = { id: string } | { direction: 'row' | 'column'; children: PaneLayout[] }
+export type PaneLayout =
+  { id: string } | { direction: 'row' | 'column'; children: PaneLayout[]; weights?: number[] }
 
 /** A window's split panes, the focused one, and what each pane showed. */
 export type WindowSurface = {
@@ -76,6 +78,24 @@ function parsePaneSurface(value: unknown): PaneSurface | null {
   }
 }
 
+function parseWeights(value: unknown, count: number): number[] | undefined {
+  if (!Array.isArray(value) || value.length !== count) return
+  const nums: number[] = []
+  let total = 0
+
+  for (const entry of value) {
+    if (typeof entry !== 'number' || !Number.isFinite(entry) || entry <= 0) return
+    nums.push(entry)
+    total += entry
+  }
+  if (!Number.isFinite(total) || total <= 0) return
+  const normalized = nums.map((weight) => weight / total)
+
+  if (!normalized.every((share) => Number.isFinite(share) && share > 0)) return
+
+  return normalized
+}
+
 function parseLayout(value: unknown, leaves: string[], depth = 0): PaneLayout | null {
   if (!isRecord(value) || depth > MAX_LAYOUT_DEPTH) return null
   if ('id' in value) {
@@ -92,8 +112,11 @@ function parseLayout(value: unknown, leaves: string[], depth = 0): PaneLayout | 
   const parsed = children.map((child) => parseLayout(child, leaves, depth + 1))
 
   if (parsed.length < 2 || parsed.some((child) => child === null)) return null
+  const weights = parseWeights(value.weights, parsed.length)
 
-  return { direction, children: parsed as PaneLayout[] }
+  return weights
+    ? { direction, children: parsed as PaneLayout[], weights }
+    : { direction, children: parsed as PaneLayout[] }
 }
 
 /** A surface saved before split panes were restored described one pane, as `primary`. */

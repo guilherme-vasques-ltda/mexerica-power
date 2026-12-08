@@ -225,7 +225,7 @@ function LiveActivity({ where }: { where: string }) {
       <div className="flex items-center gap-1.5">
         <img src={BRAND_SYMBOL} alt="" className="size-5 rounded-full" />
         <span className="flex-1 text-[12.5px] font-semibold">{BRAND_NAME}</span>
-        <span className="rounded-full bg-success/12 px-2 py-1 text-[11px] font-semibold leading-none text-success">
+        <span className="rounded-full bg-success/[0.12] px-2 py-1 text-[11px] font-semibold leading-none text-success">
           {t('Running')}
         </span>
       </div>

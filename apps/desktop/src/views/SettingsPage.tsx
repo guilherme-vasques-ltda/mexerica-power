@@ -71,6 +71,7 @@ export function SettingsPage({
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      if (e.defaultPrevented) return
       if (e.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKeyDown)

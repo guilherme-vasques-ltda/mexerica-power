@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Flame, Moon } from 'lucide-react'
 
@@ -91,7 +92,7 @@ export function PullRequestsBody({ stats }: MetricBodyProps) {
       </Caption>
       {overnight > 0 && (
         <div className="mt-auto flex items-center gap-1.5 text-[11.5px] text-secondary">
-          <Moon className="h-3 w-3 flex-none text-heatmap-3" strokeWidth={2} />
+          <Moon className="h-3 w-3 flex-none text-data-1" strokeWidth={2} />
           <span className="truncate">{night}</span>
         </div>
       )}

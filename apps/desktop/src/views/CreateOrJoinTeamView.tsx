@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { ArrowLeft as ArrowLeftIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -178,9 +179,9 @@ export function CreateOrJoinTeamView({ user, onClose, onJoin, onCreate }: Props)
                 </div>
 
                 <div className="my-8 flex items-center gap-3">
-                  <div className="h-px flex-1 bg-state-selected" />
+                  <div className="h-px flex-1 bg-line-control" />
                   <span className="text-[12px] text-tertiary">{t('or')}</span>
-                  <div className="h-px flex-1 bg-state-selected" />
+                  <div className="h-px flex-1 bg-line-control" />
                 </div>
               </>
             )}

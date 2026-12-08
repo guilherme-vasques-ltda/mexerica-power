@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Check, Copy, ExternalLink, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
@@ -154,7 +155,7 @@ function Instructions({ instructions }: { instructions: string }) {
               () => toast.error(t('Could not copy code')),
             )
           }}
-          className="flex w-full items-center justify-between gap-4 rounded-lg border border-line-control bg-state-selected px-4 py-4 text-main hover:bg-state-hover"
+          className="flex w-full items-center justify-between gap-4 rounded-lg border border-line-control bg-surface-muted px-4 py-4 text-main hover:bg-surface-hover"
         >
           <code className="text-2xl font-semibold tracking-widest">{code}</code>
           <span className="flex items-center gap-1.5 text-xs text-secondary">
@@ -164,7 +165,7 @@ function Instructions({ instructions }: { instructions: string }) {
         </button>
       )}
       {rest && (
-        <p className="whitespace-pre-wrap rounded-lg border border-line-control bg-state-selected px-4 py-3 text-[13px] text-main select-text">
+        <p className="whitespace-pre-wrap rounded-lg border border-line-control bg-surface-muted px-4 py-3 text-[13px] text-main select-text">
           {rest}
         </p>
       )}

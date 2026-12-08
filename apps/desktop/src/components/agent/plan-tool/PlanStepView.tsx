@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Check, ChevronDown, ChevronRight, Loader2, Terminal, X } from 'lucide-react'
 import { useState } from 'react'
@@ -187,7 +188,7 @@ function PlanJobView({ job, progress }: { job: PlanJob; progress?: CommandStatus
   const totalCommands = job.commands?.length ?? 0
 
   return (
-    <li className="rounded-md border border-line-control/70 bg-state-selected">
+    <li className="rounded-md border border-line-control/70 bg-surface-muted">
       <button
         type="button"
         onClick={() => hasCommands && setOverride((v) => (v === null ? !open : !v))}
@@ -233,7 +234,7 @@ function PlanJobView({ job, progress }: { job: PlanJob; progress?: CommandStatus
           )}
         </div>
         {hasCommands && (
-          <span className="ml-2 mt-0.5 inline-flex items-center gap-1 rounded-md bg-state-selected px-1.5 py-0.5 text-[11px] text-tertiary">
+          <span className="ml-2 mt-0.5 inline-flex items-center gap-1 rounded-md bg-surface-muted px-1.5 py-0.5 text-[11px] text-tertiary">
             <Terminal className="h-2.5 w-2.5" strokeWidth={2} />
             {progress ? `${String(doneCount)}/${String(totalCommands)}` : totalCommands}
           </span>

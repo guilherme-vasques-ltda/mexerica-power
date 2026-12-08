@@ -34,6 +34,7 @@ import { TurnRetryContext, useFailedTurnRetry } from './turnRetryContext'
 import { useTurnFailureActions } from './useTurnFailureActions'
 import { useViewOnlyNotice } from './useViewOnlyNotice'
 
+import type { ConnectCardContextValue } from './connectCardContext'
 import type { PanelViewCtx } from './ctx'
 import type { Message } from './model'
 
@@ -104,6 +105,46 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   // keep the messages memoized when this page renders again — opening the dock,
   // a background refresh — instead of rendering the whole transcript each time.
   const fork = useStableCallback(forkConversation)
+  const stableSendInActive = useStableCallback(sendInActive)
+  const handleLoadEarlier = useStableCallback((tabId: string) => void loadEarlierMessages(tabId))
+  const hasActiveTab = activeTab !== null
+  const activeSessionId = activeTab?.sessionId ?? ''
+  const activeReadOnly = activeTab?.readOnly
+  const activeForeign = activeTab?.foreign
+  const connectCardValue = useMemo<ConnectCardContextValue>(
+    () => ({
+      credentials: activeReadOnly ? undefined : conversationCredentialSelector,
+      send: (text, card) =>
+        stableSendInActive(text, [], undefined, card && cardReplyId(card, questions)),
+      answer: canReply ? cardAnswers(teamId, activeSessionId, questions) : undefined,
+      // Offered only on a card that can be answered, so `answer` already gates it.
+      ...(hasActiveTab
+        ? cardAsides(
+            teamId,
+            { sessionId: activeSessionId, readOnly: activeReadOnly, foreign: activeForeign },
+            questions,
+          )
+        : {}),
+      // Only the owner provides a secret; it lands on their runtime.
+      saveSecret:
+        !hasActiveTab || activeReadOnly || activeForeign
+          ? undefined
+          : async (name, value) =>
+              (await api.agentSaveSecret(activeSessionId, name, value, teamId)).path,
+      openQuestions: questions,
+    }),
+    [
+      activeForeign,
+      activeReadOnly,
+      activeSessionId,
+      canReply,
+      conversationCredentialSelector,
+      hasActiveTab,
+      questions,
+      stableSendInActive,
+      teamId,
+    ],
+  )
   const editMessage = useMemo(
     () =>
       editableSessionId
@@ -181,26 +222,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                 c.hideTranscript && 'hidden',
               )}
             >
-              <ConnectCardContext.Provider
-                value={{
-                  credentials: activeTab?.readOnly ? undefined : conversationCredentialSelector,
-                  send: (text, card) =>
-                    sendInActive(text, [], undefined, card && cardReplyId(card, questions)),
-                  answer: canReply
-                    ? cardAnswers(teamId, activeTab.sessionId, questions)
-                    : undefined,
-                  // Offered only on a card that can be answered, so `answer` already gates it.
-                  ...(activeTab ? cardAsides(teamId, activeTab, questions) : {}),
-                  // Only the owner provides a secret; it lands on their runtime.
-                  saveSecret:
-                    !activeTab || activeTab.readOnly || activeTab.foreign
-                      ? undefined
-                      : async (name, value) =>
-                          (await api.agentSaveSecret(activeTab.sessionId, name, value, teamId))
-                            .path,
-                  openQuestions: c.openQuestions,
-                }}
-              >
+              <ConnectCardContext.Provider value={connectCardValue}>
                 <TurnSwitchAgentContext.Provider value={turnSwitch}>
                   <TurnRetryContext.Provider value={turnRetry}>
                     <VisualizePromptContext.Provider value={prompt.actions}>
@@ -213,7 +235,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         currentUrl={url}
                         sidebar={isSidebarMode}
                         composer={composer}
-                        onLoadEarlier={(tabId) => void loadEarlierMessages(tabId)}
+                        onLoadEarlier={handleLoadEarlier}
                         onMessageFeedback={handleMessageFeedback}
                         // Only show docking where a sidebar host exists.
                         onDockToSidebar={

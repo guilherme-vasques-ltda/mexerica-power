@@ -52,6 +52,7 @@ test('every text level stays readable on every opaque surface (WCAG AA, 4.5:1)',
       'surface.sheet',
       'surface.raised',
       'surface.sunken',
+      'surface.hover',
     ]) {
       for (const text of ['text.primary', 'text.secondary', 'text.tertiary', 'text.link']) {
         const ratio = contrast(theme[text], theme[surface])
@@ -85,6 +86,23 @@ test('text stays readable on hovered and selected rows of the canvas and sheet',
             `${themeName}: ${text} on ${state} over ${surface} is ${ratio.toFixed(2)}:1`,
           )
         }
+      }
+    }
+  }
+})
+
+test('text stays readable on muted fills over canvas, panel, sheet and raised', () => {
+  for (const [themeName, theme] of Object.entries(themes)) {
+    for (const surface of ['surface.canvas', 'surface.panel', 'surface.sheet', 'surface.raised']) {
+      const background = over(theme['surface.muted'], theme[surface])
+
+      for (const text of ['text.primary', 'text.secondary', 'text.tertiary', 'text.link']) {
+        const ratio = contrast(theme[text], background)
+
+        assert.ok(
+          ratio >= 4.5,
+          `${themeName}: ${text} on surface.muted over ${surface} is ${ratio.toFixed(2)}:1`,
+        )
       }
     }
   }
@@ -136,6 +154,8 @@ test('the dark theme is slate (Ardósia): its neutrals lean cool, never brown', 
     'surface.sheet',
     'surface.raised',
     'surface.sunken',
+    'surface.muted',
+    'surface.hover',
     'state.hover',
     'text.primary',
     'text.secondary',
@@ -163,6 +183,7 @@ test('the dark surfaces keep their order from the desk up, each a visible step',
     'surface.panel',
     'surface.raised',
     'surface.sunken',
+    'surface.hover',
   ]
   const lightness = order.map((name) => hexToChannels(themes.dark[name]).split(', ').map(Number))
 
@@ -184,7 +205,11 @@ test('Tailwind gets a nested color and a variable for every token', () => {
   const variables = tokenVariables({ light: 'html.light', dark: 'html' })
 
   assert.equal(colors.state.hover, 'var(--color-state-hover)')
+  assert.equal(colors.surface.muted, 'var(--color-surface-muted)')
+  assert.equal(typeof colors.surface.hover, 'function')
   assert.equal(colors.data['1']({ opacityValue: '0.4' }), 'rgba(var(--color-data-1), 0.4)')
   assert.equal(variables.html['--color-surface-canvas'], '15, 17, 19')
+  assert.equal(variables.html['--color-surface-hover'], '48, 53, 59')
   assert.equal(variables['html.light']['--color-state-hover'], 'rgba(42, 28, 20, 0.04)')
+  assert.equal(variables['html.light']['--color-surface-muted'], 'rgba(42, 28, 20, 0.06)')
 })

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { useState } from 'react'
 
@@ -94,7 +95,7 @@ export function MemoryIngestPartView({
       />
       <div
         className={clsx(
-          'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+          'grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none',
           open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
         )}
       >
@@ -114,7 +115,7 @@ export function MemoryIngestPartView({
               memories?.map((memory) => (
                 <div
                   key={memory.id}
-                  className="rounded-md border border-line-control/70 bg-state-selected px-2.5 py-2 space-y-1.5"
+                  className="rounded-md border border-line-control/70 bg-surface-muted px-2.5 py-2 space-y-1.5"
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="uppercase tracking-wide text-[10.5px] text-tertiary">

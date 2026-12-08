@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AlarmClock, Loader2 } from 'lucide-react'
 import { Fragment, useMemo } from 'react'
 
@@ -107,7 +108,7 @@ function MessageList({
         <div className="mb-4 flex items-center gap-2 text-[11.5px] text-tertiary">
           <AlarmClock className="h-3.5 w-3.5" />
           <span className="whitespace-nowrap">{t('Resumed automatically')}</span>
-          <div className="h-px flex-1 bg-border/60" />
+          <div className="h-px flex-1 bg-line-control/60" />
         </div>
       )}
       <AssistantMessage

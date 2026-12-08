@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { ChevronRight, LayoutDashboard } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -20,7 +21,7 @@ function Skeleton() {
   return (
     <div className="space-y-1.5">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-8 rounded-md bg-state-selected animate-pulse" />
+        <div key={i} className="h-8 rounded-md bg-surface-muted animate-pulse" />
       ))}
     </div>
   )

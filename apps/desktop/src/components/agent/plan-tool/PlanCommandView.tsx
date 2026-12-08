@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Check, Circle, CircleDashed, CircleDot, Loader2, X } from 'lucide-react'
 
@@ -66,7 +67,7 @@ export function PlanCommandView({
             ? 'bg-error/[0.05] ring-error/30'
             : status === 'running'
               ? 'bg-action-primary/[0.05] ring-line-focus'
-              : 'bg-state-selected ring-line-control/60',
+              : 'bg-surface-muted ring-line-control/60',
       )}
     >
       <div className="flex items-start gap-1.5">

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 
 import { stripMarkdown } from '../../../lib/agentStopNotification'
@@ -48,7 +49,7 @@ export function ReplyQuote({
       <span className="max-w-full truncate font-medium opacity-90">{reply.authorName}</span>
       {/* A run with no break point (a CSV header, a URL) wraps anywhere: otherwise
           its width is the line's own and it spills out of the bubble and the chat. */}
-      <span className="line-clamp-2 w-full [overflow-wrap:anywhere] opacity-70">{text}</span>
+      <span className="line-clamp-2 w-full [overflow-wrap:anywhere] opacity-80">{text}</span>
     </button>
   )
 }

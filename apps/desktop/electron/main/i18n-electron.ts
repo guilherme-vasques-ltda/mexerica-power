@@ -31,6 +31,9 @@ const localeFile = () => join(app.getPath('userData'), 'locale.json')
 
 /** The language last asked for; the text switches once its file has loaded. */
 let wanted: Locale = 'en'
+let initialized = false
+let explicitLocaleSet = false
+let activeLoad: Promise<void> = Promise.resolve()
 const listeners = new Set<() => void>()
 
 function savedLocale(): Locale {
@@ -45,24 +48,33 @@ function savedLocale(): Locale {
 
 /** Switches the text, then rebuilds whatever shows it (the menu bar). A locale
  *  file that fails to load leaves the text in English. */
-async function load(locale: Locale): Promise<void> {
-  if (locale === wanted) return
+function load(locale: Locale): Promise<void> {
+  if (locale === wanted) return activeLoad
   wanted = locale
-  let messages: Messages = {}
+  const run = (async () => {
+    let messages: Messages = {}
 
-  try {
-    if (locale !== 'en') messages = (await loaders[locale]()).default
-  } catch (err) {
-    console.warn('[i18n] could not load the menu language', locale, err)
-  }
-  // A newer choice arrived while this one loaded.
-  if (wanted !== locale) return
-  setMessages(messages)
-  for (const listener of listeners) listener()
+    try {
+      if (locale !== 'en') messages = (await loaders[locale]()).default
+    } catch (err) {
+      console.warn('[i18n] could not load the menu language', locale, err)
+    }
+    // A newer choice arrived while this one loaded.
+    if (wanted !== locale) return
+    setMessages(messages)
+    for (const listener of listeners) listener()
+  })()
+
+  activeLoad = run
+
+  return run
 }
 
 /** At launch: the language saved last time, else the system's. */
 export function initMainLocale(): Promise<void> {
+  if (explicitLocaleSet) return activeLoad
+  initialized = true
+
   return load(savedLocale())
 }
 
@@ -70,8 +82,11 @@ export function initMainLocale(): Promise<void> {
 export async function setMainLocale(value: unknown): Promise<void> {
   const next = parseLocale(value)
 
-  if (next === wanted) return
-  writeFileSync(localeFile(), JSON.stringify({ locale: next }))
+  explicitLocaleSet = true
+  if (!initialized || next !== wanted) {
+    writeFileSync(localeFile(), JSON.stringify({ locale: next }))
+  }
+  initialized = true
   await load(next)
 }
 

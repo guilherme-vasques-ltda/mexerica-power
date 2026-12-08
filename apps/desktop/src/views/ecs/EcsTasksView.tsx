@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
 import { Age } from '../../components/Age'
@@ -54,7 +55,7 @@ export function EcsTasksView({
             className={`h-7 px-2.5 rounded-md text-[12.5px] font-medium ${
               desiredStatus === s
                 ? 'bg-state-selected text-primary'
-                : 'bg-surface-sunken hover:bg-state-hover text-secondary hover:text-main'
+                : 'bg-surface-sunken hover:bg-surface-hover text-secondary hover:text-main'
             }`}
           >
             {s === 'RUNNING' ? t('Running') : t('Stopped')}

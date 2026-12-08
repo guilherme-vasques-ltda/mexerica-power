@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Dialog } from '@base-ui/react/dialog'
 import { useState } from 'react'
 
@@ -11,7 +12,7 @@ import type { RuntimeInstance } from '../../../types/runtime'
 
 // The runtime list it opens is on the floating layer, above this dialog (lib/layers.ts).
 const POPUP =
-  'fixed left-1/2 top-1/2 z-modal flex w-[480px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl border border-line-control bg-surface-sheet p-6 text-main shadow-2xl shadow-black/30 outline-none'
+  'fixed left-1/2 top-1/2 z-modal flex w-[480px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl border border-line-control bg-surface-raised p-6 text-main shadow-[shadow:var(--surface-shadow-raised)] outline-none'
 
 /** Sets the failed runtime's team fallback, then moves the Task there (useTurnFailureActions). */
 export function FallbackSetupDialog({

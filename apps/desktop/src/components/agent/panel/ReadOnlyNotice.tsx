@@ -1,5 +1,4 @@
-import { faSlack } from '@fortawesome/free-brands-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { CircleAlert, ExternalLink, Loader2, X } from 'lucide-react'
 import { useCallback, useState } from 'react'
@@ -7,6 +6,7 @@ import { useCallback, useState } from 'react'
 import { api } from '../../../api'
 import { t } from '../../../i18n'
 import { conversationReadOnlyLabel } from '../../../lib/conversationActivityBadges'
+import { SlackIcon } from '../../BrandIcons'
 import { Button } from '../../ui/button'
 import { toast } from '../../ui/toast'
 
@@ -104,7 +104,7 @@ export function OpenSlackThreadButton({ thread }: { thread: AgentSlackThread }) 
       {opening ? (
         <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2} />
       ) : (
-        <FontAwesomeIcon icon={faSlack} className="h-3 w-3" />
+        <SlackIcon className="h-3 w-3" />
       )}
       <span>{t('Open thread')}</span>
       <ExternalLink className="h-3 w-3" strokeWidth={1.8} />

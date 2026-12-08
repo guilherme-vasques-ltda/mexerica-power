@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import {
   ExternalLink as ExternalLinkIcon,
@@ -85,7 +86,7 @@ export function ConsoleLink({ href, children }: { href: string; children: React.
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="h-7 px-2.5 rounded-md bg-surface-sunken hover:bg-state-hover text-main text-[12px] font-medium inline-flex items-center gap-1.5 no-underline align-middle"
+      className="h-7 px-2.5 rounded-md bg-surface-sunken hover:bg-surface-hover text-main text-[12px] font-medium inline-flex items-center gap-1.5 no-underline align-middle"
     >
       {children}
       <UiIcon size={14} icon={ExternalLinkIcon} className="w-3.5 h-3.5 flex-shrink-0" />

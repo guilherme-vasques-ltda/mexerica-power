@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Button as BaseButton } from '@base-ui/react/button'
 import { LayoutDashboard, PinOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -83,7 +84,7 @@ export function DashboardPanelCard({
     onOpenNuphosLink?.(
       `/teams/${encodeURIComponent(teamId)}/dashboards/${encodeURIComponent(pin.dashboardId)}`,
     )
-  let content = <div className="h-24 rounded-md bg-state-selected animate-pulse" />
+  let content = <div className="h-24 rounded-md bg-surface-muted animate-pulse" />
 
   if (body.kind === 'output') {
     content = <PanelOutputView output={body.output} fill />

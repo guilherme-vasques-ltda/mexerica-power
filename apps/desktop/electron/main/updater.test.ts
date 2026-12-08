@@ -81,6 +81,7 @@ class FakeUpdater extends EventEmitter {
 let fake: FakeUpdater
 let updater: typeof UpdaterModule
 let loads = 0
+const readSignedUpdateFeedMock = mock.fn()
 
 before(() => {
   Object.defineProperty(process, 'platform', { value: 'darwin' })
@@ -112,7 +113,7 @@ before(() => {
   mock.module('../mexerica/default-server.ts', { namedExports: { onDefaultServer: () => cloud } })
   mock.module('../mexerica/signed-update-feed.ts', {
     namedExports: {
-      readSignedUpdateFeed: mock.fn(),
+      readSignedUpdateFeed: readSignedUpdateFeedMock,
       unsignedFeed: (err: Error) => err.message.includes('not signed'),
     },
   })
@@ -140,7 +141,7 @@ async function launch() {
   squirrel.on('error', (error: Error) => fake.emit('error', error))
   loads += 1
   updater = (await import(`./updater.ts?launch=${String(loads)}`)) as typeof updater
-  updater.initAutoUpdaterEvents()
+  await updater.initAutoUpdaterEvents()
   updater.checkForUpdates()
   await settle()
 }
@@ -342,4 +343,52 @@ test('switching away during a check does not start its download', async () => {
   cloud = false
   await settle()
   assert.deepEqual(fake.log, ['check'])
+})
+
+test('checkForUpdates before initAutoUpdaterEvents configures channel, signed feed, and listeners idempotently', async () => {
+  fake = new FakeUpdater()
+  squirrel.removeAllListeners()
+  squirrel.on('error', (error: Error) => fake.emit('error', error))
+  loads += 1
+  updater = (await import(`./updater.ts?launch=${String(loads)}`)) as typeof updater
+
+  const feedCallsBefore = readSignedUpdateFeedMock.mock.callCount()
+  const settled = new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Timed out waiting for updater check')), 5000)
+
+    updater.watchUpdater(() => {
+      const { kind } = updater.getUpdaterState()
+
+      if (kind === 'ready' || kind === 'error' || kind === 'up-to-date') {
+        clearTimeout(timer)
+        resolve()
+      }
+    })
+  })
+
+  updater.checkForUpdates()
+  await settled
+
+  assert.equal(fake.channel, 'latest')
+  assert.equal(fake.allowPrerelease, false)
+  assert.equal(fake.allowDowngrade, false)
+  assert.equal(fake.autoDownload, false)
+  assert.equal(fake.autoInstallOnAppQuit, true)
+  assert.equal(readSignedUpdateFeedMock.mock.callCount(), feedCallsBefore + 1)
+  assert.equal(fake.listenerCount('download-progress'), 1)
+  assert.equal(fake.listenerCount('error'), 1)
+  assert.partialDeepStrictEqual(updater.getUpdaterState(), { kind: 'ready', version: '0.113.1' })
+  assert.deepEqual(fake.log, [
+    'show checking',
+    'check',
+    'show downloading',
+    'download 0.113.1',
+    'squirrel staged 0.113.1',
+    'show ready',
+  ])
+
+  await updater.initAutoUpdaterEvents()
+  assert.equal(readSignedUpdateFeedMock.mock.callCount(), feedCallsBefore + 1)
+  assert.equal(fake.listenerCount('download-progress'), 1)
+  assert.equal(fake.listenerCount('error'), 1)
 })

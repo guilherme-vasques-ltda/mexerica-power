@@ -1,43 +1,50 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { AgentProvider } from '../../src/types/runtime'
 import fsSync from 'node:fs'
 import fs from 'node:fs/promises'
 
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, dialog, nativeTheme, shell } from 'electron'
 
 import * as agentChatSkill from '../agent-chat-skill'
+import { importLocalSession } from '../agent/local-session-import'
 import { setAnalyticsTeam, setAnalyticsUser } from '../analytics'
-import { apiUrl } from '../api-endpoint'
-import { setSendDiagnostics } from '../crash-reporter'
-import { selectAsciiInputSource } from '../input-source'
 import * as atlas from '../atlas'
 import * as auth from '../auth'
 import { readAIConsent, saveAIConsent } from '../auth/ai-consent'
+import { createDefaultBootHandler } from '../auth/boot'
 import { removeAvatar, updateProfile, uploadAvatar } from '../auth/profile'
+import { setSendDiagnostics } from '../crash-reporter'
 import * as fileTransfer from '../fileTransfer'
 import { readImageAttachment } from '../imageAttachment'
+import { selectAsciiInputSource } from '../input-source'
+import { mexericaAppChannels } from '../mexerica/app-channels'
 import { raiseWindow } from '../window-raise'
 
-import { getChangelogState } from './changelog'
-import { pickPaths, savePastedAttachments } from './dialogs'
-import { setMainLocale } from './i18n-electron.ts'
-import { importLocalSession } from '../agent/local-session-import'
-
-import { listLocalAgentSessions, validateLocalSessionSource } from './local-sessions'
-import { openExternal } from './open-external'
 import { readAppIcon, setAppIcon, setDockBadge } from './app-icon'
-import { readLoginItem, writeLoginItem } from './login-item'
-import { writePersistedThemeSource } from './theme'
-import { mexericaAppChannels } from '../mexerica/app-channels'
+import { broadcastBootConfig } from './boot-config'
+import { getChangelogState } from './changelog'
 import { fileTransferReadChannels } from './channels-file-transfer'
 import { updaterChannels } from './channels-updater'
+import { pickPaths, savePastedAttachments } from './dialogs'
+import { claimFirstLaunchPending } from './first-launch'
+import { setMainLocale } from './i18n-electron.ts'
+import { listLocalAgentSessions, validateLocalSessionSource } from './local-sessions'
+import { readLoginItem, writeLoginItem } from './login-item'
 import { openNotificationSettings, requestNotifications } from './notification-permission'
+import { openExternal } from './open-external'
+import { writePersistedThemeSource } from './theme'
 import { mostRecentlyFocusedVisibleAppWindow } from './windows'
 
 import type { PastedAttachmentPayload } from './dialogs'
 import type { ThemeSource } from './theme'
+import type { AgentProvider } from '../../src/types/runtime'
 import type { PersonalCredentialProvider } from '../../src/types/team'
 import type { IpcMainInvokeEvent } from 'electron'
+
+const handleBootState = createDefaultBootHandler(claimFirstLaunchPending, (user) => {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) win.webContents.send('auth:userUpdated', user)
+  }
+})
 
 export const appChannels = {
   ...mexericaAppChannels,
@@ -102,7 +109,14 @@ export const appChannels = {
   'analytics:setTeam': (_e: unknown, teamId: string | null) => {
     setAnalyticsTeam(teamId)
   },
-  'diagnostics:set': (_e: unknown, send: unknown) => setSendDiagnostics(send),
+  'app:bootState': () => handleBootState(),
+  'diagnostics:set': (_e: unknown, send: unknown) => {
+    const next = setSendDiagnostics(send)
+
+    broadcastBootConfig()
+
+    return next
+  },
   'app:getVersion': () => app.getVersion(),
   'app:setApiEndpoint': (_e: unknown, url: string | null) => auth.changeBackend(url),
   'app:getPlatform': () => process.platform,
@@ -247,8 +261,3 @@ export const appChannels = {
   'changelog:getState': () => getChangelogState(),
   ...updaterChannels,
 } as const
-
-// Avatar trust runs during render, so the renderer reads the endpoint synchronously.
-ipcMain.on('app:apiUrlSync', (event) => {
-  event.returnValue = apiUrl()
-})

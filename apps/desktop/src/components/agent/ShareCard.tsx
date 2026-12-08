@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
 import { Check, Copy, Link2, Loader2, UserPlus } from 'lucide-react'
@@ -22,7 +23,7 @@ import type { Pickable } from './PersonFace'
 const AVATAR_SIZE = 22
 // Reuse the ring the IAM avatar group uses, recoloured for the agent titlebar so
 // overlapping avatars read as separate discs.
-const AVATAR_CHROME = 'shrink-0 !rounded-full border-2 border-agentCanvas !shadow-none'
+const AVATAR_CHROME = 'shrink-0 !rounded-full border-2 border-surface-sheet !shadow-none'
 const VISIBLE_AVATARS = 3
 
 export function AvatarStack({

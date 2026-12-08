@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentApi } from './api/agent-api.ts'
 import { appApi } from './api/app-api.ts'
 import { awsApi } from './api/aws-api.ts'
 import { bindingAccessApi } from './api/binding-access-api.ts'
+import { bootApi } from './api/boot-api.ts'
 import { browserExtensionsApi } from './api/browser-extensions-api.ts'
 import { channelsApi } from './api/channels-api.ts'
 import { cloudflareApi } from './api/cloudflare-api.ts'
@@ -40,6 +42,7 @@ import type { WindowAgentApi } from './api/window-agent.ts'
 import type { WindowAppApi } from './api/window-app.ts'
 import type { WindowAwsApi } from './api/window-aws.ts'
 import type { WindowBindingAccessApi } from './api/window-binding-access.ts'
+import type { WindowBootApi } from './api/boot-api.ts'
 import type { WindowBrowserExtensionsApi } from './api/window-browser-extensions.ts'
 import type { WindowChannelsApi } from './api/window-channels.ts'
 import type { WindowCloudflarePagesApi } from './api/window-cloudflare-pages.ts'
@@ -69,6 +72,7 @@ export * from './api/agent-audit-types.ts'
 export * from './api/agent-trigger-types.ts'
 export * from './api/agent-types.ts'
 export * from './api/app-types.ts'
+export type { BootState } from './api/boot-api.ts'
 export * from './api/device-types.ts'
 export * from './api/errors.ts'
 export * from './api/plan-types.ts'
@@ -107,7 +111,8 @@ declare global {
       WindowMcpServersApi &
       WindowDeviceApi &
       WindowBrowserExtensionsApi &
-      WindowVaultApi
+      WindowVaultApi &
+      WindowBootApi
   }
 }
 
@@ -139,6 +144,7 @@ const rawApi = {
   ...deviceApi,
   ...browserExtensionsApi,
   ...vaultApi,
+  ...bootApi,
 }
 
 let sessionRejected: (() => void) | null = null

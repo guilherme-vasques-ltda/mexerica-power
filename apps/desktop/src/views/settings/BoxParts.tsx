@@ -68,7 +68,7 @@ export function MoreAgentsMenu({
       <MenuTrigger
         aria-label={more}
         title={more}
-        className="flex h-8 w-8 items-center justify-center rounded-lg bg-state-selected text-[11px] font-medium tabular-nums text-secondary transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
+        className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-muted text-[11px] font-medium tabular-nums text-secondary transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
       >
         +{agents.length}
       </MenuTrigger>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
 import { api } from '../../api'
@@ -94,8 +95,8 @@ export function InstructionsSection({
       <SectionHeader title={GROUPS[scope].header} description={GROUPS[scope].headerDescription} />
       {loading && !listing && (
         <div aria-busy="true" className="space-y-3">
-          <div className="h-16 animate-pulse rounded-xl bg-state-selected" />
-          <div className="h-16 animate-pulse rounded-xl bg-state-selected" />
+          <div className="h-16 animate-pulse rounded-xl bg-surface-muted" />
+          <div className="h-16 animate-pulse rounded-xl bg-surface-muted" />
         </div>
       )}
       {failed && !listing && (

@@ -1,20 +1,23 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 import { Monitor, Pencil, X } from 'lucide-react'
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 
 import { api } from '../../api'
 import { openSessionDesktop } from '../../app/workspace/openSessionDesktop'
 import { t } from '../../i18n'
 import { showDesktopOpenError } from '../../mexerica/desktop-permission-toast'
 import { AgentAvatar } from '../agent/AgentAvatar'
-import { EditBotDialog } from '../agent/EditBotDialog'
 import { AgentProviderIcon } from '../agent/panel/icons'
 import { sectionClass } from '../agent/summary/ChatSummaryRows'
 import { Button } from '../ui/button'
 import { IconButton } from '../ui/icon-button'
 
 import type { AgentFace } from '../../api/agent-types'
+
+const EditBotDialog = lazy(() =>
+  import('../agent/EditBotDialog').then((m) => ({ default: m.EditBotDialog })),
+)
 
 /** The Bot itself, first in its chat's details: who it is, and its Task and Desktop. */
 export function BotDetailsCard({
@@ -101,16 +104,18 @@ export function BotDetailsCard({
         </div>
       )}
       {editing && (
-        <EditBotDialog
-          sessionId={bot}
-          teamId={teamId}
-          title={title}
-          onEditTrigger={onEditTrigger}
-          onClose={() => {
-            setEditing(false)
-            onEdited()
-          }}
-        />
+        <Suspense fallback={null}>
+          <EditBotDialog
+            sessionId={bot}
+            teamId={teamId}
+            title={title}
+            onEditTrigger={onEditTrigger}
+            onClose={() => {
+              setEditing(false)
+              onEdited()
+            }}
+          />
+        </Suspense>
       )}
     </section>
   )

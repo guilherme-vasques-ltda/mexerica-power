@@ -1,5 +1,4 @@
-import { faDiscord } from '@fortawesome/free-brands-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   CircleCheck,
   CircleDot,
@@ -10,6 +9,7 @@ import {
 } from 'lucide-react'
 
 import { githubIssueState } from '../../api/session-resource-types'
+import { DiscordIcon } from '../BrandIcons'
 
 import { pullStateColor, resourceDraft } from './sessionResourcePresentation'
 
@@ -108,7 +108,7 @@ export function resourceStyle(resource: SessionResource): { icon: ReactNode; col
     }
   if (resource.provider === 'discord')
     return {
-      icon: <FontAwesomeIcon icon={faDiscord} className={`${iconClass} text-[#5865f2]`} />,
+      icon: <DiscordIcon className={`${iconClass} text-[#5865f2]`} />,
       color: 'text-secondary',
     }
   const issue = githubIssueState(resource)

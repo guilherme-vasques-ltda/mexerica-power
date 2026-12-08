@@ -1,169 +1,157 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Renderer-side PostHog wrapper. Initializes posthog-js with autocapture (no
-// element text or attributes, no session replay), and exposes typed helpers
-// for identify/reset, custom events, and pageviews. All calls are safe no-ops
+// Renderer-side PostHog wrapper. Loads posthog-js lazily only when usage data
+// is enabled and a project key is present, and exposes typed helpers for
+// identify/reset, custom events, and pageviews. All calls are safe no-ops
 // while usage data is not being sent, so callers never need to null-check.
-import posthog from 'posthog-js'
-
 import { setFrontendErrorReporter } from './frontendErrorReporter'
 import { skipPersonProcessing } from './personlessEvents'
 import { sanitizeReportText } from './reportRedaction'
 
+import type { AnalyticsEvent, AnalyticsProps, RendererErrorReport } from './analyticsEvents'
 import type { UserInfo } from '../types'
+import type { PostHog } from 'posthog-js'
+
+export type { AnalyticsEvent, RendererErrorReport } from './analyticsEvents'
 
 // No project key ships in the code: without VITE_POSTHOG_KEY, set when the app
 // is built, usage data is never sent.
 const KEY = (import.meta.env.VITE_POSTHOG_KEY as string | undefined) || undefined
 const HOST = (import.meta.env.VITE_POSTHOG_HOST as string | undefined) || 'https://us.i.posthog.com'
 
-// Usage data is being sent. While it is not, nothing here calls into posthog-js.
+// Usage data is being sent. While it is not, nothing here loads or calls posthog-js.
 let sending = false
+let wantSending = false
 let subscribed = false
+let posthog: PostHog | null = null
+let loadPromise: Promise<void> | null = null
 
-/** Closed event-name union so call sites stay consistent and greppable. */
-export type AnalyticsEvent =
-  | 'app_ready'
-  | 'login'
-  | 'logout'
-  | 'team_switched'
-  | 'navigation'
-  // Click on a chat's row to its messages on screen, in ms.
-  | 'chat_switch'
-  | 'agent_chat_started'
-  | 'agent_client_tool_deadline_exceeded'
-  | 'agent_message_sent'
-  | 'agent_message_queued'
-  | 'agent_message_feedback'
-  | 'agent_response_stopped'
-  // Stop was clicked but the backend did not confirm the run ended.
-  | 'agent_response_stop_failed'
-  | 'agent_tool_call_incomplete'
-  // Agent stream lifecycle. Deliberately fine-grained: every one of these marks
-  // a point where a turn can stop making progress, and the whole point is that
-  // the next hang is reconstructable from PostHog alone.
-  | 'agent_client_tool_phase_entered'
-  | 'agent_client_tool_phase_stalled'
-  | 'agent_stream_end_decided'
-  | 'agent_resume_dispatched'
-  | 'agent_end_effects_deferred'
-  | 'agent_end_effects_drained'
-  // Trust depth. The decision is a GRADIENT (once < session < always), not a
-  // boolean approve/reject: how far the user is willing to let the agent run
-  // unattended is the signal, and it stays readable without knowing how wide
-  // the team's underlying cloud permissions actually are. Raw decisions on
-  // purpose — the ratio to compute from them is a question for the dashboard,
-  // and a decision not recorded now cannot be reconstructed later.
-  | 'agent_authorization_decided'
-  // The conversation-level counterpart: bypass hands over confirmation
-  // standingly rather than per tool call. Sent only once the server accepted
-  // the switch, so a reverted toggle never reads as a decision.
-  | 'agent_permission_mode_changed'
-  | 'agent_conversation_deleted'
-  | 'agent_memories_opened'
-  | 'agent_star_strip_clicked'
-  | 'agent_star_strip_dismissed'
-  | 'pod_deleted'
-  | 'deployment_restarted'
-  | 'node_cordoned'
-  | 'port_forward_started'
-  | 'port_forward_stopped'
-  | 'ssh_terminal_opened'
-  | 'cluster_selected'
-  | 'resource_yaml_viewed'
-  | 'pod_logs_viewed'
-  | 'link_copied'
-  | 'theme_changed'
-  | 'file_selected'
-  | 'update_install_clicked'
-  | 'renderer_error'
+const MAX_PENDING = 64
+const pending: ((ph: PostHog) => void)[] = []
 
-type Props = Record<string, unknown>
-
-// The team the active tab is scoped to. Attribution is per *event*, not per
-// person: a user can belong to several teams and switch between them mid
-// session, so team_id has to be stamped when the event fires rather than set
-// once on the person profile. Kept in sync by setActiveTeam().
+// The team the active tab is scoped to. Attribution is per *event*, not per person.
 let activeTeamId: string | null = null
 
 export const activeTeam = (): string | null => activeTeamId
 
-// Merged at capture time (not at the ~100 track() call sites) so no event can
-// ship without team attribution. Matches how the backend merges team_id inside
-// its own capture() (apps/backend/src/lib/posthog.ts). Explicit props win, so a
-// call site that knows a more specific team can still override.
-function withTeam(props?: Props): Props | undefined {
+function withTeam(props?: AnalyticsProps): AnalyticsProps | undefined {
   if (!activeTeamId) return props
 
   return { team_id: activeTeamId, ...props }
 }
 
-// Same shape as mirrorIdentityToMain below: `async` so a synchronous bridge
-// throw surfaces as a rejection the caller's single `.catch` handles alongside IPC rejections.
 async function mirrorTeamToMain(teamId: string | null): Promise<void> {
   await window.api?.analyticsSetTeam?.(teamId)
 }
 
 /**
  * Point analytics at the team the user is currently working in, and mirror it
- * to the Electron main process so its privileged-operation events (pod delete,
- * deployment restart, …) attribute to the same team. Pass null when there is no
- * team scope (login, onboarding, logout).
+ * to the Electron main process so its privileged-operation events attribute to
+ * the same team. Pass null when there is no team scope (login, onboarding, logout).
  */
 export function setActiveTeam(teamId: string | null): void {
   const next = teamId && teamId.length > 0 ? teamId : null
 
   if (next === activeTeamId) return
   activeTeamId = next
-  mirrorTeamToMain(next).catch(() => undefined)
+  mirrorTeamToMain(next).catch(() => {})
+}
+
+function configureClient(ph: PostHog, key: string): void {
+  sending = true
+  setFrontendErrorReporter(trackError)
+  if (!ph.__loaded) {
+    ph.init(key, {
+      api_host: HOST,
+      autocapture: true,
+      // Custom tab/scope navigation isn't URL-driven; pageviews go via trackPageview().
+      capture_pageview: false,
+      capture_pageleave: true,
+      // Window never scrolls; measuring scroll depth added a capture-phase layout listener.
+      disable_scroll_properties: true,
+      // Clicks carry no element text or attributes (titles, names, secrets); no replay.
+      mask_all_text: true,
+      mask_all_element_attributes: true,
+      disable_session_recording: true,
+      persistence: 'localStorage',
+      // Prevent PostHog from fetching out-of-bundle scripts into the renderer.
+      disable_external_dependency_loading: true,
+      before_send: skipPersonProcessing,
+    })
+  }
+  // An opt-out from an earlier session is persisted; the setting is on now.
+  if (ph.has_opted_out_capturing()) ph.opt_in_capturing()
+}
+
+function flushPending(ph: PostHog): void {
+  for (const action of pending.splice(0)) action(ph)
+}
+
+function ensureLoaded(key: string): void {
+  if (posthog || loadPromise || !wantSending) return
+  loadPromise = import('posthog-js')
+    .then(({ default: ph }) => {
+      posthog = ph
+      if (!wantSending) {
+        pending.length = 0
+        if (ph.__loaded) ph.opt_out_capturing()
+
+        return
+      }
+      configureClient(ph, key)
+      flushPending(ph)
+    })
+    .catch(() => {
+      pending.length = 0
+    })
+    .finally(() => {
+      loadPromise = null
+    })
+}
+
+function applyConsent(send: boolean): void {
+  wantSending = send
+  if (!send) {
+    sending = false
+    pending.length = 0
+    if (posthog?.__loaded) posthog.opt_out_capturing()
+
+    return
+  }
+  if (!KEY) return
+  if (posthog) {
+    if (!posthog.__loaded) configureClient(posthog, KEY)
+    else {
+      sending = true
+      posthog.opt_in_capturing()
+    }
+    flushPending(posthog)
+
+    return
+  }
+  ensureLoaded(KEY)
+}
+
+function runWhenReady(action: (ph: PostHog) => void): void {
+  if (sending && posthog) {
+    action(posthog)
+
+    return
+  }
+  if (wantSending && loadPromise && pending.length < MAX_PENDING) {
+    pending.push(action)
+  }
 }
 
 export function initAnalytics(): void {
   if (!subscribed && window.api?.onSendUsageDataChanged) {
     subscribed = true
-    // The setting or the backend changed (main owns both): usage data is sent
-    // only with the setting on and Nuphos Cloud as the backend. Opting out is
-    // not enough, because identify and reset still ask the host for flags.
     window.api.onSendUsageDataChanged((send) => {
-      sending = send && posthog.__loaded
-      if (!posthog.__loaded) initAnalytics()
-      else if (send) posthog.opt_in_capturing()
-      else posthog.opt_out_capturing()
+      applyConsent(send)
     })
   }
-  if (posthog.__loaded || !KEY || !(window.api?.sendUsageData() ?? true)) return
-  sending = true
-  setFrontendErrorReporter(trackError)
-  posthog.init(KEY, {
-    api_host: HOST,
-    autocapture: true,
-    // Custom tab/scope navigation isn't URL-driven, so we emit pageviews
-    // manually via trackPageview() instead of letting posthog guess from
-    // history changes.
-    capture_pageview: false,
-    capture_pageleave: true,
-    // The window itself never scrolls (each pane scrolls its own element), so
-    // scroll depth is always 0. Measuring it put a capture-phase scroll
-    // listener on the window that forced a layout on every scroll anywhere in
-    // the app, including each frame of the dock's width transition.
-    disable_scroll_properties: true,
-    // Clicks carry no element text or attributes (titles, names, secrets); no replay.
-    mask_all_text: true,
-    mask_all_element_attributes: true,
-    disable_session_recording: true,
-    persistence: 'localStorage',
-    // Prevent PostHog from fetching/injecting any out-of-bundle scripts
-    // (surveys, toolbar) into the renderer at runtime — those would execute
-    // with full Electron process privileges.
-    disable_external_dependency_loading: true,
-    before_send: skipPersonProcessing,
-  })
-  // An opt-out from an earlier session is persisted; the setting is on now.
-  if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing()
+  applyConsent(window.api?.sendUsageData() ?? true)
 }
 
-// Mirror the identity to the Electron main process so its lifecycle/crash
-// events attribute to the same person. `async` so a synchronous bridge throw
-// surfaces as a rejection the caller's single `.catch` handles alongside IPC rejections.
 async function mirrorIdentityToMain(user: UserInfo): Promise<void> {
   await window.api?.analyticsIdentify?.(user.id, {
     email: user.email,
@@ -173,56 +161,45 @@ async function mirrorIdentityToMain(user: UserInfo): Promise<void> {
 }
 
 export function identifyUser(user: UserInfo): void {
-  if (sending) {
-    posthog.identify(user.id, {
-      email: user.email,
-      name: user.name,
-      username: user.username,
-      language: user.language,
-    })
+  const traits = {
+    email: user.email,
+    name: user.name,
+    username: user.username,
+    language: user.language,
   }
-  mirrorIdentityToMain(user).catch(() => undefined)
+
+  runWhenReady((ph) => ph.identify(user.id, traits))
+  mirrorIdentityToMain(user).catch(() => {})
 }
 
 export function resetAnalytics(): void {
   // Unconditional: the next user may not be in this team, so the scope must
   // drop even when posthog itself is not in use (no key, or usage data off).
   setActiveTeam(null)
-  if (!sending) return
+  pending.length = 0
+  if (!sending || !posthog) return
   posthog.reset()
 }
 
-export function track(event: AnalyticsEvent, props?: Props): void {
-  if (!sending) return
-  posthog.capture(event, withTeam(props))
+export function capture(event: string, props?: AnalyticsProps): void {
+  const merged = withTeam(props)
+
+  runWhenReady((ph) => ph.capture(event, merged))
 }
 
-export type RendererErrorReport = {
-  /** Which surface raised it: 'agent_stream', 'toast', 'agent_start', … */
-  source: string
-  /** Machine-readable failure phase, e.g. 'renderer_auto_resume_exhausted'. */
-  phase?: string
-  message: string
-} & Props
+export function track(event: AnalyticsEvent, props?: AnalyticsProps): void {
+  capture(event, props)
+}
 
-// Identical (source, phase, message, description) reports within this window
-// are dropped: React Strict Mode runs state updaters twice in dev, error
-// toasts can be re-raised by retry loops, and a single broken stream can hit
-// several error paths at once. PostHog needs one event per incident, not one
-// per render.
 const ERROR_REPORT_THROTTLE_MS = 5_000
 const recentErrorReports = new Map<string, number>()
 
 /**
- * Central funnel for every user-facing frontend error. All surfaces that show
- * an error to the user (toast.error, agent chat tab errors, stream failures)
- * report through here. Keep the `renderer_error` product event for existing
- * failure-rate insights, and also capture a real PostHog exception so the same
- * incident appears in Error Tracking. Throws never escape; reporting must not
- * break the surface that is already handling a failure.
+ * Central funnel for every user-facing frontend error. Emits `renderer_error`
+ * and captures a PostHog exception; throws never escape.
  */
 export function trackError(report: RendererErrorReport, cause?: unknown): void {
-  if (!sending) return
+  if (!sending || !posthog) return
   try {
     const message = sanitizeReportText(report.message) ?? 'unknown error'
     const description = sanitizeReportText(report.description)
@@ -248,9 +225,6 @@ export function trackError(report: RendererErrorReport, cause?: unknown): void {
     const exception = new Error(description ? `${message}: ${description}` : message)
 
     exception.name = 'RendererError'
-    // Remove this telemetry helper from the top of V8 stacks. The next frame
-    // is the product surface that reported the incident, which is what makes
-    // the Error Tracking issue useful once source maps are available.
     ;(
       Error as ErrorConstructor & {
         captureStackTrace?: (target: object, constructor?: (...args: never[]) => unknown) => void
@@ -260,9 +234,6 @@ export function trackError(report: RendererErrorReport, cause?: unknown): void {
       exception,
       withTeam({
         ...safeReport,
-        // Product-state failures often have no thrown JS Error (for example an
-        // SSE error frame). Group those by their stable surface/phase instead
-        // of a backend message that can contain request-specific details.
         $exception_fingerprint: `renderer:${safeReport.source}:${safeReport.phase ?? message}`,
         renderer_error_event: 'renderer_error',
       }),
@@ -272,20 +243,21 @@ export function trackError(report: RendererErrorReport, cause?: unknown): void {
   }
 }
 
-export function trackPageview(location: { pathname: string; href: string }, props?: Props): void {
-  if (!sending) return
-  posthog.capture(
-    '$pageview',
-    withTeam({
-      $current_url: location.href,
-      pathname: location.pathname,
-      ...props,
-    }),
-  )
+export function trackPageview(
+  location: { pathname: string; href: string },
+  props?: AnalyticsProps,
+): void {
+  const merged = withTeam({
+    $current_url: location.href,
+    pathname: location.pathname,
+    ...props,
+  })
+
+  runWhenReady((ph) => ph.capture('$pageview', merged))
 }
 
-export function captureRendererException(error: unknown, props?: Props): string | null {
-  if (!sending) return null
+export function captureRendererException(error: unknown, props?: AnalyticsProps): string | null {
+  if (!sending || !posthog) return null
 
   return posthog.captureException(error, withTeam(props))?.uuid ?? null
 }

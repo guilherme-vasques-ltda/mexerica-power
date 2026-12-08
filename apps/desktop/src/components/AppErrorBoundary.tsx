@@ -106,11 +106,11 @@ function CrashPage({
                 )}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-tertiary">
-                <span className="rounded-md border border-line-control bg-state-selected px-2 py-1 font-mono">
+                <span className="rounded-md border border-line-control bg-surface-muted px-2 py-1 font-mono">
                   {crash.source ?? 'unknown'}
                 </span>
                 {crash.eventId && (
-                  <span className="rounded-md border border-line-control bg-state-selected px-2 py-1 font-mono">
+                  <span className="rounded-md border border-line-control bg-surface-muted px-2 py-1 font-mono">
                     {crash.eventId}
                   </span>
                 )}
@@ -121,12 +121,12 @@ function CrashPage({
           <div className="space-y-4 px-5 py-5">
             <div>
               <div className="text-[12px] font-medium uppercase text-tertiary">{t('Error')}</div>
-              <div className="mt-2 rounded-md border border-line-control bg-state-selected px-3 py-2 font-mono text-[12.5px] leading-5 text-main">
+              <div className="mt-2 rounded-md border border-line-control bg-surface-muted px-3 py-2 font-mono text-[12.5px] leading-5 text-main">
                 {error.name}: {error.message}
               </div>
             </div>
 
-            <details className="rounded-md border border-line-control bg-state-selected" open>
+            <details className="rounded-md border border-line-control bg-surface-muted" open>
               <summary className="cursor-default px-3 py-2 text-[12.5px] font-medium text-secondary hover:text-main">
                 {t('Diagnostics')}
               </summary>
@@ -139,11 +139,11 @@ function CrashPage({
             </details>
           </div>
 
-          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line-control bg-state-selected px-5 py-4">
+          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line-control bg-surface-sunken/60 px-5 py-4">
             <button
               type="button"
               onClick={onCopy}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-control bg-surface-sheet px-3 text-[12.5px] text-secondary hover:bg-state-hover hover:text-main"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-control bg-surface-sheet px-3 text-[12.5px] text-secondary hover:bg-surface-sunken hover:text-main"
             >
               <Clipboard className="h-3.5 w-3.5" strokeWidth={1.8} />
               {copied ? t('Copied') : t('Copy details')}

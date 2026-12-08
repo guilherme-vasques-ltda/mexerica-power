@@ -1,8 +1,8 @@
-import { faSlack } from '@fortawesome/free-brands-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Zap } from 'lucide-react'
 
+import { SlackIcon } from '../../BrandIcons'
 import { CloudLogo } from '../../CloudLogo'
 
 import type { ConversationActivityBadge } from '../../../lib/conversationActivityBadges'
@@ -53,7 +53,7 @@ export function ConversationActivityBadgeView({ badge }: { badge: ConversationAc
       )}
     >
       {isSlack ? (
-        <FontAwesomeIcon icon={faSlack} className="h-2.5 w-2.5" />
+        <SlackIcon className="h-2.5 w-2.5" />
       ) : (
         <Zap className="h-2.5 w-2.5" strokeWidth={2.2} />
       )}

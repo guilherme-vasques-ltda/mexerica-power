@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ChevronRight, ExternalLink, Plus, Unplug } from 'lucide-react'
 
 import { api } from '../../api'
@@ -50,8 +51,8 @@ function ConnectionDetails({
                 onClick={action.onOpen}
                 className={
                   action.kind === 'primary'
-                    ? 'flex h-8 items-center rounded-lg bg-line-control px-3 text-[12.5px] font-medium text-tertiary transition-colors hover:bg-state-hover'
-                    : 'flex h-8 items-center rounded-lg border border-line-control/60 bg-surface px-3 text-[12.5px] font-medium text-secondary transition-colors hover:bg-state-hover hover:text-main'
+                    ? 'flex h-8 items-center rounded-lg bg-line-control px-3 text-[12.5px] font-medium text-tertiary transition-colors hover:bg-surface-hover'
+                    : 'flex h-8 items-center rounded-lg border border-line-control/60 bg-surface px-3 text-[12.5px] font-medium text-secondary transition-colors hover:bg-surface-sunken hover:text-main'
                 }
               >
                 {action.label}
@@ -65,7 +66,7 @@ function ConnectionDetails({
                     .appOpenExternal(externalUrl)
                     .catch(() => toast.error(t('Could not open {name}', { name: providerLabel })))
                 }}
-                className="flex h-8 items-center gap-1.5 rounded-lg border border-line-control/60 bg-surface px-3 text-[12.5px] font-medium text-secondary transition-colors hover:bg-state-hover hover:text-main"
+                className="flex h-8 items-center gap-1.5 rounded-lg border border-line-control/60 bg-surface px-3 text-[12.5px] font-medium text-secondary transition-colors hover:bg-surface-sunken hover:text-main"
               >
                 <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.9} />
                 {info.externalLabel}
@@ -165,7 +166,7 @@ export function ConnectorInfoPage({
               <button
                 type="button"
                 onClick={addAction.onClick}
-                className="flex h-7 items-center gap-1 rounded-lg border border-line-control/60 bg-surface px-2.5 text-[12px] font-medium text-secondary transition-colors hover:bg-state-hover hover:text-main"
+                className="flex h-7 items-center gap-1 rounded-lg border border-line-control/60 bg-surface px-2.5 text-[12px] font-medium text-secondary transition-colors hover:bg-surface-sunken hover:text-main"
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={2} />
                 {addAction.label}

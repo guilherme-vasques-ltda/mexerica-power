@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -25,4 +26,18 @@ export function prepareFirstLaunch(userData: string): () => boolean {
     // Never block startup or replay on every launch if persistence fails.
     return () => false
   }
+}
+
+let firstLaunchPending = false
+
+export function setFirstLaunchPending(pending: boolean): void {
+  firstLaunchPending = pending
+}
+
+export function claimFirstLaunchPending(): boolean {
+  const showIntro = firstLaunchPending
+
+  firstLaunchPending = false
+
+  return showIntro
 }

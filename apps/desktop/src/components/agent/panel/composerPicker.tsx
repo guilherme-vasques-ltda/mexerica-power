@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
 
@@ -41,7 +42,7 @@ export function ComposerPicker({
             finalFocus={false}
             style={{ transformOrigin: 'var(--transform-origin)' }}
             className={clsx(
-              't-dropdown is-open max-h-[var(--available-height)] overflow-auto rounded-lg border border-line-control/60 bg-main p-1 shadow-[0_10px_28px_-6px_rgba(0,0,0,0.6)] outline-none',
+              't-dropdown is-open max-h-[var(--available-height)] overflow-auto rounded-lg border border-line-control/60 bg-surface-raised p-1 shadow-[shadow:var(--surface-shadow)] outline-none',
               className,
             )}
           >

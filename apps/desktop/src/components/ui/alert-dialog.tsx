@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog'
 import clsx from 'clsx'
 import { AlertTriangle, Loader2 } from 'lucide-react'
@@ -75,13 +76,13 @@ export function AppAlertDialog({
       }}
     >
       <AlertDialogPrimitive.Portal>
-        <AlertDialogPrimitive.Backdrop className="fixed inset-0 z-modal bg-black/40 backdrop-blur-sm opacity-100 transition-opacity duration-150 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
-        <AlertDialogPrimitive.Popup className="fixed left-1/2 top-1/2 z-modal flex w-[420px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line-control bg-surface-sheet shadow-2xl shadow-black/50 outline-none transition-[opacity,transform] duration-150 data-[ending-style]:-translate-y-[48%] data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:-translate-y-[48%] data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
+        <AlertDialogPrimitive.Backdrop className="fixed inset-0 z-modal bg-black/40 backdrop-blur-sm opacity-100 transition-opacity duration-150 motion-reduce:transition-none data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+        <AlertDialogPrimitive.Popup className="fixed left-1/2 top-1/2 z-modal flex w-[420px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line-control bg-surface-raised shadow-[shadow:var(--surface-shadow-raised)] outline-none transition-[opacity,transform] duration-150 motion-reduce:transition-none data-[ending-style]:-translate-y-[48%] data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:-translate-y-[48%] data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
           <div className="flex items-start gap-3 px-5 py-4">
             <div
               className={clsx(
                 'mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md',
-                destructive ? 'bg-error/10 text-error' : 'bg-state-selected text-primary',
+                destructive ? 'bg-error/10 text-error' : 'bg-surface-muted text-primary',
               )}
             >
               {icon}
@@ -103,7 +104,7 @@ export function AppAlertDialog({
               )}
             </div>
           </div>
-          <div className="flex items-center justify-end gap-2 border-t border-line-control bg-state-selected px-5 py-3">
+          <div className="flex items-center justify-end gap-2 border-t border-line-control bg-surface-sunken/60 px-5 py-3">
             <AlertDialogPrimitive.Close
               render={<Button type="button" variant="secondary" size="sm" />}
               disabled={pending}

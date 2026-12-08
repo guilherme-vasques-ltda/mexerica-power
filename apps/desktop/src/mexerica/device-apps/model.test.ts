@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { MESSAGES } from '../../i18n/index.ts'
+import { loadAllLocalesForTest } from '../../i18n/loadAllLocalesForTest.ts'
 
 import {
   appRow,
@@ -15,6 +16,7 @@ import {
 
 import type { DeviceAppGrant, DeviceAppOffer, DeviceAppSystemStatus, ThisMac } from './contract.ts'
 
+const MESSAGES = loadAllLocalesForTest()
 const announced = {
   apps: [
     { app: 'calendar', platforms: ['macos', 'ios'], write: true },

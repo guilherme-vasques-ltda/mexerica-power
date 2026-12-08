@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useMemo, useState } from 'react'
 import {
   Area,
@@ -99,7 +100,7 @@ export function EcsMetricsView({
             className={`h-7 px-2.5 rounded-md text-[12.5px] font-medium ${
               rangeMinutes === opt.minutes
                 ? 'bg-state-selected text-primary'
-                : 'bg-surface-sunken hover:bg-state-hover text-secondary hover:text-main'
+                : 'bg-surface-sunken hover:bg-surface-hover text-secondary hover:text-main'
             }`}
           >
             {opt.label}

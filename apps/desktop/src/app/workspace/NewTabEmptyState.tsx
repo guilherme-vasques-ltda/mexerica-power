@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n'
 
 export function NewTabEmptyState({
@@ -20,7 +21,7 @@ export function NewTabEmptyState({
       {loading && empty && (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1">
           {Array.from({ length: 6 }, (_, index) => (
-            <div key={index} className="h-9 animate-pulse rounded-md bg-state-selected" />
+            <div key={index} className="h-9 animate-pulse rounded-md bg-surface-muted" />
           ))}
         </div>
       )}
@@ -34,7 +35,7 @@ export function NewTabEmptyState({
             <button
               type="button"
               onClick={() => onOpenKey('team.integrations', null, false)}
-              className="mt-3 rounded-md bg-surface-sunken px-2.5 py-1 text-[12px] font-medium text-main transition-colors hover:bg-state-hover"
+              className="mt-3 rounded-md bg-surface-sunken px-2.5 py-1 text-[12px] font-medium text-main transition-colors hover:bg-surface-hover"
             >
               {t('Add a connector')}
             </button>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { ArrowRight, ArrowUp, Loader2 } from 'lucide-react'
 
@@ -157,9 +158,9 @@ export function PanelComposer({
             </Button>
           </div>
           <div className="mt-4 flex items-center gap-3" aria-hidden>
-            <div className="h-px flex-1 bg-state-selected" />
+            <div className="h-px flex-1 bg-line-control" />
             <span className="text-[11.5px] text-tertiary">{t('or')}</span>
-            <div className="h-px flex-1 bg-state-selected" />
+            <div className="h-px flex-1 bg-line-control" />
           </div>
           <div className="mt-3 flex justify-center">
             <Button

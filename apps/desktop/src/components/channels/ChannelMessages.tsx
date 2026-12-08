@@ -1,19 +1,21 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Pause } from 'lucide-react'
-import { Fragment, useCallback, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
+import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
-import { useAgentLinks } from '../agent/panel/useAgentLinks'
 import { renderAtlasMentionLink, renderMemberMentionLink } from '../agent/panel/messageInlineLinks'
 import { AGENT_MENTION } from '../agent/panel/messageMentionText'
 import { parseMessageMetadata } from '../agent/panel/messageMetadata'
+import { DEFERRED_MESSAGE_STYLE } from '../agent/panel/status'
 import { CONVERSATION_TAIL_LIMIT } from '../agent/panel/taskTranscript'
+import { useAgentLinks } from '../agent/panel/useAgentLinks'
 import { ContextMenu } from '../ContextMenu'
 
-import { endsInboxAnswer, replyTo, textOf } from './channelReply'
 import { ChannelMessage } from './ChannelPost'
-import { sentSinceOpening, startsTimeGap, timeGapLabel } from './chatTime'
+import { endsInboxAnswer, replyTo, textOf } from './channelReply'
 import { Typing } from './ChannelTyping'
+import { sentSinceOpening, startsTimeGap, timeGapLabel } from './chatTime'
 import { useOpenAtPost, usePostJump } from './postJump'
 import { postMenuItems } from './postMenu'
 
@@ -24,7 +26,7 @@ import type {
   ChannelAgent,
 } from '../../api'
 import type { PostMenu } from './postMenu'
-import type { ReactNode } from 'react'
+import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 
 /** Who posted: the sender's id, so consecutive posts from one sender form a run. */
 function senderOf(message: AgentPersistedMessage): string | undefined {
@@ -64,19 +66,26 @@ const postedAt = (message: AgentPersistedMessage) =>
 function useRecentPosts(messages: AgentPersistedMessage[], channelId: string) {
   // The chat whose posts are all drawn: another chat opens with its latest again.
   const [whole, setWhole] = useState<string>()
+  const anchorRef = useRef<string | null>(null)
   const from = whole === channelId ? 0 : Math.max(0, messages.length - CONVERSATION_TAIL_LIMIT)
   const jump = usePostJump(channelId)
 
   if (from > 0 && jump && messages.slice(0, from).some((message) => message.id === jump))
     setWhole(channelId)
 
-  const showEarlier = () => {
-    const top = messages[from]?.id
+  const showEarlier = useCallback(() => {
+    anchorRef.current = messages[from]?.id ?? null
+    setWhole(channelId)
+  }, [channelId, from, messages])
 
-    flushSync(() => setWhole(channelId))
+  useLayoutEffect(() => {
+    const top = anchorRef.current
+
+    if (!top || whole !== channelId) return
+    anchorRef.current = null
     // The post that was first stays where the reader was, with the earlier ones above it.
-    if (top) document.querySelector(`[data-post-id="${CSS.escape(top)}"]`)?.scrollIntoView()
-  }
+    document.querySelector(`[data-post-id="${CSS.escape(top)}"]`)?.scrollIntoView()
+  }, [whole, channelId])
 
   return { from, showEarlier }
 }
@@ -118,14 +127,22 @@ export function ChannelMessages({
       renderAgentLink(href, children),
     [teamId, renderAgentLink, onOpenNuphosLink],
   )
-  const links = {
-    channelId,
-    renderLink,
-    onLinkClick: onOpenNuphosLink,
-    agentMentions: agents.flatMap((agent) =>
-      agent.title ? [{ id: AGENT_MENTION + agent.sessionId, displayName: agent.title }] : [],
-    ),
-  }
+  const agentMentions = useMemo(
+    () =>
+      agents.flatMap((agent) =>
+        agent.title ? [{ id: AGENT_MENTION + agent.sessionId, displayName: agent.title }] : [],
+      ),
+    [agents],
+  )
+  const links = useMemo(
+    () => ({
+      channelId,
+      renderLink,
+      onLinkClick: onOpenNuphosLink,
+      agentMentions,
+    }),
+    [channelId, renderLink, onOpenNuphosLink, agentMentions],
+  )
   // What was here on opening stays put; only posts that arrive later spring in.
   const [openedAt] = useState(Date.now)
   // A post's right-click menu: what it can copy, and the reply it would start.
@@ -133,11 +150,31 @@ export function ChannelMessages({
   // A post of files alone, in a chat the viewer cannot reply in, has nothing to offer.
   const menuItems = menu ? postMenuItems(menu, onReply) : []
   const { from, showEarlier } = useRecentPosts(messages, channelId)
+  const canReply = Boolean(onReply)
+  const handleReply = useStableCallback((message: AgentPersistedMessage) => {
+    const reply = replyTo(message)
+
+    if (reply) onReply?.(reply)
+  })
+  const handleMenu = useStableCallback(
+    (event: ReactMouseEvent, message: AgentPersistedMessage, selection: string) => {
+      const reply = onReply && replyTo(message)
+
+      setMenu({
+        x: event.clientX,
+        y: event.clientY,
+        selection,
+        text: textOf(message),
+        ...(reply ? { reply } : {}),
+      })
+    },
+  )
   // Posts and timeline lines in the order they happened.
   const rows: TimelineRow[] = [
     ...messages.slice(from).map((message, shown) => {
       const i = from + shown
       const at = postedAt(message)
+      const isLast = i === messages.length - 1
       // A time above the post starts a new run, as in iMessage.
       const gap = startsTimeGap(at, i > 0 ? postedAt(messages[i - 1]!) : undefined)
 
@@ -151,36 +188,21 @@ export function ChannelMessages({
                 {timeGapLabel(at)}
               </div>
             )}
-            <ChannelMessage
-              message={message}
-              at={at}
-              first={gap || i === 0 || senderOf(messages[i - 1]!) !== senderOf(message)}
-              fresh={sentSinceOpening(at, openedAt)}
-              viewerId={viewerId}
-              teamId={teamId}
-              links={links}
-              onOpenBot={onOpenBot}
-              answeredInInbox={endsInboxAnswer(messages, i)}
-              onMenu={(event, selection) => {
-                const reply = onReply && replyTo(message)
-
-                setMenu({
-                  x: event.clientX,
-                  y: event.clientY,
-                  selection,
-                  text: textOf(message),
-                  ...(reply ? { reply } : {}),
-                })
-              }}
-              onReply={
-                onReply &&
-                (() => {
-                  const reply = replyTo(message)
-
-                  if (reply) onReply(reply)
-                })
-              }
-            />
+            <div style={isLast ? undefined : DEFERRED_MESSAGE_STYLE}>
+              <ChannelMessage
+                message={message}
+                at={at}
+                first={gap || i === 0 || senderOf(messages[i - 1]!) !== senderOf(message)}
+                fresh={sentSinceOpening(at, openedAt)}
+                viewerId={viewerId}
+                teamId={teamId}
+                links={links}
+                onOpenBot={onOpenBot}
+                answeredInInbox={endsInboxAnswer(messages, i)}
+                onMenu={handleMenu}
+                onReply={canReply ? handleReply : undefined}
+              />
+            </div>
           </>
         ),
       }

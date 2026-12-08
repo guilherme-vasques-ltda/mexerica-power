@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
@@ -206,7 +207,7 @@ export function LocalSetupSection({ team }: { team: AtlasTeam | undefined }) {
             onRetry={() => void refresh()}
           />
         ) : (
-          <div aria-busy="true" className="h-16 animate-pulse rounded-lg bg-state-selected" />
+          <div aria-busy="true" className="h-16 animate-pulse rounded-lg bg-surface-muted" />
         ))}
       {status && (
         <div className="space-y-5">

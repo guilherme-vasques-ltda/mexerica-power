@@ -79,7 +79,7 @@ export function QueuedStrip({
           return (
             <div
               key={item.id}
-              className="group flex items-center gap-2 rounded-lg border border-line-control/80 bg-state-selected px-2.5 py-1.5"
+              className="group flex items-center gap-2 rounded-lg border border-line-control/80 bg-surface-muted px-2.5 py-1.5"
               title={label}
               {...itemProps?.(item.id)}
             >

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import {
   ExternalLink as ExternalLinkIcon,
@@ -97,7 +98,7 @@ export function WizardConsoleLink({ href, children }: { href: string; children: 
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex h-7 items-center gap-1.5 rounded-md bg-surface-sunken px-2.5 text-[12px] font-medium text-main no-underline transition-colors hover:bg-state-hover"
+      className="inline-flex h-7 items-center gap-1.5 rounded-md bg-surface-sunken px-2.5 text-[12px] font-medium text-main no-underline transition-colors hover:bg-surface-hover"
     >
       <UiIcon size={14} icon={ExternalLinkIcon} className="h-3.5 w-3.5" />
       {children}

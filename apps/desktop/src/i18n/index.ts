@@ -2,15 +2,6 @@
 import { readLocalStorage, writeLocalStorage } from '../app/localStorage.ts'
 import { brandText } from '../mexerica/brand.ts'
 
-import es from './locales/es.json' with { type: 'json' }
-import fr from './locales/fr.json' with { type: 'json' }
-import id from './locales/id.json' with { type: 'json' }
-import ja from './locales/ja.json' with { type: 'json' }
-import ko from './locales/ko.json' with { type: 'json' }
-import ptBR from './locales/pt-BR.json' with { type: 'json' }
-import th from './locales/th.json' with { type: 'json' }
-import zhCN from './locales/zh-CN.json' with { type: 'json' }
-import zhTW from './locales/zh-TW.json' with { type: 'json' }
 import { englishText, fillText, LOCALES, matchLocale } from './languages.ts'
 
 import type { Locale } from './languages.ts'
@@ -25,16 +16,19 @@ export type Messages = Record<string, string>
 export { LOCALES, matchLocale } from './languages.ts'
 export type { Locale } from './languages.ts'
 
-export const MESSAGES: Record<Exclude<Locale, 'en'>, Messages> = {
-  'zh-TW': zhTW,
-  'zh-CN': zhCN,
-  ja,
-  ko,
-  th,
-  id,
-  es,
-  'pt-BR': ptBR,
-  fr,
+type Loader = () => Promise<{ default: Messages }>
+
+// One chunk per language: only the active locale is loaded at startup (0 KB for English).
+const loaders: Record<Exclude<Locale, 'en'>, Loader> = {
+  'zh-TW': () => import('./loaders/zh-TW.ts'),
+  'zh-CN': () => import('./loaders/zh-CN.ts'),
+  ja: () => import('./loaders/ja.ts'),
+  ko: () => import('./loaders/ko.ts'),
+  th: () => import('./loaders/th.ts'),
+  id: () => import('./loaders/id.ts'),
+  es: () => import('./loaders/es.ts'),
+  'pt-BR': () => import('./loaders/pt-BR.ts'),
+  fr: () => import('./loaders/fr.ts'),
 }
 
 const KEY = 'nuphos.locale'
@@ -59,6 +53,19 @@ export const locale: Locale = detectLocale()
 
 if (typeof document !== 'undefined') document.documentElement.lang = locale
 
+async function loadMessages(code: Locale): Promise<Messages> {
+  if (code === 'en') return {}
+  try {
+    return (await loaders[code]()).default
+  } catch (err) {
+    console.warn('[i18n] could not load the language', code, err)
+
+    return {}
+  }
+}
+
+const activeMessages: Messages = await loadMessages(locale)
+
 // Shown text back to the English an English user would see, so error reports
 // match across locales.
 const sources = new Map<string, string>()
@@ -78,7 +85,7 @@ export function t(text: string, vars?: Record<string, string | number>): string 
   const fill = (s: string, map?: (v: string) => string) => fillText(s, vars, map)
 
   if (locale === 'en') return fill(english)
-  const out = fill(brandText(MESSAGES[locale][text] ?? english))
+  const out = fill(brandText(activeMessages[text] ?? english))
 
   // A Map keeps insertion order, so the first key is the oldest.
   if (sources.size >= 5000) sources.delete(sources.keys().next().value!)

@@ -1,10 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
+import { Suspense, lazy } from 'react'
 
 import { DetailSidebarTransition } from '../../DetailSidebarTransition'
-import { JournalSidePanel } from '../JournalPanel'
 
 import type { PanelViewCtx } from './ctx'
 import type { ReactNode } from 'react'
+
+const JournalSidePanel = lazy(() =>
+  import('../JournalPanel').then((m) => ({ default: m.JournalSidePanel })),
+)
 
 export function PanelPageLayout({ c, content }: { c: PanelViewCtx; content: ReactNode }) {
   const {
@@ -36,13 +41,15 @@ export function PanelPageLayout({ c, content }: { c: PanelViewCtx; content: Reac
           className="flex w-[40%] min-w-[360px] max-w-[640px] flex-shrink-0 flex-col overflow-hidden bg-agentCanvas"
         >
           {(requestClose) => (
-            <JournalSidePanel
-              sessionId={activeTab.sessionId}
-              teamId={teamId}
-              onClose={requestClose}
-              onLocateInChat={locateInChat}
-              focusTarget={journalFocus}
-            />
+            <Suspense fallback={null}>
+              <JournalSidePanel
+                sessionId={activeTab.sessionId}
+                teamId={teamId}
+                onClose={requestClose}
+                onLocateInChat={locateInChat}
+                focusTarget={journalFocus}
+              />
+            </Suspense>
           )}
         </DetailSidebarTransition>
       )}

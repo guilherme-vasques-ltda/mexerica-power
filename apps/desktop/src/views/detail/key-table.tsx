@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Copy, Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react'
 
@@ -86,7 +87,7 @@ export function KeyTable({
             type="button"
             onClick={onAdd}
             disabled={addDisabled}
-            className="inline-flex h-7 items-center gap-1.5 rounded bg-surface-sunken px-2.5 text-[12px] text-main hover:bg-state-hover disabled:opacity-45 disabled:hover:bg-state-hover"
+            className="inline-flex h-7 items-center gap-1.5 rounded bg-surface-sunken px-2.5 text-[12px] text-main enabled:hover:bg-surface-hover disabled:opacity-45"
             title={addDisabled ? t('Immutable resources cannot be edited') : t('Add key')}
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2} />

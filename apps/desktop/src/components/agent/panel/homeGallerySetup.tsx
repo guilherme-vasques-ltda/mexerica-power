@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { ArrowLeft, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -41,7 +42,7 @@ function RepoPicker({
     return (
       <div className="space-y-1.5">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-8 rounded-md bg-state-selected animate-pulse" />
+          <div key={i} className="h-8 rounded-md bg-surface-muted animate-pulse" />
         ))}
       </div>
     )
@@ -135,7 +136,7 @@ export function GalleryGithubSetup({
         {t('Pick what it follows. You can change it later from the card’s ⋯ menu.')}
       </p>
       <div className="grid gap-4 @2xl:grid-cols-2">
-        <div className="relative h-[176px] overflow-hidden rounded-lg border border-main bg-state-selected">
+        <div className="relative h-[176px] overflow-hidden rounded-lg border border-main bg-surface-muted">
           {repos.length > 0 ? (
             <>
               <ScaledCard kind={kind}>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -24,7 +25,7 @@ import type { ComponentProps } from 'react'
 
 /** The conversation in outline while the page slides in. */
 function TaskSkeleton() {
-  const bar = 'h-3 rounded bg-state-selected'
+  const bar = 'h-3 rounded bg-surface-muted'
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-3 px-6 py-6">

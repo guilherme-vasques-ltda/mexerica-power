@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Inbox } from 'lucide-react'
+import { memo } from 'react'
 
 import { t } from '../../i18n'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
@@ -15,8 +16,8 @@ import { AddReactionButton, ReactionChips } from '../reactions/MessageReactions'
 import { useReactionTarget } from '../reactions/useReactionTarget'
 
 import { ChannelFiles } from './ChannelFiles'
-import { isChannelRecord, speaksInChannel } from './channelSpeakers'
 import { textOf } from './channelReply'
+import { isChannelRecord, speaksInChannel } from './channelSpeakers'
 import { exactTime } from './chatTime'
 import { CreatedTriggersLine } from './CreatedTriggersLine'
 import { DecisionRecord } from './DecisionRecord'
@@ -39,7 +40,7 @@ export type Links = {
  * One post: yours on the right in a bubble a shade apart, everyone else's on
  * the left in one filled bubble, agent or person alike. The first post of a run carries the avatar and name; an agent's open its Bot details.
  */
-export function ChannelMessage({
+export const ChannelMessage = memo(function ChannelMessage({
   message,
   at,
   first,
@@ -65,9 +66,9 @@ export function ChannelMessage({
   /** An agent's face and name open its Bot details. */
   onOpenBot: (botId: string) => void
   /** Right-click: the post's menu, with the text selected in it, if any, to copy. */
-  onMenu?: (event: ReactMouseEvent, selection: string) => void
+  onMenu?: (event: ReactMouseEvent, message: AgentPersistedMessage, selection: string) => void
   /** Replies to the post from the button beside it on hover; absent where the viewer cannot. */
-  onReply?: () => void
+  onReply?: (message: AgentPersistedMessage) => void
   /** The last post of an answer given in the Inbox: it says so beneath. */
   answeredInInbox?: boolean
 }) {
@@ -132,16 +133,17 @@ export function ChannelMessage({
     onContextMenu: (event: ReactMouseEvent) => {
       if (!onMenu) return
       event.preventDefault()
-      onMenu(event, selectedIn(event.currentTarget))
+      onMenu(event, message, selectedIn(event.currentTarget))
     },
   }
+  const reply = onReply ? () => onReply(message) : undefined
 
   if (mine)
     return (
       <div className="group/post flex w-full items-start justify-end gap-2.5 [container-type:inline-size]">
         {/* With text the button rides the bubble; this keeps its room in the row. */}
         {!text && react()}
-        {onReply && (text ? room : <ReplyButton onReply={onReply} />)}
+        {reply && (text ? room : <ReplyButton onReply={reply} />)}
         <div {...post} className="flex min-w-0 max-w-[85%] flex-col items-end gap-1 rounded-2xl">
           {!text && quote}
           {files}
@@ -157,7 +159,7 @@ export function ChannelMessage({
                 {quote}
                 {body}
               </div>
-              {onReply && <ReplyButton onReply={onReply} side="left" />}
+              {reply && <ReplyButton onReply={reply} side="left" />}
               {react('left')}
             </div>
           )}
@@ -245,7 +247,7 @@ export function ChannelMessage({
                 {quote}
                 {body}
               </div>
-              {onReply && <ReplyButton onReply={onReply} side="right" />}
+              {reply && <ReplyButton onReply={reply} side="right" />}
               {react('right')}
             </div>
           )}
@@ -253,13 +255,13 @@ export function ChannelMessage({
           {chips}
           {answered}
         </div>
-        {onReply && (text ? room : <ReplyButton onReply={onReply} />)}
+        {reply && (text ? room : <ReplyButton onReply={reply} />)}
         {!text && react()}
       </div>
       {triggers}
     </>
   )
-}
+})
 
 const reactButton = (side?: 'left' | 'right') =>
   clsx(

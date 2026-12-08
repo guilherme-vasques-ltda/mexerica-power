@@ -1,13 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { MESSAGES } from '../../i18n/index.ts'
+import { loadAllLocalesForTest } from '../../i18n/loadAllLocalesForTest.ts'
 
 import { DEFAULT_DESTINATION } from './contract.ts'
 import { destinationApps, releaseTargets, sharedLine } from './destinations.ts'
 
 import type { DeviceDestination } from './contract.ts'
 
+const MESSAGES = loadAllLocalesForTest()
 const item = (over: Partial<DeviceDestination> = {}): DeviceDestination => ({
   id: 'cal-1',
   title: 'Trabalho',

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { VisualizeTheme } from './visualizeSandbox'
 
 // The app's colors, resolved through its Tailwind tokens: each probe carries
@@ -8,7 +9,7 @@ const PROBES: [name: string, className: string, property: 'color' | 'backgroundC
   ['--nuphos-text-secondary', 'text-secondary', 'color'],
   ['--nuphos-text-tertiary', 'text-tertiary', 'color'],
   ['--nuphos-surface', 'bg-surface-sheet', 'backgroundColor'],
-  ['--nuphos-subtle', 'bg-state-selected', 'backgroundColor'],
+  ['--nuphos-subtle', 'bg-surface-muted', 'backgroundColor'],
   ['--nuphos-accent', 'bg-action-primary', 'backgroundColor'],
   ['--nuphos-accent-text', 'text-inverse', 'color'],
   ['--nuphos-success', 'text-success', 'color'],

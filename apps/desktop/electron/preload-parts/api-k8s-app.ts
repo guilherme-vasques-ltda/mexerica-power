@@ -1,8 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer, webFrame, webUtils } from 'electron'
 
-import type { PersonalCredentialProvider } from '../../src/types/team'
 import { mexericaPreloadApi } from '../mexerica/preload-api'
+
+import { getBootApiUrl } from './boot-config'
+
+import type { PersonalCredentialProvider } from '../../src/types/team'
 import type { CustomResourceDescriptor } from '../k8s'
 
 type WorkloadKind = 'Deployment' | 'StatefulSet' | 'DaemonSet'
@@ -240,7 +243,7 @@ export const k8sAppApi = {
   analyticsSetTeam: (teamId: string | null) => ipcRenderer.invoke('analytics:setTeam', teamId),
   appGetVersion: () => ipcRenderer.invoke('app:getVersion'),
   appSetApiEndpoint: (url: string | null) => ipcRenderer.invoke('app:setApiEndpoint', url),
-  apiUrlSync: (): string => ipcRenderer.sendSync('app:apiUrlSync') as string,
+  apiUrlSync: (): string => getBootApiUrl(),
   appGetPlatform: () => ipcRenderer.invoke('app:getPlatform'),
   appSelectAsciiInputSource: () => ipcRenderer.invoke('app:selectAsciiInputSource'),
   appSetLocale: (locale: string) => ipcRenderer.invoke('app:setLocale', locale),

@@ -1,3 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useMemo } from 'react'
+
+import { useStableCallback } from '../../../hooks/useStableCallback'
 import { useThisComputer } from '../../../hooks/useThisComputer'
 import { t } from '../../../i18n'
 import { managesRuntime } from '../../../views/settings/agentPresentation'
@@ -12,7 +16,7 @@ import { useRuntimeFallback } from '../../../views/settings/useRuntimeFallback'
 import { toast } from '../../ui/toast'
 
 import { FallbackSetupDialog } from './FallbackSetupDialog'
-import { latestFailure, reinstallProvider, turnSwitchAgent } from './turnFailureActions'
+import { latestFailure, reinstallProvider } from './turnFailureActions'
 import { useOpenIn } from './useOpenIn'
 
 import type { PanelViewCtx } from './ctx'
@@ -45,32 +49,69 @@ export function useTurnFailureActions(c: PanelViewCtx, control: RuntimeControl |
     canMove: Boolean(move),
     fallbacks,
   })
-
-  const turnSwitch = turnSwitchAgent(
-    c.activeTab,
-    () => agentMenu[1](true),
-    offered ? () => setOpen(true) : undefined,
+  const openAgentMenu = useStableCallback(() => agentMenu[1](true))
+  const openFallback = useStableCallback(() => setOpen(true))
+  const closeFallback = useStableCallback(() => setOpen(false))
+  const handleSaveFallback = useStableCallback((next: string) =>
+    saveFallbackThenMove(
+      () => save(next),
+      () => {
+        setOpen(false)
+        if (runtime) toast.success(t('Fallback saved for {name}', { name: runtime.label }))
+        move?.(next)
+      },
+    ),
   )
-  const fallbackDialog = control && runtime && move && (
-    <FallbackSetupDialog
-      open={open && offered}
-      runtime={runtime}
-      candidates={fallbackCandidates(control.options ?? [], runtime.id)}
-      control={control}
-      onClose={() => setOpen(false)}
-      onManage={c.onOpenAgentSettings}
-      onSave={(next) =>
-        saveFallbackThenMove(
-          () => save(next),
-          () => {
-            setOpen(false)
-            toast.success(t('Fallback saved for {name}', { name: runtime.label }))
-            move(next)
-          },
-        )
-      }
-    />
+  const dialogOpen = open && offered
+  const hasMove = Boolean(move)
+  const controlOptions = control?.options
+  const candidates = useMemo(
+    () => (runtime ? fallbackCandidates(controlOptions ?? [], runtime.id) : []),
+    [controlOptions, runtime],
+  )
+  const fallbackDialog = useMemo(
+    () =>
+      control && runtime && hasMove ? (
+        <FallbackSetupDialog
+          open={dialogOpen}
+          runtime={runtime}
+          candidates={candidates}
+          control={control}
+          onClose={closeFallback}
+          onManage={c.onOpenAgentSettings}
+          onSave={handleSaveFallback}
+        />
+      ) : undefined,
+    [
+      candidates,
+      closeFallback,
+      control,
+      c.onOpenAgentSettings,
+      dialogOpen,
+      handleSaveFallback,
+      hasMove,
+      runtime,
+    ],
+  )
+  const sessionId = c.activeTab?.sessionId
+  const readOnly = c.activeTab?.readOnly
+  const foreign = c.activeTab?.foreign
+  const failureId = failure?.id
+  const canSwitch = Boolean(failureId && sessionId && !readOnly && !foreign)
+  const setUpFallback = offered ? openFallback : undefined
+  const turnSwitch = useMemo(
+    () =>
+      canSwitch && failureId
+        ? {
+            partId: failureId,
+            switchAgent: openAgentMenu,
+            setUpFallback,
+            fallbackDialog,
+            reinstall,
+          }
+        : null,
+    [canSwitch, failureId, openAgentMenu, setUpFallback, fallbackDialog, reinstall],
   )
 
-  return { agentMenu, turnSwitch: turnSwitch && { ...turnSwitch, fallbackDialog, reinstall } }
+  return { agentMenu, turnSwitch }
 }

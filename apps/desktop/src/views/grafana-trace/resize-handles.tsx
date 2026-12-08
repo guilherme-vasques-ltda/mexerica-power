@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clamp } from './format'
 
 export function ColumnResizeHandle({
@@ -63,7 +64,7 @@ export function ColumnResizeHandle({
       aria-label={label}
       onPointerDown={startResize}
       style={{ touchAction: 'none' }}
-      className="group relative z-20 w-1.5 flex-shrink-0 cursor-col-resize bg-surface-canvas hover:bg-state-hover"
+      className="group relative z-20 w-1.5 flex-shrink-0 cursor-col-resize bg-surface-canvas hover:bg-surface-sunken"
     >
       <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-surface-sunken group-hover:w-0.5 group-hover:bg-action-primary" />
     </div>

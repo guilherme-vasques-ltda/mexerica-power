@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow } from 'electron'
 
 import { openExternal } from '../main/open-external'
@@ -6,7 +7,6 @@ import { connectCatalogInWindow } from './catalog-in-window'
 import { chatSettingsChannels } from './chat-settings'
 import { catalogProjectChannels, startCatalogConnection } from './composio-connections'
 import { teamConnectionChannels } from './composio-team'
-import { openConnectWindow } from './connect-window'
 import { answerChatConnect } from './connection-policies'
 
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
@@ -26,7 +26,11 @@ export const chatConnectChannels = {
     connectCatalogInWindow(
       teamId,
       toolkit,
-      (url, isReturn) => openConnectWindow(BrowserWindow.fromWebContents(e.sender), url, isReturn),
+      async (url, isReturn) => {
+        const { openConnectWindow } = await import('./connect-window')
+
+        return openConnectWindow(BrowserWindow.fromWebContents(e.sender), url, isReturn)
+      },
       openExternal,
     ),
   'atlas:startCatalogKeyConnection': (

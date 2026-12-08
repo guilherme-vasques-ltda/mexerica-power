@@ -28,7 +28,7 @@ const button =
   'inline-flex h-8 items-center gap-1.5 rounded-[9px] px-3 text-[13px] font-medium disabled:opacity-45'
 const outlined = clsx(
   button,
-  'bg-surface-raised text-main shadow-[0_0_0_1px_rgb(var(--color-line-control)),0_1px_2px_rgba(0,0,0,0.04)] hover:bg-state-hover',
+  'bg-surface-raised text-main shadow-[0_0_0_1px_rgb(var(--color-line-control)),0_1px_2px_rgba(0,0,0,0.04)] hover:bg-surface-sunken',
 )
 
 /**
@@ -102,7 +102,7 @@ export function ComputerCard({
           <DecisionBody text={body} full={ctx?.fullBody} />
         </div>
         {own && interactive && (
-          <div className="flex items-center gap-2 rounded-[10px] bg-state-selected px-3 py-2.5 text-[13px] text-secondary">
+          <div className="flex items-center gap-2 rounded-[10px] bg-surface-muted px-3 py-2.5 text-[13px] text-secondary">
             <Monitor aria-hidden className="size-3.5 shrink-0" />
             {t('This step is on this computer’s screen. Do it there, then choose I’m done.')}
           </div>

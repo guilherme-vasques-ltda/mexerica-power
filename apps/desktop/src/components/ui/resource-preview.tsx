@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { PreviewCard } from '@base-ui/react/preview-card'
 import clsx from 'clsx'
 import { ExternalLink } from 'lucide-react'
@@ -45,7 +46,7 @@ export function ResourcePreview({
           <PreviewCard.Popup
             className={(popup) =>
               clsx(
-                't-dropdown w-80 max-w-[calc(100vw-24px)] rounded-lg border border-line-control/60 bg-main p-3 text-main shadow-lg outline-none',
+                't-dropdown w-80 max-w-[calc(100vw-24px)] rounded-lg border border-line-control/60 bg-surface-raised p-3 text-main shadow-[shadow:var(--surface-shadow)] outline-none',
                 popup.open && 'is-open',
                 popup.transitionStatus === 'ending' && 'is-closing',
               )

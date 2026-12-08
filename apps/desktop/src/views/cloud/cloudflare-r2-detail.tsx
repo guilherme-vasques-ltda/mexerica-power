@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { RefreshCw as RefreshCwIcon, Upload as UploadIcon } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -212,7 +213,7 @@ export function CloudflareR2BucketDetailView({
       <CfDetailActionBar>
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="h-7 px-2.5 rounded-md bg-surface-sunken hover:bg-state-hover text-secondary hover:text-main text-[12.5px] flex items-center gap-1.5"
+          className="h-7 px-2.5 rounded-md bg-surface-sunken hover:bg-surface-hover text-secondary hover:text-main text-[12.5px] flex items-center gap-1.5"
         >
           <UiIcon size={16} icon={UploadIcon} className="w-4 h-4" /> {t('Upload')}
         </button>

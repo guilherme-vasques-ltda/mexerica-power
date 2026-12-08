@@ -1,13 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ArrowDown } from 'lucide-react'
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 
-import { DevPalette } from '../../devtools/palette'
 import { t } from '../../i18n'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { useChangelog } from '../useChangelog'
 import { useReadyUpdate } from '../useReadyUpdate'
 import { WhatsNewReader } from '../WhatsNewReader'
+
+const DevPalette = import.meta.env.DEV
+  ? lazy(() => import('../../devtools/palette').then((m) => ({ default: m.DevPalette })))
+  : null
 
 /** The help menu's state and the dialogs its items open; they outlive the menu. */
 export type HelpMenuState = ReturnType<typeof useHelpMenu>
@@ -46,8 +49,10 @@ export function useHelpMenu(onOpenShortcutsHelp?: () => void) {
       {changelog.readerEntry && (
         <WhatsNewReader entry={changelog.readerEntry} onClose={changelog.closeReader} />
       )}
-      {import.meta.env.DEV && (
-        <DevPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      {DevPalette && paletteOpen && (
+        <Suspense fallback={null}>
+          <DevPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+        </Suspense>
       )}
     </>
   )

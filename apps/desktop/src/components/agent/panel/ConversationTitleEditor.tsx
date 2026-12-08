@@ -1,5 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2, Pencil } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Suspense, lazy, useRef, useState } from 'react'
 
 import { api } from '../../../api'
 import { t } from '../../../i18n'
@@ -12,7 +13,10 @@ import { Button } from '../../ui/button'
 import { ShortcutLabel } from '../../ui/shortcut-hint'
 import { toast } from '../../ui/toast'
 import { Tooltip } from '../../ui/tooltip'
-import { EditBotDialog } from '../EditBotDialog'
+
+const EditBotDialog = lazy(() =>
+  import('../EditBotDialog').then((m) => ({ default: m.EditBotDialog })),
+)
 
 const LABELS = {
   task: {
@@ -110,7 +114,13 @@ export function RenameConversationDialog(props: {
 }) {
   const renamed = useRenamed(props.teamId, props.sessionId)
 
-  if (renamed === 'bot') return <EditBotDialog {...props} />
+  if (renamed === 'bot') {
+    return (
+      <Suspense fallback={null}>
+        <EditBotDialog {...props} />
+      </Suspense>
+    )
+  }
 
   return <RenameDialog {...props} renamed={renamed} />
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Who this window signs in as, read once per page load. Every account change
 // reloads every window (electron/main/account-leave.ts), so nothing here has
 // to be refetched, invalidated or cancelled: the next account is the next page.
@@ -18,13 +19,7 @@ function readAccounts(): Promise<AccountSummary[]> {
   return api.authListAccounts().catch(() => [])
 }
 
-/**
- * Makes `user` the one this page shows. The account's key is settled before
- * the workspace reads anything stored for it.
- */
-export async function enterAs(user: UserInfo): Promise<AuthState> {
-  const accounts = await readAccounts()
-
+function enterWithAccounts(user: UserInfo, accounts: AccountSummary[]): AuthState {
   // Without the list, state is still kept apart: under the user, never unscoped.
   setStorageAccount(accounts.find((a) => a.active)?.key ?? `${user.id}@unlisted`)
   identifyUser(user)
@@ -33,7 +28,26 @@ export async function enterAs(user: UserInfo): Promise<AuthState> {
   return { status: 'authenticated', user }
 }
 
+/**
+ * Makes `user` the one this page shows. The account's key is settled before
+ * the workspace reads anything stored for it.
+ */
+export async function enterAs(user: UserInfo): Promise<AuthState> {
+  return enterWithAccounts(user, await readAccounts())
+}
+
 async function readStartup(): Promise<AuthState> {
+  const boot = await api.bootState().catch(() => null)
+
+  if (boot) {
+    if (boot.firstLaunch) {
+      void import('../lib/firstLaunchIntro').then((m) => m.showFirstLaunchIntro())
+    }
+    if (boot.status.loggedIn) return enterWithAccounts(boot.status.user, boot.accounts)
+
+    return { status: 'anonymous', accounts: boot.accounts }
+  }
+
   const status = await api.authStatus().catch(() => ({ loggedIn: false }) as const)
 
   if (status.loggedIn) return enterAs(status.user)

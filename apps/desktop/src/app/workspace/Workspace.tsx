@@ -3,19 +3,13 @@ import { clsx } from 'clsx'
 import { useEffect } from 'react'
 
 import { ChatLinkMenuContext } from '../../components/agent/chatLinkMenuContext'
-import { ConfettiBurst } from '../../components/ConfettiBurst'
 import { PortForwardBottomBar } from '../../components/PortForwardBottomBar'
-import { ShortcutsHelpModal } from '../../components/ShortcutsHelpModal'
 import { NoTeamSidebar } from '../../components/sidebar/NoTeamSidebar'
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { TeamInvitationsTakeover } from '../../components/TeamInvitationsPanel'
 import { t } from '../../i18n'
 import { recordSessionVisit } from '../../lib/sessionHistory'
 import { useHasTopBar } from '../../mexerica/shell/useTopBar'
-import { CreateOrJoinTeamView } from '../../views/CreateOrJoinTeamView'
-import { OnboardingFlow } from '../../views/onboarding/OnboardingFlow'
-import { SettingsPage } from '../../views/SettingsPage'
-import { UnknownTeamGate } from '../../views/UnknownTeamGate'
 
 import { ConnectorsDialog } from './ConnectorsDialog'
 import { ActivePaneSidebar } from './SidebarSlotHost'
@@ -24,6 +18,14 @@ import { useWorkspaceController } from './useWorkspaceController'
 import { useWorkspaceTabMigrations } from './useWorkspaceTabMigrations'
 import { WorkspaceBindDialogs } from './WorkspaceBindDialogs'
 import { WorkspaceConversationSurface } from './WorkspaceConversationSurface'
+import {
+  LazyConfettiBurst,
+  LazyCreateOrJoinTeamView,
+  LazyOnboardingFlow,
+  LazyShortcutsHelpModal,
+  LazyUnknownTeamGate,
+  LazyWorkspaceSettings,
+} from './WorkspaceLazyOverlays'
 import { useWorkspacePane } from './WorkspacePaneContext'
 import { WorkspaceSearch } from './WorkspaceSearch'
 import { WorkspaceSplits } from './WorkspaceSplits'
@@ -50,13 +52,9 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
     createOrJoinOpen,
     setCreateOrJoinOpen,
     settingsOpen,
-    setSettingsOpen,
-    settingsInitialSection,
-    settingsInitialFilter,
     shortcutsHelpOpen,
     setShortcutsHelpOpen,
     scope,
-    handleTeamUpdated,
     teamsLoading,
     backendUnreachable,
     teamsLoaded,
@@ -71,13 +69,11 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
     acceptInvitation,
     rejectInvitation,
     openConversationInNewTab,
-    openAuditConversation,
     switchTeam,
     invitationTakeoverOpen,
     takeoverInvitations,
     closeInvitationTakeover,
     continueInvitationTakeover,
-    handleTeamRemoved,
     createWorkspaceForOnboarding,
     finishOnboarding,
     closeOnboarding,
@@ -110,7 +106,7 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
   // Full-screen "Create or join team" page (workspace picker). Rendered in the
   // no-scope shell too, where the picker's entry is also reachable.
   const createOrJoinOverlay = createOrJoinOpen ? (
-    <CreateOrJoinTeamView
+    <LazyCreateOrJoinTeamView
       user={user}
       onClose={() => setCreateOrJoinOpen(false)}
       onJoin={joinDiscoverableTeam}
@@ -124,25 +120,23 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
   // the app entirely.
   if (onboardingActive) {
     return (
-      <>
-        <OnboardingFlow
-          key={`onboarding-${String(onboardingNonce)}`}
-          user={user}
-          dismissable={onboardingForced}
-          onClose={closeOnboarding}
-          onCreateWorkspace={createWorkspaceForOnboarding}
-          pendingInvitations={pendingInvitations}
-          onAcceptInvitation={acceptInvitation}
-          onJoinDiscoverableTeam={joinDiscoverableTeam}
-          onLogout={handleLogout}
-          onFinish={(teamId, channelId) => {
-            finishOnboarding(teamId)
-            // The first Bot's chat, on the Bots page, as iOS lands after its tour.
-            if (teamId) setSidebarMode(teamId, 0)
-            if (teamId && channelId) openConversationInNewTab(channelId, teamId)
-          }}
-        />
-      </>
+      <LazyOnboardingFlow
+        key={`onboarding-${String(onboardingNonce)}`}
+        user={user}
+        dismissable={onboardingForced}
+        onClose={closeOnboarding}
+        onCreateWorkspace={createWorkspaceForOnboarding}
+        pendingInvitations={pendingInvitations}
+        onAcceptInvitation={acceptInvitation}
+        onJoinDiscoverableTeam={joinDiscoverableTeam}
+        onLogout={handleLogout}
+        onFinish={(teamId, channelId) => {
+          finishOnboarding(teamId)
+          // The first Bot's chat, on the Bots page, as iOS lands after its tour.
+          if (teamId) setSidebarMode(teamId, 0)
+          if (teamId && channelId) openConversationInNewTab(channelId, teamId)
+        }}
+      />
     )
   }
 
@@ -185,7 +179,7 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
                 <button
                   onClick={() => void loadTeams()}
                   disabled={teamsLoading}
-                  className="px-3 py-1.5 rounded-md bg-surface-sunken hover:bg-state-hover text-main text-[12.5px] disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-3 py-1.5 rounded-md bg-surface-sunken hover:bg-surface-hover text-main text-[12.5px] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {teamsLoading ? t('Retrying…') : t('Retry')}
                 </button>
@@ -229,7 +223,7 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
   if (hasUnknownTeamTab) {
     return (
       <>
-        <UnknownTeamGate
+        <LazyUnknownTeamGate
           teams={teams}
           reloading={teamsLoading}
           onReload={() => void loadTeams()}
@@ -265,35 +259,16 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
         <WorkspaceBindDialogs ws={ws} />
         <ConnectorsDialog ws={ws} user={user} />
       </div>
-      {settingsOpen && (
-        <SettingsPage
-          key={ws.settingsRequest}
-          team={ws.currentTeam}
-          user={user}
-          initialSection={settingsInitialSection ?? undefined}
-          initialFilter={settingsInitialFilter}
-          onClose={() => setSettingsOpen(false)}
-          onTeamUpdated={handleTeamUpdated}
-          onTeamRemoved={handleTeamRemoved}
-          onSignOut={handleLogout}
-          onUserUpdated={onUserUpdated}
-          onOpenConversation={(sessionId) => {
-            setSettingsOpen(false)
-            openConversationInNewTab(sessionId)
-          }}
-          onOpenAgentChat={(prompt, options) => {
-            setSettingsOpen(false)
-            ws.stableOpenAgentChatWithPrompt(prompt, options)
-          }}
-          onOpenAuditConversation={openAuditConversation}
-        />
-      )}
+      <LazyWorkspaceSettings ws={ws} user={user} onUserUpdated={onUserUpdated} />
       <WorkspaceSearch ws={ws} userId={user.id} shown={searchShown} onCommand={runPaletteCommand} />
-      <ShortcutsHelpModal open={shortcutsHelpOpen} onClose={() => setShortcutsHelpOpen(false)} />
+      <LazyShortcutsHelpModal
+        open={shortcutsHelpOpen}
+        onClose={() => setShortcutsHelpOpen(false)}
+      />
       {createOrJoinOverlay}
       {invitationTakeover}
       {/* Play a new-workspace celebration once. */}
-      {landingCelebration && <ConfettiBurst onDone={() => setLandingCelebration(false)} />}
+      {landingCelebration && <LazyConfettiBurst onDone={() => setLandingCelebration(false)} />}
     </ChatLinkMenuContext.Provider>
   )
 }

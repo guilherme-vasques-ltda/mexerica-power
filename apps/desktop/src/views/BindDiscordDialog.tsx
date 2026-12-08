@@ -1,9 +1,9 @@
-import { faDiscord } from '@fortawesome/free-brands-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { LoaderCircle as LoaderCircleIcon, ExternalLink as ExternalLinkIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { api } from '../api'
+import { DiscordIcon } from '../components/BrandIcons'
 import { Modal } from '../components/Modal'
 import { Button } from '../components/ui/button'
 import { toast } from '../components/ui/toast'
@@ -73,7 +73,7 @@ export function BindDiscordDialog({
     >
       <div className="flex flex-col items-center gap-3 px-5 py-6 selectable">
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-sunken">
-          <FontAwesomeIcon icon={faDiscord} className="h-[22px] w-[22px] text-main" />
+          <DiscordIcon className="h-[22px] w-[22px] text-main" />
         </div>
         <p className="max-w-[390px] text-center text-[12.5px] leading-relaxed text-secondary">
           {operation === 'link'

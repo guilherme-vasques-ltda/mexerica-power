@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { FileText } from 'lucide-react'
 import { memo, useCallback, useMemo, useState } from 'react'
 
@@ -130,13 +131,13 @@ export const UserMessage = memo(
                 {senderLabel(message.metadata.sender)}
               </span>
               {message.metadata.source === 'slack' && (
-                <span className="shrink-0 rounded bg-surface-hover px-1.5 py-0.5 text-[10px] text-tertiary">
+                <span className="shrink-0 rounded bg-surface-muted px-1.5 py-0.5 text-[10px] text-tertiary">
                   Slack
                 </span>
               )}
               {message.metadata.unattested && (
                 <span
-                  className="shrink-0 rounded bg-surface-hover px-1.5 py-0.5 text-[10px] text-tertiary"
+                  className="shrink-0 rounded bg-surface-muted px-1.5 py-0.5 text-[10px] text-tertiary"
                   title={t(
                     'Posted in Discord by someone with no linked Nuphos account. The name is the one they chose.',
                   )}

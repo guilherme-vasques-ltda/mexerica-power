@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import clsx from 'clsx'
 import { Check } from 'lucide-react'
@@ -140,7 +141,7 @@ export const MenuSubmenuTrigger = React.forwardRef<HTMLDivElement, MenuSubmenuTr
 )
 
 export function MenuSeparator({ className }: { className?: string }) {
-  return <MenuPrimitive.Separator className={clsx('my-1 h-px bg-state-selected', className)} />
+  return <MenuPrimitive.Separator className={clsx('my-1 h-px bg-line-control', className)} />
 }
 
 export function MenuGroupLabel({

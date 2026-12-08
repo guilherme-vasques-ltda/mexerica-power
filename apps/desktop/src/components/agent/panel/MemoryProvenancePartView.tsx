@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Brain, ChevronRight, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -196,7 +197,7 @@ export function MemoryProvenancePartView({
       />
       <div
         className={clsx(
-          'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+          'grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none',
           open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
         )}
       >
@@ -213,13 +214,13 @@ export function MemoryProvenancePartView({
                   <span
                     className={clsx(
                       'min-w-0 flex-1 truncate',
-                      label ? 'text-secondary' : 'text-quaternary',
+                      label ? 'text-secondary' : 'text-tertiary',
                     )}
                     title={label}
                   >
                     {label ?? t('Loading memory…')}
                   </span>
-                  <span className="shrink-0 text-[10.5px] text-quaternary">
+                  <span className="shrink-0 text-[10.5px] text-tertiary">
                     {e.scope === 'team' ? t('Team') : t('Personal')}
                   </span>
                   {tiers[e.id] === 'applied' && (
@@ -228,7 +229,7 @@ export function MemoryProvenancePartView({
                     </span>
                   )}
                   {tiers[e.id] === 'fetched' && (
-                    <span className="shrink-0 rounded border border-current/20 px-1.5 py-px text-[10.5px] text-tertiary">
+                    <span className="shrink-0 rounded border border-line-control px-1.5 py-px text-[10.5px] text-tertiary">
                       {t('opened')}
                     </span>
                   )}
@@ -268,7 +269,10 @@ export function MemoryLineHeader({
       <span className="truncate text-left">{label}</span>
       {expandable && (
         <ChevronRight
-          className={clsx('w-3.5 h-3.5 flex-shrink-0 transition-transform', open && 'rotate-90')}
+          className={clsx(
+            'w-3.5 h-3.5 flex-shrink-0 transition-transform motion-reduce:transition-none',
+            open && 'rotate-90',
+          )}
           strokeWidth={1.6}
         />
       )}

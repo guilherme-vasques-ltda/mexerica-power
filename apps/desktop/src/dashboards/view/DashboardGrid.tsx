@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { LayoutGrid, MoreHorizontal } from 'lucide-react'
 
 import { t } from '../../i18n'
@@ -20,7 +21,7 @@ export function DashboardGrid({
   /** Whether this member may do anything from a dashboard's menu; its button is left out otherwise. */
   hasMenu?: (dashboard: NuphosDashboard) => boolean
 }) {
-  if (loading) return <div className="h-24 animate-pulse rounded-xl bg-state-selected" />
+  if (loading) return <div className="h-24 animate-pulse rounded-xl bg-surface-muted" />
 
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-3">
@@ -57,7 +58,7 @@ export function DashboardGrid({
             <button
               type="button"
               aria-label={t('More actions')}
-              className="absolute right-2 top-3 flex size-7 items-center justify-center rounded-md text-tertiary hover:bg-state-selected"
+              className="absolute right-2 top-3 flex size-7 items-center justify-center rounded-md text-tertiary hover:bg-surface-hover"
               onClick={(event) => onMenu(dashboard, { x: event.clientX, y: event.clientY })}
             >
               <MoreHorizontal className="size-4" />

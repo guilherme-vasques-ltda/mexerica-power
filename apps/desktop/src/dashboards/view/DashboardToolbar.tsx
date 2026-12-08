@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Calendar, ChevronDown, LayoutGrid, Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 
@@ -115,7 +116,7 @@ export function DashboardToolbar({
                 render={
                   <button
                     type="button"
-                    className="flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-line-control bg-surface-sheet px-2.5 text-[12.5px] text-main outline-none hover:bg-state-hover focus:border-line-focus"
+                    className="flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-line-control bg-surface-sheet px-2.5 text-[12.5px] text-main outline-none hover:bg-surface-sunken focus:border-line-focus"
                   >
                     <Calendar className="h-3.5 w-3.5 text-tertiary" />
                     {dashboard.rangePreset

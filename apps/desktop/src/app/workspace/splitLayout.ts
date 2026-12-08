@@ -1,4 +1,10 @@
-export type SplitLayout = { id: string } | { direction: 'row' | 'column'; children: SplitLayout[] }
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { childBoxes, validBranchWeights } from './splitWeights.ts'
+
+import type { SplitLayout } from './splitWeights.ts'
+
+export { equalizeSplit, resizeSplit, splitDividers } from './splitWeights.ts'
+export type { SplitBranch, SplitDivider, SplitLayout } from './splitWeights.ts'
 export type PaneRect = { id: string; left: number; top: number; width: number; height: number }
 
 export function splitPane(
@@ -29,7 +35,7 @@ export function splitPane(
       { id },
     )
 
-    return { ...layout, children }
+    return { direction: layout.direction, children }
   }
 
   return {
@@ -76,17 +82,40 @@ function asLines(
 
 export function removePane(layout: SplitLayout, id: string): SplitLayout | null {
   if ('id' in layout) return layout.id === id ? null : layout
-  const children = layout.children
-    .map((child) => removePane(child, id))
-    .filter((child): child is SplitLayout => child !== null)
+  const nextEntries: { child: SplitLayout; weight?: number }[] = []
+  const weights = validBranchWeights(layout)
+  let flattened = false
+
+  for (let i = 0; i < layout.children.length; i++) {
+    const next = removePane(layout.children[i], id)
+
+    if (next === null) continue
     // A collapsed branch running the same way merges into this line, so its panes share it equally.
-    .flatMap((child) =>
-      'id' in child || child.direction !== layout.direction ? [child] : child.children,
-    )
+    if (!('id' in next) && next.direction === layout.direction) {
+      flattened = true
+      for (const grand of next.children) nextEntries.push({ child: grand })
+    } else {
+      nextEntries.push({ child: next, weight: weights?.[i] })
+    }
+  }
 
-  if (children.length === 0) return null
+  if (nextEntries.length === 0) return null
+  if (nextEntries.length === 1) return nextEntries[0].child
+  const children = nextEntries.map((entry) => entry.child)
 
-  return children.length === 1 ? children[0] : { ...layout, children }
+  if (!weights || flattened) return { direction: layout.direction, children }
+  const kept = nextEntries.map((entry) => entry.weight ?? 0)
+  const sum = kept.reduce((acc, w) => acc + w, 0)
+
+  if (sum <= 0) return { direction: layout.direction, children }
+  const normalized = kept.map((w) => w / sum)
+  const equal = 1 / normalized.length
+
+  if (normalized.every((w) => Math.abs(w - equal) < 1e-6)) {
+    return { direction: layout.direction, children }
+  }
+
+  return { direction: layout.direction, children, weights: normalized }
 }
 
 /** Private drag types, so the split overlay ignores files and text drags. */
@@ -167,17 +196,9 @@ export function paneRects(
   rect = { left: 0, top: 0, width: 100, height: 100 },
 ): PaneRect[] {
   if ('id' in layout) return [{ id: layout.id, ...rect }]
+  const boxes = childBoxes(layout, rect)
 
-  return layout.children.flatMap((child, index) => {
-    const horizontal = layout.direction === 'row'
-
-    return paneRects(child, {
-      left: rect.left + (horizontal ? (index * rect.width) / layout.children.length : 0),
-      top: rect.top + (horizontal ? 0 : (index * rect.height) / layout.children.length),
-      width: horizontal ? rect.width / layout.children.length : rect.width,
-      height: horizontal ? rect.height : rect.height / layout.children.length,
-    })
-  })
+  return layout.children.flatMap((child, index) => paneRects(child, boxes[index]))
 }
 
 /** macOS shell control keys must not invoke Command shortcuts. */

@@ -1,11 +1,16 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { buildAtlasError } from '../../electron/atlas/error.ts'
 import { parseAtlasError } from '../api/errors.ts'
-import { MESSAGES, t } from '../i18n/index.ts'
+import { t } from '../i18n/index.ts'
+import { loadAllLocalesForTest } from '../i18n/loadAllLocalesForTest.ts'
+
 import { PLUGINS_BRAND_NAME, brandText } from './brand.ts'
 import { parseCatalogConnection, parseCatalogPage } from './composio/contract.ts'
+
+const MESSAGES = loadAllLocalesForTest()
 
 test('the English message and each translated connector label display the same brand', () => {
   const labels = Object.values(MESSAGES).flatMap((messages) =>

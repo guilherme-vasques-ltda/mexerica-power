@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { before, mock, test } from 'node:test'
@@ -67,7 +68,7 @@ before(async () => {
 })
 
 test('this build checks the download site for an update on the default backend', async () => {
-  updater.initAutoUpdaterEvents()
+  await updater.initAutoUpdaterEvents()
   updater.checkForUpdates()
   for (let i = 0; i < 10; i++) await new Promise((resolve) => setImmediate(resolve))
   assert.deepEqual(updaterCalls, ['check'])

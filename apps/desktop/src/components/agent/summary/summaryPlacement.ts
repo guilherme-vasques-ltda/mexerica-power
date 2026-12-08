@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
@@ -274,14 +275,14 @@ export function useSummaryMotion(open: boolean): { mounted: boolean; motion: Mot
 /** Beside the transcript it is a plain column; floating, a popover like the titlebar menus. */
 export function panelClass(floating: boolean, motion: Motion, reply: boolean) {
   const content = reply
-    ? 'w-[440px] overflow-hidden bg-main'
+    ? clsx('w-[440px] overflow-hidden', !floating && 'bg-main')
     : 'w-[304px] gap-3 overflow-y-auto px-3.5 py-3'
 
   if (!floating)
     return clsx('flex flex-shrink-0 flex-col', content, motion && `t-summary-${motion}`)
 
   return clsx(
-    't-dropdown fixed z-floating flex max-w-[calc(100vw-1rem)] flex-col rounded-lg border border-line-control/60 bg-main text-main shadow-[0_10px_28px_-6px_rgba(0,0,0,0.6)]',
+    't-dropdown fixed z-floating flex max-w-[calc(100vw-1rem)] flex-col rounded-lg border border-line-control/60 bg-surface-raised text-main shadow-[shadow:var(--surface-shadow)]',
     content,
     motion !== 'out' && 'is-open',
   )

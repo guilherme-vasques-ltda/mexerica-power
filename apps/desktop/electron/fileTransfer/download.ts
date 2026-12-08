@@ -1,7 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createWriteStream, promises as fs } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
-
-import { ZipArchive } from 'archiver'
 
 import { resolveChannelAttachment } from '../agent/channels'
 import { getFileTransfer } from '../atlas'
@@ -86,6 +85,7 @@ export async function downloadAllAsZip(args: {
   const tmpZip = `${args.destZipPath}.part-${String(Date.now())}-${String(downloadTmpSeq++)}`
 
   try {
+    const { ZipArchive } = await import('archiver')
     const output = createWriteStream(tmpZip)
     const archive = new ZipArchive({ zlib: { level: 6 } })
     const done = new Promise<void>((resolve, reject) => {

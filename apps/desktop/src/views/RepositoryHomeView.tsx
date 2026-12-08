@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { CheckCircle2, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -189,7 +190,7 @@ export function RepositoryHomeView({
           <div>{t('No GitHub accounts connected to this team yet.')}</div>
           <button
             onClick={onConnectGithub}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-sunken hover:bg-state-hover text-main text-[12.5px]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-sunken hover:bg-surface-hover text-main text-[12.5px]"
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={2} />
             {t('Connect your first account')}

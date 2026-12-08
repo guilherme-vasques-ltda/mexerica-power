@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /**
  * The keyboard shortcuts shown in the ⌘/ cheat sheet. Pure data (no React)
  * so node:test can validate every combo renders through comboParts. Combos
@@ -25,6 +26,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     entries: [
       { label: `${t('New Bot')} / ${t('New task')}`, combos: ['mod+n'] },
       { label: t('New window'), combos: ['mod+shift+n'] },
+      { label: t('Split right'), combos: ['mod+d'] },
+      { label: t('Split down'), combos: ['mod+shift+d'] },
       { label: t('New tab'), combos: ['mod+t'] },
       { label: t('Close tab'), combos: ['mod+w'] },
       { label: t('Reopen closed tab'), combos: ['mod+shift+t'] },

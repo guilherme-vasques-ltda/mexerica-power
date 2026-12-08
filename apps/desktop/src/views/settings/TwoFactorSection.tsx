@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useState } from 'react'
 
 import { api } from '../../api'
@@ -113,7 +114,7 @@ export function TwoFactorSection({ onSignOut }: { onSignOut: () => void }) {
       {(view.state === 'loading' || view.state === 'ready') && (
         <SkeletonReveal
           ready={view.state === 'ready'}
-          skeleton={<div aria-busy="true" className="h-[74px] rounded-lg bg-state-selected" />}
+          skeleton={<div aria-busy="true" className="h-[74px] rounded-lg bg-surface-muted" />}
         >
           {view.state === 'ready' && (
             <div className={`${card} flex items-center gap-4`}>

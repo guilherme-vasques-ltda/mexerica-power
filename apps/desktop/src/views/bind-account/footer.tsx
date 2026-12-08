@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { awsSteps, azureSteps, gcpSteps } from '../../lib/cloudBindSteps'
@@ -41,7 +42,7 @@ export function BindDialogFooter({
   } = st
 
   return (
-    <div className="flex items-center justify-end gap-2 px-5 py-3 bg-state-selected">
+    <div className="flex items-center justify-end gap-2 px-5 py-3 bg-surface-sunken/60">
       <div className="flex items-center gap-2">
         {provider === 'aws' && (
           <button

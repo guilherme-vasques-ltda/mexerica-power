@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -76,6 +77,10 @@ test('Edit Bot saves the background and, from Advanced, the instructions with on
         }),
       ),
     )
+    await act(async () => {
+      await import('../EditBotDialog')
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
     const backgrounds = container.querySelector('[role="radiogroup"][aria-label="Background"]')
     const preview = () =>
       [...container.querySelectorAll('span[style]')].map(

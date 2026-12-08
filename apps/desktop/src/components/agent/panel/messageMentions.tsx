@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Popover } from '@base-ui/react/popover'
 import { useQuery } from '@tanstack/react-query'
 
@@ -64,7 +65,7 @@ export function MemberMention({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6} collisionPadding={12} className="z-floating">
-          <Popover.Popup className="w-[260px] rounded-xl border border-line-control/60 bg-main shadow-[0_10px_28px_-6px_rgba(0,0,0,0.6)] outline-none">
+          <Popover.Popup className="w-[260px] rounded-xl border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none">
             {teamId ? (
               <TeamMemberCard teamId={teamId} userId={userId} label={label} />
             ) : (

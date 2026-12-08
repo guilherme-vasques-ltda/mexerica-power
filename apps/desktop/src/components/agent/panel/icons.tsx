@@ -1,8 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { faOpenai } from '@fortawesome/free-brands-svg-icons'
-
 import { ConnectAiRuntimeIcon } from '../../../mexerica/connect-ai/RuntimeIcon'
+import { OpenAiIcon } from '../../BrandIcons'
 
 import type { AgentProvider } from '../../../types/runtime'
 import type { ReactElement, SVGProps } from 'react'
@@ -21,15 +20,7 @@ export function ClaudeIcon(props: SVGProps<SVGSVGElement>) {
 
 export const ClaudeCodeIcon = ClaudeIcon
 
-export function CodexIcon(props: SVGProps<SVGSVGElement>) {
-  const [width, height, , , path] = faOpenai.icon
-
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} fill="currentColor" aria-hidden="true" {...props}>
-      <path d={Array.isArray(path) ? path.join(' ') : path} />
-    </svg>
-  )
-}
+export const CodexIcon = OpenAiIcon
 
 export function GrokIcon(props: SVGProps<SVGSVGElement>) {
   return (

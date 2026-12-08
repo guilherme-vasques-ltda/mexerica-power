@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ExternalLink, RotateCcw, Sparkles } from 'lucide-react'
 
 import { api } from '../../api'
@@ -113,7 +114,7 @@ export function CloudRunErrorBlock({
         )}
         <button
           onClick={onRetry}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-sunken text-main hover:bg-state-hover text-[12px]"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-sunken text-main hover:bg-surface-hover text-[12px]"
         >
           <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.8} />
           {t('Retry')}

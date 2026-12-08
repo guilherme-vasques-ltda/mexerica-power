@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Suspense, lazy, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { usePaneId } from '../../../app/workspace/WorkspacePaneContext'
@@ -14,7 +15,6 @@ import { SummaryEmpty } from './ChatSummaryRows'
 import { SubAgentsSection } from './ChatSummarySubAgents'
 import { ChatSummaryTaskActions } from './ChatSummaryTaskActions'
 import { summaryTriggerHome } from './chatSummaryTriggerHome'
-import { ChatSummaryTriggers } from './ChatSummaryTriggers'
 import { SessionInputQueue, SessionInputReply } from './SessionInputQueue'
 import { inputRequestKey } from './sessionInputRequests'
 import { SummaryLayout } from './SummaryLayout'
@@ -35,6 +35,10 @@ import type { SessionInputRequest } from './sessionInputRequests'
 import type { Motion } from './summaryPlacement'
 import type { JournalChatTarget } from '../../../lib/journalEvent'
 import type { KeyboardEvent, ReactNode } from 'react'
+
+const ChatSummaryTriggers = lazy(() =>
+  import('./ChatSummaryTriggers').then((m) => ({ default: m.ChatSummaryTriggers })),
+)
 
 type Props = {
   sessionId: string
@@ -86,7 +90,7 @@ function Skeleton() {
         <div
           key={height}
           style={{ height }}
-          className="animate-pulse rounded-xl bg-state-selected motion-reduce:animate-none"
+          className="animate-pulse rounded-xl bg-surface-muted motion-reduce:animate-none"
         />
       ))}
     </div>
@@ -196,11 +200,13 @@ function SummaryBody({
                 id: 'triggers',
                 title: t('Triggers'),
                 content: (
-                  <ChatSummaryTriggers
-                    key={`${teamId}:${triggerHome}`}
-                    teamId={teamId}
-                    sessionId={triggerHome}
-                  />
+                  <Suspense fallback={null}>
+                    <ChatSummaryTriggers
+                      key={`${teamId}:${triggerHome}`}
+                      teamId={teamId}
+                      sessionId={triggerHome}
+                    />
+                  </Suspense>
                 ),
               },
               changes.length > 0 &&

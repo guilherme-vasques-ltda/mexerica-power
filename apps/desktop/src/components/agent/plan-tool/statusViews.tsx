@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AlertTriangle, Loader2 } from 'lucide-react'
 
 import { t } from '../../../i18n'
@@ -19,7 +20,7 @@ export function PlanBuildingView({ payload }: { payload: PlanPayload }) {
   return (
     <PlanRevealSection
       revealKey={`building-${nextSection}`}
-      className="border-b border-line-control/70 bg-state-selected px-3.5 py-2.5"
+      className="border-b border-line-control/70 bg-surface-muted px-3.5 py-2.5"
     >
       <div className="flex items-start gap-2.5">
         <Loader2
@@ -50,7 +51,7 @@ export function PlanExecutionPreparingView() {
   return (
     <PlanRevealSection
       revealKey="execution-preparing"
-      className="border-b border-line-control/70 bg-state-selected px-3.5 py-2.5"
+      className="border-b border-line-control/70 bg-surface-muted px-3.5 py-2.5"
     >
       <div className="flex items-start gap-2.5">
         <Loader2

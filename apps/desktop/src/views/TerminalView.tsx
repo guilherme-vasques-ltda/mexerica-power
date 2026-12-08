@@ -1,10 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Terminal } from 'lucide-react'
+import { Suspense, lazy } from 'react'
 
 import { PageMeta } from '../app/pageMeta'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
 
-import { LocalTerminalView } from './LocalTerminalView'
+const LocalTerminalView = lazy(() =>
+  import('./LocalTerminalView').then((m) => ({ default: m.LocalTerminalView })),
+)
 
 /** The tab filter that picks the conversation runtime over this computer. It
  *  lives in the route (`/terminal/runtime`), so a remounted view reattaches to
@@ -14,8 +18,20 @@ export const RUNTIME_TERMINAL_FILTER = 'runtime'
 export function TerminalView({ teamId, filter }: { teamId: string; filter: string }) {
   const { conversationId } = useWorkspaceTab()
 
-  if (filter !== RUNTIME_TERMINAL_FILTER) return <LocalTerminalView />
-  if (conversationId) return <LocalTerminalView runtime={{ teamId, sessionId: conversationId }} />
+  if (filter !== RUNTIME_TERMINAL_FILTER) {
+    return (
+      <Suspense fallback={null}>
+        <LocalTerminalView />
+      </Suspense>
+    )
+  }
+  if (conversationId) {
+    return (
+      <Suspense fallback={null}>
+        <LocalTerminalView runtime={{ teamId, sessionId: conversationId }} />
+      </Suspense>
+    )
+  }
 
   return (
     <PageMeta

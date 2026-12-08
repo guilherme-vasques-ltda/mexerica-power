@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Radio } from '@base-ui/react/radio'
 import clsx from 'clsx'
 
@@ -27,7 +28,7 @@ export function WatchDestinationCard({
         'flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors',
         selected
           ? 'border-action-primary bg-state-selected'
-          : 'border-line-control bg-surface-sheet hover:border-line-control hover:bg-state-hover',
+          : 'border-line-control bg-surface-sheet hover:border-line-control hover:bg-surface-sunken',
         disabled && 'cursor-not-allowed opacity-45',
       )}
     >

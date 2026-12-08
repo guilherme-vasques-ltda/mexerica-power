@@ -1,0 +1,23 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { hasCodeFence, hasMathBlock, hasMermaidFence } from './messagePluginDetectors.ts'
+
+test('hasCodeFence detects backtick and tilde fences including nested blocks', () => {
+  assert.equal(hasCodeFence('Plain text with `inline` code.'), false)
+  assert.equal(hasCodeFence('```ts\nconst x = 1\n```'), true)
+  assert.equal(hasCodeFence('> ~~~bash\n> echo hi\n> ~~~'), true)
+})
+
+test('hasMathBlock detects double-dollar math blocks and ignores single currency signs', () => {
+  assert.equal(hasMathBlock('Total cost is $10 or $20.'), false)
+  assert.equal(hasMathBlock('Inline display $$E = mc^2$$ formula'), true)
+  assert.equal(hasMathBlock('$$\n\\sum_{i=1}^n i\n$$'), true)
+})
+
+test('hasMermaidFence detects mermaid fenced diagrams case-insensitively', () => {
+  assert.equal(hasMermaidFence('```ts\nconst mermaid = true\n```'), false)
+  assert.equal(hasMermaidFence('```mermaid\ngraph TD\n  A-->B\n```'), true)
+  assert.equal(hasMermaidFence('~~~  Mermaid\nsequenceDiagram\n~~~'), true)
+})

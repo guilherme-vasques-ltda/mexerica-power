@@ -1,6 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { subscribe } from 'node:diagnostics_channel'
-
-import { ProxyAgent, Socks5ProxyAgent } from 'undici'
 
 import { captureMain } from './analytics.ts'
 
@@ -53,10 +52,32 @@ const proxyTries = new Map<string, number>()
 /** One agent per proxy, kept open: a tunnel still on it must not be cut when the rule changes. */
 const proxyAgents = new Map<string, Dispatcher | undefined>()
 
+type UndiciAgents = Pick<typeof import('undici'), 'ProxyAgent' | 'Socks5ProxyAgent'>
+
+let undiciAgents: UndiciAgents | undefined
+let undiciLoading: Promise<UndiciAgents> | undefined
+
+async function loadUndiciAgents(): Promise<UndiciAgents> {
+  if (undiciAgents) return undiciAgents
+  undiciLoading ??= import('undici')
+    .then((mod) => {
+      undiciAgents = { ProxyAgent: mod.ProxyAgent, Socks5ProxyAgent: mod.Socks5ProxyAgent }
+
+      return undiciAgents
+    })
+    .catch((err: unknown) => {
+      undiciLoading = undefined
+      throw err
+    })
+
+  return undiciLoading
+}
+
 function agentFor(scheme: string, hostPort: string): Dispatcher | undefined {
-  if (scheme === 'PROXY') return new ProxyAgent(`http://${hostPort}`)
-  if (scheme === 'HTTPS') return new ProxyAgent(`https://${hostPort}`)
-  if (scheme === 'SOCKS5') return new Socks5ProxyAgent(`socks5://${hostPort}`)
+  if (!undiciAgents) return undefined
+  if (scheme === 'PROXY') return new undiciAgents.ProxyAgent(`http://${hostPort}`)
+  if (scheme === 'HTTPS') return new undiciAgents.ProxyAgent(`https://${hostPort}`)
+  if (scheme === 'SOCKS5') return new undiciAgents.Socks5ProxyAgent(`socks5://${hostPort}`)
 
   return undefined
 }
@@ -75,7 +96,7 @@ function proxyEntries(rule: string): string[] {
 function proxyAgent(entry: string): Dispatcher | undefined {
   const [scheme = '', hostPort] = entry.split(' ')
 
-  if (!hostPort) return undefined
+  if (!hostPort || !undiciAgents) return undefined
   if (!proxyAgents.has(entry)) proxyAgents.set(entry, agentFor(scheme, hostPort))
 
   return proxyAgents.get(entry)
@@ -87,6 +108,10 @@ async function refreshBackendProxy(url: URL | string): Promise<void> {
   const target = new URL(String(url).replace(/^ws/u, 'http'))
 
   const rule = await resolveProxy(target.href).catch(() => 'DIRECT')
+
+  if (!undiciAgents && proxyEntries(rule).some((entry) => entry !== 'DIRECT')) {
+    await loadUndiciAgents().catch(() => undefined)
+  }
 
   // A new answer starts again from its first entry.
   if (proxyRules.get(target.host) !== rule) proxyTries.delete(target.host)

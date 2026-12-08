@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 import { PanelRight } from 'lucide-react'
 import { useEffect } from 'react'
@@ -189,7 +190,7 @@ function ArtifactPreview({
           aria-hidden
           inert
           className={clsx(
-            'absolute inset-0 block overflow-hidden bg-state-selected px-6 pt-5',
+            'absolute inset-0 block overflow-hidden bg-surface-muted px-6 pt-5',
             FADE,
           )}
         >
@@ -207,7 +208,7 @@ function ArtifactPreview({
       {payload.kind === 'code' && (
         <span
           aria-hidden
-          className={clsx('absolute inset-0 block overflow-hidden bg-state-selected', FADE)}
+          className={clsx('absolute inset-0 block overflow-hidden bg-surface-muted', FADE)}
         >
           <pre className="m-0 px-4 py-3.5 font-mono text-[11.5px] leading-[18px] text-secondary">
             {payload.content.split('\n').slice(0, 14).join('\n')}

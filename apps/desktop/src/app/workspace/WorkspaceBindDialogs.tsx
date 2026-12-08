@@ -1,15 +1,25 @@
-import { useEffect, useState } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Suspense, lazy, useEffect, useState } from 'react'
 
 import { api } from '../../api'
-import { BotTemplateDialog } from '../../components/channels/BotTemplateDialog'
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { BindGithubDialog } from '../../views/BindGithubDialog'
-import { BindGitlabDialog } from '../../views/BindGitlabDialog'
 import { announcePersonalCredential } from '../../views/settings/personalCredentials'
 
 import type { WorkspaceController } from './useWorkspaceController'
+
+const BotTemplateDialog = lazy(() =>
+  import('../../components/channels/BotTemplateDialog').then((m) => ({
+    default: m.BotTemplateDialog,
+  })),
+)
+const BindGithubDialog = lazy(() =>
+  import('../../views/BindGithubDialog').then((m) => ({ default: m.BindGithubDialog })),
+)
+const BindGitlabDialog = lazy(() =>
+  import('../../views/BindGitlabDialog').then((m) => ({ default: m.BindGitlabDialog })),
+)
 
 export function WorkspaceBindDialogs({ ws }: { ws: WorkspaceController }) {
   const {
@@ -51,7 +61,7 @@ export function WorkspaceBindDialogs({ ws }: { ws: WorkspaceController }) {
   )
 
   return (
-    <>
+    <Suspense fallback={null}>
       {template && currentTeam && (
         <BotTemplateDialog
           key={JSON.stringify([currentTeam.id, template.id, template.version])}
@@ -97,6 +107,6 @@ export function WorkspaceBindDialogs({ ws }: { ws: WorkspaceController }) {
           }}
         />
       )}
-    </>
+    </Suspense>
   )
 }

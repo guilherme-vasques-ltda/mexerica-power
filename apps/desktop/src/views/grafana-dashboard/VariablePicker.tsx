@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -185,7 +186,7 @@ export function VariablePicker({
 
   return (
     <Menu>
-      <MenuTrigger className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-sheet border border-line-control hover:bg-state-hover text-[11.5px]">
+      <MenuTrigger className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-sheet border border-line-control hover:bg-surface-sunken text-[11.5px]">
         <span className="text-tertiary">{label}:</span>
         <span className="text-main max-w-[160px] truncate">{shownText}</span>
         <ChevronDown className="w-3 h-3 text-tertiary" strokeWidth={1.8} />
