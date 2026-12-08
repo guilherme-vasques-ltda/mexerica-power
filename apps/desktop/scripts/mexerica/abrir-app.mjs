@@ -78,9 +78,9 @@ export function open(target, args = [], seconds = SECONDS) {
       finished = true
       clearTimeout(timer)
       clearInterval(poll)
-      for (const signal of SIGNALS) process.off(signal, interrupted)
       lock ||= locked(home)
       clean()
+      for (const signal of SIGNALS) process.off(signal, interrupted)
       resolve({ output, exit, locked: lock })
     }
     const timer = setTimeout(() => done(null), seconds * 1000)
