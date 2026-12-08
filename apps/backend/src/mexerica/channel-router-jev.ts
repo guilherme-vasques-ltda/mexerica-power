@@ -10,12 +10,23 @@ import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 
+import { gatewayRequest } from './ai-gateway-request'
+
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 
 export const JEV_MIN_BOTS = 3
+/** More Bots than one choice can sensibly hold: every Bot wakes, unasked. */
+export const JEV_MAX_BOTS = 12
 const HISTORY = 8
 const POST_CHARS = 400
+const NAME_CHARS = 60
+
+/**
+ * The most a request may hold, in UTF-8 bytes: no token is shorter than a byte, so its byte count
+ * is a ceiling on the tokens billed, and the cut posts and names always fit under it.
+ */
+export const JEV_MAX_BYTES = 32_000
 const TIMEOUT_MS = 800
 const NOBODY = 'nobody'
 const EVERYONE = 'everyone'
@@ -67,7 +78,13 @@ export async function jevPick(
   const settings = config.mexericaChannelRouter
   const token = config.mexericaAiGateway.token
 
-  if (!settings.enabled || !token || !channel.teamId || recipients.length < JEV_MIN_BOTS)
+  if (
+    !settings.enabled ||
+    !token ||
+    !channel.teamId ||
+    recipients.length < JEV_MIN_BOTS ||
+    recipients.length > JEV_MAX_BOTS
+  )
     return undefined
   const day = now.toISOString().slice(0, 10)
   const record = (outcome: JevOutcome, woken: string[] | undefined, inputTokens: number) =>
@@ -87,7 +104,9 @@ export async function jevPick(
       },
     ],
   })
-  const inputTokens = Math.ceil(body.length / 4)
+  const inputTokens = Buffer.byteLength(body)
+
+  if (inputTokens > JEV_MAX_BYTES) return record('failed', undefined, 0)
 
   if (!(await reserve(day, costOf(inputTokens), settings.dailyUsd)))
     return record('capped', undefined, 0)
@@ -116,10 +135,7 @@ async function ask(
   channelId: string,
 ): Promise<[string, number] | undefined> {
   try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'cf-aig-authorization': `Bearer ${token}` },
-      body,
+    const response = await gatewayRequest(url, token, body, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
 
@@ -138,11 +154,11 @@ async function botNames(recipients: string[]) {
   const found = await agentConversations()
     .find({ sessionId: { $in: recipients } }, { projection: { sessionId: 1, title: 1 } })
     .toArray()
-  const titles = new Map(found.map(({ sessionId, title }) => [sessionId, title.trim() || 'Bot']))
+  const titles = new Map(found.map(({ sessionId, title }) => [sessionId, cut(title, NAME_CHARS)]))
 
   return recipients.map((sessionId, index) => ({
     sessionId,
-    label: `${String(index + 1)}. ${titles.get(sessionId) ?? 'Bot'}`,
+    label: `${String(index + 1)}. ${titles.get(sessionId) || 'Bot'}`,
   }))
 }
 
@@ -170,8 +186,9 @@ async function history(channel: Channel, post: Post) {
   ].join('\n')
 }
 
+const cut = (text: string, chars: number) => Array.from(text.trim()).slice(0, chars).join('')
 const line = (name: string, text: string) =>
-  `${name}: ${Array.from(text.trim()).slice(0, POST_CHARS).join('')}`
+  `${cut(name, NAME_CHARS) || 'Someone'}: ${cut(text, POST_CHARS)}`
 
 /** The likeliest option and its probability, from `answers[].probabilities`; none when unsure. */
 export function bestOption(value: unknown, options: string[]): [string, number] | undefined {

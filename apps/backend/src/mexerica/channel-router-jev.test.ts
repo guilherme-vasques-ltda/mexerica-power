@@ -6,7 +6,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
 import { addressedAgents } from './channel-router'
-import { bestOption, jevPick, jevUsage } from './channel-router-jev'
+import { bestOption, JEV_MAX_BOTS, JEV_MAX_BYTES, jevPick, jevUsage } from './channel-router-jev'
 
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 
@@ -18,6 +18,8 @@ let memory = portabilityDb()
 let sent: { url: string; init: RequestInit }[] = []
 // The usage record cannot be written.
 let usageDown = false
+// The gateway answers with a redirect there.
+let redirectTo: string | undefined
 let answer: () => Response = () => Response.json({})
 
 // The in-memory store has no indexes to create; `usageDown` fails the usage record.
@@ -48,6 +50,7 @@ const choice = (probabilities: Record<string, number>) => () =>
 beforeEach(async () => {
   memory = portabilityDb()
   sent = []
+  redirectTo = undefined
   Object.assign(config.mexericaChannelRouter, {
     enabled: true,
     url: 'https://gateway.ai.cloudflare.com/v1/a/g/typesafe/v1/systemone',
@@ -59,6 +62,10 @@ beforeEach(async () => {
   config.mexericaAiGateway.token = 'gateway-token'
   globalThis.fetch = (async (url: string, init: RequestInit) => {
     sent.push({ url, init })
+    if (redirectTo) {
+      if (init.redirect === 'error') throw new TypeError('unexpected redirect')
+      sent.push({ url: redirectTo, init })
+    }
 
     return answer()
   }) as typeof fetch
@@ -184,6 +191,44 @@ describe('Jev picks who answers a post the rule left open', () => {
     } finally {
       usageDown = false
     }
+  })
+
+  test('the gateway neither logs nor caches the posts, and a redirect is never followed', async () => {
+    answer = choice({ '1. Ana': 1 })
+    await addressedAgents(CHANNEL, BOTS, post)
+    const headers = new Headers(sent[0]?.init.headers)
+
+    expect(headers.get('cf-aig-collect-log-payload')).toBe('false')
+    expect(headers.get('cf-aig-skip-cache')).toBe('true')
+    expect(sent[0]?.init.redirect).toBe('error')
+
+    sent = []
+    redirectTo = 'https://elsewhere.example/jev'
+    expect(await addressedAgents(CHANNEL, BOTS, post)).toEqual(BOTS)
+    expect(sent.map(({ url }) => url)).toEqual([config.mexericaChannelRouter.url])
+  })
+
+  test('posts and names are cut, so the request and its held cost have a ceiling', async () => {
+    answer = choice({ '1. Ana': 1 })
+    await agentConversations().updateOne({ sessionId: 'ana' }, { $set: { title: 'Ä'.repeat(500) } })
+    const long = { ...post, text: 'ü'.repeat(5000) }
+
+    await addressedAgents(CHANNEL, BOTS, long)
+    const body = sent[0]?.init.body as string
+    const [usage] = await jevUsage().find({}).toArray()
+
+    expect(Buffer.byteLength(body)).toBeLessThanOrEqual(JEV_MAX_BYTES)
+    expect(body).not.toContain('ü'.repeat(401))
+    expect(body).not.toContain('Ä'.repeat(61))
+    expect(usage?.inputTokens).toBe(Buffer.byteLength(body))
+  })
+
+  test('a channel of more Bots than one choice holds is never asked', async () => {
+    answer = choice({ '1. Ana': 1 })
+    const many = Array.from({ length: JEV_MAX_BOTS + 1 }, (_, index) => `bot-${String(index)}`)
+
+    expect(await addressedAgents(CHANNEL, many, post)).toEqual(many)
+    expect(sent).toHaveLength(0)
   })
 
   test('a network failure wakes every Bot', async () => {

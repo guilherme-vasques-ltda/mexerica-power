@@ -20,7 +20,10 @@ export function mexericaChannelRouterConfig() {
     }),
     /** Estimated USD the whole server may spend on it per UTC day; past it, every Bot wakes. */
     dailyUsd: boundedFloat('MEXERICA_CHANNEL_ROUTER_DAILY_USD', 1, { min: 0.01, max: 1_000 }),
-    /** USD per million input tokens, for the usage record and the daily cap. */
-    usdPerMtok: boundedFloat('MEXERICA_CHANNEL_ROUTER_USD_PER_MTOK', 0.042, { min: 0, max: 100 }),
+    /** USD per million input tokens, for the usage record and the daily cap; never zero. */
+    usdPerMtok: boundedFloat('MEXERICA_CHANNEL_ROUTER_USD_PER_MTOK', 0.042, {
+      min: 0.001,
+      max: 100,
+    }),
   }
 }
