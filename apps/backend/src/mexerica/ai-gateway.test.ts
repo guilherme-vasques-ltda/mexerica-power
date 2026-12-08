@@ -495,9 +495,9 @@ describe('IA do Mexerica gateway', () => {
         }),
       ),
     )
-    const body = sent[0]?.body as Record<string, unknown>
+    const body = sent[0]!.body as Record<string, unknown>
 
-    expect(body.temperature).toBe(0.2)
+    expect(body).toMatchObject({ temperature: 0.2 })
     for (const key of [
       'user',
       'metadata',
