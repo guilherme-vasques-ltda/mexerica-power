@@ -40,6 +40,15 @@ function ready() {
     turns().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     turns().createIndex({ tokenHash: 1 }, { sparse: true }),
     usage().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    // Kept before records expired: they expire from now on.
+    turns().updateMany(
+      { expiresAt: { $exists: false } },
+      { $set: { expiresAt: keptUntil(new Date()) } },
+    ),
+    usage().updateMany(
+      { expiresAt: { $exists: false } },
+      { $set: { expiresAt: keptUntil(new Date()) } },
+    ),
   ]).catch((error: unknown) => {
     indexes = undefined
     throw error
@@ -144,6 +153,14 @@ export async function liveGuestTurn(token: string, now: Date): Promise<GuestJob 
 }
 
 /** Counts one more turn for the Bot today, unless it reached the limit. */
+/** Whether the Bot has a guest turn left today, without taking it. */
+export async function dailyTurnLeft(job: GuestJob, limit: number, now: Date): Promise<boolean> {
+  if (limit <= 0) return false
+  await ready()
+
+  return !(await usage().findOne({ _id: `${job.botId}:${usageDay(now)}`, turns: { $gte: limit } }))
+}
+
 export async function takeDailyTurn(job: GuestJob, limit: number, now: Date): Promise<boolean> {
   if (limit <= 0) return false
   const day = usageDay(now)

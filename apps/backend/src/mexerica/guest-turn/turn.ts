@@ -21,6 +21,7 @@ import { GUEST_TOOLS, GUEST_TURN_SERVER } from './names'
 import { guestChatHooks } from './post'
 import {
   claimGuestTurn,
+  dailyTurnLeft,
   firstNoticeToday,
   guestTurnToken,
   holdGuestTurn,
@@ -131,7 +132,14 @@ async function guestTurn(
   const clock = deps.now ?? (() => new Date())
 
   if (!(await guestScene(job))) return false
-  let limited = false
+  // A Bot at its limit starts no runtime; the turn is taken only once one was accepted.
+  let limited = !(await dailyTurnLeft(job, settings.dailyTurns, clock()))
+
+  if (limited) {
+    await noticeOwner(job, 'daily_limit', settings, clock())
+
+    return false
+  }
   const outcome = await runRestrictedTurn({
     event: 'public_bots.guest',
     mark: GUEST_TURN_MARK,
@@ -198,8 +206,10 @@ export async function runGuestTurns(
 
     try {
       next = await guestTurn(job, lease, mcpUrl, settings, deps)
-      await wakeAfterGuestTurn(job)
     } finally {
+      await wakeAfterGuestTurn(job).catch((error: unknown) =>
+        logError('mexerica.public_bots.guest_wake_failed', error, { bot_id: job.botId }),
+      )
       // A post that came while it ran gets one more turn.
       const wanted = await releaseGuestTurn(job, lease, clock())
 

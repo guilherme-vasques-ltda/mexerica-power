@@ -108,6 +108,8 @@ type Session = {
   env: unknown
 }
 type Fake = {
+  /** How many times a runtime was asked for. */
+  starts: number
   sessions: Session[]
   prompts: string[]
   /** What the agent does in its turn, with the turn's bearer and its permission check. */
@@ -119,7 +121,11 @@ function runtime(
   adapter = `claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+${GUEST_TURN_MARK}`,
 ) {
   return {
-    runtime: async () => ({ url: 'wss://runtime.example', authKey: 'key', runtimeId: 'rt-1' }),
+    runtime: async () => {
+      fake.starts++
+
+      return { url: 'wss://runtime.example', authKey: 'key', runtimeId: 'rt-1' }
+    },
     holdEveryMs: 60_000,
     log: () => {},
     connect: async () => ({
@@ -167,7 +173,12 @@ function runtime(
   } as never
 }
 
-const fake = (act: Fake['act'] = async () => {}): Fake => ({ sessions: [], prompts: [], act })
+const fake = (act: Fake['act'] = async () => {}): Fake => ({
+  starts: 0,
+  sessions: [],
+  prompts: [],
+  act,
+})
 const ownerNotices = async () =>
   (await agentMessages().find({ sessionId: 'bot' }).toArray()).map(
     (row) => (row as { parts: { text: string }[] }).parts[0]!.text,
@@ -289,6 +300,8 @@ test('a Bot runs at most the daily limit of guest turns, and its owner is told o
   }
 
   expect(turn.prompts).toHaveLength(2)
+  // At its limit, no runtime is started at all.
+  expect(turn.starts).toBe(2)
   const notices = await ownerNotices()
 
   expect(notices).toHaveLength(1)
@@ -417,11 +430,12 @@ test('its lease and its count of the day expire on their own', async () => {
 
   await say('Hello')
   await runGuestTurns(job, settings, runtime(turn))
-  const count = await memory.collection('mexerica_public_bots_usage').findOne({})
+  const counts = await memory.collection('mexerica_public_bots_usage').find({}).toArray()
 
   expect(leases).toHaveLength(1)
   expect(leases[0]!.expiresAt).toBeInstanceOf(Date)
-  expect(count?.expiresAt).toBeInstanceOf(Date)
+  expect(counts.length).toBeGreaterThan(0)
+  for (const count of counts) expect(count.expiresAt).toBeInstanceOf(Date)
 })
 
 test('its reply wakes the chat’s other agents once the guest turn ends, and no reply wakes none', async () => {
