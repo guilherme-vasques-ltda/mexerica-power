@@ -16,6 +16,7 @@ for name in MEXERICA_GOOGLE_SERVICES_JSON_BASE64 ANDROID_UPLOAD_KEYSTORE_BASE64 
   [ -n "${!name:-}" ] || { echo "Falta a variável $name" >&2; exit 1; }
 done
 
+[ ! -e app/google-services.json ] || { echo "Já existe app/google-services.json; tire-o antes (o script grava e apaga o seu)." >&2; exit 1; }
 work="$(mktemp -d)"
 cleanup() { rm -rf "$work"; rm -f app/google-services.json; }
 trap cleanup EXIT

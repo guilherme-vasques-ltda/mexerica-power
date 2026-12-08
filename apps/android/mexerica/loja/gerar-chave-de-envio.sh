@@ -19,11 +19,11 @@ fi
 
 mkdir -p "$dir" && chmod 700 "$dir"
 password="$(openssl rand -base64 32 | tr -d '/+=' | cut -c1-32)"
+security add-generic-password -a "$alias_name" -s "$service" -w "$password" -U
 STORE_PASSWORD="$password" keytool -genkeypair -keystore "$keystore" -storetype PKCS12 \
   -storepass:env STORE_PASSWORD -alias "$alias_name" -keyalg RSA -keysize 4096 -validity 10000 \
   -dname "CN=Mexerica Android upload" >/dev/null
 chmod 600 "$keystore"
-security add-generic-password -a "$alias_name" -s "$service" -w "$password" -U
 fingerprint="$(STORE_PASSWORD="$password" keytool -list -v -keystore "$keystore" -storepass:env STORE_PASSWORD \
   -alias "$alias_name" | awk '/SHA256:/ {print $2; exit}')"
 

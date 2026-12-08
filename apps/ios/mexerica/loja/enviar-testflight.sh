@@ -28,9 +28,12 @@ project=nuphos-ios.xcodeproj/project.pbxproj
 entitlements=nuphos-ios/nuphos-ios.entitlements
 work="$(mktemp -d)"
 keychain="$work/mexerica-loja.keychain-db"
+original_keychains="$(security list-keychains -d user | tr -d '"')"
 cp "$project" "$work/project.pbxproj"
 cp "$entitlements" "$work/app.entitlements"
 cleanup() {
+  # shellcheck disable=SC2086
+  security list-keychains -d user -s $original_keychains
   cp "$work/project.pbxproj" "$project"
   cp "$work/app.entitlements" "$entitlements"
   security delete-keychain "$keychain" 2>/dev/null || true
