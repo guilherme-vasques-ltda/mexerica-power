@@ -112,4 +112,7 @@
     <string name="chat_integration_owner_hint">Quem é dono da tarefa pode escolher as credenciais dela.</string>
     <string name="chat_integration_connect_hint_admin">A conta ainda não está conectada? Adicione em Conectores, volte aqui e escolha.</string>
     <string name="chat_integration_connect_hint_member">A conta ainda não está conectada? Peça a um administrador da equipe para adicionar em Conectores, depois volte aqui e escolha.</string>
+    <string name="chats_wake_starting">Iniciando o computador…</string>
+    <string name="chats_wake_paused">Pausado</string>
+    <string name="chats_wake_failed">Não foi possível acordar o computador.</string>
 </resources>
