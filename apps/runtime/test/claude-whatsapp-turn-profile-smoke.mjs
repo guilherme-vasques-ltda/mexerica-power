@@ -365,3 +365,21 @@ test(
     assert.doesNotThrow(() => patchClaudeWhatsappProfile(turn))
   },
 )
+
+test('a turn query whose session never asked for a profile is refused, not given a default server', async () => {
+  const { mexericaWhatsappTurnProfile } =
+    await import('../image/mexerica/whatsapp-turn-profile.mjs')
+  const params = {
+    sessionId: 'known',
+    mcpServers: [
+      {
+        type: 'http',
+        name: 'mexerica-whatsapp',
+        url: 'https://turn.example/mcp',
+        headers: [{ name: 'Authorization', value: 'Bearer t' }],
+      },
+    ],
+  }
+
+  assert.throws(() => mexericaWhatsappTurnProfile({}, params, 'known'), /names its profile/)
+})
