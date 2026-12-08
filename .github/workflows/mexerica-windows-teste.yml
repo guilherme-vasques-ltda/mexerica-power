@@ -83,6 +83,10 @@ jobs:
           $errLog = Join-Path $PWD 'abrir-app.err.log'
           $proc = Start-Process -FilePath $app -RedirectStandardOutput $outLog -RedirectStandardError $errLog -PassThru
           Start-Sleep -Seconds 20
+          $alive = Get-Process -Name Mexerica -ErrorAction SilentlyContinue
+          if (-not $alive) { throw 'Mexerica exited while starting' }
+          $lockNow = Get-ChildItem -Path $env:APPDATA -Filter 'SingletonLock' -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -like '*Mexerica*' } | Select-Object -First 1
           Get-Process -Name Mexerica -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           $proc.WaitForExit(5000) | Out-Null
           $combined = ''
@@ -96,13 +100,16 @@ jobs:
           if ($combined -match 'A JavaScript error occurred in the main process|App threw an error during load') {
             throw 'main-process error in the app output'
           }
-          $lock = Get-ChildItem -Path $env:USERPROFILE -Filter 'SingletonLock' -Recurse -ErrorAction SilentlyContinue |
+          # On Windows the single-instance lock is the lockfile
+          # 'SingletonLock' inside userData (%APPDATA%\Mexerica); the
+          # Chromium lock is a symlink only on POSIX, a plain file here.
+          $lock = Get-ChildItem -Path $env:APPDATA -Filter 'SingletonLock' -Recurse -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -like '*Mexerica*' } | Select-Object -First 1
           if (-not $lock) {
-            $lock = Get-ChildItem -Path $env:LOCALAPPDATA -Filter 'SingletonLock' -Recurse -ErrorAction SilentlyContinue |
-              Select-Object -First 1
+            $lock = Get-ChildItem -Path $env:USERPROFILE -Filter 'SingletonLock' -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -like '*Mexerica*' } | Select-Object -First 1
           }
-          if (-not $lock) { throw 'its main process never took its single-instance lock' }
+          if (-not $lock -and -not $lockNow) { throw 'its main process never took its single-instance lock' }
           Write-Host "single-instance lock: $($lock.FullName)"
           Write-Host 'ok: installed app stayed open 20 s, took its lock and printed no main-process error'
       - name: Upload installer and proof logs
