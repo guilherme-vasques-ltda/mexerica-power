@@ -383,3 +383,30 @@ test('a turn query whose session never asked for a profile is refused, not given
 
   assert.throws(() => mexericaWhatsappTurnProfile({}, params, 'known'), /names its profile/)
 })
+
+test('a later query on a turn session keeps the server its session opened with', async () => {
+  const { mexericaWhatsappTurnProfile } =
+    await import('../image/mexerica/whatsapp-turn-profile.mjs')
+  const servers = () => [
+    {
+      type: 'http',
+      name: 'mexerica-guest',
+      url: 'https://turn.example/mcp',
+      headers: [{ name: 'Authorization', value: 'Bearer t' }],
+    },
+  ]
+  const opened = {
+    sessionId: 'guest',
+    mcpServers: servers(),
+    _meta: { claudeCode: { options: { env: { MEXERICA_GUEST_TURN: '1' } } } },
+  }
+
+  mexericaWhatsappTurnProfile({}, opened, 'guest')
+  const later = mexericaWhatsappTurnProfile(
+    {},
+    { sessionId: 'guest', mcpServers: servers() },
+    'guest',
+  )
+
+  assert.deepEqual(Object.keys(later.mcpServers), ['mexerica-guest'])
+})

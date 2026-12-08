@@ -22,8 +22,8 @@ const TURN_SERVERS = {
   [GUEST_TURN_ENV]: GUEST_TURN_SERVER,
 }
 
-/** Sessions opened with the profile, so none of them is reopened even without the flag. */
-const mexericaWhatsappTurnSessions = (globalThis.mexericaWhatsappTurnSessions ??= new Set())
+/** Sessions opened with the profile, by the env that asked, so none is reopened even without the flag. */
+const mexericaWhatsappTurnSessions = (globalThis.mexericaWhatsappTurnSessions ??= new Map())
 
 /** The env a session asks for the profile with, if any; asking for two at once is refused. */
 export function mexericaWhatsappTurnAsked(params) {
@@ -38,7 +38,7 @@ export function mexericaWhatsappTurn(params) {
   return (
     mexericaWhatsappTurnAsked(params) ||
     (typeof params?.sessionId === 'string' &&
-      (globalThis.mexericaWhatsappTurnSessions ?? new Set()).has(params.sessionId))
+      (globalThis.mexericaWhatsappTurnSessions ?? new Map()).has(params.sessionId))
   )
 }
 
@@ -89,11 +89,11 @@ export function mexericaWhatsappTurnProfile(options, params, sessionId) {
   if (options.resume !== undefined || options.forkSession)
     throw new Error('A WhatsApp turn starts a new session every time.')
 
-  const asked = mexericaWhatsappTurnAsked(params)
+  const asked = mexericaWhatsappTurnAsked(params) ?? mexericaWhatsappTurnSessions.get(sessionId)
   if (!asked) throw new Error('A turn names its profile when its session opens.')
   const name = TURN_SERVERS[asked]
   const server = mexericaWhatsappTurnServer(params.mcpServers, name)
-  mexericaWhatsappTurnSessions.add(sessionId)
+  mexericaWhatsappTurnSessions.set(sessionId, asked)
   options.mcpServers = { [name]: server }
   params.mcpServers = params.mcpServers.filter((entry) => entry.name === name)
   options.systemPrompt = { type: 'preset', preset: 'claude_code' }
@@ -205,7 +205,7 @@ export function patchClaudeWhatsappTurnProfile(source) {
     `const WHATSAPP_TURN_ENV = ${JSON.stringify(WHATSAPP_TURN_ENV)};`,
     `const WHATSAPP_TURN_SERVER = ${JSON.stringify(WHATSAPP_TURN_SERVER)};`,
     `const TURN_SERVERS = ${JSON.stringify(TURN_SERVERS)};`,
-    'const mexericaWhatsappTurnSessions = (globalThis.mexericaWhatsappTurnSessions ??= new Set());',
+    'const mexericaWhatsappTurnSessions = (globalThis.mexericaWhatsappTurnSessions ??= new Map());',
     patched,
   ].join('\n')
 }
