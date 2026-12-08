@@ -1012,3 +1012,22 @@ test('a post made under the lock on a server whose clock runs ahead is never rea
   expect(history).toContain('released')
   expect(history).not.toContain('clock ahead')
 })
+
+test('a release noted without a cycle starts again in one and finishes', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  await memory
+    .collection('mexerica_public_bots_state')
+    .updateOne({ _id: 'off' }, { $set: { releasedAt: new Date() } })
+  at(3)
+  await post('mate-group', 1, 'while off')
+  config.mexericaPublicBots.enabled = true
+  at(5)
+  await sweepPublicBots(new Date())
+  expect(await offState()).toBeNull()
+  at(6)
+  await post('mate-group', 2, 'released')
+
+  expect(await readable('mate-group')).toEqual(['while public', 'released'])
+})

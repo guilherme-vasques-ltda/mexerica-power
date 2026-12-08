@@ -205,14 +205,17 @@ export async function dropGuestBotsWhileOff(offSince: Date): Promise<number> {
   return cutGuestSpans({ cycle: await nextSweepCycle(), cutAt: offSince, drop: true })
 }
 
-/** The cycle releasing public Bots since `since`, one for every server racing to release them. */
-async function releaseCycle(since: Date): Promise<number | undefined> {
+/**
+ * The release since `since` with its cycle, one for every server racing to release them. A
+ * release noted without a cycle starts again in one.
+ */
+async function releaseCycle(since: Date) {
   await offState().updateOne(
-    { _id: 'off', since, cycle: { $exists: false }, releasedAt: { $exists: false } },
-    { $set: { cycle: await nextSweepCycle() } },
+    { _id: 'off', since, cycle: { $exists: false } },
+    { $set: { cycle: await nextSweepCycle() }, $unset: { releasedAt: '' } },
   )
 
-  return (await offState().findOne({ _id: 'off', since }))?.cycle
+  return offState().findOne({ _id: 'off', since })
 }
 
 /**
@@ -227,10 +230,11 @@ export async function sweepPublicBots(started: Date): Promise<number> {
 
   if (!state) return 0
   const { since } = state
-  const cycle = state.cycle ?? (await releaseCycle(since))
+  const release = state.cycle ? state : await releaseCycle(since)
+  const cycle = release?.cycle
 
   if (!cycle) return 0
-  if (!state.releasedAt) {
+  if (!release.releasedAt) {
     await cutGuestSpans({ cycle, cutAt: since })
     const noted = await offState().updateOne(
       { _id: 'off', since, cycle, releasedAt: { $exists: false } },
