@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import { gatewayUrl, mexericaAiGatewayConfig } from './mexerica-ai-gateway'
+import {
+  MEXERICA_AI_GATEWAY_URL_HOSTS,
+  gatewayUrl,
+  mexericaAiGatewayConfig,
+} from './mexerica-ai-gateway'
 
 const keys = [
   'MEXERICA_AI_GATEWAY',
@@ -35,8 +39,37 @@ describe('gatewayUrl', () => {
       'https://user:pass@gateway.ai.cloudflare.com/v1/acct/gw/compat',
       'https://gateway.ai.cloudflare.com:8443/v1/acct/gw/compat',
       'https://gateway.ai.cloudflare.com/v1/acct/gw/compat?next=https://example.test',
+      'https://ai.mexerica.dev/v1/acct/gw/compat',
     ]) {
       expect(gatewayUrl(url)).toBeUndefined()
+    }
+  })
+
+  test('accepts ai.mexerica.dev and normalizes /chat/completions only when enabled', () => {
+    const opts = { hosts: MEXERICA_AI_GATEWAY_URL_HOSTS, stripChatCompletions: true }
+
+    expect(gatewayUrl('https://ai.mexerica.dev/v1/acct/gw/compat/', opts)).toBe(
+      'https://ai.mexerica.dev/v1/acct/gw/compat',
+    )
+    expect(gatewayUrl('https://ai.mexerica.dev/v1/acct/gw/compat/chat/completions', opts)).toBe(
+      'https://ai.mexerica.dev/v1/acct/gw/compat',
+    )
+    expect(gatewayUrl('https://ai.mexerica.dev/v1/acct/gw/compat/chat/completions/', opts)).toBe(
+      'https://ai.mexerica.dev/v1/acct/gw/compat',
+    )
+    expect(
+      gatewayUrl('https://gateway.ai.cloudflare.com/v1/acct/gw/compat/chat/completions', opts),
+    ).toBe('https://gateway.ai.cloudflare.com/v1/acct/gw/compat')
+
+    for (const url of [
+      'http://ai.mexerica.dev/v1/acct/gw/compat',
+      'https://sub.ai.mexerica.dev/v1/acct/gw/compat',
+      'https://ai.mexerica.dev.example.test/v1/acct/gw/compat',
+      'https://user:pass@ai.mexerica.dev/v1/acct/gw/compat',
+      'https://ai.mexerica.dev:8443/v1/acct/gw/compat',
+      'https://ai.mexerica.dev/v1/acct/gw/compat?next=https://example.test',
+    ]) {
+      expect(gatewayUrl(url, opts)).toBeUndefined()
     }
   })
 })
@@ -58,6 +91,29 @@ describe('mexericaAiGatewayConfig', () => {
       enabled: true,
       url: 'https://gateway.ai.cloudflare.com/v1/acct/gw/compat',
     })
+  })
+
+  test('turns on with ai.mexerica.dev and normalizes /chat/completions', () => {
+    env('https://ai.mexerica.dev/v1/acct/gw/compat')
+    expect(mexericaAiGatewayConfig()).toMatchObject({
+      enabled: true,
+      url: 'https://ai.mexerica.dev/v1/acct/gw/compat',
+    })
+    env('https://ai.mexerica.dev/v1/acct/gw/compat/chat/completions')
+    expect(mexericaAiGatewayConfig()).toMatchObject({
+      enabled: true,
+      url: 'https://ai.mexerica.dev/v1/acct/gw/compat',
+    })
+  })
+
+  test('stays off for unauthorized subdomains or plain http on ai.mexerica.dev', () => {
+    for (const url of [
+      'http://ai.mexerica.dev/v1/acct/gw/compat',
+      'https://sub.ai.mexerica.dev/v1/acct/gw/compat',
+    ]) {
+      env(url)
+      expect(mexericaAiGatewayConfig()).toMatchObject({ enabled: false, url: '' })
+    }
   })
 
   test('caps each person at 1M tokens and the server at US$ 20 a day unless set', () => {
