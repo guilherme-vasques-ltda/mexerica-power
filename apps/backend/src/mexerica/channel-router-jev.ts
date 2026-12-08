@@ -11,6 +11,7 @@ import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 
 import { gatewayRequest } from './ai-gateway-request'
+import { meterJevUse } from './metering/sources'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
@@ -228,11 +229,12 @@ async function keep(
 ): Promise<string[] | undefined> {
   const costUsd = costOf(inputTokens)
   const { sender } = post.metadata
+  const id = randomUUID()
 
   try {
     await ready()
     await jevUsage().insertOne({
-      _id: randomUUID(),
+      _id: id,
       teamId: channel.teamId ?? '',
       ...(sender.type === 'user' ? { userId: sender.id } : {}),
       channelId: channel.sessionId,
@@ -248,6 +250,18 @@ async function keep(
 
     return undefined
   }
+
+  if (inputTokens > 0)
+    await meterJevUse({
+      requestId: id,
+      payerUserId: sender.type === 'user' ? sender.id : channel.userId,
+      teamId: channel.teamId ?? '',
+      model: config.mexericaChannelRouter.model,
+      inputTokens,
+      costUsd,
+      ok: outcome !== 'failed',
+      at: now,
+    })
 
   return woken
 }

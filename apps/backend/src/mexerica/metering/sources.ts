@@ -64,3 +64,28 @@ export const meterVoiceCall = (
     ok: summary.seconds > 0,
     at,
   })
+
+/** One Jev classification that reached the model; the server's own key, input tokens only. */
+export const meterJevUse = (use: {
+  requestId: string
+  payerUserId: string
+  teamId: string
+  model: string
+  inputTokens: number
+  costUsd: number
+  ok: boolean
+  at: Date
+}) =>
+  recordUsage({
+    requestId: use.requestId,
+    service: 'jev',
+    provider: 'cloudflare-ai-gateway',
+    model: use.model,
+    payerUserId: use.payerUserId,
+    teamId: use.teamId,
+    keySource: 'ours',
+    units: { inputTokens: use.inputTokens },
+    ok: use.ok,
+    estimatedCostUsd: use.costUsd,
+    at: use.at,
+  })

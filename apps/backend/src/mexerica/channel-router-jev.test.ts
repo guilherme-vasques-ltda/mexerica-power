@@ -144,6 +144,20 @@ describe('Jev picks who answers a post the rule left open', () => {
     })
     expect(usage?.costUsd).toBeGreaterThan(0)
     expect(JSON.stringify(usage)).not.toContain('deploy')
+
+    const [event] = await memory.collection('mexerica_usage_events').find({}).toArray()
+
+    expect(event).toMatchObject({
+      _id: `jev:${usage?._id}`,
+      service: 'jev',
+      model: 'jev-1.14.0',
+      payerUserId: 'owner',
+      teamId: 'team',
+      keySource: 'ours',
+      status: 'ok',
+      units: { inputTokens: usage?.inputTokens },
+    })
+    expect(JSON.stringify(event)).not.toContain('deploy')
   })
 
   test('“nobody” with confidence wakes no Bot', async () => {
