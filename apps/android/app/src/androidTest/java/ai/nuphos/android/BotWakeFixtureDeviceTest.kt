@@ -143,6 +143,8 @@ class BotWakeFixtureDeviceTest {
     }
 
     @After fun after() {
+        // Mexerica: nothing was set up when the switch skipped the test.
+        if (!ai.nuphos.android.mexerica.MexericaChannelWake.ENABLED) return
         inst.runOnMainSync {
             if (::store.isInitialized) store.disposeForConsent()
             if (::auth.isInitialized) auth.signOut()
