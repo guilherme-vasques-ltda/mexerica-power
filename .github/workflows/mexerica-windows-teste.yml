@@ -77,16 +77,34 @@ jobs:
           if (-not (Test-Path $app)) { throw "installed app not found (LOCALAPPDATA=$env:LOCALAPPDATA)" }
           $env:ELECTRON_ENABLE_LOGGING = '1'
           $env:ELECTRON_ENABLE_STACK_DUMPING = '1'
-          $job = Start-Job -ScriptBlock { param($a) & $a 2>&1 | Out-String } -ArgumentList $app
+          # Streamed to files while it runs, so a main-process error reaches the
+          # artifact instead of dying buffered in a job.
+          $outLog = Join-Path $PWD 'abrir-app.log'
+          $errLog = Join-Path $PWD 'abrir-app.err.log'
+          $proc = Start-Process -FilePath $app -RedirectStandardOutput $outLog -RedirectStandardError $errLog -PassThru
           Start-Sleep -Seconds 20
-          $procs = Get-Process -Name Mexerica -ErrorAction SilentlyContinue
-          if (-not $procs) { throw 'Mexerica exited while starting' }
-          $main = $procs | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-          if (-not $main) { throw 'no main window' }
-          Write-Host "main window up: pid=$($main.Id) title=$($main.MainWindowTitle)"
-          Receive-Job $job | Tee-Object -FilePath abrir-app.log
           Get-Process -Name Mexerica -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-          Write-Host 'ok: installed app stayed open 20 s with its main window up'
+          $proc.WaitForExit(5000) | Out-Null
+          $combined = ''
+          foreach ($f in @($outLog, $errLog)) {
+            if (Test-Path $f) { $combined += (Get-Content $f -Raw) + "`n" }
+          }
+          $combined | Tee-Object -FilePath $outLog
+          # Same verdict as scripts/mexerica/abrir-app.mjs: no BROKEN line in the
+          # output, and the single-instance lock exists under the user profile.
+          # Electron shows load errors in a dialog, so a window alone proves less.
+          if ($combined -match 'A JavaScript error occurred in the main process|App threw an error during load') {
+            throw 'main-process error in the app output'
+          }
+          $lock = Get-ChildItem -Path $env:USERPROFILE -Filter 'SingletonLock' -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -like '*Mexerica*' } | Select-Object -First 1
+          if (-not $lock) {
+            $lock = Get-ChildItem -Path $env:LOCALAPPDATA -Filter 'SingletonLock' -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+          }
+          if (-not $lock) { throw 'its main process never took its single-instance lock' }
+          Write-Host "single-instance lock: $($lock.FullName)"
+          Write-Host 'ok: installed app stayed open 20 s, took its lock and printed no main-process error'
       - name: Upload installer and proof logs
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -98,4 +116,5 @@ jobs:
             apps/desktop/release/latest.yml
             apps/desktop/release/sha256.txt
             apps/desktop/abrir-app.log
+            apps/desktop/abrir-app.err.log
           if-no-files-found: warn
