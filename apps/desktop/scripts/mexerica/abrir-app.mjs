@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const SECONDS = 20
 const BROKEN = /A JavaScript error occurred in the main process|App threw an error during load/u
@@ -77,7 +78,7 @@ export function verdict({ output, exit, locked }) {
   return null
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [target, ...args] = process.argv.slice(2)
 
   if (!target || !existsSync(executable(target))) {
