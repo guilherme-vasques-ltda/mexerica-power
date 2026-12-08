@@ -1,3 +1,5 @@
+import { instructionsShownTo } from '@/mexerica/chat-settings/instructions-privacy'
+
 import { renderAttributedMessage } from '../message-metadata'
 import { steeringHistoryText } from '../steering-history'
 
@@ -159,7 +161,7 @@ export async function getConversationTranscriptForAgent(
       title: conversation.title,
       createdAt: conversation.createdAt,
       messageCount: conversation.messageCount,
-      instructions: conversation.instructions,
+      instructions: instructionsShownTo(conversation, viewerUserId),
     },
     lines: page.map((message) =>
       compactTranscriptLine(message, { includeToolDetails: options.includeToolDetails }),
