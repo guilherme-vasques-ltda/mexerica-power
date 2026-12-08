@@ -1,12 +1,13 @@
-import { getConversationBySessionId } from '@/lib/agent/db'
+import { getConversationBySessionId, updateBotSelf } from '@/lib/agent/db'
 import { isBotChat } from '@/lib/agent/db/archive'
 import { agentConversations, withTeamScope } from '@/lib/agent/db/shared'
 import { isUnnamedTask } from '@/lib/agent/title-fallback'
 
 import { chatSettingsAvailable } from './catalog'
+import { withoutInstructionText } from './self-change-privacy'
 
 import type { AgentConversation } from '@/lib/agent/db'
-import type { BotSelfUpdate } from '@/lib/agent/db/maintenance'
+import type { BotSelfChanges, BotSelfUpdate } from '@/lib/agent/db/maintenance'
 
 type Scope = { sessionId: string; userId: string; teamId: string | undefined }
 
@@ -116,4 +117,24 @@ export async function renameUnderCard(
   return renamed
     ? { session_id: sessionId, title }
     : { error: 'Conversation not found or not owned by the user in this workspace.' }
+}
+
+/**
+ * A Bot's own edit through update_self: what the card rules leave of it is written, and the
+ * changes come back without the text of its instructions. A refusal is its reason; null when
+ * the Bot could not be updated.
+ */
+export async function updateSelfUnderCard(
+  scope: Scope,
+  update: BotSelfUpdate,
+): Promise<BotSelfChanges | string | null> {
+  const allowed = await selfEditUnderCard(scope, update)
+
+  if (typeof allowed === 'string') return allowed
+  if (Object.keys(allowed).length === 0) return {}
+  const written = await updateBotSelf(scope.sessionId, scope.userId, scope.teamId, allowed, {
+    via: 'update_self',
+  })
+
+  return written && withoutInstructionText(written)
 }

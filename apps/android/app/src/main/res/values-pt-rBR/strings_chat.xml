@@ -231,4 +231,14 @@
     <string name="chat_tool_auto_rule">Autorizado automaticamente pela regra: %1$s</string>
     <string name="chat_tool_auto_judge">Autorizado automaticamente: %1$s</string>
     <string name="chat_tool_judged_safe">considerado seguro</string>
+    <string name="settings_changed">Configurações alteradas</string>
+    <string name="settings_changed_name">Nome</string>
+    <string name="settings_changed_avatar">Avatar</string>
+    <string name="settings_changed_instructions">Instruções</string>
+    <string name="settings_changed_show">Mostrar alterações</string>
+    <string name="settings_changed_hide">Ocultar alterações</string>
+    <string name="settings_changed_added">Adicionado</string>
+    <string name="settings_changed_removed">Removido</string>
+    <string name="settings_changed_custom">Personalizado</string>
+    <string name="settings_changed_empty">Vazio</string>
 </resources>

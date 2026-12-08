@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { bumpConversationActivity } from '@/lib/agent/db/read-state'
 import { expireAgentRunMirror, mirrorAgentRunFrame } from '@/lib/agent/run-store'
 import { RunHandoff } from '@/lib/lifecycle'
@@ -5,6 +6,7 @@ import { logError, logEvent } from '@/lib/observability'
 import { notifyAgentRunEnded, notifyApprovalRequested } from '@/lib/push/notify'
 import { drainRunsUntilForcePause } from '@/lib/shutdown-budget'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
+import { withoutBotInstructionsFrame } from '@/mexerica/chat-settings/self-change-privacy'
 
 import {
   AGENT_STREAM_DONE_EVENT,
@@ -35,7 +37,10 @@ export function appendAgentRunFrame(run: AgentRun, frame: string) {
   // Even a repeat shows the producer is alive, which the stall sweeper reads.
   run.lastAccessAt = Date.now()
   run.lastFrameAt = run.lastAccessAt
-  const kept = frameType === 'runtime-state' ? changedRuntimeState(run, frame) : frame
+  const kept =
+    frameType === 'runtime-state'
+      ? changedRuntimeState(run, frame)
+      : withoutBotInstructionsFrame(run, frame)
 
   if (kept === undefined) return
   run.frames.push(kept)

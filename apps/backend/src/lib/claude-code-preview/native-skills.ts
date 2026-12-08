@@ -15,6 +15,7 @@ import {
 import { byCodeUnit } from '@/lib/agent/sort-order'
 import { AppError } from '@/lib/errors'
 import { brandSkillFile } from '@/mexerica/model-brand-skills'
+import { offersSkillFile } from '@/mexerica/withheld-skills'
 
 export type NativeSkillFile = {
   path: string
@@ -31,7 +32,11 @@ export function nativeSkillFiles(files: { relPath: string; content: Buffer }[]):
 
     // `plan` collides with Claude Code's /plan UI command. `knowledge-base`
     // only answers where the deployment set RAG_API_KEY.
-    return root !== 'plan' && (root !== 'knowledge-base' || !!config.agent.ragApiKey)
+    return (
+      offersSkillFile(file) &&
+      root !== 'plan' &&
+      (root !== 'knowledge-base' || !!config.agent.ragApiKey)
+    )
   })
   const totalBytes = selected.reduce((total, file) => total + file.content.byteLength, 0)
 
