@@ -101,6 +101,7 @@
     <string name="agent_limit_reached">Limite atingido</string>
     <string name="agent_percent_left">%1$s%% restante</string>
     <string name="agent_window_percent_left">%1$s: %2$s%% restante</string>
+    <string name="agent_window_limit_reached">%1$s: Limite atingido</string>
     <string name="agent_resets_in_minutes">reinicia em %1$dmin</string>
     <string name="agent_resets_in_hours">reinicia em %1$dh %2$dmin</string>
     <string name="agent_resets_in_days">reinicia em %1$dd %2$dh</string>

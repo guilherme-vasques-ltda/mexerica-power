@@ -66,6 +66,9 @@ struct NewRuntimeSheet: View {
             } header: {
                 Text(device.label)
             }
+            if let error {
+                Section { Label(error, image: "lucide-triangle-alert").foregroundStyle(.red).font(.footnote) }
+            }
             Section {
                 ForEach(ConnectAiCards.cards, id: \.id) { card in
                     Button { chooseCard(card) } label: { cardRow(card) }
@@ -74,9 +77,6 @@ struct NewRuntimeSheet: View {
                 }
             } header: {
                 Text("Connect your AI")
-            }
-            if let error {
-                Section { Label(error, image: "lucide-triangle-alert").foregroundStyle(.red).font(.footnote) }
             }
         }
         .disabled(busy)

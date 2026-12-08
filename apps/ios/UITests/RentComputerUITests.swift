@@ -64,7 +64,7 @@ final class RentComputerUITests: XCTestCase {
         let add = app.buttons["Add computer"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 10), "Computers & runtimes did not open")
         add.tap()
-        app.staticTexts["Rent a computer from Nuphos"].firstMatch.tap()
+        app.staticTexts["Rent a computer from Mexerica"].firstMatch.tap()
         app.buttons["Create computer"].firstMatch.tap()
 
         // The server lists the first two in reverse of Desktop's order.
