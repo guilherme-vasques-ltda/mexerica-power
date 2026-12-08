@@ -1,0 +1,136 @@
+name: Mexerica PR verdict
+
+# Gives every pull request to main its required verdict, "Mexerica PR verdict",
+# from outside the pull request's reach. A pull_request workflow runs the
+# definition in the pull request's merge commit, so a pull request can change
+# the jobs that judge it; this workflow_run workflow always runs from main,
+# never runs or reads the pull request's files, and only checks, through the
+# API, that the real Mexerica PR checks run passed on the current head. A pull
+# request that changes .github/ also needs a repository admin's approval on that
+# head (scripts/mexerica/pr-verdict.sh).
+#
+# The verdict is posted as a check run by a dedicated GitHub App, so the
+# ruleset can require it from that App alone: no pull request workflow can post
+# a check run in its name. Setup, by a repository admin:
+#   1. A GitHub App owned by the organization, installed on this repository
+#      only, with the Checks read and write permission and no webhook.
+#   2. Repository variable MEXERICA_PR_VERDICT_APP_CLIENT_ID = its client ID.
+#   3. Environment mexerica-pr-verdict, deployment branches limited to main,
+#      no required reviewers, with the secret MEXERICA_PR_VERDICT_APP_KEY = the
+#      App's private key. Jobs from pull request refs cannot enter it.
+#   4. Once the App, a fork pull request and the open pull requests show the
+#      expected verdict, require "Mexerica PR verdict" in the Protect main
+#      ruleset with that App as its source, then drop "Mexerica PR checks ok".
+#      This check never stands alone: the ruleset keeps requiring a native
+#      approving review at merge time alongside it.
+# Until step 2 is done this workflow does nothing.
+#
+# To judge an open pull request again, for example after approving one that
+# changes .github/, run this workflow by hand from main with its number.
+
+on:
+  workflow_run:
+    workflows: [Mexerica PR checks]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Number of the open pull request to judge again
+        required: true
+        type: number
+
+permissions: {}
+
+# An explicit bash shell runs with pipefail, so a failing command in a pipe
+# fails its step.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verdict:
+    name: Judge
+    if: >-
+      vars.MEXERICA_PR_VERDICT_APP_CLIENT_ID != '' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'pull_request')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: mexerica-pr-verdict
+    concurrency:
+      group: mexerica-pr-verdict-${{ github.event.workflow_run.head_sha || inputs.pr }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    steps:
+      # The verdict scripts of the main commit this run was started from.
+      # Nothing from the pull request is checked out.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/mexerica
+      - name: Gather the facts
+        id: facts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          PR_NUMBER: ${{ inputs.pr }}
+          OUT: ${{ runner.temp }}
+        run: bash scripts/mexerica/pr-verdict-facts.sh | tee -a "$GITHUB_OUTPUT"
+      - name: Decide
+        id: decide
+        if: steps.facts.outputs.PR_HEAD_SHA != ''
+        env:
+          CHECKS_WORKFLOW_ID: ${{ steps.facts.outputs.CHECKS_WORKFLOW_ID }}
+          RUN_WORKFLOW_ID: ${{ steps.facts.outputs.RUN_WORKFLOW_ID }}
+          RUN_HEAD_REPO: ${{ steps.facts.outputs.RUN_HEAD_REPO }}
+          PR_BASE_SHA: ${{ steps.facts.outputs.PR_BASE_SHA }}
+          PR_HEAD_REPO: ${{ steps.facts.outputs.PR_HEAD_REPO }}
+          PR_HEAD_SHA_NOW: ${{ steps.facts.outputs.PR_HEAD_SHA_NOW }}
+          PR_BASE_SHA_NOW: ${{ steps.facts.outputs.PR_BASE_SHA_NOW }}
+          PR_STATE_NOW: ${{ steps.facts.outputs.PR_STATE_NOW }}
+          RUN_PATH: ${{ steps.facts.outputs.RUN_PATH }}
+          RUN_EVENT: ${{ steps.facts.outputs.RUN_EVENT }}
+          RUN_HEAD_SHA: ${{ steps.facts.outputs.RUN_HEAD_SHA }}
+          RUN_CONCLUSION: ${{ steps.facts.outputs.RUN_CONCLUSION }}
+          OK_JOB: ${{ steps.facts.outputs.OK_JOB }}
+          PR_HEAD_SHA: ${{ steps.facts.outputs.PR_HEAD_SHA }}
+          CHANGED_PATHS: ${{ steps.facts.outputs.CHANGED_PATHS }}
+          PATHS_COMPLETE: ${{ steps.facts.outputs.PATHS_COMPLETE }}
+          REVIEWS: ${{ steps.facts.outputs.REVIEWS }}
+        run: |
+          code=0
+          bash scripts/mexerica/pr-verdict.sh >"$RUNNER_TEMP/verdict.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/verdict.txt"
+          if [[ $code -eq 0 ]]; then
+            echo "conclusion=success" >>"$GITHUB_OUTPUT"
+          else
+            echo "conclusion=failure" >>"$GITHUB_OUTPUT"
+          fi
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app
+        if: steps.decide.outputs.conclusion != ''
+        with:
+          client-id: ${{ vars.MEXERICA_PR_VERDICT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MEXERICA_PR_VERDICT_APP_KEY }}
+          permission-checks: write
+      - name: Post the verdict
+        if: steps.decide.outputs.conclusion != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ steps.facts.outputs.PR_HEAD_SHA }}
+          CONCLUSION: ${{ steps.decide.outputs.conclusion }}
+          DETAILS_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          jq -n --arg sha "$HEAD_SHA" --arg conclusion "$CONCLUSION" --arg url "$DETAILS_URL" \
+            --rawfile summary "$RUNNER_TEMP/verdict.txt" \
+            '{name: "Mexerica PR verdict", head_sha: $sha, status: "completed",
+              conclusion: $conclusion, details_url: $url,
+              output: {title: ("Mexerica PR verdict: " + $conclusion), summary: ($summary | gsub("::error::"; "- "))}}' |
+            gh api "repos/$REPO/check-runs" --input - >/dev/null
+          echo "Posted $CONCLUSION on $HEAD_SHA."
