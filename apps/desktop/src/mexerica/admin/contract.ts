@@ -1,3 +1,10 @@
+import { parseMetering } from './metering-contract.ts'
+import { list, MONTH, num, record, str } from './parse.ts'
+
+import type { MeteringReport } from './metering-contract.ts'
+
+export type { CostRow, KeySource, MeteringReport } from './metering-contract.ts'
+
 /**
  * What the management panel reads from the server's admin routes, and the one way the renderer
  * asks for it. Every read is a GET under `/admin`; a field an older or newer server leaves out
@@ -12,6 +19,7 @@ export type AdminOp =
   | { kind: 'summary' }
   | { kind: 'overview' }
   | { kind: 'usage'; month?: string }
+  | { kind: 'metering'; month?: string }
   | { kind: 'finops'; range: FinopsRange }
   | { kind: 'audit'; before?: string }
   | { kind: 'person'; userId: string }
@@ -85,13 +93,20 @@ export type AdminResults = {
   summary: AdminSummary
   overview: AdminOverview
   usage: MonthUsage
+  metering: MeteringReport
   finops: FinopsSummary
   audit: AuditEntry[]
   person: PersonRecord
 }
 
-const MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/
 const ID = /^[a-f0-9]{24}$/
+
+function monthPath(path: string, month: string | undefined): string {
+  if (month === undefined) return path
+  if (!MONTH.test(month)) throw new Error('Invalid month')
+
+  return `${path}?month=${month}`
+}
 
 /** The admin route an op reads; anything that is not one of these never leaves the app. */
 export function adminPath(op: AdminOp): string {
@@ -103,10 +118,8 @@ export function adminPath(op: AdminOp): string {
     case 'overview':
       return '/admin/overview'
     case 'usage':
-      if (op.month === undefined) return '/admin/mexerica/usage'
-      if (!MONTH.test(op.month)) throw new Error('Invalid month')
-
-      return `/admin/mexerica/usage?month=${op.month}`
+    case 'metering':
+      return monthPath(`/admin/mexerica/${op.kind}`, op.month)
     case 'finops':
       if (!FINOPS_RANGES.includes(op.range)) throw new Error('Invalid range')
 
@@ -124,13 +137,6 @@ export function adminPath(op: AdminOp): string {
   }
 }
 
-type Json = Record<string, unknown>
-
-const record = (value: unknown): Json =>
-  value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : {}
-const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : 0)
-const str = (value: unknown) => (typeof value === 'string' ? value : '')
-const list = (value: unknown): unknown[] => (Array.isArray(value) ? (value as unknown[]) : [])
 const windows = (value: unknown): Windows => {
   const body = record(value)
 
@@ -279,6 +285,7 @@ export const ADMIN_PARSERS: {
   summary: parseSummary,
   overview: parseOverview,
   usage: parseUsage,
+  metering: parseMetering,
   finops: parseFinops,
   audit: parseAudit,
   person: parsePerson,

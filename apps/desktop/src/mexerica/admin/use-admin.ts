@@ -51,6 +51,8 @@ export const useAdminSummary = () => useAdminRead<AdminResults['summary']>({ kin
 export const useAdminOverview = () => useAdminRead<AdminResults['overview']>({ kind: 'overview' })
 export const useAdminUsage = (month?: string) =>
   useAdminRead<AdminResults['usage']>({ kind: 'usage', month })
+export const useAdminMetering = (month?: string) =>
+  useAdminRead<AdminResults['metering']>({ kind: 'metering', month })
 export const useAdminFinops = (range: FinopsRange) =>
   useAdminRead<AdminResults['finops']>({ kind: 'finops', range })
 export const useAdminPerson = (userId: string | null) =>

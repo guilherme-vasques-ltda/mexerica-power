@@ -10,8 +10,9 @@ import { overDailySpend, utcDay } from './ai-gateway-budget'
 import { mexericaAiAllowed } from './ai-gateway-account'
 import { mongoAiGatewayStore } from './ai-gateway-store'
 import { turnCaller } from './ai-gateway-turn'
+import { meterAiUsage } from './metering/sources'
 
-import type { AiCaller, AiGatewaySettings, AiGatewayStore } from './ai-gateway'
+import type { AiCaller, AiGatewaySettings, AiGatewayStore, ForwardInput } from './ai-gateway'
 import type { AuthVariables } from '@/middleware/auth'
 
 /** Only a person signed in to the app; a CLI token, a Bot or a task's run token cannot. */
@@ -28,6 +29,7 @@ export function createMexericaAiRoutes(
   upstream: typeof fetch = fetch,
   caller: (authorization: string | undefined) => Promise<AiCaller> = turnCaller,
   allowed: (userId: string) => Promise<boolean> = mexericaAiAllowed(settings.allowedUsers),
+  meter: ForwardInput['meter'] = meterAiUsage,
 ) {
   const app = new Hono<{ Variables: AuthVariables }>()
   const requireEnabled = createMiddleware(async (_c, next) => {
@@ -95,6 +97,7 @@ export function createMexericaAiRoutes(
       body: await c.req.json().catch(() => null),
       signal: c.req.raw.signal,
       fetch: upstream,
+      meter,
     }),
   )
 

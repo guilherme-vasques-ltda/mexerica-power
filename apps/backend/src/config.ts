@@ -19,6 +19,7 @@ import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
 import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
+import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
 import { mexericaReactionsConfig } from './config/mexerica-reactions'
@@ -60,6 +61,7 @@ export const config = {
   mexericaReactions: mexericaReactionsConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),
+  mexericaMetering: mexericaMeteringConfig(),
   mexericaTranscription: mexericaTranscriptionConfig(),
   mexericaVoice: mexericaVoiceConfig(),
   mexericaWhatsapp: mexericaWhatsappConfig(),

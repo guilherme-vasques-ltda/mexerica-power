@@ -3,6 +3,7 @@
 import { config } from '@/config'
 import { decryptLinearSecret } from '@/lib/byos/secrets'
 import { storageContext } from '@/mexerica/bot-storage/context'
+import { meterTranscription } from '@/mexerica/metering/sources'
 import { storedMediaSource } from '@/mexerica/bot-storage/whatsapp-media-source'
 import { findTranscriptTarget, writeTranscript } from '@/mexerica/whatsapp/inbox-transcript'
 
@@ -116,6 +117,7 @@ export function startWhatsappTranscription(wiring: Wiring): void {
         : Promise.resolve(null),
     queue: mongoJobQueue,
     usage: mongoMinuteBook,
+    meter: meterTranscription,
     log: wiring.log,
   })
 

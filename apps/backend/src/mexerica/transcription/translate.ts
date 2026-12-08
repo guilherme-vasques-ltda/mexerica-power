@@ -1,10 +1,13 @@
 // Translation as a service for the bot's tools (MEP-191 T7; the tools come with T8). The person's
 // own provider key pays first; without it, the operator's, within the person's monthly characters.
 // Nothing translated is kept here: only who, which month and how many characters.
+import { randomUUID } from 'node:crypto'
+
 import { config } from '@/config'
 import { decryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { meterTranslation } from '@/mexerica/metering/sources'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import { transcriptionJobs } from './jobs'
@@ -27,6 +30,7 @@ import type {
 import type { CharHold } from './translation-usage'
 import type { TranscriptionPayment } from './types'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
+import type { ProviderUse, UsageContext } from '@/mexerica/metering/sources'
 import type { Upstream } from '@/mexerica/voice/keys'
 
 export type TranslationErrorCode =
@@ -60,6 +64,8 @@ export type TranslateDeps = {
   deletionPending(userId: string): Promise<boolean>
   /** Whether a transcript the operator's key made was this person's: all share one account. */
   ownsTranscript?(userId: string, transcriptId: string): Promise<boolean>
+  /** Keeps the call in the usage record; it never throws. */
+  meter?: (use: ProviderUse) => Promise<void>
   upstream?: Upstream
   now?: () => Date
   sleep?: (ms: number) => Promise<void>
@@ -78,6 +84,7 @@ const defaultDeps = (): TranslateDeps => ({
     return stored ? decryptLinearSecret(stored.secret) : null
   },
   deletionPending: accountDeletionRequested,
+  meter: meterTranslation,
 })
 
 const ownsTranscript = async (userId: string, transcriptId: string) =>
@@ -175,6 +182,7 @@ async function run(
 export async function translate(
   input: TranslationInput & { userId: string },
   deps: TranslateDeps = defaultDeps(),
+  context?: UsageContext,
 ): Promise<TranslateResult> {
   const settings = deps.settings()
   const now = deps.now ?? (() => new Date())
@@ -223,5 +231,14 @@ export async function translate(
       logEvent('warn', 'mexerica.translation.unknown_outcome', { heldChars: request.maxBilled })
     }
     if (hold) await settleChars(hold, end.chars, translation, now())
+    await deps.meter?.({
+      requestId: hold?.id ?? randomUUID(),
+      payerUserId: input.userId,
+      keySource: own ? 'own' : 'ours',
+      units: { chars: end.chars ?? 0 },
+      ok: end.chars !== null,
+      at: now(),
+      context,
+    })
   }
 }

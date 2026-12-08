@@ -9,7 +9,9 @@ import {
   parseSummary,
   parseUsage,
 } from './contract.ts'
+import { parseMetering } from './metering-contract.ts'
 import { MANAGEMENT_SECTION, withManagementSettings } from './settings-nav.ts'
+import { serviceLabel, unitsLabel } from './metering-text.ts'
 import { ADMIN_TEXT_KEYS, ADMIN_TEXT_PT_BR, adminText } from './text.ts'
 
 import type { SettingsNavGroup } from '../../views/settings/settingsNav.ts'
@@ -187,4 +189,56 @@ test('every panel word exists in Portuguese and English', () => {
   }
   assert.equal(adminText('nav', 'pt-BR'), 'Gestão')
   assert.equal(adminText('nav', 'fr'), 'Management')
+})
+
+test('the usage record reads from its own admin route, by month', () => {
+  assert.equal(adminPath({ kind: 'metering' }), '/admin/mexerica/metering')
+  assert.equal(
+    adminPath({ kind: 'metering', month: '2026-12' }),
+    '/admin/mexerica/metering?month=2026-12',
+  )
+  assert.throws(() => adminPath({ kind: 'metering', month: '2026-12&x=1' }))
+})
+
+test('the usage record reads what the server answers, and zeros from an odd answer', () => {
+  const report = parseMetering({
+    month: '2026-12',
+    months: ['2026-12', 'bad'],
+    totals: { events: 3, costUsd: 0.5, ownKeyEvents: 1 },
+    services: [
+      {
+        service: 'transcription',
+        keySource: 'ours',
+        events: 2,
+        failed: 1,
+        people: 2,
+        units: { seconds: 90, odd: 'x' },
+        costUsd: 0.5,
+        unpriced: 0,
+      },
+      { service: 'voice-live', keySource: 'own', events: 1 },
+      { keySource: 'ours' },
+    ],
+    days: [{ day: '2026-12-01', events: 3, costUsd: 0.5 }],
+    payers: [{ id: ID, events: 3, costUsd: 0.5 }, { events: 1 }],
+    teams: [{ id: ID, name: 'Equipe', events: 3, costUsd: 0.5 }],
+    bots: 'x',
+  })
+
+  assert.deepEqual(report.months, ['2026-12'])
+  assert.deepEqual(report.totals, { events: 3, costUsd: 0.5, ownKeyEvents: 1 })
+  assert.equal(report.services.length, 2)
+  assert.deepEqual(report.services[0]?.units, { seconds: 90, odd: 0 })
+  assert.equal(report.services[1]?.keySource, 'own')
+  assert.equal(report.services[1]?.costUsd, 0)
+  assert.deepEqual(report.payers, [{ id: ID, name: null, events: 3, costUsd: 0.5 }])
+  assert.equal(report.teams[0]?.name, 'Equipe')
+  assert.deepEqual(report.bots, [])
+  assert.deepEqual(parseMetering(null).services, [])
+})
+
+test('services and units read in words, and a new service shows as sent', () => {
+  assert.equal(serviceLabel('voice-live'), adminText('serviceVoiceLive'))
+  assert.equal(serviceLabel('future-service'), 'future-service')
+  assert.ok(unitsLabel({ seconds: 90 }).includes('1.5'))
 })

@@ -1,7 +1,9 @@
-// What bot storage, transcription, chat settings and skill packs keep, for the registry (MEP-183).
+// What bot storage, transcription, chat settings, skill packs and the usage record keep, for the
+// registry (MEP-183).
 import { db } from '@/lib/db'
 
 import { sweepSkillNotices } from '../live-teams'
+import { eraseAccountUsage, usageEvents } from '../metering/events'
 import { dropGoneBotTools } from '../transcription/bot-tools'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
@@ -276,5 +278,15 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
       collection('mexerica_connection_share_requests').deleteMany({
         requestedBy: sameTeam(userId),
       }),
+  },
+  {
+    collection: 'mexerica_usage_events',
+    holds:
+      'One record per use of a metered service: who, team, Bot, service, units and estimated cost',
+    exported: false,
+    why: 'Usage record of the source server',
+    eraseTeam: (teamId) => usageEvents().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: eraseAccountUsage,
+    expiresWithin: '13 months',
   },
 ]

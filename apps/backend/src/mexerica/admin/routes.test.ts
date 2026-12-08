@@ -34,7 +34,7 @@ useIdentity({
 const { requireAdmin } = await import('@/routes/admin/auth')
 const { registerMexericaAdminRoutes } = await import('./routes')
 
-const ROUTES = ['/mexerica/summary', '/mexerica/usage', '/mexerica/audit']
+const ROUTES = ['/mexerica/summary', '/mexerica/usage', '/mexerica/metering', '/mexerica/audit']
 
 beforeEach(() => {
   written = []
@@ -114,6 +114,7 @@ test('the visibility check is not recorded', async () => {
 test('a bad month or page size is refused before any read', async () => {
   expect((await admitted().request('/mexerica/usage?month=2026-13')).status).toBe(400)
   expect((await admitted().request('/mexerica/usage?month=../x')).status).toBe(400)
+  expect((await admitted().request('/mexerica/metering?month=2026-00')).status).toBe(400)
   expect((await admitted().request('/mexerica/audit?limit=0')).status).toBe(400)
   expect((await admitted().request('/mexerica/audit?limit=abc')).status).toBe(400)
 })

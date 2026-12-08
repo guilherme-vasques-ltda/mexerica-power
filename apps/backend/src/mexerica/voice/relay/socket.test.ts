@@ -79,6 +79,7 @@ function harness(
     }
   }
   const logs: unknown[] = []
+  const metered: { ticket: unknown; summary: unknown }[] = []
   const slots = new RelaySlots(() => settings)
   const signIns: string[] = []
   const signIn = { hangs: false }
@@ -108,6 +109,11 @@ function harness(
       },
     },
     log: (entry) => logs.push(entry),
+    meter: (ticket, summary) => {
+      metered.push({ ticket, summary })
+
+      return Promise.resolve()
+    },
     slots,
     ...(extra.chat ? { chat: extra.chat } : {}),
   }
@@ -171,6 +177,7 @@ function harness(
     providerCloses,
     slots,
     logs,
+    metered,
     state,
     signIns,
     signIn,
@@ -324,6 +331,9 @@ describe('relay routes', () => {
     await got.closed
     await until(() => h.logs.length === 1)
     expect(h.logs[0]).toMatchObject({ reason: 'hangup', usageSeconds: 3, provider: 'openai' })
+    expect(h.metered).toMatchObject([
+      { ticket: { userId: person, provider: 'openai' }, summary: { usageSeconds: 3 } },
+    ])
     expect(h.provider.opened.sent.map((sent) => sent.type)).toEqual([
       'session.start',
       'session.input_audio.append',

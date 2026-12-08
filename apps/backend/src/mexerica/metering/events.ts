@@ -1,0 +1,157 @@
+import { MongoServerError } from 'mongodb'
+
+import { config } from '@/config'
+import { db } from '@/lib/db'
+import { logError } from '@/lib/observability'
+import { accountDeletionRequested } from '@/mexerica/voice/key-store'
+
+import type { MeteringSettings } from '@/config/mexerica-metering'
+
+/** The services a person may one day pay for in credits; the record only measures them for now. */
+export const USAGE_SERVICES = [
+  'mexerica-ai',
+  'voice-live',
+  'transcription',
+  'translation',
+  'web-search',
+  'jev',
+  'image',
+] as const
+
+export type UsageService = (typeof USAGE_SERVICES)[number]
+
+/** `ours`: the server's own key, we pay the provider. `own`: the person's key, nothing to us. */
+export type KeySource = 'ours' | 'own'
+
+/** Counts only: tokens, seconds, characters. Never content. */
+export type UsageUnits = Record<string, number>
+
+export type UsageInput = {
+  /** One per provider call, so a retry or a second write counts once. */
+  requestId: string
+  service: UsageService
+  provider: string
+  model?: string
+  /** Who would pay: the person who sent it, or the Bot's owner. */
+  payerUserId: string
+  /** Who asked, when not the payer. */
+  actorUserId?: string
+  teamId?: string | null
+  botId?: string
+  keySource: KeySource
+  units: UsageUnits
+  ok: boolean
+  /** The caller's own estimate, used when the cost table has no price for this service. */
+  estimatedCostUsd?: number | null
+  at: Date
+}
+
+export type UsageEvent = {
+  _id: string
+  at: Date
+  service: UsageService
+  provider: string
+  model: string | null
+  payerUserId: string
+  actorUserId: string | null
+  teamId: string | null
+  botId: string | null
+  keySource: KeySource
+  units: UsageUnits
+  status: 'ok' | 'failed'
+  costUsd: number | null
+  priceVersion: string | null
+}
+
+/** Events older than this are removed by Mongo on its own. */
+export const USAGE_RETENTION_DAYS = 395
+
+export const usageEvents = () => db().collection<UsageEvent>('mexerica_usage_events')
+
+let indexes: Promise<unknown> | undefined
+
+const ready = () => {
+  indexes ??= Promise.all([
+    usageEvents().createIndex({ at: 1 }, { expireAfterSeconds: USAGE_RETENTION_DAYS * 86_400 }),
+    usageEvents().createIndex({ payerUserId: 1, at: -1 }),
+    usageEvents().createIndex({ actorUserId: 1, at: -1 }, { sparse: true }),
+    usageEvents().createIndex({ teamId: 1, at: -1 }),
+  ]).catch((error: unknown) => {
+    indexes = undefined
+    throw error
+  })
+
+  return indexes
+}
+
+/**
+ * What one event cost us: nothing on the person's key; else its units at the table's prices, or
+ * the caller's estimate when the table has no price for the service.
+ */
+export function costOf(
+  input: Pick<UsageInput, 'service' | 'keySource' | 'units' | 'estimatedCostUsd'>,
+  settings: MeteringSettings,
+): { costUsd: number | null; priceVersion: string | null } {
+  if (input.keySource === 'own') return { costUsd: null, priceVersion: null }
+  const table = settings.prices[input.service]
+
+  if (table) {
+    const costUsd = Object.entries(input.units).reduce(
+      (sum, [unit, count]) => sum + count * (table[unit] ?? 0),
+      0,
+    )
+
+    return { costUsd, priceVersion: settings.priceVersion }
+  }
+
+  return { costUsd: input.estimatedCostUsd ?? null, priceVersion: null }
+}
+
+export function usageEvent(input: UsageInput, settings: MeteringSettings): UsageEvent {
+  const units = Object.fromEntries(
+    Object.entries(input.units).filter(([, count]) => Number.isFinite(count) && count > 0),
+  )
+
+  return {
+    _id: `${input.service}:${input.requestId}`,
+    at: input.at,
+    service: input.service,
+    provider: input.provider,
+    model: input.model ?? null,
+    payerUserId: input.payerUserId,
+    actorUserId:
+      input.actorUserId && input.actorUserId !== input.payerUserId ? input.actorUserId : null,
+    teamId: input.teamId ?? null,
+    botId: input.botId ?? null,
+    keySource: input.keySource,
+    units,
+    status: input.ok ? 'ok' : 'failed',
+    ...costOf({ ...input, units }, settings),
+  }
+}
+
+/**
+ * Keeps one usage event, once per request id. Measuring never stands in the way of the service:
+ * a failed write is logged and dropped. An event written as the account's deletion is asked for
+ * is removed with the rest of that person's events.
+ */
+export async function recordUsage(input: UsageInput, settings?: MeteringSettings): Promise<void> {
+  try {
+    const event = usageEvent(input, settings ?? config.mexericaMetering)
+
+    await ready()
+    await usageEvents()
+      .insertOne(event)
+      .catch((error: unknown) => {
+        if (!(error instanceof MongoServerError && error.code === 11000)) throw error
+      })
+    if (await accountDeletionRequested(input.payerUserId)) {
+      await eraseAccountUsage(input.payerUserId)
+    }
+  } catch (error) {
+    logError('mexerica.metering.record_failed', error, { service: input.service })
+  }
+}
+
+export const eraseAccountUsage = (userId: string) =>
+  usageEvents().deleteMany({ $or: [{ payerUserId: userId }, { actorUserId: userId }] })

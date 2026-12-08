@@ -27,6 +27,7 @@ import type {
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
 import type { StorageBot } from '@/mexerica/bot-storage/bots'
+import type { UsageContext } from '@/mexerica/metering/sources'
 import type { ToolResult } from '@/lib/mcp/protocol'
 
 export type BotToolDeps = {
@@ -106,6 +107,13 @@ function parse<T>(schema: z.ZodType<T>, args: unknown): T | ToolResult {
 const isError = (value: unknown): value is ToolResult =>
   typeof value === 'object' && value !== null && 'isError' in value
 
+/** The Bot and who asked, for the usage record; the Bot's owner pays. */
+const usageOf = (bot: StorageBot, ctx: PreviewToolContext): UsageContext => ({
+  teamId: bot.teamId,
+  botId: bot.sessionId,
+  actorUserId: ctx.userId,
+})
+
 function handlers(bot: StorageBot, ctx: PreviewToolContext, deps: BotToolDeps, tools: BotTools) {
   return {
     ...(tools.translation && {
@@ -113,7 +121,11 @@ function handlers(bot: StorageBot, ctx: PreviewToolContext, deps: BotToolDeps, t
         const input = parse(translateInput, args)
 
         if (isError(input)) return input
-        const result = await translate({ ...input, userId: bot.userId }, deps.translate)
+        const result = await translate(
+          { ...input, userId: bot.userId },
+          deps.translate,
+          usageOf(bot, ctx),
+        )
 
         if (!result.ok) return toolError(result.code)
         const { translations, characters, billedCharacters } = result
@@ -137,6 +149,7 @@ function handlers(bot: StorageBot, ctx: PreviewToolContext, deps: BotToolDeps, t
           bot.userId,
           file,
           deps.transcribe ?? defaultTranscribeDeps(),
+          usageOf(bot, ctx),
         )
 
         if (!result.ok) return toolError(result.code)

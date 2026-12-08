@@ -163,6 +163,7 @@
   "GET /admin/finops/teams/:teamId/users/:userId/sessions": "user",
   "GET /admin/mexerica-transcription/quotas/:userId": "user",
   "GET /admin/mexerica/audit": "user",
+  "GET /admin/mexerica/metering": "user",
   "GET /admin/mexerica/summary": "user",
   "GET /admin/mexerica/usage": "user",
   "GET /admin/overview": "user",

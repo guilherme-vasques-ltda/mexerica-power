@@ -7,7 +7,7 @@ import { openJob } from './jobs'
 import { createTranscript, readTranscript, requestUpload } from './mamute'
 import { senderFor } from './media-upload'
 import { isManaged } from './usage'
-import { allowed } from './worker-deps'
+import { allowed, settleFile } from './worker-deps'
 import { MAX_WAIT_MS, orphanBill } from './worker-orphan'
 
 import type { JobResult } from './job-result'
@@ -56,12 +56,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
     job.step === 'writing' ? openJobResult(deps.keys(), job)?.billedSeconds : undefined
   // Minutes are used only for a file the operator paid the provider for; else any hold goes back.
   const charge = (billedSeconds: number | undefined) =>
-    deps.usage.settle(
-      job,
-      isManaged(payer) && billedSeconds !== undefined ? billedSeconds : null,
-      settings,
-      now(),
-    )
+    settleFile(deps, job, payer, billedSeconds, settings, now())
 
   if (!opened || !target) {
     try {

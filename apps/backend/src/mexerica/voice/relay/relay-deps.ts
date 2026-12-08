@@ -3,6 +3,7 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logEvent } from '@/lib/observability'
+import { meterVoiceCall } from '@/mexerica/metering/sources'
 import { guardSessionTunnel, sessionIsLive } from '@/mexerica/session-tunnels'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
@@ -14,7 +15,7 @@ import type { VoiceProvider } from '../capabilities'
 import type { CallSummary } from './call'
 import type { ChatBridge } from './chat'
 import type { GeminiTermsStore } from './gemini-terms'
-import type { RelaySlots } from './limits'
+import type { CallTicket, RelaySlots } from './limits'
 import type { TunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import type { SessionTunnelEnd } from '@/mexerica/session-tunnels'
 import type { AuthVariables } from '@/middleware/auth'
@@ -38,6 +39,8 @@ export type RelayDeps = {
   shuttingDown: () => boolean
   /** One line per call: ids, counts, durations and codes, never words, audio or a key. */
   log: (entry: CallSummary & { callId: string; provider: VoiceProvider; model: string }) => void
+  /** Keeps each ended call in the usage record; it never throws. */
+  meter?: (ticket: CallTicket, summary: CallSummary) => Promise<void>
   /** The places for calls; a test passes its own to watch them. */
   slots?: RelaySlots
   /** How a GPT-Live call reaches the conversation; a test passes a double. */
@@ -71,6 +74,7 @@ export const defaultRelayDeps: RelayDeps = {
   log: (entry) => {
     logEvent('info', 'mexerica.voice.relay.call_ended', entry)
   },
+  meter: (ticket, summary) => meterVoiceCall(ticket, summary, new Date()),
 }
 
 /**

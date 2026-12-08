@@ -6,7 +6,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { createMexericaAiRoutes } from './ai-gateway-routes'
 
-import type { AiGatewaySettings, AiGatewayStore, AiUsage } from './ai-gateway'
+import type { AiGatewaySettings, AiGatewayStore, AiUsage, ForwardInput } from './ai-gateway'
 
 const alice = { id: '64b5f1c2e4b0a1d2c3e4f5aa' }
 const SECRET_PROMPT = 'segredo-do-prompt-7f3a'
@@ -145,6 +145,7 @@ function app(options: {
   store?: AiGatewayStore
   upstream: typeof fetch
   allowed?: boolean
+  meter?: NonNullable<ForwardInput['meter']>
 }) {
   const routes = createMexericaAiRoutes(
     options.settings ?? settings(),
@@ -155,6 +156,7 @@ function app(options: {
         ? Promise.resolve({ userId: alice.id, teamId: 'team-alice', plan: 'power' })
         : Promise.reject(new AppError(403, 'mexerica_ai_turn_required', 'turn only')),
     () => Promise.resolve(options.allowed ?? true),
+    options.meter ?? (() => Promise.resolve()),
   )
 
   return new Hono().route('/mexerica-ai', routes).notFound(notFoundHandler).onError(errorHandler)
@@ -572,6 +574,28 @@ describe('IA do Mexerica gateway', () => {
 
     expect(JSON.parse(caps)).toEqual({ mexericaAi: { version: 1, models: ['mexerica'] } })
     expect(caps).not.toContain('dynamic/')
+  })
+
+  test('puts each request in the usage record once, with who paid and the tokens', async () => {
+    const metered: Parameters<NonNullable<ForwardInput['meter']>>[] = []
+    const { upstream } = gateway(completion)
+    const { store, usage } = memoryStore()
+
+    await (
+      await app({
+        upstream,
+        store,
+        meter: (...args) => {
+          metered.push(args)
+
+          return Promise.resolve()
+        },
+      }).request(request(ask()))
+    ).text()
+
+    expect(metered).toHaveLength(1)
+    expect(metered[0]?.[0]).toEqual(usage[0]!)
+    expect(metered[0]?.[1]).toMatchObject({ userId: alice.id, teamId: 'team-alice' })
   })
 
   test('keeps only numbers about a request, and logs no content', async () => {
