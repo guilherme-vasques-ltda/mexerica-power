@@ -475,9 +475,39 @@ describe('IA do Mexerica gateway', () => {
     await routes.request(request(ask({ max_completion_tokens: 50_000, n: 4 })))
     await routes.request(request(ask({ max_tokens: 40 })))
     expect(sent[0]?.body).toMatchObject({ max_tokens: 100 })
-    expect(sent[0]?.body).not.toHaveProperty('n')
     expect(sent[0]?.body).not.toHaveProperty('max_completion_tokens')
+    expect(sent[0]?.body).not.toHaveProperty('n')
     expect(sent[1]?.body).toMatchObject({ max_tokens: 40 })
+  })
+
+  test('forwards only the allowed fields to the gateway', async () => {
+    const { sent, upstream } = gateway(completion)
+
+    await app({ upstream }).request(
+      request(
+        ask({
+          temperature: 0.2,
+          user: 'someone-else',
+          metadata: { a: 'b' },
+          store: true,
+          logprobs: true,
+          web_search_options: {},
+          unknown_field: 1,
+        }),
+      ),
+    )
+    const body = sent[0]!.body as Record<string, unknown>
+
+    expect(body).toMatchObject({ temperature: 0.2 })
+    for (const key of [
+      'user',
+      'metadata',
+      'store',
+      'logprobs',
+      'web_search_options',
+      'unknown_field',
+    ])
+      expect(body).not.toHaveProperty(key)
   })
 
   test('refuses a request that alone could pass a cap', async () => {
