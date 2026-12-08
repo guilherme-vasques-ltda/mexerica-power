@@ -71,10 +71,8 @@ export async function jevPick(
     return undefined
   const day = now.toISOString().slice(0, 10)
   const record = (outcome: JevOutcome, woken: string[] | undefined, inputTokens: number) =>
-    keep({ channel, post, candidates: recipients.length, outcome, inputTokens, day, now }, woken)
+    keep({ channel, post, candidates: recipients.length, outcome, inputTokens, now }, woken)
 
-  if (((await counters().findOne({ _id: day }))?.usd ?? 0) >= settings.dailyUsd)
-    return record('capped', undefined, 0)
   const bots = await botNames(recipients)
   const options = [...bots.map(({ label }) => label), NOBODY, EVERYONE]
   const body = JSON.stringify({
@@ -90,6 +88,9 @@ export async function jevPick(
     ],
   })
   const inputTokens = Math.ceil(body.length / 4)
+
+  if (!(await reserve(day, costOf(inputTokens), settings.dailyUsd)))
+    return record('capped', undefined, 0)
   const best = await ask(settings.url, token, body, options, channel.sessionId)
 
   if (!best) return record('failed', undefined, inputTokens)
@@ -201,15 +202,14 @@ type Classified = {
   candidates: number
   outcome: JevOutcome
   inputTokens: number
-  day: string
   now: Date
 }
 
 async function keep(
-  { channel, post, candidates, outcome, inputTokens, day, now }: Classified,
+  { channel, post, candidates, outcome, inputTokens, now }: Classified,
   woken: string[] | undefined,
 ): Promise<string[] | undefined> {
-  const costUsd = (inputTokens * config.mexericaChannelRouter.usdPerMtok) / 1_000_000
+  const costUsd = costOf(inputTokens)
   const { sender } = post.metadata
 
   try {
@@ -226,18 +226,39 @@ async function keep(
       costUsd,
       createdAt: now,
     })
-    if (costUsd > 0)
-      await counters().updateOne(
-        { _id: day },
-        {
-          $inc: { usd: costUsd },
-          $setOnInsert: { expiresAt: new Date(Date.parse(day) + 2 * DAY_MS) },
-        },
-        { upsert: true },
-      )
   } catch (error) {
     logError('mexerica.channel_router.usage_failed', error, { channel_id: channel.sessionId })
+
+    return undefined
   }
 
   return woken
+}
+
+const costOf = (inputTokens: number) =>
+  (inputTokens * config.mexericaChannelRouter.usdPerMtok) / 1_000_000
+
+/**
+ * Holds the request's cost against the server's day in one atomic step, so posts at once cannot
+ * pass the cap together; false when it would pass it. Jev bills input alone, known before it is
+ * sent, so what is held is what it costs.
+ */
+async function reserve(day: string, usd: number, cap: number): Promise<boolean> {
+  await ready()
+  try {
+    await counters().updateOne(
+      { _id: day },
+      { $setOnInsert: { usd: 0, expiresAt: new Date(Date.parse(day) + 2 * DAY_MS) } },
+      { upsert: true },
+    )
+  } catch (error) {
+    // Another post created the day's counter first.
+    if ((error as { code?: unknown }).code !== 11000) throw error
+  }
+  const held = await counters().updateOne(
+    { _id: day, usd: { $not: { $gt: cap - usd } } },
+    { $inc: { usd } },
+  )
+
+  return held.matchedCount === 1
 }

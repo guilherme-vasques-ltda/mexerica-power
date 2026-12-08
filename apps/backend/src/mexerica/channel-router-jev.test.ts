@@ -16,15 +16,20 @@ const saved = { router: { ...config.mexericaChannelRouter }, token: config.mexer
 const realFetch = globalThis.fetch
 let memory = portabilityDb()
 let sent: { url: string; init: RequestInit }[] = []
+// The usage record cannot be written.
+let usageDown = false
 let answer: () => Response = () => Response.json({})
 
-// The in-memory store has no indexes to create.
+// The in-memory store has no indexes to create; `usageDown` fails the usage record.
 useDb({
   db: () => ({
     ...memory,
     collection: (name: string) => ({
       createIndex: () => Promise.resolve(''),
       ...memory.collection(name),
+      ...(usageDown && name === 'mexerica_channel_router_usage'
+        ? { insertOne: () => Promise.reject(new Error('down')) }
+        : {}),
     }),
   }),
 })
@@ -153,6 +158,31 @@ describe('Jev picks who answers a post the rule left open', () => {
         outcome,
       )
       await jevUsage().deleteMany({})
+    }
+  })
+
+  test('posts at once cannot pass the day’s cap together', async () => {
+    answer = choice({ '1. Ana': 1 })
+    await addressedAgents(CHANNEL, BOTS, post)
+    const [first] = await jevUsage().find({}).toArray()
+
+    config.mexericaChannelRouter.dailyUsd = (first?.costUsd ?? 0) * 2.5
+    await memory.collection('mexerica_channel_router_counters').deleteMany({})
+    await jevUsage().deleteMany({})
+    sent = []
+    await Promise.all([1, 2, 3, 4].map(() => addressedAgents(CHANNEL, BOTS, post)))
+
+    expect(sent).toHaveLength(2)
+    expect(await jevUsage().countDocuments({ outcome: 'capped' })).toBe(2)
+  })
+
+  test('a usage record that cannot be written wakes every Bot', async () => {
+    answer = choice({ '1. Ana': 1 })
+    usageDown = true
+    try {
+      expect(await addressedAgents(CHANNEL, BOTS, post)).toEqual(BOTS)
+    } finally {
+      usageDown = false
     }
   })
 
