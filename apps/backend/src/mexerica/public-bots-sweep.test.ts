@@ -47,7 +47,7 @@ useIdentity({
 const { botGuestChatMessages, botGuestChats } = await import('@/lib/agent/bot-guest-chats')
 const { addChannelAgent, readChannelMessages, removeChannelAgent } =
   await import('@/lib/agent/db/channels')
-const { mayAddChannelAgent } = await import('@/lib/agent/db/bot-guests')
+const { guestChat, mayAddChannelAgent } = await import('@/lib/agent/db/bot-guests')
 const { readAsBot } = await import('@/routes/agent/routes-channels-bot')
 const { agentConversations, agentMessages } = await import('@/lib/agent/db/shared')
 const { dropGuestBotsWhileOff, publicBotsOffSince, sweepPublicBots } =
@@ -403,7 +403,7 @@ test('reading history, the guest Bot still gets nothing posted while public Bots
   config.mexericaPublicBots.enabled = true
 
   const found = await chat('mate-group')
-  const history = (await readChannelMessages(found!, 'bot', 'owner', false, {})).messages
+  const history = (await readChannelMessages(found!, 'bot', 'owner', false, {}, true)).messages
 
   expect(history.map((one) => one.text)).toEqual([
     '<channel-message>\nwhile public\n</channel-message>',
@@ -454,7 +454,9 @@ const botReads = async (chatId: string) => {
   const found = await chat(chatId)
 
   return found
-    ? (await readChannelMessages(found, 'bot', 'owner')).messages.map((one) => one.text)
+    ? (await readChannelMessages(found, 'bot', 'owner', false, undefined, true)).messages.map(
+        (one) => one.text,
+      )
     : []
 }
 
@@ -573,7 +575,9 @@ test('a read holding the chat from before the sweep that turns public Bots back 
   at(5)
   await sweepPublicBots(new Date())
   expect(await offState()).toBeNull()
-  const read = (await readChannelMessages(before, 'bot', 'owner')).messages.map((one) => one.text)
+  const read = (
+    await readChannelMessages(before, 'bot', 'owner', false, undefined, true)
+  ).messages.map((one) => one.text)
 
   expect(read.join()).toContain('while public')
   expect(read.join()).not.toContain('while off')
@@ -778,9 +782,9 @@ test('back on, a quote of a post made while off reaches the guest Bot without it
   } as never)
   await agentConversations().updateOne({ sessionId: 'mate-group' }, { $set: { messageCount: 4 } })
   const found = (await chat('mate-group'))!
-  const quotes = (await readChannelMessages(found, 'bot', 'owner')).messages.map(
-    (one) => (one as { replyTo?: string }).replyTo ?? '',
-  )
+  const quotes = (
+    await readChannelMessages(found, 'bot', 'owner', false, undefined, true)
+  ).messages.map((one) => (one as { replyTo?: string }).replyTo ?? '')
 
   expect(quotes.join()).not.toContain('while off')
   expect(quotes.join()).toContain('Message unavailable')
@@ -831,7 +835,7 @@ test('a post made after the sweep cut the chats, before public Bots were release
   await post('mate-group', 2, 'released')
 
   const found = (await chat('mate-group'))!
-  const history = (await readChannelMessages(found, 'bot', 'owner', true, {})).messages
+  const history = (await readChannelMessages(found, 'bot', 'owner', true, {}, true)).messages
     .map((one) => one.text)
     .join()
 
@@ -904,7 +908,7 @@ test('a post made while the database is still writing the release is never reada
   await post('mate-group', 2, 'released')
 
   const found = (await chat('mate-group'))!
-  const history = (await readChannelMessages(found, 'bot', 'owner', true, {})).messages
+  const history = (await readChannelMessages(found, 'bot', 'owner', true, {}, true)).messages
     .map((one) => one.text)
     .join()
 
@@ -1022,7 +1026,7 @@ test('a post made under the lock on a server whose clock runs ahead is never rea
   } as never)
 
   const found = (await chat('mate-group'))!
-  const history = (await readChannelMessages(found, 'bot', 'owner', true, {})).messages
+  const history = (await readChannelMessages(found, 'bot', 'owner', true, {}, true)).messages
     .map((one) => one.text)
     .join()
 
@@ -1050,4 +1054,21 @@ test('a release noted without a cycle starts again in one and finishes', async (
   await post('mate-group', 2, 'released')
 
   expect(await readable('mate-group')).toEqual(['while public', 'released'])
+})
+
+test('its own session reads nothing of a chat whose owner left after the check, before the read', async () => {
+  await post('shared-group', 1, 'said with its owner there')
+  const checked = (await chat('shared-group'))!
+
+  expect(guestChat(checked, 'bot', 'owner')).toBe(false)
+  await agentConversations().updateOne(
+    { sessionId: 'shared-group' },
+    { $set: { participantIds: [] } },
+  )
+  await post('shared-group', 2, 'said once its owner left')
+  const read = await readChannelMessages(checked, 'bot', 'owner', true)
+
+  expect(read.messages).toEqual([])
+  expect(read.sharedInstructions).toBeUndefined()
+  expect(await queued('shared-group')).toBe('')
 })

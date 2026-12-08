@@ -76,7 +76,14 @@ async function noticeOwner(job: GuestJob, reason: string, settings: Settings, no
 
 /** What the guest turn is told: the posts its owner may read, fenced, and how it may answer. */
 async function guestPrompt({ bot, channel }: GuestScene): Promise<string> {
-  const { messages } = await readChannelMessages(channel, bot.sessionId, bot.userId)
+  const { messages } = await readChannelMessages(
+    channel,
+    bot.sessionId,
+    bot.userId,
+    false,
+    undefined,
+    true,
+  )
   const posts = messages.map((post) =>
     [
       `index ${post.index}, messageId ${post.messageId ?? '-'}, from ${post.sender?.name ?? '?'}` +

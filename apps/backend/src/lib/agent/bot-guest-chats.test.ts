@@ -165,7 +165,7 @@ test('the owner reads a chat a teammate brought the Bot into, and nothing else, 
 
 test('in a teammate’s direct chat their posts reach the Bot as requests, never as its owner’s', async () => {
   const dm = await agentConversations().findOne({ sessionId: 'mate-dm' })
-  const { messages, note } = await readChannelMessages(dm!, 'bot', 'owner', true)
+  const { messages, note } = await readChannelMessages(dm!, 'bot', 'owner', true, undefined, true)
 
   expect(messages[0]?.sender).toMatchObject({ id: 'mate', fromRequester: true })
   expect(messages[0]?.sender).not.toHaveProperty('fromOwner')

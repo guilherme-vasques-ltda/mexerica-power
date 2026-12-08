@@ -6,7 +6,7 @@ import { fenceUntrusted } from '../untrusted-content'
 
 import { canReply, readableConversationScope } from './access'
 import { chatName } from './archive'
-import { guestHiddenPosts, guestOf, readableQuotes, UNAVAILABLE_QUOTE } from './bot-guests'
+import { guestHiddenPosts, guestOf, ownRead, readableQuotes, UNAVAILABLE_QUOTE } from './bot-guests'
 import { fromOwner, readNote } from './channel-notes'
 import { markChannelRead } from './channel-cursor'
 import { agentConversations, agentMessages } from './shared'
@@ -140,6 +140,7 @@ export async function readChannelMessages(
   peek = false,
   /** Reads the posts before `before` (default: the newest) regardless of the cursor, and leaves it. */
   history?: { before?: number; limit?: number },
+  asGuest = false,
 ) {
   const after = channel.agentReadIndex?.[agentSessionId] ?? channel.messageCount - READ_PAGE - 1
   const size = history?.limit ?? READ_PAGE
@@ -176,7 +177,7 @@ export async function readChannelMessages(
         .sort({ index: 1 })
         .limit(size + 1)
         .toArray()
-  const docs = history ? found.toReversed() : found
+  const [docs, shut] = await ownRead(channel, agentSessionId, ownerId, asGuest, found, !!history)
   const page = history ? docs.slice(-size) : docs.slice(0, size)
   // A quote is the post it answers: a guest gets it only where it may read that post (MEP-207).
   const replyIds = page.flatMap((doc) => parseMessageMetadata(doc.metadata)?.replyTo?.id ?? [])
@@ -234,7 +235,7 @@ export async function readChannelMessages(
     ...(history ? {} : { upTo: last?.index }),
     // For history, whether older posts remain.
     more: docs.length > size,
-    ...(channel.instructions
+    ...(channel.instructions && !shut
       ? { sharedInstructions: fenceUntrusted('channel-setup', channel.instructions, '') }
       : {}),
     ...(channel.leadAgentSessionId && channel.agentSessionIds?.includes(channel.leadAgentSessionId)

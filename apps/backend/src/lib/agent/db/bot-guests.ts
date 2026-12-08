@@ -74,6 +74,31 @@ export async function assertGuestPostAllowed(
     throw new AppError(403, 'public_bots_disabled', 'Public Bots are turned off on this server')
 }
 
+/**
+ * The posts a reader gets, oldest first, and whether it gets none: its own session, where it is only
+ * a guest as the chat stands now. Judged once the posts are in hand, so an owner leaving meanwhile
+ * still yields nothing; a chat gone counts as one. Only a guest turn reads there (MEP-207).
+ */
+export async function ownRead<T>(
+  chat: Pick<AgentConversation, 'sessionId'>,
+  agentSessionId: string,
+  ownerId: string,
+  asGuest: boolean,
+  found: T[],
+  newestFirst: boolean,
+): Promise<[T[], boolean]> {
+  const ordered = newestFirst ? found.toReversed() : found
+
+  if (asGuest) return [ordered, false]
+  const now = await agentConversations().findOne(
+    { sessionId: chat.sessionId },
+    { projection: { userId: 1, participantIds: 1, guestAgentIds: 1, guestSpans: 1 } },
+  )
+  const shut = !now || guestChat(now, agentSessionId, ownerId)
+
+  return [shut ? [] : ordered, shut]
+}
+
 /** A Bot's own turns, tools and scripts never read or post in a chat it is only a guest in. */
 export function assertNotGuestChat(chat: GuestChat, agentSessionId: string, ownerId: string) {
   if (guestChat(chat, agentSessionId, ownerId))
