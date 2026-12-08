@@ -9,6 +9,7 @@ import { t } from '../../i18n'
 import { initialHue } from './catalog-card'
 import { authLabel, catalogServiceText } from './catalog-text'
 import { isQueryCatalogCard } from './contract'
+import { SHOW_SETUP_SERVICES } from './setup-services'
 import {
   useCatalogCapabilities,
   useCatalogServicePages,
@@ -83,7 +84,11 @@ export function CatalogPicker({
   const genericKeys = !space && caps?.genericKeys === true
   const visible = services.data?.pages
     .flatMap((page) => page.items)
-    .filter((service) => !isQueryCatalogCard(service.slug))
+    .filter(
+      (service) =>
+        !isQueryCatalogCard(service.slug) &&
+        (SHOW_SETUP_SERVICES || service.authState !== 'needs_setup'),
+    )
   const needsPreparation = visible?.some((service) => service.authState !== 'composio_managed')
   const hasKeyService = visible?.some((service) => service.authState === 'personal_key')
 

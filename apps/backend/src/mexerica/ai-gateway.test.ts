@@ -6,7 +6,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { createMexericaAiRoutes } from './ai-gateway-routes'
 
-import type { AiGatewaySettings, AiGatewayStore, AiUsage } from './ai-gateway'
+import type { AiGatewaySettings, AiGatewayStore, AiUsage, ForwardInput } from './ai-gateway'
 
 const alice = { id: '64b5f1c2e4b0a1d2c3e4f5aa' }
 const SECRET_PROMPT = 'segredo-do-prompt-7f3a'
@@ -28,32 +28,50 @@ const settings = (overrides: Partial<AiGatewaySettings> = {}): AiGatewaySettings
   url: 'https://gateway.test/compat',
   token: GATEWAY_TOKEN,
   routes: [{ id: 'mexerica', route: 'dynamic/mexerica' }],
+  allowedUsers: [],
   dailyRequestsPerPerson: 100,
+  dailyTokensPerPerson: 1_000_000,
+  maxOutputTokens: 100,
+  dailyUsd: 20,
   estimate: { input: 1, output: 2 },
   ...overrides,
 })
 
 function memoryStore() {
   const counts = new Map<string, number>()
+  const tokens = new Map<string, number>()
+  const spent = new Map<string, number>()
   const usage: AiUsage[] = []
   const store: AiGatewayStore = {
-    reserve: (userId, day, limit) => {
-      const key = `${userId}:${day}`
+    reserve: (r, limits) => {
+      const key = `${r.userId}:${r.day}`
       const count = counts.get(key) ?? 0
+      const held = tokens.get(key) ?? 0
+      const usd = spent.get(r.day) ?? 0
 
-      if (count >= limit) return Promise.resolve(false)
+      if (count >= limits.requests || held + r.tokens > limits.tokens) {
+        return Promise.resolve('person' as const)
+      }
+      if (usd + r.usd > limits.usd) return Promise.resolve('server' as const)
       counts.set(key, count + 1)
+      tokens.set(key, held + r.tokens)
+      spent.set(r.day, usd + r.usd)
 
-      return Promise.resolve(true)
+      return Promise.resolve('held' as const)
     },
-    record: (entry) => {
+    spentUsd: (day) => Promise.resolve(spent.get(day) ?? 0),
+    record: (entry, r) => {
+      const key = `${r.userId}:${r.day}`
+
       usage.push(entry)
+      tokens.set(key, (tokens.get(key) ?? 0) + entry.totalTokens - r.tokens)
+      spent.set(r.day, (spent.get(r.day) ?? 0) + (entry.costUsd ?? 0) - r.usd)
 
       return Promise.resolve()
     },
   }
 
-  return { store, usage }
+  return { store, usage, spent, tokens }
 }
 
 const leakyHeaders = {
@@ -126,6 +144,8 @@ function app(options: {
   settings?: AiGatewaySettings
   store?: AiGatewayStore
   upstream: typeof fetch
+  allowed?: boolean
+  meter?: NonNullable<ForwardInput['meter']>
 }) {
   const routes = createMexericaAiRoutes(
     options.settings ?? settings(),
@@ -135,6 +155,8 @@ function app(options: {
       authorization === 'Bearer alice-turn'
         ? Promise.resolve({ userId: alice.id, teamId: 'team-alice', plan: 'power' })
         : Promise.reject(new AppError(403, 'mexerica_ai_turn_required', 'turn only')),
+    () => Promise.resolve(options.allowed ?? true),
+    options.meter ?? (() => Promise.resolve()),
   )
 
   return new Hono().route('/mexerica-ai', routes).notFound(notFoundHandler).onError(errorHandler)
@@ -306,6 +328,239 @@ describe('IA do Mexerica gateway', () => {
     expect(sent).toHaveLength(3)
   })
 
+  test('holds the most a request can use before sending it, so requests at once cannot pass the token cap', async () => {
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const { sent, upstream } = gateway(async () => {
+      await gate
+
+      return completion()
+    })
+    const memory = memoryStore()
+    const routes = app({
+      upstream,
+      store: memory.store,
+      settings: settings({ dailyTokensPerPerson: 1_000 }),
+    })
+    const pending = Array.from({ length: 10 }, () => routes.request(request(ask())))
+
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    release()
+    const statuses = (await Promise.all(pending)).map((res) => res.status)
+    const passed = statuses.filter((s) => s === 200).length
+
+    expect(passed).toBeGreaterThan(0)
+    expect(passed).toBeLessThan(10)
+    expect(statuses.filter((s) => s === 429)).toHaveLength(10 - passed)
+    expect(sent).toHaveLength(passed)
+    // The answers said they used 15 tokens each: what was held beyond that is free again.
+    expect([...memory.tokens.values()]).toEqual([15 * passed])
+    expect((await routes.request(request(ask()))).status).toBe(200)
+  })
+
+  test('holds the server’s spending cap across requests at once', async () => {
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const { sent, upstream } = gateway(async () => {
+      await gate
+
+      return completion()
+    })
+    const routes = app({ upstream, settings: settings({ dailyUsd: 0.001 }) })
+    const pending = Array.from({ length: 10 }, () => routes.request(request(ask())))
+
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    release()
+    const statuses = (await Promise.all(pending)).map((res) => res.status)
+    const passed = statuses.filter((s) => s === 200).length
+
+    expect(passed).toBeGreaterThan(0)
+    expect(passed).toBeLessThan(10)
+    expect(statuses.filter((s) => s === 429)).toHaveLength(10 - passed)
+    expect(sent).toHaveLength(passed)
+  })
+
+  test('an answer that never says what it used keeps the most that was held', async () => {
+    const { upstream } = gateway(() =>
+      sse([
+        `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: 'oi' } }] })}\n\n`,
+        'data: [DONE]\n\n',
+      ]),
+    )
+    const memory = memoryStore()
+    const routes = app({ upstream, store: memory.store })
+    const res = await routes.request(request(ask({ stream: true })))
+
+    await res.text()
+    expect(memory.usage).toHaveLength(1)
+    expect(memory.usage[0]).toMatchObject({ usageKnown: false, completionTokens: 100 })
+    expect(memory.usage[0]?.promptTokens).toBeGreaterThan(0)
+    expect([...memory.tokens.values()]).toEqual([memory.usage[0]?.totalTokens ?? -1])
+    expect([...memory.spent.values()][0]).toBeCloseTo(memory.usage[0]?.costUsd ?? 0)
+  })
+
+  test('a record that fails to save leaves the most that was held in place', async () => {
+    const { upstream } = gateway(completion)
+    const memory = memoryStore()
+    const store: AiGatewayStore = {
+      ...memory.store,
+      record: () => Promise.reject(new Error('write failed')),
+    }
+    const res = await app({ upstream, store }).request(request(ask()))
+
+    expect(res.status).toBe(200)
+    expect([...memory.tokens.values()][0]).toBeGreaterThan(100)
+    expect([...memory.spent.values()][0]).toBeGreaterThan(0)
+  })
+
+  test('takes only text in, so the bytes held bound what the model reads', async () => {
+    const { sent, upstream } = gateway(completion)
+    const routes = app({ upstream })
+    const part = (extra: Record<string, unknown>) =>
+      ask({ messages: [{ role: 'user', content: [{ type: 'text', text: 'oi' }, extra] }] })
+    const refused = [
+      part({ type: 'image_url', image_url: { url: 'https://example.test/big.png' } }),
+      part({ type: 'input_audio', input_audio: { data: 'AAAA', format: 'wav' } }),
+      part({ type: 'file', file: { file_id: 'file-1' } }),
+      ask({ modalities: ['text', 'audio'], audio: { voice: 'alloy', format: 'wav' } }),
+      ask({ messages: [{ role: 'assistant', content: null, audio: { id: 'audio-1' } }] }),
+      ask({ messages: 'oi' }),
+    ]
+
+    for (const body of refused) expect((await routes.request(request(body))).status).toBe(400)
+    expect(sent).toHaveLength(0)
+    expect((await routes.request(request(part({ type: 'text', text: 'tudo' })))).status).toBe(200)
+  })
+
+  test('an answer that says only part of what it used keeps the whole reservation', async () => {
+    const partial = () =>
+      Response.json({
+        id: 'chatcmpl-vendor',
+        object: 'chat.completion',
+        created: 1,
+        model: REAL_MODEL,
+        choices: [{ index: 0, message: { role: 'assistant', content: 'oi' } }],
+        usage: { total_tokens: 3 },
+      })
+    const { upstream } = gateway(partial)
+    const memory = memoryStore()
+
+    expect((await app({ upstream, store: memory.store }).request(request(ask()))).status).toBe(200)
+    expect(memory.usage[0]).toMatchObject({ usageKnown: false, completionTokens: 100 })
+    expect(memory.usage[0]?.totalTokens).toBeGreaterThan(100)
+    expect([...memory.tokens.values()]).toEqual([memory.usage[0]?.totalTokens ?? -1])
+  })
+
+  test('a stream cut after its usage arrived keeps the whole reservation', async () => {
+    const { upstream } = gateway(() =>
+      sse([
+        `data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 1, completion_tokens: 1 } })}\n\n`,
+      ]),
+    )
+    const memory = memoryStore()
+    const res = await app({ upstream, store: memory.store }).request(request(ask({ stream: true })))
+
+    await res.text()
+    expect(memory.usage[0]).toMatchObject({ usageKnown: false, completionTokens: 100 })
+  })
+
+  test('holds every answer to the server’s length and to a single choice', async () => {
+    const { sent, upstream } = gateway(completion)
+    const routes = app({ upstream })
+
+    await routes.request(request(ask({ max_completion_tokens: 50_000, n: 4 })))
+    await routes.request(request(ask({ max_tokens: 40 })))
+    expect(sent[0]?.body).toMatchObject({ max_tokens: 100 })
+    expect(sent[0]?.body).not.toHaveProperty('max_completion_tokens')
+    expect(sent[0]?.body).not.toHaveProperty('n')
+    expect(sent[1]?.body).toMatchObject({ max_tokens: 40 })
+  })
+
+  test('forwards only the allowed fields to the gateway', async () => {
+    const { sent, upstream } = gateway(completion)
+
+    await app({ upstream }).request(
+      request(
+        ask({
+          temperature: 0.2,
+          user: 'someone-else',
+          metadata: { a: 'b' },
+          store: true,
+          logprobs: true,
+          web_search_options: {},
+          unknown_field: 1,
+        }),
+      ),
+    )
+    const body = sent[0]!.body as Record<string, unknown>
+
+    expect(body).toMatchObject({ temperature: 0.2 })
+    for (const key of [
+      'user',
+      'metadata',
+      'store',
+      'logprobs',
+      'web_search_options',
+      'unknown_field',
+    ])
+      expect(body).not.toHaveProperty(key)
+  })
+
+  test('refuses a request that alone could pass a cap', async () => {
+    const { sent, upstream } = gateway(completion)
+    const res = await app({ upstream, settings: settings({ dailyTokensPerPerson: 50 }) }).request(
+      request(ask()),
+    )
+
+    expect(res.status).toBe(413)
+    expect(sent).toHaveLength(0)
+  })
+
+  test('withdraws the offer for everyone once the day’s spending reaches the cap', async () => {
+    const { sent, upstream } = gateway(completion)
+    const memory = memoryStore()
+    const routes = app({ upstream, store: memory.store })
+    const auth = { headers: { Authorization: 'Bearer alice-session' } }
+
+    expect(await (await routes.request('/mexerica-ai/capabilities', auth)).json()).toMatchObject({
+      mexericaAi: { version: 1 },
+    })
+    memory.spent.set(new Date().toISOString().slice(0, 10), 20)
+    const after = await routes.request(request(ask()))
+
+    expect(after.status).toBe(503)
+    expect(((await after.json()) as { error: { code: string } }).error.code).toBe(
+      'mexerica_ai_exhausted',
+    )
+    expect(await (await routes.request('/mexerica-ai/capabilities', auth)).json()).toEqual({})
+    expect(sent).toHaveLength(0)
+  })
+
+  test('offers and serves nothing to an account that is not allowed', async () => {
+    const { sent, upstream } = gateway(completion)
+    const routes = app({ upstream, allowed: false })
+    const auth = { headers: { Authorization: 'Bearer alice-session' } }
+    const refused = await routes.request(request(ask()))
+
+    expect(await (await routes.request('/mexerica-ai/capabilities', auth)).json()).toEqual({})
+    expect(refused.status).toBe(403)
+    expect(((await refused.json()) as { error: { code: string } }).error.code).toBe(
+      'mexerica_ai_not_allowed',
+    )
+    expect(
+      (
+        await routes.request('/mexerica-ai/v1/models', {
+          headers: { Authorization: 'Bearer alice-turn' },
+        })
+      ).status,
+    ).toBe(403)
+    expect(sent).toHaveLength(0)
+  })
+
   test('replaces gateway errors with its own', async () => {
     const { upstream } = gateway(() =>
       Response.json(
@@ -351,6 +606,28 @@ describe('IA do Mexerica gateway', () => {
     expect(caps).not.toContain('dynamic/')
   })
 
+  test('puts each request in the usage record once, with who paid and the tokens', async () => {
+    const metered: Parameters<NonNullable<ForwardInput['meter']>>[] = []
+    const { upstream } = gateway(completion)
+    const { store, usage } = memoryStore()
+
+    await (
+      await app({
+        upstream,
+        store,
+        meter: (...args) => {
+          metered.push(args)
+
+          return Promise.resolve()
+        },
+      }).request(request(ask()))
+    ).text()
+
+    expect(metered).toHaveLength(1)
+    expect(metered[0]?.[0]).toEqual(usage[0]!)
+    expect(metered[0]?.[1]).toMatchObject({ userId: alice.id, teamId: 'team-alice' })
+  })
+
   test('keeps only numbers about a request, and logs no content', async () => {
     const logged: unknown[] = []
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) =>
@@ -379,15 +656,18 @@ describe('IA do Mexerica gateway', () => {
         'createdAt',
         'plan',
         'promptTokens',
+        'requestId',
         'route',
         'status',
         'teamId',
         'totalTokens',
+        'usageKnown',
         'userId',
       ].sort((a, b) => a.localeCompare(b)),
     )
     expect(usage[0]).toMatchObject({ userId: alice.id, route: 'mexerica', status: 200 })
     expect(usage[0]?.costUsd).toBeCloseTo((10 * 1 + 5 * 2) / 1_000_000)
+    expect(usage[0]?.requestId).toMatch(/^mexerica-[\da-f-]{36}$/)
   })
 
   test('drops diagnostics nested in choices, messages, tool calls and usage', async () => {

@@ -48,6 +48,7 @@
     <string name="mexerica_team_reason_limit">Batas koneksi katalog telah tercapai.</string>
     <string name="mexerica_team_reason_forbidden">Anda tidak dapat lagi melakukan ini di tim ini.</string>
     <string name="mexerica_team_reason_gone">Koneksi atau permintaan ini sudah tidak ada.</string>
+    <string name="mexerica_team_reason_share_gone">Tidak dapat membagikan koneksi ini.</string>
     <string name="mexerica_team_reason_unavailable">Koneksi tim tidak tersedia di server ini.</string>
     <string name="mexerica_team_reason_make_private_owner">Hanya koneksi yang dibagikan dari akun milik anggota yang dapat kembali menjadi pribadi, oleh anggota itu atau administrator.</string>
 </resources>

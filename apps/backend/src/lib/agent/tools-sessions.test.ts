@@ -161,12 +161,20 @@ useAgentDb({
   updateBotSelf: async (sessionId, userId, teamId, update) => {
     selfUpdates.push(update)
 
-    return (
+    const saved =
       (sessionId === 'c' ||
         (instructionsSaved && shells.some((shell) => shell.sessionId === sessionId))) &&
       userId === 'u' &&
       teamId === 'team'
-    )
+
+    if (!saved) return null
+
+    return {
+      name: { from: 'Old', to: 'New' },
+      ...(update.instructions === undefined
+        ? {}
+        : { instructions: { from: 'Earlier private brief.', to: update.instructions } }),
+    }
   },
   upsertConversationShell: async (data) => {
     shells.push(data)
@@ -375,8 +383,25 @@ test('update_self changes only the fields it is given, on the current conversati
     { toolCallId: 'self', messages: [] },
   )
 
-  expect(result).toEqual({ updated: ['title', 'avatar'] })
+  expect(result).toEqual({
+    updated: ['title', 'avatar'],
+    changes: { name: { from: 'Old', to: 'New' } },
+  })
   expect(selfUpdates.at(-1)).toEqual({ title: 'Release Helper', avatar: 'codaba' })
+})
+
+test('update_self says the instructions changed without their text before or after', async () => {
+  const tool = createSessionTools('u', 'c', 'team').update_self!
+  const result = await tool.execute!(
+    { label: 'Rewrite', instructions: 'New private brief.' },
+    { toolCallId: 'self', messages: [] },
+  )
+
+  expect(result).toEqual({
+    updated: ['instructions'],
+    changes: { name: { from: 'Old', to: 'New' } },
+  })
+  expect(JSON.stringify(result)).not.toContain('private brief')
 })
 
 test('update_self refuses an empty change and a conversation that is not a Bot', async () => {

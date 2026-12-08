@@ -6,6 +6,7 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
 import { runtimeTurnActive } from '../../lib/runtimeExecution'
+import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
 import { makeAttachmentTurn } from '../agent/panel/attachments'
 import { ChatColumn } from '../agent/panel/ChatColumn'
 import { Composer } from '../agent/panel/Composer'
@@ -91,6 +92,7 @@ export function ChannelPane({
   const title = chat ? chat.title || t('New Group Chat') : ''
   const bot = botOfChannel(chat)
   const [named, openBot] = useNamedBot(bot)
+  const paneBot = bot ?? named?.bot
   const botState = useSyncExternalStore(subscribeRuntimeStates, () => runtimeStateOf(bot))
   const preparingFirstReply = runtimeTurnActive(botState)
   const botOwned = ownsBot(teamId, bot, user.id, detail && agents)
@@ -278,7 +280,7 @@ export function ChannelPane({
                 mentionScope={{
                   teamId,
                   sessionId: channelId,
-                  only: { agentIds: agents.map((agent) => agent.sessionId), selfId: user.id },
+                  only: { agents, selfId: user.id },
                 }}
                 placeholder={t('Message {name}', { name: title })}
                 runtimeControl={controls.runtimeControl}
@@ -286,6 +288,13 @@ export function ChannelPane({
             </div>
           </ChatColumn>
         </div>
+        {paneBot && (
+          <BotWhatsappPane
+            teamId={teamId}
+            bot={paneBot}
+            owned={bot ? botOwned : ownsBot(teamId, named?.bot, user.id, agents)}
+          />
+        )}
         {bot && (
           <BotDetailsPanel
             teamId={teamId}

@@ -109,7 +109,7 @@ export function WhatsappMedia({ teamId, bot }: { teamId: string; bot: string }) 
     })
 
   return (
-    <div className="flex h-[70vh] min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <div className="space-y-2 border-b border-line-control p-3">
         <p className="text-xs text-secondary">{waText.mediaKept()}</p>
         <p className="text-[13px] text-main" data-testid="media-total">

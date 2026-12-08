@@ -21,6 +21,8 @@ import type * as identityActual from '@/lib/identity'
 // Includes the account-takeover the delivery code exists to stop — see
 // "an attacker who registered the handle".
 
+process.env.MEXERICA_LEGACY_GOOGLE_SIGN_IN = 'true'
+
 type Doc = Record<string, unknown>
 
 function matches(doc: Doc, filter: Doc): boolean {

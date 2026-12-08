@@ -64,8 +64,6 @@ export function nuphosCodexSessionConfig(config, meta, processEnv = process.env)
     // a session asks for Codex's own ceiling instead; a catalog past it is still shared
     // fairly, and every name and locator is kept. Thread config outranks the account's
     // config.toml, and unlike a baked one it survives the home volume.
-    // The provider skills the backend names as unselected for this conversation
-    // (NUPHOS_HIDDEN_SKILLS) are turned off, as the Claude Code session leaves them out.
     skills: { ...config.skills, max_context_tokens: 10_000, ...hiddenSkills(config, context) },
     shell_environment_policy: {
       inherit: 'none',
@@ -91,6 +89,8 @@ export function nuphosCodexSessionConfig(config, meta, processEnv = process.env)
   }
 }
 
+// The provider skills the backend names as unselected for this conversation
+// (NUPHOS_HIDDEN_SKILLS) are turned off, as the Claude Code session leaves them out.
 function hiddenSkills(config, context) {
   const hidden = String(context.env?.NUPHOS_HIDDEN_SKILLS ?? '')
     .split(',')

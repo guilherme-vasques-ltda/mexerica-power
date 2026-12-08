@@ -47,6 +47,8 @@ export type BridgeEvents = {
     media?: BridgeMedia
     timestamp: number
   }
+  /** A message from before the link (history), from a bridge that announces `message.history`. */
+  'message.history': BridgeEvents['message.received']
 }
 
 type Listener<K extends keyof BridgeEvents> = (payload: BridgeEvents[K]) => void

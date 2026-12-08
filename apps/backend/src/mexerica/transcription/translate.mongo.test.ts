@@ -11,6 +11,7 @@ import { translate } from './translate'
 import type { TranscriptionJob } from './jobs'
 import type { TranslateDeps } from './translate'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
+import type { ProviderUse } from '@/mexerica/metering/sources'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const run = randomBytes(6).toString('hex')
@@ -220,6 +221,36 @@ describe.skipIf(!mongoEnabled)('the translate service with MongoDB', () => {
       ok: false,
       code: 'translation_key_invalid',
     })
+  })
+
+  test('each call goes in the usage record with whose key paid and the billed characters', async () => {
+    const metered: ProviderUse[] = []
+    const meter = (use: ProviderUse) => {
+      metered.push(use)
+
+      return Promise.resolve()
+    }
+    const context = { teamId: 'team-1', botId: 'bot-1', actorUserId: 'actor-1' }
+    const managed = answering([[200, done(4)]])
+    const userId = person()
+
+    await translate(
+      { userId, text: 'Olá!', source: 'pt', targets: ['en'] },
+      { ...managed.deps, meter },
+      context,
+    )
+    const own = answering([[200, done(7)]])
+
+    await translate(
+      { userId, text: 'x'.repeat(7), source: 'pt', targets: ['en'] },
+      { ...own.deps, ownerKey: ownKey, meter },
+    )
+
+    expect(metered).toMatchObject([
+      { payerUserId: userId, keySource: 'ours', units: { chars: 4 }, ok: true, context },
+      { payerUserId: userId, keySource: 'own', units: { chars: 7 }, ok: true },
+    ])
+    expect(new Set(metered.map((use) => use.requestId)).size).toBe(2)
   })
 
   test('off, or a request the provider would refuse, never reaches it', async () => {

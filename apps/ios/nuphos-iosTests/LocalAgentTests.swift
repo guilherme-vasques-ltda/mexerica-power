@@ -15,6 +15,7 @@ enum LocalAgentTests {
         namesCloudOnlyProviders()
         modelSettingsRemainAvailable()
         measuresWhatIsLeft()
+        marksAWindowUsedUpOnlyAtTheLimit()
         saysWhenUsageResets()
         print("Local agents passed")
     }
@@ -99,6 +100,12 @@ enum LocalAgentTests {
         #expect(left == [100, 100, 62, 0, 0])
     }
 
+    // The same threshold as Desktop: 99.5% used floors to 0% left but is not used up yet.
+    private static func marksAWindowUsedUpOnlyAtTheLimit() {
+        let used = [0, 99, 99.5, 99.99, 100, 120].map { RuntimeQuota.Window(label: "5-hour", usedPercent: $0, resetsAt: nil).isExhausted }
+        #expect(used == [false, false, false, false, true, true])
+    }
+
     private static func saysWhenUsageResets() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         func reset(_ minutes: Double) -> String? { RuntimeQuota.resetsIn(now.addingTimeInterval(minutes * 60), now: now) }
@@ -164,7 +171,7 @@ enum LocalAgentTests {
         #expect(grok.providerName == "Grok Build" && RuntimeInstance.Provider.logo("grok") == "logo-grok")
         #expect(antigravity.providerName == "Antigravity" && RuntimeInstance.Provider.logo("antigravity") == "logo-antigravity")
         let opencode = agent(#"{"id":"rt_4","provider":"opencode","label":"Team OpenCode","status":"active","kind":"managed"}"#)
-        #expect(opencode.providerName == "OpenCode" && RuntimeInstance.Provider.logo("opencode") == "logo-opencode")
+        #expect(opencode.providerName == "Mexerica Engine" && RuntimeInstance.Provider.logo("opencode") == "logo-opencode")
         let dsh = agent(#"{"id":"rt_5","provider":"dsh","label":"Team DSH","status":"active","kind":"managed"}"#)
         #expect(dsh.providerName == "DeepSeek Harness" && RuntimeInstance.Provider.logo("dsh") == "logo-deepseek")
     }

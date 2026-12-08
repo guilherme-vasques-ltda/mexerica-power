@@ -39,8 +39,12 @@ const NATIVE: Record<string, AddIntegrationKey | GoogleProvider> = {
   googledrive: 'google-drive',
 }
 
-export function nativeKeyOf(slug: string): AddIntegrationKey | GoogleProvider | null {
-  return Object.hasOwn(NATIVE, slug) ? NATIVE[slug] : null
+/** The native card of a catalog service; null when it has none, or the card is hidden (`notReady`). */
+export function nativeKeyOf(
+  slug: string,
+  notReady: ReadonlySet<string> = new Set(),
+): AddIntegrationKey | GoogleProvider | null {
+  return Object.hasOwn(NATIVE, slug) && !notReady.has(NATIVE[slug]) ? NATIVE[slug] : null
 }
 
 export function googleSlugOf(provider: PersonalCredentialProvider): string | null {

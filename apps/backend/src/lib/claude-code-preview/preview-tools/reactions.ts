@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { getConversationBySessionId } from '@/lib/agent/db'
+import { assertNotGuestChat } from '@/lib/agent/db/bot-guests'
 import { isChannel } from '@/lib/agent/db/channels'
 import { normalizeReactionEmoji, setMessageReaction } from '@/lib/agent/db/message-reactions'
 import { getTeamMembership } from '@/lib/identity'
@@ -69,6 +71,8 @@ async function reactAsAgent(ctx: PreviewToolContext, input: ReactInput) {
   if (!self || !(await getTeamMembership(self.userId, ctx.teamId)))
     throw new Error('This agent’s owner is no longer on the team.')
   const target = input.channelId ? await memberChannel(ctx, input.channelId) : self
+
+  if (input.channelId) assertNotGuestChat(target, ctx.sessionId, self.userId)
   const result = await setMessageReaction({
     sessionId: target.sessionId,
     ownerUserId: target.userId,

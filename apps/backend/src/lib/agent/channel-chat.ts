@@ -4,7 +4,10 @@ import { randomUUID } from 'node:crypto'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { addressedAgents } from '@/mexerica/channel-router'
+import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { isPublicBot } from '@/mexerica/public-bots'
+import { guestBotsOpen } from '@/mexerica/public-bots-state'
 import { reactedInChannel } from '@/mexerica/reactions/social-channel'
 
 import { agentMessages, appendConversationMessages, getConversationBySessionId } from './db'
@@ -13,7 +16,7 @@ import { channelNoticeSender, steerQueuedNotice, steerRunningTurn } from './chan
 import { noteReplyFailed } from './reply-failed'
 import { replyQuote } from './channel-reply'
 import { slackPost } from './channel-slack-post'
-import { assertGuestPostAllowed, guestOf } from './db/bot-guests'
+import { assertGuestPostAllowed, assertNotGuestChat, guestOf } from './db/bot-guests'
 import { chatName, isChannel } from './db/channels'
 import { bumpConversationActivity } from './db/read-state'
 import { clearReplyFailed } from './db/participants'
@@ -77,7 +80,7 @@ export async function postChannelMessage(
       { $addToSet: { channelWakes: channel.sessionId } },
     )
   } else if (!(await reactedInChannel({ ...channel, teamId }, post)))
-    await wakeChannelAgents({ ...channel, teamId }, undefined)
+    await wakeChannelAgents({ ...channel, teamId }, undefined, post)
 
   return true
 }
@@ -105,8 +108,13 @@ export async function wakeAfterTurn(agentSessionId: string): Promise<void> {
 export async function wakeChannelAgents(
   channel: AgentConversation & { teamId: string },
   authorSessionId: string | undefined,
+  post?: Pick<Post, 'text' | 'metadata'>,
 ): Promise<void> {
-  const recipients = (channel.agentSessionIds ?? []).filter((id) => id !== authorSessionId)
+  const recipients = await addressedAgents(
+    channel,
+    (channel.agentSessionIds ?? []).filter((id) => id !== authorSessionId),
+    post,
+  )
 
   if (recipients.length === 0) return
   await Promise.all(
@@ -138,15 +146,21 @@ export async function postAsAgent(
   cliTokenId?: string,
   /** The Task that wrote the post in the Bot's name. */
   via?: string,
+  /** Posted by the Bot's guest turn, the only one that speaks where it is only a guest (MEP-207). */
+  asGuest = false,
 ): Promise<string | undefined> {
   const channel = await getConversationBySessionId(channelId)
 
   if (!channel || !isChannel(channel) || !channel.agentSessionIds?.includes(agent.sessionId))
     return undefined
-  if (channel.guestAgentIds?.includes(agent.sessionId)) {
-    const bot = await getConversationBySessionId(agent.sessionId)
+  if (
+    channel.guestAgentIds?.includes(agent.sessionId) ||
+    channel.guestSpans?.some((span) => span.agentSessionId === agent.sessionId)
+  ) {
+    const ownerId = (await getConversationBySessionId(agent.sessionId))?.userId ?? ''
 
-    assertGuestPostAllowed(channel, agent.sessionId, bot?.userId ?? '')
+    await assertGuestPostAllowed(channel, agent.sessionId, ownerId)
+    if (!asGuest) assertNotGuestChat(channel, agent.sessionId, ownerId)
   }
   const quote = await replyQuote(channel, replyTo)
   // Under the newest post a quote only repeats it. Slack threads by the quote, so keeps it.
@@ -207,8 +221,17 @@ export async function notifyAgent(
     return
   // An agent runs as its owner, so it goes quiet once its owner leaves the team.
   if (!(await getTeamMembership(agent.userId, channel.teamId))) return
-  // Brought in by a teammate, without its owner, it answers only while public (#5683).
-  if (!isPublicBot(agent) && guestOf(channel, agent.sessionId, agent.userId)) return
+  // Brought in by a teammate, without its owner, it answers only while public (#5683), and
+  // only in a guest turn of its own, never in its owner's conversation (MEP-207).
+  if (guestOf(channel, agent.sessionId, agent.userId)) {
+    if (isPublicBot(agent) && (await guestBotsOpen())) {
+      const { wakeGuestBot } = await import('@/mexerica/guest-turn/turn')
+
+      wakeGuestBot(channel, agent, fromAgent)
+    }
+
+    return
+  }
   // The title is a member's words, so it travels only in the metadata.
   const metadata = channelNoticeSender(channel.teamId, channel, wakeName(channel))
 
@@ -263,3 +286,5 @@ async function startNotice(
 
   return status === 'queued' ? messageId : undefined
 }
+
+installGuestChat({ post: postAsAgent, wake: wakeChannelAgents })

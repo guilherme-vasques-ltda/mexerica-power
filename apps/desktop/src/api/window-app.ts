@@ -30,7 +30,6 @@ import type {
 import type { Diagram, DiagramSummary } from '../architecture/schema.ts'
 import type { DashboardViewRange } from '../dashboards/schema'
 import type { Design, DesignOp, DesignPage, DesignSummary } from '../design/schema.ts'
-import type { ConnectAgentLink } from '../lib/connectAgentLink.ts'
 import type {
   AccountSummary,
   AtlasTeam,
@@ -134,7 +133,6 @@ export type WindowAppApi = MexericaWindowApi & {
   onAgentChatDeepLink(cb: (payload: AgentChatDeepLinkPayload) => void): () => void
   onAppOpenDeepLink(cb: (payload: AppOpenDeepLinkPayload) => void): () => void
   onBotTemplateDeepLink(cb: (payload: { id: string; version: string }) => void): () => void
-  onConnectAgentDeepLink(cb: (payload: ConnectAgentLink) => void): () => void
   onConnectorStaleDeepLink(cb: (payload: { name: string }) => void): () => void
   onWebUrlDeepLink(cb: (url: string) => void): () => void
   onPersonalCredentialDeepLink(cb: (payload: PersonalCredentialDeepLinkPayload) => void): () => void
@@ -167,6 +165,7 @@ export type WindowAppApi = MexericaWindowApi & {
   designsStamp(teamId: string, designId: string): Promise<{ updatedAt: string }>
   designsGet(teamId: string, designId: string): Promise<Design>
   designsCreate(teamId: string, input: { name?: string; pages?: DesignPage[] }): Promise<Design>
+  boardsCreate(teamId: string, input: { title: string; html: string }): Promise<{ id: string }>
   designsReplace(
     teamId: string,
     designId: string,

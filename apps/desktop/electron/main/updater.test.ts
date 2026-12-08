@@ -205,7 +205,12 @@ test('a feed without a valid signature updates nothing and points to the site', 
   updater.checkForUpdates()
   await settle()
 
-  assert.deepEqual(updater.getUpdaterState(), { kind: 'error', installerUrl: null })
+  assert.deepEqual(updater.getUpdaterState(), {
+    kind: 'error',
+    installerUrl: null,
+    reason: 'offline',
+    detail: 'net::ERR_INTERNET_DISCONNECTED',
+  })
 
   fake.checkFailure = 'The update feed /desktop/stable/latest-mac.yml is not signed'
   fake.log = []
@@ -215,6 +220,8 @@ test('a feed without a valid signature updates nothing and points to the site', 
   assert.deepEqual(updater.getUpdaterState(), {
     kind: 'error',
     installerUrl: 'https://www.mexerica.app',
+    reason: 'feed',
+    detail: 'The update feed /desktop/stable/latest-mac.yml is not signed',
   })
   assert.equal(
     fake.log.some((line) => line.startsWith('download')),

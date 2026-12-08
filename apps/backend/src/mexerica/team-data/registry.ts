@@ -15,6 +15,7 @@ import { composioConnections } from '../composio-connections'
 
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
+import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import {
   eraseDepartureMarks,
   eraseTeamLock,
@@ -228,10 +229,18 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_ai_gateway_counters',
-    holds: 'Daily counters of the included AI models',
+    holds:
+      'Daily counters of the included AI models: requests and tokens per person, spend per server',
     exported: false,
     why: 'Rate limit state',
     expiresWithin: '2 days',
+  },
+  {
+    collection: 'mexerica_ai_access',
+    holds: "Each person's right to the included AI models, and what granted it",
+    exported: false,
+    why: 'A right of the account, not of the team',
+    eraseAccount: (userId) => collection('mexerica_ai_access').deleteOne({ _id: userId }),
   },
   {
     collection: 'mexerica_reaction_preferences',
@@ -261,6 +270,16 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...WHATSAPP_TEAM_DATA,
   ...FEATURE_TEAM_DATA,
   ...DEVICE_APPS_TEAM_DATA,
+  ...GOOGLE_LINK_TEAM_DATA,
+  {
+    collection: 'mexerica_admin_audit',
+    holds: 'Which server admin opened which admin route, when, and its status',
+    exported: false,
+    why: 'Access record of the source server',
+    keptBecause:
+      'It is the security record of admin access; it holds only internal ids, a route and a date, and expires on its own',
+    expiresWithin: '13 months',
+  },
   {
     collection: 'mexerica_data_erasures',
     holds: 'Which deleted team or account already had this data erased, and when',

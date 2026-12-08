@@ -1,5 +1,6 @@
 import { ipcRenderer } from 'electron'
 
+import type { AdminOp } from '../../src/mexerica/admin/contract'
 import type { BotTools } from '../../src/mexerica/bot-tools/client'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { ChatSettingsDecision } from '../../src/mexerica/chat-settings/contract'
@@ -36,6 +37,9 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:connectionPolicies', teamId, botId),
     atlasWriteConnectionPolicy: (teamId: string, change: ConnectionPolicyChange) =>
       ipcRenderer.invoke('atlas:writeConnectionPolicy', teamId, change),
+    atlasGoogleLinkStatus: () => ipcRenderer.invoke('atlas:googleLinkStatus'),
+    atlasConnectGoogle: () => ipcRenderer.invoke('atlas:connectGoogle'),
+    atlasDisconnectGoogle: () => ipcRenderer.invoke('atlas:disconnectGoogle'),
     atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
     atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
       ipcRenderer.invoke('atlas:catalogServices', query),
@@ -88,6 +92,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ),
     atlasRemoveTeamConnection: (teamId: string, id: string) =>
       ipcRenderer.invoke('atlas:removeTeamConnection', teamId, id),
+    atlasGithubAppReady: (teamId: string) => ipcRenderer.invoke('atlas:githubAppReady', teamId),
     atlasShareRequests: (teamId: string) => ipcRenderer.invoke('atlas:shareRequests', teamId),
     atlasRequestShare: (teamId: string, id: string) =>
       ipcRenderer.invoke('atlas:requestShare', teamId, id),
@@ -234,6 +239,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       scope?: SkillPackScope,
     ) => ipcRenderer.invoke('mexerica:skillPackRemove', teamId, id, names, scope),
     mexericaReactionCapabilities: () => ipcRenderer.invoke('agent:mexericaReactionCapabilities'),
+    mexericaAdmin: (op: AdminOp) => ipcRenderer.invoke('mexerica:admin', op),
     mexericaAiOffered: () => ipcRenderer.invoke('agent:mexericaAiOffered'),
     mexericaConnectAiLinks: () => ipcRenderer.invoke('agent:mexericaConnectAiLinks'),
     mexericaConnectAiLink: (link: unknown) =>

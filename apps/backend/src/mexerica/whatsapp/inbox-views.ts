@@ -1,6 +1,7 @@
 import { contactContext, inboxMessages, messageContext, open } from './inbox-docs'
 import { maskNumber } from './settings'
 
+import type { ReadScope } from './inbox-history'
 import type { ContactDoc, ContactSecret, MessageDoc, MessageSecret } from './inbox-docs'
 import type { SessionSealKeys } from './session-crypto'
 import type { StoredMediaView } from './stored-media'
@@ -65,9 +66,10 @@ export const authorOf = (doc: Pick<MessageDoc, 'fromMe' | 'by'>): MessageAuthor 
 export async function lastMessage(
   keys: SessionSealKeys,
   contact: Pick<ContactDoc, '_id' | 'botId'>,
+  scope: ReadScope,
 ): Promise<LastMessage | undefined> {
   const message = await inboxMessages().findOne(
-    { contactId: contact._id },
+    { contactId: contact._id, ...scope.message },
     {
       sort: { at: -1, _id: -1 },
       projection: { waId: 1, fromMe: 1, by: 1, kind: 1, sealed: 1, media: 1, at: 1 },
@@ -91,20 +93,28 @@ export async function lastMessage(
 }
 
 /** A contact as the apps and the bot see it: a masked number, never the address. */
-export async function contactViewOf(keys: SessionSealKeys, doc: ContactDoc): Promise<ContactView> {
+export async function contactViewOf(
+  keys: SessionSealKeys,
+  doc: ContactDoc,
+  scope: ReadScope,
+): Promise<ContactView> {
   const secret = open<ContactSecret>(keys, contactContext(doc.botId, doc._id), doc.sealed)
   const [unread, last] = await Promise.all([
     inboxMessages().countDocuments({
       contactId: doc._id,
       fromMe: false,
+      // History arrives already read.
+      history: { $ne: true },
+      ...scope.message,
       ...(doc.readAt ? { receivedAt: { $gt: doc.readAt } } : {}),
     }),
-    lastMessage(keys, doc),
+    lastMessage(keys, doc, scope),
   ])
 
   return {
     id: doc._id.toHexString(),
-    name: secret?.name ?? null,
+    name:
+      secret?.name ?? (doc.historyOnly && scope.historyNames ? secret?.historyName : null) ?? null,
     maskedNumber: secret?.chat.endsWith('@s.whatsapp.net') ? maskNumber(secret.chat) : null,
     group: doc.group,
     marked: doc.marked,

@@ -81,10 +81,16 @@ export async function completeNativeLogin(
 ): Promise<UserInfo> {
   // An object rather than plain `let`s: TypeScript narrows those to their
   // initial values across the callback boundary, and the loop below reads them.
-  const browser: { hit: CallbackHit | null; code: string | null; error: string | null } = {
+  const browser: {
+    hit: CallbackHit | null
+    code: string | null
+    error: string | null
+    errorCode: string | null
+  } = {
     hit: null,
     code: null,
     error: null,
+    errorCode: null,
   }
 
   onCallback(server, plan.clientState, (received) => {
@@ -92,6 +98,7 @@ export async function completeNativeLogin(
       const message = describeCallbackFailure(received.params)
 
       browser.error = message
+      browser.errorCode = received.params.get('error')
       received.respond(400, errorPage(message))
 
       return
@@ -113,7 +120,7 @@ export async function completeNativeLogin(
   const deadline = Date.now() + LOGIN_TIMEOUT_MS
 
   while (Date.now() < deadline) {
-    if (browser.error) throw new Error(browser.error)
+    if (browser.error) throw buildAtlasError(browser.error, browser.errorCode ?? undefined)
 
     // Retried rather than done once, so a network blip on the exchange does not
     // throw away a sign-in the user has already completed.

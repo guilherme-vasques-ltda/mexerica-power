@@ -55,6 +55,8 @@ COPY grok-login.mjs antigravity-login.mjs antigravity-status.mjs antigravity-sta
      hermes-login.mjs hermes-providers.json dsh-login.mjs dsh-sign-in.mjs cmd-shell.mjs /opt/nuphos-runtime/
 # Mexerica: the Connect your AI cards opencode-login.mjs offers.
 COPY mexerica/connect-ai-login.mjs /opt/nuphos-runtime/mexerica/
+# Mexerica: the IA do Mexerica relay acp-shim.mjs starts for OpenCode.
+COPY mexerica/mexerica-ai.mjs /opt/mexerica/
 # COPY --chmod also affects newly created destination directories.
 # Runtime helpers must be traversable by the non-root init and agent containers.
 RUN chmod 755 /opt/nuphos-runtime /opt/nuphos-runtime/mexerica \
@@ -95,12 +97,13 @@ ENV PATH="/opt/nuphos-claude-agent-acp/node_modules/.bin:${PATH}" \
     OPENAB_AGENT_AUTH_COMMAND="claude auth login" \
     OPENAB_ADAPTER_VERSION="claude-agent-acp@0.74.0" \
     ENABLE_CLAUDEAI_MCP_SERVERS=false
-# Mexerica: a session that asks for it runs as a WhatsApp turn (mexerica/whatsapp-turn-profile.mjs),
-# and the backend sends a WhatsApp turn only to a runtime that reports this mark on initialize.
+# Mexerica: a session that asks for it runs as a WhatsApp turn or a public Bot's guest turn
+# (mexerica/whatsapp-turn-profile.mjs), and the backend sends either only to a runtime that
+# reports its mark on initialize.
 COPY mexerica/whatsapp-turn-profile.mjs /opt/nuphos-claude-agent-acp/
 RUN node /opt/nuphos-claude-agent-acp/whatsapp-turn-profile.mjs \
       /opt/nuphos-claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js
-ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-whatsapp-turn.1"
+ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-whatsapp-turn.1+mexerica-guest-turn.1"
 
 # Mexerica: the runtime a bot woken by WhatsApp runs in, with only its WhatsApp MCP
 # server (mexerica/whatsapp-profile.mjs). The claude-code stage above stays as it is.
@@ -148,7 +151,8 @@ ENV OPENAB_AGENT_COMMAND="node /opt/acp-shim.mjs opencode" \
     OPENAB_AGENT_AUTH_COMMAND="opencode providers login" \
     OPENAB_RUNTIME_AUTH_COMMAND="echo true" \
     OPENAB_ADAPTER_VERSION="opencode@1.18.35" \
-    NUPHOS_RUNTIME_PREINSTALL=opencode
+    NUPHOS_RUNTIME_PREINSTALL=opencode \
+    MEXERICA_AI_RELAY=1
 
 # Hermes Agent speaks ACP itself too, but ships no binaries and its PyPI package is stale:
 # the tagged source installs from its own uv.lock, on the only Python it supports (3.14),
@@ -254,7 +258,7 @@ ENV OPENAB_BUILD_SHA="${OPENAB_BUILD_SHA}" \
 # rather than drop the line, or those platforms are denied instead.
 #
 # The runtime console serves `GET /`: a fresh volume opens a setup page, and each
-# Nuphos team connects with its own revocable key through a pairing code. The console
+# Nuphos team joins the runtime as a computer. The console
 # keeps its state beside the tools on the home volume. Override with
 # OPENAB_RUNTIME_CONSOLE=false and a password in OPENAB_ACP_AUTH_KEY.
 ENV OPENAB_ACP_ENABLED=true \
@@ -262,8 +266,7 @@ ENV OPENAB_ACP_ENABLED=true \
     OPENAB_ACP_STREAMING=true \
     GATEWAY_ALLOWED_USERS=acp_client \
     OPENAB_RUNTIME_CONSOLE=true \
-    OPENAB_RUNTIME_STATE_DIR=/home/node/.nuphos-runtime \
-    OPENAB_RUNTIME_CONNECT_URL_TEMPLATE="mexerica://connect-runtime?url={url}&code={code}&exp={exp}"
+    OPENAB_RUNTIME_STATE_DIR=/home/node/.nuphos-runtime
 
 # What `_openab/runtime/login` runs, and where the credential it produces lands. Empty
 # unless the build supplies them, which makes the runtime report "cannot tell" rather

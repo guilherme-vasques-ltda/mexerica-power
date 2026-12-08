@@ -649,6 +649,27 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     expect(executed[0]!.body.connected_account_id).toBe(first.composioAccountId)
   })
 
+  test('a choice left naming a removed connection is never read: not listed, not run', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    await composioConnections().deleteOne({ _id: row._id })
+    const list = (await (await appFor().request('/connections')).json()) as {
+      connections: { id: string }[]
+    }
+
+    expect(list.connections).toEqual([])
+    expect(
+      (
+        await appFor().request(
+          '/execute',
+          post({ connection: row._id.toHexString(), action: 'NOTION_SEARCH' }),
+        )
+      ).status,
+    ).toBe(403)
+    expect(executed).toHaveLength(0)
+  })
+
   test('listing, searching and detailing only show what this bot may use', async () => {
     const open = await connection(alice, 'notion')
     const closed = await connection(alice, 'airtable')

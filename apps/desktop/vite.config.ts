@@ -73,6 +73,8 @@ export default defineConfig(({ command }) => ({
                 'posthog-node',
                 'archiver',
                 'electron-chrome-extensions',
+                'electron-log',
+                'electron-log/main',
                 'undici',
                 'tldts',
               ],

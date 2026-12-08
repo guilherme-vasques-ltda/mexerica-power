@@ -55,6 +55,8 @@ export type ContactDoc = {
   lastAt: Date
   touchedAt: Date
   createdAt: Date
+  /** Only history from the phone so far: hidden from the bot unless the owner allowed it. */
+  historyOnly?: boolean
 }
 
 /**
@@ -90,6 +92,11 @@ export type ReceiveOptions = {
   generation?: number
   /** Whether this message may wake the bot, decided as it arrives. */
   wake?: WakeRequest
+  /**
+   * From before the link: kept as received when sent (so retention counts from then), already
+   * read, and hidden from the bot unless the owner allowed it.
+   */
+  history?: true
 }
 
 export type MessageDoc = {
@@ -103,6 +110,8 @@ export type MessageDoc = {
   sealed: SealedValue | null
   at: Date
   receivedAt: Date
+  /** Imported from the phone's history, not received live. */
+  history?: true
   wake?: WakeIntent
   by?: 'bot'
   delivery?: 'unknown'
@@ -178,7 +187,8 @@ export const contactContext = (botId: string, contactId: ObjectId) =>
 export const messageContext = (botId: string, contactId: ObjectId, waId: string) =>
   `inbox-message:${botId}:${contactId.toHexString()}:${waId}`
 
-export type ContactSecret = { chat: string; name?: string }
+/** `historyName`: a name only the phone's history gave, shown while the contact is only history. */
+export type ContactSecret = { chat: string; name?: string; historyName?: string }
 export type MessageSecret = { text?: string; sender?: string; senderName?: string }
 
 export function contactKey(inboxKey: Buffer, chat: string): string {
@@ -242,12 +252,16 @@ export async function renameContact(
   keys: SessionSealKeys,
   contact: ContactDoc,
   message: InboxIncoming,
+  history?: true,
 ): Promise<void> {
   if (message.fromMe || message.group || !message.pushName) return
+  // A contact the bot may see is never named by history.
+  if (history && !contact.historyOnly) return
   const context = contactContext(contact.botId, contact._id)
   const secret = open<ContactSecret>(keys, context, contact.sealed)
+  const name = history ? { historyName: message.pushName } : { name: message.pushName }
 
-  if (!secret || secret.name === message.pushName) return
+  if (!secret || (history ? secret.historyName : secret.name) === message.pushName) return
   await inboxContacts().updateOne(
     { _id: contact._id, sealed: contact.sealed },
     {
@@ -255,7 +269,7 @@ export async function renameContact(
         sealed: sealSessionValue(
           keys,
           context,
-          JSON.stringify({ chat: secret.chat, name: message.pushName }),
+          JSON.stringify({ chat: secret.chat, ...(history ? { name: secret.name } : {}), ...name }),
         ),
       },
     },

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getTeamMembers } from '@/lib/identity'
 import { assertPublicBotsOn } from '@/mexerica/public-bots'
+import { publicBotsCut, readableSpans, spanPosts } from '@/mexerica/public-bots-state'
 
 import { postText } from './db/channels'
 import { agentConversations, agentMessages } from './db/shared'
@@ -76,6 +77,7 @@ export async function botGuestChats(
 ): Promise<GuestChatSummary[] | null> {
   assertPublicBotsOn()
   if (!(await ownedBot(botId, ownerId, teamId))) return null
+  const cut = await publicBotsCut()
   const chats = await agentConversations()
     .find(teammateChats(botId, ownerId, teamId))
     .sort({ lastActiveAt: -1 })
@@ -86,7 +88,7 @@ export async function botGuestChats(
     (await getTeamMembers(teamId, { includeRemoved: true })).map((member) => [member.id, member]),
   )
 
-  return chats.map((chat) => {
+  const summaries = chats.map((chat) => {
     const member = members.get(chat.userId)
 
     return {
@@ -99,10 +101,12 @@ export async function botGuestChats(
         email: member?.email ?? '',
         avatarURL: member?.avatarURL ?? '',
       },
-      lastActiveAt: lastSeen(chat, spansOf(chat, botId)).toISOString(),
+      lastActiveAt: lastSeen(chat, readableSpans(spansOf(chat, botId), cut)).toISOString(),
       archived: Boolean(chat.archivedAt),
     }
   })
+
+  return cut ? summaries.sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt)) : summaries
 }
 
 /** One such chat as it was written, oldest first; null when it is not one of them. */
@@ -114,6 +118,7 @@ export async function botGuestChatMessages(
 ): Promise<GuestChatMessage[] | null> {
   assertPublicBotsOn()
   if (!(await ownedBot(botId, ownerId, teamId))) return null
+  const cut = await publicBotsCut()
   const chat = await agentConversations().findOne({
     ...teammateChats(botId, ownerId, teamId),
     sessionId: chatId,
@@ -124,9 +129,7 @@ export async function botGuestChatMessages(
     .find({
       sessionId: chatId,
       userId: chat.userId,
-      $or: spansOf(chat, botId).map((span) => ({
-        createdAt: { $gte: span.from, ...(span.to ? { $lt: span.to } : {}) },
-      })),
+      $or: spanPosts(readableSpans(spansOf(chat, botId), cut)),
     })
     .sort({ index: 1 })
     .limit(MAX_MESSAGES)

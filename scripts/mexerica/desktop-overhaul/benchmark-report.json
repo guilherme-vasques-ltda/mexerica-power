@@ -1,7 +1,7 @@
 {
   "baselineCommit": "f83031f34ae3f8790058d4a2391b45a9efeb7932",
-  "optimizedCommit": "f83031f34ae3f8790058d4a2391b45a9efeb7932",
-  "generatedAt": "2026-12-07T09:22:13.511Z",
+  "optimizedCommit": "65a1414469db6effa1796a66a21377bd657aaea7",
+  "generatedAt": "2026-12-08T12:29:40.490Z",
   "runs": 5,
   "environment": {
     "node": "v22.23.5",
@@ -11,15 +11,15 @@
   },
   "bundle": {
     "baselineIndexJsBytes": 11527094,
-    "optimizedIndexJsBytes": 1095486,
-    "indexJsReductionPct": 90.5,
+    "optimizedIndexJsBytes": 1100778,
+    "indexJsReductionPct": 90.45,
     "baselineIndexJsGzipBytes": 3358968,
-    "optimizedIndexJsGzipBytes": 332658,
+    "optimizedIndexJsGzipBytes": 334362,
     "baselineIndexCssBytes": 288715,
-    "optimizedIndexCssBytes": 204851,
-    "indexCssReductionPct": 29.05,
+    "optimizedIndexCssBytes": 205790,
+    "indexCssReductionPct": 28.72,
     "baselineMainJsBytes": 1101259,
-    "optimizedMainJsBytes": 769395,
+    "optimizedMainJsBytes": 779165,
     "baselineStartupJsChunkCount": 35,
     "optimizedStartupJsChunkCount": 5,
     "baselineEagerForbiddenExternals": [
@@ -32,20 +32,20 @@
       "undici"
     ],
     "optimizedEagerForbiddenExternals": [],
-    "baselineMainExternalsImportMs": 658.5,
+    "baselineMainExternalsImportMs": 1499,
     "optimizedMainExternalsImportMs": 0
   },
   "boot": {
     "metric": "processStartToWorkspaceInteractiveMs",
     "authMeDelayMs": 600,
-    "baselineMedianMs": 5718.1,
-    "optimizedMedianMs": 2888.6,
-    "improvementPct": 49.48,
-    "baselineRunsMs": [6137, 5718.1, 5712.2, 6146.4, 5510],
-    "optimizedRunsMs": [2769.2, 2894.7, 2945.2, 2888.6, 2789.1],
-    "baselineFirstWindowMedianMs": 2420.1,
-    "optimizedFirstWindowMedianMs": 1692.3,
-    "baselineRootPopulatedMedianMs": 4270.1,
-    "optimizedRootPopulatedMedianMs": 2641.2
+    "baselineMedianMs": 6755.1,
+    "optimizedMedianMs": 3537.6,
+    "improvementPct": 47.63,
+    "baselineRunsMs": [7196.3, 6755.1, 6672.8, 6553.2, 6847.9],
+    "optimizedRunsMs": [3457.8, 3537.6, 4014.4, 3904.8, 3212],
+    "baselineFirstWindowMedianMs": 2840.5,
+    "optimizedFirstWindowMedianMs": 2136.7,
+    "baselineRootPopulatedMedianMs": 5172.1,
+    "optimizedRootPopulatedMedianMs": 3305.4
   }
 }

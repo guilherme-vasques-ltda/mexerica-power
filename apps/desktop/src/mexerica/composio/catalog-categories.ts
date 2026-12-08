@@ -52,6 +52,7 @@ const CATEGORY_OF: Record<string, PluginCategoryId> = {
   firecrawl: 'research',
   exa: 'research',
   bitbucket: 'source-control',
+  github: 'source-control',
   datadog: 'observability',
 }
 

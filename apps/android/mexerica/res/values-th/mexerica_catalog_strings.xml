@@ -13,6 +13,8 @@
     <string name="mexerica_catalog_remove_title">นำการเชื่อมต่อนี้ออกหรือไม่</string>
     <string name="mexerica_catalog_remove_body">Bot จะเสียสิทธิ์เข้าถึง %1$s ทันที และบัญชีจะถูกตัดการเชื่อมต่อที่บริการ</string>
     <string name="mexerica_catalog_remove_failed">ไม่สามารถนำการเชื่อมต่อออกได้</string>
+    <string name="mexerica_catalog_remove_changed">การเชื่อมต่อมีการเปลี่ยนแปลง โหลดรายการใหม่แล้ว โปรดลองอีกครั้ง</string>
+    <string name="mexerica_catalog_stays_private">บัญชีที่ย้ายมาจากการเชื่อมต่อ Google โดยตรง: ใช้ได้เฉพาะคุณเท่านั้น</string>
     <string name="mexerica_catalog_rename_title">เปลี่ยนชื่อการเชื่อมต่อ</string>
     <string name="mexerica_catalog_rename_hint">เว้นว่างไว้เพื่อใช้ชื่ออัตโนมัติพร้อมหมายเลข</string>
     <string name="mexerica_catalog_rename_taken">ชื่อนี้ถูกใช้แล้ว</string>

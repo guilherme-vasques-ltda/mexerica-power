@@ -5,11 +5,10 @@ import { pauseComposioTriggersForAccount } from '@/lib/agent/trigger-service/com
 import { composioAuthConfigId, composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
-import { personalCredentials } from '@/models'
 
 import { createComposioCatalog } from './composio-catalog'
 import { composioRevoker } from './composio-connection-revoke'
-import { reserveSlot } from './composio-connection-slots'
+import { reserveSlot, withMemberRow } from './composio-connection-slots'
 import {
   EXPIRED_SWEEP_BATCH,
   PENDING_TTL_MS,
@@ -22,13 +21,15 @@ import {
   mintCompletionCode,
   ownedComposioConnection,
   ready,
+  sameRowAsRead,
   validComposioAccountId,
 } from './composio-connections'
 import { completeConnection } from './composio-connection-complete'
 import { genericKeyConfigFor, genericKeyToolkit, genericKeysEnabled } from './composio-generic-keys'
+import { retireOrigins } from './composio-google-migrated'
 import { googleToolkitOpen } from './composio-google-toolkits'
 import { reconnectComposioId } from './composio-reconnect'
-import { departureRevoker } from './composio-revocation-queue'
+import { departureRevoker, queueRevocation } from './composio-revocation-queue'
 import { deleteSetupRequestsOf } from './composio-setup-requests'
 import {
   definitivePersonalKeyRefusal,
@@ -39,6 +40,7 @@ import {
 } from './composio-personal-key'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { leavingAmong } from './composio-team-connections'
+import { closeRemovedCatalogPolicies } from './composio-removed-policies'
 
 import type { Catalog, PendingConnection, Request } from './composio-connections'
 import type { PersonalKeyConfigs } from './composio-personal-key'
@@ -195,6 +197,34 @@ export function createComposioConnectionStore(
     if (!connection || (connection.migratedFrom && !googleToolkitOpen(connection.toolkit))) {
       throw new AppError(404, 'composio_connection_not_found', 'Connection not found')
     }
+    let removed = false
+
+    // Under its owner's lock, the lock sharing takes, and only the row as it was read: one
+    // shared, taken back or reconnected meanwhile is not this one, and keeps its account.
+    await withMemberRow(userId, async (session) => {
+      removed = false
+      const { deletedCount } = await composioConnections().deleteOne(sameRowAsRead(connection), {
+        session,
+      })
+
+      if (!deletedCount) return
+      await queueRevocation(
+        connection.composioAccountId,
+        { teamId: connection.teamId, userId },
+        'connection_removed',
+        session,
+      )
+      await retireOrigins([connection], session)
+      await closeRemovedCatalogPolicies([connection], userId, session)
+      removed = true
+    })
+    if (!removed) {
+      throw new AppError(
+        409,
+        'composio_connection_changed',
+        'This connection changed meanwhile. Try again.',
+      )
+    }
     if (connection.migratedFrom) {
       // The older record watched the same account for triggers: they pause before it goes.
       await pauseComposioTriggersForAccount(
@@ -206,14 +236,8 @@ export function createComposioConnectionStore(
         })
       })
     }
-    await deleteAccount(connection.composioAccountId)
-    if (connection.migratedFrom) {
-      await personalCredentials().deleteOne({
-        _id: connection.migratedFrom.id,
-        composioAccountId: connection.composioAccountId,
-      })
-    }
-    await composioConnections().deleteOne({ _id: connection._id })
+    // Already queued: a provider that fails now leaves it to the sweep.
+    await revokeQueued([connection.composioAccountId]).catch(() => undefined)
   }
 
   /** Sends the queued revocations of these accounts now; what fails waits for the sweep. */

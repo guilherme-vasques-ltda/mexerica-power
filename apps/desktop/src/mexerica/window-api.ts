@@ -1,3 +1,4 @@
+import type { AdminOp } from './admin/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
 import type {
@@ -23,6 +24,7 @@ import type {
 } from './connection-names'
 import type { ConnectionPolicies, ConnectionPolicyChange } from './connection-policy-contract'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
+import type { GoogleLinkStatus } from './google-link'
 import type {
   DeviceAppAccess,
   DeviceAppDecision,
@@ -66,6 +68,9 @@ export type MexericaWindowApi = {
   atlasWriteGmailAccount(teamId: string, change: GmailChange): Promise<void>
   atlasConnectionPolicies(teamId: string, botId: string): Promise<ConnectionPolicies | null>
   atlasWriteConnectionPolicy(teamId: string, change: ConnectionPolicyChange): Promise<void>
+  atlasGoogleLinkStatus(): Promise<GoogleLinkStatus>
+  atlasConnectGoogle(): Promise<void>
+  atlasDisconnectGoogle(): Promise<GoogleLinkStatus>
   atlasCatalogCapabilities(): Promise<CatalogCapabilities>
   atlasCatalogServices(query: { q?: string; cursor?: string; team?: string }): Promise<CatalogPage>
   atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
@@ -96,6 +101,7 @@ export type MexericaWindowApi = {
     listRevision: number,
   ): Promise<TeamConnection | null>
   atlasRemoveTeamConnection(teamId: string, id: string): Promise<void>
+  atlasGithubAppReady(teamId: string): Promise<boolean>
   atlasShareRequests(teamId: string): Promise<ShareRequest[] | null>
   atlasRequestShare(teamId: string, id: string): Promise<void>
   atlasApproveShare(
@@ -237,6 +243,8 @@ export type MexericaWindowApi = {
     scope?: SkillPackScope,
   ): Promise<{ removed: string[] }>
   mexericaReactionCapabilities(): Promise<ReactionCapabilities>
+  /** A read of the server's admin routes, for the management panel. */
+  mexericaAdmin(op: AdminOp): Promise<unknown>
   mexericaAiOffered(): Promise<boolean>
   mexericaConnectAiLinks(): Promise<ConnectAiLink[]>
   mexericaConnectAiLink(link: ConnectAiLink): Promise<ConnectAiLink[]>

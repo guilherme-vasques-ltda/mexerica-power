@@ -65,6 +65,13 @@ struct ConversationView: View {
             if session.loaded && session.shareable {
                 Button { showShare = true } label: { Label("Share", image: "lucide-user-plus") }
             }
+            // Desktop's Copy menu: every chat has a link and an ID, shareable or not.
+            if !session.isNew, let link = SessionLink.url(teamId: session.teamId, sessionId: session.sessionId) {
+                Button { UIPasteboard.general.string = link.absoluteString } label: { Label("Copy link", image: "lucide-link") }
+                Button { UIPasteboard.general.string = session.sessionId } label: {
+                    Label(session.isBot ? "Copy Bot ID" : "Copy task ID", image: "lucide-copy")
+                }
+            }
             if let watching = session.isWatching {
                 Button {
                     Task {
@@ -545,6 +552,7 @@ struct ConversationView: View {
                 if !closing.text.isEmpty {
                     AssistantMarkdown(text: closing.text, streaming: false, onLink: open(link:),
                                       resolveTransfer: { try await session.transferGroup($0) })
+                        .environment(\.visualizePrompt, { draft = $0 })
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 BotStickerView(sticker: closing.sticker)
@@ -555,6 +563,7 @@ struct ConversationView: View {
             VStack(alignment: .leading, spacing: 2) {
                 AssistantMarkdown(text: text, streaming: streaming, onLink: open(link:),
                                   resolveTransfer: { try await session.transferGroup($0) })
+                    .environment(\.visualizePrompt, { draft = $0 })
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !streaming { ReadAloudButton(id: id, text: text) }
             }

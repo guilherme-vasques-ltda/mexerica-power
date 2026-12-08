@@ -13,6 +13,8 @@
     <string name="mexerica_catalog_remove_title">この接続を削除しますか？</string>
     <string name="mexerica_catalog_remove_body">Bot はすぐに %1$s へのアクセスを失い、アカウントはサービス側で切断されます。</string>
     <string name="mexerica_catalog_remove_failed">接続を削除できませんでした</string>
+    <string name="mexerica_catalog_remove_changed">接続が変更されました。一覧を再読み込みしたので、もう一度お試しください。</string>
+    <string name="mexerica_catalog_stays_private">Google との直接接続から移行したアカウントです。あなただけが使えます。</string>
     <string name="mexerica_catalog_rename_title">接続の名前を変更</string>
     <string name="mexerica_catalog_rename_hint">空欄にすると番号付きの自動名になります。</string>
     <string name="mexerica_catalog_rename_taken">この名前は既に使われています。</string>

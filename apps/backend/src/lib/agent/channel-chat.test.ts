@@ -11,7 +11,8 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
-import { withPublicBotsOn } from '@/mexerica/public-bots-test-support'
+import { config } from '@/config'
+import { withIndexes, withPublicBotsOn } from '@/mexerica/public-bots-test-support'
 
 import { agentConversations, agentMessages } from './db'
 import { QUEUED_NOTICE_STEER, withChannelPosts } from './channel-wake'
@@ -50,8 +51,37 @@ import type * as dbActual from '@/lib/db'
 
 withPublicBotsOn()
 
+const { guestTurnDeps } = await import('@/mexerica/guest-turn/turn')
+
+/** The Bots a guest turn started for, each refused at its runtime here. */
+function guestTurnsRun() {
+  const started: string[] = []
+  const saved = config.mexericaPublicBots.guestTurnMcpUrl
+
+  config.mexericaPublicBots.guestTurnMcpUrl = 'https://mexerica.example/mexerica-guest-turn/mcp'
+  guestTurnDeps.log = () => {}
+  guestTurnDeps.runtime = async (job) => {
+    started.push(job.botId)
+
+    return { refused: 'runtime_unavailable' }
+  }
+  afterGuestTurns = () => {
+    config.mexericaPublicBots.guestTurnMcpUrl = saved
+    delete guestTurnDeps.runtime
+    delete guestTurnDeps.log
+  }
+
+  return started
+}
+let afterGuestTurns = () => {}
+
+afterEach(() => {
+  afterGuestTurns()
+  afterGuestTurns = () => {}
+})
+
 const TEAM = 'team'
-let memory = portabilityDb()
+let memory = withIndexes(portabilityDb())
 let wakes: Parameters<TurnRunner['claimAgentRunOrEnqueue']>[0][] = []
 
 // Fails the lookup for a Bot's post in a channel, which tells whether a cut-off turn answered there.
@@ -221,7 +251,7 @@ async function catchUp() {
 const wokenSessions = () => wakes.map((wake) => wake.sessionId).sort((a, b) => a.localeCompare(b))
 
 beforeEach(async () => {
-  memory = portabilityDb()
+  memory = withIndexes(portabilityDb())
   replyLookupFails = false
   wakes = []
   posts = 0
@@ -375,26 +405,37 @@ describe('waking a channel’s agents', () => {
     expect(wokenSessions()).toEqual(['agent-a'])
   })
 
-  test('a teammate’s direct chat wakes their Bot only while it is public (#5683)', async () => {
+  test('a teammate’s direct chat wakes their Bot only while it is public, in a guest turn (#5683, MEP-207)', async () => {
+    const guestTurns = guestTurnsRun()
+
     await agentConversations().updateOne(
       { sessionId: 'channel' },
       { $set: { userId: 'mate', agentSessionIds: ['agent-a'], guestAgentIds: ['agent-a'] } },
     )
     await say('hello')
+    await Bun.sleep(20)
     expect(wokenSessions()).toEqual([])
+    expect(guestTurns).toEqual([])
     await agentConversations().updateOne({ sessionId: 'agent-a' }, { $set: { public: true } })
     await say('again')
-    expect(wokenSessions()).toEqual(['agent-a'])
+    await Bun.sleep(20)
+    // Never its owner's conversation: a guest turn of its own.
+    expect(wokenSessions()).toEqual([])
+    expect(guestTurns).toEqual(['agent-a'])
   })
 
-  test('a chat its owner is not in wakes a private Bot no more, though others join (#5683)', async () => {
+  test('a chat its owner is not in wakes a private Bot no more, though others join (#5683, MEP-207)', async () => {
+    const guestTurns = guestTurnsRun()
+
     await agentConversations().updateOne(
       { sessionId: 'channel' },
       { $set: { userId: 'mate', guestAgentIds: ['agent-a', 'agent-b'] } },
     )
     await agentConversations().updateOne({ sessionId: 'agent-b' }, { $set: { public: true } })
     await say('hello')
-    expect(wokenSessions()).toEqual(['agent-b'])
+    await Bun.sleep(20)
+    expect(wokenSessions()).toEqual([])
+    expect(guestTurns).toEqual(['agent-b'])
   })
 
   test('a private Bot still answers where its owner was invited', async () => {
@@ -1052,6 +1093,18 @@ describe('reading a channel', () => {
       sender: { type: 'agent', id: 'agent-a', displayName: 'agent-a title' },
       text: 'a.png',
     })
+  })
+
+  test("the wake notice shows a post a Task wrote in its Bot's name as the Bot's", async () => {
+    await say('done', { ...agentSpeaker('agent-a'), sourceSessionId: 'task-a' })
+    const notice = wakes.find((wake) => wake.sessionId === 'agent-b')!.message as never as {
+      id: string
+      metadata: MessageMetadata
+      renderedText: string
+    }
+    const [message] = (await withChannelPosts('agent-b', 'agent-b-owner', [notice])).messages
+
+    expect(message!.metadata.channelPost?.sender).toMatchObject({ type: 'agent', id: 'agent-a' })
   })
 
   test("a post's preview is its first line as plain text", () => {

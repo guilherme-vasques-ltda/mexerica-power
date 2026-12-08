@@ -398,6 +398,12 @@ Additional inherited files modified to disable direct Google OAuth by default:
 - apps/backend/src/lib/personal-credentials/google.ts
 - apps/backend/src/lib/personal-credentials/handout.test.ts
 - apps/backend/src/lib/personal-credentials/handout.ts
+
+Additional inherited files modified to give webhook headers their own key and
+keep them with the address they were saved for:
+
+- apps/backend/src/lib/byos/secrets.ts
+- apps/backend/src/routes/team-webhooks.ts
 - apps/backend/src/routes/google-oauth-client.test.ts
 - apps/backend/src/routes/google-oauth-client.ts
 - apps/desktop/electron/atlas/personal-credentials.ts
@@ -1062,6 +1068,16 @@ what waits):
 - apps/desktop/src/components/agent/panel/queuedAutoSend.ts
 - apps/desktop/src/components/agent/panel/sendRouting.ts
 - apps/desktop/src/i18n/locales/ (es, fr, id, ja, ko, pt-BR, th, zh-CN, zh-TW)
+
+Modified paths for turning off the Google code-exchange sign-in route unless
+the server turns it on (the decision is in
+apps/backend/src/mexerica/legacy-google-sign-in.ts):
+
+- apps/backend/src/routes/auth.ts
+- apps/backend/src/routes/auth-native.test.ts
+- apps/backend/src/lib/identity/mfa.test.ts
+- apps/desktop/src/views/settings/SettingsSectionBody.tsx
+- apps/desktop/src/i18n/locales/ (es, fr, id, ja, ko, pt-BR, th, zh-CN, zh-TW)
 - apps/ios/Shared/Localizable.xcstrings
 - apps/ios/nuphos-ios/Services/Chat/ChatSession.swift
 - apps/ios/nuphos-ios/Views/Chat/ConversationView.swift
@@ -1172,6 +1188,13 @@ Modified paths for skill packs from official sources:
 - apps/backend/src/lib/agent/skill-store/skills-s3.ts
 - apps/backend/src/lib/agent/tools-team-skills.e2e.test.ts
 - apps/backend/src/lib/agent/tools-team-skills.ts
+
+Inherited files modified for Connect your AI on iOS (the cards, their marks and
+their tests are in apps/ios/nuphos-ios/Mexerica/ConnectAiCards.swift,
+apps/ios/nuphos-ios/Mexerica/ConnectAiMark.swift and
+apps/ios/tests/ConnectAiCardsTests.swift):
+
+- apps/ios/nuphos-ios/Views/Home/NewRuntimeSheet.swift
 
 Inherited files modified for emoji reactions on the phones:
 
@@ -1328,6 +1351,23 @@ computers go at once and that Mexerica erases the rest of the team's data after
 - apps/backend/src/routes/agent/steer-queue-flow.test.ts
 - apps/desktop/src/views/settings/dangerZoneCopy.test.ts
 
+Modified paths for connecting Google to an existing account and for creating
+accounts with Google only on addresses Google runs (the decisions are in
+apps/backend/src/mexerica/google-signup.ts and google-link.ts; the Desktop
+screen is apps/desktop/src/mexerica/GoogleAccountSection.tsx):
+
+- apps/backend/src/lib/identity/social.ts
+- apps/backend/src/routes/auth-social.ts
+- apps/backend/src/routes/auth-social.test.ts
+- apps/backend/src/routes/route-access.json
+- apps/desktop/electron/auth/native.ts
+- apps/desktop/electron/auth/pages.ts
+- apps/desktop/electron/auth/plan.ts
+- apps/desktop/src/views/settings/SettingsSectionBody.tsx
+- apps/desktop/src/views/settings/settingsNav.ts
+- apps/desktop/src/i18n/locales/ (es, fr, id, ja, ko, pt-BR, th, zh-CN, zh-TW)
+- docs/auth/social-login.md
+
 Modified inherited paths for the Mexerica open-source release preparation
 (canonical Apache-2.0 LICENSE and trademark/governance alignment, removal of
 unused upstream artwork under assets/ and apps/desktop/public/, repository
@@ -1386,6 +1426,51 @@ and their sign-in are in apps/runtime/image/mexerica/connect-ai-login.mjs):
 - apps/desktop/local-runtime/bundle-stamp.mjs
 - apps/desktop/local-runtime/prepare.mjs
 - apps/runtime/image/opencode-login.mjs
+
+Inherited files modified so that only an administrator of the GitHub account can
+link an App installation to a team (the decision is in
+apps/backend/src/mexerica/github-installation-admin.ts):
+
+- apps/backend/src/routes/github-app.ts
+- apps/backend/src/routes/github-app.test.ts
+
+Inherited files modified so that the text the agent's model reads names the
+product from the brand: the opening of the system prompt, what the server writes
+into a turn, and the built-in skills a runtime installs (the decisions are in
+apps/backend/src/mexerica/model-brand.ts and model-brand-skills.ts):
+
+- apps/backend/src/lib/claude-code-preview/native-skills.ts
+- apps/backend/src/lib/claude-code-preview/session-config-restore.ts
+- apps/backend/src/lib/instructions/prompt.ts
+- apps/backend/src/routes/agent/chat-preview-prepare.ts
+- apps/backend/src/routes/agent/chat-preview-turn.ts
+- apps/backend/src/routes/agent/routes-bot-imports.ts
+- apps/backend/src/routes/agent/routes-bot-imports.test.ts
+
+Inherited files modified while bringing in the upstream release of backend
+0.177.2 (Android chat, profile and voice screens kept with the Mexerica
+pieces, the inline HTML viewer kept off on Android, the CLI keeping its update
+signature check, and the brand in new texts):
+
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ConversationScreen.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chats/ChannelScreen.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/profile/ProfileSheet.kt
+- apps/android/app/src/main/java/ai/nuphos/android/voice/VoiceViews.kt
+- apps/android/app/src/main/res/values*/strings_profile.xml
+- apps/cli/Cargo.toml
+- apps/cli/Cargo.lock
+- apps/ios/tests/run.sh
+
+Inherited files modified while bringing in the upstream release of backend
+0.179.0 (a Bot's settings change as stored and as streamed, and a Bot face named
+by its Mexeriquinha on Android, and its device test of resuming a paused
+computer skipped while that stays off):
+
+- apps/backend/src/lib/agent/db/transcript-tool-output.ts
+- apps/backend/src/routes/agent/run-frames.ts
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chat/SettingsChangeCardView.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/BotWakeFixtureDeviceTest.kt
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

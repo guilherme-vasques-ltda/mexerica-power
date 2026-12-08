@@ -205,7 +205,7 @@ test('an OpenCode here with its own provider saves it and skips the sign-in', as
       ['opencode', { baseUrl: 'http://127.0.0.1:4000/v1', models: ['llama3', 'qwen3'] }, 'i1'],
     ])
     assert.equal(calls.logins, 0)
-    assert.match(container.textContent ?? '', /OpenCode is ready on Atlas Studio/)
+    assert.match(container.textContent ?? '', /Mexerica Engine is ready on Atlas Studio/)
   } finally {
     await act(() => root.unmount())
     container.remove()

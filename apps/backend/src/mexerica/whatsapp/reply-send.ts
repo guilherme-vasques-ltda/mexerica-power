@@ -1,10 +1,12 @@
 // What decides whether a reply may leave the bot's WhatsApp now, and the send itself.
 import { logError } from '@/lib/observability'
 
+import { botViewOf } from './inbox-history'
 import { replyLimitsOf } from './reply-limits'
 import { readSettings } from './settings'
 
 import type { Inbox } from './inbox'
+import type { BotView } from './inbox-history'
 import type { ReplyTarget } from './inbox-reply'
 import type { NumberStore, WhatsappNumber } from './numbers'
 import type { ReplyLimits } from './reply-limits'
@@ -22,7 +24,12 @@ export type BotToolDeps = {
   ready: () => boolean
   numbers: Pick<NumberStore, 'get'>
   inbox: () => Pick<Inbox, 'contacts' | 'messages' | 'update' | 'keepSent'> | undefined
-  target: (botId: string, contactId: string, inReplyTo?: string) => Promise<ReplyTarget | null>
+  target: (
+    botId: string,
+    contactId: string,
+    inReplyTo?: string,
+    view?: BotView,
+  ) => Promise<ReplyTarget | null>
   reserve: (
     botId: string,
     chatId: string,
@@ -89,7 +96,12 @@ function refusal(number: WhatsappNumber, target: ReplyTarget | null): string | n
 /** Everything that decides whether this reply may go out now, read fresh on every call. */
 async function allowedReply(deps: BotToolDeps, ctx: PreviewToolContext, input: ReplyInput) {
   const number = await ownNumber(deps, ctx)
-  const target = await deps.target(number.botId, input.contactId, input.inReplyTo)
+  const target = await deps.target(
+    number.botId,
+    input.contactId,
+    input.inReplyTo,
+    botViewOf(number),
+  )
   const reason = refusal(number, target)
 
   if (reason || !target) throw new Refused(reason ?? '')
@@ -146,7 +158,12 @@ export async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: R
         note: `The reply pace the owner set holds this back. Nothing was sent; try again in ${retryAfterSeconds} s.`,
       }
     }
-    const last = await deps.target(number.botId, target.contactId, input.inReplyTo)
+    const last = await deps.target(
+      number.botId,
+      target.contactId,
+      input.inReplyTo,
+      botViewOf(number),
+    )
     const now = await deps.numbers.get(number.botId)
 
     // A pace left by a failed cleanup goes with the erasure's sweep; the reply still sent nothing.

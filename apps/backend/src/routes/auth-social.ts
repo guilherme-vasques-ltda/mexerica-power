@@ -24,9 +24,22 @@ import { generateOpaqueToken, hashToken, safeEqualStr } from '@/lib/oauth/tokens
 import { appLink } from '@/mexerica/app-link'
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
 import { DISPOSABLE_EMAIL_CODE } from '@/mexerica/disposable-email'
+import { captureGoogleLink } from '@/mexerica/google-link'
+import { googleLink } from '@/mexerica/google-link-routes'
+import { GOOGLE_SIGNUP_NEEDS_CODE } from '@/mexerica/google-signup'
 import { deviceApproval, escapeHtml, providerName, safeNext } from '@/routes/device-approval'
 
 import type { SocialProvider } from '@/lib/identity/social'
+
+// Failures the person is told about in words; every other one reads as a plain failed sign-in.
+const TOLD_CODES = new Set([
+  DISPOSABLE_EMAIL_CODE,
+  GOOGLE_SIGNUP_NEEDS_CODE,
+  'account_exists',
+  'google_already_linked',
+  'google_email_mismatch',
+  'google_in_use',
+])
 
 export const socialAuth = new Hono()
 socialAuth.use('*', async (c, next) => {
@@ -65,6 +78,7 @@ socialAuth.get('/login', async (c) => {
 })
 
 socialAuth.route('/device', deviceApproval)
+socialAuth.route('/google/link', googleLink)
 
 socialAuth.get('/session', async (c) => {
   const token = getCookie(c, '__Host-nuphos-social')
@@ -157,12 +171,11 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
   try {
     if (typeof input.code !== 'string' || !input.code || input.error)
       throw new Error('Provider sign-in was cancelled')
-    const identity = await signInSocial(
-      provider,
-      await exchangeSocialCode(provider, input.code, attempt.nonce),
-    )
+    const claims = await exchangeSocialCode(provider, input.code, attempt.nonce)
+    const link = attempt.handle ? await captureGoogleLink(provider, attempt.handle, claims) : null
+    const identity = link ?? (await signInSocial(provider, claims))
 
-    await recordSignupSource(identity.user, provider, attempt.firstTouch)
+    if (!link) await recordSignupSource(identity.user, provider, attempt.firstTouch)
 
     if (attempt.handle && delivery) {
       const completed = await completeNativeSession(attempt.handle, identity.user.id)
@@ -190,18 +203,18 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
       `<!doctype html><html lang="${browserLanguage}"><meta charset="utf-8"><title>${browserCopy.social.success}</title><h1>${browserCopy.social.success}</h1><p>${browserCopy.social.return}</p></html>`,
     )
   } catch (error) {
-    const disposable = error instanceof AppError && error.code === DISPOSABLE_EMAIL_CODE
+    const told = error instanceof AppError && TOLD_CODES.has(error.code) ? error.code : null
 
     if (attempt.handle) await abandonNativeSession(attempt.handle)
     if (delivery) {
       const target = new URL(delivery.redirectUri)
 
-      target.searchParams.set('error', disposable ? DISPOSABLE_EMAIL_CODE : 'sign_in_failed')
+      target.searchParams.set('error', told ?? 'sign_in_failed')
       if (delivery.clientState) target.searchParams.set('state', delivery.clientState)
 
       return c.redirect(target.toString())
     }
-    if (disposable) throw error
+    if (told) throw error
     throw new AppError(
       401,
       'sign_in_failed',

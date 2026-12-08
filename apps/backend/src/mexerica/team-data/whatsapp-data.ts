@@ -210,11 +210,12 @@ export const WHATSAPP_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_whatsapp_inbox_floors',
-    holds: "The lowest generation a bot's WhatsApp inbox may still belong to",
+    holds:
+      "The lowest generation a bot's WhatsApp inbox may still belong to, and when its owner last cleared it",
     exported: false,
     why: 'A record of the sign-in, not of the team',
     keptBecause:
-      'It holds only a bot id and a counter, and refuses any later inbox of a removed sign-in',
+      'It holds only a bot id, a counter and a date, and refuses any later inbox of a removed sign-in or history from before a clear',
   },
   {
     collection: 'mexerica_whatsapp_pace',

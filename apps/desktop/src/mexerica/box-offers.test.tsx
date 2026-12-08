@@ -217,7 +217,7 @@ for (const [label, boxAvailable] of [
       )
       await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
       assert.ok(reads > 0)
-      assert.equal(container.textContent?.includes('OpenCode · InstaBox'), enabled)
+      assert.equal(container.textContent?.includes('Mexerica Engine · InstaBox'), enabled)
       assert.equal(
         container
           .querySelector('[data-testid="dashboard"]')

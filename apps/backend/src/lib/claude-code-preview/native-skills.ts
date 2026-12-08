@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
 import { config } from '@/config'
@@ -13,6 +14,8 @@ import {
 } from '@/lib/agent/skill-store/sync'
 import { byCodeUnit } from '@/lib/agent/sort-order'
 import { AppError } from '@/lib/errors'
+import { brandSkillFile } from '@/mexerica/model-brand-skills'
+import { offersSkillFile } from '@/mexerica/withheld-skills'
 
 export type NativeSkillFile = {
   path: string
@@ -24,12 +27,16 @@ const MAX_RUNTIME_SKILL_FILES = 2_000
 const MAX_RUNTIME_SKILL_BYTES = 32 * 1024 * 1024
 
 export function nativeSkillFiles(files: { relPath: string; content: Buffer }[]): NativeSkillFile[] {
-  const selected = files.filter((file) => {
+  const selected = files.map(brandSkillFile).filter((file) => {
     const root = file.relPath.split('/', 1)[0]
 
     // `plan` collides with Claude Code's /plan UI command. `knowledge-base`
     // only answers where the deployment set RAG_API_KEY.
-    return root !== 'plan' && (root !== 'knowledge-base' || !!config.agent.ragApiKey)
+    return (
+      offersSkillFile(file) &&
+      root !== 'plan' &&
+      (root !== 'knowledge-base' || !!config.agent.ragApiKey)
+    )
   })
   const totalBytes = selected.reduce((total, file) => total + file.content.byteLength, 0)
 

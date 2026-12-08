@@ -17,6 +17,8 @@ const PAIRING_RESTARTS = 3
 
 /** How often an open Conversations screen reads again; a hidden window does not. */
 export const CONVERSATIONS_MS = 15_000
+/** The server keeps a picture for hours; asking again now and then catches a new one. */
+const PICTURE_MS = 30 * 60 * 1000
 
 const whatsappKey = (teamId: string, bot: string) =>
   [...queryKeys.team(teamId), 'mexerica-whatsapp', bot] as const
@@ -144,6 +146,25 @@ export function useWhatsappMessages(teamId: string, bot: string, contactId: stri
       gcTime: 0,
     },
     queryClient,
+  )
+}
+
+/** A contact's profile picture as a data URL, kept only in memory; null shows the initials. */
+export function useContactPicture(teamId: string, bot: string, contactId: string) {
+  const pictures = useWhatsappCapabilities()?.pictures === true
+
+  return (
+    useQuery(
+      {
+        queryKey: [...whatsappKey(teamId, bot), 'picture', contactId] as const,
+        queryFn: () => window.api.mexericaWhatsapp(teamId, bot, { kind: 'picture', contactId }),
+        enabled: pictures,
+        staleTime: PICTURE_MS,
+        refetchInterval: PICTURE_MS,
+        retry: false,
+      },
+      queryClient,
+    ).data ?? null
   )
 }
 

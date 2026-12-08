@@ -56,7 +56,7 @@ async function render(element: ReactElement) {
 
 const BOX = 'Pied Piper Box'
 const HELPER =
-  'A one-time credit for OpenCode on Pied Piper Box, using DeepSeek V4.1 Flash. It doesn’t reset.'
+  'A one-time credit for Mexerica Engine on Pied Piper Box, using DeepSeek V4.1 Flash. It doesn’t reset.'
 
 const boxAgent = (box: boolean): RuntimeInstance => ({
   id: 'oc',
@@ -186,9 +186,11 @@ test('#5562: running low: a warning and a secondary Connect a model that signs O
   assert.ok(
     view
       .text()
-      .includes('Running low. Connect a model of your own to keep the Box’s OpenCode answering.'),
+      .includes(
+        'Running low. Connect a model of your own to keep the Box’s Mexerica Engine answering.',
+      ),
   )
-  assert.ok(view.text().includes('Opens OpenCode’s sign-in on Pied Piper Box.'))
+  assert.ok(view.text().includes('Opens Mexerica Engine’s sign-in on Pied Piper Box.'))
   assert.equal(view.bar()?.getAttribute('aria-valuenow'), '18')
   const button = view.button('Connect a model')
 

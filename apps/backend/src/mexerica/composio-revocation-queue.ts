@@ -16,8 +16,10 @@ type Revocation = {
    * `migrated_disconnect`: an older Google record whose catalog copy was removed with it.
    * `team_removed`: a team connection's account, removed by an administrator.
    * `account_deleted`: one its administrator authorized, closed when they asked to delete the account.
+   * `connection_removed`: a member's own connection, removed by them.
    */
-  via: DepartureVia | 'migrated_disconnect' | 'team_removed' | 'account_deleted'
+  via:
+    DepartureVia | 'migrated_disconnect' | 'team_removed' | 'account_deleted' | 'connection_removed'
   attempts: number
   nextAttemptAt: Date
   createdAt: Date

@@ -40,6 +40,7 @@ struct ConnectorsPage: View {
                 if let id = team?.id { await catalog.load(token: store.token, teamId: id, isAdministrator: canConnect) }
             }
             .mexericaCatalogPrompts(catalog, teamId: team?.id ?? "")
+            .mexericaCatalogServices(catalog, teamId: team?.id ?? "")
             .refreshable {
                 if let id = team?.id { await connectors.load(teamId: id, force: true) }
                 await catalog.reload()
@@ -87,6 +88,7 @@ struct ConnectorsPage: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 }
+                if catalog.overview == nil {
                 ForEach(sections, id: \.category) { section in
                     Section(section.category.title) {
                         ForEach(section.connectors) { connector in
@@ -96,6 +98,11 @@ struct ConnectorsPage: View {
                         }
                     }
                     .listRowBackground(Theme.surface)
+                }
+                } else {
+                    MexericaCatalogGridSections(model: catalog, sections: sections, inventory: connectors.inventory) { connector, binding in
+                        BindingRow(connector: connector, binding: binding)
+                    }
                 }
 
                 if canConnect {

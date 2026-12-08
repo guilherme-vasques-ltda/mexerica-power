@@ -3,6 +3,9 @@
 import { useEffect, useState } from 'react'
 
 import { HeaderEdge } from '../components/ui/header-edge'
+import { ManagementSection } from '../mexerica/admin/ManagementSection'
+import { MANAGEMENT_SECTION, withManagementSettings } from '../mexerica/admin/settings-nav'
+import { useAdminAccess } from '../mexerica/admin/use-admin'
 import { withConnectAiSettings } from '../mexerica/connect-ai/settings-nav'
 import { withReactionSettings } from '../mexerica/reactions/settings-nav'
 import { useReactionCapabilities } from '../mexerica/reactions/state'
@@ -98,6 +101,7 @@ export function SettingsPage({
     'workspace.audit': (
       <AuditSection teamId={team?.id} onOpenConversation={openAuditConversation} />
     ),
+    [MANAGEMENT_SECTION]: <ManagementSection />,
     'workspace.archived': (
       <ArchivedChatsSection
         teamId={team?.id}
@@ -107,11 +111,14 @@ export function SettingsPage({
   }
   const fullHeightSection = fullHeightSections[section]
   const scope = settingsScopeOf(section)
-  const navGroups = withConnectAiSettings(
-    withReactionSettings(
-      useVoiceSettingsNav(settingsNavGroups(scope), user.id),
-      useReactionCapabilities(),
+  const navGroups = withManagementSettings(
+    withConnectAiSettings(
+      withReactionSettings(
+        useVoiceSettingsNav(settingsNavGroups(scope), user.id),
+        useReactionCapabilities(),
+      ),
     ),
+    useAdminAccess(),
   )
 
   return (

@@ -1870,13 +1870,24 @@ describe('Tier 1 — Desktop Overhaul Static Contracts & WCAG Audits', () => {
     }
 
     try {
+      let diffBase = BASELINE_COMMIT
+
+      try {
+        execFileSync('git', ['merge-base', '--is-ancestor', BASELINE_COMMIT, 'origin/main'], {
+          cwd: REPO_ROOT,
+          stdio: 'ignore',
+        })
+        diffBase = 'origin/main'
+      } catch {
+        // Keep BASELINE_COMMIT when origin/main is unavailable or not ahead of it.
+      }
       const diffOut = execFileSync(
         'git',
         [
           'diff',
           '--diff-filter=AM',
           '--name-only',
-          BASELINE_COMMIT,
+          diffBase,
           '--',
           'apps/desktop',
           'packages/design-tokens',

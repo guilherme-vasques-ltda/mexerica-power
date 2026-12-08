@@ -9,6 +9,7 @@ import { teams } from '@/lib/identity/shared'
 import { revokeToken } from '@/lib/internal-token/revocation'
 
 import {
+  MEXERICA_AI_MODELS_ENV,
   MEXERICA_AI_TOKEN_ENV,
   beginMexericaAiTurn,
   mintMexericaAiTurnToken,
@@ -138,6 +139,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
       userId: ALICE,
       teamId: POWER_TEAM.toHexString(),
       plan: 'power',
+      actorUserId: ALICE,
     })
   })
 
@@ -156,6 +158,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
         userId: OWNER,
         teamId: POWER_TEAM.toHexString(),
         plan: 'power',
+        actorUserId: sender,
+        botId: BOT,
       })
     }
   })
@@ -242,7 +246,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
       { runtimeEnv: { A: '1' } },
       shared,
       true,
+      [
+        { id: 'mexerica', route: 'dynamic/mexerica' },
+        { id: 'fast', route: 'dynamic/fast' },
+      ],
     )
+
+    expect(on.runtimeEnv[MEXERICA_AI_MODELS_ENV]).toBe('mexerica,fast')
 
     expect(await callerOf(on.runtimeEnv[MEXERICA_AI_TOKEN_ENV] ?? '')).toMatchObject({
       userId: ALICE,

@@ -29,6 +29,8 @@ export type ServiceDeps = {
   botAlive(number: WhatsappNumber): Promise<boolean>
   now?: () => Date
   log?: (event: string, fields?: Record<string, unknown>) => void
+  /** Keeps group messages for the owner to read even when the bot may not answer groups. */
+  keepGroups?: boolean
   /** Queues a stored audio or video to be transcribed when its owner turned that on. */
   transcribe?: (number: WhatsappNumber, event: BridgeEvents['message.received']) => Promise<void>
   /** Saves a stored audio or video in the bot's own storage, when that is on. */

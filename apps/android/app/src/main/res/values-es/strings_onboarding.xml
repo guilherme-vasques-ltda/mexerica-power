@@ -68,7 +68,7 @@
     <string name="onboarding_claim_title_ready">Tu ordenador está listo</string>
     <string name="onboarding_claim_title_naming">Ponle nombre a tu primer Bot</string>
     <string name="onboarding_claim_title_created">Saluda a %1$s</string>
-    <string name="onboarding_claim_detail_offer">OpenCode ya está listo, así que tus Bots pueden empezar ahora. También puedes conectar tu propio ordenador cuando quieras.</string>
+    <string name="onboarding_claim_detail_offer">Mexerica Engine ya está listo, así que tus Bots pueden empezar ahora. También puedes conectar tu propio ordenador cuando quieras.</string>
     <string name="onboarding_claim_detail_claimed">Abriendo tu ordenador…</string>
     <string name="onboarding_claim_detail_starting">Mientras arranca, elige una cara para tu primer Bot.</string>
     <string name="onboarding_claim_detail_slow">Ya puedes continuar. Tu ordenador seguirá iniciándose en segundo plano.</string>
@@ -90,7 +90,7 @@
     <string name="onboarding_claim_idea_week">Planificar mi semana</string>
     <string name="onboarding_claim_idea_meeting">Preparar una reunión</string>
     <string name="onboarding_claim_check_allocating">Asignando tu ordenador</string>
-    <string name="onboarding_claim_check_installing">Instalando OpenCode</string>
+    <string name="onboarding_claim_check_installing">Instalando Mexerica Engine</string>
     <string name="onboarding_claim_check_connecting">Conectando con Nuphos</string>
     <string name="onboarding_claim_slow">Está tardando más de lo habitual</string>
     <string name="onboarding_claim_ready">Listo</string>

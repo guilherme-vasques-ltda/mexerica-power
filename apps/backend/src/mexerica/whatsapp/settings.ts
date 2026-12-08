@@ -61,8 +61,17 @@ export const settingsBody = z
     sendMode: z.enum(SEND_MODES).optional(),
     retentionDays: z.union([z.literal(7), z.literal(30), z.literal(90)]).optional(),
     replyLimits: replyLimitsBody.optional(),
+    botReadsHistory: z.boolean().optional(),
   })
   .strict()
+
+/** What the owner may change at once; each sits on its own path of the number. */
+export type NumberChoices = {
+  settings?: object
+  replyLimits?: object
+  retentionDays?: number
+  botReadsHistory?: boolean
+}
 
 /** Saved settings, each missing or invalid value read as its default; unknown fields are ignored. */
 export function readSettings(stored: Partial<Record<string, unknown>> | undefined) {

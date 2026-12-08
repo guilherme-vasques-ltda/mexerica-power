@@ -6,13 +6,16 @@ import { searchTerms } from '../../views/cloud/connector-suggestions'
 import { usePersonalCredentials } from '../../views/cloud/use-personal-credentials'
 import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
+import { hiddenNatives, useNativeNotReady } from '../native-readiness'
 
 import { catalogCardState, accountsLines } from './catalog-card'
 import { categoryOf, categoryOrder } from './catalog-categories'
 import { googleSlugOf, nativeKeyOf } from './catalog-dedupe'
 import { catalogServiceText, queryCardDetail } from './catalog-text'
-import { ServiceLogo } from './CatalogPicker'
+import { ConnectionLogo } from './ConnectionLogo'
 import { catalogStartRoute, isQueryCatalogCard, queryCatalogCards } from './contract'
+import { withoutMovedCopies } from './moved-copies'
+import { SHOW_SETUP_SERVICES } from './setup-services'
 import {
   useCatalogCapabilities,
   useCatalogConnections,
@@ -73,6 +76,7 @@ export function useCatalogGrid({
   rows,
   onAdd,
   onOpen,
+  showSetup = SHOW_SETUP_SERVICES,
 }: {
   teamId: string
   filter: string
@@ -81,6 +85,8 @@ export function useCatalogGrid({
   rows: readonly IntegrationPlatformRow[]
   onAdd: (key: AddIntegrationKey) => void
   onOpen: (rows: IntegrationPlatformRow[]) => void
+  /** Lists what still needs setup on the server; off by default. */
+  showSetup?: boolean
 }) {
   const caps = useCatalogCapabilities(teamId)
   const enabled = caps?.connections === true
@@ -97,10 +103,11 @@ export function useCatalogGrid({
   } as Record<string, CatalogService | null>
   const [detail, setDetail] = useState<Detail | null>(null)
 
+  const notReady = hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider)))
   const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
   const all = pages.data?.pages.flatMap((page) => page.items) ?? []
   const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl ?? null
-  const loaded = all.filter(({ slug }) => !isQueryCatalogCard(slug) && !nativeKeyOf(slug))
+  const loaded = all.filter(({ slug }) => !isQueryCatalogCard(slug) && !nativeKeyOf(slug, notReady))
   const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
   const cards = caps ? queryCatalogCards.filter(({ id, name }) => matches(`${name} ${id}`)) : []
   const startable = queryCatalogCards.filter(
@@ -112,7 +119,7 @@ export function useCatalogGrid({
     ({ toolkit, serviceName }) =>
       !listed.has(toolkit) &&
       !isQueryCatalogCard(toolkit) &&
-      !nativeKeyOf(toolkit) &&
+      !nativeKeyOf(toolkit, notReady) &&
       matches(`${serviceName} ${toolkit}`),
   )
   const filed = (service: Omit<Service, 'category'>): Service => ({
@@ -146,9 +153,11 @@ export function useCatalogGrid({
           .map((service) => filed({ ...service, text: catalogServiceText(service) })),
       ]
     : []
-  const pending = enabled && isAdmin ? loaded.filter((service) => !connectable(service, caps)) : []
-  const adminCards =
-    enabled && isAdmin ? cards.filter((card) => !startable.includes(card)).map(({ id }) => id) : []
+  const admin = enabled && isAdmin && showSetup
+  const pending = admin ? loaded.filter((service) => !connectable(service, caps)) : []
+  const adminCards = admin
+    ? cards.filter((card) => !startable.includes(card)).map(({ id }) => id)
+    : []
   const order = categoryOrder(catalog)
   const placed = new Set<PluginCategoryId | null>(order.map(({ id }) => id))
   const byName = (a: Service, b: Service) => a.name.localeCompare(b.name)
@@ -201,7 +210,12 @@ export function useCatalogGrid({
 
     if (!service && plugin.length === 0) return null
 
-    return { slug, service, plugin, direct: credentialsFor(credentials, provider, teamId) }
+    return {
+      slug,
+      service,
+      plugin,
+      direct: withoutMovedCopies(credentialsFor(credentials, provider, teamId), plugin),
+    }
   }
 
   /** A search result for a Google account handled here; false leaves it to the direct path. */
@@ -218,7 +232,15 @@ export function useCatalogGrid({
     (service): ExtraSuggestion => ({
       key: `plugins-${service.slug}`,
       name: service.name,
-      logo: <ServiceLogo service={service} size={16} />,
+      logo: (
+        <ConnectionLogo
+          teamId={teamId}
+          toolkit={service.slug}
+          name={service.name}
+          logoUrl={service.logoUrl}
+          size={16}
+        />
+      ),
       subtitle: t('Mexerica Plugins'),
       status: accountsOf(service.slug).length > 0 ? t('Connected') : t('Connect'),
       pick: () => open(service),

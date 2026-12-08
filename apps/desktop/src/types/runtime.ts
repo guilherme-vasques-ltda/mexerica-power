@@ -23,7 +23,7 @@ export const AGENT_PROVIDER: Record<
   codex: { label: 'Codex', account: 'ChatGPT' },
   grok: { label: 'Grok Build', account: 'xAI' },
   antigravity: { label: 'Antigravity', account: 'Google' },
-  opencode: { label: 'OpenCode', account: 'a model provider' },
+  opencode: { label: 'Mexerica Engine', account: 'a model provider' },
   hermes: { label: 'Hermes Agent', account: 'a model provider' },
   dsh: { label: 'DeepSeek Harness', account: 'a model provider', preview: true },
   pi: { label: 'Pi', account: 'a model provider', preview: true },
@@ -118,22 +118,6 @@ export type RegisterExternalRuntimeInput = {
  *  `provider` is null when the runtime is unreachable or its adapter did not
  *  identify itself. */
 export type ExternalRuntimeProviderProbe = { provider: RuntimeInstance['provider'] | null }
-
-/** Exchanges a pairing code from the agent's console for this team's own key.
- *  `replaceRuntimeId` rotates an existing connection to the same agent in place. */
-export type PairExternalRuntimeInput = {
-  url: string
-  code: string
-  label?: string
-  replaceRuntimeId?: string
-}
-
-export type PairedExternalRuntime = {
-  id: string
-  label?: string
-  provider: RuntimeInstance['provider']
-  replaced: boolean
-}
 
 export type UpdateRuntimeInput = {
   label?: string

@@ -1,5 +1,5 @@
 import { pluginsBrandText } from './brand'
-import { COMPOSIO_NAME_PREFIX } from './composio-connections'
+import { COMPOSIO_NAME_PREFIX, offeredToTeam } from './composio-connections'
 import { visibleCatalogRows } from './composio-google-migration'
 import { composioNameSource } from './composio-name-source'
 import { reachableCatalogConnection } from './composio-restricted-tools'
@@ -26,7 +26,8 @@ export const catalogRowsOf = async (teamId: string, userId: string, team?: boole
 
 /**
  * The views of a member's rows. A team connection (MEP-96) is named in the team's space and
- * shows its account only to an administrator (`role`).
+ * shows its account only to an administrator (`role`). A row moved from the member's own
+ * Google record names it (`olderRecord`), so the apps list that account once (MEP-297).
  */
 export async function namedViews(
   userId: string,
@@ -86,6 +87,10 @@ export async function namedViews(
       serviceName: pluginsBrandText(row.serviceName),
       identity: hidden(row) ? null : row.identity,
       ...(row.space === 'team' ? { space: 'team' as const } : {}),
+      shareable: offeredToTeam(row),
+      ...(row.space !== 'team' && row.migratedFrom?.kind === 'personal'
+        ? { olderRecord: row.migratedFrom.id.toHexString() }
+        : {}),
       status: row.status === 'active_key' ? ('active' as const) : row.status,
       createdAt: row.createdAt.toISOString(),
       ...((row.toolkit === 'sentry' || row.toolkit === 'posthog') && row.projectCandidate

@@ -227,13 +227,15 @@ function appFor(actionStore: ConnectionPolicyStore = store) {
       )
     },
     async catalogList() {
+      return (await this.catalogViews()).map((each) => each.id)
+    },
+    async catalogViews() {
       const response = await send('GET', '/catalog/c')
 
       expect(response.status).toBe(200)
 
-      return ((await response.json()) as { connections: { id: string }[] }).connections.map(
-        (each) => each.id,
-      )
+      return ((await response.json()) as { connections: { id: string; olderRecord?: string }[] })
+        .connections
     },
     /** What the bot is offered: the connections it may use now. */
     async granted(botId = 'bot-a') {
@@ -393,6 +395,24 @@ describe.skipIf(!mongoEnabled)(
       await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
       await agentConversations().deleteMany({ sessionId: LEGACY_SESSION })
       await closeDb()
+    })
+
+    test('a moved row names its older record, so the apps list the account once (MEP-297)', async () => {
+      const drive = await credential('google-drive')
+      const app = appFor()
+
+      switches('mexericaComposioCatalogGoogledrive')
+      const [view] = await app.catalogViews()
+      const row = (await migratedRow(drive._id))!
+
+      expect(view).toMatchObject({
+        id: row._id.toHexString(),
+        olderRecord: drive._id.toHexString(),
+      })
+      expect(await personalCredentials().countDocuments({ _id: drive._id })).toBe(1)
+
+      await composioConnections().updateOne({ _id: row._id }, { $unset: { migratedFrom: '' } })
+      expect((await app.catalogViews())[0]).not.toHaveProperty('olderRecord')
     })
 
     test('with every switch off nothing moves; a row moved earlier is out of reach once its switch is off', async () => {
@@ -610,6 +630,15 @@ describe.skipIf(!mongoEnabled)(
       providerDown = true
       expect((await app.disconnectOlder(drive)).status).toBe(204)
       expect(await migratedRow(drive._id)).toBeNull()
+      expect(
+        (
+          await store.read({
+            teamId: team,
+            botId: 'bot-a',
+            connection: catalogConnectionKey(driveRow._id),
+          })
+        )?.mode,
+      ).toBe('none')
       expect(await app.catalogList()).toEqual([calendarRow._id.toHexString()])
       expect((await app.execute(driveRow, 'GOOGLEDRIVE_LIST_FILES')).status).toBe(403)
       expect(await revocations().countDocuments({ _id: drive.composioAccountId! })).toBe(1)
@@ -735,6 +764,50 @@ describe.skipIf(!mongoEnabled)(
       expect(await revocations().countDocuments({ _id: drive.composioAccountId! })).toBe(0)
       // A copy whose older record is still there is left alone.
       expect(await composioConnections().countDocuments({ _id: calendarRow._id })).toBe(1)
+    })
+
+    test('an older record reconnected under its id keeps its choices when its moved row goes', async () => {
+      const drive = await credential('google-drive')
+      const calendar = await credential('google-calendar')
+      const app = appFor()
+
+      switches('mexericaComposioCatalogGoogledrive', 'mexericaComposioCatalogGooglecalendar')
+      await app.screen()
+      const removed = (await migratedRow(drive._id))!
+      const swept = (await migratedRow(calendar._id))!
+      const choose = (connection: string) =>
+        store.save(
+          { teamId: team, botId: 'bot-z', connection },
+          { mode: 'all', effects: [] },
+          0,
+          alice,
+        )
+      const mode = async (connection: string) =>
+        (await store.read({ teamId: team, botId: 'bot-z', connection }))?.mode
+
+      for (const doc of [drive, calendar]) {
+        const row = (await migratedRow(doc._id))!
+
+        await choose(catalogConnectionKey(row._id))
+        await choose(olderKey(doc))
+        // The older route reconnected it in place: same record, another account.
+        await personalCredentials().updateOne(
+          { _id: doc._id },
+          { $set: { composioAccountId: `ca_again_${doc._id.toHexString()}` } },
+        )
+      }
+
+      expect((await app.removeCatalog(removed._id)).status).toBe(204)
+      await createComposioDepartures({ request, available: () => true }).sweep()
+      for (const [doc, row] of [
+        [drive, removed],
+        [calendar, swept],
+      ] as const) {
+        expect(await composioConnections().countDocuments({ _id: row._id })).toBe(0)
+        expect(await mode(catalogConnectionKey(row._id))).toBe('none')
+        expect(await personalCredentials().countDocuments({ _id: doc._id })).toBe(1)
+        expect(await mode(olderKey(doc))).toBe('all')
+      }
     })
 
     test('a stale close changes neither key, the owner choice on the older one included', async () => {

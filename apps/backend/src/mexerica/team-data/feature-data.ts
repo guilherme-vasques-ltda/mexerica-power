@@ -5,7 +5,9 @@ import { sweepSkillNotices } from '../live-teams'
 import { dropGoneBotTools } from '../transcription/bot-tools'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
+import { METERING_TEAM_DATA } from './metering-data'
 import { ORIGIN_TEAM_DATA } from './origin/registry-data'
+import { PUBLIC_BOTS_TEAM_DATA } from './public-bots-data'
 import { escape, sameTeam, sweepErasedAccountRows } from './sign-in-erasure'
 import { eraseAccountStorage, eraseTeamStorage, sweepErasedStorage } from './storage-data'
 
@@ -29,6 +31,22 @@ const PUBLIC_PACK = 'It holds only a public pack id and what its source reposito
 
 export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
   ...ORIGIN_TEAM_DATA,
+  {
+    collection: 'mexerica_channel_router_usage',
+    holds: 'Who-answers classifications in team chats: counts and cost, never the posts',
+    exported: false,
+    why: 'Usage record of the source server',
+    eraseTeam: (teamId) =>
+      collection('mexerica_channel_router_usage').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => collection('mexerica_channel_router_usage').deleteMany({ userId }),
+  },
+  {
+    collection: 'mexerica_channel_router_counters',
+    holds: "The server's estimated spend on who-answers classifications per day",
+    exported: false,
+    why: 'Rate limit state',
+    expiresWithin: '2 days',
+  },
   {
     collection: 'mexerica_transcription_keys',
     holds: "Each person's sealed transcription keys",
@@ -132,6 +150,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     why: 'A record of this server, not of a team',
     keptBecause: 'It holds only one date',
   },
+  ...PUBLIC_BOTS_TEAM_DATA,
   {
     collection: 'mexerica_storage_deletions',
     holds: "A bot's requests to delete files for good, with the bot's reason",
@@ -270,4 +289,5 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
         requestedBy: sameTeam(userId),
       }),
   },
+  ...METERING_TEAM_DATA,
 ]

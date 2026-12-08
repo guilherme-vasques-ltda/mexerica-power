@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -11,6 +11,7 @@ import {
   createComposioConnectionRoutes,
   startComposioPendingSweep,
 } from './composio-connection-routes'
+import * as connectionsModule from './composio-connections'
 import {
   MAX_CONNECTIONS_PER_MEMBER,
   MAX_PENDING_PER_MEMBER,
@@ -18,6 +19,9 @@ import {
   migratePendingIndexes,
   pendingConnections,
 } from './composio-connections'
+import { revocations } from './composio-revocation-queue'
+import { catalogConnectionKey } from './connection-policy'
+import { mongoConnectionPolicyStore } from './connection-policy-store'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 
@@ -215,6 +219,7 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
 
   afterAll(async () => {
     Object.assign(config.agent, { publicBackendUrl: originalPublicBackendUrl })
+    await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
     await composioConnections().deleteMany({ teamId: team })
     await db().collection('mexerica_composio_connection_pending').deleteMany({ teamId: team })
     await db()
@@ -398,6 +403,159 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     expect((await flow.app.request(`/c/${saved.id}`, { method: 'DELETE' })).status).toBe(204)
     expect(deleted).toContain(flow.accountId)
     expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('removing a connection closes every Bot choice that names it, and only those', async () => {
+    const first = await connect(alice, 'notion')
+    const removed = (await (await complete(first.app, first.state, first.code)).json()) as {
+      id: string
+    }
+    const second = await connect(alice, 'notion')
+    const kept = (await (await complete(second.app, second.state, second.code)).json()) as {
+      id: string
+    }
+    const pair = (id: string) => ({
+      teamId: team,
+      botId: 'bot-1',
+      connection: catalogConnectionKey(id),
+    })
+
+    for (const id of [removed.id, kept.id]) {
+      await mongoConnectionPolicyStore.save(pair(id), { mode: 'all', effects: [] }, 0, alice)
+    }
+    expect((await first.app.request(`/c/${removed.id}`, { method: 'DELETE' })).status).toBe(204)
+    expect(await mongoConnectionPolicyStore.read(pair(removed.id))).toEqual(
+      expect.objectContaining({ mode: 'none', effects: [] }),
+    )
+    expect(await mongoConnectionPolicyStore.read(pair(kept.id))).toEqual(
+      expect.objectContaining({ mode: 'all' }),
+    )
+    await store.removeAll(alice)
+    expect(await mongoConnectionPolicyStore.read(pair(kept.id))).toEqual(
+      expect.objectContaining({ mode: 'none' }),
+    )
+  })
+
+  describe('a removal racing a change to the same connection', () => {
+    const choice = (id: ObjectId) => ({
+      teamId: team,
+      botId: 'bot-race',
+      connection: catalogConnectionKey(id),
+    })
+
+    /** Removes a connection whose row changes after the removal read it. */
+    async function raced(change: (id: ObjectId) => Promise<void>) {
+      const flow = await connect(alice, 'notion')
+      const saved = (await (await complete(flow.app, flow.state, flow.code)).json()) as {
+        id: string
+      }
+      const id = new ObjectId(saved.id)
+      const read = connectionsModule.ownedComposioConnection
+      const spy = spyOn(connectionsModule, 'ownedComposioConnection').mockImplementation(
+        async (...args) => {
+          const row = await read(...args)
+
+          await change(id)
+
+          return row
+        },
+      )
+
+      try {
+        const response = await flow.app.request(`/c/${saved.id}`, { method: 'DELETE' })
+
+        return { response, id, accountId: flow.accountId }
+      } finally {
+        spy.mockRestore()
+      }
+    }
+
+    async function expectKept(
+      outcome: Awaited<ReturnType<typeof raced>>,
+      row: Record<string, unknown>,
+    ) {
+      expect(outcome.response.status).toBe(409)
+      expect(await outcome.response.text()).toContain('composio_connection_changed')
+      expect(await composioConnections().findOne({ _id: outcome.id })).toMatchObject(row)
+      expect((await mongoConnectionPolicyStore.read(choice(outcome.id)))?.mode).toBe('all')
+      expect(deleted).toEqual([])
+      expect(await revocations().countDocuments({ teamId: team })).toBe(0)
+    }
+
+    test('one shared with the team meanwhile stays shared, with its choices and account', async () => {
+      const outcome = await raced(async (id) => {
+        await composioConnections().updateOne(
+          { _id: id },
+          {
+            $set: {
+              space: 'team',
+              authorizedBy: alice,
+              memberAllowList: [alice],
+              sharedAt: new Date(),
+            },
+            $unset: { userId: '' },
+            $inc: { listRevision: 1 },
+          },
+        )
+        await mongoConnectionPolicyStore.save(choice(id), { mode: 'all', effects: [] }, 0, alice)
+      })
+
+      await expectKept(outcome, { space: 'team', composioAccountId: outcome.accountId })
+    })
+
+    test('one shared and taken back meanwhile is another generation, and is kept', async () => {
+      const outcome = await raced(async (id) => {
+        await composioConnections().updateOne(
+          { _id: id },
+          { $set: { listRevision: 2, updatedAt: new Date() } },
+        )
+        await mongoConnectionPolicyStore.save(choice(id), { mode: 'all', effects: [] }, 0, alice)
+      })
+
+      await expectKept(outcome, {
+        space: 'personal',
+        userId: alice,
+        listRevision: 2,
+        composioAccountId: outcome.accountId,
+      })
+    })
+
+    test('one reconnected in place by an administrator with another account keeps the new one', async () => {
+      const outcome = await raced(async (id) => {
+        await composioConnections().updateOne(
+          { _id: id },
+          {
+            $set: {
+              space: 'team',
+              authorizedBy: bob,
+              composioAccountId: 'ca_reconnected',
+              memberAllowList: [],
+            },
+            $unset: { userId: '' },
+            $inc: { listRevision: 1 },
+          },
+        )
+        await mongoConnectionPolicyStore.save(choice(id), { mode: 'all', effects: [] }, 0, bob)
+      })
+
+      await expectKept(outcome, {
+        space: 'team',
+        authorizedBy: bob,
+        composioAccountId: 'ca_reconnected',
+      })
+    })
+
+    test('one unchanged goes, with its choices, and its account is revoked through the queue', async () => {
+      const outcome = await raced(async (id) => {
+        await mongoConnectionPolicyStore.save(choice(id), { mode: 'all', effects: [] }, 0, alice)
+      })
+
+      expect(outcome.response.status).toBe(204)
+      expect(await composioConnections().countDocuments({ _id: outcome.id })).toBe(0)
+      expect((await mongoConnectionPolicyStore.read(choice(outcome.id)))?.mode).toBe('none')
+      expect(deleted).toEqual([outcome.accountId])
+      expect(await revocations().countDocuments({ _id: outcome.accountId })).toBe(0)
+    })
   })
 
   test('removing all of a member connections clears them here and at Composio', async () => {

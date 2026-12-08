@@ -1,7 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { withoutBotInstructions } from '@/mexerica/chat-settings/self-change-privacy'
+
 /**
  * Tools whose result a client reads back out of a stored transcript, to draw
- * the card for a Plan, a chart, or a thread (its id and the agent it ran on),
- * or to tell which request a question's card asked, so its answer finds it.
+ * the card for a Plan, a chart, a thread (its id and the agent it ran on) or a
+ * Bot's settings change (what each field was and became), or to tell which
+ * request a question's card asked, so its answer finds it.
  *
  * Every other result is only a record of what the agent saw while it worked.
  * The runtime keeps its own copy for the model, so ours served nothing but a
@@ -16,6 +20,7 @@ const STORED_OUTPUT_TOOLS = new Set([
   'render_chart',
   'create_thread',
   'send_message_to_thread',
+  'update_self',
 ])
 
 export function toolNameOf(part: Record<string, unknown>): string | null {
@@ -29,10 +34,14 @@ export function toolNameOf(part: Record<string, unknown>): string | null {
 export function withoutToolOutputs(parts: unknown[]): unknown[] {
   return parts.map((part) => {
     if (!part || typeof part !== 'object') return part
-    const { output, ...rest } = part as Record<string, unknown>
+    const shown = withoutBotInstructions(
+      part as Record<string, unknown>,
+      toolNameOf(part as Record<string, unknown>),
+    )
+    const { output, ...rest } = shown
     const toolName = toolNameOf(rest)
 
-    if (output === undefined || toolName === null || STORED_OUTPUT_TOOLS.has(toolName)) return part
+    if (output === undefined || toolName === null || STORED_OUTPUT_TOOLS.has(toolName)) return shown
 
     return rest
   })

@@ -5,11 +5,11 @@
     <string name="box_setup">Configuration de l’environnement d’exécution</string>
     <string name="box_connect">Connecter un ordinateur</string>
     <string name="box_guide_body">Vos Bots et Tâches ont besoin d’un environnement d’exécution pour fonctionner. Connectez votre ordinateur avec Mexerica Desktop, ou demandez à un administrateur de l’équipe d’en partager un.</string>
-    <string name="box_description">Un ordinateur Linux que Mexerica fait tourner pour vous, avec Claude Code, Codex, OpenCode et d’autres agents. Connectez-vous avec votre propre compte.</string>
+    <string name="box_description">Un ordinateur Linux que Mexerica fait tourner pour vous, avec Claude Code, Codex, Mexerica Engine et d’autres agents. Connectez-vous avec votre propre compte.</string>
     <string name="box_step1">1. Ouvrez Mexerica sur votre ordinateur.</string>
     <string name="box_step2">2. Connectez-vous et choisissez cette équipe.</string>
     <string name="box_step3">3. Connectez votre ordinateur et ajoutez un environnement d’exécution.</string>
-    <string name="box_body">Un ordinateur Linux avec Claude Code, Codex, OpenCode et d’autres agents. Les ordinateurs en cours d’exécution sont décomptés des vCPU de votre forfait, pas ceux en pause.</string>
+    <string name="box_body">Un ordinateur Linux avec Claude Code, Codex, Mexerica Engine et d’autres agents. Les ordinateurs en cours d’exécution sont décomptés des vCPU de votre forfait, pas ceux en pause.</string>
     <string name="box_name_help">Laissez vide pour le nommer %1$s.</string>
     <string name="box_create">Créer un ordinateur</string>
     <string name="box_creating">Création…</string>

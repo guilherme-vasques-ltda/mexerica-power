@@ -94,6 +94,48 @@ enum VoiceToTextChoiceTests {
         check(!same("zh-CN", "zh-Hant_TW"), "another script of the same language is not heard")
         check(!same("es-ES", "ca_ES"), "the keyboard's language in place of the iPhone's is not heard")
         check(!same("en-US", "pt_BR"), "another language is not heard")
+        // A chat without a team (MEP-198): the server's own dictation is billed per team, so only the person's own key
+        // or this iPhone takes the recording; anything else holds the microphone with one sentence.
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: nil, keys: .read([openai])) == nil, "a working key dictates in a personal chat")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: "google", keys: .read([openai, google])) == nil, "the picked key dictates")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: nil, keys: .read([])) == .noKey, "no key holds the microphone")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: VoiceToTextChoice.server, keys: .read([openai])) == .noKey,
+              "standard dictation picked holds the microphone, never the server's own dictation")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: "openai", keys: .read([VoiceKey(provider: "openai", last4: "WXYZ", working: false), google])) == .noKey,
+              "a picked key that stopped working holds the microphone, never swapped")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: nil, keys: .read([VoiceKey(provider: "xai", last4: "ABCD", working: true)])) == .noKey,
+              "a key the server does not transcribe with holds the microphone")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: VoiceToTextChoice.device, keys: .read([])) == nil, "this iPhone dictates without a key")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: nil, keys: .loading) == .keysLoading, "keys still loading never read as no key")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: true, chosen: nil, keys: .failed) == .keysFailed, "keys that could not be read never read as no key")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: false, chosen: nil, keys: .read([openai])) == .keysLoading,
+              "an account not confirmed yet holds the microphone before recording, as no take would be sent")
+        check(VoiceToTextChoice.personalHold(offered: offered, confirmed: false, chosen: VoiceToTextChoice.device, keys: .read([])) == .keysLoading,
+              "an account not confirmed yet holds even this iPhone, whose pick is not known yet")
+        // A take goes only where it started (MEP-198): a team picked while recording never gets a personal take.
+        let personalStart = DictationScope(token: "t1", userID: "u1", teamId: nil)
+        check(DictationScope.finish(started: personalStart, now: personalStart)?.teamId == nil,
+              "a personal take that stays personal finishes without a team, so the team's dictation is never called")
+        check(DictationScope.finish(started: personalStart, now: DictationScope(token: "t1", userID: "u1", teamId: "team-1")) == nil,
+              "a team picked while a personal take records discards it unsent, never routes it to the team's dictation")
+        let teamStart = DictationScope(token: "t1", userID: "u1", teamId: "team-1")
+        check(DictationScope.finish(started: teamStart, now: teamStart) == teamStart, "a team take finishes with its team")
+        check(DictationScope.finish(started: teamStart, now: DictationScope(token: "t1", userID: "u1", teamId: "team-2")) == nil,
+              "another team picked while recording discards the take")
+        check(DictationScope.finish(started: teamStart, now: DictationScope(token: "t1", userID: "u1", teamId: nil)) == nil,
+              "a team dropped while recording discards the take")
+        check(DictationScope.finish(started: personalStart, now: DictationScope(token: "t2", userID: "u1", teamId: nil)) == nil,
+              "another sign-in discards the take")
+        check(DictationScope.finish(started: personalStart, now: DictationScope(token: "t1", userID: "u2", teamId: nil)) == nil,
+              "another account discards the take")
+        check(DictationScope.finish(started: personalStart, now: nil) == nil, "signed out while recording discards the take")
+        check(DictationScope.finish(started: nil, now: personalStart) == nil, "a take with no recorded start is never sent")
+        let plain = offered.forOrigin(URL(string: "http://api.example.test")!)
+        check(VoiceToTextChoice.personalHold(offered: plain, confirmed: true, chosen: nil, keys: .read([openai])) == .insecure, "a plain-HTTP server says why voice is off")
+        check(VoiceToTextChoice.personalShown(offered: offered), "the microphone shows where the server transcribes with the person's keys")
+        check(VoiceToTextChoice.personalShown(offered: plain), "on a plain-HTTP server the microphone shows to say why")
+        check(!VoiceToTextChoice.personalShown(offered: noStt), "without stt there is no microphone in a personal chat")
+        check(!VoiceToTextChoice.personalShown(offered: nil), "without voice there is no microphone in a personal chat")
         print("VoiceToTextChoiceTests passed")
     }
 }

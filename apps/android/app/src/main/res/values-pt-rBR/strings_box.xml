@@ -4,11 +4,11 @@
     <string name="box_setup">Configuração do runtime</string>
     <string name="box_connect">Conectar um computador</string>
     <string name="box_guide_body">Seus Bots e Tarefas precisam de um runtime para funcionar. Conecte seu computador com o Nuphos Desktop ou peça a um administrador da equipe para compartilhar um runtime.</string>
-    <string name="box_description">Um computador Linux que o Nuphos executa para você, com Claude Code, Codex, OpenCode e outros agentes. Entre com a sua própria conta.</string>
+    <string name="box_description">Um computador Linux que o Nuphos executa para você, com Claude Code, Codex, Mexerica Engine e outros agentes. Entre com a sua própria conta.</string>
     <string name="box_step1">1. Abra o Nuphos no seu computador.</string>
     <string name="box_step2">2. Entre e escolha esta equipe.</string>
     <string name="box_step3">3. Conecte seu computador e adicione um runtime.</string>
-    <string name="box_body">Um computador Linux com Claude Code, Codex, OpenCode e outros agentes. Computadores em execução contam nas vCPUs do seu plano; os pausados não.</string>
+    <string name="box_body">Um computador Linux com Claude Code, Codex, Mexerica Engine e outros agentes. Computadores em execução contam nas vCPUs do seu plano; os pausados não.</string>
     <string name="box_name_help">Deixe vazio para chamá-lo de %1$s.</string>
     <string name="box_create">Criar computador</string>
     <string name="box_creating">Criando…</string>

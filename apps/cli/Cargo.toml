@@ -1,7 +1,7 @@
 # Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 [package]
 name = "nuphos-cli"
-version = "0.36.5"
+version = "0.37.2"
 edition = "2021"
 rust-version = "1.89"
 license = "Apache-2.0"
@@ -28,8 +28,10 @@ hpke = { version = "0.12", default-features = false, features = ["alloc", "x2551
 open = "5"
 rand = "0.8"
 ratatui = "0.30"
-reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "query", "stream", "rustls"] }
 ring = "0.17"
+# Only for its features: offer the hybrid post-quantum key exchange first (#5786).
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml = "0.9"

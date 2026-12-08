@@ -349,6 +349,11 @@ enum MexericaTeam {
         }
     }
 
+    /// Asking to share a connection that is not there any more says it could not be shared.
+    static func shareMessage(_ reason: Failure) -> String? {
+        reason == .gone ? String(localized: "Could not share this connection.") : message(reason)
+    }
+
     /// The owner-only refusal an older server gives a member who may not take a connection back.
     static func makePrivateMessage(_ reason: Failure) -> String? {
         reason == .gone

@@ -95,6 +95,8 @@
     <string name="chat_share_task">Compartilhar tarefa</string>
     <string name="chat_share_copied">Copiado</string>
     <string name="chat_share_copy_link">Copiar link</string>
+    <string name="chat_menu_copy_task_id">Copiar ID da tarefa</string>
+    <string name="chat_menu_copy_bot_id">Copiar ID do bot</string>
     <string name="chat_share_link">Compartilhar link</string>
     <string name="chat_share_retry">Tentar compartilhar de novo</string>
     <string name="chat_share_general_access">Acesso geral</string>
@@ -147,9 +149,6 @@
     <string name="chat_upload_remove">Remover mensagem com anexo</string>
     <string name="chat_read_only_task">Tarefa somente leitura</string>
     <string name="chat_computers_and_runtimes">Computadores e runtimes</string>
-    <string name="chat_always_allow_title">Sempre permitir</string>
-    <string name="chat_always_allow_body">Comandos que correspondem a esta descrição vão rodar sem pedir permissão.</string>
-    <string name="chat_allow">Permitir</string>
     <string name="chat_agent_fallback_title">Tarefa</string>
     <string name="chat_memory_updated">Memória atualizada</string>
     <string name="chat_reasoning_thinking">Pensando…</string>
@@ -182,18 +181,6 @@
     <plurals name="chat_tool_run_calls">
         <item quantity="one">· %1$d chamada</item>
         <item quantity="other">· %1$d chamadas</item>
-    </plurals>
-    <plurals name="chat_tool_run_calls_authorization">
-        <item quantity="one">· %1$d chamada · Autorização necessária</item>
-        <item quantity="other">· %1$d chamadas · Autorização necessária</item>
-    </plurals>
-    <plurals name="chat_tool_run_calls_failed">
-        <item quantity="one">· %1$d chamada · Falhou</item>
-        <item quantity="other">· %1$d chamadas · Falhou</item>
-    </plurals>
-    <plurals name="chat_tool_run_calls_running">
-        <item quantity="one">· %1$d chamada · Em execução</item>
-        <item quantity="other">· %1$d chamadas · Em execução</item>
     </plurals>
     <string name="chat_work_duration">Trabalhou por %1$s</string>
     <string name="chat_work">Trabalhou</string>
@@ -235,4 +222,23 @@
     <string name="chat_dock_open_address">Abrir %1$s</string>
     <string name="chat_dock_untitled_tab">Sem título</string>
     <string name="chat_dock_close_tab">Fechar aba</string>
+    <string name="chat_reasoning_thinking_seconds">Pensando %1$ds</string>
+    <string name="chat_reasoning_thought_seconds">Pensou por %1$ds</string>
+    <string name="chat_tool_preparing">Preparando ferramenta…</string>
+    <string name="chat_tool_preparing_command">Preparando comando…</string>
+    <string name="chat_tool_you_declined">Você recusou este comando.</string>
+    <string name="chat_approval_waiting_newer">Aguardando um pedido mais recente.</string>
+    <string name="chat_tool_auto_rule">Autorizado automaticamente pela regra: %1$s</string>
+    <string name="chat_tool_auto_judge">Autorizado automaticamente: %1$s</string>
+    <string name="chat_tool_judged_safe">considerado seguro</string>
+    <string name="settings_changed">Configurações alteradas</string>
+    <string name="settings_changed_name">Nome</string>
+    <string name="settings_changed_avatar">Avatar</string>
+    <string name="settings_changed_instructions">Instruções</string>
+    <string name="settings_changed_show">Mostrar alterações</string>
+    <string name="settings_changed_hide">Ocultar alterações</string>
+    <string name="settings_changed_added">Adicionado</string>
+    <string name="settings_changed_removed">Removido</string>
+    <string name="settings_changed_custom">Personalizado</string>
+    <string name="settings_changed_empty">Vazio</string>
 </resources>
