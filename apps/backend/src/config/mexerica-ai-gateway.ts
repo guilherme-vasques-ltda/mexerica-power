@@ -13,9 +13,40 @@ function estimate(value: string | undefined) {
 
 /** Where the gateway's token may go: Cloudflare's AI Gateway, over HTTPS, and nowhere else. */
 export const MEXERICA_AI_GATEWAY_HOSTS = ['gateway.ai.cloudflare.com']
+/** Hosts accepted by MEXERICA_AI_GATEWAY_URL only (never shared with Jev). */
+export const MEXERICA_AI_GATEWAY_URL_HOSTS = [...MEXERICA_AI_GATEWAY_HOSTS, 'ai.mexerica.dev']
+
+export type GatewayUrlOptions = {
+  hosts?: readonly string[]
+  stripChatCompletions?: boolean
+}
+
+function trimTrailingSlashes(url: string): string {
+  let out = url
+
+  while (out.endsWith('/')) out = out.slice(0, -1)
+
+  return out
+}
+
+function isAllowedGatewayUrl(parsed: URL, hosts: readonly string[]): boolean {
+  return (
+    parsed.protocol === 'https:' &&
+    parsed.port === '' &&
+    parsed.username === '' &&
+    parsed.password === '' &&
+    parsed.search === '' &&
+    parsed.hash === '' &&
+    hosts.includes(parsed.hostname)
+  )
+}
 
 /** The URL without trailing slashes when it is an HTTPS AI Gateway address; otherwise none. */
-export function gatewayUrl(value: string | undefined): string | undefined {
+export function gatewayUrl(
+  value: string | undefined,
+  options?: GatewayUrlOptions,
+): string | undefined {
+  const hosts = options?.hosts ?? MEXERICA_AI_GATEWAY_HOSTS
   let parsed: URL
 
   try {
@@ -23,20 +54,13 @@ export function gatewayUrl(value: string | undefined): string | undefined {
   } catch {
     return undefined
   }
-  if (
-    parsed.protocol !== 'https:' ||
-    parsed.port !== '' ||
-    parsed.username !== '' ||
-    parsed.password !== '' ||
-    parsed.search !== '' ||
-    parsed.hash !== '' ||
-    !MEXERICA_AI_GATEWAY_HOSTS.includes(parsed.hostname)
-  ) {
-    return undefined
-  }
-  let url = parsed.href
+  if (!isAllowedGatewayUrl(parsed, hosts)) return undefined
 
-  while (url.endsWith('/')) url = url.slice(0, -1)
+  const url = trimTrailingSlashes(parsed.href)
+
+  if (options?.stripChatCompletions && url.endsWith('/chat/completions')) {
+    return trimTrailingSlashes(url.slice(0, -'/chat/completions'.length))
+  }
 
   return url
 }
@@ -66,7 +90,10 @@ export function mexericaAiGatewayConfig() {
 
     return [{ id, route }]
   })
-  const url = gatewayUrl(optional('MEXERICA_AI_GATEWAY_URL'))
+  const url = gatewayUrl(optional('MEXERICA_AI_GATEWAY_URL'), {
+    hosts: MEXERICA_AI_GATEWAY_URL_HOSTS,
+    stripChatCompletions: true,
+  })
   const token = optional('MEXERICA_AI_GATEWAY_TOKEN')
   const price = estimate(optional('MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK'))
 

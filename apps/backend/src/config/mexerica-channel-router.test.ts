@@ -25,6 +25,8 @@ test('on only with an HTTPS AI Gateway address', () => {
   process.env.MEXERICA_CHANNEL_ROUTER_JEV = 'true'
   process.env.MEXERICA_CHANNEL_ROUTER_JEV_URL = 'https://example.com/jev'
   expect(mexericaChannelRouterConfig().enabled).toBe(false)
+  process.env.MEXERICA_CHANNEL_ROUTER_JEV_URL = 'https://ai.mexerica.dev/v1/a/g/jev'
+  expect(mexericaChannelRouterConfig().enabled).toBe(false)
   process.env.MEXERICA_CHANNEL_ROUTER_JEV_URL = 'https://gateway.ai.cloudflare.com/v1/a/g/jev'
   expect(mexericaChannelRouterConfig().enabled).toBe(true)
 })
