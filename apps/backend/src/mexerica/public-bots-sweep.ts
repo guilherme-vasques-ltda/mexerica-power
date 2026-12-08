@@ -1,10 +1,11 @@
 import { guestOf } from '@/lib/agent/db/bot-guests'
-import { agentConversations } from '@/lib/agent/db/shared'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { logError, logEvent } from '@/lib/observability'
 
 import { publicBotsEnabled } from './public-bots'
 import { endBy, nextSweepCycle, offState } from './public-bots-state'
 
+import type { ReleasedSpan } from './public-bots-state'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { Collection } from 'mongodb'
 
@@ -65,8 +66,27 @@ type Pass = {
   cutAt?: Date
   /** Public Bots off: a Bot a teammate brought into a chat without its owner leaves it. */
   drop?: boolean
-  /** Released: each guest still in a chat with no open span opens one from this time. */
+  /**
+   * Released at this time: each guest still in a chat with no open span opens one from the next
+   * post the chat numbers, read and kept in the same write.
+   */
   reopenFrom?: Date
+}
+
+/**
+ * The number the chat gives its next post: above its count and every post stored, read after the
+ * chat so a post stored meanwhile is counted; the write that keeps it holds the count as read.
+ */
+async function nextPostIndex(
+  chat: Pick<AgentConversation, 'sessionId' | 'userId' | 'messageCount'>,
+) {
+  const [last] = await agentMessages()
+    .find({ sessionId: chat.sessionId, userId: chat.userId }, { projection: { index: 1 } })
+    .sort({ index: -1 })
+    .limit(1)
+    .toArray()
+
+  return Math.max(chat.messageCount ?? 0, (last?.index ?? -1) + 1)
 }
 
 /**
@@ -91,6 +111,7 @@ async function cutGuestSpans({ cycle, cutAt, drop = false, reopenFrom }: Pass): 
           guestAgentIds: 1,
           guestSpans: 1,
           guestCycle: 1,
+          messageCount: 1,
           leadAgentSessionId: 1,
         },
       },
@@ -121,15 +142,19 @@ async function cutGuestSpans({ cycle, cutAt, drop = false, reopenFrom }: Pass): 
     const cut = (chat.guestSpans ?? []).map((span) =>
       cutAt ? { ...span, to: endBy(span, cutAt) } : span,
     )
-    const reopened = reopenFrom
-      ? (chat.guestAgentIds ?? [])
-          .filter(
-            (id) =>
-              chat.agentSessionIds?.includes(id) &&
-              !cut.some((span) => span.agentSessionId === id && !span.to),
-          )
-          .map((agentSessionId) => ({ agentSessionId, from: reopenFrom }))
+    const reopening = reopenFrom
+      ? (chat.guestAgentIds ?? []).filter(
+          (id) =>
+            chat.agentSessionIds?.includes(id) &&
+            !cut.some((span) => span.agentSessionId === id && !span.to),
+        )
       : []
+    const fromIndex = reopening.length ? await nextPostIndex(chat) : 0
+    const reopened: ReleasedSpan[] = reopening.map((agentSessionId) => ({
+      agentSessionId,
+      from: reopenFrom!,
+      fromIndex,
+    }))
     const spans = [...cut, ...reopened]
     const lead = chat.leadAgentSessionId && leaving.includes(chat.leadAgentSessionId)
     const moved =
@@ -141,7 +166,11 @@ async function cutGuestSpans({ cycle, cutAt, drop = false, reopenFrom }: Pass): 
 
     // Only over the chat as read: one changed meanwhile waits for the next pass.
     const written = await guestChats().updateOne(
-      { sessionId: chat.sessionId, ...unchanged(chat) },
+      {
+        sessionId: chat.sessionId,
+        ...unchanged(chat),
+        ...(reopened.length ? { messageCount: chat.messageCount } : {}),
+      },
       {
         $set: { guestSpans: spans, guestCycle: cycle },
         ...(leaving.length

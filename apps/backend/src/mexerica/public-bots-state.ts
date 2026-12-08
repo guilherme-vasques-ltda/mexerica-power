@@ -58,20 +58,29 @@ export async function guestBotsOpen(): Promise<boolean> {
 export const readableSpans = (spans: GuestSpan[], cut: Date | undefined): GuestSpan[] =>
   cut ? spans.map((span) => ({ ...span, to: endBy(span, cut) })) : spans
 
-type CreatedAt = { createdAt?: { $gte?: Date; $lt?: Date } }
+/** A span reopened when public Bots were released starts at a post's number, never at a time. */
+export type ReleasedSpan = GuestSpan & { fromIndex?: number }
+
+type SpanPosts = { index?: { $gte: number }; createdAt?: { $gte?: Date; $lt?: Date } }
+
+/**
+ * The posts each span lets its owner read. One reopened at a release starts at the first post
+ * numbered after it, so a post with no number, or numbered before it, stays out whatever its time.
+ */
+export function spanPosts(spans: ReleasedSpan[]): SpanPosts[] {
+  return spans.map((span) => {
+    const to = span.to ? { $lt: span.to } : {}
+
+    if (span.fromIndex === undefined) return { createdAt: { $gte: span.from, ...to } }
+    if (span.to && span.to <= span.from) return { createdAt: { $gte: span.from, $lt: span.from } }
+
+    return { index: { $gte: span.fromIndex }, ...(span.to ? { createdAt: to } : {}) }
+  })
+}
 
 /** The posts outside every span, as filters to exclude: everything when there is no span. */
-export function outsideSpans(spans: GuestSpan[]): CreatedAt[] {
-  const sorted = [...spans].sort((a, b) => a.from.getTime() - b.from.getTime())
-  const gaps: CreatedAt[] = []
-  let start: Date | undefined
+export function outsideSpans(spans: ReleasedSpan[]): object[] {
+  const inside = spanPosts(spans)
 
-  for (const span of sorted) {
-    if (!start || span.from > start)
-      gaps.push({ createdAt: { ...(start ? { $gte: start } : {}), $lt: span.from } })
-    if (!span.to) return gaps
-    start = !start || span.to > start ? span.to : start
-  }
-
-  return start ? [...gaps, { createdAt: { $gte: start } }] : [{}]
+  return inside.length ? [{ $nor: inside }] : [{}]
 }

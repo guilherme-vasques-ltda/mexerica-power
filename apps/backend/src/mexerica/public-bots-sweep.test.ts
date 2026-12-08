@@ -955,3 +955,60 @@ test('a release from an earlier cycle opens nothing after public Bots went off a
   expect(await readable('mate-group')).toEqual(['while public', 'released'])
   expect((await botReads('mate-group')).join()).not.toContain('while off again')
 })
+
+test('a post made under the lock on a server whose clock runs ahead is never readable', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  config.mexericaPublicBots.enabled = true
+  setSystemTime()
+
+  // Another server, an hour ahead, stores a post right before the release.
+  const healthy = memory
+  let posted = false
+
+  memory = {
+    ...healthy,
+    collection: (name: string) => {
+      const real = healthy.collection(name)
+
+      return {
+        ...real,
+        updateOne: async (...[query, mutation, options]: Parameters<typeof real.updateOne>) => {
+          if (!posted && notesRelease(mutation)) {
+            posted = true
+            setSystemTime(new Date(Date.now() + 60 * 60_000))
+            await post('mate-group', 1, 'clock ahead')
+            setSystemTime()
+          }
+
+          return real.updateOne(query, mutation, options)
+        },
+      }
+    },
+  } as typeof memory
+  await sweepPublicBots(new Date())
+  memory = healthy
+  expect(posted).toBe(true)
+  expect(await offState()).toBeNull()
+  await post('mate-group', 2, 'released')
+  // A post the chat never numbered stays out too.
+  await agentMessages().insertOne({
+    sessionId: 'mate-group',
+    userId: 'mate',
+    role: 'user',
+    parts: [{ type: 'text', text: 'unnumbered' }],
+    createdAt: new Date(),
+  } as never)
+
+  const found = (await chat('mate-group'))!
+  const history = (await readChannelMessages(found, 'bot', 'owner', true, {})).messages
+    .map((one) => one.text)
+    .join()
+
+  expect(await readable('mate-group')).toEqual(['while public', 'released'])
+  expect((await botReads('mate-group')).join()).not.toContain('clock ahead')
+  expect((await botReads('mate-group')).join()).not.toContain('unnumbered')
+  expect(history).toContain('released')
+  expect(history).not.toContain('clock ahead')
+})
