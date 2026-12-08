@@ -397,7 +397,10 @@ test('update_self says the instructions changed without their text before or aft
     { toolCallId: 'self', messages: [] },
   )
 
-  expect(result).toEqual({ updated: ['instructions'], changes: { name: { from: 'Old', to: 'New' } } })
+  expect(result).toEqual({
+    updated: ['instructions'],
+    changes: { name: { from: 'Old', to: 'New' } },
+  })
   expect(JSON.stringify(result)).not.toContain('private brief')
 })
 

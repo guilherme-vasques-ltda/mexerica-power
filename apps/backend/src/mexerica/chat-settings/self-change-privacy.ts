@@ -5,7 +5,7 @@ const UPDATE_SELF = /(^|__|: )update_self$/
 type Json = Record<string, unknown>
 
 const isObject = (value: unknown): value is Json =>
-  !!value && typeof value === 'object' && !Array.isArray(value)
+  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /**
  * Everyone who can read a Bot's chat sees what update_self returned, live and read back.
@@ -23,19 +23,21 @@ function hideInResult(value: unknown): unknown {
     try {
       const parsed: unknown = JSON.parse(value)
 
-      return isObject(parsed) || Array.isArray(parsed) ? JSON.stringify(hideInResult(parsed)) : value
+      return isObject(parsed) || Array.isArray(parsed)
+        ? JSON.stringify(hideInResult(parsed))
+        : value
     } catch {
       return value
     }
   }
   if (Array.isArray(value))
-    return value.map((item) =>
+    return value.map((item: unknown) =>
       isObject(item) && item.type === 'text' ? { ...item, text: hideInResult(item.text) } : item,
     )
   if (!isObject(value)) return value
   const shown: Json = { ...value }
 
-  if (isObject(shown.changes)) shown.changes = withoutInstructionText(shown.changes as BotSelfChanges)
+  if (isObject(shown.changes)) shown.changes = withoutInstructionText(shown.changes)
   for (const key of ['content', 'structuredContent', 'value'] as const)
     if (key in shown) shown[key] = hideInResult(shown[key])
 

@@ -34,7 +34,10 @@ export function toolNameOf(part: Record<string, unknown>): string | null {
 export function withoutToolOutputs(parts: unknown[]): unknown[] {
   return parts.map((part) => {
     if (!part || typeof part !== 'object') return part
-    const shown = withoutBotInstructions(part as Record<string, unknown>, toolNameOf(part as Record<string, unknown>))
+    const shown = withoutBotInstructions(
+      part as Record<string, unknown>,
+      toolNameOf(part as Record<string, unknown>),
+    )
     const { output, ...rest } = shown
     const toolName = toolNameOf(rest)
 

@@ -3,8 +3,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
-import { selfEditUnderCard } from '@/mexerica/chat-settings/self-edit'
-import { withoutInstructionText } from '@/mexerica/chat-settings/self-change-privacy'
+import { updateSelfUnderCard } from '@/mexerica/chat-settings/self-edit'
 
 import { getSessionBypass } from './auto-mode/store'
 import { botInstructions } from './bot-instructions'
@@ -214,17 +213,12 @@ export function createSessionTools(
         }
 
         if (Object.keys(update).length === 0) return { error: 'Pass at least one field to change.' }
-        const allowed = await selfEditUnderCard(
+        const changes = await updateSelfUnderCard(
           { sessionId: conversationId, userId, teamId },
           update,
         )
 
-        if (typeof allowed === 'string') return { error: allowed }
-        const changes =
-          Object.keys(allowed).length === 0
-            ? {}
-            : await updateBotSelf(conversationId, userId, teamId, allowed, { via: 'update_self' })
-
+        if (typeof changes === 'string') return { error: changes }
         if (!changes) {
           return {
             error:
@@ -232,7 +226,7 @@ export function createSessionTools(
           }
         }
 
-        return { updated: Object.keys(update), changes: withoutInstructionText(changes) }
+        return { updated: Object.keys(update), changes }
       },
     }),
     updateSelfShape,
