@@ -12,6 +12,7 @@ export type GuestJob = { teamId: string; botId: string; ownerId: string; channel
 
 type TurnDoc = GuestJob & {
   _id: string
+  expiresAt?: Date
   leaseId?: string
   until?: Date
   tokenHash?: string
@@ -19,6 +20,7 @@ type TurnDoc = GuestJob & {
 }
 type UsageDoc = Pick<GuestJob, 'teamId' | 'botId' | 'ownerId'> & {
   _id: string
+  expiresAt?: Date
   day: string
   turns: number
   notified?: string[]
@@ -26,6 +28,25 @@ type UsageDoc = Pick<GuestJob, 'teamId' | 'botId' | 'ownerId'> & {
 
 const turns = () => db().collection<TurnDoc>('mexerica_public_bots_turns')
 const usage = () => db().collection<UsageDoc>('mexerica_public_bots_usage')
+
+/** How long a lease or a day's count is kept once nothing uses it, so a Bot or chat gone leaves none. */
+const KEEP_MS = 2 * 24 * 60 * 60_000
+const keptUntil = (now: Date) => new Date(now.getTime() + KEEP_MS)
+let indexes: Promise<unknown> | undefined
+
+/** Each kept record expires on its own; a credential is found by its hash. */
+function ready() {
+  indexes ??= Promise.all([
+    turns().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    turns().createIndex({ tokenHash: 1 }, { sparse: true }),
+    usage().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+  ]).catch((error: unknown) => {
+    indexes = undefined
+    throw error
+  })
+
+  return indexes
+}
 
 const turnId = (job: Pick<GuestJob, 'botId' | 'channelId'>) => `${job.botId}:${job.channelId}`
 const hash = (token: string) => createHash('sha256').update(token).digest('hex')
@@ -38,11 +59,18 @@ export const usageDay = (now: Date) => now.toISOString().slice(0, 10)
 async function claim(job: GuestJob, now: Date): Promise<string | undefined> {
   const leaseId = randomUUID()
 
+  await ready()
   try {
     const doc = await turns().findOneAndUpdate(
       { _id: turnId(job), $or: [{ until: { $lte: now } }, { until: { $exists: false } }] },
       {
-        $set: { ...job, leaseId, until: new Date(now.getTime() + GUEST_LEASE_MS), pending: false },
+        $set: {
+          ...job,
+          leaseId,
+          until: new Date(now.getTime() + GUEST_LEASE_MS),
+          expiresAt: keptUntil(now),
+          pending: false,
+        },
         $unset: { tokenHash: '' },
       },
       { upsert: true, returnDocument: 'after' },
@@ -72,7 +100,7 @@ export async function claimGuestTurn(job: GuestJob, now: Date): Promise<string |
 export async function holdGuestTurn(job: GuestJob, leaseId: string, now: Date): Promise<boolean> {
   const held = await turns().updateOne(
     { _id: turnId(job), leaseId, until: { $gt: now } },
-    { $set: { until: new Date(now.getTime() + GUEST_LEASE_MS) } },
+    { $set: { until: new Date(now.getTime() + GUEST_LEASE_MS), expiresAt: keptUntil(now) } },
   )
 
   return held.matchedCount > 0
@@ -82,7 +110,10 @@ export async function holdGuestTurn(job: GuestJob, leaseId: string, now: Date): 
 export async function releaseGuestTurn(job: GuestJob, leaseId: string, now: Date) {
   const before = await turns().findOneAndUpdate(
     { _id: turnId(job), leaseId },
-    { $set: { until: now, pending: false }, $unset: { leaseId: '', tokenHash: '' } },
+    {
+      $set: { until: now, expiresAt: keptUntil(now), pending: false },
+      $unset: { leaseId: '', tokenHash: '' },
+    },
     { returnDocument: 'before' },
   )
 
@@ -116,15 +147,22 @@ export async function liveGuestTurn(token: string, now: Date): Promise<GuestJob 
 export async function takeDailyTurn(job: GuestJob, limit: number, now: Date): Promise<boolean> {
   if (limit <= 0) return false
   const day = usageDay(now)
-
   const today = { _id: `${job.botId}:${day}`, turns: { $lt: limit } }
+
+  await ready()
 
   try {
     await usage().updateOne(
       today,
       {
         $inc: { turns: 1 },
-        $setOnInsert: { teamId: job.teamId, botId: job.botId, ownerId: job.ownerId, day },
+        $setOnInsert: {
+          teamId: job.teamId,
+          botId: job.botId,
+          ownerId: job.ownerId,
+          day,
+          expiresAt: keptUntil(now),
+        },
       },
       { upsert: true },
     )
@@ -148,7 +186,14 @@ export async function firstNoticeToday(job: GuestJob, reason: string, now: Date)
       { _id: `${job.botId}:${day}`, notified: { $ne: reason } },
       {
         $addToSet: { notified: reason },
-        $setOnInsert: { teamId: job.teamId, botId: job.botId, ownerId: job.ownerId, day, turns: 0 },
+        $setOnInsert: {
+          teamId: job.teamId,
+          botId: job.botId,
+          ownerId: job.ownerId,
+          day,
+          turns: 0,
+          expiresAt: keptUntil(now),
+        },
       },
       { upsert: true },
     )

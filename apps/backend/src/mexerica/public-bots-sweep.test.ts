@@ -50,6 +50,7 @@ const { addChannelAgent, readChannelMessages, removeChannelAgent } =
 const { guestChat, mayAddChannelAgent } = await import('@/lib/agent/db/bot-guests')
 const { readAsBot } = await import('@/routes/agent/routes-channels-bot')
 const { agentConversations, agentMessages } = await import('@/lib/agent/db/shared')
+const { nextSweepCycle } = await import('./public-bots-state')
 const { dropGuestBotsWhileOff, publicBotsOffSince, sweepPublicBots } =
   await import('./public-bots-sweep')
 const { postAsAgent } = await import('@/lib/agent/channel-chat')
@@ -684,12 +685,11 @@ test('a guest taken out while the sweep turns public Bots back on gets no span r
       }
     },
   } as typeof memory
-  await expect(sweepPublicBots(new Date())).rejects.toThrow()
+  await sweepPublicBots(new Date())
   memory = healthy
 
+  expect(taken).toBe(true)
   expect((await chat('mate-group'))?.guestSpans?.every((span) => span.to)).toBe(true)
-  expect(await offState()).not.toBeNull()
-  await sweepPublicBots(new Date())
   expect(await offState()).toBeNull()
 })
 
@@ -726,9 +726,10 @@ test('off, a Bot whose owner joins the chat while the sweep runs stays in it', a
       }
     },
   } as typeof memory
-  await expect(dropGuestBotsWhileOff(new Date())).rejects.toThrow()
+  await dropGuestBotsWhileOff(new Date())
   memory = healthy
 
+  expect(joined).toBe(true)
   expect((await chat('mate-group'))?.agentSessionIds).toEqual(['bot'])
   await dropGuestBotsWhileOff(new Date())
   expect((await chat('mate-group'))?.agentSessionIds).toEqual(['bot'])
@@ -1055,6 +1056,57 @@ test('a release noted without a cycle starts again in one and finishes', async (
   await post('mate-group', 2, 'released')
 
   expect(await readable('mate-group')).toEqual(['while public', 'released'])
+})
+
+test('a noted release a newer cycle overtook is undone, and the next sweep finishes in a new one', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  config.mexericaPublicBots.enabled = true
+  at(5)
+  await memory
+    .collection('mexerica_public_bots_state')
+    .updateOne({ _id: 'off' }, { $set: { cycle: await nextSweepCycle(), releasedAt: new Date() } })
+  // A pass of a server still off wrote the chat in a later cycle.
+  const newer = await nextSweepCycle()
+
+  await agentConversations().updateOne({ sessionId: 'mate-group' }, { $set: { guestCycle: newer } })
+
+  await expect(sweepPublicBots(new Date())).rejects.toThrow()
+  expect((await offState()) as { cycle?: number } | null).not.toHaveProperty('cycle')
+  at(6)
+  await sweepPublicBots(new Date())
+  expect(await offState()).toBeNull()
+  at(7)
+  await post('mate-group', 2, 'released')
+
+  expect(await readable('mate-group')).toContain('released')
+})
+
+test('chats that keep changing hold the release, and a later sweep finishes it', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  config.mexericaPublicBots.enabled = true
+  at(5)
+  const healthy = memory
+
+  memory = {
+    ...healthy,
+    collection: (name: string) => {
+      const real = healthy.collection(name)
+
+      if (name !== 'agent_conversations') return real
+
+      return { ...real, updateOne: async () => ({ matchedCount: 0, modifiedCount: 0 }) }
+    },
+  } as typeof memory
+  await expect(sweepPublicBots(new Date())).rejects.toThrow()
+  memory = healthy
+  expect(await offState()).not.toBeNull()
+  await sweepPublicBots(new Date())
+
+  expect(await offState()).toBeNull()
 })
 
 test('its own session reads nothing of a chat whose owner left after the check, before the read', async () => {

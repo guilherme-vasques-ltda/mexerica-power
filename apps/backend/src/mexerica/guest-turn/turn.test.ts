@@ -6,12 +6,12 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
-import { withPublicBotsOn } from '../public-bots-test-support'
+import { withIndexes, withPublicBotsOn } from '../public-bots-test-support'
 
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
 import type * as dbActual from '@/lib/db'
 
-let memory = portabilityDb()
+let memory = withIndexes(portabilityDb())
 
 useDb({ db: (() => memory) as unknown as typeof dbActual.db })
 useIdentity({
@@ -51,6 +51,9 @@ const { agentConversations, agentMessages } = await import('@/lib/agent/db/share
 const { addChannelAgent } = await import('@/lib/agent/db/channels')
 const { runGuestTurns, GUEST_TURN_MARK } = await import('./turn')
 const { guestTurnMcp } = await import('./mcp')
+
+// The chat hands the guest turn its post and wake when it loads, as at boot.
+await import('@/lib/agent/channel-chat')
 
 const settings = {
   enabled: true,
@@ -171,7 +174,7 @@ const ownerNotices = async () =>
   )
 
 beforeEach(async () => {
-  memory = portabilityDb()
+  memory = withIndexes(portabilityDb())
   posts = 0
   config.mexericaPublicBots.enabled = true
   await seed('bot', 'owner', { avatar: 'codaba', public: true })
@@ -363,4 +366,92 @@ test('the guest MCP answers only a live turn’s bearer, and only while guest tu
 
   await runGuestTurns(job, settings, runtime(turn))
   expect(bearer).not.toBe('')
+})
+
+test('only its guest turn posts where the Bot is a guest; its own turns are refused at the send', async () => {
+  const { guestChatHooks } = await import('./post')
+  const bot = { sessionId: 'bot', title: 'Bot' }
+
+  await expect(guestChatHooks().post('mate-chat', bot, 'from its own turn')).rejects.toMatchObject({
+    code: 'guest_chat',
+  })
+  await guestChatHooks().post(
+    'mate-chat',
+    bot,
+    'from its guest turn',
+    [],
+    undefined,
+    undefined,
+    undefined,
+    true,
+  )
+
+  const texts = (await agentMessages().find({ sessionId: 'mate-chat' }).toArray()).map(
+    (row) => (row as { parts: { text: string }[] }).parts[0]?.text,
+  )
+
+  expect(texts).toContain('from its guest turn')
+  expect(texts).not.toContain('from its own turn')
+})
+
+test('a refused runtime spends none of the day’s guest turns', async () => {
+  const turn = fake()
+
+  await say('Hello')
+  await runGuestTurns(
+    job,
+    { ...settings, dailyTurns: 1 },
+    runtime(turn, 'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1'),
+  )
+  await say('Hello again')
+  await runGuestTurns(job, { ...settings, dailyTurns: 1 }, runtime(turn))
+
+  expect(turn.prompts).toHaveLength(1)
+})
+
+test('its lease and its count of the day expire on their own', async () => {
+  const leases: { expiresAt?: unknown }[] = []
+  const turn = fake(async () => {
+    leases.push(...(await memory.collection('mexerica_public_bots_turns').find({}).toArray()))
+  })
+
+  await say('Hello')
+  await runGuestTurns(job, settings, runtime(turn))
+  const count = await memory.collection('mexerica_public_bots_usage').findOne({})
+
+  expect(leases).toHaveLength(1)
+  expect(leases[0]!.expiresAt).toBeInstanceOf(Date)
+  expect(count?.expiresAt).toBeInstanceOf(Date)
+})
+
+test('its reply wakes the chat’s other agents once the guest turn ends, and no reply wakes none', async () => {
+  const { guestChatHooks, installGuestChat } = await import('./post')
+  const real = guestChatHooks()
+  const woken: string[] = []
+
+  installGuestChat({
+    ...real,
+    wake: async (channel, author) => {
+      woken.push(`${channel.sessionId} ${author}`)
+    },
+  })
+  try {
+    await say('Hello')
+    await runGuestTurns(
+      job,
+      settings,
+      runtime(
+        fake(async (bearer) => {
+          await (await guestTurnMcp(bearer))!.tools.reply!({ text: 'Hi Tom!' })
+          expect(woken).toEqual([])
+        }),
+      ),
+    )
+    expect(woken).toEqual(['mate-chat bot'])
+    await say('Thanks')
+    await runGuestTurns(job, settings, runtime(fake()))
+    expect(woken).toEqual(['mate-chat bot'])
+  } finally {
+    installGuestChat(real)
+  }
 })

@@ -13,7 +13,7 @@ import { fail, handleMcpHttpPayload, toolError, toolResult } from '@/lib/mcp/pro
 
 import { guestScene } from './live'
 import { GUEST_TURN_SERVER } from './names'
-import { guestPost } from './post'
+import { guestChatHooks } from './post'
 import { liveGuestTurn } from './store'
 
 import type { GuestScene } from './live'
@@ -65,7 +65,16 @@ async function readablePost({ bot, channel }: GuestScene, index: number) {
 
 async function postReply({ bot, channel }: GuestScene, input: z.infer<typeof reply>) {
   if (input.replyTo !== undefined) await readablePost({ bot, channel }, input.replyTo)
-  await guestPost()(channel.sessionId, bot, input.text, [], input.replyTo)
+  await guestChatHooks().post(
+    channel.sessionId,
+    bot,
+    input.text,
+    [],
+    input.replyTo,
+    undefined,
+    undefined,
+    true,
+  )
 
   return { posted: true }
 }
