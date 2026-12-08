@@ -1,0 +1,222 @@
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test'
+
+import { config } from '@/config'
+import { agentConversations, agentMessages } from '@/lib/agent/db'
+import { useDb } from '@/lib/test/doubles/db'
+import { portabilityDb } from '@/lib/test/runtime-portability-db'
+
+import { addressedAgents } from './channel-router'
+import { bestOption, jevPick, jevUsage } from './channel-router-jev'
+
+import type { MessageMetadata } from '@/lib/agent/message-metadata'
+
+const BOTS = ['ana', 'rui', 'leo']
+const CHANNEL = { sessionId: 'channel', userId: 'owner', teamId: 'team' }
+const saved = { router: { ...config.mexericaChannelRouter }, token: config.mexericaAiGateway.token }
+const realFetch = globalThis.fetch
+let memory = portabilityDb()
+let sent: { url: string; init: RequestInit }[] = []
+let answer: () => Response = () => Response.json({})
+
+// The in-memory store has no indexes to create.
+useDb({
+  db: () => ({
+    ...memory,
+    collection: (name: string) => ({
+      createIndex: () => Promise.resolve(''),
+      ...memory.collection(name),
+    }),
+  }),
+})
+
+const person: MessageMetadata = {
+  version: 1,
+  sender: { type: 'user', id: 'owner', displayName: 'Owner' },
+  source: 'nuphos',
+  sentAt: new Date().toISOString(),
+}
+const post = { text: 'Can someone deploy the site?', metadata: person }
+
+const choice = (probabilities: Record<string, number>) => () =>
+  Response.json({ answers: [{ id: 'answer', probabilities }] })
+
+beforeEach(async () => {
+  memory = portabilityDb()
+  sent = []
+  Object.assign(config.mexericaChannelRouter, {
+    enabled: true,
+    url: 'https://gateway.ai.cloudflare.com/v1/a/g/typesafe/v1/systemone',
+    model: 'jev-1.14.0',
+    minConfidence: 0.6,
+    dailyUsd: 1,
+    usdPerMtok: 0.042,
+  })
+  config.mexericaAiGateway.token = 'gateway-token'
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    sent.push({ url, init })
+
+    return answer()
+  }) as typeof fetch
+  for (const [sessionId, title] of [
+    ['ana', 'Ana'],
+    ['rui', 'Rui'],
+    ['leo', 'Leo'],
+  ] as const)
+    await agentConversations().insertOne({
+      sessionId,
+      userId: `${sessionId}-owner`,
+      teamId: 'team',
+      title,
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: new Date(),
+      lastActiveAt: new Date(),
+    })
+  await agentMessages().insertOne({
+    sessionId: 'channel',
+    userId: 'owner',
+    index: 0,
+    messageId: 'm0',
+    role: 'user',
+    parts: [{ type: 'text', text: 'The release is ready' }],
+    metadata: person,
+  } as never)
+  // Stored before its Bots wake, as postChannelMessage does.
+  await agentMessages().insertOne({
+    sessionId: 'channel',
+    userId: 'owner',
+    index: 1,
+    messageId: 'm1',
+    role: 'user',
+    parts: [{ type: 'text', text: post.text }],
+    metadata: person,
+  } as never)
+})
+afterEach(() => {
+  globalThis.fetch = realFetch
+})
+afterAll(() => {
+  Object.assign(config.mexericaChannelRouter, saved.router)
+  config.mexericaAiGateway.token = saved.token
+})
+
+describe('Jev picks who answers a post the rule left open', () => {
+  test('a confident pick wakes that Bot alone, and the record keeps numbers only', async () => {
+    answer = choice({ '2. Rui': 0.9, '1. Ana': 0.05, everyone: 0.05 })
+
+    expect(await addressedAgents(CHANNEL, BOTS, post)).toEqual(['rui'])
+    expect(sent).toHaveLength(1)
+    expect(sent[0]?.url).toBe(config.mexericaChannelRouter.url)
+    const body = JSON.parse(sent[0]?.init.body as string) as {
+      model: string
+      state: string
+      questions: { options: string[] }[]
+    }
+
+    expect(body.model).toBe('jev-1.14.0')
+    expect(body.questions[0]?.options).toEqual(['1. Ana', '2. Rui', '3. Leo', 'nobody', 'everyone'])
+    expect(body.state).toContain('Owner: The release is ready')
+    expect(body.state).toContain('Newest post, Owner: Can someone deploy the site?')
+    expect(new Headers(sent[0]?.init.headers).get('cf-aig-authorization')).toBe(
+      'Bearer gateway-token',
+    )
+    const [usage] = await jevUsage().find({}).toArray()
+
+    expect(usage).toMatchObject({
+      teamId: 'team',
+      userId: 'owner',
+      channelId: 'channel',
+      outcome: 'picked',
+      candidates: 3,
+      woken: 1,
+    })
+    expect(usage?.costUsd).toBeGreaterThan(0)
+    expect(JSON.stringify(usage)).not.toContain('deploy')
+  })
+
+  test('“nobody” with confidence wakes no Bot', async () => {
+    answer = choice({ nobody: 0.8, '1. Ana': 0.2 })
+
+    expect(await addressedAgents(CHANNEL, BOTS, post)).toEqual([])
+  })
+
+  test('a low score, “everyone”, an error or an answer it cannot read wakes every Bot', async () => {
+    for (const [reply, outcome] of [
+      [choice({ '1. Ana': 0.5, '2. Rui': 0.5 }), 'low_confidence'],
+      [choice({ everyone: 0.9 }), 'everyone'],
+      [() => new Response('busy', { status: 429 }), 'failed'],
+      [() => Response.json({ answers: [{ id: 'answer', probabilities: { Zed: 1 } }] }), 'failed'],
+    ] as const) {
+      answer = reply
+      expect(await addressedAgents(CHANNEL, BOTS, post)).toEqual(BOTS)
+      expect((await jevUsage().find({}).sort({ createdAt: -1 }).toArray()).at(0)?.outcome).toBe(
+        outcome,
+      )
+      await jevUsage().deleteMany({})
+    }
+  })
+
+  test('a network failure wakes every Bot', async () => {
+    globalThis.fetch = (() => Promise.reject(new Error('offline'))) as unknown as typeof fetch
+
+    expect(await addressedAgents(CHANNEL, BOTS, post)).toEqual(BOTS)
+  })
+
+  test('past the day’s cap, it is not asked and every Bot wakes', async () => {
+    config.mexericaChannelRouter.dailyUsd = 0.01
+    await (
+      memory.collection('mexerica_channel_router_counters') as never as {
+        insertOne: (doc: unknown) => Promise<unknown>
+      }
+    ).insertOne({ _id: new Date().toISOString().slice(0, 10), usd: 0.01 })
+    answer = choice({ '1. Ana': 1 })
+
+    expect(await addressedAgents(CHANNEL, BOTS, post)).toEqual(BOTS)
+    expect(sent).toHaveLength(0)
+    expect((await jevUsage().find({}).toArray())[0]?.outcome).toBe('capped')
+  })
+
+  test('off, without the gateway token, or with fewer than 3 Bots, it is never asked', async () => {
+    answer = choice({ '1. Ana': 1 })
+    config.mexericaChannelRouter.enabled = false
+    expect(await addressedAgents(CHANNEL, BOTS, post)).toEqual(BOTS)
+    config.mexericaChannelRouter.enabled = true
+    config.mexericaAiGateway.token = ''
+    expect(await addressedAgents(CHANNEL, BOTS, post)).toEqual(BOTS)
+    config.mexericaAiGateway.token = 'gateway-token'
+    expect(await addressedAgents(CHANNEL, ['ana', 'rui'], post)).toEqual(['ana', 'rui'])
+    expect(sent).toHaveLength(0)
+    expect(await jevUsage().countDocuments({})).toBe(0)
+  })
+
+  test('a reply or @Name is decided by the rule and never asked', async () => {
+    answer = choice({ '1. Ana': 1 })
+
+    expect(await addressedAgents(CHANNEL, BOTS, { ...post, text: '@Leo deploy it' })).toEqual([
+      'leo',
+    ])
+    expect(sent).toHaveLength(0)
+  })
+})
+
+describe('reading the answer', () => {
+  test('takes the likeliest known option, and nothing from an unknown shape', () => {
+    const options = ['1. Ana', 'nobody']
+
+    expect(
+      bestOption(
+        { answers: [{ id: 'answer', probabilities: { '1. Ana': 0.3, nobody: 0.7 } }] },
+        options,
+      ),
+    ).toEqual(['nobody', 0.7])
+    expect(
+      bestOption({ answers: [{ id: 'answer', probabilities: { nobody: 2 } }] }, options),
+    ).toBeUndefined()
+    expect(bestOption(null, options)).toBeUndefined()
+    expect(bestOption({ choice: 'nobody' }, options)).toBeUndefined()
+  })
+})
+
+test('jevPick needs a team', async () => {
+  expect(await jevPick({ ...CHANNEL, teamId: undefined }, BOTS, post)).toBeUndefined()
+})
