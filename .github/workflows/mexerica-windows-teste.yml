@@ -88,9 +88,6 @@ jobs:
           $mainWin = $alive | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
           if (-not $mainWin) { throw 'no main window' }
           Write-Host "main window up (before kill): pid=$($mainWin.Id) title=$($mainWin.MainWindowTitle)"
-          $mexericaData = Join-Path $env:APPDATA 'Mexerica'
-          $lockNow = Get-ChildItem -Path $mexericaData -Filter 'SingletonLock' -ErrorAction SilentlyContinue |
-            Select-Object -First 1
           Get-Process -Name Mexerica -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           $proc.WaitForExit(5000) | Out-Null
           $combined = ''
@@ -103,13 +100,8 @@ jobs:
           if ($combined -match 'A JavaScript error occurred in the main process|App threw an error during load') {
             throw 'main-process error in the app output'
           }
-          # The SingletonLock lockfile is not kept as a plain file while running
-          # on Windows (userData here has Chromium's files but no SingletonLock),
-          # so it cannot be the verdict here. The proof is the alive process
-          # with its main window after 20 s (checked before the kill above)
-          # plus no BROKEN line in the streamed output — the abrir-app.mjs
-          # checks minus the lockfile, which Windows does not expose this way.
-          if (-not $lockNow) { Write-Host 'note: no SingletonLock file on Windows (expected); window + output checks above are the proof' }
+          # No SingletonLock verdict on Windows: Electron 45 does not keep it as
+          # a plain file here. Window-alive + BROKEN scan is the proof.
           Write-Host 'ok: installed app stayed open 20 s with its main window up and printed no main-process error'
       - name: Upload installer and proof logs
         if: always()
