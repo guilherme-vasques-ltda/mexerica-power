@@ -1,6 +1,7 @@
 // What bot storage, transcription, chat settings and skill packs keep, for the registry (MEP-183).
 import { db } from '@/lib/db'
 
+import { eraseGuestTurns } from '../guest-turn/store'
 import { sweepSkillNotices } from '../live-teams'
 import { dropGoneBotTools } from '../transcription/bot-tools'
 import { deleteAllVoiceKeys } from '../voice/key-store'
@@ -148,6 +149,22 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'A record of this server, not of a team',
     keptBecause: 'It holds only one date',
+  },
+  {
+    collection: 'mexerica_public_bots_turns',
+    holds: "Which public Bot's guest turn runs in which chat, with its credential's hash",
+    exported: false,
+    why: 'A short-lived lease of a running turn, not data of the team',
+    eraseTeam: (teamId) => eraseGuestTurns({ teamId }),
+    eraseAccount: (ownerId) => eraseGuestTurns({ ownerId }),
+  },
+  {
+    collection: 'mexerica_public_bots_usage',
+    holds: 'How many guest turns each public Bot ran each day, and which notices its owner got',
+    exported: false,
+    why: 'A count of use, not data of the team',
+    eraseTeam: (teamId) => eraseGuestTurns({ teamId }),
+    eraseAccount: (ownerId) => eraseGuestTurns({ ownerId }),
   },
   {
     collection: 'mexerica_public_bots_state',

@@ -59,10 +59,10 @@ export function turnTransportOk(runtimeUrl: string, mcpUrl: string): boolean {
 }
 
 /**
- * The runtime said, on initialize, that it runs Claude Code with the WhatsApp turn profile,
+ * The runtime said, on initialize, that it runs Claude Code with this turn profile (its `mark`),
  * relays permissions and passes the session's MCP servers and metadata on to the agent.
  */
-export function whatsappTurnRuntime(init: Record<string, unknown>): boolean {
+export function restrictedTurnRuntime(init: Record<string, unknown>, mark: string): boolean {
   const caps = init.agentCapabilities as
     { _meta?: Record<string, unknown>; mcpCapabilities?: { http?: unknown } } | undefined
   const adapter = caps?._meta?.['dev.openab/adapterVersion']
@@ -72,9 +72,13 @@ export function whatsappTurnRuntime(init: Record<string, unknown>): boolean {
     caps.mcpCapabilities?.http === true &&
     typeof adapter === 'string' &&
     adapter.startsWith('claude-agent-acp@') &&
-    adapter.split('+').includes(WHATSAPP_TURN_MARK)
+    adapter.split('+').includes(mark)
   )
 }
+
+/** The runtime runs Claude Code with the WhatsApp turn profile. */
+export const whatsappTurnRuntime = (init: Record<string, unknown>) =>
+  restrictedTurnRuntime(init, WHATSAPP_TURN_MARK)
 
 export type TurnDeps = {
   /** The bot's own runtime, or why the turn may not run on it. */
@@ -90,27 +94,30 @@ export type TurnDeps = {
   log?: (event: string) => void
 }
 
-const ALLOWED = new Set(WHATSAPP_TOOLS.map((tool) => `mcp__${TURN_MCP_SERVER}__${tool}`))
-
 /**
- * Allows a call of the turn's own WhatsApp tools, told by the tool's name the agent sends; the
- * title is display text and never decides. Without a name, or for any other tool, it denies.
+ * Allows a call of only the `allowed` tools, told by the tool's name the agent sends; the title
+ * is display text and never decides. Without a name, or for any other tool, it denies.
  */
-export async function turnPermission(
-  request: OpenAbPermissionRequest,
-): Promise<OpenAbPermissionOutcome> {
-  const pick = (kinds: string[]) =>
-    request.options.find((option) => kinds.includes(option.kind))?.optionId
-  const allow =
-    request.toolCall.name !== undefined && ALLOWED.has(request.toolCall.name)
-      ? pick(['allow_once'])
-      : undefined
-  const optionId = allow ?? pick(['reject_once', 'reject_always'])
+export function onlyTools(allowed: ReadonlySet<string>) {
+  return async (request: OpenAbPermissionRequest): Promise<OpenAbPermissionOutcome> => {
+    const pick = (kinds: string[]) =>
+      request.options.find((option) => kinds.includes(option.kind))?.optionId
+    const allow =
+      request.toolCall.name !== undefined && allowed.has(request.toolCall.name)
+        ? pick(['allow_once'])
+        : undefined
+    const optionId = allow ?? pick(['reject_once', 'reject_always'])
 
-  return optionId
-    ? { outcome: { outcome: 'selected', optionId } }
-    : { outcome: { outcome: 'cancelled' } }
+    return optionId
+      ? { outcome: { outcome: 'selected', optionId } }
+      : { outcome: { outcome: 'cancelled' } }
+  }
 }
+
+/** The turn's own WhatsApp tools only. */
+export const turnPermission = onlyTools(
+  new Set(WHATSAPP_TOOLS.map((tool) => `mcp__${TURN_MCP_SERVER}__${tool}`)),
+)
 
 /** What the bot is told: who wrote, by reference only. It reads the messages with its tools. */
 export function turnPrompt(batch: WakeBatch): string {
@@ -123,20 +130,80 @@ export function turnPrompt(batch: WakeBatch): string {
 }
 
 /** One turn for one wake, under its lease; resolves when the turn ends, whatever the outcome. */
-export async function runWakeTurn(
+export function runWakeTurn(
   deps: TurnDeps,
   batch: WakeBatch,
   leaseId: string,
 ): Promise<'done' | 'lost' | 'failed' | 'refused'> {
-  const clock = deps.now ?? (() => new Date())
+  return runRestrictedTurn({
+    event: 'whatsapp',
+    mark: WHATSAPP_TURN_MARK,
+    env: WHATSAPP_TURN_ENV,
+    server: TURN_MCP_SERVER,
+    mcpUrl: deps.mcpUrl,
+    runtime: () => deps.runtime(batch),
+    note: deps.note && ((refusal) => deps.note!(batch, refusal)),
+    hold: (now) => (deps.hold ?? holdWake)(batch.botId, leaseId, now),
+    credential: (runtime, expiresAt) =>
+      mintTurnCredential(deps.keys(), {
+        botId: batch.botId,
+        teamId: batch.teamId,
+        ownerId: batch.ownerId,
+        generation: batch.generation,
+        leaseId,
+        contactIds: batch.contactIds,
+        runtimeId: runtime.runtimeId,
+        expiresAt,
+      }),
+    prompt: async () => turnPrompt(batch),
+    permission: turnPermission,
+    connect: deps.connect,
+    holdEveryMs: deps.holdEveryMs,
+    now: deps.now,
+    log: deps.log,
+  })
+}
+
+/** One turn on a bot's own runtime with only one profile, MCP server and set of tools. */
+export type RestrictedTurn = {
+  /** Prefixes what the turn logs. */
+  event: string
+  /** The mark the runtime must report, the session env asking for its profile and its server. */
+  mark: string
+  env: string
+  server: string
+  mcpUrl: string
+  runtime: () => Promise<TurnRuntime | { refused: TurnRefusal }>
+  /** Records why the turn was refused, or clears it once a turn ran. */
+  note?: (refusal: TurnRefusal | null) => Promise<void>
+  /** Keeps the turn's lease; false once it is lost. */
+  hold: (now: Date) => Promise<boolean>
+  /** Sent only once the runtime reported the profile; it stops working at `expiresAt`. */
+  credential: (runtime: TurnRuntime, expiresAt: number) => Promise<string> | string
+  prompt: () => Promise<string>
+  permission: (request: OpenAbPermissionRequest) => Promise<OpenAbPermissionOutcome>
+  connect?: (url: string, authKey: string) => Promise<TurnClient>
+  holdEveryMs?: number
+  now?: () => Date
+  log?: (event: string) => void
+}
+
+/**
+ * Runs the turn under its lease, at most TURN_MAX_MS; resolves when it ends, whatever the
+ * outcome. A runtime that does not report the profile gets no credential and no prompt.
+ */
+export async function runRestrictedTurn(
+  turn: RestrictedTurn,
+): Promise<'done' | 'lost' | 'failed' | 'refused'> {
+  const clock = turn.now ?? (() => new Date())
   const started = clock().getTime()
-  const connect = deps.connect ?? ((url, authKey) => OpenAbAcpClient.connect({ url, authKey }))
+  const connect = turn.connect ?? ((url, authKey) => OpenAbAcpClient.connect({ url, authKey }))
   let client: TurnClient | undefined
   let sessionId: string | undefined
   let lost = false
   const refuse = async (refusal: TurnRefusal) => {
-    deps.log?.(`whatsapp.turn_refused:${refusal}`)
-    await deps.note?.(batch, refusal).catch(() => {})
+    turn.log?.(`${turn.event}.turn_refused:${refusal}`)
+    await turn.note?.(refusal).catch(() => {})
 
     return 'refused' as const
   }
@@ -150,54 +217,46 @@ export async function runWakeTurn(
     const now = clock()
 
     if (now.getTime() - started >= TURN_MAX_MS) return stop()
-    void (deps.hold ?? holdWake)(batch.botId, leaseId, now).then(
+    void turn.hold(now).then(
       (held) => held || stop(),
       () => stop(),
     )
-  }, deps.holdEveryMs ?? TURN_HOLD_EVERY_MS)
+  }, turn.holdEveryMs ?? TURN_HOLD_EVERY_MS)
 
   timer.unref?.()
   try {
-    if (!(await (deps.hold ?? holdWake)(batch.botId, leaseId, clock()))) return 'lost'
-    const runtime = await deps.runtime(batch)
+    if (!(await turn.hold(clock()))) return 'lost'
+    const runtime = await turn.runtime()
 
     if ('refused' in runtime) return await refuse(runtime.refused)
-    if (!turnTransportOk(runtime.url, deps.mcpUrl)) return await refuse('runtime_transport')
+    if (!turnTransportOk(runtime.url, turn.mcpUrl)) return await refuse('runtime_transport')
     client = await connect(runtime.url, runtime.authKey)
-    if (!whatsappTurnRuntime(await client.initialize())) return await refuse('runtime_outdated')
-    const credential = mintTurnCredential(deps.keys(), {
-      botId: batch.botId,
-      teamId: batch.teamId,
-      ownerId: batch.ownerId,
-      generation: batch.generation,
-      leaseId,
-      contactIds: batch.contactIds,
-      runtimeId: runtime.runtimeId,
-      expiresAt: started + TURN_MAX_MS,
-    })
+    if (!restrictedTurnRuntime(await client.initialize(), turn.mark))
+      return await refuse('runtime_outdated')
+    const credential = await turn.credential(runtime, started + TURN_MAX_MS)
 
     ;({ sessionId } = await client.createSession(
       '/workspace',
       [
         {
-          name: TURN_MCP_SERVER,
+          name: turn.server,
           type: 'http',
-          url: deps.mcpUrl,
+          url: turn.mcpUrl,
           headers: [{ name: 'Authorization', value: `Bearer ${credential}` }],
         },
       ],
       undefined,
-      { env: { [WHATSAPP_TURN_ENV]: '1' } },
+      { env: { [turn.env]: '1' } },
     ))
     if (lost) return 'lost'
-    await client.prompt(sessionId, turnPrompt(batch), () => {}, undefined, turnPermission)
-    deps.log?.('whatsapp.turn_done')
-    if (!lost) await deps.note?.(batch, null).catch(() => {})
+    await client.prompt(sessionId, await turn.prompt(), () => {}, undefined, turn.permission)
+    turn.log?.(`${turn.event}.turn_done`)
+    if (!lost) await turn.note?.(null).catch(() => {})
 
     return lost ? 'lost' : 'done'
   } catch (error) {
     if (!lost && isRuntimeAuthRequired(error)) return await refuse('runtime_signed_out')
-    deps.log?.(lost ? 'whatsapp.turn_lost' : 'whatsapp.turn_failed')
+    turn.log?.(lost ? `${turn.event}.turn_lost` : `${turn.event}.turn_failed`)
 
     return lost ? 'lost' : 'failed'
   } finally {

@@ -47,13 +47,15 @@ useIdentity({
 const { botGuestChatMessages, botGuestChats } = await import('@/lib/agent/bot-guest-chats')
 const { addChannelAgent, readChannelMessages, removeChannelAgent } =
   await import('@/lib/agent/db/channels')
-const { mayAddChannelAgent } = await import('@/lib/agent/db/bot-guests')
+const { guestChat, mayAddChannelAgent } = await import('@/lib/agent/db/bot-guests')
 const { readAsBot } = await import('@/routes/agent/routes-channels-bot')
 const { agentConversations, agentMessages } = await import('@/lib/agent/db/shared')
 const { dropGuestBotsWhileOff, publicBotsOffSince, sweepPublicBots } =
   await import('./public-bots-sweep')
 const { postAsAgent } = await import('@/lib/agent/channel-chat')
-const { channelNoticeSender, withChannelPosts } = await import('@/lib/agent/channel-wake')
+const { channelNoticeSender, remindUnanswered, withChannelPosts } =
+  await import('@/lib/agent/channel-wake')
+const { reactionToolModule } = await import('@/lib/claude-code-preview/preview-tools/reactions')
 const { memberChannel, speakerIn } =
   await import('@/lib/claude-code-preview/preview-tools/channel-members')
 
@@ -197,14 +199,35 @@ test('off, the Bot posts nothing where it is only a guest, before any sweep', as
     code: 'public_bots_disabled',
   })
   await expect(speakerIn(AS_BOT, 'mate-group')).rejects.toMatchObject({
-    code: 'public_bots_disabled',
+    code: 'guest_chat',
   })
   expect(await posts('mate-group')).toBe(before)
   expect((await speakerIn(AS_BOT, 'shared-group')).channel.sessionId).toBe('shared-group')
 })
 
-test('on, the Bot may post where a teammate brought it', async () => {
-  expect((await speakerIn(AS_BOT, 'mate-group')).channel.sessionId).toBe('mate-group')
+test('on, its own turns still stay out of where a teammate brought it; only its guest turn speaks there', async () => {
+  await expect(speakerIn(AS_BOT, 'mate-group')).rejects.toMatchObject({ code: 'guest_chat' })
+  await expect(memberChannel(AS_BOT, 'mate-group')).rejects.toMatchObject({ code: 'guest_chat' })
+  const uuidChat = '00000000-0000-4000-8000-000000000001'
+
+  await seed(uuidChat, 'mate', { kind: 'channel', group: true, agentSessionIds: [] })
+  await addChannelAgent(uuidChat, 'bot', 'mate')
+  const reacted = await reactionToolModule().handlers(AS_BOT).message_react!({
+    label: 'React',
+    channelId: uuidChat,
+    messageId: 'm',
+    emoji: '👍',
+    action: 'add',
+  })
+
+  expect(JSON.stringify(reacted)).toContain('only in its guest turn')
+})
+
+test('on, a notice for a chat it is only a guest in brings its own turn nothing, however old', async () => {
+  await post('mate-group', 1, 'a teammate asks')
+  await post('shared-group', 1, 'its owner asks')
+  expect(await queued('mate-group')).toBe('')
+  expect(await queued('shared-group')).toContain('its owner asks')
 })
 
 test('off, a Bot whose owner leaves the chat later reads nothing there and leaves on the next sweep', async () => {
@@ -221,7 +244,7 @@ test('off, a Bot whose owner leaves the chat later reads nothing there and leave
   )
   await post('shared-group', 0, 'after its owner left')
   await expect(memberChannel(AS_BOT, 'shared-group')).rejects.toMatchObject({
-    code: 'public_bots_disabled',
+    code: 'guest_chat',
   })
 
   at(4)
@@ -381,7 +404,7 @@ test('reading history, the guest Bot still gets nothing posted while public Bots
   config.mexericaPublicBots.enabled = true
 
   const found = await chat('mate-group')
-  const history = (await readChannelMessages(found!, 'bot', 'owner', false, {})).messages
+  const history = (await readChannelMessages(found!, 'bot', 'owner', false, {}, true)).messages
 
   expect(history.map((one) => one.text)).toEqual([
     '<channel-message>\nwhile public\n</channel-message>',
@@ -432,7 +455,9 @@ const botReads = async (chatId: string) => {
   const found = await chat(chatId)
 
   return found
-    ? (await readChannelMessages(found, 'bot', 'owner')).messages.map((one) => one.text)
+    ? (await readChannelMessages(found, 'bot', 'owner', false, undefined, true)).messages.map(
+        (one) => one.text,
+      )
     : []
 }
 
@@ -446,10 +471,10 @@ test('back on before any sweep, the guest Bot reads, posts and is brought in now
 
   config.mexericaPublicBots.enabled = true
   await expect(memberChannel(AS_BOT, 'mate-group')).rejects.toMatchObject({
-    code: 'public_bots_disabled',
+    code: 'guest_chat',
   })
   await expect(speakerIn(AS_BOT, 'mate-group')).rejects.toMatchObject({
-    code: 'public_bots_disabled',
+    code: 'guest_chat',
   })
   await expect(postAsAgent('mate-group', BOT, 'hello')).rejects.toMatchObject({
     code: 'public_bots_disabled',
@@ -551,7 +576,9 @@ test('a read holding the chat from before the sweep that turns public Bots back 
   at(5)
   await sweepPublicBots(new Date())
   expect(await offState()).toBeNull()
-  const read = (await readChannelMessages(before, 'bot', 'owner')).messages.map((one) => one.text)
+  const read = (
+    await readChannelMessages(before, 'bot', 'owner', false, undefined, true)
+  ).messages.map((one) => one.text)
 
   expect(read.join()).toContain('while public')
   expect(read.join()).not.toContain('while off')
@@ -603,24 +630,22 @@ const tokenReads = async (chatId: string) => {
   return (await readAsBot(c as never, 'bot')).messages.map((one) => one.text).join()
 }
 
-test("reading with the Bot's token gets only what its owner may read, nothing posted while off", async () => {
+test("the Bot's token reads nothing where it is only a guest, off, on or released", async () => {
   config.mexericaPublicBots.enabled = false
   at(2)
   await publicBotsOffSince(new Date())
   at(3)
   await post('mate-group', 1, 'while off, never swept')
-  await expect(tokenReads('mate-group')).rejects.toMatchObject({ code: 'public_bots_disabled' })
+  await expect(tokenReads('mate-group')).rejects.toMatchObject({ code: 'guest_chat' })
 
   config.mexericaPublicBots.enabled = true
-  await expect(tokenReads('mate-group')).rejects.toMatchObject({ code: 'public_bots_disabled' })
+  await expect(tokenReads('mate-group')).rejects.toMatchObject({ code: 'guest_chat' })
   at(5)
   await sweepPublicBots(new Date())
   at(6)
   await post('mate-group', 2, 'back on')
-  const read = await tokenReads('mate-group')
-
-  expect(read).toContain('back on')
-  expect(read).not.toContain('while off')
+  await expect(tokenReads('mate-group')).rejects.toMatchObject({ code: 'guest_chat' })
+  expect(await tokenReads('shared-group')).toBeString()
 })
 
 test('a guest taken out while the sweep turns public Bots back on gets no span reopened', async () => {
@@ -758,9 +783,9 @@ test('back on, a quote of a post made while off reaches the guest Bot without it
   } as never)
   await agentConversations().updateOne({ sessionId: 'mate-group' }, { $set: { messageCount: 4 } })
   const found = (await chat('mate-group'))!
-  const quotes = (await readChannelMessages(found, 'bot', 'owner')).messages.map(
-    (one) => (one as { replyTo?: string }).replyTo ?? '',
-  )
+  const quotes = (
+    await readChannelMessages(found, 'bot', 'owner', false, undefined, true)
+  ).messages.map((one) => (one as { replyTo?: string }).replyTo ?? '')
 
   expect(quotes.join()).not.toContain('while off')
   expect(quotes.join()).toContain('Message unavailable')
@@ -811,7 +836,7 @@ test('a post made after the sweep cut the chats, before public Bots were release
   await post('mate-group', 2, 'released')
 
   const found = (await chat('mate-group'))!
-  const history = (await readChannelMessages(found, 'bot', 'owner', true, {})).messages
+  const history = (await readChannelMessages(found, 'bot', 'owner', true, {}, true)).messages
     .map((one) => one.text)
     .join()
 
@@ -836,7 +861,7 @@ test('turned off again before the release finished, guests stay shut until a new
 
   expect((await offState())?.since).toEqual(since)
   await expect(memberChannel(AS_BOT, 'mate-group')).rejects.toMatchObject({
-    code: 'public_bots_disabled',
+    code: 'guest_chat',
   })
 })
 
@@ -884,7 +909,7 @@ test('a post made while the database is still writing the release is never reada
   await post('mate-group', 2, 'released')
 
   const found = (await chat('mate-group'))!
-  const history = (await readChannelMessages(found, 'bot', 'owner', true, {})).messages
+  const history = (await readChannelMessages(found, 'bot', 'owner', true, {}, true)).messages
     .map((one) => one.text)
     .join()
 
@@ -1002,7 +1027,7 @@ test('a post made under the lock on a server whose clock runs ahead is never rea
   } as never)
 
   const found = (await chat('mate-group'))!
-  const history = (await readChannelMessages(found, 'bot', 'owner', true, {})).messages
+  const history = (await readChannelMessages(found, 'bot', 'owner', true, {}, true)).messages
     .map((one) => one.text)
     .join()
 
@@ -1030,4 +1055,54 @@ test('a release noted without a cycle starts again in one and finishes', async (
   await post('mate-group', 2, 'released')
 
   expect(await readable('mate-group')).toEqual(['while public', 'released'])
+})
+
+test('its own session reads nothing of a chat whose owner left after the check, before the read', async () => {
+  await post('shared-group', 1, 'said with its owner there')
+  const checked = (await chat('shared-group'))!
+
+  expect(guestChat(checked, 'bot', 'owner')).toBe(false)
+  await agentConversations().updateOne(
+    { sessionId: 'shared-group' },
+    { $set: { participantIds: [] } },
+  )
+  await post('shared-group', 2, 'said once its owner left')
+  const read = await readChannelMessages(checked, 'bot', 'owner', true)
+
+  expect(read.messages).toEqual([])
+  expect(read.sharedInstructions).toBeUndefined()
+  expect(await queued('shared-group')).toBe('')
+})
+
+test('its own turn is never reminded of a guest chat’s unanswered post', async () => {
+  const started: unknown[] = []
+  const notice = {
+    id: 'n',
+    source: 'agent.resource' as const,
+    metadata: channelNoticeSender('team', { sessionId: 'mate-group' }, 'mate-group'),
+  }
+
+  await agentMessages().insertOne({
+    sessionId: 'mate-group',
+    userId: 'mate',
+    index: 1,
+    role: 'user',
+    parts: [{ type: 'text', text: 'a teammate asks' }],
+    metadata: {
+      version: 1,
+      sender: { type: 'user', id: 'mate', displayName: 'Tom' },
+      source: 'nuphos',
+      sentAt: new Date().toISOString(),
+    },
+  } as never)
+  await agentConversations().updateOne(
+    { sessionId: 'mate-group' },
+    { $set: { 'agentReadIndex.bot': 1, messageCount: 2 } },
+  )
+  await remindUnanswered((await chat('bot'))!, [notice], 'stop', async (...args) => {
+    started.push(args)
+
+    return { status: 'started', run: Promise.resolve(undefined) } as never
+  })
+  expect(started).toEqual([])
 })

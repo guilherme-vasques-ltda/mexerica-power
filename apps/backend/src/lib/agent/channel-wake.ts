@@ -5,7 +5,7 @@ import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { logError } from '@/lib/observability'
 
 import { postedSince } from './channel-unanswered'
-import { guestShutOut } from './db/bot-guests'
+import { guestChat } from './db/bot-guests'
 import { markChannelRead, unmarkChannelRead } from './db/channel-cursor'
 import { newestPost } from './channel-newest-post'
 import {
@@ -175,8 +175,8 @@ export async function withChannelPosts<
       kept.push(message)
       continue
     }
-    // A notice queued before public Bots went off brings nothing posted while they were (MEP-207).
-    if (await guestShutOut(channel, agentSessionId, ownerId)) continue
+    // A chat it is only a guest in never reaches its own turn, whenever the notice was queued (MEP-207).
+    if (guestChat(channel, agentSessionId, ownerId)) continue
     const page = await readChannelMessages(channel, agentSessionId, ownerId, true)
 
     if (page.messages.length === 0) continue
