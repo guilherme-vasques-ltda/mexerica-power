@@ -1,12 +1,16 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+
+import { loadAllLocalesForTest } from '../i18n/loadAllLocalesForTest.ts'
 
 // The locale is read once at load, so pick Japanese before the first import.
 Object.assign(globalThis, {
   window: { addEventListener() {} },
   localStorage: { getItem: () => 'ja' },
 })
-const { MESSAGES, sourceText, t } = await import('../i18n/index.ts')
+const MESSAGES = loadAllLocalesForTest()
+const { sourceText, t } = await import('../i18n/index.ts')
 const { BRAND_NAME, brandText } = await import('./brand.ts')
 
 test('the product word becomes the brand name', () => {

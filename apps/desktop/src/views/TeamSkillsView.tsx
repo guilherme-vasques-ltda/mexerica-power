@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { AlertCircle, Sparkles } from 'lucide-react'
 import { useState } from 'react'
@@ -154,7 +155,7 @@ export function TeamSkillsView({
               'The skills store is not configured. Set {name} and related S3 credentials on the backend to enable team-shared skills.',
             ),
             '{name}',
-            <code className="px-1 py-0.5 bg-state-selected rounded">ATLAS_SKILLS_BUCKET</code>,
+            <code className="px-1 py-0.5 bg-surface-muted rounded">ATLAS_SKILLS_BUCKET</code>,
           )}
         />
       )
@@ -234,7 +235,7 @@ export function TeamSkillsView({
                       'Skills are reusable instructions that teach Nuphos how your team works. Ask Nuphos to create one, or upload skill directories under {path} to your team bucket.',
                     ),
                     '{path}',
-                    <code className="px-1 py-0.5 bg-state-selected rounded">
+                    <code className="px-1 py-0.5 bg-surface-muted rounded">
                       skills/&lt;name&gt;/
                     </code>,
                   )

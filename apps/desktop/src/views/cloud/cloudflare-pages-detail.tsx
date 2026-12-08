@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   RotateCcw as RotateCcwIcon,
@@ -93,7 +94,7 @@ export function CloudflarePagesProjectDetailView({
         <button
           onClick={() => void triggerDeploy()}
           disabled={busy}
-          className="h-7 px-2.5 rounded-md bg-surface-sunken hover:bg-state-hover text-secondary hover:text-main text-[12.5px] flex items-center gap-1.5 disabled:opacity-50"
+          className="h-7 px-2.5 rounded-md bg-surface-sunken hover:bg-surface-hover text-secondary hover:text-main text-[12.5px] flex items-center gap-1.5 disabled:opacity-50"
         >
           <UiIcon size={16} icon={PlayIcon} className="w-4 h-4" /> {t('Deploy')}
         </button>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Button as BaseButton } from '@base-ui/react/button'
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip'
 import clsx from 'clsx'
@@ -54,7 +55,7 @@ function CellTooltip({
           <TooltipPrimitive.Popup
             onMouseEnter={onKeep}
             onMouseLeave={onLeave}
-            className="max-w-[300px] rounded-lg border border-line-control/60 bg-main px-1.5 py-1.5 text-[11.5px] leading-snug text-secondary shadow-[0_10px_28px_-6px_rgba(0,0,0,0.6)] outline-none"
+            className="max-w-[300px] rounded-lg border border-line-control/60 bg-surface-raised px-1.5 py-1.5 text-[11.5px] leading-snug text-secondary shadow-[shadow:var(--surface-shadow)] outline-none"
           >
             {hover && (
               <>
@@ -207,7 +208,7 @@ export function TeamActivityView({
           />
         </div>
       ) : (
-        <div className="min-h-0 flex-1 rounded-md bg-state-selected animate-pulse" />
+        <div className="min-h-0 flex-1 rounded-md bg-surface-muted animate-pulse" />
       )}
     </section>
   )

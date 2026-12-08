@@ -1,13 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Dialog } from '@base-ui/react/dialog'
 import { RadioGroup } from '@base-ui/react/radio-group'
-import { faSlack } from '@fortawesome/free-brands-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { X as XIcon, User as UserIcon, Inbox as InboxIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { parseAtlasError } from '../../api/errors'
+import { SlackIcon } from '../../components/BrandIcons'
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
@@ -202,7 +201,7 @@ export function WatchDestinationDialog({
               value="slack_channel"
               selected={destination === 'slack_channel'}
               disabled={channels.length === 0}
-              icon={<FontAwesomeIcon icon={faSlack} className="h-4 w-4" />}
+              icon={<SlackIcon className="h-4 w-4" />}
               title={t('Slack channel')}
               description={
                 loadingSlack

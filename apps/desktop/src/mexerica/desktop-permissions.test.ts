@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -12,10 +13,12 @@ import {
   screenHostPermissionError,
 } from '../../electron/mexerica/desktop-permission-error.ts'
 import { decideErrorToast, parseAtlasError } from '../api/errors.ts'
-import { MESSAGES } from '../i18n/index.ts'
+import { loadAllLocalesForTest } from '../i18n/loadAllLocalesForTest.ts'
 
 import { BRAND_NAME } from './brand.ts'
 import { ACCESSIBILITY_REQUIRED, SCREEN_RECORDING_REQUIRED } from './desktop-permissions.ts'
+
+const MESSAGES = loadAllLocalesForTest()
 
 test('macOS permission failures reach the toast in Portuguese with the product name', () => {
   setMessages(MESSAGES['pt-BR'])

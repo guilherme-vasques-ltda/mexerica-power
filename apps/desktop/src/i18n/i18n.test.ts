@@ -1,10 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { MESSAGES, matchLocale, t } from './index.ts'
+import { matchLocale, t } from './index.ts'
+import { loadAllLocalesForTest } from './loadAllLocalesForTest.ts'
 
+const MESSAGES = loadAllLocalesForTest()
 const SRC = join(import.meta.dirname, '..')
 /** The main process translates its menu bar and notifications the same way. */
 const ELECTRON = join(SRC, '..', 'electron')

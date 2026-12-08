@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -630,7 +631,10 @@ test('an open checkout keeps tracking the purchase while new plans and retry are
       ),
     )
     await act(() => openBoxPlans('team', 'Choose a plan', retry))
-    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+    await act(async () => {
+      await import('../views/settings/BoxPaywallDialog')
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    })
     const checkout = [...(plan()?.querySelectorAll('button') ?? [])].find((button) =>
       button.textContent?.startsWith('Start with '),
     )

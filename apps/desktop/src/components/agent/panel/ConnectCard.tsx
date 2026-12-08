@@ -7,7 +7,6 @@ import { COMPUTER_OPTIONS } from '../../../api/agent-input-request'
 import { useTeamRole } from '../../../hooks/useTeamRole'
 import { ChatConnectOr } from '../../../mexerica/chat-connect/ChatConnectOr'
 import { isMexericaConnectorAvailable } from '../../../mexerica/connector-availability'
-import { TeamHomeBindFlow } from '../../../views/cloud/team-home-bind-flow'
 
 import { ChoiceCard, WhyNotOpen } from './ChoiceCard'
 import { ComputerCard } from './ComputerCard'
@@ -27,6 +26,7 @@ import {
 } from './connectCardModel'
 import { ConnectHeader, ConnectRow } from './ConnectCardRows'
 import { allCredentialAccess, normalizeCredentialOptions } from './credentialAccess'
+import { LazyConnectBindFlow } from './LazyConnectBindFlow'
 import { PersonalConnectCard } from './PersonalConnectCard'
 import { cardAnswerState } from './replyTarget'
 import { SecretCard } from './SecretCard'
@@ -191,10 +191,9 @@ export function ConnectCard({
         <WhyNotOpen state={state} className="px-4 pb-3" />
       )}
       {interactive && teamId && (
-        <TeamHomeBindFlow
+        <LazyConnectBindFlow
           ref={bindFlowRef}
           teamId={teamId}
-          addIntegrationOpen={false}
           onChanged={onBound}
           onDialogsClosed={onDialogsClosed}
         />

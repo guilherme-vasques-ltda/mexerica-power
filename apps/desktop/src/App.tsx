@@ -1,4 +1,5 @@
-import { Suspense, use, useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Suspense, lazy, use, useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 
 import { api, onSessionRejected } from './api'
 import {
@@ -11,18 +12,21 @@ import {
 import { signOutLocally } from './app/signOutLocally'
 import { enterAs, startupAuth } from './app/startupAuth'
 import { Workspace } from './app/workspace/Workspace'
-import { ChangeBotAvatarHost } from './components/agent/ChangeBotAvatarDialog'
-import { StepUpPrompt } from './components/MfaCodeDialog'
+import { ChangeBotAvatarHost } from './components/agent/ChangeBotAvatarHost'
+import { StepUpPrompt } from './components/StepUpPrompt'
 import { toast } from './components/ui/toast'
 import { CurrentUserContext } from './hooks/useCurrentUser'
 import { t } from './i18n'
 import { identifyUser, track } from './lib/analytics'
-import { LoginView } from './views/LoginView'
 import { AgentSetupHost } from './views/onboarding/setup/AgentSetupHost'
 import { BoxPaywallHost } from './views/settings/BoxPaywall'
 
 import type { AuthState } from './app/startupAuth'
 import type { AccountSummary } from './types'
+
+const LazyLoginView = lazy(() =>
+  import('./views/LoginView').then((m) => ({ default: m.LoginView })),
+)
 
 function Splash() {
   return (
@@ -71,6 +75,17 @@ function SignedInApp() {
     return () => onSessionRejected(null)
   }, [signedIn])
 
+  useEffect(() => {
+    if (!signedIn) return
+
+    return api.onAuthUserUpdated((user) => {
+      identifyUser(user)
+      setAuth((prev) =>
+        prev.status === 'authenticated' ? { status: 'authenticated', user } : prev,
+      )
+    })
+  }, [signedIn])
+
   async function logout(rejected = false) {
     const undo = signOutLocally()
 
@@ -92,7 +107,7 @@ function SignedInApp() {
   }
 
   const signIn = (
-    <LoginView
+    <LazyLoginView
       accounts={auth.status === 'anonymous' ? auth.accounts : switching ? signedInAccounts : []}
       switching={switching}
       notice={adding?.notice ?? signInNotice}
@@ -144,7 +159,7 @@ function SignedInApp() {
           {...{ [ACCOUNT_TAKEOVER_ATTR]: '' }}
           className="fixed inset-0 z-screen bg-main outline-none"
         >
-          {signIn}
+          <Suspense fallback={<Splash />}>{signIn}</Suspense>
         </div>
       )}
     </CurrentUserContext>

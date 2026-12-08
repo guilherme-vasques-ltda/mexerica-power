@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppWindow, ArrowUpRight } from 'lucide-react'
 
 import { t } from '../../../i18n'
@@ -11,7 +12,7 @@ import type { LocalUrl } from './localUrls'
 export type OpenLink = (href: string, beside: boolean) => boolean
 
 const CHIP =
-  'chat-resource-chip group/local inline-flex h-[22px] max-w-full items-center gap-1.5 rounded-md border border-line-control bg-state-selected pl-1.5 pr-0.5 align-[-0.35em] text-[12.5px] leading-none text-main no-underline transition-colors duration-150 hover:border-line-control hover:bg-state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus motion-reduce:transition-none'
+  'chat-resource-chip group/local inline-flex h-[22px] max-w-full items-center gap-1.5 rounded-md border border-line-control bg-surface-muted pl-1.5 pr-0.5 align-[-0.35em] text-[12.5px] leading-none text-main no-underline transition-colors duration-150 hover:border-line-control hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus motion-reduce:transition-none'
 
 /** A prominent local preview, opened in the existing browser pane with one click. */
 export function LocalUrlChip({
@@ -51,7 +52,7 @@ export function LocalUrlChip({
       >
         {label ?? url.label}
       </span>
-      <span className="inline-flex h-[18px] shrink-0 items-center gap-0.5 rounded px-1 text-[11.5px] font-medium text-primary transition-colors duration-150 group-hover/local:bg-state-selected motion-reduce:transition-none">
+      <span className="inline-flex h-[18px] shrink-0 items-center gap-0.5 rounded px-1 text-[11.5px] font-medium text-primary transition-colors duration-150 group-hover/local:bg-surface-muted motion-reduce:transition-none">
         {t('Open')}
         <ArrowUpRight aria-hidden className="size-3" strokeWidth={2} />
       </span>

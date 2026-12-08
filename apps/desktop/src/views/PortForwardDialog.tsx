@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -226,7 +227,7 @@ export function PortForwardDialog({ open, context, target: forwardTarget, onClos
           />
         )}
       </div>
-      <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-line-control bg-state-selected">
+      <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-line-control bg-surface-sunken/60">
         {status === 'active' ? (
           <>
             <button

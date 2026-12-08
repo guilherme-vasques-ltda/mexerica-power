@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { MESSAGES } from '../i18n/index.ts'
+import { loadAllLocalesForTest } from '../i18n/loadAllLocalesForTest.ts'
+
 import {
   mexericaToolLabel,
   mexericaToolNoun,
@@ -11,6 +13,8 @@ import {
   toolDisplayName,
   toolErrorText,
 } from './tool-labels.ts'
+
+const MESSAGES = loadAllLocalesForTest()
 
 test('an internal tool is shown by a plain label, never its server and tool names', () => {
   assert.equal(

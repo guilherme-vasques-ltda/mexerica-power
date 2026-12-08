@@ -161,7 +161,7 @@ export function McpServersSection({ team }: { team: AtlasTeam | undefined }) {
       />
       {team && !isAdmin && <AdminOnlyHint teamId={team.id} />}
       {isAdmin && listing.isPending && (
-        <div aria-busy="true" className="h-16 animate-pulse rounded-xl bg-state-selected" />
+        <div aria-busy="true" className="h-16 animate-pulse rounded-xl bg-surface-muted" />
       )}
       {isAdmin && listing.isError && !listing.data && (
         <LoadFailed

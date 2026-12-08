@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Plus as PlusIcon, CheckCircle2, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -180,7 +181,7 @@ export function BindingsList({
           <div>{t('No GitLab accounts connected to this team yet.')}</div>
           <button
             onClick={onConnectGitlab}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-sunken hover:bg-state-hover text-main text-[12.5px]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-sunken hover:bg-surface-hover text-main text-[12.5px]"
           >
             <UiIcon size={16} icon={PlusIcon} className="w-4 h-4" />
             {t('Connect your first GitLab account')}

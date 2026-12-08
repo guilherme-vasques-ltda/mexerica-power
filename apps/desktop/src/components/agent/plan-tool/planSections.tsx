@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { AlertTriangle, Check, Database, DollarSign, Shield, SlidersHorizontal } from 'lucide-react'
 
@@ -94,8 +95,8 @@ export function PlanDecisionsView({
       Icon={SlidersHorizontal}
       title={t('Decisions')}
       titleClassName="text-primary"
-      iconBoxClassName="bg-state-selected text-primary"
-      sectionClassName="border-b border-line-control/70 bg-state-selected px-3.5 py-2.5"
+      iconBoxClassName="bg-surface-muted text-primary"
+      sectionClassName="border-b border-line-control/70 bg-surface-muted px-3.5 py-2.5"
     >
       <ul className="mt-1.5 space-y-2">
         {decisions.map((d, i) => (
@@ -152,7 +153,7 @@ export function PlanDatabaseActionView({
       <div className="mt-2 text-[11.5px] font-medium leading-relaxed text-tertiary">
         {t('Approved statement preview')}
       </div>
-      <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md border border-data-1/20 bg-state-selected px-2.5 py-2 font-mono text-[12px] leading-relaxed text-primary scrollbar-thin">
+      <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md border border-data-1/20 bg-surface-muted px-2.5 py-2 font-mono text-[12px] leading-relaxed text-primary scrollbar-thin">
         {action.statementPreview}
       </pre>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-relaxed text-tertiary">

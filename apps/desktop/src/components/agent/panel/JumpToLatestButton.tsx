@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { ArrowDownToLine } from 'lucide-react'
 
@@ -5,13 +6,30 @@ import { t } from '../../../i18n'
 
 /** Floats over the transcript bottom while the reader is up in history; names how
  *  many messages arrived since they left the bottom. */
-export function JumpToLatestButton({ unseen, onClick }: { unseen: number; onClick: () => void }) {
+export function JumpToLatestButton({
+  unseen,
+  onClick,
+  visible = true,
+  bottomOffset = 0,
+}: {
+  unseen: number
+  onClick: () => void
+  visible?: boolean
+  bottomOffset?: number
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
+      tabIndex={visible ? 0 : -1}
+      aria-hidden={!visible || undefined}
+      inert={!visible}
+      style={{ bottom: `calc(0.75rem + ${String(bottomOffset)}px)` }}
       className={clsx(
-        'absolute bottom-3 left-1/2 z-20 flex h-9 -translate-x-1/2 items-center justify-center gap-1.5 rounded-full border border-line-control/80 bg-elevated/90 text-secondary shadow-[0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-md transition-[transform,color,border-color,background-color] hover:-translate-x-1/2 hover:-translate-y-0.5 hover:border-action-primary/60 hover:bg-state-hover hover:text-main',
+        'absolute left-1/2 z-20 flex h-9 -translate-x-1/2 items-center justify-center gap-1.5 rounded-full border border-line-control/80 bg-surface-raised/95 text-secondary shadow-[shadow:var(--surface-shadow)] backdrop-blur-md transition-[opacity,transform,color,border-color,background-color] duration-150 ease-out motion-reduce:transition-none hover:border-action-primary/60 hover:bg-surface-hover/95 hover:text-main',
+        visible
+          ? 'translate-y-0 opacity-100 hover:-translate-y-0.5'
+          : 'pointer-events-none translate-y-2 opacity-0',
         unseen > 0 ? 'px-3.5 text-[13px] font-medium text-main' : 'w-9',
       )}
       title={t('Jump to latest')}

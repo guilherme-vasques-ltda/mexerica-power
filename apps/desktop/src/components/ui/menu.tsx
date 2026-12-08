@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import clsx from 'clsx'
 import { Check } from 'lucide-react'
@@ -17,7 +18,7 @@ type Align = NonNullable<MenuPrimitive.Positioner.Props['align']>
  *
  * Styling mirrors `select.tsx` / `combobox.tsx`: the popup reuses the
  * `t-dropdown` / `is-open` / `is-closing` transition classes (wired to Base
- * UI's `state.open` / `state.transitionStatus`) and the `bg-main` surface so
+ * UI's `state.open` / `state.transitionStatus`) and the `bg-surface-raised` surface so
  * all dropdowns share one look.
  */
 
@@ -100,7 +101,7 @@ export const MenuContent = React.forwardRef<HTMLDivElement, MenuContentProps>(fu
           finalFocus={finalFocus}
           className={(state) =>
             clsx(
-              't-dropdown min-w-[180px] max-h-[var(--available-height)] overflow-auto scrollbar-thin rounded-lg border border-line-control/60 bg-main p-1 shadow-[0_10px_28px_-6px_rgba(0,0,0,0.6)] outline-none',
+              't-dropdown min-w-[180px] max-h-[var(--available-height)] overflow-auto scrollbar-thin rounded-lg border border-line-control/60 bg-surface-raised p-1 shadow-[shadow:var(--surface-shadow)] outline-none',
               state.open && 'is-open',
               state.transitionStatus === 'ending' && 'is-closing',
               className,
@@ -146,7 +147,7 @@ export const MenuPanel = React.forwardRef<
           finalFocus={finalFocus}
           className={(state) =>
             clsx(
-              't-dropdown flex max-h-[min(var(--available-height),30rem)] flex-col overflow-hidden rounded-xl border border-line-control/60 bg-main shadow-[0_10px_28px_-6px_rgba(0,0,0,0.6)] outline-none',
+              't-dropdown flex max-h-[min(var(--available-height),30rem)] flex-col overflow-hidden rounded-xl border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none',
               state.open && 'is-open',
               state.transitionStatus === 'ending' && 'is-closing',
               className,

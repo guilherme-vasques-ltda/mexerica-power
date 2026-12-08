@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -8,76 +9,142 @@ type Rgb = [number, number, number]
 
 const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8')
 
-/** The declarations of the first `selector { ... }` rule in index.css. */
+/** Returns the declarations of the first exact `selector { ... }` rule in index.css. */
 function block(selector: string): string {
-  const start = css.indexOf(`${selector} {`)
+  const pattern = new RegExp(
+    `(^|\\n)[ \\t]*${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{`,
+  )
+  const match = pattern.exec(css)
 
-  assert.notEqual(start, -1, `missing ${selector} in index.css`)
+  assert.ok(match, `missing ${selector} in index.css`)
+  const start = match.index + match[0].length
 
   return css.slice(start, css.indexOf('}', start))
 }
 
-/**
- * Your bubble's fill, as its token and opacity. The bubble keeps
- * .user-message-bubble, which pins the text tokens to white, so the rule must
- * hand the theme's text color back before the fill can use it.
- */
-function mineFill(): { token: string; alpha: number } {
-  const rule = block('html .user-message-bubble.chat-bubble-mine')
-  const match = /background-color: rgba\(var\(--color-([\w-]+)\), ([\d.]+)\)/.exec(rule)
+function hex(value: string): Rgb {
+  const clean = value.trim()
 
-  assert.ok(match, 'your bubble has no token fill')
-  assert.match(rule, /--color-text-primary: var\(--theme-text-primary\)/)
-  assert.match(css, /html \{\s*--theme-text-primary: var\(--color-text-primary\);/)
+  assert.match(clean, /^#[0-9a-f]{6}$/i, `expected 6-digit hex, got ${clean}`)
 
-  return { token: match[1].replace('-', '.'), alpha: Number(match[2]) }
+  return [1, 3, 5].map((i) => Number.parseInt(clean.slice(i, i + 2), 16)) as Rgb
 }
 
-const hex = (value: unknown): Rgb => {
-  const text = String(value)
+function rgbTriplet(rule: string, prop: string): Rgb {
+  const match = new RegExp(`${prop}:\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)`).exec(rule)
 
-  return [1, 3, 5].map((i) => Number.parseInt(text.slice(i, i + 2), 16)) as Rgb
+  assert.ok(match, `missing ${prop} triplet`)
+
+  return [Number(match[1]), Number(match[2]), Number(match[3])]
 }
+
+function propHex(rule: string, prop: string): Rgb {
+  const match = new RegExp(`(?:^|;|\\s)${prop}:\\s*(#[0-9a-f]{6})\\b`, 'i').exec(rule)
+
+  assert.ok(match, `missing ${prop} hex`)
+
+  return hex(match[1])
+}
+
 const over = (top: Rgb, alpha: number, base: Rgb): Rgb =>
   top.map((c, i) => c * alpha + base[i] * (1 - alpha)) as Rgb
+
 const luminance = (rgb: Rgb) => {
   const [r, g, b] = rgb.map((c) => {
     const s = c / 255
 
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
   })
 
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
+
 const contrast = (a: Rgb, b: Rgb) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
 
   return (hi + 0.05) / (lo + 0.05)
 }
 
-test('your chat bubble stands apart from an agent bubble and keeps its text readable (WCAG AA)', () => {
-  // One rule for both themes: the light theme has no override of its own.
-  assert.ok(!css.includes('html.light .chat-bubble-mine'), 'a light-only override is back')
+test('outgoing user bubbles unify Task and Bot Chat with Cream Espresso and Ardosia Slate AAA contrast', () => {
+  // Bot Chat (.user-message-bubble.chat-bubble-mine) inherits .user-message-bubble directly.
+  assert.ok(!css.includes('.chat-bubble-mine'), 'separate .chat-bubble-mine override is back')
 
-  const mine = mineFill()
-  const cases = [
-    { name: 'dark', theme: themes.dark, rule: mine },
-    { name: 'light', theme: themes.light, rule: mine },
-  ] as const
+  const darkRule = block('.user-message-bubble')
+  const lightRule = block('html.light .user-message-bubble')
 
-  for (const { name, theme, rule } of cases) {
-    const agent = theme['state.selected'] as { alpha: number }
-
-    assert.ok(rule.alpha > agent.alpha, `${name}: ${rule.alpha} is no further than an agent's`)
-    for (const surface of ['surface.canvas', 'surface.sheet', 'surface.raised'] as const) {
-      const bubble = over(
-        hex(theme[rule.token as keyof typeof theme]),
-        rule.alpha,
-        hex(theme[surface]),
-      )
-      const ratio = contrast(hex(theme['text.primary']), bubble)
-
-      assert.ok(ratio >= 4.5, `${name} on ${surface}: ${ratio.toFixed(2)}:1`)
-    }
+  for (const [label, rule] of [
+    ['dark', darkRule],
+    ['light', lightRule],
+  ] as const) {
+    assert.ok(!/#000(?:000)?\b/i.test(rule), `${label} bubble must not use pure #000`)
+    assert.ok(!/#2e2e2e\b/i.test(rule), `${label} bubble must not use legacy #2e2e2e`)
   }
+
+  const darkBg = propHex(darkRule, 'background-color')
+  const darkFg = propHex(darkRule, 'color')
+  const darkSec = rgbTriplet(darkRule, '--color-text-secondary')
+  const darkTer = rgbTriplet(darkRule, '--color-text-tertiary')
+
+  // Ardosia cool slate: blue channel leads red and green.
+  assert.ok(darkBg[2] >= darkBg[0] && darkBg[2] >= darkBg[1], 'dark bubble must be cool slate')
+  assert.ok(
+    contrast(darkFg, darkBg) >= 7.0,
+    `dark primary contrast ${contrast(darkFg, darkBg).toFixed(2)}:1`,
+  )
+  assert.ok(
+    contrast(darkSec, darkBg) >= 4.5,
+    `dark secondary contrast ${contrast(darkSec, darkBg).toFixed(2)}:1`,
+  )
+  assert.ok(
+    contrast(darkTer, darkBg) >= 4.5,
+    `dark tertiary contrast ${contrast(darkTer, darkBg).toFixed(2)}:1`,
+  )
+  assert.notDeepEqual(darkBg, hex(String(themes.dark['surface.sheet'])))
+
+  const darkAgent = themes.dark['state.selected'] as { color: string; alpha: number }
+  const darkAgentOverSheet = over(
+    hex(darkAgent.color),
+    darkAgent.alpha,
+    hex(String(themes.dark['surface.sheet'])),
+  )
+
+  assert.notDeepEqual(darkBg, darkAgentOverSheet.map(Math.round))
+
+  const lightBg = propHex(lightRule, 'background-color')
+  const lightFg = propHex(lightRule, 'color')
+  const lightSec = rgbTriplet(lightRule, '--color-text-secondary')
+  const lightTer = rgbTriplet(lightRule, '--color-text-tertiary')
+
+  // Cream warm Espresso: red > green > blue.
+  assert.ok(
+    lightBg[0] > lightBg[1] && lightBg[1] > lightBg[2],
+    'light bubble must be warm Espresso',
+  )
+  assert.ok(
+    contrast(lightFg, lightBg) >= 7.0,
+    `light primary contrast ${contrast(lightFg, lightBg).toFixed(2)}:1`,
+  )
+  assert.ok(
+    contrast(lightSec, lightBg) >= 7.0,
+    `light secondary contrast ${contrast(lightSec, lightBg).toFixed(2)}:1`,
+  )
+  assert.ok(
+    contrast(lightTer, lightBg) >= 7.0,
+    `light tertiary contrast ${contrast(lightTer, lightBg).toFixed(2)}:1`,
+  )
+
+  for (const surface of ['surface.canvas', 'surface.sheet', 'surface.raised'] as const) {
+    const ratio = contrast(lightBg, hex(String(themes.light[surface])))
+
+    assert.ok(ratio >= 7.0, `light bubble vs ${surface}: ${ratio.toFixed(2)}:1`)
+  }
+
+  const lightAgent = themes.light['state.selected'] as { color: string; alpha: number }
+  const lightAgentOverSheet = over(
+    hex(lightAgent.color),
+    lightAgent.alpha,
+    hex(String(themes.light['surface.sheet'])),
+  )
+
+  assert.notDeepEqual(lightBg, lightAgentOverSheet.map(Math.round))
 })

@@ -9,6 +9,12 @@ import { brandText } from '../../src/mexerica/brand.ts'
 import { apiUrl } from '../api-endpoint'
 import { raiseWindow } from '../window-raise'
 
+import {
+  BOOT_CONFIG_UPDATED_CHANNEL,
+  bootConfigAdditionalArg,
+  currentBootConfig,
+  initBootConfigSync,
+} from './boot-config'
 import { flushPendingDeepLinks } from './deep-links'
 import { APP_NAME, isDev } from './env'
 import { guardFrames } from './frame-guards'
@@ -166,9 +172,11 @@ export function createWindow(
       // enforces isolated browser sessions and restricts the reader to the
       // changelog origin by initWebviewGuard().
       webviewTag: true,
+      additionalArguments: [bootConfigAdditionalArg()],
     },
   })
 
+  initBootConfigSync()
   initSidebarGestures()
 
   const publishFullScreen = () => {
@@ -216,6 +224,9 @@ export function createWindow(
   })
 
   win.webContents.on('did-finish-load', () => {
+    if (!win.isDestroyed()) {
+      win.webContents.send(BOOT_CONFIG_UPDATED_CHANNEL, currentBootConfig())
+    }
     flushPendingDeepLinks(win)
   })
 

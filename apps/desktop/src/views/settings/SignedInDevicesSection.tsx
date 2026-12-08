@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useState } from 'react'
 
 import { api } from '../../api'
@@ -119,8 +120,8 @@ export function SignedInDevicesSection({ onSignOut }: { onSignOut: () => void })
           ready={load.state === 'ready'}
           skeleton={
             <div aria-busy="true" className="space-y-2">
-              <div className="h-[60px] rounded-lg bg-state-selected" />
-              <div className="h-[60px] rounded-lg bg-state-selected" />
+              <div className="h-[60px] rounded-lg bg-surface-muted" />
+              <div className="h-[60px] rounded-lg bg-surface-muted" />
             </div>
           }
         >

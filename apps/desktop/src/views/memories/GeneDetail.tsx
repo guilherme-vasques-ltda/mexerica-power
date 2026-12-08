@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n'
 
 import { DetailBlock } from './DetailBlocks'
@@ -30,7 +31,7 @@ export function GeneDetail({ gene }: { gene: NonNullable<AgentMemoryItem['gene']
                 <span className="text-main leading-relaxed">
                   {step.action} <span className="text-tertiary">→ {step.check}</span>
                   {step.nextWhen ? (
-                    <span className="text-quaternary">
+                    <span className="text-tertiary">
                       {' '}
                       {t('(next when: {when})', { when: step.nextWhen })}
                     </span>

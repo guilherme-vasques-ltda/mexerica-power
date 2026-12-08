@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Box } from 'lucide-react'
 
@@ -11,7 +12,7 @@ import type { HealthTone } from '../../lib/k8sHealth'
 import type { ReactNode } from 'react'
 
 export function SkeletonLine({ className }: { className: string }) {
-  return <div className={clsx('rounded bg-state-selected animate-pulse', className)} />
+  return <div className={clsx('rounded bg-surface-muted animate-pulse', className)} />
 }
 
 export function SkeletonField() {
@@ -39,7 +40,7 @@ export function ContainerCard({
       aria-pressed={onSelect ? selected : undefined}
       className={clsx(
         'min-w-0 rounded-lg border bg-surface-sheet p-3.5 text-left',
-        onSelect && 'transition-colors hover:border-line-control hover:bg-state-hover',
+        onSelect && 'transition-colors hover:border-line-control hover:bg-surface-sunken',
         selected ? 'border-action-primary/50 ring-1 ring-line-focus' : 'border-line-control',
       )}
     >

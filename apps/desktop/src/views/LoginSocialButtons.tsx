@@ -1,9 +1,9 @@
-import { faApple, faGoogle } from '@fortawesome/free-brands-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { KeyRound as KeyRoundIcon, ArrowRight as ArrowRightIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { api } from '../api'
+import { AppleIcon, GoogleIcon } from '../components/BrandIcons'
 import { Button } from '../components/ui/button'
 import { toast } from '../components/ui/toast'
 import { UiIcon } from '../components/ui/ui-icon'
@@ -11,7 +11,7 @@ import { t } from '../i18n'
 
 import type { SocialOption, SocialProvider, UserInfo } from '../types'
 
-const BRAND_ICONS = { google: faGoogle, apple: faApple } as const
+const BRAND_ICONS = { google: GoogleIcon, apple: AppleIcon } as const
 
 /** One button per provider, each straight to that provider's sign-in, then the "or" above email. */
 export function LoginSocialButtons({
@@ -58,28 +58,32 @@ export function LoginSocialButtons({
         </div>
       ) : (
         <div className="w-full flex flex-col gap-2.5">
-          {offered.map((p) => (
-            <Button
-              key={p.provider}
-              onClick={() => void signIn(p.provider)}
-              size="lg"
-              className="group w-full titlebar-no-drag"
-            >
-              <span className="flex flex-1 items-center gap-2">
-                {p.provider === 'oidc' ? (
-                  <UiIcon size={16} icon={KeyRoundIcon} />
-                ) : (
-                  <FontAwesomeIcon icon={BRAND_ICONS[p.provider]} />
-                )}
-                {t('Continue with {provider}', { provider: p.name })}
-              </span>
-              <UiIcon
-                size={16}
-                icon={ArrowRightIcon}
-                className="text-[14px] transition-transform duration-200 group-hover:translate-x-1"
-              />
-            </Button>
-          ))}
+          {offered.map((p) => {
+            const BrandIcon = p.provider === 'oidc' ? null : BRAND_ICONS[p.provider]
+
+            return (
+              <Button
+                key={p.provider}
+                onClick={() => void signIn(p.provider)}
+                size="lg"
+                className="group w-full titlebar-no-drag"
+              >
+                <span className="flex flex-1 items-center gap-2">
+                  {BrandIcon ? (
+                    <BrandIcon className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <UiIcon size={16} icon={KeyRoundIcon} />
+                  )}
+                  {t('Continue with {provider}', { provider: p.name })}
+                </span>
+                <UiIcon
+                  size={16}
+                  icon={ArrowRightIcon}
+                  className="text-[14px] transition-transform duration-200 group-hover:translate-x-1"
+                />
+              </Button>
+            )
+          })}
         </div>
       )}
 

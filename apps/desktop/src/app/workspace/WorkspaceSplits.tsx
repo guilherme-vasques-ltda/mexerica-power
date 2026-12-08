@@ -10,6 +10,7 @@ import { useOpenInApp } from './openInApp'
 import { closeOtherPanes, handOverPane } from './paneClose'
 import { createSidebarSlot } from './sidebarSlot'
 import { SidebarSlotHost } from './SidebarSlotHost'
+import { SplitDividers } from './SplitDividers'
 import { SplitDropOverlay } from './SplitDropOverlay'
 import {
   dropPane,
@@ -251,11 +252,9 @@ export function WorkspaceSplits({
                 data-split-multiple={multiple ? 'true' : undefined}
                 className={clsx(
                   'group/pane absolute flex min-h-0 min-w-0 flex-col overflow-hidden',
-                  multiple && 'border border-line-control/60',
-                  activeId !== rect.id && 'opacity-50',
                   // Panes slide over the split area's own background, so crossing panes leave no gaps.
                   gliding && [
-                    'bg-main transition-[left,top,width,height] will-change-[left,top,width,height]',
+                    'bg-main transition-[left,top,width,height] motion-reduce:transition-none',
                     GLIDE,
                   ],
                 )}
@@ -278,6 +277,7 @@ export function WorkspaceSplits({
             </WorkspacePaneContext.Provider>
           )
         })}
+        {multiple && !gliding && <SplitDividers layout={layout} onLayoutChange={setLayout} />}
         <SplitDropOverlay
           rects={rects}
           placed={placed}

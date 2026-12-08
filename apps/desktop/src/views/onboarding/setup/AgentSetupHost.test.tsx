@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -71,6 +72,10 @@ test('a new user who may make a cloud computer is offered one, and once made it 
   window.addEventListener(OPEN_COMPUTERS, onOpen)
   try {
     await act(() => openAgentSetup('team-1'))
+    await act(async () => {
+      await import('./AgentSetupContent')
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
     const choice = cloudChoice(container)
 
     assert.ok(choice, 'the setup offers to rent a computer from Nuphos')

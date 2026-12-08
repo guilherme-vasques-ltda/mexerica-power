@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Check, Loader2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -217,7 +218,7 @@ export function SetupSteps({
               <Mark status={current} />
               {!last && (
                 <span
-                  className={`my-1 w-px flex-1 ${current === 'done' ? 'bg-success' : 'bg-line'}`}
+                  className={`my-1 w-px flex-1 ${current === 'done' ? 'bg-success' : 'bg-line-control'}`}
                 />
               )}
             </div>

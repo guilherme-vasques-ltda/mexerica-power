@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { CircleDot, GitPullRequest } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -116,7 +117,7 @@ export function HomeCard({
     body = (
       <div className="space-y-1.5">
         {[0, 1].map((i) => (
-          <div key={i} className="h-7 rounded-md bg-state-selected animate-pulse" />
+          <div key={i} className="h-7 rounded-md bg-surface-muted animate-pulse" />
         ))}
       </div>
     )

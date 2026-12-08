@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Plus } from 'lucide-react'
 
@@ -98,7 +99,7 @@ export function EnvTabHeader({
           <button
             type="button"
             onClick={onAddEnv}
-            className="inline-flex h-7 items-center gap-1.5 rounded bg-surface-sunken px-2.5 text-[12px] text-main hover:bg-state-hover"
+            className="inline-flex h-7 items-center gap-1.5 rounded bg-surface-sunken px-2.5 text-[12px] text-main hover:bg-surface-hover"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2} />
             Env
@@ -106,7 +107,7 @@ export function EnvTabHeader({
           <button
             type="button"
             onClick={onAddEnvFrom}
-            className="inline-flex h-7 items-center gap-1.5 rounded bg-surface-sunken px-2.5 text-[12px] text-main hover:bg-state-hover"
+            className="inline-flex h-7 items-center gap-1.5 rounded bg-surface-sunken px-2.5 text-[12px] text-main hover:bg-surface-hover"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2} />
             EnvFrom

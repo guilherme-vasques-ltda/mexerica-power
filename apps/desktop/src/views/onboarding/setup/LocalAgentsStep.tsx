@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Box, ExternalLink, Loader2, RotateCw } from 'lucide-react'
 import { useState } from 'react'
 
@@ -276,7 +277,7 @@ export function LocalAgentSetupCards({
             onCloud?.()
             openCloudComputer(teamId)
           }}
-          className="!mt-5 flex w-full items-center gap-3 rounded-xl border border-line-control bg-surface-sheet px-4 py-3.5 text-left transition-colors hover:bg-state-hover"
+          className="!mt-5 flex w-full items-center gap-3 rounded-xl border border-line-control bg-surface-sheet px-4 py-3.5 text-left transition-colors hover:bg-surface-sunken"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-main">
             <Box className="h-5 w-5" />

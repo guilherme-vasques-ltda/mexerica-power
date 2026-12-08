@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Button as BaseButton } from '@base-ui/react/button'
 import clsx from 'clsx'
-import { useEffect, useId } from 'react'
+import { memo, useEffect, useId } from 'react'
 
 import { useHoverMarquee } from '../hooks/useHoverMarquee'
 import { useTextSwap } from '../hooks/useTextSwap'
@@ -95,7 +96,7 @@ function RowLabel({ label, swap }: { label: string; swap: boolean }) {
  * the main app sidebar and the settings page so their active/hover/disabled
  * treatments never drift apart.
  */
-export function SidebarNavItem({
+export const SidebarNavItem = memo(function SidebarNavItem({
   icon,
   label,
   active,
@@ -135,9 +136,7 @@ export function SidebarNavItem({
   const badgeShown = badge !== undefined && badge > 0
   // A chat-list row shows its state on the preview line instead, and its time here.
   const rest = twoLine
-    ? time && (
-        <span className="text-[11px] font-normal tabular-nums text-primary/[.28]">{time}</span>
-      )
+    ? time && <span className="text-[11px] font-normal tabular-nums text-tertiary">{time}</span>
     : trailing
   const iconBox = icon !== null && (
     <span
@@ -179,7 +178,7 @@ export function SidebarNavItem({
       {badgeShown && <CountBadge id={`${id}-badge`} count={badge} />}
       {/* Presses here must not navigate the row: activation happens at
           pointerdown, so they are fenced off. */}
-      <Fenced>
+      <Fenced active={!twoLine || hoverActions != null}>
         <TrailingSlot
           trailingId={twoLine ? undefined : `${id}-trailing`}
           trailing={rest}
@@ -293,4 +292,4 @@ export function SidebarNavItem({
       )}
     </BaseButton>
   )
-}
+})

@@ -77,7 +77,7 @@ export function ChatModelPicker({
             aria-label={t('Select model')}
             className={({ open: shown, transitionStatus }) =>
               clsx(
-                't-dropdown titlebar-no-drag flex max-h-[min(var(--available-height),29rem)] w-[min(22rem,var(--available-width))] flex-col overflow-auto scrollbar-thin rounded-xl border border-line-control/60 bg-main shadow-xl outline-none',
+                't-dropdown titlebar-no-drag flex max-h-[min(var(--available-height),29rem)] w-[min(22rem,var(--available-width))] flex-col overflow-auto scrollbar-thin rounded-xl border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none',
                 shown && 'is-open',
                 transitionStatus === 'ending' && 'is-closing',
               )

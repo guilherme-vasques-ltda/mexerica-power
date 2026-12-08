@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { AlertCircle, Brain } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
@@ -151,7 +152,7 @@ export function AgentMemoriesView({
                 placeholder={t('Why remove it? (optional — e.g. wrong, outdated, duplicate)')}
                 rows={2}
                 maxLength={300}
-                className="w-full resize-none rounded-md bg-surface-sunken border border-line-control px-2.5 py-1.5 text-[12.5px] text-main placeholder:text-quaternary outline-none focus:border-line-control transition-colors"
+                className="w-full resize-none rounded-md bg-surface-sunken border border-line-control px-2.5 py-1.5 text-[12.5px] text-main placeholder:text-tertiary outline-none focus:border-line-control transition-colors"
               />
             </div>
           }

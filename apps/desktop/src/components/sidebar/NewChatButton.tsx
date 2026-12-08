@@ -7,21 +7,23 @@ import { locale, t } from '../../i18n'
 import { receiveAgentAvatars } from '../../lib/agentAvatarChoices'
 import { usable } from '../../lib/agentName'
 import { derivedMexeriquinha } from '../../mexerica/mexeriquinhas'
-import { LocalAgentSetupCards } from '../../views/onboarding/setup/LocalAgentsStep'
 import { BotIdentityFields } from '../agent/BotIdentityFields'
 import { useNewConversationRuntime } from '../agent/panel/useNewConversationRuntime'
 import { createBotChannel } from '../channels/botChannel'
-import { BotImportDialog } from '../channels/BotImportDialog'
-import { BotTemplateDialog } from '../channels/BotTemplateDialog'
-import { BotTemplatePicker } from '../channels/BotTemplatePicker'
 import { Modal } from '../Modal'
 import { Button } from '../ui/button'
-import { Menu, MenuContent, MenuItem, MenuTrigger } from '../ui/menu'
 import { Checkbox } from '../ui/checkbox'
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '../ui/menu'
 import { toast } from '../ui/toast'
 
 import { BotStartIntro } from './BotStartIntro'
-import { NewGroupChatDialog } from './NewGroupChatDialog'
+import {
+  LazyBotImportDialog,
+  LazyBotTemplateDialog,
+  LazyBotTemplatePicker,
+  LazyLocalAgentSetupCards,
+  LazyNewGroupChatDialog,
+} from './NewChatLazyDialogs'
 
 import type { BotAvatarBackground } from '../../lib/botAvatarBackgrounds'
 
@@ -92,7 +94,7 @@ export function NewChatButton({
           <div className="titlebar-no-drag px-5 pt-1 pb-5">
             {connecting && (
               <div className="space-y-4 pt-3">
-                <LocalAgentSetupCards
+                <LazyLocalAgentSetupCards
                   teamId={teamId}
                   onCloud={() => {
                     setConnecting(false)
@@ -137,7 +139,7 @@ export function NewChatButton({
         </Modal>
       )}
       {groupOpen && (
-        <NewGroupChatDialog
+        <LazyNewGroupChatDialog
           teamId={teamId}
           onClose={() => setGroupOpen(false)}
           onCreated={(sessionId) => {
@@ -147,7 +149,7 @@ export function NewChatButton({
         />
       )}
       {pickerOpen && (
-        <BotTemplatePicker
+        <LazyBotTemplatePicker
           onClose={() => setPickerOpen(false)}
           onPick={(picked) => {
             setPickerOpen(false)
@@ -156,7 +158,7 @@ export function NewChatButton({
         />
       )}
       {template && (
-        <BotTemplateDialog
+        <LazyBotTemplateDialog
           key={template.id}
           teamId={teamId}
           template={template}
@@ -165,7 +167,11 @@ export function NewChatButton({
         />
       )}
       {importOpen && (
-        <BotImportDialog teamId={teamId} onClose={() => setImportOpen(false)} onOpen={onCreated} />
+        <LazyBotImportDialog
+          teamId={teamId}
+          onClose={() => setImportOpen(false)}
+          onOpen={onCreated}
+        />
       )}
     </>
   )

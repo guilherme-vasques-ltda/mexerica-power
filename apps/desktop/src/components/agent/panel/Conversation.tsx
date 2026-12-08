@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { PanelRightOpen } from 'lucide-react'
 import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -187,7 +188,12 @@ export function Conversation({
         </ChatColumn>
       </div>
       <TurnRail messages={tab.messages} scrollRef={ref} onBeforeJump={lockScrollToHistory} />
-      {jump.show && <JumpToLatestButton unseen={jump.unseen} onClick={scrollToBottom} />}
+      <JumpToLatestButton
+        unseen={jump.unseen}
+        visible={jump.show}
+        bottomOffset={room}
+        onClick={scrollToBottom}
+      />
       {feedbackCommentFor && (
         <FeedbackCommentDialog
           onClose={() => setFeedbackCommentFor(null)}

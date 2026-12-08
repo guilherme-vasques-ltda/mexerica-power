@@ -1,5 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useMemo, useState } from 'react'
-import { createHighlighter } from 'shiki'
 
 import { useResetOnKey } from '../useResetOnKey'
 
@@ -8,7 +8,16 @@ import type { Highlighter } from 'shiki'
 let jsonHighlighterPromise: Promise<Highlighter> | null = null
 
 function getJsonHighlighter(): Promise<Highlighter> {
-  jsonHighlighterPromise ??= createHighlighter({ themes: ['night-owl'], langs: ['json'] })
+  if (!jsonHighlighterPromise) {
+    jsonHighlighterPromise = import('shiki')
+      .then(({ createHighlighter }) =>
+        createHighlighter({ themes: ['night-owl'], langs: ['json'] }),
+      )
+      .catch((error: unknown) => {
+        jsonHighlighterPromise = null
+        throw error
+      })
+  }
 
   return jsonHighlighterPromise
 }
@@ -21,9 +30,11 @@ export function HighlightedJson({ value }: { value: unknown }) {
   useEffect(() => {
     let active = true
 
-    void getJsonHighlighter().then((highlighter) => {
-      if (active) setHtml(highlighter.codeToHtml(code, { lang: 'json', theme: 'night-owl' }))
-    })
+    void getJsonHighlighter()
+      .then((highlighter) => {
+        if (active) setHtml(highlighter.codeToHtml(code, { lang: 'json', theme: 'night-owl' }))
+      })
+      .catch(() => {})
 
     return () => {
       active = false

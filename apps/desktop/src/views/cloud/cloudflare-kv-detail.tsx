@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Plus as PlusIcon, Trash2 as Trash2Icon } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -114,7 +115,7 @@ export function CloudflareKvNamespaceDetailView({
       <CfDetailActionBar>
         <button
           onClick={() => setEditing({ key: '', value: '', isNew: true })}
-          className="h-7 px-2.5 rounded-md bg-surface-sunken hover:bg-state-hover text-secondary hover:text-main text-[12.5px] flex items-center gap-1.5"
+          className="h-7 px-2.5 rounded-md bg-surface-sunken hover:bg-surface-hover text-secondary hover:text-main text-[12.5px] flex items-center gap-1.5"
         >
           <UiIcon size={16} icon={PlusIcon} className="w-4 h-4" /> {t('Add key')}
         </button>
@@ -188,7 +189,7 @@ export function CloudflareKvNamespaceDetailView({
               <button
                 onClick={loadMore}
                 disabled={paging}
-                className="px-3 py-1 rounded-md bg-surface-sunken hover:bg-state-hover text-secondary text-[12px] disabled:opacity-50"
+                className="px-3 py-1 rounded-md bg-surface-sunken hover:bg-surface-hover text-secondary text-[12px] disabled:opacity-50"
               >
                 {paging ? t('Loading…') : t('Load more')}
               </button>

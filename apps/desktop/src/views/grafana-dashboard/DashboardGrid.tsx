@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { memo, useMemo } from 'react'
 
@@ -170,8 +171,8 @@ function RowHeader({
     <button
       onClick={expandable ? onToggle : undefined}
       disabled={!expandable}
-      className={`w-full h-full flex items-center gap-1.5 px-3 text-[11.5px] uppercase tracking-wider text-tertiary outline outline-1 outline-line-control/60 bg-state-selected ${
-        expandable ? 'hover:text-secondary hover:bg-state-hover' : ''
+      className={`w-full h-full flex items-center gap-1.5 px-3 text-[11.5px] uppercase tracking-wider text-tertiary outline outline-1 outline-line-control/60 bg-surface-muted ${
+        expandable ? 'hover:text-secondary hover:bg-surface-hover' : ''
       }`}
     >
       {expandable &&

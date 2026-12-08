@@ -1,6 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createWriteStream, promises as fs } from 'node:fs'
-
-import { ZipArchive } from 'archiver'
 
 import { buildComplianceExportFiles } from './complianceExport/build.ts'
 
@@ -18,6 +17,7 @@ export async function writeComplianceExportZip(
   const temp = `${destination}.part-${String(Date.now())}-${String(exportSequence++)}`
 
   try {
+    const { ZipArchive } = await import('archiver')
     const output = createWriteStream(temp)
     const archive = new ZipArchive({ zlib: { level: 6 } })
     const done = new Promise<void>((resolve, reject) => {

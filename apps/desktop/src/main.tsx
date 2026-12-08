@@ -1,27 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { config } from '@fortawesome/fontawesome-svg-core'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import '@fontsource-variable/nunito'
-import '@fortawesome/fontawesome-svg-core/styles.css'
-import './index.css'
 import './styles/transitions-root.css'
 import './styles/transitions.css'
+import './index.css'
 import App from './App.tsx'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { ToastProvider } from './components/ui/ToastProvider'
 import { ThemeProvider } from './hooks/ThemeProvider'
 import { locale } from './i18n'
 import { initAnalytics, track } from './lib/analytics'
-import { showFirstLaunchIntro } from './lib/firstLaunchIntro'
 import { isMac } from './lib/platform'
 import { queryClient } from './lib/query/client'
-
-// We import Font Awesome's CSS explicitly above, so stop the SVG core from
-// injecting it again at runtime (prevents the brief flash of oversized icons).
-config.autoAddCss = false
 
 initAnalytics()
 track('app_ready')
@@ -64,9 +57,6 @@ window.addEventListener('resize', onZoomOrResize)
 window.api.appSetLocale(locale).catch((err: unknown) => {
   console.warn('[i18n] could not report the language to the main process', err)
 })
-
-// Claim once in the main process so reloads and extra windows cannot replay.
-if (await window.api.claimFirstLaunchIntro?.().catch(() => false)) showFirstLaunchIntro()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

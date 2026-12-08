@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { ChevronRight, Terminal } from 'lucide-react'
 import { useState } from 'react'
@@ -98,23 +99,20 @@ export function ToolRunView({
         )}
         <ChevronRight
           className={clsx(
-            'h-3.5 w-3.5 flex-shrink-0 transition-all',
+            'h-3.5 w-3.5 flex-shrink-0 transition-all motion-reduce:transition-none',
             open ? 'rotate-90 opacity-60' : 'opacity-0 group-hover:opacity-60',
           )}
           strokeWidth={1.8}
         />
       </button>
-      <div
-        className={clsx(
-          'ml-1.5 mt-2 space-y-2 border-l-2 border-line-control pl-3',
-          !open && 'hidden',
-        )}
-        inert={!open}
-        aria-hidden={!open}
-      >
-        {items.map((item) => (
-          <div key={item.index}>{item.node}</div>
-        ))}
+      <div className={clsx('t-turn-fold', open && 'is-open')} inert={!open} aria-hidden={!open}>
+        <div>
+          <div className="ml-1.5 mt-2 space-y-2 border-l-2 border-line-control pl-3">
+            {items.map((item) => (
+              <div key={item.index}>{item.node}</div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   )

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type {
   DesktopTarget,
   DockTerminalRequest,
@@ -45,7 +46,8 @@ export type PaneSurface = {
 }
 
 /** The same tree as the workspace's split layout. */
-export type PaneLayout = { id: string } | { direction: 'row' | 'column'; children: PaneLayout[] }
+export type PaneLayout =
+  { id: string } | { direction: 'row' | 'column'; children: PaneLayout[]; weights?: number[] }
 
 /** A window's split panes, the focused one, and what each shows. */
 export type WindowSurface = {

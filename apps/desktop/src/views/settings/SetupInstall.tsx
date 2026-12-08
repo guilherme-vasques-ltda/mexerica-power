@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Check, Clock, Copy, Laptop } from 'lucide-react'
 import { useState } from 'react'
 
@@ -36,7 +37,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 
 export function Bar() {
   return (
-    <div className="mt-2 h-0.5 overflow-hidden rounded-full bg-state-selected" aria-hidden>
+    <div className="mt-2 h-0.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden>
       <div className="setup-bar h-full w-1/3 rounded-full" />
     </div>
   )

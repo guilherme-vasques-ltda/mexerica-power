@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMemo } from 'react'
 
 import { api } from '../../api'
+import { useStableCallback } from '../../hooks/useStableCallback'
 import { AnswerFailure } from '../../views/inbox/AnswerFailure'
 import { dismissQuestion, snoozeQuestion } from '../../views/inbox/dismissQuestion'
 import { DismissQuestionButton } from '../../views/inbox/DismissQuestionButton'
@@ -13,6 +15,7 @@ import { parseChoiceRequest } from '../agent/panel/connectCardModel'
 import { botChatQuestion } from './botChatQuestion'
 
 import type { DecisionAnswer } from '../../api/agent-chat-types'
+import type { ConnectCardContextValue } from '../agent/panel/connectCardContext'
 import type { CredentialSelectorControl } from '../agent/panel/credentialSections'
 import type { SessionInputRequest } from '../agent/summary/sessionInputRequests'
 
@@ -42,54 +45,74 @@ export function BotChatQuestion({
   /** Shows the question's body in full, as the Inbox does. */
   fullBody?: boolean
 }) {
-  const { part, questions, answerable, replyTo } = botChatQuestion(
-    request.inputRequest,
-    credentials !== undefined,
+  const hasCredentials = credentials !== undefined
+  const { part, questions, answerable, replyTo } = useMemo(
+    () => botChatQuestion(request.inputRequest, hasCredentials),
+    [request.inputRequest, hasCredentials],
   )
   const failure = useAnswerFailure(request.inputRequest.id)
   const conversation = useMemo(
     () => ({ teamId, sessionId: request.sessionId, name: request.title }),
     [teamId, request.sessionId, request.title],
   )
+  const stableOnAnswer = useStableCallback(onAnswer)
+  const hasOpenSession = onOpenSession !== undefined
+  const handleOpenSession = useStableCallback(() => onOpenSession?.(request.sessionId))
   // A question card names who asked and is dismissed inside itself; the other cards keep both outside.
   const choice = parseChoiceRequest(part.input) !== null && !request.inputRequest.desktop
   // A secure card is dismissed inside itself too, but names no source. One it cannot answer has no Dismiss.
   const dismissedInside = (choice && answerable) || Boolean(request.inputRequest.secretName)
-  const source = onOpenSession && (
-    <QuestionSource
-      conversation={request}
-      askedAt={request.inputRequest.askedAt}
-      updatedAt={request.inputRequest.updatedAt}
-      onOpen={() => onOpenSession(request.sessionId)}
-    />
+  const source = useMemo(
+    () =>
+      hasOpenSession ? (
+        <QuestionSource
+          conversation={request}
+          askedAt={request.inputRequest.askedAt}
+          updatedAt={request.inputRequest.updatedAt}
+          onOpen={handleOpenSession}
+        />
+      ) : undefined,
+    [hasOpenSession, request, handleOpenSession],
   )
-  const dismiss = dismissible
-    ? () => dismissQuestion(teamId, request.sessionId, request.inputRequest.id)
-    : undefined
-  const snooze = dismissible
-    ? (_card: unknown, until: Date) =>
-        void snoozeQuestion(teamId, request.sessionId, request.inputRequest.id, until)
-    : undefined
+  const requestId = request.inputRequest.id
+  const sessionId = request.sessionId
+  const connectCardValue = useMemo<ConnectCardContextValue>(() => {
+    const dismiss = dismissible ? () => dismissQuestion(teamId, sessionId, requestId) : undefined
+    const snooze = dismissible
+      ? (_card: unknown, until: Date) => void snoozeQuestion(teamId, sessionId, requestId, until)
+      : undefined
+
+    return {
+      credentials,
+      // Only a secure card sends: the line naming where its value was saved.
+      send: (text, card) => void answerQuestion(teamId, sessionId, replyTo(card), text),
+      answer: (answer, card) => stableOnAnswer(answer, replyTo(card)),
+      dismiss,
+      snooze,
+      source,
+      // Written on the asking agent's runtime, as its own secure card writes it.
+      saveSecret: async (name, value) =>
+        (await api.agentSaveSecret(sessionId, name, value, teamId)).path,
+      openQuestions: questions,
+      fullBody,
+    }
+  }, [
+    credentials,
+    dismissible,
+    fullBody,
+    questions,
+    replyTo,
+    requestId,
+    sessionId,
+    source,
+    stableOnAnswer,
+    teamId,
+  ])
 
   return (
     <div className="flex flex-col gap-1.5">
       {!choice && source}
-      <ConnectCardContext.Provider
-        value={{
-          credentials,
-          // Only a secure card sends: the line naming where its value was saved.
-          send: (text, card) => void answerQuestion(teamId, request.sessionId, replyTo(card), text),
-          answer: (answer, card) => onAnswer(answer, replyTo(card)),
-          dismiss,
-          snooze,
-          source,
-          // Written on the asking agent's runtime, as its own secure card writes it.
-          saveSecret: async (name, value) =>
-            (await api.agentSaveSecret(request.sessionId, name, value, teamId)).path,
-          openQuestions: questions,
-          fullBody,
-        }}
-      >
+      <ConnectCardContext.Provider value={connectCardValue}>
         <CardConversationContext.Provider value={conversation}>
           <DecisionToolPart part={part} now={0} teamId={teamId} canReply={answerable} />
         </CardConversationContext.Provider>

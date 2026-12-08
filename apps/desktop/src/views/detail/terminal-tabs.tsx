@@ -1,9 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { TriangleAlert as TriangleAlertIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 
 import { api } from '../../api'
-import { PodTerminalView, ExecTerminalView } from '../../components/PodTerminalView'
 import { toast } from '../../components/ui/toast'
 import { UiIcon } from '../../components/ui/ui-icon'
 import { useRequiredKubeContext } from '../../hooks/useKubeContext'
@@ -13,6 +13,13 @@ import { execScope, execSessionKey } from '../../lib/terminalTabTeardown'
 import { useResetOnKey } from '../useResetOnKey'
 
 import { allPodContainers, containerDisplayName } from './pod-containers'
+
+const PodTerminalView = lazy(() =>
+  import('../../components/PodTerminalView').then((m) => ({ default: m.PodTerminalView })),
+)
+const ExecTerminalView = lazy(() =>
+  import('../../components/PodTerminalView').then((m) => ({ default: m.ExecTerminalView })),
+)
 
 // One sentence for translators: <b>…</b> marks emphasis, {name} and {ns} render
 // as code. Split so each marked part can be styled.
@@ -89,7 +96,14 @@ export function PodTerminalTab({ namespace, name }: { namespace: string; name: s
       )}
       <div className="flex-1 min-h-0">
         {container ? (
-          <PodTerminalView key={container} namespace={namespace} pod={name} container={container} />
+          <Suspense fallback={<div className="h-full min-w-0 flex-1" />}>
+            <PodTerminalView
+              key={container}
+              namespace={namespace}
+              pod={name}
+              container={container}
+            />
+          </Suspense>
         ) : (
           <div className="p-6 text-tertiary text-[13px]">
             {phase === 'loading'
@@ -178,10 +192,12 @@ export function NodeTerminalTab({ name }: { name: string }) {
   }
 
   return (
-    <ExecTerminalView
-      label={name}
-      sessionKey={sessionKey}
-      start={(opts) => api.nodeExecStart(sessionKey, context, name, opts)}
-    />
+    <Suspense fallback={<div className="h-full min-w-0 flex-1" />}>
+      <ExecTerminalView
+        label={name}
+        sessionKey={sessionKey}
+        start={(opts) => api.nodeExecStart(sessionKey, context, name, opts)}
+      />
+    </Suspense>
   )
 }

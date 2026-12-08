@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { memo, useMemo, useState } from 'react'
 
@@ -190,7 +191,7 @@ export const PlanTool = memo(function PlanTool({
         'overflow-hidden',
         embedded
           ? 'flex h-full min-h-0 flex-col'
-          : 'my-2 rounded-lg border border-line-control bg-state-selected',
+          : 'my-2 rounded-lg border border-line-control bg-surface-muted',
       )}
     >
       {header}

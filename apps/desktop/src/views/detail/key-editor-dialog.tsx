@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
 import { Modal } from '../../components/Modal'
@@ -84,7 +85,7 @@ export function KeyEditorDialog({
           />
         </label>
       </div>
-      <div className="flex items-center justify-end gap-2 border-t border-line-control bg-state-selected px-5 py-3">
+      <div className="flex items-center justify-end gap-2 border-t border-line-control bg-surface-sunken/60 px-5 py-3">
         <button
           type="button"
           onClick={onClose}

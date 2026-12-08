@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
@@ -29,11 +30,11 @@ export function ComputerList({
       <div role="status" className="rounded-xl border border-line-control/60 bg-surface px-4 py-4">
         <span className="sr-only">{t('Loading…')}</span>
         <div aria-hidden className="space-y-3 motion-safe:animate-pulse">
-          <div className="h-4 w-40 max-w-full rounded bg-state-selected" />
-          <div className="h-3 w-24 max-w-full rounded bg-state-selected" />
+          <div className="h-4 w-40 max-w-full rounded bg-surface-muted" />
+          <div className="h-3 w-24 max-w-full rounded bg-surface-muted" />
           <div className="flex gap-3 border-t border-line-control/60 pt-3">
             {[0, 1, 2].map((gauge) => (
-              <div key={gauge} className="h-1.5 flex-1 rounded-full bg-state-selected" />
+              <div key={gauge} className="h-1.5 flex-1 rounded-full bg-surface-muted" />
             ))}
           </div>
         </div>

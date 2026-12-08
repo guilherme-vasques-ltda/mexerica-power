@@ -35,7 +35,7 @@ const keepModulesCached: Plugin = {
   },
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   base: './',
   // The app icon picker shows the images in brand/, outside this package.
   server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), '../../brand'] } },
@@ -62,6 +62,7 @@ export default defineConfig({
           },
           build: {
             outDir: 'dist-electron',
+            emptyOutDir: command === 'build',
             rollupOptions: {
               external: [
                 '@kubernetes/client-node',
@@ -73,6 +74,7 @@ export default defineConfig({
                 'archiver',
                 'electron-chrome-extensions',
                 'undici',
+                'tldts',
               ],
             },
           },
@@ -84,6 +86,7 @@ export default defineConfig({
         vite: {
           build: {
             outDir: 'dist-electron',
+            emptyOutDir: false,
             rollupOptions: {
               output: {
                 format: 'cjs',
@@ -99,5 +102,32 @@ export default defineConfig({
   ],
   build: {
     outDir: 'dist',
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'lucide-initial',
+              test: /node_modules[\\/]lucide-react/,
+              tags: ['$initial'],
+              priority: 20,
+            },
+            {
+              name: 'vendor-initial',
+              test: /node_modules/,
+              tags: ['$initial'],
+              minShareCount: 2,
+              priority: 10,
+            },
+            {
+              name: 'shared-initial',
+              tags: ['$initial'],
+              minShareCount: 2,
+              priority: 5,
+            },
+          ],
+        },
+      },
+    },
   },
-})
+}))

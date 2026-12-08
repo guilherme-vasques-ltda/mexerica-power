@@ -4,7 +4,6 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { app, autoUpdater as nativeUpdater, BrowserWindow } from 'electron'
-import electronUpdater from 'electron-updater'
 
 import { captureMain, captureMainException } from '../analytics.ts'
 import { onDefaultServer } from '../mexerica/default-server.ts'
@@ -23,10 +22,34 @@ import {
 import { markAppQuitting } from './window-session.ts'
 
 import type { UpdaterState } from './updater-state.ts'
-
-export const { autoUpdater } = electronUpdater
+import type { AppUpdater } from 'electron-updater'
 
 export type { UpdaterState } from './updater-state.ts'
+
+let loadedUpdater: AppUpdater | null = null
+let updaterPromise: Promise<AppUpdater> | null = null
+let eventsInitPromise: Promise<void> | null = null
+let eventsInitialized = false
+
+async function loadAutoUpdater(): Promise<AppUpdater> {
+  if (loadedUpdater) return loadedUpdater
+  updaterPromise ??= import('electron-updater')
+    .then((mod) => {
+      const m = mod as { default?: { autoUpdater?: AppUpdater }; autoUpdater?: AppUpdater }
+      const resolved = m.default?.autoUpdater ?? m.autoUpdater
+
+      if (!resolved) throw new Error('electron-updater did not export autoUpdater')
+      loadedUpdater = resolved
+
+      return resolved
+    })
+    .catch((err: unknown) => {
+      updaterPromise = null
+      throw err
+    })
+
+  return updaterPromise
+}
 
 let updaterState: UpdaterState = { kind: 'idle' }
 let updaterCheckTimer: ReturnType<typeof setInterval> | null = null
@@ -86,6 +109,8 @@ async function downloadNewest() {
   // An update that is ready stays on offer while the check runs.
   if (!ready) setUpdaterState({ kind: 'checking' })
   try {
+    if (!eventsInitialized) await initAutoUpdaterEvents()
+    const autoUpdater = loadedUpdater ?? (await loadAutoUpdater())
     const check = await autoUpdater.checkForUpdates()
 
     if (!updatesOn()) return
@@ -124,7 +149,7 @@ const restartFile = () => join(app.getPath('userData'), 'update-restart.json')
 /** Restarts into the ready update. It is ready only once it is staged, so the
  * restart starts with no update work in flight. */
 export function installUpdate() {
-  if (!updatesOn() || updaterState.kind !== 'ready') return
+  if (!updatesOn() || updaterState.kind !== 'ready' || !loadedUpdater) return
   // The installer runs after the app quits and can't report back. If the app
   // comes back on its old version, the next launch says so.
   try {
@@ -134,7 +159,7 @@ export function installUpdate() {
   }
   // quitAndInstall closes every window before before-quit fires.
   markAppQuitting()
-  autoUpdater.quitAndInstall()
+  loadedUpdater.quitAndInstall()
 }
 
 /** The version the last restart was meant to install, if this app is older than
@@ -180,45 +205,55 @@ export function stopUpdatePolling() {
   updaterCheckTimer = null
 }
 
-export function initAutoUpdaterEvents() {
-  const shouldCaptureError = createUpdaterErrorDedupe()
+export function initAutoUpdaterEvents(): Promise<void> {
+  eventsInitPromise ??= (async () => {
+    const shouldCaptureError = createUpdaterErrorDedupe()
 
-  failedVersion = readFailedRestart()
-  if (failedVersion) {
-    captureMain('update_install_failed', {
-      version: failedVersion,
-      current_version: app.getVersion(),
-    })
-  }
-  configureStableUpdateChannel(autoUpdater)
-  readSignedUpdateFeed(autoUpdater, join(app.getPath('userData'), 'mexerica-update-feed.json'))
-  autoUpdater.autoDownload = false
-  autoUpdater.autoInstallOnAppQuit = true
-  autoUpdater.on('download-progress', (p) => {
-    // Progress fires many times a second; about once a second is enough to read.
-    const now = Date.now()
-
-    if (updaterState.kind !== 'downloading' || now - lastProgressAt < 1000) return
-    lastProgressAt = now
-    setUpdaterState({
-      ...updaterState,
-      transferred: p.transferred,
-      total: p.total,
-      bytesPerSecond: p.bytesPerSecond,
-    })
-  })
-  autoUpdater.on('error', (err) => {
-    const category = classifyUpdaterError(err.message)
-
-    if (shouldCaptureError(category)) {
-      captureMainException(updaterTelemetryError(err), {
-        kind: 'auto_updater_error',
-        updater_error_category: category,
+    failedVersion = readFailedRestart()
+    if (failedVersion) {
+      captureMain('update_install_failed', {
+        version: failedVersion,
         current_version: app.getVersion(),
-        platform: process.platform,
-        arch: process.arch,
-        $exception_fingerprint: `desktop_updater:${category}`,
       })
     }
+    const autoUpdater = await loadAutoUpdater()
+
+    configureStableUpdateChannel(autoUpdater)
+    readSignedUpdateFeed(autoUpdater, join(app.getPath('userData'), 'mexerica-update-feed.json'))
+    autoUpdater.autoDownload = false
+    autoUpdater.autoInstallOnAppQuit = true
+    autoUpdater.on('download-progress', (p) => {
+      // Progress fires many times a second; about once a second is enough to read.
+      const now = Date.now()
+
+      if (updaterState.kind !== 'downloading' || now - lastProgressAt < 1000) return
+      lastProgressAt = now
+      setUpdaterState({
+        ...updaterState,
+        transferred: p.transferred,
+        total: p.total,
+        bytesPerSecond: p.bytesPerSecond,
+      })
+    })
+    autoUpdater.on('error', (err) => {
+      const category = classifyUpdaterError(err.message)
+
+      if (shouldCaptureError(category)) {
+        captureMainException(updaterTelemetryError(err), {
+          kind: 'auto_updater_error',
+          updater_error_category: category,
+          current_version: app.getVersion(),
+          platform: process.platform,
+          arch: process.arch,
+          $exception_fingerprint: `desktop_updater:${category}`,
+        })
+      }
+    })
+    eventsInitialized = true
+  })().catch((err: unknown) => {
+    eventsInitPromise = null
+    throw err
   })
+
+  return eventsInitPromise
 }

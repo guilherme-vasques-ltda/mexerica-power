@@ -1,9 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { api } from '../../../api'
 import { runtimeIsExecuting } from '../../../lib/runtimeExecution'
 
-import { anchorDownloadGroups, shouldLoadTransferDownloads } from './transferDownloads'
+import {
+  anchorDownloadGroups,
+  reconcileDownloadGroups,
+  shouldLoadTransferDownloads,
+} from './transferDownloads'
 
 import type { Tab } from './model'
 import type { FileTransferGroup } from '../../../types'
@@ -14,6 +19,7 @@ import type { FileTransferGroup } from '../../../types'
 const published = new Map<string, FileTransferGroup[]>()
 const listeners = new Set<() => void>()
 const NONE: FileTransferGroup[] = []
+const EMPTY_DOWNLOADS = new Map<string, FileTransferGroup[]>()
 
 function publishTransferGroups(sessionId: string, groups: FileTransferGroup[]) {
   published.set(sessionId, groups)
@@ -84,13 +90,18 @@ export function useTransferDownloads(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teamId, tab.sessionId, executing, tab.foreign, tab.messages.length])
 
-  return useMemo(
+  const activeGroups = loaded?.sessionId === tab.sessionId ? loaded.groups : NONE
+  const computed = useMemo(
     () =>
-      anchorDownloadGroups(
-        tab.messages,
-        loaded?.sessionId === tab.sessionId ? loaded.groups : [],
-        hasEarlier,
-      ),
-    [tab.messages, tab.sessionId, loaded, hasEarlier],
+      activeGroups.length === 0
+        ? EMPTY_DOWNLOADS
+        : anchorDownloadGroups(tab.messages, activeGroups, hasEarlier),
+    [tab.messages, activeGroups, hasEarlier],
   )
+  const [stable, setStable] = useState(computed)
+  const reconciled = reconcileDownloadGroups(stable, computed)
+
+  if (reconciled !== stable) setStable(reconciled)
+
+  return reconciled
 }

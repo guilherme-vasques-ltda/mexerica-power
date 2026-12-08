@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 
 import type { ReactNode } from 'react'
@@ -47,7 +48,7 @@ export function TrailingSlot({
           // Always mounted (Tab must reach it), so the slide plays on hover, not on mount.
           'pointer-events-none absolute right-0 flex items-center gap-1 pl-2.5 opacity-0',
           overlay && 'inset-y-0',
-          'group-hover:animate-[sidebar-swap-in_200ms_cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:animate-none',
+          'motion-safe:group-hover:animate-[sidebar-swap-in_200ms_cubic-bezier(0.2,0.8,0.2,1)]',
           'group-hover:pointer-events-auto group-hover:opacity-100',
           'group-focus-visible:pointer-events-auto group-focus-visible:opacity-100',
           'group-has-[:focus-visible]/row:pointer-events-auto group-has-[:focus-visible]/row:opacity-100',
@@ -66,12 +67,15 @@ export function TrailingSlot({
 /** Keeps presses inside from reaching the row's pointerdown navigation. */
 export function Fenced({
   className = 'contents',
+  active = true,
   children,
 }: {
   className?: string
+  active?: boolean
   children: ReactNode
 }) {
   if (children == null) return null
+  if (!active) return <>{children}</>
 
   return (
     <span className={className} onPointerDown={(event) => event.stopPropagation()}>

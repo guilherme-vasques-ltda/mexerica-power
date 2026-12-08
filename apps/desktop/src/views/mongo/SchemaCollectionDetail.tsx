@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { KeyRound } from 'lucide-react'
 
 import { t } from '../../i18n'
@@ -126,7 +127,7 @@ function SchemaTab({ detail }: { detail: MongoCollectionDetail }) {
                       {field.types.map((type) => (
                         <span
                           key={type.type}
-                          className="rounded bg-state-selected px-1.5 py-0.5 font-mono text-[10px] text-primary"
+                          className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] text-primary"
                         >
                           {type.type} · {type.count}
                         </span>

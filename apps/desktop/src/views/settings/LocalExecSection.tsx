@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
@@ -82,7 +83,7 @@ export function LocalExecSection({
             onRetry={() => setAttempt((value) => value + 1)}
           />
         ) : (
-          <div aria-busy="true" className="h-16 animate-pulse rounded-lg bg-state-selected" />
+          <div aria-busy="true" className="h-16 animate-pulse rounded-lg bg-surface-muted" />
         ))}
       {identity && (
         <div className="space-y-5">

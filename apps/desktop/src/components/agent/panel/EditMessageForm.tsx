@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
 import { t } from '../../../i18n'
@@ -20,7 +21,7 @@ export function EditMessageForm({
   return (
     <InputGroup
       render={<form />}
-      className="flex w-full flex-col gap-2 rounded-2xl border border-main bg-state-selected p-2"
+      className="flex w-full flex-col gap-2 rounded-2xl border border-main bg-surface-muted p-2"
       onSubmit={(event) => {
         event.preventDefault()
         if (trimmed) onSend(trimmed)

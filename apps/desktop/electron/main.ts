@@ -62,7 +62,11 @@ import {
 } from './main/deep-links'
 import { startDevBackendHealthProbe } from './main/dev-backend-health'
 import { isDev } from './main/env'
-import { prepareFirstLaunch } from './main/first-launch'
+import {
+  claimFirstLaunchPending,
+  prepareFirstLaunch,
+  setFirstLaunchPending,
+} from './main/first-launch'
 import './main/account-leave'
 import { initLocalRuntime, stopLocalRuntime } from './main/local-runtime'
 import { resumeLocalSetupSync } from './main/local-setup-watch'
@@ -72,7 +76,7 @@ import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
 import { teardownOnQuit } from './main/quit-teardown'
 import { readPersistedThemeSource } from './main/theme'
 import { initAutoUpdaterEvents, startUpdatePolling, stopUpdatePolling } from './main/updater'
-import { initBrowserSessions } from './main/browser-sessions'
+import { initBrowserSessionGuards, startBrowserExtensions } from './main/browser-sessions'
 import { initWindowChannels } from './main/window-channels'
 import { installTray } from './main/mexerica/tray.ts'
 import { mexericaAgentChannels } from './mexerica/agent-channels'
@@ -140,15 +144,9 @@ const gotInstanceLock = app.requestSingleInstanceLock()
 if (gotInstanceLock) watchCrashes()
 else app.quit()
 
-let firstLaunchPending = gotInstanceLock && (isDev || claimIntro())
+setFirstLaunchPending(gotInstanceLock && (isDev || claimIntro()))
 
-ipcMain.handle('app:claimFirstLaunchIntro', () => {
-  const showIntro = firstLaunchPending
-
-  firstLaunchPending = false
-
-  return showIntro
-})
+ipcMain.handle('app:claimFirstLaunchIntro', () => claimFirstLaunchPending())
 
 app.on('second-instance', (_event, argv) => {
   showMainWindow()
@@ -168,9 +166,69 @@ app.on('before-quit', () => {
   markAppQuitting()
 })
 
+const DEFERRED_STARTUP_FALLBACK_MS = 1500
+let deferredStartupRan = false
+let deferredStartupTimer: ReturnType<typeof setTimeout> | null = null
+let quitting = false
+
+function clearDeferredStartupTimer() {
+  if (!deferredStartupTimer) return
+  clearTimeout(deferredStartupTimer)
+  deferredStartupTimer = null
+}
+
+function startDeferredStartup() {
+  startBrowserExtensions()
+  // Warm the shell env cache so the first local exec skips the shell probe.
+  void resolveShellEnv().catch(() => {})
+  void initMainAnalytics().catch(() => {})
+  captureMain('app_launched', {
+    version: app.getVersion(),
+    platform: process.platform,
+    arch: process.arch,
+    is_dev: isDev,
+  })
+  startDevBackendHealthProbe()
+  // The tunnel's first dial must already know the proxy.
+  void routeBackendSocketsThroughSystemProxy(session.defaultSession, apiUrl())
+    .catch(() => {})
+    .finally(initLocalRuntime)
+  applyAppIcon(readAppIcon())
+  setDockBadge(0)
+  void installTray(showMainWindow).catch((err: unknown) => {
+    console.error('[tray]', err)
+  })
+  startSkillPackNotices()
+  // Load saved locale first so the application menu is built once, then stay in sync.
+  void initMainLocale()
+    .catch(() => {})
+    .finally(() => {
+      installApplicationMenu()
+      onMainLocaleChange(installApplicationMenu)
+    })
+  void initAutoUpdaterEvents()
+    .then(() => {
+      if (!quitting) startUpdatePolling()
+    })
+    .catch((err: unknown) => {
+      console.error('[updater]', err)
+    })
+  startChangelogPolling()
+  resumeLocalSetupSync()
+}
+
+function runDeferredStartupOnce() {
+  if (deferredStartupRan || quitting) return
+  deferredStartupRan = true
+  clearDeferredStartupTimer()
+  startDeferredStartup()
+}
+
 // Nothing stops before will-quit: a window can still cancel the quit after before-quit,
 // and the app then lives on without its runtime, its computer offline.
 teardownOnQuit(app, () => {
+  quitting = true
+  clearDeferredStartupTimer()
   captureMain('app_quit')
   githubInstall.cancelAllPending()
   gitlabInstall.cancelAllPending()
@@ -204,27 +262,22 @@ app
   .whenReady()
   .then(() => {
     routeFetchThroughChromium(net)
+    registerAppProtocolHandler()
     // Before any window exists: web-contents-created only fires for contents created
     // after registration, or the first window never gets the will-attach-webview hook.
-    initBrowserSessions()
-    // Warm the shell env cache so the first local exec skips the shell probe.
-    void resolveShellEnv()
-    initMainAnalytics()
-    startDevBackendHealthProbe()
-    // The tunnel's first dial must already know the proxy.
-    void routeBackendSocketsThroughSystemProxy(session.defaultSession, apiUrl()).finally(
-      initLocalRuntime,
-    )
-    captureMain('app_launched', {
-      version: app.getVersion(),
-      platform: process.platform,
-      arch: process.arch,
-      is_dev: isDev,
-    })
+    initBrowserSessionGuards()
     nativeTheme.themeSource = readPersistedThemeSource()
-    applyAppIcon(readAppIcon())
-    void installTray(showMainWindow)
-    startSkillPackNotices()
+
+    restoreWindows()
+
+    for (const win of BrowserWindow.getAllWindows()) {
+      win.once('ready-to-show', () => {
+        setImmediate(() => runDeferredStartupOnce())
+      })
+    }
+    deferredStartupTimer = setTimeout(() => runDeferredStartupOnce(), DEFERRED_STARTUP_FALLBACK_MS)
+    deferredStartupTimer.unref?.()
+
     // When the OS appearance changes while themeSource follows it ('system'), the
     // renderer's own `matchMedia('prefers-color-scheme')` change event is
     // unreliable in Electron, so forward the native signal to every window. The
@@ -236,13 +289,6 @@ app
         })
       }
     })
-    installApplicationMenu()
-    onMainLocaleChange(installApplicationMenu)
-    void initMainLocale()
-    setDockBadge(0)
-    registerAppProtocolHandler()
-
-    restoreWindows()
     if (process.platform !== 'darwin') {
       const url = findDeepLinkInArgv(process.argv)
 
@@ -252,11 +298,6 @@ app
     app.on('activate', () => {
       showMainWindow()
     })
-
-    initAutoUpdaterEvents()
-    startUpdatePolling()
-    startChangelogPolling()
-    resumeLocalSetupSync()
   })
   .catch((e: unknown) => {
     const err = e instanceof Error ? e : new Error(String(e))

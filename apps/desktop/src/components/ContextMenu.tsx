@@ -1,4 +1,4 @@
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMemo, useState } from 'react'
 
 import { t } from '../i18n'
@@ -6,11 +6,9 @@ import { t } from '../i18n'
 import { AppAlertDialog } from './ui/alert-dialog'
 import { Menu, MenuContent, MenuItem, MenuSeparator } from './ui/menu'
 
-import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 
-type ContextMenuIcon = LucideIcon | IconDefinition
+type ContextMenuIcon = ComponentType<{ className?: string; strokeWidth?: number | string }>
 
 export type ContextMenuAction = {
   key: string
@@ -155,20 +153,7 @@ export function ContextMenu({ x, y, items, onClose: dismiss }: Props) {
             )
           }
           const Icon = item.icon
-          // A Font Awesome `IconDefinition` is a plain data object carrying an
-          // `iconName`; a Lucide icon is a React component (a function, or a
-          // `forwardRef` object — so `typeof === 'function'` misses it and would
-          // render an empty span). Detect FA by its shape, treat everything else
-          // as a renderable component.
-          let icon: React.ReactNode
-
-          if (Icon && typeof Icon === 'object' && 'iconName' in Icon) {
-            icon = <FontAwesomeIcon icon={Icon} className="h-3.5 w-3.5" />
-          } else if (Icon) {
-            const LucideCmp = Icon
-
-            icon = <LucideCmp className="h-3.5 w-3.5" strokeWidth={1.8} />
-          }
+          const icon = Icon ? <Icon className="h-3.5 w-3.5" strokeWidth={1.8} /> : undefined
 
           return (
             <MenuItem

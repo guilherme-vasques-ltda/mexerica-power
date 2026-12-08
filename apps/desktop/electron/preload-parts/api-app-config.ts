@@ -3,12 +3,23 @@ import { ipcRenderer } from 'electron'
 
 import { ALLOWED_WEB_HOSTS, WEB_BASE_URL } from '../web-base-url'
 
+import { getBootSendDiagnostics, getBootSendUsageData } from './boot-config'
+
+import type { UserInfo } from '../auth-status'
 import type { LoginItemState } from '../main/login-item'
 
 // Resolved in the main process, where process.env exists, and handed to the
 // renderer as plain values. Synchronous on purpose: the renderer reads the base
 // URL inside link-rendering paths that cannot await.
 export const appConfigApi = {
+  bootState: () => ipcRenderer.invoke('app:bootState'),
+  onAuthUserUpdated: (listener: (user: UserInfo) => void): (() => void) => {
+    const handler = (_event: unknown, user: UserInfo) => listener(user)
+
+    ipcRenderer.on('auth:userUpdated', handler)
+
+    return () => ipcRenderer.off('auth:userUpdated', handler)
+  },
   claimFirstLaunchIntro: (): Promise<boolean> => ipcRenderer.invoke('app:claimFirstLaunchIntro'),
   appRequestNotifications: () => ipcRenderer.invoke('app:requestNotifications'),
   appOpenNotificationSettings: () => ipcRenderer.invoke('app:openNotificationSettings'),
@@ -16,9 +27,9 @@ export const appConfigApi = {
   authAIConsent: () => ipcRenderer.invoke('auth:aiConsent'),
   authSetAIConsent: (accepted: boolean) => ipcRenderer.invoke('auth:setAIConsent', accepted),
   // "Send crash reports and usage data" (main process owns the setting).
-  sendDiagnostics: (): boolean => ipcRenderer.sendSync('diagnostics:enabled') === true,
+  sendDiagnostics: (): boolean => getBootSendDiagnostics(),
   // Whether usage data is sent: the setting is on and the backend is Nuphos Cloud.
-  sendUsageData: (): boolean => ipcRenderer.sendSync('diagnostics:usage') === true,
+  sendUsageData: (): boolean => getBootSendUsageData(),
   setSendDiagnostics: (send: boolean): Promise<boolean> =>
     ipcRenderer.invoke('diagnostics:set', send),
   onSendUsageDataChanged: (listener: (send: boolean) => void): (() => void) => {

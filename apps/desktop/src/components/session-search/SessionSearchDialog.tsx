@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Dialog } from '@base-ui/react/dialog'
 import { useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
@@ -117,7 +118,7 @@ export function SessionSearchDialog({
           <Dialog.Popup
             initialFocus={inputRef}
             finalFocus={finalFocus}
-            className="flex h-[min(520px,100%)] w-full max-w-[640px] flex-col overflow-hidden rounded-[var(--sheet-radius)] bg-elevated text-main shadow-[var(--sheet-shadow),0_24px_48px_-16px_rgba(0,0,0,0.28)] outline-none transition-[opacity,transform] duration-[var(--modal-open-dur)] ease-[var(--modal-ease)] data-[ending-style]:scale-[var(--modal-scale-close)] data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--modal-close-dur)] data-[starting-style]:scale-[var(--modal-scale)] data-[starting-style]:opacity-0 motion-reduce:transition-none"
+            className="flex h-[min(520px,100%)] w-full max-w-[640px] flex-col overflow-hidden rounded-[var(--sheet-radius)] bg-surface-raised text-main shadow-[shadow:var(--surface-shadow-raised)] outline-none transition-[opacity,transform] duration-[var(--modal-open-dur)] ease-[var(--modal-ease)] data-[ending-style]:scale-[var(--modal-scale-close)] data-[ending-style]:opacity-0 data-[ending-style]:duration-[var(--modal-close-dur)] data-[starting-style]:scale-[var(--modal-scale)] data-[starting-style]:opacity-0 motion-reduce:transition-none"
             onKeyDownCapture={(event) => {
               // Tab switches between agents and people, so the keyboard reaches both.
               if (event.key === 'Tab' && !event.nativeEvent.isComposing) {
@@ -173,7 +174,7 @@ export function SessionSearchDialog({
                     setOwner(null)
                     inputRef.current?.focus()
                   }}
-                  className="flex max-w-[40%] shrink-0 items-center gap-1.5 rounded-md bg-state-selected px-2 py-1 text-xs text-main"
+                  className="flex max-w-[40%] shrink-0 items-center gap-1.5 rounded-md bg-surface-muted px-2 py-1 text-xs text-main"
                 >
                   <UserRound size={14} className="shrink-0" />
                   <span className="truncate">{owner.name || owner.email}</span>

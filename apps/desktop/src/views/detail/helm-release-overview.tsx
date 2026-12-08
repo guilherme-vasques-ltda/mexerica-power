@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import yaml from 'js-yaml'
 import { Eye, EyeOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -141,7 +142,7 @@ export function HelmReleaseOverview({
         </div>
       )}
       {decodeError && (
-        <div className="text-[12px] text-zAmber-400">
+        <div className="text-[12px] text-status-warning">
           {t('Release payload could not be decoded: {error}', { error: decodeError })}
         </div>
       )}

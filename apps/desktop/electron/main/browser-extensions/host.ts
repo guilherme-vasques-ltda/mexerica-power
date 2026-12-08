@@ -1,6 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Chrome extension APIs in the Dock browser's session (`persist:browser`) only.
 import { app, BrowserWindow, webContents } from 'electron'
-import { ElectronChromeExtensions } from 'electron-chrome-extensions'
 
 import { logError, uncaughtException } from './log.ts'
 import { browserSession, checkForUpdates, confirm, loadInstalled, notifyChanged } from './manage.ts'
@@ -8,6 +8,7 @@ import { builtInHosts, manifestDirs, nativeMessaging } from './native-messaging.
 import { addedAccess } from './warnings.ts'
 
 import type { ExtensionManifest } from './warnings.ts'
+import type { ElectronChromeExtensions } from 'electron-chrome-extensions'
 
 /** Updates wait a while after launch, so an update never races the extensions starting up. */
 const FIRST_UPDATE_CHECK_MS = 5 * 60_000
@@ -131,8 +132,13 @@ function closeExtensionWindow(window: unknown) {
     window.close()
 }
 
+let extensionInitStarted = false
+
 /** Starts the extension host on the Dock browser's session and loads installed extensions. */
 export async function initBrowserExtensions(): Promise<void> {
+  if (extensionInitStarted) return
+  extensionInitStarted = true
+  const { ElectronChromeExtensions } = await import('electron-chrome-extensions')
   const browser = browserSession()
   const extensions = new ElectronChromeExtensions({
     session: browser,
@@ -190,15 +196,23 @@ export async function initBrowserExtensions(): Promise<void> {
   // The package tells observers when a badge or title changes.
   action.observers.add({ isDestroyed: () => false, send: notifyChanged })
 
-  // Dock browser tabs are the extensions' tabs.
-  app.on('web-contents-created', (_event, contents) => {
+  const watchedEmbedders = new WeakSet<Electron.WebContents>()
+  const watchEmbedder = (contents: Electron.WebContents) => {
+    if (watchedEmbedders.has(contents)) return
+    watchedEmbedders.add(contents)
     contents.on('did-attach-webview', (_attach, guest) => {
       const window = BrowserWindow.fromWebContents(contents)
 
       if (window && guest.session === browser) extensions.addTab(guest, window)
     })
+  }
+
+  // Dock browser tabs are the extensions' tabs.
+  app.on('web-contents-created', (_event, contents) => {
+    watchEmbedder(contents)
   })
   for (const contents of webContents.getAllWebContents()) {
+    watchEmbedder(contents)
     const embedder = contents.hostWebContents as Electron.WebContents | null
     const window = embedder ? BrowserWindow.fromWebContents(embedder) : null
 

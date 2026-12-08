@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
 import { X } from 'lucide-react'
@@ -225,7 +226,7 @@ export function SessionParticipants({
           <Popover.Popup
             className={(state) =>
               clsx(
-                't-dropdown w-[320px] rounded-xl border border-line-control/60 bg-main shadow-[0_10px_28px_-6px_rgba(0,0,0,0.6)] outline-none',
+                't-dropdown w-[320px] rounded-xl border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none',
                 state.open && 'is-open',
                 state.transitionStatus === 'ending' && 'is-closing',
               )

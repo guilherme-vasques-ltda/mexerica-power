@@ -55,7 +55,7 @@ function CatalogSection({
             onClick={() => onPick(item.key)}
             className={clsx(
               'text-left p-3 rounded-lg border border-line-control bg-surface-sunken transition-colors flex items-start gap-3',
-              'hover:border-action-primary/50 hover:bg-state-hover',
+              'hover:border-action-primary/50 hover:bg-surface-hover',
             )}
           >
             <div className="w-8 h-8 rounded-md bg-surface-sheet flex items-center justify-center flex-shrink-0">

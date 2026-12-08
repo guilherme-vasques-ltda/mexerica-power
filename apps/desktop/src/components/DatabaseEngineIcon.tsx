@@ -1,8 +1,9 @@
-import { faPostgresql } from '@fortawesome/free-brands-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Database, Leaf } from 'lucide-react'
 
 import { databaseEngineLabel } from '../lib/databaseEngine'
+
+import { PostgresqlIcon } from './BrandIcons'
 
 type Props = {
   /** Omitted while the binding is still loading or has gone away — both fall
@@ -22,13 +23,7 @@ export function DatabaseEngineGlyph({ engine, className = 'h-4 w-4' }: Props) {
     return <Leaf aria-hidden="true" className={`${className} text-[#47A248]`} strokeWidth={2} />
   }
   if (engine === 'postgresql') {
-    return (
-      <FontAwesomeIcon
-        aria-hidden="true"
-        icon={faPostgresql}
-        className={`${className} text-[#4169E1]`}
-      />
-    )
+    return <PostgresqlIcon className={`${className} text-[#4169E1]`} />
   }
   if (engine === 'cloudflare-d1') {
     return <Database aria-hidden="true" className={`${className} text-[#F38020]`} />
@@ -41,7 +36,7 @@ export function DatabaseEngineIcon({ engine, className }: Props) {
   return (
     <div
       title={databaseEngineLabel(engine)}
-      className={`${className ?? 'h-8 w-8'} flex shrink-0 items-center justify-center rounded-lg bg-state-selected`}
+      className={`${className ?? 'h-8 w-8'} flex shrink-0 items-center justify-center rounded-lg bg-surface-muted`}
     >
       <DatabaseEngineGlyph
         engine={engine}

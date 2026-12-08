@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n'
 
 import type { Activity } from './bot-activity'
@@ -7,7 +8,7 @@ import type { Activity } from './bot-activity'
  * A row shows them in a pill; a pin's bubble passes its own frame instead.
  */
 export function TypingPreview({
-  className = 'rounded-full bg-state-selected px-2 py-[5px]',
+  className = 'rounded-full bg-surface-muted px-2 py-[5px]',
 }: {
   className?: string
 }) {

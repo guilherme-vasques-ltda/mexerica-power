@@ -1,9 +1,10 @@
-import { faSlack } from '@fortawesome/free-brands-svg-icons'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Archive, Loader2, Pencil } from 'lucide-react'
 import { useState } from 'react'
 
 import { t } from '../../../i18n'
 import { useAgentUnreadSessions } from '../../../lib/agentUnreadSessions'
+import { SlackIcon } from '../../BrandIcons'
 import { ContextMenu } from '../../ContextMenu'
 
 import { RenameConversationDialog } from './ConversationTitleEditor'
@@ -166,7 +167,7 @@ export function HistoryPageList({
                     label: rowMenu.conversation.activitySource?.linkedSlackThread
                       ? t('Open Slack thread')
                       : t('Pick up in Slack'),
-                    icon: faSlack,
+                    icon: SlackIcon,
                     onSelect: () =>
                       pickUpConversationInSlack(rowMenu.conversation.sessionId, teamId),
                   },

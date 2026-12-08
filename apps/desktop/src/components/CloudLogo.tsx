@@ -1,9 +1,9 @@
-import { faKubernetes } from '@fortawesome/free-brands-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Laptop as LaptopIcon, Plug } from 'lucide-react'
 
 import { t } from '../i18n'
 
+import { KubernetesIcon } from './BrandIcons'
 import { DatabaseEngineGlyph } from './DatabaseEngineIcon'
 import { UiIcon } from './ui/ui-icon'
 
@@ -155,8 +155,7 @@ export function CloudLogo({ provider, size = 14, className = '' }: Props) {
 
   if (provider === 'onprem-k8s') {
     return (
-      <FontAwesomeIcon
-        icon={faKubernetes}
+      <KubernetesIcon
         aria-label="Kubernetes"
         className={`flex-shrink-0 ${className}`}
         style={{ width: size, height: size, color: '#326ce5' }}

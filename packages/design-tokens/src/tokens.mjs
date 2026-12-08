@@ -22,6 +22,10 @@ export const themes = {
     'surface.sheet': '#FFF8EE',
     'surface.raised': '#FFFDF9',
     'surface.sunken': '#F0E6D6',
+    // Neutral subtle fill for skeletons, inline code, and non-selected chips.
+    'surface.muted': { color: '#2A1C14', alpha: 0.06 },
+    // Opaque neutral hover fill for controls sitting on opaque surfaces.
+    'surface.hover': '#E6DAC6',
 
     'state.hover': { color: '#2A1C14', alpha: 0.04 },
     // Selection is a wash of the brand's Orange (Laranja).
@@ -74,6 +78,8 @@ export const themes = {
     'surface.sheet': '#171A1D',
     'surface.raised': '#23272B',
     'surface.sunken': '#282C31',
+    'surface.muted': { color: '#F3F4F6', alpha: 0.08 },
+    'surface.hover': '#30353B',
 
     'state.hover': { color: '#F3F4F6', alpha: 0.05 },
     'state.selected': { color: '#F58A1F', alpha: 0.18 },

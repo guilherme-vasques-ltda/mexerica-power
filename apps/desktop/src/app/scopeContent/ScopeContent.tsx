@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { MessageSquare } from 'lucide-react'
 import { useEffect } from 'react'
 
 import { toast } from '../../components/ui/toast'
@@ -8,39 +10,10 @@ import { selectedAwsRoleId, selectedGcpServiceAccountId } from '../accountScopes
 import { activeNavItemFor } from '../navItems'
 import { PageMeta } from '../pageMeta'
 
-import { renderAwsComputePages } from './awsComputePages'
-import { renderAwsIamStoragePages } from './awsIamStoragePages'
-import { renderAwsObservabilityPages } from './awsObservabilityPages'
-import { renderCloudflarePages } from './cloudflarePages'
-import { renderClusterGatePages } from './clusterGatePages'
-import { renderClusterResourcePages } from './clusterResourcePages'
-import { renderClusterStoragePages } from './clusterStoragePages'
-import { renderClusterWorkloadPages } from './clusterWorkloadPages'
-import { renderGcpPages } from './gcpPages'
-import { renderIntegrationPages } from './integrationPages'
-import { renderProviderAccountPages } from './providerAccountPages'
-import { renderSshTerminalPage } from './sshTerminalPage'
-import { renderTeamPages } from './teamPages'
-import { renderTeamToolPages } from './teamToolPages'
+import { ScopeSectionView } from './ScopeSectionView'
+import { selectScopeSectionKey } from './sectionDispatch'
 
-import type { ScopeContentProps, ScopeRenderContext, ScopeSectionRenderer } from './context'
-
-const SECTION_RENDERERS: ScopeSectionRenderer[] = [
-  renderSshTerminalPage,
-  renderTeamPages,
-  renderTeamToolPages,
-  renderAwsComputePages,
-  renderAwsObservabilityPages,
-  renderAwsIamStoragePages,
-  renderGcpPages,
-  renderCloudflarePages,
-  renderProviderAccountPages,
-  renderIntegrationPages,
-  renderClusterGatePages,
-  renderClusterWorkloadPages,
-  renderClusterResourcePages,
-  renderClusterStoragePages,
-]
+import type { ScopeContentProps, ScopeRenderContext } from './context'
 
 export function ScopeContent(props: ScopeContentProps) {
   const {
@@ -127,6 +100,26 @@ export function ScopeContent(props: ScopeContentProps) {
       content,
     )
 
+  // Inline fast-paths avoid loading teamPages.tsx for the active chat tab or a
+  // Grafana route that is immediately redirected by the effect above.
+  if (!sshTerminal && scope.kind === 'team' && active === 'team.agent') {
+    return renderPage(
+      'team.agent',
+      t('Task'),
+      <MessageSquare className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
+      null,
+    )
+  }
+  if (
+    !sshTerminal &&
+    (active === 'observability.dashboards' ||
+      active === 'observability.alerts' ||
+      active === 'observability.datasources') &&
+    !grafanaInstance
+  ) {
+    return null
+  }
+
   const ctx: ScopeRenderContext = {
     ...props,
     renderPage,
@@ -136,12 +129,9 @@ export function ScopeContent(props: ScopeContentProps) {
     awsRoleId: selectedAwsRoleId(scope, accounts),
     gcpServiceAccountId: selectedGcpServiceAccountId(scope, accounts),
   }
+  const section = selectScopeSectionKey(ctx)
 
-  for (const renderSection of SECTION_RENDERERS) {
-    const rendered = renderSection(ctx)
+  if (!section) return null
 
-    if (rendered !== undefined) return rendered
-  }
-
-  return null
+  return <ScopeSectionView section={section} ctx={ctx} />
 }

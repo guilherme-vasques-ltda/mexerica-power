@@ -13,7 +13,7 @@ import {
 } from '../../lib/agentAvatarChoices'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
 import { botAvatarBackground, botAvatarBackgroundColor } from '../../lib/botAvatarBackgrounds'
-import { closeChangeBotAvatar, useChangeBotAvatarRequest } from '../../lib/changeBotAvatar'
+import { closeChangeBotAvatar } from '../../lib/changeBotAvatar'
 import { MexeriquinhaPicker } from '../../mexerica/MexeriquinhaPicker'
 import {
   derivedMexeriquinha,
@@ -31,13 +31,6 @@ import { AvatarBackgroundPicker } from './AvatarBackgroundPicker'
 import type { BotAvatarBackground } from '../../lib/botAvatarBackgrounds'
 import type { ChangeBotAvatarRequest } from '../../lib/changeBotAvatar'
 import type React from 'react'
-
-/** Mounted once: the face picker `openChangeBotAvatar` asks for. */
-export function ChangeBotAvatarHost() {
-  const request = useChangeBotAvatarRequest()
-
-  return request ? <ChangeBotAvatarDialog key={request.botId} request={request} /> : null
-}
 
 /** The face the dialog's preview shows: a still character on the size the picker draws it. */
 const PREVIEW = 64

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Crash visibility for the main process. JavaScript errors go to PostHog.
 // Native crashes (a V8 out-of-memory abort, a SIGTRAP) kill the process before
 // any JavaScript telemetry can run. Crashpad's out-of-process handler writes a
@@ -33,6 +34,14 @@ let sendDiagnostics = true
 // The backend Crashpad uploads to. It is read once, at start.
 let crashpadApi: string | undefined
 const sendsUsage = () => sendDiagnostics && isNuphosCloud()
+
+export function isDiagnosticsEnabled(): boolean {
+  return sendDiagnostics
+}
+
+export function isUsageDataEnabled(): boolean {
+  return sendsUsage()
+}
 
 function readSendDiagnostics(): boolean {
   try {

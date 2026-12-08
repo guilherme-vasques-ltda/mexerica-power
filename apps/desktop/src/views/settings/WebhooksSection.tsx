@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -79,7 +80,7 @@ export function WebhooksSection({ team }: { team: AtlasTeam | undefined }) {
       />
       {team && !isAdmin && <AdminOnlyHint teamId={team.id} />}
       {isAdmin && listing.isPending && (
-        <div aria-busy="true" className="h-16 animate-pulse rounded-xl bg-state-selected" />
+        <div aria-busy="true" className="h-16 animate-pulse rounded-xl bg-surface-muted" />
       )}
       {isAdmin && listing.isError && !listing.data && (
         <LoadFailed message={t('Couldn’t load webhooks.')} onRetry={() => void listing.refetch()} />

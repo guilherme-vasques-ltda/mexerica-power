@@ -1,14 +1,22 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { createRequire } from 'node:module'
 import os from 'node:os'
 import { basename } from 'node:path'
-
-import { spawn } from 'node-pty'
 
 import { onPageGone } from './page-owner.ts'
 import { userShell } from './shell-env.ts'
 
 import type { LocalTerminalEvent } from '../src/api/local-terminal-types.ts'
 import type { WebContents } from 'electron'
-import type { IPty } from 'node-pty'
+import type { IPty, spawn as NodePtySpawn } from 'node-pty'
+
+let ptySpawn: typeof NodePtySpawn | undefined
+
+function loadPtySpawn(): typeof NodePtySpawn {
+  ptySpawn ??= (createRequire(import.meta.url)('node-pty') as { spawn: typeof NodePtySpawn }).spawn
+
+  return ptySpawn
+}
 
 type TerminalSession = {
   owner: WebContents
@@ -78,7 +86,7 @@ export class LocalTerminalSessions {
 
     delete env.ELECTRON_RUN_AS_NODE
     delete env.NODE_OPTIONS
-    const pty = spawn(shell, process.platform === 'win32' ? ['-NoLogo'] : ['-l'], {
+    const pty = loadPtySpawn()(shell, process.platform === 'win32' ? ['-NoLogo'] : ['-l'], {
       name: 'xterm-256color',
       cols: terminalSize(cols, 80),
       rows: terminalSize(rows, 24),

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { useReducedMotion } from 'framer-motion'
 import { Check, ChevronRight, ChevronUp, Minus, Rocket } from 'lucide-react'
@@ -183,7 +184,7 @@ export function SidebarOnboardingChecklist({
 
   return (
     <div className="px-1 pt-1 pb-2 titlebar-no-drag">
-      <div className="rounded-lg rounded-bl-xl border border-line-control/70 bg-state-selected p-2">
+      <div className="rounded-lg rounded-bl-xl border border-line-control/70 bg-surface-muted p-2">
         {/* Header — always visible; the whole row toggles minimized/expanded,
             so the minimized state is this same card reduced to its header. */}
         <button

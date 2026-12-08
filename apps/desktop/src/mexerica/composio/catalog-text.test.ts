@@ -1,13 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { MESSAGES } from '../../i18n/index.ts'
+import { loadAllLocalesForTest } from '../../i18n/loadAllLocalesForTest.ts'
 
 import { categoryOf, categoryOrder, categoryText } from './catalog-categories.ts'
 import { catalogServiceText } from './catalog-text.ts'
 
 import type { CatalogAuthState } from './contract.ts'
 
+const MESSAGES = loadAllLocalesForTest()
 const translated = (text: string) =>
   Object.entries(MESSAGES).every(([, messages]) => Object.hasOwn(messages, text))
 

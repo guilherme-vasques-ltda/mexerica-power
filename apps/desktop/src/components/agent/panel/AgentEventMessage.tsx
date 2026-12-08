@@ -219,7 +219,7 @@ export function AgentEventMessage({
       {open && (
         <div
           id={contentId}
-          className="mt-2 rounded-lg border border-border/60 px-3.5 py-2 text-[13px] break-words"
+          className="mt-2 rounded-lg border border-line-control/60 px-3.5 py-2 text-[13px] break-words"
         >
           <MessageResponse
             className="[&_p]:whitespace-pre-wrap [&_li]:whitespace-pre-wrap"

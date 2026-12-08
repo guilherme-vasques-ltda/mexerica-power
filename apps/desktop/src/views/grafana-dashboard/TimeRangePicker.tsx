@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
 import { ChevronDown, Clock } from 'lucide-react'
@@ -40,7 +41,7 @@ export function TimeRangePicker({
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen} modal>
-      <Popover.Trigger className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-sheet border border-line-control hover:bg-state-hover text-[11.5px]">
+      <Popover.Trigger className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-sheet border border-line-control hover:bg-surface-sunken text-[11.5px]">
         <Clock className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />
         <span className="text-main">{timeSelLabel(sel)}</span>
         <ChevronDown className="w-3 h-3 text-tertiary" strokeWidth={1.8} />

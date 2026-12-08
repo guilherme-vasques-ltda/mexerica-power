@@ -1,11 +1,17 @@
-import { useCallback, useState } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Suspense, lazy, useCallback, useState } from 'react'
 
-import { SessionSearchDialog } from '../../components/session-search/SessionSearchDialog'
 import { t } from '../../i18n'
 
 import { useWorkspacePane } from './WorkspacePaneContext'
 
 import type { WorkspaceController } from './useWorkspaceController'
+
+const LazySessionSearchDialog = lazy(() =>
+  import('../../components/session-search/SessionSearchDialog').then((m) => ({
+    default: m.SessionSearchDialog,
+  })),
+)
 
 /**
  * ⌘K for this pane. It stays mounted while it closes, so choosing a result or
@@ -33,21 +39,23 @@ export function WorkspaceSearch({
   if (!mounted || !scope) return null
 
   return (
-    <SessionSearchDialog
-      key={scope.teamId}
-      open={shown}
-      onExited={onExited}
-      teamId={scope.teamId}
-      teamName={ws.currentTeam?.name ?? t('Team')}
-      otherTeams={ws.teams.filter((team) => team.id !== scope.teamId)}
-      userId={userId}
-      onClose={() => ws.setSessionSearchOpen(false)}
-      onCommand={onCommand}
-      onOpen={(sessionId, beside) => {
-        ws.setSessionSearchOpen(false)
-        if (beside && pane?.openSessionBeside(sessionId, scope.teamId)) return
-        ws.workspaceActions.selectSession(sessionId, { teamId: scope.teamId })
-      }}
-    />
+    <Suspense fallback={null}>
+      <LazySessionSearchDialog
+        key={scope.teamId}
+        open={shown}
+        onExited={onExited}
+        teamId={scope.teamId}
+        teamName={ws.currentTeam?.name ?? t('Team')}
+        otherTeams={ws.teams.filter((team) => team.id !== scope.teamId)}
+        userId={userId}
+        onClose={() => ws.setSessionSearchOpen(false)}
+        onCommand={onCommand}
+        onOpen={(sessionId, beside) => {
+          ws.setSessionSearchOpen(false)
+          if (beside && pane?.openSessionBeside(sessionId, scope.teamId)) return
+          ws.workspaceActions.selectSession(sessionId, { teamId: scope.teamId })
+        }}
+      />
+    </Suspense>
   )
 }

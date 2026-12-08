@@ -1,4 +1,5 @@
-import { useState } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useCallback, useState } from 'react'
 
 import { setBotDetailsOpen } from '../../lib/botDetailsPanel'
 
@@ -9,9 +10,14 @@ import { setBotDetailsOpen } from '../../lib/botDetailsPanel'
  */
 export function useNamedBot(chatBot: string | undefined) {
   const [named, setNamed] = useState<{ bot: string }>()
+  const hasChatBot = Boolean(chatBot)
+  const openBot = useCallback(
+    (bot: string) => {
+      if (hasChatBot) setBotDetailsOpen(bot, true)
+      else setNamed({ bot })
+    },
+    [hasChatBot],
+  )
 
-  return [
-    named,
-    chatBot ? (bot: string) => setBotDetailsOpen(bot, true) : (bot: string) => setNamed({ bot }),
-  ] as const
+  return [named, openBot] as const
 }

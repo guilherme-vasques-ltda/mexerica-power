@@ -12,33 +12,36 @@ import {
   Users,
 } from 'lucide-react'
 
-import { NuphosDashboardsView } from '../../dashboards/NuphosDashboardsView'
 import { dashboardsPageTitle } from '../../dashboards/view/pageTitle'
 import { t } from '../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { toAbsoluteAtlasUrl } from '../../lib/webBaseUrl'
-import { AutomationCalendarView } from '../../mexerica/calendar/AutomationCalendarView'
-import { ArchitectureView } from '../../views/ArchitectureView'
 import { ArchivedChatsView } from '../../views/ArchivedChatsView'
-import { ArtifactView } from '../../views/ArtifactView'
-import { AuditLogView } from '../../views/AuditLogView'
 import { BrowserView } from '../../views/BrowserView'
-import { DesignsView } from '../../views/DesignsView'
-import { DesktopView } from '../../views/DesktopView'
 import { InboxView } from '../../views/InboxView'
 import { MonitoringView } from '../../views/MonitoringView'
 import { PlansView } from '../../views/PlansView'
 import { RuntimeFilesView } from '../../views/RuntimeFilesView'
 import { TeamMembersView } from '../../views/TeamMembersView'
-import { TerminalView } from '../../views/TerminalView'
 
 import { renderTeamHomePage } from './teamHomePage'
+import {
+  LazyArchitectureView,
+  LazyArtifactView,
+  LazyAuditLogView,
+  LazyAutomationCalendarView,
+  LazyDesignsView,
+  LazyDesktopView,
+  LazyNuphosDashboardsView,
+  LazyTerminalView,
+} from './TeamToolLazyViews'
 
 import type { ScopeRenderContext } from './context'
+import type { ReactNode } from 'react'
 
 // Browser owns its dynamic page metadata; other pages use the shared wrapper.
 // eslint-disable-next-line sonarjs/function-return-type
-export function renderTeamToolPages(ctx: ScopeRenderContext): React.ReactNode | undefined {
+export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefined {
   const {
     scope,
     active,
@@ -67,7 +70,6 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): React.ReactNode | 
   } = ctx
 
   if (scope.kind !== 'team') return undefined
-
   if (active === 'team.home') return renderTeamHomePage(ctx)
 
   if (active === 'team.schedule') {
@@ -75,7 +77,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): React.ReactNode | 
       'team.schedule',
       t('Automation calendar'),
       <CalendarDays className="size-3.5 text-tertiary" strokeWidth={1.8} />,
-      <AutomationCalendarView
+      <LazyAutomationCalendarView
         key={JSON.stringify([scope.teamId, currentUserId])}
         teamId={scope.teamId}
         userId={currentUserId}
@@ -97,7 +99,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): React.ReactNode | 
 
   if (active === 'team.artifact') {
     return (
-      <ArtifactView
+      <LazyArtifactView
         key={filter}
         teamId={scope.teamId}
         artifactId={filter}
@@ -117,10 +119,11 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): React.ReactNode | 
     )
   }
 
-  if (active === 'team.terminal') return <TerminalView teamId={scope.teamId} filter={filter} />
+  if (active === 'team.terminal') return <LazyTerminalView teamId={scope.teamId} filter={filter} />
 
-  if (active === 'team.desktop')
-    return <DesktopView teamId={scope.teamId} filter={filter} onFilterChange={onFilterChange} />
+  if (active === 'team.desktop') {
+    return <LazyDesktopView teamId={scope.teamId} filter={filter} onFilterChange={onFilterChange} />
+  }
 
   if (active === 'team.browser') {
     return (
@@ -190,7 +193,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): React.ReactNode | 
       'team.audit',
       t('Audit log'),
       <ScrollText className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
-      <AuditLogView
+      <LazyAuditLogView
         teamId={scope.teamId}
         refreshKey={refreshKey}
         filter={filter}
@@ -205,7 +208,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): React.ReactNode | 
       'team.dashboards',
       dashboardsPageTitle({ nuphosDashboard, nuphosDashboards, restoredTitle }),
       <ChartLine className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
-      <NuphosDashboardsView
+      <LazyNuphosDashboardsView
         teamId={scope.teamId}
         refreshKey={refreshKey}
         filter={filter}
@@ -225,7 +228,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): React.ReactNode | 
       'team.architecture',
       t('Architecture'),
       <Network className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
-      <ArchitectureView
+      <LazyArchitectureView
         teamId={scope.teamId}
         refreshKey={refreshKey}
         filter={filter}
@@ -249,7 +252,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): React.ReactNode | 
       'team.designs',
       'Designs',
       <Palette className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
-      <DesignsView
+      <LazyDesignsView
         teamId={scope.teamId}
         refreshKey={refreshKey}
         filter={filter}

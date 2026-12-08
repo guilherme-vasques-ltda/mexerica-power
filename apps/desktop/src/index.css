@@ -153,8 +153,8 @@
     --color-heatmap-2: 166, 179, 198;
     --color-heatmap-3: 117, 137, 168;
     --color-heatmap-4: 47, 79, 127;
-    --scrollbar-thumb: rgba(36, 35, 38, 0.16);
-    --scrollbar-thumb-hover: rgba(36, 35, 38, 0.26);
+    --scrollbar-thumb: rgba(42, 28, 20, 0.18);
+    --scrollbar-thumb-hover: rgba(42, 28, 20, 0.28);
     /*
      * On a light canvas a lighter hover would wash the button out, so both
      * hover and press darken the fill (press goes one rung deeper).
@@ -164,29 +164,29 @@
        aubergine instead. */
     --color-slack-text: 97, 31, 105;
     --sheet-shadow:
-      0 0 0 1px rgba(28, 26, 23, 0.05), 0 1px 2px rgba(0, 0, 0, 0.04),
-      0 3px 8px -3px rgba(0, 0, 0, 0.1);
+      0 0 0 1px rgba(42, 28, 20, 0.06), 0 1px 2px rgba(42, 28, 20, 0.04),
+      0 3px 8px -3px rgba(42, 28, 20, 0.1);
     /* A light ink tint, matching the @member chip. */
     --mention-chip-bg: rgba(var(--color-text-primary), 0.1);
 
-    /* Black alpha on the light canvas; shadows tinted cool rather than neutral. */
-    --surface-hairline: rgba(0, 0, 0, 0.07);
-    --surface-hairline-strong: rgba(0, 0, 0, 0.14);
+    /* Espresso alpha on the light canvas; warm shadows matching Cream. */
+    --surface-hairline: rgba(42, 28, 20, 0.08);
+    --surface-hairline-strong: rgba(42, 28, 20, 0.16);
     --surface-inner-highlight: rgba(255, 255, 255, 0.9);
-    --surface-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 10px 28px -12px rgba(16, 24, 40, 0.14);
+    --surface-shadow: 0 1px 2px rgba(42, 28, 20, 0.06), 0 10px 28px -12px rgba(42, 28, 20, 0.14);
     --table-sticky-shade: linear-gradient(
       to right,
-      rgba(16, 24, 40, 0) 0%,
-      rgba(16, 24, 40, 0.004) 40%,
-      rgba(16, 24, 40, 0.015) 66%,
-      rgba(16, 24, 40, 0.035) 86%,
-      rgba(16, 24, 40, 0.065) 100%
+      rgba(42, 28, 20, 0) 0%,
+      rgba(42, 28, 20, 0.004) 40%,
+      rgba(42, 28, 20, 0.015) 66%,
+      rgba(42, 28, 20, 0.035) 86%,
+      rgba(42, 28, 20, 0.065) 100%
     );
     --surface-shadow-raised:
-      0 1px 2px rgba(16, 24, 40, 0.06), 0 16px 40px -14px rgba(16, 24, 40, 0.2);
-    --composer-shadow: 0 1px 2px rgba(16, 24, 40, 0.035), 0 14px 36px -20px rgba(16, 24, 40, 0.1);
+      0 1px 2px rgba(42, 28, 20, 0.07), 0 16px 40px -14px rgba(42, 28, 20, 0.18);
+    --composer-shadow: 0 1px 2px rgba(42, 28, 20, 0.04), 0 14px 36px -20px rgba(42, 28, 20, 0.11);
     --composer-shadow-raised:
-      0 1px 2px rgba(16, 24, 40, 0.045), 0 18px 44px -22px rgba(16, 24, 40, 0.14);
+      0 1px 2px rgba(42, 28, 20, 0.055), 0 18px 44px -22px rgba(42, 28, 20, 0.15);
   }
 
   html,
@@ -351,11 +351,11 @@
   }
 
   .composer-attached-strip {
-    background-color: rgb(var(--color-composer-surface) / 0.5);
+    background-color: rgba(var(--color-composer-surface), 0.5);
   }
 
   html.light .composer-attached-strip {
-    background-color: rgb(244, 244, 246);
+    background-color: rgb(var(--color-surface-sunken));
   }
 
   .composer-surface {
@@ -392,22 +392,24 @@
   }
 
   .user-message-bubble {
-    /* Both bubble fills are dark, even when the surrounding app is light, so
-       the text tokens are pinned to light values: links and chips inside use
-       text-primary, which is ink in the light theme and vanishes on the fill. */
-    --color-text-base: 255, 255, 255;
-    --color-text-primary: 255, 255, 255;
-    --color-text-secondary: 184, 180, 173;
-    --color-text-tertiary: 160, 156, 149;
-    color: #ffffff;
-    background-color: #2e2e2e;
+    /* Unified outgoing user bubble across Task and Bot Chat: cool Ardósia slate
+       in dark mode (#2E343B + #F3F4F6, 11.42:1 AAA) and warm Espresso Roast in
+       Cream light mode (#3B281E + #FFF8EE, 13.20:1 AAA). Text tokens are pinned
+       to light ink inside the bubble so links, chips, and replies stay readable. */
+    --color-text-base: 243, 244, 246;
+    --color-text-primary: 243, 244, 246;
+    --color-text-secondary: 174, 180, 188;
+    --color-text-tertiary: 154, 161, 170;
+    color: #f3f4f6;
+    background-color: #2e343b;
+    box-shadow: inset 0 1px 0 rgba(243, 244, 246, 0.06);
   }
 
-  /* A link is the same white as the text around it; the underline marks it. */
+  /* A link matches the bubble's ink; the underline marks it. */
   .user-message-bubble a:not(.atlas-mention, .chat-resource-chip) {
     color: inherit;
     text-decoration-line: underline;
-    text-decoration-color: rgba(255, 255, 255, 0.45);
+    text-decoration-color: rgba(var(--color-text-primary), 0.45);
     text-underline-offset: 2px;
   }
 
@@ -418,52 +420,29 @@
   /* Resource chips are controls, not underlined prose links. Their border and
      fill need contrast against the dark outgoing bubble in either theme. */
   .user-message-bubble .chat-resource-chip {
-    --color-line-control: 44, 44, 44;
-    --color-state-selected: rgba(255, 255, 255, 0.08);
-    --color-state-hover: rgba(255, 255, 255, 0.16);
+    --color-line-control: 74, 82, 92;
+    --color-state-selected: rgba(243, 244, 246, 0.09);
+    --color-state-hover: rgba(243, 244, 246, 0.16);
+    --color-surface-muted: rgba(243, 244, 246, 0.09);
+    --color-surface-hover: 64, 72, 82;
   }
 
   html.light .user-message-bubble {
-    background-color: #000000;
+    --color-text-base: 255, 248, 238;
+    --color-text-primary: 255, 248, 238;
+    --color-text-secondary: 234, 223, 207;
+    --color-text-tertiary: 215, 196, 176;
+    color: #fff8ee;
+    background-color: #3b281e;
+    box-shadow: inset 0 1px 0 rgba(255, 248, 238, 0.08);
   }
 
-  /* The theme's own text and control colors under a second name, resolved on
-     <html> so they follow the theme. A bubble that pins --color-text-* to
-     white can hand the theme's values back with them. */
-  html {
-    --theme-text-primary: var(--color-text-primary);
-    --theme-text-secondary: var(--color-text-secondary);
-    --theme-text-tertiary: var(--color-text-tertiary);
-    --theme-line-control: var(--color-line-control);
-    --theme-state-selected: var(--color-state-selected);
-    --theme-state-hover: var(--color-state-hover);
-  }
-
-  /* Your post in a chat. It keeps .user-message-bubble, so chips, mentions and
-     its selectors work as in a conversation, and overrides only the fill and
-     the tokens that fill pins: a bubble a shade apart from an agent's
-     (state.selected), the text color at a step beyond its alpha, with the
-     theme's own text on it. One rule for both themes, a neutral warm gray;
-     blue is kept for links and data. The text stays at WCAG AA
-     (chatBubble.test.ts). `html` lifts it past `html.light .user-message-bubble`. */
-  html .user-message-bubble.chat-bubble-mine {
-    --color-text-base: var(--theme-text-primary);
-    --color-text-primary: var(--theme-text-primary);
-    --color-text-secondary: var(--theme-text-secondary);
-    --color-text-tertiary: var(--theme-text-tertiary);
-    color: rgb(var(--color-text-primary));
-    background-color: rgba(var(--color-text-primary), 0.21);
-  }
-
-  html .user-message-bubble.chat-bubble-mine a:not(.atlas-mention, .chat-resource-chip) {
-    text-decoration-color: rgba(var(--color-text-primary), 0.45);
-  }
-
-  /* A resource chip on the light fill takes the theme's controls back. */
-  html .user-message-bubble.chat-bubble-mine .chat-resource-chip {
-    --color-line-control: var(--theme-line-control);
-    --color-state-selected: var(--theme-state-selected);
-    --color-state-hover: var(--theme-state-hover);
+  html.light .user-message-bubble .chat-resource-chip {
+    --color-line-control: 96, 70, 56;
+    --color-state-selected: rgba(255, 248, 238, 0.1);
+    --color-state-hover: rgba(255, 248, 238, 0.18);
+    --color-surface-muted: rgba(255, 248, 238, 0.1);
+    --color-surface-hover: 82, 58, 45;
   }
 
   .resource-meter {
@@ -604,6 +583,11 @@
   }
   .cell-flash {
     animation: cell-flash 700ms ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cell-flash {
+      animation: none !important;
+    }
   }
 
   /*
@@ -787,13 +771,12 @@
   .t-text-swap {
     display: inline-block;
     transform: translateY(0);
-    filter: blur(0);
+    filter: none;
     opacity: 1;
     transition:
       transform var(--text-swap-dur) var(--text-swap-ease),
       filter var(--text-swap-dur) var(--text-swap-ease),
       opacity var(--text-swap-dur) var(--text-swap-ease);
-    will-change: transform, filter, opacity;
   }
   .t-text-swap.is-exit {
     transform: translateY(calc(var(--text-swap-translate-y) * -1));
@@ -815,7 +798,7 @@
     }
     to {
       opacity: 1;
-      filter: blur(0);
+      filter: none;
       transform: translateY(0);
     }
   }
@@ -1134,15 +1117,14 @@
     transition:
       transform var(--dropdown-open-dur) var(--dropdown-ease),
       opacity var(--dropdown-open-dur) var(--dropdown-ease);
-    will-change: transform, opacity;
   }
   /* Dropdowns carry a strong dark shadow (tuned for dark mode). In light mode
      that reads far too heavy, so soften it to a light, diffuse drop shadow.
      More specific than the Tailwind `shadow-[...]` utility, so it wins. */
   html.light .t-dropdown {
     box-shadow:
-      0 8px 24px -12px rgba(0, 0, 0, 0.16),
-      0 2px 6px -3px rgba(0, 0, 0, 0.08);
+      0 8px 24px -12px rgba(42, 28, 20, 0.16),
+      0 2px 6px -3px rgba(42, 28, 20, 0.08);
   }
   .t-dropdown[data-origin='top-right'] {
     transform-origin: top right;
@@ -1206,12 +1188,11 @@
     }
   }
 
-  /* transitions.dev toast: the running-shells chip rising into the composer toolbar. */
+  /* transitions.dev toast: composer status chip + Base UI Toast.Root. */
   .t-toast {
     opacity: 0;
     transform: translateY(var(--toast-distance)) scale(var(--toast-scale));
     filter: blur(var(--toast-blur));
-    will-change: transform, opacity, filter;
     transition:
       opacity var(--toast-close) var(--toast-ease),
       transform var(--toast-close) var(--toast-ease),
@@ -1220,7 +1201,7 @@
   .t-toast.is-open {
     opacity: 1;
     transform: translateY(0) scale(1);
-    filter: blur(0);
+    filter: none;
     transition:
       opacity var(--toast-open) var(--toast-ease),
       transform var(--toast-open) var(--toast-ease),
@@ -1233,6 +1214,21 @@
       transform: translateY(var(--toast-distance)) scale(var(--toast-scale));
       filter: blur(var(--toast-blur));
     }
+  }
+  /* The app toasts (Base UI Toast.Root) carry `.t-toast.is-open`; Base UI's
+     starting / ending style attributes hold them in the closed state for the
+     enter and exit, with the exit on the close timing. */
+  .t-toast[data-starting-style],
+  .t-toast[data-ending-style] {
+    opacity: 0;
+    transform: translateY(var(--toast-distance)) scale(var(--toast-scale));
+    filter: blur(var(--toast-blur));
+  }
+  .t-toast[data-ending-style] {
+    transition:
+      opacity var(--toast-close) var(--toast-ease),
+      transform var(--toast-close) var(--toast-ease),
+      filter var(--toast-close) var(--toast-ease);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1367,7 +1363,6 @@
   transition:
     transform var(--modal-open-dur) var(--modal-ease),
     opacity var(--modal-open-dur) var(--modal-ease);
-  will-change: transform, opacity;
 }
 .t-modal.is-open {
   transform: scale(1);
@@ -1500,7 +1495,6 @@
   transition:
     opacity var(--stagger-dur) var(--stagger-ease),
     transform var(--stagger-dur) var(--stagger-ease);
-  will-change: transform, opacity;
 }
 .t-stagger-line--2 {
   transition-delay: var(--stagger-stagger);
@@ -1730,12 +1724,11 @@
     opacity var(--icon-swap-dur) var(--icon-swap-ease),
     filter var(--icon-swap-dur) var(--icon-swap-ease),
     transform var(--icon-swap-dur) var(--icon-swap-ease);
-  will-change: opacity, filter, transform;
 }
 .t-icon-swap[data-state='a'] .t-icon[data-icon='a'],
 .t-icon-swap[data-state='b'] .t-icon[data-icon='b'] {
   opacity: 1;
-  filter: blur(0);
+  filter: none;
   transform: scale(1);
 }
 .t-icon-swap[data-state='a'] .t-icon[data-icon='b'],
@@ -1758,7 +1751,6 @@
   transition:
     transform var(--panel-close-dur) var(--panel-ease),
     opacity var(--panel-close-dur) var(--panel-ease);
-  will-change: transform, opacity;
 }
 .t-panel-slide[data-open='true'] {
   transform: translateY(0);
@@ -1813,7 +1805,7 @@
 .t-turn-fold.is-open {
   grid-template-rows: 1fr;
   opacity: 1;
-  filter: blur(0);
+  filter: none;
   transition-duration: var(--panel-open-dur);
 }
 .t-turn-fold > div {
@@ -1837,7 +1829,7 @@
   to {
     opacity: 1;
     transform: translateY(0);
-    filter: blur(0);
+    filter: none;
   }
 }
 .t-tool-run-latest {
@@ -1917,7 +1909,7 @@
   to {
     opacity: 1;
     transform: translateY(0);
-    filter: blur(0);
+    filter: none;
   }
 }
 @keyframes t-share-pop {
@@ -1992,7 +1984,6 @@
   transition:
     opacity var(--page-fade-dur) var(--page-fade-ease),
     transform var(--page-slide-dur) var(--page-slide-ease);
-  will-change: opacity, transform;
 }
 .t-page-slide[data-page='1'] .t-page[data-page-id='1'],
 .t-page-slide[data-page='2'] .t-page[data-page-id='2'],
@@ -2051,7 +2042,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .t-page-slide .t-page {
+  .t-page-slide .t-page,
+  .t-detail-sidebar-frame {
     transition: none !important;
   }
 }
@@ -2123,7 +2115,6 @@
   transition:
     opacity var(--tabs-dur) var(--tabs-ease),
     transform var(--tabs-dur) var(--tabs-ease);
-  will-change: opacity, transform;
 }
 .t-tab[data-active='true'] {
   min-width: 128px;
@@ -2199,6 +2190,9 @@
   .t-workspace-tab-action,
   .t-tab-content {
     transition: none !important;
+  }
+  .t-tab-closing {
+    animation: none !important;
   }
 }
 
@@ -2331,7 +2325,7 @@ html.platform-darwin:not(.window-fullscreen) .workspace-corner-titlebar {
   to {
     opacity: 1;
     transform: none;
-    filter: blur(0);
+    filter: none;
   }
 }
 .t-summary-in {
@@ -2380,7 +2374,7 @@ html.platform-darwin:not(.window-fullscreen) .workspace-corner-titlebar {
   to {
     opacity: 1;
     transform: translateY(0);
-    filter: blur(0);
+    filter: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2558,6 +2552,19 @@ html.light {
   margin: 0;
   border-radius: 0;
   background-color: transparent;
+  box-shadow: none;
+}
+/* Active split pane gets a crisp brand Tangerine ring hugging its rounded sheet,
+   replacing full-pane dimming and square outer borders. Nested/collapsed sheets stay flat. */
+[data-split-multiple='true'][data-pane-active='true'] .workspace-content-surface {
+  box-shadow:
+    0 0 0 1px rgba(var(--color-line-brand), 0.45),
+    var(--sheet-shadow);
+}
+[data-split-multiple='true'][data-pane-active='true'] .workspace-content-surface--collapsed,
+[data-split-multiple='true'][data-pane-active='true']
+  .workspace-content-surface
+  .workspace-content-surface {
   box-shadow: none;
 }
 /*

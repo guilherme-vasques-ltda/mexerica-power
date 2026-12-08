@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { SkeletonReveal } from '../../components/SkeletonReveal'
 import { t } from '../../i18n'
 import { quotaLeftPercent, quotaNote, quotaWindowTone } from '../../lib/runtimeQuota'
@@ -63,7 +64,7 @@ export function RuntimeOverview({
   } else if (statusError) {
     body = <Note tone="error">{t('Could not load runtime status. Retrying…')}</Note>
   } else if (!runtime) {
-    body = <div aria-busy="true" className="h-10 animate-pulse rounded-md bg-state-selected" />
+    body = <div aria-busy="true" className="h-10 animate-pulse rounded-md bg-surface-muted" />
   } else if (!runtime.configured) {
     body = (
       <Note>
@@ -124,7 +125,7 @@ export function RuntimeOverview({
         skeleton={
           <div aria-busy="true" className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             {[0, 1, 2, 3].map((key) => (
-              <div key={key} className="h-12 rounded-md bg-state-selected" />
+              <div key={key} className="h-12 rounded-md bg-surface-muted" />
             ))}
           </div>
         }

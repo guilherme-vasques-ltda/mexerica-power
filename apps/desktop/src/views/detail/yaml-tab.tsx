@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import yaml from 'js-yaml'
 import { AlertTriangle, Eye, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -147,7 +148,7 @@ export function YamlTab({ target, refreshKey }: { target: DetailTarget; refreshK
             type="button"
             onClick={() => editorRef.current?.openSearchPanel()}
             title={t('Find (Cmd+F / Ctrl+F)')}
-            className="inline-flex h-7 flex-shrink-0 items-center gap-1.5 rounded bg-surface-sunken px-2.5 text-[12px] text-main hover:bg-state-hover"
+            className="inline-flex h-7 flex-shrink-0 items-center gap-1.5 rounded bg-surface-sunken px-2.5 text-[12px] text-main hover:bg-surface-hover"
           >
             <Search className="h-3.5 w-3.5" strokeWidth={2} />
             {t('Find')}
@@ -156,7 +157,7 @@ export function YamlTab({ target, refreshKey }: { target: DetailTarget; refreshK
             <button
               type="button"
               onClick={() => setShowSecretValues((value) => !value)}
-              className="inline-flex h-7 flex-shrink-0 items-center gap-1.5 rounded bg-surface-sunken px-2.5 text-[12px] text-main hover:bg-state-hover"
+              className="inline-flex h-7 flex-shrink-0 items-center gap-1.5 rounded bg-surface-sunken px-2.5 text-[12px] text-main hover:bg-surface-hover"
             >
               <Eye className="h-3.5 w-3.5" strokeWidth={2} />
               {showSecretValues ? t('Hide values') : t('Reveal encoded values')}

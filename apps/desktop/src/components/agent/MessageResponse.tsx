@@ -1,8 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { ExternalLink, Link2, PanelRight } from 'lucide-react'
 import { isValidElement, memo, useContext, useMemo, useState } from 'react'
 import { Streamdown } from 'streamdown'
-import 'katex/dist/katex.min.css'
 import 'streamdown/styles.css'
 
 import { t } from '../../i18n'
@@ -15,7 +15,7 @@ import { INLINE_LINK } from '../ui/inline-link'
 
 import { ChatLinkMenuContext, isChatMenuLink } from './chatLinkMenuContext'
 import { standaloneLocalLink } from './localPreviewLink'
-import { basePlugins, messageRemarkPlugins, visualizePlugins } from './messagePlugins'
+import { messageRemarkPlugins, useMessagePlugins } from './messagePlugins'
 import { MarkdownImage, ReplyImage } from './ReplyImage'
 
 import type { LinkRenderOptions } from './localPreviewLink'
@@ -23,6 +23,7 @@ import type { ContextMenuItem } from '../ContextMenu'
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 
 type StreamdownComponents = ComponentProps<typeof Streamdown>['components']
+const STREAMDOWN_CONTROLS = { code: { copy: true, download: false }, table: false, mermaid: false }
 
 function extractText(node: ReactNode): string {
   if (node == null || node === false || node === true) return ''
@@ -161,13 +162,17 @@ function createComponents(
     ),
     li: ({ children }) => <li className="leading-[1.75]">{children}</li>,
     h1: ({ children }) => (
-      <h1 className="mt-3 mb-1.5 text-[16px] font-semibold text-main">{children}</h1>
+      <h1 className="mt-4 mb-2 text-[19px] leading-snug tracking-[-0.015em] font-semibold text-main">
+        {children}
+      </h1>
     ),
     h2: ({ children }) => (
-      <h2 className="mt-3 mb-1.5 text-[15.5px] font-semibold text-main">{children}</h2>
+      <h2 className="mt-3.5 mb-1.5 text-[16.5px] leading-snug tracking-[-0.01em] font-semibold text-main">
+        {children}
+      </h2>
     ),
     h3: ({ children }) => (
-      <h3 className="mt-2.5 mb-1 text-[15px] font-semibold text-main">{children}</h3>
+      <h3 className="mt-3 mb-1 text-[15px] leading-snug font-semibold text-main">{children}</h3>
     ),
     a: ({ children, href }) => {
       const link = href
@@ -202,7 +207,7 @@ function createComponents(
         </table>
       </div>
     ),
-    thead: ({ children }) => <thead className="bg-surface-sheet">{children}</thead>,
+    thead: ({ children }) => <thead className="bg-surface-sunken/60">{children}</thead>,
     tbody: ({ children }) => <tbody>{children}</tbody>,
     tr: ({ children }) => <tr>{children}</tr>,
     th: ({ children }) => (
@@ -247,6 +252,7 @@ export const MessageResponse = memo(
       () => createComponents(teamId, onLinkClick, renderLink),
       [teamId, onLinkClick, renderLink],
     )
+    const plugins = useMessagePlugins(children, visualize)
 
     return (
       <div
@@ -256,7 +262,7 @@ export const MessageResponse = memo(
           'message-response min-w-0 break-words text-[14px] text-main [&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
           // Inline code: subtle pill (the `:not(pre)>code` selector dodges fenced code);
           // a path link's code keeps the link color.
-          '[&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-state-selected [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[13.5px] [&_:not(pre):not(a)>code]:text-main',
+          '[&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-surface-muted [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[13.5px] [&_:not(pre):not(a)>code]:text-main',
           streaming && 'agent-streaming-response',
           className,
         )}
@@ -264,11 +270,11 @@ export const MessageResponse = memo(
         <Streamdown
           mode={streaming ? 'streaming' : 'static'}
           isAnimating={streaming}
-          controls={{ code: { copy: true, download: false }, table: false, mermaid: false }}
+          controls={STREAMDOWN_CONTROLS}
           lineNumbers={false}
           // cjk: ends an autolink at CJK punctuation. Without it `https://…/ec2，然後`
           // swallows the rest of the sentence into the href.
-          plugins={visualize ? visualizePlugins : basePlugins}
+          plugins={plugins}
           remarkPlugins={messageRemarkPlugins}
           skipHtml={disableRawHtml}
           rehypePlugins={disableRawHtml ? markdownOnlyRehypePlugins : messageRehypePlugins}

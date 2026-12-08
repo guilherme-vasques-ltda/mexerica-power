@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox'
 import clsx from 'clsx'
 import { Check, ChevronDown } from 'lucide-react'
@@ -129,7 +130,7 @@ export const ComboboxContent = React.forwardRef<HTMLDivElement, ComboboxContentP
             ref={ref}
             className={(state) =>
               clsx(
-                'titlebar-no-drag t-dropdown max-h-72 min-w-[var(--anchor-width)] overflow-hidden rounded-lg border border-line-control/60 bg-main p-0 shadow-[0_4px_6px_-5px_rgba(0,0,0,0.2)]',
+                'titlebar-no-drag t-dropdown max-h-72 min-w-[var(--anchor-width)] overflow-hidden rounded-lg border border-line-control/60 bg-surface-raised p-0 shadow-[shadow:var(--surface-shadow)]',
                 state.open && 'is-open',
                 state.transitionStatus === 'ending' && 'is-closing',
                 typeof className === 'function' ? className(state) : className,

@@ -1,10 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { PanelRight } from 'lucide-react'
-import { memo } from 'react'
+import { Suspense, lazy, memo } from 'react'
 
 import { t } from '../../i18n'
-import { ChartPlot } from '../ChartPlot'
 
 import type { ChartPayload } from './chartPayload'
+
+const ChartPlot = lazy(() => import('../ChartPlot').then((m) => ({ default: m.ChartPlot })))
 
 /** Self-contained chart card used inside Agent messages. */
 export const Chart = memo(
@@ -18,7 +20,7 @@ export const Chart = memo(
     const { title, description } = payload
 
     return (
-      <div className="my-2 overflow-hidden rounded-lg border border-line-control bg-state-selected px-3 pt-3 pb-1.5">
+      <div className="my-2 overflow-hidden rounded-lg border border-line-control bg-surface-muted px-3 pt-3 pb-1.5">
         <div className="mb-1 flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <div className="text-[13.5px] font-medium text-main">{title}</div>
@@ -36,7 +38,9 @@ export const Chart = memo(
             </button>
           )}
         </div>
-        <ChartPlot payload={payload} />
+        <Suspense fallback={<div className="h-[220px] w-full rounded bg-surface-sunken/50" />}>
+          <ChartPlot payload={payload} />
+        </Suspense>
       </div>
     )
   },

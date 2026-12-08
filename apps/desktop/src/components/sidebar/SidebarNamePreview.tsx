@@ -100,7 +100,7 @@ export function SidebarNamePreview({ name, user }: { name: string; user: UserInf
                   size={24}
                   className="size-6 flex-shrink-0 object-contain"
                 />
-                <div className="h-2 rounded-full bg-state-selected" style={{ width }} />
+                <div className="h-2 rounded-full bg-surface-muted" style={{ width }} />
               </div>
             ))}
           </div>
@@ -113,8 +113,8 @@ export function SidebarNamePreview({ name, user }: { name: string; user: UserInf
           </div>
           <div className="flex-1" />
           <div className="m-4 flex h-20 items-start justify-between rounded-2xl border border-line-control/70 p-4">
-            <div className="mt-1 h-2 w-28 rounded-full bg-state-selected" />
-            <span className="flex h-7 w-7 items-center justify-center self-end rounded-lg bg-state-selected text-tertiary">
+            <div className="mt-1 h-2 w-28 rounded-full bg-surface-muted" />
+            <span className="flex h-7 w-7 items-center justify-center self-end rounded-lg bg-surface-muted text-tertiary">
               <ArrowUp className="h-4 w-4" strokeWidth={2.4} />
             </span>
           </div>

@@ -1,9 +1,9 @@
-import { faSlack } from '@fortawesome/free-brands-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { LoaderCircle as LoaderCircleIcon, ExternalLink as ExternalLinkIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../api'
+import { SlackIcon } from '../components/BrandIcons'
 import { Modal } from '../components/Modal'
 import { Button } from '../components/ui/button'
 import { toast } from '../components/ui/toast'
@@ -86,7 +86,7 @@ export function BindSlackDialog({ open, teamId, onClose, onBound, mode = 'instal
         {phase === 'idle' && (
           <div className="flex flex-col items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-sunken">
-              <FontAwesomeIcon icon={faSlack} className="h-[22px] w-[22px] text-main" />
+              <SlackIcon className="h-[22px] w-[22px] text-main" />
             </div>
             <div className="max-w-[400px] text-center text-[12.5px] leading-relaxed text-secondary">
               {reinstall

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect } from 'react'
 
 import type { RefObject } from 'react'
@@ -11,7 +12,7 @@ export function useModalEscape(
   useEffect(() => {
     if (!open || !onClose) return
     function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return
+      if (e.key !== 'Escape' || e.defaultPrevented) return
       // A modal opened over this one (a bind dialog, a confirm over Connectors) takes Escape for
       // itself; only the topmost layer closes. Toasts are non-modal alert dialogs and don't count.
       const dialogs = document.querySelectorAll(
@@ -20,6 +21,7 @@ export function useModalEscape(
       const topmost = dialogs.item(dialogs.length - 1) as Element | null
 
       if (topmost && panelRef.current && topmost !== panelRef.current) return
+      e.preventDefault()
       onClose?.()
     }
     document.addEventListener('keydown', onKey)

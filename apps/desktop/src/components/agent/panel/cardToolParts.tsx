@@ -6,11 +6,11 @@ import { PermissionGrantCard } from '../PermissionGrantCard'
 
 import { extractProposalIdFromOutput } from './applyEvent'
 import { DecisionToolPart } from './ConnectCard'
+import { LazyTriggerCard } from './LazyTriggerCard'
 import { ThreadBadge } from './ThreadBadge'
 import { isThreadBadgePart } from './threadBadges'
 import { ChartToolPart } from './toolParts'
 import { isDecisionCardPart } from './toolRuns'
-import { TriggerCard } from './TriggerCard'
 import { isTriggerCardPart } from './triggerCards'
 
 import type { OpenLink } from './LocalUrlChip'
@@ -40,7 +40,13 @@ export function renderCardToolPart(
   }
   if (isTriggerCardPart(part)) {
     return (
-      <TriggerCard key={key} part={part} teamId={teamId} sessionId={sessionId} onOpen={onOpen} />
+      <LazyTriggerCard
+        key={key}
+        part={part}
+        teamId={teamId}
+        sessionId={sessionId}
+        onOpen={onOpen}
+      />
     )
   }
   if (part.toolName === 'render_chart') {

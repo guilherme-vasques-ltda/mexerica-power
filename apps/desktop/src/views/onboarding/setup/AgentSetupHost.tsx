@@ -1,45 +1,20 @@
-import { useSyncExternalStore } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Suspense, lazy, useSyncExternalStore } from 'react'
 
-import { Modal } from '../../../components/Modal'
-import { Button } from '../../../components/ui/button'
-import { t } from '../../../i18n'
-import { AddAgentDialog } from '../../settings/AddAgentDialog'
+import { agentSetup } from './agentSetupStore'
 
-import { OPEN_COMPUTERS, agentSetup, openAgentSetup } from './agentSetupStore'
-import { LocalAgentSetupCards } from './LocalAgentsStep'
+const LazyAgentSetupContent = lazy(() =>
+  import('./AgentSetupContent').then((m) => ({ default: m.AgentSetupContent })),
+)
 
 export function AgentSetupHost() {
   const request = useSyncExternalStore(agentSetup.subscribe, agentSetup.current)
 
-  if (request?.kind === 'runtime')
-    return (
-      <AddAgentDialog
-        teamId={request.teamId}
-        onClose={agentSetup.close}
-        {...(request.box && {
-          onBoxCreated: () => window.dispatchEvent(new Event(OPEN_COMPUTERS)),
-          // Back to where the cloud computer was chosen, not a first step never seen.
-          onBack: () => openAgentSetup(request.teamId),
-        })}
-      />
-    )
   if (!request) return null
 
   return (
-    <Modal open title={t('Connect a runtime')} width={600} onClose={agentSetup.close}>
-      <div className="space-y-5 p-5">
-        <p className="text-[13px] leading-relaxed text-secondary">
-          {t(
-            'Use Claude Code or Codex with the subscriptions you already have. Here’s what we found on this computer.',
-          )}
-        </p>
-        <LocalAgentSetupCards teamId={request.teamId} />
-        <div className="flex justify-end">
-          <Button variant="secondary" onClick={agentSetup.close}>
-            {t('Done')}
-          </Button>
-        </div>
-      </div>
-    </Modal>
+    <Suspense fallback={null}>
+      <LazyAgentSetupContent request={request} />
+    </Suspense>
   )
 }

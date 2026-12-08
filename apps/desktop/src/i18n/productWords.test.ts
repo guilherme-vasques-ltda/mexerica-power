@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import test from 'node:test'
 
-import { MESSAGES } from './index.ts'
+import { loadAllLocalesForTest } from './loadAllLocalesForTest.ts'
+
+const MESSAGES = loadAllLocalesForTest()
 
 // People meet Bots and Tasks, never "agents" (#3246). AWS names its own ECS container agent.
 const SRC = join(import.meta.dirname, '..')

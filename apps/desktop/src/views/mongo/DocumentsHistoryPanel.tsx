@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Clock3, Loader2, RefreshCw, X } from 'lucide-react'
 
 import { t } from '../../i18n'
@@ -96,7 +97,7 @@ export function DocumentsHistoryPanel({
                     {t('Load')}
                   </button>
                 </div>
-                <pre className="mt-2 max-h-28 overflow-hidden whitespace-pre-wrap break-words rounded bg-state-selected px-2 py-1.5 font-mono text-[9.5px] leading-4 text-tertiary">
+                <pre className="mt-2 max-h-28 overflow-hidden whitespace-pre-wrap break-words rounded bg-surface-muted px-2 py-1.5 font-mono text-[9.5px] leading-4 text-tertiary">
                   {event.queryStatement ??
                     t('Legacy record · fields: {fields}', {
                       fields: event.queryShape.join(', ') || t('none'),

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
@@ -172,7 +173,7 @@ export function VaultItems({ userId, thisDeviceId, devices }: Props) {
               </Button>
             </div>
             {item.name in revealed && (
-              <pre className="mt-2 max-h-40 overflow-auto rounded bg-state-selected px-3 py-2 font-mono text-[12px] break-all whitespace-pre-wrap text-main">
+              <pre className="mt-2 max-h-40 overflow-auto rounded bg-surface-muted px-3 py-2 font-mono text-[12px] break-all whitespace-pre-wrap text-main">
                 {revealed[item.name]}
               </pre>
             )}

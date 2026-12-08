@@ -15,14 +15,35 @@
 // mapping would misattribute every operation done outside their "main" team.
 import { randomUUID } from 'node:crypto'
 
-import { PostHog } from 'posthog-node'
+import type { PostHog } from 'posthog-node'
 
 // No project key ships in the code: without POSTHOG_KEY, set when the app is
 // built (vite.config.ts), nothing here is ever sent.
 const KEY = process.env.POSTHOG_KEY || undefined
 const HOST = process.env.POSTHOG_HOST || 'https://us.i.posthog.com'
+const MAX_PENDING_ACTIONS = 64
 
 let client: PostHog | null = null
+let clientInit: Promise<void> | null = null
+let shuttingDown = false
+const pendingActions: ((ph: PostHog) => void)[] = []
+
+function runWithClient(action: (ph: PostHog) => void): boolean {
+  if (client) {
+    action(client)
+
+    return true
+  }
+  if (!KEY || !enabled || shuttingDown) return false
+  if (ready && !clientInit) return false
+  if (pendingActions.length < MAX_PENDING_ACTIONS) {
+    pendingActions.push(action)
+
+    return true
+  }
+
+  return false
+}
 // Per-instance anonymous id so pre-login events (app_launched, updater, deep
 // links, crashes) don't all collapse onto one shared person; on login we
 // alias() it onto the real user so those pre-login events merge into the
@@ -52,19 +73,43 @@ let ready = false
 
 export function setMainAnalyticsEnabled(on: boolean): void {
   enabled = on
+  if (!on) pendingActions.length = 0
   if (client) void (on ? client.enable() : client.disable())
-  else if (on && ready) initMainAnalytics()
+  else if (on && ready) void initMainAnalytics()
 }
 
-export function initMainAnalytics(): void {
+export function initMainAnalytics(): Promise<void> {
   ready = true
-  if (client || !KEY || !enabled) return
-  client = new PostHog(KEY, {
-    host: HOST,
-    flushAt: 1,
-    flushInterval: 5_000,
-    disableGeoip: false,
-  })
+  if (client || !KEY || !enabled || shuttingDown) return Promise.resolve()
+  clientInit ??= import('posthog-node')
+    .then(({ PostHog }) => {
+      if (client || !enabled || shuttingDown || !KEY) return
+      const created = new PostHog(KEY, {
+        host: HOST,
+        flushAt: 1,
+        flushInterval: 5_000,
+        disableGeoip: false,
+      })
+
+      client = created
+      const queued = pendingActions.splice(0)
+
+      for (const action of queued) {
+        try {
+          action(created)
+        } catch {
+          // never let telemetry throw into the main process
+        }
+      }
+    })
+    .catch(() => {
+      // never let telemetry import failures break the main process
+    })
+    .finally(() => {
+      clientInit = null
+    })
+
+  return clientInit
 }
 
 /** Bind subsequent main-process events to the logged-in user (called via IPC
@@ -75,10 +120,13 @@ export function setAnalyticsUser(userId: string, properties?: Record<string, unk
     // Stitch this instance's pre-login anonymous events onto the real user,
     // once, before we switch the active distinctId.
     if (!aliased) {
-      client?.alias({ distinctId: userId, alias: anonymousDistinctId })
-      aliased = true
+      const prevAnon = anonymousDistinctId
+
+      if (runWithClient((ph) => ph.alias({ distinctId: userId, alias: prevAnon }))) {
+        aliased = true
+      }
     }
-    client?.identify({ distinctId: userId, properties })
+    runWithClient((ph) => ph.identify({ distinctId: userId, properties }))
   } catch {
     // never let telemetry throw into the main process
   }
@@ -117,7 +165,10 @@ function withTeam(properties?: Record<string, unknown>): Record<string, unknown>
 
 export function captureMain(event: string, properties?: Record<string, unknown>): void {
   try {
-    client?.capture({ distinctId, event, properties: withTeam(properties) })
+    const currentDistinctId = distinctId
+    const stamped = withTeam(properties)
+
+    runWithClient((ph) => ph.capture({ distinctId: currentDistinctId, event, properties: stamped }))
   } catch {
     // ignore
   }
@@ -126,19 +177,25 @@ export function captureMain(event: string, properties?: Record<string, unknown>)
 export function captureMainException(error: unknown, properties?: Record<string, unknown>): void {
   try {
     const err = error instanceof Error ? error : new Error(String(error))
+    const currentDistinctId = distinctId
+    const stamped = withTeam(properties)
 
-    client?.captureException(err, distinctId, withTeam(properties))
+    runWithClient((ph) => ph.captureException(err, currentDistinctId, stamped))
   } catch {
     // ignore
   }
 }
 
 export async function shutdownMainAnalytics(): Promise<void> {
+  shuttingDown = true
+  pendingActions.length = 0
   try {
+    await clientInit
     await client?.shutdown(2_000)
   } catch {
     // ignore
   } finally {
     client = null
+    clientInit = null
   }
 }

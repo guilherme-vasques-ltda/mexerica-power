@@ -1,7 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createWriteStream } from 'node:fs'
 import { Readable } from 'node:stream'
-
-import { ZipArchive } from 'archiver'
 
 import type { LocalEntry } from './types'
 
@@ -24,6 +23,7 @@ export function safeZipEntryName(rel: string, fallback: string): string {
 // Zip the collected entries into a temp file, preserving relPath structure and
 // UTF-8 filename flags (cross-platform). Used for the folder / multi-file path.
 export async function zipEntriesToFile(entries: LocalEntry[], dest: string): Promise<void> {
+  const { ZipArchive } = await import('archiver')
   const output = createWriteStream(dest)
   const archive = new ZipArchive({ zlib: { level: 6 } })
   const done = new Promise<void>((resolve, reject) => {

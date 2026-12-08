@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 import { PanelRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -7,6 +8,7 @@ import { comboText } from '../../lib/platform'
 
 import { cycleFocusRegion, moveFocusWithDock } from './dockFocus'
 import { usePageWindow } from './pageWindow'
+import { selectMountedBrowserTabs } from './store/workspaceState'
 import { WorkspaceMainPane } from './WorkspaceMainPane'
 import { useWorkspacePane } from './WorkspacePaneContext'
 import { WorkspaceTabStrip } from './WorkspaceTabStrip'
@@ -112,6 +114,8 @@ export function WorkspaceDockPanels({ ws, user }: { ws: WorkspaceController; use
   const contentWidth = contentFollowsAside ? '100%' : `${String(widthVw)}cqw`
   const insets = workspaceDockExpanded ? 2 : 1.5
   const dockWidth = dockOpen ? (workspaceDockExpanded ? '100%' : `${String(widthVw)}cqw`) : 0
+  const hasMountedBrowserTabs = !dockOpen && selectMountedBrowserTabs(ws.tabBuckets).length > 0
+  const shouldMountDockContent = dockOpen || hasMountedBrowserTabs
 
   return (
     <>
@@ -128,18 +132,20 @@ export function WorkspaceDockPanels({ ws, user }: { ws: WorkspaceController; use
           style={{ width: dockWidth }}
           className={clsx(
             'relative flex min-h-0 flex-shrink-0 flex-col overflow-hidden',
-            !dragging && 'transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+            !dragging &&
+              'transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
           )}
         >
           {dockOpen && !workspaceDockExpanded && (
             <div
               onMouseDown={() => setDragging(true)}
-              className="group absolute bottom-0 left-0 top-0 z-20 w-2 cursor-col-resize"
+              className="group absolute bottom-0 left-0 top-0 z-20 flex w-2 cursor-col-resize items-center justify-center"
             >
               <div
+                aria-hidden
                 className={clsx(
-                  'h-full w-1 transition-colors',
-                  dragging ? 'bg-action-primary/30' : 'group-hover:bg-state-hover',
+                  'h-9 w-1 rounded-full transition-colors duration-150 motion-reduce:transition-none',
+                  dragging ? 'bg-line-brand' : 'bg-line-control/40 group-hover:bg-line-brand/60',
                 )}
               />
             </div>
@@ -151,8 +157,12 @@ export function WorkspaceDockPanels({ ws, user }: { ws: WorkspaceController; use
               !workspaceDockExpanded && 'workspace-content-surface--trailing',
             )}
           >
-            <WorkspaceTabStrip ws={ws} userId={user.id} />
-            <WorkspaceMainPane ws={ws} user={user} />
+            {shouldMountDockContent && (
+              <>
+                <WorkspaceTabStrip ws={ws} userId={user.id} />
+                <WorkspaceMainPane ws={ws} user={user} />
+              </>
+            )}
           </div>
         </aside>
       )}

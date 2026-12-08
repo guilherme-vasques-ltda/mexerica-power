@@ -20,7 +20,7 @@ const { text: textTokens, ...colorTokens } = tokenColors()
 
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}', './node_modules/streamdown/dist/*.js'],
-  darkMode: 'selector',
+  darkMode: ['variant', '&:where(html:not(.light), html:not(.light) *)'],
   theme: {
     extend: {
       // The overlay layers (`z-modal`, `z-floating`, `z-step-up`, …), one scale for the app (#5817).

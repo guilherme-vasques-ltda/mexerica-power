@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Maximize2, SquarePen } from 'lucide-react'
 
@@ -126,7 +127,8 @@ export function PanelSidebarLayout({ c, content }: { c: PanelViewCtx; content: R
         // Open, it stays visible: popovers anchored inside need to escape.
         open ? 'overflow-visible' : 'overflow-hidden',
         // Expand/collapse decelerates: starts fast, eases out at the end.
-        !dragging && 'transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+        !dragging &&
+          'transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
       )}
     >
       {open && (
@@ -136,12 +138,13 @@ export function PanelSidebarLayout({ c, content }: { c: PanelViewCtx; content: R
           // there in the panel's own inset, and taking it from the content card
           // instead made the gutter between the two columns nearly twice the
           // one on the left of the window.
-          className="group absolute left-0 top-0 bottom-0 z-10 w-2 cursor-col-resize"
+          className="group absolute left-0 top-0 bottom-0 z-10 flex w-2 cursor-col-resize items-center justify-center"
         >
           <div
+            aria-hidden
             className={clsx(
-              'h-full w-1 transition-colors',
-              dragging ? 'bg-action-primary/30' : 'group-hover:bg-state-hover',
+              'h-9 w-1 rounded-full transition-colors duration-150 motion-reduce:transition-none',
+              dragging ? 'bg-line-brand' : 'bg-line-control/40 group-hover:bg-line-brand/60',
             )}
           />
         </div>

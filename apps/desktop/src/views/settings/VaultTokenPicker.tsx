@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 
@@ -117,7 +118,7 @@ export function VaultTokenPicker({
           {[
             <>
               {t('In a terminal, run')}{' '}
-              <code className="rounded bg-state-selected px-1.5 py-0.5 font-mono text-[11.5px]">
+              <code className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11.5px]">
                 claude setup-token
               </code>
             </>,

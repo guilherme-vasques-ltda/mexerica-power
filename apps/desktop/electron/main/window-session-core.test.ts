@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -224,4 +225,39 @@ test('no stored token, another backend or an unreadable file means no account', 
     await accountWhenKnown(sourceOf(false), () => Promise.reject(new Error('locked'))),
     null,
   )
+})
+
+test('split layout weights are normalized when valid and stripped when invalid', () => {
+  const panes = { a: pane('s-a'), b: pane('s-b') }
+  const valid = restoredSurface({
+    layout: { direction: 'row', children: [{ id: 'a' }, { id: 'b' }], weights: [0.3, 0.7] },
+    activeId: 'a',
+    panes,
+  })
+
+  assert.ok(valid && !('id' in valid.layout) && Array.isArray(valid.layout.weights))
+  assert.equal(valid.layout.weights.length, 2)
+  assert.ok(Math.abs(valid.layout.weights[0] - 0.3) < 1e-9)
+  assert.ok(Math.abs(valid.layout.weights[1] - 0.7) < 1e-9)
+
+  for (const weights of [
+    [0.5],
+    [0, 1],
+    [Number.NaN, 1],
+    [Number.POSITIVE_INFINITY, 1],
+    [-0.2, 1.2],
+    [0.3, 0.3, 0.4],
+    'bad',
+    [1e308, 1e308],
+    [Number.MIN_VALUE, 1e10],
+  ]) {
+    const parsed = restoredSurface({
+      layout: { direction: 'row', children: [{ id: 'a' }, { id: 'b' }], weights },
+      activeId: 'a',
+      panes,
+    })
+
+    assert.ok(parsed && !('id' in parsed.layout))
+    assert.equal('weights' in parsed.layout, false, JSON.stringify(weights))
+  }
 })

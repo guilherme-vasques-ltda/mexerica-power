@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Button as BaseButton } from '@base-ui/react/button'
 import clsx from 'clsx'
 import { Info } from 'lucide-react'
@@ -56,8 +57,8 @@ export type MetricCardDef = {
 function Skeleton() {
   return (
     <div className="flex flex-col gap-2">
-      <div className="h-7 w-20 rounded-md bg-state-selected animate-pulse" />
-      <div className="h-3 w-32 rounded bg-state-selected animate-pulse" />
+      <div className="h-7 w-20 rounded-md bg-surface-muted animate-pulse" />
+      <div className="h-3 w-32 rounded bg-surface-muted animate-pulse" />
     </div>
   )
 }

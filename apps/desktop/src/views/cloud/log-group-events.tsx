@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   Check as CheckIcon,
   Copy as CopyIcon,
@@ -258,7 +259,7 @@ export function LogGroupEventsView({
                   type="button"
                   onClick={loadMore}
                   disabled={paging}
-                  className="my-2 h-6 px-2.5 rounded bg-surface-sunken hover:bg-state-hover text-secondary hover:text-main font-sans text-[11.5px] disabled:opacity-50"
+                  className="my-2 h-6 px-2.5 rounded bg-surface-sunken hover:bg-surface-hover text-secondary hover:text-main font-sans text-[11.5px] disabled:opacity-50"
                 >
                   {paging ? t('Loading…') : t('Load more')}
                 </button>

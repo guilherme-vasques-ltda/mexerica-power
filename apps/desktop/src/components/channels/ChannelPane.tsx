@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useRef, useState, useSyncExternalStore } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import { api } from '../../api'
+import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
 import { runtimeTurnActive } from '../../lib/runtimeExecution'
@@ -38,11 +39,16 @@ import { useChannel } from './useChannel'
 import { useNamedBot } from './useNamedBot'
 import { useStickToBottom } from './useStickToBottom'
 
-import type { AgentMessageReply, AgentPersistedMessage } from '../../api'
+import type { TimelineRow } from './ChannelMessages'
+import type { AgentMessageReply, AgentPersistedMessage, AgentTimelineEvent } from '../../api'
 import type { UserInfo } from '../../types'
 import type { ComposerSend } from '../agent/panel/composerMentionChips'
 import type { AgentPromptSeed } from '../agent/panel/model'
 import type { ReactNode } from 'react'
+
+const EMPTY_MESSAGES: AgentPersistedMessage[] = []
+const EMPTY_EVENTS: AgentTimelineEvent[] = []
+const EMPTY_ROWS: TimelineRow[] = []
 
 export function ChannelPane({
   teamId,
@@ -102,11 +108,14 @@ export function ChannelPane({
   const { canOpenTask, earlier } = useBotTaskEntry(teamId, bot, botOwned, detail)
 
   useBotDesktops(teamId, channelId, bot, botState, botOwned)
-  const stored = detail?.messages ?? []
+  const stored = detail?.messages ?? EMPTY_MESSAGES
   const pending = stillSending(stored, sending)
 
   if (pending !== sending) setSending(pending)
-  const messages = [...stored, ...pending]
+  const messages = useMemo(
+    () => (pending.length === 0 ? stored : [...stored, ...pending]),
+    [stored, pending],
+  )
   const stickToBottom = useStickToBottom(scrollRef, composer)
   const questions = useBotChatQuestions(
     teamId,
@@ -118,16 +127,29 @@ export function ChannelPane({
   )
   const approvals = toolApprovalRows(teamId, bot, botOwned, botState)
   const cards = useBotChatCards(teamId, channelId, bot, canOpenTask, onOpenNuphosLink)
-  const send: ComposerSend = (text, filePaths, mentions, options) => {
-    void postDraft(text, filePaths, mentions, options)
-
-    return true
-  }
+  const events = detail?.timelineEvents ?? EMPTY_EVENTS
+  const extraRows = useMemo(
+    () =>
+      questions.rows.length === 0 && approvals.length === 0 && cards.length === 0
+        ? EMPTY_ROWS
+        : [...questions.rows, ...approvals, ...cards],
+    [questions.rows, approvals, cards],
+  )
 
   function focusComposer() {
     requestAnimationFrame(() =>
       composer?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus(),
     )
+  }
+
+  const handleReply = useStableCallback((reply: AgentMessageReply) => {
+    setReplying(reply)
+    focusComposer()
+  })
+  const send: ComposerSend = (text, filePaths, mentions, options) => {
+    void postDraft(text, filePaths, mentions, options)
+
+    return true
   }
 
   async function postDraft(...[text, paths, mentions, options]: Parameters<ComposerSend>) {
@@ -214,32 +236,25 @@ export function ChannelPane({
                 <VisualizePromptContext.Provider value={prompt.actions}>
                   <ChannelMessages
                     messages={messages}
-                    events={detail?.timelineEvents ?? []}
+                    events={events}
                     agents={agents}
                     viewerId={user.id}
                     teamId={teamId}
                     onOpenBot={openBot}
                     onOpenNuphosLink={onOpenNuphosLink}
                     channelId={channelId}
-                    extraRows={[...questions.rows, ...approvals, ...cards]}
-                    onReply={
-                      detail.readOnly
-                        ? undefined
-                        : (reply) => {
-                            setReplying(reply)
-                            focusComposer()
-                          }
-                    }
+                    extraRows={extraRows}
+                    onReply={detail.readOnly ? undefined : handleReply}
                   />
                 </VisualizePromptContext.Provider>
               )}
             </ChatColumn>
           </div>
-          <ChatColumn>
-            {/* Inset the composer past the faces on both sides. */}
+          <ChatColumn className="@container">
+            {/* Inset the composer past the faces on both sides once the column is wide enough. */}
             <div
               ref={setComposer}
-              className="relative px-[2.375rem]"
+              className="relative px-0 @[480px]:px-[2.375rem]"
               onKeyDown={(event) => {
                 if (event.key === 'Escape' && replying && !event.defaultPrevented) setReplying(null)
               }}

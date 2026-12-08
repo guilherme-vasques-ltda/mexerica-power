@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { firstMessageNewerThan } from './messagePlacement.ts'
 
 import type { Message, Tab } from './model'
@@ -63,6 +64,32 @@ export function anchorDownloadGroups(
   }
 
   return byMessage
+}
+
+/**
+ * Reuses per-message group arrays (and the whole map when unchanged) so
+ * streaming chunks do not hand historical AssistantMessage rows new
+ * `downloadGroups` array references.
+ */
+export function reconcileDownloadGroups(
+  prev: Map<string, FileTransferGroup[]>,
+  next: Map<string, FileTransferGroup[]>,
+): Map<string, FileTransferGroup[]> {
+  let changed = prev.size !== next.size
+  const merged = new Map<string, FileTransferGroup[]>()
+
+  for (const [id, groups] of next) {
+    const prior = prev.get(id)
+
+    if (prior?.length === groups.length && prior.every((group, index) => group === groups[index])) {
+      merged.set(id, prior)
+    } else {
+      changed = true
+      merged.set(id, groups)
+    }
+  }
+
+  return changed ? merged : prev
 }
 
 // The one square every inline image and video preview gets, loading or loaded,

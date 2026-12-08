@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { afterAll, mock, test } from 'bun:test'
@@ -51,7 +52,7 @@ for (const [key, value] of Object.entries(domGlobals))
   Object.defineProperty(globalThis, key, { configurable: true, value })
 
 const { AppAlertDialog } = await import('./ui/alert-dialog')
-const { StepUpPrompt } = await import('./MfaCodeDialog')
+const { StepUpPrompt } = await import('./StepUpPrompt')
 const { withStepUp } = await import('../lib/stepUp')
 
 const REAUTH_REQUIRED = new Error(

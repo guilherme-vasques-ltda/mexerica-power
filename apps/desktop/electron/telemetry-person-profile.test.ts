@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Debugging telemetry must reach PostHog without person processing, which is
 // billed per event. Only the PostHog client is fake; the capture path is real.
 import assert from 'node:assert/strict'
@@ -26,7 +27,7 @@ const { traceStream } = await import('./agent/chat-shared.ts')
 const { backendFailure } = await import('./fetch-error.ts')
 const { dialBackend } = await import('./backend-socket.ts')
 
-initMainAnalytics()
+await initMainAnalytics()
 setAnalyticsTeam('t1')
 
 function last(event: string): Record<string, unknown> | undefined {

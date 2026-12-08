@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n'
 
-const SKELETON = 'animate-pulse rounded bg-state-selected motion-reduce:animate-none'
+const SKELETON = 'animate-pulse rounded bg-surface-muted motion-reduce:animate-none'
 
 /** The heatmap card's shape while its history loads, so the table does not jump. */
 export function HeatmapSkeleton({ rows }: { rows: number }) {

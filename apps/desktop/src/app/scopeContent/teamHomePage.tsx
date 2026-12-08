@@ -1,8 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ChartNoAxesColumn } from 'lucide-react'
 
-import { NuphosDashboardsView } from '../../dashboards/NuphosDashboardsView'
 import { t } from '../../i18n'
-import { TeamHomeView } from '../../views/TeamHomeView'
+
+import { LazyNuphosDashboardsView, LazyTeamHomeView } from './TeamToolLazyViews'
 
 import type { ScopeRenderContext } from './context'
 
@@ -11,10 +12,10 @@ export function renderTeamHomePage(ctx: ScopeRenderContext) {
     'team.home',
     t('Stats'),
     <ChartNoAxesColumn className="size-3.5 text-tertiary" strokeWidth={1.8} />,
-    <TeamHomeView
+    <LazyTeamHomeView
       customBoardOpen={Boolean(ctx.nuphosDashboard)}
       customBoards={
-        <NuphosDashboardsView
+        <LazyNuphosDashboardsView
           embedded
           teamId={ctx.scope.teamId}
           refreshKey={ctx.refreshKey}

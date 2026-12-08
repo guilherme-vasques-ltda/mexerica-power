@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Check, Loader2, X } from 'lucide-react'
 
 import { t } from '../i18n'
@@ -106,7 +107,7 @@ export function InvitationList({
   const cardClass =
     variant === 'modal'
       ? 'flex items-center gap-3 rounded-lg border border-line-control bg-surface-sunken px-3 py-2.5'
-      : 'flex items-center gap-3 rounded-2xl border border-line-control/80 bg-state-selected px-4 py-3 backdrop-blur'
+      : 'flex items-center gap-3 rounded-2xl border border-line-control/80 bg-surface-muted px-4 py-3 backdrop-blur'
 
   return (
     <>

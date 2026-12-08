@@ -1,10 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { MESSAGES } from '../i18n/index.ts'
+import { loadAllLocalesForTest } from '../i18n/loadAllLocalesForTest.ts'
 
 import { canRenderTeamIcon, renderTeamIcon, teamIconSvg } from './renderTeamIcon.ts'
 import { DEFAULT_TEAM_ICON, TEAM_ICON_STROKE, TEAM_ICONS } from './teamIcons.ts'
+
+const MESSAGES = loadAllLocalesForTest()
 
 test('there are eight team icons with unique ids, person first and the default', () => {
   assert.equal(TEAM_ICONS.length, 8)

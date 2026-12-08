@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2 } from 'lucide-react'
 
 import { t } from '../../i18n'
@@ -13,7 +14,7 @@ export function Stepper({ step }: { step: number }) {
           className={index === step ? 'font-medium text-main' : 'text-tertiary'}
         >
           <span
-            className={`mb-1.5 block h-0.5 rounded-full ${index <= step ? 'bg-[rgb(var(--color-text-base))]' : 'bg-state-selected'}`}
+            className={`mb-1.5 block h-0.5 rounded-full ${index <= step ? 'bg-[rgb(var(--color-text-base))]' : 'bg-surface-muted'}`}
           />
           {name}
         </li>

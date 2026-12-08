@@ -1,6 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { faGoogle } from '@fortawesome/free-brands-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Boxes, Citrus, Shapes } from 'lucide-react'
 
 import {
@@ -10,6 +8,7 @@ import {
   GrokIcon,
   OpenCodeIcon,
 } from '../../components/agent/panel/icons'
+import { GoogleIcon } from '../../components/BrandIcons'
 import { Button } from '../../components/ui/button'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
@@ -17,7 +16,7 @@ import { t } from '../../i18n'
 const marks = new Map([
   ['anthropic', <ClaudeIcon className="size-4" />],
   ['deepseek', <DeepSeekIcon className="size-4" />],
-  ['google', <FontAwesomeIcon icon={faGoogle} aria-hidden className="size-4" />],
+  ['google', <GoogleIcon className="size-4" />],
   ['ia do mexerica', <Citrus aria-hidden className="size-4" />],
   ['openai', <CodexIcon className="size-4" />],
   ['opencode', <OpenCodeIcon className="size-4" />],

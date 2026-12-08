@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   ArchiveRestore,
   Clock3,
@@ -212,5 +213,5 @@ function PreviewFootnote({ icon, children }: { icon: ReactNode; children: ReactN
 }
 
 function SkeletonLine({ width }: { width: string }) {
-  return <span className={`block h-2 rounded-full bg-state-selected ${width}`} />
+  return <span className={`block h-2 rounded-full bg-surface-muted ${width}`} />
 }

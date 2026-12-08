@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export type NestedItem<T> = {
   item: T
   depth: number
@@ -8,6 +9,9 @@ export type NestedItem<T> = {
   /** Everything under a folded row, so the row can stand in for it. */
   hidden: T[]
 }
+
+const EMPTY_TRAIL: boolean[] = []
+const EMPTY_HIDDEN: never[] = []
 
 /**
  * Puts each row right after its parent, one level deeper, keeping the given
@@ -27,7 +31,7 @@ export function nestItems<T extends { key: string; parentKey?: string }>(
       children.set(item.parentKey, [...(children.get(item.parentKey) ?? []), item])
     }
   }
-  const kidsOf = (key: string): T[] => children.get(key) ?? []
+  const kidsOf = (key: string): T[] => children.get(key) ?? EMPTY_HIDDEN
   const nested: NestedItem<T>[] = []
   const below = (key: string): T[] => kidsOf(key).flatMap((kid) => [kid, ...below(kid.key)])
   const visit = (item: T, trail: boolean[]) => {
@@ -39,14 +43,14 @@ export function nestItems<T extends { key: string; parentKey?: string }>(
       depth: trail.length,
       trail,
       hasChildren: kids.length > 0,
-      hidden: folded ? below(item.key) : [],
+      hidden: folded ? below(item.key) : EMPTY_HIDDEN,
     })
     if (folded) return
     kids.forEach((kid, index) => visit(kid, [...trail, index < kids.length - 1]))
   }
 
   for (const item of items) {
-    if (!item.parentKey || !keys.has(item.parentKey)) visit(item, [])
+    if (!item.parentKey || !keys.has(item.parentKey)) visit(item, EMPTY_TRAIL)
   }
 
   return nested
