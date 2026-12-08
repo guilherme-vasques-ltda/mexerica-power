@@ -410,3 +410,39 @@ test('a later query on a turn session keeps the server its session opened with',
 
   assert.deepEqual(Object.keys(later.mcpServers), ['mexerica-guest'])
 })
+
+test('a later query cannot move a turn session to the other profile', async () => {
+  const { mexericaWhatsappTurnProfile } =
+    await import('../image/mexerica/whatsapp-turn-profile.mjs')
+  const server = (name) => ({
+    type: 'http',
+    name,
+    url: 'https://turn.example/mcp',
+    headers: [{ name: 'Authorization', value: 'Bearer t' }],
+  })
+  const env = (name) => ({ claudeCode: { options: { env: { [name]: '1' } } } })
+
+  mexericaWhatsappTurnProfile(
+    {},
+    {
+      sessionId: 'kept',
+      mcpServers: [server('mexerica-guest')],
+      _meta: env('MEXERICA_GUEST_TURN'),
+    },
+    'kept',
+  )
+
+  assert.throws(
+    () =>
+      mexericaWhatsappTurnProfile(
+        {},
+        {
+          sessionId: 'kept',
+          mcpServers: [server('mexerica-whatsapp')],
+          _meta: env('MEXERICA_WHATSAPP_TURN'),
+        },
+        'kept',
+      ),
+    /keeps the profile it opened with/,
+  )
+})

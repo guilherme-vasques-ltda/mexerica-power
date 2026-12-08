@@ -89,7 +89,11 @@ export function mexericaWhatsappTurnProfile(options, params, sessionId) {
   if (options.resume !== undefined || options.forkSession)
     throw new Error('A WhatsApp turn starts a new session every time.')
 
-  const asked = mexericaWhatsappTurnAsked(params) ?? mexericaWhatsappTurnSessions.get(sessionId)
+  const opened = mexericaWhatsappTurnSessions.get(sessionId)
+  const flag = mexericaWhatsappTurnAsked(params)
+  if (opened && flag && flag !== opened)
+    throw new Error('A turn session keeps the profile it opened with.')
+  const asked = opened ?? flag
   if (!asked) throw new Error('A turn names its profile when its session opens.')
   const name = TURN_SERVERS[asked]
   const server = mexericaWhatsappTurnServer(params.mcpServers, name)
