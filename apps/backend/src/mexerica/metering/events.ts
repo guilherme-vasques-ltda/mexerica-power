@@ -1,7 +1,9 @@
-import { MongoServerError } from 'mongodb'
+import { MongoServerError, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db'
 import { db } from '@/lib/db'
+import { teams, users } from '@/lib/identity/shared'
 import { logError } from '@/lib/observability'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
@@ -118,24 +120,57 @@ export function usageEvent(input: UsageInput, settings: MeteringSettings): Usage
   }
 }
 
+/** Deleted, or its deletion asked for: no new row may name this person. */
+async function personGone(userId: string): Promise<boolean> {
+  if (await accountDeletionRequested(userId)) return true
+
+  return (
+    ObjectId.isValid(userId) &&
+    !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
+  )
+}
+
+/** Deleted, or in its 30 days before erasure: no new row may name this team. */
+const teamGone = async (teamId: string) =>
+  ObjectId.isValid(teamId) &&
+  !(await teams().findOne(
+    { _id: new ObjectId(teamId), deletedAt: { $exists: false } },
+    { projection: { _id: 1 } },
+  ))
+
+const botGone = async (botId: string) =>
+  !(await agentConversations().findOne({ sessionId: botId }, { projection: { _id: 1 } }))
+
+/** Whether a person or the team an event names is deleted or being deleted. */
+async function subjectGone(event: UsageEvent): Promise<boolean> {
+  const people = [event.payerUserId, event.actorUserId].filter((id): id is string => Boolean(id))
+  const gone = await Promise.all([
+    ...people.map(personGone),
+    event.teamId ? teamGone(event.teamId) : false,
+  ])
+
+  return gone.some(Boolean)
+}
+
 /**
  * Keeps one usage event, once per request id. Measuring never stands in the way of the service:
- * a failed write is logged and dropped. An event written as the account's deletion is asked for
- * is removed with the rest of that person's events.
+ * a failed write is logged and dropped. An event naming a person or team that is deleted or being
+ * deleted is never kept: it is checked before the write and again after it, so an erasure that
+ * ran meanwhile never finds the event left behind. A Bot that is gone is dropped from it.
  */
 export async function recordUsage(input: UsageInput, settings?: MeteringSettings): Promise<void> {
   try {
     const event = usageEvent(input, settings ?? config.mexericaMetering)
 
+    if (event.botId && (await botGone(event.botId))) event.botId = null
+    if (await subjectGone(event)) return
     await ready()
     await usageEvents()
       .insertOne(event)
       .catch((error: unknown) => {
         if (!(error instanceof MongoServerError && error.code === 11000)) throw error
       })
-    if (await accountDeletionRequested(input.payerUserId)) {
-      await eraseAccountUsage(input.payerUserId)
-    }
+    if (await subjectGone(event)) await usageEvents().deleteOne({ _id: event._id })
   } catch (error) {
     logError('mexerica.metering.record_failed', error, { service: input.service })
   }

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb, db } from '@/lib/db'
 import { meteringReport } from '@/mexerica/admin/metering'
@@ -33,11 +34,22 @@ const use = (over: Partial<UsageInput>): UsageInput => ({
   at,
   ...over,
 })
+const bot = `bot-${run}`
+const actor = `metering-actor-${run}`
+const erasedPerson = new ObjectId().toHexString()
+const deletedTeam = new ObjectId()
+const missingTeam = new ObjectId().toHexString()
 const mine = { payerUserId: { $in: [payer, other, gone] } }
+const requests = () => db().collection<{ _id: string }>('account_deletion_requests')
+const conversations = () => db().collection<{ sessionId: string }>('agent_conversations')
 
 describe.skipIf(!mongoEnabled)('usage record with MongoDB', () => {
   beforeAll(async () => {
     await connectDb()
+    await conversations().insertOne({ sessionId: bot, title: 'Bot de teste' } as never)
+    await db()
+      .collection('teams')
+      .insertOne({ _id: deletedTeam, name: 'apagada', deletedAt: new Date() } as never)
   })
 
   afterAll(async () => {
@@ -66,7 +78,7 @@ describe.skipIf(!mongoEnabled)('usage record with MongoDB', () => {
       prices,
     )
     await recordUsage(
-      use({ payerUserId: other, actorUserId: payer, botId: `bot-${run}`, ok: false }),
+      use({ payerUserId: other, actorUserId: payer, botId: bot, ok: false }),
       prices,
     )
 
@@ -92,7 +104,7 @@ describe.skipIf(!mongoEnabled)('usage record with MongoDB', () => {
     expect(report.days).toEqual([{ day: '2001-02-03', events: 3, costUsd: 1 }])
     expect(new Set(report.payers.map((row) => row.id))).toEqual(new Set([other, payer]))
     expect(report.teams).toEqual([{ id: team, name: null, events: 3, costUsd: 1 }])
-    expect(report.bots).toEqual([{ id: `bot-${run}`, name: null, events: 1, costUsd: 0.5 }])
+    expect(report.bots).toEqual([{ id: bot, name: 'Bot de teste', events: 1, costUsd: 0.5 }])
   })
 
   test('an event written once the account deletion was asked for does not stay', async () => {
@@ -100,6 +112,60 @@ describe.skipIf(!mongoEnabled)('usage record with MongoDB', () => {
     await recordUsage(use({ payerUserId: gone }), prices)
 
     expect(await usageEvents().countDocuments({ payerUserId: gone })).toBe(0)
+  })
+
+  test('an event naming a person who asked or is gone is never kept, even when someone else pays', async () => {
+    await requests().insertOne({ _id: actor })
+    await recordUsage(use({ actorUserId: actor, requestId: `actor-${run}` }), prices)
+    await recordUsage(use({ actorUserId: erasedPerson, requestId: `erased-${run}` }), prices)
+
+    expect(
+      await usageEvents().countDocuments({
+        _id: { $in: [`transcription:actor-${run}`, `transcription:erased-${run}`] },
+      }),
+    ).toBe(0)
+  })
+
+  test('an event naming a deleted or missing team is never kept', async () => {
+    await recordUsage(use({ teamId: deletedTeam.toHexString(), requestId: `team-${run}` }), prices)
+    await recordUsage(use({ teamId: missingTeam, requestId: `team-gone-${run}` }), prices)
+
+    expect(
+      await usageEvents().countDocuments({
+        _id: { $in: [`transcription:team-${run}`, `transcription:team-gone-${run}`] },
+      }),
+    ).toBe(0)
+  })
+
+  test('a Bot that is gone is dropped from the event, which is kept', async () => {
+    await recordUsage(use({ botId: `gone-bot-${run}`, requestId: `bot-gone-${run}` }), prices)
+
+    expect(await usageEvents().findOne({ _id: `transcription:bot-gone-${run}` })).toMatchObject({
+      botId: null,
+    })
+  })
+
+  test('an erasure racing the write never leaves an event naming the erased person', async () => {
+    const racers = Array.from({ length: 20 }, (_, index) => `metering-actor-${run}-race-${index}`)
+
+    await Promise.all(
+      racers.map(async (person, index) => {
+        const write = recordUsage(
+          use({ actorUserId: person, requestId: `race-${run}-${index}` }),
+          prices,
+        )
+        const erase = (async () => {
+          await requests().insertOne({ _id: person })
+          await usageEvents().deleteMany({
+            $or: [{ payerUserId: person }, { actorUserId: person }],
+          })
+        })()
+
+        await Promise.all([write, erase])
+      }),
+    )
+
+    expect(await usageEvents().countDocuments({ actorUserId: { $in: racers } })).toBe(0)
   })
 
   test('erasing an account removes what it paid for and what it asked for', async () => {
