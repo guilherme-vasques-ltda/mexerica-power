@@ -171,7 +171,7 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
       .catch((error: unknown) =>
         logError('mexerica_ai.usage_record.failed', error, { request_id: id }),
       )
-    await input.meter?.(entry, caller)
+    void input.meter?.(entry, caller)
   }
   const failed = async () => {
     await record(FAILED)

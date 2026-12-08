@@ -36,6 +36,13 @@ describe('usage cost', () => {
     expect(costOf(base, empty).costUsd).toBeNull()
   })
 
+  test('an event the table prices none of the units of falls back to the estimate', () => {
+    expect(costOf({ ...base, units: { chars: 5 } }, priced)).toEqual({
+      costUsd: null,
+      priceVersion: null,
+    })
+  })
+
   test('a unit missing from the table costs nothing', () => {
     expect(costOf({ ...base, units: { seconds: 10, chars: 5 } }, priced).costUsd).toBeCloseTo(0.01)
   })

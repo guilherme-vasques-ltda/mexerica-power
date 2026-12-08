@@ -1,6 +1,17 @@
 import { optional } from './env'
 
-import type { UsageService } from '@/mexerica/metering/events'
+/** The services a person may one day pay for in credits; the record only measures them for now. */
+export const USAGE_SERVICES = [
+  'mexerica-ai',
+  'voice-live',
+  'transcription',
+  'translation',
+  'web-search',
+  'jev',
+  'image',
+] as const
+
+export type UsageService = (typeof USAGE_SERVICES)[number]
 
 /** USD per unit, by service and unit name, e.g. `{ "voice-live": { "seconds": 0.0008 } }`. */
 export type UsagePrices = Partial<Record<UsageService, Record<string, number>>>

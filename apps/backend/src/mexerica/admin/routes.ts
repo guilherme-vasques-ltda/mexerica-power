@@ -1,9 +1,9 @@
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
-import { meteringReport } from '@/mexerica/metering/report'
 import { usageMonth } from '@/mexerica/transcription/store'
 
 import { listAdminAudit, recordAdminEntry } from './audit'
+import { meteringReport } from './metering'
 import { adminSummary } from './metrics'
 import { MONTH, monthUsage } from './usage'
 

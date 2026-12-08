@@ -5,20 +5,9 @@ import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
-import type { MeteringSettings } from '@/config/mexerica-metering'
+import type { MeteringSettings, UsageService } from '@/config/mexerica-metering'
 
-/** The services a person may one day pay for in credits; the record only measures them for now. */
-export const USAGE_SERVICES = [
-  'mexerica-ai',
-  'voice-live',
-  'transcription',
-  'translation',
-  'web-search',
-  'jev',
-  'image',
-] as const
-
-export type UsageService = (typeof USAGE_SERVICES)[number]
+export type { UsageService } from '@/config/mexerica-metering'
 
 /** `ours`: the server's own key, we pay the provider. `own`: the person's key, nothing to us. */
 export type KeySource = 'ours' | 'own'
@@ -86,7 +75,7 @@ const ready = () => {
 
 /**
  * What one event cost us: nothing on the person's key; else its units at the table's prices, or
- * the caller's estimate when the table has no price for the service.
+ * the caller's estimate when the table prices none of its units.
  */
 export function costOf(
   input: Pick<UsageInput, 'service' | 'keySource' | 'units' | 'estimatedCostUsd'>,
@@ -95,11 +84,10 @@ export function costOf(
   if (input.keySource === 'own') return { costUsd: null, priceVersion: null }
   const table = settings.prices[input.service]
 
-  if (table) {
-    const costUsd = Object.entries(input.units).reduce(
-      (sum, [unit, count]) => sum + count * (table[unit] ?? 0),
-      0,
-    )
+  const priced = table ? Object.entries(input.units).filter(([unit]) => unit in table) : []
+
+  if (table && priced.length > 0) {
+    const costUsd = priced.reduce((sum, [unit, count]) => sum + count * (table[unit] ?? 0), 0)
 
     return { costUsd, priceVersion: settings.priceVersion }
   }

@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb, db } from '@/lib/db'
+import { meteringReport } from '@/mexerica/admin/metering'
 import { MEXERICA_TEAM_DATA } from '@/mexerica/team-data/registry'
 
 import { recordUsage, usageEvents } from './events'
-import { meteringReport } from './report'
 
 import type { UsageInput } from './events'
 

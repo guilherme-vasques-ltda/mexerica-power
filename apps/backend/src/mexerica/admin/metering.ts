@@ -1,9 +1,9 @@
 import { agentConversations } from '@/lib/agent/db'
-import { monthBounds, recentMonths, teamNames } from '@/mexerica/admin/usage'
+import { usageEvents } from '@/mexerica/metering/events'
 
-import { usageEvents } from './events'
+import { monthBounds, recentMonths, teamNames } from './usage'
 
-import type { KeySource, UsageService } from './events'
+import type { KeySource, UsageService } from '@/mexerica/metering/events'
 
 const TOP = 20
 
