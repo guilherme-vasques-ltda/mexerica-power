@@ -9,6 +9,7 @@ import { slackThreadFallbackUrl } from '@/lib/agent/session-thread-resources'
 import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { getTeamMembers } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
+import { instructionsShownTo } from '@/mexerica/chat-settings/instructions-privacy'
 
 import { serializeConversationDoc } from './transcript'
 
@@ -181,6 +182,7 @@ export function serializeConversationForViewer(
 
   return {
     ...serializeConversationDoc(conversation, answering),
+    instructions: instructionsShownTo(conversation, viewer.id),
     claudeCodeRuntimeAttached: true,
     agentRuntime: runtimeProvider(conversation.agentRuntime),
     runtimeId: conversation.runtimeId,
