@@ -1,9 +1,12 @@
 // Who a person's channel post wakes: a reply to a Bot's post, or an @Name naming a Bot of the
 // channel, wakes only the Bots it addresses. Any other post, a post that is not a person's (a
-// trigger's, say) or a failed lookup wakes every Bot, as before.
+// trigger's, say) or a failed lookup wakes every Bot, as before, unless
+// the Jev classifier, when it is on, picks who answers a person's post the rule left open.
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { logError } from '@/lib/observability'
+
+import { jevPick } from './channel-router-jev'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
@@ -11,7 +14,7 @@ import type { MessageMetadata } from '@/lib/agent/message-metadata'
 type Addressing = { text: string; metadata: MessageMetadata }
 
 export async function addressedAgents(
-  channel: Pick<AgentConversation, 'sessionId' | 'userId'>,
+  channel: Pick<AgentConversation, 'sessionId' | 'userId' | 'teamId'>,
   recipients: string[],
   post: Addressing | undefined,
 ): Promise<string[]> {
@@ -23,7 +26,9 @@ export async function addressedAgents(
     ])
     const picked = recipients.filter((id) => addressed.has(id))
 
-    return picked.length > 0 ? picked : recipients
+    if (picked.length > 0) return picked
+
+    return (await jevPick(channel, recipients, post)) ?? recipients
   } catch (error) {
     logError('mexerica.channel_router.failed', error, { channel_id: channel.sessionId })
 

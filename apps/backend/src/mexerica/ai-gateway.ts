@@ -14,6 +14,7 @@ import {
 } from './ai-gateway-budget'
 
 import { aiErrorResponse, errorBody, upstreamError } from './ai-gateway-errors'
+import { gatewayRequest } from './ai-gateway-request'
 import { scrubCompletion, sseParser } from './ai-gateway-response'
 
 import type { SseEvent } from './ai-gateway-response'
@@ -173,18 +174,10 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   let upstream: Response
 
   try {
-    upstream = await (input.fetch ?? fetch)(`${settings.url}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'cf-aig-authorization': `Bearer ${settings.token}`,
-        'cf-aig-metadata': JSON.stringify(metadata),
-        'cf-aig-collect-log-payload': 'false',
-        'cf-aig-skip-cache': 'true',
-      },
-      redirect: 'error',
-      body: sentBody,
+    upstream = await gatewayRequest(`${settings.url}/chat/completions`, settings.token, sentBody, {
+      metadata,
       signal: input.signal,
+      fetch: input.fetch,
     })
   } catch {
     return failed()
