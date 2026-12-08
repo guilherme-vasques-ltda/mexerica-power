@@ -44,6 +44,22 @@ function hideInResult(value: unknown): unknown {
   return shown
 }
 
+function withoutInstructionsArg(input: unknown): unknown {
+  if (typeof input === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(input)
+
+      return isObject(parsed) ? JSON.stringify(withoutInstructionsArg(parsed)) : input
+    } catch {
+      return input
+    }
+  }
+  if (!isObject(input) || !('instructions' in input)) return input
+  const { instructions: _hidden, ...shown } = input
+
+  return shown
+}
+
 /**
  * A stored update_self part keeps neither the instructions it was given nor the ones it
  * replaced, whatever shape the runtime handed the result back in.
@@ -52,12 +68,40 @@ export function withoutBotInstructions(part: Json, toolName: string | null): Jso
   if (!toolName || !UPDATE_SELF.test(toolName)) return part
   const shown: Json = { ...part }
 
-  if (isObject(shown.input) && 'instructions' in shown.input) {
-    const { instructions: _hidden, ...input } = shown.input
-
-    shown.input = input
-  }
+  if ('input' in shown) shown.input = withoutInstructionsArg(shown.input)
   if ('output' in shown) shown.output = hideInResult(shown.output)
 
   return shown
+}
+
+const calls = new WeakMap<object, Set<string>>()
+
+/**
+ * A run's frame as every reader of the conversation receives it, live and on resume: an
+ * update_self call keeps its name and state, never the instructions it was given or replaced.
+ * Its streamed input is dropped, since its pieces could spell the text out.
+ */
+export function withoutBotInstructionsFrame(run: object, frame: string): string | undefined {
+  if (!frame.startsWith('data: ') || !frame.includes('"type":"tool-')) return frame
+  let payload: Json
+
+  try {
+    payload = JSON.parse(frame.slice('data: '.length)) as Json
+  } catch {
+    return frame
+  }
+  const id = typeof payload.toolCallId === 'string' ? payload.toolCallId : undefined
+  const name = typeof payload.toolName === 'string' ? payload.toolName : null
+
+  if (id === undefined) return frame
+  const ids = calls.get(run) ?? new Set<string>()
+
+  if (name && UPDATE_SELF.test(name)) {
+    ids.add(id)
+    calls.set(run, ids)
+  }
+  if (!ids.has(id)) return frame
+  if (payload.type === 'tool-input-delta') return undefined
+
+  return `data: ${JSON.stringify(withoutBotInstructions(payload, 'update_self'))}\n\n`
 }
