@@ -2,6 +2,8 @@ import { expect, test } from 'bun:test'
 
 import { withoutToolOutputs } from '@/lib/agent/db/transcript-tool-output'
 
+import { withoutBotInstructionsFrame } from './self-change-privacy'
+
 const before = 'Earlier private brief.'
 const after = 'New private brief.'
 const result = {
@@ -54,4 +56,31 @@ test('other tools are stored as before', () => {
   }
 
   expect(withoutToolOutputs([part])).toEqual([part])
+})
+
+test('a streamed update_self frame is redacted with or without its id, and only until it answers', () => {
+  const run = {}
+  const frame = (payload: Record<string, unknown>) => `data: ${JSON.stringify(payload)}\n\n`
+
+  expect(
+    withoutBotInstructionsFrame(
+      run,
+      frame({
+        type: 'tool-input-available',
+        toolName: 'update_self',
+        input: { instructions: after },
+      }),
+    ),
+  ).not.toContain('private brief')
+  withoutBotInstructionsFrame(
+    run,
+    frame({ type: 'tool-input-available', toolCallId: 'x', toolName: 'update_self', input: {} }),
+  )
+  withoutBotInstructionsFrame(
+    run,
+    frame({ type: 'tool-output-available', toolCallId: 'x', output: shown }),
+  )
+  const reused = frame({ type: 'tool-input-delta', toolCallId: 'x', inputTextDelta: 'ls' })
+
+  expect(withoutBotInstructionsFrame(run, reused)).toBe(reused)
 })

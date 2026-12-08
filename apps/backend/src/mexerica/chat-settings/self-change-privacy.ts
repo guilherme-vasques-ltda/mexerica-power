@@ -92,16 +92,17 @@ export function withoutBotInstructionsFrame(run: object, frame: string): string 
   }
   const id = typeof payload.toolCallId === 'string' ? payload.toolCallId : undefined
   const name = typeof payload.toolName === 'string' ? payload.toolName : null
-
-  if (id === undefined) return frame
   const ids = calls.get(run) ?? new Set<string>()
+  const selfEdit = (name !== null && UPDATE_SELF.test(name)) || (id !== undefined && ids.has(id))
 
-  if (name && UPDATE_SELF.test(name)) {
+  if (!selfEdit) return frame
+  if (id !== undefined) {
     ids.add(id)
     calls.set(run, ids)
   }
-  if (!ids.has(id)) return frame
   if (payload.type === 'tool-input-delta') return undefined
+  // An id is a single call: once it answered, a later call may carry it again.
+  if (id !== undefined && String(payload.type).startsWith('tool-output-')) ids.delete(id)
 
   return `data: ${JSON.stringify(withoutBotInstructions(payload, 'update_self'))}\n\n`
 }
