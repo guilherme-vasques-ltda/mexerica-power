@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const SECONDS = 20
+const SIGNALS = ['SIGHUP', 'SIGINT', 'SIGTERM']
 const BROKEN = /A JavaScript error occurred in the main process|App threw an error during load/u
 
 /** The executable inside a macOS bundle, or the path as given. */
@@ -57,14 +58,29 @@ export function open(target, args = [], seconds = SECONDS) {
   child.stdout.on('data', (chunk) => (output += chunk))
   child.stderr.on('data', (chunk) => (output += chunk))
 
+  const clean = () => {
+    stop(child)
+    rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 })
+  }
+  // The app runs in its own process group, so an interrupt reaches only this script.
+  const interrupted = (signal) => {
+    clean()
+    process.exit(128 + { SIGHUP: 1, SIGINT: 2, SIGTERM: 15 }[signal])
+  }
+
+  for (const signal of SIGNALS) process.once(signal, interrupted)
+
   return new Promise((resolve) => {
     let lock = false
+    let finished = false
     const done = (exit) => {
+      if (finished) return
+      finished = true
       clearTimeout(timer)
       clearInterval(poll)
       lock ||= locked(home)
-      stop(child)
-      rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 })
+      clean()
+      for (const signal of SIGNALS) process.off(signal, interrupted)
       resolve({ output, exit, locked: lock })
     }
     const timer = setTimeout(() => done(null), seconds * 1000)
