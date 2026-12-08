@@ -36,10 +36,11 @@ type GuestChat = Pick<
  * or was only a guest, even before the sweep takes it out or moves its read cursor (MEP-207).
  */
 export async function guestShutOut(chat: GuestChat, agentSessionId: string, ownerId: string) {
-  return wasGuest(chat, agentSessionId, ownerId) && !(await guestBotsOpen())
+  return guestChat(chat, agentSessionId, ownerId) && !(await guestBotsOpen())
 }
 
-const wasGuest = (chat: GuestChat, agentSessionId: string, ownerId: string) =>
+/** Where a Bot is or was only a guest: only its guest turn goes there, never its own turns (MEP-207). */
+export const guestChat = (chat: GuestChat, agentSessionId: string, ownerId: string) =>
   guestOf(chat, agentSessionId, ownerId) ||
   (Boolean(chat.guestSpans?.some((span) => span.agentSessionId === agentSessionId)) &&
     ownerAbsent(chat, ownerId))
@@ -56,7 +57,7 @@ export async function guestHiddenPosts(channelId: string, agentSessionId: string
     { projection: { userId: 1, participantIds: 1, guestAgentIds: 1, guestSpans: 1 } },
   )
 
-  if (!chat || !wasGuest(chat, agentSessionId, ownerId)) return undefined
+  if (!chat || !guestChat(chat, agentSessionId, ownerId)) return undefined
   if (!publicBotsEnabled()) return [{}]
   const spans = (chat.guestSpans ?? []).filter((span) => span.agentSessionId === agentSessionId)
 
@@ -71,6 +72,12 @@ export async function assertGuestPostAllowed(
 ) {
   if (await guestShutOut(chat, agentSessionId, ownerId))
     throw new AppError(403, 'public_bots_disabled', 'Public Bots are turned off on this server')
+}
+
+/** A Bot's own turns, tools and scripts never read or post in a chat it is only a guest in. */
+export function assertNotGuestChat(chat: GuestChat, agentSessionId: string, ownerId: string) {
+  if (guestChat(chat, agentSessionId, ownerId))
+    throw new AppError(403, 'guest_chat', 'A Bot answers here only in its guest turn')
 }
 
 /** Whether a Bot is still in any chat a teammate brought it into without its owner. */

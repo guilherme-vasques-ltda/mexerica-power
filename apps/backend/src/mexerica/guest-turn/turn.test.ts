@@ -221,6 +221,10 @@ test('the guest turn may only reply and react in its chat; everything else is de
     expect(
       JSON.stringify(await mcp.tools.react!({ messageId: 'post-0', emoji: '👍', action: 'add' })),
     ).toContain('No post with that messageId')
+    // Nor can it answer one, which would quote it.
+    expect(
+      JSON.stringify(await mcp.tools.reply!({ text: 'Quoting the past', replyTo: 0 })),
+    ).toContain('No post with that index')
   })
 
   await runGuestTurns(job, settings, runtime(turn))
@@ -240,6 +244,7 @@ test('the guest turn may only reply and react in its chat; everything else is de
 
   expect(reply?.metadata).toMatchObject({ sender: { type: 'agent', id: 'bot' } })
   expect(rows.find((row) => row.messageId === 'post-1')?.reactions).toHaveLength(1)
+  expect(JSON.stringify(rows)).not.toContain('Quoting the past')
 })
 
 test('the credential stops working once the turn ends', async () => {

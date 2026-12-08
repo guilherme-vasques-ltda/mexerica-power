@@ -197,14 +197,22 @@ test('off, the Bot posts nothing where it is only a guest, before any sweep', as
     code: 'public_bots_disabled',
   })
   await expect(speakerIn(AS_BOT, 'mate-group')).rejects.toMatchObject({
-    code: 'public_bots_disabled',
+    code: 'guest_chat',
   })
   expect(await posts('mate-group')).toBe(before)
   expect((await speakerIn(AS_BOT, 'shared-group')).channel.sessionId).toBe('shared-group')
 })
 
-test('on, the Bot may post where a teammate brought it', async () => {
-  expect((await speakerIn(AS_BOT, 'mate-group')).channel.sessionId).toBe('mate-group')
+test('on, its own turns still stay out of where a teammate brought it; only its guest turn speaks there', async () => {
+  await expect(speakerIn(AS_BOT, 'mate-group')).rejects.toMatchObject({ code: 'guest_chat' })
+  await expect(memberChannel(AS_BOT, 'mate-group')).rejects.toMatchObject({ code: 'guest_chat' })
+})
+
+test('on, a notice for a chat it is only a guest in brings its own turn nothing, however old', async () => {
+  await post('mate-group', 1, 'a teammate asks')
+  await post('shared-group', 1, 'its owner asks')
+  expect(await queued('mate-group')).toBe('')
+  expect(await queued('shared-group')).toContain('its owner asks')
 })
 
 test('off, a Bot whose owner leaves the chat later reads nothing there and leaves on the next sweep', async () => {
@@ -221,7 +229,7 @@ test('off, a Bot whose owner leaves the chat later reads nothing there and leave
   )
   await post('shared-group', 0, 'after its owner left')
   await expect(memberChannel(AS_BOT, 'shared-group')).rejects.toMatchObject({
-    code: 'public_bots_disabled',
+    code: 'guest_chat',
   })
 
   at(4)
@@ -446,10 +454,10 @@ test('back on before any sweep, the guest Bot reads, posts and is brought in now
 
   config.mexericaPublicBots.enabled = true
   await expect(memberChannel(AS_BOT, 'mate-group')).rejects.toMatchObject({
-    code: 'public_bots_disabled',
+    code: 'guest_chat',
   })
   await expect(speakerIn(AS_BOT, 'mate-group')).rejects.toMatchObject({
-    code: 'public_bots_disabled',
+    code: 'guest_chat',
   })
   await expect(postAsAgent('mate-group', BOT, 'hello')).rejects.toMatchObject({
     code: 'public_bots_disabled',
@@ -603,24 +611,22 @@ const tokenReads = async (chatId: string) => {
   return (await readAsBot(c as never, 'bot')).messages.map((one) => one.text).join()
 }
 
-test("reading with the Bot's token gets only what its owner may read, nothing posted while off", async () => {
+test("the Bot's token reads nothing where it is only a guest, off, on or released", async () => {
   config.mexericaPublicBots.enabled = false
   at(2)
   await publicBotsOffSince(new Date())
   at(3)
   await post('mate-group', 1, 'while off, never swept')
-  await expect(tokenReads('mate-group')).rejects.toMatchObject({ code: 'public_bots_disabled' })
+  await expect(tokenReads('mate-group')).rejects.toMatchObject({ code: 'guest_chat' })
 
   config.mexericaPublicBots.enabled = true
-  await expect(tokenReads('mate-group')).rejects.toMatchObject({ code: 'public_bots_disabled' })
+  await expect(tokenReads('mate-group')).rejects.toMatchObject({ code: 'guest_chat' })
   at(5)
   await sweepPublicBots(new Date())
   at(6)
   await post('mate-group', 2, 'back on')
-  const read = await tokenReads('mate-group')
-
-  expect(read).toContain('back on')
-  expect(read).not.toContain('while off')
+  await expect(tokenReads('mate-group')).rejects.toMatchObject({ code: 'guest_chat' })
+  expect(await tokenReads('shared-group')).toBeString()
 })
 
 test('a guest taken out while the sweep turns public Bots back on gets no span reopened', async () => {
@@ -836,7 +842,7 @@ test('turned off again before the release finished, guests stay shut until a new
 
   expect((await offState())?.since).toEqual(since)
   await expect(memberChannel(AS_BOT, 'mate-group')).rejects.toMatchObject({
-    code: 'public_bots_disabled',
+    code: 'guest_chat',
   })
 })
 

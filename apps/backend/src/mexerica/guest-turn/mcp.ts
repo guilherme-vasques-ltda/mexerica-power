@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { guestHiddenPosts, readableQuotes } from '@/lib/agent/db/bot-guests'
 import { normalizeReactionEmoji, setMessageReaction } from '@/lib/agent/db/message-reactions'
+import { agentMessages } from '@/lib/agent/db/shared'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { answerMcp } from '@/lib/mcp/http-answer'
 import { fail, handleMcpHttpPayload, toolError, toolResult } from '@/lib/mcp/protocol'
@@ -51,7 +52,19 @@ const REFUSALS = {
 
 const ended = () => toolError('This turn has ended.')
 
+/** Only a post its owner may read can be answered: one outside the Bot's spans reads as missing. */
+async function readablePost({ bot, channel }: GuestScene, index: number) {
+  const hidden = await guestHiddenPosts(channel.sessionId, bot.sessionId, bot.userId)
+  const post = await agentMessages().findOne(
+    { $nor: hidden ?? [{}], sessionId: channel.sessionId, userId: channel.userId, index },
+    { projection: { index: 1 } },
+  )
+
+  if (!post) throw new Error('No post with that index here.')
+}
+
 async function postReply({ bot, channel }: GuestScene, input: z.infer<typeof reply>) {
+  if (input.replyTo !== undefined) await readablePost({ bot, channel }, input.replyTo)
   await guestPost()(channel.sessionId, bot, input.text, [], input.replyTo)
 
   return { posted: true }

@@ -1,6 +1,6 @@
 import { postAsAgent, wakeChannelAgents } from '@/lib/agent/channel-chat'
 import { agentConversations, agentMessages, getConversationBySessionId } from '@/lib/agent/db'
-import { assertGuestPostAllowed, guestHiddenPosts } from '@/lib/agent/db/bot-guests'
+import { assertNotGuestChat, guestHiddenPosts } from '@/lib/agent/db/bot-guests'
 import { isChannel, postText, READ_PAGE } from '@/lib/agent/db/channels'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
@@ -37,7 +37,7 @@ async function botChannel(c: BotContext, botSessionId: string) {
     !channel.agentSessionIds?.includes(bot.sessionId)
   )
     throw new AppError(404, 'not_found', 'Channel not found')
-  await assertGuestPostAllowed(channel, bot.sessionId, bot.userId)
+  assertNotGuestChat(channel, bot.sessionId, bot.userId)
 
   return { bot, channel }
 }
