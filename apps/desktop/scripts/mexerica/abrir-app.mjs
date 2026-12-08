@@ -57,14 +57,31 @@ export function open(target, args = [], seconds = SECONDS) {
   child.stdout.on('data', (chunk) => (output += chunk))
   child.stderr.on('data', (chunk) => (output += chunk))
 
+  const clean = () => {
+    stop(child)
+    rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 })
+  }
+  // The app runs in its own process group, so an interrupt reaches only this script.
+  const interrupted = (signal) => {
+    clean()
+    process.exit(signal === 'SIGINT' ? 130 : 143)
+  }
+
+  process.once('SIGINT', interrupted)
+  process.once('SIGTERM', interrupted)
+
   return new Promise((resolve) => {
     let lock = false
+    let finished = false
     const done = (exit) => {
+      if (finished) return
+      finished = true
       clearTimeout(timer)
       clearInterval(poll)
+      process.off('SIGINT', interrupted)
+      process.off('SIGTERM', interrupted)
       lock ||= locked(home)
-      stop(child)
-      rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 })
+      clean()
       resolve({ output, exit, locked: lock })
     }
     const timer = setTimeout(() => done(null), seconds * 1000)
