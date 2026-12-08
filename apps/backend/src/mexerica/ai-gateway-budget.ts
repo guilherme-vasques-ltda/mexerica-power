@@ -9,8 +9,22 @@ import type { MexericaAiRoute } from '@/config/mexerica-ai-gateway'
 
 type Json = Record<string, unknown>
 
-/** Fields a client could use to name someone else, change what the gateway keeps, or ask for more answers. */
-const CLIENT_ONLY = ['user', 'safety_identifier', 'metadata', 'store', 'n', 'max_completion_tokens']
+/** The only request fields the gateway gets: anything else a client sends is dropped, not forwarded. */
+const FORWARDED = [
+  'messages',
+  'stream',
+  'temperature',
+  'top_p',
+  'stop',
+  'presence_penalty',
+  'frequency_penalty',
+  'seed',
+  'tools',
+  'tool_choice',
+  'parallel_tool_calls',
+  'response_format',
+  'reasoning_effort',
+]
 
 export const utcDay = (now: Date) => now.toISOString().slice(0, 10)
 
@@ -67,16 +81,16 @@ export function textOnly(request: Json): boolean {
 const positiveInt = (value: unknown) =>
   typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined
 
-/** The payload for the gateway: our route, no client-only fields, and an answer no longer than the cap. */
+/**
+ * The payload for the gateway: our route, only the allowed fields, and an answer no longer than
+ * the cap, sent as both `max_tokens` and `max_completion_tokens` so any compatible provider reads it.
+ */
 export function gatewayPayload(request: Json, route: MexericaAiRoute, maxOutput: number): Json {
   const asked = positiveInt(request.max_completion_tokens) ?? positiveInt(request.max_tokens)
-  const payload: Json = {
-    ...request,
-    model: route.route,
-    max_tokens: Math.min(asked ?? maxOutput, maxOutput),
-  }
+  const length = Math.min(asked ?? maxOutput, maxOutput)
+  const payload: Json = { model: route.route, max_tokens: length, max_completion_tokens: length }
 
-  for (const key of CLIENT_ONLY) delete payload[key]
+  for (const key of FORWARDED) if (request[key] !== undefined) payload[key] = request[key]
   if (request.stream === true) {
     const options =
       request.stream_options && typeof request.stream_options === 'object'
