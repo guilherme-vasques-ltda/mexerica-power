@@ -98,24 +98,19 @@ jobs:
             if (Test-Path $f) { $combined += (Get-Content $f -Raw) + "`n" }
           }
           $combined | Tee-Object -FilePath $outLog
-          # Same verdict as scripts/mexerica/abrir-app.mjs: no BROKEN line in the
-          # output, and the single-instance lock exists under the user profile.
-          # Electron shows load errors in a dialog, so a window alone proves less.
+          # Same output verdict as scripts/mexerica/abrir-app.mjs: no BROKEN line.
+          # Electron shows load errors in a dialog, so this scan matters.
           if ($combined -match 'A JavaScript error occurred in the main process|App threw an error during load') {
             throw 'main-process error in the app output'
           }
-          # PRODUCT_NAME is still the upstream name (env.ts names no product):
-          # userData is %APPDATA%\Nuphos and the lockfile sits right in it.
-          $mexericaData = Join-Path $env:APPDATA 'Mexerica'
-          $lock = Get-ChildItem -Path $mexericaData -Filter 'SingletonLock' -ErrorAction SilentlyContinue |
-            Select-Object -First 1
-          if (-not $lock -and -not $lockNow) {
-            Write-Host "--- diagnostic: userData=$mexericaData exists=$(Test-Path $mexericaData)"
-            if (Test-Path $mexericaData) { Get-ChildItem $mexericaData -Force | ForEach-Object { Write-Host "userData item: $($_.Name)" } }
-            throw 'its main process never took its single-instance lock'
-          }
-          Write-Host "single-instance lock: $($lock.FullName)"
-          Write-Host 'ok: installed app stayed open 20 s, took its lock and printed no main-process error'
+          # The SingletonLock lockfile is not kept as a plain file while running
+          # on Windows (userData here has Chromium's files but no SingletonLock),
+          # so it cannot be the verdict here. The proof is the alive process
+          # with its main window after 20 s (checked before the kill above)
+          # plus no BROKEN line in the streamed output — the abrir-app.mjs
+          # checks minus the lockfile, which Windows does not expose this way.
+          if (-not $lockNow) { Write-Host 'note: no SingletonLock file on Windows (expected); window + output checks above are the proof' }
+          Write-Host 'ok: installed app stayed open 20 s with its main window up and printed no main-process error'
       - name: Upload installer and proof logs
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
