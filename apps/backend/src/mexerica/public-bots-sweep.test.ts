@@ -7,7 +7,32 @@ import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
 import type * as dbActual from '@/lib/db'
 
-let memory = portabilityDb()
+/** Like Mongo, `$currentDate` takes the time the write is applied. */
+function currentDate(mutation: Record<string, any>) {
+  const { $currentDate, ...rest } = mutation
+
+  if (!$currentDate) return mutation
+  const now = Object.fromEntries(Object.keys($currentDate).map((key) => [key, new Date()]))
+
+  return { ...rest, $set: { ...rest.$set, ...now } }
+}
+
+function withDbClock(db: ReturnType<typeof portabilityDb>) {
+  return {
+    ...db,
+    collection: (name: string) => {
+      const real = db.collection(name)
+
+      return {
+        ...real,
+        updateOne: (...[query, mutation, options]: Parameters<typeof real.updateOne>) =>
+          real.updateOne(query, currentDate(mutation), options),
+      }
+    },
+  } as ReturnType<typeof portabilityDb>
+}
+
+let memory = withDbClock(portabilityDb())
 
 useDb({ db: () => memory })
 useIdentity({
@@ -67,7 +92,7 @@ const readable = async (chatId: string) =>
   (await botGuestChatMessages('bot', 'owner', 'team', chatId))?.map((one) => one.text)
 
 beforeEach(async () => {
-  memory = portabilityDb()
+  memory = withDbClock(portabilityDb())
   config.mexericaPublicBots.enabled = true
   at(0)
   await seed('bot', 'owner', { avatar: 'codaba', public: true })
@@ -740,4 +765,269 @@ test('back on, a quote of a post made while off reaches the guest Bot without it
   expect(quotes.join()).not.toContain('while off')
   expect(quotes.join()).toContain('Message unavailable')
   expect(quotes.join()).toContain('Tom: back on')
+})
+
+test('a post made after the sweep cut the chats, before public Bots were released, is never readable', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  config.mexericaPublicBots.enabled = true
+  at(5)
+
+  // A post lands right before the sweep lets guests in again.
+  const healthy = memory
+  let posted = false
+  const postFirst = async () => {
+    if (posted) return
+    posted = true
+    await post('mate-group', 1, 'under the lock')
+  }
+
+  memory = {
+    collection: (name: string) => {
+      const real = healthy.collection(name)
+
+      if (name !== 'mexerica_public_bots_state') return real
+
+      return {
+        ...real,
+        updateOne: async (...args: Parameters<typeof real.updateOne>) => {
+          await postFirst()
+
+          return real.updateOne(...args)
+        },
+        deleteOne: async (...args: Parameters<typeof real.deleteOne>) => {
+          await postFirst()
+
+          return real.deleteOne(...args)
+        },
+      }
+    },
+  } as typeof memory
+  await sweepPublicBots(new Date())
+  memory = healthy
+  expect(await offState()).toBeNull()
+  at(6)
+  await post('mate-group', 2, 'released')
+
+  const found = (await chat('mate-group'))!
+  const history = (await readChannelMessages(found, 'bot', 'owner', true, {})).messages
+    .map((one) => one.text)
+    .join()
+
+  expect(posted).toBe(true)
+  expect(await readable('mate-group')).toEqual(['while public', 'released'])
+  expect((await botReads('mate-group')).join()).not.toContain('under the lock')
+  expect(history).toContain('released')
+  expect(history).not.toContain('under the lock')
+})
+
+test('turned off again before the release finished, guests stay shut until a new one', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  const since = await publicBotsOffSince(new Date())
+
+  await memory
+    .collection('mexerica_public_bots_state')
+    .updateOne({ _id: 'off' }, { $set: { releasedAt: new Date() } })
+  at(3)
+  await publicBotsOffSince(new Date())
+  config.mexericaPublicBots.enabled = true
+
+  expect((await offState())?.since).toEqual(since)
+  await expect(memberChannel(AS_BOT, 'mate-group')).rejects.toMatchObject({
+    code: 'public_bots_disabled',
+  })
+})
+
+const opensSpan = (mutation: Record<string, any>) =>
+  Boolean(mutation.$set?.guestSpans?.some((span: { to?: Date }) => !span.to))
+const notesRelease = (mutation: Record<string, any>) =>
+  !mutation.$unset && JSON.stringify(mutation).includes('releasedAt')
+
+test('a post made while the database is still writing the release is never readable', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  config.mexericaPublicBots.enabled = true
+  setSystemTime()
+
+  // The release reaches the database late, and a post lands before it does.
+  const healthy = memory
+  let posted = false
+
+  memory = {
+    ...healthy,
+    collection: (name: string) => {
+      const real = healthy.collection(name)
+
+      return {
+        ...real,
+        updateOne: async (...[query, mutation, options]: Parameters<typeof real.updateOne>) => {
+          if (!posted && notesRelease(mutation)) {
+            posted = true
+            await Bun.sleep(5)
+            await post('mate-group', 1, 'under the lock')
+            await Bun.sleep(5)
+          }
+
+          return real.updateOne(query, mutation, options)
+        },
+      }
+    },
+  } as typeof memory
+  await sweepPublicBots(new Date())
+  memory = healthy
+  expect(posted).toBe(true)
+  expect(await offState()).toBeNull()
+  await Bun.sleep(5)
+  await post('mate-group', 2, 'released')
+
+  const found = (await chat('mate-group'))!
+  const history = (await readChannelMessages(found, 'bot', 'owner', true, {})).messages
+    .map((one) => one.text)
+    .join()
+
+  expect(await readable('mate-group')).toEqual(['while public', 'released'])
+  expect((await botReads('mate-group')).join()).not.toContain('under the lock')
+  expect(history).toContain('released')
+  expect(history).not.toContain('under the lock')
+})
+
+test('a release from an earlier cycle opens nothing after public Bots went off and on again', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  config.mexericaPublicBots.enabled = true
+  setSystemTime()
+
+  // The first release stalls right before it opens a span, until the next one notes its own.
+  const healthy = memory
+  let reached!: () => void
+  const atStaleWrite = new Promise<void>((resolve) => {
+    reached = resolve
+  })
+  let resume!: () => void
+  const staleMayWrite = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  let held = false
+  let stale: Promise<unknown> | undefined
+
+  memory = {
+    ...healthy,
+    collection: (name: string) => {
+      const real = healthy.collection(name)
+
+      return {
+        ...real,
+        updateOne: async (...[query, mutation, options]: Parameters<typeof real.updateOne>) => {
+          if (!held && opensSpan(mutation)) {
+            held = true
+            reached()
+            await staleMayWrite
+          } else if (held && stale && notesRelease(mutation)) {
+            resume()
+            await stale
+            stale = undefined
+          }
+
+          return real.updateOne(query, mutation, options)
+        },
+      }
+    },
+  } as typeof memory
+  stale = sweepPublicBots(new Date()).catch(() => 'refused')
+  await atStaleWrite
+  config.mexericaPublicBots.enabled = false
+  await publicBotsOffSince(new Date())
+  await Bun.sleep(5)
+  await post('mate-group', 1, 'while off again')
+  await Bun.sleep(5)
+  config.mexericaPublicBots.enabled = true
+  await sweepPublicBots(new Date())
+  memory = healthy
+  expect(stale).toBeUndefined()
+  expect(await offState()).toBeNull()
+  await Bun.sleep(5)
+  await post('mate-group', 2, 'released')
+
+  expect(await readable('mate-group')).toEqual(['while public', 'released'])
+  expect((await botReads('mate-group')).join()).not.toContain('while off again')
+})
+
+test('a post made under the lock on a server whose clock runs ahead is never readable', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  config.mexericaPublicBots.enabled = true
+  setSystemTime()
+
+  // Another server, an hour ahead, stores a post right before the release.
+  const healthy = memory
+  let posted = false
+
+  memory = {
+    ...healthy,
+    collection: (name: string) => {
+      const real = healthy.collection(name)
+
+      return {
+        ...real,
+        updateOne: async (...[query, mutation, options]: Parameters<typeof real.updateOne>) => {
+          if (!posted && notesRelease(mutation)) {
+            posted = true
+            setSystemTime(new Date(Date.now() + 60 * 60_000))
+            await post('mate-group', 1, 'clock ahead')
+            setSystemTime()
+          }
+
+          return real.updateOne(query, mutation, options)
+        },
+      }
+    },
+  } as typeof memory
+  await sweepPublicBots(new Date())
+  memory = healthy
+  expect(posted).toBe(true)
+  expect(await offState()).toBeNull()
+  await post('mate-group', 2, 'released')
+  // A post the chat never numbered stays out too.
+  await agentMessages().insertOne({
+    sessionId: 'mate-group',
+    userId: 'mate',
+    role: 'user',
+    parts: [{ type: 'text', text: 'unnumbered' }],
+    createdAt: new Date(),
+  } as never)
+
+  const found = (await chat('mate-group'))!
+  const history = (await readChannelMessages(found, 'bot', 'owner', true, {})).messages
+    .map((one) => one.text)
+    .join()
+
+  expect(await readable('mate-group')).toEqual(['while public', 'released'])
+  expect((await botReads('mate-group')).join()).not.toContain('clock ahead')
+  expect((await botReads('mate-group')).join()).not.toContain('unnumbered')
+  expect(history).toContain('released')
+  expect(history).not.toContain('clock ahead')
+})
+
+test('a release noted without a cycle starts again in one and finishes', async () => {
+  config.mexericaPublicBots.enabled = false
+  at(2)
+  await publicBotsOffSince(new Date())
+  await memory
+    .collection('mexerica_public_bots_state')
+    .updateOne({ _id: 'off' }, { $set: { releasedAt: new Date() } })
+  at(3)
+  await post('mate-group', 1, 'while off')
+  config.mexericaPublicBots.enabled = true
+  at(5)
+  await sweepPublicBots(new Date())
+  expect(await offState()).toBeNull()
+  at(6)
+  await post('mate-group', 2, 'released')
+
+  expect(await readable('mate-group')).toEqual(['while public', 'released'])
 })
