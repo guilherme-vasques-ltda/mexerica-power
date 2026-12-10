@@ -151,6 +151,15 @@ No `config.yml`, troque `<ID_DO_TUNEL>` pelo id e `api.example.com` pelo seu hos
 
 ## 5. Subir e verificar
 
+Para esta receita, com o tráfego da API entrando pelo Cloudflare Tunnel, defina
+`CLIENT_IP_SOURCE=cloudflare` em `deploy/compose/.env` antes de recriar o backend.
+Assim, o limite de tentativas usa o endereço do visitante informado pela
+Cloudflare, e não o endereço da conexão do túnel. Mantenha o backend acessível
+apenas pelo túnel e por componentes locais confiáveis: não publique a porta do
+backend diretamente nem dê acesso a outros serviços não confiáveis na rede da
+pilha. Em uma instalação com conexão direta, mantenha `CLIENT_IP_SOURCE=socket`
+(o padrão).
+
 Os comandos abaixo sobem os contêineres e depois só leem o estado de saúde do servidor:
 
 ```sh

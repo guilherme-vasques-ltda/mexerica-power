@@ -84,7 +84,7 @@ auth.put('/me/avatar', requireAuth, avatarBodyLimit, async (c) =>
 auth.delete('/me/avatar', requireAuth, async (c) => c.json(await removeAvatar(c.get('userId'))))
 
 auth.post('/password/sign-in', async (c) =>
-  c.json(await startSession(c, await signInFromRequest(c.req.raw))),
+  c.json(await startSession(c, await signInFromRequest(c))),
 )
 
 auth.post('/password/set', async (c) => {
@@ -104,11 +104,7 @@ auth.post('/email/request-code', async (c) => {
   const email = typeof body?.email === 'string' ? body.email : ''
 
   assertEmailNotDisposable(email)
-  await requestEmailOtp(
-    email,
-    clientIp(c.req.header('CF-Connecting-IP'), c.req.header('X-Forwarded-For')),
-    signInSource((name) => c.req.header(name)),
-  )
+  await requestEmailOtp(email, clientIp(c), signInSource(c))
 
   return c.json({ ok: true })
 })
