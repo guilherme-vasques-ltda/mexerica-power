@@ -132,7 +132,8 @@ export function WorkspaceDockPanels({ ws, user }: { ws: WorkspaceController; use
           style={{ width: dockWidth }}
           className={clsx(
             'relative flex min-h-0 flex-shrink-0 flex-col overflow-hidden',
-            !dragging && 'transition-[width] duration-[340ms] motion-reduce:transition-none ease-[cubic-bezier(0.22,1,0.36,1)]',
+            !dragging &&
+              'transition-[width] duration-[340ms] motion-reduce:transition-none ease-[cubic-bezier(0.22,1,0.36,1)]',
           )}
         >
           {dockOpen && !workspaceDockExpanded && (

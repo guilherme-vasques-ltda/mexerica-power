@@ -1,4 +1,6 @@
-type BotSelfChanges = Partial<Record<'name' | 'avatar' | 'instructions', { from: string; to: string }>>
+type BotSelfChanges = Partial<
+  Record<'name' | 'avatar' | 'instructions', { from: string; to: string }>
+>
 
 const UPDATE_SELF = /(^|__|: )update_self$/
 

@@ -71,7 +71,9 @@ export function instanceControllerDeps(
             ? ''
             : ` in ${path.join(homeOf(env), '.local', 'bin')}`
 
-        install.error = brandText(`${LOCAL_AGENT_NAMES[provider]} installed, but Nuphos could not find it${where}.`)
+        install.error = brandText(
+          `${LOCAL_AGENT_NAMES[provider]} installed, but Nuphos could not find it${where}.`,
+        )
         changed()
       }
 

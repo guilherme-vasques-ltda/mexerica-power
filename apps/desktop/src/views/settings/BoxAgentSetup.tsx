@@ -68,7 +68,8 @@ export function BoxAgentSetup({
   const here = useThisComputer()
   // On this computer, a provider of the runtime's own can stand in for its sign-in.
   const ownProvider =
-    CUSTOM_AI_PROVIDERS_ENABLED && isCustomProviderAgent(provider) &&
+    CUSTOM_AI_PROVIDERS_ENABLED &&
+    isCustomProviderAgent(provider) &&
     isThisComputer(here, { userId: device.ownerUserId, deviceId: device.deviceId })
       ? provider
       : undefined

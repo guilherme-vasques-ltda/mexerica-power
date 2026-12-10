@@ -234,7 +234,10 @@ export async function claimPersonalCredential(
   const staged = ready.staged
   const now = new Date()
   // Switching grant types drops the other's fields; a reconnect also clears the flag.
-  const other: Record<string, ''> = { reconnectRequiredAt: '', ...(ready.staged.composioAccountId ? { encryptedAccessToken: '' } : { composioAccountId: '' }) }
+  const other: Record<string, ''> = {
+    reconnectRequiredAt: '',
+    ...(ready.staged.composioAccountId ? { encryptedAccessToken: '' } : { composioAccountId: '' }),
+  }
   // Reconnecting replaces only the same account: its provider id, or for Composio (whose
   // connected-account id is new each time) its verified login. Without a verified login the
   // connection is always a new record, so a saved one never points at another account.

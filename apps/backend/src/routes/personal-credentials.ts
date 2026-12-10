@@ -138,4 +138,3 @@ personalCredentialRoutes.get('/:provider/callback', async (c) => {
     })
   }
 })
-
