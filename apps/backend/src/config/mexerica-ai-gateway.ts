@@ -11,7 +11,24 @@ function estimate(value: string | undefined) {
   return { input, output }
 }
 
-/** Where the gateway's token may go: Cloudflare's AI Gateway, over HTTPS, and nowhere else. */
+/**
+ * The worst case of one hosted tool on one request, in USD: what every execution of that tool
+ * inside the request may cost in all, charged separately from any token price. A hosted tool is
+ * allowed only with one configured, positive and finite — a zero or missing worst case would
+ * reserve nothing in USD, however many tokens it is allowed.
+ */
+export function hostedToolWorstCaseUsd(value: string | undefined): number {
+  if (value === undefined || value.trim() === '') return 0
+  const usd = Number(value.trim())
+
+  if (!Number.isFinite(usd) || usd < 0) {
+    throw new TypeError(
+      'MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_USD must be a non-negative number',
+    )
+  }
+
+  return usd
+}
 export const MEXERICA_AI_GATEWAY_HOSTS = ['gateway.ai.cloudflare.com']
 /** Hosts accepted by MEXERICA_AI_GATEWAY_URL only (never shared with Jev). */
 export const MEXERICA_AI_GATEWAY_URL_HOSTS = [...MEXERICA_AI_GATEWAY_HOSTS, 'ai.mexerica.dev']
@@ -126,17 +143,28 @@ export function mexericaAiGatewayConfig() {
     /**
      * Whether a request may carry a tool the provider runs inside it (search and the like). Off by
      * default: such a tool can spend beyond the request's own tokens, so it is refused unless the
-     * server turns it on for a route it can hold at the worst case below.
+     * server turns it on for a route it can hold at the worst cases below. With no worst case in
+     * USD the flag does not hold: the feature stays refused rather than reserving nothing.
      */
-    hostedTools: bool('MEXERICA_AI_GATEWAY_HOSTED_TOOLS', false),
+    hostedTools:
+      bool('MEXERICA_AI_GATEWAY_HOSTED_TOOLS', false) &&
+      hostedToolWorstCaseUsd(optional('MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_USD')) > 0,
     /**
-     * The most tokens, at the output price, one hosted tool on one request may use. Required when
-     * hosted tools are on: without a worst case there is nothing to reserve, and they stay refused.
-     * Above the daily token cap a hosted request never fits and is refused.
+     * The most tokens, at the output price, one hosted tool on one request may use, for the
+     * per-person token cap. Above the daily token cap a hosted request never fits and is refused.
      */
     hostedToolWorstCaseTokens: boundedInt('MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_TOKENS', 0, {
       min: 0,
       max: 10_000_000_000,
     }),
+    /**
+     * The most USD one hosted tool on one request may cost in all — every execution of it inside
+     * that request — held against the daily USD cap per hosted tool carried. Required, positive
+     * and finite, for hosted tools to be allowed at all: without it nothing in USD is reserved
+     * for them, whatever the token price says.
+     */
+    hostedToolWorstCaseUsd: hostedToolWorstCaseUsd(
+      optional('MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_USD'),
+    ),
   }
 }

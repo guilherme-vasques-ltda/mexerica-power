@@ -36,6 +36,7 @@ const settings = (overrides: Partial<AiGatewaySettings> = {}): AiGatewaySettings
   estimate: { input: 1, output: 2 },
   hostedTools: false,
   hostedToolWorstCaseTokens: 0,
+  hostedToolWorstCaseUsd: 0,
   ...overrides,
 })
 
@@ -934,7 +935,12 @@ describe('IA do Mexerica gateway', () => {
 
   const hostedTool = { type: 'web_search', web_search: { search_context_size: 'high' } }
   const hostedSettings = (overrides: Partial<AiGatewaySettings> = {}) =>
-    settings({ hostedTools: true, hostedToolWorstCaseTokens: 500, ...overrides })
+    settings({
+      hostedTools: true,
+      hostedToolWorstCaseTokens: 500,
+      hostedToolWorstCaseUsd: 0.01,
+      ...overrides,
+    })
 
   test('refuses a hosted tool by default, before anything is held or sent', async () => {
     const { sent, upstream } = gateway(completion)
@@ -961,6 +967,57 @@ describe('IA do Mexerica gateway', () => {
 
     expect(res.status).toBe(400)
     expect(sent).toHaveLength(0)
+  })
+
+  test('with the flag on, refuses a hosted tool when no USD worst case is configured, holding and sending nothing', async () => {
+    const { sent, upstream } = gateway(completion)
+    const memory = memoryStore()
+
+    for (const worst of [
+      settings({ hostedTools: true, hostedToolWorstCaseTokens: 500, hostedToolWorstCaseUsd: 0 }),
+      settings({
+        hostedTools: true,
+        hostedToolWorstCaseTokens: 500,
+        hostedToolWorstCaseUsd: Number.NaN,
+      }),
+      settings({
+        hostedTools: true,
+        hostedToolWorstCaseTokens: 500,
+        hostedToolWorstCaseUsd: Number.POSITIVE_INFINITY,
+      }),
+    ]) {
+      const res = await app({ upstream, store: memory.store, settings: worst }).request(
+        request(ask({ tools: [hostedTool] })),
+      )
+
+      expect(res.status).toBe(400)
+    }
+    expect(sent).toHaveLength(0)
+    expect(memory.usage).toHaveLength(0)
+    expect(memory.tokens.get(`${alice.id}:${new Date().toISOString().slice(0, 10)}`) ?? 0).toBe(0)
+    expect([...memory.spent.values()][0] ?? 0).toBe(0)
+  })
+
+  test('holds the hosted USD worst case even when the token price is zero', async () => {
+    const { sent, upstream } = gateway(completion)
+    const memory = memoryStore()
+    const res = await app({
+      upstream,
+      store: memory.store,
+      settings: hostedSettings({ estimate: { input: 0, output: 0 } }),
+    }).request(request(ask({ tools: [hostedTool] })))
+
+    expect(res.status).toBe(200)
+    expect(sent).toHaveLength(1)
+    // Zero token price: the only USD held is the configured worst case of one hosted tool, and
+    // it stays held after settlement, in the record and in the day's spent total.
+    const entry = memory.usage[0]!
+
+    expect(entry.costUsd).toBeCloseTo(0.01, 9)
+    expect([...memory.spent.values()][0]).toBeCloseTo(0.01, 9)
+    expect(memory.tokens.get(`${alice.id}:${new Date().toISOString().slice(0, 10)}`)).toBe(
+      Buffer.byteLength(JSON.stringify(sent[0]!.body)) + 100 + 500,
+    )
   })
 
   test('a hosted request refused by the daily cap holds nothing, and concurrent ones cannot pass together', async () => {
@@ -1011,7 +1068,7 @@ describe('IA do Mexerica gateway', () => {
     expect(entry.usageKnown).toBe(false)
     expect(entry.totalTokens).toBe(held)
     expect(entry.completionTokens).toBe(100)
-    expect(entry.costUsd).toBeCloseTo((bytes * 1 + 100 * 2 + 500 * 2) / 1_000_000, 9)
+    expect(entry.costUsd).toBeCloseTo((bytes * 1 + 100 * 2) / 1_000_000 + 0.01, 9)
     expect(memory.tokens.get(`${alice.id}:${new Date().toISOString().slice(0, 10)}`)).toBe(held)
     expect([...memory.spent.values()][0]).toBe(entry.costUsd ?? undefined)
   })
@@ -1033,7 +1090,7 @@ describe('IA do Mexerica gateway', () => {
     const entry = memory.usage[0]!
 
     expect(entry.totalTokens).toBe(held)
-    expect(entry.costUsd).toBeCloseTo((bytes * 1 + 100 * 2 + 1000 * 2) / 1_000_000, 9)
+    expect(entry.costUsd).toBeCloseTo((bytes * 1 + 100 * 2) / 1_000_000 + 2 * 0.01, 9)
     expect([...memory.spent.values()][0]).toBe(entry.costUsd ?? undefined)
   })
 
@@ -1125,5 +1182,26 @@ describe('IA do Mexerica gateway', () => {
       expect((await routes.request(request(body))).status).toBe(400)
     }
     expect(sent).toHaveLength(0)
+  })
+
+  test('with the flag on, refuses a tool or choice with no type as invalid, holding and sending nothing', async () => {
+    const { sent, upstream } = gateway(completion)
+    const memory = memoryStore()
+    const routes = app({ upstream, store: memory.store, settings: hostedSettings() })
+
+    for (const body of [
+      ask({ tools: [{ web_search: { search_context_size: 'high' } }] }),
+      ask({ tools: [{ type: 42, web_search: {} }] }),
+      ask({ tools: [{ type: '', web_search: {} }] }),
+      ask({ tool_choice: { web_search: {} } }),
+      ask({ tool_choice: { type: 42 } }),
+      ask({ tools: [hostedTool, { web_search: {} }] }),
+    ]) {
+      expect((await routes.request(request(body))).status).toBe(400)
+    }
+    expect(sent).toHaveLength(0)
+    expect(memory.usage).toHaveLength(0)
+    expect(memory.tokens.get(`${alice.id}:${new Date().toISOString().slice(0, 10)}`) ?? 0).toBe(0)
+    expect([...memory.spent.values()][0] ?? 0).toBe(0)
   })
 })

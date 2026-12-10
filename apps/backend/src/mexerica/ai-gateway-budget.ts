@@ -57,9 +57,11 @@ function cleanTool(tool: Json): Json {
   return { type: 'function', function: clean }
 }
 
-/* Classifies a request's tools. Any tool that is not a caller-executed function is one the
- * provider runs inside the request — search, code, files — and can spend beyond the tokens the
- * request's own bytes and length cap describe, so it is `hosted`, never counted as client tools. */
+/* Classifies a request's tools. A tool or tool choice with no `type`, or a type that is not a
+ * string, names no format the server can bound, so it is malformed, never hosted. Any other
+ * tool that is not a caller-executed function is one the provider runs inside the request —
+ * search, code, files — and can spend beyond the tokens the request's own bytes and length cap
+ * describe, so it is `hosted`, never counted as client tools. */
 export function toolKind(request: Json): ToolKind {
   const { tools, tool_choice: choice, parallel_tool_calls: parallel } = request
 
@@ -69,7 +71,7 @@ export function toolKind(request: Json): ToolKind {
   if (tools !== undefined) {
     if (!Array.isArray(tools)) return 'invalid'
     for (const tool of tools) {
-      if (!isObject(tool)) return 'invalid'
+      if (!isObject(tool) || typeof tool.type !== 'string' || tool.type === '') return 'invalid'
       if (tool.type !== 'function') {
         hosted = true
         continue
@@ -86,7 +88,7 @@ export function toolKind(request: Json): ToolKind {
 
   if (badString) return 'invalid'
   if (choice === undefined || typeof choice === 'string') return hosted ? 'hosted' : 'client'
-  if (!isObject(choice)) return 'invalid'
+  if (!isObject(choice) || typeof choice.type !== 'string' || choice.type === '') return 'invalid'
   if (choice.type !== 'function') return 'hosted'
 
   const fn = choice.function
@@ -113,9 +115,17 @@ function cleanToolChoice(choice: unknown, hasTools: boolean): unknown {
 
 export const utcDay = (now: Date) => now.toISOString().slice(0, 10)
 
-/** Whether this deployment may carry hosted tools, held at the worst case by `hostedHold`. */
+/**
+ * Whether this deployment may carry hosted tools. The flag holds only with a worst case in USD
+ * above zero, finite: the reserve for a hosted tool is that USD amount per tool carried, never
+ * derived from a token price, which may be zero while the tool is charged separately.
+ */
 export function canHostTools(settings: AiGatewaySettings): boolean {
-  return settings.hostedTools && settings.hostedToolWorstCaseTokens > 0
+  return (
+    settings.hostedTools &&
+    Number.isFinite(settings.hostedToolWorstCaseUsd) &&
+    settings.hostedToolWorstCaseUsd > 0
+  )
 }
 
 /** Whether this request may carry a hosted tool, and the reserve it takes. */
@@ -245,8 +255,9 @@ const hostedCount = (payload: Json): number => {
 }
 
 /* The most one request can use: no more input tokens than the bytes the gateway receives, and no
- * more output than the payload's max_tokens. Each hosted tool adds its worst case on top, in
- * tokens at the output price, so the reserve bounds the whole request before anything is sent. */
+ * more output than the payload's max_tokens. Each hosted tool adds its worst case on top — in
+ * tokens for the per-person cap and in USD, its own configured amount, for the daily USD cap —
+ * so the reserve bounds the whole request before anything is sent, whatever the token price. */
 export function reservationFor(
   settings: AiGatewaySettings,
   userId: string,
@@ -257,7 +268,9 @@ export function reservationFor(
 ): AiReservation {
   const inputTokens = Buffer.byteLength(body)
   const outputTokens = payload.max_tokens as number
-  const toolTokens = hosted ? settings.hostedToolWorstCaseTokens * hostedCount(payload) : 0
+  const tools = hosted ? hostedCount(payload) : 0
+  const toolTokens = settings.hostedToolWorstCaseTokens * tools
+  const toolUsd = settings.hostedToolWorstCaseUsd * tools
 
   return {
     userId,
@@ -265,7 +278,7 @@ export function reservationFor(
     inputTokens,
     outputTokens,
     tokens: inputTokens + outputTokens + toolTokens,
-    usd: costOf(settings, inputTokens, outputTokens) + costOf(settings, 0, toolTokens),
+    usd: costOf(settings, inputTokens, outputTokens) + toolUsd,
   }
 }
 
