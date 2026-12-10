@@ -249,3 +249,11 @@ rm .env                       # start over with new secrets too
 - `/admin` is off until `ATLAS_ADMIN_TEAM_ID` is set in `.env` (see First sign-in).
 - This is a development stack: `NODE_ENV=development`, secrets in a local `.env`, and every port bound to `127.0.0.1` only. Do not expose it publicly.
 - The backend reads its secrets only from environment variables. On a server, fill `.env` from your secrets manager before `docker compose up` (for example a boot script that calls a VPC-private endpoint and writes the file with mode 600); the backend never calls a secrets manager itself.
+
+## Client IP
+
+`CLIENT_IP_SOURCE` defaults to `socket` for direct connections. For a backend
+reachable only through trusted proxies, use `cloudflare` for Cloudflare or
+`forwarded:<N>` for the Nth `X-Forwarded-For` address from the right. Recreate
+the backend after changing the setting. Do not expose the backend directly
+when using either proxy mode.

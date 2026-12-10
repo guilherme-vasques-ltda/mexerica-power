@@ -54,10 +54,10 @@ object NuphosWeb {
         }
     }
 
-    /** Opens the chosen provider directly; the handle stays the only parameter. */
-    fun loginUrl(handle: String, provider: Provider, origin: String = BackendOrigin.current): String {
+    fun loginUrl(handle: String, provider: Provider, origin: String = BackendOrigin.current, linkConfirmation: Boolean = false): String {
         require(handle.matches(Regex("[A-Za-z0-9_-]{43}")))
-        return "${origin}/auth/social/${provider.raw}/start?handle=$handle"
+        return "${origin}/auth/social/${provider.raw}/start?handle=$handle" +
+            if (linkConfirmation) "&confirm_link=1" else ""
     }
 
     /** Old token intents can only return focus to the app; they carry no authority. */

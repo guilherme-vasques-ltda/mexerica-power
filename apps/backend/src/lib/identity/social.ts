@@ -222,10 +222,10 @@ export async function exchangeSocialCode(
   )
 }
 
-const ID_FIELDS = { google: 'googleID', apple: 'appleID', oidc: 'oidcID' } as const
+export const SOCIAL_ID_FIELDS = { google: 'googleID', apple: 'appleID', oidc: 'oidcID' } as const
 
 export async function signInSocial(provider: SocialProvider, claims: SocialClaims) {
-  const field = ID_FIELDS[provider]
+  const field = SOCIAL_ID_FIELDS[provider]
 
   if (claims.email) assertEmailNotDisposable(claims.email)
   const query = { [field]: claims.sub, deletedAt: { $exists: false } }
@@ -237,16 +237,6 @@ export async function signInSocial(provider: SocialProvider, claims: SocialClaim
     const email = claims.email.toLowerCase()
     const existing = await users().findOne({ email })
 
-    // The operator's own identity provider is trusted to own its verified emails, so it
-    // links accounts made another way (e.g. by `nuphos-admin bootstrap`).
-    if (existing && provider === 'oidc' && !existing.oidcID && !existing.deletedAt) {
-      await users().updateOne(
-        { _id: existing._id },
-        { $set: { oidcID: claims.sub, updatedAt: new Date() } },
-      )
-
-      return { user: mapUser({ ...existing, oidcID: claims.sub }) }
-    }
     if (existing)
       throw new AppError(
         409,

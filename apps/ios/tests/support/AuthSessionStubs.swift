@@ -107,7 +107,7 @@ enum NuphosWeb {
     static let callbackScheme = "mexerica"
     static func randomSecret() throws -> String { "secret" }
     static func challenge(_ verifier: String) -> String { verifier }
-    static func loginURL(baseURL: URL, handle: String, provider: Provider) -> URL { baseURL.appending(path: "auth/social/login") }
+    static func loginURL(baseURL: URL, handle: String, provider: Provider, linkConfirmation: Bool = false) -> URL { baseURL.appending(path: "auth/social/login") }
     static func parseCallback(_ url: URL, expectedState: String) -> CallbackResult? { nil }
 }
 

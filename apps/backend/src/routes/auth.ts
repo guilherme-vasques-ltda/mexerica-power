@@ -5,7 +5,7 @@ import { getCookie } from 'hono/cookie'
 import { z } from 'zod'
 
 import { redeemDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
-import { requestEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
+import { emailOtpDeliveryAvailable, requestEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
 import { signInWithGoogleCode } from '@/lib/identity'
 import { getDeletionRequest, requestAccountDeletion } from '@/lib/identity/account-deletion'
@@ -84,7 +84,7 @@ auth.put('/me/avatar', requireAuth, avatarBodyLimit, async (c) =>
 auth.delete('/me/avatar', requireAuth, async (c) => c.json(await removeAvatar(c.get('userId'))))
 
 auth.post('/password/sign-in', async (c) =>
-  c.json(await startSession(c, await signInFromRequest(c.req.raw))),
+  c.json(await startSession(c, await signInFromRequest(c))),
 )
 
 auth.post('/password/set', async (c) => {
@@ -104,11 +104,7 @@ auth.post('/email/request-code', async (c) => {
   const email = typeof body?.email === 'string' ? body.email : ''
 
   assertEmailNotDisposable(email)
-  await requestEmailOtp(
-    email,
-    clientIp(c.req.header('CF-Connecting-IP'), c.req.header('X-Forwarded-For')),
-    signInSource((name) => c.req.header(name)),
-  )
+  await requestEmailOtp(email, clientIp(c), signInSource(c))
 
   return c.json({ ok: true })
 })
@@ -140,7 +136,7 @@ auth.post('/native/session', async (c) => {
     clientState: body?.clientState,
   })
 
-  return c.json({ handle, expiresInSec }, 201)
+  return c.json({ handle, expiresInSec, linkConfirmation: emailOtpDeliveryAvailable() }, 201)
 })
 
 // Strictly less powerful than redeem — see findNativeDeliveryTarget for the

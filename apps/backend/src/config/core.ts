@@ -2,6 +2,29 @@
 import { bool, boundedInt, optional, optionalList, required } from './env'
 import { PASSKEY_ORIGIN, PASSKEY_RP_ID } from '@/mexerica/product-urls'
 
+/** Where a request's client IP is read from — see CLIENT_IP_SOURCE in .env.example. */
+export type ClientIpSource =
+  { kind: 'socket' } | { kind: 'cloudflare' } | { kind: 'forwarded'; hops: number }
+
+export function parseClientIpSource(raw: string | undefined): ClientIpSource {
+  const value = (raw ?? '').trim()
+
+  if (value === '' || value === 'socket') return { kind: 'socket' }
+  if (value === 'cloudflare') return { kind: 'cloudflare' }
+
+  const forwarded = /^forwarded:(\d+)$/.exec(value)
+
+  if (forwarded) {
+    const hops = Number(forwarded[1])
+
+    if (Number.isSafeInteger(hops) && hops > 0) return { kind: 'forwarded', hops }
+  }
+
+  throw new Error(
+    'CLIENT_IP_SOURCE must be "socket", "cloudflare" or "forwarded:<N>" with N at least 1',
+  )
+}
+
 // Process identity, datastore, admin access, sign-in and the dev TLS pair —
 // the settings the process cannot boot without.
 export function coreConfig() {
@@ -28,6 +51,9 @@ export function coreConfig() {
       cookieNames: optionalList('ATLAS_ADMIN_COOKIE_NAMES'),
     },
     auth: {
+      get legacyGoogleSignIn() {
+        return optional('MEXERICA_LEGACY_GOOGLE_SIGN_IN') === 'true'
+      },
       jwtSecret: optional('NUPHOS_JWT_SECRET') ?? optional('JWT_SECRET_KEY'),
       publicBaseUrl: (
         optional('NUPHOS_AUTH_BASE_URL') ??
@@ -103,5 +129,9 @@ export function coreConfig() {
           ? 0
           : boundedInt('NUPHOS_DEV_HTTP_PORT', 0, { min: 0, max: 65_535 }),
     },
+    // Which hop a request's client IP comes from. Defaults to the TCP peer,
+    // because every forwarding header is caller-written unless this deployment
+    // says something trustworthy in front of it sets it. Hosted sets cloudflare.
+    clientIpSource: parseClientIpSource(optional('CLIENT_IP_SOURCE')),
   }
 }

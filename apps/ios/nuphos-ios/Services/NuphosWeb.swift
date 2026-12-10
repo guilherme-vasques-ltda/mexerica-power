@@ -47,9 +47,10 @@ enum NuphosWeb {
         return SocialOptions(providers: providers(header: header), oidcName: name.isEmpty ? "SSO" : name)
     }
 
-    static func loginURL(baseURL: URL, handle: String, provider: Provider) -> URL {
+    static func loginURL(baseURL: URL, handle: String, provider: Provider, linkConfirmation: Bool = false) -> URL {
         var url = URLComponents(url: baseURL.appending(path: "auth/social/\(provider.rawValue)/start"), resolvingAgainstBaseURL: false)!
         url.queryItems = [URLQueryItem(name: "handle", value: handle)]
+        if linkConfirmation { url.queryItems?.append(URLQueryItem(name: "confirm_link", value: "1")) }
         return url.url!
     }
 

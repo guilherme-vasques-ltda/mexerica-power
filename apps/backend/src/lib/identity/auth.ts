@@ -77,10 +77,7 @@ export async function signInWithGoogleCode(code: string, redirectUri: string): P
   const normalizedEmail = profile.email.toLowerCase()
 
   assertEmailNotDisposable(normalizedEmail)
-  let user = refuseDisabled(
-    (await users().findOne({ googleID: profile.id })) ??
-      (await users().findOne({ email: normalizedEmail })),
-  )
+  let user = refuseDisabled(await users().findOne({ googleID: profile.id }))
 
   const now = new Date()
 
@@ -96,6 +93,9 @@ export async function signInWithGoogleCode(code: string, redirectUri: string): P
     await users().updateOne({ _id: user._id }, { $set: update })
     user = { ...user, ...update }
   } else {
+    const existing = refuseDisabled(await users().findOne({ email: normalizedEmail }))
+
+    if (existing) throw new AppError(409, 'account_exists', 'Use the existing sign-in method')
     const _id = new MongoObjectId()
 
     user = {
@@ -113,10 +113,7 @@ export async function signInWithGoogleCode(code: string, redirectUri: string): P
       await users().insertOne(user)
     } catch (err) {
       if (!(err instanceof MongoServerError) || err.code !== 11000) throw err
-      user = refuseDisabled(
-        (await users().findOne({ googleID: profile.id })) ??
-          (await users().findOne({ email: normalizedEmail })),
-      )
+      user = refuseDisabled(await users().findOne({ googleID: profile.id }))
       if (!user) throw err
     }
   }

@@ -5,7 +5,9 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { AppError, errorHandler } from '@/lib/errors'
+import { withCloudflareClientIp } from '@/lib/test/client-peer'
 import { useDb } from '@/lib/test/doubles/db'
+import { useEmail } from '@/lib/test/doubles/email'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useIdentitySessions } from '@/lib/test/doubles/identity-sessions'
 
@@ -22,6 +24,10 @@ import type * as identityActual from '@/lib/identity'
 // "an attacker who registered the handle".
 
 process.env.MEXERICA_LEGACY_GOOGLE_SIGN_IN = 'true'
+
+let deliveryAvailable = false
+
+useEmail({ isEmailConfigured: () => deliveryAvailable })
 
 type Doc = Record<string, unknown>
 
@@ -180,6 +186,7 @@ async function browserLeg(
 }
 
 beforeEach(() => {
+  deliveryAvailable = false
   collections.forEach((c) => {
     c.docs = []
   })
@@ -189,6 +196,24 @@ beforeEach(() => {
 })
 
 describe('the native handoff', () => {
+  test('registration advertises link confirmation only when it can send an email', async () => {
+    for (const available of [false, true]) {
+      deliveryAvailable = available
+      const response = await post('/auth/native/session', {
+        redirectUri: REDIRECT,
+        codeChallenge: CHALLENGE,
+        codeChallengeMethod: 'S256',
+        clientState: 'corr123',
+      })
+
+      expect(response.status).toBe(201)
+      expect(await response.json()).toMatchObject({
+        linkConfirmation: available,
+        handle: expect.any(String),
+      })
+    }
+  })
+
   test('a full sign-in never puts a credential in the response', async () => {
     const handle = await registerHandle()
 
@@ -581,11 +606,16 @@ describe('the legacy path still works', () => {
 })
 
 test('a sign-in the website makes for a browser does not take the website’s address', async () => {
-  const res = await app().request('/auth/google/sign-in', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'CF-Connecting-IP': '198.51.100.7' },
-    body: JSON.stringify({ code: 'google-code', redirectUri: NUPHOS_CALLBACK }),
-  })
+  // This is the hosted shape: it runs behind Cloudflare, so CF-Connecting-IP is
+  // the address the backend would otherwise trust — it is the website's own
+  // server here, which is what must not be recorded as the visitor's.
+  const res = await withCloudflareClientIp(() =>
+    app().request('/auth/google/sign-in', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'CF-Connecting-IP': '198.51.100.7' },
+      body: JSON.stringify({ code: 'google-code', redirectUri: NUPHOS_CALLBACK }),
+    }),
+  )
 
   expect(res.status).toBe(200)
   expect(sessionSources[0]?.ip).toBeUndefined()

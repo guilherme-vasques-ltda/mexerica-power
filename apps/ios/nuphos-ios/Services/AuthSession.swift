@@ -197,13 +197,13 @@ final class AuthSession {
         do {
             let verifier = try NuphosWeb.randomSecret()
             let clientState = try NuphosWeb.randomSecret()
-            struct Registration: Decodable { let handle: String }
+            struct Registration: Decodable { let handle: String; let linkConfirmation: Bool? }
             let registration: Registration = try await AccountAPI.request("native/session", method: "POST", body: [
                 "redirectUri": "\(NuphosWeb.callbackScheme)://google-callback", "codeChallenge": NuphosWeb.challenge(verifier),
                 "codeChallengeMethod": "S256", "clientState": clientState
             ])
             guard generation == expected, NuphosAPI.baseURL.absoluteString == origin else { return }
-            let callback = try await authenticate(url: NuphosWeb.loginURL(baseURL: NuphosAPI.baseURL, handle: registration.handle, provider: provider))
+            let callback = try await authenticate(url: NuphosWeb.loginURL(baseURL: NuphosAPI.baseURL, handle: registration.handle, provider: provider, linkConfirmation: registration.linkConfirmation == true))
             guard generation == expected, NuphosAPI.baseURL.absoluteString == origin else { return }
             switch NuphosWeb.parseCallback(callback, expectedState: clientState) {
             case .code(let code):
