@@ -64,6 +64,7 @@ O `.env` e o override, que entram no backup, levam as variáveis novas.
 
 - O backup do servidor está ligado, com aviso testado e uma restauração ensaiada ([backup/README.md](backup/README.md)).
 - A janela está combinada com quem usa o servidor. O servidor fica fora do ar por alguns minutos.
+- No `.env` da receita, defina `CLIENT_IP_SOURCE=cloudflare` antes de recriar o backend. Confirme que o backend só recebe tráfego público pelo túnel, conforme o [README](README.md#5-subir-e-verificar).
 - Decida como os usuários recebem o código de login. No perfil de produção o código não sai mais no log:
   - com `RESEND_API_KEY` e `NUPHOS_EMAIL_FROM` no `.env`, o código vai por e-mail;
   - sem eles, quem administra gera o código com `docker compose exec backend nuphos-admin sign-in-code --email <email>` e passa para a pessoa, que escolhe "Continuar com e-mail" no app e digita o código. Sem um código gerado assim, pedir código pelo app dá erro 503 (`email_not_configured`).
