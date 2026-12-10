@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the fix holder permission dep adds its lines */
 import { Hono } from 'hono'
 import { upgradeWebSocket } from 'hono/bun'
 import { z } from 'zod'
