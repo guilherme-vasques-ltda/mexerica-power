@@ -5,7 +5,7 @@ import { getCookie } from 'hono/cookie'
 import { z } from 'zod'
 
 import { redeemDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
-import { requestEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
+import { emailOtpDeliveryAvailable, requestEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
 import { signInWithGoogleCode } from '@/lib/identity'
 import { getDeletionRequest, requestAccountDeletion } from '@/lib/identity/account-deletion'
@@ -140,7 +140,7 @@ auth.post('/native/session', async (c) => {
     clientState: body?.clientState,
   })
 
-  return c.json({ handle, expiresInSec }, 201)
+  return c.json({ handle, expiresInSec, linkConfirmation: emailOtpDeliveryAvailable() }, 201)
 })
 
 // Strictly less powerful than redeem — see findNativeDeliveryTarget for the

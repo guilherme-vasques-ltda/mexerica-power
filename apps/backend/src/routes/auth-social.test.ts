@@ -464,6 +464,18 @@ test('an unverified provider email does not offer confirmation', async () => {
   expect(docs.get('users')?.[0]?.googleID).toBeUndefined()
 })
 
+test('a second link request during cooldown shows retry guidance and keeps the first valid', async () => {
+  await existingLinkAccount()
+  const first = await linkCallback()
+  const second = await linkCallback({ language: 'en' })
+
+  expect(second.response.status).toBe(429)
+  expect(await second.response.text()).toContain('Wait before requesting another code.')
+  expect(second.cookie).toBe('')
+  expect(receivedMail).toHaveLength(1)
+  expect((await confirmLink(first.cookie, first.code)).status).toBe(200)
+})
+
 test('confirming a link does not skip the account’s second factor', async () => {
   const user = await existingLinkAccount()
   const account = docs.get('users')?.[0]

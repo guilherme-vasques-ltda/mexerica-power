@@ -15,7 +15,7 @@ import { escapeHtml, InvalidRecipientError, isEmailConfigured, sendEmail } from 
 import { AppError } from '@/lib/errors'
 import { signInWithVerifiedEmail } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
-import { otpEmailHtml, requestedFrom } from '@/mexerica/email-otp-copy'
+import { otpEmailHtml, requestedFrom } from '@/lib/email-otp-copy'
 import { redisEnabled } from '@/lib/redis'
 import { BRAND_NAME } from '@/mexerica/brand'
 

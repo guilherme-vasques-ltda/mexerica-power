@@ -28,11 +28,6 @@ class NativeLoginTest {
         val code = "c".repeat(43)
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
-            if (request.url.encodedPath.endsWith("/social/login")) {
-                return@addInterceptor Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
-                    .code(200).message("fixture").body("".toResponseBody(Http.jsonMedia))
-                    .apply { if (supportsLink) header("X-Mexerica-Social-Link-Code", "1") }.build()
-            }
             requests.add(request)
             val body = Http.json.parseToJsonElement(Buffer().also { request.body!!.writeTo(it) }.readUtf8()).jsonObject
             val response = if (request.url.encodedPath.endsWith("/redeem")) {
@@ -40,7 +35,8 @@ class NativeLoginTest {
                 """{"token":"synthetic-session-token"}"""
             } else {
                 registration = body
-                """{"handle":"${"h".repeat(43)}","expiresInSec":600}"""
+                val capability = if (supportsLink) """, "linkConfirmation": true""" else ""
+                """{"handle":"${"h".repeat(43)}","expiresInSec":600$capability}"""
             }
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
                 .code(status).message("fixture").body(response.toResponseBody(Http.jsonMedia)).build()

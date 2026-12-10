@@ -28,7 +28,7 @@ import {
 import { googleLink, accountSocialLinks } from '@/mexerica/google-link-routes'
 import { GOOGLE_SIGNUP_NEEDS_CODE } from '@/mexerica/google-signup'
 import { beginConfirmation, confirmSocialLink, finishSignIn } from '@/mexerica/social-link-browser'
-import { SOCIAL_LINK_CAPABILITY } from '@/mexerica/social-link-page'
+import { SOCIAL_LINK_CAPABILITY, socialLinkPage } from '@/mexerica/social-link-page'
 import { deviceApproval, escapeHtml, providerName, safeNext } from '@/routes/device-approval'
 
 import type { SocialProvider } from '@/lib/identity/social'
@@ -212,7 +212,9 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
           next: attempt.next,
           signedIn: false,
         })
-      } catch {
+      } catch (error) {
+        if (error instanceof AppError && error.code === 'otp_cooldown')
+          return c.html(socialLinkPage(c.req.header('Accept-Language'), 'cooldown'), 429)
         throw new AppError(409, 'account_exists', 'Use your existing sign-in method')
       }
     }

@@ -52,7 +52,8 @@ class NativeLogin internal constructor(
             ?: throw IOException("Mexerica could not start secure sign-in. Please try again.")
         checkOpen()
         handle = registered
-        return NuphosWeb.loginUrl(registered, provider, origin, NuphosWeb.linkConfirmationAvailable(origin, client))
+        val linkConfirmation = (result["linkConfirmation"] as? JsonPrimitive)?.booleanOrNull == true
+        return NuphosWeb.loginUrl(registered, provider, origin, linkConfirmation)
     }
 
     /** Called on an IO thread. Close interrupts both the listener and HTTPS calls. */

@@ -31,6 +31,11 @@ export function GoogleAccountSection({
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [signInAgain, setSignInAgain] = useState(false)
+  const showLegacyGoogle =
+    !providers ||
+    (typeof status === 'object' &&
+      status.linked &&
+      !providers.some(({ provider }) => provider === 'google'))
 
   const refresh = useCallback(() => {
     void api
@@ -125,7 +130,7 @@ export function GoogleAccountSection({
           {t('Google sign-in is not turned on for this server.')}
         </p>
       )}
-      {!providers && typeof status === 'object' && (status.available || status.linked) && (
+      {showLegacyGoogle && typeof status === 'object' && (status.available || status.linked) && (
         <div className={`${card} flex items-center gap-4`}>
           <div className="min-w-0 flex-1">
             <p className="text-[13.5px] font-medium text-main">
