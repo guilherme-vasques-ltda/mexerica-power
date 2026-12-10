@@ -638,6 +638,7 @@ test.each(['socket', 'cloudflare'] as const)(
     const visitors = ['192.0.2.10', '192.0.2.20']
     const { auth } = await import('@/routes/auth')
     const app = new Hono().onError(errorHandler).route('/auth', auth)
+
     setRateLimit({
       consumeQuota: (window: QuotaWindow) => {
         calls.push(window)
