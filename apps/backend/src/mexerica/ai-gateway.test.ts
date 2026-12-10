@@ -34,6 +34,8 @@ const settings = (overrides: Partial<AiGatewaySettings> = {}): AiGatewaySettings
   maxOutputTokens: 100,
   dailyUsd: 20,
   estimate: { input: 1, output: 2 },
+  hostedTools: false,
+  hostedToolWorstCaseTokens: 0,
   ...overrides,
 })
 
@@ -928,5 +930,173 @@ describe('IA do Mexerica gateway', () => {
 
     expect(res.status).toBe(502)
     expect(usage[0]?.status).toBe(502)
+  })
+
+  const hostedTool = { type: 'web_search', web_search: { search_context_size: 'high' } }
+  const hostedSettings = (overrides: Partial<AiGatewaySettings> = {}) =>
+    settings({ hostedTools: true, hostedToolWorstCaseTokens: 500, ...overrides })
+
+  test('refuses a hosted tool by default, before anything is held or sent', async () => {
+    const { sent, upstream } = gateway(completion)
+    const memory = memoryStore()
+    const res = await app({ upstream, store: memory.store }).request(
+      request(ask({ tools: [hostedTool] })),
+    )
+
+    expect(res.status).toBe(400)
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+      'mexerica_ai_bad_request',
+    )
+    expect(sent).toHaveLength(0)
+    expect(memory.usage).toHaveLength(0)
+    expect(memory.tokens.get(`${alice.id}:${new Date().toISOString().slice(0, 10)}`) ?? 0).toBe(0)
+  })
+
+  test('refuses a hosted tool when on but with no worst case to hold', async () => {
+    const { sent, upstream } = gateway(completion)
+    const res = await app({
+      upstream,
+      settings: settings({ hostedTools: true, hostedToolWorstCaseTokens: 0 }),
+    }).request(request(ask({ tool_choice: { type: 'web_search' } })))
+
+    expect(res.status).toBe(400)
+    expect(sent).toHaveLength(0)
+  })
+
+  test('a hosted request refused by the daily cap holds nothing, and concurrent ones cannot pass together', async () => {
+    const { sent, upstream } = gateway(completion)
+    const memory = memoryStore()
+    const routes = app({
+      upstream,
+      store: memory.store,
+      settings: hostedSettings({ dailyTokensPerPerson: 1_000 }),
+    })
+    const body = ask({ tools: [hostedTool] })
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () => routes.request(request(body))),
+    )
+
+    // Exactly one of the ten holds against the cap and runs; the rest are turned away at the
+    // reserve (429) or for standing alone over it (413), never reaching the gateway.
+    expect(results.filter((r) => r.status === 200)).toHaveLength(1)
+    for (const r of results) if (r.status !== 200) expect([413, 429]).toContain(r.status)
+    expect(sent).toHaveLength(1)
+    const day = new Date().toISOString().slice(0, 10)
+
+    // The one request that ran settled at the whole hold (hosted tools never release it), and
+    // every other request was refused before the gateway: the held tokens never passed the cap.
+    expect(memory.tokens.get(`${alice.id}:${day}`)).toBeLessThanOrEqual(1_000)
+    expect(memory.usage).toHaveLength(1)
+    expect(memory.usage[0]?.usageKnown).toBe(false)
+  })
+
+  test('a hosted request settles at the full worst-case hold even when the answer reports its usage', async () => {
+    const { sent, upstream } = gateway(completion)
+    const memory = memoryStore()
+    const res = await app({ upstream, store: memory.store, settings: hostedSettings() }).request(
+      request(ask({ tools: [hostedTool, { type: 'function', function: { name: 'lookup' } }] })),
+    )
+
+    expect(res.status).toBe(200)
+    expect(sent[0]?.body.tools).toEqual([
+      hostedTool,
+      { type: 'function', function: { name: 'lookup' } },
+    ])
+    // The answer reported 10 prompt and 5 completion tokens; the hold (bytes + the 100-token
+    // answer cap + the 500-token worst case) is kept whole, never released to those numbers.
+    const held = Buffer.byteLength(JSON.stringify(sent[0]!.body)) + 100 + 500
+    const entry = memory.usage[0]!
+
+    expect(entry.usageKnown).toBe(false)
+    expect(entry.totalTokens).toBe(held)
+    expect(entry.completionTokens).toBe(100)
+    expect(entry.costUsd).toBeCloseTo(((held - 500) * 1 + 100 * 2 + 500 * 2) / 1_000_000)
+    expect(memory.tokens.get(`${alice.id}:${new Date().toISOString().slice(0, 10)}`)).toBe(held)
+  })
+
+  test('a hosted stream that never reports its usage keeps the whole hold', async () => {
+    const { upstream } = gateway(() =>
+      sse([
+        `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: 'ok' } }] })}\n\n`,
+        'data: [DONE]\n\n',
+      ]),
+    )
+    const memory = memoryStore()
+    const res = await app({ upstream, store: memory.store, settings: hostedSettings() }).request(
+      request(ask({ tools: [hostedTool], stream: true })),
+    )
+
+    await res.text()
+    const entry = memory.usage[0]!
+
+    expect(entry.usageKnown).toBe(false)
+    expect(entry.totalTokens).toBeGreaterThan(600 - 500)
+    expect(entry.completionTokens).toBe(100)
+  })
+
+  test('passes client-executed function tools rebuilt, and settles on the reported usage', async () => {
+    const { sent, upstream } = gateway(completion)
+    const memory = memoryStore()
+    const fn = {
+      type: 'function',
+      function: {
+        name: 'lookup',
+        description: 'Looks things up',
+        parameters: { type: 'object' },
+        strict: true,
+      },
+    }
+    const res = await app({ upstream, store: memory.store, settings: hostedSettings() }).request(
+      request(
+        ask({ tools: [fn], tool_choice: { type: 'function', function: { name: 'lookup' } } }),
+      ),
+    )
+
+    expect(res.status).toBe(200)
+    expect(sent[0]?.body.tools).toEqual([
+      {
+        type: 'function',
+        function: {
+          name: 'lookup',
+          description: 'Looks things up',
+          parameters: { type: 'object' },
+          strict: true,
+        },
+      },
+    ])
+    expect(sent[0]?.body.tool_choice).toEqual({
+      type: 'function',
+      function: { name: 'lookup' },
+    })
+    expect(memory.usage[0]).toMatchObject({ usageKnown: true, totalTokens: 15 })
+  })
+
+  test('drops tool_choice none and forwards no tools it did not rebuild', async () => {
+    const { sent, upstream } = gateway(completion)
+    const res = await app({ upstream }).request(request(ask({ tool_choice: 'none' })))
+
+    expect(res.status).toBe(200)
+    expect(sent[0]?.body).not.toHaveProperty('tool_choice')
+    expect(sent[0]?.body).not.toHaveProperty('tools')
+  })
+
+  test('refuses a malformed tool list before anything is sent', async () => {
+    const { sent, upstream } = gateway(completion)
+    const routes = app({ upstream })
+
+    for (const body of [
+      ask({ tools: 'lookup' }),
+      ask({ tools: [{ type: 'function', function: { description: 'no name' } }] }),
+      ask({ tools: [{ type: 'function', function: { name: 'lookup', hosted_extra: 1 } }] }),
+      ask({ tool_choice: 'sometimes' }),
+      ask({ tool_choice: { type: 'function', function: { name: 'lookup' } } }),
+      ask({
+        tools: [{ type: 'function', function: { name: 'lookup' } }],
+        parallel_tool_calls: 'yes',
+      }),
+    ]) {
+      expect((await routes.request(request(body))).status).toBe(400)
+    }
+    expect(sent).toHaveLength(0)
   })
 })

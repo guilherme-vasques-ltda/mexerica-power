@@ -14,6 +14,8 @@ const keys = [
   'MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK',
   'MEXERICA_AI_GATEWAY_DAILY_TOKENS',
   'MEXERICA_AI_GATEWAY_DAILY_USD',
+  'MEXERICA_AI_GATEWAY_HOSTED_TOOLS',
+  'MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_TOKENS',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 
@@ -150,5 +152,19 @@ describe('mexericaAiGatewayConfig', () => {
     expect(() => mexericaAiGatewayConfig()).toThrow(TypeError)
     process.env.MEXERICA_AI_GATEWAY_ROUTES = 'fast-1.5=dynamic/fast, mexerica@2=dynamic/main'
     expect(mexericaAiGatewayConfig().routes.map((r) => r.id)).toEqual(['fast-1.5', 'mexerica@2'])
+  })
+
+  test('hosted tools default off with no worst case, and read both when set', () => {
+    env('https://gateway.ai.cloudflare.com/v1/acct/gw/compat')
+    expect(mexericaAiGatewayConfig()).toMatchObject({
+      hostedTools: false,
+      hostedToolWorstCaseTokens: 0,
+    })
+    process.env.MEXERICA_AI_GATEWAY_HOSTED_TOOLS = 'true'
+    process.env.MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_TOKENS = '250000'
+    expect(mexericaAiGatewayConfig()).toMatchObject({
+      hostedTools: true,
+      hostedToolWorstCaseTokens: 250000,
+    })
   })
 })

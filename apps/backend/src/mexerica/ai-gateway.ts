@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { logError } from '@/lib/observability'
 
 import {
+  canHostTools,
   costOf,
   gatewayPayload,
   measured,
@@ -10,9 +11,9 @@ import {
   overDailySpend,
   reservationFor,
   textOnly,
+  toolKind,
   utcDay,
 } from './ai-gateway-budget'
-
 import { aiErrorResponse, errorBody, upstreamError } from './ai-gateway-errors'
 import { gatewayRequest } from './ai-gateway-request'
 import { scrubCompletion, sseParser } from './ai-gateway-response'
@@ -117,14 +118,25 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
 
   if (!route) return aiErrorResponse('unknownModel')
   if (!textOnly(request)) return aiErrorResponse('badRequest')
+
+  // A tool the provider runs inside the request can spend beyond this request's own tokens: it
+  // goes only where the server allows it for this route, held at the worst case, and a malformed
+  // tool list is refused. Client-executed functions stay within the estimate as before.
+  const kind = toolKind(request)
+
+  if (kind === 'invalid') return aiErrorResponse('badRequest')
+  const hosted = kind === 'hosted'
+  const hostedTools = hosted && canHostTools(settings)
+
+  if (hosted && !hostedTools) return aiErrorResponse('badRequest')
   const started = now()
   const id = `mexerica-${randomUUID()}`
   const day = utcDay(started)
   const reset = { 'x-mexerica-ai-reset': nextUtcMidnight(started).toISOString() }
 
-  const payload = gatewayPayload(request, route, settings.maxOutputTokens)
+  const payload = gatewayPayload(request, route, settings.maxOutputTokens, hostedTools)
   const sentBody = JSON.stringify(payload)
-  const reservation = reservationFor(settings, caller.userId, day, sentBody, payload)
+  const reservation = reservationFor(settings, caller.userId, day, sentBody, payload, hosted)
 
   if (reservation.tokens > settings.dailyTokensPerPerson || reservation.usd > settings.dailyUsd) {
     return aiErrorResponse('tooLarge')
@@ -153,7 +165,7 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const record = async (status: number) => {
     if (recorded) return
     recorded = true
-    const { usageKnown, ...used } = measured(usage, status, reservation)
+    const { usageKnown, ...used } = measured(usage, status, reservation, hosted)
     const entry: AiUsage = {
       requestId: id,
       userId: caller.userId,
@@ -167,11 +179,9 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
       createdAt: started,
     }
 
-    await store
-      .record(entry, reservation)
-      .catch((error: unknown) =>
-        logError('mexerica_ai.usage_record.failed', error, { request_id: id }),
-      )
+    await store.record(entry, reservation).catch((error: unknown) => {
+      logError('mexerica_ai.usage_record.failed', error, { request_id: id })
+    })
     void input.meter?.(entry, caller)
   }
   const failed = async () => {
@@ -193,7 +203,7 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   }
 
   if (!upstream.ok) {
-    await upstream.body?.cancel().catch(() => undefined)
+    await upstream.body?.cancel().catch(() => {})
     await record(upstream.status)
 
     return aiErrorResponse(upstreamError(upstream.status))
@@ -264,7 +274,7 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
           if (text.length > 0) controller.enqueue(encoder.encode(`${text.join('\n\n')}\n\n`))
           if (bad || finished || done) {
             await record(bad || !finished ? FAILED : upstream.status)
-            await reader.cancel().catch(() => undefined)
+            await reader.cancel().catch(() => {})
             controller.close()
 
             return
@@ -277,7 +287,7 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
       }
     },
     async cancel() {
-      await reader.cancel().catch(() => undefined)
+      await reader.cancel().catch(() => {})
       await record(499)
     },
   })

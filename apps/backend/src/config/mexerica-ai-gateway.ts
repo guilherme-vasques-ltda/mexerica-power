@@ -123,5 +123,20 @@ export function mexericaAiGatewayConfig() {
     dailyUsd: boundedFloat('MEXERICA_AI_GATEWAY_DAILY_USD', 20, { min: 0.01, max: 1_000_000 }),
     /** USD per million input and output tokens, for the usage record's estimate and the cap. */
     estimate: price,
+    /**
+     * Whether a request may carry a tool the provider runs inside it (search and the like). Off by
+     * default: such a tool can spend beyond the request's own tokens, so it is refused unless the
+     * server turns it on for a route it can hold at the worst case below.
+     */
+    hostedTools: bool('MEXERICA_AI_GATEWAY_HOSTED_TOOLS', false),
+    /**
+     * The most tokens, at the output price, one hosted tool on one request may use. Required when
+     * hosted tools are on: without a worst case there is nothing to reserve, and they stay refused.
+     * Above the daily token cap a hosted request never fits and is refused.
+     */
+    hostedToolWorstCaseTokens: boundedInt('MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_TOKENS', 0, {
+      min: 0,
+      max: 10_000_000_000,
+    }),
   }
 }
