@@ -248,6 +248,7 @@ test('new OIDC identities require confirmation and existing OIDC identities stil
     email: 'person@gmail.com',
     email_verified: true,
   })
+
   await expect(
     signInSocial('oidc', {
       sub: 'logto-sub',

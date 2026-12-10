@@ -94,6 +94,11 @@ export function socialLinkPage(
   const lang = language(acceptLanguage)
   const copy = copies[lang]
   const form = `<form action="${SOCIAL_LINK_CONFIRM_PATH}" method="post"><label for="code">${copy.code}</label><input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" pattern="[0-9]{6}" maxlength="6" required${mode === 'invalid' ? ' aria-invalid="true" aria-describedby="error" autofocus' : ''}><button type="submit">${copy.confirm}</button></form>`
+  const error = mode === 'invalid' ? `<p id="error" role="alert">${copy.invalid}</p>` : ''
+  const content =
+    mode === 'restart'
+      ? `<p role="alert">${copy.restart}</p>`
+      : `<p>${copy.instructions}</p>${error}${form}`
 
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${copy.title} · ${BRAND_NAME}</title><style>html{color-scheme:light dark}body{font:18px system-ui;max-width:360px;margin:12vh auto;padding:24px}form{display:grid;gap:12px;margin:24px 0}input,button{font:inherit;padding:12px;border:1px solid;border-radius:8px}input{min-width:0}a{color:inherit}[role=alert]{font-weight:600}</style></head><body><main><h1>${copy.title}</h1>${mode === 'restart' ? `<p role="alert">${copy.restart}</p>` : `<p>${copy.instructions}</p>${mode === 'invalid' ? `<p id="error" role="alert">${copy.invalid}</p>` : ''}${form}`}<p><a href="/auth/social/login">${copy.back}</a></p><p>${copy.native}</p></main></body></html>`
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${copy.title} · ${BRAND_NAME}</title><style>html{color-scheme:light dark}body{font:18px system-ui;max-width:360px;margin:12vh auto;padding:24px}form{display:grid;gap:12px;margin:24px 0}input,button{font:inherit;padding:12px;border:1px solid;border-radius:8px}input{min-width:0}a{color:inherit}[role=alert]{font-weight:600}</style></head><body><main><h1>${copy.title}</h1>${content}<p><a href="/auth/social/login">${copy.back}</a></p><p>${copy.native}</p></main></body></html>`
 }

@@ -145,6 +145,7 @@ export async function requestEmailOtp(
 
   try {
     const message = scope?.message(code)
+
     await sendEmail({
       to: normalized,
       subject: message?.subject ?? `${code} is your ${BRAND_NAME} sign-in code`,

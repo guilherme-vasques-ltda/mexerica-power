@@ -184,6 +184,7 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
     if (typeof input.code !== 'string' || !input.code || input.error)
       throw new Error('Provider sign-in was cancelled')
     const claims = await exchangeSocialCode(provider, input.code, attempt.nonce)
+
     if (attempt.accountLink && attempt.handle) {
       const link = await captureAccountSocialLink(provider, attempt.handle, claims)
 
