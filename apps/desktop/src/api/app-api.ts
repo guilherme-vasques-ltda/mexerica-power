@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 import { teamConnectionApi } from '../mexerica/composio/team-api.ts'
 
 import type { ChatConnectAnswer } from '../mexerica/chat-connect/contract'

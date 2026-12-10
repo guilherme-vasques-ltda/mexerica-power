@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 
 import clsx from 'clsx'
 import { Box, Check, ChevronRight, Laptop, LogIn } from 'lucide-react'
