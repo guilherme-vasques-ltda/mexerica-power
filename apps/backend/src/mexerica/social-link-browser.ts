@@ -34,7 +34,7 @@ export async function beginConfirmation(
     provider,
     claims,
     target,
-    signInSource((name) => c.req.header(name)),
+    signInSource(c),
     socialLinkEmail(c.req.header('Accept-Language')),
     userId,
   )
