@@ -1004,14 +1004,37 @@ describe('IA do Mexerica gateway', () => {
     ])
     // The answer reported 10 prompt and 5 completion tokens; the hold (bytes + the 100-token
     // answer cap + the 500-token worst case) is kept whole, never released to those numbers.
-    const held = Buffer.byteLength(JSON.stringify(sent[0]!.body)) + 100 + 500
+    const bytes = Buffer.byteLength(JSON.stringify(sent[0]!.body))
+    const held = bytes + 100 + 500
     const entry = memory.usage[0]!
 
     expect(entry.usageKnown).toBe(false)
     expect(entry.totalTokens).toBe(held)
     expect(entry.completionTokens).toBe(100)
-    expect(entry.costUsd).toBeCloseTo(((held - 500) * 1 + 100 * 2 + 500 * 2) / 1_000_000)
+    expect(entry.costUsd).toBeCloseTo((bytes * 1 + 100 * 2 + 500 * 2) / 1_000_000, 9)
     expect(memory.tokens.get(`${alice.id}:${new Date().toISOString().slice(0, 10)}`)).toBe(held)
+    expect([...memory.spent.values()][0]).toBe(entry.costUsd ?? undefined)
+  })
+
+  test('holds a worst case per hosted tool carried, so stacked tools cannot pass on one hold', async () => {
+    const { sent, upstream } = gateway(completion)
+    const memory = memoryStore()
+    const res = await app({ upstream, store: memory.store, settings: hostedSettings() }).request(
+      request(
+        ask({
+          tools: [hostedTool, hostedTool, { type: 'function', function: { name: 'lookup' } }],
+        }),
+      ),
+    )
+
+    expect(res.status).toBe(200)
+    const bytes = Buffer.byteLength(JSON.stringify(sent[0]!.body))
+    const held = bytes + 100 + 2 * 500
+    const entry = memory.usage[0]!
+
+    expect(entry.totalTokens).toBe(held)
+    expect(entry.costUsd).toBeCloseTo((bytes * 1 + 100 * 2 + 1000 * 2) / 1_000_000, 9)
+    expect([...memory.spent.values()][0]).toBe(entry.costUsd ?? undefined)
   })
 
   test('a hosted stream that never reports its usage keeps the whole hold', async () => {
@@ -1071,13 +1094,17 @@ describe('IA do Mexerica gateway', () => {
     expect(memory.usage[0]).toMatchObject({ usageKnown: true, totalTokens: 15 })
   })
 
-  test('drops tool_choice none and forwards no tools it did not rebuild', async () => {
+  test('drops tool_choice none alone, and keeps it beside the tools it declines', async () => {
     const { sent, upstream } = gateway(completion)
-    const res = await app({ upstream }).request(request(ask({ tool_choice: 'none' })))
+    const routes = app({ upstream })
+    const fn = { type: 'function', function: { name: 'lookup' } }
 
-    expect(res.status).toBe(200)
+    await routes.request(request(ask({ tool_choice: 'none' })))
+    await routes.request(request(ask({ tools: [fn], tool_choice: 'none' })))
     expect(sent[0]?.body).not.toHaveProperty('tool_choice')
     expect(sent[0]?.body).not.toHaveProperty('tools')
+    expect(sent[1]?.body.tool_choice).toBe('none')
+    expect(sent[1]?.body.tools).toEqual([fn])
   })
 
   test('refuses a malformed tool list before anything is sent', async () => {

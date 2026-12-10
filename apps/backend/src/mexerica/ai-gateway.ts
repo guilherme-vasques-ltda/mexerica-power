@@ -174,7 +174,11 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
       route: route.id,
       status,
       ...used,
-      costUsd: costOf(settings, used.promptTokens, used.completionTokens),
+      // A request whose usage never arrived — hosted ones always settle this way — keeps the
+      // whole hold it reserved, in USD as in tokens; releasing it would refund that hold.
+      costUsd: usageKnown
+        ? costOf(settings, used.promptTokens, used.completionTokens)
+        : reservation.usd,
       usageKnown,
       createdAt: started,
     }

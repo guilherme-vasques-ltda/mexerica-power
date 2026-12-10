@@ -101,9 +101,10 @@ export function toolKind(request: Json): ToolKind {
   return badFunction ? 'invalid' : hosted ? 'hosted' : 'client'
 }
 
-/** The `tool_choice` as the gateway gets it, for client-executed functions only. */
-function cleanToolChoice(choice: unknown): unknown {
-  if (typeof choice === 'string') return choice === 'none' ? undefined : choice
+/* The `tool_choice` as the gateway gets it, for client-executed functions only: 'none' is kept
+ * only beside the tools the caller declined, never alone, which providers reject. */
+function cleanToolChoice(choice: unknown, hasTools: boolean): unknown {
+  if (typeof choice === 'string') return choice === 'none' && !hasTools ? undefined : choice
   if (isObject(choice))
     return { type: 'function', function: { name: (choice.function as Json).name } }
 
@@ -202,10 +203,10 @@ export function gatewayPayload(
       payload.parallel_tool_calls = request.parallel_tool_calls
     }
   } else if (kind === 'client') {
-    if (Array.isArray(request.tools) && request.tools.length > 0) {
-      payload.tools = (request.tools as Json[]).map(cleanTool)
-    }
-    const choice = cleanToolChoice(request.tool_choice)
+    const hasTools = Array.isArray(request.tools) && request.tools.length > 0
+
+    if (hasTools) payload.tools = (request.tools as Json[]).map(cleanTool)
+    const choice = cleanToolChoice(request.tool_choice, hasTools)
 
     if (choice !== undefined) payload.tool_choice = choice
     if (request.parallel_tool_calls !== undefined) {
@@ -232,9 +233,20 @@ export function costOf(settings: AiGatewaySettings, input: number, output: numbe
   return price ? (input * price.input + output * price.output) / 1_000_000 : 0
 }
 
+/* How many hosted tools a request carries: each the provider runs, so each needs its own worst
+ * case held. A non-function tool_choice names one more the request asks the provider to run. */
+const hostedCount = (payload: Json): number => {
+  const tools = Array.isArray(payload.tools) ? payload.tools : []
+  const carried = tools.filter((tool) => isObject(tool) && tool.type !== 'function').length
+  const choiceHosted =
+    isObject(payload.tool_choice) && payload.tool_choice.type !== 'function' ? 1 : 0
+
+  return Math.max(carried, choiceHosted)
+}
+
 /* The most one request can use: no more input tokens than the bytes the gateway receives, and no
- * more output than the payload's max_tokens. A hosted tool adds its worst case on top, in tokens
- * at the output price, so the reserve bounds the whole request before anything is sent. */
+ * more output than the payload's max_tokens. Each hosted tool adds its worst case on top, in
+ * tokens at the output price, so the reserve bounds the whole request before anything is sent. */
 export function reservationFor(
   settings: AiGatewaySettings,
   userId: string,
@@ -245,7 +257,7 @@ export function reservationFor(
 ): AiReservation {
   const inputTokens = Buffer.byteLength(body)
   const outputTokens = payload.max_tokens as number
-  const toolTokens = hosted ? settings.hostedToolWorstCaseTokens : 0
+  const toolTokens = hosted ? settings.hostedToolWorstCaseTokens * hostedCount(payload) : 0
 
   return {
     userId,
