@@ -54,12 +54,16 @@ export function registerTeamComputerRoutes(teamScoped: Hono<{ Variables: TeamAut
       )
 
       if (!device) {
-        // A retry after the grant was pulled but delivery failed: the device itself is
-        // still there; finish the cleanup it is owed instead of stranding it.
+        // A retry after the grant was pulled but revocation was not confirmed: the stream
+        // close is still owed, so re-send it and answer success only once the holder
+        // confirms there is nothing left open for this team.
         const existing = await getAgentDevice(ownerUserId, deviceId)
 
         if (!existing || existing.box)
           throw new AppError(404, 'device_not_found', 'Device is not available')
+        const memberIds = (await getTeamMembers(teamId)).map((member) => member.id)
+
+        await revokeBoxStreams([existing], memberIds, teamId)
         await dropDeviceShareApprovals(ownerUserId, deviceId, teamId)
         await dropDeviceShareTrusts(ownerUserId, deviceId, teamId)
 

@@ -280,6 +280,57 @@ describe('local runtime tunnel', () => {
     expect(alice.events.map((event) => event.type)).toEqual(['close'])
   })
 
+  test('revoking while an open is still being checked closes that opening', async () => {
+    const bus = createLocalTunnelBus()
+    const presence = createMemoryPresenceStore()
+    let releaseCheck: () => void = () => {}
+    const checking = new Promise<void>((resolve) => {
+      releaseCheck = resolve
+    })
+    const desktop = await connectDesktop(bus, presence, new Set(['t1']), { echo: true })
+
+    desktop.tunnel.closed()
+    const slow = await attachRuntimeTunnel(
+      owner.userId,
+      owner.deviceId,
+      {
+        send: (frame) => {
+          desktop.frames.push(frame)
+          if (frame.t === 'open') desktop.send({ t: 'opened', s: frame.s })
+        },
+        close: () => {},
+      },
+      {
+        bus,
+        presence,
+        isMember: async () => true,
+        canOpen: async () => {
+          await checking
+
+          return true
+        },
+        heartbeatMs: 60_000,
+      },
+    )
+
+    tunnels.push(slow)
+    const alice = openStream(bus, presence, 't1', 'alice')
+
+    await tick()
+    await tick()
+    await bus.publish(
+      holderChannel(owner.userId, owner.deviceId),
+      JSON.stringify({ t: 'revoke-actor', actorId: 'alice', teamId: 't1' }),
+    )
+    await eventually(() => alice.events.some((event) => event.type === 'close'))
+    releaseCheck()
+    await tick()
+    await tick()
+
+    expect(alice.events.map((event) => event.type)).toEqual(['close'])
+    expect(desktop.frames.filter((frame) => frame.t === 'open')).toEqual([])
+  })
+
   test('an offline computer fails the connection instead of hanging, and says why', async () => {
     let events: { type: string; reason?: string }[] = []
     const lines = await logged('warn', async () => {

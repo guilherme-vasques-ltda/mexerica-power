@@ -256,7 +256,9 @@ export type HolderMessage =
   | { t: 'supersede'; conn: string; previous?: string }
   | { t: 'revoke' }
   /** Close what one person opened, of every team or only `teamId`'s; the tunnel and everyone else's streams stay. */
-  | { t: 'revoke-actor'; actorId: string; teamId?: string }
+  | { t: 'revoke-actor'; actorId: string; teamId?: string; ackId?: string }
+  /** Ask the holder to answer on `ackChannel` whether any stream (or opening) for actor/team remains. */
+  | { t: 'revoke-status'; actorId: string; teamId?: string; ackId: string; ackChannel: string }
   /** The holder's own echo, proving its subscription still delivers. */
   | { t: 'ping'; conn: string }
   | { t: 'metrics'; conn: string; leaseMs: number }
@@ -272,6 +274,12 @@ export function holderChannel(userId: string, deviceId: string): string {
 export function streamChannel(streamId: string): string {
   return `agent:device:runtime:stream:${streamId}`
 }
+
+export function revokeAckChannel(ackId: string): string {
+  return `agent:device:runtime:revoke-ack:${ackId}`
+}
+
+export type RevokeAck = { ackId: string; closed: number; remaining: number }
 
 export function parseJson<T>(raw: string): T | undefined {
   try {

@@ -1,9 +1,10 @@
+import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 
 import { teamGrant } from './access-audit'
 import { tunnelBus } from './local-runtime/bus'
-import { holderChannel } from './local-runtime/protocol'
+import { holderChannel, parseJson, revokeAckChannel } from './local-runtime/protocol'
 import {
   findGrantedDevices,
   getAgentDevice,
@@ -12,7 +13,7 @@ import {
   listTeamBoxes,
 } from './store'
 
-import type { HolderMessage } from './local-runtime/protocol'
+import type { HolderMessage, RevokeAck } from './local-runtime/protocol'
 import type { AgentDevice } from './store'
 import type { NuphosTeamRole } from '@/lib/identity/types'
 
@@ -259,39 +260,79 @@ export async function requireBoxDeletion(
 
 /**
  * Closes what these people have open on these Boxes (terminal, CUA, chat streams)
- * and nothing else: the host's tunnel and other viewers stay. A reconnect is
- * refused by the access check, and a new open re-checks the current permission.
- * A delivery failure rejects: the caller must not report revocation it cannot confirm.
+ * and nothing else: the host's tunnel and other viewers stay. Success means the holder
+ * confirmed it closed them (or confirmed none remain, openings included); an unanswered
+ * or refused revocation rejects, so no caller reports a removal it cannot confirm.
  */
+const REVOKE_ACK_MS = 3_000
+
 export async function revokeBoxStreams(
   devices: AgentDevice[],
   actorIds: string[],
   /** Only streams opened in this team; the same person may use the computer in another. */
   teamId?: string,
+  bus: ReturnType<typeof tunnelBus> = tunnelBus(),
 ): Promise<void> {
-  const bus = tunnelBus()
-  const results = await Promise.allSettled(
-    devices.flatMap((device) =>
-      actorIds.map((actorId) =>
-        bus.publish(
-          holderChannel(device.userId, device.deviceId),
-          JSON.stringify({
-            t: 'revoke-actor',
-            actorId,
-            ...(teamId ? { teamId } : {}),
-          } satisfies HolderMessage),
-        ),
-      ),
-    ),
-  )
-  const failed = results.filter((r) => r.status === 'rejected')
-
-  if (failed.length > 0)
-    throw new AppError(
+  const unconfirmed = () =>
+    new AppError(
       503,
       'revocation_unconfirmed',
       'Could not confirm the revocation was delivered; try again',
     )
+
+  await Promise.all(
+    devices.flatMap((device) =>
+      actorIds.map(async (actorId) => {
+        const ackId = randomUUID()
+        const channel = holderChannel(device.userId, device.deviceId)
+        // Subscribe before publishing, so the holder's ack cannot beat the listener.
+        let notify: () => void = () => {}
+        const heard = new Promise<void>((resolve) => {
+          notify = resolve
+        })
+        let ack: RevokeAck | undefined
+        const off = await bus.subscribe(revokeAckChannel(ackId), (raw) => {
+          const parsed = parseJson<RevokeAck>(raw)
+
+          if (parsed?.ackId === ackId) {
+            ack = parsed
+            notify()
+          }
+        })
+
+        try {
+          const delivered = await bus
+            .publish(
+              channel,
+              JSON.stringify({
+                t: 'revoke-actor',
+                actorId,
+                ...(teamId ? { teamId } : {}),
+                ackId,
+              } satisfies HolderMessage),
+            )
+            .catch(() => 0)
+
+          if (delivered === 0) throw unconfirmed()
+          let timer: ReturnType<typeof setTimeout> | undefined
+
+          try {
+            await Promise.race([
+              heard,
+              new Promise<never>((_, reject) => {
+                timer = setTimeout(() => reject(unconfirmed()), REVOKE_ACK_MS)
+              }),
+            ]).finally(() => clearTimeout(timer))
+          } catch {
+            throw unconfirmed()
+          }
+          if (!ack || ack.remaining > 0) throw unconfirmed()
+        } finally {
+          off()
+        }
+      }),
+    ),
+  )
 }
 
 /** For a person who left the team, was removed, or lost a role: every Box of that team. */

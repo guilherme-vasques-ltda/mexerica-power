@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test'
 
+import { createLocalTunnelBus } from './local-runtime/bus'
+import { holderChannel, revokeAckChannel } from './local-runtime/protocol'
+
 import {
   allows,
   canOpenDevice,
@@ -8,6 +11,7 @@ import {
   losingUse,
   requireBoxDeletion,
   requireDeviceAccess,
+  revokeBoxStreams,
 } from './box-access'
 
 import type { DeviceAccessDeps } from './box-access'
@@ -197,4 +201,55 @@ test('opening a stream re-checks the current grant on this computer, fail closed
   // A Box follows the device's use list, not bare membership: dropped from it, no open.
   expect(await canOpenDevice('host', 'b1', 'creator', 't1', load(box))).toBe(true)
   expect(await canOpenDevice('host', 'b1', 'mate', 't2', load(box))).toBe(false)
+})
+
+test('revocation with no holder subscribed is unconfirmed, not success', async () => {
+  const bus = createLocalTunnelBus()
+  const device = { ...laptop }
+
+  await expect(revokeBoxStreams([device], ['mate'], 't1', bus)).rejects.toMatchObject({
+    status: 503,
+  })
+})
+
+test('revocation succeeds only when the holder confirms the stream closed', async () => {
+  const bus = createLocalTunnelBus()
+  const device = { ...laptop }
+  const off = await bus.subscribe(holderChannel(device.userId, device.deviceId), (raw) => {
+    const message = JSON.parse(raw) as { t: string; ackId?: string }
+
+    if (message.t === 'revoke-actor' && message.ackId)
+      void bus.publish(
+        revokeAckChannel(message.ackId),
+        JSON.stringify({ ackId: message.ackId, closed: 1, remaining: 0 }),
+      )
+  })
+
+  try {
+    await revokeBoxStreams([device], ['mate'], 't1', bus)
+  } finally {
+    off()
+  }
+})
+
+test('revocation that leaves a stream open is unconfirmed', async () => {
+  const bus = createLocalTunnelBus()
+  const device = { ...laptop }
+  const off = await bus.subscribe(holderChannel(device.userId, device.deviceId), (raw) => {
+    const message = JSON.parse(raw) as { t: string; ackId?: string }
+
+    if (message.t === 'revoke-actor' && message.ackId)
+      void bus.publish(
+        revokeAckChannel(message.ackId),
+        JSON.stringify({ ackId: message.ackId, closed: 0, remaining: 1 }),
+      )
+  })
+
+  try {
+    await expect(revokeBoxStreams([device], ['mate'], 't1', bus)).rejects.toMatchObject({
+      status: 503,
+    })
+  } finally {
+    off()
+  }
 })
