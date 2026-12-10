@@ -155,7 +155,8 @@ export async function canOpenDevice(
   const device = await load(ownerUserId, deviceId)
 
   if (!device) return false
-  if (device.box) return device.box.teamId === teamId
+  if (deviceOwner(device) === actorId) return true
+  if (device.box) return deviceAccess(device, actorId, teamId) !== null
   const grant = teamGrant(device, teamId)
 
   if (!grant) return false

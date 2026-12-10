@@ -177,6 +177,11 @@ test('opening a stream re-checks the current grant on this computer, fail closed
   expect(await canOpenDevice('owner', 'mac', 'mate', 't1', load(laptop))).toBe(true)
   expect(await canOpenDevice('owner', 'mac', 'lead', 't1', load(laptop))).toBe(true)
   expect(await canOpenDevice('owner', 'mac', 'admin', 't1', load(laptop))).toBe(false)
+  // The owner's own opens do not need a grant; grants exclude the owner by design.
+  expect(await canOpenDevice('owner', 'mac', 'owner', 't1', load(laptop))).toBe(true)
+  expect(await canOpenDevice('owner', 'mac', 'owner', 't1', load({ ...laptop, access: [] }))).toBe(
+    true,
+  )
   // The grant was removed (admin_remove) while an open was in flight.
   expect(await canOpenDevice('owner', 'mac', 'mate', 't1', load({ ...laptop, access: [] }))).toBe(
     false,
@@ -186,5 +191,7 @@ test('opening a stream re-checks the current grant on this computer, fail closed
   expect(await canOpenDevice('owner', 'mac', 'mate', 't1', load(null))).toBe(false)
   // A Box counts only in its own team.
   expect(await canOpenDevice('host', 'b1', 'mate', 't1', load(box))).toBe(true)
+  // A Box follows the device's use list, not bare membership: dropped from it, no open.
+  expect(await canOpenDevice('host', 'b1', 'creator', 't1', load(box))).toBe(true)
   expect(await canOpenDevice('host', 'b1', 'mate', 't2', load(box))).toBe(false)
 })

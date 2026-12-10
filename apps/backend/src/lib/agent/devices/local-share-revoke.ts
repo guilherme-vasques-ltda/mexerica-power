@@ -1,4 +1,5 @@
 import { getTeamMembers, getTeamsByIds } from '@/lib/identity'
+import { logEvent } from '@/lib/observability'
 
 import { endSignInsOnLeave } from './agent-sign-ins'
 import { revokeBoxStreams, revokeTeamBoxStreams } from './box-access'
@@ -46,24 +47,34 @@ const memberRevocationDeps: MemberRevocationDeps = {
  * team's owner. Their approvals and trusts go so nothing carries over if they rejoin.
  * `by` is whoever removed them, or they themselves when they left.
  */
+const noteUnconfirmed = (teamId: string, actorId: string) => (error: unknown) => {
+  logEvent('warn', 'agent.device.member_revoke_streams_unconfirmed', {
+    team_id: teamId,
+    user_id: actorId,
+    error: String(error),
+  })
+}
+
 export async function revokeTeamMemberAccess(
   teamId: string,
   actorId: string,
   by: DeviceAccessChanger,
   deps: MemberRevocationDeps = memberRevocationDeps,
 ): Promise<void> {
-  await deps.revokeTeamBoxStreams(teamId, actorId)
+  await deps.revokeTeamBoxStreams(teamId, actorId).catch(noteUnconfirmed(teamId, actorId))
   const granted = await deps.listGranted(teamId).catch(() => [])
   const others = granted.filter((device) => device.userId !== actorId)
   const theirs = granted.filter((device) => device.userId === actorId)
 
-  await deps.revokeStreams(others, [actorId], teamId)
+  await deps.revokeStreams(others, [actorId], teamId).catch(noteUnconfirmed(teamId, actorId))
   if (theirs.length > 0)
-    await deps.revokeStreams(
-      theirs,
-      (await deps.memberIds(teamId)).filter((id) => id !== actorId),
-      teamId,
-    )
+    await deps
+      .revokeStreams(
+        theirs,
+        (await deps.memberIds(teamId)).filter((id) => id !== actorId),
+        teamId,
+      )
+      .catch(noteUnconfirmed(teamId, actorId))
   // Grants that name them end what they could reach as they drop them; those for everyone, here.
   await deps.endSignIns(teamId, by)
   await deps.dropFromGrants(teamId, actorId, by)

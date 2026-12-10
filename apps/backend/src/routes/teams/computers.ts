@@ -4,7 +4,7 @@ import { revokeBoxStreams } from '@/lib/agent/devices/box-access'
 import { dropDeviceShareApprovals } from '@/lib/agent/devices/local-share-store'
 import { dropDeviceShareTrusts } from '@/lib/agent/devices/local-share-trust'
 import { removeTeamGrant } from '@/lib/agent/devices/owner-grants'
-import { listDevicesGrantedInTeam } from '@/lib/agent/devices/store'
+import { getAgentDevice, listDevicesGrantedInTeam } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity'
 import { notifyComputerChanged } from '@/lib/push/computer-alerts'
@@ -53,7 +53,18 @@ export function registerTeamComputerRoutes(teamScoped: Hono<{ Variables: TeamAut
         (found) => found.userId === ownerUserId && found.deviceId === deviceId,
       )
 
-      if (!device) throw new AppError(404, 'device_not_found', 'Device is not available')
+      if (!device) {
+        // A retry after the grant was pulled but delivery failed: the device itself is
+        // still there; finish the cleanup it is owed instead of stranding it.
+        const existing = await getAgentDevice(ownerUserId, deviceId)
+
+        if (!existing || existing.box)
+          throw new AppError(404, 'device_not_found', 'Device is not available')
+        await dropDeviceShareApprovals(ownerUserId, deviceId, teamId)
+        await dropDeviceShareTrusts(ownerUserId, deviceId, teamId)
+
+        return c.json({ ok: true, alreadyRemoved: true })
+      }
       const memberIds = (await getTeamMembers(teamId)).map((member) => member.id)
       const by = { actorUserId: c.get('userId'), via: 'admin_remove' as const }
 
