@@ -476,6 +476,20 @@ test('a second link request during cooldown shows retry guidance and keeps the f
   expect((await confirmLink(first.cookie, first.code)).status).toBe(200)
 })
 
+test('a settings link during cooldown shows the same localized retry guidance', async () => {
+  const user = await existingLinkAccount()
+  const browser = await linkCallback()
+  const { handle } = await linkRegistration()
+
+  await startGoogleLink(user.id, 'account-session', handle)
+  const retry = await linkCallback({ handle, language: 'en' })
+
+  expect(retry.response.status).toBe(429)
+  expect(await retry.response.text()).toContain('Wait before requesting another code.')
+  expect(receivedMail).toHaveLength(1)
+  expect((await confirmLink(browser.cookie, browser.code)).status).toBe(200)
+})
+
 test('confirming a link does not skip the account’s second factor', async () => {
   const user = await existingLinkAccount()
   const account = docs.get('users')?.[0]

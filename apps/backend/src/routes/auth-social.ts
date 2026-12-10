@@ -213,8 +213,7 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
           signedIn: false,
         })
       } catch (error) {
-        if (error instanceof AppError && error.code === 'otp_cooldown')
-          return c.html(socialLinkPage(c.req.header('Accept-Language'), 'cooldown'), 429)
+        if (error instanceof AppError && error.code === 'otp_cooldown') throw error
         throw new AppError(409, 'account_exists', 'Use your existing sign-in method')
       }
     }
@@ -228,6 +227,8 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
       if (attempt.accountLink) await discardAccountSocialLink(attempt.handle)
       await abandonNativeSession(attempt.handle)
     }
+    if (error instanceof AppError && error.code === 'otp_cooldown')
+      return c.html(socialLinkPage(c.req.header('Accept-Language'), 'cooldown'), 429)
     if (delivery) {
       const target = new URL(delivery.redirectUri)
 
