@@ -17,6 +17,8 @@ A chave do R2 só vai ao endereço de fora e a do RustFS só ao RustFS. O servi�
 
 O diário grava cada lote com bloqueio de objeto (_Object Lock_), para que nem o próprio servidor consiga apagá-lo ou trocá-lo durante o prazo. A API S3 do R2 não implementa _Object Lock_ (`PutObjectLockConfiguration`, `GetObjectLockConfiguration` e a retenção por objeto aparecem como não implementadas na [página de compatibilidade](https://developers.cloudflare.com/r2/api/s3/api/)). No R2, o fechamento do diário falharia. Por isso ele continua no volume do RustFS, que já entra no backup.
 
+A receita do Compose habilita e verifica o Object Lock no bucket do diário antes de sinalizar que o RustFS está pronto. Ao atualizar, use também o `docker-compose.yml` novo e recrie o contêiner do RustFS mantendo o volume atual. O bucket existente é atualizado no lugar, sem ser recriado; a configuração de retenção por objeto continua no backend.
+
 ## Por que os buckets mantêm os nomes de hoje
 
 Cada transferência guarda no banco o nome do bucket e a região do arquivo. Um arquivo enviado antes da troca só baixa depois dela se o bucket do R2 tiver o mesmo nome. Por isso os buckets no R2 se chamam `nuphos-file-transfers` e `nuphos-skills`, e a receita não tem variável para trocar o nome. A região fica `us-east-1`, que o R2 aceita como apelido da região `auto`.

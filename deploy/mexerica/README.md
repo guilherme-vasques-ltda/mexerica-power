@@ -41,6 +41,10 @@ Sem essa linha, todo comando do `docker compose` com o override novo termina com
 docker compose config | grep NUPHOS_PUBLIC_BACKEND_URL
 ```
 
+O override padrão já repassa ao backend as variáveis de login com Apple e de registro de uso listadas em `env.exemplo`. Mantenha os valores no `.env` privado e, se usava arquivos Compose adicionais só para esses repasses, retire-os da lista de overlays ao recriar o backend.
+
+Para atualizar o armazenamento do diário, use também o `deploy/compose/docker-compose.yml` novo. Recrie o contêiner do RustFS sem remover o volume. Veja [o que a receita configura no bucket](arquivos-r2.md#por-que-o-diário-de-auditoria-fica-no-rustfs).
+
 ## 1. Máquina (como administrador, com sudo)
 
 Testado em Ubuntu 26.04, com os pacotes do próprio Ubuntu.
