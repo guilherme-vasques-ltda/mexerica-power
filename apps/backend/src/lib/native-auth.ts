@@ -52,6 +52,7 @@ export type NativeAuthSession = {
   userId?: string
   /** hashToken(deliveryCode) — the code itself is never stored. */
   deliveryCodeHash?: string
+  purpose?: 'social-link'
   createdAt: Date
   expiresAt: Date
 }
@@ -224,11 +225,19 @@ export async function findNativeDeliveryTarget(
 export async function completeNativeSession(
   handle: string,
   userId: string,
+  purpose?: NativeAuthSession['purpose'],
 ): Promise<{ deliveryCode: string } | null> {
   const deliveryCode = generateOpaqueToken()
   const result = await nativeAuthSessions().findOneAndUpdate(
     { _id: hashToken(handle), status: 'pending', expiresAt: { $gt: new Date() } },
-    { $set: { status: 'ready', userId, deliveryCodeHash: hashToken(deliveryCode) } },
+    {
+      $set: {
+        status: 'ready',
+        userId,
+        deliveryCodeHash: hashToken(deliveryCode),
+        ...(purpose ? { purpose } : {}),
+      },
+    },
     { returnDocument: 'after' },
   )
 
@@ -249,6 +258,7 @@ export async function redeemNativeSession(
   handle: unknown,
   codeVerifier: unknown,
   deliveryCode: unknown,
+  purpose?: NativeAuthSession['purpose'],
 ): Promise<NuphosUser> {
   const invalid = new AppError(400, 'invalid_handle', 'This sign-in request is no longer valid')
 
@@ -266,9 +276,7 @@ export async function redeemNativeSession(
     // "invalid" so the app can keep waiting instead of giving up.
     throw new AppError(409, 'authorization_pending', 'Sign-in has not completed yet')
   }
-
-  // Verify BOTH secrets BEFORE consuming: a wrong one must not destroy a
-  // session the legitimate app is about to redeem.
+  if (session.purpose !== purpose) throw invalid
   if (!verifyPkceS256(codeVerifier, session.codeChallenge)) {
     throw new AppError(400, 'invalid_verifier', 'This sign-in request is no longer valid')
   }

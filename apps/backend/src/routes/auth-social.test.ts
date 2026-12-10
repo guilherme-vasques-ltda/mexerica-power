@@ -4,8 +4,10 @@ import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 
 import { Hono } from 'hono'
+import { MongoServerError } from 'mongodb'
 
 import { config } from '@/config'
+import { issueEmailOtpCode, verifyEmailOtp } from '@/lib/email-otp'
 import { errorHandler } from '@/lib/errors'
 import { authenticateToken } from '@/lib/identity/auth'
 import { startDeviceLogin } from '@/lib/identity/device-login'
@@ -13,6 +15,9 @@ import { createUserSession, revokeUserSession } from '@/lib/identity/sessions'
 import { signInSocial } from '@/lib/identity/social'
 import { registerNativeSession, redeemNativeSession } from '@/lib/native-auth'
 import { useDb } from '@/lib/test/doubles/db'
+import { useEmail } from '@/lib/test/doubles/email'
+import { useDownloadHandoffRateLimit } from '@/lib/test/doubles/download-handoff-rate-limit'
+import { startGoogleLink, completeGoogleLink } from '@/mexerica/google-link'
 import { socialAuth } from '@/routes/auth-social'
 import { createCliAuthRoutes } from '@/routes/cli-auth'
 import { createDeviceApproval } from '@/routes/device-approval'
@@ -26,6 +31,10 @@ const matches = (doc: Doc, filter: Doc) =>
       return doc[key] instanceof Date && doc[key].getTime() > (value.$gt as Date).getTime()
     if (value && typeof value === 'object' && '$exists' in value)
       return (doc[key] !== undefined) === value.$exists
+    if (value && typeof value === 'object' && '$lt' in value)
+      return doc[key] instanceof Date && doc[key].getTime() < (value.$lt as Date).getTime()
+    if (value && typeof value === 'object' && '$lte' in value)
+      return typeof doc[key] === 'number' && doc[key] <= (value.$lte as number)
 
     return String(doc[key]) === String(value)
   })
@@ -33,6 +42,7 @@ const matches = (doc: Doc, filter: Doc) =>
 useDb({
   db: () => ({
     collection: (name: string) => ({
+      createIndex: async () => 'index',
       findOne: async (filter: Doc) =>
         (docs.get(name) ?? []).find((doc) => matches(doc, filter)) ?? null,
       find: (filter: Doc) => ({
@@ -40,7 +50,20 @@ useDb({
           toArray: async () => (docs.get(name) ?? []).filter((doc) => matches(doc, filter)),
         }),
       }),
-      updateOne: async () => ({ modifiedCount: 1 }),
+      updateOne: async (filter: Doc, update: { $set: Doc }, options?: { upsert?: boolean }) => {
+        if (name !== 'email_otps') return { modifiedCount: 1 }
+        const list = docs.get(name) ?? []
+        const doc = list.find((item) => matches(item, filter))
+
+        if (doc) Object.assign(doc, update.$set)
+        else if (options?.upsert) {
+          if (list.some((item) => item.email === filter.email))
+            throw new MongoServerError({ code: 11000 })
+          docs.set(name, [...list, { email: filter.email, ...update.$set }])
+        }
+
+        return { modifiedCount: 1 }
+      },
       deleteOne: async (filter: Doc) => {
         const list = docs.get(name) ?? []
         const index = list.findIndex((doc) => matches(doc, filter))
@@ -50,17 +73,28 @@ useDb({
 
         return { deletedCount: 1 }
       },
+      deleteMany: async (filter: Doc) => {
+        docs.set(
+          name,
+          (docs.get(name) ?? []).filter((doc) => !matches(doc, filter)),
+        )
+      },
       insertOne: async (doc: Doc) => {
         if (!docs.has(name)) {
           docs.set(name, [])
         }
         docs.get(name)?.push(doc)
       },
-      findOneAndUpdate: async (filter: Doc, update: { $set: Doc }) => {
+      findOneAndUpdate: async (
+        filter: Doc,
+        update: { $set?: Doc; $inc?: Record<string, number> },
+      ) => {
         const doc = (docs.get(name) ?? []).find((item) => matches(item, filter))
 
         if (!doc) return null
         Object.assign(doc, update.$set)
+        for (const [key, amount] of Object.entries(update.$inc ?? {}))
+          doc[key] = Number(doc[key] ?? 0) + amount
 
         return doc
       },
@@ -73,8 +107,21 @@ useDb({
     }),
   }),
 })
+let emailAvailable = false
+const receivedMail: { to: string; text: string }[] = []
+
+useEmail({
+  isEmailConfigured: () => emailAvailable,
+  sendEmail: async (message) => {
+    receivedMail.push(message)
+  },
+})
+useDownloadHandoffRateLimit({ consumePairQuota: async () => 'allowed' })
+
 beforeEach(() => {
   docs.clear()
+  receivedMail.length = 0
+  emailAvailable = false
   config.auth.apple.clientId = undefined
   config.auth.oidc.issuer = undefined
   config.auth.google.clientId = 'test-client'
@@ -195,20 +242,23 @@ test('same email does not silently link accounts', async () => {
     signInSocial('apple', { sub: 'apple-sub', email: 'person@gmail.com', email_verified: true }),
   ).rejects.toThrow('existing account')
 })
-test('OIDC links a verified email to an existing account, once', async () => {
+test('new OIDC identities require confirmation and existing OIDC identities still sign in', async () => {
   const existing = await signInSocial('google', {
     sub: 'google-sub',
     email: 'person@gmail.com',
     email_verified: true,
   })
-  const linked = await signInSocial('oidc', {
-    sub: 'logto-sub',
-    email: 'Person@gmail.com',
-    email_verified: true,
-  })
+  await expect(
+    signInSocial('oidc', {
+      sub: 'logto-sub',
+      email: 'Person@gmail.com',
+      email_verified: true,
+    }),
+  ).rejects.toMatchObject({ code: 'account_exists' })
 
-  expect(linked.user.id).toBe(existing.user.id)
+  expect(docs.get('users')![0]!.oidcID).toBeUndefined()
   docs.get('users')![0]!.oidcID = 'logto-sub'
+  expect((await signInSocial('oidc', { sub: 'logto-sub' })).user.id).toBe(existing.user.id)
   await expect(
     signInSocial('oidc', { sub: 'other-sub', email: 'person@gmail.com', email_verified: true }),
   ).rejects.toThrow('existing account')
@@ -250,6 +300,259 @@ const originalFetch = globalThis.fetch
 
 afterEach(() => {
   globalThis.fetch = originalFetch
+})
+
+const linkEmail = 'account@gmail.com'
+const verifier = 'v'.repeat(43)
+
+async function linkRegistration() {
+  return registerNativeSession({
+    redirectUri: 'mexerica://google-callback',
+    codeChallenge: createHash('sha256').update(verifier).digest('base64url'),
+    codeChallengeMethod: 'S256',
+    clientState: 'test-client-state',
+  })
+}
+
+async function linkCallback(
+  options: {
+    handle?: string
+    optIn?: boolean
+    verified?: boolean
+    language?: string
+    provider?: 'google' | 'apple'
+  } = {},
+) {
+  const provider = options.provider ?? 'google'
+  const url = new URL(`https://example.test/${provider}/start`)
+
+  if (provider === 'apple') {
+    Object.assign(config.auth.apple, {
+      clientId: 'test-client',
+      teamId: 'TEAM',
+      keyId: 'KEY',
+      privateKey: generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({
+        format: 'pem',
+        type: 'pkcs8',
+      }),
+    })
+  }
+  if (options.handle) url.searchParams.set('handle', options.handle)
+  if (options.optIn) url.searchParams.set('confirm_link', '1')
+  const start = await app.request(`${url.pathname}${url.search}`)
+  const authorization = new URL(start.headers.get('location')!)
+  const state = authorization.searchParams.get('state')!
+  const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 })
+  const kid = state
+  const payload = {
+    iss: provider === 'apple' ? 'https://appleid.apple.com' : 'https://accounts.google.com',
+    aud: 'test-client',
+    sub: 'new-provider-subject',
+    email: linkEmail,
+    email_verified: options.verified ?? true,
+    nonce: authorization.searchParams.get('nonce'),
+    iat: Math.floor(Date.now() / 1000),
+    exp: Math.floor(Date.now() / 1000) + 300,
+  }
+  const unsigned = `${Buffer.from(JSON.stringify({ alg: 'RS256', kid })).toString('base64url')}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}`
+  const token = `${unsigned}.${sign('RSA-SHA256', Buffer.from(unsigned), rsa.privateKey).toString('base64url')}`
+
+  globalThis.fetch = (async (address: unknown) =>
+    Response.json(
+      String(address).endsWith('/token')
+        ? { id_token: token }
+        : { keys: [{ ...rsa.publicKey.export({ format: 'jwk' }), kid, alg: 'RS256' }] },
+    )) as typeof fetch
+  const form = new URLSearchParams({ state, code: 'provider-code' })
+  const headers = {
+    cookie: `__Host-nuphos-oauth=${state}`,
+    'accept-language': options.language ?? 'pt-BR',
+  }
+  const response =
+    provider === 'apple'
+      ? await app.request('/apple/callback', { method: 'POST', headers, body: form })
+      : await app.request(`/google/callback?${form.toString()}`, { headers })
+  const cookie = response.headers
+    .getSetCookie()
+    .find((item) => item.startsWith('__Host-mexerica-social-link='))
+    ?.split(';')[0]
+
+  return {
+    response,
+    cookie: cookie ?? '',
+    code: receivedMail.at(-1)?.text.match(/\b\d{6}\b/)?.[0] ?? '',
+  }
+}
+
+async function confirmLink(cookie: string, code: string) {
+  return app.request('/confirm-link', {
+    method: 'POST',
+    headers: { cookie },
+    body: new URLSearchParams({ code }),
+  })
+}
+
+async function existingLinkAccount() {
+  emailAvailable = true
+
+  return (
+    await signInSocial('apple', { sub: 'existing-apple', email: linkEmail, email_verified: true })
+  ).user
+}
+
+test('confirmed social link opens the existing browser session and the code cannot be reused', async () => {
+  const user = await existingLinkAccount()
+  const { response, cookie, code } = await linkCallback({ language: 'es-ES,en;q=0.8' })
+
+  expect(response.status).toBe(200)
+  expect(await response.text()).toContain('Confirma tu correo electrónico')
+  expect(receivedMail.map(({ to }) => to)).toEqual([linkEmail])
+  expect(response.headers.get('cache-control')).toBe('no-store')
+  expect(cookie).toBeTruthy()
+  expect(code).toMatch(/^\d{6}$/)
+  expect(docs.get('users')?.[0]?.googleID).toBeUndefined()
+  expect(docs.get('user_sessions') ?? []).toHaveLength(0)
+  await expect(verifyEmailOtp(linkEmail, code)).rejects.toMatchObject({ code: 'otp_invalid' })
+  const wrong = code === '000000' ? '000001' : '000000'
+
+  expect((await confirmLink(cookie, wrong)).status).toBe(400)
+  expect(docs.get('users')?.[0]?.googleID).toBeUndefined()
+  const confirmed = await confirmLink(cookie, code)
+
+  expect(confirmed.status).toBe(200)
+  expect(
+    confirmed.headers.getSetCookie().some((item) => item.startsWith('__Host-nuphos-social=nus_')),
+  ).toBe(true)
+  expect((await signInSocial('google', { sub: 'new-provider-subject' })).user.id).toBe(user.id)
+  expect((await confirmLink(cookie, code)).status).toBe(400)
+  expect(docs.get('user_sessions')).toHaveLength(1)
+})
+
+test('expired and locked link confirmations do not connect a provider', async () => {
+  await existingLinkAccount()
+  const pending = await linkCallback()
+  const [doc] = docs.get('mexerica_social_link_confirmations')!
+
+  if (!doc) throw new Error('Expected a pending confirmation')
+  const expiry = doc.expiresAt
+
+  doc.expiresAt = new Date(0)
+  expect((await confirmLink(pending.cookie, pending.code)).status).toBe(400)
+  doc.expiresAt = expiry
+  const loginCode = await issueEmailOtpCode(linkEmail)
+  let wrong = '000000'
+
+  while (wrong === pending.code || wrong === loginCode)
+    wrong = String(Number(wrong) + 1).padStart(6, '0')
+  for (let index = 0; index < 5; index++) {
+    expect((await confirmLink(pending.cookie, wrong)).status).toBe(400)
+  }
+  expect((await confirmLink(pending.cookie, pending.code)).status).toBe(429)
+  expect(docs.get('users')?.[0]?.googleID).toBeUndefined()
+  expect(docs.get('user_sessions') ?? []).toHaveLength(0)
+  expect((await verifyEmailOtp(linkEmail, loginCode)).email).toBe(linkEmail)
+})
+
+test('an unverified provider email does not offer confirmation', async () => {
+  await existingLinkAccount()
+  const { response, cookie } = await linkCallback({ verified: false })
+
+  expect(response.status).toBe(401)
+  expect(cookie).toBe('')
+  expect(receivedMail).toHaveLength(0)
+  expect(docs.get('users')?.[0]?.googleID).toBeUndefined()
+})
+
+test('confirming a link does not skip the account’s second factor', async () => {
+  const user = await existingLinkAccount()
+  const account = docs.get('users')?.[0]
+
+  if (!account) throw new Error('Expected the existing account')
+  account.mfa = { enabledAt: new Date() }
+  const pending = await linkCallback()
+  const confirmation = await confirmLink(pending.cookie, pending.code)
+
+  expect(confirmation.status).toBe(401)
+  expect(
+    confirmation.headers.getSetCookie().some((item) => item.startsWith('__Host-nuphos-social=')),
+  ).toBe(false)
+  expect(docs.get('user_sessions') ?? []).toHaveLength(0)
+  expect((await signInSocial('google', { sub: 'new-provider-subject' })).user.id).toBe(user.id)
+})
+
+test('a provider identity connected to another account before confirmation is refused', async () => {
+  await existingLinkAccount()
+  const pending = await linkCallback()
+  const other = await signInSocial('google', {
+    sub: 'new-provider-subject',
+    email: 'other@gmail.com',
+    email_verified: true,
+  })
+
+  expect((await confirmLink(pending.cookie, pending.code)).status).toBe(400)
+  expect(docs.get('users')?.[0]?.googleID).toBeUndefined()
+  expect((await signInSocial('google', { sub: 'new-provider-subject' })).user.id).toBe(
+    other.user.id,
+  )
+})
+
+test('old native clients keep the account-exists callback; opted-in clients receive native delivery after Apple confirmation', async () => {
+  emailAvailable = true
+  const { user } = await signInSocial('google', {
+    sub: 'existing-google',
+    email: linkEmail,
+    email_verified: true,
+  })
+
+  expect((await app.request('/login')).headers.get('X-Mexerica-Social-Link-Code')).toBe('1')
+  const old = await linkRegistration()
+  const rejected = await linkCallback({ handle: old.handle, provider: 'apple' })
+
+  expect(new URL(rejected.response.headers.get('location')!).searchParams.get('error')).toBe(
+    'account_exists',
+  )
+  expect(receivedMail).toHaveLength(0)
+  const current = await linkRegistration()
+  const pending = await linkCallback({ handle: current.handle, provider: 'apple', optIn: true })
+
+  expect(pending.response.status).toBe(200)
+  expect(docs.get('users')?.[0]?.appleID).toBeUndefined()
+  const confirmed = await confirmLink(pending.cookie, pending.code)
+  const result = new URL(confirmed.headers.get('location')!)
+
+  expect(result.searchParams.get('state')).toBe('test-client-state')
+  expect(
+    (await redeemNativeSession(current.handle, verifier, result.searchParams.get('code'))).id,
+  ).toBe(user.id)
+  expect((await signInSocial('apple', { sub: 'new-provider-subject' })).user.id).toBe(user.id)
+})
+
+test('a signed-in settings link needs email confirmation and can only finish as a link', async () => {
+  const user = await existingLinkAccount()
+  const { handle } = await linkRegistration()
+
+  await startGoogleLink(user.id, 'account-session', handle)
+  const pending = await linkCallback({ handle })
+
+  expect(docs.get('users')?.[0]?.googleID).toBeUndefined()
+  await expect(
+    completeGoogleLink(user.id, 'account-session', {
+      handle,
+      codeVerifier: verifier,
+      code: pending.code,
+    }),
+  ).rejects.toMatchObject({ code: 'invalid_handle' })
+  const response = await confirmLink(pending.cookie, pending.code)
+  const code = new URL(response.headers.get('location')!).searchParams.get('code')
+
+  expect(docs.get('users')?.[0]?.googleID).toBeUndefined()
+  await expect(redeemNativeSession(handle, verifier, code)).rejects.toMatchObject({
+    code: 'invalid_handle',
+  })
+  await expect(
+    completeGoogleLink(user.id, 'account-session', { handle, codeVerifier: verifier, code }),
+  ).resolves.toEqual({ linked: true })
+  expect(docs.get('users')?.[0]?.googleID).toBe('new-provider-subject')
 })
 for (const native of [true, false]) {
   test(

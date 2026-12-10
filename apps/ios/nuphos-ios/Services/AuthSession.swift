@@ -202,8 +202,9 @@ final class AuthSession {
                 "redirectUri": "\(NuphosWeb.callbackScheme)://google-callback", "codeChallenge": NuphosWeb.challenge(verifier),
                 "codeChallengeMethod": "S256", "clientState": clientState
             ])
+            let linkConfirmation = await NuphosWeb.linkConfirmationAvailable(baseURL: NuphosAPI.baseURL)
             guard generation == expected, NuphosAPI.baseURL.absoluteString == origin else { return }
-            let callback = try await authenticate(url: NuphosWeb.loginURL(baseURL: NuphosAPI.baseURL, handle: registration.handle, provider: provider))
+            let callback = try await authenticate(url: NuphosWeb.loginURL(baseURL: NuphosAPI.baseURL, handle: registration.handle, provider: provider, linkConfirmation: linkConfirmation))
             guard generation == expected, NuphosAPI.baseURL.absoluteString == origin else { return }
             switch NuphosWeb.parseCallback(callback, expectedState: clientState) {
             case .code(let code):

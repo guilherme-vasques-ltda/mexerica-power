@@ -48,10 +48,18 @@ object NuphosWeb {
         }
     }
 
-    /** Opens the chosen provider directly; the handle stays the only parameter. */
-    fun loginUrl(handle: String, provider: Provider, origin: String = BackendOrigin.current): String {
+    fun linkConfirmationAvailable(origin: String, client: OkHttpClient): Boolean = runCatching {
+        val request = Request.Builder().url("$origin/auth/social/login")
+            .cacheControl(CacheControl.FORCE_NETWORK).get().build()
+        client.newBuilder().callTimeout(8, TimeUnit.SECONDS).build().newCall(request).execute().use {
+            it.isSuccessful && it.header("X-Mexerica-Social-Link-Code") == "1"
+        }
+    }.getOrDefault(false)
+
+    fun loginUrl(handle: String, provider: Provider, origin: String = BackendOrigin.current, linkConfirmation: Boolean = false): String {
         require(handle.matches(Regex("[A-Za-z0-9_-]{43}")))
-        return "${origin}/auth/social/${provider.raw}/start?handle=$handle"
+        return "${origin}/auth/social/${provider.raw}/start?handle=$handle" +
+            if (linkConfirmation) "&confirm_link=1" else ""
     }
 
     /** Old token intents can only return focus to the app; they carry no authority. */

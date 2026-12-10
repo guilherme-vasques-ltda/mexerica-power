@@ -8,7 +8,8 @@ import { signInSocial } from '@/lib/identity/social'
 import { completeNativeSession, registerNativeSession } from '@/lib/native-auth'
 import { useDb } from '@/lib/test/doubles/db'
 import {
-  captureGoogleLink,
+  captureAccountSocialLink,
+  readyAccountSocialLink,
   completeGoogleLink,
   googleLinkStatus,
   startGoogleLink,
@@ -128,10 +129,11 @@ async function returnFromGoogle(user: Doc, sessionId: string, google = claims())
   const handle = await register()
 
   await startGoogleLink(idOf(user), sessionId, handle)
-  const captured = await captureGoogleLink('google', handle, google)
+  const captured = await captureAccountSocialLink('google', handle, google)
 
   expect(captured?.user.id).toBe(idOf(user))
-  const code = (await completeNativeSession(handle, idOf(user)))!.deliveryCode
+  await readyAccountSocialLink(handle, 'google', google.sub, idOf(user), captured!.user.email)
+  const code = (await completeNativeSession(handle, idOf(user), 'social-link'))!.deliveryCode
 
   return { handle, code }
 }
@@ -244,7 +246,7 @@ describe('connecting Google from the account', () => {
       const handle = await register()
 
       await startGoogleLink(idOf(user), 'session-1', handle)
-      await expect(captureGoogleLink('google', handle, google)).rejects.toMatchObject({
+      await expect(captureAccountSocialLink('google', handle, google)).rejects.toMatchObject({
         code: 'google_email_mismatch',
       })
       expect(list('mexerica_google_links').filter((doc) => doc.kind === 'request')).toHaveLength(0)
@@ -270,7 +272,7 @@ describe('connecting Google from the account', () => {
     const handle = await register()
 
     await startGoogleLink(idOf(user), 'session-1', handle)
-    await expect(captureGoogleLink('google', handle, claims())).rejects.toMatchObject({
+    await expect(captureAccountSocialLink('google', handle, claims())).rejects.toMatchObject({
       status: 409,
       code: 'google_in_use',
     })
@@ -304,11 +306,11 @@ describe('connecting Google from the account', () => {
   test('without a request, or with another provider, the return is an ordinary sign-in or refused', async () => {
     const user = account()
 
-    expect(await captureGoogleLink('google', await register(), claims())).toBeNull()
+    expect(await captureAccountSocialLink('google', await register(), claims())).toBeNull()
     const handle = await register()
 
     await startGoogleLink(idOf(user), 'session-1', handle)
-    await expect(captureGoogleLink('apple', handle, claims())).rejects.toMatchObject({
+    await expect(captureAccountSocialLink('apple', handle, claims())).rejects.toMatchObject({
       code: 'invalid_handle',
     })
   })

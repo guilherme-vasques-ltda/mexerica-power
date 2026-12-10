@@ -47,9 +47,19 @@ enum NuphosWeb {
         return SocialOptions(providers: providers(header: header), oidcName: name.isEmpty ? "SSO" : name)
     }
 
-    static func loginURL(baseURL: URL, handle: String, provider: Provider) -> URL {
+    static func linkConfirmationAvailable(baseURL: URL) async -> Bool {
+        var request = URLRequest(url: baseURL.appending(path: "auth/social/login"))
+        request.timeoutInterval = 8
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        guard let (_, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return false }
+        return http.value(forHTTPHeaderField: "X-Mexerica-Social-Link-Code") == "1"
+    }
+
+    static func loginURL(baseURL: URL, handle: String, provider: Provider, linkConfirmation: Bool = false) -> URL {
         var url = URLComponents(url: baseURL.appending(path: "auth/social/\(provider.rawValue)/start"), resolvingAgainstBaseURL: false)!
         url.queryItems = [URLQueryItem(name: "handle", value: handle)]
+        if linkConfirmation { url.queryItems?.append(URLQueryItem(name: "confirm_link", value: "1")) }
         return url.url!
     }
 

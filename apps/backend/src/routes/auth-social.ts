@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
 import { AppError } from '@/lib/errors'
+import { emailOtpDeliveryAvailable } from '@/lib/email-otp'
 import { authenticateToken } from '@/lib/identity/auth'
 import { FIRST_TOUCH_COOKIE, recordSignupSource } from '@/lib/identity/signup-source'
 import { config } from '@/config'
@@ -14,19 +15,20 @@ import {
   signInSocial,
 } from '@/lib/identity/social'
 import { socialAuthAttempts as attempts } from '@/lib/identity/social-store'
-import { startSession } from '@/lib/identity/start-session'
-import {
-  abandonNativeSession,
-  completeNativeSession,
-  findPendingNativeSession,
-} from '@/lib/native-auth'
+import { abandonNativeSession, findPendingNativeSession } from '@/lib/native-auth'
 import { generateOpaqueToken, hashToken, safeEqualStr } from '@/lib/oauth/tokens'
 import { appLink } from '@/mexerica/app-link'
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
 import { DISPOSABLE_EMAIL_CODE } from '@/mexerica/disposable-email'
-import { captureGoogleLink } from '@/mexerica/google-link'
-import { googleLink } from '@/mexerica/google-link-routes'
+import {
+  captureAccountSocialLink,
+  discardAccountSocialLink,
+  findAccountSocialLink,
+} from '@/mexerica/google-link'
+import { googleLink, accountSocialLinks } from '@/mexerica/google-link-routes'
 import { GOOGLE_SIGNUP_NEEDS_CODE } from '@/mexerica/google-signup'
+import { beginConfirmation, confirmSocialLink, finishSignIn } from '@/mexerica/social-link-browser'
+import { SOCIAL_LINK_CAPABILITY } from '@/mexerica/social-link-page'
 import { deviceApproval, escapeHtml, providerName, safeNext } from '@/routes/device-approval'
 
 import type { SocialProvider } from '@/lib/identity/social'
@@ -39,6 +41,9 @@ const TOLD_CODES = new Set([
   'google_already_linked',
   'google_email_mismatch',
   'google_in_use',
+  'social_already_linked',
+  'social_email_mismatch',
+  'social_in_use',
 ])
 
 export const socialAuth = new Hono()
@@ -71,6 +76,7 @@ socialAuth.get('/login', async (c) => {
   // Lets apps show one button per provider and skip this page.
   c.header('X-Nuphos-Social-Providers', providers.join(','))
   if (providers.includes('oidc')) c.header('X-Nuphos-Social-Oidc-Name', config.auth.oidc.name)
+  if (emailOtpDeliveryAvailable()) c.header(SOCIAL_LINK_CAPABILITY, '1')
 
   return c.html(
     `<!doctype html><html lang="${browserLanguage}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${browserCopy.social.heading}</title><style>body{font:18px system-ui;max-width:360px;margin:15vh auto;padding:24px}a{display:block;padding:16px;margin:16px 0;border:1px solid;border-radius:8px;color:inherit;text-decoration:none}</style><h1>${browserCopy.social.heading}</h1>${links.join('')}<p>${browserCopy.social.instructions}</p></html>`,
@@ -79,6 +85,8 @@ socialAuth.get('/login', async (c) => {
 
 socialAuth.route('/device', deviceApproval)
 socialAuth.route('/google/link', googleLink)
+socialAuth.route('/account-links', accountSocialLinks)
+socialAuth.post('/confirm-link', confirmSocialLink)
 
 socialAuth.get('/session', async (c) => {
   const token = getCookie(c, '__Host-nuphos-social')
@@ -96,6 +104,7 @@ socialAuth.get('/:provider/start', async (c) => {
 
   if (handle && !(await findPendingNativeSession(handle)))
     throw new AppError(400, 'invalid_handle', 'Start sign-in again from the app')
+  const accountLink = Boolean(handle && (await findAccountSocialLink(handle)))
   const state = generateOpaqueToken()
   const nonce = generateOpaqueToken()
 
@@ -104,6 +113,9 @@ socialAuth.get('/:provider/start', async (c) => {
     provider,
     nonce,
     handle,
+    accountLink,
+    linkConfirmation:
+      emailOtpDeliveryAvailable() && (!handle || c.req.query('confirm_link') === '1'),
     next: handle ? undefined : safeNext(c.req.query('next')),
     // Read here: Apple's callback is a cross-site POST, which drops Lax cookies.
     firstTouch: getCookie(c, FIRST_TOUCH_COOKIE),
@@ -172,40 +184,47 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
     if (typeof input.code !== 'string' || !input.code || input.error)
       throw new Error('Provider sign-in was cancelled')
     const claims = await exchangeSocialCode(provider, input.code, attempt.nonce)
-    const link = attempt.handle ? await captureGoogleLink(provider, attempt.handle, claims) : null
-    const identity = link ?? (await signInSocial(provider, claims))
+    if (attempt.accountLink && attempt.handle) {
+      const link = await captureAccountSocialLink(provider, attempt.handle, claims)
 
-    if (!link) await recordSignupSource(identity.user, provider, attempt.firstTouch)
+      if (!link || !emailOtpDeliveryAvailable())
+        throw new AppError(400, 'invalid_handle', 'Start again from the app')
 
-    if (attempt.handle && delivery) {
-      const completed = await completeNativeSession(attempt.handle, identity.user.id)
-
-      if (!completed) throw new Error('Sign-in expired')
-      const target = new URL(delivery.redirectUri)
-
-      target.searchParams.set('code', completed.deliveryCode)
-      if (delivery.clientState) target.searchParams.set('state', delivery.clientState)
-
-      return c.redirect(target.toString())
+      return await beginConfirmation(
+        c,
+        provider,
+        claims,
+        { handle: attempt.handle, signedIn: true },
+        link.user.id,
+      )
     }
-    const session = await startSession(c, identity.user)
-
-    setCookie(c, '__Host-nuphos-social', session.token, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'Lax',
-      path: '/',
-      maxAge: 30 * 24 * 60 * 60,
+    const identity = await signInSocial(provider, claims).catch((error: unknown) => {
+      if (attempt.linkConfirmation && error instanceof AppError && error.code === 'account_exists')
+        return null
+      throw error
     })
-    if (attempt.next) return c.redirect(attempt.next)
 
-    return c.html(
-      `<!doctype html><html lang="${browserLanguage}"><meta charset="utf-8"><title>${browserCopy.social.success}</title><h1>${browserCopy.social.success}</h1><p>${browserCopy.social.return}</p></html>`,
-    )
+    if (!identity) {
+      try {
+        return await beginConfirmation(c, provider, claims, {
+          handle: attempt.handle,
+          next: attempt.next,
+          signedIn: false,
+        })
+      } catch {
+        throw new AppError(409, 'account_exists', 'Use your existing sign-in method')
+      }
+    }
+    await recordSignupSource(identity.user, provider, attempt.firstTouch)
+
+    return await finishSignIn(c, identity.user, attempt, delivery)
   } catch (error) {
     const told = error instanceof AppError && TOLD_CODES.has(error.code) ? error.code : null
 
-    if (attempt.handle) await abandonNativeSession(attempt.handle)
+    if (attempt.handle) {
+      if (attempt.accountLink) await discardAccountSocialLink(attempt.handle)
+      await abandonNativeSession(attempt.handle)
+    }
     if (delivery) {
       const target = new URL(delivery.redirectUri)
 

@@ -15,7 +15,7 @@ import { escapeHtml, InvalidRecipientError, isEmailConfigured, sendEmail } from 
 import { AppError } from '@/lib/errors'
 import { signInWithVerifiedEmail } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
-import { signInDevice, signInPlace } from '@/lib/request-origin'
+import { otpEmailHtml, requestedFrom } from '@/mexerica/email-otp-copy'
 import { redisEnabled } from '@/lib/redis'
 import { BRAND_NAME } from '@/mexerica/brand'
 
@@ -30,6 +30,7 @@ const IP_SENDS_PER_HOUR = 30
 type EmailOtpDoc = {
   _id?: ObjectId
   email: string
+  scope?: string
   codeHash: string
   attempts: number
   createdAt: Date
@@ -37,6 +38,18 @@ type EmailOtpDoc = {
 }
 
 const otps = (): Collection<EmailOtpDoc> => db().collection<EmailOtpDoc>('email_otps')
+const otpKey = (email: string, scope?: string) => (scope ? `social-link:${sha256(email)}` : email)
+
+export const discardScopedEmailOtp = (email: string, scope: string) =>
+  otps().deleteOne({ email: otpKey(normalizeEmail(email), scope), scope })
+
+type ScopedOtp = {
+  id: string
+  expiresAt: Date
+  message: (code: string) => { subject: string; text: string }
+}
+
+export const emailOtpDeliveryAvailable = () => config.email.devLogOtp || isEmailConfigured()
 
 export async function setupEmailOtpIndexes(): Promise<void> {
   await Promise.all([
@@ -53,18 +66,21 @@ export async function requestEmailOtp(
   email: string,
   ip?: string,
   from: SignInSource = {},
+  scope?: ScopedOtp,
 ): Promise<void> {
   const normalized = normalizeEmail(email)
+  const key = otpKey(normalized, scope?.id)
 
   if (!config.email.devLogOtp && !isEmailConfigured()) {
     // Nothing can be sent, but a code an operator issued (`nuphos-admin sign-in-code`) can be entered.
-    if (await otps().findOne({ email: normalized, expiresAt: { $gt: new Date() } })) return
+    if (!scope && (await otps().findOne({ email: normalized, expiresAt: { $gt: new Date() } })))
+      return
     throw new AppError(503, 'email_not_configured', 'Email sign-in is not available on this server')
   }
   if (!SENDABLE_EMAIL.test(normalized)) throw invalidEmail()
 
   const code = newCode()
-  const codeHash = hashCode(normalized, code)
+  const codeHash = hashCode(scope ? `${key}:${scope.id}` : key, code)
   const now = new Date()
   // Atomic cooldown: the filter only matches docs older than the cooldown, so
   // a fresh doc forces the upsert down the insert path, which the unique email
@@ -73,13 +89,14 @@ export async function requestEmailOtp(
 
   try {
     await otps().updateOne(
-      { email: normalized, createdAt: { $lt: cutoff } },
+      { email: key, createdAt: { $lt: cutoff } },
       {
         $set: {
+          ...(scope ? { scope: scope.id } : {}),
           codeHash,
           attempts: 0,
           createdAt: now,
-          expiresAt: new Date(now.getTime() + CODE_TTL_MS),
+          expiresAt: scope?.expiresAt ?? new Date(now.getTime() + CODE_TTL_MS),
         },
       },
       { upsert: true },
@@ -113,7 +130,7 @@ export async function requestEmailOtp(
 
   if (quota === 'limited') {
     // The code was stored but will never be sent: drop it so it cannot be guessed.
-    await otps().deleteOne({ email: normalized, codeHash })
+    await otps().deleteOne({ email: key, codeHash })
     throw new AppError(429, 'otp_cooldown', 'Too many codes requested — try again later')
   }
   if (quota === 'unavailable' && redisEnabled()) {
@@ -127,17 +144,22 @@ export async function requestEmailOtp(
   }
 
   try {
+    const message = scope?.message(code)
     await sendEmail({
       to: normalized,
-      subject: `${code} is your ${BRAND_NAME} sign-in code`,
-      html: otpEmailHtml(code, from),
-      text: `Your ${BRAND_NAME} sign-in code is ${code}. It expires in 10 minutes.\n\n${requestedFrom(from)}\n\nIf you didn't request this, you can ignore this email.`,
+      subject: message?.subject ?? `${code} is your ${BRAND_NAME} sign-in code`,
+      html: message
+        ? `<p>${escapeHtml(message.text).replaceAll('\n', '<br>')}</p>`
+        : otpEmailHtml(code, from),
+      text: message
+        ? `${message.text}\n\n${requestedFrom(from)}`
+        : `Your ${BRAND_NAME} sign-in code is ${code}. It expires in 10 minutes.\n\n${requestedFrom(from)}\n\nIf you didn't request this, you can ignore this email.`,
     })
   } catch (err) {
     // Undo the stored code so the cooldown doesn't lock the user out of
     // retrying after a delivery failure.
     await otps()
-      .deleteOne({ email: normalized, codeHash })
+      .deleteOne({ email: key, codeHash })
       .catch(() => {})
     if (err instanceof InvalidRecipientError) throw invalidEmail()
     logError('email_otp.send_failed', err)
@@ -171,14 +193,22 @@ export async function issueEmailOtpCode(email: string): Promise<string> {
 }
 
 export async function verifyEmailOtp(email: string, code: string): Promise<NuphosUser> {
+  await consumeEmailOtp(email, code)
+
+  return signInWithVerifiedEmail(normalizeEmail(email))
+}
+
+export async function consumeEmailOtp(email: string, code: string, scope?: string): Promise<void> {
   const normalized = normalizeEmail(email)
+  const key = otpKey(normalized, scope)
+  const selector = { email: key, ...(scope ? { scope } : {}) }
 
   if (!/^\d{6}$/.test(code)) {
     throw new AppError(400, 'otp_invalid', 'Incorrect or expired code')
   }
 
   const doc = await otps().findOneAndUpdate(
-    { email: normalized },
+    selector,
     { $inc: { attempts: 1 } },
     { returnDocument: 'after' },
   )
@@ -195,20 +225,18 @@ export async function verifyEmailOtp(email: string, code: string): Promise<Nupho
       'Too many incorrect attempts — request a new code',
     )
   }
-  if (!safeEqual(doc.codeHash, hashCode(normalized, code))) {
+  if (!safeEqual(doc.codeHash, hashCode(scope ? `${key}:${scope}` : key, code))) {
     throw new AppError(400, 'otp_invalid', 'Incorrect or expired code')
   }
 
   const consumed = await otps().findOneAndDelete({
-    email: normalized,
+    ...selector,
     codeHash: doc.codeHash,
     attempts: { $lte: MAX_VERIFY_ATTEMPTS },
     expiresAt: { $gt: new Date() },
   })
 
   if (!consumed) throw new AppError(400, 'otp_invalid', 'Incorrect or expired code')
-
-  return signInWithVerifiedEmail(normalized)
 }
 
 function newCode(): string {
@@ -268,33 +296,4 @@ function safeEqual(a: string, b: string): boolean {
   const right = Buffer.from(b)
 
   return left.length === right.length && timingSafeEqual(left, right)
-}
-
-function requestedFrom(from: SignInSource): string {
-  const place = signInPlace(from)
-  const address = from.ip ? 'IP ' + from.ip : 'an unknown address'
-  const approx = place ? ' (approximately ' + place + ')' : ''
-
-  return `Requested from ${address}${approx} on ${signInDevice(from)}.`
-}
-
-function otpEmailHtml(code: string, from: SignInSource): string {
-  return `<!DOCTYPE html>
-<html>
-<body style="margin:0;padding:32px 16px;background:#f6f6f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1a1a1e">
-  <div style="max-width:420px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;border:1px solid #e6e6ea">
-    <div style="font-size:16px;font-weight:600;margin-bottom:16px">Sign in to ${BRAND_NAME}</div>
-    <div style="font-size:14px;color:#55555e;line-height:1.6;margin-bottom:24px">
-      Use this code to finish signing in. It expires in 10 minutes.
-    </div>
-    <div style="font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;padding:16px;background:#f6f6f8;border-radius:8px">${code}</div>
-    <div style="font-size:12.5px;color:#55555e;line-height:1.6;margin-top:24px">
-      ${escapeHtml(requestedFrom(from))}
-    </div>
-    <div style="font-size:12.5px;color:#8a8a94;line-height:1.6;margin-top:8px">
-      If you didn't request this code, you can safely ignore this email.
-    </div>
-  </div>
-</body>
-</html>`
 }

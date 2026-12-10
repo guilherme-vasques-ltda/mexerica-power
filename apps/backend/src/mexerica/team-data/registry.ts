@@ -16,6 +16,7 @@ import { composioConnections } from '../composio-connections'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
+import { eraseSocialLinkConfirmations } from '../social-link-confirmation'
 import {
   eraseDepartureMarks,
   eraseTeamLock,
@@ -271,6 +272,14 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...FEATURE_TEAM_DATA,
   ...DEVICE_APPS_TEAM_DATA,
   ...GOOGLE_LINK_TEAM_DATA,
+  {
+    collection: 'mexerica_social_link_confirmations',
+    holds: 'Pending email confirmations for adding a sign-in method to an account',
+    exported: false,
+    why: 'An expiring account-scoped sign-in request, not team data',
+    eraseAccount: eraseSocialLinkConfirmations,
+    expiresWithin: '5 minutes for the request and its email code',
+  },
   {
     collection: 'mexerica_admin_audit',
     holds: 'Which server admin opened which admin route, when, and its status',

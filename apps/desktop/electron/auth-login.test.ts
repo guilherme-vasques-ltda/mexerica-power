@@ -251,6 +251,7 @@ test('native: one browser hop to the chosen provider, with the target registered
 
   assert.equal(opened.pathname, '/auth/social/google/start')
   assert.equal(opened.searchParams.get('handle'), HANDLE)
+  assert.equal(opened.searchParams.get('confirm_link'), null)
   assert.equal(opened.searchParams.get('state'), null, 'no caller-supplied state in the URL')
 
   const reg = registrations[0]
@@ -264,6 +265,21 @@ test('native: one browser hop to the chosen provider, with the target registered
 
   assert.deepEqual(await loginPromise, USER)
   assert.equal(lastConfig().token, TOKEN)
+})
+
+test('native: email confirmation is requested when the server advertises it', async () => {
+  chooserProbe = () =>
+    new Response('provider chooser', {
+      headers: { 'X-Nuphos-Social-Providers': 'google', 'X-Mexerica-Social-Link-Code': '1' },
+    })
+  const login = auth.login('google')
+
+  login.catch(() => {})
+  const opened = await waitForBrowser()
+
+  assert.equal(opened.searchParams.get('confirm_link'), '1')
+  await hitCallback(registeredPort(), { state: registrations[0]!.clientState, code: DELIVERY_CODE })
+  assert.deepEqual(await login, USER)
 })
 
 test('native: Apple opens its own start page with the same handle', async () => {

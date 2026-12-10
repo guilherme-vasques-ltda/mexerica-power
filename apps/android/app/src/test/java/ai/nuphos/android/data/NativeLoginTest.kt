@@ -24,9 +24,15 @@ class NativeLoginTest {
         val requests = java.util.concurrent.CopyOnWriteArrayList<okhttp3.Request>()
         @Volatile var redeemed: JsonObject? = null
         var status = 200
+        var supportsLink = false
         val code = "c".repeat(43)
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
+            if (request.url.encodedPath.endsWith("/social/login")) {
+                return@addInterceptor Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                    .code(200).message("fixture").body("".toResponseBody(Http.jsonMedia))
+                    .apply { if (supportsLink) header("X-Mexerica-Social-Link-Code", "1") }.build()
+            }
             requests.add(request)
             val body = Http.json.parseToJsonElement(Buffer().also { request.body!!.writeTo(it) }.readUtf8()).jsonObject
             val response = if (request.url.encodedPath.endsWith("/redeem")) {
@@ -50,6 +56,15 @@ class NativeLoginTest {
                 socket.soTimeout = 3_000
                 socket.getOutputStream().write("GET $target HTTP/1.1\r\nHost: 127.0.0.1:$port\r\n\r\n".toByteArray())
                 socket.getInputStream().bufferedReader().readText()
+            }
+        }
+    }
+
+    @Test fun linkConfirmationIsOnlyRequestedWhenAdvertised() {
+        for (supported in listOf(false, true)) {
+            val fixture = Fixture().apply { supportsLink = supported }
+            NativeLogin(fixture.client).use { login ->
+                assertEquals(supported, login.register(NuphosWeb.Provider.Apple).endsWith("&confirm_link=1"))
             }
         }
     }
