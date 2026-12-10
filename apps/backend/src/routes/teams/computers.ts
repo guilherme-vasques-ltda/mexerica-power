@@ -57,8 +57,8 @@ export function registerTeamComputerRoutes(teamScoped: Hono<{ Variables: TeamAut
       const memberIds = (await getTeamMembers(teamId)).map((member) => member.id)
       const by = { actorUserId: c.get('userId'), via: 'admin_remove' as const }
 
-      await revokeBoxStreams([device], memberIds, teamId)
       await removeTeamGrant(teamId, ownerUserId, deviceId, by)
+      await revokeBoxStreams([device], memberIds, teamId)
       await dropDeviceShareApprovals(ownerUserId, deviceId, teamId)
       await dropDeviceShareTrusts(ownerUserId, deviceId, teamId)
       // A person who left has no one to tell; one still here hears their computer was removed.

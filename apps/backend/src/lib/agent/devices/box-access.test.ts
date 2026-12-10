@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 
 import {
   allows,
+  canOpenDevice,
   deviceAccess,
   listAccessibleDevices,
   losingUse,
@@ -168,4 +169,22 @@ test('a team Box is deleted by its owner or any team administrator, not by a man
   await expect(requireBoxDeletion('admin', 't2', 'b1', asAdmin)).rejects.toMatchObject({
     status: 404,
   })
+})
+
+test('opening a stream re-checks the current grant on this computer, fail closed', async () => {
+  const load = (device: AgentDevice | null) => async () => device
+
+  expect(await canOpenDevice('owner', 'mac', 'mate', 't1', load(laptop))).toBe(true)
+  expect(await canOpenDevice('owner', 'mac', 'lead', 't1', load(laptop))).toBe(true)
+  expect(await canOpenDevice('owner', 'mac', 'admin', 't1', load(laptop))).toBe(false)
+  // The grant was removed (admin_remove) while an open was in flight.
+  expect(await canOpenDevice('owner', 'mac', 'mate', 't1', load({ ...laptop, access: [] }))).toBe(
+    false,
+  )
+  // Another team's grant does not carry over, and a missing device fails closed.
+  expect(await canOpenDevice('owner', 'mac', 'mate', 't2', load(laptop))).toBe(false)
+  expect(await canOpenDevice('owner', 'mac', 'mate', 't1', load(null))).toBe(false)
+  // A Box counts only in its own team.
+  expect(await canOpenDevice('host', 'b1', 'mate', 't1', load(box))).toBe(true)
+  expect(await canOpenDevice('host', 'b1', 'mate', 't2', load(box))).toBe(false)
 })

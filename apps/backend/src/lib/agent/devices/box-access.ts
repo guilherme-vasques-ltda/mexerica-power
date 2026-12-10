@@ -143,6 +143,27 @@ export function deviceAccess(
   return grant.everyone || grant.userIds.includes(actorId) ? 'use' : null
 }
 
+/** Whether this person may currently open a stream on this computer in this team. */
+export async function canOpenDevice(
+  ownerUserId: string,
+  deviceId: string,
+  actorId: string,
+  teamId: string,
+  load: (userId: string, deviceId: string) => Promise<AgentDevice | null> = getAgentDevice,
+): Promise<boolean> {
+  if (!teamId) return false
+  const device = await load(ownerUserId, deviceId)
+
+  if (!device) return false
+  if (device.box) return device.box.teamId === teamId
+  const grant = teamGrant(device, teamId)
+
+  if (!grant) return false
+  if (grant.managerIds.includes(actorId)) return true
+
+  return grant.everyone || grant.userIds.includes(actorId)
+}
+
 /** A teammate's computer counts only while its owner is still in the team. */
 async function grantedInTeam(
   devices: AgentDevice[],
@@ -238,8 +259,8 @@ export async function requireBoxDeletion(
 /**
  * Closes what these people have open on these Boxes (terminal, CUA, chat streams)
  * and nothing else: the host's tunnel and other viewers stay. A reconnect is
- * refused by the access check. Best effort: a missed message leaves a stream only
- * until its next reconnect.
+ * refused by the access check, and a new open re-checks the current permission.
+ * A delivery failure rejects: the caller must not report revocation it cannot confirm.
  */
 export async function revokeBoxStreams(
   devices: AgentDevice[],
@@ -248,23 +269,28 @@ export async function revokeBoxStreams(
   teamId?: string,
 ): Promise<void> {
   const bus = tunnelBus()
-
-  await Promise.all(
+  const results = await Promise.allSettled(
     devices.flatMap((device) =>
       actorIds.map((actorId) =>
-        bus
-          .publish(
-            holderChannel(device.userId, device.deviceId),
-            JSON.stringify({
-              t: 'revoke-actor',
-              actorId,
-              ...(teamId ? { teamId } : {}),
-            } satisfies HolderMessage),
-          )
-          .catch(() => {}),
+        bus.publish(
+          holderChannel(device.userId, device.deviceId),
+          JSON.stringify({
+            t: 'revoke-actor',
+            actorId,
+            ...(teamId ? { teamId } : {}),
+          } satisfies HolderMessage),
+        ),
       ),
     ),
   )
+  const failed = results.filter((r) => r.status === 'rejected')
+
+  if (failed.length > 0)
+    throw new AppError(
+      503,
+      'revocation_unconfirmed',
+      'Could not confirm the revocation was delivered; try again',
+    )
 }
 
 /** For a person who left the team, was removed, or lost a role: every Box of that team. */

@@ -66,6 +66,8 @@ async function connectDesktop(
     /** Connected but has not sent its first frame yet. */
     silent?: boolean
     recordAgents?: () => Promise<void>
+    /** Current permission per actor; absent means every member may open. */
+    permitted?: Map<string, Set<string>>
     /** Answers every ping, as an awake computer does. */
     pong?: boolean
     steady?: () => void
@@ -93,6 +95,8 @@ async function connectDesktop(
       presence,
       isMember: async (u, teamId) =>
         teams.has(teamId) && (options.members?.get(teamId)?.has(u) ?? true),
+      canOpen: async (_owner, _deviceId, actorId) =>
+        options.permitted ? (options.permitted.get('t1')?.has(actorId) ?? false) : true,
       heartbeatMs: options.heartbeatMs ?? 60_000,
       ...(options.idleTimeoutMs ? { idleTimeoutMs: options.idleTimeoutMs } : {}),
       ...(options.recordAgents ? { recordAgents: options.recordAgents } : {}),
@@ -224,6 +228,56 @@ describe('local runtime tunnel', () => {
     await eventually(() => inT2.events.some((event) => event.type === 'message'))
 
     expect(inT2.events.some((event) => event.type === 'close')).toBe(false)
+  })
+
+  test('an open asked after the actor lost permission on this computer is refused', async () => {
+    const bus = createLocalTunnelBus()
+    const presence = createMemoryPresenceStore()
+    const permitted = new Map([['t1', new Set<string>()]])
+
+    const desktop = await connectDesktop(bus, presence, new Set(['t1']), { echo: true, permitted })
+    const alice = openStream(bus, presence, 't1', 'alice')
+
+    await eventually(() => alice.events.some((event) => event.type === 'close'))
+
+    expect(alice.events.map((event) => event.type)).toEqual(['close'])
+    expect(desktop.frames.filter((frame) => frame.t === 'open')).toEqual([])
+  })
+
+  test('an open whose permission check fails is refused (fail closed)', async () => {
+    const bus = createLocalTunnelBus()
+    const presence = createMemoryPresenceStore()
+    const desktop = await connectDesktop(bus, presence, new Set(['t1']), { echo: true })
+
+    // Reconnect with a holder whose permission check throws, as a lost database would.
+    desktop.tunnel.closed()
+    const throwing = await attachRuntimeTunnel(
+      owner.userId,
+      owner.deviceId,
+      {
+        send: (frame) => {
+          desktop.frames.push(frame)
+          if (frame.t === 'open') desktop.send({ t: 'opened', s: frame.s })
+        },
+        close: () => {},
+      },
+      {
+        bus,
+        presence,
+        isMember: async () => true,
+        canOpen: async () => {
+          throw new Error('database down')
+        },
+        heartbeatMs: 60_000,
+      },
+    )
+
+    tunnels.push(throwing)
+    const alice = openStream(bus, presence, 't1', 'alice')
+
+    await eventually(() => alice.events.some((event) => event.type === 'close'))
+
+    expect(alice.events.map((event) => event.type)).toEqual(['close'])
   })
 
   test('an offline computer fails the connection instead of hanging, and says why', async () => {

@@ -124,8 +124,14 @@ export async function attachRuntimeTunnel(
   }
 
   const openStream = async (message: Extract<HolderMessage, { t: 'open' }>) => {
-    // The person acting must still be in the team; the owner's membership is irrelevant.
-    const allowed = await deps.isMember(message.actorId, message.teamId).catch(() => false)
+    // The person acting must still be in the team and still be allowed on this computer;
+    // the owner's membership is irrelevant. Both fail closed: an open already authorized
+    // cannot outlive a removal that lands while it is being registered.
+    const member = await deps.isMember(message.actorId, message.teamId).catch(() => false)
+    const permitted = deps.canOpen
+      ? await deps.canOpen(userId, deviceId, message.actorId, message.teamId).catch(() => false)
+      : true
+    const allowed = member && permitted
 
     if (ended) return
     if (!allowed) {
