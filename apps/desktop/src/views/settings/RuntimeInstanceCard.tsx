@@ -16,6 +16,7 @@ import { agentProvider } from '../../types/runtime'
 
 import { AgentAddedBy, AgentSignedInBy } from './AgentAddedBy'
 import { agentName, managesRuntime, ownSignedInCli } from './agentPresentation'
+import { CUSTOM_AI_PROVIDERS_ENABLED } from '../../mexerica/customAiProviders'
 import { CustomProviderSettings } from './CustomProviderSettings'
 import { LocalAgentSignInRow } from './LocalAgentSignInRow'
 import { PreviewTag } from './PreviewTag'
@@ -221,7 +222,7 @@ export function RuntimeInstanceCard({
           </p>
         ) : (
           <>
-            <CustomProviderSettings instance={instance} />
+            {CUSTOM_AI_PROVIDERS_ENABLED && <CustomProviderSettings instance={instance} />}
             <VaultTokenSection teamId={teamId} instance={instance} edit={canEdit && setSigningIn} />
             {runtime?.credentialRevoked ? (
               <p className="px-4 py-4 text-xs leading-relaxed text-secondary">

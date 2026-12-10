@@ -13,6 +13,7 @@ import type {
   AgentFocusSessionPayload,
   AppOpenDeepLinkPayload,
   LocalSessionSource,
+  MacPermission,
   PastedAttachmentPayload,
 } from './app-types.ts'
 import type { SkillScope } from './plan-types.ts'
@@ -34,6 +35,8 @@ export const appApi = {
   authSetAIConsent: (accepted: boolean) => window.api.authSetAIConsent(accepted),
   appRequestNotifications: () => window.api.appRequestNotifications(),
   appOpenNotificationSettings: () => window.api.appOpenNotificationSettings(),
+  appMacPermissions: () => window.api.appMacPermissions(),
+  appAskMacPermission: (permission: MacPermission) => window.api.appAskMacPermission(permission),
   atlasListPersonalCredentials: () => window.api.atlasListPersonalCredentials(),
   atlasGmailAccounts: (teamId: string, botId?: string) =>
     window.api.atlasGmailAccounts(teamId, botId),

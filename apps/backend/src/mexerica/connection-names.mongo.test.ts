@@ -152,6 +152,7 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
           workspaceName: null,
           teamId: null,
           connectedAt: doc.createdAt.toISOString(),
+          status: 'connected',
         },
       ],
     })

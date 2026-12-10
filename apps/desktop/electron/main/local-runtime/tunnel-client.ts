@@ -100,6 +100,7 @@ export class RuntimeTunnelClient {
         localBrowserView: Boolean(this.deps.connectBrowserView),
         localAttachments: Boolean(this.deps.connectAttachments),
         fileImport: Boolean(this.deps.connectFile),
+        secureFileRead: Boolean(this.deps.connectFile),
       },
     })
   }

@@ -127,8 +127,7 @@ export function PanelSidebarLayout({ c, content }: { c: PanelViewCtx; content: R
         // Open, it stays visible: popovers anchored inside need to escape.
         open ? 'overflow-visible' : 'overflow-hidden',
         // Expand/collapse decelerates: starts fast, eases out at the end.
-        !dragging &&
-          'transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+        !dragging && 'transition-[width] duration-[340ms] motion-reduce:transition-none ease-[cubic-bezier(0.22,1,0.36,1)]',
       )}
     >
       {open && (

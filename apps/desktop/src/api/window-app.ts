@@ -11,6 +11,7 @@ import type {
   AppOpenDeepLinkPayload,
   LocalAgentSessionInfo,
   LocalSessionSource,
+  WindowMacPermissionsApi,
   LocalSkillImportOutcome,
   LocalSetupResult,
   LocalSetupStatus,
@@ -50,7 +51,7 @@ import type { SocialOption } from '../types/app-misc.ts'
 /** Whether the OS opens Nuphos at login (macOS and Windows releases only). */
 export type LoginItemState = { supported: boolean; openAtLogin: boolean }
 
-export type WindowAppApi = MexericaWindowApi & {
+export type WindowAppApi = MexericaWindowApi & WindowMacPermissionsApi & {
   claimFirstLaunchIntro?(): Promise<boolean>
   authUpdateProfile(input: { name: string; username: string; avatarURL: string }): Promise<UserInfo>
   /** The AI data sharing notice this build shows, and whether the account agreed to it. */
