@@ -301,6 +301,7 @@ export default defineConfig([
       'src/config/byos-integrations.ts',
       'src/lib/claude-code-preview/credential-listing.ts',
       'src/lib/mcp/session-servers.ts',
+      'src/mexerica/ai-gateway-budget.ts',
       'src/routes/agent/chat-preview-prepare.ts',
       'src/routes/agent/chat-preview-turn.ts',
       'src/routes/agent/routes-devices.ts',
