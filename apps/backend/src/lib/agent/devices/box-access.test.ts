@@ -189,6 +189,9 @@ test('opening a stream re-checks the current grant on this computer, fail closed
   // Another team's grant does not carry over, and a missing device fails closed.
   expect(await canOpenDevice('owner', 'mac', 'mate', 't2', load(laptop))).toBe(false)
   expect(await canOpenDevice('owner', 'mac', 'mate', 't1', load(null))).toBe(false)
+  // A team member absent from the Box's use list gets no open (pins the re-check).
+  expect(await canOpenDevice('host', 'b1', 'admin', 't1', load(box))).toBe(false)
+  expect(await canOpenDevice('host', 'b1', 'mate', 't1', load({ ...box, access: [] }))).toBe(false)
   // A Box counts only in its own team.
   expect(await canOpenDevice('host', 'b1', 'mate', 't1', load(box))).toBe(true)
   // A Box follows the device's use list, not bare membership: dropped from it, no open.
