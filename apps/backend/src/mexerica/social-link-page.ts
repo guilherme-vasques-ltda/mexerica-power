@@ -1,4 +1,6 @@
+import { appLink } from '@/mexerica/app-link'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { browserPage } from '@/mexerica/browser-page'
 
 export const SOCIAL_LINK_CONFIRM_PATH = '/auth/social/confirm-link'
 export const SOCIAL_LINK_COOKIE = '__Host-mexerica-social-link'
@@ -19,6 +21,8 @@ const copies = {
     native: 'Se você começou pelo app, volte a ele e tente de novo.',
     done: 'Forma de entrar conectada',
     return: 'Você já entrou na sua conta.',
+    closeWindow: 'Pronto, pode fechar esta janela.',
+    openApp: 'Abrir o Mexerica',
     mfa: 'A forma de entrar foi conectada. Volte ao app e confirme o segundo fator para entrar.',
     subject: `Código para conectar uma forma de entrar no ${BRAND_NAME}`,
     email: (code: string) =>
@@ -38,6 +42,8 @@ const copies = {
     native: 'If you started from the app, go back to it and try again.',
     done: 'Sign-in method connected',
     return: 'You are signed in to your account.',
+    closeWindow: 'Done — you can close this window.',
+    openApp: 'Open Mexerica',
     mfa: 'The sign-in method is connected. Go back to the app and confirm your second factor to sign in.',
     subject: `Code to connect a sign-in method to ${BRAND_NAME}`,
     email: (code: string) =>
@@ -57,6 +63,8 @@ const copies = {
     native: 'Si empezaste desde la aplicación, vuelve a ella e inténtalo de nuevo.',
     done: 'Método de inicio de sesión conectado',
     return: 'Ya has iniciado sesión en tu cuenta.',
+    closeWindow: 'Listo, puedes cerrar esta ventana.',
+    openApp: 'Abrir Mexerica',
     mfa: 'El método está conectado. Vuelve a la aplicación y confirma el segundo factor para iniciar sesión.',
     subject: `Código para conectar un método de inicio de sesión con ${BRAND_NAME}`,
     email: (code: string) =>
@@ -89,8 +97,18 @@ export function socialLinkEmail(acceptLanguage?: string) {
 export function socialLinkResultPage(acceptLanguage: string | undefined, needsMfa = false) {
   const lang = language(acceptLanguage)
   const copy = copies[lang]
+  // Browser-started flow: say what to do next. App-started flows never land
+  // here (they redirect back to the app), so this only appears in a browser.
+  const body = needsMfa
+    ? `<p>${copy.mfa}</p>`
+    : `<p>${copy.return}</p><p>${copy.closeWindow}</p><a class="btn" href="${appLink('open')}">${copy.openApp}</a>`
 
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${copy.done} · ${BRAND_NAME}</title></head><body><main><h1>${copy.done}</h1><p>${needsMfa ? copy.mfa : copy.return}</p></main></body></html>`
+  return browserPage({
+    lang,
+    title: `${copy.done} · ${BRAND_NAME}`,
+    heading: copy.done,
+    body,
+  })
 }
 
 export function socialLinkPage(
@@ -106,5 +124,10 @@ export function socialLinkPage(
       ? `<p role="alert">${copy[mode]}</p>`
       : `<p>${copy.instructions}</p>${error}${form}`
 
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${copy.title} · ${BRAND_NAME}</title><style>html{color-scheme:light dark}body{font:18px system-ui;max-width:360px;margin:12vh auto;padding:24px}form{display:grid;gap:12px;margin:24px 0}input,button{font:inherit;padding:12px;border:1px solid;border-radius:8px}input{min-width:0}a{color:inherit}[role=alert]{font-weight:600}</style></head><body><main><h1>${copy.title}</h1>${content}<p><a href="/auth/social/login">${copy.back}</a></p><p>${copy.native}</p></main></body></html>`
+  return browserPage({
+    lang,
+    title: `${copy.title} · ${BRAND_NAME}`,
+    heading: copy.title,
+    body: `${content}<p><a href="/auth/social/login">${copy.back}</a></p><p class="muted">${copy.native}</p>`,
+  })
 }
