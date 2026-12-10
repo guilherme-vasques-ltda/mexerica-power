@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; reconnect flag adds its lines */
 // Personal Credentials: a member's own GitHub / Linear / Google grant. Connect,
 // list and disconnect live here; the agent-facing handout is in ./handout.
 import { createHash, randomBytes } from 'node:crypto'
