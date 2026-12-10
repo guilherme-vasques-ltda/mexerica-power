@@ -143,12 +143,16 @@ export function mexericaAiGatewayConfig() {
     /**
      * Whether a request may carry a tool the provider runs inside it (search and the like). Off by
      * default: such a tool can spend beyond the request's own tokens, so it is refused unless the
-     * server turns it on for a route it can hold at the worst cases below. With no worst case in
-     * USD the flag does not hold: the feature stays refused rather than reserving nothing.
+     * server turns it on with both worst cases below held — a positive USD amount per hosted tool
+     * and a positive token count. With either missing the flag does not hold.
      */
     hostedTools:
       bool('MEXERICA_AI_GATEWAY_HOSTED_TOOLS', false) &&
-      hostedToolWorstCaseUsd(optional('MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_USD')) > 0,
+      hostedToolWorstCaseUsd(optional('MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_USD')) > 0 &&
+      boundedInt('MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_TOKENS', 0, {
+        min: 0,
+        max: 10_000_000_000,
+      }) > 0,
     /**
      * The most tokens, at the output price, one hosted tool on one request may use, for the
      * per-person token cap. Above the daily token cap a hosted request never fits and is refused.

@@ -170,7 +170,16 @@ describe('mexericaAiGatewayConfig', () => {
       hostedToolWorstCaseTokens: 250000,
       hostedToolWorstCaseUsd: 0,
     })
+    // The flag and a USD worst case alone do not hold: the token worst case is required too.
+    delete process.env.MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_TOKENS
+    process.env.MEXERICA_AI_GATEWAY_HOSTED_TOOLS = 'true'
     process.env.MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_USD = '0.05'
+    expect(mexericaAiGatewayConfig()).toMatchObject({
+      hostedTools: false,
+      hostedToolWorstCaseTokens: 0,
+      hostedToolWorstCaseUsd: 0.05,
+    })
+    process.env.MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_TOKENS = '250000'
     expect(mexericaAiGatewayConfig()).toMatchObject({
       hostedTools: true,
       hostedToolWorstCaseTokens: 250000,

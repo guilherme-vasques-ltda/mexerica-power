@@ -985,6 +985,9 @@ describe('IA do Mexerica gateway', () => {
         hostedToolWorstCaseTokens: 500,
         hostedToolWorstCaseUsd: Number.POSITIVE_INFINITY,
       }),
+      // A USD worst case alone does not hold either: without a token worst case the hosted
+      // tool would reserve nothing against the per-person cap.
+      settings({ hostedTools: true, hostedToolWorstCaseTokens: 0, hostedToolWorstCaseUsd: 0.01 }),
     ]) {
       const res = await app({ upstream, store: memory.store, settings: worst }).request(
         request(ask({ tools: [hostedTool] })),

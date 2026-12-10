@@ -116,15 +116,16 @@ function cleanToolChoice(choice: unknown, hasTools: boolean): unknown {
 export const utcDay = (now: Date) => now.toISOString().slice(0, 10)
 
 /**
- * Whether this deployment may carry hosted tools. The flag holds only with a worst case in USD
- * above zero, finite: the reserve for a hosted tool is that USD amount per tool carried, never
- * derived from a token price, which may be zero while the tool is charged separately.
+ * Whether this deployment may carry hosted tools: only with both worst cases held — a positive,
+ * finite USD amount per hosted tool, reserved in USD, and a positive token count, reserved
+ * against the per-person cap. Either missing or zero lets a hosted tool past one of the two caps.
  */
 export function canHostTools(settings: AiGatewaySettings): boolean {
   return (
     settings.hostedTools &&
     Number.isFinite(settings.hostedToolWorstCaseUsd) &&
-    settings.hostedToolWorstCaseUsd > 0
+    settings.hostedToolWorstCaseUsd > 0 &&
+    settings.hostedToolWorstCaseTokens > 0
   )
 }
 
