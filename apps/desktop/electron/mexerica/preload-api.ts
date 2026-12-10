@@ -40,6 +40,9 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     atlasGoogleLinkStatus: () => ipcRenderer.invoke('atlas:googleLinkStatus'),
     atlasConnectGoogle: () => ipcRenderer.invoke('atlas:connectGoogle'),
     atlasDisconnectGoogle: () => ipcRenderer.invoke('atlas:disconnectGoogle'),
+    mexericaAccountSocialLinks: () => ipcRenderer.invoke('mexerica:accountSocialLinks'),
+    mexericaConnectAccountSocialLink: (provider: string) =>
+      ipcRenderer.invoke('mexerica:connectAccountSocialLink', provider),
     atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
     atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
       ipcRenderer.invoke('atlas:catalogServices', query),

@@ -1,0 +1,134 @@
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
+import { AppError } from '@/lib/errors'
+import { getNuphosUserById } from '@/lib/identity/auth'
+import { startSession } from '@/lib/identity/start-session'
+import { completeNativeSession, findPendingNativeSession } from '@/lib/native-auth'
+import { signInSource } from '@/lib/request-origin'
+import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
+import {
+  beginSocialLinkConfirmation,
+  findSocialLinkConfirmation,
+  finishSocialLinkConfirmation,
+  SOCIAL_LINK_TTL_SECONDS,
+} from '@/mexerica/social-link-confirmation'
+import {
+  SOCIAL_LINK_COOKIE,
+  socialLinkEmail,
+  socialLinkPage,
+  socialLinkResultPage,
+} from '@/mexerica/social-link-page'
+
+import type { SocialProvider } from '@/lib/identity/social'
+import type { NuphosUser } from '@/lib/identity'
+import type { NativeDeliveryTarget } from '@/lib/native-auth'
+import type { Context } from 'hono'
+
+export async function beginConfirmation(
+  c: Context,
+  provider: SocialProvider,
+  claims: Parameters<typeof beginSocialLinkConfirmation>[1],
+  target: Parameters<typeof beginSocialLinkConfirmation>[2],
+  userId?: string,
+) {
+  const token = await beginSocialLinkConfirmation(
+    provider,
+    claims,
+    target,
+    signInSource((name) => c.req.header(name)),
+    socialLinkEmail(c.req.header('Accept-Language')),
+    userId,
+  )
+
+  setCookie(c, SOCIAL_LINK_COOKIE, token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'Strict',
+    path: '/',
+    maxAge: SOCIAL_LINK_TTL_SECONDS,
+  })
+
+  return c.html(socialLinkPage(c.req.header('Accept-Language'), 'entry'))
+}
+
+export async function confirmSocialLink(c: Context) {
+  const lang = c.req.header('Accept-Language')
+  const site = c.req.header('Sec-Fetch-Site')
+
+  if (site && site !== 'same-origin') return c.html(socialLinkPage(lang, 'restart'), 403)
+  const token = getCookie(c, SOCIAL_LINK_COOKIE)
+  const pending = token ? await findSocialLinkConfirmation(token) : null
+
+  if (!pending) return c.html(socialLinkPage(lang, 'restart'), 400)
+  const delivery = pending.handle ? await findPendingNativeSession(pending.handle) : null
+
+  if (pending.handle && !delivery) return c.html(socialLinkPage(lang, 'restart'), 400)
+  const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>)
+  const code = typeof body.code === 'string' ? body.code.trim() : ''
+
+  try {
+    const userId = await finishSocialLinkConfirmation(pending, code)
+
+    deleteCookie(c, SOCIAL_LINK_COOKIE, { path: '/', secure: true })
+    if (pending.signedIn && pending.handle && delivery)
+      return await deliverNative(c, pending.handle, userId, delivery, 'social-link')
+    const user = await getNuphosUserById(userId)
+
+    if (!user) return c.html(socialLinkPage(lang, 'restart'), 400)
+
+    return await finishSignIn(c, user, pending, delivery, true)
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'mfa_required')
+      return c.html(socialLinkResultPage(lang, true), 401)
+    if (error instanceof AppError && error.code === 'otp_invalid')
+      return c.html(socialLinkPage(lang, 'invalid'), 400)
+    deleteCookie(c, SOCIAL_LINK_COOKIE, { path: '/', secure: true })
+
+    return c.html(
+      socialLinkPage(lang, 'restart'),
+      error instanceof AppError && error.status === 429 ? 429 : 400,
+    )
+  }
+}
+
+async function deliverNative(
+  c: Context,
+  handle: string,
+  userId: string,
+  delivery: NativeDeliveryTarget,
+  purpose?: 'social-link',
+) {
+  const completed = await completeNativeSession(handle, userId, purpose)
+
+  if (!completed) throw new AppError(400, 'invalid_handle', 'Start sign-in again from the app')
+  const target = new URL(delivery.redirectUri)
+
+  target.searchParams.set('code', completed.deliveryCode)
+  if (delivery.clientState) target.searchParams.set('state', delivery.clientState)
+
+  return c.redirect(target.toString())
+}
+
+export async function finishSignIn(
+  c: Context,
+  user: NuphosUser,
+  attempt: { handle?: string; next?: string },
+  delivery: NativeDeliveryTarget | null,
+  linked = false,
+) {
+  if (attempt.handle && delivery) return deliverNative(c, attempt.handle, user.id, delivery)
+  const session = await startSession(c, user)
+
+  setCookie(c, '__Host-nuphos-social', session.token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'Lax',
+    path: '/',
+    maxAge: 30 * 24 * 60 * 60,
+  })
+  if (attempt.next) return c.redirect(attempt.next)
+  if (linked) return c.html(socialLinkResultPage(c.req.header('Accept-Language')))
+
+  return c.html(
+    `<!doctype html><html lang="${browserLanguage}"><meta charset="utf-8"><title>${browserCopy.social.success}</title><h1>${browserCopy.social.success}</h1><p>${browserCopy.social.return}</p></html>`,
+  )
+}

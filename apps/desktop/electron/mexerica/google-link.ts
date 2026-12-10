@@ -8,9 +8,9 @@ import { call } from '../atlas/client'
 import { buildAtlasError } from '../atlas/error.ts'
 import { LOGIN_TIMEOUT_MS, listenOnLoopback, onCallback } from '../auth/callback-server.ts'
 import { errorPage, SUCCESS_HTML } from '../auth/pages.ts'
-import { registerNativeSession } from '../auth/plan.ts'
+import { registerNativeSession, socialOptions } from '../auth/plan.ts'
 
-import type { GoogleLinkStatus } from '../../src/mexerica/google-link'
+import type { AccountSocialLink, GoogleLinkStatus } from '../../src/mexerica/google-link'
 
 /**
  * Connecting Google to the signed-in account (Settings → Account → Google). The server ties the
@@ -22,10 +22,20 @@ export const googleLinkStatus = () => call<GoogleLinkStatus>('GET', '/auth/socia
 export const disconnectGoogle = () =>
   call<GoogleLinkStatus>('DELETE', '/auth/social/google/link', undefined, { retry: false })
 
+export async function accountSocialLinks() {
+  if (!(await socialOptions(apiUrl())).linkConfirmation) return null
+
+  return (await call<{ providers: AccountSocialLink[] }>('GET', '/auth/social/account-links'))
+    .providers
+}
+
 async function browserReturn(server: ReturnType<typeof createServer>, clientState: string) {
   return new Promise<string>((resolve, reject) => {
     const timer = setTimeout(
-      () => reject(buildAtlasError('Connecting Google took too long', 'google_link_timeout')),
+      () =>
+        reject(
+          buildAtlasError('Connecting the sign-in method took too long', 'google_link_timeout'),
+        ),
       LOGIN_TIMEOUT_MS,
     )
 
@@ -35,8 +45,10 @@ async function browserReturn(server: ReturnType<typeof createServer>, clientStat
 
       clearTimeout(timer)
       if (failure || !code) {
-        hit.respond(400, errorPage('Google was not connected. You can close this tab.'))
-        reject(buildAtlasError('Google was not connected', failure ?? 'google_link_failed'))
+        hit.respond(400, errorPage('The sign-in method was not connected. You can close this tab.'))
+        reject(
+          buildAtlasError('The sign-in method was not connected', failure ?? 'google_link_failed'),
+        )
 
         return
       }
@@ -46,7 +58,23 @@ async function browserReturn(server: ReturnType<typeof createServer>, clientStat
   })
 }
 
-export async function connectGoogle(): Promise<void> {
+export function connectGoogle() {
+  return connectThrough('/auth/social/google/link')
+}
+
+export async function connectAccountSocialLink(provider: string) {
+  const offered = await accountSocialLinks()
+
+  if (
+    !/^[a-z][a-z0-9-]*$/.test(provider) ||
+    !offered?.some((option) => option.provider === provider)
+  )
+    throw buildAtlasError('This sign-in method is unavailable', 'provider_unavailable')
+
+  return connectThrough(`/auth/social/account-links/${provider}`)
+}
+
+async function connectThrough(path: string): Promise<void> {
   const server = createServer()
   const port = await listenOnLoopback(server)
 
@@ -60,7 +88,7 @@ export async function connectGoogle(): Promise<void> {
     })
     const { url } = await call<{ url: string }>(
       'POST',
-      '/auth/social/google/link/start',
+      `${path}/start`,
       { handle },
       { retry: false },
     )
@@ -70,12 +98,7 @@ export async function connectGoogle(): Promise<void> {
     await shell.openExternal(url)
     const code = await returned
 
-    await call(
-      'POST',
-      '/auth/social/google/link/complete',
-      { handle, codeVerifier, code },
-      { retry: false },
-    )
+    await call('POST', `${path}/complete`, { handle, codeVerifier, code }, { retry: false })
   } finally {
     server.close()
   }

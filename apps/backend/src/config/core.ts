@@ -51,6 +51,9 @@ export function coreConfig() {
       cookieNames: optionalList('ATLAS_ADMIN_COOKIE_NAMES'),
     },
     auth: {
+      get legacyGoogleSignIn() {
+        return optional('MEXERICA_LEGACY_GOOGLE_SIGN_IN') === 'true'
+      },
       jwtSecret: optional('NUPHOS_JWT_SECRET') ?? optional('JWT_SECRET_KEY'),
       publicBaseUrl: (
         optional('NUPHOS_AUTH_BASE_URL') ??

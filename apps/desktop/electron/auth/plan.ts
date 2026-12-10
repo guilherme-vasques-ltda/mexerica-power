@@ -29,6 +29,10 @@ const PROVIDER_NAMES: Record<Exclude<SocialProvider, 'oidc'>, string> = {
  * Throws when the backend could not be asked, so the sign-in screen can offer a retry.
  */
 export async function socialProviders(api: string = apiUrl()): Promise<SocialOption[]> {
+  return (await socialOptions(api)).providers
+}
+
+export async function socialOptions(api: string) {
   const response = await nodeFetch(`${api}/auth/social/login`, {
     redirect: 'manual',
     signal: AbortSignal.timeout(8_000),
@@ -38,17 +42,22 @@ export async function socialProviders(api: string = apiUrl()): Promise<SocialOpt
   if (response.status >= 500 && response.status !== 503) {
     throw new Error(`Sign-in options are unavailable (HTTP ${String(response.status)})`)
   }
-  if (!response.ok) return []
+  if (!response.ok) return { providers: [], linkConfirmation: false }
 
   const oidcName = response.headers.get('X-Nuphos-Social-Oidc-Name') || 'SSO'
 
-  return (response.headers.get('X-Nuphos-Social-Providers') ?? '')
+  const providers = (response.headers.get('X-Nuphos-Social-Providers') ?? '')
     .split(',')
     .filter((p): p is SocialProvider => p === 'google' || p === 'apple' || p === 'oidc')
     .map((provider) => ({
       provider,
       name: provider === 'oidc' ? oidcName : PROVIDER_NAMES[provider],
     }))
+
+  return {
+    providers,
+    linkConfirmation: response.headers.get('X-Mexerica-Social-Link-Code') === '1',
+  }
 }
 
 // Register, then open the provider's own start page. A provider the backend does not offer
@@ -60,7 +69,8 @@ export async function planLogin(port: number, provider: SocialProvider): Promise
   const clientState = crypto.randomBytes(16).toString('hex')
   const redirectUri = `http://127.0.0.1:${String(port)}/callback`
 
-  const offered = (await socialProviders(api)).find((option) => option.provider === provider)
+  const { providers, linkConfirmation } = await socialOptions(api)
+  const offered = providers.find((option) => option.provider === provider)
 
   if (!offered) {
     throw new Error(
@@ -76,6 +86,7 @@ export async function planLogin(port: number, provider: SocialProvider): Promise
   const startUrl = new URL(`${api}/auth/social/${provider}/start`)
 
   startUrl.searchParams.set('handle', handle)
+  if (linkConfirmation) startUrl.searchParams.set('confirm_link', '1')
 
   return { api, browserUrl: startUrl.toString(), clientState, handle, codeVerifier }
 }

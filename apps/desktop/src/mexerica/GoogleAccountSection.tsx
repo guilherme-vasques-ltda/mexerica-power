@@ -8,7 +8,7 @@ import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
 import { SectionHeader } from '../views/settings/shared'
 
-import type { GoogleLinkStatus } from './google-link'
+import type { AccountSocialLink, GoogleLinkStatus } from './google-link'
 
 const card = 'rounded-lg border border-line-control/70 bg-surface px-4 py-3.5'
 
@@ -27,27 +27,46 @@ export function GoogleAccountSection({
   onSignOut: () => void
 }) {
   const [status, setStatus] = useState<GoogleLinkStatus | 'loading' | 'failed'>('loading')
+  const [providers, setProviders] = useState<AccountSocialLink[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [signInAgain, setSignInAgain] = useState(false)
+  const showLegacyGoogle =
+    !providers ||
+    (typeof status === 'object' &&
+      status.linked &&
+      !providers.some(({ provider }) => provider === 'google'))
 
   const refresh = useCallback(() => {
     void api
       .atlasGoogleLinkStatus()
       .then(setStatus)
       .catch(() => setStatus('failed'))
+    void api
+      .mexericaAccountSocialLinks()
+      .then(setProviders)
+      .catch(() => setProviders(null))
   }, [])
 
   useEffect(refresh, [refresh])
 
-  async function connect() {
+  async function connect(provider?: AccountSocialLink) {
     setBusy(true)
     try {
-      await api.atlasConnectGoogle()
-      toast.success(t('Google connected'))
+      if (provider) {
+        await api.mexericaConnectAccountSocialLink(provider.provider)
+        toast.success(t('Sign-in method connected'))
+      } else {
+        await api.atlasConnectGoogle()
+        toast.success(t('Google connected'))
+      }
     } catch (err) {
       if (needsRecentSignIn(err)) setSignInAgain(true)
-      else toast.apiError(t('Could not connect Google'), err)
+      else
+        toast.apiError(
+          provider ? t('Could not connect sign-in method') : t('Could not connect Google'),
+          err,
+        )
     } finally {
       setBusy(false)
       refresh()
@@ -71,15 +90,21 @@ export function GoogleAccountSection({
   return (
     <div>
       <SectionHeader
-        title={t('Google')}
-        description={t(
-          'Connect Google to sign in with one click. Signing in with the email code keeps working.',
-        )}
+        title={providers ? t('Sign-in methods') : t('Google')}
+        description={
+          providers
+            ? t('Connect a sign-in method by confirming a code sent to your email.')
+            : t(
+                'Connect Google to sign in with one click. Signing in with the email code keeps working.',
+              )
+        }
       />
       {signInAgain && (
         <div className={`${card} mb-3`}>
           <p className="text-[13px] text-main">
-            {t('Sign out and sign in again to connect or disconnect Google.')}
+            {providers
+              ? t('Sign out and sign in again to change sign-in methods.')
+              : t('Sign out and sign in again to connect or disconnect Google.')}
           </p>
           <p className="mt-1 text-[12.5px] text-tertiary">
             {t('For your security, this needs a sign-in from the last 10 minutes.')}
@@ -89,10 +114,10 @@ export function GoogleAccountSection({
           </Button>
         </div>
       )}
-      {status === 'loading' && (
+      {!providers && status === 'loading' && (
         <div aria-busy="true" className="h-[72px] rounded-lg bg-state-selected" />
       )}
-      {status === 'failed' && (
+      {!providers && status === 'failed' && (
         <p className="text-[12.5px] text-tertiary">
           {t('Could not load Google sign-in.')}{' '}
           <Button type="button" size="sm" variant="secondary" onClick={refresh}>
@@ -100,12 +125,12 @@ export function GoogleAccountSection({
           </Button>
         </p>
       )}
-      {typeof status === 'object' && !status.available && !status.linked && (
+      {!providers && typeof status === 'object' && !status.available && !status.linked && (
         <p className="text-[12.5px] text-tertiary">
           {t('Google sign-in is not turned on for this server.')}
         </p>
       )}
-      {typeof status === 'object' && (status.available || status.linked) && (
+      {showLegacyGoogle && typeof status === 'object' && (status.available || status.linked) && (
         <div className={`${card} flex items-center gap-4`}>
           <div className="min-w-0 flex-1">
             <p className="text-[13.5px] font-medium text-main">
@@ -136,6 +161,33 @@ export function GoogleAccountSection({
           )}
         </div>
       )}
+      {providers?.map((provider) => (
+        <div key={provider.provider} className={`${card} mb-2 flex items-center gap-4`}>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13.5px] font-medium text-main">{provider.name}</p>
+            <p className="mt-0.5 text-[12.5px] text-tertiary">
+              {provider.linked ? t('Connected') : t('Not connected')}
+            </p>
+          </div>
+          {!provider.linked ? (
+            <Button type="button" size="sm" disabled={busy} onClick={() => void connect(provider)}>
+              {t('Connect')}
+            </Button>
+          ) : (
+            provider.provider === 'google' && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setConfirming(true)}
+              >
+                {t('Disconnect Google')}
+              </Button>
+            )
+          )}
+        </div>
+      ))}
       <ConfirmDialog
         open={confirming}
         title={t('Disconnect Google?')}

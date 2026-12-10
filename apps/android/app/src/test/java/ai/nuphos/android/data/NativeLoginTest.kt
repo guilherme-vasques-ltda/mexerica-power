@@ -24,6 +24,7 @@ class NativeLoginTest {
         val requests = java.util.concurrent.CopyOnWriteArrayList<okhttp3.Request>()
         @Volatile var redeemed: JsonObject? = null
         var status = 200
+        var supportsLink = false
         val code = "c".repeat(43)
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
@@ -34,7 +35,8 @@ class NativeLoginTest {
                 """{"token":"synthetic-session-token"}"""
             } else {
                 registration = body
-                """{"handle":"${"h".repeat(43)}","expiresInSec":600}"""
+                val capability = if (supportsLink) """, "linkConfirmation": true""" else ""
+                """{"handle":"${"h".repeat(43)}","expiresInSec":600$capability}"""
             }
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
                 .code(status).message("fixture").body(response.toResponseBody(Http.jsonMedia)).build()
@@ -50,6 +52,15 @@ class NativeLoginTest {
                 socket.soTimeout = 3_000
                 socket.getOutputStream().write("GET $target HTTP/1.1\r\nHost: 127.0.0.1:$port\r\n\r\n".toByteArray())
                 socket.getInputStream().bufferedReader().readText()
+            }
+        }
+    }
+
+    @Test fun linkConfirmationIsOnlyRequestedWhenAdvertised() {
+        for (supported in listOf(false, true)) {
+            val fixture = Fixture().apply { supportsLink = supported }
+            NativeLogin(fixture.client).use { login ->
+                assertEquals(supported, login.register(NuphosWeb.Provider.Apple).endsWith("&confirm_link=1"))
             }
         }
     }
