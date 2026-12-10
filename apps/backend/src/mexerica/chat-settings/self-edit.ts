@@ -131,5 +131,6 @@ export async function updateSelfUnderCard(
 
   if (typeof allowed === 'string') return allowed
   if (Object.keys(allowed).length === 0) return true
+
   return updateBotSelf(scope.sessionId, scope.userId, scope.teamId, allowed, 'update_self')
 }

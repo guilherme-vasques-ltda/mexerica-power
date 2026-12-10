@@ -1,5 +1,6 @@
 import path from 'node:path'
 
+import { brandText } from '../../../src/mexerica/brand.ts'
 import { deleteProviderCredentials } from '../mexerica/compatible-connection.ts'
 import { homeOf } from './agent-cli-apps.ts'
 import { INSTALLABLE, installAgentCli, installsFromNpm } from './agent-cli-install.ts'
@@ -70,7 +71,7 @@ export function instanceControllerDeps(
             ? ''
             : ` in ${path.join(homeOf(env), '.local', 'bin')}`
 
-        install.error = `${LOCAL_AGENT_NAMES[provider]} installed, but Nuphos could not find it${where}.`
+        install.error = brandText(`${LOCAL_AGENT_NAMES[provider]} installed, but Nuphos could not find it${where}.`)
         changed()
       }
 
