@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { DeviceAppsSection } from '../../mexerica/device-apps/DeviceAppsSection'
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
+import { DeviceAppsSection } from '../../mexerica/device-apps/DeviceAppsSection'
 import { GoogleAccountSection } from '../../mexerica/GoogleAccountSection'
 import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSection'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'

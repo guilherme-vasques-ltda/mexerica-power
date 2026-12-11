@@ -12,6 +12,7 @@ import { matchingPersonalConnectors, nameOf } from '../settings/personalCredenti
 
 import { CatalogConnector } from './CatalogConnector'
 import { ConnectorGroups } from './connector-groups'
+import { BrowseActions } from './connector-browse-actions'
 import { ConnectorHeaderContext } from './connector-header'
 import { connectionOwnership } from './connector-ownership'
 import { ConnectorSearch } from './connector-search'
@@ -161,14 +162,7 @@ export function IntegrationCatalog({
               {catalogTab === 'browse' ? t('Connectors') : t('Manage connections')}
             </h1>
             {catalogTab === 'browse' && (
-              <div className="-mr-2 flex gap-2">
-                <Button variant="secondary" onClick={onOpenAddModal}>
-                  {t('Add connector')}
-                </Button>
-                <Button variant="secondary" onClick={() => setCatalogTab('mine')}>
-                  {t('Manage connections')}
-                </Button>
-              </div>
+              <BrowseActions onAdd={onOpenAddModal} onManage={() => setCatalogTab('mine')} />
             )}
           </div>
           <p className="mb-5 mt-1.5 text-[13.5px] text-secondary">
