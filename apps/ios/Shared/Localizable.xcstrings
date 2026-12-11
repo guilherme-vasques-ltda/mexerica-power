@@ -27402,60 +27402,60 @@
         }
       }
     },
-    "Couldn’t set up Nubie. Try again." : {
+    "Couldn’t set up Mexeriquinha. Try again." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo configurar Nubie. Inténtalo de nuevo."
+            "value" : "No se pudo configurar Mexeriquinha. Inténtalo de nuevo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de configurer Nubie. Réessayez."
+            "value" : "Impossible de configurer Mexeriquinha. Réessayez."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tidak dapat menyiapkan Nubie. Coba lagi."
+            "value" : "Tidak dapat menyiapkan Mexeriquinha. Coba lagi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nubie を設定できませんでした。もう一度お試しください。"
+            "value" : "Mexeriquinha を設定できませんでした。もう一度お試しください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nubie를 설정하지 못했습니다. 다시 시도하세요."
+            "value" : "Mexeriquinha를 설정하지 못했습니다. 다시 시도하세요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível configurar o Nubie. Tente de novo."
+            "value" : "Não foi possível configurar o Mexeriquinha. Tente de novo."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ตั้งค่า Nubie ไม่สำเร็จ ลองอีกครั้ง"
+            "value" : "ตั้งค่า Mexeriquinha ไม่สำเร็จ ลองอีกครั้ง"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法设置 Nubie，请重试。"
+            "value" : "无法设置 Mexeriquinha，请重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法設定 Nubie，請再試一次。"
+            "value" : "無法設定 Mexeriquinha，請再試一次。"
           }
         }
       }

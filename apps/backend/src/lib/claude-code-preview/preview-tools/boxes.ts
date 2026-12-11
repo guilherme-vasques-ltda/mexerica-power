@@ -167,7 +167,7 @@ export function boxToolModule(
         description:
           'Stop, start or delete a Box on one of the team’s instabox accounts. stop pauses the machine ' +
           '(its disk stays; a later local_exec or start wakes it); delete removes the machine, its ' +
-          'disk and the computer from Nuphos, and cannot be undone. Delete needs the Box’s owner.',
+          'disk and the computer from Mexerica, and cannot be undone. Delete needs the Box’s owner.',
         inputSchema: z
           .object({
             label,

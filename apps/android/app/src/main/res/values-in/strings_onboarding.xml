@@ -97,7 +97,7 @@
     <string name="onboarding_claim_instabox_body">InstaBox menjalankan komputer. Komputer Nuphos Anda adalah salah satunya, jadi Bot menyimpan file dan alat di satu tempat dan tetap bekerja saat ponsel terkunci.</string>
     <string name="onboarding_claim_instabox_visit">Kunjungi instabox.sh</string>
     <string name="onboarding_claim_failed">Komputer gratis Anda tidak menyala. Anda bisa memakai komputer sendiri.</string>
-    <string name="onboarding_claim_nubie_failed">Tidak dapat menyiapkan Nubie. Coba lagi.</string>
+    <string name="onboarding_claim_nubie_failed">Tidak dapat menyiapkan Mexeriquinha. Coba lagi.</string>
     <string name="onboarding_connector_connect">Hubungkan %1$s</string>
     <string name="onboarding_connector_try">Coba %1$s</string>
     <string name="onboarding_connector_choose">Pilih kredensial</string>

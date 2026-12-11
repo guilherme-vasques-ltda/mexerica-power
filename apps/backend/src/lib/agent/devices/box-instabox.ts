@@ -70,7 +70,7 @@ const WAKE_TIMEOUT_MS = 60_000
 type BoxDevice = AgentDevice & { box: AgentDeviceBox }
 
 function requireBox(device: AgentDevice | null, deviceId: string): BoxDevice {
-  if (!device?.box) throw new AppError(404, 'not_found', `No computer from Nuphos ${deviceId}`)
+  if (!device?.box) throw new AppError(404, 'not_found', `No computer from Mexerica ${deviceId}`)
 
   return device as BoxDevice
 }
