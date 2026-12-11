@@ -1,12 +1,12 @@
 // This computer's wiring of the private-room host (MEP-396, pilot), kept out of
 // the tunnel's index.ts: the room key is the one the server keeps wrapped for
-// this computer's vault device, and the agent is ACP over the loopback openab of
-// the first running provider, as the server itself speaks it
+// this computer's vault device, and the agent is ACP over the loopback openab
+// of Claude Code only: it is the one provider that honors the hard no-tools
+// profile below, so with any other provider (or none) no session is opened
+// and the packet gets the sealed not-wired text instead.
 // (apps/backend/src/lib/claude-code-preview/openab-acp-client.ts): one JSON frame
 // per message, the reply is the agent_message_chunk text, and every permission
 // request is cancelled, so the agent answers in text without touching anything.
-import { LOCAL_AGENT_PROVIDERS } from '../../src/api/local-agent-providers.ts'
-
 import { withBotStorage } from './bot-storage-device.ts'
 import { PrivateRoomDeviceStream, withPrivateRoom } from './private-room-device.ts'
 import { fetchRoomKey, privateAtlasRequest, thisPrivateDevice } from './private-room.ts'
@@ -18,7 +18,7 @@ import type { LocalRuntimeTunnelStatus } from '../main/local-runtime/tunnel-prot
 import type { SocketEvent, SocketLike } from '../main/local-runtime/tunnel-streams.ts'
 
 type Runtime = (provider: LocalAgentProvider) => RunningRuntime | null
-type Running = { provider: LocalAgentProvider; socket: SocketLike }
+type Running = { socket: SocketLike }
 type Frame = { id?: unknown; method?: unknown; params?: unknown; result?: unknown; error?: unknown }
 type Waiting = {
   resolve: (result: Record<string, unknown>) => void
@@ -41,7 +41,7 @@ export function privateRoomStreams(runtime: Runtime) {
     connectPrivate: () =>
       new PrivateRoomDeviceStream(
         roomKeyForThisDevice,
-        privateAgentFromSocket(() => openFirstRuntime(runtime)),
+        privateAgentFromSocket(() => openClaudeRuntime(runtime)),
       ),
   }
 }
@@ -54,21 +54,18 @@ async function roomKeyForThisDevice(room: string): Promise<Buffer | null> {
   return fetchRoomKey(privateAtlasRequest, room, device).catch(() => null)
 }
 
-function openFirstRuntime(runtime: Runtime): Running | null {
-  for (const provider of LOCAL_AGENT_PROVIDERS) {
-    const running = runtime(provider)
+/** Claude Code's loopback ACP socket, or null when it is not running. No other provider is ever asked: none honors the no-tools profile. */
+export function openClaudeRuntime(runtime: Runtime): Running | null {
+  const running = runtime('claude-code')
 
-    if (running) {
-      const socket = new WebSocket(`ws://127.0.0.1:${String(running.port)}/acp`, [
-        `openab.bearer.${running.authKey}`,
-        'acp.v1',
-      ])
+  if (!running) return null
 
-      return { provider, socket }
-    }
-  }
+  const socket = new WebSocket(`ws://127.0.0.1:${String(running.port)}/acp`, [
+    `openab.bearer.${running.authKey}`,
+    'acp.v1',
+  ])
 
-  return null
+  return { socket }
 }
 
 // The hard no-tools turn profile, mirroring the WhatsApp turn profile
@@ -102,37 +99,20 @@ export const PRIVATE_TURN_PROFILE = {
 }
 
 /**
- * The no-tools instruction in the shape each runtime honors. For Claude Code
- * the adapter spreads `_meta.claudeCode.options` over the SDK options it
- * builds (tools/disallowedTools are merged in, settingSources overridden),
- * so the profile there is real. permissionMode is managed by the ACP
- * adapter and never taken from options, so it is not sent. For Codex and
- * the shim providers the repo shows no honored tools-off switch — only the
- * instruction, no MCP servers and cancelled permission requests — so the
- * profile is carried in their session meta for the day the shim honors it,
- * without claiming more than that.
+ * Claude Code's session meta: the adapter spreads `_meta.claudeCode.options`
+ * over the SDK options it builds (tools/disallowedTools are merged in,
+ * settingSources overridden), so the hard profile is real there.
+ * permissionMode is managed by the ACP adapter and never taken from
+ * options, so it is not sent. This is the only meta the host sends: no
+ * session is ever opened on another provider.
  */
-export function privateSessionMeta(provider: LocalAgentProvider): Record<string, unknown> {
-  if (provider === 'codex')
-    return {
-      'dev.openab/permissionPolicy': 'relay',
-      'ai.nuphos/codex': { developerInstructions: PRIVATE_PROMPT },
-      'ai.nuphos/session': { systemPrompt: PRIVATE_PROMPT, ...PRIVATE_TURN_PROFILE },
-    }
-
-  if (provider === 'claude-code')
-    return {
-      'dev.openab/permissionPolicy': 'relay',
-      systemPrompt: { append: PRIVATE_PROMPT },
-      claudeCode: {
-        options: { ...PRIVATE_TURN_PROFILE, env: { ENABLE_TOOL_SEARCH: 'false' } },
-      },
-    }
-
+export function privateSessionMeta(): Record<string, unknown> {
   return {
     'dev.openab/permissionPolicy': 'relay',
-    'ai.nuphos/session': { systemPrompt: PRIVATE_PROMPT, ...PRIVATE_TURN_PROFILE },
     systemPrompt: { append: PRIVATE_PROMPT },
+    claudeCode: {
+      options: { ...PRIVATE_TURN_PROFILE, env: { ENABLE_TOOL_SEARCH: 'false' } },
+    },
   }
 }
 
@@ -196,7 +176,7 @@ class AcpTurn {
     const session = await this.call('session/new', {
       cwd: process.cwd(),
       mcpServers: [],
-      _meta: privateSessionMeta(this.running.provider),
+      _meta: privateSessionMeta(),
     })
     const sessionId = session.sessionId
 

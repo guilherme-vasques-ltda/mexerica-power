@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { HOST_NOT_WIRED, PrivateRoomDeviceStream } from './private-room-device.ts'
 import {
   PRIVATE_TURN_PROFILE,
+  openClaudeRuntime,
   privateAgentFromSocket,
   privateSessionMeta,
 } from './private-room-host.ts'
+import { openMessage, sealMessage } from './private-room.ts'
 
 import type { SocketEvent, SocketLike } from '../main/local-runtime/tunnel-streams.ts'
 
@@ -55,7 +58,7 @@ function fakeOpenab(): { socket: SocketLike; sent: Sent[]; closed: () => boolean
 
 test('the agent answers in text over ACP, without its thoughts, and every tool is refused', async () => {
   const openab = fakeOpenab()
-  const agent = privateAgentFromSocket(() => ({ provider: 'claude-code', socket: openab.socket }))
+  const agent = privateAgentFromSocket(() => ({ socket: openab.socket }))
 
   assert.equal(await agent('oi', 'room-1'), 'Olá, tudo bem.')
   assert.deepEqual(
@@ -67,7 +70,7 @@ test('the agent answers in text over ACP, without its thoughts, and every tool i
   })
   const meta = openab.sent.find((frame) => frame.method === 'session/new')?.params?._meta
 
-  assert.deepEqual(meta, privateSessionMeta('claude-code'))
+  assert.deepEqual(meta, privateSessionMeta())
   const options = (meta as Record<string, unknown>).claudeCode as {
     options: Record<string, unknown>
   }
@@ -88,29 +91,46 @@ test('no running agent is an error the host turns into the sealed not-wired text
   await assert.rejects(privateAgentFromSocket(() => null)('oi', 'room-1'))
 })
 
-test('the hard profile is what sessionMeta sends, per provider', () => {
-  const claude = privateSessionMeta('claude-code')
-  const options = (claude.claudeCode as { options: Record<string, unknown> }).options
+test('the hard profile is what sessionMeta sends to Claude Code', () => {
+  const options = (privateSessionMeta().claudeCode as { options: Record<string, unknown> }).options
 
   assert.deepEqual(options.tools, PRIVATE_TURN_PROFILE.tools)
   assert.deepEqual(options.disallowedTools, PRIVATE_TURN_PROFILE.disallowedTools)
   assert.equal(options.settingSources, PRIVATE_TURN_PROFILE.settingSources)
+  assert.equal(options.strictMcpConfig, true)
+  assert.equal(options.persistSession, false)
   assert.equal('permissionMode' in options, false)
-
-  const shim = privateSessionMeta('opencode')
-  const session = shim['ai.nuphos/session'] as Record<string, unknown>
-
-  assert.equal(typeof session.systemPrompt, 'string')
-  assert.deepEqual(session.tools, [])
-  assert.equal(session.persistSession, false)
 })
 
-test('the no-tools instruction reaches codex in its own field', () => {
-  const codex = privateSessionMeta('codex')
+test('with Codex running and Claude Code stopped, nothing opens and the sealed not-wired text answers', async () => {
+  const codexFake = fakeOpenab()
+  const asked: string[] = []
+  const runtime = (provider: string) => {
+    asked.push(provider)
 
-  assert.equal(codex['dev.openab/permissionPolicy'], 'relay')
-  assert.equal(
-    typeof (codex['ai.nuphos/codex'] as Record<string, unknown>).developerInstructions,
-    'string',
+    return provider === 'codex' ? { port: 4242, authKey: 'codex-key' } : null
+  }
+  const key = Buffer.alloc(32, 0x66)
+  const room = '3f2504e0-4f89-41d3-9a97-182210c6f461'
+  const packet = sealMessage(key, room, 'pergunta')
+  const stream = new PrivateRoomDeviceStream(
+    async () => key,
+    privateAgentFromSocket(() => openClaudeRuntime(runtime as never)),
   )
+  const answers: Record<string, unknown>[] = []
+
+  await new Promise<void>((resolve) => {
+    stream.addEventListener('message', ({ data }) => {
+      answers.push(JSON.parse(String(data)) as Record<string, unknown>)
+    })
+    stream.addEventListener('close', () => resolve())
+    stream.addEventListener('open', () => {
+      stream.send(JSON.stringify({ t: 'private', room, packet }))
+    })
+  })
+
+  // Only Claude Code was ever asked for; the Codex fake never saw a frame.
+  assert.deepEqual(asked, ['claude-code'])
+  assert.deepEqual(codexFake.sent, [])
+  assert.equal(openMessage(key, room, answers[0]?.packet), HOST_NOT_WIRED)
 })
