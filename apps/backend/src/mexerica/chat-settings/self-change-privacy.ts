@@ -1,4 +1,6 @@
-import type { BotSelfChanges } from '@/lib/agent/db/maintenance'
+type BotSelfChanges = Partial<
+  Record<'name' | 'avatar' | 'instructions', { from: string; to: string }>
+>
 
 const UPDATE_SELF = /(^|__|: )update_self$/
 

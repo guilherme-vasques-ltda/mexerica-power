@@ -1,4 +1,4 @@
-import { notifyNudge } from '@/lib/push/notify'
+import { notifyNudge } from '@/lib/push/notify-entry'
 
 import { agentMessages, appendConversationMessages } from './db'
 import { bumpConversationActivity } from './db/read-state'

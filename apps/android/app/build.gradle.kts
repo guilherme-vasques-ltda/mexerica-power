@@ -133,6 +133,7 @@ dependencies {
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.androidx.security.crypto)
     implementation(libs.okhttp)
+    implementation(libs.tink)
     implementation(libs.coil.svg)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)

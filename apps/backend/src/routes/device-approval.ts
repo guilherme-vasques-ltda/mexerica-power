@@ -10,6 +10,7 @@ import { decideDeviceLogin, findPendingDeviceLogin } from '@/lib/identity/device
 import { deviceGuessQuota, redisQuota } from '@/lib/identity/device-login-quota'
 import { providerSettings, SOCIAL_PROVIDERS } from '@/lib/identity/social'
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
+import { browserPage, providerButton } from '@/mexerica/browser-page'
 
 import type { Quota } from '@/lib/identity/device-login-quota'
 import type { SocialProvider } from '@/lib/identity/social'
@@ -18,15 +19,17 @@ import type { Context } from 'hono'
 /** Where `nuphos login` sends people on a server with its own OIDC provider. */
 export const DEVICE_PAGE_PATH = '/auth/social/device'
 
-const STYLE =
-  'body{font:17px system-ui;max-width:400px;margin:12vh auto;padding:24px}a,button,input{display:block;box-sizing:border-box;width:100%;padding:14px;margin:12px 0;border:1px solid;border-radius:8px;font:inherit;color:inherit;background:none;text-decoration:none;text-align:center}code{font-size:20px;letter-spacing:2px}.muted{opacity:.7;font-size:15px}'
-
 export function escapeHtml(text: string) {
   return text.replace(/[&<>"']/g, (ch) => `&#${String(ch.charCodeAt(0))};`)
 }
 
 function page(body: string) {
-  return `<!doctype html><html lang="${browserLanguage}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${browserCopy.device.heading}</title><style>${STYLE}</style><h1>${browserCopy.device.heading}</h1>${body}</html>`
+  return browserPage({
+    lang: browserLanguage,
+    title: browserCopy.device.heading,
+    heading: browserCopy.device.heading,
+    body,
+  })
 }
 
 export function providerName(provider: SocialProvider) {
@@ -55,8 +58,16 @@ async function signInLinks(next: string, switching = false) {
     .filter((p): p is SocialProvider => p !== null)
     .map((p) =>
       switching
-        ? `<a href="${p}/start?prompt=login&amp;next=${encodeURIComponent(next)}">${browserCopy.device.switchAccount(escapeHtml(providerName(p)))}</a>`
-        : `<a href="${p}/start?next=${encodeURIComponent(next)}">${browserCopy.continueWith(escapeHtml(providerName(p)))}</a>`,
+        ? providerButton(
+            p,
+            `${p}/start?prompt=login&amp;next=${encodeURIComponent(next)}`,
+            browserCopy.device.switchAccount(escapeHtml(providerName(p))),
+          )
+        : providerButton(
+            p,
+            `${p}/start?next=${encodeURIComponent(next)}`,
+            browserCopy.continueWith(escapeHtml(providerName(p))),
+          ),
     )
     .join('')
 }
@@ -89,7 +100,9 @@ export function createDeviceApproval(quota: Quota = redisQuota) {
       if (!links)
         throw new AppError(503, 'provider_unavailable', 'Social sign-in is not configured')
 
-      return c.html(page(`<p>${browserCopy.device.signInFirst}</p>${links}`))
+      return c.html(
+        page(`<p>${browserCopy.device.signInFirst}</p><div class="links">${links}</div>`),
+      )
     }
     if (code) await deviceGuessQuota(user.id, quota)
     const pending = code ? await findPendingDeviceLogin(code) : null
@@ -101,7 +114,7 @@ export function createDeviceApproval(quota: Quota = redisQuota) {
 
       return c.html(
         page(
-          `${signedInAs}${error}<form method="get"><input name="code" placeholder="ABCD-EFGH" autocomplete="off" autofocus required><button>${browserCopy.continue}</button></form>${switchLinks}`,
+          `${signedInAs}${error}<form method="get"><input name="code" placeholder="ABCD-EFGH" autocomplete="off" autofocus required><button>${browserCopy.continue}</button></form><div class="links">${switchLinks}</div>`,
         ),
       )
     }
@@ -110,7 +123,7 @@ export function createDeviceApproval(quota: Quota = redisQuota) {
 
     return c.html(
       page(
-        `<p>${browserCopy.device.request(client, from, showEmail(user.email))}</p><p>${browserCopy.device.code} <code>${escapeHtml(code.toUpperCase())}</code></p><p class="muted">${browserCopy.device.instructions}</p><form method="post"><input type="hidden" name="code" value="${escapeHtml(code)}"><button name="decision" value="approve">${browserCopy.device.approve}</button><button name="decision" value="deny">${browserCopy.device.deny}</button></form>${switchLinks}`,
+        `<p>${browserCopy.device.request(client, from, showEmail(user.email))}</p><p>${browserCopy.device.code} <code>${escapeHtml(code.toUpperCase())}</code></p><p class="muted">${browserCopy.device.instructions}</p><form method="post"><input type="hidden" name="code" value="${escapeHtml(code)}"><button name="decision" value="approve">${browserCopy.device.approve}</button><button class="secondary deny" name="decision" value="deny">${browserCopy.device.deny}</button></form><div class="links">${switchLinks}</div>`,
       ),
     )
   })

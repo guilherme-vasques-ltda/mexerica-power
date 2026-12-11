@@ -7,6 +7,9 @@ import SwiftUI
 /// Desktop's `TwoFactorSection`.
 struct TwoFactorView: View {
     @Environment(AuthSession.self) private var session
+    /// Mexerica: the page's sign-in methods above this block, and the page's title (MEP-398).
+    var leading: AnyView?
+    var title: LocalizedStringKey = "Two-factor authentication"
     /// Signs out so the user can sign back in, when turning it on needs a fresh sign-in.
     let onSignOut: () -> Void
 
@@ -68,6 +71,7 @@ struct TwoFactorView: View {
 
     var body: some View {
         List {
+            if let leading { leading }
             switch load {
             case .loading:
                 Section { ProgressView().frame(maxWidth: .infinity) } footer: { description }
@@ -100,7 +104,7 @@ struct TwoFactorView: View {
         .listRowBackground(Theme.surface)
         .scrollContentBackground(.hidden)
         .background(Theme.canvas)
-        .navigationTitle("Two-factor authentication")
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await refresh() }
         .sheet(item: $confirming) { confirm in
@@ -159,6 +163,8 @@ struct TwoFactorView: View {
                 }
                 .disabled(busy)
             }
+        } header: {
+            if leading != nil { Text("Two-factor authentication") }
         } footer: { description }
     }
 

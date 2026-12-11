@@ -137,6 +137,7 @@ export function PersonalAccountManager({
               : named?.extraAction
           }
           onDisconnect={setDisconnecting}
+          onReconnect={() => void connect()}
           onConnectAnother={() => void connect()}
         />
       )}

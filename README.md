@@ -156,15 +156,15 @@ Build and test instructions live in each workspace's README:
 The clients point at the Mexerica server (`https://api.mexerica.app`) unless
 you choose another. To use your own server, set its address on the client's
 sign-in screen before you sign in (see [Self-hosting](#self-hosting)). The CLI
-has no sign-in screen. It picks its server in this order: `NUPHOS_API_URL` (or
+has no sign-in screen. It picks its server in this order: `MEXERICA_API_URL` (o antigo `NUPHOS_API_URL` também vale) (or
 the older `ATLAS_API_URL`) when either is set, then the server of its own saved
 sign-in, then the address saved by the Desktop sign-in screen, then
 `https://api.mexerica.app`. Install the CLI in its private location and set
 `MEXERICA_CLI` as in [`apps/cli`](apps/cli/README.md); it is not on `PATH`.
 Before you run `"$MEXERICA_CLI" login`, check those variables
 (`env | grep -E 'NUPHOS_API_URL|ATLAS_API_URL|NUPHOS_LOGIN_URL'`) and set
-`NUPHOS_API_URL` to your server's address or unset them. The browser sign-in
-page uses `NUPHOS_LOGIN_URL` when it is set, so unset it unless it points at
+`MEXERICA_API_URL` (o antigo `NUPHOS_API_URL` também vale) to your server's address or unset them. The browser sign-in
+page uses `MEXERICA_LOGIN_URL` (o antigo `NUPHOS_LOGIN_URL` também vale) when it is set, so unset it unless it points at
 your own server. To leave an older sign-in, check those variables first, then
 run `"$MEXERICA_CLI" logout` before you change the address. Logout clears the
 local sign-in and tries to revoke this device's token on the server the CLI
@@ -234,11 +234,11 @@ What to know before you plan around it:
 - **Point the clients at your backend from the sign-in screen.** Desktop and
   iOS both have a "Self-hosted? Set API endpoint" link there, Android has
   **Server settings** on its welcome screen, and email sign-in works against
-  any backend. Emailing codes needs a Resend key; without one, `nuphos-admin` in
+  any backend. Emailing codes needs a Resend key; without one, `mexerica-admin` in
   the backend image creates the first user and team and prints sign-in codes and
   server join tokens (see the
   [Helm README](deploy/helm/README.md#first-user-and-team)). A launch-time
-  `NUPHOS_API_URL` (as `bun run dev` sets) is Desktop's starting endpoint and
+  `MEXERICA_API_URL` (o antigo `NUPHOS_API_URL` também vale) (as `bun run dev` sets) is Desktop's starting endpoint and
   can still be changed.
 - **Google sign-in does not work on a self-hosted server.** It goes through a
   hosted web page that a self-hosted backend does not have.
@@ -291,7 +291,7 @@ formatting via `npx prettier --check <files>` or `bun run format:check`).
 - Rust, installed with [rustup](https://rustup.rs), for the Local runtime's
   `openab` binary, which `bun run dev` builds from `apps/runtime/openab`. The
   build installs the pinned toolchain itself.
-- Google OAuth credentials and `NUPHOS_JWT_SECRET` for the auth flows.
+- Google OAuth credentials and `MEXERICA_JWT_SECRET` (o antigo `NUPHOS_JWT_SECRET` também vale) for the auth flows.
 
 ## Formatting and Linting
 

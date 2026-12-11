@@ -53,7 +53,7 @@ enum TransferFiles {
 
     private static func download(_ file: TransferDownloadGroup.File, from remote: URL, root: URL, session: URLSession) async throws -> URL {
         let local = path(file, root)
-        if OriginHostGuard.blocks(remote) { throw OriginHostGuard.Blocked(host: remote.host ?? "") }
+        if OriginHostGuard.blocks(remote) || OriginHostGuard.blocksMarker(remote) { throw OriginHostGuard.Blocked(host: remote.host ?? "") }
         let (temp, response) = try await session.download(from: remote)
         // Only a preview fixture's file link answers without an HTTP status.
         guard (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? remote.isFileURL else {
