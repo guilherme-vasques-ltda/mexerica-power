@@ -35,13 +35,13 @@ enum NuphosAPI {
         case signInRequired
 
         var errorDescription: String? {
+            if case .http(_, _, let serverCode) = self,
+               let text = ServerErrorCopy.text(for: serverCode) { return text }
+
             switch self {
             case .unauthorized: String(localized: "Your session has expired. Please sign in again.")
             case .sessionRequired: String(localized: "Sign in again to manage your devices.")
-            case .http(let code, let message, let serverCode):
-                if let text = ServerErrorCopy.text(for: serverCode) { return text }
-
-                return message.map(PluginsCopy.errorMessage) ?? String(localized: "Mexerica returned an unexpected response (\(code)).")
+            case .http(let code, let message, _): message.map(PluginsCopy.errorMessage) ?? String(localized: "Mexerica returned an unexpected response (\(code)).")
             case .invalidResponse: String(localized: "Mexerica returned something we could not read.")
             case .mfaRequired: String(localized: "Enter the code from your authenticator app.")
             case .reauthRequired: String(localized: "Enter a code from your authenticator app to continue.")
