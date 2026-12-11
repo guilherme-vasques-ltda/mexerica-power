@@ -77,6 +77,11 @@ export const deviceApi = {
   boxClearCaches: (deviceId: string, teamId: string) => window.api.boxClearCaches(deviceId, teamId),
   deviceSetAutoInstall: (deviceId: string, teamId: string, enabled: boolean) =>
     window.api.deviceSetAutoInstall(deviceId, teamId, enabled),
+  deviceSetComputerAccess: (
+    deviceId: string,
+    teamId: string,
+    access: Partial<{ screen: boolean; apps: boolean; terminal: boolean }>,
+  ) => window.api.deviceSetComputerAccess(deviceId, teamId, access),
   boxJoinToken: () => window.api.boxJoinToken(),
   sshHosts: () => window.api.sshHosts(),
   sshJoin: (id: string, target: string) => window.api.sshJoin(id, target),

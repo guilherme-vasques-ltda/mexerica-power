@@ -90,7 +90,21 @@ struct ProfileSheet: View {
                 } footer: {
                     Text("Off by default. Choose which computers you want to hear about.")
                 }
+
                 .listRowBackground(Theme.surface)
+
+                if store?.selectedTeam != nil {
+                    Section {
+                        NavigationLink("Computer access") {
+                            ComputerAccessView()
+                        }
+                    } header: {
+                        Text("Computers")
+                    } footer: {
+                        Text("What the bot may do on each computer you manage without asking. Off by default.")
+                    }
+                    .listRowBackground(Theme.surface)
+                }
 
                 Section {
                     Toggle("Bot avatars", isOn: $botAvatars)

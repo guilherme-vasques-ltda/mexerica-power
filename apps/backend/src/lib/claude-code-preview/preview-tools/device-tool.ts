@@ -13,6 +13,7 @@ import { isActiveTeamMember } from '@/lib/agent/devices/store'
 import { describeDevices, pickDevice } from '@/lib/agent/tools-skilled/local-tools'
 import { toolError } from '@/lib/mcp/protocol'
 import { logError } from '@/lib/observability'
+import { gateDefaults, installGate, labelOf, notGrantedText } from '@/mexerica/computer-access/gate'
 import { assertConversationSendable } from '@/routes/agent/team-scope'
 
 import { publishPreviewFrame } from '../run-frame-bridge'
@@ -23,6 +24,8 @@ import { resolveAvailableLocalExecDevices } from './local-exec'
 import type { PreviewToolContext } from '../preview-tool-context'
 import type { DeviceExecOutcome as DeviceOutcome } from '@/lib/agent/devices/audit'
 import type { ToolResult } from '@/lib/mcp/protocol'
+import type { GateArgs } from '@/mexerica/computer-access/gate'
+import type { AccessCardFn } from '@/mexerica/computer-access/access-card'
 
 /** Covers a human approval (two minutes) plus the call itself. */
 export const DEVICE_TOOL_TIMEOUT_MS = 4 * 60_000
@@ -38,6 +41,9 @@ export type DeviceToolDeps = {
   isMember: (userId: string, teamId: string) => Promise<boolean>
   /** The device's transport owner when the actor may run commands on it now, else null. */
   owner: (ctx: PreviewToolContext, deviceId: string) => Promise<string | null>
+  standing?: (typeof gateDefaults)['standing']
+  grantConversation?: (typeof gateDefaults)['grantConversation']
+  card?: AccessCardFn
   connect: (
     ctx: PreviewToolContext,
     deviceId: string,
@@ -68,6 +74,8 @@ export type DeviceTool = {
   ) => Record<string, unknown> | Promise<Record<string, unknown>>
   /** What the device audit log records as the command. */
   audit: (args: Record<string, unknown>) => string
+  /** The standing-access kind this call needs (MEP-393); read-only calls need `screen`. */
+  accessKind?: (args: Record<string, unknown>) => 'screen' | 'apps'
   errorReason: string
   noDevice: string
   unsupported: string
@@ -92,6 +100,7 @@ export const defaultDeviceToolDeps: DeviceToolDeps = {
       { userId: ownerUserId, actorId: ctx.userId, deviceId, teamId: ctx.teamId, purpose },
       { bus: tunnelBus(), presence: runtimePresenceStore() },
     ),
+  ...gateDefaults,
   approve: approveAppForComputerUse,
   publish: publishPreviewFrame,
   audit: recordDeviceExecAudit,
@@ -110,7 +119,10 @@ function dispatch(
   socket: ReturnType<DeviceToolDeps['connect']>,
   call: Record<string, unknown>,
   deps: DeviceToolDeps,
+  gate: GateArgs,
 ): Promise<{ status: DeviceOutcome; result?: ToolResult }> {
+  const { kind, toolLabel } = gate
+
   return new Promise((resolve) => {
     let settled = false
     const finish = (status: DeviceOutcome, result?: ToolResult) => {
@@ -124,16 +136,15 @@ function dispatch(
       finish('timeout')
     }, deps.timeoutMs)
 
-    socket.addEventListener('open', () => {
-      socket.send(
-        JSON.stringify({
-          t: 'call',
-          session: ctx.sessionId,
-          // Background turns have no key; the App only needs it stable within one.
-          turn: ctx.turnKey ?? ctx.sessionId,
-          ...call,
-        }),
-      )
+    installGate(socket, {
+      ctx,
+      deps,
+      call,
+      ...gate,
+      isSettled: () => settled,
+      onRefused: () => {
+        finish('rejected', toolError(notGrantedText(kind ?? 'apps', toolLabel)))
+      },
     })
     socket.addEventListener('close', () => {
       finish('device_offline')
@@ -247,7 +258,10 @@ export function createDeviceToolHandler(
 
     await deps.audit({ ...intent, outcome: 'unknown', finishedAt: null })
     const socket = deps.connect(ctx, deviceId, ownerUserId, tool.purpose)
-    const { status, result } = await dispatch(ctx, socket, await tool.frame(args, ctx), deps)
+    const kind = tool.accessKind?.(args)
+    const deviceLabel = await labelOf(deps.devices, ctx, deviceId)
+    const gate = { deviceId, kind, toolLabel: tool.label, deviceLabel }
+    const { status, result } = await dispatch(ctx, socket, await tool.frame(args, ctx), deps, gate)
 
     await deps.audit({
       ...intent,
