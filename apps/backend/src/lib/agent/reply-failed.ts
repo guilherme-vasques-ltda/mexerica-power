@@ -4,7 +4,7 @@ import { withOutdatedHint } from '@/lib/claude-code-preview/host-minimum-version
 import { turnFailureCause } from '@/lib/claude-code-preview/openab-acp-errors'
 import { userSetupFailure } from '@/lib/claude-code-preview/plain-failure'
 import { runtimeLabel } from '@/lib/claude-code-preview/runtime-provider'
-import { notifyNudge } from '@/lib/push/notify'
+import { notifyNudge } from '@/lib/push/notify-entry'
 import { BRAND_NAME } from '@/mexerica/brand'
 
 import { getConversationBySessionId } from './db'

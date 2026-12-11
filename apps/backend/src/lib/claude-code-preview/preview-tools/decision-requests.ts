@@ -11,7 +11,7 @@ import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { botFace } from '@/lib/agent/mentions'
 import { queuedAnswers } from '@/lib/agent/pending-queue'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
-import { notifyNudge } from '@/lib/push/notify'
+import { notifyNudge } from '@/lib/push/notify-entry'
 import { plainText, truncate } from '@/lib/push/turn-outcome'
 import { releaseSettingsCardById } from '@/mexerica/chat-settings/release'
 

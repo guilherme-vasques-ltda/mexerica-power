@@ -90,6 +90,17 @@ test('profile update scopes the write to the authenticated active account and pr
   expect(result.email).toBe('original@example.com')
 })
 
+test('the saved language accepts only the shipped languages and is written through', async () => {
+  expect(profileUpdateSchema.safeParse({ ...profile, language: 'pt-BR' }).success).toBe(true)
+  expect(profileUpdateSchema.safeParse({ ...profile, language: 'xx' }).success).toBe(false)
+
+  await updateProfile(id.toHexString(), { ...profile, language: 'pt-BR' })
+  expect((update?.values as { $set: Record<string, unknown> }).$set.language).toBe('pt-BR')
+
+  await updateProfile(id.toHexString(), profile)
+  expect((update?.values as { $set: Record<string, unknown> }).$set).not.toHaveProperty('language')
+})
+
 test('duplicate username returns a conflict', async () => {
   duplicate = true
   try {

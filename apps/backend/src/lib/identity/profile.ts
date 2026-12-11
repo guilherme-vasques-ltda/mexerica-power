@@ -2,6 +2,7 @@ import { MongoServerError, ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
+import { SUPPORTED_LANGUAGES } from '@/mexerica/error-copy'
 
 import { pruneAvatars } from './avatar-upload'
 import { hostedAvatarOwner, trustedAvatarURL } from './avatar-url'
@@ -27,6 +28,10 @@ export const profileUpdateSchema = z
           'Upload a photo or use a Google profile-image URL',
         ),
     ]),
+    // The language the person picked in the app (MEP-402): saved on the
+    // account so errors and push follow it on every device. Optional so
+    // older clients that never send it keep saving profiles as before.
+    language: z.enum(SUPPORTED_LANGUAGES).optional(),
   })
   .strict()
 
@@ -43,8 +48,11 @@ export async function updateProfile(userId: string, input: unknown) {
   // profile save carrying one, such as an older client resending its cached
   // URL, leaves the avatar as stored: republishing an outdated photo here could
   // race the prune that deletes it.
-  const { avatarURL, ...fields } = parsed.data
-  const changes = owner ? fields : { ...fields, avatarURL }
+  const { avatarURL, language, ...fields } = parsed.data
+  const changes = {
+    ...(owner ? fields : { ...fields, avatarURL }),
+    ...(language ? { language } : {}),
+  }
 
   try {
     const user = await users().findOneAndUpdate(

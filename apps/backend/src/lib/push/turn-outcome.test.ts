@@ -102,6 +102,28 @@ describe('outcomeBody', () => {
     )
   })
 
+  // MEP-402: server-built push copy follows the account language; the agent's
+  // own text passes through as written.
+  test('says the approval and pause templates in the person language', () => {
+    expect(outcomeBody({ kind: 'approval', toolName: 'Bash' }, null, 'pt-BR')).toBe(
+      'Esperando a sua aprovação',
+    )
+    expect(outcomeBody({ kind: 'approval', toolName: 'Bash' }, null, 'en')).toBe(
+      'Waiting for your approval: Bash',
+    )
+    expect(
+      outcomeBody(
+        { kind: 'failed', cause: 'The agent reached its output limit before finishing.' },
+        null,
+        'pt-BR',
+      ),
+    ).toBe('O bot atingiu o limite de resposta antes de terminar.')
+    expect(outcomeBody({ kind: 'finished', text: 'Pronto.' }, null, 'pt-BR')).toBe('Pronto.')
+    expect(outcomeBody({ kind: 'finished', text: '' }, 3, 'pt-BR')).toBe(
+      'O plano #3 está esperando aprovação',
+    )
+  })
+
   test('truncates long answers', () => {
     const body = outcomeBody({ kind: 'finished', text: 'x'.repeat(500) }, null)
 
