@@ -12,6 +12,7 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 
+import { AccessRecovery } from './AccessRecovery'
 import { driveChoices, readDocument } from './client'
 import { DriveLibrary } from './DriveLibrary'
 import { Editor } from './Editor'
@@ -130,6 +131,17 @@ function DrivePageView({
       return (
         <div role="alert" className="flex flex-col items-center gap-3 p-8 text-sm text-secondary">
           {t('Could not open this document.')}
+          <AccessRecovery
+            key={documentId}
+            teamId={teamId}
+            id={documentId}
+            wiki={wiki}
+            choices={choices.data}
+            onDone={() => {
+              void queryClient.invalidateQueries({ queryKey: [...key, 'list'] })
+              close()
+            }}
+          />
           <div className="flex gap-2">
             <Button size="sm" variant="secondary" onClick={close}>
               {t('Back')}

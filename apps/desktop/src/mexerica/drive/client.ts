@@ -9,6 +9,7 @@ import type {
   DriveEntry,
   DriveInput,
   DriveOperation,
+  DriveRecovery,
   DriveTarget,
 } from './contract'
 import type { StoredFile } from '../files/contract'
@@ -36,6 +37,9 @@ export function driveChoices(teamId: string) {
 }
 export function listDocuments(teamId: string, wiki = false, query = '') {
   return request<DriveEntry[]>(teamId, { kind: 'list', wiki, ...(wiki && query ? { query } : {}) })
+}
+export function readRecovery(teamId: string, id: string, wiki: boolean) {
+  return request<DriveRecovery>(teamId, { kind: 'access', id, wiki })
 }
 export function readDocument(teamId: string, id: string, version?: number | 'wiki') {
   return request<DriveDoc>(teamId, { kind: 'read', id, version })

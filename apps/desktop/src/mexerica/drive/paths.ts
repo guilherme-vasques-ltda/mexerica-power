@@ -51,6 +51,11 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
     }
     case 'choices':
       return { method: 'GET', path: `${base}/choices` }
+    case 'access':
+      return {
+        method: 'GET',
+        path: `${docs}/${safeId(op.id)}?accessOnly=true${op.wiki ? '&version=wiki' : ''}`,
+      }
     case 'read': {
       if (
         op.version !== undefined &&

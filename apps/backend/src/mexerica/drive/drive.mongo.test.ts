@@ -935,6 +935,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await rejects(call(viewer, `${docs}/${key}`), 404, 'not_found')
   })
 
+  test('recovery without bytes returns only revocable grants or the public withdrawal key', async () => {
+    const { id } = await create(editor)
+
+    await share(id, [reader])
+    await change(editor, id, 1, { action: 'publish' })
+    const { withdrawKey } = await read(owner, `${id}?version=wiki`)
+
+    await change(editor, id, 1, { action: 'edit', ...fields, title: 'Private draft' })
+    const path = `${docs}/${id}?accessOnly=true`
+    const wiki = `${path}&version=wiki`
+    const original = ctx.provider.read.bind(ctx.provider)
+
+    ctx.provider.read = async () => {
+      throw new Error('offline')
+    }
+    try {
+      expect(await json<Partial<DriveDoc>>(call(editor, path))).toEqual({
+        id,
+        title: 'Private draft',
+        version: 2,
+        sequence: 4,
+        grants: [reader],
+        publishedVersion: 1,
+      })
+      expect(await json<Partial<DriveDoc>>(call(owner, wiki))).toEqual({
+        id,
+        title: fields.title,
+        withdrawKey,
+      })
+      for (const [user, url] of [
+        [viewer, path],
+        [owner, path],
+        [viewer, wiki],
+        [outsider, wiki],
+      ] as const)
+        await rejects(call(user, url), 404, 'not_found')
+      await change(editor, id, 2, { action: 'unpublish' })
+      await rejects(call(owner, wiki), 404, 'not_found')
+    } finally {
+      ctx.provider.read = original
+    }
+  })
+
   test('a missing draft cannot block withdrawal, revocation or archival', async () => {
     const { id } = await create(editor)
 

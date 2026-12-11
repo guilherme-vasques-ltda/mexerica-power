@@ -20,6 +20,10 @@ O Drive é o armazenamento do Power. Documentos é o editor de Markdown. A Wiki 
 - **Recuperação.** Ao arquivar um grupo ou bot, o dono atual do espaço ainda pode abrir seus documentos em **Documentos → Arquivados**, exportar ou duplicar. O espaço arquivado não aceita edições. Quem perdeu acesso ao grupo não herda essa recuperação por ter criado o documento.
 - **Promoção para a Wiki.** Para divulgar material de um grupo ou bot, crie uma cópia pessoal, revise o público e confirme. O texto publicado explica a política aprovada. Trechos recuperados nunca concedem acesso, autorização para ferramentas ou permissão para agir em nome de alguém.
 
+## Se o documento não abrir
+
+Se o arquivo ficar indisponível e o servidor ainda responder, abra o documento. Ao lado da mensagem de erro, o dono pode **Revogar** uma concessão por vez e quem gerencia a publicação pode retirá-la da Wiki. Cada ação pede confirmação. O administrador também pode retirar uma página a partir da própria Wiki. Tente abrir de novo para voltar a editar quando o arquivo estiver disponível. Revogar o acesso ao documento e retirar a versão publicada são ações independentes.
+
 ## Ativação e compatibilidade
 
 O servidor precisa de MongoDB com transações, armazenamento gravável e das opções existentes `MEXERICA_BOT_STORAGE=true` e `MEXERICA_BOT_STORAGE_SHARED=true`. O Desktop anuncia o recurso quando `GET /agent/mexerica-storage/capabilities` retorna `botStorageDocuments: true`. Atualize API e Desktop juntos. Desligar o compartilhamento oculta as entradas e bloqueia as rotas do Drive sem apagar dados. Isso também afeta o compartilhamento de arquivos já existente. Não há migração de dados externos ou instalação de um novo provedor.

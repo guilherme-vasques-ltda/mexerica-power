@@ -67,6 +67,7 @@ const file = {
 let withdrawKey: string | undefined
 let withdrawn = false
 let enabled = true
+let outage = false
 let saved = false
 let uploaded = false
 let openChat: (key: string) => void
@@ -79,6 +80,19 @@ function respond(op: DriveOperation) {
       return { bots: [{ id: 'owned', name: 'Bot' }], users: [], groups: [] }
     case 'list':
       return op.wiki && withdrawn ? [] : [op.wiki ? snapshot : doc]
+    case 'access':
+      return op.wiki
+        ? { id: doc.id, title: snapshot.title, withdrawKey: 'key' }
+        : {
+            id: doc.id,
+            title: doc.title,
+            sequence: 7,
+            version: 2,
+            publishedVersion: 1,
+            grants: [{ kind: 'bot', id: 'owned', role: 'reader' }],
+          }
+    case 'change':
+      return { ...doc, grants: [] }
     case 'read':
       return op.version === 'wiki' ? { ...snapshot, withdrawKey } : doc
     case 'withdraw':
@@ -110,6 +124,7 @@ Object.assign(dom, {
     mexericaDrive: async (teamId: string, op: DriveOperation) => {
       assert.equal(teamId, op.kind === 'capabilities' ? '' : 'team')
       calls.push(op)
+      if (outage && op.kind === 'read') return { ok: false, status: 503, message: 'unavailable' }
 
       return { ok: true, value: respond(op) }
     },
@@ -198,6 +213,7 @@ afterEach(async () => {
   queryClient.clear()
   consumeChannelSeed('chat')
   enabled = true
+  outage = false
   withdrawKey = undefined
   withdrawn = false
   saved = false
@@ -233,6 +249,7 @@ test('disabled deep links make no document, choices or file requests and can ret
   assert.match(container.textContent, /Drive is unavailable/)
   assert.deepEqual(calls, [{ kind: 'capabilities' }])
   enabled = true
+  outage = false
   await click('Retry')
   assert.ok(button('Projects'))
 })
@@ -331,6 +348,55 @@ test('using a template copies the current content into a new document', async ()
   assert.equal(create.input.content, doc.content)
   assert.equal(create.input.template, false)
   assert.equal(create.input.scope, 'personal')
+})
+
+test('a document that cannot load still allows confirmed revocation without a content write', async () => {
+  outage = true
+  await render('team.documents')
+  await click('Draft')
+  assert.match(container.textContent, /Could not open this document/)
+  assert.ok(button('Unpublish'))
+  await click('Revoke')
+  assert.ok(!calls.some((op) => op.kind === 'change'))
+  await click('Confirm')
+  assert.deepEqual(
+    calls.find((op) => op.kind === 'change'),
+    {
+      kind: 'change',
+      id: 'doc',
+      version: 2,
+      change: { action: 'share', expectedSequence: 7, grants: [] },
+    },
+  )
+})
+
+test('a document owner can unpublish without reading the current draft', async () => {
+  outage = true
+  await render('team.documents')
+  await click('Draft')
+  await click('Unpublish')
+  await click('Confirm')
+  assert.deepEqual(
+    calls.find((op) => op.kind === 'change'),
+    { kind: 'change', id: 'doc', version: 2, change: { action: 'unpublish', expectedSequence: 7 } },
+  )
+})
+
+test('an unavailable Wiki page only requests public recovery metadata', async () => {
+  outage = true
+  await render('team.wiki')
+  await click('Published text')
+  assert.ok(!button('Revoke'))
+  await click('Unpublish')
+  await click('Confirm')
+  assert.deepEqual(
+    calls.filter((op) => op.kind === 'access'),
+    [{ kind: 'access', id: 'doc', wiki: true }],
+  )
+  assert.deepEqual(
+    calls.find((op) => op.kind === 'withdraw'),
+    { kind: 'withdraw', id: 'doc', withdrawKey: 'key' },
+  )
 })
 
 for (const admin of [false, true]) {

@@ -48,6 +48,11 @@ test('Drive routes preserve scope and reject unknown targets, path injection and
     driveRequest('team', { kind: 'read', id: 'doc', version: 'wiki' }).path,
     '/agent/teams/team/drive/documents/doc?version=wiki',
   )
+  assert.throws(() => driveRequest('team', { kind: 'access', id: 'doc?other', wiki: false }))
+  assert.equal(
+    driveRequest('team', { kind: 'access', id: 'doc', wiki: true }).path,
+    '/agent/teams/team/drive/documents/doc?accessOnly=true&version=wiki',
+  )
   assert.deepEqual(driveRequest('team', upload).body, {
     size: 4,
     contentType: 'text/plain',

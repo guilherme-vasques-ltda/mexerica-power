@@ -6,7 +6,7 @@ import { sharedFolder } from '../bot-storage/names'
 import { registerSpaceRoutes } from '../bot-storage/space-routes'
 
 import { actorFor, choices } from './access'
-import { listFor } from './catalog'
+import { listFor, recoveryFor } from './catalog'
 import { changeFor, createFor, readFor, withdrawPublication } from './service'
 
 import type { BotStorageContext } from '../bot-storage/files'
@@ -70,6 +70,12 @@ export function registerDrive(app: Hono<Env>, ready: () => BotStorageContext) {
 
     if (v !== undefined && v !== 'wiki' && !/^[1-9]\d{0,8}$/u.test(v))
       throw new AppError(400, 'invalid_request', 'Invalid version')
+    if (c.req.query('accessOnly') === 'true') {
+      if (v !== undefined && v !== 'wiki')
+        throw new AppError(400, 'invalid_request', 'Invalid version')
+
+      return c.json(await recoveryFor(actor, c.req.param('id') ?? '', v === 'wiki'))
+    }
     const view = v === undefined || v === 'wiki' ? v : Number(v)
 
     return c.json(await readFor(ctx, actor, c.req.param('id') ?? '', view).catch(failed))

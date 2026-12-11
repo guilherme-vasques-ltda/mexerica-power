@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 
 import { singularPortuguese } from '../portuguese-terms'
 
-import { permissions } from './access'
+import { missing, permissions } from './access'
 import { documents, ensureIndexes } from './storage'
 
 import type { Actor } from './access'
@@ -107,5 +107,45 @@ function listingFilter(actor: Actor, wiki: boolean, words: string[]) {
       { ownerId: actor.userId },
       { grants: { $elemMatch: { kind: 'user' as const, id: actor.userId } } },
     ],
+  }
+}
+
+// Recovery does not depend on reading any storage object. A Wiki administrator
+// only gets the capability for the published snapshot, even when also its author.
+export async function recoveryFor(actor: Actor, id: string, wiki: boolean) {
+  if (actor.botId || (wiki && !actor.teamAdmin)) return missing()
+  const row = await documents().findOne(
+    { _id: id, teamId: actor.teamId, archived: false, scope: { $in: ['personal', 'team'] } },
+    {
+      projection: wiki
+        ? { 'published.title': 1, publicationId: 1 }
+        : {
+            scope: 1,
+            ownerId: 1,
+            archived: 1,
+            'head.title': 1,
+            'head.version': 1,
+            'published.version': 1,
+            sequence: 1,
+            grants: 1,
+          },
+    },
+  )
+
+  if (!row) return missing()
+  if (wiki) {
+    if (!row.published || !row.publicationId) return missing()
+
+    return { id, title: row.published.title, withdrawKey: row.publicationId }
+  }
+  if (!(await permissions(actor)(row))?.canManage) return missing()
+
+  return {
+    id,
+    title: row.head.title,
+    version: row.head.version,
+    sequence: row.sequence,
+    grants: row.grants,
+    publishedVersion: row.published?.version,
   }
 }

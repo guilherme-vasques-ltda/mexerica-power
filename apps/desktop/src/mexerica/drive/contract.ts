@@ -66,7 +66,13 @@ export type EditorProps = {
 
 export const MAX_DRIVE_UPLOAD = 100 * 1024 * 1024
 
+export type DriveRecovery = { id: string; title: string } & (
+  | { withdrawKey: string }
+  | { version: number; sequence: number; grants: DriveGrant[]; publishedVersion?: number }
+)
+
 export type DriveOperation =
+  | { kind: 'access'; id: string; wiki: boolean }
   | { kind: 'capabilities' }
   | { kind: 'choices' }
   | { kind: 'list'; wiki: boolean; query?: string }
