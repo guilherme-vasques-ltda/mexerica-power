@@ -188,6 +188,7 @@ extension NuphosAPI {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("nuphos-ios/\(appVersion)", forHTTPHeaderField: "x-atlas-client")
         request.setValue(NuphosAPI.requestLanguageTag, forHTTPHeaderField: "Accept-Language")
+        request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
         request.timeoutInterval = timeout
 

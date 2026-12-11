@@ -112,6 +112,15 @@ class AgentRuntimeApi internal constructor(private val token: String, teamId: St
         if (e is kotlinx.coroutines.CancellationException || e is NuphosApi.Failure.Unauthorized) throw e
         null
     }
+    /** MEP-393: turns one standing-access kind on or off on a managed computer. */
+    suspend fun setComputerAccess(deviceId: String, kind: String, enabled: Boolean) {
+        require(deviceId.isNotBlank() && deviceId.length <= 200)
+        require(kind in setOf("screen", "apps", "terminal"))
+        val segment = java.net.URLEncoder.encode(deviceId, "UTF-8").replace("+", "%20")
+        execute("teams/${path.split("/")[1]}/computers/$segment/computer-access", "PUT",
+            buildJsonObject { put(kind, enabled) }.toString(), 200)
+    }
+
     /** `metrics`: asks every online host to sample, which only a meters view needs. */
     suspend fun devices(metrics: Boolean = true): List<RuntimeDevice> =
         decodeRuntimeDevices(execute("agent/devices?teamId=${path.split("/")[1]}${if (metrics) "&metrics=true" else ""}", "GET", expected = 200))

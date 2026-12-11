@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the WhatsApp bridge component adds its wiring */
 // `nuphos agent`: local agents on Node beside the staged openab, without Electron.
 
 import { randomUUID } from 'node:crypto'
@@ -28,11 +29,12 @@ import { cliAutoUpdate } from './cli-auto-update.ts'
 import { cliBrowser } from './cli-browser.ts'
 import { readCliCache, writeCliCache } from './cli-cache.ts'
 import { findBrowser } from './cli-chromium.ts'
+import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { cliSession, hostOwner } from './cli-host-session.ts'
 import { signInClaude } from './cli-sign-in.ts'
 import { readBundle } from './config.ts'
 import { LocalRuntimeController } from './controller.ts'
-import { localToolStreams } from './cua-stream.ts'
+import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
 import {
   enableDesktopPool,
   desktopStatus,
@@ -161,7 +163,8 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   createProcess: () => new OpenabProcess({ ownsMachine: ownsMachine(deviceCredential) }),
   probeModels: bundledModelProbe(bundle),
   createTunnel: withE2eStagedUpdate(stop, (runtime, runtimeStatus, onChange, runtimeInstances) => {
-    const [status, instances] = autoUpdate.wrap(runtimeStatus, runtimeInstances)
+    const wrapped = autoUpdate.wrap(runtimeStatus, runtimeInstances)
+    const { status, instances, ...access } = cliAccess(wrapped, dataDir, bundleRoot, () => tunnel)
 
     tunnel = new RuntimeTunnelClient({
       instances,
@@ -183,8 +186,12 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
         void controller.shutdown().then(() => exitRevoked())
       },
       ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
-      ...localToolStreams(bundleRoot),
+      ...access,
       ...cliBrowser(dataDir, findBrowser(), desktopPool),
+      ...whatsappBridgeStreams(
+        path.join(dataDir, 'whatsapp-bridge', 'sessions'),
+        path.join(dataDir, 'whatsapp-bridge', 'component'),
+      ),
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)
 

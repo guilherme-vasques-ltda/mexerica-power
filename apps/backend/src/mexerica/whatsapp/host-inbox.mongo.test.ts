@@ -1,0 +1,87 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomBytes } from 'node:crypto'
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+
+import { closeDb, connectDb, db } from '@/lib/db'
+
+import { hostInboxNoticeStore } from './host-inbox'
+import { inboxContacts, inboxes, inboxMessages } from './inbox-docs'
+
+import type { MessageNotice } from './host-inbox'
+
+const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
+const run = randomBytes(6).toString('hex')
+const bots: string[] = []
+const newBot = () => {
+  const bot = `test_host_${run}_${bots.length}`
+
+  bots.push(bot)
+
+  return bot
+}
+const chatKey = 'a'.repeat(64)
+const now = new Date('2026-12-05T12:00:00Z')
+const notice = (id: string): MessageNotice => ({
+  account: 'acct',
+  generation: 1,
+  id,
+  chatKey,
+  fromMe: false,
+  group: false,
+  kind: 'text',
+  timestamp: Math.floor(now.getTime() / 1000) - 5,
+})
+
+describe.skipIf(!mongoEnabled)('WhatsApp host notice inbox with MongoDB', () => {
+  beforeAll(async () => {
+    await connectDb()
+  })
+
+  afterAll(async () => {
+    await inboxes().deleteMany({ botId: { $in: bots } })
+    await inboxMessages().deleteMany({ botId: { $in: bots } })
+    await inboxContacts().deleteMany({ botId: { $in: bots } })
+    await db()
+      .collection('mexerica_whatsapp_inbox_floors')
+      .deleteMany({ _id: { $in: bots } } as never)
+    await closeDb()
+  })
+
+  test('forgetting a conversation of another bot deletes nothing of theirs', async () => {
+    const botA = newBot()
+    const botB = newBot()
+    const store = hostInboxNoticeStore()
+
+    expect(await store.receiveNotice(botB, notice('B1'), now, { generation: 1 })).toBe(true)
+    expect(await store.receiveNotice(botB, notice('B2'), now, { generation: 1 })).toBe(true)
+    const [contactB] = (await store.contacts(botB)).contacts
+
+    expect(contactB).toBeDefined()
+    // Regression (Safe ALTO 1): no other bot, however the ids line up.
+    expect(await store.forget(botA, contactB!.id)).toBe(false)
+    expect(await inboxMessages().countDocuments({ botId: botB })).toBe(2)
+    expect(await inboxContacts().countDocuments({ botId: botB })).toBe(1)
+    // The owner of that conversation still can.
+    expect(await store.forget(botB, contactB!.id)).toBe(true)
+    expect(await inboxMessages().countDocuments({ botId: botB })).toBe(0)
+    expect(await inboxContacts().countDocuments({ botId: botB })).toBe(0)
+  })
+
+  test('reading messages asks the bot computer for their content, by chat key', async () => {
+    const bot = newBot()
+    const asked: { chatKey: string; waIds: string[] }[] = []
+    const store = hostInboxNoticeStore(async (_botId, key, waIds) => {
+      asked.push({ chatKey: key, waIds })
+
+      return new Map(waIds.map((id) => [id, { text: `texto ${id}`, senderName: 'Ana' }]))
+    })
+
+    expect(await store.receiveNotice(bot, notice('C1'), now, { generation: 1 })).toBe(true)
+    const [contact] = (await store.contacts(bot)).contacts
+    const page = await store.messages(bot, contact!.id)
+
+    expect(asked).toEqual([{ chatKey, waIds: ['C1'] }])
+    expect(page?.messages[0]).toMatchObject({ text: 'texto C1', senderName: 'Ana' })
+  })
+})

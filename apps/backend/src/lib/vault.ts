@@ -97,6 +97,9 @@ function deviceView(doc: VaultDeviceDoc) {
     state: doc.state,
     createdAt: doc.createdAt.toISOString(),
     ...(doc.enrolledAt ? { enrolledAt: doc.enrolledAt.toISOString() } : {}),
+    // The computer this device is linked to, when it is one: clients need the true
+    // link to tell a bot's own computer from any other enrolled device (MEP-396).
+    ...(doc.computer ? { computer: doc.computer } : {}),
   }
 }
 

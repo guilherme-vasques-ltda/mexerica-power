@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">비공개 대화</string>
+    <string name="mexerica_private_warning">시작하기 전에: 이 대화는 회원님의 기기와 Bot 컴퓨터에만 있습니다.</string>
+    <string name="mexerica_private_warning_body">모든 기기와 Bot 컴퓨터를 잃으면 기록이 복원되지 않습니다. 텍스트 전용 — 사진, 파일, 반응 없음.</string>
+    <string name="mexerica_private_understand">이해했습니다</string>
+    <string name="mexerica_private_new">새 비공개 대화</string>
+    <string name="mexerica_private_no_bot">아직 사용할 수 있는 Bot이 없습니다.</string>
+    <string name="mexerica_private_no_bot_device">Bot 컴퓨터가 아직 볼트에 없습니다. 해당 컴퓨터에서 Mexerica를 열고 먼저 승인하세요.</string>
+    <string name="mexerica_private_approve_first">먼저 데스크톱 Mexerica에서 이 기기를 승인하세요(볼트 기기). 여기서는 아무것도 승인되지 않았습니다.</string>
+    <string name="mexerica_private_failed">할 수 없었습니다. 다시 시도하세요.</string>
+    <string name="mexerica_private_message_hint">메시지</string>
+    <string name="mexerica_private_notification">새 메시지</string>
+    <string name="mexerica_private_host_confirm_title">Bot 컴퓨터를 확인하세요</string>
+    <string name="mexerica_private_host_confirm_body">이름: %1$s\nID: %2$s\n지문: %3$s\n\n이 지문이 Bot 컴퓨터에 표시된 것과 일치하는지 확인하세요. 룸 키는 이 기기에만 래핑됩니다.</string>
+    <string name="mexerica_private_host_confirm_use">이 컴퓨터 사용</string>
+    <string name="mexerica_private_host_pin_changed">확인 이후 이 Bot 컴퓨터의 키가 바뀌어 아무것도 전송되지 않았습니다. 다시 시도하기 전에 데스크톱에서 볼트 기기를 확인하세요.</string>
+    <string name="mexerica_private_host_ambiguous">Bot 컴퓨터를 안전하게 식별할 수 없었습니다. 아무것도 전송되지 않았습니다. 데스크톱에서 볼트 기기를 확인하세요.</string>
+</resources>

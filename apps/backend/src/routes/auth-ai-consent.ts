@@ -1,6 +1,11 @@
 import { Hono } from 'hono'
 
-import { readAIConsent, saveAIConsent, shownConsentVersion } from '@/lib/identity/ai-consent'
+import {
+  consentVersionHeader,
+  readAIConsent,
+  saveAIConsent,
+  shownConsentVersion,
+} from '@/lib/identity/ai-consent'
 import { requireAuth } from '@/middleware/auth'
 
 import type { AuthVariables } from '@/middleware/auth'
@@ -12,7 +17,7 @@ authAIConsent.get('/', requireAuth, async (c) =>
   c.json(
     await readAIConsent(
       c.get('userId'),
-      shownConsentVersion(c.req.header('x-nuphos-ai-consent-version')),
+      shownConsentVersion(consentVersionHeader((n) => c.req.header(n))),
     ),
   ),
 )

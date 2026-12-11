@@ -1,5 +1,4 @@
 import { z } from 'zod'
-
 import { AppError } from '@/lib/errors'
 
 import { tunnelBus } from './bus'
@@ -61,15 +60,15 @@ const responseSchema = z.discriminatedUnion('ok', [
   z.object({ ok: z.literal(false), error: z.string().max(500) }),
 ])
 
-type Target = { userId: string; actorId: string; deviceId: string; teamId: string }
+export type Target = { userId: string; actorId: string; deviceId: string; teamId: string }
 type Options = { deps?: DeviceRuntimeSocketDeps; timeoutMs?: number }
 type Answer = Omit<Extract<z.infer<typeof responseSchema>, { ok: true }>, 'ok'>
 
-const invalid = () =>
+export const invalid = () =>
   new AppError(502, 'agent_instance_invalid_response', 'The computer returned an invalid answer.')
 
 /** One request over the device's own tunnel; the host answers once and closes. */
-function requestInstances(
+export function requestInstances(
   target: Target,
   body: {
     method:
@@ -81,6 +80,7 @@ function requestInstances(
       | 'desktop'
       | 'update'
       | 'autoInstall'
+      | 'computerAccess'
       | 'vaultTokens'
       | 'useVaultToken'
       | 'vaultList'

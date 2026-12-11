@@ -303,7 +303,7 @@ internal fun ClaimPage(
                 },
                 provision = { tokenValue ->
                     try {
-                        val team = resolveTeam(tokenValue)
+                        val team = resolveTeam(tokenValue, context.getString(R.string.my_workspace))
                         teamId = team.id
                         runtime = waitForOpenCode(tokenValue, team.id)
                         revealIfReady()
@@ -664,9 +664,9 @@ private suspend fun walkAfterClaim(token: String?, offline: Boolean, primaryActi
 }
 
 /** One workspace: the first one this account owns, or "My workspace" when it has none. Creating that team starts the free computer. */
-private suspend fun resolveTeam(token: String): Team {
+private suspend fun resolveTeam(token: String, workspaceName: String): Team {
     val api = WorkspaceApi(token)
-    return api.memberships().firstOrNull { it.isOwner == true } ?: api.create("My workspace")
+    return api.memberships().firstOrNull { it.isOwner == true } ?: api.create(workspaceName)
 }
 
 /**

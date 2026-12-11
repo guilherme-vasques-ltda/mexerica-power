@@ -7,6 +7,7 @@ import { deleteAllVoiceKeys } from '../voice/key-store'
 
 import { METERING_TEAM_DATA } from './metering-data'
 import { ORIGIN_TEAM_DATA } from './origin/registry-data'
+import { PRIVATE_ROOMS_TEAM_DATA } from './private-rooms-data'
 import { PUBLIC_BOTS_TEAM_DATA } from './public-bots-data'
 import { escape, sameTeam, sweepErasedAccountRows } from './sign-in-erasure'
 import { eraseAccountStorage, eraseTeamStorage, sweepErasedStorage } from './storage-data'
@@ -290,4 +291,5 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
       }),
   },
   ...METERING_TEAM_DATA,
+  ...PRIVATE_ROOMS_TEAM_DATA,
 ]

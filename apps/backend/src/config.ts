@@ -23,6 +23,7 @@ import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
+import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
 import { mexericaReactionsConfig } from './config/mexerica-reactions'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
@@ -60,6 +61,7 @@ export const config = {
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),
+  mexericaPrivateRooms: mexericaPrivateRoomsConfig(),
   mexericaReactions: mexericaReactionsConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),

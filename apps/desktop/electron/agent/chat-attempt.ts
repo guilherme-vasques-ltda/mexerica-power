@@ -34,6 +34,7 @@ export async function postChatAttempt(
     accept: 'text/event-stream',
     'accept-encoding': 'identity',
     [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+    'x-mexerica-device-id': readDeviceIdentity().deviceId,
     'x-nuphos-device-id': readDeviceIdentity().deviceId,
   }
 

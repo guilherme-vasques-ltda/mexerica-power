@@ -29,6 +29,7 @@ enum AccountAPI {
         request.setValue("nuphos-ios/\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown")", forHTTPHeaderField: "x-atlas-client")
         request.setValue(NuphosAPI.requestLanguageTag, forHTTPHeaderField: "Accept-Language")
         // GET ai-consent answers for the notice this build shows.
+        request.setValue(aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
         request.setValue(aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body { request.httpBody = try JSONSerialization.data(withJSONObject: body) }

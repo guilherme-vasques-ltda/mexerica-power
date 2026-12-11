@@ -117,7 +117,8 @@ enum VoiceAPI {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(AgentChatAPI.clientVersion, forHTTPHeaderField: "x-atlas-client")
         if !VoiceKey.isOwnerRequest(method: method, path: path) {
-            request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
+            request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
+        request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
         }
         if let body {
             request.setValue(contentType, forHTTPHeaderField: "Content-Type")

@@ -72,10 +72,18 @@ socialAuth.get('/login', async (c) => {
 
   if (!links.length)
     throw new AppError(503, 'provider_unavailable', 'Social sign-in is not configured')
+  // MEP-395 Lote 3: each header goes out under its Mexerica name AND the
+  // legacy Nuphos name, so installed apps from before the rename keep
+  // working; new clients read the Mexerica name first.
+  c.header('X-Mexerica-Social-Login', '1')
   c.header('X-Nuphos-Social-Login', '1')
   // Lets apps show one button per provider and skip this page.
+  c.header('X-Mexerica-Social-Providers', providers.join(','))
   c.header('X-Nuphos-Social-Providers', providers.join(','))
-  if (providers.includes('oidc')) c.header('X-Nuphos-Social-Oidc-Name', config.auth.oidc.name)
+  if (providers.includes('oidc')) {
+    c.header('X-Mexerica-Social-Oidc-Name', config.auth.oidc.name)
+    c.header('X-Nuphos-Social-Oidc-Name', config.auth.oidc.name)
+  }
   if (emailOtpDeliveryAvailable()) c.header(SOCIAL_LINK_CAPABILITY, '1')
 
   return c.html(

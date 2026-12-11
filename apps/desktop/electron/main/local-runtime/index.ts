@@ -1,16 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
-
 import { app, BrowserWindow, powerMonitor, shell } from 'electron'
-
-import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
 import { authSession } from '../../auth-session.ts'
 import { keychainFor, secureStorageEnabled } from '../../auth/token-store.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
 import { BotStorageDeviceStream, withBotStorage } from '../../mexerica/bot-storage-device.ts'
+import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
 import { readAutoInstall, writeAutoInstall } from '../auto-update-electron.ts'
@@ -32,14 +30,14 @@ import { readBundle } from './config.ts'
 import { localProviders, withProviderKey, withProviderStatus } from './custom-provider-local.ts'
 import { PROVIDER_KEYCHAIN_SERVICE } from './custom-provider.ts'
 import { LocalRuntimeController } from './controller.ts'
-import { localToolStreams } from './cua-stream.ts'
 import { desktopVault } from './desktop-vault-tokens.ts'
 import { watchDevBundle } from './dev-bundle.ts'
 import { tunnelUrlFor } from './device-credential.ts'
 import { startDiskMaintenance } from './disk-usage.ts'
 import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localLogins } from './local-logins.ts'
-import { askAccessibility, macScreenApp } from './mac-screen-app.ts'
+import { stopAllComputerAccess } from './computer-access.ts'
+import { macScreenApp } from './mac-screen-app.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
 import { OpenabProcess } from './openab-process.ts'
 import * as sleep from './sleep-prevention-electron.ts'
@@ -120,7 +118,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   providerKeys,
   createTunnel: (runtime, runtimeStatus, onChange, agentInstances) => {
     // Its owner updates this Nuphos from another computer (app-update-request.ts).
-    const { status, instances } = appUpdateTunnel(withBotStorage(runtimeStatus), agentInstances, {
+    const appTunnel = appUpdateTunnel(withBotStorage(runtimeStatus), agentInstances, {
       version: () => app.getVersion(),
       state: getUpdaterState,
       ready: readyUpdate,
@@ -128,8 +126,12 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       autoInstall: { read: readAutoInstall, write: writeAutoInstall },
       changed: () => tunnel?.sendStatus(),
     })
+    const { status, instances, ...access } = macScreen.accessDeps(appTunnel, () =>
+      tunnel?.sendStatus(),
+    )
 
     tunnel = new RuntimeTunnelClient({
+      onRevoked: () => stopAllComputerAccess(dataDir()),
       instances,
       sampleMetrics: readDeviceMetrics,
       activity: sleep.taskActivity,
@@ -146,11 +148,11 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
         })
       },
       ...localFileConnectors(() => controller.state(), bundleRoot(), runtime),
-      ...localToolStreams(bundleRoot(), askAccessibility),
+      ...access,
       ...browserStreams,
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
-      connectTerminal: createDockTerminalStream,
+      ...whatsappBridgeStreams(),
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)
 

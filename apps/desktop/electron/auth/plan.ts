@@ -44,9 +44,16 @@ export async function socialOptions(api: string) {
   }
   if (!response.ok) return { providers: [], linkConfirmation: false }
 
-  const oidcName = response.headers.get('X-Nuphos-Social-Oidc-Name') || 'SSO'
+  const oidcName =
+    response.headers.get('X-Mexerica-Social-Oidc-Name') ||
+    response.headers.get('X-Nuphos-Social-Oidc-Name') ||
+    'SSO'
 
-  const providers = (response.headers.get('X-Nuphos-Social-Providers') ?? '')
+  const providers = (
+    response.headers.get('X-Mexerica-Social-Providers') ??
+    response.headers.get('X-Nuphos-Social-Providers') ??
+    ''
+  )
     .split(',')
     .filter((p): p is SocialProvider => p === 'google' || p === 'apple' || p === 'oidc')
     .map((provider) => ({

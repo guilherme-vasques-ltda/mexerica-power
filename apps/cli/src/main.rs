@@ -197,6 +197,9 @@ enum Command {
         #[command(subcommand)]
         command: mexerica::transcription::TranscriptionCommand,
     },
+    /// A private conversation with one Bot, sealed on your devices, on servers that offer it. Text
+    /// only, typed at the prompt or piped on stdin: never on the command line.
+    Private(mexerica::private::PrivateArgs),
 }
 
 #[derive(Subcommand)]
@@ -312,10 +315,12 @@ async fn main() {
     if invoked_by_old_name(std::env::args_os().next()) && std::io::stderr().is_terminal() {
         eprintln!("mexerica: the `nuphos` command is now `mexerica`; `nuphos` keeps working for now.");
     }
-    // Clap reads a single env name per option; the legacy team variable is
-    // folded in here so NUPHOS_TEAM keeps working beside MEXERICA_TEAM.
-    if std::env::var_os("MEXERICA_TEAM").is_none() {
-        if let Some(legacy) = std::env::var_os("NUPHOS_TEAM") {
+    // Clap reads a single env name per option; fold the legacy team variable
+    // in when the new one is unset or empty, so NUPHOS_TEAM keeps working.
+    let team_set =
+        std::env::var_os("MEXERICA_TEAM").map(|v| !v.is_empty()).unwrap_or(false);
+    if !team_set {
+        if let Some(legacy) = std::env::var_os("NUPHOS_TEAM").filter(|v| !v.is_empty()) {
             std::env::set_var("MEXERICA_TEAM", legacy);
         }
     }
@@ -495,6 +500,7 @@ async fn run(args: Args) -> Result<i32> {
             };
             mexerica::files::command(&ctx, &bot, op).await
         }
+        Some(Command::Private(private)) => mexerica::private::command(&ctx, private).await,
         Some(
             Command::Agent { .. }
             | Command::Login { .. }
@@ -708,9 +714,8 @@ async fn tui(start: app::Start, team: Option<String>) -> Result<i32> {
     let token = session.token.clone().unwrap_or_default();
     let app = app::App::new(Api::new(api_url, token), config::read_prefs());
     if let Some((team_id, session_id)) = app.run(start, team, session).await? {
-        let web = std::env::var("MEXERICA_WEB_URL")
-            .or_else(|_| std::env::var("NUPHOS_WEB_URL"))
-            .unwrap_or_else(|_| "https://web.mexerica.app".into());
+        let web = config::env_first(&["MEXERICA_WEB_URL", "NUPHOS_WEB_URL"])
+            .unwrap_or_else(|| "https://web.mexerica.app".into());
         let path = render::clean(&format!("/teams/{team_id}/agent/{session_id}"));
         println!("Task: {}{path}", web.trim_end_matches('/'));
         println!("Continue with: mexerica resume {}", render::clean(&session_id));
@@ -793,6 +798,23 @@ mod avatar_tests {
         std::fs::write(&small, b"png").unwrap();
         assert_eq!(read_avatar(small.to_str().unwrap()).await.unwrap(), b"png");
         std::fs::remove_file(&small).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod private_args {
+    use clap::Parser;
+
+    use super::Args;
+
+    #[test]
+    fn the_text_of_a_private_conversation_never_comes_from_the_command_line() {
+        assert!(Args::try_parse_from(["mexerica", "private", "--bot", "b", "a secret"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private", "--room", "r", "--", "a secret"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private", "--bot", "b", "--room", "r"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private", "--room", "r", "--device", "d"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private", "--bot", "b", "--device", "d"]).is_ok());
     }
 }
 
