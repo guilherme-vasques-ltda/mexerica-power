@@ -106,6 +106,12 @@ android {
     }
 }
 
+// Mexerica (MEP-350): a conversa privada usa o tink JVM 1.18.0; o tink-android que o
+// Firebase traz duplicaria as mesmas classes. Fica so o tink JVM.
+configurations.configureEach {
+    exclude(group = "com.google.crypto.tink", module = "tink-android")
+}
+
 dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.0.0"))
     implementation("com.google.firebase:firebase-messaging")
