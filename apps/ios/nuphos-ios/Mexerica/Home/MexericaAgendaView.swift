@@ -228,7 +228,7 @@ struct MexericaAgendaView: View {
         let rows = AutomationCalendar.rows(byDay[day] ?? [], automations: runsPage.automations)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Text(calendar.isDateInToday(day) ? Text("Today, \(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))") : Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide))))
+                (calendar.isDateInToday(day) ? Text("Today, \(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))") : Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide))))
                     .font(.title3.weight(.medium))
                     .foregroundStyle(Theme.heading)
                     .lineLimit(2)

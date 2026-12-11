@@ -214,7 +214,7 @@ struct MexericaSearchPage: View {
         } detail: {
             highlighted(text.text)
         } trailing: {
-            if let asked = question.request.askedAt.flatMap(AutomationCalendar.date) { Text(HistoryTime.stamp(asked)) }
+            if let asked = question.request.askedAt.flatMap { AutomationCalendar.date($0) } { Text(HistoryTime.stamp(asked)) }
         }
     }
 
