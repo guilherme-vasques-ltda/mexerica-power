@@ -18,7 +18,8 @@ use crate::protected_paths::mexerica_path;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const MIN_NODE: u64 = 22;
 
-/// The join token from `--join`, `--join -` (stdin) or `NUPHOS_JOIN_TOKEN`.
+/// The join token from `--join`, `--join -` (stdin) or `MEXERICA_JOIN_TOKEN`
+/// (legacy `NUPHOS_JOIN_TOKEN`, incl. when the new name is set but empty).
 pub fn join_token(arg: Option<&str>) -> Result<Option<String>> {
     let token = match arg {
         Some("-") => {
@@ -27,7 +28,7 @@ pub fn join_token(arg: Option<&str>) -> Result<Option<String>> {
             line
         }
         Some(token) => token.to_owned(),
-        None => std::env::var("NUPHOS_JOIN_TOKEN").unwrap_or_default(),
+        None => crate::config::env_first(&["MEXERICA_JOIN_TOKEN", "NUPHOS_JOIN_TOKEN"]).unwrap_or_default(),
     };
     let token = token.trim();
     Ok((!token.is_empty()).then(|| token.to_owned()))
