@@ -284,7 +284,6 @@ export function streamChannel(streamId: string): string {
 export function revokeAckChannel(ackId: string): string {
   return `agent:device:runtime:revoke-ack:${ackId}`
 }
-
 export type RevokeAck = { ackId: string; closed: number; remaining: number }
 
 export function parseJson<T>(raw: string): T | undefined {
@@ -294,6 +293,5 @@ export function parseJson<T>(raw: string): T | undefined {
     return undefined
   }
 }
-
 /** An added agent by its instance id, or a Box's default agent by its provider. */
 export type RemovableAgent = { instanceId: string } | { provider: LocalAgentProvider }

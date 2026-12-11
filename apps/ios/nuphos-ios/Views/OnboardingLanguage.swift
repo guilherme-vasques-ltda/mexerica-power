@@ -32,6 +32,13 @@ enum OnboardingLanguage {
     static func picked(_ selection: String) -> Locale? {
         selection.isEmpty ? nil : locale(selection)
     }
+
+    /// Records the pick where the bundle reads it at launch, so the whole app
+    /// (not just the sign-in screens) follows it from the next launch on.
+    static func persist(picked selection: String) {
+        guard !selection.isEmpty else { return }
+        UserDefaults.standard.set([selection], forKey: "AppleLanguages")
+    }
 }
 
 struct OnboardingLanguageMenu: View {
@@ -44,6 +51,10 @@ struct OnboardingLanguageMenu: View {
             ForEach(OnboardingLanguage.options, id: \.0) { option in
                 Button {
                     selection = option.0
+                    // The pick is for the whole app, not just these screens:
+                    // AppleLanguages is what the bundle reads at next launch,
+                    // and the root locale (NuphosApp) applies it right away.
+                    OnboardingLanguage.persist(picked: option.0)
                 } label: {
                     if effective == option.0 {
                         Label(option.1, systemImage: "checkmark")

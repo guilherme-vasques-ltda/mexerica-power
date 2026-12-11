@@ -640,6 +640,24 @@ class AuthSession(
         composerDrafts.onIdentity(user.id)
         state = State.SignedIn(user)
         loadAIConsent()
+        syncPickedLanguage(user, received)
+    }
+
+    /**
+     * Saves this device's language on the account (MEP-402), so server errors
+     * and push follow it everywhere. Best effort: sign-in already succeeded.
+     */
+    private fun syncPickedLanguage(user: NuphosUser, token: String) {
+        val picked = ai.nuphos.android.data.OnboardingLanguage.code(
+            app.resources.configuration.locales[0] ?: java.util.Locale.getDefault()
+        )
+        val saved = user.language.takeIf { it.isNotEmpty() }
+            ?.let { ai.nuphos.android.data.OnboardingLanguage.code(java.util.Locale.forLanguageTag(it)) }
+
+        if (picked == saved) return
+        scope.launch {
+            runCatching { AccountApi(token).updateProfile(user.name, user.username, user.avatarURL, language = picked) }
+        }
     }
 
     fun signOut(error: String? = null) {

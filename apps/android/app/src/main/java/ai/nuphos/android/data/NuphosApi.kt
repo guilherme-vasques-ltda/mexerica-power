@@ -1,7 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
-import ai.nuphos.android.mexerica.PluginsCopy
+import ai.nuphos.android.mexerica.ServerErrorText
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import ai.nuphos.android.model.AgentConversationDetail
 import ai.nuphos.android.model.AgentConversationsPage
 import ai.nuphos.android.model.ChannelAgent
@@ -19,6 +22,7 @@ import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 object NuphosApi {
@@ -33,8 +37,14 @@ object NuphosApi {
         }
 
         data class Http(val code: Int, val serverMessage: String?, val errorCode: String? = null) : Failure() {
-            override val message = serverMessage?.let(PluginsCopy::errorMessage) ?: "Mexerica returned an unexpected response ($code)."
+            // Translated by code/status (MEP-402); the server's text is the last resort.
+            override val message = ServerErrorText.httpMessage(code, serverMessage, errorCode)
         }
+
+        /** A connectivity failure: the Java exception would show the server's address. */
+        data object Offline : Failure() { override val message = ServerErrorText.networkText(UnknownHostException()) }
+        data object Unreachable : Failure() { override val message = ServerErrorText.networkText(ConnectException()) }
+        data object TimedOut : Failure() { override val message = ServerErrorText.networkText(SocketTimeoutException()) }
 
         /** Two-factor authentication: the sign-in continues with this challenge and a code. */
         data class MfaRequired(val challenge: String) : Failure() {
@@ -183,7 +193,7 @@ object NuphosApi {
     @Serializable
     private data class ErrorEnvelope(val error: Inner? = null) {
         @Serializable
-        data class Inner(val message: String? = null)
+        data class Inner(val message: String? = null, val code: String? = null)
     }
 
     private suspend inline fun <reified T> get(
@@ -207,8 +217,20 @@ object NuphosApi {
             .header("Authorization", "Bearer $token")
             .header("Accept", "application/json")
             .header("x-atlas-client", Http.clientHeader())
+            .header("Accept-Language", OnboardingLanguage.code(Locale.getDefault()))
             .build()
-        client.newCall(request).execute().use { response ->
+        val executed = try {
+            client.newCall(request).execute()
+        } catch (e: SocketTimeoutException) {
+            throw Failure.TimedOut
+        } catch (e: UnknownHostException) {
+            throw Failure.Offline
+        } catch (e: ConnectException) {
+            throw Failure.Unreachable
+        } catch (e: java.io.IOException) {
+            throw Failure.Unreachable
+        }
+        executed.use { response ->
             val body = response.body.string()
             when {
                 response.isSuccessful -> runCatching {
@@ -218,10 +240,10 @@ object NuphosApi {
                 response.code == 401 || (response.code == 403 && forbiddenIsUnauthorized && !StepUp.needsCode(body)) ->
                     throw Failure.Unauthorized
                 else -> {
-                    val message = runCatching {
-                        Http.json.decodeFromString<ErrorEnvelope>(body).error?.message
+                    val error = runCatching {
+                        Http.json.decodeFromString<ErrorEnvelope>(body).error
                     }.getOrNull()
-                    throw Failure.Http(response.code, message)
+                    throw Failure.Http(response.code, error?.message, error?.code)
                 }
             }
         }

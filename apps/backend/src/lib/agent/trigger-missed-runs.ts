@@ -167,6 +167,7 @@ export function triggerIdOf(message: { source?: string; metadata?: MessageMetada
 }
 
 export type TriggerRunDeps = {
+  language?: (userId: string) => Promise<string> // saved language for the paused push (MEP-402)
   triggers: Pick<Collection<AgentTrigger>, 'updateOne' | 'findOneAndUpdate'>
   notify: typeof notifyNudge
 }

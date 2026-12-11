@@ -7,6 +7,7 @@ import { apnsCredentials, sendApns } from '@/lib/push/apns'
 import { pushDeviceStore } from '@/lib/push/devices'
 import { fcmProjectId, sendMessage } from '@/lib/push/fcm'
 import { sendIos } from '@/lib/push/ios'
+import { accountLanguage, fillTemplate, pushTemplate } from '@/mexerica/push-copy'
 
 import type { PushDeviceStore } from '@/lib/push/devices'
 import type { FcmResponse } from '@/lib/push/fcm'
@@ -16,6 +17,8 @@ export type SkillPackNotice = { teamId: string; title: string; count: number }
 
 export type SkillPackPushDeps = IosSender & {
   devices: PushDeviceStore
+  /** The saved language the notice is worded in (MEP-402). */
+  language?: (userId: string) => Promise<string>
   now: () => number
   fcmProject: () => string | null
   sendFcm: (projectId: string, message: unknown) => Promise<FcmResponse>
@@ -28,15 +31,19 @@ const defaults: SkillPackPushDeps = {
   now: Date.now,
   fcmProject: fcmProjectId,
   sendFcm: sendMessage,
+  language: accountLanguage,
 }
 
 /** The Android app shows this `kind` as a skill pack notice. */
 export const SKILL_PACK_PUSH_KIND = 'mexerica-skill-pack'
 
-export function skillPackAlert(notice: SkillPackNotice) {
+export function skillPackAlert(notice: SkillPackNotice, language: string | null = null) {
   return {
-    title: 'Skill pack update available',
-    body: `${notice.title}: ${String(notice.count)} skill${notice.count === 1 ? '' : 's'} can be updated. Open Skills to review the changes.`,
+    title: pushTemplate(language, 'skillPackTitle'),
+    body: fillTemplate(
+      pushTemplate(language, notice.count === 1 ? 'skillPackBodyOne' : 'skillPackBodySome'),
+      { title: notice.title, count: notice.count },
+    ),
   }
 }
 
@@ -45,8 +52,9 @@ export function skillPackFcmMessage(
   accountId: string,
   notice: SkillPackNotice,
   collapseId: string,
+  language: string | null = null,
 ) {
-  const alert = skillPackAlert(notice)
+  const alert = skillPackAlert(notice, language)
 
   return {
     message: {
@@ -82,11 +90,12 @@ export function createSkillPackPush(deps: SkillPackPushDeps = defaults) {
     const key = `skill-pack:${notice.teamId}:${notice.title}`
 
     if (ios.length + android.length === 0 || !admit(userId, key)) return
+    const language = (await deps.language?.(userId)) ?? null
     const iosDelivery = sendIos(
       deps,
       ios,
       {
-        aps: { alert: skillPackAlert(notice), sound: 'default' },
+        aps: { alert: skillPackAlert(notice, language), sound: 'default' },
         accountId: userId,
         teamId: notice.teamId,
       },
@@ -96,7 +105,7 @@ export function createSkillPackPush(deps: SkillPackPushDeps = defaults) {
       try {
         const result = await deps.sendFcm(
           project!,
-          skillPackFcmMessage(device.token, userId, notice, key),
+          skillPackFcmMessage(device.token, userId, notice, key, language),
         )
 
         if (result.deadToken) await deps.devices.removeToken(device.token)
