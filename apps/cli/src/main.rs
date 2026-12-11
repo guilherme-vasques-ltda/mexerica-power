@@ -197,6 +197,9 @@ enum Command {
         #[command(subcommand)]
         command: mexerica::transcription::TranscriptionCommand,
     },
+    /// A private conversation with one Bot, sealed on your devices, on servers that offer it. Text
+    /// only, typed at the prompt or piped on stdin: never on the command line.
+    Private(mexerica::private::PrivateArgs),
 }
 
 #[derive(Subcommand)]
@@ -495,6 +498,7 @@ async fn run(args: Args) -> Result<i32> {
             };
             mexerica::files::command(&ctx, &bot, op).await
         }
+        Some(Command::Private(private)) => mexerica::private::command(&ctx, private).await,
         Some(
             Command::Agent { .. }
             | Command::Login { .. }
@@ -793,6 +797,23 @@ mod avatar_tests {
         std::fs::write(&small, b"png").unwrap();
         assert_eq!(read_avatar(small.to_str().unwrap()).await.unwrap(), b"png");
         std::fs::remove_file(&small).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod private_args {
+    use clap::Parser;
+
+    use super::Args;
+
+    #[test]
+    fn the_text_of_a_private_conversation_never_comes_from_the_command_line() {
+        assert!(Args::try_parse_from(["mexerica", "private", "--bot", "b", "a secret"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private", "--room", "r", "--", "a secret"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private", "--bot", "b", "--room", "r"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private", "--room", "r", "--device", "d"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private", "--bot", "b", "--device", "d"]).is_ok());
     }
 }
 
