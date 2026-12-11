@@ -28,13 +28,13 @@ const OTHER_ROOM = '7c9e6679-7425-40de-944b-e07a310e8d64'
 const CLI_PRIVATE = Buffer.alloc(32, 0x11)
 const CLI_PUBLIC = 'e06Qm75//kTEZaIgA31gjuNYl9Me+XLwf3SJLLD3PxM='
 
-/** Common v2 vector: AAD is exactly the roomId, payload is raw UTF-8 text. */
+/** Common v3 vector: wrap info is the item-key prefix + roomId (empty AAD), payload raw. */
 const VECTOR_ROOM = '00000000-0000-4000-8000-000000000001'
 const VECTOR_WRAPPED =
-  'lyuaM2NYzhq4KQ9Re1YhHtEOVO2kLmGusqrj4rtXU0Adu5jhJA6l8mzIyFESqplMahfDGIf5OvBKT/figHWPGDJk0/J/X1LRjCtYLhWCm+E='
+  'bR43paL+8kld0RMozB3o5AGrAlHn/BuC4NxOaZtCkQwJfFy8T3vP3bdnHqMaKqPo4V7ctGHs3aIYl5aW9c1mL9kVC2VIAP4mIJc2oad+QnE='
 const VECTOR_SEALED =
-  'rop5KmfUch7MNkp/bur7nfTPKv9xgOG87zieNHJF3MNJinxoHGqoMnKua4ku47p2izIOhJ5G90Cryav0nqnN'
-const VECTOR_TEXT = 'conversa privada — vetor comum v2'
+  '5FVdXyAk/Vx/AfztTZyhZT64vg++V7a38cbNqFXi6eUmDq1UWVf6SqR0JIQjRY+Pba9WZEIRaNCpeFHSVByy'
+const VECTOR_TEXT = 'conversa privada — vetor comum v3'
 
 function device(id: string, seed: number): PrivateDevice {
   const key = Buffer.alloc(32, seed)
@@ -86,8 +86,11 @@ test('fixed CLI-vector devices round-trip the room key, sealed between two devic
 
   assert.equal(openMessage(roomKey, ROOM, packet), 'olá, bot')
 
-  // Common v2 vector: the wrapped key and the raw-text packet open as-is.
+  // Common v3 vector: the wrapped key and raw-text packet open as-is, and
+  // another roomId (different info) is rejected.
   assert.deepEqual(openRoomKey(VECTOR_WRAPPED, VECTOR_ROOM, mine), roomKey)
+  assert.throws(() => openRoomKey(VECTOR_WRAPPED, OTHER_ROOM, mine))
+  assert.throws(() => openMessage(roomKey, OTHER_ROOM, VECTOR_SEALED))
   assert.equal(openMessage(roomKey, VECTOR_ROOM, VECTOR_SEALED), VECTOR_TEXT)
   assert.equal(
     openMessage(roomKey, VECTOR_ROOM, sealMessage(roomKey, VECTOR_ROOM, VECTOR_TEXT)),
@@ -107,7 +110,7 @@ test('fixed CLI-vector devices round-trip the room key, sealed between two devic
     openRoomKey(wrapRoomKey(freshKey, ROOM, fresh.publicKey.toString('base64')), ROOM, freshDevice),
     freshKey,
   )
-  // Contract v2: the AAD is exactly the roomId — the old prefixed name fails.
+  // v3: the roomId rides in the info — the old v2 AAD name fails.
   assert.throws(() => openRoomKey(wrappedForMe, `mexerica-private/${ROOM}`, mine))
 })
 

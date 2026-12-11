@@ -95,7 +95,7 @@ function labeledExpand(
   return hmac(prk, block).subarray(0, length)
 }
 
-function keySchedule(dh: Buffer, enc: Buffer, recipient: Buffer) {
+function keySchedule(dh: Buffer, enc: Buffer, recipient: Buffer, info: Buffer = WRAP_INFO) {
   const empty = Buffer.alloc(0)
   const eaePrk = labeledExtract(KEM_SUITE, empty, 'eae_prk', dh)
   const shared = labeledExpand(
@@ -108,7 +108,7 @@ function keySchedule(dh: Buffer, enc: Buffer, recipient: Buffer) {
   const context = Buffer.concat([
     Buffer.from([0]),
     labeledExtract(HPKE_SUITE, empty, 'psk_id_hash', empty),
-    labeledExtract(HPKE_SUITE, empty, 'info_hash', WRAP_INFO),
+    labeledExtract(HPKE_SUITE, empty, 'info_hash', info),
   ])
   const secret = labeledExtract(HPKE_SUITE, shared, 'secret', empty)
 
@@ -135,22 +135,43 @@ function gcmOpen(key: Buffer, nonce: Buffer, aad: Buffer, sealed: Buffer): Buffe
 
 /** Wraps an item key for one device; the item name is bound as associated data. */
 export function wrap(itemKey: Buffer, name: string, to: Buffer): string {
-  const ephemeral = generateKeyPairSync('x25519')
-  const enc = rawPublic(ephemeral.publicKey)
-  const dh = diffieHellman({ privateKey: ephemeral.privateKey, publicKey: publicKeyOf(to) })
-  const { key, nonce } = keySchedule(dh, enc, to)
-
-  return Buffer.concat([enc, gcmSeal(key, nonce, Buffer.from(name), itemKey)]).toString('base64')
+  return wrapWithInfo(itemKey, WRAP_INFO, Buffer.from(name), to)
 }
 
 export function unwrap(wrapped: string, name: string, privateKey: Buffer): Buffer {
+  return unwrapWithInfo(wrapped, WRAP_INFO, Buffer.from(name), privateKey)
+}
+
+/**
+ * The same HPKE wrap with the info and associated data named by the caller.
+ * Vault items keep the historical shape above (fixed info, name as AAD);
+ * the private room (MEP-396) uses it with its roomId in the info and an
+ * empty AAD. Node has no HPKE, so this hand-rolled RFC 9180 schedule stays
+ * the one implementation, byte-checked against the CLI/Tink/CryptoKit
+ * vectors in crypto.test.ts and the common v3 vector.
+ */
+export function wrapWithInfo(itemKey: Buffer, info: Buffer, aad: Buffer, to: Buffer): string {
+  const ephemeral = generateKeyPairSync('x25519')
+  const enc = rawPublic(ephemeral.publicKey)
+  const dh = diffieHellman({ privateKey: ephemeral.privateKey, publicKey: publicKeyOf(to) })
+  const { key, nonce } = keySchedule(dh, enc, to, info)
+
+  return Buffer.concat([enc, gcmSeal(key, nonce, aad, itemKey)]).toString('base64')
+}
+
+export function unwrapWithInfo(
+  wrapped: string,
+  info: Buffer,
+  aad: Buffer,
+  privateKey: Buffer,
+): Buffer {
   const bytes = Buffer.from(wrapped, 'base64')
   const enc = bytes.subarray(0, 32)
   const own = privateKeyOf(privateKey)
   const dh = diffieHellman({ privateKey: own, publicKey: publicKeyOf(enc) })
-  const { key, nonce } = keySchedule(dh, enc, rawPublic(createPublicKey(own)))
+  const { key, nonce } = keySchedule(dh, enc, rawPublic(createPublicKey(own)), info)
 
-  return gcmOpen(key, nonce, Buffer.from(name), bytes.subarray(32))
+  return gcmOpen(key, nonce, aad, bytes.subarray(32))
 }
 
 export function seal(itemKey: Buffer, name: string, value: Buffer): string {

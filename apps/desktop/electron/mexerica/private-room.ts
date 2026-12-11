@@ -1,8 +1,10 @@
 // Private conversations (MEP-396, pilot): one person and one bot, text only.
 // Contract v2: the server keeps sealed packets and keys wrapped per device,
-// never text. The room key (random 32 bytes) and packets are bound by the
-// vault HPKE to the roomId itself (client-generated uuid), so another room's
-// packet fails. Device/room keys stay in main; the renderer sees text only.
+// never text. Format v3: the room key (random 32 bytes) is wrapped with
+// HPKE info "nuphos-vault/v1 item-key:" + roomId and empty AAD; packets keep
+// the vault seal (AES-256-GCM, AAD "nuphos-vault/v1 item:" + roomId). Both bind
+// the client-generated roomId, so another room's key/packet fails. Device and
+// room keys stay in main; the renderer sees text only.
 // Routes: GET /mexerica-private/capabilities; POST /mexerica-private/rooms
 // {roomId,botSessionId,hostVaultDeviceId,keys}; GET .../rooms/:id/keys;
 // POST .../rooms/:id/packets {senderDeviceId,packet,kind};
@@ -14,9 +16,9 @@ import {
   open,
   publicKeyFromPrivate,
   seal,
-  unwrap,
+  unwrapWithInfo,
   validName,
-  wrap,
+  wrapWithInfo,
 } from '../vault/crypto.ts'
 
 import { hostPinDecision, parseVaultDevices, resolveHostDevice } from './private-room-devices.ts'
@@ -80,14 +82,18 @@ export async function thisPrivateDevice(): Promise<PrivateDevice | null> {
 export function wrapRoomKey(key: Buffer, room: string, publicKey: string): string {
   const to = Buffer.from(publicKey, 'base64')
 
-  if (to.length !== 32) throw new Error('a device public key is 32 bytes')
+  if (to.length !== 32) throw new Error('a device public key is an X25519 key')
 
-  return wrap(key, room, to)
+  return wrapWithInfo(key, roomWrapInfo(room), EMPTY_AAD, to)
 }
 
 export function openRoomKey(wrapped: string, room: string, device: PrivateDevice): Buffer {
-  return unwrap(wrapped, room, device.privateKey)
+  return unwrapWithInfo(wrapped, roomWrapInfo(room), EMPTY_AAD, device.privateKey)
 }
+
+/** v3: the roomId rides in the HPKE info; the wrap's AAD is empty. */
+const roomWrapInfo = (room: string) => Buffer.from(`nuphos-vault/v1 item-key:${room}`)
+const EMPTY_AAD = Buffer.alloc(0)
 
 export type PrivateRequest = (method: string, path: string, body?: unknown) => Promise<unknown>
 
