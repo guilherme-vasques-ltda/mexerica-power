@@ -149,6 +149,7 @@ export function SearchResults({
               <AgentAvatar
                 agentId={conversation.sessionId}
                 provider={conversation.agentRuntime}
+                runtimeId={conversation.runtimeId}
                 face={false}
                 size={18}
               />

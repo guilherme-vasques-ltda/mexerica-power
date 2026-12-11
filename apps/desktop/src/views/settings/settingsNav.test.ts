@@ -79,6 +79,7 @@ test('searching for what the Privacy switch turns off finds Privacy', () => {
   for (const query of ['privacy', 'Usage data', 'crash', 'analytics', 'Telemetry']) {
     assert.deepEqual(keys(query), ['device.privacy'], query)
   }
-  assert.deepEqual(keys('two-factor'), ['account.mfa'])
+  assert.deepEqual(keys('two-factor'), ['account.authentication'])
+  assert.deepEqual(keys('apple'), ['account.authentication'])
   assert.deepEqual(keys('no such setting'), [])
 })

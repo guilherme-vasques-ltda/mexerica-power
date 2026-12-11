@@ -265,7 +265,9 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
     createMessageMetadata(
       userId,
       'nuphos',
-      c.req.header('X-Nuphos-Device-Id')?.trim() || undefined,
+      c.req.header('X-Mexerica-Device-Id')?.trim() ||
+        c.req.header('X-Nuphos-Device-Id')?.trim() ||
+        undefined,
     ),
     resolveMentions(teamId, body.mentions, userId),
   ])

@@ -190,6 +190,7 @@ export const integrationsApi = {
     ipcRenderer.invoke('atlas:useTencentCluster', teamId, accountId, clusterId, region),
   atlasListAzureAccounts: (teamId: string) => ipcRenderer.invoke('atlas:listAzureAccounts', teamId),
   atlasGetAzureOidcInfo: (teamId: string) => ipcRenderer.invoke('atlas:getAzureOidcInfo', teamId),
+  atlasGetAwsOidcInfo: (teamId: string) => ipcRenderer.invoke('atlas:getAwsOidcInfo', teamId),
   atlasGetGcpWifInfo: (teamId: string) => ipcRenderer.invoke('atlas:getGcpWifInfo', teamId),
   atlasBindAzureAccount: (
     teamId: string,

@@ -11,7 +11,7 @@ const isShown = (event: ConversationTimelineEvent): event is ShownEvent =>
   event.kind !== 'bot_changed' && event.kind !== 'agent_reply_failed'
 
 type Person = { id: string; name: string; avatarURL: string }
-type Runtime = { label: string; provider?: OpenAbProvider }
+type Runtime = { label: string; provider?: OpenAbProvider; runtimeId?: string }
 
 const FALLBACK_CAUSE = {
   quota: (from: string) => `${from} was low on usage`,
@@ -55,9 +55,17 @@ export function serializeTimelineEvents(
 
     if (event.kind === 'runtime_moved') {
       const from: Runtime | undefined = event.fromLabel
-        ? { label: event.fromLabel, provider: event.fromProvider }
+        ? {
+            label: event.fromLabel,
+            provider: event.fromProvider,
+            ...(event.fromId ? { runtimeId: event.fromId } : {}),
+          }
         : undefined
-      const to: Runtime = { label: event.toLabel, provider: event.toProvider }
+      const to: Runtime = {
+        label: event.toLabel,
+        provider: event.toProvider,
+        ...(event.toId ? { runtimeId: event.toId } : {}),
+      }
       const reason = event.reason
       const moved =
         reason && from

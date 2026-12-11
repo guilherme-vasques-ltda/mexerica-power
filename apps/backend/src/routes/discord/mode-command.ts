@@ -36,7 +36,10 @@ export async function handleDiscordModeCommand(
   } = dependencies
   const command = interaction.data?.options?.find((option) => option.type === 1)?.name
 
-  if (interaction.data?.name !== 'nuphos' || (command !== 'full-access' && command !== 'auto'))
+  if (
+    (interaction.data?.name !== 'mexerica' && interaction.data?.name !== 'nuphos') ||
+    (command !== 'full-access' && command !== 'auto')
+  )
     return null
   const guildId = interaction.guild_id
   const channelId = interaction.channel_id

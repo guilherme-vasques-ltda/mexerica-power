@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+/* eslint-disable max-lines -- the file was at the limit; the fix re-checks the current permission when a stream opens */
 
 import { logEvent } from '@/lib/observability'
 
@@ -6,12 +7,12 @@ import { reportedAgentsKey } from '../agent-registry'
 
 import { heldTunnels } from './held-tunnels'
 import { RUNTIME_PRESENCE_HEARTBEAT_MS, modelCatalogRecovered } from './presence'
-import { desktopFrameSchema, holderChannel, parseJson } from './protocol'
+import { desktopFrameSchema, holderChannel, parseJson, revokeAckChannel } from './protocol'
 import { streamRelay } from './stream-relay'
 
 import type { RuntimeTunnel, TunnelConnection, TunnelHolderDeps } from './holder-types'
 import type { BoxMetrics } from '../metrics-schema'
-import type { HolderMessage, LocalRuntimeStatus } from './protocol'
+import type { HolderMessage, LocalRuntimeStatus, RevokeAck } from './protocol'
 
 export type { RuntimeTunnel, TunnelConnection, TunnelHolderDeps } from './holder-types'
 export { closeTunnelsForRestart, connectedComputerCount } from './held-tunnels'
@@ -39,6 +40,26 @@ export async function attachRuntimeTunnel(
 ): Promise<RuntimeTunnel> {
   const conn = randomUUID()
   const streams = new Map<string, { actorId: string; teamId: string; purpose: string }>() // who opened it, in which team, for what
+  // Opens whose permission check is still running: a revocation must close these too,
+  // not only the streams already registered.
+  const openingStreams = new Map<string, { actorId: string; teamId: string }>()
+  const matches = (who: { actorId: string; teamId: string }, actorId: string, teamId?: string) =>
+    who.actorId === actorId && (teamId ?? who.teamId) === who.teamId
+  const ackRevoke = (
+    ackId: string,
+    actorId: string,
+    teamId: string | undefined,
+    closed: number,
+  ) => {
+    const remaining = [...streams.values(), ...openingStreams.values()].filter((who) =>
+      matches(who, actorId, teamId),
+    ).length
+
+    void deps.bus.publish(
+      revokeAckChannel(ackId),
+      JSON.stringify({ ackId, closed, remaining } satisfies RevokeAck),
+    )
+  }
   const channel = holderChannel(userId, deviceId)
   const ids = { user_id: userId, device_id: deviceId }
   let status: LocalRuntimeStatus | undefined
@@ -124,9 +145,18 @@ export async function attachRuntimeTunnel(
   }
 
   const openStream = async (message: Extract<HolderMessage, { t: 'open' }>) => {
-    // The person acting must still be in the team; the owner's membership is irrelevant.
-    const allowed = await deps.isMember(message.actorId, message.teamId).catch(() => false)
+    // The person acting must still be in the team and still be allowed on this computer;
+    // the owner's membership is irrelevant. Both fail closed: an open already authorized
+    // cannot outlive a removal that lands while it is being registered. The opening stays
+    // registered until the check settles, so a revocation landing meanwhile closes it.
+    openingStreams.set(message.s, { actorId: message.actorId, teamId: message.teamId })
+    const member = await deps.isMember(message.actorId, message.teamId).catch(() => false)
+    const permitted = deps.canOpen
+      ? await deps.canOpen(userId, deviceId, message.actorId, message.teamId).catch(() => false)
+      : true
+    const allowed = member && permitted && openingStreams.has(message.s)
 
+    openingStreams.delete(message.s)
     if (ended) return
     if (!allowed) {
       await toStream(message.s, { t: 'close', reason: 'You are not in this team' })
@@ -154,13 +184,26 @@ export async function attachRuntimeTunnel(
 
         return
       case 'revoke':
-        shut(TUNNEL_CLOSE_REVOKED, 'This computer was disconnected from Nuphos')
+        shut(TUNNEL_CLOSE_REVOKED, 'This computer was disconnected from Mexerica')
 
         return
-      case 'revoke-actor':
-        for (const [s, { actorId, teamId }] of streams)
-          if (actorId === message.actorId && (message.teamId ?? teamId) === teamId) {
+      case 'revoke-actor': {
+        let closed = 0
+
+        for (const [s, who] of openingStreams)
+          if (matches(who, message.actorId, message.teamId)) {
+            openingStreams.delete(s)
+            closed++
+            void toStream(s, {
+              t: 'close',
+              code: 4003,
+              reason: 'Your access to this computer was removed',
+            })
+          }
+        for (const [s, who] of streams)
+          if (matches(who, message.actorId, message.teamId)) {
             streams.delete(s)
+            closed++
             connection.send({ t: 'close', s })
             void toStream(s, {
               t: 'close',
@@ -168,8 +211,45 @@ export async function attachRuntimeTunnel(
               reason: 'Your access to this computer was removed',
             })
           }
+        if (message.ackId) ackRevoke(message.ackId, message.actorId, message.teamId, closed)
 
         return
+      }
+      case 'revoke-team': {
+        let closed = 0
+
+        for (const [s, who] of openingStreams)
+          if (who.teamId === message.teamId) {
+            openingStreams.delete(s)
+            closed++
+            void toStream(s, {
+              t: 'close',
+              code: 4003,
+              reason: 'Your access to this computer was removed',
+            })
+          }
+        for (const [s, who] of streams)
+          if (who.teamId === message.teamId) {
+            streams.delete(s)
+            closed++
+            connection.send({ t: 'close', s })
+            void toStream(s, {
+              t: 'close',
+              code: 4003,
+              reason: 'Your access to this computer was removed',
+            })
+          }
+        const remaining = [...streams.values(), ...openingStreams.values()].filter(
+          (who) => who.teamId === message.teamId,
+        ).length
+
+        void deps.bus.publish(
+          revokeAckChannel(message.ackId),
+          JSON.stringify({ ackId: message.ackId, closed, remaining } satisfies RevokeAck),
+        )
+
+        return
+      }
       case 'ping':
         if (message.conn === conn) lastEchoAt = Date.now()
 

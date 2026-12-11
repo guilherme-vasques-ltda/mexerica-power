@@ -13,6 +13,7 @@ import { isDevicePresent, waitForPresence } from '@/lib/agent/devices/presence'
 import { getAgentDevice, listTeamBoxes } from '@/lib/agent/devices/store'
 import { parseObjectId } from '@/lib/objectid'
 import { teamByosBindings } from '@/models'
+import { effectiveCredentialAccess } from '@/routes/agent/credential-access'
 
 import { toolModuleFromAiSdkTools } from './ai-sdk-adapter'
 
@@ -33,8 +34,9 @@ async function teamAccounts({ teamId, sessionId }: PreviewToolContext) {
     ),
     credentialSourceOf(sessionId),
   ])
-  const selected =
-    conversation?.teamId === teamId ? conversation.credentialAccess?.instaboxAccountIds : undefined
+  const access =
+    conversation?.teamId === teamId ? await effectiveCredentialAccess(conversation) : undefined
+  const selected = access?.instaboxAccountIds
 
   return (doc?.instaboxAccounts ?? [])
     .map((a) => ({ id: a.id.toHexString(), label: a.label }))
@@ -165,7 +167,7 @@ export function boxToolModule(
         description:
           'Stop, start or delete a Box on one of the team’s instabox accounts. stop pauses the machine ' +
           '(its disk stays; a later local_exec or start wakes it); delete removes the machine, its ' +
-          'disk and the computer from Nuphos, and cannot be undone. Delete needs the Box’s owner.',
+          'disk and the computer from Mexerica, and cannot be undone. Delete needs the Box’s owner.',
         inputSchema: z
           .object({
             label,

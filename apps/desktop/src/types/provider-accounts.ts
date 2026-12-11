@@ -193,6 +193,7 @@ export type TencentAccount = {
   createdAt?: string
 }
 
+export type AwsOidcInfo = { configured: boolean; issuer: string; audience: string; subject: string }
 // OIDC federation details the customer needs to register Nuphos as a CAM OIDC
 // identity provider and pin their role's trust policy. `jwks` is the signing
 // public key — Tencent CAM (unlike the others) does not auto-fetch it.

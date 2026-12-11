@@ -68,6 +68,7 @@ enum LiveCallAPI {
         request.httpMethod = method
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue(AgentChatAPI.clientVersion, forHTTPHeaderField: "x-atlas-client")
+        request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
         return request
     }

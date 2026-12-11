@@ -19,7 +19,7 @@ const AVATAR_MS = 30_000
 const importing = new Map<string, Promise<{ sessionId: string; privateChatId: string }>>()
 
 /**
- * Imports Nubie onto the chosen runtime under the chosen name and face, and
+ * Imports the guide Bot onto the chosen runtime under the chosen name and face, and
  * returns its private chat. The chat then offers to connect the picked tools.
  */
 export async function createStarterBot({

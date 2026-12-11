@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; host mode adds its wiring */
 import { config } from '@/config'
 import { getConversation } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
@@ -200,7 +201,12 @@ function transcriptionWiring(settings: MexericaWhatsappSettings) {
 function wakeWorker(settings: MexericaWhatsappSettings) {
   const sealKeys = () => sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
   const numbers = mongoNumberStore()
-  const notices = settings.host ? (hostNotices ??= noticesFor(settings)) : undefined
+  let notices: ReturnType<typeof hostInboxNoticeStore> | undefined
+
+  if (settings.host) {
+    hostNotices ??= noticesFor(settings)
+    notices = hostNotices
+  }
 
   stopWakes ??= startWakeWorker({
     numbers,

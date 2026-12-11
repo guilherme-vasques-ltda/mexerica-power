@@ -63,7 +63,7 @@ const ADMINISTRATOR = 1n << 3n
 export function parseDiscordChannelCommand(
   interaction: DiscordCommandInteraction,
 ): DiscordChannelCommand | null {
-  if (interaction.data?.name !== 'nuphos') return null
+  if (interaction.data?.name !== 'mexerica' && interaction.data?.name !== 'nuphos') return null
   const option = interaction.data.options?.find((entry) => entry.type === 1)
 
   return option?.name === 'enable' || option?.name === 'disable' ? option.name : null

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the host service keeps pairing, state and notices together */
 //
 // The WhatsApp service when the bridge lives on the bot's computer (MEP-397): one tunnel
 // stream per number to that computer, notices in, orders out. The server keeps the number

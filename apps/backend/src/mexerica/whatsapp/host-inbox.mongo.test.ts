@@ -70,7 +70,7 @@ describe.skipIf(!mongoEnabled)('WhatsApp host notice inbox with MongoDB', () => 
 
   test('reading messages asks the bot computer for their content, by chat key', async () => {
     const bot = newBot()
-    const asked: Array<{ chatKey: string; waIds: string[] }> = []
+    const asked: { chatKey: string; waIds: string[] }[] = []
     const store = hostInboxNoticeStore(async (_botId, key, waIds) => {
       asked.push({ chatKey: key, waIds })
 

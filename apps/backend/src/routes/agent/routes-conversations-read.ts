@@ -1,6 +1,6 @@
 import { countUnreadConversations, markConversationRead } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
-import { notifyBadgeChanged } from '@/lib/push/notify'
+import { notifyBadgeChanged } from '@/lib/push/notify-entry'
 import { isTeamIdShape } from '@/lib/team-id'
 
 import { agent } from './router'

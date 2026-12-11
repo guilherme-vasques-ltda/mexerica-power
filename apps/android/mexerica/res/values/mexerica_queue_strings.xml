@@ -4,4 +4,5 @@
     <string name="mexerica_queue_send_now_hint" tools:ignore="MissingTranslation">Send now joins the turn in progress and may interrupt the tool that is running.</string>
     <string name="mexerica_queue_reorder_failed" tools:ignore="MissingTranslation">Could not change the order. The queue is back in the server\'s order.</string>
     <string name="mexerica_queue_drag" tools:ignore="MissingTranslation">Press and hold, then drag to reorder</string>
+    <string name="mexerica_queue_edit" tools:ignore="MissingTranslation">Edit</string>
 </resources>

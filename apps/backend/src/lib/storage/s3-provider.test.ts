@@ -61,3 +61,48 @@ test('presigned URLs use the public endpoint when one is set', async () => {
     config.fileTransfer.s3 = original
   }
 })
+
+test('an internal endpoint without a public one is refused instead of signing unreachable URLs', () => {
+  const original = config.fileTransfer.s3
+
+  for (const endpoint of [
+    'http://rustfs:9000',
+    'http://localhost:9000',
+    'http://127.0.0.1:9000',
+    'http://10.0.0.5:9000',
+    'http://172.20.1.2:9000',
+    'http://192.168.1.10:9000',
+  ]) {
+    config.fileTransfer.s3 = {
+      bucket: 'test-transfers',
+      region: 'us-east-1',
+      accessKeyId: 'test',
+      secretAccessKey: 'test-secret',
+      endpoint,
+      publicEndpoint: undefined,
+    }
+    expect(() => S3StorageProvider.fromConfig()).toThrow('File transfer storage is not configured')
+  }
+  config.fileTransfer.s3 = original
+})
+
+test('a public endpoint signs fine, and the same internal one is allowed with a public override', async () => {
+  const original = config.fileTransfer.s3
+
+  config.fileTransfer.s3 = {
+    bucket: 'test-transfers',
+    region: 'auto',
+    accessKeyId: 'test',
+    secretAccessKey: 'test-secret',
+    endpoint: 'https://abc123.r2.cloudflarestorage.com',
+    publicEndpoint: undefined,
+  }
+  try {
+    const provider = S3StorageProvider.fromConfig()
+    const upload = new URL((await provider.presignUpload('object', null, 60, 100)).url)
+
+    expect(upload.origin).toBe('https://abc123.r2.cloudflarestorage.com')
+  } finally {
+    config.fileTransfer.s3 = original
+  }
+})

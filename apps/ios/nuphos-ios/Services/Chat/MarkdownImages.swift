@@ -16,7 +16,7 @@ enum MarkdownImages {
     /// The transfer group an agent cites as `![caption](https://nuphos.ai/_reply-images/<groupId>)`:
     /// a file it sent, shown with the viewer's own access, as Desktop's `ReplyImage` does.
     static func replyGroupId(_ url: URL) -> String? {
-        guard url.scheme == "https", url.host == "nuphos.ai", url.pathComponents.count == 3,
+        guard url.scheme == "https", url.host == "nuphos.ai" || url.host == "mexerica.app", url.pathComponents.count == 3,
               url.pathComponents[1] == "_reply-images" else { return nil }
         let id = url.pathComponents[2]
         return id.count == 24 && id.allSatisfy(\.isHexDigit) ? id : nil
@@ -26,12 +26,12 @@ enum MarkdownImages {
     static func isReplyMarker(_ url: URL) -> Bool {
         guard var host = url.host?.lowercased() else { return false }
         while host.hasSuffix(".") { host.removeLast() }
-        return host == "nuphos.ai" && url.pathComponents.count >= 2 && url.pathComponents[1] == "_reply-images"
+        return (host == "nuphos.ai" || host == "mexerica.app") && url.pathComponents.count >= 2 && url.pathComponents[1] == "_reply-images"
     }
 
     /// Whether `text` cites `groupId`, so its files already show there and not again as a card.
     static func cites(_ text: String, groupId: String) -> Bool {
-        text.contains("https://nuphos.ai/_reply-images/\(groupId)")
+        text.contains("https://nuphos.ai/_reply-images/\(groupId)") || text.contains("https://mexerica.app/_reply-images/\(groupId)")
     }
 
     private static let image = try! NSRegularExpression(pattern: #"!\[([^\]\n]*)\]\((https://[^\s()]+)\)"#)

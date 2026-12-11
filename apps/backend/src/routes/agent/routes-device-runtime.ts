@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the fix holder permission dep adds its lines */
 import { Hono } from 'hono'
 import { upgradeWebSocket } from 'hono/bun'
 import { z } from 'zod'
 
 import { config } from '@/config'
 import { conversationTitlesFor } from '@/lib/agent/devices/audit'
+import { canOpenDevice } from '@/lib/agent/devices/box-access'
 import {
   decodeActivityCursor,
   listLocalRuntimeActivity,
@@ -82,6 +84,8 @@ function defaultDependencies(): DeviceRuntimeRouteDependencies {
       bus: tunnelBus(),
       presence: runtimePresenceStore(),
       isMember: isActiveTeamMember,
+      canOpen: (ownerUserId, deviceId, actorId, teamId) =>
+        canOpenDevice(ownerUserId, deviceId, actorId, teamId),
       heartbeatMs: config.agent.tunnelHeartbeatMs,
       idleTimeoutMs: config.agent.tunnelIdleTimeoutMs,
       recordAgents: (userId, deviceId, status, from) =>

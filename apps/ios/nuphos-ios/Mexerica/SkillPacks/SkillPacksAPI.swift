@@ -97,6 +97,7 @@ enum SkillPacksAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(AgentChatAPI.clientVersion, forHTTPHeaderField: "x-atlas-client")
+        request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
         // Downloading a pack from its source, or reading every skill for updates, can take a while, as on Desktop.
         request.timeoutInterval = path.hasSuffix("updates") || path.hasSuffix("update") ? 180 : 120

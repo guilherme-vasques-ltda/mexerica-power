@@ -34,6 +34,7 @@ enum AgentChatAPI {
         request.setValue("text/event-stream", forHTTPHeaderField: "accept")
         request.setValue("identity", forHTTPHeaderField: "accept-encoding")
         request.setValue(clientVersion, forHTTPHeaderField: "x-atlas-client")
+        request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
         request.setValue(Locale.current.identifier.replacingOccurrences(of: "_", with: "-"), forHTTPHeaderField: "x-atlas-locale")
         request.setValue("/teams/\(body.teamId)/agent/\(body.id)", forHTTPHeaderField: "x-atlas-url")
@@ -164,6 +165,15 @@ enum AgentChatAPI {
         _ = try await send(
             "PATCH", "agent/conversations/\(sessionId)/title",
             query: [URLQueryItem(name: "teamId", value: teamId)], token: token, body: Body(title: title)
+        )
+    }
+
+    /// `PATCH …/avatar` — a Bot's face and the tint it sits on; `none` clears the tint.
+    static func setAvatar(token: String, teamId: String, sessionId: String, avatar: String, background: String) async throws {
+        struct Body: Encodable { let avatar: String; let background: String }
+        _ = try await send(
+            "PATCH", "agent/conversations/\(sessionId)/avatar",
+            query: [URLQueryItem(name: "teamId", value: teamId)], token: token, body: Body(avatar: avatar, background: background)
         )
     }
 
@@ -588,6 +598,7 @@ enum AgentChatAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
         request.setValue("application/json", forHTTPHeaderField: "accept")
         request.setValue(clientVersion, forHTTPHeaderField: "x-atlas-client")
+        request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
         request.timeoutInterval = timeout
         if let zipBody {

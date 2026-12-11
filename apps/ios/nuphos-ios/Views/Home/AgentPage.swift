@@ -20,6 +20,8 @@ struct AgentPage: View {
     @State private var renaming: AgentConversation?
     @State private var archivingBot: AgentConversation?
     @State private var showArchived = false
+    @State private var showPrivateRoom = false
+    @State private var privateRoomEnabled = false
     @State private var renamedTitle = ""
     @State private var refreshing = false
     @State private var pulling = false
@@ -77,6 +79,9 @@ struct AgentPage: View {
                     await openBotChat(bot)
                 }
             }
+            .sheet(isPresented: $showPrivateRoom) {
+                MexericaPrivateRoomView(token: store.token, ownerId: store.userId, bots: store.botsList)
+            }
             .alert(
                 LocalizedStringKey(store.rowActionFailure?.title ?? ""),
                 isPresented: Binding(get: { store.rowActionFailure != nil && !refreshing }, set: { if !$0 { store.rowActionFailure = nil } }),
@@ -116,7 +121,7 @@ struct AgentPage: View {
             // swipe would show this composer gliding down from it.
             .ignoresSafeArea(ownsKeyboard ? [] : .keyboard, edges: .bottom)
             .onPreferenceChange(ComposerOwnsKeyboard.self) { ownsKeyboard = $0 }
-            .task(id: store.selectedTeam?.id) { await store.loadCredentialOptions() }
+            .task(id: store.selectedTeam?.id) { await store.loadCredentialOptions(); await refreshPrivateRoomCapability() }
             // A runtime that joined while the app was away shows when it comes back.
             .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await store.loadRuntimes() } } }
             .onChange(of: store.teamsPhase) { _, phase in if phase == .loaded { openPushTarget() } }
@@ -535,6 +540,16 @@ struct AgentPage: View {
                 .listRowInsets(EdgeInsets())
             }
             if page == .chats {
+                if privateRoomEnabled {
+                    Section {
+                        Button { showPrivateRoom = true } label: {
+                            Label { Text("Nova conversa privada") } icon: { LucideIcon("lock") }
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .foregroundStyle(Theme.heading)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
                 Section {
                     ForEach(store.nestedBots) { item in agentRow(item) }
                 }
@@ -581,6 +596,15 @@ struct AgentPage: View {
         .overlay { if botsEmpty { botsEmptyState } }
         .background(botsEmpty ? Theme.canvas : Theme.surface)
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// Whether the server offers private rooms (MEP-396); an older server
+    /// (capabilities route absent or `{}`) reads as off. Kept out of the
+    /// body chain so the type-checker stays within its budget.
+    private func refreshPrivateRoomCapability() async {
+        let token: String = store.token
+        let enabled: Bool = await MexericaPrivateRoomAPI.capabilities(token: token)
+        privateRoomEnabled = enabled
     }
 
     private var botsEmpty: Bool {

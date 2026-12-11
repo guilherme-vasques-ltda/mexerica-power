@@ -17,6 +17,7 @@ import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
+import { renameGuideBots } from '@/mexerica/guide-bot-name'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
 import { createTranscriptionLedgerRoutes } from '@/mexerica/transcription/ledger-routes'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
@@ -142,6 +143,7 @@ app.route('/mexerica-guest-turn', createPublicBotsGuestTurnRoutes())
 app.route('/mexerica-transcription-ledger', createTranscriptionLedgerRoutes())
 app.route('/mexerica-skill-packs', createSkillPackNoticeRoutes())
 startMexericaDataErasure()
+void renameGuideBots()
 startPublicBotsSweep()
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)

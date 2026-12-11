@@ -5,6 +5,8 @@ import { awsContentStep, awsSteps } from '../../lib/cloudBindSteps'
 
 import { AwsWizardStepContent } from './aws-steps'
 
+import type { AwsOidcInfo } from '../../types'
+
 // ---------------------------------------------------------------------------
 // AWS bind wizard — one console step per page. The sub condition entered in
 // step 2 pins the role to this team; it is the security boundary that stops
@@ -13,13 +15,13 @@ import { AwsWizardStepContent } from './aws-steps'
 
 export function AwsBindWizard({
   step,
-  teamId,
+  oidc,
   roleArn,
   onRoleArnChange,
   purpose,
 }: {
   step: number
-  teamId: string
+  oidc: AwsOidcInfo | null
   roleArn: string
   onRoleArnChange: (v: string) => void
   purpose: 'operational'
@@ -65,7 +67,7 @@ export function AwsBindWizard({
           >
             <AwsWizardStepContent
               step={awsContentStep(purpose, i)}
-              teamId={teamId}
+              oidc={oidc}
               roleArn={roleArn}
               onRoleArnChange={onRoleArnChange}
               purpose={purpose}

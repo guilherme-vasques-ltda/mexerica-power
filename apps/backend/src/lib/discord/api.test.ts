@@ -1,17 +1,23 @@
 import { describe, expect, test } from 'bun:test'
 
-import { NUPHOS_DISCORD_COMMAND, splitDiscordText } from './api'
+import { MEXERICA_DISCORD_COMMAND, NUPHOS_DISCORD_COMMAND, splitDiscordText } from './api'
 
-describe('Nuphos Discord command', () => {
+describe('Discord commands', () => {
   test('allows members to use mode commands while handlers guard channel administration', () => {
-    expect(NUPHOS_DISCORD_COMMAND.default_member_permissions).toBeNull()
-    expect(NUPHOS_DISCORD_COMMAND.dm_permission).toBe(false)
-    expect(NUPHOS_DISCORD_COMMAND.options.map((option) => option.name)).toEqual([
+    expect(MEXERICA_DISCORD_COMMAND.default_member_permissions).toBeNull()
+    expect(MEXERICA_DISCORD_COMMAND.dm_permission).toBe(false)
+    expect(MEXERICA_DISCORD_COMMAND.options.map((option) => option.name)).toEqual([
       'full-access',
       'auto',
       'enable',
       'disable',
     ])
+  })
+
+  test('the legacy name stays registered as an alias of the brand command', () => {
+    expect(MEXERICA_DISCORD_COMMAND.name).toBe('mexerica')
+    expect(NUPHOS_DISCORD_COMMAND.name).toBe('nuphos')
+    expect(NUPHOS_DISCORD_COMMAND.options).toEqual(MEXERICA_DISCORD_COMMAND.options)
   })
 })
 

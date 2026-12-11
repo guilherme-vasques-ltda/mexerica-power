@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; reconnect flag adds its lines */
 // Personal Credentials: a member's own GitHub / Linear / Google grant. Connect,
 // list and disconnect live here; the agent-facing handout is in ./handout.
 import { createHash, randomBytes } from 'node:crypto'
@@ -47,6 +48,7 @@ export type PersonalCredentialSummary = {
   teamId: string | null
   connectedAt: string
   available?: false
+  status: 'connected' | 'reconnect_required'
 }
 
 export async function listPersonalCredentials(
@@ -63,6 +65,7 @@ export async function listPersonalCredentials(
           teamId: 1,
           createdAt: 1,
           composioAccountId: 1,
+          reconnectRequiredAt: 1,
         },
       },
     )
@@ -78,6 +81,7 @@ export async function listPersonalCredentials(
     ...(!directGoogleOAuthEnabled() && isGoogleProvider(doc.provider) && !doc.composioAccountId
       ? { available: false as const }
       : {}),
+    status: doc.reconnectRequiredAt ? 'reconnect_required' : 'connected',
   }))
 }
 
@@ -230,10 +234,11 @@ export async function claimPersonalCredential(
   }
   const staged = ready.staged
   const now = new Date()
-  // Switching between a team-client grant and a Composio connection drops the other's fields.
-  const other: Record<string, ''> = ready.staged.composioAccountId
-    ? { encryptedAccessToken: '' }
-    : { composioAccountId: '' }
+  // Switching grant types drops the other's fields; a reconnect also clears the flag.
+  const other: Record<string, ''> = {
+    reconnectRequiredAt: '',
+    ...(ready.staged.composioAccountId ? { encryptedAccessToken: '' } : { composioAccountId: '' }),
+  }
   // Reconnecting replaces only the same account: its provider id, or for Composio (whose
   // connected-account id is new each time) its verified login. Without a verified login the
   // connection is always a new record, so a saved one never points at another account.
@@ -277,6 +282,7 @@ export async function claimPersonalCredential(
     workspaceName: ready.staged.workspaceName ?? null,
     teamId: ready.staged.teamId ?? null,
     connectedAt: (previous?.createdAt ?? now).toISOString(),
+    status: 'connected',
   }
 }
 

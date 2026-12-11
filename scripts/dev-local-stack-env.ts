@@ -10,6 +10,7 @@ export type LocalStack = {
   jwtSecret: string
 }
 
+// Same bucket names the local compose stack creates (see its bucket note).
 const S3_BUCKETS = {
   fileTransfers: 'nuphos-file-transfers',
   skills: 'nuphos-skills',

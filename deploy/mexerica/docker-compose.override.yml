@@ -6,14 +6,34 @@
 # que ja roda a versao anterior esta em `deploy/mexerica/producao.md`.
 # Arquivos de transferencia e skills: no RustFS da pilha enquanto
 # ARQUIVOS_S3_ENDPOINT estiver vazio; num S3 de fora (o Cloudflare R2) quando
-# preenchido, com os mesmos nomes de bucket (os registros de transferencia
-# guardam o nome). O diario de auditoria fica sempre no RustFS. A chave do R2 so
+# preenchido, com os nomes de bucket de ARQUIVOS_S3_BALDE_TRANSF / _BALDE_SKILLS
+# (padrao mexerica-file-transfers / mexerica-skills quando houver endereco de fora;
+# os registros de transferencia guardam o nome). O diario fica sempre no RustFS. A chave do R2 so
 # vai ao endereco de fora e a do RustFS so ao RustFS, e o endereco de fora tem
 # de estar em deploy/compose/arquivos-origens-aprovadas: o servico
 # guarda-arquivos recusa qualquer mistura ou origem fora da lista antes de o
 # backend subir. Troca e volta em
 # deploy/mexerica/arquivos-r2.md.
+# Nomes de bucket (MEP-395 Lote 3): o padrao CONTINUA nuphos-file-transfers /
+# nuphos-skills — os mesmos que o rustfs-init cria e que um servidor existente
+# ja usa. mexerica-* so vale como escolha explicita: defina
+# ARQUIVOS_TRANSFERENCIAS_BUCKET / ARQUIVOS_S3_BALDE_TRANSF e
+# ARQUIVOS_SKILLS_BUCKET / ARQUIVOS_S3_BALDE_SKILLS no .env DEPOIS de
+# copiar os objetos (arquivos-r2.md, "Trocar o nome dos buckets").
+# Transferencia gravada guarda o nome do bucket no banco, entao nome novo
+# sem copia perde o arquivo.
 x-arquivos: &arquivos
+  MEXERICA_FILE_TRANSFER_S3_ENDPOINT: ${ARQUIVOS_S3_ENDPOINT:-http://rustfs:9000}
+  MEXERICA_FILE_TRANSFER_S3_PUBLIC_ENDPOINT: ${ARQUIVOS_S3_ENDPOINT:-${RUSTFS_PUBLIC_URL:-}}
+  MEXERICA_FILE_TRANSFER_S3_ACCESS_KEY_ID: ${ARQUIVOS_S3_CHAVE_ID:-${S3_ACCESS_KEY}}
+  MEXERICA_FILE_TRANSFER_S3_SECRET_ACCESS_KEY: ${ARQUIVOS_S3_CHAVE_SECRETA:-${S3_SECRET_KEY}}
+  MEXERICA_SKILLS_S3_ENDPOINT: ${ARQUIVOS_S3_ENDPOINT:-http://rustfs:9000}
+  MEXERICA_SKILLS_S3_ACCESS_KEY_ID: ${ARQUIVOS_S3_CHAVE_ID:-${S3_ACCESS_KEY}}
+  MEXERICA_SKILLS_S3_SECRET_ACCESS_KEY: ${ARQUIVOS_S3_CHAVE_SECRETA:-${S3_SECRET_KEY}}
+  MEXERICA_FILE_TRANSFER_S3_BUCKET: ${ARQUIVOS_TRANSFERENCIAS_BUCKET:-${ARQUIVOS_S3_BALDE_TRANSF:-nuphos-file-transfers}}
+  NUPHOS_FILE_TRANSFER_S3_BUCKET: ${ARQUIVOS_TRANSFERENCIAS_BUCKET:-${ARQUIVOS_S3_BALDE_TRANSF:-nuphos-file-transfers}}
+  MEXERICA_SKILLS_BUCKET: ${ARQUIVOS_SKILLS_BUCKET:-${ARQUIVOS_S3_BALDE_SKILLS:-nuphos-skills}}
+  ATLAS_SKILLS_BUCKET: ${ARQUIVOS_SKILLS_BUCKET:-${ARQUIVOS_S3_BALDE_SKILLS:-nuphos-skills}}
   NUPHOS_FILE_TRANSFER_S3_ENDPOINT: ${ARQUIVOS_S3_ENDPOINT:-http://rustfs:9000}
   NUPHOS_FILE_TRANSFER_S3_PUBLIC_ENDPOINT: ${ARQUIVOS_S3_ENDPOINT:-${RUSTFS_PUBLIC_URL:-}}
   NUPHOS_FILE_TRANSFER_S3_ACCESS_KEY_ID: ${ARQUIVOS_S3_CHAVE_ID:-${S3_ACCESS_KEY}}
@@ -52,30 +72,37 @@ services:
     # - Redis (Valkey) pelo Sentinel, que e o unico jeito que o backend conhece:
     #   liga gatilhos agendados, filas em segundo plano e o fechamento do diario.
     # - E-mail do codigo de login pelo Resend e conectores pelo Composio.
-    #   Vazios = desligados; sem o Resend, o codigo sai pelo nuphos-admin.
+    #   Vazios = desligados; sem o Resend, o codigo sai pelo mexerica-admin
+    #   (o nome antigo nuphos-admin tambem funciona).
     # - Token opcional so de leitura das releases no GitHub (util para evitar
     #   limites de taxa da API ou apontar para um fork privado). Vazio = leitura
-    #   anonima em repositorio publico.
+    #   anonima em repositorio publico. (Nomes MEXERICA_* com o gemeo NUPHOS_* ao lado: MEP-395 Lotes 2-3.)
     environment:
       NODE_ENV: production
+      MEXERICA_LOCAL_STACK: 'false'
       NUPHOS_LOCAL_STACK: 'false'
+      MEXERICA_DEV_EMAIL_OTP_LOG: 'false'
       NUPHOS_DEV_EMAIL_OTP_LOG: 'false'
-      NUPHOS_PUBLIC_BACKEND_URL: ${NUPHOS_PUBLIC_BACKEND_URL:?defina NUPHOS_PUBLIC_BACKEND_URL no .env com o endereco publico do backend (veja deploy/mexerica/env.exemplo)}
-      NUPHOS_AUTH_BASE_URL: ${NUPHOS_PUBLIC_BACKEND_URL}
+      MEXERICA_PUBLIC_BACKEND_URL: ${MEXERICA_PUBLIC_BACKEND_URL:-${NUPHOS_PUBLIC_BACKEND_URL:?defina MEXERICA_PUBLIC_BACKEND_URL no .env com o endereco publico do backend (veja deploy/mexerica/env.exemplo; o nome antigo NUPHOS_PUBLIC_BACKEND_URL tambem vale)}}
+      NUPHOS_PUBLIC_BACKEND_URL: ${NUPHOS_PUBLIC_BACKEND_URL:-${MEXERICA_PUBLIC_BACKEND_URL:?defina MEXERICA_PUBLIC_BACKEND_URL no .env com o endereco publico do backend (veja deploy/mexerica/env.exemplo; o nome antigo NUPHOS_PUBLIC_BACKEND_URL tambem vale)}}
+      MEXERICA_AUTH_BASE_URL: ${MEXERICA_PUBLIC_BACKEND_URL:-${NUPHOS_PUBLIC_BACKEND_URL}}
+      NUPHOS_AUTH_BASE_URL: ${NUPHOS_PUBLIC_BACKEND_URL:-${MEXERICA_PUBLIC_BACKEND_URL}}
       OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY: ${OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY:?defina OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY no .env (veja deploy/mexerica/producao.md)}
       ATLAS_REDIS_ENABLED: 'true'
       ATLAS_REDIS_SENTINELS: redis-sentinel:26379
       ATLAS_REDIS_MASTER: mexerica
       REDIS_PASSWORD: ${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env (veja deploy/mexerica/env.exemplo)}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
-      NUPHOS_EMAIL_FROM: ${NUPHOS_EMAIL_FROM:-}
+      MEXERICA_EMAIL_FROM: ${MEXERICA_EMAIL_FROM:-${NUPHOS_EMAIL_FROM:-}}
+      NUPHOS_EMAIL_FROM: ${NUPHOS_EMAIL_FROM:-${MEXERICA_EMAIL_FROM:-}}
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
       GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
       APPLE_OAUTH_CLIENT_ID: ${APPLE_OAUTH_CLIENT_ID:-}
       APPLE_OAUTH_TEAM_ID: ${APPLE_OAUTH_TEAM_ID:-}
       APPLE_OAUTH_KEY_ID: ${APPLE_OAUTH_KEY_ID:-}
       APPLE_OAUTH_PRIVATE_KEY: ${APPLE_OAUTH_PRIVATE_KEY:-}
-      NUPHOS_COMPOSIO_API_KEY: ${NUPHOS_COMPOSIO_API_KEY:-}
+      MEXERICA_COMPOSIO_API_KEY: ${MEXERICA_COMPOSIO_API_KEY:-${NUPHOS_COMPOSIO_API_KEY:-}}
+      NUPHOS_COMPOSIO_API_KEY: ${NUPHOS_COMPOSIO_API_KEY:-${MEXERICA_COMPOSIO_API_KEY:-}}
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-}
       GITHUB_APP_PRIVATE_KEY_BASE64: ${GITHUB_APP_PRIVATE_KEY_BASE64:-}

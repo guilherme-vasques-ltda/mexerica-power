@@ -24,7 +24,7 @@ function number(over: Partial<WhatsappNumber> = {}): WhatsappNumber {
 
 function store(initial: WhatsappNumber) {
   let record: WhatsappNumber | null = { ...initial }
-  const updates: Array<Record<string, unknown>> = []
+  const updates: Record<string, unknown>[] = []
 
   return {
     get record() {
@@ -52,7 +52,7 @@ function store(initial: WhatsappNumber) {
       all: async function* () {
         if (record) yield record
       },
-      ensure: async () => record as WhatsappNumber,
+      ensure: async () => record!,
       update: async () => record,
       setChoices: async () => record,
     },
@@ -62,7 +62,7 @@ function store(initial: WhatsappNumber) {
 describe('host whatsapp service (MEP-397)', () => {
   test('a notice event becomes a notice with no text, and a history event never wakes', async () => {
     const fake = store(number())
-    const notices: Array<{ notice: unknown; options: unknown }> = []
+    const notices: { notice: unknown; options: unknown }[] = []
     const svc = new HostWhatsappService({
       numbers: fake.store as never,
       notices: {

@@ -85,7 +85,7 @@ export function verifyNuphosToken(token: string): NuphosRunClaims | null {
 
 function requireJwtSecret(): string {
   if (!config.auth.jwtSecret) {
-    throw new Error('NUPHOS_JWT_SECRET or JWT_SECRET_KEY is required for Nuphos auth')
+    throw new Error('MEXERICA_JWT_SECRET or JWT_SECRET_KEY is required for Mexerica auth')
   }
 
   return config.auth.jwtSecret

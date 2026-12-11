@@ -1,3 +1,4 @@
 #!/bin/sh
-# Operator commands for this backend; see scripts/nuphos-admin.ts.
+# Legacy alias of mexerica-admin (same entrypoint); kept so existing
+# runbooks and muscle memory keep working. See scripts/nuphos-admin.ts.
 exec bun /app/scripts/nuphos-admin.ts "$@"
