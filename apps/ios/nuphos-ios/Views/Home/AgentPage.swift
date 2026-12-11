@@ -394,6 +394,7 @@ struct AgentPage: View {
                     }
                     .contextMenu {
                         pinAction(conversation)
+                        if item.depth == 0 { BotSectionsMoveMenu(sessionId: conversation.sessionId, title: store.title(of: conversation)) }
                         if let acted { rowActions(acted, tinted: false) }
                     } preview: {
                         BotConversationPreview(conversation: conversation, title: store.title(of: conversation))
@@ -550,8 +551,8 @@ struct AgentPage: View {
                         .buttonStyle(.plain)
                     }
                 }
-                Section {
-                    ForEach(store.nestedBots) { item in agentRow(item) }
+                BotSectionsList(rows: store.nestedBots, title: { store.title(of: $0) }, searching: !store.search.isEmpty) { item in
+                    agentRow(item)
                 }
             } else {
                 Section {

@@ -1,0 +1,61 @@
+import SwiftUI
+
+/// Tasks with "List | Agenda" over it when the server has the Agenda (MEP-413); without it, the list alone.
+struct MexericaTasksPage<Content: View>: View {
+    let openConversation: (String) -> Bool
+    @ViewBuilder let list: Content
+    @Environment(MexericaHome.self) private var home
+
+    var body: some View {
+        if home.showsAgenda {
+            VStack(spacing: 0) {
+                MexericaSegments(selection: Binding(get: { home.tasksView }, set: { home.tasksView = $0 }),
+                                 options: [(.list, Text("List")), (.agenda, Text("Agenda"))])
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                    .padding(.bottom, 8)
+                if home.tasksView == .agenda {
+                    MexericaAgendaView(openConversation: openConversation)
+                } else {
+                    list
+                }
+            }
+            .background(home.tasksView == .agenda ? Theme.canvas : Theme.surface)
+        } else {
+            list
+        }
+    }
+}
+
+/// Two or three equal choices in a sunken track, the chosen one raised.
+struct MexericaSegments<Value: Hashable>: View {
+    @Binding var selection: Value
+    let options: [(Value, Text)]
+    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 44
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(options.indices, id: \.self) { i in
+                let (value, title) = options[i]
+                let selected = value == selection
+                Button { withAnimation(.snappy) { selection = value } } label: {
+                    title
+                        .font(.body.weight(selected ? .medium : .regular))
+                        .foregroundStyle(selected ? Theme.heading : Theme.muted)
+                        .frame(maxWidth: .infinity, minHeight: height)
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: 12).fill(Theme.raised)
+                                    .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .background(Theme.sunken, in: RoundedRectangle(cornerRadius: 15))
+    }
+}
