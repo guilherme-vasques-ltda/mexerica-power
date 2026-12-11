@@ -61,6 +61,8 @@ export type TransferGroupView = {
   label: string | null
   createdAt: string
   expiresAt: string
+  // Present once the consumer confirmed delivery (MEP-392); older servers omit it.
+  deliveredAt?: string
   files: ResolvedFileView[]
 }
 
@@ -198,6 +200,7 @@ export async function view(
     label: group.label ?? null,
     createdAt: group.createdAt.toISOString(),
     expiresAt: group.expiresAt.toISOString(),
+    ...(group.deliveredAt ? { deliveredAt: group.deliveredAt.toISOString() } : {}),
     files,
   }
 }

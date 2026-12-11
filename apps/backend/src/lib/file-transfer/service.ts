@@ -18,6 +18,7 @@ import { ObjectId } from 'mongodb'
 import { admitFileTransfer } from './admission'
 import { groupStatusFrom, loadGroup, objectKey, validateInputs, view } from './service-shared'
 
+export { confirmDelivery } from './deliver'
 export { releaseTransfer } from './release'
 
 import type {

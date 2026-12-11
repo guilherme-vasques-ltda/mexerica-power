@@ -57,11 +57,13 @@ done
 
 # Parse the file list, download each ready file (preserving relPath), and
 # optionally unpack any pulled .zip archives.
-python3 - "$dest_dir" "$resp" "$extract" <<'PY'
+python3 - "$dest_dir" "$resp" "$extract" "$token" "$url" <<'PY'
 import json, os, sys, subprocess, zipfile
 dest = sys.argv[1]
 data = json.loads(sys.argv[2])
 extract = sys.argv[3] == "1"
+token = sys.argv[4] if len(sys.argv) > 4 else ""
+download_url = sys.argv[5] if len(sys.argv) > 5 else ""
 dest_abs = os.path.abspath(dest)
 files = data.get("files", [])
 ready = [f for f in files if f.get("status") == "ready" and f.get("downloadUrl")]
@@ -91,6 +93,18 @@ for f in ready:
         failed += 1
         print(f"  FAILED {rel}", file=sys.stderr)
 print(f"Pulled {ok}/{len(files)} file(s) into {dest}")
+
+# Confirm delivery so the server deletes the temporary objects (MEP-392). Best effort:
+# the files are already here; a server that does not know the route (older version)
+# answers 404 and the bucket lifecycle rule removes the objects within a day instead.
+if ok > 0 and lost == [] and pending == []:
+    import urllib.request
+    confirm_url = download_url.rsplit("/download", 1)[0] + "/delivered"
+    try:
+        req = urllib.request.Request(confirm_url, method="POST", headers={"Authorization": f"Bearer {token}"})
+        urllib.request.urlopen(req, timeout=30).read()
+    except Exception:
+        pass
 
 if extract:
     for out in pulled_paths:

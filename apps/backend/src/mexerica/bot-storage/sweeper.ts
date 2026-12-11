@@ -1,7 +1,7 @@
 // Keeps what a bot's chats exchange (MEP-180): the transfer store forgets a file after 24 h, so a
 // sweep copies each finished batch of a bot's conversations into the bot's private space before
-// then, under "recebidos" (what the person sent) or "gerados" (what the agent delivered). It only
-// reads Nuphos's transfer records and never changes them.
+// then, under the dated "midias" folder (what the person sent) or "artifacts" (what the agent
+// delivered) (MEP-392). It only reads the transfer records and never changes them.
 import { basename } from 'node:path'
 
 import { MongoServerError } from 'mongodb'
@@ -13,7 +13,7 @@ import { fileTransferGroups, fileTransferItems } from '@/models'
 
 import { dropRetiredConnections } from './connection-cleanup'
 import { storageContext } from './context'
-import { BotStorageError, createPendingFile, receiveFile } from './files'
+import { BotStorageError, createTransferCopy, receiveFile } from './files'
 import { sweepMoves } from './move-sweep'
 import { fileName } from './names'
 import { warnPastAlert } from './operator-usage'
@@ -62,8 +62,8 @@ async function copyItem(
   let file
 
   try {
-    file = await createPendingFile(deps.context, space, {
-      folder: group.direction === 'upload' ? 'recebidos' : 'gerados',
+    file = await createTransferCopy(deps.context, space, {
+      kind: group.direction === 'upload' ? 'midias' : 'artifacts',
       name: nameOf(item),
       size,
       contentType: item.contentType ?? 'application/octet-stream',
@@ -73,7 +73,11 @@ async function copyItem(
         transferItemId: item._id.toHexString(),
       },
       createdBy: target.author,
+      at: new Date(),
     })
+    // No eligible destination (no bucket of the person's or the operator's): the temporary
+    // transfer store is the only copy, and the item counts as settled — there is nothing to copy.
+    if (!file) return true
   } catch (error) {
     // No room left for its payer: the batch waits and backs off like any other failed copy.
     if (error instanceof BotStorageError && error.code === 'storage_quota_exceeded') return false

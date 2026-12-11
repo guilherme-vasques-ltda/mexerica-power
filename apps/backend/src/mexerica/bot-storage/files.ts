@@ -6,7 +6,15 @@ import { MongoServerError } from 'mongodb'
 import { BotStorageError } from './errors'
 import { storageObjectKey } from './object-key'
 import { StorageSizeError } from './provider'
-import { dropLateBytes, failUpload, finishUpload, insertPending, movePayer } from './quota'
+import {
+  discardUpload,
+  dropLateBytes,
+  failUpload,
+  finishUpload,
+  insertPending,
+  movePayer,
+} from './quota'
+import { dayFolder, plannedLocation } from './places'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 import { whatsappOriginView } from './types'
 import { keepAlive } from './upload-beat'
@@ -32,6 +40,7 @@ export type BotStorageContext = {
 }
 
 export { BotStorageError } from './errors'
+export { dayFolder } from './places'
 
 const CONTENT_TYPE = /^[\w.+-]{1,127}\/[\w.+-]{1,127}$/u
 const LIST_LIMIT = 1000
@@ -83,6 +92,43 @@ export async function ensureSpace(
   }
 
   return space.payerUserId === key.payerUserId ? space : movePayer(space, key.payerUserId, at)
+}
+
+/**
+ * Reserves the space's copy of a transfer item before its bytes move (MEP-392): the file record
+ * is created in the dated folder (midias/aaaa/mm/dd for what the person sends, artifacts/aaaa/mm/dd
+ * for what the bot generates), with the place the context chooses now. When that place is neither
+ * the person's own bucket nor the operator's managed one — the server's disk or a computer — the
+ * reservation is undone and null comes back, so the temporary transfer store stays the only copy
+ * and nothing is held against the person's quota for a copy that must not exist.
+ */
+export async function createTransferCopy(
+  ctx: BotStorageContext,
+  space: StorageSpace,
+  input: {
+    kind: 'midias' | 'artifacts'
+    name: string
+    size: number
+    contentType: string
+    origin: StorageFileOrigin
+    createdBy: StorageFile['createdBy']
+    at?: Date
+  },
+): Promise<StorageFile | null> {
+  if (!plannedLocation(ctx, space)) return null
+  const file = await createPendingFile(ctx, space, {
+    folder: dayFolder(input.kind, input.at ?? new Date()),
+    name: input.name,
+    size: input.size,
+    contentType: input.contentType,
+    origin: input.origin,
+    createdBy: input.createdBy,
+  })
+
+  if (file.location.provider === 's3' || file.location.provider === 'managed') return file
+  await discardUpload(file, { state: 'pending' })
+
+  return null
 }
 
 /** The bot's private space, paid for by the bot's owner. */

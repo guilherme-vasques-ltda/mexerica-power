@@ -9,6 +9,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import {
+  confirmDelivery,
   createTransfer,
   finalizeTransfer,
   getTransferGroup,
@@ -82,6 +83,13 @@ fileTransfersRoutes.post('/:groupId/finalize', async (c) => {
 // Group metadata + per-file status (no download URLs).
 fileTransfersRoutes.get('/:groupId', async (c) => {
   const result = await getTransferGroup(scopeOf(c), c.req.param('groupId'))
+
+  return c.json(result)
+})
+
+// Confirm the consumer received the files; deletes the temporary objects (MEP-392).
+fileTransfersRoutes.post('/:groupId/delivered', async (c) => {
+  const result = await confirmDelivery(scopeOf(c), c.req.param('groupId'))
 
   return c.json(result)
 })

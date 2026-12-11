@@ -100,6 +100,8 @@ export type FileTransferGroup = {
   // The hourly admission this group took (file-transfer/admission.ts), and when
   // it was given back because the file never arrived. Absent on older groups.
   admission?: { key: string; bytes: number; releasedAt?: Date }
+  // When the consumer confirmed delivery (MEP-392): the temporary objects are deleted then.
+  deliveredAt?: Date
   createdAt: Date
   expiresAt: Date
 }
