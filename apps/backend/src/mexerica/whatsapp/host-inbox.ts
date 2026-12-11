@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the notice store keeps its operations together */
 //
 // The server's half of the inbox when the bridge lives on the bot's computer (MEP-397):
 // message notices carry no text, names or numbers — only the bot, the attempt, a hash of the
