@@ -4,8 +4,6 @@ import { installAgentCli } from '../main/local-runtime/agent-cli-install.ts'
 import { latestAgentCliVersions, updateAgentCli } from '../main/local-runtime/agent-cli-update.ts'
 import { versionOf } from '../main/local-runtime/agent-cli-version.ts'
 
-import { unsupportedEngineVersion } from './engine-updates.ts'
-
 import type { EngineMode } from './engine-updates.ts'
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
 
@@ -23,14 +21,17 @@ export async function engineVersion(
   return file ? versionOf(await run(file, ['--version'], env)) : undefined
 }
 
+const majorOf = (version?: string) => Number.parseInt(version ?? '', 10)
+
 /**
- * `opencode upgrade` ends with exit code 0 even when it fails, so its output says. It stays on 1.x: the
- * `--major` step it offers for OpenCode 2 is never taken. A copy from the vendor script older than 1.19
- * cannot cross to 2 and the script refuses the newest release for it: it steps to the last 1.x.
+ * `opencode upgrade` ends with exit code 0 even when it fails, so its output says. It stays on the
+ * installed major: the `--major` step it offers is never taken. A copy from the vendor script older than
+ * 1.19 cannot cross to 2 and the script refuses the newest release for it: it steps to the newest
+ * release of the installed major.
  */
 async function updateOpenCode(
   env: NodeJS.ProcessEnv,
-  latestOneX: () => Promise<string | undefined>,
+  latest: () => Promise<string | undefined>,
 ): Promise<void> {
   const upgrade = async (args?: string[]) => {
     const output = plain(await updateAgentCli('opencode', env, args))
@@ -45,10 +46,17 @@ async function updateOpenCode(
     )
   )
     return
-  const version = await latestOneX()
+  const installed = majorOf(await engineVersion('opencode', env))
+  const version = await latest()
 
-  // It becomes an argument, and a .cmd goes through cmd.exe: only a 1.x release number gets there.
-  if (!version || !RELEASE.test(version) || unsupportedEngineVersion('opencode', version))
+  // It becomes an argument, and a .cmd goes through cmd.exe: only a release number of the installed major gets there.
+  if (
+    !version ||
+    !RELEASE.test(version) ||
+    installed < 1 ||
+    Number.isNaN(installed) ||
+    majorOf(version) !== installed
+  )
     throw new Error('OpenCode could not be upgraded.')
   await upgrade(['upgrade', version])
 }
@@ -58,10 +66,10 @@ export async function updateEngine(
   provider: LocalAgentProvider,
   mode: EngineMode,
   env: NodeJS.ProcessEnv,
-  latestOneX = () => latestAgentCliVersions().then((versions) => versions.opencode),
+  latest = () => latestAgentCliVersions().then((versions) => versions.opencode),
 ): Promise<void> {
   if (mode === 'reinstall') return installAgentCli(provider, env)
-  if (provider === 'opencode') return updateOpenCode(env, latestOneX)
+  if (provider === 'opencode') return updateOpenCode(env, latest)
   await updateAgentCli(provider, env)
 }
 

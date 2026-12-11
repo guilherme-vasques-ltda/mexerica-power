@@ -279,7 +279,7 @@ test('an engine taken off the computer leaves the list', async () => {
   )
 })
 
-test('OpenCode 2 on the computer is flagged and never updated or downgraded', async () => {
+test('OpenCode 2 on the computer is updated like any other engine', async () => {
   const { scheduler, log } = setup([opencode, claude], {
     opencode: ['2.5.1', '1.19.6'],
     'claude-code': ['2.1.0', '2.2.0'],
@@ -287,13 +287,11 @@ test('OpenCode 2 on the computer is flagged and never updated or downgraded', as
 
   scheduler.start()
   await scheduler.tick()
-  scheduler.retry('opencode')
-  await scheduler.tick()
   const [oc, cc] = scheduler.state().engines
 
-  assert.deepEqual(log.updates, ['claude-code:self'])
-  assert.equal(oc?.version, '2.5.1')
-  assert.equal(oc?.status, 'unsupported')
+  assert.deepEqual(log.updates, ['opencode:self', 'claude-code:self'])
+  assert.equal(oc?.version, '1.19.6')
+  assert.equal(oc?.status, 'current')
   assert.equal(cc?.status, 'current')
   assert.equal(cc?.version, '2.2.0')
 })

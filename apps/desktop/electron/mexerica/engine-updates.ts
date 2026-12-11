@@ -17,10 +17,6 @@ export const ENGINE_UPDATE_RETRY_MS = 60 * 60_000
 /** A relaunch inside this window does not look again. */
 export const ENGINE_UPDATE_RELAUNCH_MS = 30 * 60_000
 
-/** OpenCode 2 does not work with Mexerica yet: its config check and ACP use the 1.x flags and formats. */
-export const unsupportedEngineVersion = (provider: LocalAgentProvider, version?: string) =>
-  provider === 'opencode' && Number.parseInt(version ?? '', 10) >= 2
-
 /** 'self' runs the engine's own command, 'reinstall' reinstalls it from npm, 'manual' leaves it alone. */
 export type EngineMode = 'self' | 'reinstall' | 'manual'
 
@@ -162,10 +158,6 @@ export class EngineUpdates {
 
     for (const { engine, version } of rows) {
       if (!queue.has(engine.provider) || engine.mode === 'manual') continue
-      if (unsupportedEngineVersion(engine.provider, version)) {
-        queue.delete(engine.provider)
-        continue
-      }
       if (await this.deps.busy()) {
         postponed = true
         break
@@ -216,12 +208,6 @@ export class EngineUpdates {
       engines[engine.provider] = entry
       // Changed under us, for example by the person in a terminal.
       if (before?.version && version && before.version !== version) entry.updatedAt = this.stamp()
-      if (unsupportedEngineVersion(engine.provider, version)) {
-        this.status.set(engine.provider, 'unsupported')
-        entry.checkedAt = this.stamp()
-      } else if (this.status.get(engine.provider) === 'unsupported') {
-        this.status.delete(engine.provider)
-      }
       if (engine.mode === 'manual' && !this.status.has(engine.provider)) {
         this.status.set(engine.provider, 'manual')
         entry.checkedAt = this.stamp()
