@@ -168,6 +168,7 @@ final class MexericaDeviceAppsClient {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
         request.setValue("application/json", forHTTPHeaderField: "accept")
         request.setValue(AgentChatAPI.clientVersion, forHTTPHeaderField: "x-atlas-client")
+        request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
         if let credential { request.setValue(credential, forHTTPHeaderField: Wire.credentialHeader) }
         if let body {

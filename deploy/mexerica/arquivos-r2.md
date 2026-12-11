@@ -2,12 +2,12 @@
 
 Como tirar os arquivos do produto do RustFS da máquina e guardá-los no Cloudflare R2, como copiar os arquivos que já existem e como voltar atrás. Vale para um servidor montado com o [guia desta pasta](README.md).
 
-| O quê                                                        | Hoje                    | Depois da troca                           |
-| ------------------------------------------------------------ | ----------------------- | ----------------------------------------- |
-| Arquivos de transferência (enviados e baixados pelo Desktop) | RustFS da máquina       | R2, bucket `nuphos-file-transfers`        |
-| Skills editáveis                                             | RustFS da máquina       | R2, bucket `nuphos-skills`                |
-| Diário de auditoria                                          | RustFS da máquina       | RustFS da máquina (não muda)              |
-| Backup                                                       | Banco, RustFS e config. | O mesmo, mais uma cópia dos buckets do R2 |
+| O quê                                                        | Hoje                    | Depois da troca                                                |
+| ------------------------------------------------------------ | ----------------------- | -------------------------------------------------------------- |
+| Arquivos de transferência (enviados e baixados pelo Desktop) | RustFS da máquina       | R2, bucket `mexerica-file-transfers` (padrão novo; ver abaixo) |
+| Skills editáveis                                             | RustFS da máquina       | R2, bucket `mexerica-skills` (padrão novo; ver abaixo)         |
+| Diário de auditoria                                          | RustFS da máquina       | RustFS da máquina (não muda)                                   |
+| Backup                                                       | Banco, RustFS e config. | O mesmo, mais uma cópia dos buckets do R2                      |
 
 Nada muda no código. O [override](docker-compose.override.yml) lê do `.env` três variáveis, `ARQUIVOS_S3_ENDPOINT`, `ARQUIVOS_S3_CHAVE_ID` e `ARQUIVOS_S3_CHAVE_SECRETA`. Com `ARQUIVOS_S3_ENDPOINT` vazio, tudo fica no RustFS, como hoje. Preenchido, o backend passa a guardar transferências e skills no endereço indicado.
 
@@ -19,18 +19,31 @@ O diário grava cada lote com bloqueio de objeto (_Object Lock_), para que nem o
 
 A receita do Compose habilita e verifica o Object Lock no bucket do diário antes de sinalizar que o RustFS está pronto. Ao atualizar, use também o `docker-compose.yml` novo e recrie o contêiner do RustFS mantendo o volume atual. O bucket existente é atualizado no lugar, sem ser recriado; a configuração de retenção por objeto continua no backend.
 
-## Por que os buckets mantêm os nomes de hoje
+## Nomes dos buckets: o padrão mudou, a troca é cópia (MEP-395 Lote 3)
 
-Cada transferência guarda no banco o nome do bucket e a região do arquivo. Um arquivo enviado antes da troca só baixa depois dela se o bucket do R2 tiver o mesmo nome. Por isso os buckets no R2 se chamam `nuphos-file-transfers` e `nuphos-skills`, e a receita não tem variável para trocar o nome. A região fica `us-east-1`, que o R2 aceita como apelido da região `auto`.
+A receita de produção agora usa `mexerica-file-transfers` e `mexerica-skills` como padrão, e o nome é escolhível no `.env` (`ARQUIVOS_TRANSFERENCIAS_BUCKET` e `ARQUIVOS_SKILLS_BUCKET` no override). **Isso não renomeia nada sozinho**: cada transferência guarda no banco o nome do bucket e a região do arquivo, e o backend lê esse nome gravado para baixar. Um servidor que hoje usa os buckets `nuphos-*` no R2 só troca de nome depois de copiar os objetos para os buckets novos (seção "Trocar o nome dos buckets" abaixo) — até lá, manter o `.env` com os nomes antigos (`ARQUIVOS_TRANSFERENCIAS_BUCKET=nuphos-file-transfers`, `ARQUIVOS_SKILLS_BUCKET=nuphos-skills`) mantém tudo como está. A região fica `us-east-1`, que o R2 aceita como apelido da região `auto`.
+
+O balde do diário (`nuphos-journal`) **não muda**: ele mora só no RustFS da pilha, com Object Lock, e renomear exigiria dump/restore do journal — fora desta troca.
+
+## Trocar o nome dos buckets (R2 `nuphos-*` → `mexerica-*`)
+
+Mesma janela e mesma trava da troca RustFS→R2 acima; o destino é outro bucket no mesmo R2. Resumo — o passo a passo completo continua valendo, trocando "RustFS" pela origem e "R2" pelos buckets novos:
+
+1. Crie no painel R2 os buckets `mexerica-file-transfers` e `mexerica-skills` (localização automática, sem acesso público) e a regra de ciclo de vida de 2 dias no de transferências. Anote um token com Object Read & Write restrito aos dois — pode ser o mesmo token de hoje, desde que ele cubra os quatro buckets durante a transição; depois da troca, restrinja-o aos novos.
+2. Com o backend parado e a marca da troca no lugar (16 minutos de espera dos endereços assinados, como na troca de endereço), copie bucket a bucket **sem apagar nada**: origem `nuphos-file-transfers` → destino `mexerica-file-transfers`, origem `nuphos-skills` → destino `mexerica-skills`, conferindo arquivo por arquivo (hash) antes de subir. O script `arquivos-r2.sh` copia entre o RustFS da pilha e o S3 de fora com os nomes que a receita declara; para a troca de nome no mesmo R2, use a cópia com os nomes de origem/destino dos dois lados (o `--concluir` confere o nome que a receita entrega ao backend contra o nome anotado na cópia, então copie com os nomes que o `.env` novo vai declarar).
+3. Com a cópia conferida, declare os nomes novos no `.env` (`ARQUIVOS_TRANSFERENCIAS_BUCKET=mexerica-file-transfers`, `ARQUIVOS_SKILLS_BUCKET=mexerica-skills`), suba o backend e confira: `printenv` dos dois nomes de variável e um envio+download no Desktop.
+4. **Ponto de volta**: se algo falhar, volte o `.env` aos nomes antigos e suba de novo — os objetos nos buckets antigos não foram tocados. Só apague os buckets `nuphos-*` depois de uma semana sem erro e de um backup conferido (o backup baixa os buckets que a receita declara; confira no manifesto que ele levou os nomes novos).
+
+Quem aplica esta troca no servidor é a MEPO-154 (janela de manutenção agendada); este PR muda só a receita e os scripts, nada em produção.
 
 ## O que criar na Cloudflare antes
 
 No painel da Cloudflare, em R2:
 
-1. Crie os buckets `nuphos-file-transfers` e `nuphos-skills`, com localização automática. Não ligue acesso público nem domínio próprio: o Desktop envia e baixa por endereço assinado, válido por 15 minutos, direto na API S3. Não precisa de regra de CORS: o envio sai do processo do Desktop, não de uma página web.
+1. Crie os buckets com os nomes que a receita vai declarar (padrão novo: `mexerica-file-transfers` e `mexerica-skills`; se o `.env` declarar os nomes antigos, crie esses), com localização automática. Não ligue acesso público nem domínio próprio: o Desktop envia e baixa por endereço assinado, válido por 15 minutos, direto na API S3. Não precisa de regra de CORS: o envio sai do processo do Desktop, não de uma página web.
 2. Crie um token de API do R2 com permissão _Object Read & Write_, restrito a esses dois buckets. Anote a _Access Key ID_ e a _Secret Access Key_ no cofre de senhas. Não use o token do bucket de backup: são chaves separadas.
 3. Anote o endereço da API S3 da conta, `https://<ID_DA_CONTA>.r2.cloudflarestorage.com`.
-4. No `nuphos-file-transfers`, crie uma regra de ciclo de vida que apaga os objetos com mais de 2 dias. O backend apaga do banco o registro de cada transferência depois de 24 horas, mas não apaga o arquivo no bucket: quem apaga é essa regra. Sem ela, os arquivos se acumulam no R2 e em cada backup.
+4. No bucket de transferências (o nome que o `.env` declarar), crie uma regra de ciclo de vida que apaga os objetos com mais de 2 dias. O backend apaga do banco o registro de cada transferência depois de 24 horas, mas não apaga o arquivo no bucket: quem apaga é essa regra. Sem ela, os arquivos se acumulam no R2 e em cada backup.
 
 ## Antes do dia
 
@@ -121,7 +134,7 @@ Como o usuário `mexerica`, com o código novo em `~/mexerica-power`:
 
    As duas primeiras linhas mostram o endereço do R2; a terceira continua `http://rustfs:9000`. O `--concluir` confere que o backend que está rodando usa o endereço, os buckets e as chaves do `.env` e só então tira a marca. Ele segue a última cópia conferida, que anota na marca o endereço e o bucket de cada armazenamento: depois da ida, só conclui com os dois armazenamentos no endereço e nos buckets para onde a cópia foi. Se o `.env` mudou de endereço ou de bucket depois da cópia, ele recusa e a marca continua. A marca suspende o backup, mas não bloqueia o tráfego. Bloqueie o acesso dos clientes, mantenha o backend parado e verifique se houve gravações no destino divergente. Se houve, ou se não der para provar que não houve, preserve os dois lados e reconcilie os objetos antes de religar. Só então volte a configuração ao destino da cópia ou faça uma nova cópia conferida. O backup também faz essa conferência a cada execução, com a cópia do `.env` que vai no pacote, e para se ela não for o que o backend usa ou se não houver backend (salvo `backup.sh --offline`).
 
-9. No Desktop, envie um arquivo numa conversa e baixe de novo. No painel do R2, o bucket `nuphos-file-transfers` mostra o objeto novo em `transfers/`.
+9. No Desktop, envie um arquivo numa conversa e baixe de novo. No painel do R2, o bucket de transferências declarado no `.env` mostra o objeto novo em `transfers/`.
 
 10. Rode o backup de novo e confira no registro a linha dos arquivos de fora:
 
@@ -164,7 +177,7 @@ A escolha foi essa, e não uma cópia de bucket para bucket dentro da Cloudflare
 - **Independe do R2**: o backup protege contra perder a conta, apagar um bucket por engano ou uma chave vazada que apague arquivos. Uma cópia dentro da mesma conta não protege contra isso.
 - **Custo baixo**: as transferências valem por 24 horas e a regra de ciclo de vida apaga os arquivos depois de 2 dias, então o R2 guarda pouco. O backup cresce só com o que estiver lá no momento.
 
-Na restauração, o passo 2, antes de tocar no mongo e no RustFS, confere que a chave grava nos dois buckets do R2, envia os arquivos do backup sem trocar nem apagar o que já está lá e confere a cópia arquivo por arquivo. Um objeto que já exista no R2 com outro conteúdo para a restauração ali, com os volumes intactos. Os buckets precisam existir antes, com os mesmos nomes, e as chaves do `.env` do backup precisam valer. Se as chaves mudaram depois do backup, troque as linhas `ARQUIVOS_S3_` do `.env` da pilha e rode a restauração de novo com `--chaves-arquivos-da-pilha`: ela usa essas linhas no lugar das do backup, em todas as conferências e no `.env` que grava, então uma nova tentativa não volta às chaves antigas. A restauração confere o que o compose de fato entrega ao backend, não o texto do `.env`: com alguma das três vazia (também entre aspas vazias, ou com uma linha vazia mais abaixo) ou com um endereço fora da lista de origens aprovadas, ela para antes do `APAGAR`. Fora do `--ensaio`, os arquivos que o backup trouxe de fora só voltam para fora: se a receita final os mandaria para o RustFS da pilha, ou mandaria para fora o que o backup guardava na pilha, ela também para antes do `APAGAR`. Um arquivo que já está no R2 e é igual ao do backup não é enviado de novo; arquivos que chegaram ao R2 depois do backup ficam lá, sem uso.
+Na restauração, o passo 2, antes de tocar no mongo e no RustFS, confere que a chave grava nos dois buckets do R2, envia os arquivos do backup sem trocar nem apagar o que já está lá e confere a cópia arquivo por arquivo. Um objeto que já exista no R2 com outro conteúdo para a restauração ali, com os volumes intactos. Os buckets precisam existir antes, com os mesmos nomes que a receita declara agora (um backup antigo guardou os nomes da época; a restauração usa os nomes do backup para baixar e os da receita atual para gravar — confira os dois lados antes), e as chaves do `.env` do backup precisam valer. Se as chaves mudaram depois do backup, troque as linhas `ARQUIVOS_S3_` do `.env` da pilha e rode a restauração de novo com `--chaves-arquivos-da-pilha`: ela usa essas linhas no lugar das do backup, em todas as conferências e no `.env` que grava, então uma nova tentativa não volta às chaves antigas. A restauração confere o que o compose de fato entrega ao backend, não o texto do `.env`: com alguma das três vazia (também entre aspas vazias, ou com uma linha vazia mais abaixo) ou com um endereço fora da lista de origens aprovadas, ela para antes do `APAGAR`. Fora do `--ensaio`, os arquivos que o backup trouxe de fora só voltam para fora: se a receita final os mandaria para o RustFS da pilha, ou mandaria para fora o que o backup guardava na pilha, ela também para antes do `APAGAR`. Um arquivo que já está no R2 e é igual ao do backup não é enviado de novo; arquivos que chegaram ao R2 depois do backup ficam lá, sem uso.
 
 ## O que não foi provado
 

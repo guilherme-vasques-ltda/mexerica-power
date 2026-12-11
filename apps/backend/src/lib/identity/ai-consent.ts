@@ -15,6 +15,14 @@ export const AI_CONSENT_VERSION = '2026-09-28'
 const SHOWN_VERSIONS = [AI_CONSENT_VERSION, '2026-11-23']
 
 /** The notice a client says it shows, when it is one the backend knows. */
+/** The AI-consent version a request carries, under either header spelling
+ * (MEP-395 Lote 3: clients send both; the legacy name keeps working). */
+export function consentVersionHeader(
+  get: (name: string) => string | undefined,
+): string | undefined {
+  return get('x-mexerica-ai-consent-version') ?? get('x-nuphos-ai-consent-version')
+}
+
 export function shownConsentVersion(sent: unknown): string | undefined {
   return SHOWN_VERSIONS.find((version) => version === sent)
 }

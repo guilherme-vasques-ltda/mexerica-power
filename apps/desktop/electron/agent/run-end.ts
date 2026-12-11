@@ -31,6 +31,7 @@ export async function waitForRunEnd(args: {
         authorization: `Bearer ${account.token}`,
         accept: 'text/event-stream',
         [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+        'x-mexerica-device-id': readDeviceIdentity().deviceId,
         'x-nuphos-device-id': readDeviceIdentity().deviceId,
       },
       body: JSON.stringify({
