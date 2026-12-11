@@ -7,6 +7,7 @@ import { deleteAllVoiceKeys } from '../voice/key-store'
 
 import { METERING_TEAM_DATA } from './metering-data'
 import { ORIGIN_TEAM_DATA } from './origin/registry-data'
+import { PRIVATE_ROOMS_TEAM_DATA } from './private-rooms-data'
 import { PUBLIC_BOTS_TEAM_DATA } from './public-bots-data'
 import { escape, sameTeam, sweepErasedAccountRows } from './sign-in-erasure'
 import { eraseAccountStorage, eraseTeamStorage, sweepErasedStorage } from './storage-data'
@@ -290,60 +291,5 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
       }),
   },
   ...METERING_TEAM_DATA,
-  {
-    collection: 'mexerica_private_rooms',
-    holds:
-      "Each private room's metadata and the room key wrapped for the owner's devices; the server never holds the key or any text",
-    exported: false,
-    why: 'A room key wrapped for a device is a credential of that device',
-    eraseTeam: async (teamId) => {
-      const rooms = await collection('mexerica_private_rooms')
-        .find({ teamId: sameTeam(teamId) }, { projection: { roomId: 1 } })
-        .toArray()
-
-      if (rooms.length)
-        await collection('mexerica_private_packets').deleteMany({
-          roomId: { $in: rooms.map((room) => room.roomId) },
-        })
-      await collection('mexerica_private_rooms').deleteMany({ teamId: sameTeam(teamId) })
-    },
-    eraseAccount: async (userId) => {
-      const rooms = await collection('mexerica_private_rooms')
-        .find({ ownerId: userId }, { projection: { roomId: 1 } })
-        .toArray()
-
-      if (rooms.length)
-        await collection('mexerica_private_packets').deleteMany({
-          roomId: { $in: rooms.map((room) => room.roomId) },
-        })
-      await collection('mexerica_private_rooms').deleteMany({ ownerId: userId })
-    },
-  },
-  {
-    collection: 'mexerica_private_packets',
-    holds:
-      'Sealed private-room packets, opaque to the server; a packet names only its room and sender device',
-    exported: false,
-    why: 'A sealed packet belongs to the room that opened it, not the team ZIP',
-    eraseTeam: async (teamId) => {
-      const rooms = await collection('mexerica_private_rooms')
-        .find({ teamId: sameTeam(teamId) }, { projection: { roomId: 1 } })
-        .toArray()
-
-      if (rooms.length)
-        await collection('mexerica_private_packets').deleteMany({
-          roomId: { $in: rooms.map((room) => room.roomId) },
-        })
-    },
-    eraseAccount: async (userId) => {
-      const rooms = await collection('mexerica_private_rooms')
-        .find({ ownerId: userId }, { projection: { roomId: 1 } })
-        .toArray()
-
-      if (rooms.length)
-        await collection('mexerica_private_packets').deleteMany({
-          roomId: { $in: rooms.map((room) => room.roomId) },
-        })
-    },
-  },
+  ...PRIVATE_ROOMS_TEAM_DATA,
 ]

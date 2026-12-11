@@ -64,11 +64,11 @@ beforeEach(() => {
 
 const call = (path: string, init: RequestInit & { token?: string } = {}) => {
   const { token = 'owner-token', ...rest } = init
+  const headers = new Headers(rest.headers)
 
-  return routes.request(path, {
-    ...rest,
-    headers: { Authorization: `Bearer ${token}`, ...(rest.headers ?? {}) },
-  })
+  headers.set('Authorization', `Bearer ${token}`)
+
+  return routes.request(path, { ...rest, headers })
 }
 
 const createRoom = async (
@@ -121,7 +121,7 @@ test('a room is created for its owner, with metadata and wrapped keys only', asy
     hostDeviceId: HOST,
     hostVaultDeviceId: VAULT_HOST,
   })
-  expect(Object.keys(rows[0]!).sort()).toEqual(
+  expect(Object.keys(rows[0]!).sort((a, b) => a.localeCompare(b))).toEqual(
     [
       '_id',
       'botSessionId',
@@ -132,7 +132,7 @@ test('a room is created for its owner, with metadata and wrapped keys only', asy
       'ownerId',
       'roomId',
       'teamId',
-    ].sort(),
+    ].sort((a, b) => a.localeCompare(b)),
   )
 })
 
@@ -225,8 +225,10 @@ test('packets get a growing seq, read back after a number, and hold no text', as
   expect(rows.map((row) => row.kind)).toEqual(['user', 'user'])
   // Nothing but the opaque packet and its routing fields: no text anywhere.
   for (const row of rows)
-    expect(Object.keys(row).sort()).toEqual(
-      ['_id', 'createdAt', 'kind', 'packet', 'roomId', 'senderDeviceId', 'seq'].sort(),
+    expect(Object.keys(row).sort((a, b) => a.localeCompare(b))).toEqual(
+      ['_id', 'createdAt', 'kind', 'packet', 'roomId', 'senderDeviceId', 'seq'].sort((a, b) =>
+        a.localeCompare(b),
+      ),
     )
   expect(memory.rows('mexerica_private_packets')).toHaveLength(2)
 })

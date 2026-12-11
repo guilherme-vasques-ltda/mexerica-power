@@ -145,7 +145,7 @@ export function createPrivateRoomRoutes(deps: Partial<PrivateRoomDeps> = {}) {
 
   app.post('/rooms', async (c) => {
     personOnly(c)
-    const current = ready()
+    ready()
     const userId = c.get('userId')
     const body = parsed(createRoomBody, await json(c))
     const found = await bot(body.botSessionId, userId)
