@@ -13,7 +13,7 @@ import { fileTransferGroups, fileTransferItems } from '@/models'
 
 import { dropRetiredConnections } from './connection-cleanup'
 import { storageContext } from './context'
-import { BotStorageError, createTransferCopy, receiveFile } from './files'
+import { BotStorageError, receiveFile, reserveTransferCopy } from './files'
 import { sweepMoves } from './move-sweep'
 import { fileName } from './names'
 import { warnPastAlert } from './operator-usage'
@@ -66,7 +66,7 @@ async function copyItem(
   let file
 
   try {
-    file = await createTransferCopy(deps.context, space, {
+    file = await reserveTransferCopy(deps.context, space, {
       kind: group.direction === 'upload' ? 'midias' : 'artifacts',
       name: nameOf(item),
       size,
