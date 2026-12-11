@@ -15,8 +15,8 @@ struct MexericaPrivateRoomView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var pickedBotId: String?
-    /// Client-minted room id (canonical v2). It is also the exact vault AAD
-    /// name binding the wrapped key and every sealed packet — nothing else.
+    /// Client-minted room id (canonical v3). It binds the room key wrap
+    /// through the HPKE info and every sealed packet through its AAD.
     @State private var roomId: String?
     @State private var roomKey: Data?
     @State private var myDeviceId: String?
@@ -287,7 +287,7 @@ struct MexericaPrivateRoomView: View {
             let key = MexericaPrivateRoomCrypto.newRoomKey()
             let wraps = try [myDevice, host].map { device -> MexericaPrivateRoomAPI.KeyWrap in
                 let raw = Data(base64Encoded: device.publicKey) ?? Data()
-                return .init(deviceId: device.id, wrapped: try MexericaPrivateRoomCrypto.wrap(itemKey: key, name: newRoomId, toPublicKey: raw))
+                return .init(deviceId: device.id, wrapped: try MexericaPrivateRoomCrypto.wrapRoom(itemKey: key, roomId: newRoomId, toPublicKey: raw))
             }
             let room = try await MexericaPrivateRoomAPI.createRoom(
                 token: token, roomId: newRoomId, botSessionId: botId,
@@ -328,7 +328,7 @@ struct MexericaPrivateRoomView: View {
                    let text = String(data: plain, encoding: .utf8) {
                     // "Mine" is senderDeviceId == my vault device id only;
                     // `kind` is server-controlled metadata, never proof.
-                    // (Plaintext is raw UTF-8, canonical v2 single format.)
+                    // (Plaintext is raw UTF-8, the single v3 format.)
                     let mine = myDeviceId != nil && packet.senderDeviceId == myDeviceId
                     messages.append(Line(seq: packet.seq, text: text, mine: mine))
                 }

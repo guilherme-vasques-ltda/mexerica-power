@@ -13,17 +13,19 @@ import Testing
     private let cliWrapped = "DLhrFkE1hgChQy3jTc0W87HZBTGOjG0c/oUm4cAgBlvHWhJ3SaCq9zIcBSUFkR0fMWfD84axVHZj+0jveXqArLuWR5oTnwXsJd+rUT5M3Zo="
     private let cliSealed = "62kjfgR0VtLvMfSScbFoakfj5xH1qgtso2+Ads8wl1bbsnejc3W1"
 
-    // Canonical v2 (MEP-396): in a private room the vault name is exactly the
-    // client-minted roomId. Fictitious uuids here; the vault vector above
-    // keeps its own original name ("github-token") and does not mix the two.
+    // Canonical v3 (MEP-396): in a private room the client-minted roomId
+    // binds the wrap via HPKE info and the packet seal via AAD. Fictitious
+    // uuids here; the vault vector below keeps its own original parameters
+    // (info = wrap label, AAD = "github-token") and does not mix the two.
     private let roomId = "00000000-0000-4000-8000-000000000001"
     private let otherRoomId = "00000000-0000-4000-8000-000000000002"
 
-    // Common v2 vector (generated from the Desktop vault): same device
-    // private key, room key 0x22 x 32, nome = roomId uuid, raw UTF-8 text.
-    private let v2Wrapped = "lyuaM2NYzhq4KQ9Re1YhHtEOVO2kLmGusqrj4rtXU0Adu5jhJA6l8mzIyFESqplMahfDGIf5OvBKT/figHWPGDJk0/J/X1LRjCtYLhWCm+E="
-    private let v2Sealed = "rop5KmfUch7MNkp/bur7nfTPKv9xgOG87zieNHJF3MNJinxoHGqoMnKua4ku47p2izIOhJ5G90Cryav0nqnN"
-    private let v2Text = "conversa privada \u{2014} vetor comum v2"
+    // Common v3 vector (generated from the Desktop vault, corrected):
+    // same device private key, room key 0x22 x 32, HPKE info binds the
+    // roomId and the AAD is empty; the packet seal is unchanged.
+    private let v3Wrapped = "bR43paL+8kld0RMozB3o5AGrAlHn/BuC4NxOaZtCkQwJfFy8T3vP3bdnHqMaKqPo4V7ctGHs3aIYl5aW9c1mL9kVC2VIAP4mIJc2oad+QnE="
+    private let v3Sealed = "5FVdXyAk/Vx/AfztTZyhZT64vg++V7a38cbNqFXi6eUmDq1UWVf6SqR0JIQjRY+Pba9WZEIRaNCpeFHSVByy"
+    private let v3Text = "conversa privada \u{2014} vetor comum v3"
 
     @Test func opensWhatTheCliWrappedAndSealed() throws {
         let publicKey = try MexericaPrivateRoomCrypto.publicKey(fromPrivate: cliPrivate)
@@ -35,15 +37,18 @@ import Testing
         #expect(String(data: plain, encoding: .utf8) == "ghp_example")
     }
 
-    @Test func opensTheCommonV2Vector() throws {
-        // Library HPKE (CryptoKit / swift-crypto), nome exactly the roomId.
-        let itemKey = try MexericaPrivateRoomCrypto.unwrap(v2Wrapped, name: roomId, privateKey: cliPrivate)
+    @Test func opensTheCommonV3Vector() throws {
+        // Library HPKE (CryptoKit / swift-crypto), v3 parameters: info binds
+        // the roomId, AAD empty. The packet seal still binds it as AAD.
+        let itemKey = try MexericaPrivateRoomCrypto.unwrapRoom(v3Wrapped, roomId: roomId, privateKey: cliPrivate)
         #expect(itemKey == cliItemKey)
-        let plain = try MexericaPrivateRoomCrypto.open(itemKey: itemKey, name: roomId, ciphertext: v2Sealed)
-        #expect(String(data: plain, encoding: .utf8) == v2Text)
-        // The same bytes under the vault's other name must not open.
-        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.unwrap(v2Wrapped, name: "github-token", privateKey: cliPrivate) }
-        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.open(itemKey: itemKey, name: otherRoomId, ciphertext: v2Sealed) }
+        let plain = try MexericaPrivateRoomCrypto.open(itemKey: itemKey, name: roomId, ciphertext: v3Sealed)
+        #expect(String(data: plain, encoding: .utf8) == v3Text)
+        // Another roomId means another info: the wrap must not open.
+        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.unwrapRoom(v3Wrapped, roomId: otherRoomId, privateKey: cliPrivate) }
+        // Nor does the legacy vault parameter set open a v3 room wrap.
+        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.unwrap(v3Wrapped, name: roomId, privateKey: cliPrivate) }
+        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.open(itemKey: itemKey, name: otherRoomId, ciphertext: v3Sealed) }
     }
 
     @Test func aRoomKeyRoundTripsAndBindsToTheRoomId() throws {
@@ -62,10 +67,10 @@ import Testing
         let device = cliPrivate
         let publicKey = try MexericaPrivateRoomCrypto.publicKey(fromPrivate: device)
         let itemKey = Data(repeating: 7, count: 32)
-        let wrapped = try MexericaPrivateRoomCrypto.wrap(itemKey: itemKey, name: roomId, toPublicKey: publicKey)
-        #expect(try MexericaPrivateRoomCrypto.unwrap(wrapped, name: roomId, privateKey: device) == itemKey)
-        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.unwrap(wrapped, name: otherRoomId, privateKey: device) }
+        let wrapped = try MexericaPrivateRoomCrypto.wrapRoom(itemKey: itemKey, roomId: roomId, toPublicKey: publicKey)
+        #expect(try MexericaPrivateRoomCrypto.unwrapRoom(wrapped, roomId: roomId, privateKey: device) == itemKey)
+        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.unwrapRoom(wrapped, roomId: otherRoomId, privateKey: device) }
         let other = Data(repeating: 0x33, count: 32)
-        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.unwrap(wrapped, name: roomId, privateKey: other) }
+        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.unwrapRoom(wrapped, roomId: roomId, privateKey: other) }
     }
 }
