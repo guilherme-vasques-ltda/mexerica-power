@@ -2,6 +2,7 @@
 
 import { getTeamMembers } from '@/lib/identity'
 import { notifyComputerChanged } from '@/lib/push/computer-alerts'
+import { accountLanguage, fillTemplate, pushTemplate } from '@/mexerica/push-copy'
 import { redisEnabled, withRedis } from '@/lib/redis'
 import { BRAND_NAME } from '@/mexerica/brand'
 
@@ -24,6 +25,8 @@ export type PresenceAlertDeps = {
   /** Clears that note; true only for the call that cleared it. */
   clearOffline: (userId: string, deviceId: string) => Promise<boolean>
   notify: typeof notifyComputerChanged
+  /** The saved language a recipient's alert is worded in (MEP-402). */
+  language?: (userId: string) => Promise<string>
   schedule: (work: () => void, delayMs: number) => void
 }
 
@@ -49,14 +52,22 @@ export async function alertRecipients(
 }
 
 async function announce(device: AgentDevice, online: boolean, deps: PresenceAlertDeps) {
-  deps.notify(await alertRecipients(device, deps.memberIds), {
-    deviceId: device.deviceId,
-    state: online ? 'online' : 'offline',
-    title: online ? `${device.label} is back online` : `${device.label} is offline`,
-    body: online
-      ? 'Agents can run on it again.'
-      : `Agents can't run on it until it reconnects to ${BRAND_NAME}.`,
-  })
+  for (const userId of await alertRecipients(device, deps.memberIds)) {
+    const language = (await deps.language?.(userId)) ?? null
+
+    deps.notify([userId], {
+      deviceId: device.deviceId,
+      state: online ? 'online' : 'offline',
+      title: fillTemplate(
+        pushTemplate(language, online ? 'presenceOnlineTitle' : 'presenceOfflineTitle'),
+        { device: device.label },
+      ),
+      body: fillTemplate(
+        pushTemplate(language, online ? 'presenceOnlineBody' : 'presenceOfflineBody'),
+        { brand: BRAND_NAME },
+      ),
+    })
+  }
 }
 
 /**
@@ -74,14 +85,19 @@ export async function agentSignedOut(
 
   if (!device) return
   const count = agent.conversations ?? 0
-  const plural = count === 1 ? '' : 's'
-  const waiting = count > 0 ? `${String(count)} conversation${plural} on it` : 'Conversations on it'
+  const owner = deviceOwner(device)
+  const language = (await deps.language?.(owner)) ?? null
+  const bodyKey =
+    count === 1 ? 'signedOutBodyOne' : count > 1 ? 'signedOutBodySome' : 'signedOutBodyNone'
 
-  deps.notify([deviceOwner(device)], {
+  deps.notify([owner], {
     deviceId,
     state: `signed_out:${agent.runtimeId}`,
-    title: `${agent.label} is signed out on ${device.label}`,
-    body: `${waiting} can't run until you sign it in again on that computer.`,
+    title: fillTemplate(pushTemplate(language, 'signedOutTitle'), {
+      agent: agent.label,
+      device: device.label,
+    }),
+    body: fillTemplate(pushTemplate(language, bodyKey), { count }),
   })
 }
 
@@ -136,6 +152,7 @@ export const presenceAlertDeps: PresenceAlertDeps = {
     return (await withRedis((c) => c.del(key))) === 1
   },
   notify: notifyComputerChanged,
+  language: accountLanguage,
   schedule: (work, delayMs) => {
     setTimeout(work, delayMs).unref()
   },
