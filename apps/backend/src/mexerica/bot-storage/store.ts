@@ -40,6 +40,9 @@ export const storageTransferSweeps = () =>
     expiresAt: Date
     retryAfter?: Date
     attempts?: number
+    // Transfer items whose organized copy is durably stored (MEP-392): the temporary object of
+    // group+item may be deleted once delivery was also confirmed for it.
+    copiedItemIds?: string[]
   }>('mexerica_storage_transfer_sweeps')
 
 let indexes: Promise<unknown> | undefined

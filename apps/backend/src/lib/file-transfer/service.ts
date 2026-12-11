@@ -1,23 +1,18 @@
-// Core file-transfer service, shared by the team-scoped (Desktop) and
-// agent-session-scoped (sandbox) routes.
-//
-// Mechanics are symmetric across directions: a *producer* writes objects via
-// presigned PUT, finalize confirms them, and a *consumer* reads via presigned
-// GET. `direction` only records the UI semantics (who produces vs consumes):
-//   upload   → user produces (PUT),  agent consumes (GET)
-//   download → agent produces (PUT), user consumes (GET)
-//
-// The store is fully decoupled from the agent sandbox: nothing here touches a
-// sandbox or its lease. TTL lives on the records (Mongo) + the bucket
-// lifecycle rule.
+// Core file-transfer service, shared by the team-scoped (Desktop) and agent-session-scoped
+// (sandbox) routes. Mechanics are symmetric: a producer writes via presigned PUT, finalize
+// confirms, a consumer reads via presigned GET. `direction` only records who produces:
+// upload = user produces, download = agent produces. TTL lives on the records + bucket rule.
 
 import { randomBytes } from 'node:crypto'
+
+import { AppError } from '@/lib/errors'
 
 import { ObjectId } from 'mongodb'
 
 import { admitFileTransfer } from './admission'
 import { groupStatusFrom, loadGroup, objectKey, validateInputs, view } from './service-shared'
 
+export { confirmDelivery } from './deliver'
 export { releaseTransfer } from './release'
 
 import type {
@@ -184,12 +179,19 @@ export async function finalizeTransfer(
   return view(group, items)
 }
 
-// Issue presigned GET URLs for every ready item (consumer side).
+// Issue presigned GET URLs for every ready item (consumer side). A session-scoped caller reads
+// only its own conversation's groups (MEP-392 r2): knowing another conversation's group id in
+// the same team is not permission. Team-scoped reads keep the creator rule the apps rely on.
 export async function resolveDownloads(
   scope: TransferScope,
   groupId: string,
 ): Promise<TransferGroupView> {
   const group = await loadGroup(scope, groupId)
+
+  if (scope.sessionId && group.sessionId !== scope.sessionId)
+    throw new AppError(403, 'forbidden', 'This transfer belongs to another conversation')
+  if (!scope.sessionId && group.sessionId && group.userId !== scope.userId)
+    throw new AppError(403, 'forbidden', 'This transfer belongs to another conversation')
   const provider = getStorageProvider(scope.teamId.toHexString())
   const items = await fileTransferItems().find({ groupId: group._id }).toArray()
 

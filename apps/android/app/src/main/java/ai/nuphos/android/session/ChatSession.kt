@@ -686,9 +686,7 @@ class ChatSession(
         rejectedSubmission = null
         val parts = buildList {
             if (trimmed.isNotEmpty()) add(ChatPart.Text(text = trimmed, state = ChatPart.StreamState.Done))
-            for (a in attachments) {
-                a.dataUrl?.let { add(ChatPart.File(mediaType = "image/jpeg", filename = a.name, url = it)) }
-            }
+            // Photos travel only as the transfer reference (MEP-392): never embed the bytes.
             transfer?.let(::add)
         }
         val message = retryUserMessage?.takeIf { retrySubmission == submission } ?: ChatMessage(role = ChatMessage.Role.User, parts = parts)
