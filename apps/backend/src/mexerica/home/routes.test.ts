@@ -1,0 +1,302 @@
+import { describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+
+import { errorHandler } from '@/lib/errors'
+
+import { automationRuns } from './automation-runs'
+import { MEXERICA_HOME_CAPABILITIES, createMexericaHomeRoutes } from './routes'
+
+import type { CalendarTrigger } from './automation-runs'
+import type { BotSection } from './sections'
+import type { BotSectionsDoc, BotSectionsStore } from './sections-store'
+import type { TeamAuthVariables } from '@/middleware/auth'
+
+const TEAM = 'team-1'
+const NOW = new Date('2026-12-11T13:30:00Z')
+
+function memoryStore(): BotSectionsStore & { docs: Map<string, BotSectionsDoc> } {
+  const docs = new Map<string, BotSectionsDoc>()
+  const key = (teamId: string, userId: string) => `${teamId}:${userId}`
+
+  return {
+    docs,
+    read: async (teamId, userId) => structuredClone(docs.get(key(teamId, userId)) ?? null),
+    replace: async (teamId, userId, expectedRevision, sections, now) => {
+      const current = docs.get(key(teamId, userId))
+
+      if ((current?.revision ?? 0) !== expectedRevision) return null
+      const next: BotSectionsDoc = {
+        _id: current?._id ?? (undefined as never),
+        teamId,
+        userId,
+        sections: structuredClone(sections),
+        revision: expectedRevision + 1,
+        createdAt: current?.createdAt ?? now,
+        updatedAt: now,
+      }
+
+      docs.set(key(teamId, userId), next)
+
+      return structuredClone(next)
+    },
+  }
+}
+
+function trigger(over: Partial<CalendarTrigger>): CalendarTrigger {
+  return {
+    id: 'a1',
+    name: 'Daily summary',
+    triggerType: 'cron',
+    cronExpression: '0 8 * * *',
+    timeZone: 'America/Sao_Paulo',
+    enabled: true,
+    targetSessionId: 'chat-1',
+    canManage: true,
+    createdAt: new Date('2026-01-01T00:00:00Z'),
+    ...over,
+  }
+}
+
+function harness(triggers: CalendarTrigger[] = []) {
+  const store = memoryStore()
+  let userId = 'user-a'
+  const app = new Hono<{ Variables: TeamAuthVariables }>()
+
+  app.onError(errorHandler)
+  app.use('*', async (c, next) => {
+    c.set('teamId', TEAM)
+    c.set('userId', userId)
+    await next()
+  })
+  app.route(
+    '/',
+    createMexericaHomeRoutes({ store, triggers: async () => triggers, now: () => NOW }),
+  )
+
+  const put = (body: unknown) =>
+    app.request('/sections', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+
+  return {
+    app,
+    store,
+    put,
+    as: (id: string) => {
+      userId = id
+    },
+  }
+}
+
+const shop: BotSection = {
+  id: 'shop',
+  name: 'Loja',
+  collapsed: false,
+  sessionIds: ['bot-1', 'bot-2'],
+}
+
+describe('capabilities', () => {
+  test('announces exactly the keys the apps look for', async () => {
+    const res = await harness().app.request('/capabilities')
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ botSections: 1, automationCalendar: 1 })
+    expect(MEXERICA_HOME_CAPABILITIES).toEqual({ botSections: 1, automationCalendar: 1 })
+  })
+})
+
+describe('sections', () => {
+  test('starts empty at revision 0', async () => {
+    const res = await harness().app.request('/sections')
+
+    expect(await res.json()).toEqual({ sections: [], revision: 0, updatedAt: null })
+  })
+
+  test('saves, reads back and counts revisions', async () => {
+    const h = harness()
+    const first = await h.put({ expectedRevision: 0, sections: [shop] })
+
+    expect(first.status).toBe(200)
+    expect(await first.json()).toMatchObject({ revision: 1, sections: [shop] })
+
+    const second = await h.put({ expectedRevision: 1, sections: [{ ...shop, collapsed: true }] })
+
+    expect(await second.json()).toMatchObject({ revision: 2, sections: [{ collapsed: true }] })
+    expect(await (await h.app.request('/sections')).json()).toMatchObject({ revision: 2 })
+  })
+
+  test('a stale device gets 409 with what is saved now', async () => {
+    const h = harness()
+
+    await h.put({ expectedRevision: 0, sections: [shop] })
+    const stale = await h.put({ expectedRevision: 0, sections: [] })
+    const { error: body } = (await stale.json()) as { error: { code: string; details: unknown } }
+
+    expect(stale.status).toBe(409)
+    expect(body.code).toBe('bot_sections_changed')
+    expect(body.details).toMatchObject({ revision: 1, sections: [shop] })
+  })
+
+  test('each person keeps their own Sessions', async () => {
+    const h = harness()
+
+    await h.put({ expectedRevision: 0, sections: [shop] })
+    h.as('user-b')
+    expect(await (await h.app.request('/sections')).json()).toMatchObject({
+      revision: 0,
+      sections: [],
+    })
+  })
+
+  test.each([
+    [
+      'repeated names, in any case',
+      [shop, { ...shop, id: 'other', name: ' loja ', sessionIds: [] }],
+    ],
+    ['repeated ids', [shop, { ...shop, name: 'Outra', sessionIds: [] }]],
+    [
+      'a Bot in two Sessions',
+      [shop, { id: 'b', name: 'B', collapsed: false, sessionIds: ['bot-1'] }],
+    ],
+    ['an empty name', [{ ...shop, name: '   ' }]],
+    ['a name over 40 characters', [{ ...shop, name: 'x'.repeat(41) }]],
+    ['an id with spaces', [{ ...shop, id: 'a b' }]],
+  ])('refuses %s', async (_label, sections) => {
+    const h = harness()
+    const res = await h.put({ expectedRevision: 0, sections })
+
+    expect(res.status).toBe(400)
+    expect(h.store.docs.size).toBe(0)
+  })
+
+  test('drops fields it does not know, so a newer app cannot store them here', async () => {
+    const h = harness()
+    const res = await h.put({ expectedRevision: 0, sections: [{ ...shop, color: 'red' }] })
+
+    expect(res.status).toBe(200)
+    expect([...h.store.docs.values()][0]!.sections[0]).toEqual(shop)
+  })
+
+  test('collapsed defaults to open when an app leaves it out', async () => {
+    const h = harness()
+    const { collapsed: _collapsed, ...open } = shop
+
+    await h.put({ expectedRevision: 0, sections: [open] })
+    expect([...h.store.docs.values()][0]!.sections[0]!.collapsed).toBe(false)
+  })
+})
+
+describe('automation calendar', () => {
+  const window = '?from=2026-12-01T03:00:00Z&to=2026-12-03T03:00:00Z'
+
+  test('lists each scheduled time in the window, in the automation time zone', async () => {
+    const res = await harness([trigger({})]).app.request(`/automation-runs${window}`)
+    const body = (await res.json()) as {
+      runs: { at: string; state: string }[]
+      automations: unknown[]
+    }
+
+    expect(res.status).toBe(200)
+    expect(body.runs.map((run) => run.at)).toEqual([
+      '2026-12-01T11:00:00.000Z',
+      '2026-12-02T11:00:00.000Z',
+    ])
+    expect(body.runs.every((run) => run.state === 'past')).toBe(true)
+    expect(body.automations).toEqual([
+      {
+        id: 'a1',
+        name: 'Daily summary',
+        enabled: true,
+        canManage: true,
+        targetSessionId: 'chat-1',
+        scheduleDescription: null,
+        cronExpression: '0 8 * * *',
+        timeZone: 'America/Sao_Paulo',
+      },
+    ])
+  })
+
+  test('a paused automation is listed without runs, and webhooks are left out', async () => {
+    const res = await harness([
+      trigger({ enabled: false }),
+      trigger({ id: 'w1', triggerType: 'webhook', cronExpression: undefined }),
+    ]).app.request(`/automation-runs${window}`)
+    const body = (await res.json()) as { runs: unknown[]; automations: { id: string }[] }
+
+    expect(body.runs).toEqual([])
+    expect(body.automations.map((row) => row.id)).toEqual(['a1'])
+  })
+
+  test.each([
+    ['a missing end', '?from=2026-12-01T00:00:00Z'],
+    ['an end before the start', '?from=2026-12-02T00:00:00Z&to=2026-12-01T00:00:00Z'],
+    ['more than 45 days', '?from=2026-11-01T00:00:00Z&to=2026-12-31T00:00:00Z'],
+    ['a date that is not one', '?from=yesterday&to=2026-12-01T00:00:00Z'],
+  ])('refuses %s', async (_label, query) => {
+    expect((await harness([trigger({})]).app.request(`/automation-runs${query}`)).status).toBe(400)
+  })
+})
+
+describe('run states', () => {
+  const from = new Date('2026-12-09T00:00:00Z')
+  const to = new Date('2026-12-13T00:00:00Z')
+
+  test('upcoming after now, missed and failed where the server recorded them', () => {
+    const { runs } = automationRuns(
+      [
+        trigger({
+          missedRunAt: new Date('2026-12-09T11:00:20Z'),
+          lastFiredAt: new Date('2026-12-10T11:00:05Z'),
+          failedRunCount: 1,
+        }),
+      ],
+      from,
+      to,
+      NOW,
+    )
+
+    expect(runs.map((run) => [run.at.slice(0, 10), run.state])).toEqual([
+      ['2026-12-09', 'missed'],
+      ['2026-12-10', 'failed'],
+      ['2026-12-11', 'past'],
+      ['2026-12-12', 'upcoming'],
+    ])
+  })
+
+  test('nothing before the automation existed or after it expires', () => {
+    const { runs } = automationRuns(
+      [
+        trigger({
+          createdAt: new Date('2026-12-10T00:00:00Z'),
+          expiresAt: new Date('2026-12-11T12:00:00Z'),
+        }),
+      ],
+      from,
+      to,
+      NOW,
+    )
+
+    expect(runs.map((run) => run.at.slice(0, 10))).toEqual(['2026-12-10', '2026-12-11'])
+  })
+
+  test('a schedule that runs every minute is cut and flagged', () => {
+    const { runs, truncated } = automationRuns(
+      [trigger({ cronExpression: '* * * * *' })],
+      from,
+      to,
+      NOW,
+    )
+
+    expect(truncated).toBe(true)
+    expect(runs).toHaveLength(400)
+  })
+
+  test('a broken expression is skipped, not fatal', () => {
+    expect(automationRuns([trigger({ cronExpression: 'not cron' })], from, to, NOW)).toEqual({
+      runs: [],
+      truncated: false,
+    })
+  })
+})

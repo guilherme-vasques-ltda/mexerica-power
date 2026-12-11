@@ -5,6 +5,7 @@ import { sweepSkillNotices } from '../live-teams'
 import { dropGoneBotTools } from '../transcription/bot-tools'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
+import { HOME_TEAM_DATA } from './home-data'
 import { METERING_TEAM_DATA } from './metering-data'
 import { ORIGIN_TEAM_DATA } from './origin/registry-data'
 import { PRIVATE_ROOMS_TEAM_DATA } from './private-rooms-data'
@@ -152,6 +153,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     keptBecause: 'It holds only one date',
   },
   ...PUBLIC_BOTS_TEAM_DATA,
+  ...HOME_TEAM_DATA,
   {
     collection: 'mexerica_storage_deletions',
     holds: "A bot's requests to delete files for good, with the bot's reason",
