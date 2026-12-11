@@ -3,12 +3,14 @@
 // holds a device or room key and never persists opened text. The Bot
 // computer's vault device is resolved and pinned here (Safe round 2): the
 // renderer only shows the fingerprint and asks for confirmation.
-import { loadHostPin, saveHostPin } from './private-room-host-pin.ts'
+import { loadHostPins, saveHostPins } from './private-room-host-pin.ts'
 import {
   createPrivateRoom,
   fetchRoomKey,
   hostPinDecision,
+  parseBotComputer,
   parseVaultDevices,
+  pinRoom,
   privateAtlasRequest,
   privateCapabilities,
   readRoom,
@@ -28,16 +30,16 @@ async function device() {
 }
 
 /**
- * The Bot computer's vault device for this vault. The computer link
- * (computer.userId + computer.deviceId) is honored when the server exposes
- * it and this screen knows the Bot runtime's device; today neither holds,
- * so resolveHostDevice applies the CLI rule (exactly one other enrolled).
- * No candidate is a visible error, never a silent pick.
+ * The Bot computer's vault device for this vault. The Bot's runtime id
+ * (when the details pane knows it) names its computer (userId + deviceId),
+ * and resolveHostDevice honors the vault link for that computer when the
+ * server exposes it; without a determinable link it applies the CLI rule
+ * (exactly one other enrolled). No candidate is a visible error.
  */
-async function resolvedHost(): Promise<HostDevice> {
+async function resolvedHost(botRuntimeId?: string): Promise<HostDevice> {
   const mine = await device()
   const devices = parseVaultDevices(await privateAtlasRequest('GET', '/vault/devices'))
-  const host = resolveHostDevice(devices, mine.deviceId)
+  const host = resolveHostDevice(devices, mine.deviceId, parseBotComputer(botRuntimeId))
 
   if (!host)
     throw new Error(
@@ -61,10 +63,10 @@ export const privateRoomChannels = {
 
     return { privateRooms: announcedNow.privateRooms }
   },
-  'mexerica:privateHost': async () => {
-    const host = await resolvedHost()
-    const pin = await loadHostPin().catch(() => null)
-    const decision = hostPinDecision(pin, host, false)
+  'mexerica:privateHost': async (_e: unknown, botRuntimeId?: string) => {
+    const host = await resolvedHost(botRuntimeId)
+    const pins = await loadHostPins().catch(() => ({}))
+    const decision = hostPinDecision(pins, host, false)
 
     if (decision === 'blocked')
       throw new Error(
@@ -81,15 +83,16 @@ export const privateRoomChannels = {
   'mexerica:privateCreate': async (
     _e: unknown,
     botSessionId: string,
+    botRuntimeId: string | undefined,
     confirmed: boolean,
   ): Promise<{ room: string }> => {
     if (typeof botSessionId !== 'string' || !botSessionId)
       throw new Error('A private conversation needs a Bot.')
 
     await announced()
-    const host = await resolvedHost()
-    const pin = await loadHostPin().catch(() => null)
-    const decision = hostPinDecision(pin, host, confirmed)
+    const host = await resolvedHost(botRuntimeId)
+    const pins = await loadHostPins().catch(() => ({}))
+    const decision = hostPinDecision(pins, host, confirmed)
 
     if (decision === 'blocked')
       throw new Error(
@@ -98,14 +101,14 @@ export const privateRoomChannels = {
     if (decision === 'needs-confirmation')
       throw new Error('Confirm the Bot computer fingerprint before starting.')
 
-    if (!pin) await saveHostPin({ deviceId: host.deviceId, fingerprint: host.fingerprint })
-
     const { roomId } = await createPrivateRoom(
       privateAtlasRequest,
       await device(),
       botSessionId,
       host,
     )
+
+    await saveHostPins(pinRoom(pins, host, roomId))
 
     return { room: roomId }
   },

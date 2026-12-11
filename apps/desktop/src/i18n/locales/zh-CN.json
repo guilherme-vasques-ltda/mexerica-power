@@ -3312,6 +3312,7 @@
   "My Linode Account": "我的 Linode 账号",
   "My connections": "我的连接",
   "My preferences": "个人偏好",
+  "My workspace": "我的工作区",
   "Name": "名称",
   "Name & create the role": "命名并创建角色",
   "Name (cannot be changed later): {value}": "名称（之后无法更改）：{value}",
@@ -7325,6 +7326,5 @@
   "•••• saved": "•••• 已保存",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用",
-  "My workspace": "我的工作区"
+  "✓ used": "✓ 已使用"
 }

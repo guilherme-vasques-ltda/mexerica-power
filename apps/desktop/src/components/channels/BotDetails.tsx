@@ -282,7 +282,7 @@ export function BotDetailsPanel({
             <BotFilesSection teamId={teamId} bot={bot} owned={owned} />
             <BotWhatsappSection teamId={teamId} bot={bot} owned={owned} />
             <BotToolsSection teamId={teamId} bot={bot} owned={owned} />
-            <PrivateConversationSection botSessionId={bot} />
+            <PrivateConversationSection botSessionId={bot} botRuntimeId={listed?.runtimeId} />
           </>
         }
       />

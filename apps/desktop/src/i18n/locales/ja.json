@@ -3312,6 +3312,7 @@
   "My Linode Account": "マイ Linode アカウント",
   "My connections": "自分の接続",
   "My preferences": "個人設定",
+  "My workspace": "マイワークスペース",
   "Name": "名前",
   "Name & create the role": "ロールに名前を付けて作成",
   "Name (cannot be changed later): {value}": "名前（後から変更不可）：{value}",
@@ -7325,6 +7326,5 @@
   "•••• saved": "•••• 保存済み",
   "≥ at least": "≥ 以上",
   "≥ {pct}% of Limit": "制限の {pct}% 以上",
-  "✓ used": "✓ 使用済み",
-  "My workspace": "マイワークスペース"
+  "✓ used": "✓ 使用済み"
 }

@@ -3312,6 +3312,7 @@
   "My Linode Account": "Akun Linode Saya",
   "My connections": "Koneksi saya",
   "My preferences": "Preferensi saya",
+  "My workspace": "Workspace saya",
   "Name": "Nama",
   "Name & create the role": "Beri nama & buat peran",
   "Name (cannot be changed later): {value}": "Nama (tidak dapat diubah nanti): {value}",
@@ -7325,6 +7326,5 @@
   "•••• saved": "•••• tersimpan",
   "≥ at least": "≥ minimal",
   "≥ {pct}% of Limit": "≥ {pct}% dari batas",
-  "✓ used": "✓ dipakai",
-  "My workspace": "Workspace saya"
+  "✓ used": "✓ dipakai"
 }

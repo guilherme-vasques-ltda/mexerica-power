@@ -2,9 +2,10 @@
 // read from GET /vault/devices like the rest of the app reads the vault.
 // The host device is never picked silently: either the enrolled device
 // linked to the Bot computer (computer.userId + computer.deviceId), or —
-// when that link is not determinable on this screen — exactly one other
-// enrolled device (the CLI rule). The caller shows its fingerprint, asks
-// for confirmation the first time and pins it (private-room-host-pin.ts).
+// when that link is not determinable — exactly one other enrolled device
+// (the CLI rule). The caller shows its fingerprint, asks for confirmation
+// the first time and pins per host, recording each room it hosted
+// (private-room-host-pin.ts).
 import { fingerprint } from '../vault/crypto.ts'
 
 const record = (raw: unknown): Record<string, unknown> =>
@@ -99,15 +100,63 @@ export function resolveHostDevice(
   return others.length === 1 ? asHost(others[0], 'only-enrolled') : null
 }
 
-export type HostPin = { deviceId: string; fingerprint: string }
+export type HostPinRecord = { fingerprint: string; roomIds: string[] }
+export type HostPins = Record<string, HostPinRecord>
 
-/** What the pin says about this host: proceed, ask first, or block (it changed). */
+/**
+ * Stored pins read back, old shape included: the pre-room pin was a single
+ * {deviceId, fingerprint} for the whole vault; it migrates to that host's
+ * record with no rooms yet (a confirmed host from before, never deleted).
+ */
+export function migrateHostPins(raw: unknown): HostPins {
+  const body = record(raw)
+  const hosts = record(body.hosts)
+  const pins: HostPins = {}
+
+  for (const [deviceId, value] of Object.entries(hosts)) {
+    const entry = record(value)
+
+    if (typeof entry.fingerprint === 'string')
+      pins[deviceId] = {
+        fingerprint: entry.fingerprint,
+        roomIds: Array.isArray(entry.roomIds)
+          ? entry.roomIds.filter((room): room is string => typeof room === 'string')
+          : [],
+      }
+  }
+  if (Object.keys(pins).length) return pins
+  if (typeof body.deviceId === 'string' && typeof body.fingerprint === 'string')
+    return { [body.deviceId]: { fingerprint: body.fingerprint, roomIds: [] } }
+
+  return {}
+}
+
+/**
+ * What the pins say about this host: proceed, ask first, or block (the
+ * fingerprint for this host device changed since it was pinned). A
+ * different host in another room has its own record and never blocks this one.
+ */
 export function hostPinDecision(
-  pin: HostPin | null,
+  pins: HostPins,
   host: HostDevice,
   confirmed: boolean,
 ): 'ok' | 'needs-confirmation' | 'blocked' {
+  const pin = pins[host.deviceId]
+
   if (!pin) return confirmed ? 'ok' : 'needs-confirmation'
 
-  return pin.deviceId === host.deviceId && pin.fingerprint === host.fingerprint ? 'ok' : 'blocked'
+  return pin.fingerprint === host.fingerprint ? 'ok' : 'blocked'
+}
+
+/** Records that this host is pinned and hosted this room. */
+export function pinRoom(pins: HostPins, host: HostDevice, roomId: string): HostPins {
+  const existing = pins[host.deviceId]
+
+  return {
+    ...pins,
+    [host.deviceId]: {
+      fingerprint: host.fingerprint,
+      roomIds: existing ? [...existing.roomIds, roomId] : [roomId],
+    },
+  }
 }

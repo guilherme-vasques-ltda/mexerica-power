@@ -3312,6 +3312,7 @@
   "My Linode Account": "Mon compte Linode",
   "My connections": "Mes connexions",
   "My preferences": "Mes préférences",
+  "My workspace": "Mon espace de travail",
   "Name": "Nom",
   "Name & create the role": "Nommer et créer le rôle",
   "Name (cannot be changed later): {value}": "Nom (non modifiable par la suite) : {value}",
@@ -7325,6 +7326,5 @@
   "•••• saved": "•••• enregistrée",
   "≥ at least": "≥ au moins",
   "≥ {pct}% of Limit": "≥ {pct} % de la limite",
-  "✓ used": "✓ utilisée",
-  "My workspace": "Mon espace de travail"
+  "✓ used": "✓ utilisée"
 }

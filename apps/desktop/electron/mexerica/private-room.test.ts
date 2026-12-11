@@ -10,7 +10,10 @@ import {
   openRoomKey,
   parsePrivateCapabilities,
   hostPinDecision,
+  migrateHostPins,
+  parseBotComputer,
   parseVaultDevices,
+  pinRoom,
   resolveHostDevice,
   readRoom,
   sealMessage,
@@ -184,26 +187,84 @@ test('the host is the computer-linked device, or exactly one other enrolled — 
   assert.equal(resolveHostDevice(linked, 'me', { deviceId: 'other-box', userId: 'owner-1' }), null)
 })
 
-test('the pin asks once, then blocks when the host fingerprint changes', () => {
-  const host = {
-    deviceId: 'bot',
-    name: 'Bot box',
+test('the Bot computer comes from its runtime id, and the link is used when present', () => {
+  assert.deepEqual(parseBotComputer('local_owner-1_runtime-9'), {
+    userId: 'owner-1',
+    deviceId: 'runtime-9',
+  })
+  assert.deepEqual(parseBotComputer('local_owner-1_runtime-9_codex'), {
+    userId: 'owner-1',
+    deviceId: 'runtime-9',
+  })
+  assert.deepEqual(
+    parseBotComputer('local_owner-1_runtime-9_grok_123e4567-e89b-12d3-a456-426614174000'),
+    { userId: 'owner-1', deviceId: 'runtime-9' },
+  )
+  assert.equal(parseBotComputer(undefined), undefined)
+  assert.equal(parseBotComputer('runtime-9'), undefined)
+  assert.equal(parseBotComputer('local_only-one-segment'), undefined)
+  assert.equal(parseBotComputer('local_a_b_c_d_e'), undefined)
+
+  const linked = parseVaultDevices({
+    devices: [
+      { id: 'me', name: 'This desktop', publicKey: CLI_PUBLIC, state: 'enrolled' },
+      { id: 'phone', name: 'Phone', publicKey: CLI_PUBLIC, state: 'enrolled' },
+      {
+        id: 'bot',
+        name: 'Bot box',
+        publicKey: CLI_PUBLIC,
+        state: 'enrolled',
+        computer: { userId: 'owner-1', deviceId: 'runtime-9' },
+      },
+    ],
+  })
+  const botComputer = parseBotComputer('local_owner-1_runtime-9')
+
+  // With the Bot computer named, the linked device wins over the other enrolled.
+  assert.equal(resolveHostDevice(linked, 'me', botComputer)?.deviceId, 'bot')
+  assert.equal(resolveHostDevice(linked, 'me', botComputer)?.via, 'computer-link')
+  // Without it, two others stay blocked (CLI rule).
+  assert.equal(resolveHostDevice(linked, 'me'), null)
+})
+
+test('pins are per host and record their rooms; a changed fingerprint on the same host blocks', () => {
+  const hostA = {
+    deviceId: 'bot-a',
+    name: 'Bot A',
     fingerprint: 'AAAA-BBBB',
     publicKey: CLI_PUBLIC,
     via: 'only-enrolled' as const,
   }
+  const hostB = { ...hostA, deviceId: 'bot-b', name: 'Bot B', fingerprint: 'CCCC-DDDD' }
 
-  assert.equal(hostPinDecision(null, host, false), 'needs-confirmation')
-  assert.equal(hostPinDecision(null, host, true), 'ok')
-  assert.equal(hostPinDecision({ deviceId: 'bot', fingerprint: 'AAAA-BBBB' }, host, false), 'ok')
+  assert.equal(hostPinDecision({}, hostA, false), 'needs-confirmation')
+  assert.equal(hostPinDecision({}, hostA, true), 'ok')
+
+  // Host A pinned for room-1, then host B (another room) — neither blocks the other.
+  const pins = pinRoom(pinRoom({}, hostA, 'room-1'), hostB, 'room-2')
+
+  assert.deepEqual(pins, {
+    'bot-a': { fingerprint: 'AAAA-BBBB', roomIds: ['room-1'] },
+    'bot-b': { fingerprint: 'CCCC-DDDD', roomIds: ['room-2'] },
+  })
+  assert.equal(hostPinDecision(pins, hostA, false), 'ok')
+  assert.equal(hostPinDecision(pins, hostB, false), 'ok')
+  assert.deepEqual(pinRoom(pins, hostA, 'room-3')['bot-a']?.roomIds, ['room-1', 'room-3'])
+
+  // Same host, fingerprint changed: blocked even with confirmation.
+  assert.equal(hostPinDecision(pins, { ...hostA, fingerprint: 'XXXX-YYYY' }, true), 'blocked')
+})
+
+test('the legacy single pin migrates to that host record, rooms unknown', () => {
+  const pins = migrateHostPins({ deviceId: 'bot-a', fingerprint: 'AAAA-BBBB' })
+
+  assert.deepEqual(pins, { 'bot-a': { fingerprint: 'AAAA-BBBB', roomIds: [] } })
   assert.equal(
-    hostPinDecision({ deviceId: 'bot', fingerprint: 'XXXX-YYYY' }, host, true),
-    'blocked',
+    hostPinDecision(pins, { deviceId: 'bot-a', fingerprint: 'AAAA-BBBB' } as never, false),
+    'ok',
   )
-  assert.equal(
-    hostPinDecision({ deviceId: 'injected', fingerprint: 'AAAA-BBBB' }, host, true),
-    'blocked',
-  )
+  assert.deepEqual(migrateHostPins(null), {})
+  assert.deepEqual(migrateHostPins({ version: 2, hosts: pins }), pins)
 })
 
 test('create, send and read over a fake server that speaks contract v2', async () => {

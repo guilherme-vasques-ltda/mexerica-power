@@ -3312,6 +3312,7 @@
   "My Linode Account": "내 Linode 계정",
   "My connections": "내 연결",
   "My preferences": "내 환경설정",
+  "My workspace": "내 워크스페이스",
   "Name": "이름",
   "Name & create the role": "역할 이름 지정 및 만들기",
   "Name (cannot be changed later): {value}": "이름(나중에 변경 불가): {value}",
@@ -7325,6 +7326,5 @@
   "•••• saved": "•••• 저장됨",
   "≥ at least": "≥ 이상",
   "≥ {pct}% of Limit": "제한의 {pct}% 이상",
-  "✓ used": "✓ 사용됨",
-  "My workspace": "내 워크스페이스"
+  "✓ used": "✓ 사용됨"
 }
