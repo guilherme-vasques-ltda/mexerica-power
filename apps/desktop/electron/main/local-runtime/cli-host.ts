@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the WhatsApp bridge component adds its wiring */
 // `nuphos agent`: local agents on Node beside the staged openab, without Electron.
 
 import { randomUUID } from 'node:crypto'
@@ -28,6 +29,7 @@ import { cliAutoUpdate } from './cli-auto-update.ts'
 import { cliBrowser } from './cli-browser.ts'
 import { readCliCache, writeCliCache } from './cli-cache.ts'
 import { findBrowser } from './cli-chromium.ts'
+import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { cliSession, hostOwner } from './cli-host-session.ts'
 import { signInClaude } from './cli-sign-in.ts'
 import { readBundle } from './config.ts'
@@ -43,7 +45,7 @@ import {
 import { deviceCredentialFor, exitRevoked, ownsMachine, tunnelUrlFor } from './device-credential.ts'
 import { withHostProvider } from './host-provider.ts'
 import { cliMacScreenHost, enableMacScreen, macScreenDeps } from './mac-screen.ts'
-import { bundledModelProbe } from './model-probe.ts'
+import { bundledModelProbe } from './bundled-model-probe.ts'
 import { OpenabProcess } from './openab-process.ts'
 import { LOCAL_AGENT_NAMES as NAMES } from './providers.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
@@ -185,6 +187,10 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
       ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
       ...localToolStreams(bundleRoot),
       ...cliBrowser(dataDir, findBrowser(), desktopPool),
+      ...whatsappBridgeStreams(
+        path.join(dataDir, 'whatsapp-bridge', 'sessions'),
+        path.join(dataDir, 'whatsapp-bridge', 'component'),
+      ),
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)
 

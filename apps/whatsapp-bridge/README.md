@@ -12,6 +12,19 @@ the [Baileys](https://github.com/WhiskeySockets/Baileys) library (MIT), which
 depends on [libsignal-node](https://github.com/WhiskeySockets/libsignal-node)
 (GPL-3.0). The Mexerica server never imports it: the two talk over a local socket.
 
+## On the bot's own computer (host mode, MEP-397)
+
+The same program also runs on the bot's computer, launched by the Desktop or the
+CLI host as a separate process over stdio (`src/host-index.ts`): the host pipes
+the device tunnel's `whatsapp` stream to it. There the session and the inbox
+live in a local store sealed with a key that never leaves that computer, and a
+received message leaves only as a notice — `{account, generation, id, chatKey,
+fromMe, group, kind, timestamp}` — where `chatKey` is an HMAC of the chat. The
+server answers by chat key (`message.replyTo`, `inbox.read`, `inbox.keepSent`,
+media and pictures resolve the address here); it never names a chat address and
+never holds the session. The server-side mode above stays for deployments that
+do not opt in with `MEXERICA_WHATSAPP_HOST`.
+
 ## What stays on the server
 
 The bridge keeps nothing on disk. The server answers its `auth.*` requests from

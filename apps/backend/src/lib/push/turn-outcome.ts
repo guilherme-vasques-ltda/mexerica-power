@@ -2,6 +2,7 @@
 
 import { isEmptyTurnText } from '@/lib/claude-code-preview/empty-turn'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { pushCopy } from '@/mexerica/push-copy'
 
 export function conversationTitle(
   conversation: { title?: string; firstMessage?: string } | null,
@@ -162,16 +163,27 @@ export function truncate(text: string, max = NOTIFICATION_MAX_CHARS): string {
   return chars.length <= max ? text : `${chars.slice(0, max).join('')}…`
 }
 
-export function outcomeBody(outcome: TurnOutcome, planNumber: number | null): string {
-  if (planNumber != null) return `Plan #${String(planNumber)} is waiting for approval`
+export function outcomeBody(
+  outcome: TurnOutcome,
+  planNumber: number | null,
+  language: string | null = null,
+): string {
+  const copy = pushCopy(language)
+
+  if (planNumber != null) return copy.plan(planNumber)
   switch (outcome.kind) {
     case 'finished':
-      return truncate(plainText(outcome.text)) || 'The agent finished without a text response.'
+      return truncate(plainText(outcome.text)) || copy.finishedNoText
     case 'approval':
-      return outcome.toolName
-        ? truncate(`Waiting for your approval: ${outcome.toolName}`)
-        : 'Waiting for your approval'
+      return outcome.toolName ? copy.approvalTool(outcome.toolName) : copy.approval
     case 'failed':
+      // Known pause causes are server templates: say them in the person's
+      // language. Anything else is the run's own error text, passed through.
+      if (outcome.cause === PAUSE_CAUSES['output-budget']) return copy.outputBudget
+      if (outcome.cause === PAUSE_CAUSES['content-filter']) return copy.contentFilter
+      if (outcome.cause === 'The agent stopped before finishing this turn.')
+        return copy.failedDefault
+
       return truncate(outcome.cause)
   }
 }

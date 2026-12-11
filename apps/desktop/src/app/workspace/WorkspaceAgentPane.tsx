@@ -164,6 +164,7 @@ export function WorkspaceAgentPane({
               <AgentAvatar
                 agentId={selectedSessionId}
                 provider={currentHeading.runtime}
+                runtimeId={currentHeading.runtimeId}
                 face={false}
                 animated
               />

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Authentication (MEP-398), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_auth_title">身分驗證</string>
+    <string name="mexerica_auth_intro">登入此帳號的方式。</string>
+    <string name="mexerica_auth_email_code">電子郵件驗證碼</string>
+    <string name="mexerica_auth_email_detail">隨時可用。驗證碼會寄到 %1$s。</string>
+    <string name="mexerica_auth_connected">已連接</string>
+    <string name="mexerica_auth_not_connected">未連接</string>
+    <string name="mexerica_auth_connect">連接</string>
+    <string name="mexerica_auth_remove">移除</string>
+    <string name="mexerica_auth_remove_title">要移除 %1$s 登入嗎？</string>
+    <string name="mexerica_auth_remove_body">你仍可使用電子郵件驗證碼登入，並可隨時重新連結 %1$s。</string>
+    <string name="mexerica_auth_connect_done">已連結登入方式</string>
+    <string name="mexerica_auth_remove_done">已移除登入方式</string>
+    <string name="mexerica_auth_connect_failed">無法連結登入方式</string>
+    <string name="mexerica_auth_remove_failed">無法移除登入方式</string>
+    <string name="mexerica_auth_sign_in_again">請登出再重新登入以變更登入方式。</string>
+    <string name="mexerica_auth_waiting">請在瀏覽器中完成操作以連結 %1$s。</string>
+    <string name="mexerica_auth_last_method">移除前請保留另一種登入方式。</string>
+</resources>

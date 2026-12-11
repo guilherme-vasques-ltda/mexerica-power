@@ -292,7 +292,7 @@ private fun BotsEmptyState() {
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(painterResource(R.drawable.home_tab_bots), null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(painterResource(R.drawable.home_tab_bots), null, Modifier.size(32.dp), tint = androidx.compose.ui.graphics.Color.Unspecified)
         Text(stringResource(R.string.chats_empty_title), Modifier.widthIn(max = 400.dp), color = heading,
             fontSize = 20.sp, lineHeight = 25.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)

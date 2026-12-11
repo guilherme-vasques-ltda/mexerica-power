@@ -44,11 +44,21 @@ export type WhatsappCapabilities = {
   }
   /** The bot reads and answers its WhatsApp through tools, at the pace in `replyLimits`. */
   botTools: { replyLimits: typeof REPLY_LIMITS }
+  /**
+   * Where the bridge runs (MEP-397): `host` when this server routes pairing and notices to
+   * the bridge component on the bot's own computer — the session and the message content
+   * stay there, and this server keeps only notices. Absent on an older server.
+   */
+  host?: true
 }
 
-/** Whether this server can hold WhatsApp numbers: on, with a bridge token and a session key. */
+/** Whether this server can hold WhatsApp numbers: on, and ready in the mode it runs. */
 export function whatsappReady(settings: MexericaWhatsappSettings): boolean {
-  return settings.enabled && Boolean(settings.bridgeToken) && Boolean(settings.sessionKey)
+  if (!settings.enabled) return false
+  // Host mode needs no bridge token or session key: the session lives on the bot computer.
+  if (settings.host) return true
+
+  return Boolean(settings.bridgeToken) && Boolean(settings.sessionKey)
 }
 
 /**
@@ -81,5 +91,6 @@ export function whatsappCapabilities(
       ...(options.stored ? { stored: true as const } : {}),
     },
     botTools: { replyLimits: REPLY_LIMITS },
+    ...(settings.host ? { host: true as const } : {}),
   }
 }

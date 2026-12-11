@@ -37,6 +37,7 @@
   "DELETE /auth/sessions": "user",
   "DELETE /auth/mfa/passkeys/:id": "user",
   "DELETE /auth/sessions/:id": "user",
+  "DELETE /auth/social/account-links/:provider": "user",
   "DELETE /auth/social/google/link": "user",
   "DELETE /lark/mappings/:chatId": "user",
   "DELETE /lark/user-mappings/:openId": "user",

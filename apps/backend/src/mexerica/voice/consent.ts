@@ -1,7 +1,12 @@
 import { createMiddleware } from 'hono/factory'
 
 import { AppError } from '@/lib/errors'
-import { AI_CONSENT_VERSION, readAIConsent, shownConsentVersion } from '@/lib/identity/ai-consent'
+import {
+  AI_CONSENT_VERSION,
+  consentVersionHeader,
+  readAIConsent,
+  shownConsentVersion,
+} from '@/lib/identity/ai-consent'
 
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -15,7 +20,12 @@ export const savedConsent: VoiceConsent = async (userId, sent) =>
  * on every request, even from a client that does not send the notice it shows. */
 export const requireVoiceConsent = (consented: VoiceConsent) =>
   createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
-    if (!(await consented(c.get('userId'), c.req.header('x-nuphos-ai-consent-version')))) {
+    if (
+      !(await consented(
+        c.get('userId'),
+        consentVersionHeader((n) => c.req.header(n)),
+      ))
+    ) {
       throw new AppError(
         403,
         'ai_consent_required',

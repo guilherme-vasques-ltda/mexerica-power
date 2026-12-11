@@ -31,6 +31,7 @@ async function consentRequest(init: { method: string; body?: string }): Promise<
       authorization: `Bearer ${read.token}`,
       'content-type': 'application/json',
       // GET answers for the notice this build shows.
+      'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
       'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
     },
     signal: AbortSignal.timeout(20_000),

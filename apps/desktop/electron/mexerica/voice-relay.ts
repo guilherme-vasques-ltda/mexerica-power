@@ -166,6 +166,7 @@ async function dialCall(account: Account, id: string) {
   return dialBackend(`${account.api}${RELAY}/calls/${encodeURIComponent(id)}/socket`, {
     authorization: `Bearer ${account.token}`,
     [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+    'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
     'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
   }) as unknown as RelaySocketLike
 }

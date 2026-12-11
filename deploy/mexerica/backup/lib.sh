@@ -240,9 +240,15 @@ DIR_LIB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # Variaveis do backend que dizem onde e com que chave ficam os arquivos de
 # transferencia e as skills.
 VARIAVEIS_ARQUIVOS=(
-  NUPHOS_FILE_TRANSFER_S3_BUCKET NUPHOS_FILE_TRANSFER_S3_ENDPOINT NUPHOS_FILE_TRANSFER_S3_PUBLIC_ENDPOINT
-  NUPHOS_FILE_TRANSFER_S3_ACCESS_KEY_ID NUPHOS_FILE_TRANSFER_S3_SECRET_ACCESS_KEY
-  ATLAS_SKILLS_BUCKET ATLAS_SKILLS_S3_ENDPOINT ATLAS_SKILLS_S3_ACCESS_KEY_ID ATLAS_SKILLS_S3_SECRET_ACCESS_KEY
+  MEXERICA_FILE_TRANSFER_S3_BUCKET NUPHOS_FILE_TRANSFER_S3_BUCKET
+  MEXERICA_FILE_TRANSFER_S3_ENDPOINT NUPHOS_FILE_TRANSFER_S3_ENDPOINT
+  MEXERICA_FILE_TRANSFER_S3_PUBLIC_ENDPOINT NUPHOS_FILE_TRANSFER_S3_PUBLIC_ENDPOINT
+  MEXERICA_FILE_TRANSFER_S3_ACCESS_KEY_ID NUPHOS_FILE_TRANSFER_S3_ACCESS_KEY_ID
+  MEXERICA_FILE_TRANSFER_S3_SECRET_ACCESS_KEY NUPHOS_FILE_TRANSFER_S3_SECRET_ACCESS_KEY
+  MEXERICA_SKILLS_BUCKET ATLAS_SKILLS_BUCKET
+  MEXERICA_SKILLS_S3_ENDPOINT ATLAS_SKILLS_S3_ENDPOINT
+  MEXERICA_SKILLS_S3_ACCESS_KEY_ID ATLAS_SKILLS_S3_ACCESS_KEY_ID
+  MEXERICA_SKILLS_S3_SECRET_ACCESS_KEY ATLAS_SKILLS_S3_SECRET_ACCESS_KEY
 )
 
 # Marca, na pasta da pilha, de uma troca de armazenamento em andamento
@@ -361,11 +367,22 @@ lojas() {
     falha 2 "o endereco e a chave dos arquivos nao combinam na receita (veja acima); nada foi mexido"
   declare -gA LOJA_BUCKET=() LOJA_ENDPOINT=()
   LOJAS_FORA=()
-  ambiente() { jq -r --arg k "$1" '.services.backend.environment[$k] // ""' <<<"$json"; }
+  # MEP-395 Lote 3: o nome novo vale primeiro; vazio, cai para o gemeo legado.
+  ambiente() {
+    local v
+    v=$(jq -r --arg k "$1" '.services.backend.environment[$k] // ""' <<<"$json")
+    if [ -z "$v" ]; then
+      case $1 in
+        MEXERICA_FILE_TRANSFER_S3_*) v=$(jq -r --arg k "NUPHOS_FILE_TRANSFER_S3_${1#MEXERICA_FILE_TRANSFER_S3_}" '.services.backend.environment[$k] // ""' <<<"$json") ;;
+        MEXERICA_SKILLS_S3_*) v=$(jq -r --arg k "ATLAS_SKILLS_S3_${1#MEXERICA_SKILLS_S3_}" '.services.backend.environment[$k] // ""' <<<"$json") ;;
+      esac
+    fi
+    printf '%s' "$v"
+  }
   for nome in transferencias skills; do
     case $nome in
-      transferencias) prefixo=NUPHOS_FILE_TRANSFER_S3 bucket=NUPHOS_FILE_TRANSFER_S3_BUCKET ;;
-      skills) prefixo=ATLAS_SKILLS_S3 bucket=ATLAS_SKILLS_BUCKET ;;
+      transferencias) prefixo=MEXERICA_FILE_TRANSFER_S3 bucket=MEXERICA_FILE_TRANSFER_S3_BUCKET ;;
+      skills) prefixo=MEXERICA_SKILLS_S3 bucket=MEXERICA_SKILLS_BUCKET ;;
     esac
     LOJA_BUCKET[$nome]=$(ambiente "$bucket")
     LOJA_ENDPOINT[$nome]=$(ambiente "${prefixo}_ENDPOINT")

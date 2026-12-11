@@ -1,3 +1,5 @@
+import { runtimeLabel } from '@/lib/claude-code-preview/runtime-provider'
+
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 
 // A settings line as one plain English sentence, which the phone apps show as it is.
@@ -7,9 +9,24 @@ export type Setting = 'model' | 'effort' | 'fast'
 /** Who a line names first: a person, a Task acting for one, the agent itself, or Nuphos. */
 export type LineActor =
   | { type: 'person'; id: string; name: string; avatarURL: string }
-  | { type: 'task'; sessionId: string; title: string; provider?: OpenAbProvider }
-  | { type: 'runtime'; label: string; provider?: OpenAbProvider }
+  | {
+      type: 'task'
+      sessionId: string
+      title: string
+      provider?: OpenAbProvider
+      runtimeId?: string
+    }
+  | { type: 'runtime'; label: string; provider?: OpenAbProvider; runtimeId?: string }
   | { type: 'nuphos' }
+/** The runtime itself as who changed a setting, named by its provider and, when known, its id. */
+export function runtimeActor(provider?: OpenAbProvider, runtimeId?: string): LineActor {
+  const where = runtimeId ? { runtimeId } : {}
+
+  return provider
+    ? { type: 'runtime', label: runtimeLabel(provider), provider, ...where }
+    : { type: 'runtime', label: 'The runtime', ...where }
+}
+
 /** A value as the runtime names it. */
 export type Choice = { value: string; name?: string }
 /** A setting's change; an absent value is the agent's default. */

@@ -35,7 +35,10 @@ export type InboxDoc = {
   botId: string
   /** The number's generation when the inbox began; removing a later generation retires it. */
   generation: number
-  key: SealedValue
+  /** Null only on a host-notice inbox (MEP-397), which seals nothing on this server. */
+  key: SealedValue | null
+  /** A host-notice inbox (MEP-397): notices only, no sealed content of its own. */
+  noticeOnly?: true
   retired: boolean
   retiredAt: Date | null
   cleanedAt: Date | null
@@ -48,7 +51,8 @@ export type ContactDoc = {
   inboxId: ObjectId
   botId: string
   key: string
-  sealed: SealedValue
+  /** Null only on a host-notice contact (MEP-397); the address lives on the bot computer. */
+  sealed: SealedValue | null
   group: boolean
   marked: boolean
   readAt: Date | null
@@ -112,6 +116,8 @@ export type MessageDoc = {
   receivedAt: Date
   /** Imported from the phone's history, not received live. */
   history?: true
+  /** A host notice (MEP-397): metadata only; the sealed content lives on the bot computer. */
+  notice?: true
   wake?: WakeIntent
   by?: 'bot'
   delivery?: 'unknown'
@@ -199,6 +205,7 @@ export const newInboxKey = (keys: SessionSealKeys, inboxId: ObjectId) =>
   sealSessionValue(keys, inboxKeyContext(inboxId), randomBytes(32).toString('base64'))
 
 export function openInboxKey(keys: SessionSealKeys, inbox: InboxDoc): Buffer | null {
+  if (!inbox.key) return null
   try {
     const plain = openSessionValue(keys, inboxKeyContext(inbox._id), inbox.key).plaintext
 

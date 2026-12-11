@@ -57,7 +57,7 @@ agent.post('/chat', async (c) => {
     runOwnerUserId,
     conversationForResume,
     userId,
-    c.req.header('X-Nuphos-Device-Id')?.trim() || undefined,
+    c.req.header('X-Mexerica-Device-Id')?.trim() || c.req.header('X-Nuphos-Device-Id')?.trim(),
     c.get('cliToken'),
     teamId,
   )
