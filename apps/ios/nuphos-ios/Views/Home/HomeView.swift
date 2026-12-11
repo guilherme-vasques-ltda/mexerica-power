@@ -49,6 +49,9 @@ struct HomeView: View {
     /// The selected team's open questions: the Inbox page and its badge.
     @State private var inbox: OpenQuestions?
     @State private var openChat: AgentPage.OpenChat?
+    /// Sessions, Search, the Agenda and the floating bar (MEP-413).
+    @State private var home = MexericaHome()
+    private var usesMexericaBar: Bool { sizeClass != .regular }
 
     init(user: NuphosUser, firstBotChat: PushTarget? = nil) {
         self.user = user
@@ -286,6 +289,7 @@ struct HomeView: View {
         .environment(store)
         .environment(plans)
         .environment(connectors)
+        .environment(home)
         // Wide, a conversation shows its desktop beside it, with the list put away meanwhile.
         .environment(\.desktopBeside, desktopBeside)
         .tint(Theme.heading)
@@ -521,13 +525,18 @@ struct HomeView: View {
                     Button { show(.chats); showNewBot = true } label: {
                         Label("New Bot", image: "home-tab-bots")
                     }
+                    if home.showsSections, home.sections.count < BotSections.maxSections {
+                        Button { home.searchOpen = false; show(.chats); home.sheet = .create(withSessionId: nil) } label: {
+                            Label("New Session", image: "mx-session-add")
+                        }
+                    }
                     // As on Desktop, a team with no Bot yet starts with one.
                     if store?.botsList.isEmpty == false {
                         Button { showNewGroupChat = true } label: {
                             Label("New Group Chat", image: "lucide-users")
                         }
                     }
-                    if page == .inbox {
+                    if page == .inbox || usesMexericaBar {
                         Button { showNewTask = true } label: {
                             Label("New Task", image: "home-tab-tasks")
                         }
@@ -538,6 +547,8 @@ struct HomeView: View {
                 .accessibilityLabel("Create")
                 .disabled(store?.canStartTask != true)
             }
+            // On an iPhone both live in the account, in the floating bar.
+            if !usesMexericaBar {
             Button { workspacePage = .runtimes } label: {
                 LucideIcon("monitor", size: 16).frame(width: 36, height: 44)
             }
@@ -547,6 +558,7 @@ struct HomeView: View {
                 AvatarView(user: user, size: 24).frame(width: 36, height: 44)
             }
             .accessibilityLabel("Account")
+            }
     }
 
     /// The viewer moving to another page closes the open chat, but a Bot's stays on Bots. A link
@@ -559,25 +571,60 @@ struct HomeView: View {
     private var pageContent: some View {
         TabView(selection: Binding(get: { page }, set: show)) {
             Tab("Bots", image: "home-tab-bots", value: HomePage.chats) {
-                withCoverHeader(homeList(.chats))
+                withCoverHeader(homeList(.chats)).mexericaTab(usesMexericaBar)
             }
             .badge(store?.pageCounts[.chats] ?? 0)
             Tab("Tasks", image: "home-tab-tasks", value: HomePage.agent) {
-                withCoverHeader(homeList(.agent))
+                withCoverHeader(homeList(.agent)).mexericaTab(usesMexericaBar)
             }
             .badge(store?.pageCounts[.agent] ?? 0)
             Tab("Inbox", image: "home-tab-inbox", value: HomePage.inbox) {
-                withCoverHeader(InboxPage(inbox: inbox, wide: sizeClass == .regular))
+                withCoverHeader(InboxPage(inbox: inbox, wide: sizeClass == .regular)).mexericaTab(usesMexericaBar)
             }
             .badge(inbox?.waiting.count ?? 0)
         }
+        .modifier(MexericaHomeShell(enabled: usesMexericaBar, page: page, user: user, inbox: inbox,
+                                    select: show, openConversation: openListed, account: openAccount))
     }
 
+    /// Opens a conversation the lists already hold, as picking its row does; nothing else (MEP-413).
+    private func openListed(_ id: String) -> Bool {
+        guard let store else { return false }
+        if let channel = store.channels.first(where: { $0.sessionId == id }) {
+            show(.chats)
+            openChat = .init(channel: store.channel(for: channel))
+        } else if let row = store.conversations.first(where: { $0.sessionId == id }) {
+            openChat = .init(session: store.session(for: row))
+        } else if store.botsList.contains(where: { $0.sessionId == id }) {
+            show(.chats)
+            Task { if let channel = try? await store.botChannel(botId: id) { openChat = .init(channel: channel) } }
+        } else {
+            return false
+        }
+        return true
+    }
+
+    private func openAccount(_ destination: MexericaAccountSheet.Destination) {
+        switch destination {
+        case .agenda: home.searchOpen = false; home.tasksView = .agenda; show(.agent)
+        case .runtimes: workspacePage = .runtimes
+        case .plugins: workspacePage = .connectors
+        case .switchTeam: showTeamPicker = true
+        case .settings: showProfile = true
+        case .signOut: session.signOut()
+        }
+    }
+
+    @ViewBuilder
     private func homeList(_ tab: HomePage) -> some View {
-        AgentPage(page: .constant(tab),
+        let list = AgentPage(page: .constant(tab),
                   titleCollapsed: $titleCollapsed, openChat: $openChat, showNewBot: tab == .chats ? $showNewBot : .constant(false),
                   insetSelection: usesCompactWorkspaceSwitcher)
-
+        if tab == .agent {
+            MexericaTasksPage(openConversation: openListed) { list }
+        } else {
+            list
+        }
     }
 
     @ViewBuilder
