@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import test from 'node:test'
+
+import { engineVersion, updateEngine } from './engine-update-run.ts'
+
+/** An opencode that logs each call and answers a plain `upgrade` with `plain` and a stepped one with `stepped`. */
+function fakeOpenCode(t: test.TestContext, plain: string, stepped = 'Upgrade complete') {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'mexerica-engine-run-'))
+  const file = path.join(dir, 'opencode')
+  const log = path.join(dir, 'calls')
+
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  writeFileSync(
+    file,
+    `#!/bin/sh\necho "$@" >> ${JSON.stringify(log)}\ncase "$*" in upgrade) printf '%s\\n' '${plain}';; --version) echo 1.14.25;; *) printf '%s\\n' '${stepped}';; esac\n`,
+  )
+  chmodSync(file, 0o700)
+
+  return {
+    env: { PATH: dir, HOME: dir },
+    calls: () => readFileSync(log, 'utf8').trim().split('\n'),
+  }
+}
+
+const skip = { skip: process.platform === 'win32' }
+const none = () => Promise.resolve(undefined)
+
+test('a plain upgrade that finishes cleanly is all OpenCode needs', skip, async (t) => {
+  const { env, calls } = fakeOpenCode(t, 'opencode upgrade skipped: 1.19.6 is already installed')
+
+  await updateEngine('opencode', 'self', env, none)
+  assert.deepEqual(calls(), ['upgrade'])
+})
+
+test('OpenCode takes the --major step its own upgrade offers', skip, async (t) => {
+  const { env, calls } = fakeOpenCode(
+    t,
+    'OpenCode 2 is available. Upgrade with \u001B[1mopencode upgrade --major\u001B[0m',
+  )
+
+  await updateEngine('opencode', 'self', env, none)
+  assert.deepEqual(calls(), ['upgrade', 'upgrade --major'])
+})
+
+test('an upgrade that fails with exit code 0 steps to the last 1.x, then to 2', skip, async (t) => {
+  const { env, calls } = fakeOpenCode(t, 'Upgrade failed')
+
+  await updateEngine('opencode', 'self', env, () => Promise.resolve('1.19.6'))
+  assert.deepEqual(calls(), ['upgrade', 'upgrade 1.19.6', 'upgrade --major'])
+})
+
+test('an upgrade that fails and has no 1.x to step to is a failure', skip, async (t) => {
+  const { env } = fakeOpenCode(t, 'Upgrade failed')
+
+  await assert.rejects(updateEngine('opencode', 'self', env, none), /could not be upgraded/u)
+})
+
+test('an engine without its own command is not run by the self mode', skip, async () => {
+  await assert.rejects(
+    updateEngine('dsh', 'self', { PATH: '/nonexistent' }),
+    /Install the runtime/u,
+  )
+})
+
+test('the version is the one the engine prints', skip, async (t) => {
+  const { env } = fakeOpenCode(t, '')
+
+  assert.equal(await engineVersion('opencode', env), '1.14.25')
+  assert.equal(await engineVersion('codex', env), undefined)
+})

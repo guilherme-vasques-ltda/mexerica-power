@@ -11,23 +11,41 @@ import type { LocalAgentProvider } from './agent-cli.ts'
 const UPDATE_TIMEOUT_MS = 5 * 60_000
 const LATEST_TIMEOUT_MS = 10_000
 const LATEST_TTL_MS = 60 * 60_000
-/** Grok Build, OpenCode and DeepSeek Harness update on their own, so Nuphos offers no update. */
+/** The CLIs whose newest release the update hint compares against. */
 const NPM_PACKAGE: Partial<Record<LocalAgentProvider, string>> = {
   'claude-code': '@anthropic-ai/claude-code',
   codex: '@openai/codex',
+  // The last 1.x, which a curl install too old to reach OpenCode 2 steps to first (engine-update-run.ts).
+  opencode: 'opencode-ai',
 }
 
-/** `claude update` / `codex update`: each CLI knows how it was installed and updates itself that way. */
+/**
+ * The command each CLI updates itself with: it knows how it was installed and updates that way. They
+ * stop updating on their own when run behind the shim (OPENCODE_DISABLE_AUTOUPDATE, GROK_DISABLE_AUTOUPDATER),
+ * so the Desktop runs this (engine-updates.ts). DeepSeek Harness has none: npm updates it.
+ */
+export const SELF_UPDATE_ARGS: Partial<Record<LocalAgentProvider, string[]>> = {
+  'claude-code': ['update'],
+  codex: ['update'],
+  opencode: ['upgrade'],
+  grok: ['update'],
+  codebuddy: ['update'],
+}
+
+/** `claude update`, `opencode upgrade`, …: the CLI's own command for the way it was installed; its output. */
 export function updateAgentCli(
   provider: LocalAgentProvider,
   env: NodeJS.ProcessEnv,
-): Promise<void> {
-  const file = NPM_PACKAGE[provider] ? findAgentCli(provider, env) : null
+  args = SELF_UPDATE_ARGS[provider],
+): Promise<string> {
+  const file = SELF_UPDATE_ARGS[provider] ? findAgentCli(provider, env) : null
 
-  if (!file) return Promise.reject(new Error('Install the runtime on this computer first.'))
-  const command = cmdShell(file, ['update'])
-  // `codex update` runs a bare `npm install -g`, which would land in npm's own prefix and leave the copy
-  // Nuphos installed into ~/.local stale. Pointing npm at ~/.local when the CLI lives there keeps them one.
+  if (!args || !file)
+    return Promise.reject(new Error('Install the runtime on this computer first.'))
+  const command = cmdShell(file, args)
+  // `codex update` and `opencode upgrade` run a bare `npm install -g`, which would land in npm's own prefix
+  // and leave the copy Nuphos installed into ~/.local stale. Pointing npm at ~/.local when the CLI lives
+  // there keeps them one.
   const local = path.join(homeOf(env), '.local')
   const updateEnv =
     process.platform !== 'win32' && path.dirname(file) === path.join(local, 'bin')
@@ -39,7 +57,8 @@ export function updateAgentCli(
       command.file,
       command.args,
       { env: updateEnv, timeout: UPDATE_TIMEOUT_MS, shell: command.shell },
-      (error) => (error ? reject(new Error(error.message)) : resolve()),
+      (error, stdout, stderr) =>
+        error ? reject(new Error(error.message)) : resolve(`${stdout}${stderr}`),
     )
   })
 }
