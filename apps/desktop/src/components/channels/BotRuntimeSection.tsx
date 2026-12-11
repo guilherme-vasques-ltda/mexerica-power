@@ -2,7 +2,7 @@
 
 import { t } from '../../i18n'
 import { useConnectAiCard } from '../../mexerica/connect-ai/state'
-import { RuntimeUsageBar } from '../../views/settings/RuntimeUsageBar'
+import { RuntimeUsageRows } from '../../views/settings/RuntimeUsageBar'
 import { AgentProviderIcon } from '../agent/panel/icons'
 import { ModelSelector } from '../agent/panel/ModelSelector'
 import { RuntimeSelector } from '../agent/panel/RuntimeSelector'
@@ -47,7 +47,7 @@ export function BotRuntimeSection({
   if (owned && !runtime) return null
 
   return (
-    <SummarySection title={t('Runtime')} action={usage(runtime)}>
+    <SummarySection title={t('Runtime')}>
       {owned && runtime ? (
         <RuntimeSelector {...runtime} asRow />
       ) : (
@@ -63,6 +63,7 @@ export function BotRuntimeSection({
           note={card ? listed?.runtimeLabel : threadRuntimeName(provider, listed?.runtimeLabel)}
         />
       )}
+      {usage(runtime)}
       <ModelSelector
         control={model}
         disabled={!owned}
@@ -73,15 +74,15 @@ export function BotRuntimeSection({
   )
 }
 
-/** #3252: what is left of the runtime's usage, as the Task composer's runtime chip shows it. */
+/** #3252: what is left of each usage window, as the Task composer's runtime menu shows it. */
 function usage(runtime: RuntimeControl | undefined) {
   const id = runtime?.value?.id
+  const quota = id ? runtime?.quotas?.get(id) : undefined
 
-  // Inset back from the overhang a header action button gets.
   return (
-    id && (
-      <span className="my-1.5 mr-2">
-        <RuntimeUsageBar quota={runtime.quotas?.get(id)} />
+    quota && (
+      <span className="block px-3 pb-2">
+        <RuntimeUsageRows quota={quota} />
       </span>
     )
   )

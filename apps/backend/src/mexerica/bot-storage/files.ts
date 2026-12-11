@@ -32,6 +32,7 @@ export type BotStorageContext = {
 }
 
 export { BotStorageError } from './errors'
+export { dayFolder, reserveTransferCopy } from './places'
 
 const CONTENT_TYPE = /^[\w.+-]{1,127}\/[\w.+-]{1,127}$/u
 const LIST_LIMIT = 1000

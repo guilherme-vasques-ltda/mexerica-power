@@ -1,0 +1,92 @@
+{
+  "en": {
+    "plan": "Plan #{n} is waiting for approval",
+    "approval": "Waiting for your approval",
+    "approvalTool": "Waiting for your approval: {tool}",
+    "finishedNoText": "The agent finished without a text response.",
+    "outputBudget": "The agent reached its output limit before finishing.",
+    "contentFilter": "The response was blocked by a content filter.",
+    "failedDefault": "The agent stopped before finishing this turn."
+  },
+  "pt-BR": {
+    "plan": "O plano #{n} está esperando aprovação",
+    "approval": "Esperando a sua aprovação",
+    "approvalTool": null,
+    "finishedNoText": "O bot terminou sem responder com texto.",
+    "outputBudget": "O bot atingiu o limite de resposta antes de terminar.",
+    "contentFilter": "A resposta foi bloqueada por um filtro de conteúdo.",
+    "failedDefault": "O bot parou antes de terminar esta resposta."
+  },
+  "es": {
+    "plan": "El plan #{n} está esperando aprobación",
+    "approval": "Esperando tu aprobación",
+    "approvalTool": null,
+    "finishedNoText": "El agente terminó sin responder con texto.",
+    "outputBudget": "El agente llegó a su límite de respuesta antes de terminar.",
+    "contentFilter": "La respuesta fue bloqueada por un filtro de contenido.",
+    "failedDefault": "El agente se detuvo antes de terminar esta respuesta."
+  },
+  "fr": {
+    "plan": "Le plan #{n} attend ton approbation",
+    "approval": "En attente de ton approbation",
+    "approvalTool": null,
+    "finishedNoText": "L’agent a terminé sans réponse texte.",
+    "outputBudget": "L’agent a atteint sa limite de réponse avant de terminer.",
+    "contentFilter": "La réponse a été bloquée par un filtre de contenu.",
+    "failedDefault": "L’agent s’est arrêté avant de terminer cette réponse."
+  },
+  "id": {
+    "plan": "Rencana #{n} menunggu persetujuanmu",
+    "approval": "Menunggu persetujuanmu",
+    "approvalTool": null,
+    "finishedNoText": "Agen selesai tanpa jawaban teks.",
+    "outputBudget": "Agen mencapai batas jawabannya sebelum selesai.",
+    "contentFilter": "Jawaban diblokir filter konten.",
+    "failedDefault": "Agen berhenti sebelum menyelesaikan giliran ini."
+  },
+  "ja": {
+    "plan": "プラン #{n} が承認待ちです",
+    "approval": "あなたの承認を待っています",
+    "approvalTool": null,
+    "finishedNoText": "エージェントはテキストの返答なしに終了しました。",
+    "outputBudget": "エージェントは終了前に出力上限に達しました。",
+    "contentFilter": "コンテンツフィルターにより回答がブロックされました。",
+    "failedDefault": "エージェントはこのターンを終える前に停止しました。"
+  },
+  "ko": {
+    "plan": "계획 #{n}이(가) 승인을 기다리고 있습니다",
+    "approval": "승인을 기다리고 있습니다",
+    "approvalTool": null,
+    "finishedNoText": "에이전트가 텍스트 답변 없이 종료했습니다.",
+    "outputBudget": "에이전트가 완료 전에 출력 한계에 도달했습니다.",
+    "contentFilter": "콘텐츠 필터로 응답이 차단되었습니다.",
+    "failedDefault": "에이전트가 이 차례를 마치기 전에 멈췄습니다."
+  },
+  "th": {
+    "plan": "แผน #{n} กำลังรอการอนุมัติ",
+    "approval": "กำลังรอการอนุมัติจากคุณ",
+    "approvalTool": null,
+    "finishedNoText": "เอเจนต์จบโดยไม่มีคำตอบแบบข้อความ",
+    "outputBudget": "เอเจนต์ถึงขีดจำกัดคำตอบก่อนจบ",
+    "contentFilter": "คำตอบถูกบล็อกโดยตัวกรองเนื้อหา",
+    "failedDefault": "เอเจนต์หยุดก่อนจบรอบนี้"
+  },
+  "zh-Hans": {
+    "plan": "计划 #{n} 等待批准",
+    "approval": "等待你的批准",
+    "approvalTool": null,
+    "finishedNoText": "代理已结束，但没有文本回复。",
+    "outputBudget": "代理在完成前已达输出上限。",
+    "contentFilter": "回复被内容过滤器拦截。",
+    "failedDefault": "代理在完成本轮前已停止。"
+  },
+  "zh-Hant": {
+    "plan": "計畫 #{n} 等待批准",
+    "approval": "等待你的批准",
+    "approvalTool": null,
+    "finishedNoText": "代理已結束，但沒有文字回覆。",
+    "outputBudget": "代理在完成前已達輸出上限。",
+    "contentFilter": "回覆被內容過濾器攔截。",
+    "failedDefault": "代理在完成本輪前已停止。"
+  }
+}

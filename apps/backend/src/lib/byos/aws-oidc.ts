@@ -116,6 +116,25 @@ export function awsOidcSubjectForTeam(teamId: string): string {
 }
 
 /**
+ * The federation details the setup wizard shows: this server's issuer (never
+ * a hard-coded upstream origin), the audience AWS pins, and this team's `sub`.
+ * Team-scoped; safe to expose to team members.
+ */
+export function awsOidcInfo(teamId: string): {
+  configured: boolean
+  issuer: string
+  audience: string
+  subject: string
+} {
+  return {
+    configured: isAwsOidcConfigured(),
+    issuer: getAwsOidcIssuer(),
+    audience: config.byos.aws.oidc.audience,
+    subject: awsOidcSubjectForTeam(teamId),
+  }
+}
+
+/**
  * Mint a short-lived RS256 ID token for this team against an arbitrary
  * audience, signed by the shared Nuphos issuer key. AWS web-identity and
  * Volcengine OIDC are the same Nuphos IdP (same issuer, JWKS, `sub`); only the

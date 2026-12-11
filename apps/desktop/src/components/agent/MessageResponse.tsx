@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 import clsx from 'clsx'
 import { ExternalLink, Link2, PanelRight } from 'lucide-react'
 import { isValidElement, memo, useContext, useMemo, useState } from 'react'
@@ -24,6 +25,7 @@ import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 
 type StreamdownComponents = ComponentProps<typeof Streamdown>['components']
 const STREAMDOWN_CONTROLS = { code: { copy: true, download: false }, table: false, mermaid: false }
+const REPLY_IMAGE_URL = /^https:\/\/(?:nuphos\.ai|mexerica\.app)\/_reply-images\/([a-f0-9]{24})$/ // either host
 
 function extractText(node: ReactNode): string {
   if (node == null || node === false || node === true) return ''
@@ -133,7 +135,7 @@ function createComponents(
   return {
     img: ({ src, alt, width, height }) => {
       const url = typeof src === 'string' ? src : undefined
-      const groupId = /^https:\/\/nuphos\.ai\/_reply-images\/([a-f0-9]{24})$/.exec(url ?? '')?.[1]
+      const groupId = REPLY_IMAGE_URL.exec(url ?? '')?.[1]
 
       return groupId ? (
         <ReplyImage
@@ -187,6 +189,9 @@ function createComponents(
       if (link && isSynthesizedAutolink(link, extractText(children))) {
         return <>{children}</>
       }
+
+      // The sanitizer drops hrefs it rejects; nothing is left to click.
+      if (!link) return <>{children}</>
 
       return (
         <ChatLink link={link} onLinkClick={onLinkClick}>

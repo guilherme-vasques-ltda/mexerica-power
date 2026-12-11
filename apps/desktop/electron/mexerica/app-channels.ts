@@ -13,6 +13,7 @@ import {
   connectGoogle,
   disconnectGoogle,
   googleLinkStatus,
+  removeAccountSocialLink,
 } from './google-link'
 import { voiceChannels } from './voice-realtime'
 
@@ -45,6 +46,8 @@ export const mexericaAppChannels = {
   'mexerica:accountSocialLinks': () => accountSocialLinks(),
   'mexerica:connectAccountSocialLink': (_e: unknown, provider: string) =>
     connectAccountSocialLink(provider),
+  'mexerica:removeAccountSocialLink': (_e: unknown, provider: string) =>
+    removeAccountSocialLink(provider),
   'atlas:catalogConnectionAsNew': (_e: unknown, state: string) =>
     catalog.completeCatalogConnectionAsNew(state),
   'atlas:waitingCatalogConnections': (_e: unknown, teamId: string) =>

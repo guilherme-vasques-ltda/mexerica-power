@@ -20,6 +20,8 @@ export type PersonalCredential = {
   teamId?: string | null
   connectedAt: string
   available?: false
+  /** `reconnect_required` once the provider refused a refresh. Older backends omit it. */
+  status?: 'connected' | 'reconnect_required'
 }
 
 /** Outcome of a nuphos://personal-credential deep link, claimed by the main process. */

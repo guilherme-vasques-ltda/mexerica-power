@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto'
+/* eslint-disable max-lines -- confirmed revocation adds its lines */
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 
 import { teamGrant } from './access-audit'
 import { tunnelBus } from './local-runtime/bus'
-import { holderChannel } from './local-runtime/protocol'
+import { holderChannel, parseJson, revokeAckChannel } from './local-runtime/protocol'
 import {
   findGrantedDevices,
   getAgentDevice,
@@ -12,7 +14,7 @@ import {
   listTeamBoxes,
 } from './store'
 
-import type { HolderMessage } from './local-runtime/protocol'
+import type { HolderMessage, RevokeAck } from './local-runtime/protocol'
 import type { AgentDevice } from './store'
 import type { NuphosTeamRole } from '@/lib/identity/types'
 
@@ -143,6 +145,28 @@ export function deviceAccess(
   return grant.everyone || grant.userIds.includes(actorId) ? 'use' : null
 }
 
+/** Whether this person may currently open a stream on this computer in this team. */
+export async function canOpenDevice(
+  ownerUserId: string,
+  deviceId: string,
+  actorId: string,
+  teamId: string,
+  load: (userId: string, deviceId: string) => Promise<AgentDevice | null> = getAgentDevice,
+): Promise<boolean> {
+  if (!teamId) return false
+  const device = await load(ownerUserId, deviceId)
+
+  if (!device) return false
+  if (deviceOwner(device) === actorId) return true
+  if (device.box) return deviceAccess(device, actorId, teamId) !== null
+  const grant = teamGrant(device, teamId)
+
+  if (!grant) return false
+  if (grant.managerIds.includes(actorId)) return true
+
+  return grant.everyone || grant.userIds.includes(actorId)
+}
+
 /** A teammate's computer counts only while its owner is still in the team. */
 async function grantedInTeam(
   devices: AgentDevice[],
@@ -220,35 +244,155 @@ export async function requireDeviceAccess(
   return device
 }
 
+/** Whoever owns a team's Box may delete it, and so may any administrator of the team. */
+export async function requireBoxDeletion(
+  actorId: string,
+  teamId: string | undefined,
+  deviceId: string,
+  deps: DeviceAccessDeps = deviceAccessDeps,
+): Promise<AgentDevice> {
+  const asAdmin =
+    teamId && (await deps.role(actorId, teamId)) === 'ADMINISTRATOR'
+      ? (await deps.listBoxes(teamId)).find((box) => box.deviceId === deviceId)
+      : undefined
+
+  return asAdmin ?? requireDeviceAccess(actorId, teamId, deviceId, 'owner', deps)
+}
+
 /**
  * Closes what these people have open on these Boxes (terminal, CUA, chat streams)
- * and nothing else: the host's tunnel and other viewers stay. A reconnect is
- * refused by the access check. Best effort: a missed message leaves a stream only
- * until its next reconnect.
+ * and nothing else: the host's tunnel and other viewers stay. Success means the holder
+ * confirmed it closed them (or confirmed none remain, openings included); an unanswered
+ * or refused revocation rejects, so no caller reports a removal it cannot confirm.
  */
+const REVOKE_ACK_MS = 3_000
+
 export async function revokeBoxStreams(
   devices: AgentDevice[],
   actorIds: string[],
   /** Only streams opened in this team; the same person may use the computer in another. */
   teamId?: string,
+  bus: ReturnType<typeof tunnelBus> = tunnelBus(),
 ): Promise<void> {
-  const bus = tunnelBus()
+  const unconfirmed = () =>
+    new AppError(
+      503,
+      'revocation_unconfirmed',
+      'Could not confirm the revocation was delivered; try again',
+    )
 
   await Promise.all(
     devices.flatMap((device) =>
-      actorIds.map((actorId) =>
-        bus
-          .publish(
-            holderChannel(device.userId, device.deviceId),
-            JSON.stringify({
-              t: 'revoke-actor',
-              actorId,
-              ...(teamId ? { teamId } : {}),
-            } satisfies HolderMessage),
-          )
-          .catch(() => {}),
-      ),
+      actorIds.map(async (actorId) => {
+        const ackId = randomUUID()
+        const channel = holderChannel(device.userId, device.deviceId)
+        // Subscribe before publishing, so the holder's ack cannot beat the listener.
+        let notify: () => void = () => {}
+        const heard = new Promise<void>((resolve) => {
+          notify = resolve
+        })
+        let ack: RevokeAck | undefined
+        const off = await bus.subscribe(revokeAckChannel(ackId), (raw) => {
+          const parsed = parseJson<RevokeAck>(raw)
+
+          if (parsed?.ackId === ackId) {
+            ack = parsed
+            notify()
+          }
+        })
+
+        try {
+          const delivered = await bus
+            .publish(
+              channel,
+              JSON.stringify({
+                t: 'revoke-actor',
+                actorId,
+                ...(teamId ? { teamId } : {}),
+                ackId,
+              } satisfies HolderMessage),
+            )
+            .catch(() => 0)
+
+          if (delivered === 0) throw unconfirmed()
+          let timer: ReturnType<typeof setTimeout> | undefined
+
+          try {
+            await Promise.race([
+              heard,
+              new Promise<never>((_, reject) => {
+                timer = setTimeout(() => reject(unconfirmed()), REVOKE_ACK_MS)
+              }),
+            ]).finally(() => clearTimeout(timer))
+          } catch {
+            throw unconfirmed()
+          }
+          if (!ack || ack.remaining > 0) throw unconfirmed()
+        } finally {
+          off()
+        }
+      }),
     ),
+  )
+}
+
+/** Closes every stream this team has open on these computers, whoever opened it. */
+export async function revokeTeamStreams(
+  devices: AgentDevice[],
+  teamId: string,
+  bus: ReturnType<typeof tunnelBus> = tunnelBus(),
+): Promise<void> {
+  const unconfirmed = () =>
+    new AppError(
+      503,
+      'revocation_unconfirmed',
+      'Could not confirm the revocation was delivered; try again',
+    )
+
+  await Promise.all(
+    devices.map(async (device) => {
+      const ackId = randomUUID()
+      const channel = holderChannel(device.userId, device.deviceId)
+      let notify: () => void = () => {}
+      const heard = new Promise<void>((resolve) => {
+        notify = resolve
+      })
+      let ack: RevokeAck | undefined
+      const off = await bus.subscribe(revokeAckChannel(ackId), (raw) => {
+        const parsed = parseJson<RevokeAck>(raw)
+
+        if (parsed?.ackId === ackId) {
+          ack = parsed
+          notify()
+        }
+      })
+
+      try {
+        const delivered = await bus
+          .publish(
+            channel,
+            JSON.stringify({ t: 'revoke-team', teamId, ackId } satisfies HolderMessage),
+          )
+          .catch(() => 0)
+
+        if (delivered === 0) throw unconfirmed()
+        let timer: ReturnType<typeof setTimeout> | undefined
+
+        try {
+          await Promise.race([
+            heard,
+            new Promise<never>((_, reject) => {
+              timer = setTimeout(() => reject(unconfirmed()), REVOKE_ACK_MS)
+            }),
+          ]).finally(() => clearTimeout(timer))
+        } catch {
+          throw unconfirmed()
+        }
+        if (!ack || ack.remaining > 0) throw unconfirmed()
+      } finally {
+        off()
+      }
+    }),
   )
 }
 

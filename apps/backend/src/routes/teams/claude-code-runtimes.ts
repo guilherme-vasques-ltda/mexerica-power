@@ -125,7 +125,7 @@ export function registerExternalRuntimeRoute(teamScoped: Hono<{ Variables: TeamA
     throw new AppError(
       410,
       'runtime_pairing_removed',
-      'Connecting a runtime by address and pairing code is no longer supported. Join it as a computer instead: create a token with `nuphos-admin join-token`, then start the runtime with `nuphos agent --join`.',
+      'Connecting a runtime by address and pairing code is no longer supported. Join it as a computer instead: create a token with `mexerica-admin join-token`, then start the runtime with `nuphos agent --join`.',
     )
   })
 }

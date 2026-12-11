@@ -48,7 +48,12 @@ function dependencies(overrides: Partial<DiscordChannelCommandDependencies> = {}
 }
 
 describe('Discord channel management command admission', () => {
-  test('accepts only nuphos enable and disable subcommands', () => {
+  test('accepts both command names with enable and disable subcommands', () => {
+    expect(
+      parseDiscordChannelCommand({
+        data: { name: 'mexerica', options: [{ type: 1, name: 'enable' }] },
+      }),
+    ).toBe('enable')
     expect(
       parseDiscordChannelCommand({
         data: { name: 'nuphos', options: [{ type: 1, name: 'enable' }] },

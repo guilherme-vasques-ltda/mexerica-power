@@ -56,7 +56,8 @@ test('off, its owner cannot make a Bot public, and can still make it private', a
     code: 'public_bots_disabled',
   })
   expect((await agentConversations().findOne({ sessionId: 'bot' }))?.public).toBeUndefined()
-  expect(await setBotPublic('bot', 'owner', 'team', false)).toBe(true)
+  // Making it private returns the chats it left (none here), not a boolean.
+  expect(await setBotPublic('bot', 'owner', 'team', false)).toEqual([])
 })
 
 test('off, a Bot marked public earlier is added only by its owner', async () => {

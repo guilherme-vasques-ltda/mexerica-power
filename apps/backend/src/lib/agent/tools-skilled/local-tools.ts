@@ -187,7 +187,7 @@ export function createLocalExecTool(
         if (devices.length === 0) {
           return {
             error:
-              'No local device is usable in this conversation. Either none is selected in its credential selector, or the selected one is offline: Nuphos Desktop must be open and signed in on it, with local exec allowed. list_credentials shows which.',
+              'No local device is usable in this conversation. Either none is selected in its credential selector, or the selected one is offline: Mexerica Desktop must be open and signed in on it, with local exec allowed. list_credentials shows which.',
           }
         }
         const deviceId = pickDevice(devices, device)
