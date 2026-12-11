@@ -276,7 +276,7 @@ export async function readOpenCodeConfig(executable, env, cwd, run = runFile) {
       windowsHide: true,
     })
 
-    return openCodeEffectiveConfig(JSON.parse(stdout), v2, env)
+    return openCodeEffectiveConfig(JSON.parse(stdout), v2, env, openCodePattern)
   } catch (error) {
     if (error instanceof OpenCodeConfigRefusal) throw error
     throw new Error('Could not validate the effective OpenCode configuration.')

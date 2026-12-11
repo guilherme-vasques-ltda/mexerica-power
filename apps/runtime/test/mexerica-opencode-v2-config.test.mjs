@@ -132,6 +132,36 @@ test('2.x without the injected permissions refuses the session', async () => {
     )
 })
 
+test('2.x refuses a later rule whose wildcards cover the denial, and only then', async () => {
+  const hidden = env({ skill: { secret: 'deny' } })
+  const deny = { action: 'skill', resource: 'secret', effect: 'deny' }
+  const after = (...rules) => read('2.5.1', v2Sources({ permissions: [deny, ...rules] }), hidden)
+
+  for (const [action, resource, effect] of [
+    ['skill', 'sec*', 'allow'],
+    ['skill', 's*', 'ask'],
+    ['skill', 'secre?', 'allow'],
+    ['sk*', 'secret', 'allow'],
+    ['s?ill', '*', 'ask'],
+    ['*', 'sec*', 'allow'],
+    [undefined, 'secret', 'allow'],
+    ['skill', undefined, 'allow'],
+  ])
+    await assert.rejects(after({ action, resource, effect }), /does not carry the permissions/u)
+  for (const [action, resource, effect] of [
+    ['skill', 'rm*', 'allow'],
+    ['skill', 'secrets', 'allow'],
+    ['skill', 'se?', 'ask'],
+    ['shell', 'sec*', 'allow'],
+    ['sh*', '*', 'allow'],
+    ['skill', 's*', 'deny'],
+    ['*', '*', 'deny'],
+  ])
+    await after({ action, resource, effect })
+  // A denial after the rule that covered it decides again.
+  await after({ action: 'skill', resource: 's*', effect: 'allow' }, deny)
+})
+
 test('2.x merges its documents in order, the later one deciding', async () => {
   const [directory, document] = v2Sources()
   const user = {

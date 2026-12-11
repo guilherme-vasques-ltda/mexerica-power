@@ -116,8 +116,9 @@ const deniedV1 = (permission, { action, resource }) => {
 }
 
 // 2.x applies the last rule that matches: the denial must be listed, and no rule after it
-// for the same action and resource (or a wildcard of them) may decide otherwise.
-const deniedV2 = (permissions, { action, resource }) => {
+// whose action and resource patterns cover it may decide otherwise. `pattern` is OpenCode's
+// wildcard (openCodePattern); a rule that is not two patterns is taken as covering it.
+const deniedV2 = (permissions, { action, resource }, pattern) => {
   const name = V2_ACTION[action] ?? action
   const rules = Array.isArray(permissions) ? permissions : []
   const at = rules.findLastIndex(
@@ -130,8 +131,9 @@ const deniedV2 = (permissions, { action, resource }) => {
       .some(
         (rule) =>
           rule?.effect !== 'deny' &&
-          (rule?.action === name || rule?.action === '*') &&
-          (rule.resource === resource || rule.resource === '*'),
+          (typeof rule?.action !== 'string' ||
+            typeof rule.resource !== 'string' ||
+            (pattern(rule.action).test(name) && pattern(rule.resource).test(resource))),
       )
   )
 }
@@ -139,9 +141,9 @@ const deniedV2 = (permissions, { action, resource }) => {
 /**
  * Throws unless every denial the session injected (OPENCODE_CONFIG_CONTENT, in the 1.x
  * format) is in the effective configuration: `permission` on 1.x, the normalized
- * `permissions` list on 2.x.
+ * `permissions` list on 2.x, read with OpenCode's wildcard `pattern`.
  */
-export function assertOpenCodeDenials(env, effective, v2) {
+export function assertOpenCodeDenials(env, effective, v2, pattern) {
   let injected
   try {
     injected = JSON.parse(env.OPENCODE_CONFIG_CONTENT || '{}')
@@ -150,7 +152,9 @@ export function assertOpenCodeDenials(env, effective, v2) {
   }
   const missing = injectedDenials(injected?.permission).some(
     (denial) =>
-      !(v2 ? deniedV2(effective.permissions, denial) : deniedV1(effective.permission, denial)),
+      !(v2
+        ? deniedV2(effective.permissions, denial, pattern)
+        : deniedV1(effective.permission, denial)),
   )
   if (missing)
     throw new OpenCodeConfigRefusal(
@@ -163,13 +167,13 @@ export function assertOpenCodeDenials(env, effective, v2) {
  * object on 1.x (--pure), the list of sources on 2.x (--standalone). Throws on any other
  * output, and when the session's denials are not in it.
  */
-export function openCodeEffectiveConfig(output, v2, env) {
+export function openCodeEffectiveConfig(output, v2, env, pattern) {
   if (!v2) {
     if (!isObject(output)) throw new Error('Unexpected OpenCode configuration output.')
     assertOpenCodeDenials(env, output, false)
     return output
   }
   const document = openCodeV2Document(output)
-  assertOpenCodeDenials(env, document, true)
+  assertOpenCodeDenials(env, document, true, pattern)
   return openCodeV1Shape(document)
 }
