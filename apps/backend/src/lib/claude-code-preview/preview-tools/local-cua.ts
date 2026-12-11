@@ -23,6 +23,17 @@ type Args = {
 
 const given = (value: unknown) => typeof value === 'string' && value.trim() !== ''
 
+const READ_ONLY = new Set([
+  'get_guide',
+  'list_apps',
+  'get_window_state',
+  'screenshot',
+  'capture',
+  'get_state',
+  'list_windows',
+  'read',
+])
+
 const cuaTool: DeviceTool = {
   name: 'local_cua',
   label: 'Computer Use',
@@ -47,6 +58,14 @@ const cuaTool: DeviceTool = {
     const { tool, arguments: input, code } = raw as Args
 
     return `[computer-use] ${given(tool) ? [tool, JSON.stringify(input ?? {})].join(' ') : String(code)}`
+  },
+  accessKind: (raw) => {
+    const { tool, code } = raw as Args
+
+    if (code) return 'apps'
+    if (!tool) return 'apps'
+
+    return READ_ONLY.has(tool) ? 'screen' : 'apps'
   },
   errorReason: 'computer_use_error',
   noDevice:

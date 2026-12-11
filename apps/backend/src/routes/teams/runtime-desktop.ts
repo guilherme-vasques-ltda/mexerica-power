@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { openLocalDesktop } from '@/lib/agent/devices/local-runtime/instances'
 import { requestBoxCacheClear } from '@/lib/claude-code-preview/box-clear-caches'
+import { setComputerAccess } from '@/lib/claude-code-preview/computer-access-control'
 import {
   requestComputerAppUpdate,
   setComputerAutoInstall,
@@ -72,6 +73,30 @@ export function registerRuntimeDesktopRoutes(teamScoped: Hono<{ Variables: TeamA
           c.get('userId'),
           c.req.param('deviceId'),
           c.req.valid('json').enabled,
+        ),
+      ),
+  )
+
+  // Whoever manages a computer turns its standing agent access on or off (MEP-393).
+  teamScoped.put(
+    '/computers/:deviceId/computer-access',
+    zv(
+      'json',
+      z
+        .object({
+          screen: z.boolean().optional(),
+          apps: z.boolean().optional(),
+          terminal: z.boolean().optional(),
+        })
+        .strict(),
+    ),
+    async (c) =>
+      c.json(
+        await setComputerAccess(
+          c.get('teamId'),
+          c.get('userId'),
+          c.req.param('deviceId'),
+          c.req.valid('json'),
         ),
       ),
   )

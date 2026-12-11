@@ -3312,6 +3312,7 @@
   "My Linode Account": "我的 Linode 帳號",
   "My connections": "我的連線",
   "My preferences": "個人偏好設定",
+  "My workspace": "我的工作區",
   "Name": "名稱",
   "Name & create the role": "命名並建立角色",
   "Name (cannot be changed later): {value}": "名稱（之後無法變更）：{value}",
@@ -6441,6 +6442,8 @@
   "What's up next?": "接下來要做什麼？",
   "WhatsApp": "WhatsApp",
   "WhatsApp disconnected": "已中斷 WhatsApp 連結",
+  "WhatsApp is paused — the bot's computer is off. Messages keep arriving in WhatsApp on your phone; Mexerica reads and answers them again when that computer is back on.": "WhatsApp 已暫停——機器人電腦已關機。訊息仍會傳送到你手機上的 WhatsApp；當該電腦重新開機後，Mexerica 將再次讀取並回覆。",
+  "WhatsApp runs on the bot's computer, not on the Mexerica server. Turn that computer on to link, read and answer.": "WhatsApp 在機器人電腦上執行，而不是 Mexerica 伺服器上。請開啟該電腦以連結、閱讀和回覆。",
   "When a Bot or task needs you to decide something, it shows up here. Answer it there and it leaves the Inbox.": "當 Bot 或任務需要你做決定時，會顯示在這裡。在此回覆後，該項目就會離開收件匣。",
   "When an update is ready, restart to install it after 10 minutes without keyboard or mouse input, while no task is running on this computer.": "有更新可安裝時，若 10 分鐘內沒有鍵盤或滑鼠操作，且這台電腦上沒有正在執行的任務，就自動重新啟動並安裝。",
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "執行中的電腦達到方案的 vCPU 上限時仍會繼續執行；但在你暫停電腦或升級方案前，無法啟動或繼續超出額度的電腦。",
@@ -7325,6 +7328,5 @@
   "•••• saved": "•••• 已儲存",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用",
-  "My workspace": "我的工作區"
+  "✓ used": "✓ 已使用"
 }

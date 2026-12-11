@@ -94,6 +94,11 @@ export type WindowDeviceApi = {
     teamId: string,
     enabled: boolean,
   ): Promise<{ enabled: boolean }>
+  deviceSetComputerAccess(
+    deviceId: string,
+    teamId: string,
+    access: Partial<{ screen: boolean; apps: boolean; terminal: boolean }>,
+  ): Promise<{ screen: boolean; apps: boolean; terminal: boolean }>
   boxCreateAgent(
     deviceId: string,
     teamId: string,

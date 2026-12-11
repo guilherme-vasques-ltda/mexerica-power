@@ -37,6 +37,16 @@ export async function deviceView(
     online,
     access: level,
     ownerUserId: deviceOwner(device),
+    // Standing agent access (MEP-393): only who manages the computer sees the switches.
+    ...(level !== 'use'
+      ? {
+          computerAccess: {
+            screen: device.computerAccess?.screen === true,
+            apps: device.computerAccess?.apps === true,
+            terminal: device.computerAccess?.terminal === true,
+          },
+        }
+      : {}),
     createdAt: device.createdAt.toISOString(),
     // The IP is personal data: only for those who manage the machine.
     ...(level !== 'use' && device.lastSeenAt

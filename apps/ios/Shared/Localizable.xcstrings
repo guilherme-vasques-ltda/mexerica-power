@@ -100395,6 +100395,134 @@
           }
         }
       }
+    },
+    "The bot's computer is a different device than the one you trusted. Nothing was sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot's computer is a different device than the one you trusted. Nothing was sent."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O computador do bot é um aparelho diferente do que você confiou. Nada foi enviado."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La computadora del bot es un dispositivo distinto del que confiaste. No se envió nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'ordinateur du bot est un autre appareil que celui auquel vous avez fait confiance. Rien n'a été envoyé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer bot adalah perangkat berbeda dari yang Anda percayai. Tidak ada yang terkirim."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ボットのコンピューターは信頼したデバイスとは別のデバイスです。何も送信されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "봇 컴퓨터가 신뢰한 기기와 다른 기기입니다. 아무것도 전송되지 않았습니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คอมพิวเตอร์ของบอตเป็นอุปกรณ์คนละเครื่องกับที่คุณเชื่อถือไว้ ไม่มีอะไรถูกส่ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机器人的电脑与您信任的设备不同。未发送任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機器人的電腦與您信任的裝置不同。未傳送任何內容。"
+          }
+        }
+      }
+    },
+    "The server returned a different room. Nothing was used." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server returned a different room. Nothing was used."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O servidor devolveu uma conversa diferente. Nada foi usado."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor devolvió una conversación diferente. No se usó nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur a renvoyé une autre conversation. Rien n'a été utilisé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server mengembalikan percakapan yang berbeda. Tidak ada yang digunakan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーが別の会話を返しました。何も使用されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 다른 대화를 반환했습니다. 아무것도 사용되지 않았습니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซิร์ฟเวอร์ส่งแชทอื่นกลับมา ไม่มีอะไรถูกใช้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器返回了不同的对话。未使用任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器回傳了不同的對話。未使用任何內容。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

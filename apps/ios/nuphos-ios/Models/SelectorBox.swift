@@ -3,6 +3,11 @@ import Foundation
 /// The existing device catalog, including its explicit access and metrics freshness.
 struct AgentDevice: Decodable, Sendable {
     struct Box: Decodable, Sendable { let state: String }
+    struct ComputerAccess: Decodable, Sendable {
+        let screen: Bool?
+        let apps: Bool?
+        let terminal: Bool?
+    }
     struct Metrics: Decodable, Sendable {
         struct Capacity: Decodable, Sendable {
             let used: Double
@@ -19,6 +24,8 @@ struct AgentDevice: Decodable, Sendable {
     let label: String
     let access: String?
     let box: Box?
+    /// Standing agent access (MEP-393): present only for whoever manages it.
+    let computerAccess: ComputerAccess?
     let metricsStatus: String?
     let metrics: Metrics?
     /// The id this computer opens its desktop by: present on the viewer's own online computer whose host can.

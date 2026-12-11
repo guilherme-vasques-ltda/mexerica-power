@@ -3312,6 +3312,7 @@
   "My Linode Account": "マイ Linode アカウント",
   "My connections": "自分の接続",
   "My preferences": "個人設定",
+  "My workspace": "マイワークスペース",
   "Name": "名前",
   "Name & create the role": "ロールに名前を付けて作成",
   "Name (cannot be changed later): {value}": "名前（後から変更不可）：{value}",
@@ -6441,6 +6442,8 @@
   "What's up next?": "次は何をしますか？",
   "WhatsApp": "WhatsApp",
   "WhatsApp disconnected": "WhatsAppの接続を解除しました",
+  "WhatsApp is paused — the bot's computer is off. Messages keep arriving in WhatsApp on your phone; Mexerica reads and answers them again when that computer is back on.": "WhatsApp は一時停止中です — ボットのコンピューターの電源が切れています。メッセージはスマートフォンの WhatsApp に届き続けます。コンピューターの電源が入ると、Mexerica が再び読み取り、返信します。",
+  "WhatsApp runs on the bot's computer, not on the Mexerica server. Turn that computer on to link, read and answer.": "WhatsApp は Mexerica サーバーではなく、ボットのコンピューターで動作します。連携、読み取り、返信するには、そのコンピューターの電源を入れてください。",
   "When a Bot or task needs you to decide something, it shows up here. Answer it there and it leaves the Inbox.": "ボットやタスクがあなたの判断を必要とするとき、ここに表示されます。ここで回答すると受信トレイから消えます。",
   "When an update is ready, restart to install it after 10 minutes without keyboard or mouse input, while no task is running on this computer.": "アップデートの準備ができると、キーボードやマウスの操作が 10 分間なく、このコンピュータで実行中のタスクがないときに、再起動してインストールします。",
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "実行中のコンピュータがプランの vCPU に達しても、実行中のものはそのまま動作します。コンピュータを一時停止するかアップグレードするまで、収まらないコンピュータの起動・再開はできません。",
@@ -7325,6 +7328,5 @@
   "•••• saved": "•••• 保存済み",
   "≥ at least": "≥ 以上",
   "≥ {pct}% of Limit": "制限の {pct}% 以上",
-  "✓ used": "✓ 使用済み",
-  "My workspace": "マイワークスペース"
+  "✓ used": "✓ 使用済み"
 }

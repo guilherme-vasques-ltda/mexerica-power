@@ -28,7 +28,7 @@ import {
   resumeBox,
 } from '../atlas/boxes.ts'
 import { deviceVaultTokens, setDeviceVaultToken } from '../atlas/device-vault-tokens.ts'
-import { setDeviceAutoInstall } from '../atlas/computer-settings.ts'
+import { setDeviceAutoInstall, setDeviceComputerAccess } from '../atlas/computer-settings.ts'
 import {
   askRuntimeSignIn,
   decideShareApproval,
@@ -64,6 +64,19 @@ function agentProvider(value: unknown): LocalAgentProvider {
 
   return provider
 }
+function computerAccessBody(
+  value: unknown,
+): Partial<{ screen: boolean; apps: boolean; terminal: boolean }> {
+  const body = (value ?? {}) as Record<string, unknown>
+  const out: Partial<{ screen: boolean; apps: boolean; terminal: boolean }> = {}
+
+  if (typeof body.screen === 'boolean') out.screen = body.screen
+  if (typeof body.apps === 'boolean') out.apps = body.apps
+  if (typeof body.terminal === 'boolean') out.terminal = body.terminal
+
+  return out
+}
+
 function boxAccess(value: unknown): BoxAccess {
   const access = value as Partial<BoxAccess> | null
 
@@ -198,6 +211,8 @@ export const boxChannels = {
     clearBoxCaches(string(deviceId), string(teamId)),
   'box:autoInstall': (_e: unknown, deviceId: unknown, teamId: unknown, enabled: unknown) =>
     setDeviceAutoInstall(string(deviceId), string(teamId), enabled === true),
+  'box:computerAccess': (_e: unknown, deviceId: unknown, teamId: unknown, access: unknown) =>
+    setDeviceComputerAccess(string(deviceId), string(teamId), computerAccessBody(access)),
   'box:join-token': () => boxJoinToken(),
   'box:setAccess': (_e: unknown, deviceId: unknown, teamId: unknown, access: unknown) =>
     setBoxAccess(string(deviceId), string(teamId), boxAccess(access)),

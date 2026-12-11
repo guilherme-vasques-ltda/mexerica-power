@@ -34,7 +34,7 @@ import { cliSession, hostOwner } from './cli-host-session.ts'
 import { signInClaude } from './cli-sign-in.ts'
 import { readBundle } from './config.ts'
 import { LocalRuntimeController } from './controller.ts'
-import { localToolStreams } from './cua-stream.ts'
+import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
 import {
   enableDesktopPool,
   desktopStatus,
@@ -163,7 +163,8 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   createProcess: () => new OpenabProcess({ ownsMachine: ownsMachine(deviceCredential) }),
   probeModels: bundledModelProbe(bundle),
   createTunnel: withE2eStagedUpdate(stop, (runtime, runtimeStatus, onChange, runtimeInstances) => {
-    const [status, instances] = autoUpdate.wrap(runtimeStatus, runtimeInstances)
+    const wrapped = autoUpdate.wrap(runtimeStatus, runtimeInstances)
+    const { status, instances, ...access } = cliAccess(wrapped, dataDir, bundleRoot, () => tunnel)
 
     tunnel = new RuntimeTunnelClient({
       instances,
@@ -185,7 +186,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
         void controller.shutdown().then(() => exitRevoked())
       },
       ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
-      ...localToolStreams(bundleRoot),
+      ...access,
       ...cliBrowser(dataDir, findBrowser(), desktopPool),
       ...whatsappBridgeStreams(
         path.join(dataDir, 'whatsapp-bridge', 'sessions'),

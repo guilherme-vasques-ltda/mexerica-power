@@ -77,6 +77,27 @@ export function ComputerSettingsDialog({
 }) {
   const [enabled, setEnabled] = useState(device.autoInstall !== false)
   const [saving, setSaving] = useState(false)
+  const [accessState, setAccessState] = useState({
+    screen: device.computerAccess?.screen === true,
+    apps: device.computerAccess?.apps === true,
+    terminal: device.computerAccess?.terminal === true,
+  })
+  const [savingAccess, setSavingAccess] = useState(false)
+  const canManageAccess = device.access === 'manage' || device.access === 'owner'
+
+  async function changeAccess(kind: 'screen' | 'apps' | 'terminal', next: boolean) {
+    setSavingAccess(true)
+    try {
+      const saved = await api.deviceSetComputerAccess(device.deviceId, teamId, { [kind]: next })
+
+      setAccessState(saved)
+      onChanged()
+    } catch (err) {
+      toast.apiError(t('Could not change computer access'), err)
+    } finally {
+      setSavingAccess(false)
+    }
+  }
   const here = useThisComputer()?.deviceId === device.deviceId
 
   async function change(next: boolean) {
@@ -128,6 +149,61 @@ export function ComputerSettingsDialog({
             onChange={(next) => void change(next)}
           />
         </div>
+        {canManageAccess && (
+          <div className={`${CARD} space-y-4 px-4 py-3.5`}>
+            <div>
+              <div className="text-[13px] text-main">
+                {t('What the bot may do on this computer without asking')}
+              </div>
+              <p className="mt-0.5 text-[12px] text-tertiary">
+                {t(
+                  'Off by default. What you turn on here, the bot does by itself while you are away; anything off asks you in the chat first, and nothing runs without your answer.',
+                )}
+              </p>
+            </div>
+            {[
+              {
+                kind: 'screen' as const,
+                title: t('See the screen'),
+                body: t(
+                  'The bot can look at what is on this screen and read windows. Screenshots can carry what is on screen back to the chat.',
+                ),
+              },
+              {
+                kind: 'apps' as const,
+                title: t('Open and use apps'),
+                body: t(
+                  'The bot can click and type in apps on this computer. It can act in your name in whatever is open.',
+                ),
+              },
+              {
+                kind: 'terminal' as const,
+                title: t('Use the terminal'),
+                body: t(
+                  'The bot can run commands in a terminal on this computer. A command can read, change or delete files.',
+                ),
+              },
+            ].map((row) => (
+              <div key={row.kind} className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="text-[13px] text-main">{row.title}</div>
+                  <p className="mt-0.5 text-[12px] text-tertiary">{row.body}</p>
+                </div>
+                <Switch
+                  checked={accessState[row.kind]}
+                  disabled={!device.online || savingAccess}
+                  label={row.title}
+                  onChange={(next) => void changeAccess(row.kind, next)}
+                />
+              </div>
+            ))}
+            <p className="text-[12px] text-tertiary">
+              {t(
+                'While you hold this screen from your phone, the bot pauses. Stopping a turn cuts its access on this computer at once.',
+              )}
+            </p>
+          </div>
+        )}
         {here && (
           <>
             <SleepPreventionSettings />

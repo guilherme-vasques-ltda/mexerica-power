@@ -238,7 +238,11 @@ test('the stream forwards approval prompts and returns one result', async () => 
       content: [{ type: 'text', text: String(await elicit({ message: 'Allow?', meta: {} })) }],
     }),
   } as unknown as CuaHost
-  const stream = new LocalCuaStream({ config: () => fakeServer(), host: () => fake })
+  const stream = new LocalCuaStream({
+    gate: () => true,
+    config: () => fakeServer(),
+    host: () => fake,
+  })
   const sent: Record<string, unknown>[] = []
 
   stream.addEventListener('message', (event) => {
@@ -258,7 +262,11 @@ test('the stream forwards approval prompts and returns one result', async () => 
 })
 
 test('without the App the call fails with an explanation', async () => {
-  const stream = new LocalCuaStream({ config: () => null, host: () => assert.fail('no host') })
+  const stream = new LocalCuaStream({
+    gate: () => true,
+    config: () => null,
+    host: () => assert.fail('no host'),
+  })
   const sent: { t: string; result: { isError: boolean } }[] = []
 
   stream.addEventListener('message', (event) => sent.push(JSON.parse(String(event.data))))
@@ -284,6 +292,7 @@ test('without the Codex App a tool call runs on the bundled Cua Driver', async (
   writeFileSync(path.join(dir, 'driver.cjs'), FAKE_DRIVER)
   let driver: CuaHost | undefined
   const stream = new LocalCuaStream({
+    gate: () => true,
     config: () => null,
     driver: () => ({ command: process.execPath, args: [path.join(dir, 'driver.cjs')], env: {} }),
     host: (_key, session, config) => {
@@ -359,7 +368,7 @@ test('Computer Use is served where the bundle ships a driver: a Mac and a Window
   assert.ok(localToolStreams(dir, undefined, 'win32').connectCua)
   assert.equal(localToolStreams(dir, ask, 'linux').connectCua, undefined)
   // Windows grants nothing to ask for, so a tool call there raises no macOS prompt.
-  const stream = localToolStreams(dir, ask, 'win32').connectCua?.()
+  const stream = localToolStreams(dir, ask, 'win32', () => true).connectCua?.()
 
   assert.ok(stream)
   const result = new Promise<{ result: { isError?: boolean; content: { text: string }[] } }>(
