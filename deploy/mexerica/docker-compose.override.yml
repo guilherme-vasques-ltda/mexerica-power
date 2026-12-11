@@ -282,6 +282,11 @@ services:
     volumes:
       - /home/mexerica/cloudflared:/etc/cloudflared:ro
 
+# Nomes fisicos fixos, como os do docker-compose.yml: o projeto passou de
+# nuphos-local para mexerica-local (MEP-395) e, sem `name:`, estes dois volumes
+# virariam volumes novos e vazios num servidor que ja existia.
 volumes:
   redis-data:
+    name: nuphos-local_redis-data
   bot-storage:
+    name: nuphos-local_bot-storage
