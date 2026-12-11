@@ -4,6 +4,8 @@ import { installAgentCli } from '../main/local-runtime/agent-cli-install.ts'
 import { latestAgentCliVersions, updateAgentCli } from '../main/local-runtime/agent-cli-update.ts'
 import { versionOf } from '../main/local-runtime/agent-cli-version.ts'
 
+import { unsupportedEngineVersion } from './engine-updates.ts'
+
 import type { EngineMode } from './engine-updates.ts'
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
 
@@ -22,9 +24,9 @@ export async function engineVersion(
 }
 
 /**
- * `opencode upgrade` ends with exit code 0 even when it fails, so its output says. A copy from the vendor
- * script older than 1.19 cannot cross to OpenCode 2 and the script refuses the newest release for it: it
- * steps to the last 1.x first, which then offers `--major`. Newer ones say so after a plain upgrade.
+ * `opencode upgrade` ends with exit code 0 even when it fails, so its output says. It stays on 1.x: the
+ * `--major` step it offers for OpenCode 2 is never taken. A copy from the vendor script older than 1.19
+ * cannot cross to 2 and the script refuses the newest release for it: it steps to the last 1.x.
  */
 async function updateOpenCode(
   env: NodeJS.ProcessEnv,
@@ -34,22 +36,21 @@ async function updateOpenCode(
     const output = plain(await updateAgentCli('opencode', env, args))
 
     if (/upgrade failed/iu.test(output)) throw new Error('OpenCode could not be upgraded.')
-
-    return output
   }
-  const first = await upgrade().catch(() => null)
 
-  if (first !== null) {
-    if (first.includes('upgrade --major')) await upgrade(['upgrade', '--major'])
-
+  if (
+    await upgrade().then(
+      () => true,
+      () => false,
+    )
+  )
     return
-  }
   const version = await latestOneX()
 
-  // It becomes an argument, and a .cmd goes through cmd.exe: only a release number gets there.
-  if (!version || !RELEASE.test(version)) throw new Error('OpenCode could not be upgraded.')
+  // It becomes an argument, and a .cmd goes through cmd.exe: only a 1.x release number gets there.
+  if (!version || !RELEASE.test(version) || unsupportedEngineVersion('opencode', version))
+    throw new Error('OpenCode could not be upgraded.')
   await upgrade(['upgrade', version])
-  await upgrade(['upgrade', '--major']).catch(() => '')
 }
 
 /** One engine's update, the way its mode says (engine-update-mode.ts). */

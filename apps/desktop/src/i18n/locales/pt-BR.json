@@ -6209,6 +6209,7 @@
   "Updated": "Atualizado",
   "Updated on {date}": "Atualizado em {date}",
   "Updated outside this app": "Atualizado fora deste app",
+  "{name} 2 does not work with Mexerica yet. Go back to version 1.": "O {name} 2 ainda não funciona com o Mexerica. Volte para a versão 1.",
   "Updated the existing connection {name}": "Conexão existente {name} atualizada",
   "Updated the permissions of {name}": "Permissões de {name} atualizadas",
   "Updated to {version}": "Atualizado para {version}",

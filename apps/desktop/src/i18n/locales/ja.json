@@ -6209,6 +6209,7 @@
   "Updated": "更新",
   "Updated on {date}": "{date}に更新",
   "Updated outside this app": "このアプリの外で更新されます",
+  "{name} 2 does not work with Mexerica yet. Go back to version 1.": "{name} 2 はまだ Mexerica で動作しません。バージョン 1 に戻してください。",
   "Updated the existing connection {name}": "既存の接続 {name} を更新しました",
   "Updated the permissions of {name}": "{name} の権限を更新しました",
   "Updated to {version}": "{version} に更新しました",
