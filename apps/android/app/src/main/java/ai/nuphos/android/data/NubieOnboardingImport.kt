@@ -33,7 +33,7 @@ data class OnboardingBotChat(
  * settings), matched as iOS `effectiveCode` matches the preferred languages.
  */
 object OnboardingLanguage {
-    val codes = listOf("en", "zh-Hant", "zh-Hans", "ja", "ko", "th", "id", "es", "fr")
+    val codes = listOf("en", "zh-Hant", "zh-Hans", "ja", "ko", "th", "id", "es", "fr", "pt-BR")
 
     fun code(locale: Locale): String {
         val language = locale.language
@@ -42,7 +42,12 @@ object OnboardingLanguage {
             return if (traditional) "zh-Hant" else "zh-Hans"
         }
         // Java's legacy code for Indonesian.
-        val normalized = if (language == "in") "id" else language
+        val normalized = when (language) {
+            "in" -> "id"
+            // Portuguese has one shipped variant, as iOS effectiveCode matches it.
+            "pt" -> "pt-BR"
+            else -> language
+        }
         return codes.firstOrNull { it == normalized } ?: "en"
     }
 
@@ -56,6 +61,7 @@ object OnboardingLanguage {
         "id" -> "Indonesian"
         "es" -> "Spanish"
         "fr" -> "French"
+        "pt-BR" -> "Portuguese (Brazil)"
         else -> "English"
     }
 }

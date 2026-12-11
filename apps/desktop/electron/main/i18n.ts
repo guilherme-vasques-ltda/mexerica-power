@@ -18,6 +18,17 @@ export function setMessages(next: Messages): void {
   messages = next
 }
 
+let activeLocale: Locale = 'en'
+
+/** The language the main process currently shows text in (MEP-402). */
+export function setActiveLocale(next: Locale): void {
+  activeLocale = next
+}
+
+export function activeLocaleCode(): Locale {
+  return activeLocale
+}
+
 /** Same as the windows' t(): English is the key, missing text stays English. */
 export function t(text: string, vars?: Record<string, string | number>): string {
   return fillText(brandText(messages[text] ?? englishText(text)), vars)

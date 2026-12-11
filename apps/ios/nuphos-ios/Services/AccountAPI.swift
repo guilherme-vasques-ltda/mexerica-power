@@ -27,6 +27,7 @@ enum AccountAPI {
         request.timeoutInterval = 30
         request.setValue(upload == nil ? "application/json" : "application/octet-stream", forHTTPHeaderField: "Content-Type")
         request.setValue("nuphos-ios/\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown")", forHTTPHeaderField: "x-atlas-client")
+        request.setValue(NuphosAPI.requestLanguageTag, forHTTPHeaderField: "Accept-Language")
         // GET ai-consent answers for the notice this build shows.
         request.setValue(aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
         request.setValue(aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
@@ -51,7 +52,7 @@ enum AccountAPI {
                 }
             default: break
             }
-            throw NuphosAPI.Failure.http(response.statusCode, message: error?["message"] as? String)
+            throw NuphosAPI.Failure.http(response.statusCode, message: error?["message"] as? String, serverCode: error?["code"] as? String)
         }
         return try JSONDecoder().decode(T.self, from: data.isEmpty ? Data("{}".utf8) : data)
     }
