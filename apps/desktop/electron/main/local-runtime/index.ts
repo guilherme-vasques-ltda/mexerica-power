@@ -48,7 +48,6 @@ import type { AccountContext } from '../../auth-session.ts'
 import type { LocalRuntimeBundle } from './config.ts'
 import type { KeyStore } from './custom-provider.ts'
 import type { LocalRuntimeState, LocalRuntimeViewState } from './controller-types.ts'
-
 const dataDir = () => path.join(app.getPath('userData'), 'local-runtime')
 const devBuild = () => !app.isPackaged && !process.env.NUPHOS_LOCAL_RUNTIME_DIR
 
@@ -64,7 +63,6 @@ function bundleRoot(): string {
     `${process.platform}-${process.arch}`,
   )
 }
-
 const findBundle = (): LocalRuntimeBundle | null => readBundle(bundleRoot())
 // A dev build keeps keys out of the OS credential store (token-store.ts): in memory only, until
 // it quits.
@@ -86,7 +84,6 @@ const mexericaAi = createMexericaAi({ account: () => Promise.resolve(authSession
 export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
   return { ...process.env, ...((await resolveShellEnv(fresh)) ?? {}) }
 }
-
 function broadcastState(): void {
   const state = getLocalRuntimeState()
 
@@ -132,7 +129,6 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
     const { status, instances, ...access } = macScreen.accessDeps(appTunnel, () =>
       tunnel?.sendStatus(),
     )
-
     tunnel = new RuntimeTunnelClient({
       onRevoked: () => stopAllComputerAccess(dataDir()),
       instances,
@@ -158,7 +154,6 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)
-
         if (!running) return null
         const key = purpose === 'control' ? running.controlKey : running.authKey
 
@@ -179,7 +174,6 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
 
 // The tunnel status names the app's update: announce a change, not every progress tick.
 let announcedApp = ''
-
 watchUpdater(() => {
   const next = JSON.stringify(appUpdateStatus(app.getVersion(), getUpdaterState()))
 
@@ -197,7 +191,6 @@ const logins = localLogins({
   ownerHome: () => app.getPath('home'),
   bundleRoot,
 })
-
 export const submitLocalClaudeLoginCode = (code: unknown) => logins.submitClaudeCode(code)
 export const applyLocalApiKey = (provider: unknown, key: unknown) =>
   logins.applyApiKey(provider, key)
@@ -237,7 +230,6 @@ export function initLocalRuntime(): void {
     mexericaAi.follow(account.token ? account.userId : null)
     void controller.setUser(userId)
   }
-
   authSession.subscribe(follow)
   follow(authSession.context())
   if (devBuild()) watchDevBundle(bundleRoot(), () => void controller.refresh(true))
@@ -258,7 +250,6 @@ export function stopLocalRuntime(): Promise<void> {
 
   return controller.shutdown()
 }
-
 export function getLocalRuntimeState(): LocalRuntimeViewState {
   const state = controller.state()
 
@@ -280,7 +271,6 @@ export async function setLocalCustomAgent(value: unknown): Promise<LocalRuntimeS
 
   return getLocalRuntimeState()
 }
-
 /** Saves a provider for one agent, or with null removes it, then restarts that agent. */
 export async function setLocalCustomProvider(
   provider: unknown,
@@ -294,7 +284,6 @@ export async function setLocalCustomProvider(
 
 /** Tests a provider for one agent with one request, before or without saving it. */
 export const checkLocalCustomProvider = providers.check
-
 export async function refreshLocalRuntime(): Promise<LocalRuntimeState> {
   await controller.refresh()
 

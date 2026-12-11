@@ -47,7 +47,6 @@ export const fastChoicesSchema = z.union([
   ),
   controlChoicesSchema,
 ])
-
 const modelControlsSchema = z.object({
   effort: controlChoicesSchema,
   fast: fastChoicesSchema,
@@ -64,7 +63,6 @@ export const runtimeModelsSchema = z
     }),
   )
   .max(500)
-
 /** What the computer's agent advertises before any conversation. */
 export const localModelCatalogSchema = z.object({
   models: runtimeModelsSchema,
@@ -107,7 +105,6 @@ const localAgentStatusSchema = z.object({
   /** The account whose quota it spends, as a hash only that computer can make. */
   accountKey: z.optional(z.string().regex(/^[0-9a-f]{20}$/u)).catch(undefined),
 })
-
 export type LocalAgentStatus = z.infer<typeof localAgentStatusSchema>
 
 export const agentInstanceSchema = z.object({
@@ -121,7 +118,6 @@ export const agentInstanceSchema = z.object({
 export type AgentInstance = z.infer<typeof agentInstanceSchema>
 export const localAgentInstanceStatusSchema = localAgentStatusSchema.merge(agentInstanceSchema)
 export type LocalAgentInstanceStatus = z.infer<typeof localAgentInstanceStatusSchema>
-
 export const localRuntimeStatusSchema = z.object({
   agentInstances: z.boolean().optional(),
   agentReset: z.boolean().optional(),
@@ -213,7 +209,6 @@ export type LocalRuntimeStatus = z.infer<typeof localRuntimeStatusSchema>
 const streamIdSchema = z.string().min(1).max(64)
 // One ACP frame; openab caps a session/update well below this.
 const payload = z.string().max(8 * 1024 * 1024)
-
 /** Desktop → backend over the tunnel WebSocket. */
 export const desktopFrameSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('status'), status: localRuntimeStatusSchema }),
@@ -237,7 +232,6 @@ export const desktopFrameSchema = z.discriminatedUnion('t', [
 ])
 
 export type DesktopFrame = z.infer<typeof desktopFrameSchema>
-
 /** Backend → desktop over the tunnel WebSocket. */
 export type BackendFrame =
   | {
@@ -278,7 +272,6 @@ export type HolderMessage =
   /** The holder's own echo, proving its subscription still delivers. */
   | { t: 'ping'; conn: string }
   | { t: 'metrics'; conn: string; leaseMs: number }
-
 /** The holder → the replica that opened one stream. */
 export type StreamMessage =
   { t: 'opened' } | { t: 'data'; d: string } | { t: 'close'; code?: number; reason?: string }
@@ -286,7 +279,6 @@ export type StreamMessage =
 export function holderChannel(userId: string, deviceId: string): string {
   return `agent:device:runtime:holder:${userId}:${deviceId}`
 }
-
 export function streamChannel(streamId: string): string {
   return `agent:device:runtime:stream:${streamId}`
 }
