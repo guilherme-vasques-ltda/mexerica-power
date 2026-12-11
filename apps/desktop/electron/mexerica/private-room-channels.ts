@@ -30,15 +30,21 @@ export const privateRoomChannels = {
 
     return { privateRooms: announced.privateRooms }
   },
-  'mexerica:privateCreate': async (): Promise<{ room: string }> => {
+  'mexerica:privateCreate': async (
+    _e: unknown,
+    botSessionId: string,
+  ): Promise<{ room: string }> => {
+    if (typeof botSessionId !== 'string' || !botSessionId)
+      throw new Error('A private conversation needs a Bot.')
+
     const announced = await privateCapabilities(privateAtlasRequest)
 
     if (!announced.privateRooms)
       throw new Error('This server does not offer private conversations.')
 
-    const { room } = await createPrivateRoom(privateAtlasRequest, await device(), announced.devices)
+    const { roomId } = await createPrivateRoom(privateAtlasRequest, await device(), botSessionId)
 
-    return { room }
+    return { room: roomId }
   },
   'mexerica:privateSend': async (
     _e: unknown,
@@ -48,7 +54,16 @@ export const privateRoomChannels = {
     if (typeof room !== 'string' || !room || typeof text !== 'string' || !text.trim())
       throw new Error('A private message needs a room and text.')
 
-    await sendPacket(privateAtlasRequest, room, await roomKey(room), 'user', text)
+    const mine = await device()
+
+    await sendPacket(
+      privateAtlasRequest,
+      room,
+      await fetchRoomKey(privateAtlasRequest, room, mine),
+      mine.deviceId,
+      'user',
+      text,
+    )
 
     return { ok: true }
   },

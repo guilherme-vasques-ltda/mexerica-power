@@ -18,7 +18,7 @@ import type { PrivateMessage } from './contract'
 
 const POLL_MS = 4000
 
-export function PrivateConversationSection() {
+export function PrivateConversationSection({ botSessionId }: { botSessionId: string }) {
   const capabilities = usePrivateCapabilities()
   const [open, setOpen] = useState(false)
 
@@ -38,13 +38,13 @@ export function PrivateConversationSection() {
         fillHeight
         onClose={() => setOpen(false)}
       >
-        {open && <PrivateRoomView onClose={() => setOpen(false)} />}
+        {open && <PrivateRoomView botSessionId={botSessionId} onClose={() => setOpen(false)} />}
       </Modal>
     </SummarySection>
   )
 }
 
-function PrivateRoomView({ onClose }: { onClose: () => void }) {
+function PrivateRoomView({ botSessionId, onClose }: { botSessionId: string; onClose: () => void }) {
   const [room, setRoom] = useState<string | null>(null)
   const [messages, setMessages] = useState<PrivateMessage[]>([])
   const [draft, setDraft] = useState('')
@@ -77,7 +77,7 @@ function PrivateRoomView({ onClose }: { onClose: () => void }) {
     setBusy(true)
     setFailed(false)
     try {
-      const created = await window.api.mexericaPrivateCreate()
+      const created = await window.api.mexericaPrivateCreate(botSessionId)
 
       afterRef.current = 0
       setRoom(created.room)

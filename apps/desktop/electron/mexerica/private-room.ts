@@ -1,17 +1,12 @@
 // Private conversations (MEP-396, pilot): one person and one bot, text only.
-// The server keeps sealed packets (base64) and the room key wrapped per
-// device; it never sees text. Each room has a random 32-byte key, wrapped per
-// device with the vault's HPKE wrap (electron/vault/crypto.ts) bound to the
-// room name, and packets are sealed with that key under the same name, so a
-// packet sealed for one room does not open in another. The device private
-// key and every opened room key stay in this process (main); the renderer
-// only receives opened text and asks main to seal.
-//
-// Backend contract (built in parallel, branch brand/private-rooms-backend):
-// GET /mexerica-private/capabilities, POST /mexerica-private/rooms,
-// GET /mexerica-private/rooms/:id/keys, POST /mexerica-private/rooms/:id/packets,
-// GET /mexerica-private/rooms/:id/packets?after=N. Responses are read
-// tolerantly (bare array or a named field) while that branch is in flight.
+// Contract v2: the server keeps sealed packets and keys wrapped per device,
+// never text. The room key (random 32 bytes) and packets are bound by the
+// vault HPKE to the roomId itself (client-generated uuid), so another room's
+// packet fails. Device/room keys stay in main; the renderer sees text only.
+// Routes: GET /mexerica-private/capabilities; POST /mexerica-private/rooms
+// {roomId,botSessionId,hostVaultDeviceId,keys}; GET .../rooms/:id/keys;
+// POST .../rooms/:id/packets {senderDeviceId,packet,kind};
+// GET .../rooms/:id/packets?after=N. Host device from GET /vault/devices.
 import { randomBytes, randomUUID } from 'node:crypto'
 
 import {
@@ -24,21 +19,24 @@ import {
   wrap,
 } from '../vault/crypto.ts'
 
+import { parseVaultDevices, pickHostVaultDevice } from './private-room-devices.ts'
+
 export type PrivateRole = 'user' | 'assistant'
 export type PrivateMessage = { role: PrivateRole; text: string }
 export type PrivateDevice = { deviceId: string; privateKey: Buffer; publicKey: Buffer }
 export type WrapTarget = { deviceId: string; publicKey: string }
-export type PrivateCapabilities = { privateRooms: boolean; devices: WrapTarget[] }
+export type PrivateCapabilities = { privateRooms: boolean }
+
+export { parseVaultDevices, pickHostVaultDevice }
+export type { VaultDeviceInfo } from './private-room-devices.ts'
 export type PrivateRead = { messages: PrivateMessage[]; nextAfter: number; bad: number }
 
 /** A frame larger than this is not one of ours (bot-storage-device.ts sets the same bound). */
 export const MAX_FRAME = 300 * 1024
 
-const freshNoPrivate = (): PrivateCapabilities => ({ privateRooms: false, devices: [] })
+const freshNoPrivate = (): PrivateCapabilities => ({ privateRooms: false })
 
-/** The name a room's key and packets are bound to: the room id, so another room's packet fails. */
-export const roomName = (room: string) => `mexerica-private/${room}`
-
+/** A roomId is a vault name: a packet sealed for one room fails in another. */
 export const validRoom = (room: unknown): room is string =>
   typeof room === 'string' && validName(room)
 
@@ -47,14 +45,14 @@ export function sealMessage(key: Buffer, room: string, role: PrivateRole, text: 
 
   if (plain.length > MAX_VALUE) throw new Error('private message is too large')
 
-  return seal(key, roomName(room), plain)
+  return seal(key, room, plain)
 }
 
 export function openMessage(key: Buffer, room: string, packet: unknown): PrivateMessage {
   if (typeof packet !== 'string' || packet.length > MAX_FRAME)
     throw new Error('private packet is not ours')
 
-  const value = JSON.parse(open(key, roomName(room), packet).toString('utf-8')) as {
+  const value = JSON.parse(open(key, room, packet).toString('utf-8')) as {
     role?: unknown
     text?: unknown
   }
@@ -87,11 +85,11 @@ export function wrapRoomKey(key: Buffer, room: string, publicKey: string): strin
 
   if (to.length !== 32) throw new Error('a device public key is 32 bytes')
 
-  return wrap(key, roomName(room), to)
+  return wrap(key, room, to)
 }
 
 export function openRoomKey(wrapped: string, room: string, device: PrivateDevice): Buffer {
-  return unwrap(wrapped, roomName(room), device.privateKey)
+  return unwrap(wrapped, room, device.privateKey)
 }
 
 export type PrivateRequest = (method: string, path: string, body?: unknown) => Promise<unknown>
@@ -115,33 +113,9 @@ function listOf(raw: unknown, ...fields: string[]): unknown[] {
   return []
 }
 
-function wrapTargets(raw: unknown): WrapTarget[] {
-  const targets: WrapTarget[] = []
-
-  for (const item of listOf(raw, 'devices')) {
-    const device = record(item)
-    const deviceId = device.deviceId ?? device.id
-    const publicKey = device.publicKey
-
-    if (
-      typeof deviceId === 'string' &&
-      deviceId &&
-      typeof publicKey === 'string' &&
-      Buffer.from(publicKey, 'base64').length === 32
-    )
-      targets.push({ deviceId, publicKey })
-  }
-
-  return targets
-}
-
 /** What the server announces; an old server (404 or {}) reads as no private rooms. */
 export function parsePrivateCapabilities(raw: unknown): PrivateCapabilities {
-  const body = record(raw)
-  const announced =
-    body.private === true || body.privateRooms === true || body.mexericaPrivate === true
-
-  return announced ? { privateRooms: true, devices: wrapTargets(raw) } : freshNoPrivate()
+  return record(raw).privateRooms === true ? { privateRooms: true } : freshNoPrivate()
 }
 
 export async function privateCapabilities(
@@ -154,36 +128,46 @@ export async function privateCapabilities(
   }
 }
 
-/**
- * Creates a room: a fresh key wrapped for this device and for each of
- * `alsoWrapFor` (the bot computer's device, when the server announces its
- * public key). The client picks the room id because the wrap binds the key
- * to the room name; a server that assigns its own id cannot be answered to.
- */
+// Creates a room (v2): client-generated roomId (the wrap binds the key to
+// it), key wrapped for this device and the host's, server echoes the roomId.
 export async function createPrivateRoom(
   request: PrivateRequest,
   device: PrivateDevice,
-  alsoWrapFor: WrapTarget[] = [],
-): Promise<{ room: string; key: Buffer }> {
-  const room = randomUUID()
+  botSessionId: string,
+  computerDeviceId?: string,
+): Promise<{ roomId: string; key: Buffer }> {
+  const host = pickHostVaultDevice(
+    parseVaultDevices(await request('GET', '/vault/devices')),
+    device.deviceId,
+    computerDeviceId,
+  )
+
+  if (!host) throw new Error('no other enrolled vault device can host this conversation')
+
+  const roomId = randomUUID()
   const key = randomBytes(32)
   const targets = [
     { deviceId: device.deviceId, publicKey: device.publicKey.toString('base64') },
-    ...alsoWrapFor.filter((target) => target.deviceId !== device.deviceId),
+    host,
   ]
   const keys = targets.map((target) => ({
     deviceId: target.deviceId,
-    wrapped: wrapRoomKey(key, room, target.publicKey),
+    wrapped: wrapRoomKey(key, roomId, target.publicKey),
   }))
-  const created = record(await request('POST', '/mexerica-private/rooms', { id: room, keys }))
-  const assigned = typeof created.id === 'string' ? created.id : room
+  const created = record(
+    await request('POST', '/mexerica-private/rooms', {
+      roomId,
+      botSessionId,
+      hostVaultDeviceId: host.deviceId,
+      keys,
+    }),
+  )
+  const assigned = typeof created.roomId === 'string' ? created.roomId : roomId
 
-  if (assigned !== room)
-    throw new Error(
-      'the server assigned its own room id; a key wrapped for this room cannot follow',
-    )
+  if (assigned !== roomId)
+    throw new Error('the server assigned its own roomId; a key wrapped for this room cannot follow')
 
-  return { room, key }
+  return { roomId, key }
 }
 
 type WrappedKey = { deviceId: string; wrapped: string }
@@ -222,11 +206,14 @@ export async function sendPacket(
   request: PrivateRequest,
   room: string,
   key: Buffer,
-  role: PrivateRole,
+  senderDeviceId: string,
+  kind: PrivateRole,
   text: string,
 ): Promise<void> {
   await request('POST', `/mexerica-private/rooms/${encodeURIComponent(room)}/packets`, {
-    packet: sealMessage(key, room, role, text),
+    senderDeviceId,
+    packet: sealMessage(key, room, kind, text),
+    kind,
   })
 }
 

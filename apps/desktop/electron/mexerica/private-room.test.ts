@@ -9,8 +9,9 @@ import {
   openMessage,
   openRoomKey,
   parsePrivateCapabilities,
+  parseVaultDevices,
+  pickHostVaultDevice,
   readRoom,
-  roomName,
   sealMessage,
   sendPacket,
   wrapRoomKey,
@@ -19,8 +20,8 @@ import { PrivateRoomDeviceStream, withPrivateRoom } from './private-room-device.
 
 import type { PrivateDevice, PrivateRequest } from './private-room.ts'
 
-const ROOM = 'room-1'
-const OTHER_ROOM = 'room-2'
+const ROOM = '3f2504e0-4f89-41d3-9a97-182210c6f461'
+const OTHER_ROOM = '7c9e6679-7425-40de-944b-e07a310e8d64'
 
 /** The CLI vault vector (crypto.test.ts): private key 0x11 x 32, item key 0x22 x 32. */
 const CLI_PRIVATE = Buffer.alloc(32, 0x11)
@@ -89,7 +90,8 @@ test('fixed CLI-vector devices round-trip the room key, sealed between two devic
     openRoomKey(wrapRoomKey(freshKey, ROOM, fresh.publicKey.toString('base64')), ROOM, freshDevice),
     freshKey,
   )
-  assert.equal(roomName(ROOM), 'mexerica-private/room-1')
+  // Contract v2: the AAD is exactly the roomId — the old prefixed name fails.
+  assert.throws(() => openRoomKey(wrappedForMe, `mexerica-private/${ROOM}`, mine))
 })
 
 test('an altered packet, or a packet from another room, is rejected', () => {
@@ -105,70 +107,130 @@ test('an altered packet, or a packet from another room, is rejected', () => {
 })
 
 test('capabilities only announce when the server says so', () => {
-  assert.deepEqual(parsePrivateCapabilities({}), { privateRooms: false, devices: [] })
-  assert.deepEqual(parsePrivateCapabilities(null), { privateRooms: false, devices: [] })
-  assert.deepEqual(parsePrivateCapabilities({ private: true }), {
-    privateRooms: true,
-    devices: [],
-  })
-  assert.deepEqual(
-    parsePrivateCapabilities({
-      privateRooms: true,
-      devices: [{ id: 'bot-1', publicKey: CLI_PUBLIC }],
-    }),
-    { privateRooms: true, devices: [{ deviceId: 'bot-1', publicKey: CLI_PUBLIC }] },
-  )
+  assert.deepEqual(parsePrivateCapabilities({}), { privateRooms: false })
+  assert.deepEqual(parsePrivateCapabilities(null), { privateRooms: false })
+  assert.deepEqual(parsePrivateCapabilities({ privateRooms: true }), { privateRooms: true })
+  assert.deepEqual(parsePrivateCapabilities({ privateRooms: false }), { privateRooms: false })
 })
 
-test('create, send and read over a fake server that only ever sees sealed packets', async () => {
+test('the host vault device comes from /vault/devices, never from capabilities', () => {
+  const devices = parseVaultDevices({
+    devices: [
+      { id: 'me', publicKey: CLI_PUBLIC, state: 'enrolled' },
+      { id: 'pending-one', publicKey: CLI_PUBLIC, state: 'pending' },
+      { id: 'bot', publicKey: CLI_PUBLIC, state: 'enrolled' },
+      { id: 'linked', publicKey: CLI_PUBLIC, state: 'enrolled', computer: { deviceId: 'box-1' } },
+      { id: 'broken', publicKey: 'not-a-key', state: 'enrolled' },
+    ],
+  })
+
+  assert.deepEqual(
+    devices.map((d) => d.deviceId),
+    ['me', 'pending-one', 'bot', 'linked'],
+  )
+  // Determinable when the link is there; otherwise first enrolled that is not me.
+  assert.deepEqual(pickHostVaultDevice(devices, 'me', 'box-1'), {
+    deviceId: 'linked',
+    publicKey: CLI_PUBLIC,
+  })
+  assert.deepEqual(pickHostVaultDevice(devices, 'me'), { deviceId: 'bot', publicKey: CLI_PUBLIC })
+  assert.equal(pickHostVaultDevice(devices, 'me')?.deviceId === 'me', false)
+  assert.equal(pickHostVaultDevice([], 'me'), null)
+})
+
+test('create, send and read over a fake server that speaks contract v2', async () => {
   const me = device('me', 0x44)
   const bot = device('bot', 0x55)
   const storedKeys = new Map<string, { deviceId: string; wrapped: string }[]>()
-  const storedPackets = new Map<string, string[]>()
+  const storedPackets = new Map<
+    string,
+    { seq: number; senderDeviceId: string; packet: string; kind: string }[]
+  >()
   const seenBodies: string[] = []
+  let createBody: Record<string, unknown> = {}
+  let packetBody: Record<string, unknown> = {}
 
   const fake: PrivateRequest = async (method, path, body) => {
     seenBodies.push(JSON.stringify(body ?? null))
-    if (method === 'GET' && path === '/mexerica-private/capabilities')
+    if (method === 'GET' && path === '/mexerica-private/capabilities') return { privateRooms: true }
+    if (method === 'GET' && path === '/vault/devices')
       return {
-        privateRooms: true,
-        devices: [{ deviceId: 'bot', publicKey: bot.publicKey.toString('base64') }],
+        devices: [
+          { id: 'me', publicKey: me.publicKey.toString('base64'), state: 'enrolled' },
+          { id: 'bot', publicKey: bot.publicKey.toString('base64'), state: 'enrolled' },
+          { id: 'waiting', publicKey: bot.publicKey.toString('base64'), state: 'pending' },
+        ],
       }
     if (method === 'POST' && path === '/mexerica-private/rooms') {
-      const { id, keys } = body as { id: string; keys: { deviceId: string; wrapped: string }[] }
+      createBody = body as Record<string, unknown>
+      const { roomId, keys } = body as {
+        roomId: string
+        keys: { deviceId: string; wrapped: string }[]
+      }
 
-      storedKeys.set(id, keys)
-      storedPackets.set(id, [])
+      storedKeys.set(roomId, keys)
+      storedPackets.set(roomId, [])
 
-      return { id }
+      return {
+        roomId,
+        ownerId: 'owner-1',
+        teamId: 'team-1',
+        botSessionId: (body as { botSessionId: string }).botSessionId,
+        hostDeviceId: 'runtime-1',
+        hostVaultDeviceId: (body as { hostVaultDeviceId: string }).hostVaultDeviceId,
+        keys,
+        createdAt: '2026-12-11T00:00:00.000Z',
+      }
     }
     const match = /^\/mexerica-private\/rooms\/([^/]+)\/(keys|packets)(\?.*)?$/.exec(path)!
 
     if (method === 'GET' && match[2] === 'keys') return { keys: storedKeys.get(match[1]) ?? [] }
     if (method === 'POST' && match[2] === 'packets') {
-      storedPackets.get(match[1])!.push((body as { packet: string }).packet)
+      packetBody = body as Record<string, unknown>
+      const packet = body as { senderDeviceId: string; packet: string; kind: string }
+      const list = storedPackets.get(match[1])!
 
-      return { ok: true }
+      list.push({ seq: list.length + 1, ...packet })
+
+      return { seq: list.length, ...packet, createdAt: '2026-12-11T00:00:00.000Z' }
     }
     if (method === 'GET' && match[2] === 'packets') {
       const after = Number(new URL(`http://x${path}`).searchParams.get('after') ?? 0)
 
-      return { packets: storedPackets.get(match[1])!.slice(after) }
+      return {
+        packets: (storedPackets.get(match[1]) ?? [])
+          .filter((item) => item.seq > after)
+          .map((item) => ({ ...item, createdAt: '2026-12-11T00:00:00.000Z' })),
+      }
     }
     throw new Error(`unexpected ${method} ${path}`)
   }
 
-  const { room, key } = await createPrivateRoom(fake, me, [
-    { deviceId: 'bot', publicKey: bot.publicKey.toString('base64') },
-  ])
+  const { roomId, key } = await createPrivateRoom(fake, me, 'bot-session-1')
 
-  assert.equal(storedKeys.get(room)?.length, 2)
-  await sendPacket(fake, room, key, 'user', 'não conte a ninguém')
+  assert.match(roomId, /^[0-9a-f-]{36}$/)
+  assert.deepEqual(
+    {
+      botSessionId: createBody?.botSessionId,
+      hostVaultDeviceId: createBody?.hostVaultDeviceId,
+      keyOwners: (createBody?.keys as { deviceId: string }[]).map((entry) => entry.deviceId),
+    },
+    { botSessionId: 'bot-session-1', hostVaultDeviceId: 'bot', keyOwners: ['me', 'bot'] },
+  )
+  // The host's wrapped key opens for the bot under exactly the roomId (v2 AAD).
+  const botWrapped = storedKeys.get(roomId)!.find((entry) => entry.deviceId === 'bot')!
 
-  const read = await readRoom(fake, room, key, 0)
+  assert.deepEqual(openRoomKey(botWrapped.wrapped, roomId, bot), key)
+  assert.throws(() => openRoomKey(botWrapped.wrapped, `mexerica-private/${roomId}`, bot))
+
+  await sendPacket(fake, roomId, key, 'me', 'user', 'não conte a ninguém')
+  assert.equal(packetBody?.senderDeviceId, 'me')
+  assert.equal(packetBody?.kind, 'user')
+
+  const read = await readRoom(fake, roomId, key, 0)
 
   assert.deepEqual(read.messages, [{ role: 'user', text: 'não conte a ninguém' }])
-  assert.equal(read.nextAfter, 1)
+  assert.equal(read.nextAfter, 2)
   assert.equal(read.bad, 0)
   // Nothing the server was sent for packets contains the text in clear.
   assert.ok(!seenBodies.join(' ').includes('não conte'))

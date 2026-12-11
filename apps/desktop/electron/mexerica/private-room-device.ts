@@ -11,7 +11,7 @@
 // packet the person reads as text: "host privado ainda não ligado ao agente".
 import { seal } from '../vault/crypto.ts'
 
-import { MAX_FRAME, openMessage, roomName, validRoom } from './private-room.ts'
+import { MAX_FRAME, openMessage, validRoom } from './private-room.ts'
 
 import type { SocketEvent, SocketLike } from '../main/local-runtime/tunnel-streams.ts'
 import type { LocalRuntimeTunnelStatus } from '../main/local-runtime/tunnel-protocol.ts'
@@ -119,7 +119,7 @@ export class PrivateRoomDeviceStream implements SocketLike {
     this.answer({
       t: 'private',
       room,
-      packet: seal(key, roomName(room), Buffer.from(JSON.stringify({ role, text }))),
+      packet: seal(key, room, Buffer.from(JSON.stringify({ role, text }))),
     })
   }
 
