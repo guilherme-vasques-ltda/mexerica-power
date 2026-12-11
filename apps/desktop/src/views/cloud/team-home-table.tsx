@@ -69,6 +69,7 @@ export function IntegrationCatalog({
   filter,
   onFilterChange,
   onAdd,
+  onOpenAddModal,
   onOpen,
   onOpenSettingsSection,
 }: {
@@ -80,6 +81,7 @@ export function IntegrationCatalog({
   filter: string
   onFilterChange: (filter: string) => void
   onAdd: (key: AddIntegrationKey) => void
+  onOpenAddModal: () => void
   onOpen: (rows: IntegrationPlatformRow[]) => void
   onOpenSettingsSection: (section: string) => void
 }) {
@@ -159,9 +161,14 @@ export function IntegrationCatalog({
               {catalogTab === 'browse' ? t('Connectors') : t('Manage connections')}
             </h1>
             {catalogTab === 'browse' && (
-              <Button className="-mr-2" variant="secondary" onClick={() => setCatalogTab('mine')}>
-                {t('Manage connections')}
-              </Button>
+              <div className="-mr-2 flex gap-2">
+                <Button variant="secondary" onClick={onOpenAddModal}>
+                  {t('Add connector')}
+                </Button>
+                <Button variant="secondary" onClick={() => setCatalogTab('mine')}>
+                  {t('Manage connections')}
+                </Button>
+              </div>
             )}
           </div>
           <p className="mb-5 mt-1.5 text-[13.5px] text-secondary">
