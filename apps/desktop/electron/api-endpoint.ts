@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The backend this app talks to: a launch-time NUPHOS_API_URL (e.g. from
-// `bun run dev`), else the endpoint saved on the sign-in screen, else Nuphos
-// Cloud. It is part of the account context (auth-session.ts), so a request's
-// backend and token are always read together, and is mirrored in process.env
-// so spawned helpers inherit it.
+// The backend this app talks to: a launch-time MEXERICA_API_URL (the legacy
+// NUPHOS_API_URL/ATLAS_API_URL still accepted, e.g. from `bun run dev`), else
+// the endpoint saved on the sign-in screen, else the Mexerica cloud. It is
+// part of the account context (auth-session.ts), so a request's backend and
+// token are always read together, and is mirrored in process.env (under the
+// legacy name the spawned helpers read) so they inherit it.
 
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
@@ -17,9 +18,10 @@ export const DEFAULT_API_URL = 'https://api.mexerica.app'
 
 // What this process was launched with; resetting the switch returns here, so a
 // `bun run dev` build never falls through to Nuphos Cloud.
-const LAUNCH_API_URL = process.env.NUPHOS_API_URL || process.env.ATLAS_API_URL || ''
+const LAUNCH_API_URL =
+  process.env.MEXERICA_API_URL || process.env.NUPHOS_API_URL || process.env.ATLAS_API_URL || ''
 
-if (!process.env.NUPHOS_API_URL && !process.env.ATLAS_API_URL) {
+if (!process.env.MEXERICA_API_URL && !process.env.NUPHOS_API_URL && !process.env.ATLAS_API_URL) {
   const file = checkedConfigPath(SAVED_API_PATH)
 
   try {
@@ -32,7 +34,12 @@ if (!process.env.NUPHOS_API_URL && !process.env.ATLAS_API_URL) {
 }
 
 function fromEnv(): string {
-  return process.env.NUPHOS_API_URL || process.env.ATLAS_API_URL || DEFAULT_API_URL
+  return (
+    process.env.MEXERICA_API_URL ||
+    process.env.NUPHOS_API_URL ||
+    process.env.ATLAS_API_URL ||
+    DEFAULT_API_URL
+  )
 }
 
 authSession.start(fromEnv())

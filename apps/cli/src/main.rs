@@ -155,7 +155,7 @@ enum Command {
         #[arg(long, conflicts_with = "token")]
         device: bool,
         /// Use an agent token from https://web.mexerica.app/settings/tokens. Pass `-` and pipe it to stdin,
-        /// so it stays out of the shell history. `NUPHOS_CLI_TOKEN` works without saving it.
+        /// so it stays out of the shell history. `MEXERICA_CLI_TOKEN` works without saving it.
         #[arg(long, value_name = "TOKEN")]
         token: Option<String>,
     },
@@ -531,7 +531,7 @@ async fn auth(command: &AuthCommand, json: bool) -> Result<i32> {
         AuthCommand::List => {
             // From the file: listing never needs a token, nor the keychain.
             let session = config::saved_session();
-            // NUPHOS_CLI_TOKEN outranks the saved sign-in: commands use it, and
+            // MEXERICA_CLI_TOKEN outranks the saved sign-in: commands use it, and
             // which account it is is not known without asking the backend.
             let from_env = config::env_token_set();
             let cli = if from_env { None } else { accounts::key_of(&session) };
@@ -551,7 +551,7 @@ async fn auth(command: &AuthCommand, json: bool) -> Result<i32> {
             }
             match &cli {
                 _ if from_env => {
-                    println!("CLI: the NUPHOS_CLI_TOKEN environment variable (`mexerica team` checks whose it is)")
+                    println!("CLI: the MEXERICA_CLI_TOKEN environment variable (`mexerica team` checks whose it is)")
                 }
                 Some(key) => println!("CLI: {} ({})", who(&session), render::clean(key)),
                 None => println!("CLI: not signed in"),
@@ -574,7 +574,7 @@ async fn auth(command: &AuthCommand, json: bool) -> Result<i32> {
             let env_api = config::env_api_override();
             if accounts::override_conflicts(env_api.as_deref(), &target.api) {
                 bail!(
-                    "NUPHOS_API_URL points at {}, not {}'s backend ({}); unset it to switch to that account",
+                    "MEXERICA_API_URL points at {}, not {}'s backend ({}); unset it to switch to that account",
                     render::clean(env_api.as_deref().unwrap_or_default()),
                     render::clean(&target.who),
                     render::clean(&target.api)
@@ -592,10 +592,10 @@ async fn auth(command: &AuthCommand, json: bool) -> Result<i32> {
 }
 
 /// "Grok Bot, an agent of Yuanlin" for an agent token, else the user. Not
-/// known locally for `NUPHOS_CLI_TOKEN`, which nothing has checked yet.
+/// known locally for `MEXERICA_CLI_TOKEN`, which nothing has checked yet.
 fn who(session: &config::Session) -> String {
     if session.from_env {
-        return "whoever NUPHOS_CLI_TOKEN belongs to (not checked locally; `mexerica team` checks it)".to_string();
+        return "whoever MEXERICA_CLI_TOKEN belongs to (not checked locally; `mexerica team` checks it)".to_string();
     }
     let user = session.user_info.as_ref().and_then(|u| u["email"].as_str()).or(session.user.as_deref());
     let user = render::clean(user.unwrap_or("unknown"));

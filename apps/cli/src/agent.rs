@@ -34,9 +34,12 @@ pub fn join_token(arg: Option<&str>) -> Result<Option<String>> {
     Ok((!token.is_empty()).then(|| token.to_owned()))
 }
 
-/// Where the host keeps this computer's identity and credential; the host gets it as `NUPHOS_AGENT_HOME`.
+/// Where the host keeps this computer's identity and credential; the host gets
+/// it as `MEXERICA_AGENT_HOME` (legacy `NUPHOS_AGENT_HOME` also written).
 pub(crate) fn agent_home() -> Result<PathBuf> {
-    let dir = std::env::var_os("NUPHOS_AGENT_HOME").filter(|path| !path.is_empty())
+    let dir = std::env::var_os("MEXERICA_AGENT_HOME")
+        .filter(|path| !path.is_empty())
+        .or_else(|| std::env::var_os("NUPHOS_AGENT_HOME").filter(|path| !path.is_empty()))
         .map(PathBuf::from).unwrap_or_else(|| crate::local_paths::data_root().join("agent"));
     mexerica_path(&dir, "NUPHOS_AGENT_HOME")
 }
@@ -86,6 +89,7 @@ pub async fn run(join: Option<String>) -> Result<i32> {
         host.env("PATH", std::env::join_paths(std::iter::once(bin).chain(std::env::split_paths(&path)))?);
     }
     if let Some(token) = join {
+        host.env("MEXERICA_JOIN_TOKEN", &token);
         host.env("NUPHOS_JOIN_TOKEN", token);
     }
     // The session for a host on plain Node, which cannot read the keychain;
@@ -102,8 +106,10 @@ pub async fn run(join: Option<String>) -> Result<i32> {
     let error = host
         .arg(host_file)
         .arg(std::env::current_exe()?)
+        .env("MEXERICA_AGENT_HOME", &data_dir)
         .env("NUPHOS_AGENT_HOME", data_dir)
         .env("NUPHOS_LOCAL_RUNTIME_DIR", &runtime)
+        .env("MEXERICA_API_URL", &api_url)
         .env("NUPHOS_API_URL", api_url)
         .env("NUPHOS_CLI_VERSION", VERSION)
         .exec();
