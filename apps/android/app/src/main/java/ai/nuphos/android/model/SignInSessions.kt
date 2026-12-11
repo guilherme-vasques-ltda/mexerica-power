@@ -9,8 +9,8 @@ import java.time.Instant
 object SignInSessions {
     private val apps = mapOf(
         "nuphos-desktop" to "Mexerica Desktop",
-        "nuphos-ios" to "Mexerica for iOS",
-        "nuphos-android" to "Mexerica for Android",
+        "nuphos-ios" to Words(R.string.fixed_for_ios),
+        "nuphos-android" to Words(R.string.fixed_for_android),
         "nuphos-cli" to "Mexerica CLI",
     )
     private val webSignIn = Regex("^(node|undici)\\b", RegexOption.IGNORE_CASE)

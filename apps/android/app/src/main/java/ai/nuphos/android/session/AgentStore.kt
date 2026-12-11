@@ -116,6 +116,7 @@ class AgentStore(
     /** Work belongs to the store, rather than to the current composition. */
     fun refresh() {
         if (disposed || !hasAiAccess() || isRefreshing) return
+        lastRefreshStartedAt = android.os.SystemClock.elapsedRealtime()
         // Unlike a list poll, a refresh reads runtimes again: one added elsewhere replaces the prompt.
         if (selectedTeam != null) refreshRuntimes()
         refreshRequests.start(storeScope) {
@@ -194,12 +195,17 @@ class AgentStore(
         }
     }
 
+    private var lastRefreshStartedAt = 0L
+
     fun refreshOnResume() {
         if (disposed || !hasAiAccess()) return
         if (selectedTeam == null) {
             storeScope.launch { loadTeams() }
             return
         }
+        // Creation already refreshed a moment ago: a first ON_RESUME right after it must not
+        // read the whole list a second time (17 list reads on a cold open, measured).
+        if (android.os.SystemClock.elapsedRealtime() - lastRefreshStartedAt < 10_000) return
         // A read started before leaving may predate changes made on another client.
         refreshRequests.invalidate()
         refresh()
@@ -748,7 +754,7 @@ class AgentStore(
             if (!valid()) return false
             val confirmed = NuphosApi.conversationDetail(token, team, current.sessionId, tail = 1, runtimeState = false)
             if (!valid()) return false
-            require(confirmed.title == validTitle) { "The updated title could not be confirmed. Refresh and try again." }
+            require(confirmed.title == validTitle) { Words(R.string.fixed_title_unconfirmed) }
             conversations = conversations.map { if (it.sessionId == current.sessionId && (it.teamId ?: team) == team) it.copy(title = confirmed.title) else it }
             bots = bots.map { if (it.sessionId == current.sessionId && (it.teamId ?: team) == team) it.copy(title = confirmed.title) else it }
             sessions[SessionKey(team, current.sessionId)]?.applyConfirmedTitle(validTitle)

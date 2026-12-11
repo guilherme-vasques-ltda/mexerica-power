@@ -1,5 +1,6 @@
 package ai.nuphos.android.data
 
+import ai.nuphos.android.model.Words
 import ai.nuphos.android.R
 import ai.nuphos.android.model.TeamMember
 import androidx.annotation.StringRes
@@ -20,7 +21,7 @@ data class SessionAccess(val generalAccess: GeneralAccess, val participants: Lis
     @Serializable
     data class Participant(val id: String, val name: String, val email: String, val isOwner: Boolean,
         val role: String? = null, val avatarURL: String? = null, val deactivated: Boolean = false) {
-        val displayName get() = name.ifBlank { email.ifBlank { "Unknown user" } }
+        val displayName get() = name.ifBlank { email.ifBlank { Words(R.string.fixed_unknown_user) } }
         val canReply get() = role != "view"
         @get:StringRes val roleTitle get() = if (canReply) R.string.chat_share_can_reply else R.string.chat_share_can_view
     }

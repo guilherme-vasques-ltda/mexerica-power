@@ -1,7 +1,7 @@
 package ai.nuphos.android.data
 
-import ai.nuphos.android.R
 import ai.nuphos.android.model.Words
+import ai.nuphos.android.R
 
 import ai.nuphos.android.model.ComposerAttachment
 import java.io.File
@@ -14,7 +14,7 @@ class OwnedAttachmentFile private constructor(internal val file: File, val size:
     private val released = AtomicBoolean(false)
     val exists: Boolean get() = !released.get() && file.isFile
     internal fun open(): InputStream {
-        if (!exists || file.length() != size) throw IOException("The retained attachment is unavailable or changed.")
+        if (!exists || file.length() != size) throw IOException(Words(R.string.fixed_attachment_unavailable_changed))
         return file.inputStream()
     }
     fun release() {
@@ -28,6 +28,8 @@ class OwnedAttachmentFile private constructor(internal val file: File, val size:
         }
 
         fun copy(directory: File, input: InputStream, limit: Long, check: () -> Unit): OwnedAttachmentFile {
+            require(limit > 0) { "Attachment batch exceeds its size limit." }
+            require(directory.isDirectory || directory.mkdirs()) { Words(R.string.fixed_could_not_retain) }
             require(limit > 0) { Words(R.string.fixed_attachment_batch_limit) }
             require(directory.isDirectory || directory.mkdirs()) { "Could not retain the selected file." }
             val file = File.createTempFile("attachment-", ".upload", directory)
@@ -82,6 +84,8 @@ class AttachmentRetention(
         var total = existing.sumOf { it.sizeBytes }
         require(total <= maxTotalBytes) { Words(R.string.fixed_attachment_batch_limit) }
         inputs.forEach { input ->
+            require(input.name.trim().length in 1..512) { Words(R.string.fixed_filename_length) }
+            input.declaredSize?.let { require(it in 1..maxFileBytes) { "The selected file is empty or exceeds the file size limit." } }
             require(input.name.trim().length in 1..512) { "Attachment filename must have 1 to 512 characters." }
             input.declaredSize?.let { require(it in 1..maxFileBytes) { Words(R.string.fixed_attachment_empty_or_large) } }
         }

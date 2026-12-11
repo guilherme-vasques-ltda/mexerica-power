@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
+import ai.nuphos.android.model.Words
+import ai.nuphos.android.R
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -247,7 +249,7 @@ class ChannelSession(
         val key = (listOf(reply?.id.orEmpty(), text) + submission.attachments.map { it.id }).joinToString("\n")
         val id = retry?.takeIf { it.first == key }?.second ?: newId()
         retry = key to id
-        sending = sending.filter { it.id != id } + ChannelPost(id, viewerId.orEmpty(), isAgent = false, name = viewerName ?: "You",
+        sending = sending.filter { it.id != id } + ChannelPost(id, viewerId.orEmpty(), isAgent = false, name = viewerName ?: Words(R.string.fixed_you),
             avatarURL = viewerAvatar, text = text, sentAt = java.time.Instant.now(), sending = true, replyTo = reply)
         replying = null
         if (submission.attachments.isNotEmpty()) sendingAttachments = sendingAttachments + (id to submission.attachments)

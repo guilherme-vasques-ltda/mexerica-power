@@ -1,5 +1,6 @@
 package ai.nuphos.android.mexerica.voice
 
+import ai.nuphos.android.model.Words
 import ai.nuphos.android.NuphosApplication
 import ai.nuphos.android.R
 import ai.nuphos.android.voice.NuphosWhisperTransport
@@ -166,7 +167,7 @@ class ChosenVoiceTransport(
                 throw explain(e.code, offered)?.let(::VoiceToTextFailure) ?: e
             }
         }
-        require(file.length() in 1..NuphosWhisperTransport.MAX_AUDIO_BYTES) { "The recording is empty or too large. Record a shorter message." }
+        require(file.length() in 1..NuphosWhisperTransport.MAX_AUDIO_BYTES) { Words(R.string.fixed_recording_empty_large) }
         val reply = try {
             api(token).transcribe(provider, file, prompt)
         } catch (e: CancellationException) { throw e }

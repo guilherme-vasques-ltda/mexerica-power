@@ -33,7 +33,7 @@ internal fun ChatRow.MemoryRecall.visibleTeamLabels(access: MemoryRecallAccess):
     if (!access.canExpand) return emptyList()
     val hiddenIds = entries.filter { it.scope != "team" }.map { it.id }.toSet()
     return entries.filter { it.scope == "team" && it.id !in hiddenIds }.distinctBy { it.id }
-        .map { it.label.takeIf(String::isNotBlank) ?: "Memory label unavailable" }
+        .map { it.label.takeIf(String::isNotBlank) ?: ai.nuphos.android.model.Words(ai.nuphos.android.R.string.fixed_memory_label_unavailable) }
 }
 
 @Composable

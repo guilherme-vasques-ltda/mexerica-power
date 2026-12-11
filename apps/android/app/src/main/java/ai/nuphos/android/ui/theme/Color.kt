@@ -9,26 +9,27 @@ val BrandTextDark = Color(0xFF7C9CCB)
 val AvatarGradientLight = listOf(Color(0xFF5C5852), BrandLight)
 val AvatarGradientDark = listOf(Color(0xFFB8B4AD), BrandDark)
 /** iOS `Theme.surface`, which its chats sit on (`Theme.chatCanvas`). */
-val ChatCanvasLight = Color(0xFFFCFBF9)
-val ChatCanvasDark = Color(0xFF1A1917)
+val ChatCanvasLight = Color(0xFFFFF8EE)
+val ChatCanvasDark = Color(0xFF171A1D)
 /** iOS `Theme.attention`. */
 val AttentionLight = Color(0xFFB83A0A)
 val AttentionDark = Color(0xFFF47A3F)
-val CanvasLight = Color(0xFFF7F7F7)
-val CanvasDark = Color(0xFF141414)
-val SurfaceLight = Color(0xFFFFFFFF)
-val SurfaceDark = Color(0xFF202024)
-val BubbleLight = Color(0xFFE9E9EC)
-val BubbleDark = Color(0xFF2A2A2E)
-val MutedLight = Color(0xFF69645D)
-val MutedDark = Color(0xFFA09C95)
+val CanvasLight = Color(0xFFF3E9DA)
+val CanvasDark = Color(0xFF0F1113)
+val SurfaceLight = Color(0xFFFFF8EE)
+val SurfaceDark = Color(0xFF171A1D)
+val BubbleLight = Color(0xFFF0E6D6)
+val BubbleDark = Color(0xFF282C31)
+val MutedLight = Color(0xFF5E4E42)
+val MutedDark = Color(0xFFAEB4BC)
 /** iOS `Theme.success`. */
-val SuccessLight = Color(0xFF2B7346)
-val SuccessDark = Color(0xFF5FB57E)
+val SuccessLight = Color(0xFF3A7023)
+val SuccessDark = Color(0xFF7DBB5B)
 
 /**
- * The tints a Bot's character may sit on (`avatar.*` in packages/design-tokens). The characters are
- * drawn for light discs, so the tints stay light in the dark theme. A Bot without one sits on white.
+ * Colors from `packages/design-tokens` (`tokens.mjs`): Cream surfaces and burnt-orange action in
+ * light, slate surfaces and brand orange in dark. The characters a Bot wears are drawn for light
+ * discs, so the tints below stay light in the dark theme.
  */
 private val AvatarBackgrounds = mapOf(
     "sand" to Color(0xFFF2E7D3), "peach" to Color(0xFFF8DCCB), "rose" to Color(0xFFF6D5DE), "lilac" to Color(0xFFE5DCF5),

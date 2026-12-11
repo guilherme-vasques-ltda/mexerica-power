@@ -1,5 +1,7 @@
 package ai.nuphos.android.data
 
+import ai.nuphos.android.model.Words
+import ai.nuphos.android.R
 import kotlinx.serialization.json.*
 
 /** How the conversation's computer stands right now, as its chat tells it. */
@@ -76,7 +78,7 @@ fun decodeRuntimeDevices(value: JsonObject): List<RuntimeDevice> {
                 terminal = (it["terminal"] as? JsonPrimitive)?.booleanOrNull == true,
             )
         }
-        RuntimeDevice(id, text("label") ?: "Computer", online, box, status,
+        RuntimeDevice(id, text("label") ?: Words(R.string.fixed_computer), online, box, status,
             (metrics?.get("cpuPercent") as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() && it in 0.0..100.0 },
             capacity("memory"), capacity("disk"), text("access"),
             text("desktopRuntimeId")?.takeIf { it.isNotBlank() }, standing)
