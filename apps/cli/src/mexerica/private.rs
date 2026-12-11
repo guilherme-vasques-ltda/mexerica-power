@@ -3,7 +3,10 @@
 //! with the vault's HPKE for this device and for the vault device of the Bot's computer, with the
 //! room id — a uuid made here — bound to it; each packet is sealed with that key the way a vault item is
 //! (`crate::vault`), so the server and support keep only ciphertext. The text comes from stdin,
-//! never from the command line, and is shown only on stdout; no key or text is written to disk.
+//! never from the command line, and is shown only on stdout; no key or text is written to disk. The
+//! first sealing for a Bot's computer asks for the fingerprint to confirm and pins it locally; a
+//! changed fingerprint blocks instead of sealing. A packet's payload is the raw UTF-8 text: whose
+//! message it is comes from `senderDeviceId`, never from the payload.
 
 use std::collections::{BTreeMap, HashSet};
 use std::io::{BufRead, IsTerminal, Read, Write};
@@ -15,6 +18,7 @@ use hpke::kem::X25519HkdfSha256;
 use hpke::Kem;
 use rand::rngs::OsRng;
 use rand::RngCore;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::api::{Api, Method};
@@ -43,6 +47,9 @@ pub struct PrivateArgs {
     /// The vault device of the Bot's computer, when your vault has more than one other device.
     #[arg(long, conflicts_with = "room")]
     pub device: Option<String>,
+    /// Confirm and pin the Bot computer's fingerprint on first use, without asking.
+    #[arg(long)]
+    pub yes: bool,
     /// Seconds to wait for the Bot's reply after each message.
     #[arg(long, default_value_t = 120)]
     pub wait: u64,
@@ -96,22 +103,89 @@ fn pinned_name(pinned: Option<&str>, id: &str) -> Result<String> {
     }
 }
 
-/// Room ids and names only, never a key or text, beside `cli.yaml`.
+/// What this device pinned beside `cli.yaml`: room ids (each its own name) and, per Bot computer,
+/// the fingerprint confirmed on first sealing. Never a key or text.
+#[derive(Default, Serialize, Deserialize)]
+struct Pins {
+    rooms: BTreeMap<String, String>,
+    hosts: BTreeMap<String, String>,
+}
+
 fn pins_path() -> Result<std::path::PathBuf> {
     crate::config::checked_path(&crate::config::session_path().with_file_name("private-rooms.json"))
 }
 
-fn read_pins() -> BTreeMap<String, String> {
-    pins_path()
-        .ok()
-        .and_then(|path| std::fs::read_to_string(path).ok())
-        .and_then(|text| serde_json::from_str(&text).ok())
+fn string_map(value: &Value) -> BTreeMap<String, String> {
+    value
+        .as_object()
+        .map(|map| map.iter().filter_map(|(k, v)| v.as_str().map(|v| (k.clone(), v.to_string()))).collect())
         .unwrap_or_default()
 }
 
-fn save_pin(pins: &mut BTreeMap<String, String>, room: &Room) -> Result<()> {
-    pins.insert(room.id.clone(), room.name.clone());
+fn read_pins() -> Pins {
+    let Some(text) = pins_path().ok().and_then(|path| std::fs::read_to_string(path).ok()) else {
+        return Pins::default();
+    };
+    let Some(value) = serde_json::from_str::<Value>(&text).ok() else { return Pins::default() };
+    if value["rooms"].is_object() || value["hosts"].is_object() {
+        Pins { rooms: string_map(&value["rooms"]), hosts: string_map(&value["hosts"]) }
+    } else {
+        // The first format was the rooms map alone.
+        Pins { rooms: string_map(&value), hosts: BTreeMap::new() }
+    }
+}
+
+fn save_pins(pins: &Pins) -> Result<()> {
     crate::config::write_private(&pins_path()?, &serde_json::to_vec(pins)?)
+}
+
+fn save_pin(pins: &mut Pins, room: &Room) -> Result<()> {
+    pins.rooms.insert(room.id.clone(), room.name.clone());
+    save_pins(pins)
+}
+
+fn save_host_pin(pins: &mut Pins, device_id: &str, fingerprint: &str) -> Result<()> {
+    pins.hosts.insert(device_id.to_string(), fingerprint.to_string());
+    save_pins(pins)
+}
+
+/// Whether this sealing may go ahead for a Bot's computer: a pinned fingerprint must still match,
+/// and a first one needs the person's confirmation (`answer` from the prompt, or `--yes`, which
+/// the caller passes as a confirmed answer). Returns the fingerprint to pin.
+fn host_decision(device_id: &str, pinned: Option<&str>, fingerprint: &str, answer: Option<&str>) -> Result<String> {
+    if fingerprint.is_empty() {
+        bail!(lang::tr("Could not read {id}'s fingerprint from the server's answer.", &[("id", &clean(device_id))]));
+    }
+    match pinned {
+        Some(pinned) if pinned == fingerprint => Ok(fingerprint.to_string()),
+        Some(_) => bail!(lang::tr(
+            "The Bot computer {id}'s fingerprint changed since you confirmed it; nothing was sealed. Check that device in your vault before trying again.",
+            &[("id", &clean(device_id))]
+        )),
+        None => match answer.map(str::trim) {
+            Some("y" | "Y" | "yes" | "s" | "S" | "sim") => Ok(fingerprint.to_string()),
+            Some(_) => bail!(lang::tr("Not confirmed; nothing was sealed.", &[])),
+            None => bail!(lang::tr(
+                "Confirm this Bot computer's fingerprint from a terminal, or pass --yes to confirm and pin it.",
+                &[]
+            )),
+        },
+    }
+}
+
+/// Asks, on the terminal, whether to seal for this Bot's computer with this fingerprint.
+fn ask_host_confirmation(name: &str, id: &str, print: &str) -> Result<String> {
+    eprint!(
+        "{}",
+        lang::tr(
+            "Seal for {name} ({id}) with fingerprint {print}? Confirm only if it matches the one Desktop showed. [y/N] ",
+            &[("name", &clean(name)), ("id", &clean(id)), ("print", &clean(print))]
+        )
+    );
+    std::io::stderr().flush()?;
+    let mut answer = String::new();
+    std::io::stdin().lock().read_line(&mut answer)?;
+    Ok(answer)
 }
 
 /// The vault device of the Bot's computer: the one named, or the only other approved device.
@@ -332,14 +406,29 @@ pub async fn command(ctx: &Ctx, args: PrivateArgs) -> Result<i32> {
                     ]
                 )
             );
+            let host_id = device["id"].as_str().unwrap_or_default().to_string();
+            let pinned_host = pins.hosts.get(&host_id).map(String::as_str);
+            let mut answer = None;
+            if pinned_host.is_none() && !args.yes && std::io::stdin().is_terminal() {
+                answer = Some(ask_host_confirmation(
+                    device["name"].as_str().unwrap_or_default(),
+                    &host_id,
+                    &device_print(device),
+                )?);
+            }
+            let accepted = if args.yes && pinned_host.is_none() { Some("yes") } else { answer.as_deref() };
+            let print = host_decision(&host_id, pinned_host, &device_print(device), accepted)?;
+            if pinned_host.is_none() {
+                save_host_pin(&mut pins, &host_id, &print)?;
+            }
             let room = create_room(&api, session, &me, device).await?;
             save_pin(&mut pins, &room)?;
             room
         }
         (None, Some(id)) => {
             let id = check_id(id)?;
-            let room = join_room(&api, id, &me, pins.get(id).map(String::as_str)).await?;
-            if !pins.contains_key(id) {
+            let room = join_room(&api, id, &me, pins.rooms.get(id).map(String::as_str)).await?;
+            if !pins.rooms.contains_key(id) {
                 save_pin(&mut pins, &room)?;
             }
             room
@@ -465,6 +554,25 @@ mod tests {
         }
     }
 
+    /// The common v2 vector, made by Desktop's vault: private key 0x11 x 32, room id as the name
+    /// binding key and packet, room key 0x22 x 32, raw UTF-8 text (no JSON wrapping).
+    #[test]
+    fn opens_the_common_v2_vector() {
+        let key = PrivateKey::from_bytes(&[0x11u8; 32]).unwrap();
+        assert_eq!(
+            B64.encode(X25519HkdfSha256::sk_to_pk(&key).to_bytes()),
+            "e06Qm75//kTEZaIgA31gjuNYl9Me+XLwf3SJLLD3PxM="
+        );
+        let room_id = "00000000-0000-4000-8000-000000000001";
+        let wrapped = "lyuaM2NYzhq4KQ9Re1YhHtEOVO2kLmGusqrj4rtXU0Adu5jhJA6l8mzIyFESqplMahfDGIf5OvBKT/figHWPGDJk0/J/X1LRjCtYLhWCm+E=";
+        let room_key = vault::unwrap(wrapped, room_id, &key).unwrap();
+        assert_eq!(room_key, [0x22u8; 32]);
+        let room = Room { id: room_id.into(), name: room_id.into(), key: room_key };
+        let sealed = "rop5KmfUch7MNkp/bur7nfTPKv9xgOG87zieNHJF3MNJinxoHGqoMnKua4ku47p2izIOhJ5G90Cryav0nqnN";
+        assert_eq!(room.open(sealed).unwrap(), "conversa privada — vetor comum v2");
+        assert!(vault::unwrap(wrapped, "github-token", &key).is_err());
+    }
+
     #[test]
     fn a_changed_packet_does_not_open() {
         let room_id = new_room_id();
@@ -526,6 +634,24 @@ mod tests {
         assert!(!parse_capabilities(&json!({ "privateRooms": "yes" })));
         assert!(!parse_capabilities(&json!({ "mexericaPrivate": true })));
         assert!(parse_capabilities(&json!({ "privateRooms": true })));
+    }
+
+    #[test]
+    fn a_first_host_fingerprint_needs_confirmation_before_it_is_pinned() {
+        assert!(host_decision("box", None, "AA-BB", None).is_err());
+        assert!(host_decision("box", None, "AA-BB", Some("n")).is_err());
+        assert!(host_decision("box", None, "AA-BB", Some("")).is_err());
+        assert_eq!(host_decision("box", None, "AA-BB", Some("s")).unwrap(), "AA-BB");
+        assert_eq!(host_decision("box", None, "AA-BB", Some("sim")).unwrap(), "AA-BB");
+        assert_eq!(host_decision("box", None, "AA-BB", Some("yes")).unwrap(), "AA-BB");
+        assert!(host_decision("box", None, "", Some("s")).is_err());
+    }
+
+    #[test]
+    fn a_pinned_host_fingerprint_must_not_change() {
+        assert_eq!(host_decision("box", Some("AA-BB"), "AA-BB", None).unwrap(), "AA-BB");
+        assert!(host_decision("box", Some("AA-BB"), "CC-DD", None).is_err());
+        assert!(host_decision("box", Some("AA-BB"), "CC-DD", Some("yes")).is_err());
     }
 
     #[test]
@@ -696,9 +822,26 @@ mod tests {
             s.packets.push(json!({ "seq": 3, "senderDeviceId": "box", "packet": B64.encode(changed), "kind": "host", "createdAt": at }));
             s.packets
                 .push(json!({ "seq": 4, "senderDeviceId": "box", "packet": reply, "kind": "host", "createdAt": at }));
+            // `mine` is decided by senderDeviceId alone: a `user` packet from the Bot's device is
+            // not mine, and a `host` packet sent by this device is.
+            s.packets.push(json!({
+                "seq": 5, "senderDeviceId": "box", "packet": bot_room.seal("sou eu, do outro lado").unwrap(),
+                "kind": "user", "createdAt": at
+            }));
+            s.packets.push(json!({
+                "seq": 6, "senderDeviceId": "laptop", "packet": bot_room.seal("eco meu").unwrap(),
+                "kind": "host", "createdAt": at
+            }));
         }
         let got = chat.next(&api).await.unwrap();
-        assert_eq!(got, vec![Message { seq: 4, mine: false, text: "oi! tudo certo".into() }]);
+        assert_eq!(
+            got,
+            vec![
+                Message { seq: 4, mine: false, text: "oi! tudo certo".into() },
+                Message { seq: 5, mine: false, text: "sou eu, do outro lado".into() },
+                Message { seq: 6, mine: true, text: "eco meu".into() },
+            ]
+        );
         assert!(chat.next(&api).await.unwrap().is_empty());
 
         let mine = join_room(&api, &room_id, &me, None).await.unwrap();
