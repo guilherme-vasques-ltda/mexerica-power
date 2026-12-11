@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the file was at the limit; the engine updates add their lines */
 import { ipcRenderer } from 'electron'
 
 import { engineUpdatesPreloadApi } from './engine-updates-preload'

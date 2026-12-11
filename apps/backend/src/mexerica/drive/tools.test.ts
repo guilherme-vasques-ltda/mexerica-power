@@ -144,7 +144,7 @@ test('an internal room gets only the published Wiki and loses it immediately if 
   const tools = module.handlers(wake)
 
   expect(Object.keys(tools)).toEqual(['wiki_search', 'wiki_read'])
-  expect(module.definitions.map((d) => d.name)).toEqual(['wiki_search', 'wiki_read'])
+  expect(module.definitions).toMatchObject([{ name: 'wiki_search' }, { name: 'wiki_read' }])
   expect((await tools.wiki_read!({ id: 'doc' })).structuredContent).toMatchObject({
     document: { content: 'Published' },
   })
