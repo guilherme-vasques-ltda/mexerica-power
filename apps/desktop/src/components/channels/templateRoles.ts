@@ -7,7 +7,7 @@ import type { BotTemplate } from '../../api/bot-import-types'
  * the old characters, which this app no longer offers; it is left as it is.
  */
 const TEMPLATE_ROLES: Readonly<Record<string, string>> = {
-  // "Nubie the First": shows people around, connects their tools, sets up their first Bots.
+  // The guide Bot: shows people around, connects their tools, sets up the first Bots.
   'nuphos-guide': 'pomita',
 }
 

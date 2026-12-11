@@ -605,6 +605,11 @@ export class Accounts {
     }
   }
 
+  /** The generation a number is currently held under, if it is held at all. */
+  attempt(id: string): number | undefined {
+    return this.accounts.get(id)?.generation
+  }
+
   list(): Array<{ account: string; state: AccountState }> {
     return [...this.accounts.values()].map((account) => ({
       account: account.id,

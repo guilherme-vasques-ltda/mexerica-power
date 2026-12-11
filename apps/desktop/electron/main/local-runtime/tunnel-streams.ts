@@ -37,6 +37,8 @@ export type TunnelClientDeps = {
   connectDeviceApps?: () => SocketLike
   /** A bot's files kept on this computer (\`mexerica/bot-storage-device.ts\`). */
   connectStorage?: () => SocketLike
+  /** The WhatsApp bridge program on this computer (`mexerica/whatsapp-bridge-stream.ts`). */
+  connectWhatsapp?: () => SocketLike
   activity?: RuntimeTaskActivity
   sampleMetrics?: () => Promise<DeviceMetrics | null>
   status: () => LocalRuntimeTunnelStatus
@@ -72,6 +74,7 @@ export function connectLocalStream(
     // No host yet: an older Desktop has no connector and the stream stays
     // refused, which the backend reads as offline (MEP-396 phase 1).
     private: undefined,
+    whatsapp: deps.connectWhatsapp,
   }
 
   return connectors[purpose]?.(instanceId)

@@ -49,6 +49,7 @@ test('the server’s dictation carries the AI sharing notice and refuses redirec
   })
   assert.equal(sent[0]?.url, 'https://api.example.test/teams/team%201/voice-transcriptions')
   assert.equal(sent[0]?.init.redirect, 'error')
+  assert.ok((sent[0]?.init.headers as Record<string, string>)['x-mexerica-ai-consent-version'])
   assert.ok((sent[0]?.init.headers as Record<string, string>)['x-nuphos-ai-consent-version'])
 })
 
