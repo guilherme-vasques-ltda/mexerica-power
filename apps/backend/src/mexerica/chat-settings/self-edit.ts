@@ -4,10 +4,9 @@ import { agentConversations, withTeamScope } from '@/lib/agent/db/shared'
 import { isUnnamedTask } from '@/lib/agent/title-fallback'
 
 import { chatSettingsAvailable } from './catalog'
-import { withoutInstructionText } from './self-change-privacy'
 
 import type { AgentConversation } from '@/lib/agent/db'
-import type { BotSelfChanges, BotSelfUpdate } from '@/lib/agent/db/maintenance'
+import type { BotSelfUpdate } from '@/lib/agent/db/maintenance'
 
 type Scope = { sessionId: string; userId: string; teamId: string | undefined }
 
@@ -127,14 +126,11 @@ export async function renameUnderCard(
 export async function updateSelfUnderCard(
   scope: Scope,
   update: BotSelfUpdate,
-): Promise<BotSelfChanges | string | null> {
+): Promise<boolean | string> {
   const allowed = await selfEditUnderCard(scope, update)
 
   if (typeof allowed === 'string') return allowed
-  if (Object.keys(allowed).length === 0) return {}
-  const written = await updateBotSelf(scope.sessionId, scope.userId, scope.teamId, allowed, {
-    via: 'update_self',
-  })
+  if (Object.keys(allowed).length === 0) return true
 
-  return written && withoutInstructionText(written)
+  return updateBotSelf(scope.sessionId, scope.userId, scope.teamId, allowed, 'update_self')
 }

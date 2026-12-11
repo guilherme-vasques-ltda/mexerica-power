@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Authentication (MEP-398), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_auth_title">Authentication</string>
+    <string name="mexerica_auth_intro">The ways you can sign in to this account.</string>
+    <string name="mexerica_auth_email_code">Email code</string>
+    <string name="mexerica_auth_email_detail">Always available. A code is sent to %1$s.</string>
+    <string name="mexerica_auth_connected">Connected</string>
+    <string name="mexerica_auth_not_connected">Not connected</string>
+    <string name="mexerica_auth_connect">Connect</string>
+    <string name="mexerica_auth_remove">Remove</string>
+    <string name="mexerica_auth_remove_title">Remove %1$s sign-in?</string>
+    <string name="mexerica_auth_remove_body">You can still sign in with the email code, and connect %1$s again whenever you want.</string>
+    <string name="mexerica_auth_connect_done">Sign-in method connected</string>
+    <string name="mexerica_auth_remove_done">Sign-in method removed</string>
+    <string name="mexerica_auth_connect_failed">Could not connect sign-in method</string>
+    <string name="mexerica_auth_remove_failed">Could not remove sign-in method</string>
+    <string name="mexerica_auth_sign_in_again">Sign out and sign in again to change sign-in methods.</string>
+    <string name="mexerica_auth_waiting">Finish in the browser to connect %1$s.</string>
+    <string name="mexerica_auth_last_method">Keep another way to sign in before removing this one.</string>
+</resources>

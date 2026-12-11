@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Authentication (MEP-398), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_auth_title">Autentikasi</string>
+    <string name="mexerica_auth_intro">Cara-cara masuk ke akun ini.</string>
+    <string name="mexerica_auth_email_code">Kode email</string>
+    <string name="mexerica_auth_email_detail">Selalu tersedia. Kode dikirim ke %1$s.</string>
+    <string name="mexerica_auth_connected">Terhubung</string>
+    <string name="mexerica_auth_not_connected">Tidak terhubung</string>
+    <string name="mexerica_auth_connect">Hubungkan</string>
+    <string name="mexerica_auth_remove">Hapus</string>
+    <string name="mexerica_auth_remove_title">Hapus masuk dengan %1$s?</string>
+    <string name="mexerica_auth_remove_body">Anda tetap bisa masuk dengan kode email, dan menghubungkan %1$s lagi kapan saja.</string>
+    <string name="mexerica_auth_connect_done">Metode masuk terhubung</string>
+    <string name="mexerica_auth_remove_done">Metode masuk dihapus</string>
+    <string name="mexerica_auth_connect_failed">Metode masuk tidak dapat dihubungkan</string>
+    <string name="mexerica_auth_remove_failed">Tidak dapat menghapus metode masuk</string>
+    <string name="mexerica_auth_sign_in_again">Keluar dan masuk kembali untuk mengubah metode masuk.</string>
+    <string name="mexerica_auth_waiting">Selesaikan di browser untuk menghubungkan %1$s.</string>
+    <string name="mexerica_auth_last_method">Pertahankan metode masuk lain sebelum menghapus yang ini.</string>
+</resources>
