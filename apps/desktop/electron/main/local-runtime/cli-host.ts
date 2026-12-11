@@ -43,7 +43,7 @@ import {
 import { deviceCredentialFor, exitRevoked, ownsMachine, tunnelUrlFor } from './device-credential.ts'
 import { withHostProvider } from './host-provider.ts'
 import { cliMacScreenHost, enableMacScreen, macScreenDeps } from './mac-screen.ts'
-import { bundledModelProbe } from './model-probe.ts'
+import { bundledModelProbe } from './bundled-model-probe.ts'
 import { OpenabProcess } from './openab-process.ts'
 import { LOCAL_AGENT_NAMES as NAMES } from './providers.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
@@ -247,7 +247,7 @@ function report(): void {
     const agent = agents[provider]
     let detail = 'starting…'
 
-    if (agent.online && agent.cli?.installed && !agent.cli.loggedIn)
+    if (agent.online && agent.cli?.installed && agent.cli.loggedIn === false)
       detail = 'not signed in; run `nuphos agent` in a terminal to sign in'
     else if (agent.online) detail = 'online'
     else if (agent.error) detail = agent.error

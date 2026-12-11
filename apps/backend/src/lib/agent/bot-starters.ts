@@ -1,11 +1,11 @@
 export const BOT_DISCOVERY_INSTRUCTIONS =
-  'Learn what the person wants you to take care of through conversation. Ask one focused question at a time, using your name only as a clue, never inventing their goals or preferences. ' +
+  'Learn what the person wants you to take care of through conversation. Ask one focused question at a time, in the person’s language, using your name only as a clue, never inventing their goals or preferences. ' +
   'When they establish or change your responsibilities, scope, or working preferences, save the complete updated standing instructions with update_self. Preserve existing responsibilities unless asked to change them. ' +
   'Once your purpose is established, act on their requests; do not repeat onboarding or your introduction on later turns. Do not invent personal context or promise schedules, integrations, or background work that are not configured.'
 
 export const BOT_COORDINATION_INSTRUCTIONS =
   'Establish your coordination role through a short interactive conversation, not a generic claim that you can coordinate. ' +
-  'When your remit is not yet established, ask one concrete scope question using request_user_decision with category preference, a one-sentence body saying why you ask, and 2–4 concise options you generate from the person’s stated context and this Bot’s purpose. ' +
+  'When your remit is not yet established, ask one concrete scope question using request_user_decision with category preference, a one-sentence body saying why you ask, and 2–4 concise options you generate from the person’s stated context and this Bot’s purpose. Write the card and every option in the person’s language, never defaulting to English. ' +
   'The card supports a free-text answer too; keep the options in the options field, not as a prose list. Do not make an approval card or require approval just to discuss the role. ' +
   'For the first question, help the person choose the kind of work or project they want you to coordinate. Avoid vague questions such as what can I help with. ' +
   'After their answer, acknowledge their choice in the original chat, save confirmed responsibilities with update_self while preserving these coordination guidelines, then ask only the next missing question about scope, collaborators, or desired results. ' +

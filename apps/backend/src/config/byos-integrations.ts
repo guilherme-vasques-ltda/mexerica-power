@@ -77,7 +77,7 @@ export function byosIntegrationsConfig() {
       // Self-managed OAuth client (https://developers.cloudflare.com/fundamentals/oauth/).
       // Confidential client: backend holds the secret and runs the auth-code
       // exchange. setupRedirect is the backend callback registered on the client
-      // (e.g. https://api.nuphos.ai/cloudflare-app/setup).
+      // (e.g. https://api.mexerica.app/cloudflare-app/setup).
       oauth: {
         clientId: optional('CLOUDFLARE_OAUTH_CLIENT_ID'),
         clientSecret: optional('CLOUDFLARE_OAUTH_CLIENT_SECRET'),
@@ -241,11 +241,11 @@ export function byosIntegrationsConfig() {
       // without their own Google OAuth client. Each toolkit's auth config is
       // found (or created) in the project at first use; Vercel's, a custom OAuth
       // config with the deployment's own Vercel app, must be created by hand.
-      apiKey: optional('NUPHOS_COMPOSIO_API_KEY'),
+      apiKey: optional('MEXERICA_COMPOSIO_API_KEY'),
       // The signing secret of the project's webhook subscription, which points at
       // /webhooks/composio. Unset: Composio event Triggers cannot be created and
       // that endpoint refuses every delivery.
-      webhookSecret: optional('NUPHOS_COMPOSIO_WEBHOOK_SECRET'),
+      webhookSecret: optional('MEXERICA_COMPOSIO_WEBHOOK_SECRET'),
     },
     linear: {
       // OAuth2 app the team authorises against. Linear has a single hosted

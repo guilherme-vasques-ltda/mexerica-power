@@ -87,7 +87,7 @@ export function Modal({
   appearance = 'default',
   fillHeight = false,
   headerCompact = false,
-  headerDivider = true,
+  headerDivider = false,
   headerLeading,
   headerActions,
   closeOnBackdrop = true,
@@ -132,7 +132,7 @@ export function Modal({
       }
     }
     // The panel's `.t-modal` close transition runs on --modal-close-dur.
-    const timer = setTimeout(() => setMounted(false), cssDurationMs('--modal-close-dur', 150))
+    const timer = setTimeout(() => setMounted(false), cssDurationMs('--modal-close-dur', 160))
 
     return () => clearTimeout(timer)
   }, [open])
@@ -169,7 +169,7 @@ export function Modal({
         className={clsx(
           'titlebar-no-drag absolute inset-0 transition-opacity ease-[var(--modal-ease)] motion-reduce:transition-none',
           shown ? 'duration-[var(--modal-open-dur)]' : 'duration-[var(--modal-close-dur)]',
-          'bg-black/50',
+          'bg-[var(--modal-scrim)]',
           shown ? 'opacity-100' : 'opacity-0',
         )}
       />
@@ -186,7 +186,7 @@ export function Modal({
           fillHeight ? 'h-[80vh]' : 'max-h-[80vh]',
           't-modal',
           shown ? 'is-open' : !open && 'is-closing',
-          'border-line-control bg-surface-raised shadow-[shadow:var(--surface-shadow-raised)]',
+          'border-line-control bg-surface-sheet shadow-[var(--surface-shadow-raised)]',
         )}
       >
         <div
@@ -203,7 +203,7 @@ export function Modal({
               : headerCompact
                 ? 'px-4 py-2.5 pr-12'
                 : 'px-5 py-4 pr-14',
-            headerDivider === true && !isPrompt && 'border-b border-line-control',
+            headerDivider === true && !isPrompt && ['border-b', 'border-line-control'],
           )}
         >
           {headerDivider === 'scroll' && bodyScrolled && <ModalScrollFade />}

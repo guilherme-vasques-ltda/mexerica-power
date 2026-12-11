@@ -5,7 +5,7 @@
 const LANGS: [&str; 9] = ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW"];
 
 #[rustfmt::skip]
-const TEXTS: [(&str, [&str; 9]); 65] = [
+const TEXTS: [(&str, [&str; 9]); 68] = [
     ("{percent}% used · {used} of {limit} · {free} free", [
         "{percent}% usado · {used} de {limit} · {free} livres",
         "{percent}% usado · {used} de {limit} · {free} libres",
@@ -720,6 +720,39 @@ const TEXTS: [(&str, [&str; 9]); 65] = [
         "ยกเลิกแล้ว",
         "已取消。",
         "已取消。",
+    ]),
+    ("Private conversations are not available on this server.", [
+        "Conversas privadas não estão disponíveis neste servidor.",
+        "Las conversaciones privadas no están disponibles en este servidor.",
+        "Les conversations privées ne sont pas disponibles sur ce serveur.",
+        "Percakapan pribadi tidak tersedia di server ini.",
+        "このサーバーではプライベート会話を利用できません。",
+        "이 서버에서는 비공개 대화를 사용할 수 없습니다.",
+        "เซิร์ฟเวอร์นี้ไม่มีการสนทนาส่วนตัว",
+        "此服务器不提供私密对话。",
+        "此伺服器不提供私密對話。",
+    ]),
+    ("Before your first message: this conversation opens only on your devices and on the Bot's computer. If you lose all your devices and the Bot's computer, the history does not come back. Nobody, not even support, can read or recover it.", [
+        "Antes da primeira mensagem: esta conversa só abre nos seus aparelhos e no computador do Bot. Se você perder todos os seus aparelhos e o computador do Bot, o histórico não volta. Ninguém, nem o suporte, consegue ler ou recuperar.",
+        "Antes del primer mensaje: esta conversación solo se abre en tus dispositivos y en la computadora del Bot. Si pierdes todos tus dispositivos y la computadora del Bot, el historial no vuelve. Nadie, ni siquiera el soporte, puede leerlo ni recuperarlo.",
+        "Avant le premier message : cette conversation ne s’ouvre que sur vos appareils et sur l’ordinateur du Bot. Si vous perdez tous vos appareils et l’ordinateur du Bot, l’historique ne revient pas. Personne, pas même le support, ne peut le lire ni le récupérer.",
+        "Sebelum pesan pertama: percakapan ini hanya terbuka di perangkat Anda dan di komputer Bot. Jika Anda kehilangan semua perangkat Anda dan komputer Bot, riwayatnya tidak kembali. Tidak ada yang bisa membaca atau memulihkannya, termasuk dukungan.",
+        "最初のメッセージの前に：この会話はあなたのデバイスと Bot のコンピューターでのみ開けます。すべてのデバイスと Bot のコンピューターを失うと、履歴は戻りません。サポートを含め、誰も読むことも復元することもできません。",
+        "첫 메시지 전에: 이 대화는 내 기기와 Bot의 컴퓨터에서만 열립니다. 모든 기기와 Bot의 컴퓨터를 잃으면 기록은 돌아오지 않습니다. 지원팀을 포함해 누구도 읽거나 복구할 수 없습니다.",
+        "ก่อนข้อความแรก: การสนทนานี้เปิดได้เฉพาะบนอุปกรณ์ของคุณและคอมพิวเตอร์ของ Bot เท่านั้น หากคุณทำอุปกรณ์ทั้งหมดและคอมพิวเตอร์ของ Bot หาย ประวัติจะไม่กลับมา ไม่มีใคร แม้แต่ฝ่ายช่วยเหลือ ที่อ่านหรือกู้คืนได้",
+        "发送第一条消息前：此对话只能在你的设备和 Bot 的电脑上打开。如果你丢失了所有设备和 Bot 的电脑，历史记录将无法找回。任何人（包括客服）都无法读取或恢复。",
+        "傳送第一則訊息前：此對話只能在你的裝置和 Bot 的電腦上開啟。如果你遺失了所有裝置和 Bot 的電腦，歷史記錄將無法找回。任何人（包括客服）都無法讀取或復原。",
+    ]),
+    ("The messages show only on this screen. If you send the output to a file or another program (with > or |), the text is saved there without encryption.", [
+        "As mensagens aparecem só nesta tela. Se você mandar a saída para um arquivo ou outro programa (com > ou |), o texto fica gravado lá sem criptografia.",
+        "Los mensajes solo aparecen en esta pantalla. Si envías la salida a un archivo u otro programa (con > o |), el texto queda guardado allí sin cifrar.",
+        "Les messages s’affichent uniquement sur cet écran. Si vous envoyez la sortie vers un fichier ou un autre programme (avec > ou |), le texte y est enregistré sans chiffrement.",
+        "Pesan hanya tampil di layar ini. Jika Anda mengirim keluaran ke file atau program lain (dengan > atau |), teksnya tersimpan di sana tanpa enkripsi.",
+        "メッセージはこの画面にだけ表示されます。出力をファイルや別のプログラムに送ると（> や | で）、テキストは暗号化されずにそこに保存されます。",
+        "메시지는 이 화면에만 표시됩니다. 출력을 파일이나 다른 프로그램으로 보내면(> 또는 |) 텍스트가 암호화되지 않은 채 그곳에 저장됩니다.",
+        "ข้อความแสดงเฉพาะบนหน้าจอนี้ หากคุณส่งเอาต์พุตไปยังไฟล์หรือโปรแกรมอื่น (ด้วย > หรือ |) ข้อความจะถูกบันทึกไว้ที่นั่นโดยไม่เข้ารหัส",
+        "消息只显示在此屏幕上。如果你把输出发送到文件或其他程序（用 > 或 |），文本会以未加密的形式保存在那里。",
+        "訊息只會顯示在此畫面上。如果你把輸出傳送到檔案或其他程式（用 > 或 |），文字會以未加密的形式儲存在那裡。",
     ]),
 ];
 

@@ -7,7 +7,7 @@ import { consumePairQuota } from '@/lib/download-handoff-rate-limit'
 import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
-import { notifyNudge } from '@/lib/push/notify'
+import { notifyNudge } from '@/lib/push/notify-entry'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 
 import { getConversationBySessionId } from './db'

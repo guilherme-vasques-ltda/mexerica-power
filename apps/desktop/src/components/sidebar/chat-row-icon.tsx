@@ -26,6 +26,7 @@ export function chatRowIcon(conversation: AgentConversation): Pick<Item, 'icon' 
     <AgentAvatar
       agentId={conversation.sessionId}
       provider={conversation.agentRuntime}
+      runtimeId={conversation.runtimeId}
       face={false}
       sidebar
     />

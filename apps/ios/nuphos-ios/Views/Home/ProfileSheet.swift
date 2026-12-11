@@ -23,7 +23,7 @@ struct ProfileSheet: View {
     @AppStorage(Whisper.promptKey) private var whisperPrompt = Whisper.defaultPrompt
 
     private var twoFactor: some View {
-        TwoFactorView {
+        MexericaAuthenticationPage {
             TwoFactorView.resumeAfterSignIn()
             dismiss()
             session.signOut()
@@ -56,7 +56,7 @@ struct ProfileSheet: View {
                             session.signOut()
                         }
                     }
-                    NavigationLink("Two-factor authentication") { twoFactor }
+                    NavigationLink("Authentication") { twoFactor }
                     VoiceSettingsLink()
                 }
                 .listRowBackground(Theme.surface)

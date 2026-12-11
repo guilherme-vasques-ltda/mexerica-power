@@ -17,13 +17,12 @@ import type { LocalAgentProvider } from './agent-cli.ts'
 import type { LocalRuntimeControllerDeps } from './controller-types.ts'
 import { brandText } from '../../../src/mexerica/brand.ts'
 
-export const ANTIGRAVITY_SIGN_OUT =
-  'Sign out with the official Antigravity CLI; this may sign out other local Antigravity apps'
-
 /** The files besides its LOGIN_FILE in which an agent's home keeps a sign-in. */
 const CREDENTIAL_FILES: Partial<Record<LocalAgentProvider, readonly string[]>> = {
   'claude-code': ['.credentials.json', '.nuphos-oauth-token.json'],
   codex: ['auth.json', '.mexerica-auth-revision'],
+  // The CLI's token file: Nuphos forces file storage (AGY_CLI_FORCE_FILE_TOKEN_STORAGE), so it stays in the home.
+  antigravity: ['.gemini/antigravity-cli/antigravity-oauth-token'],
   // OpenCode 1.x; 2.x keeps its credentials in a database, which logoutOpenCode empties.
   opencode: ['.local/share/opencode/auth.json'],
 }
@@ -76,7 +75,6 @@ function dropJsonKeys(file: string, at: readonly string[], keys: readonly string
  * file here: the caller deletes it.
  */
 export function deleteAgentCredentials(provider: LocalAgentProvider, home: string): void {
-  if (provider === 'antigravity') throw new Error(ANTIGRAVITY_SIGN_OUT)
   const files = [...(CREDENTIAL_FILES[provider] ?? []), LOGIN_FILE[provider] ?? []].flat()
   // Each conversation's home mirrors this one, and Pi copies its login into it.
   const homes = [home, ...homesIn(sessionHomesRoot(home))]

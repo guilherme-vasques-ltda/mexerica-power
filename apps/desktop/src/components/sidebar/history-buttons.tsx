@@ -129,6 +129,7 @@ function HistoryButton({
                       agentId={row.chat.sessionId}
                       avatar={row.chat.avatar}
                       provider={row.chat.agentRuntime}
+                      runtimeId={row.chat.runtimeId}
                       size={16}
                     />
                   )

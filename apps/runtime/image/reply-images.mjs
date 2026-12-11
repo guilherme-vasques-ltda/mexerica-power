@@ -211,7 +211,7 @@ export async function nuphosUploadReplyImages(text, state) {
         if (state.cache.size >= 128) state.cache.clear()
         state.cache.set(key, { id: group, expiresAt: Date.parse(created.expiresAt) })
       }
-      output += `![${match[1]}](https://nuphos.ai/_reply-images/${group})`
+      output += `![${match[1]}](https://mexerica.app/_reply-images/${group})`
     } catch (error) {
       // No native errors: they can expose local paths, URLs or credentials.
       const allowed = [
