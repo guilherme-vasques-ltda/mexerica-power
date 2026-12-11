@@ -3,10 +3,10 @@
  * Operator commands for a self-hosted backend, run inside its container with the
  * backend's own environment:
  *
- *   nuphos-admin bootstrap --email <email> --team <name>
- *   nuphos-admin sign-in-code --email <email>
- *   nuphos-admin join-token --team <teamId> [--label <label>] [--cli-provisioned]
- *   nuphos-admin telemetry [on|off]
+ *   mexerica-admin bootstrap --email <email> --team <name>
+ *   mexerica-admin sign-in-code --email <email>
+ *   mexerica-admin join-token --team <teamId> [--label <label>] [--cli-provisioned]
+ *   mexerica-admin telemetry [on|off]
  */
 import { config } from '@/config'
 import { boxBackendUrl } from '@/lib/agent/devices/box-instabox-client'
@@ -28,14 +28,14 @@ import {
 import { issueOperatorSignInCode } from '@/mexerica/operator-sign-in-code'
 
 const USAGE = `usage:
-  nuphos-admin bootstrap --email <email> --team <name>
+  mexerica-admin bootstrap --email <email> --team <name>
       Creates the user and a team they administer (or reuses both), prints the
       ATLAS_ADMIN_TEAM_ID line and a sign-in code.
-  nuphos-admin sign-in-code --email <email>
+  mexerica-admin sign-in-code --email <email>
       Prints a 10-minute sign-in code for a server that does not send email.
-  nuphos-admin join-token --team <teamId> [--label <label>] [--cli-provisioned]
+  mexerica-admin join-token --team <teamId> [--label <label>] [--cli-provisioned]
       Prints a pairing command using the configured Mexerica installer or an already provisioned CLI.
-  nuphos-admin telemetry [on|off]
+  mexerica-admin telemetry [on|off]
       Prints whether health reports are sent and the exact last one; on/off
       switches sending without a restart (NUPHOS_TELEMETRY_KEY must be set).`
 

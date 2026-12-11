@@ -2,6 +2,7 @@
 
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
 import { AuthenticationSection } from '../../mexerica/AuthenticationSection'
+import { DeviceAppsSection } from '../../mexerica/device-apps/DeviceAppsSection'
 import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSection'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
 
@@ -57,6 +58,7 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'account.voice': ({ user }) => <VoiceSettingsSection userId={user.id} />,
   'device.appearance': () => <AppearanceSection />,
   'device.connectAi': ({ team }) => <ConnectAiSection teamId={team?.id} />,
+  'device.deviceApps': ({ team }) => (team ? <DeviceAppsSection teamId={team.id} /> : null),
   'device.updates': () => <UpdatesSection />,
   'device.privacy': () => <PrivacySection />,
   'device.localExec': ({ team, onOpenConversation }) => (

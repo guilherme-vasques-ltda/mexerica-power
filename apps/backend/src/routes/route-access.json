@@ -431,6 +431,7 @@
   "GET /teams/:teamId/asana-accounts/:bindingId/access": "member",
   "GET /teams/:teamId/asana-accounts/:bindingId/credentials": "member",
   "GET /teams/:teamId/aws-accounts": "member",
+  "GET /teams/:teamId/aws-accounts/oidc-info": "member",
   "GET /teams/:teamId/aws-accounts/:accountId": "member",
   "GET /teams/:teamId/aws-accounts/:accountId/access": "member",
   "GET /teams/:teamId/aws-accounts/:accountId/cfn-stacks": "member",

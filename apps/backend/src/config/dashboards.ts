@@ -15,13 +15,13 @@ const SCHEDULE_SWEEP_BOUNDS = { min: 1_000, max: SCHEDULE_SWEEP_MS }
 // read only when the new one is unset.
 export function dashboardsConfig() {
   // Set by deploy/compose, `bun run dev` and the e2e stack. Never applies to production backends.
-  const localStack = optional('NODE_ENV') !== 'production' && bool('NUPHOS_LOCAL_STACK', false)
+  const localStack = optional('NODE_ENV') !== 'production' && bool('MEXERICA_LOCAL_STACK', false)
 
   return {
     // How often the refresh scheduler looks for dashboards whose slot is due: once a minute.
     // Only a local stack may look more often (the e2e suite does); the slots stay the same.
     scheduleSweepMs: localStack
-      ? boundedInt('NUPHOS_DASHBOARD_SCHEDULE_SWEEP_MS', SCHEDULE_SWEEP_MS, SCHEDULE_SWEEP_BOUNDS)
+      ? boundedInt('MEXERICA_DASHBOARD_SCHEDULE_SWEEP_MS', SCHEDULE_SWEEP_MS, SCHEDULE_SWEEP_BOUNDS)
       : SCHEDULE_SWEEP_MS,
     // Provider APIs commonly paginate or fan out across regions. Give a panel
     // five minutes by default while retaining a bounded hard cap.

@@ -28,7 +28,7 @@ export type BoxConfig = {
 
 export function boxConfig(): BoxConfig {
   const apiKey = optional('INSTABOX_API_KEY')
-  const downloadUrl = optional('NUPHOS_BOX_DOWNLOAD_URL') ?? optional('BOX_DEV_DOWNLOAD_URL')
+  const downloadUrl = optional('MEXERICA_BOX_DOWNLOAD_URL') ?? optional('BOX_DEV_DOWNLOAD_URL')
 
   return {
     autoUpdate: bool('BOX_AUTO_UPDATE', true),
@@ -45,7 +45,7 @@ export function boxConfig(): BoxConfig {
     ...(optional('OPENROUTER_MANAGEMENT_KEY')
       ? { openRouterManagementKey: optional('OPENROUTER_MANAGEMENT_KEY') }
       : {}),
-    ...(optional('NUPHOS_BILLING_URL') ? { billingUrl: optional('NUPHOS_BILLING_URL') } : {}),
+    ...(optional('MEXERICA_BILLING_URL') ? { billingUrl: optional('MEXERICA_BILLING_URL') } : {}),
     instabox: apiKey
       ? {
           apiKey,

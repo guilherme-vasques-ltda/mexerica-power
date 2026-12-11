@@ -7,9 +7,9 @@
 // those spelled the host out itself, and they disagreed — see isAppWebUrl.
 //
 // Runtime configuration, not build-time: a self-hosted deployment sets
-// NUPHOS_WEB_URL the same way it already sets NUPHOS_API_URL, and the renderer
-// reads the resolved value over the preload bridge rather than compiling its
-// own copy in.
+// MEXERICA_WEB_URL (legacy NUPHOS_WEB_URL still accepted) the same way it
+// already sets MEXERICA_API_URL, and the renderer reads the resolved value
+// over the preload bridge rather than compiling its own copy in.
 
 import { DEFAULT_WEB_BASE_URL } from '../src/mexerica/product-urls.ts'
 
@@ -26,7 +26,7 @@ function normalize(raw: string | undefined): string {
   }
 }
 
-export const WEB_BASE_URL = normalize(process.env.NUPHOS_WEB_URL)
+export const WEB_BASE_URL = normalize(process.env.MEXERICA_WEB_URL || process.env.NUPHOS_WEB_URL)
 
 const WEB_BASE_HOST = new URL(WEB_BASE_URL).hostname
 

@@ -74,10 +74,10 @@ export function buildTurnRulesMessage(): string {
 }
 
 export const API_ROUTING_MESSAGE = [
-  '## Nuphos backend API routing',
+  `## ${BRAND_NAME} backend API routing`,
   '',
-  'When calling Nuphos backend APIs from the sandbox shell, never hard-code `https://api.nuphos.ai`.',
-  'Always use the `ac` helper from the nuphos-api skill, or build URLs from `${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}`. Local dev injects `NUPHOS_BACKEND_URL` so approved agent commands route back through the developer tunnel to the same backend this chat is using.',
+  `When calling ${BRAND_NAME} backend APIs from the sandbox shell, never hard-code an API host.`,
+  'Always use the `ac` helper from the nuphos-api skill, or build URLs from `${NUPHOS_BACKEND_URL}`. Local dev injects `NUPHOS_BACKEND_URL` so approved agent commands route back through the developer tunnel to the same backend this chat is using.',
 ].join('\n')
 
 export function buildNuphosLinksMessage(
@@ -87,15 +87,15 @@ export function buildNuphosLinksMessage(
   const nativeClaudeSkills = options?.nativeClaudeSkills === true
 
   return [
-    '## Nuphos resource links',
+    `## ${BRAND_NAME} resource links`,
     '',
     `The canonical ${BRAND_NAME} web URL is ${WEB_APP_URL}. The current team id is ${teamId ?? 'unknown'}.`,
-    'This is a formatting contract for every visible assistant prose message in the Nuphos transcript, not an optional suggestion and not only for the final answer.',
-    'When any assistant prose you write mentions a concrete resource that has a Nuphos GUI page and you know the identifiers needed for its URL, the first visible occurrence of that resource name/id MUST be a markdown link. This applies before, between, and after tool calls, inside paragraphs, bullet lists, markdown tables, and inline-code-looking identifiers in prose.',
-    'Do not leave a supported Nuphos resource as plain text in a result table when the same row or surrounding text contains the parent account/project/cluster/zone identifiers needed to build the URL.',
+    `This is a formatting contract for every visible assistant prose message in the ${BRAND_NAME} transcript, not an optional suggestion and not only for the final answer.`,
+    `When any assistant prose you write mentions a concrete resource that has a ${BRAND_NAME} GUI page and you know the identifiers needed for its URL, the first visible occurrence of that resource name/id MUST be a markdown link. This applies before, between, and after tool calls, inside paragraphs, bullet lists, markdown tables, and inline-code-looking identifiers in prose.`,
+    `Do not leave a supported ${BRAND_NAME} resource as plain text in a result table when the same row or surrounding text contains the parent account/project/cluster/zone identifiers needed to build the URL.`,
     nativeClaudeSkills
       ? 'Do not memorize, guess, or reconstruct Nuphos GUI routes. When a semantic script or Nuphos API response provides canonical `_links`/resource paths, copy those values verbatim. Otherwise search `skills/nuphos-api/references/gui-routes.md` and use a route only when every required id is known.'
-      : 'Do not memorize or guess GUI routes. Search the injected route catalog with `rg -i "<resource keyword>" skills/nuphos-api/references/gui-routes.md` before constructing Nuphos markdown links. The file is grep-friendly and lists route ids, keywords, required ids, URL templates, and suggested link text.',
+      : `Do not memorize or guess GUI routes. Search the injected route catalog with \`rg -i "<resource keyword>" skills/nuphos-api/references/gui-routes.md\` before constructing ${BRAND_NAME} markdown links. The file is grep-friendly and lists route ids, keywords, required ids, URL templates, and suggested link text.`,
     ...(nativeClaudeSkills
       ? []
       : [
@@ -103,12 +103,12 @@ export function buildNuphosLinksMessage(
           `Use a catalog row only when you have every required id listed on that row. Use the exact displayed resource name/id as the markdown link text. Example: \`[prod-cluster](${WEB_APP_URL}/teams/<teamId>/infra/aws/<accountId>/clusters/<region>/<clusterName>)\`.`,
         ]),
     nativeClaudeSkills
-      ? 'Keep links useful rather than noisy: link each important resource once, then you may refer to it plainly later. If neither the response nor route catalog supplies a complete route, do not invent a Nuphos URL.'
-      : 'Keep links useful rather than noisy: link each important resource once, then you may refer to it plainly later. If the catalog has no matching route, or you are missing an id, do not invent a Nuphos URL.',
+      ? `Keep links useful rather than noisy: link each important resource once, then you may refer to it plainly later. If neither the response nor route catalog supplies a complete route, do not invent a ${BRAND_NAME} URL.`
+      : `Keep links useful rather than noisy: link each important resource once, then you may refer to it plainly later. If the catalog has no matching route, or you are missing an id, do not invent a ${BRAND_NAME} URL.`,
     '',
     nativeClaudeSkills
       ? 'Before sending any visible assistant prose, scan it once and use every relevant canonical resource link returned by the operations you performed or resolved from the route catalog.'
-      : 'Before sending any visible assistant prose, scan that prose once: if a concrete supported Nuphos GUI resource appears without a markdown link and you know the URL from the catalog, rewrite that occurrence as a link before emitting it.',
+      : `Before sending any visible assistant prose, scan that prose once: if a concrete supported ${BRAND_NAME} GUI resource appears without a markdown link and you know the URL from the catalog, rewrite that occurrence as a link before emitting it.`,
   ].join('\n')
 }
 
