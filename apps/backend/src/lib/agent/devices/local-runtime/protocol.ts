@@ -58,17 +58,19 @@ const modelControlsSchema = z.object({
   defaultEffort: z.string().max(100).optional(),
 })
 
+export const runtimeModelsSchema = z
+  .array(
+    z.object({
+      id: z.string().min(1).max(500),
+      name: z.string().min(1).max(200),
+      description: z.string().max(1000).optional(),
+    }),
+  )
+  .max(500)
+
 /** What the computer's agent advertises before any conversation. */
 export const localModelCatalogSchema = z.object({
-  models: z
-    .array(
-      z.object({
-        id: z.string().min(1).max(500),
-        name: z.string().min(1).max(200),
-        description: z.string().max(1000).optional(),
-      }),
-    )
-    .max(200),
+  models: runtimeModelsSchema,
   // Empty on a controls-only report, which names no model to default to.
   defaultModel: z.string().max(500),
   controls: z.record(z.string().max(500), modelControlsSchema),
@@ -138,6 +140,7 @@ export const localRuntimeStatusSchema = z.object({
   localAttachments: z.boolean().optional(),
   fileImport: z.boolean().optional(),
   botStorageDevice: z.boolean().optional(),
+  secureFileRead: z.boolean().optional(),
   localExec: z.boolean().optional(),
   localUpload: z.boolean().optional(),
   localDownload: z.boolean().optional(),
@@ -253,7 +256,9 @@ export type HolderMessage =
   | { t: 'supersede'; conn: string; previous?: string }
   | { t: 'revoke' }
   /** Close what one person opened, of every team or only `teamId`'s; the tunnel and everyone else's streams stay. */
-  | { t: 'revoke-actor'; actorId: string; teamId?: string }
+  | { t: 'revoke-actor'; actorId: string; teamId?: string; ackId?: string }
+  /** Close every stream this team has open on the computer; the holder confirms what remains. */
+  | { t: 'revoke-team'; teamId: string; ackId: string }
   /** The holder's own echo, proving its subscription still delivers. */
   | { t: 'ping'; conn: string }
   | { t: 'metrics'; conn: string; leaseMs: number }
@@ -269,6 +274,12 @@ export function holderChannel(userId: string, deviceId: string): string {
 export function streamChannel(streamId: string): string {
   return `agent:device:runtime:stream:${streamId}`
 }
+
+export function revokeAckChannel(ackId: string): string {
+  return `agent:device:runtime:revoke-ack:${ackId}`
+}
+
+export type RevokeAck = { ackId: string; closed: number; remaining: number }
 
 export function parseJson<T>(raw: string): T | undefined {
   try {

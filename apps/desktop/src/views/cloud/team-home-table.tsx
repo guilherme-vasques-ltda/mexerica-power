@@ -12,6 +12,7 @@ import { matchingPersonalConnectors, nameOf } from '../settings/personalCredenti
 
 import { CatalogConnector } from './CatalogConnector'
 import { ConnectorGroups } from './connector-groups'
+import { BrowseActions } from './connector-browse-actions'
 import { ConnectorHeaderContext } from './connector-header'
 import { connectionOwnership } from './connector-ownership'
 import { ConnectorSearch } from './connector-search'
@@ -69,6 +70,7 @@ export function IntegrationCatalog({
   filter,
   onFilterChange,
   onAdd,
+  onOpenAddModal,
   onOpen,
   onOpenSettingsSection,
 }: {
@@ -80,6 +82,7 @@ export function IntegrationCatalog({
   filter: string
   onFilterChange: (filter: string) => void
   onAdd: (key: AddIntegrationKey) => void
+  onOpenAddModal: () => void
   onOpen: (rows: IntegrationPlatformRow[]) => void
   onOpenSettingsSection: (section: string) => void
 }) {
@@ -159,9 +162,7 @@ export function IntegrationCatalog({
               {catalogTab === 'browse' ? t('Connectors') : t('Manage connections')}
             </h1>
             {catalogTab === 'browse' && (
-              <Button className="-mr-2" variant="secondary" onClick={() => setCatalogTab('mine')}>
-                {t('Manage connections')}
-              </Button>
+              <BrowseActions onAdd={onOpenAddModal} onManage={() => setCatalogTab('mine')} />
             )}
           </div>
           <p className="mb-5 mt-1.5 text-[13.5px] text-secondary">

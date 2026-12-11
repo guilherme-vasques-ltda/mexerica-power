@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { saveCustomProvider } from './custom-provider.ts'
+import { bundledModelProbe } from './bundled-model-probe.ts'
 import { controlsOf, modelChoices, probeLocalModels } from './model-probe.ts'
 
 test('reports the actual initial effort and fast values for selectors', () => {
@@ -447,6 +449,90 @@ test('the agent an adapter started does not outlive the probe', async () => {
 
     for (let wait = 0; wait < 20 && alive(pid); wait++) await new Promise((r) => setTimeout(r, 50))
     assert.equal(alive(pid), false)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+/** A staged bundle whose adapter exits at once, as an incompatible CLI does under the shim. */
+function dyingBundle(dir: string) {
+  const entry = path.join(dir, 'adapter.mjs')
+
+  writeFileSync(entry, 'process.exit(1)\n')
+
+  return {
+    root: dir,
+    openab: entry,
+    adapters: {
+      opencode: { entry, bridge: entry, version: 'fixture' },
+    },
+  } as unknown as import('./config.ts').LocalRuntimeBundle
+}
+
+function memoryKeys() {
+  const mem = new Map<string, string>()
+
+  return {
+    get: (account: string) => Promise.resolve(mem.get(account) ?? null),
+    set: async (account: string, value: string) => {
+      mem.set(account, value)
+    },
+    delete: (account: string) => Promise.resolve(mem.delete(account)),
+  }
+}
+
+test('a custom provider whose adapter cannot open a session still offers its saved models', async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'model-probe-'))
+  const userDir = path.join(dir, 'users', 'user-1')
+  const agentHome = path.join(userDir, 'opencode-home')
+
+  mkdirSync(agentHome, { recursive: true })
+  try {
+    const keys = memoryKeys()
+
+    await saveCustomProvider(keys, userDir, 'opencode', {
+      baseUrl: 'https://provider.invalid/v1',
+      models: ['m-one', 'vendor/m-two'],
+      type: 'openai-chat',
+      name: 'Fixture',
+      apiKey: 'fixture-key',
+    })
+    const probe = bundledModelProbe(() => dyingBundle(dir), keys)
+    const catalog = await probe({
+      provider: 'opencode',
+      workspace: dir,
+      env: process.env,
+      cliPath: process.execPath,
+      agentHome,
+    })
+
+    assert.deepEqual(
+      catalog.models.map((model) => model.id),
+      ['nuphos-custom/m-one', 'nuphos-custom/vendor/m-two'],
+    )
+    assert.equal(catalog.defaultModel, 'nuphos-custom/m-one')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('without a custom provider a dead adapter still fails the probe', async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'model-probe-'))
+  const agentHome = path.join(dir, 'opencode-home')
+
+  mkdirSync(agentHome, { recursive: true })
+  try {
+    const probe = bundledModelProbe(() => dyingBundle(dir), memoryKeys())
+
+    await assert.rejects(
+      probe({
+        provider: 'opencode',
+        workspace: dir,
+        env: process.env,
+        cliPath: process.execPath,
+        agentHome,
+      }),
+    )
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

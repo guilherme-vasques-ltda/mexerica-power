@@ -63,7 +63,7 @@ object TwoFactorResume {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TwoFactorSheet(onDismiss: () -> Unit) {
+fun TwoFactorSheet(onDismiss: () -> Unit, title: String? = null, header: (@Composable ColumnScope.() -> Unit)? = null) {
     val auth = LocalAuthSession.current
     val context = LocalContext.current
     val token = auth.token ?: return
@@ -81,11 +81,12 @@ fun TwoFactorSheet(onDismiss: () -> Unit) {
         catch (e: Exception) { if (e.needsFreshSignIn()) TwoFactorLoad.SignInAgain else TwoFactorLoad.Failed }
     }
     LaunchedEffect(token) { refresh() }
-    PushedPage(stringResource(R.string.profile_two_factor), onDismiss) {
+    PushedPage(title ?: stringResource(R.string.profile_two_factor), onDismiss) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            header?.invoke(this)
             Text(
                 stringResource(R.string.profile_two_factor_intro),
                 style = MaterialTheme.typography.bodyMedium,

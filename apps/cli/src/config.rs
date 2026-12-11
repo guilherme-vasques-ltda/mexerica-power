@@ -617,7 +617,7 @@ fn create_private_dir(path: &Path) -> std::io::Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::path::{Path, PathBuf};
     use std::sync::Mutex;
 
@@ -1034,6 +1034,9 @@ mod tests {
         std::env::remove_var("NUPHOS_CLI_CONFIG");
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
+
+    /// Tests that point `NUPHOS_CLI_CONFIG` at their own file.
+    pub(crate) static CONFIG_ENV: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     #[test]
     fn env_first_prefers_the_new_name_and_falls_back_when_empty() {

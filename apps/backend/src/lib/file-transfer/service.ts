@@ -1,23 +1,18 @@
-// Core file-transfer service, shared by the team-scoped (Desktop) and
-// agent-session-scoped (sandbox) routes.
-//
-// Mechanics are symmetric across directions: a *producer* writes objects via
-// presigned PUT, finalize confirms them, and a *consumer* reads via presigned
-// GET. `direction` only records the UI semantics (who produces vs consumes):
-//   upload   → user produces (PUT),  agent consumes (GET)
-//   download → agent produces (PUT), user consumes (GET)
-//
-// The store is fully decoupled from the agent sandbox: nothing here touches a
-// sandbox or its lease. TTL lives on the records (Mongo) + the bucket
-// lifecycle rule.
+// Core file-transfer service, shared by the team-scoped (Desktop) and agent-session-scoped
+// (sandbox) routes. Mechanics are symmetric: a producer writes via presigned PUT, finalize
+// confirms, a consumer reads via presigned GET. `direction` only records who produces:
+// upload = user produces, download = agent produces. TTL lives on the records + bucket rule.
 
 import { randomBytes } from 'node:crypto'
+
+import { AppError } from '@/lib/errors'
 
 import { ObjectId } from 'mongodb'
 
 import { admitFileTransfer } from './admission'
 import { groupStatusFrom, loadGroup, objectKey, validateInputs, view } from './service-shared'
 
+export { confirmDelivery } from './deliver'
 export { releaseTransfer } from './release'
 
 import type {
@@ -184,12 +179,19 @@ export async function finalizeTransfer(
   return view(group, items)
 }
 
-// Issue presigned GET URLs for every ready item (consumer side).
+// Issue presigned GET URLs for every ready item (consumer side). A session-scoped caller reads
+// only its own conversation's groups (MEP-392 r2): knowing another conversation's group id in
+// the same team is not permission. Team-scoped reads keep the creator rule the apps rely on.
 export async function resolveDownloads(
   scope: TransferScope,
   groupId: string,
 ): Promise<TransferGroupView> {
   const group = await loadGroup(scope, groupId)
+
+  if (scope.sessionId && group.sessionId !== scope.sessionId)
+    throw new AppError(403, 'forbidden', 'This transfer belongs to another conversation')
+  if (!scope.sessionId && group.sessionId && group.userId !== scope.userId)
+    throw new AppError(403, 'forbidden', 'This transfer belongs to another conversation')
   const provider = getStorageProvider(scope.teamId.toHexString())
   const items = await fileTransferItems().find({ groupId: group._id }).toArray()
 
@@ -204,13 +206,12 @@ export async function listTransferGroups(
   direction: FileTransferDirection,
   limit = 50,
 ): Promise<TransferGroupView[]> {
-  const filter: Record<string, unknown> = {
-    teamId: scope.teamId,
-    userId: scope.userId,
-    direction,
-  }
+  // A conversation's groups are its own, whoever pushed them (a plan-approval
+  // turn pushes with the approver's token); without one the list is the caller's.
+  const filter: Record<string, unknown> = scope.sessionId
+    ? { teamId: scope.teamId, sessionId: scope.sessionId, direction }
+    : { teamId: scope.teamId, userId: scope.userId, direction }
 
-  if (scope.sessionId) filter.sessionId = scope.sessionId
   const groups = await fileTransferGroups()
     .find(filter)
     .sort({ createdAt: -1 })
@@ -242,9 +243,8 @@ export async function listTransferGroups(
 // Download groups a conversation pushed after `since`, with presigned GET
 // URLs already minted for their ready files. Used to mirror agent-produced
 // files into chat surfaces (e.g. Slack thread attachments) right after a turn
-// finishes. Unlike listTransferGroups this is not scoped to one userId: a
-// synthetic turn (plan approval) pushes with the approver's token, not the
-// session owner's.
+// finishes. A synthetic turn (plan approval) pushes with the approver's token,
+// not the session owner's.
 export async function listSessionDownloadsSince(args: {
   teamId: ObjectId
   sessionId: string

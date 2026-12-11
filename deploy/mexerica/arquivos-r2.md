@@ -21,7 +21,7 @@ A receita do Compose habilita e verifica o Object Lock no bucket do diário ante
 
 ## Nomes dos buckets: o padrão continua `nuphos-*`; `mexerica-*` é escolha após a cópia (MEP-395 Lote 3)
 
-A receita continua usando `nuphos-file-transfers` e `nuphos-skills` **por padrão** — os mesmos nomes que o `rustfs-init` cria num servidor existente. Atualizar a receita, sem mexer no `.env`, não troca balde nenhum: o backend segue lendo e gravando onde já lia e gravava, e o backup segue copiando os buckets certos. Os nomes `mexerica-*` entram **só por escolha explícita no `.env`** (`ARQUIVOS_TRANSFERENCIAS_BUCKET` e `ARQUIVOS_SKILLS_BUCKET` no override), e só depois de copiar os objetos (seção "Trocar o nome dos buckets" abaixo): cada transferência guarda no banco o nome do bucket e a região do arquivo, e o backend lê esse nome gravado para baixar, então declarar o nome novo sem ter copiado faz os arquivos sumirem. A região fica `us-east-1`, que o R2 aceita como apelido da região `auto`.
+A receita continua usando `nuphos-file-transfers` e `nuphos-skills` **por padrão** — os mesmos nomes que o `rustfs-init` cria num servidor existente. Atualizar a receita, sem mexer no `.env`, não troca balde nenhum: o backend segue lendo e gravando onde já lia e gravava, e o backup segue copiando os buckets certos. Os nomes `mexerica-*` entram **só por escolha explícita no `.env`** (`ARQUIVOS_TRANSFERENCIAS_BUCKET`/`ARQUIVOS_S3_BALDE_TRANSF` e `ARQUIVOS_SKILLS_BUCKET`/`ARQUIVOS_S3_BALDE_SKILLS` no override), e só depois de copiar os objetos (seção "Trocar o nome dos buckets" abaixo): cada transferência guarda no banco o nome do bucket e a região do arquivo, e o backend lê esse nome gravado para baixar, então declarar o nome novo sem ter copiado faz os arquivos sumirem. Na troca RustFS→R2, as transferências antigas não são importadas (as que existem falharam e estão pendentes); as skills são copiadas. A região fica `us-east-1`, que o R2 aceita como apelido da região `auto`.
 
 O balde do diário (`nuphos-journal`) **não muda**: ele mora só no RustFS da pilha, com Object Lock, e renomear exigiria dump/restore do journal — fora desta troca.
 
@@ -40,10 +40,10 @@ Quem aplica esta troca no servidor é a MEPO-154 (janela de manutenção agendad
 
 No painel da Cloudflare, em R2:
 
-1. Crie os buckets com os nomes que a receita vai declarar (padrão: `nuphos-file-transfers` e `nuphos-skills`; só crie `mexerica-*` se o `.env` declarar esses nomes, depois da cópia), com localização automática. Não ligue acesso público nem domínio próprio: o Desktop envia e baixa por endereço assinado, válido por 15 minutos, direto na API S3. Não precisa de regra de CORS: o envio sai do processo do Desktop, não de uma página web.
+1. Crie os buckets com os nomes que o `.env` vai declarar (padrão: `nuphos-file-transfers` e `nuphos-skills`; só crie `mexerica-*` se o `.env` declarar esses nomes, depois da cópia), com localização automática. Não ligue acesso público nem domínio próprio: celular, Desktop e o computador do bot enviam e baixam por endereço assinado, válido por 15 minutos, direto na API S3. Não precisa de regra de CORS: o envio sai dos aplicativos, não de uma página web.
 2. Crie um token de API do R2 com permissão _Object Read & Write_, restrito a esses dois buckets. Anote a _Access Key ID_ e a _Secret Access Key_ no cofre de senhas. Não use o token do bucket de backup: são chaves separadas.
 3. Anote o endereço da API S3 da conta, `https://<ID_DA_CONTA>.r2.cloudflarestorage.com`.
-4. No bucket de transferências (o nome que o `.env` declarar), crie uma regra de ciclo de vida que apaga os objetos com mais de 2 dias. O backend apaga do banco o registro de cada transferência depois de 24 horas, mas não apaga o arquivo no bucket: quem apaga é essa regra. Sem ela, os arquivos se acumulam no R2 e em cada backup.
+4. No bucket de transferências (o nome que o `.env` declarar), crie uma regra de ciclo de vida que apaga os objetos com mais de 1 dia. O arquivo é de passagem: quando o computador do bot confirma que baixou, o backend apaga o objeto na hora, e o registro da transferência some depois de 24 horas. A regra é só a rede de segurança para o que nunca foi confirmado. Sem ela, os arquivos esquecidos se acumulam no R2 e em cada backup.
 
 ## Antes do dia
 
@@ -134,7 +134,7 @@ Como o usuário `mexerica`, com o código novo em `~/mexerica-power`:
 
    As duas primeiras linhas mostram o endereço do R2; a terceira continua `http://rustfs:9000`. O `--concluir` confere que o backend que está rodando usa o endereço, os buckets e as chaves do `.env` e só então tira a marca. Ele segue a última cópia conferida, que anota na marca o endereço e o bucket de cada armazenamento: depois da ida, só conclui com os dois armazenamentos no endereço e nos buckets para onde a cópia foi. Se o `.env` mudou de endereço ou de bucket depois da cópia, ele recusa e a marca continua. A marca suspende o backup, mas não bloqueia o tráfego. Bloqueie o acesso dos clientes, mantenha o backend parado e verifique se houve gravações no destino divergente. Se houve, ou se não der para provar que não houve, preserve os dois lados e reconcilie os objetos antes de religar. Só então volte a configuração ao destino da cópia ou faça uma nova cópia conferida. O backup também faz essa conferência a cada execução, com a cópia do `.env` que vai no pacote, e para se ela não for o que o backend usa ou se não houver backend (salvo `backup.sh --offline`).
 
-9. No Desktop, envie um arquivo numa conversa e baixe de novo. No painel do R2, o bucket de transferências declarado no `.env` mostra o objeto novo em `transfers/`.
+9. No Desktop, envie um arquivo numa conversa e baixe de novo. No painel do R2, o bucket de transferências declarado no `.env` mostra o objeto novo em `transfers/`; depois que o computador do bot confirma a entrega, o objeto some.
 
 10. Rode o backup de novo e confira no registro a linha dos arquivos de fora:
 

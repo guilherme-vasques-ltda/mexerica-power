@@ -1,7 +1,12 @@
 import type { AgentProvider } from '../types/runtime.ts'
 
 export type AgentTimelinePerson = { id: string; name: string; avatarURL: string }
-export type AgentTimelineRuntime = { label: string; provider?: AgentProvider }
+export type AgentTimelineRuntime = {
+  label: string
+  provider?: AgentProvider
+  /** The runtime itself, so a Connect your AI card wears its own mark. */
+  runtimeId?: string
+}
 
 /** A setting's change, each value as the runtime names it; an absent value is the default. */
 export type AgentTimelineSetting = {
@@ -31,7 +36,13 @@ export type AgentTimelineEvent = {
   /** settings_changed: who changed the settings, a person, a Task acting for one, the agent, or Nuphos. */
   by?:
     | ({ type: 'person' } & AgentTimelinePerson)
-    | { type: 'task'; sessionId: string; title: string; provider?: AgentProvider }
+    | {
+        type: 'task'
+        sessionId: string
+        title: string
+        provider?: AgentProvider
+        runtimeId?: string
+      }
     | ({ type: 'runtime' } & AgentTimelineRuntime)
     | { type: 'nuphos' }
   /** settings_changed: `set` when the agent filled in values nobody picked. */
