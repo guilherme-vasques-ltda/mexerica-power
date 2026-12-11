@@ -5,6 +5,7 @@ import { ZodError } from 'zod'
 import { errorTelemetryProperties, logError } from '@/lib/observability'
 import { captureException } from '@/lib/posthog'
 import { brandText, pluginsBrandText } from '@/mexerica/brand'
+import { localizedErrorMessage, resolveLanguage } from '@/mexerica/error-copy'
 
 import type { Context, ErrorHandler, NotFoundHandler } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
@@ -47,7 +48,9 @@ export const errorHandler: ErrorHandler = (err, c) => {
       {
         error: {
           code: err.code,
-          message: brandText(pluginsBrandText(err.message)),
+          message: brandText(
+            pluginsBrandText(localizedErrorMessage(err.code, err.message, requestLanguage(c))),
+          ),
           details: err.details,
           requestId: c.get('requestId'),
         },
@@ -76,7 +79,7 @@ export const errorHandler: ErrorHandler = (err, c) => {
       {
         error: {
           code: 'validation_error',
-          message: 'Invalid input',
+          message: localizedErrorMessage('validation_error', 'Invalid input', requestLanguage(c)),
           details: err.flatten(),
           requestId: c.get('requestId'),
         },
@@ -121,12 +124,33 @@ export const errorHandler: ErrorHandler = (err, c) => {
     {
       error: {
         code: 'internal_error',
-        message: 'Internal server error',
+        message: localizedErrorMessage(
+          'internal_error',
+          'Internal server error',
+          requestLanguage(c),
+        ),
         requestId: c.get('requestId'),
       },
     },
     500,
   )
+}
+
+// The signed-in account's saved language wins (requireAuth sets `user`), then
+// the locale the client sent on this request. Unauthenticated errors (login)
+// only have the request side, which is why clients send Accept-Language.
+function requestLanguage(c: Context): ReturnType<typeof resolveLanguage> {
+  const user: unknown = c.get('user')
+  const accountLanguage =
+    typeof user === 'object' && user !== null && 'language' in user
+      ? String((user as { language: unknown }).language ?? '')
+      : undefined
+
+  return resolveLanguage({
+    accountLanguage,
+    atlasLocale: c.req.header('X-Atlas-Locale'),
+    acceptLanguage: c.req.header('Accept-Language'),
+  })
 }
 
 // Cloudflare replaces an origin's 502 and 504 with its own "error code: 502"

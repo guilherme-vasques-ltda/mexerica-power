@@ -1,5 +1,8 @@
+import { ObjectId } from 'mongodb'
+
 import { countUnreadConversations, getConversationBySessionId } from '@/lib/agent/db'
 import { findProposedPlanNumberForConversation } from '@/lib/agent/plans'
+import { users } from '@/lib/identity/shared'
 import { logError } from '@/lib/observability'
 
 import { createPushAdmitter } from './admit'
@@ -49,6 +52,8 @@ export type TurnNotifierDeps = {
   ) => Promise<number | null>
   unreadCount: (userId: string) => Promise<number>
   canRead: (conversation: PushConversation, userId: string) => Promise<boolean>
+  /** The account's saved language for push copy (MEP-402); absent means English. */
+  language?: (userId: string) => Promise<string | null>
   schedule: (work: () => void, delayMs: number) => void
   now: () => number
   onCard?: (userId: string, sessionId: string) => Promise<ReadonlySet<string>>
@@ -69,7 +74,10 @@ type Alert = {
 type Content = { text: string; quiet?: boolean } | null // quiet: see splitByCard
 type Delivery = {
   run: NotifiableRun
-  body: (conversation: PushConversation | null) => Promise<Content> | Content
+  body: (
+    conversation: PushConversation | null,
+    language: string | null,
+  ) => Promise<Content> | Content
 }
 
 export function createTurnNotifier(deps: TurnNotifierDeps) {
@@ -133,7 +141,7 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
     if (!deps.credentials() && !deps.fcmProject?.()) return
     const conversation = await deps.conversation(run.sessionId)
     const teamId = run.trace?.teamId ?? conversation?.teamId
-    let text: Promise<Content> | undefined
+    const texts = new Map<string, Promise<Content>>()
 
     await Promise.all(
       (conversation?.watcherIds ?? []).map(async (userId) => {
@@ -141,7 +149,14 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
         const devices = await reachable(userId)
 
         if (devices.length === 0) return
-        text ??= Promise.resolve(body(conversation))
+        const language = (await deps.language?.(userId)) ?? null
+        const key = language ?? ''
+        let text = texts.get(key)
+
+        if (!text) {
+          text = Promise.resolve(body(conversation, language))
+          texts.set(key, text)
+        }
         const content = await text
 
         if (content === null || !admit(userId, run.sessionId)) return
@@ -196,13 +211,16 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
       if (run.channelWoken && outcome.kind === 'finished') return
       await deliver({
         run,
-        body: async (conversation) => {
+        body: async (conversation, language) => {
           const plan = outcome.kind === 'failed' ? null : await planNumber(run, conversation)
 
           // Silence never hides approvals, errors, or plans discovered outside MCP.
           if (outcome.kind === 'finished' && !outcome.text.trim() && plan === null) return null
 
-          return { text: outcomeBody(outcome, plan), quiet: outcome.kind === 'finished' && !plan }
+          return {
+            text: outcomeBody(outcome, plan, language),
+            quiet: outcome.kind === 'finished' && !plan,
+          }
         },
       })
     },
@@ -213,8 +231,12 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
 
       await deliver({
         run,
-        body: () => ({
-          text: outcomeBody({ kind: 'approval', ...(toolName ? { toolName } : {}) }, null),
+        body: (_conversation, language) => ({
+          text: outcomeBody(
+            { kind: 'approval', ...(toolName ? { toolName } : {}) },
+            null,
+            language,
+          ),
         }),
       })
     },
@@ -261,6 +283,11 @@ function defaultNotifier() {
     proposedPlanNumber: findProposedPlanNumberForConversation,
     unreadCount: (userId) => countUnreadConversations(userId),
     canRead: (conversation, userId) => watcherCanRead(conversation, userId),
+    language: async (userId) =>
+      ObjectId.isValid(userId)
+        ? ((await users().findOne({ _id: new ObjectId(userId) }, { projection: { language: 1 } }))
+            ?.language ?? null)
+        : null,
     schedule: (work, delayMs) => {
       setTimeout(work, delayMs).unref()
     },
