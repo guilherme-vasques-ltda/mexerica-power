@@ -1,9 +1,13 @@
 import { bool, optional, optionalList } from './env'
 
 /**
- * Mexerica WhatsApp by bot. Off until the area is tested for real. The WhatsApp Web client runs
- * in the separate bridge process (apps/whatsapp-bridge, GPL-3.0); this server reaches it over a
- * local socket and keeps the sealed sessions.
+ * Mexerica WhatsApp by bot. Off until the area is tested for real.
+ *
+ * Two places a number can live, per bot (MEP-397): the bridge component on the bot's own
+ * computer (`host`, over the device tunnel — the session never leaves that computer), or the
+ * separate bridge process beside this server (`server`, over the local socket, sealed
+ * sessions kept here). `MEXERICA_WHATSAPP_HOST` turns the host way on; without it every
+ * number keeps the server way, so an older deployment is untouched.
  */
 export type MexericaWhatsappSettings = {
   enabled: boolean
@@ -22,6 +26,8 @@ export type MexericaWhatsappSettings = {
    * still wakes and replies in a group only with `reply-groups`. On unless set to false.
    */
   keepGroups?: boolean
+  /** On: bots pair and run their bridge on their owner's computer, over the device tunnel. */
+  host?: boolean
 }
 
 export function mexericaWhatsappConfig(): MexericaWhatsappSettings {
@@ -36,5 +42,6 @@ export function mexericaWhatsappConfig(): MexericaWhatsappSettings {
     turnTeams: optionalList('MEXERICA_WHATSAPP_TURN_TEAMS'),
     turnMcpUrl: optional('MEXERICA_WHATSAPP_MCP_URL'),
     keepGroups: bool('MEXERICA_WHATSAPP_KEEP_GROUPS', true),
+    host: bool('MEXERICA_WHATSAPP_HOST', false),
   }
 }
