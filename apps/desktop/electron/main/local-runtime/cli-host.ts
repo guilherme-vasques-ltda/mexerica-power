@@ -28,6 +28,7 @@ import { cliAutoUpdate } from './cli-auto-update.ts'
 import { cliBrowser } from './cli-browser.ts'
 import { readCliCache, writeCliCache } from './cli-cache.ts'
 import { findBrowser } from './cli-chromium.ts'
+import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { cliSession, hostOwner } from './cli-host-session.ts'
 import { signInClaude } from './cli-sign-in.ts'
 import { readBundle } from './config.ts'
@@ -185,6 +186,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
       ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
       ...localToolStreams(bundleRoot),
       ...cliBrowser(dataDir, findBrowser(), desktopPool),
+      ...whatsappBridgeStreams(bundleRoot, path.join(dataDir, 'whatsapp-bridge', 'sessions')),
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)
 
