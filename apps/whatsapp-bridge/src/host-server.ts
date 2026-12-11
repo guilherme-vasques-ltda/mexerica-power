@@ -136,8 +136,24 @@ export class HostBridge {
         this.accounts.pairingCode(field(p, 'account'), field(p, 'phone'), field(p, 'generation')),
       'account.stop': (p: unknown) =>
         this.accounts.stop(field(p, 'account'), field(p, 'generation')),
-      'account.logout': (p: unknown) =>
-        this.accounts.logout(field(p, 'account'), field(p, 'generation')),
+      'account.logout': async (p: unknown) => {
+        const id = field(p, 'account')
+        const requested = field(p, 'generation')
+        const generation =
+          typeof requested === 'number' && Number.isSafeInteger(requested) && requested >= 0
+            ? requested
+            : typeof id === 'string'
+              ? this.accounts.attempt(id)
+              : undefined
+        const result = await this.accounts.logout(id, requested)
+
+        // Unlinking forgets the session (in Accounts) and the kept content here.
+        if (typeof id === 'string' && generation !== undefined) {
+          await this.inbox.clear(id, generation).catch(() => say('local inbox clear failed'))
+        }
+
+        return result
+      },
       'message.replyTo': (p: unknown) => this.replyTo(p),
       'inbox.read': async (p: unknown) => {
         const params = (p ?? {}) as Record<string, unknown>

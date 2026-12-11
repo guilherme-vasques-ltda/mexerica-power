@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 
-import { whatsappHostKey, whatsappBridgeRoot } from './whatsapp-bridge-stream.ts'
+import { HostKeyError, whatsappHostKey, whatsappBridgeRoot } from './whatsapp-bridge-stream.ts'
 
 test('the machine key derives a stable host key', () => {
   const one = whatsappHostKey('machine-1')
@@ -41,9 +41,23 @@ test('without a machine key the host key is generated once and kept owner-only',
   }
 })
 
-test('a bridge program that is missing closes the stream instead of hanging', async () => {
+test('an unopenable host key fails closed and is never replaced silently', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'mexerica-whatsapp-host-key-'))
+  const file = path.join(root, 'host-key.bin')
+  const garbage = Buffer.alloc(80, 7)
+
+  mkdirSync(root, { recursive: true })
+  writeFileSync(file, garbage)
+
+  assert.throws(() => whatsappHostKey(null, root), HostKeyError)
+  assert.deepEqual(readFileSync(file), garbage)
+})
+
+test('a bridge component that cannot be provided closes the stream instead of hanging', async () => {
   const { WhatsappBridgeStream } = await import('./whatsapp-bridge-stream.ts')
-  const stream = new WhatsappBridgeStream(path.join(tmpdir(), 'no-such-bridge.mjs'))
+  const stream = new WhatsappBridgeStream(async () => {
+    throw new Error('component unavailable')
+  })
   const closed = new Promise<void>((resolve) => stream.addEventListener('close', () => resolve()))
 
   await closed

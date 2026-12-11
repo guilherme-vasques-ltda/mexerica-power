@@ -151,7 +151,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...browserStreams,
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
-      ...whatsappBridgeStreams(bundleRoot()),
+      ...whatsappBridgeStreams(),
       connectTerminal: createDockTerminalStream,
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)

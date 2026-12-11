@@ -14,6 +14,8 @@ import {
   newer,
   put,
   signedRequest,
+  whatsappBridgePin,
+  whatsappBridgePlan,
   withSignatures,
 } from './publicar-downloads.mjs'
 import { publicKeyOf, RELEASE_PUBLIC_KEY, signedMessage } from './release-signature.mjs'
@@ -397,5 +399,29 @@ test('requests to R2 are signed for the bucket with the body hash', () => {
   assert.throws(
     () => signedRequest({ method: 'HEAD', key: 'x', env: { ...env, R2_ACCOUNT_ID: 'x.example' } }),
     /32-character/u,
+  )
+})
+
+test('the WhatsApp bridge component is published under its pinned version', () => {
+  const host = Buffer.from('// host')
+  const license = Buffer.from('GPL text')
+  const pin = {
+    version: '0.1.0',
+    hostSha256: createHash('sha256').update(host).digest('hex'),
+    licenseSha256: createHash('sha256').update(license).digest('hex'),
+  }
+  const plan = whatsappBridgePlan(host, license, pin)
+
+  assert.deepEqual(
+    plan.files.map((file) => file.key),
+    [
+      'desktop/stable/whatsapp-bridge/0.1.0/host.mjs',
+      'desktop/stable/whatsapp-bridge/0.1.0/LICENSE',
+    ],
+  )
+  assert.throws(() => whatsappBridgePlan(Buffer.from('// other'), license, pin), /pinned sha256/u)
+  assert.throws(
+    () => whatsappBridgePin('export const WHATSAPP_BRIDGE_VERSION = "0.1.0"\n'),
+    /cannot read/u,
   )
 })

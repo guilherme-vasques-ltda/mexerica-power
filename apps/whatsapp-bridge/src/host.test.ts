@@ -171,6 +171,35 @@ describe('host bridge', () => {
     expect(items[0]?.pushName).toBe('Ana')
     expect(items[1]).toMatchObject({ text: 'oi', fromMe: true })
     expect(items[2]).toBeNull()
+
+    // Disconnecting unlinks and forgets the kept content of that attempt.
+    feed(
+      bytes(
+        encodeFrame({
+          t: 'req',
+          id: 7,
+          m: 'account.logout',
+          p: { account: 'bot_1', generation: 1 },
+        }),
+      ),
+    )
+    await tick()
+    feed(
+      bytes(
+        encodeFrame({
+          t: 'req',
+          id: 8,
+          m: 'inbox.read',
+          p: { account: 'bot_1', generation: 1, chatKey, ids: ['MSG1'] },
+        }),
+      ),
+    )
+    await tick()
+    const out = frames().find((frame) => frame.t === 'res' && frame.id === 7)
+    const after = frames().find((frame) => frame.t === 'res' && frame.id === 8)
+
+    expect(out?.t === 'res' && out.ok).toBe(true)
+    expect(after?.t === 'res' && !after.ok && after.e.code).toBe('unknown_chat')
   })
 
   test('the session stays in the local store and a clear removes it', async () => {

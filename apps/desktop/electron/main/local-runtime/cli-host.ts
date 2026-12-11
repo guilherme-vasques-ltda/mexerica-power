@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the WhatsApp bridge component adds its wiring */
 // `nuphos agent`: local agents on Node beside the staged openab, without Electron.
 
 import { randomUUID } from 'node:crypto'
@@ -186,7 +187,10 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
       ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
       ...localToolStreams(bundleRoot),
       ...cliBrowser(dataDir, findBrowser(), desktopPool),
-      ...whatsappBridgeStreams(bundleRoot, path.join(dataDir, 'whatsapp-bridge', 'sessions')),
+      ...whatsappBridgeStreams(
+        path.join(dataDir, 'whatsapp-bridge', 'sessions'),
+        path.join(dataDir, 'whatsapp-bridge', 'component'),
+      ),
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)
 

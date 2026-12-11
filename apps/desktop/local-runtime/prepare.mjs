@@ -98,7 +98,6 @@ const RUST_TARGETS = {
 
 const desktopDir = dirname(dirname(fileURLToPath(import.meta.url)))
 const outRoot = join(desktopDir, 'build', 'local-runtime')
-const whatsappBridgeDir = join(desktopDir, '..', 'whatsapp-bridge')
 const cache = join(outRoot, '.cache')
 
 function run(command, args, cwd) {
@@ -324,42 +323,6 @@ function buildOpenab(target, revision) {
   return binary
 }
 
-/**
- * The WhatsApp bridge (GPL-3.0 component, MEP-397) staged as its own program under
- * whatsapp-bridge/: host.mjs (bundled from the bridge's host entry) plus its LICENSE.
- * Bundled with Bun when available; without Bun the bundle is skipped and the host reports
- * the stream as unavailable, exactly like a missing openab.
- */
-function stageWhatsappBridge(out) {
-  const dir = join(out, 'whatsapp-bridge')
-  const entry = join(whatsappBridgeDir, 'src', 'host-index.ts')
-
-  if (!existsSync(entry)) return false
-  mkdirSync(dir, { recursive: true })
-  try {
-    run('bun', [
-      'build',
-      entry,
-      '--target=node',
-      '--format=esm',
-      '--outfile',
-      join(dir, 'host.mjs'),
-    ])
-  } catch {
-    console.warn(
-      '[local-runtime] no bun on PATH; the WhatsApp bridge is not staged. Install Bun to include it.',
-    )
-    rmSync(dir, { recursive: true, force: true })
-
-    return false
-  }
-  const license = join(whatsappBridgeDir, 'LICENSE')
-
-  if (existsSync(license)) cpSync(license, join(dir, 'LICENSE'))
-
-  return true
-}
-
 export async function prepare({ targets, openab, skipOpenab, require }) {
   const adapters = {}
   const revision = openabRevision()
@@ -410,7 +373,6 @@ export async function prepare({ targets, openab, skipOpenab, require }) {
       join(desktopDir, 'local-runtime', 'desktop-session.mjs'),
       join(out, 'desktop-session.mjs'),
     )
-    stageWhatsappBridge(out)
     if (target.startsWith('darwin')) {
       const arch = target.endsWith('arm64') ? 'arm64' : 'x86_64'
 
@@ -470,7 +432,6 @@ export async function prepare({ targets, openab, skipOpenab, require }) {
             ]),
           ),
           openab: binary ? binaryName : null,
-          whatsappBridge: existsSync(join(out, 'whatsapp-bridge', 'host.mjs')),
         },
         null,
         2,
