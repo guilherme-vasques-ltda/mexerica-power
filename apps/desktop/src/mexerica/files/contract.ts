@@ -26,7 +26,6 @@ export const BOT_FOLDERS = [
 ] as const
 
 export type BotFolder = (typeof BOT_FOLDERS)[number]
-
 export type StoredFile = {
   id: string
   folder: string
@@ -44,9 +43,7 @@ export type StoredFile = {
 }
 
 export type FileListing = { files: StoredFile[]; folders: string[]; canWrite: boolean }
-
 export type UsageCount = { bytes: number; files: number }
-
 export type SpaceUsage = { bytes: number; folders: Record<string, UsageCount>; trash: UsageCount }
 
 export type DeletionRequest = {
