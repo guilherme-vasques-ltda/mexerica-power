@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ChatSession -->
+    <string name="convtext_downloads_refresh_failed">Não foi possível atualizar os arquivos do agente.</string>
+    <string name="convtext_attachment_access_unavailable">Acesso ao anexo indisponível</string>
+    <string name="convtext_move_wait">Espere a mensagem sendo enviada ou o envio do arquivo terminar e troque de runtime.</string>
+    <string name="convtext_move_choose_runtime">Escolha um runtime disponível.</string>
+    <string name="convtext_runtime_status_unavailable">Status do runtime indisponível</string>
+    <string name="convtext_attachments_after_run">Mantenha os anexos para uma nova mensagem depois da execução atual.</string>
+    <string name="convtext_retry_attachments_first">Tente de novo ou remova antes o lote de anexos mantido.</string>
+    <string name="convtext_upload_cancelled">Envio cancelado. Sua mensagem e seus arquivos foram mantidos.</string>
+    <string name="convtext_files_ready_wait">Os arquivos estão prontos. Espere a execução atual e tente enviar esta mensagem de novo.</string>
+    <string name="convtext_upload_failed">O envio falhou. Tente de novo a mensagem mantida.</string>
+    <string name="convtext_steering_text_only">A orientação aceita só texto. Mantenha os anexos para a próxima mensagem.</string>
+    <string name="convtext_attachments_until_reply">Mantenha os anexos até a resposta atual terminar.</string>
+    <string name="convtext_photo_title">Foto</string>
+    <string name="convtext_sign_in_asked">Pedido enviado a %1$s. Você poderá enviar quando a pessoa entrar.</string>
+    <string name="convtext_sign_in_ask_failed">Não foi possível pedir. Tente de novo.</string>
+    <string name="convtext_ai_consent_required">O consentimento para IA é obrigatório.</string>
+    <string name="convtext_read_only">Esta tarefa é somente leitura.</string>
+    <string name="convtext_plan_changes_requested">Alterações solicitadas no plano. %1$s</string>
+    <string name="convtext_stopped_by_user">Interrompido pelo usuário.</string>
+    <string name="convtext_empty_reply">O agente devolveu uma resposta vazia.</string>
+    <string name="convtext_steering_rejected">A orientação foi rejeitada. Tente de novo quando o runtime permitir.</string>
+    <string name="convtext_stop_runtime_unreachable">O runtime não respondeu; o turno foi interrompido aqui.</string>
+    <string name="convtext_steering_unconfirmed">A entrega da orientação não foi confirmada. Confira a tarefa antes de tentar de novo.</string>
+    <string name="convtext_delivery_unconfirmed">A entrega da mensagem não foi confirmada. Retome a conexão original.</string>
+    <string name="convtext_task_reloaded">Esta tarefa mudou em outro lugar e foi recarregada. Tente de novo para enviar sua mensagem.</string>
+    <string name="convtext_connection_quiet">A conexão ficou em silêncio várias vezes; tente de novo.</string>
+    <string name="convtext_connection_lost">A conexão com o Nuphos foi perdida.</string>
+    <string name="convtext_agent_error">O agente encontrou um erro.</string>
+    <string name="convtext_phase_waiting_runtime">Aguardando o runtime ficar pronto…</string>
+    <string name="convtext_phase_reconnecting">Reconectando…</string>
+    <string name="convtext_phase_starting">Iniciando…</string>
+    <string name="convtext_phase_saving">Salvando…</string>
+    <string name="convtext_phase_building_context">Montando o contexto…</string>
+    <string name="convtext_phase_loading_credentials">Carregando credenciais…</string>
+    <string name="convtext_phase_preparing_tools">Preparando ferramentas…</string>
+    <string name="convtext_phase_building_prompt">Montando o prompt…</string>
+    <string name="convtext_phase_recalling_memory">Recuperando a memória…</string>
+    <string name="convtext_phase_preparing_model">Preparando o modelo…</string>
+    <string name="convtext_phase_connecting">Conectando…</string>
+    <string name="convtext_phase_thinking">Pensando…</string>
+    <string name="convtext_stall_model_silence">O modelo parou de responder. Envie uma mensagem para continuar.</string>
+    <string name="convtext_stall_tool_timeout">Uma ferramenta rodou por tempo demais e foi interrompida.</string>
+    <string name="convtext_stall_output_budget">A resposta atingiu o limite de tamanho.</string>
+    <string name="convtext_stall_turn_deadline">A resposta atingiu o limite de tempo.</string>
+    <string name="convtext_stall_content_filter">A resposta foi bloqueada por um filtro de conteúdo.</string>
+    <string name="convtext_stall_shutdown">O servidor reiniciou durante a resposta. Envie uma mensagem para continuar.</string>
+    <string name="convtext_stall_interrupted">A resposta foi interrompida.</string>
+
+    <!-- HistoryStatus -->
+    <string name="convtext_status_paused">Pausado</string>
+    <string name="convtext_status_running">Em execução</string>
+    <string name="convtext_status_background_tools">Ferramentas em segundo plano</string>
+
+    <!-- IncomingShares -->
+    <string name="convtext_share_draft_save_failed">Não foi possível salvar este rascunho. Verifique o armazenamento e tente de novo antes de fechar o app.</string>
+
+    <!-- AgentChatApi -->
+    <string name="convtext_conflict_out_of_sync">A tarefa mudou em outro lugar; sincronizando de novo.</string>
+    <string name="convtext_conflict_not_resumable">A resposta anterior não pode mais ser retomada.</string>
+    <string name="convtext_conflict_stream">Esse fluxo pertence a outra tarefa.</string>
+    <string name="convtext_conflict_busy">Esta tarefa está ocupada com outra resposta.</string>
+    <string name="convtext_runtime_signed_out">Este runtime está desconectado. Entre nele pelo Nuphos no computador em que ele roda ou troque para outro runtime.</string>
+    <string name="convtext_runtime_disabled">O runtime desta tarefa está desativado. Troque para outro runtime para continuar.</string>
+    <string name="convtext_runtime_not_found">Este runtime não está mais disponível nesta equipe. Troque para outro runtime para continuar.</string>
+    <string name="convtext_runtime_offline">O computador que roda este runtime está offline. Abra o Nuphos nele ou troque para outro runtime.</string>
+    <string name="convtext_runtime_paused">%1$s está pausado. Ele retoma quando você enviar.</string>
+    <string name="convtext_runtime_starting">%1$s está iniciando. Ficará pronto em alguns segundos.</string>
+    <string name="convtext_ask_owner">Pedir ao dono</string>
+    <string name="convtext_ask_admin">Pedir a um administrador</string>
+    <string name="convtext_server_status">O Nuphos devolveu o status %1$d.</string>
+
+    <!-- AttachmentTransfers -->
+    <string name="convtext_attachments_count">Selecione de 1 a %1$d anexos.</string>
+    <string name="convtext_attachment_name_length">O nome do arquivo anexado deve ter de 1 a 512 caracteres.</string>
+    <string name="convtext_attachment_size">%1$s deve ter de 1 a %2$d bytes.</string>
+    <string name="convtext_attachment_mime_invalid">Tipo MIME do anexo inválido.</string>
+    <string name="convtext_attachments_too_large">O lote de anexos passa de 500 MiB.</string>
+    <string name="convtext_attachment_size_changed">O tamanho do anexo mantido mudou.</string>
+    <string name="convtext_attachments_not_ready">Alguns anexos não estão prontos. Tente de novo o lote mantido.</string>
+    <string name="convtext_transfer_expired">A transferência do anexo expirou. Tente de novo o lote mantido.</string>
+    <string name="convtext_upload_intent_invalid">Intenção de envio inválida.</string>
+    <string name="convtext_upload_intent_mismatch">A intenção de envio não corresponde aos anexos selecionados.</string>
+    <string name="convtext_upload_identity_invalid">Identidade ou URL de envio do anexo inválida.</string>
+    <string name="convtext_transfer_readback_mismatch">A releitura da transferência não corresponde ao lote selecionado.</string>
+    <string name="convtext_transfer_identity_changed">A identidade do arquivo da transferência mudou.</string>
+    <string name="convtext_transfer_size_mismatch">O tamanho da transferência não corresponde aos bytes selecionados.</string>
+    <string name="convtext_transfer_expiry_invalid">Validade da transferência inválida.</string>
+    <string name="convtext_storage_upload_failed">O envio ao armazenamento falhou (%1$d). Tente de novo o lote mantido.</string>
+
+    <!-- Models -->
+    <string name="convtext_untitled_task">Tarefa sem título</string>
+    <string name="convtext_attachment">Anexo</string>
+    <string name="convtext_user">Usuário</string>
+    <string name="convtext_file">Arquivo</string>
+    <string name="convtext_tool_interrupted">Interrompido antes de a ferramenta terminar.</string>
+    <string name="convtext_cancellation_requested">Cancelamento solicitado</string>
+    <string name="convtext_stopped_by_you">Interrompido por você</string>
+    <plurals name="convtext_stopped_by_you_calls">
+        <item quantity="one">Interrompido por você · %1$d chamada</item>
+        <item quantity="other">Interrompido por você · %1$d chamadas</item>
+    </plurals>
+    <string name="convtext_just_now">Agora mesmo</string>
+    <string name="convtext_minutes_ago">há %1$d min</string>
+    <string name="convtext_hours_ago">há %1$d h</string>
+    <string name="convtext_yesterday_at">Ontem %1$s</string>
+    <string name="convtext_yesterday">Ontem</string>
+    <string name="convtext_two_days_ago_at">Anteontem %1$s</string>
+    <!-- A time, then a month/day date of this year -->
+    <string name="convtext_time_day">%1$s, %2$s</string>
+    <!-- A time, then a full date of an earlier year -->
+    <string name="convtext_time_date">%1$s %2$s</string>
+    <string name="convtext_age_now">agora</string>
+    <string name="convtext_age_minutes">%1$d min</string>
+    <plurals name="convtext_age_hours">
+        <item quantity="one">%1$d h</item>
+        <item quantity="other">%1$d h</item>
+    </plurals>
+    <plurals name="convtext_age_days">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
+    <plurals name="convtext_age_months">
+        <item quantity="one">%1$d mês</item>
+        <item quantity="other">%1$d meses</item>
+    </plurals>
+    <plurals name="convtext_age_years">
+        <item quantity="one">%1$d ano</item>
+        <item quantity="other">%1$d anos</item>
+    </plurals>
+    <string name="convtext_share_drafts_too_large">Os rascunhos de anexos compartilhados passam de 500 MiB. Envie ou remova antes um rascunho existente.</string>
+</resources>

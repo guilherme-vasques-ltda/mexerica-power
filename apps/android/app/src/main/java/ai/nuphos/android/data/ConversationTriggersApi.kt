@@ -1,5 +1,7 @@
 package ai.nuphos.android.data
 
+import ai.nuphos.android.model.Words
+import ai.nuphos.android.R
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -14,7 +16,7 @@ data class ConversationTrigger(
     val canManage: Boolean = false,
     val messageTemplate: String? = null,
 ) {
-    val schedule: String get() = scheduleDescription ?: if (triggerType == "cron") "Schedule: ${cronExpression.orEmpty()} (UTC)" else "When a webhook arrives"
+    val schedule: String get() = scheduleDescription ?: if (triggerType == "cron") Words(R.string.fixed_schedule, cronExpression.orEmpty()) else Words(R.string.fixed_webhook_when)
 }
 
 object ConversationTriggersApi {

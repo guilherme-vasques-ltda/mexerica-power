@@ -1,5 +1,7 @@
 package ai.nuphos.android.data
 
+import ai.nuphos.android.model.Words
+import ai.nuphos.android.R
 import kotlinx.serialization.json.*
 
 /** How the conversation's computer stands right now, as its chat tells it. */
@@ -37,8 +39,12 @@ sealed interface ComputerPresence {
 data class RuntimeHost(val deviceId: String?, val deviceLabel: String?, val online: Boolean?, val agentLabel: String? = null)
 /** `box`: present only for a Box. */
 data class RuntimeDevice(val id: String, val label: String, val online: Boolean, val box: Box?,
-    val metricsStatus: String, val cpuPercent: Double?, val memory: Capacity?, val disk: Capacity?, val access: String? = null, val desktopRuntimeId: String? = null) {
+    val metricsStatus: String, val cpuPercent: Double?, val memory: Capacity?, val disk: Capacity?, val access: String? = null, val desktopRuntimeId: String? = null,
+    val computerAccess: ComputerAccess? = null) {
     val canAddRuntime get() = online && access in setOf("owner", "manage") && (box == null || box.state == "running")
+    /** MEP-393: standing agent access, present only for who manages the computer. */
+    data class ComputerAccess(val screen: Boolean = false, val apps: Boolean = false, val terminal: Boolean = false)
+    val canManage get() = access in setOf("owner", "manage")
     /** `state`: what instabox says of its machine, such as `paused`. */
     data class Box(val state: String?)
     data class Capacity(val used: Double, val total: Double) {
@@ -64,9 +70,17 @@ fun decodeRuntimeDevices(value: JsonObject): List<RuntimeDevice> {
                 RuntimeDevice.Capacity(used, total) else null
         }
         val box = (obj["box"] as? JsonObject)?.let { RuntimeDevice.Box((it["state"] as? JsonPrimitive)?.takeIf { state -> state.isString }?.content) }
-        RuntimeDevice(id, text("label") ?: "Computer", online, box, status,
+        val accessObj = obj["computerAccess"] as? JsonObject
+        val standing = accessObj?.let {
+            RuntimeDevice.ComputerAccess(
+                screen = (it["screen"] as? JsonPrimitive)?.booleanOrNull == true,
+                apps = (it["apps"] as? JsonPrimitive)?.booleanOrNull == true,
+                terminal = (it["terminal"] as? JsonPrimitive)?.booleanOrNull == true,
+            )
+        }
+        RuntimeDevice(id, text("label") ?: Words(R.string.fixed_computer), online, box, status,
             (metrics?.get("cpuPercent") as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() && it in 0.0..100.0 },
             capacity("memory"), capacity("disk"), text("access"),
-            text("desktopRuntimeId")?.takeIf { it.isNotBlank() })
+            text("desktopRuntimeId")?.takeIf { it.isNotBlank() }, standing)
     }.also { if (it.map(RuntimeDevice::id).distinct().size != it.size) throw NuphosApi.Failure.InvalidResponse }
 }

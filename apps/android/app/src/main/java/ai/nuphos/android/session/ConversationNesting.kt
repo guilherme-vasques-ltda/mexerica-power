@@ -153,10 +153,20 @@ object ConversationNesting {
     /** A folder's last component, as Desktop names a project. */
     fun projectName(path: String): String = path.split('/', '\\').lastOrNull { it.isNotEmpty() } ?: path
 
+    /** A row's showing kind, before any language; the row translates it when it draws. */
+    enum class Status { UNREAD, BACKGROUND_TOOLS, PAUSED, RUNNING }
+
     /** Only visible folded roots retain hidden rows, so total retained descendants stays O(n). */
-    fun status(row: Row, label: (AgentConversation) -> String?): String? =
+    fun status(row: Row, kind: (AgentConversation) -> HistoryStatus.Observation.Kind?): Status? =
         (sequenceOf(row.conversation) + row.hidden.asSequence())
-            .mapNotNull { label(it) ?: if (HistoryStatus.unread(it)) "Unread" else null }
-            .maxByOrNull { when (it) { "Running" -> 4; "Paused" -> 3; "Background tools" -> 2; else -> 1 } }
+            .mapNotNull {
+                when (kind(it)) {
+                    HistoryStatus.Observation.Kind.RUNNING -> Status.RUNNING
+                    HistoryStatus.Observation.Kind.PAUSED -> Status.PAUSED
+                    HistoryStatus.Observation.Kind.BACKGROUND_TOOLS -> Status.BACKGROUND_TOOLS
+                    null -> if (HistoryStatus.unread(it)) Status.UNREAD else null
+                }
+            }
+            .maxByOrNull { it.ordinal }
 
 }

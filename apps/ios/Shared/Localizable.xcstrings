@@ -10759,7 +10759,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pregúntale lo que sea a Mexerica…"
+            "value" : "Pregunta a Mexerica…"
           }
         },
         "fr" : {
@@ -10789,7 +10789,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pergunte qualquer coisa ao Mexerica…"
+            "value" : "Pergunte ao Mexerica…"
           }
         },
         "th" : {
@@ -12460,6 +12460,42 @@
             "state" : "translated",
             "value" : "使用 AI Agent 之前"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de usar agentes de IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant d’utiliser des agents IA"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sebelum menggunakan agen AI"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AIエージェントを使う前に"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 에이전트 사용 전"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ก่อนใช้ตัวแทน AI"
+          }
         }
       }
     },
@@ -13526,6 +13562,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "繼續即表示你同意我們的[服務條款](https://www.mexerica.app/terms)與[隱私權政策](https://www.mexerica.app/privacy)。"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al continuar, aceptas nuestros [Términos del servicio](https://www.mexerica.app/terms) y nuestra [Política de privacidad](https://www.mexerica.app/privacy)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En continuant, vous acceptez nos [Conditions d’utilisation](https://www.mexerica.app/terms) et notre [Politique de confidentialité](https://www.mexerica.app/privacy)."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dengan melanjutkan, Anda menyetujui [Ketentuan Layanan](https://www.mexerica.app/terms) dan [Kebijakan Privasi](https://www.mexerica.app/privacy) kami."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "続けることで、当社の[利用規約](https://www.mexerica.app/terms)と[プライバシーポリシー](https://www.mexerica.app/privacy)に同意します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계속하면 저희의 [서비스 약관](https://www.mexerica.app/terms)과 [개인정보 처리방침](https://www.mexerica.app/privacy)에 동의하는 것입니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อดำเนินการต่อ คุณยอมรับ[เงื่อนไขการใช้บริการ](https://www.mexerica.app/terms)และ[นโยบายความเป็นส่วนตัว](https://www.mexerica.app/privacy)ของเรา"
           }
         }
       }
@@ -50361,6 +50433,42 @@
             "state" : "translated",
             "value" : "請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以在「帳號 → AI 資料分享」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Agent 啟動的工作。"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte solo información que tengas autorización para compartir. Puedes rechazar y seguir gestionando tu cuenta o solicitar su eliminación. Puedes retirar el permiso en Cuenta → Uso compartido de datos con IA. Retirarlo detiene los nuevos usos de IA desde esta app; no deshace las transferencias ya hechas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne partagez que des informations que vous êtes autorisé à partager. Vous pouvez refuser et continuer à gérer votre compte ou demander sa suppression. Vous pouvez retirer l’autorisation dans Compte → Partage de données IA. Le retrait arrête les nouvelles utilisations de l’IA depuis cette app ; il n’annule pas les transferts déjà effectués ni le travail en cours, y compris celui lancé sur d’autres appareils ou par des agents programmés."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bagikan hanya informasi yang Anda berwenang bagikan. Anda dapat menolak dan tetap mengelola akun atau meminta penghapusannya. Anda dapat menarik izin di Akun → Berbagi data AI. Penarikan menghentikan penggunaan AI baru dari aplikasi ini; itu tidak membatalkan transfer yang telah selesai atau menghentikan pekerjaan yang sedang berjalan, termasuk yang dimulai di perangkat lain atau oleh agen terjadwal."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共有する権限がある情報だけを共有してください。拒否してアカウントの管理を続けたり、削除をリクエストしたりできます。許可はアカウント → AIデータ共有で取り消せます。取り消すとこのアプリからの新しいAI使用は停止しますが、完了した転送を取り消したり、他のデバイスやスケジュールされたエージェントが開始した作業を含む実行中の作業を止めたりはしません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공유할 권한이 있는 정보만 공유하세요. 거부하고 계정을 계속 관리하거나 삭제를 요청할 수 있습니다. 허가는 계정 → AI 데이터 공유에서 철회할 수 있습니다. 철회하면 이 앱에서의 새로운 AI 사용이 중단되지만, 완료된 전송을 되돌리거나 다른 기기나 예약된 에이전트가 시작한 작업을 포함해 진행 중인 작업을 중단하지는 않습니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แชร์เฉพาะข้อมูลที่คุณมีสิทธิ์แชร์เท่านั้น คุณสามารถปฏิเสธและยังจัดการบัญชีหรือขอการลบได้ คุณสามารถถอนการอนุญาตได้ที่บัญชี → การแชร์ข้อมูล AI การถอนจะหยุดการใช้ AI ใหม่จากแอปนี้ แต่จะไม่ยกเลิกการถ่ายโอนที่เสร็จแล้วหรือหยุดงานที่กำลังทำอยู่ รวมถึงงานที่เริ่มจากอุปกรณ์อื่นหรือตัวแทนตามกำหนดเวลา"
+          }
         }
       }
     },
@@ -73737,6 +73845,42 @@
             "state" : "translated",
             "value" : "提示詞會設定書寫風格，並提供 Whisper 不認得的名稱拼法，例如產品與服務名稱。語音輸入包含在 Mexerica 訂閱中；錄音由 OpenAI Whisper 轉寫。"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La instrucción define el estilo de escritura y cómo se escriben los nombres que Whisper no conoce, como productos y servicios. La entrada de voz está incluida en la suscripción de Mexerica; OpenAI Whisper transcribe las grabaciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’instruction définit le style d’écriture et l’orthographe des noms que Whisper ne connaît pas, comme les produits et services. La saisie vocale est incluse dans l’abonnement Mexerica ; OpenAI Whisper transcrit les enregistrements."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt menetapkan gaya penulisan dan ejaan nama yang tidak dikenal Whisper, seperti produk dan layanan. Input suara termasuk dalam langganan Mexerica; OpenAI Whisper mentranskripsikan rekaman."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロンプトは、製品やサービスなど、Whisperが知らない名前の表記を含め、文章スタイルを設定します。音声入力はMexericaのサブスクリプションに含まれます。録音はOpenAI Whisperが文字起こしします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프롬프트는 제품과 서비스 등 Whisper가 모르는 이름의 철자를 포함해 글쓰기 스타일을 설정합니다. 음성 입력은 Mexerica 구독에 포함되며, 녹음은 OpenAI Whisper가 전사합니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พรอมต์กำหนดสไตล์การเขียนและการสะกดชื่อที่ Whisper ไม่รู้จัก เช่น ผลิตภัณฑ์และบริการ การป้อนเสียงรวมอยู่ในแพ็กเกจ Mexerica; การบันทึกจะถูกถอดความโดย OpenAI Whisper"
+          }
         }
       }
     },
@@ -79211,6 +79355,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這會送出刪除申請，不會立即清除你的帳號。申請處理期間，你仍可繼續使用帳號。重新登入不會取消申請。"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto envía una solicitud de eliminación; no borra tu cuenta al instante. Puedes seguir usando tu cuenta mientras se procesa la solicitud. Volver a iniciar sesión no cancela la solicitud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ceci envoie une demande de suppression ; cela n’efface pas votre compte immédiatement. Vous pouvez continuer à utiliser votre compte pendant le traitement. Se reconnecter n’annule pas la demande."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ini mengirim permintaan penghapusan; ini tidak langsung menghapus akun Anda. Anda dapat terus menggunakan akun selama permintaan diproses. Masuk lagi tidak membatalkan permintaan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これは削除リクエストを送信します。アカウントが直ちに消えるわけではありません。リクエストの処理中もアカウントを使い続けられます。再度サインインしてもリクエストはキャンセルされません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이는 삭제 요청을 제출하며 계정을 즉시 삭제하지 않습니다. 요청이 처리되는 동안에도 계정을 계속 사용할 수 있습니다. 다시 로그인해도 요청이 취소되지 않습니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การดำเนินการนี้ส่งคำขอลบ; ไม่ได้ลบบัญชีของคุณทันที คุณสามารถใช้บัญชีต่อไปได้ขณะดำเนินการ การเข้าสู่ระบบอีกครั้งจะไม่ยกเลิกคำขอ"
           }
         }
       }
@@ -85048,6 +85228,42 @@
             "state" : "translated",
             "value" : "使用 Agent 時，你的提示詞、對話紀錄、上傳的圖片與檔案，以及已連接工具的相關結果，會傳送給執行你的請求所需的供應商。"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar un agente envía tus instrucciones, el historial de la conversación, las imágenes y archivos que subiste y los resultados relevantes de las herramientas conectadas a los proveedores necesarios para atender tu solicitud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser un agent envoie vos invites, l’historique de conversation, les images et fichiers importés et les résultats pertinents des outils connectés aux fournisseurs nécessaires à votre demande."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menggunakan agen mengirim prompt, riwayat percakapan, gambar dan file yang diunggah, serta hasil terkait dari alat terhubung ke penyedia yang diperlukan untuk permintaan Anda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントを使用すると、プロンプト、会話履歴、アップロードした画像とファイル、接続ツールの関連結果が、リクエストの実行に必要なプロバイダーに送信されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트를 사용하면 프롬프트, 대화 기록, 업로드한 이미지와 파일, 연결된 도구의 관련 결과가 요청 처리에 필요한 제공자에게 전송됩니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การใช้ตัวแทนจะส่งคำสั่ง ประวัติการสนทนา รูปภาพและไฟล์ที่อัปโหลด และผลลัพธ์ที่เกี่ยวข้องจากเครื่องมือที่เชื่อมต่อ ไปยังผู้ให้บริการที่จำเป็นต่อคำขอของคุณ"
+          }
         }
       }
     },
@@ -87101,6 +87317,42 @@
             "state" : "translated",
             "value" : "我們會在 30 天內永久刪除你的帳號及相關個人資料。我們的團隊會協調工作區擁有權與共享資料的處理。依法須保存的紀錄，以及由你的團隊共同持有的資料，可能會在必要時保留。"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminaremos de forma permanente tu cuenta y los datos personales asociados en un plazo de 30 días. Nuestro equipo se encargará de la titularidad de los espacios de trabajo y del tratamiento de los datos compartidos. Los registros exigidos por ley y los datos que tu equipo tenga en común pueden conservarse cuando sea necesario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nous supprimerons définitivement votre compte et les données personnelles associées sous 30 jours. Notre équipe coordonnera la propriété des espaces de travail et le traitement des données partagées. Les registres exigés par la loi et les données détenues conjointement par votre équipe peuvent être conservés si nécessaire."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kami akan menghapus akun dan data pribadi terkait secara permanen dalam 30 hari. Tim kami akan mengoordinasikan kepemilikan ruang kerja dan penanganan data bersama. Catatan yang diwajibkan hukum dan data yang dimiliki bersama oleh tim Anda dapat disimpan bila perlu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30日以内に、アカウントと関連する個人データを完全に削除します。当社のチームがワークスペースの所有権と共有データの取り扱いを調整します。法律で必要とされる記録や、チームと共同で保有するデータは、必要に応じて保持される場合があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30일 이내에 계정과 관련 개인 데이터를 영구히 삭제합니다. 저희 팀이 워크스페이스 소유권과 공유 데이터 처리를 조율합니다. 법이 요구하는 기록과 팀이 공동으로 보유한 데이터는 필요한 경우 보관될 수 있습니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เราจะลบบัญชีและข้อมูลส่วนบุคคลที่เกี่ยวข้องอย่างถาวรภายใน 30 วัน ทีมของเราจะประสานงานเรื่องความเป็นเจ้าของพื้นที่ทำงานและการจัดการข้อมูลที่แชร์ บันทึกที่กฎหมายกำหนดและข้อมูลที่ทีมของคุณถือร่วมกันอาจถูกเก็บไว้เมื่อจำเป็น"
+          }
         }
       }
     },
@@ -88283,6 +88535,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "誰會收到這些資料"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quién recibe estos datos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qui reçoit ces données"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siapa yang menerima data ini"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデータを受け取る人"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 데이터를 받는 사람"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใครได้รับข้อมูลนี้"
           }
         }
       }
@@ -91209,6 +91497,42 @@
             "state" : "translated",
             "value" : "由你選擇"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu elección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre choix"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilihan Anda"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの選択"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวเลือกของคุณ"
+          }
         }
       }
     },
@@ -91695,6 +92019,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的申請已儲存。不需要另外聯絡客服，刪除流程就會開始。"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se guardó tu solicitud. No necesitas contactar con soporte para iniciar la eliminación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre demande est enregistrée. Vous n’avez pas besoin de contacter le support pour lancer la suppression."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permintaan Anda telah disimpan. Anda tidak perlu menghubungi dukungan untuk memulai penghapusan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リクエストを保存しました。削除を開始するためにサポートへ連絡する必要はありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요청이 저장되었습니다. 삭제를 시작하기 위해 지원팀에 연락할 필요가 없습니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกคำขอของคุณแล้ว คุณไม่จำเป็นต้องติดต่อฝ่ายสนับสนุนเพื่อเริ่มการลบ"
           }
         }
       }
@@ -100392,6 +100752,2448 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法傳送該訊息。"
+          }
+        }
+      }
+    },
+    "The bot's computer is a different device than the one you trusted. Nothing was sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot's computer is a different device than the one you trusted. Nothing was sent."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O computador do bot é um aparelho diferente do que você confiou. Nada foi enviado."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La computadora del bot es un dispositivo distinto del que confiaste. No se envió nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'ordinateur du bot est un autre appareil que celui auquel vous avez fait confiance. Rien n'a été envoyé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer bot adalah perangkat berbeda dari yang Anda percayai. Tidak ada yang terkirim."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ボットのコンピューターは信頼したデバイスとは別のデバイスです。何も送信されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "봇 컴퓨터가 신뢰한 기기와 다른 기기입니다. 아무것도 전송되지 않았습니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คอมพิวเตอร์ของบอตเป็นอุปกรณ์คนละเครื่องกับที่คุณเชื่อถือไว้ ไม่มีอะไรถูกส่ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机器人的电脑与您信任的设备不同。未发送任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機器人的電腦與您信任的裝置不同。未傳送任何內容。"
+          }
+        }
+      }
+    },
+    "The server returned a different room. Nothing was used." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server returned a different room. Nothing was used."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O servidor devolveu uma conversa diferente. Nada foi usado."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor devolvió una conversación diferente. No se usó nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur a renvoyé une autre conversation. Rien n'a été utilisé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server mengembalikan percakapan yang berbeda. Tidak ada yang digunakan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーが別の会話を返しました。何も使用されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 다른 대화를 반환했습니다. 아무것도 사용되지 않았습니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซิร์ฟเวอร์ส่งแชทอื่นกลับมา ไม่มีอะไรถูกใช้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器返回了不同的对话。未使用任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器回傳了不同的對話。未使用任何內容。"
+          }
+        }
+      }
+    },
+    "Incorrect email or password" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correo electrónico o contraseña incorrectos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mail ou mot de passe incorrect."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email atau kata sandi salah."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メールアドレスまたはパスワードが正しくありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이메일 또는 비밀번호가 올바르지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mail ou senha incorretos."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อีเมลหรือรหัสผ่านไม่ถูกต้อง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "邮箱或密码不正确。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "電子郵件或密碼不正確。"
+          }
+        }
+      }
+    },
+    "Incorrect or expired code" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código incorrecto o caducado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code incorrect ou expiré."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kode salah atau kedaluwarsa."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードが正しくないか、期限切れです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드가 올바르지 않거나 만료되었습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código incorreto ou expirado."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รหัสไม่ถูกต้องหรือหมดอายุแล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代码不正确或已过期。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代碼不正確或已過期。"
+          }
+        }
+      }
+    },
+    "Too many codes requested — try again later" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pediste demasiados códigos seguidos. Inténtalo de nuevo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop de codes demandés à la suite. Réessaie plus tard."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terlalu banyak permintaan kode. Coba lagi nanti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードのリクエストが多すぎます。後で再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드 요청이 너무 많습니다. 나중에 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muitos códigos pedidos seguidos. Tente de novo mais tarde."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขอรหัสบ่อยเกินไป โปรดลองอีกครั้งภายหลัง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求的代码过多。请稍后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請求的代碼過多。請稍後再試。"
+          }
+        }
+      }
+    },
+    "Invalid or expired session. Sign in again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesión inválida o caducada. Vuelve a iniciar sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session invalide ou expirée. Reconnecte-toi."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi tidak valid atau kedaluwarsa. Masuk lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セッションが無効か期限切れです。再度サインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션이 유효하지 않거나 만료되었습니다. 다시 로그인하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessão inválida ou expirada. Entre de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซสชันไม่ถูกต้องหรือหมดอายุ โปรดเข้าสู่ระบบอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话无效或已过期。请重新登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作階段無效或已過期。請重新登入。"
+          }
+        }
+      }
+    },
+    "The computer is offline. Open it and try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La computadora está apagada. Ábrela e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ordinateur est hors ligne. Ouvre-le et réessaie."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer offline. Buka dan coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コンピューターがオフラインです。起動して再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컴퓨터가 오프라인입니다. 켜고 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O computador está offline. Abra-o e tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คอมพิวเตอร์ออฟไลน์อยู่ เปิดเครื่องแล้วลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计算机已离线。请打开后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "電腦已離線。請開啟後重試。"
+          }
+        }
+      }
+    },
+    "Invalid input" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos no válidos. Revisa lo que escribiste e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données invalides. Vérifie ta saisie et réessaie."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input tidak valid. Periksa isianmu dan coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力が無効です。入力内容を確認して再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "입력값이 유효하지 않습니다. 입력한 내용을 확인하고 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dados inválidos. Confira o que você preencheu e tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อมูลไม่ถูกต้อง โปรดตรวจสอบและลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入无效。请检查后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入無效。請檢查後重試。"
+          }
+        }
+      }
+    },
+    "Internal server error" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error del servidor. Inténtalo de nuevo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erreur du serveur. Réessaie plus tard."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kesalahan server. Coba lagi nanti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーエラーが発生しました。後で再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 오류가 발생했습니다. 나중에 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erro no servidor. Tente de novo mais tarde."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เกิดข้อผิดพลาดของเซิร์ฟเวอร์ โปรดลองอีกครั้งภายหลัง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器出错。请稍后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器發生錯誤。請稍後再試。"
+          }
+        }
+      }
+    },
+    "Sign-in failed. Use your existing sign-in method or try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo iniciar sesión. Usa el método que ya usas o inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion impossible. Utilise ta méthode habituelle ou réessaie."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gagal masuk. Gunakan cara masuk yang biasa atau coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインインできませんでした。通常の方法を使うか、再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인하지 못했습니다. 평소 사용하는 방법으로 로그인하거나 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível entrar. Use a forma de entrar que você já usa ou tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เข้าสู่ระบบไม่สำเร็จ ใช้วิธีที่เคยใช้หรือลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录失败。请使用原有登录方式或重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入失敗。請使用原有登入方式或重試。"
+          }
+        }
+      }
+    },
+    "Use your existing sign-in method" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa el método de inicio de sesión que ya usas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilise la méthode de connexion que tu utilises déjà."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan cara masuk yang sudah kamu pakai."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "既存のサインイン方法を使用してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기존 로그인 방법을 사용하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a forma de entrar que você já usa."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้วิธีเข้าสู่ระบบที่เคยใช้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请使用你已有的登录方式。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請使用你已有的登入方式。"
+          }
+        }
+      }
+    },
+    "Sign-in expired. Please try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sesión expiró. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion a expiré. Réessaie."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi masuk kedaluwarsa. Coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインインの期限が切れました。再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인이 만료되었습니다. 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O login expirou. Tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเข้าสู่ระบบหมดอายุ โปรดลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录已过期。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入已過期。請重試。"
+          }
+        }
+      }
+    },
+    "Start sign-in again from the app" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a iniciar sesión desde la aplicación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommence la connexion depuis l’application."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mulai masuk lagi dari aplikasi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリから再度サインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱에서 다시 로그인을 시작하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comece o login de novo pelo app."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เริ่มเข้าสู่ระบบอีกครั้งจากแอป"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请从应用重新开始登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請從應用程式重新開始登入。"
+          }
+        }
+      }
+    },
+    "That code is not valid" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese código no es válido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce code n’est pas valide."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kode itu tidak valid."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのコードは無効です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드가 유효하지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse código não é válido."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รหัสนั้นไม่ถูกต้อง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该代码无效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該代碼無效。"
+          }
+        }
+      }
+    },
+    "This sign-in has expired. Sign in again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este inicio de sesión caducó. Inicia sesión de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette connexion a expiré. Reconnecte-toi."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi masuk ini kedaluwarsa. Masuk lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサインインは期限切れです。再度サインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 로그인이 만료되었습니다. 다시 로그인하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este login expirou. Entre de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเข้าสู่ระบบนี้หมดอายุแล้ว โปรดเข้าสู่ระบบอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此登录已过期。请重新登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此登入已過期。請重新登入。"
+          }
+        }
+      }
+    },
+    "Too many attempts; wait a few minutes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiados intentos. Espera unos minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop de tentatives. Attends quelques minutes."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terlalu banyak percobaan. Tunggu beberapa menit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試行回数が多すぎます。数分待ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시도가 너무 많습니다. 몇 분 기다린 후 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muitas tentativas. Aguarde alguns minutos."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลองหลายครั้งเกินไป โปรดรอสองสามนาที"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尝试次数过多。请等待几分钟。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "嘗試次數過多。請等待幾分鐘。"
+          }
+        }
+      }
+    },
+    "Your account no longer exists" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cuenta ya no existe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton compte n’existe plus."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akunmu sudah tidak ada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントは存在しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정이 더 이상 존재하지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua conta não existe mais."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บัญชีของคุณไม่มีอยู่แล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的账户已不存在。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的帳戶已不存在。"
+          }
+        }
+      }
+    },
+    "This username is already in use" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este nombre de usuario ya está en uso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce nom d’utilisateur est déjà utilisé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama pengguna ini sudah dipakai."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このユーザー名は既に使用されています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 사용자 이름은 이미 사용 중입니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este nome de usuário já está em uso."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อผู้ใช้นี้ถูกใช้แล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该用户名已被使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該使用者名稱已被使用。"
+          }
+        }
+      }
+    },
+    "This code is wrong or has expired" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este código es incorrecto o ha caducado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce code est incorrect ou expiré."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kode ini salah atau kedaluwarsa."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このコードは正しくないか、期限切れです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드가 올바르지 않거나 만료되었습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este código está incorreto ou expirou."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รหัสนี้ไม่ถูกต้องหรือหมดอายุแล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此代码不正确或已过期。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此代碼不正確或已過期。"
+          }
+        }
+      }
+    },
+    "Email sign-in is not available on this server" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El inicio de sesión por correo no está disponible en este servidor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion par e-mail n’est pas disponible sur ce serveur."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masuk dengan email tidak tersedia di server ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーではメールサインインは利用できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버에서는 이메일 로그인을 사용할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrar por e-mail não está disponível neste servidor."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเข้าสู่ระบบด้วยอีเมลไม่พร้อมใช้งานบนเซิร์ฟเวอร์นี้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此服务器不支持邮箱登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此伺服器不支援電子郵件登入。"
+          }
+        }
+      }
+    },
+    "Sign in again to continue" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión de nuevo para continuar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnecte-toi pour continuer."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masuk lagi untuk melanjutkan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "続けるには再度サインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계속하려면 다시 로그인하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre de novo para continuar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โปรดเข้าสู่ระบบอีกครั้งเพื่อดำเนินการต่อ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请重新登录以继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請重新登入以繼續。"
+          }
+        }
+      }
+    },
+    "Review and accept the current AI data sharing notice in the app before using AI features" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa y acepta el aviso actual de uso compartido de datos de IA en la aplicación antes de usar las funciones de IA."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulte et accepte l’avis actuel de partage de données d’IA dans l’application avant d’utiliser les fonctions d’IA."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinjau dan setujui pemberitahuan berbagi data AI saat ini di aplikasi sebelum menggunakan fitur AI."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI機能を使用する前に、アプリ内の現在のAIデータ共有に関する通知を確認して同意してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 기능을 사용하기 전에 앱의 현재 AI 데이터 공유 고지를 확인하고 동의하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revise e aceite o aviso atual de compartilhamento de dados com IA no app antes de usar os recursos de IA."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โปรดตรวจสอบและยอมรับประกาศการแชร์ข้อมูล AI ปัจจุบันในแอปก่อนใช้ฟีเจอร์ AI"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在使用 AI 功能前，请在应用内查看并接受当前的 AI 数据共享声明。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在使用 AI 功能前，請在應用程式內查看並接受目前的 AI 資料共享聲明。"
+          }
+        }
+      }
+    },
+    "You are not a member of this team" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No formas parte de este equipo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu ne fais pas partie de cette équipe."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamu bukan anggota tim ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このチームのメンバーではありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 팀의 구성원이 아닙니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você não faz parte desta equipe."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณไม่ได้เป็นสมาชิกของทีมนี้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你不是此团队的成员。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你不是此團隊的成員。"
+          }
+        }
+      }
+    },
+    "Add a working key for this voice in Account > Voice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega una clave válida para esta voz en Cuenta > Voz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione uma chave válida para esta voz em Conta > Voz."
+          }
+        }
+      }
+    },
+    "This call model is no longer available. Pick another one in Account > Voice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este modelo de llamada ya no está disponible. Elige otro en Cuenta > Voz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este modelo de chamada não está mais disponível. Escolha outro em Conta > Voz."
+          }
+        }
+      }
+    },
+    "This voice is no longer available. Pick another one in Account > Voice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta voz ya no está disponible. Elige otra en Cuenta > Voz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta voz não está mais disponível. Escolha outra em Conta > Voz."
+          }
+        }
+      }
+    },
+    "To talk live, save an OpenAI or Google key in Account > Voice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para hablar en vivo, guarda una clave de OpenAI o Google en Cuenta > Voz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para falar ao vivo, salve uma chave OpenAI ou Google em Conta > Voz."
+          }
+        }
+      }
+    },
+    "To dictate in a personal chat, use your own voice key in Account > Voice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para dictar en un chat personal, usa tu propia clave de voz en Cuenta > Voz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para ditar numa conversa pessoal, use sua própria chave de voz em Conta > Voz."
+          }
+        }
+      }
+    },
+    "Starting…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrage…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memulai…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시작 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciando…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังเริ่ม…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始中…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始中…"
+          }
+        }
+      }
+    },
+    "Building context…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando el contexto…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation du contexte…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menyusun konteks…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コンテキストを作成中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컨텍스트 구성 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montando o contexto…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังจัดบริบท…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在构建上下文…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在建構上下文…"
+          }
+        }
+      }
+    },
+    "Loading credentials…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargando credenciales…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chargement des identifiants…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memuat kredensial…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資格情報を読み込み中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자격 증명 로드 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carregando credenciais…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังโหลดข้อมูลรับรอง…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载凭据…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在載入憑證…"
+          }
+        }
+      }
+    },
+    "Preparing tools…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando herramientas…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation des outils…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menyiapkan alat…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ツールを準備中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "도구 준비 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando ferramentas…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังเตรียมเครื่องมือ…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备工具…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在準備工具…"
+          }
+        }
+      }
+    },
+    "Building prompt…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando la solicitud…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation de la demande…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menyusun prompt…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロンプトを作成中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프롬프트 구성 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montando o pedido…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังสร้างพรอมต์…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在构建提示…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在建構提示…"
+          }
+        }
+      }
+    },
+    "Recalling memory…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordando la memoria…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rappel de la mémoire…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengingat memori…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモリを呼び出し中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메모리 불러오는 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lembrando da memória…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังเรียกคืนความจำ…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在回忆记忆…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在回憶記憶…"
+          }
+        }
+      }
+    },
+    "Preparing model…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando el modelo…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation du modèle…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menyiapkan model…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルを準備中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모델 준비 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando o modelo…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังเตรียมโมเดล…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备模型…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在準備模型…"
+          }
+        }
+      }
+    },
+    "Waiting for the runtime to be ready…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando que el entorno esté listo…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de l’environnement…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menunggu runtime siap…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ランタイムの準備を待っています…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "런타임 준비 대기 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando o runtime ficar pronto…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังรอให้รันไทม์พร้อม…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待运行时就绪…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待執行階段就緒…"
+          }
+        }
+      }
+    },
+    "Stopping…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deteniendo…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêt…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menghentikan…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중지 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parando…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังหยุด…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在停止…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在停止…"
+          }
+        }
+      }
+    },
+    "running" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en ejecución"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rodando"
+          }
+        }
+      }
+    },
+    "starting" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iniciando"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iniciando"
+          }
+        }
+      }
+    },
+    "stopped" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "detenido"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "parado"
+          }
+        }
+      }
+    },
+    "unknown" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desconocido"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desconhecido"
+          }
+        }
+      }
+    },
+    "The agent hit an error." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El agente encontró un error."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bot encontrou um erro."
+          }
+        }
+      }
+    },
+    "The agent returned an empty reply." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El agente no respondió nada."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bot não respondeu nada."
+          }
+        }
+      }
+    },
+    "The model stopped responding. Send a message to continue." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo dejó de responder. Envía un mensaje para continuar."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O modelo parou de responder. Mande uma mensagem para continuar."
+          }
+        }
+      }
+    },
+    "A tool ran for too long and was stopped." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una herramienta tardó demasiado y se detuvo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma ferramenta demorou demais e foi parada."
+          }
+        }
+      }
+    },
+    "The reply hit its length limit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La respuesta alcanzó el límite de longitud."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A resposta atingiu o limite de tamanho."
+          }
+        }
+      }
+    },
+    "The reply hit its time limit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La respuesta alcanzó el límite de tiempo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A resposta atingiu o limite de tempo."
+          }
+        }
+      }
+    },
+    "The reply was blocked by a content filter." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La respuesta fue bloqueada por el filtro de contenido."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A resposta foi bloqueada pelo filtro de conteúdo."
+          }
+        }
+      }
+    },
+    "The server restarted mid-reply. Send a message to continue." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor se reinició a mitad de la respuesta. Envía un mensaje para continuar."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O servidor reiniciou no meio da resposta. Mande uma mensagem para continuar."
+          }
+        }
+      }
+    },
+    "The runtime went quiet and the reply was closed. Send a message to continue." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entorno se quedó en silencio y la respuesta se cerró. Envía un mensaje para continuar."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O runtime silenciou e a resposta foi encerrada. Mande uma mensagem para continuar."
+          }
+        }
+      }
+    },
+    "The reply ended before the agent finished. Send a message to continue." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La respuesta terminó antes de que el agente concluyera. Envía un mensaje para continuar."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A resposta terminou antes de o bot concluir. Mande uma mensagem para continuar."
+          }
+        }
+      }
+    },
+    "The reply was interrupted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La respuesta se interrumpió."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A resposta foi interrompida."
+          }
+        }
+      }
+    },
+    "Stopped by user." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detenido por ti."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrompido por você."
+          }
+        }
+      }
+    },
+    "Send attachments after this turn; steering currently accepts text." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía los archivos después de este turno; el ajuste por ahora solo acepta texto."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mande os anexos depois deste turno; o ajuste por enquanto só aceita texto."
+          }
+        }
+      }
+    },
+    "Only the task owner can move it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo el propietario de la tarea puede moverla."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só o dono da tarefa pode movê-la."
+          }
+        }
+      }
+    },
+    "Only the task owner can rename it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo el propietario de la tarea puede renombrarla."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só o dono da tarefa pode renomeá-la."
+          }
+        }
+      }
+    },
+    "Couldn't take the message back. %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo deshacer el mensaje. %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível desfazer a mensagem. %@"
+          }
+        }
+      }
+    },
+    "This task changed elsewhere and was reloaded. Retry to send your message." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta tarea cambió en otro lugar y se recargó. Intenta enviar de nuevo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta tarefa mudou em outro lugar e foi recarregada. Tente enviar de novo."
+          }
+        }
+      }
+    },
+    "The connection kept going quiet; please try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La conexión se quedó en silencio; inténtalo de nuevo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conexão silenciou; tente de novo."
+          }
+        }
+      }
+    },
+    "Lost the connection to Mexerica." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se perdió la conexión con Mexerica."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexão com o Mexerica perdida."
+          }
+        }
+      }
+    },
+    "This task's computer can't show a desktop. Update Mexerica on it, or check that it is online." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La computadora de esta tarea no puede mostrar el escritorio. Actualiza Mexerica en ella o comprueba que esté en línea."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O computador desta tarefa não mostra a tela. Atualize o Mexerica nele ou confira se está ligado."
+          }
+        }
+      }
+    },
+    "The desktop could not be opened (%lld)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo abrir el escritorio."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível abrir a tela do computador."
+          }
+        }
+      }
+    },
+    "Couldn't load sign-in options. Tap to try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron cargar las formas de entrar. Toca para intentar de nuevo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível carregar as formas de entrar. Toque para tentar de novo."
+          }
+        }
+      }
+    },
+    "Saved accounts could not be read on this iPhone. You can still sign in." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer las cuentas guardadas en este iPhone. Aún puedes iniciar sesión."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler as contas salvas neste iPhone. Você ainda pode entrar."
+          }
+        }
+      }
+    },
+    "Couldn’t set up your guide bot. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo crear el bot guía. Inténtalo de nuevo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível criar o bot guia. Tente de novo."
+          }
+        }
+      }
+    },
+    "Depending on your runtime and model, this includes Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), the model provider a Mexerica Engine runtime uses (Mexerica Engine when it is not signed in to one), or Amazon Web Services. When tracing is enabled, Mexerica stores AI execution traces, which can include conversation and tool content, for diagnostics and service improvement." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Según tu entorno de ejecución y tu modelo, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), el proveedor de modelos que usa un entorno de ejecución de Mexerica Engine (Mexerica Engine cuando no tiene sesión iniciada en ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda los rastros de ejecución de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnóstico y mejora del servicio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selon votre environnement d’exécution et votre modèle, cela inclut Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), le fournisseur de modèle qu’utilise un environnement Mexerica Engine (Mexerica Engine lorsqu’il n’est connecté à aucun) ou Amazon Web Services. Lorsque le traçage est activé, Mexerica conserve les traces d’exécution de l’IA, qui peuvent inclure le contenu des conversations et des outils, pour le diagnostic et l’amélioration du service."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bergantung pada runtime dan model Anda, ini mencakup Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), penyedia model yang digunakan runtime Mexerica Engine (Mexerica Engine bila tidak masuk ke salah satunya), atau Amazon Web Services. Bila penelusuran diaktifkan, Mexerica menyimpan jejak eksekusi AI, yang dapat mencakup konten percakapan dan alat, untuk diagnostik dan peningkatan layanan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ランタイムとモデルに応じて、これにはAnthropic (Claude)、OpenAI (Codex)、xAI (Grok)、Google (Antigravity)、DeepSeek (DeepSeek Harness)、Mexerica Engineランタイムが使用するモデルプロバイダー（いずれにもサインインしていない場合はMexerica Engine）、またはAmazon Web Servicesが含まれます。トレースが有効な場合、Mexericaは診断とサービス改善のために、会話やツールの内容を含む場合があるAI実行トレースを保存します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "런타임과 모델에 따라 Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), Mexerica Engine 런타임이 사용하는 모델 제공자(어느 것에도 로그인하지 않은 경우 Mexerica Engine), 또는 Amazon Web Services가 포함됩니다. 추적이 활성화된 경우 Mexerica는 진단 및 서비스 개선을 위해 대화와 도구 콘텐츠를 포함할 수 있는 AI 실행 추적을 저장합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dependendo do seu runtime e modelo, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), o provedor de modelo que um runtime Mexerica Engine usa (Mexerica Engine quando ele não está conectado a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda rastros de execução da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnóstico e melhoria do serviço."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขึ้นอยู่กับรันไทม์และโมเดลของคุณ ซึ่งรวมถึง Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), ผู้ให้บริการโมเดลที่รันไทม์ Mexerica Engine ใช้ (Mexerica Engine เมื่อไม่ได้เข้าสู่ระบบรายใด) หรือ Amazon Web Services เมื่อเปิดใช้การติดตาม Mexerica จะเก็บร่องรอยการทำงานของ AI ซึ่งอาจรวมถึงเนื้อหาการสนทนาและเครื่องมือ เพื่อการวินิจฉัยและปรับปรุงบริการ"
           }
         }
       }

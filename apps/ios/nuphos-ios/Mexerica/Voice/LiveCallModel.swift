@@ -172,10 +172,10 @@ nonisolated struct LiveCallRefusal: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch code {
-        case "voice_key_missing": String(localized: "Add a working key for this voice in Settings > Voice.")
+        case "voice_key_missing": String(localized: "Add a working key for this voice in Account > Voice.")
         case "voice_key_invalid": String(localized: "The provider did not accept this key.")
-        case "voice_model_unavailable": String(localized: "This call model is no longer available. Pick another one in Settings > Voice.")
-        case "voice_voice_unavailable": String(localized: "This voice is no longer available. Pick another one in Settings > Voice.")
+        case "voice_model_unavailable": String(localized: "This call model is no longer available. Pick another one in Account > Voice.")
+        case "voice_voice_unavailable": String(localized: "This voice is no longer available. Pick another one in Account > Voice.")
         case "voice_calls_limited": String(localized: "You started many calls in a short time. Try again later.")
         case "voice_provider_limited": String(localized: "The provider is limiting requests. Wait a few minutes and try again.")
         case "voice_no_realtime_model": String(localized: "Your provider account has no model for live calls.")

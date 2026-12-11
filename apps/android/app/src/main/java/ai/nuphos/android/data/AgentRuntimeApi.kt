@@ -1,5 +1,7 @@
 package ai.nuphos.android.data
 
+import ai.nuphos.android.model.Words
+import ai.nuphos.android.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
@@ -46,8 +48,8 @@ fun runtimeHttpsUrl(value: String): Boolean = runCatching {
 // Mirrors the backend's AUTHORIZATION_CODE and ANTIGRAVITY_CALLBACK: Claude's `code#state`, Google's bare `4/…` code, or the loopback or callback address.
 // The callback address stays within the runtime's 4096-character line: 42 for the prefix, 4054 for the query.
 fun validRuntimeCode(value: String) = value.matches(Regex("^(?:[A-Za-z0-9_.~-]{1,2048}#[A-Za-z0-9_.~-]{1,512}|4/[A-Za-z0-9_-]{1,2048}|http://(?:127\\.0\\.0\\.1|localhost):\\d{1,5}/\\?[A-Za-z0-9_.~%&=/+:-]{1,4096}|https://antigravity\\.google/oauth-callback\\?[A-Za-z0-9_.~%&=/+:-]{1,4054})$"))
-class RuntimeLoginAbsent : Exception("No sign-in is in progress for this account.")
-class RuntimeHttpFailure(val status: Int, val errorCode: String?, val serverMessage: String? = null) : Exception(serverMessage ?: "Runtime request was rejected ($status).")
+class RuntimeLoginAbsent : Exception(Words(R.string.fixed_signin_in_progress_none))
+class RuntimeHttpFailure(val status: Int, val errorCode: String?, val serverMessage: String? = null) : Exception(serverMessage ?: Words(R.string.fixed_runtime_rejected, status))
 
 interface RuntimeManagementTransport {
     suspend fun update(runtimeId: String, label: String? = null, status: String? = null): AgentRuntime
@@ -112,6 +114,15 @@ class AgentRuntimeApi internal constructor(private val token: String, teamId: St
         if (e is kotlinx.coroutines.CancellationException || e is NuphosApi.Failure.Unauthorized) throw e
         null
     }
+    /** MEP-393: turns one standing-access kind on or off on a managed computer. */
+    suspend fun setComputerAccess(deviceId: String, kind: String, enabled: Boolean) {
+        require(deviceId.isNotBlank() && deviceId.length <= 200)
+        require(kind in setOf("screen", "apps", "terminal"))
+        val segment = java.net.URLEncoder.encode(deviceId, "UTF-8").replace("+", "%20")
+        execute("teams/${path.split("/")[1]}/computers/$segment/computer-access", "PUT",
+            buildJsonObject { put(kind, enabled) }.toString(), 200)
+    }
+
     /** `metrics`: asks every online host to sample, which only a meters view needs. */
     suspend fun devices(metrics: Boolean = true): List<RuntimeDevice> =
         decodeRuntimeDevices(execute("agent/devices?teamId=${path.split("/")[1]}${if (metrics) "&metrics=true" else ""}", "GET", expected = 200))

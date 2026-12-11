@@ -89,7 +89,7 @@ class AgentStore(
     fun taskState(row: AgentConversation, now: Double = RuntimeObservation.now()): TaskState {
         if (row.isWaiting) return TaskState.Waiting
         val observed = historyObservation(row)?.takeIf { it.runtime.fresh(now) }
-        val running = if (observed != null) observed.label(now) == Words(R.string.convtext_status_running)
+        val running = if (observed != null) observed.kind(now) == HistoryStatus.Observation.Kind.RUNNING
             else row.activeRun != null && row.activeRun != JsonValue.Null
         return if (running) TaskState.Running else TaskState.Idle
     }
@@ -116,6 +116,7 @@ class AgentStore(
     /** Work belongs to the store, rather than to the current composition. */
     fun refresh() {
         if (disposed || !hasAiAccess() || isRefreshing) return
+        lastRefreshStartedAt = android.os.SystemClock.elapsedRealtime()
         // Unlike a list poll, a refresh reads runtimes again: one added elsewhere replaces the prompt.
         if (selectedTeam != null) refreshRuntimes()
         refreshRequests.start(storeScope) {
@@ -194,8 +195,17 @@ class AgentStore(
         }
     }
 
+    private var lastRefreshStartedAt = 0L
+
     fun refreshOnResume() {
-        if (disposed || !hasAiAccess() || selectedTeam == null) return
+        if (disposed || !hasAiAccess()) return
+        if (selectedTeam == null) {
+            storeScope.launch { loadTeams() }
+            return
+        }
+        // Creation already refreshed a moment ago: a first ON_RESUME right after it must not
+        // read the whole list a second time (17 list reads on a cold open, measured).
+        if (android.os.SystemClock.elapsedRealtime() - lastRefreshStartedAt < 10_000) return
         // A read started before leaving may predate changes made on another client.
         refreshRequests.invalidate()
         refresh()
@@ -415,7 +425,7 @@ class AgentStore(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
-            if (current()) { botChatError = "Couldn't open this Bot. Try again."; botChatFailedId = botId }
+            if (current()) { botChatError = Words(R.string.fixed_bot_open_failed); botChatFailedId = botId }
             return null
         } finally {
             if (workspaceRevision == workspace) openingBotId = null
@@ -698,13 +708,13 @@ class AgentStore(
         prefs.edit().putStringSet("agent.folded.$accountId.$teamId", ids.toSet()).apply()
     }
     suspend fun rename(session: ChatSession, title: String) {
-        require(session.canManage) { "Only the owner can rename this agent." }
+        require(session.canManage) { Words(R.string.fixed_agent_rename_owner_only) }
         ConversationActions.rename(token, session.teamId, session.sessionId, title)
         session.reloadFromServer()
         reload()
     }
     suspend fun archive(session: ChatSession, archived: Boolean) {
-        require(session.canArchive) { "Only someone in this task can archive it." }
+        require(session.canArchive) { Words(R.string.fixed_agent_archive_participant_only) }
         ConversationActions.archive(token, session.teamId, session.sessionId, archived)
         session.reloadFromServer()
         reload()
@@ -736,15 +746,15 @@ class AgentStore(
         rowActionSessionId = current.sessionId
         rowActionError = null
         try {
-            val validTitle = requireNotNull(ConversationActions.validTitle(title)) { "Title must contain 1–120 characters." }
+            val validTitle = requireNotNull(ConversationActions.validTitle(title)) { Words(R.string.fixed_title_length) }
             val detail = NuphosApi.conversationDetail(token, team, current.sessionId, tail = 1, runtimeState = false)
             if (!valid()) return false
-            require(detail.readOnly != true && (detail.canManage ?: (detail.isOwner == true))) { "Only the owner can rename this agent." }
+            require(detail.readOnly != true && (detail.canManage ?: (detail.isOwner == true))) { Words(R.string.fixed_agent_rename_owner_only) }
             ConversationActions.rename(token, team, current.sessionId, validTitle)
             if (!valid()) return false
             val confirmed = NuphosApi.conversationDetail(token, team, current.sessionId, tail = 1, runtimeState = false)
             if (!valid()) return false
-            require(confirmed.title == validTitle) { "The updated title could not be confirmed. Refresh and try again." }
+            require(confirmed.title == validTitle) { Words(R.string.fixed_title_unconfirmed) }
             conversations = conversations.map { if (it.sessionId == current.sessionId && (it.teamId ?: team) == team) it.copy(title = confirmed.title) else it }
             bots = bots.map { if (it.sessionId == current.sessionId && (it.teamId ?: team) == team) it.copy(title = confirmed.title) else it }
             sessions[SessionKey(team, current.sessionId)]?.applyConfirmedTitle(validTitle)
@@ -822,7 +832,7 @@ class AgentStore(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
-            if (valid()) rowActionError = if (bot) "Couldn't make this a Bot. Try again." else "Couldn't turn this into a Task. Try again."
+            if (valid()) rowActionError = if (bot) Words(R.string.fixed_bot_make_failed) else Words(R.string.fixed_bot_turn_task_failed)
             return null
         } finally {
             if (workspaceRevision == workspace) rowActionSessionId = null

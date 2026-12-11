@@ -1,9 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the custom-agent wiring adds its lines */
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, powerMonitor, shell } from 'electron'
-
-import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
 import { authSession } from '../../auth-session.ts'
@@ -22,7 +21,6 @@ import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
-
 import { probeAgentCli } from './agent-cli.ts'
 import { readAgentUsage } from './agent-cli-usage.ts'
 import { prepareAgentHome } from './agent-home.ts'
@@ -30,22 +28,22 @@ import { localFileConnectors } from './attachment-stream.ts'
 import { browserStreams } from './browser-streams.ts'
 import { readCliCache, writeCliCache } from './cli-cache.ts'
 import { readBundle } from './config.ts'
+import { withCustomAgentLaunch, withCustomAgentStatus } from './custom-agent.ts'
 import { localProviders, withProviderKey, withProviderStatus } from './custom-provider-local.ts'
 import { PROVIDER_KEYCHAIN_SERVICE } from './custom-provider.ts'
 import { LocalRuntimeController } from './controller.ts'
-import { localToolStreams } from './cua-stream.ts'
 import { desktopVault } from './desktop-vault-tokens.ts'
 import { watchDevBundle } from './dev-bundle.ts'
 import { tunnelUrlFor } from './device-credential.ts'
 import { startDiskMaintenance } from './disk-usage.ts'
 import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localLogins } from './local-logins.ts'
-import { askAccessibility, macScreenApp } from './mac-screen-app.ts'
+import { stopAllComputerAccess } from './computer-access.ts'
+import { macScreenApp } from './mac-screen-app.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
 import { OpenabProcess } from './openab-process.ts'
 import * as sleep from './sleep-prevention-electron.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
-
 import type { AccountContext } from '../../auth-session.ts'
 import type { LocalRuntimeBundle } from './config.ts'
 import type { KeyStore } from './custom-provider.ts'
@@ -108,7 +106,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   },
   userEnv,
   vault: desktopVault(() => readDeviceIdentity().deviceId),
-  probeCli: withProviderStatus(probeAgentCli, providerKeys),
+  probeCli: withCustomAgentStatus(withProviderStatus(probeAgentCli, providerKeys)),
   readUsage: readAgentUsage,
   readCliCache: (userId) => readCliCache(dataDir(), userId),
   writeCliCache: (userId, cli) => writeCliCache(dataDir(), userId, cli),
@@ -116,12 +114,14 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   prepareAgentHome,
   registerDevice: () => syncDeviceRegistration(),
   createProcess: () =>
-    withProviderKey(withMexericaAi(new OpenabProcess(), mexericaAi), providerKeys),
+    withCustomAgentLaunch(
+      withProviderKey(withMexericaAi(new OpenabProcess(), mexericaAi), providerKeys),
+    ),
   probeModels: bundledModelProbe(findBundle, providerKeys, mexericaAi.probe),
   providerKeys,
   createTunnel: (runtime, runtimeStatus, onChange, agentInstances) => {
     // Its owner updates this Nuphos from another computer (app-update-request.ts).
-    const { status, instances } = appUpdateTunnel(withDeviceHosts(runtimeStatus), agentInstances, {
+    const appTunnel = appUpdateTunnel(withDeviceHosts(runtimeStatus), agentInstances, {
       version: () => app.getVersion(),
       state: getUpdaterState,
       ready: readyUpdate,
@@ -129,8 +129,12 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       autoInstall: { read: readAutoInstall, write: writeAutoInstall },
       changed: () => tunnel?.sendStatus(),
     })
+    const { status, instances, ...access } = macScreen.accessDeps(appTunnel, () =>
+      tunnel?.sendStatus(),
+    )
 
     tunnel = new RuntimeTunnelClient({
+      onRevoked: () => stopAllComputerAccess(dataDir()),
       instances,
       sampleMetrics: readDeviceMetrics,
       activity: sleep.taskActivity,
@@ -147,12 +151,11 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
         })
       },
       ...localFileConnectors(() => controller.state(), bundleRoot(), runtime),
-      ...localToolStreams(bundleRoot(), askAccessibility),
+      ...access,
       ...browserStreams,
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
       ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
-      connectTerminal: createDockTerminalStream,
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)
 
@@ -269,6 +272,13 @@ export function getLocalRuntimeState(): LocalRuntimeViewState {
     machineDeviceIds: thisMachineDeviceIds(),
     ...(state.userId ? providers.of(state.userId) : {}),
   }
+}
+
+/** Saves this computer's custom agent, or with null removes it, then restarts it. */
+export async function setLocalCustomAgent(value: unknown): Promise<LocalRuntimeState> {
+  await providers.setAgent(value)
+
+  return getLocalRuntimeState()
 }
 
 /** Saves a provider for one agent, or with null removes it, then restarts that agent. */

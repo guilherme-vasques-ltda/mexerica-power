@@ -187,7 +187,7 @@ data class PlanChatTarget(
     companion object {
         fun from(plan: Plan): PlanChatTarget? {
             val sessionId = plan.sourceConversationId?.takeIf { it.isNotEmpty() } ?: return null
-            val button = if (plan.status == "proposed" || plan.status == "approved") "Continue in agent" else "Open agent"
+            val button = if (plan.status == "proposed" || plan.status == "approved") Words(ai.nuphos.android.R.string.fixed_continue_in_agent) else Words(ai.nuphos.android.R.string.fixed_open_agent)
             return PlanChatTarget(plan.id, sessionId, plan.title, button)
         }
     }

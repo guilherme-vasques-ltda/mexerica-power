@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">Este celular (sem internet, grátis)</string>
+    <string name="mexerica_voice_stt_device_help">Este celular transforma sua voz em texto sozinho. A gravação nunca sai dele.</string>
+    <string name="mexerica_voice_stt_device_language">Este celular não reconhece o seu idioma sem internet. Baixe o idioma nas configurações do Android ou escolha outra opção em Conta &gt; Voz.</string>
+    <string name="mexerica_voice_stt_device_unavailable">Este celular não tem reconhecimento de fala sem internet. Escolha outra opção em Conta &gt; Voz.</string>
+    <string name="mexerica_voice_stt_device_failed">Este celular não conseguiu transformar a gravação em texto. Tente de novo.</string>
+</resources>

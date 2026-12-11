@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_title">Computador Nuphos</string>
+    <string name="box_setup">Configuração do runtime</string>
+    <string name="box_connect">Conectar um computador</string>
+    <string name="box_guide_body">Seus Bots e Tarefas precisam de um runtime para funcionar. Conecte seu computador com o Nuphos Desktop ou peça a um administrador da equipe para compartilhar um runtime.</string>
+    <string name="box_description">Um computador Linux que o Nuphos executa para você, com Claude Code, Codex, Mexerica Engine e outros agentes. Entre com a sua própria conta.</string>
+    <string name="box_step1">1. Abra o Nuphos no seu computador.</string>
+    <string name="box_step2">2. Entre e escolha esta equipe.</string>
+    <string name="box_step3">3. Conecte seu computador e adicione um runtime.</string>
+    <string name="box_body">Um computador Linux com Claude Code, Codex, Mexerica Engine e outros agentes. Computadores em execução contam nas vCPUs do seu plano; os pausados não.</string>
+    <string name="box_name_help">Deixe vazio para chamá-lo de %1$s.</string>
+    <string name="box_create">Criar computador</string>
+    <string name="box_creating">Criando…</string>
+    <string name="box_starting">Iniciando o computador e os runtimes, normalmente de 10 a 30 segundos…</string>
+    <string name="box_ready">Seu computador está em execução. Escolha um runtime para entrar.</string>
+    <string name="box_failed">O computador não conseguiu iniciar.</string>
+    <string name="box_timeout">O computador não iniciou após 5 minutos.</string>
+    <string name="box_plan">Escolha um plano no Nuphos do seu computador.</string>
+    <string name="box_state_starting">Iniciando</string>
+    <string name="box_state_connecting">Conectando</string>
+    <string name="box_state_paused">Pausado</string>
+    <string name="box_state_error">Não iniciou</string>
+    <string name="box_resume">Retomar</string>
+    <string name="box_create_failed">Não foi possível criar o computador</string>
+    <string name="box_refresh_failed">Não foi possível atualizar os computadores. Tente de novo.</string>
+    <string name="box_resume_failed">Não foi possível retomar o computador. Tente de novo.</string>
+    <string name="box_uncertain">A solicitação pode ter dado certo. Confira Computadores e runtimes antes de criar outro computador.</string>
+    <string name="box_visit">Visitar o Nuphos</string>
+    <string name="box_name">Nome</string>
+    <string name="box_not_available">Criar um computador Nuphos não está mais disponível para esta equipe.</string>
+</resources>

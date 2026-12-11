@@ -44,6 +44,9 @@ enum BotAvatars {
     /// The faces offered when picking one.
     static let choices = MexeriquinhaCatalog.defaults
 
+    /// File names for the picked faces, as the upstream picker asks (`<role>.svg`).
+    static let files = choices.map { "\($0).svg" }
+
     /// How many defaults an id picks from: fixed, so appending a default changes nobody's face.
     static let derivedCount = 21
 

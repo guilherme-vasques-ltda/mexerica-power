@@ -1,5 +1,7 @@
 package ai.nuphos.android.desktop
 
+import ai.nuphos.android.model.Words
+import ai.nuphos.android.R
 import ai.nuphos.android.data.Http
 import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.data.AccountApi
@@ -68,7 +70,7 @@ internal class DesktopSession(
                 phase=Phase.Connecting; canFitWindow=false; showsWindow=true; controlling=false; error=null
                 try { connect(owner) }
                 catch(e: CancellationException) { throw e }
-                catch(e: Exception) { if(!active(owner)) break; if(e is IllegalArgumentException) { error=e.message ?: "Unsupported desktop stream."; phase=Phase.Failed; break }; failures++; if(failures>=timing.maxFailures) { error=if(e is DesktopStalled) "The desktop stopped responding. Retry to reconnect." else "Could not connect to this desktop. Check the computer and try again."; phase=Phase.Failed; break } }
+                catch(e: Exception) { if(!active(owner)) break; if(e is IllegalArgumentException) { error=e.message ?: Words(R.string.fixed_desktop_unsupported); phase=Phase.Failed; break }; failures++; if(failures>=timing.maxFailures) { error=if(e is DesktopStalled) Words(R.string.fixed_desktop_stalled) else Words(R.string.fixed_desktop_connect_failed); phase=Phase.Failed; break } }
                 if(active(owner)) delay(minOf(15_000L,1000L shl minOf(failures,4)))
             }
         }

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">อีเมลหรือรหัสผ่านไม่ถูกต้อง</string>
+    <string name="mx_server_error_otp_invalid">รหัสไม่ถูกต้องหรือหมดอายุแล้ว</string>
+    <string name="mx_server_error_otp_cooldown">ขอรหัสบ่อยเกินไป โปรดลองอีกครั้งภายหลัง</string>
+    <string name="mx_server_error_unauthorized">เซสชันไม่ถูกต้องหรือหมดอายุ โปรดเข้าสู่ระบบอีกครั้ง</string>
+    <string name="mx_server_error_forbidden">คุณไม่ได้เป็นสมาชิกของทีมนี้</string>
+    <string name="mx_server_error_validation_error">ข้อมูลไม่ถูกต้อง โปรดตรวจสอบและลองอีกครั้ง</string>
+    <string name="mx_server_error_internal_error">เกิดข้อผิดพลาดของเซิร์ฟเวอร์ โปรดลองอีกครั้งภายหลัง</string>
+    <string name="mx_server_error_runtime_offline">คอมพิวเตอร์ออฟไลน์อยู่ เปิดเครื่องแล้วลองอีกครั้ง</string>
+    <string name="mx_server_error_sign_in_failed">เข้าสู่ระบบไม่สำเร็จ ใช้วิธีที่เคยใช้หรือลองอีกครั้ง</string>
+    <string name="mx_server_error_account_exists">ใช้วิธีเข้าสู่ระบบที่เคยใช้</string>
+    <string name="mx_server_error_invalid_state">การเข้าสู่ระบบหมดอายุ โปรดลองอีกครั้ง</string>
+    <string name="mx_server_error_invalid_handle">เริ่มเข้าสู่ระบบอีกครั้งจากแอป</string>
+    <string name="mx_server_error_invalid_mfa_code">รหัสนั้นไม่ถูกต้อง</string>
+    <string name="mx_server_error_mfa_challenge_expired">การเข้าสู่ระบบนี้หมดอายุแล้ว โปรดเข้าสู่ระบบอีกครั้ง</string>
+    <string name="mx_server_error_rate_limited">ลองหลายครั้งเกินไป โปรดรอสองสามนาที</string>
+    <string name="mx_server_error_user_not_found">บัญชีของคุณไม่มีอยู่แล้ว</string>
+    <string name="mx_server_error_username_taken">ชื่อผู้ใช้นี้ถูกใช้แล้ว</string>
+    <string name="mx_server_error_invalid_user_code">รหัสนี้ไม่ถูกต้องหรือหมดอายุแล้ว</string>
+    <string name="mx_server_error_email_not_configured">การเข้าสู่ระบบด้วยอีเมลไม่พร้อมใช้งานบนเซิร์ฟเวอร์นี้</string>
+    <string name="mx_server_error_session_required">โปรดเข้าสู่ระบบอีกครั้งเพื่อดำเนินการต่อ</string>
+    <string name="mx_server_error_ai_consent_required">โปรดตรวจสอบและยอมรับประกาศการแชร์ข้อมูล AI ปัจจุบันในแอปก่อนใช้ฟีเจอร์ AI</string>
+    <string name="mx_server_error_forbidden_roles">ต้องการบทบาทใดบทบาทหนึ่งต่อไปนี้: %1$s</string>
+    <string name="mx_server_error_bad_request">ตรวจสอบข้อมูลและลองอีกครั้ง</string>
+    <string name="mx_server_error_unauthorized_status">เข้าสู่ระบบอีกครั้ง</string>
+    <string name="mx_server_error_forbidden_status">คุณไม่มีสิทธิ์ทำสิ่งนี้</string>
+    <string name="mx_server_error_not_found_status">สิ่งนี้ไม่มีอยู่อีกแล้ว</string>
+    <string name="mx_server_error_conflict">มีการเปลี่ยนแปลงระหว่างแก้ไข โปรดรีเฟรชและลองอีกครั้ง</string>
+    <string name="mx_server_error_too_large">ใหญ่เกินไป</string>
+    <string name="mx_server_error_too_many_attempts">ลองหลายครั้งเกินไป โปรดรอสักครู่</string>
+    <string name="mx_server_error_server_problem">เซิร์ฟเวอร์มีปัญหา โปรดลองอีกครั้ง</string>
+    <string name="mx_server_error_offline">คุณออฟไลน์อยู่ โปรดตรวจสอบการเชื่อมต่อและลองอีกครั้ง</string>
+    <string name="mx_server_error_timeout">เซิร์ฟเวอร์ใช้เวลานานเกินไป โปรดลองอีกครั้ง</string>
+    <string name="mx_server_error_unreachable">ติดต่อเซิร์ฟเวอร์ไม่ได้ โปรดลองอีกครั้ง</string>
+</resources>

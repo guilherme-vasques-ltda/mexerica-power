@@ -493,11 +493,11 @@ fun ConversationScreen(
                             if (draft == null) false else runCatching {
                                 val files = recalled.files.map { file ->
                                     require(file.mediaType == "image/jpeg" && file.url.startsWith("data:image/jpeg;base64,")) {
-                                        "This queued attachment cannot be edited on this device."
+                                        ai.nuphos.android.model.Words(ai.nuphos.android.R.string.fixed_queued_attachment_uneditable)
                                     }
                                     require(file.url.length <= 30_000_000)
                                     ai.nuphos.android.model.ComposerAttachment(
-                                        id = "recalled-${file.url.hashCode()}-${file.filename}", name = file.filename ?: "Queued photo.jpg",
+                                        id = "recalled-${file.url.hashCode()}-${file.filename}", name = file.filename ?: ai.nuphos.android.model.Words(ai.nuphos.android.R.string.fixed_queued_photo),
                                         kind = ai.nuphos.android.model.ComposerAttachment.Kind.Image(java.util.Base64.getDecoder().decode(file.url.substringAfter(','))))
                                 }
                                 val existing = draftApp.incomingShares.text(draft.key) ?: draft.text

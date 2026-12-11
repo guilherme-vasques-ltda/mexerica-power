@@ -9,4 +9,17 @@
     <string name="computer_notifications_offline">Offline</string>
     <string name="account_notifications">Notificações</string>
     <string name="computer_notifications_load_failed">Não foi possível carregar os computadores.</string>
+    <string name="computer_access_title">Acesso ao computador</string>
+    <string name="computer_access_intro_title">O que o bot pode fazer sem perguntar</string>
+    <string name="computer_access_intro">Desligado por padrão. O que você ligar aqui, o bot faz sozinho enquanto você está fora; o que estiver desligado pergunta primeiro no chat, e nada roda sem a sua resposta.</string>
+    <string name="computer_access_empty">Nenhum computador que você gerencia nesta equipe.</string>
+    <string name="computer_access_help">Enquanto você segura a tela de um computador pelo celular, o bot pausa. Parar uma conversa corta o acesso dele nesse computador na hora.</string>
+    <string name="computer_access_screen">Ver a tela</string>
+    <string name="computer_access_screen_body">O bot pode olhar o que está na tela e ler as janelas. Capturas podem levar o que está na tela de volta para a conversa.</string>
+    <string name="computer_access_apps">Abrir e usar apps</string>
+    <string name="computer_access_apps_body">O bot pode clicar e digitar em apps neste computador. Pode agir em seu nome no que estiver aberto.</string>
+    <string name="computer_access_terminal">Usar o terminal</string>
+    <string name="computer_access_terminal_body">O bot pode rodar comandos em um terminal neste computador. Um comando pode ler, alterar ou apagar arquivos.</string>
+    <string name="computer_access_load_failed">Não foi possível carregar os computadores.</string>
+    <string name="account_computer_access">Acesso ao computador</string>
 </resources>

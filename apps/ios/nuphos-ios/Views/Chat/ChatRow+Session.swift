@@ -14,6 +14,7 @@ extension ChatRow {
         let lastApprovalCallId = session.canReply ? lastPendingApproval(in: messages) : nil
         let timeline = placeTimeline(session.timelineEvents, messageDates: messages.map(\.createdAt), hasEarlier: session.baseIndex > 0)
         let downloads = TransferDownloadGroup.anchor(session.downloads, in: messages)
+        let cards = AnsweredQuestion.cardIndex(in: messages)
 
         for (index, message) in messages.enumerated() {
             rows.append(contentsOf: (timeline.before[index] ?? []).map(timelineRow))
@@ -23,7 +24,7 @@ extension ChatRow {
                 if message.event == nil, ChatTime.showsTimestamp(message.createdAt, after: previous), let date = message.createdAt {
                     rows.append(.timestamp(id: "time.\(message.id)", date: date))
                 }
-                if let answered = AnsweredQuestion.all(message, in: messages) {
+                if let answered = AnsweredQuestion.all(message, in: messages, cards: cards) {
                     // Its answer has not reached the agent yet: the last line says what it waits for.
                     let waiting = AnsweredQuestion.Notice(message.text.trimmingCharacters(in: .whitespacesAndNewlines))
                         .flatMap { session.waitingAnswers[$0.requestId] }

@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.voice
+import ai.nuphos.android.model.Words
+import ai.nuphos.android.R
 
 import android.content.Context
 import android.media.MediaRecorder
@@ -14,7 +16,7 @@ class MicrophoneTake(private val context: Context) : VoiceTake {
     override fun start() {
         check(recorder == null)
         if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            throw IOException("Allow microphone access for Mexerica in Android Settings to use voice input.")
+            throw IOException(Words(R.string.fixed_mic_permission))
         }
         val audio = File.createTempFile("dictation-", ".m4a", context.cacheDir)
         file = audio
@@ -37,19 +39,19 @@ class MicrophoneTake(private val context: Context) : VoiceTake {
             }
             media.prepare()
             media.start()
-        } catch (e: Exception) { cancel(); throw IOException("Could not start the microphone. Check microphone access and try again.", e) }
+        } catch (e: Exception) { cancel(); throw IOException(Words(R.string.fixed_mic_start_failed), e) }
     }
     override fun level(): Float {
-        if (interrupted) throw IOException("Recording interrupted or limit reached. Please record a shorter message.")
+        if (interrupted) throw IOException(Words(R.string.fixed_recording_interrupted_limit))
         return ((recorder?.maxAmplitude ?: 0) / 32767f).coerceIn(0f, 1f)
     }
     override fun stop(): File {
         val media = recorder ?: throw IOException("Recording has ended.")
         try {
-            if (interrupted) throw IOException("Recording interrupted or limit reached.")
+            if (interrupted) throw IOException(Words(R.string.fixed_recording_interrupted))
             media.stop()
             return requireNotNull(file)
-        } catch (e: Exception) { file?.delete(); throw IOException("The recording was too short or interrupted. Try again.", e) }
+        } catch (e: Exception) { file?.delete(); throw IOException(Words(R.string.fixed_recording_short), e) }
         finally { media.release(); recorder = null }
     }
     override fun cancel() {

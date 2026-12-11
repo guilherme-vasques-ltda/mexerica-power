@@ -1,5 +1,8 @@
 package ai.nuphos.android.data
 
+import ai.nuphos.android.model.Words
+import ai.nuphos.android.R
+
 import ai.nuphos.android.model.ComposerAttachment
 import java.io.File
 import java.io.IOException
@@ -11,7 +14,7 @@ class OwnedAttachmentFile private constructor(internal val file: File, val size:
     private val released = AtomicBoolean(false)
     val exists: Boolean get() = !released.get() && file.isFile
     internal fun open(): InputStream {
-        if (!exists || file.length() != size) throw IOException("The retained attachment is unavailable or changed.")
+        if (!exists || file.length() != size) throw IOException(Words(R.string.fixed_attachment_unavailable_changed))
         return file.inputStream()
     }
     fun release() {
@@ -26,6 +29,8 @@ class OwnedAttachmentFile private constructor(internal val file: File, val size:
 
         fun copy(directory: File, input: InputStream, limit: Long, check: () -> Unit): OwnedAttachmentFile {
             require(limit > 0) { "Attachment batch exceeds its size limit." }
+            require(directory.isDirectory || directory.mkdirs()) { Words(R.string.fixed_could_not_retain) }
+            require(limit > 0) { Words(R.string.fixed_attachment_batch_limit) }
             require(directory.isDirectory || directory.mkdirs()) { "Could not retain the selected file." }
             val file = File.createTempFile("attachment-", ".upload", directory)
             try {
@@ -38,12 +43,12 @@ class OwnedAttachmentFile private constructor(internal val file: File, val size:
                         val count = input.read(buffer, 0, minOf(buffer.size.toLong(), limit - size + 1).toInt())
                         if (count < 0) break
                         if (count == 0) continue
-                        require(size + count <= limit) { "The selected file exceeds the remaining attachment size limit." }
+                        require(size + count <= limit) { Words(R.string.fixed_attachment_remaining_limit) }
                         output.write(buffer, 0, count)
                         size += count
                     }
                 }
-                require(size > 0) { "The selected file is empty." }
+                require(size > 0) { Words(R.string.fixed_attachment_empty) }
                 check()
                 return OwnedAttachmentFile(file, size)
             } catch (failure: Throwable) {
@@ -74,23 +79,25 @@ class AttachmentRetention(
         check: () -> Unit = {},
         prepareImage: ((Input, Long) -> ComposerAttachment)? = null,
     ): List<ComposerAttachment> {
-        require(existing.size + inputs.size in 1..AttachmentTransfers.MAX_FILES) { "Select at most 20 files." }
-        require(existing.all { it.sizeBytes in 1..maxFileBytes }) { "An attachment exceeds the file size limit." }
+        require(existing.size + inputs.size in 1..AttachmentTransfers.MAX_FILES) { Words(R.string.fixed_attachment_select_max) }
+        require(existing.all { it.sizeBytes in 1..maxFileBytes }) { Words(R.string.fixed_attachment_file_limit) }
         var total = existing.sumOf { it.sizeBytes }
-        require(total <= maxTotalBytes) { "Attachment batch exceeds its size limit." }
+        require(total <= maxTotalBytes) { Words(R.string.fixed_attachment_batch_limit) }
         inputs.forEach { input ->
-            require(input.name.trim().length in 1..512) { "Attachment filename must have 1 to 512 characters." }
+            require(input.name.trim().length in 1..512) { Words(R.string.fixed_filename_length) }
             input.declaredSize?.let { require(it in 1..maxFileBytes) { "The selected file is empty or exceeds the file size limit." } }
+            require(input.name.trim().length in 1..512) { "Attachment filename must have 1 to 512 characters." }
+            input.declaredSize?.let { require(it in 1..maxFileBytes) { Words(R.string.fixed_attachment_empty_or_large) } }
         }
         // Image output is the converted JPEG, so only document sizes are added here.
         val declaredDocuments = inputs.filter { !it.isImage }.sumOf { it.declaredSize ?: 0L }
-        require(declaredDocuments <= maxTotalBytes - total) { "Attachment batch exceeds its size limit." }
+        require(declaredDocuments <= maxTotalBytes - total) { Words(R.string.fixed_attachment_batch_limit) }
         val loaded = mutableListOf<ComposerAttachment>()
         try {
             for (input in inputs) {
                 check()
                 val remaining = minOf(maxFileBytes, maxTotalBytes - total)
-                require(remaining > 0) { "Attachment batch exceeds its size limit." }
+                require(remaining > 0) { Words(R.string.fixed_attachment_batch_limit) }
                 val attachment = if (input.isImage) {
                     requireNotNull(prepareImage) { "An image preparer is required." }(input, remaining)
                 } else {
@@ -98,7 +105,7 @@ class AttachmentRetention(
                     ComposerAttachment(name = input.name, kind = ComposerAttachment.Kind.RetainedFile(source, input.mime))
                 }
                 loaded += attachment
-                require(attachment.sizeBytes in 1..remaining) { "The prepared attachment exceeds the remaining size limit." }
+                require(attachment.sizeBytes in 1..remaining) { Words(R.string.fixed_prepared_attachment_remaining) }
                 total += attachment.sizeBytes
             }
             check()

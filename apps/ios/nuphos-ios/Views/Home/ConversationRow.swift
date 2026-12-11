@@ -96,6 +96,7 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
     @ViewBuilder var avatar: Avatar
     @ViewBuilder var detail: Detail
     @ViewBuilder var accessory: Accessory
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         HStack(spacing: 0) {
@@ -108,23 +109,45 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
                     avatar.frame(width: ListRowMetrics.avatar, height: ListRowMetrics.avatar)
                 }
                 VStack(alignment: .leading, spacing: 1.5) {
-                    HStack(alignment: .firstTextBaseline, spacing: 0) {
-                        Text(title)
-                            .font(.headline)
-                            .foregroundStyle(Theme.heading)
-                            .lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text(HistoryTime.stamp(time))
-                            .font(.footnote.monospacedDigit())
-                            .foregroundStyle(Theme.stamp)
-                            .lineLimit(1)
-                        Group {
-                            if busy { ProgressView().controlSize(.mini) } else { Image(systemName: "chevron.forward") }
+                    // At accessibility text sizes the stamp goes under the title, so neither is cut.
+                    if dynamicTypeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(title)
+                                .font(.headline)
+                                .foregroundStyle(Theme.heading)
+                                .fixedSize(horizontal: false, vertical: true)
+                            HStack(spacing: 6) {
+                                Text(HistoryTime.stamp(time))
+                                    .font(.footnote.monospacedDigit())
+                                    .foregroundStyle(Theme.stamp)
+                                    .lineLimit(1)
+                                Group {
+                                    if busy { ProgressView().controlSize(.mini) } else { Image(systemName: "chevron.forward") }
+                                }
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Theme.stamp)
+                                .accessibilityHidden(true)
+                            }
                         }
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Theme.stamp)
-                        .padding(.leading, 11.2)
-                        .accessibilityHidden(true)
+                    } else {
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
+                            Text(title)
+                                .font(.headline)
+                                .foregroundStyle(Theme.heading)
+                                .lineLimit(1)
+                            Spacer(minLength: 8)
+                            Text(HistoryTime.stamp(time))
+                                .font(.footnote.monospacedDigit())
+                                .foregroundStyle(Theme.stamp)
+                                .lineLimit(1)
+                            Group {
+                                if busy { ProgressView().controlSize(.mini) } else { Image(systemName: "chevron.forward") }
+                            }
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Theme.stamp)
+                            .padding(.leading, 11.2)
+                            .accessibilityHidden(true)
+                        }
                     }
                     HStack(spacing: 8) {
                         detail

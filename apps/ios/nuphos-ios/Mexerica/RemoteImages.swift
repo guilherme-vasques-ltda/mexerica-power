@@ -101,16 +101,36 @@ struct RemoteImage<Content: View>: View {
 
     var body: some View {
         content(phase).task(id: url) {
+            guard let url else { phase = .empty; return }
+            if let cached = RemoteImageCache.shared.object(forKey: url as NSURL) {
+                phase = .success(Image(uiImage: cached))
+                return
+            }
             phase = .empty
-            guard let url else { return }
             do {
                 let data = try await OriginHostGuard.data(from: url)
-                guard let image = UIImage(data: data) else { throw URLError(.cannotDecodeContentData) }
-                phase = .success(Image(uiImage: image))
+                // Decode off the main actor so scrolling long lists does not hitch on each cell.
+                let image = try await Task.detached(priority: .userInitiated) {
+                    guard let decoded = UIImage(data: data) else { throw URLError(.cannotDecodeContentData) }
+                    return try await decoded.byPreparingThumbnail(ofSize: CGSize(width: 512, height: 512)) ?? decoded
+                }.value
+                RemoteImageCache.shared.setObject(image, forKey: url as NSURL)
+                if !Task.isCancelled { phase = .success(Image(uiImage: image)) }
             } catch {
                 if !Task.isCancelled { phase = .failure(error) }
             }
         }
     }
+
+}
+
+/// Decoded images by address, so a cell that leaves and returns does not download and decode again.
+private enum RemoteImageCache {
+    static let shared: NSCache<NSURL, UIImage> = {
+        let cache = NSCache<NSURL, UIImage>()
+        cache.countLimit = 200
+        cache.totalCostLimit = 50 * 1024 * 1024
+        return cache
+    }()
 }
 #endif

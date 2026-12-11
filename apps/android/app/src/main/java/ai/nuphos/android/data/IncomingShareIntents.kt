@@ -1,5 +1,7 @@
 package ai.nuphos.android.data
 
+import ai.nuphos.android.model.Words
+import ai.nuphos.android.R
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.IntentCompat
@@ -40,7 +42,7 @@ object IncomingShareIntents {
         }
         val combined = texts.joinToString("\n\n")
         require(combined.length <= MAX_TEXT) { "Shared text exceeds 100,000 characters." }
-        require(combined.isNotBlank() || uris.isNotEmpty()) { "This share contains no readable text or files." }
+        require(combined.isNotBlank() || uris.isNotEmpty()) { Words(R.string.fixed_share_unreadable) }
         return Payload(combined, uris.toList())
     }
     const val MAX_TEXT = 100_000

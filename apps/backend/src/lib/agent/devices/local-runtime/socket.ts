@@ -63,6 +63,7 @@ const CAPABILITY: Partial<Record<TunnelPurpose, keyof LocalRuntimeStatus>> = {
   browserView: 'localBrowserView',
   instances: 'agentInstances',
   storage: 'botStorageDevice',
+  private: 'privateRoomHost',
   whatsapp: 'whatsappBridge',
 }
 

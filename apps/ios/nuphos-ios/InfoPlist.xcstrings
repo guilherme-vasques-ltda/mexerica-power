@@ -206,7 +206,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Mexerica records your voice only while you dictate a message, then sends it to OpenAI to transcribe."
+            "value" : "Mexerica uses the microphone only while you dictate a message or are on a call with a bot. Depending on your choice in Account > Voice, the recording is transcribed on this iPhone or by the voice provider you picked."
           }
         },
         "zh-Hans" : {
@@ -220,6 +220,48 @@
             "state" : "translated",
             "value" : "Mexerica 只會在你口述訊息時錄下你的聲音，並傳送給 OpenAI 轉寫成文字。"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica usa el micrófono solo mientras dictas un mensaje o estás en una llamada con un bot. Según tu elección en Cuenta > Voz, la grabación se transcribe en este iPhone o con el proveedor de voz que elegiste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica utilise le microphone uniquement pendant que vous dictez un message ou êtes en appel avec un bot. Selon votre choix dans Compte > Voix, l’enregistrement est transcrit sur cet iPhone ou par le fournisseur vocal choisi."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica hanya menggunakan mikrofon saat Anda mendiktekan pesan atau dalam panggilan dengan bot. Bergantung pada pilihan Anda di Akun > Suara, rekaman ditranskripsikan di iPhone ini atau oleh penyedia suara yang Anda pilih."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexericaは、メッセージをディクテーションするとき、またはボットとの通話中だけマイクを使用します。アカウント > ボイスでの選択に応じて、録音はこのiPhone上で、または選択した音声プロバイダーによって文字起こしされます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica는 메시지를 받아쓰거나 봇과 통화할 때만 마이크를 사용합니다. 계정 > 음성에서 선택한 내용에 따라 녹음이 이 iPhone에서 전사되거나 선택한 음성 제공업체가 전사합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica usa o microfone só enquanto você dita uma mensagem ou está numa chamada com um bot. Conforme sua escolha em Conta > Voz, a gravação é transcrita neste iPhone ou pelo provedor de voz que você escolheu."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ใช้ไมโครโฟนเฉพาะขณะคุณพูดข้อความหรืออยู่ในสายกับบอท ขึ้นอยู่กับตัวเลือกของคุณในบัญชี > เสียง การบันทึกจะถูกถอดความบน iPhone เครื่องนี้หรือโดยผู้ให้บริการเสียงที่คุณเลือก"
+          }
         }
       }
     },
@@ -230,7 +272,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Mexerica saves the images and videos you choose to share from an agent to your photo library."
+            "value" : "Mexerica saves the images and videos you choose to share from a bot to your photo library."
           }
         },
         "zh-Hans" : {
@@ -243,6 +285,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mexerica 會將你選擇從 Agent 分享的圖片與影片儲存到你的照片圖庫。"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica guarda en tu fototeca las imágenes y los videos que elijas compartir desde un bot."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica enregistre dans votre photothèque les images et vidéos d’un bot que vous choisissez de partager."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica menyimpan gambar dan video yang Anda pilih untuk dibagikan dari bot ke pustaka foto Anda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexericaは、ボットから共有することを選択した画像とビデオを写真ライブラリに保存します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica는 봇에서 공유하기로 선택한 이미지와 동영상을 사진 보관함에 저장합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica salva na sua Fototeca as imagens e os vídeos de um bot que você escolher compartilhar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica จะบันทึกรูปภาพและวิดีโอที่คุณเลือกแชร์จากบอทไปยังคลังรูปภาพของคุณ"
           }
         }
       }
@@ -333,6 +417,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在「帳號 > 語音」中選擇後，Mexerica 會在這支 iPhone 上把你的聽寫轉成文字。錄音不會離開 iPhone。"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica convierte tu dictado en texto en este iPhone cuando lo eliges en Cuenta > Voz. La grabación nunca sale del iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica transforme votre dictée en texte sur cet iPhone lorsque vous le choisissez dans Compte > Voix. L’enregistrement ne quitte jamais l’iPhone."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica mengubah dikte Anda menjadi teks di iPhone ini bila Anda memilihnya di Akun > Suara. Rekaman tidak pernah meninggalkan iPhone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウント > ボイスで選択すると、MexericaはこのiPhone上でディクテーションをテキストに変換します。録音がiPhoneの外に出ることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정 > 음성에서 선택하면 Mexerica가 이 iPhone에서 받아쓰기를 텍스트로 변환합니다. 녹음은 iPhone을 벗어나지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica transforma seu ditado em texto neste iPhone quando você escolhe essa opção em Conta > Voz. A gravação nunca sai do iPhone."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica จะแปลงคำพูดของคุณเป็นข้อความบน iPhone เครื่องนี้เมื่อคุณเลือกในบัญชี > เสียง การบันทึกจะไม่เคยออกจาก iPhone"
           }
         }
       }

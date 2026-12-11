@@ -53,17 +53,19 @@ final class AgentStore {
     func loadChannels() async {
         guard let team = selectedTeam else { return }
         let query = search
+        // The three listings are independent: read them together.
+        async let minePage = NuphosAPI.conversations(
+            token: token, teamId: team.id, limit: 100, search: query, scope: "mine", channels: true)
+        async let sharedPage = NuphosAPI.conversations(
+            token: token, teamId: team.id, limit: 100, search: query, scope: "shared", channels: true)
+        async let botsPage = NuphosAPI.conversations(
+            token: token, teamId: team.id, limit: 100, search: query, bots: true)
+        guard let mine = try? await minePage, let shared = try? await sharedPage,
+              let botPage = try? await botsPage else { return }
         var rows: [AgentConversation] = []
-        for scope in ["mine", "shared"] {
-            guard let page = try? await NuphosAPI.conversations(
-                token: token, teamId: team.id, limit: 100, search: query, scope: scope, channels: true
-            ) else { return }
-            let seen = Set(rows.map(\.sessionId))
-            rows += page.conversations.filter { !seen.contains($0.sessionId) }
+        for row in mine.conversations + shared.conversations where !rows.contains(where: { $0.sessionId == row.sessionId }) {
+            rows.append(row)
         }
-        guard let botPage = try? await NuphosAPI.conversations(
-            token: token, teamId: team.id, limit: 100, search: query, bots: true
-        ) else { return }
         guard team.id == selectedTeam?.id, query == search, !Task.isCancelled else { return }
         channels = rows.sorted { $0.lastActiveAt > $1.lastActiveAt }
         bots = botPage.conversations
@@ -985,20 +987,26 @@ final class AgentStore {
     /// work out afterwards, which can leave a page with nothing to show.
     /// Rows can repeat across pages because the cursor is a timestamp.
     private func listConversations(teamId: String) async throws -> [AgentConversation] {
-        var rows: [AgentConversation] = []
-        var listed: Set<String> = []
-        for scope in ["mine", "shared"] {
+        // Mine and shared are independent listings: read them together, pages of one still in order.
+        func pages(_ scope: String) async throws -> [AgentConversation] {
+            var rows: [AgentConversation] = []
             var cursor: String?
             var cursors: Set<String> = []
             repeat {
                 let page = try await NuphosAPI.conversations(
                     token: token, teamId: teamId, cursor: cursor, limit: 100, search: search, scope: scope
                 )
-                for row in page.rows where listed.insert(row.sessionId).inserted { rows.append(row) }
+                rows.append(contentsOf: page.rows)
                 cursor = page.nextCursor
                 if let cursor, !cursors.insert(cursor).inserted { throw NuphosAPI.Failure.invalidResponse }
             } while cursor != nil
+            return rows
         }
+        async let mine = pages("mine")
+        async let shared = pages("shared")
+        var rows: [AgentConversation] = []
+        var listed: Set<String> = []
+        for row in try await mine + shared where listed.insert(row.sessionId).inserted { rows.append(row) }
         // Ties keep the server's order. A dictionary's changed from one read to the next,
         // moving a row under a tap so the other one opened (#4732).
         return rows.sorted { $0.lastActiveAt > $1.lastActiveAt }
@@ -1088,7 +1096,7 @@ final class AgentStore {
         async let chats: () = loadChannels()
         let generation = loadGeneration
         if let rows = try? await listConversations(teamId: team.id), generation == loadGeneration, !Task.isCancelled {
-            conversations = rows
+            if rows != conversations { conversations = rows }
             if isFailed { phase = .loaded }
         }
         await chats

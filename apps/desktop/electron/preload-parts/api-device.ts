@@ -31,6 +31,10 @@ export const deviceApi = {
     value: { baseUrl: string; apiKey?: string; models: string[]; type?: 'azure' } | null,
     instanceId?: string,
   ) => ipcRenderer.invoke('localRuntime:setCustomProvider', provider, value, instanceId),
+  /** Only this computer's owner sets it; it runs a program on this computer as the owner. */
+  localRuntimeSetCustomAgent: (
+    value: { command: string; args: string[]; env: Record<string, string> } | null,
+  ) => ipcRenderer.invoke('localRuntime:setCustomAgent', value),
   localRuntimeCheckCustomProvider: (
     provider: 'claude-code' | 'codex' | 'opencode',
     value: { baseUrl: string; apiKey?: string; models: string[]; type?: 'azure' },
@@ -91,6 +95,11 @@ export const deviceApi = {
     ipcRenderer.invoke('box:clearCaches', deviceId, teamId),
   deviceSetAutoInstall: (deviceId: string, teamId: string, enabled: boolean) =>
     ipcRenderer.invoke('box:autoInstall', deviceId, teamId, enabled),
+  deviceSetComputerAccess: (
+    deviceId: string,
+    teamId: string,
+    access: Partial<{ screen: boolean; apps: boolean; terminal: boolean }>,
+  ) => ipcRenderer.invoke('box:computerAccess', deviceId, teamId, access),
   boxJoinToken: () => ipcRenderer.invoke('box:join-token'),
   sshHosts: () => ipcRenderer.invoke('ssh:hosts'),
   sshJoin: (id: string, target: string) => ipcRenderer.invoke('ssh:join', id, target),

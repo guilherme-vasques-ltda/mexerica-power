@@ -5,6 +5,7 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.t
 import { beginGet, notModified, readJson } from '../conditional-get.ts'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
 
+import { activeLocaleCode } from '../main/i18n.ts'
 import { buildAtlasError } from './error.ts'
 
 import type { SignedIn } from '../account-request.ts'
@@ -52,6 +53,11 @@ export async function fetchWithRetry(
   throw lastErr
 }
 
+/** The app language on every request, so the server answers errors in it (MEP-402). */
+function languageHeaders(): Record<string, string> {
+  return { 'accept-language': activeLocaleCode() }
+}
+
 export async function call<T>(
   method: string,
   route: string,
@@ -64,6 +70,7 @@ export async function call<T>(
   const headers: Record<string, string> = {
     authorization: `Bearer ${account.token}`,
     [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+    ...languageHeaders(),
   }
   const requestId = tagRequest(headers)
   const get = opts?.noRedirect ? undefined : beginGet(account, method, route, headers)
@@ -133,6 +140,7 @@ export async function callText(method: string, route: string): Promise<string> {
   const headers: Record<string, string> = {
     authorization: `Bearer ${account.token}`,
     [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+    ...languageHeaders(),
   }
   const requestId = tagRequest(headers)
   let res: Response
@@ -171,6 +179,7 @@ export async function callMultipart<T>(
   const headers: Record<string, string> = {
     authorization: `Bearer ${account.token}`,
     [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+    ...languageHeaders(),
   }
   const requestId = tagRequest(headers)
   let res: Response

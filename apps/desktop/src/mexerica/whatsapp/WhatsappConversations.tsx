@@ -91,10 +91,13 @@ export function WhatsappConversations({
   teamId,
   bot,
   connected,
+  host = false,
 }: {
   teamId: string
   bot: string
   connected: boolean
+  /** The bridge runs on the bot's computer (MEP-397): an offline host pauses WhatsApp. */
+  host?: boolean
 }) {
   const list = useWhatsappContacts(teamId, bot, true)
   const [query, setQuery] = useState('')
@@ -112,7 +115,11 @@ export function WhatsappConversations({
     <div className="flex h-full min-h-0">
       <aside className="flex w-72 shrink-0 flex-col border-r border-line-control">
         <div className="space-y-2 border-b border-line-control p-3">
-          {!connected && <p className="text-xs text-warning">{waText.notConnected()}</p>}
+          {!connected && (
+            <p className="text-xs text-warning">
+              {host ? waText.hostPaused() : waText.notConnected()}
+            </p>
+          )}
           {list.isError && (
             <ReadFailed text={waText.conversationsFailed()} onRetry={() => void list.refetch()} />
           )}

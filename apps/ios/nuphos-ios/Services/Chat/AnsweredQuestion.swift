@@ -34,17 +34,29 @@ struct AnsweredQuestion: Equatable, Sendable {
     /// The questions a notice answers, one per question of its card; nil for any other message.
     /// The card, when this conversation asked it, gives the whole body, each question's options
     /// and when it was asked: the notice only excerpts them.
-    static func all(_ message: ChatMessage, in messages: [ChatMessage]) -> [AnsweredQuestion]? {
-        guard message.metadata?["sender"]?["id"]?.stringValue == sender, message.event != nil,
-              let notice = Notice(message.text.trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }
-        var card: ChatPart.ToolPart?, asked: Date?
+    /// Every decision card in the transcript, by its request id: one pass for the whole table.
+    static func cardIndex(in messages: [ChatMessage]) -> [String: (card: ChatPart.ToolPart, asked: Date?)] {
+        var index: [String: (card: ChatPart.ToolPart, asked: Date?)] = [:]
         for candidate in messages where candidate.role == .assistant {
             for case .tool(let tool) in candidate.parts
-            where tool.toolName == "request_user_decision" && tool.decisionRequestId == notice.requestId {
-                card = tool
-                asked = candidate.createdAt
+            where tool.toolName == "request_user_decision" {
+                index[tool.decisionRequestId] = (tool, candidate.createdAt)
             }
         }
+        return index
+    }
+
+    static func all(_ message: ChatMessage, in messages: [ChatMessage]) -> [AnsweredQuestion]? {
+        all(message, in: messages, cards: cardIndex(in: messages))
+    }
+
+    static func all(_ message: ChatMessage, in messages: [ChatMessage],
+                    cards: [String: (card: ChatPart.ToolPart, asked: Date?)]) -> [AnsweredQuestion]? {
+        guard message.metadata?["sender"]?["id"]?.stringValue == sender, message.event != nil,
+              let notice = Notice(message.text.trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }
+        let found = cards[notice.requestId]
+        let card = found?.card
+        let asked = found?.asked
         let questions = (card?.input?["questions"]?.arrayValue ?? []).compactMap { item -> AgentConversation.DecisionQuestion? in
             guard let question = item["question"]?.stringValue else { return nil }
             return .init(question: question, options: item["options"]?.arrayValue?.compactMap(\.stringValue),

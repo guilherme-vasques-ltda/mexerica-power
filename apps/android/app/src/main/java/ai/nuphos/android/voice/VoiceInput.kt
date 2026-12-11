@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.voice
+import ai.nuphos.android.model.Words
+import ai.nuphos.android.R
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,7 +30,7 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
     val available get() = access.current()
     val active get() = phase != Phase.Idle
     fun awaitingPermission() {
-        if (pendingText != null) { error = "Add or copy your retained transcript before recording again."; return }
+        if (pendingText != null) { error = Words(R.string.fixed_transcript_kept); return }
         if (!active && access.current()) { error = null; phase = Phase.Permission }
     }
     fun retryText() {
@@ -41,7 +43,7 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
     fun permissionResult(granted: Boolean) {
         if (phase != Phase.Permission) return
         if (!access.current()) { cancel(); return }
-        if (!granted) { cancel(); error = "Allow microphone access for Mexerica in Android Settings to use voice input."; return }
+        if (!granted) { cancel(); error = Words(R.string.fixed_mic_permission); return }
         try {
             val recording = services.newTake()
             take = recording
@@ -58,7 +60,7 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
                         seconds = ((System.nanoTime() - startedAt) / 1_000_000_000).toInt()
                     }
                 } catch (e: CancellationException) { throw e }
-                catch (_: Exception) { cancel(); error = "Recording interrupted or limit reached. Please try a shorter message." }
+                catch (_: Exception) { cancel(); error = Words(R.string.fixed_recording_interrupted_limit) }
             }
         } catch (_: Exception) { cancel(); error = "Could not start recording. Check microphone access and try again." }
     }
@@ -99,7 +101,7 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 if (current == generation && access.current()) {
-                    error = if (e is VoiceFailure || e is ai.nuphos.android.mexerica.voice.VoiceToTextFailure) e.message else "Voice input failed. Check your connection and try again."
+                    error = if (e is VoiceFailure || e is ai.nuphos.android.mexerica.voice.VoiceToTextFailure) e.message else Words(R.string.fixed_voice_failed_connection)
                     if (e is VoiceFailure && e.status == 401) access.unauthorized()
                 }
 

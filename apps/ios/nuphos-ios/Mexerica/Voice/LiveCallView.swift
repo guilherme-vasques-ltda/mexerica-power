@@ -79,7 +79,7 @@ struct LiveCallComposerButton: View {
         case .keysFailed:
             VoiceHoldText.retryKeys(auth)
             note = VoiceHoldText.keysFailed
-        case .key: note = String(localized: "To talk live, save an OpenAI or Google key in Settings > Voice.")
+        case .key: note = String(localized: "To talk live, save an OpenAI or Google key in Account > Voice.")
         }
     }
 }

@@ -22,7 +22,7 @@ function deps(overrides: Partial<VaultComputerDeps> = {}) {
       if (actorId !== 'aaaaaaaaaaaaaaaaaaaaaaaa')
         throw new AppError(403, 'device_manage_required', 'no')
 
-      return { userId: 'owner', deviceId: 'box-1', label: 'Build box' }
+      return { userId: actorId, deviceId: 'box-1', label: 'Build box' }
     },
     run: async (_actor, _team, _device, command) => {
       calls.commands.push(command)
@@ -60,7 +60,7 @@ describe('addComputerToVault', () => {
     expect(calls.commands[0]).toEndWith(
       `"$HOME/.local/share/mexerica/bin/nuphos" vault keygen --user ${actor}`,
     )
-    expect(calls.added).toEqual([[actor, 'Build box', KEY, { userId: 'owner', deviceId: 'box-1' }]])
+    expect(calls.added).toEqual([[actor, 'Build box', KEY, { userId: actor, deviceId: 'box-1' }]])
   })
 
   test('Desktop runs no command: the key its owner approved for it is offered', async () => {
@@ -75,14 +75,14 @@ describe('addComputerToVault', () => {
     })
 
     await addComputerToVault(actor, 't1', 'box-1', value)
-    expect(asked).toEqual([{ userId: 'owner', deviceId: 'box-1' }])
+    expect(asked).toEqual([{ userId: actor, deviceId: 'box-1' }])
     expect(calls.commands).toEqual([])
-    expect(calls.added).toEqual([[actor, 'Build box', own, { userId: 'owner', deviceId: 'box-1' }]])
+    expect(calls.added).toEqual([[actor, 'Build box', own, { userId: actor, deviceId: 'box-1' }]])
   })
 
   test('a long computer name is cut to what a vault device name holds', async () => {
     const { value, calls } = deps({
-      computer: async () => ({ userId: 'owner', deviceId: 'box-1', label: `  ${'x'.repeat(80)}` }),
+      computer: async () => ({ userId: actor, deviceId: 'box-1', label: `  ${'x'.repeat(80)}` }),
     })
 
     await addComputerToVault(actor, 't1', 'box-1', value)
@@ -91,7 +91,7 @@ describe('addComputerToVault', () => {
 
   test('a blank computer name falls back to its device id', async () => {
     const { value, calls } = deps({
-      computer: async () => ({ userId: 'owner', deviceId: 'box-1', label: '   ' }),
+      computer: async () => ({ userId: actor, deviceId: 'box-1', label: '   ' }),
     })
 
     await addComputerToVault(actor, 't1', 'box-1', value)
@@ -114,6 +114,23 @@ describe('addComputerToVault', () => {
       addComputerToVault('bbbbbbbbbbbbbbbbbbbbbbbb', 't1', 'box-1', denied.value),
     ).rejects.toMatchObject({ status: 403 })
     expect(denied.calls.commands).toEqual([])
+  })
+
+  test("another person's computer, even with shell access and a Desktop key, registers nothing", async () => {
+    const { value, calls } = deps({
+      computer: async () => ({
+        userId: 'bbbbbbbbbbbbbbbbbbbbbbbb',
+        deviceId: 'box-1',
+        label: 'Build box',
+      }),
+      ownerKey: async () => KEY,
+    })
+
+    await expect(addComputerToVault(actor, 't1', 'box-1', value)).rejects.toMatchObject({
+      status: 403,
+    })
+    expect(calls.added).toEqual([])
+    expect(calls.commands).toEqual([])
   })
 
   test('an offline computer, an old CLI or a malformed key registers nothing', async () => {
