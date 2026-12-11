@@ -29,16 +29,16 @@ O override sobe o backend no perfil de produção, com Redis. Um servidor que j�
 
 ## Nota de atualização
 
-O `docker-compose.override.yml` não traz mais um endereço público fixo: ele lê `NUPHOS_PUBLIC_BACKEND_URL` do `.env`. Se você já usa uma versão anterior desta receita, acrescente ao `.env` a linha abaixo, com o seu endereço, antes de subir a pilha com o override novo:
+O `docker-compose.override.yml` não traz mais um endereço público fixo: ele lê `MEXERICA_PUBLIC_BACKEND_URL` do `.env`. O nome antigo `NUPHOS_PUBLIC_BACKEND_URL` sozinho não basta mais: o compose exige `MEXERICA_PUBLIC_BACKEND_URL` e repassa o mesmo valor ao nome antigo. Se você já usa uma versão anterior desta receita, acrescente ao `.env` a linha abaixo, com o seu endereço, antes de subir a pilha com o override novo:
 
 ```sh
-NUPHOS_PUBLIC_BACKEND_URL=https://api.example.com   # troque pelo seu endereço público
+MEXERICA_PUBLIC_BACKEND_URL=https://api.example.com   # troque pelo seu endereço público
 ```
 
-Sem essa linha, todo comando do `docker compose` com o override novo termina com erro antes de mexer nos contêineres, inclusive `stop`, `restart` e `down`. Numa emergência, passe a variável só para aquele comando, por exemplo `NUPHOS_PUBLIC_BACKEND_URL=https://api.example.com docker compose down`. Uma variável com o mesmo nome exportada no shell tem prioridade sobre o `.env` e passa nessa checagem mesmo com um endereço antigo. Antes de subir, confira o valor que o compose vai usar e, se estiver errado, rode `unset NUPHOS_PUBLIC_BACKEND_URL` e confira de novo:
+Sem essa linha, todo comando do `docker compose` com o override novo termina com erro antes de mexer nos contêineres, inclusive `stop`, `restart` e `down`. Numa emergência, passe a variável só para aquele comando, por exemplo `MEXERICA_PUBLIC_BACKEND_URL=https://api.example.com docker compose down`. Uma variável com o mesmo nome exportada no shell tem prioridade sobre o `.env` e passa nessa checagem mesmo com um endereço antigo. Antes de subir, confira o valor que o compose vai usar e, se estiver errado, rode `unset MEXERICA_PUBLIC_BACKEND_URL` e confira de novo:
 
 ```sh
-docker compose config | grep NUPHOS_PUBLIC_BACKEND_URL
+docker compose config | grep MEXERICA_PUBLIC_BACKEND_URL
 ```
 
 O override padrão já repassa ao backend as variáveis de login com Apple e de registro de uso listadas em `env.exemplo`. Mantenha os valores no `.env` privado e, se usava arquivos Compose adicionais só para esses repasses, retire-os da lista de overlays ao recriar o backend.
@@ -120,7 +120,7 @@ cd ~/mexerica-power/deploy/compose
 cp ../mexerica/docker-compose.override.yml .
 ```
 
-Acrescente ao `.env` as linhas de [`env.exemplo`](env.exemplo), com os seus valores. Num servidor novo, gere `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` com `openssl rand -base64 32` e `REDIS_PASSWORD` com `openssl rand -hex 32`. Para webhooks de saída com cabeçalho, gere também `MEXERICA_WEBHOOK_ENCRYPTION_KEY` (veja [Chave dos cabeçalhos de webhook](#chave-dos-cabeçalhos-de-webhook)). Em `NUPHOS_PUBLIC_BACKEND_URL`, ponha o endereço público que o túnel vai servir, por exemplo `https://api.example.com`; sem ele, o `docker compose` para com erro. Em `NUPHOS_EMAIL_FROM`, use um remetente de um domínio seu verificado no Resend, por exemplo `Mexerica <no-reply@example.com>`. Sem o Resend, o código de login sai só pelo `nuphos-admin sign-in-code` (veja [producao.md](producao.md#antes-do-dia)).
+Acrescente ao `.env` as linhas de [`env.exemplo`](env.exemplo), com os seus valores. Num servidor novo, gere `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` com `openssl rand -base64 32` e `REDIS_PASSWORD` com `openssl rand -hex 32`. Para webhooks de saída com cabeçalho, gere também `MEXERICA_WEBHOOK_ENCRYPTION_KEY` (veja [Chave dos cabeçalhos de webhook](#chave-dos-cabeçalhos-de-webhook)). Em `MEXERICA_PUBLIC_BACKEND_URL`, ponha o endereço público que o túnel vai servir, por exemplo `https://api.example.com`; sem ele, o `docker compose` para com erro. Em `NUPHOS_EMAIL_FROM`, use um remetente de um domínio seu verificado no Resend, por exemplo `Mexerica <no-reply@example.com>`. Sem o Resend, o código de login sai só pelo `nuphos-admin sign-in-code` (veja [producao.md](producao.md#antes-do-dia)).
 
 ### Acesso à imagem do runtime
 
@@ -151,7 +151,7 @@ cp ~/mexerica-power/deploy/mexerica/cloudflared/config.example.yml ~/cloudflared
 chmod 600 ~/cloudflared/config.yml                  # depois edite, como abaixo
 ```
 
-No `config.yml`, troque `<ID_DO_TUNEL>` pelo id e `api.example.com` pelo seu hostname público, sem `https://`, o mesmo host de `NUPHOS_PUBLIC_BACKEND_URL`. No painel da Cloudflare, na zona do seu domínio (por exemplo `example.com`), crie o registro `CNAME` com o nome do subdomínio (por exemplo `api`) apontando para `<id do túnel>.cfargotunnel.com`, com o proxy ligado.
+No `config.yml`, troque `<ID_DO_TUNEL>` pelo id e `api.example.com` pelo seu hostname público, sem `https://`, o mesmo host de `MEXERICA_PUBLIC_BACKEND_URL`. No painel da Cloudflare, na zona do seu domínio (por exemplo `example.com`), crie o registro `CNAME` com o nome do subdomínio (por exemplo `api`) apontando para `<id do túnel>.cfargotunnel.com`, com o proxy ligado.
 
 ## 5. Subir e verificar
 
@@ -174,7 +174,7 @@ curl -s http://127.0.0.1:3000/health/ready      # {"status":"ok"}
 curl -s http://127.0.0.1:3000/health/redis      # {"status":"ok"}
 ```
 
-Depois, de fora do servidor, confira o endereço público que você configurou, e não outro: ele é o valor de `NUPHOS_PUBLIC_BACKEND_URL` no `.env` e o hostname do `config.yml` do túnel. Com `https://api.example.com` como exemplo:
+Depois, de fora do servidor, confira o endereço público que você configurou, e não outro: ele é o valor de `MEXERICA_PUBLIC_BACKEND_URL` no `.env` e o hostname do `config.yml` do túnel. Com `https://api.example.com` como exemplo:
 
 ```sh
 curl -s https://api.example.com/health/ready    # troque pelo seu endereço; espera {"status":"ok"}
@@ -237,8 +237,8 @@ Em `https://github.com/organizations/<organizacao>/settings/apps/new`:
 
 1. Nome e slug proprios (o slug e o final de `github.com/apps/<slug>`); logo do produto, que aparece em commits e PRs do bot.
 2. Homepage URL: o site publico do produto.
-3. Callback URL, duas linhas: `<NUPHOS_PUBLIC_BACKEND_URL>/github-app/setup` e `<NUPHOS_PUBLIC_BACKEND_URL>/personal-credentials/github/callback`. Deixe ligado "Expire user authorization tokens" e desligado "Request user authorization (OAuth) during installation".
-4. Setup URL: `<NUPHOS_PUBLIC_BACKEND_URL>/github-app/setup`, com "Redirect on update".
+3. Callback URL, duas linhas: `<MEXERICA_PUBLIC_BACKEND_URL>/github-app/setup` e `<MEXERICA_PUBLIC_BACKEND_URL>/personal-credentials/github/callback`. Deixe ligado "Expire user authorization tokens" e desligado "Request user authorization (OAuth) during installation".
+4. Setup URL: `<MEXERICA_PUBLIC_BACKEND_URL>/github-app/setup`, com "Redirect on update".
 5. Webhook: desmarque "Active" nesta primeira etapa.
 6. Permissoes de repositorio, so estas: Contents (leitura e escrita), Pull requests (leitura e escrita), Issues (leitura e escrita), Checks (leitura), Commit statuses (leitura), Metadata (leitura). De organizacao, so Members (leitura): sem ela o GitHub nega a conferencia de papel e todo vinculo de organizacao e recusado. Nenhuma de conta; sem Actions nem Workflows.
 7. Instalavel em "Only on this account" no comeco; abra a outras contas depois, em Advanced.
@@ -258,7 +258,7 @@ Obrigatorias para o conector: id, slug, chave, client id e secret e o endereco p
 
 ### Sem o webhook (segunda etapa)
 
-Com `GITHUB_APP_WEBHOOK_SECRET` vazio e o webhook desligado, instalar, listar repositorios, ler, abrir PR e emitir token funcionam. Nao funcionam: desvincular o time sozinho quando o app e desinstalado no GitHub (o acesso cai mesmo assim, porque o token deixa de ser emitido) e acordar a conversa por PR, revisao, comentario ou resultado de CI. Para ligar depois: marque "Active", Webhook URL `<NUPHOS_PUBLIC_BACKEND_URL>/github-app/webhook`, um segredo novo em `GITHUB_APP_WEBHOOK_SECRET`, e assine Pull request, Pull request review, Issue comment, Check suite e Status.
+Com `GITHUB_APP_WEBHOOK_SECRET` vazio e o webhook desligado, instalar, listar repositorios, ler, abrir PR e emitir token funcionam. Nao funcionam: desvincular o time sozinho quando o app e desinstalado no GitHub (o acesso cai mesmo assim, porque o token deixa de ser emitido) e acordar a conversa por PR, revisao, comentario ou resultado de CI. Para ligar depois: marque "Active", Webhook URL `<MEXERICA_PUBLIC_BACKEND_URL>/github-app/webhook`, um segredo novo em `GITHUB_APP_WEBHOOK_SECRET`, e assine Pull request, Pull request review, Issue comment, Check suite e Status.
 
 ### Roteiro de prova
 
@@ -313,7 +313,7 @@ O servidor guarda um registro por uso dos serviços medidos (Mexerica AI, transc
 
 ## Login com Google
 
-Com `GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET` no `.env` (veja `env.exemplo`), o servidor anuncia o Google e os apps mostram o botão sozinhos; com as duas vazias nada muda. No Google Cloud, crie um cliente OAuth do tipo "Aplicativo da Web" com o único endereço de retorno `<NUPHOS_PUBLIC_BACKEND_URL>/auth/social/google/callback` e os escopos `openid`, `email` e `profile`. Depois de preencher, rode `docker compose up -d backend`.
+Com `GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET` no `.env` (veja `env.exemplo`), o servidor anuncia o Google e os apps mostram o botão sozinhos; com as duas vazias nada muda. No Google Cloud, crie um cliente OAuth do tipo "Aplicativo da Web" com o único endereço de retorno `<MEXERICA_PUBLIC_BACKEND_URL>/auth/social/google/callback` e os escopos `openid`, `email` e `profile`. Depois de preencher, rode `docker compose up -d backend`.
 
 Esta etapa só liga o Google para contas novas. Quem já tem conta com o mesmo e-mail recebe a mensagem de que a conta já existe e entra pelo código; o Google não junta contas por e-mail.
 
