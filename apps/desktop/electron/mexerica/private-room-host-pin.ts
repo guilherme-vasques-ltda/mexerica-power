@@ -1,8 +1,12 @@
-// The pinned Bot-computer vault device (MEP-396, Safe round 2): the
-// deviceId + fingerprint the person confirmed, kept in main's secure storage
-// with the vault device itself (keychain, or the user-only file in dev
-// builds) — never in the renderer, and holding no key material. A later
-// fingerprint change for that device blocks private conversations.
+// The pinned Bot-computer vault devices (MEP-396): the fingerprint the
+// person confirmed per host device, with the rooms each host hosted, kept
+// in main's secure storage with the vault device itself (keychain, or the
+// user-only file in dev builds) — never in the renderer, and holding no key
+// material. A later fingerprint change for the pinned host blocks private
+// conversations, and so does any other host deviceId (the decision lives
+// in hostPinDecision; the per-host records stay in storage). The
+// pre-room single pin ({deviceId, fingerprint}) migrates on read to that
+// host's record (migrateHostPins), never silently deleted.
 import path from 'node:path'
 
 import { credentialServices } from '../../../../brand/credential-services.ts'
@@ -10,8 +14,9 @@ import { signedIn } from '../account-request.ts'
 import { keychainFor, secureStorageEnabled } from '../auth/token-store.ts'
 import { readYaml, writeYaml } from '../auth/yaml-file.ts'
 import { DESKTOP_CONFIG_PATH } from '../cli-config-path.ts'
+import { migrateHostPins } from './private-room-devices.ts'
 
-import type { HostPin } from './private-room-devices.ts'
+import type { HostPins } from './private-room-devices.ts'
 
 const keychain = keychainFor(credentialServices.vault)
 
@@ -26,31 +31,24 @@ async function account() {
   }
 }
 
-const asPin = (raw: unknown): HostPin | null => {
-  const pin = raw as Partial<HostPin> | null
-
-  return pin && typeof pin.deviceId === 'string' && typeof pin.fingerprint === 'string'
-    ? { deviceId: pin.deviceId, fingerprint: pin.fingerprint }
-    : null
-}
-
-/** The confirmed host device for this vault, or null when none was confirmed yet. */
-export async function loadHostPin(): Promise<HostPin | null> {
+/** The pinned hosts for this vault (old single-pin format migrated on read). */
+export async function loadHostPins(): Promise<HostPins> {
   const { item, file } = await account()
 
   if (secureStorageEnabled()) {
     const stored = await keychain.get(item)
 
-    return stored ? asPin(JSON.parse(stored) as unknown) : null
+    return migrateHostPins(stored ? (JSON.parse(stored) as unknown) : null)
   }
 
-  return asPin(await readYaml<Partial<HostPin>>(file).catch(() => null))
+  return migrateHostPins(await readYaml<Record<string, unknown>>(file).catch(() => null))
 }
 
-/** Pins the host device the person just confirmed. */
-export async function saveHostPin(pin: HostPin): Promise<void> {
+/** Saves the pinned hosts (current format; a migrated legacy pin rides along). */
+export async function saveHostPins(pins: HostPins): Promise<void> {
   const { item, file } = await account()
+  const stored = { version: 2, hosts: pins }
 
-  if (secureStorageEnabled()) await keychain.set(item, JSON.stringify(pin))
-  else await writeYaml(file, pin)
+  if (secureStorageEnabled()) await keychain.set(item, JSON.stringify(stored))
+  else await writeYaml(file, stored)
 }

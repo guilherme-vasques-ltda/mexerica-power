@@ -18,7 +18,13 @@ import type { PrivateHost, PrivateMessage } from './contract'
 
 const POLL_MS = 4000
 
-export function PrivateConversationSection({ botSessionId }: { botSessionId: string }) {
+export function PrivateConversationSection({
+  botSessionId,
+  botRuntimeId,
+}: {
+  botSessionId: string
+  botRuntimeId?: string
+}) {
   const capabilities = usePrivateCapabilities()
   const [open, setOpen] = useState(false)
 
@@ -38,13 +44,27 @@ export function PrivateConversationSection({ botSessionId }: { botSessionId: str
         fillHeight
         onClose={() => setOpen(false)}
       >
-        {open && <PrivateRoomView botSessionId={botSessionId} onClose={() => setOpen(false)} />}
+        {open && (
+          <PrivateRoomView
+            botSessionId={botSessionId}
+            botRuntimeId={botRuntimeId}
+            onClose={() => setOpen(false)}
+          />
+        )}
       </Modal>
     </SummarySection>
   )
 }
 
-function PrivateRoomView({ botSessionId, onClose }: { botSessionId: string; onClose: () => void }) {
+function PrivateRoomView({
+  botSessionId,
+  botRuntimeId,
+  onClose,
+}: {
+  botSessionId: string
+  botRuntimeId?: string
+  onClose: () => void
+}) {
   const [room, setRoom] = useState<string | null>(null)
   const [messages, setMessages] = useState<PrivateMessage[]>([])
   const [draft, setDraft] = useState('')
@@ -86,7 +106,7 @@ function PrivateRoomView({ botSessionId, onClose }: { botSessionId: string; onCl
     setFailed(false)
     setErrorText('')
     try {
-      const created = await window.api.mexericaPrivateCreate(botSessionId, confirmed)
+      const created = await window.api.mexericaPrivateCreate(botSessionId, botRuntimeId, confirmed)
 
       afterRef.current = 0
       setRoom(created.room)
@@ -103,7 +123,7 @@ function PrivateRoomView({ botSessionId, onClose }: { botSessionId: string; onCl
     setFailed(false)
     setErrorText('')
     try {
-      const host = await window.api.mexericaPrivateHost()
+      const host = await window.api.mexericaPrivateHost(botRuntimeId)
 
       if (host.needsConfirmation) {
         setHostPending(host)

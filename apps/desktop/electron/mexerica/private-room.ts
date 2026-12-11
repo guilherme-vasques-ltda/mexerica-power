@@ -21,7 +21,13 @@ import {
   wrapWithInfo,
 } from '../vault/crypto.ts'
 
-import { hostPinDecision, parseVaultDevices, resolveHostDevice } from './private-room-devices.ts'
+import {
+  hostPinDecision,
+  migrateHostPins,
+  parseVaultDevices,
+  pinRoom,
+  resolveHostDevice,
+} from './private-room-devices.ts'
 
 import type { HostDevice } from './private-room-devices.ts'
 
@@ -31,14 +37,34 @@ export type PrivateDevice = { deviceId: string; privateKey: Buffer; publicKey: B
 export type WrapTarget = { deviceId: string; publicKey: string }
 export type PrivateCapabilities = { privateRooms: boolean }
 
-export { parseVaultDevices, resolveHostDevice, hostPinDecision }
-export type { HostDevice, HostPin, VaultDeviceInfo } from './private-room-devices.ts'
+export { hostPinDecision, migrateHostPins, parseVaultDevices, pinRoom, resolveHostDevice }
+export type { HostDevice, HostPins, VaultDeviceInfo } from './private-room-devices.ts'
 export type PrivateRead = { messages: PrivateMessage[]; nextAfter: number; bad: number }
 
 /** A frame larger than this is not one of ours (bot-storage-device.ts sets the same bound). */
 export const MAX_FRAME = 300 * 1024
 
 const freshNoPrivate = (): PrivateCapabilities => ({ privateRooms: false })
+
+/** The Bot's computer (owner + runtime device) named by a local runtime id. */
+export type BotComputer = { userId: string; deviceId: string }
+
+/**
+ * `local_<userId>_<deviceId>[_<provider>[_<instanceId>]]`, read the way the
+ * backend's parseLocalRuntimeId reads it (segments only; what the runtime
+ * offers beyond the device is not this flow's business).
+ */
+export function parseBotComputer(runtimeId: string | undefined): BotComputer | undefined {
+  if (!runtimeId?.startsWith('local_')) return undefined
+  const parts = runtimeId.slice('local_'.length).split('_')
+  const [userId, deviceId] = parts
+  const segment = /^[A-Za-z0-9-]{1,128}$/
+
+  if (parts.length > 4 || !userId || !deviceId || !segment.test(userId) || !segment.test(deviceId))
+    return undefined
+
+  return { userId, deviceId }
+}
 
 /** A roomId is a vault name: a packet sealed for one room fails in another. */
 export const validRoom = (room: unknown): room is string =>

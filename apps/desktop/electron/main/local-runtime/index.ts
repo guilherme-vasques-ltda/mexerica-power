@@ -48,7 +48,6 @@ import type { AccountContext } from '../../auth-session.ts'
 import type { LocalRuntimeBundle } from './config.ts'
 import type { KeyStore } from './custom-provider.ts'
 import type { LocalRuntimeState, LocalRuntimeViewState } from './controller-types.ts'
-
 const dataDir = () => path.join(app.getPath('userData'), 'local-runtime')
 const devBuild = () => !app.isPackaged && !process.env.NUPHOS_LOCAL_RUNTIME_DIR
 
@@ -64,7 +63,6 @@ function bundleRoot(): string {
     `${process.platform}-${process.arch}`,
   )
 }
-
 const findBundle = (): LocalRuntimeBundle | null => readBundle(bundleRoot())
 // A dev build keeps keys out of the OS credential store (token-store.ts): in memory only, until
 // it quits.
@@ -86,13 +84,11 @@ const mexericaAi = createMexericaAi({ account: () => Promise.resolve(authSession
 export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
   return { ...process.env, ...((await resolveShellEnv(fresh)) ?? {}) }
 }
-
 function broadcastState(): void {
   const state = getLocalRuntimeState()
 
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send('localRuntime:state', state)
 }
-
 // On a Mac, its owner can watch the Mac's own screen (mac-screen.ts).
 const macScreen = macScreenApp(dataDir(), bundleRoot, () => tunnel?.sendStatus())
 let tunnel: RuntimeTunnelClient | undefined
@@ -187,7 +183,6 @@ watchUpdater(() => {
   announcedApp = next
   tunnel?.sendStatus()
 })
-
 const logins = localLogins({
   changed: broadcastState,
   refresh: (provider) => controller.refresh(true, [provider]),
@@ -258,7 +253,6 @@ export function stopLocalRuntime(): Promise<void> {
 
   return controller.shutdown()
 }
-
 export function getLocalRuntimeState(): LocalRuntimeViewState {
   const state = controller.state()
 
@@ -273,14 +267,12 @@ export function getLocalRuntimeState(): LocalRuntimeViewState {
     ...(state.userId ? providers.of(state.userId) : {}),
   }
 }
-
 /** Saves this computer's custom agent, or with null removes it, then restarts it. */
 export async function setLocalCustomAgent(value: unknown): Promise<LocalRuntimeState> {
   await providers.setAgent(value)
 
   return getLocalRuntimeState()
 }
-
 /** Saves a provider for one agent, or with null removes it, then restarts that agent. */
 export async function setLocalCustomProvider(
   provider: unknown,
@@ -291,10 +283,8 @@ export async function setLocalCustomProvider(
 
   return getLocalRuntimeState()
 }
-
 /** Tests a provider for one agent with one request, before or without saving it. */
 export const checkLocalCustomProvider = providers.check
-
 export async function refreshLocalRuntime(): Promise<LocalRuntimeState> {
   await controller.refresh()
 
