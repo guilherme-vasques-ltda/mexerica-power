@@ -8,23 +8,32 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { getReadableConversation } from '@/lib/agent/db'
+import { AppError } from '@/lib/errors'
 import {
+  confirmDelivery,
   createTransfer,
   finalizeTransfer,
   getTransferGroup,
   listTransferGroups,
   resolveDownloads,
 } from '@/lib/file-transfer/service'
+import { getTeamMembership } from '@/lib/identity'
+import { copiedItemIdsOf } from '@/mexerica/bot-storage/copied'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireTeamMember } from '@/middleware/auth'
 
 import type { TransferScope } from '@/lib/file-transfer/service'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { AuthVariables, TeamAuthVariables } from '@/middleware/auth'
+import type { MiddlewareHandler } from 'hono'
 
 export type FileTransferVariables = TeamAuthVariables & {
   // Set by the agent-session mount; undefined for team-level (Desktop) calls.
   transferSessionId?: string
+  // The runtime the session credential was authenticated against (AgentRef.runtimeId),
+  // forwarded by the mount without any lookup of its own (MEP-392).
+  transferRuntimeId?: string
 }
 
 const fileIntentSchema = z.object({
@@ -51,8 +60,14 @@ function scopeOf(c: {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const userId = c.get('userId')
   const sessionId = c.get('transferSessionId')
+  const runtimeId = c.get('transferRuntimeId')
 
-  return { teamId, userId, ...(sessionId ? { sessionId } : {}) }
+  return {
+    teamId,
+    userId,
+    ...(sessionId ? { sessionId } : {}),
+    ...(runtimeId ? { runtimeId } : {}),
+  }
 }
 
 // Create a transfer group + presigned PUT URLs (producer side).
@@ -86,9 +101,46 @@ fileTransfersRoutes.get('/:groupId', async (c) => {
   return c.json(result)
 })
 
+const deliveredBody = z
+  .object({ itemIds: z.array(z.string().min(1).max(64)).max(200).optional() })
+  .strict()
+
+// Confirm the consumer received the named files; deletes their temporary objects (MEP-392).
+// Only the named items are confirmed; without itemIds nothing is confirmed.
+fileTransfersRoutes.post('/:groupId/delivered', zv('json', deliveredBody), async (c) => {
+  const { itemIds } = c.req.valid('json')
+  const result = await confirmDelivery(scopeOf(c), c.req.param('groupId'), itemIds ?? [], {
+    copiedItemIds: copiedItemIdsOf,
+  })
+
+  return c.json(result)
+})
+
 // Presigned GET URLs for every ready file (consumer side).
 fileTransfersRoutes.get('/:groupId/download', async (c) => {
   const result = await resolveDownloads(scopeOf(c), c.req.param('groupId'))
 
   return c.json(result)
 })
+
+// A conversation's file cards for anyone who may read it (#6237). Mounted on
+// the agent-session router ahead of its owner gate, which guards the credential
+// routes: this returns metadata only, for a conversation the caller can already
+// open. Runtime and panel tokens keep the owner path.
+export const readerDownloads: MiddlewareHandler<{
+  Variables: AuthVariables & { agent?: unknown; previewConversationOwnerUserId?: string }
+}> = async (c, next) => {
+  if (c.get('agent') || c.get('previewConversationOwnerUserId')) return next()
+  const userId = c.get('userId')
+  const teamId = parseObjectId(c.req.param('teamId') ?? '', 'teamId')
+  const sessionId = c.req.param('sessionId') ?? ''
+
+  if (!(await getTeamMembership(userId, teamId.toHexString()))) {
+    throw new AppError(403, 'forbidden', 'You are not a member of this team')
+  }
+  if (!(await getReadableConversation(sessionId, userId, teamId.toHexString()))) {
+    throw new AppError(403, 'forbidden', 'Session not found or not readable by caller')
+  }
+
+  return c.json({ groups: await listTransferGroups({ teamId, userId, sessionId }, 'download') })
+}

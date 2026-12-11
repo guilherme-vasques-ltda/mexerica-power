@@ -59,8 +59,8 @@ export function SidebarSectionList({
             enabled={section.title === BOTS_SECTION}
             teamId={scope.teamId}
             className={clsx(
-              'transition-[margin-bottom] duration-200',
-              section.separator && 'mt-2 border-t border-line-control/60 pt-2',
+              'transition-[margin-bottom] duration-[280ms]',
+              section.separator && 'mt-2 pt-2',
               section.compact
                 ? 'mb-0'
                 : isGroupCollapsed(section)

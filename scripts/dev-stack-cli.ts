@@ -103,7 +103,9 @@ if (command.kind === 'join') {
   writeFileSync(
     COMPOSE_ENV,
     withEnv(readFileSync(COMPOSE_ENV, 'utf8'), {
+      MEXERICA_API_URL: hostBackendUrl(port),
       NUPHOS_API_URL: hostBackendUrl(port),
+      MEXERICA_JOIN_TOKEN: command.token,
       NUPHOS_JOIN_TOKEN: command.token,
     }),
     { mode: 0o600 },

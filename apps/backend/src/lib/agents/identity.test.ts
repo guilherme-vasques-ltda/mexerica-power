@@ -34,6 +34,34 @@ describe('verifyAgentForActor', () => {
     })
   })
 
+  test('stamps the conversation runtime onto the ref for the owner (MEP-392)', async () => {
+    stored = { ...shared, generalAccess: 'none', runtimeId: 'local_owner_mac' }
+
+    expect(await verifyAgentForActor('owner', 'owner', 's1')).toEqual({
+      userId: 'owner',
+      sessionId: 's1',
+      runtimeId: 'local_owner_mac',
+    })
+  })
+
+  // A non-local runtime id: with a local one, canReplyIn would also check the owner's device
+  // in the database, which this double does not model. The stamp is a passthrough either way.
+  test('stamps the conversation runtime onto a teammate ref too (MEP-392)', async () => {
+    stored = {
+      ...shared,
+      generalAccess: 'none',
+      participantIds: ['guest'],
+      runtimeId: 'vm-teammate',
+    }
+
+    expect(await verifyAgentForActor('guest', 'owner', 's1')).toEqual({
+      userId: 'guest',
+      sessionId: 's1',
+      conversationOwnerUserId: 'owner',
+      runtimeId: 'vm-teammate',
+    })
+  })
+
   test('rejects a conversation the named owner does not own', async () => {
     stored = { ...shared, userId: 'someone-else' }
 

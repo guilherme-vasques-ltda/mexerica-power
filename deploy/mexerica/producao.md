@@ -9,7 +9,7 @@ Passo a passo para levar um servidor que já roda esta receita no perfil de dese
 | `NODE_ENV=development` e atalhos de pilha local          | `NODE_ENV=production`                                                                        |
 | Sem Redis: gatilhos agendados e filas desligados         | Redis (Valkey) com Sentinel: gatilhos agendados, filas e fechamento do diário ligados        |
 | Chave dos tokens de runtime derivada do segredo          | Chave em `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY`, com o mesmo valor (os dados seguem legíveis) |
-| Código de login pode sair no log                         | Código só por e-mail (Resend) ou pelo `nuphos-admin sign-in-code`                            |
+| Código de login pode sair no log                         | Código só por e-mail (Resend) ou pelo `mexerica-admin sign-in-code`                          |
 | Runtime pode ser registrado como `ws://runtime:8080/acp` | Runtime novo é registrado como `ws://runtime.mexerica.svc:8080/acp`                          |
 
 O Redis guarda filas e agendas num volume próprio, que sobrevive a um reinício. As agendas dos gatilhos (cron) o backend refaz a partir do banco ao subir. Os trabalhos que já estão na fila não: um acionamento de recurso aceito e ainda não processado (`resource-session-turn`) ou uma entrega de resposta adiada existe só no Redis. Se o volume do Redis for perdido, esses trabalhos se perdem e a restauração do banco não os traz de volta; as respostas em si ficam no banco e saem por outros gatilhos. O Redis não entra no backup: numa máquina nova ele começa vazio e só se perde o que estava na fila naquele momento. Numa restauração sobre um servidor que já roda, o volume do Redis fica como estava, e os trabalhos postos na fila depois do backup rodariam contra um banco que não os conhece. Por isso, nesse caso, apague o volume do Redis antes de subir o resto da pilha (antes do passo 7 da restauração), e só com o bloco abaixo.
@@ -66,8 +66,8 @@ O `.env` e o override, que entram no backup, levam as variáveis novas.
 - A janela está combinada com quem usa o servidor. O servidor fica fora do ar por alguns minutos.
 - No `.env` da receita, defina `CLIENT_IP_SOURCE=cloudflare` antes de recriar o backend. Confirme que o backend só recebe tráfego público pelo túnel, conforme o [README](README.md#5-subir-e-verificar).
 - Decida como os usuários recebem o código de login. No perfil de produção o código não sai mais no log:
-  - com `RESEND_API_KEY` e `NUPHOS_EMAIL_FROM` no `.env`, o código vai por e-mail;
-  - sem eles, quem administra gera o código com `docker compose exec backend nuphos-admin sign-in-code --email <email>` e passa para a pessoa, que escolhe "Continuar com e-mail" no app e digita o código. Sem um código gerado assim, pedir código pelo app dá erro 503 (`email_not_configured`).
+  - com `RESEND_API_KEY` e `MEXERICA_EMAIL_FROM` no `.env` (o nome antigo `NUPHOS_EMAIL_FROM` também vale), o código vai por e-mail;
+  - sem eles, quem administra gera o código com `docker compose exec backend mexerica-admin sign-in-code --email <email>` e passa para a pessoa, que escolhe "Continuar com e-mail" no app e digita o código. Sem um código gerado assim, pedir código pelo app dá erro 503 (`email_not_configured`).
 - Leve ao servidor o pacote novo da `main`, como no passo 3 do README.
 
 ## No dia
@@ -118,9 +118,9 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
    if (k) {
      console.error("origem: chave própria do .env")
      process.stdout.write(k)
-   } else if (e.NODE_ENV !== "production" && /^(1|true|yes|on)$/i.test(e.NUPHOS_LOCAL_STACK || "") && e.NUPHOS_JWT_SECRET) {
-     console.error("origem: derivada do NUPHOS_JWT_SECRET")
-     const hmac = require("node:crypto").createHmac("sha256", e.NUPHOS_JWT_SECRET)
+   } else if (e.NODE_ENV !== "production" && /^(1|true|yes|on)$/i.test(e.MEXERICA_LOCAL_STACK || e.NUPHOS_LOCAL_STACK || "") && (e.MEXERICA_JWT_SECRET || e.NUPHOS_JWT_SECRET)) {
+     console.error("origem: derivada do JWT_SECRET")
+     const hmac = require("node:crypto").createHmac("sha256", e.MEXERICA_JWT_SECRET || e.NUPHOS_JWT_SECRET)
      process.stdout.write(hmac.update("nuphos-local-stack-token-encryption").digest("base64"))
    } else {
      console.error("origem: nenhuma")
@@ -140,7 +140,7 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
    - o `.env` escreve `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` de um jeito que o bloco não confere: em mais de uma linha, com `export`, espaço ou `:` antes do valor, ou com `$`, `\`, crase, espaço, `#` ou aspas fora de um par de aspas simples (aspas duplas valem só sem `$` e `\` dentro);
    - não consegue ler a chave em uso no backend;
    - a `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` do `.env` é diferente da chave em uso, ou, no caso `nenhuma`, já está preenchida. Vazia, com ou sem aspas, ela é trocada pela chave, gravada entre aspas simples para o Compose não interpretar um `$` dela; se a chave tiver aspas simples, o bloco para. Uma igual fica como está;
-   - a receita final não renderiza com o `.env` novo (por exemplo, falta `NUPHOS_PUBLIC_BACKEND_URL`) ou não entrega ao backend a mesma chave e a mesma senha do Redis.
+   - a receita final não renderiza com o `.env` novo (por exemplo, falta `MEXERICA_PUBLIC_BACKEND_URL`) ou não entrega ao backend a mesma chave e a mesma senha do Redis.
 
    ```bash
    (
@@ -272,7 +272,7 @@ Rode a volta no shell da troca, ou num shell novo depois de `cd ~/mexerica-power
 
    ```bash
    read -r -p 'E-mail da conta de teste: ' email
-   receita exec -T backend nuphos-admin sign-in-code --email "$email"
+   receita exec -T backend mexerica-admin sign-in-code --email "$email"
    read -r -p 'Código: ' codigo
    printf '{"email":"%s","code":"%s"}' "$email" "$codigo" |
      receita exec -T backend node -e 'let c = ""; process.stdin.on("data", (d) => (c += d)).on("end", async () => { const r = await fetch("http://127.0.0.1:" + process.env.PORT + "/auth/email/verify-code", { method: "POST", headers: { "content-type": "application/json" }, body: c }); console.log(r.status) })'   # 200

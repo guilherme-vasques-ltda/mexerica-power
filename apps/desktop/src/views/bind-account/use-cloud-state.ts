@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Provider } from './constants'
 import type {
   AliyunOidcInfo,
+  AwsOidcInfo,
   AliyunSite,
   AzureOidcInfo,
   GcpWifInfo,
@@ -54,6 +55,10 @@ export function useCloudProviderState(initialProvider: Provider) {
   // Entra app registration. null = not yet loaded.
   const [azureOidc, setAzureOidc] = useState<AzureOidcInfo | null>(null)
   const [azureStep, setAzureStep] = useState(0)
+  // OIDC federation details (issuer / audience / subject) for the AWS wizard,
+  // fetched when the form opens so the steps name this server's issuer instead
+  // of a hard-coded upstream origin. null = not yet loaded.
+  const [awsOidc, setAwsOidc] = useState<AwsOidcInfo | null>(null)
   const [awsStep, setAwsStep] = useState(0)
   const purpose = 'operational' as const
   // GCP manual setup, mirroring the AWS wizard: one step per console page.
@@ -99,6 +104,7 @@ export function useCloudProviderState(initialProvider: Provider) {
     setAzureSubscriptionId('')
     setAzureOidc(null)
     setAzureStep(0)
+    setAwsOidc(null)
     setAwsStep(0)
     setError(null)
     setSubmitting(false)
@@ -169,6 +175,8 @@ export function useCloudProviderState(initialProvider: Provider) {
     setAzureOidc,
     azureStep,
     setAzureStep,
+    awsOidc,
+    setAwsOidc,
     awsStep,
     setAwsStep,
     purpose,

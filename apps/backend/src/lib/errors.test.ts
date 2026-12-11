@@ -63,6 +63,46 @@ describe('errorHandler', () => {
 
     expect(res.status).toBe(409)
   })
+
+  // MEP-402: an unauthenticated login failure is answered in the language the
+  // client sent, so older apps show it translated without knowing the code.
+  test('answers a catalogued code in the request language', async () => {
+    const res = await appThrowing(
+      new AppError(401, 'invalid_credentials', 'Incorrect email or password'),
+    ).request('/', { headers: { 'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8' } })
+    const body = (await res.json()) as { error: { code: string; message: string } }
+
+    expect(body.error).toMatchObject({
+      code: 'invalid_credentials',
+      message: 'E-mail ou senha incorretos.',
+    })
+  })
+
+  test('the signed-in account saved language wins over the headers', async () => {
+    const app = new Hono<{ Variables: { user: { language: string } } }>()
+
+    app.onError(errorHandler)
+    app.use('*', async (c, next) => {
+      c.set('user', { language: 'es-ES' })
+      await next()
+    })
+    app.get('/', () => {
+      throw new AppError(401, 'invalid_credentials', 'Incorrect email or password')
+    })
+    const res = await app.request('/', { headers: { 'Accept-Language': 'pt-BR' } })
+    const body = (await res.json()) as { error: { message: string } }
+
+    expect(body.error.message).toBe('Correo electrónico o contraseña incorrectos.')
+  })
+
+  test('an uncatalogued code keeps its original message in any language', async () => {
+    const res = await appThrowing(
+      new AppError(502, 'tailscale_api_error', 'token revoked'),
+    ).request('/', { headers: { 'Accept-Language': 'pt-BR' } })
+    const body = (await res.json()) as { error: { message: string } }
+
+    expect(body.error.message).toBe('token revoked')
+  })
 })
 
 describe('http.request.error log level', () => {

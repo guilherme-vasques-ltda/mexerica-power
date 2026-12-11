@@ -37,6 +37,12 @@ class NativeLogin internal constructor(
     val receivedCallback: Boolean get() = claimed.get()
 
     fun register(provider: NuphosWeb.Provider): String {
+        val (registered, linkConfirmation) = registerHandle()
+        return NuphosWeb.loginUrl(registered, provider, origin, linkConfirmation)
+    }
+
+    /** The registered handle, also used to connect a sign-in method to the signed-in account (mexerica/SignInMethods.kt). */
+    internal fun registerHandle(): Pair<String, Boolean> {
         checkOpen()
         check(handle == null)
         val challenge = Base64.getUrlEncoder().withoutPadding().encodeToString(
@@ -53,7 +59,14 @@ class NativeLogin internal constructor(
         checkOpen()
         handle = registered
         val linkConfirmation = (result["linkConfirmation"] as? JsonPrimitive)?.booleanOrNull == true
-        return NuphosWeb.loginUrl(registered, provider, origin, linkConfirmation)
+        return registered to linkConfirmation
+    }
+
+    /** Hands the delivered code with this attempt's handle and verifier to a caller other than [redeem]. */
+    internal suspend fun <T> prove(code: String, finish: suspend (handle: String, verifier: String, code: String) -> T): T {
+        checkOpen()
+        check(receivedCallback)
+        return finish(requireNotNull(handle), requireNotNull(verifier), code)
     }
 
     /** Called on an IO thread. Close interrupts both the listener and HTTPS calls. */
