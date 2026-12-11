@@ -6428,6 +6428,8 @@
   "What's up next?": "จะทำอะไรต่อดี?",
   "WhatsApp": "WhatsApp",
   "WhatsApp disconnected": "ยกเลิกการเชื่อมต่อ WhatsApp แล้ว",
+  "WhatsApp is paused — the bot's computer is off. Messages keep arriving in WhatsApp on your phone; Mexerica reads and answers them again when that computer is back on.": "WhatsApp หยุดชั่วคราว — คอมพิวเตอร์ของบอทปิดอยู่ ข้อความยังคงมาถึง WhatsApp บนโทรศัพท์ของคุณ และ Mexerica จะอ่านและตอบอีกครั้งเมื่อคอมพิวเตอร์เครื่องนั้นเปิดอีกครั้ง",
+  "WhatsApp runs on the bot's computer, not on the Mexerica server. Turn that computer on to link, read and answer.": "WhatsApp ทำงานบนคอมพิวเตอร์ของบอท ไม่ใช่บนเซิร์ฟเวอร์ Mexerica เปิดคอมพิวเตอร์เครื่องนั้นเพื่อเชื่อมต่อ อ่าน และตอบ",
   "When a Bot or task needs you to decide something, it shows up here. Answer it there and it leaves the Inbox.": "เมื่อบอทหรืองานต้องการให้คุณตัดสินใจ เรื่องนั้นจะแสดงที่นี่ ตอบที่นั่นแล้วจะหายไปจากกล่องข้อความ",
   "When an update is ready, restart to install it after 10 minutes without keyboard or mouse input, while no task is running on this computer.": "เมื่ออัปเดตพร้อมแล้ว จะรีสตาร์ตเพื่อติดตั้งหลังจากไม่มีการใช้คีย์บอร์ดหรือเมาส์เป็นเวลา 10 นาที และไม่มีงานที่กำลังทำงานบนคอมพิวเตอร์เครื่องนี้",
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "เมื่อคอมพิวเตอร์ที่กำลังทำงานใช้ vCPU ถึงขีดจำกัดของแพ็กเกจ เครื่องเหล่านั้นจะยังทำงานต่อ แต่จะเริ่มหรือเริ่มต่อคอมพิวเตอร์ที่เกินโควตาไม่ได้จนกว่าคุณจะหยุดคอมพิวเตอร์บางเครื่องชั่วคราวหรืออัปเกรด",

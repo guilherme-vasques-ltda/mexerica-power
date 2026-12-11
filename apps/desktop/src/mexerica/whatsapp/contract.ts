@@ -59,6 +59,11 @@ export type WhatsappCapabilities = {
   pictures: boolean
   /** From /agent/mexerica-transcription/capabilities; null hides the transcription block. */
   transcription: TranscriptionCapabilities | null
+  /**
+   * The bridge runs on the bot's own computer (MEP-397): the session and the message content
+   * stay there; this server keeps notices only. Absent on an older server.
+   */
+  host?: true
 }
 
 export type TranscriptionCapabilities = {
@@ -146,6 +151,7 @@ export function parseWhatsappCapabilities(
     historyChoice: record(body.inbox).history === true,
     pictures: record(body.inbox).pictures === true,
     transcription,
+    ...(body.host === true ? { host: true as const } : {}),
   }
 }
 

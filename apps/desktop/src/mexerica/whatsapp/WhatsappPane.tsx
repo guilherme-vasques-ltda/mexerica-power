@@ -156,6 +156,7 @@ export function BotWhatsappPane({
               teamId={teamId}
               bot={bot}
               connected={number?.state === 'connected'}
+              host={capabilities.host === true}
             />
           )}
           {current === 'media' && <WhatsappMedia teamId={teamId} bot={bot} />}
