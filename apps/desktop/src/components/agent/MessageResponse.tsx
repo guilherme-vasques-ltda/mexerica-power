@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 import clsx from 'clsx'
 import { ExternalLink, Link2, PanelRight } from 'lucide-react'
 import { isValidElement, memo, useContext, useMemo, useState } from 'react'
@@ -188,6 +189,9 @@ function createComponents(
       if (link && isSynthesizedAutolink(link, extractText(children))) {
         return <>{children}</>
       }
+
+      // The sanitizer drops hrefs it rejects; nothing is left to click.
+      if (!link) return <>{children}</>
 
       return (
         <ChatLink link={link} onLinkClick={onLinkClick}>

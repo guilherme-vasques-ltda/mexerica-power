@@ -71,6 +71,8 @@ commands in Mexerica for Gmail, Google Drive, and Google Calendar:
 bash skills/google-workspace/scripts/composio.sh <teamId> GMAIL_FETCH_EMAILS '{"query":"is:unread newer_than:2d","max_results":20}'
 bash skills/google-workspace/scripts/composio.sh <teamId> GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID '{"message_id":"<id>"}'
 bash skills/google-workspace/scripts/composio.sh <teamId> GMAIL_CREATE_EMAIL_DRAFT '{"recipient_email":"…","subject":"…","body":"…"}'
+bash skills/google-workspace/scripts/composio.sh <teamId> GMAIL_REPLY_TO_THREAD '{"thread_id":"<id>","recipient_email":"…","message_body":"…"}'
+bash skills/google-workspace/scripts/composio.sh <teamId> GMAIL_SEND_EMAIL '{"recipient_email":"…","subject":"…","body":"…"}'
 bash skills/google-workspace/scripts/composio.sh <teamId> GMAIL_ADD_LABEL_TO_EMAIL '{"message_id":"<id>","remove_label_ids":["UNREAD"]}'
 bash skills/google-workspace/scripts/composio.sh <teamId> GOOGLEDRIVE_FIND_FILE '{"q":"name contains '"'"'roadmap'"'"' and trashed = false"}'
 bash skills/google-workspace/scripts/composio.sh <teamId> GOOGLEDRIVE_DOWNLOAD_FILE '{"fileId":"<id>","mime_type":"text/plain"}'
@@ -83,6 +85,11 @@ for regular files. Mexerica Plugins commands use different names and arguments
 from the REST recipes below. For any action not shown here, use its exact name
 and arguments only if its tool schema is available in this conversation. Otherwise,
 say that the action is not available here rather than guessing.
+
+The body field differs by tool: `GMAIL_REPLY_TO_THREAD` takes `message_body`, while
+`GMAIL_SEND_EMAIL` and `GMAIL_CREATE_EMAIL_DRAFT` take `body`. An argument a tool does not
+declare, or a send or reply with no body text, is refused with a 400 that lists the accepted
+names, so read the error and resend instead of assuming the mail went out.
 
 Each prints `{"successful":…,"data":…,"error":…}`. Only `GMAIL_*`,
 `GOOGLEDRIVE_*` and Google Calendar event tools run. Permanent mail deletion is refused (trash

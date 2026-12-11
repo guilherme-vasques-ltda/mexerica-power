@@ -86,7 +86,7 @@ echo "..." | "$MEXERICA_CLI" exec --session ID        # continue an agent
 "$MEXERICA_CLI" bots                                  # list your Bots in the team
 "$MEXERICA_CLI" bots NAME --create [--avatar A]       # create a Bot; it runs with Full Access
 "$MEXERICA_CLI" bots NAME --create --agent RUNTIME    # ... on a chosen runtime
-"$MEXERICA_CLI" bots NAME --token                     # a token a script reads and posts with as NAME, in its channels only
+"$MEXERICA_CLI" bots NAME --token                     # a token that is NAME in its channels and its Tasks over MCP, until NAME is archived
 "$MEXERICA_CLI" model                                 # list the runtime's models
 "$MEXERICA_CLI" model [VALUE] [--effort E] --session ID
 "$MEXERICA_CLI" stop --session ID
@@ -291,3 +291,44 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
 ```
+
+### macOS release signing
+
+The CLI release build uses the protected `desktop-release` environment and the
+same Developer ID Application certificate and notarization credentials as Desktop.
+The pinned `apple-actions/import-codesign-certs` action manages the temporary signing
+keychain; the CLI script only signs, verifies, and submits the binary for notarization.
+Both macOS architectures are signed with identifier `ai.mexerica.cli`, Team ID
+`6T873K59LQ`, hardened runtime, and a secure timestamp before packaging and hashing.
+Signing or notarization failure blocks publication. Linux binaries remain unsigned.
+Only macOS builds require the environment's release approval; Linux builds do not.
+
+The stable designated requirement lets Keychain recognize signed CLI updates.
+An upgrade from an older unsigned CLI can still require a one-time authorization.
+To verify a release on macOS, extract its archive and run:
+
+```sh
+codesign --verify --strict --verbose=2 ./mexerica
+codesign --display --verbose=4 --requirements - ./mexerica
+```
+
+Check `Identifier=ai.mexerica.cli`, `TeamIdentifier=6T873K59LQ`, and a Developer ID
+Application authority. For the end-to-end upgrade check, sign in with one signed
+release, read the session, install a second signed release at the same path with
+`mexerica update`, and read the session again. The second read must not prompt for
+Keychain authorization. This requires two signed releases and a macOS login session;
+a Linux CI run cannot establish that behavior. Raw binaries cannot carry a stapled
+notarization ticket; macOS retrieves the ticket online.
+
+### Reclaim idle Claude workers on Linux
+
+Set `NUPHOS_CLAUDE_MEMORY_RECLAIM_PERCENT` in the computer agent service environment
+to an integer from 1 to 99 (for example, `80`). Restart the service to apply it.
+Every five seconds each Claude runtime checks the host's available memory.
+Above the configured usage percentage it suspends at most its oldest idle,
+resumable worker. The next prompt loads the conversation again. The regular
+one-hour idle timeout still applies, and pressure reclamation is off by default.
+
+The threshold uses Linux host-wide `MemAvailable`. A container or service with its
+own memory limit can exhaust that allowance before the host crosses the threshold.
+Use this setting for host pressure only.

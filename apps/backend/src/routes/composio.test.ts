@@ -16,11 +16,8 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 
-import {
-  composioRoutes,
-  personalCredentialRoutes,
-  personalCredentialTokenRoutes,
-} from './personal-credentials'
+import { composioRoutes, personalCredentialTokenRoutes } from './personal-credential-handouts'
+import { personalCredentialRoutes } from './personal-credentials'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { AuthVariables } from '@/middleware/auth'
@@ -174,6 +171,22 @@ fetchSpy.mockImplementation(((input: string | URL | Request, init?: RequestInit)
         { redirect_url: 'https://connect.composio.dev/link/lk_1', connected_account_id: 'ca_new' },
         { status: 201 },
       ),
+    )
+  }
+  if (path === '/tools/GMAIL_REPLY_TO_THREAD') {
+    // The declared parameters of the real tool (docs.composio.dev/toolkits/gmail): there is no `body`.
+    const names = ['thread_id', 'cc', 'bcc', 'is_html', 'user_id', 'timezone', 'attachment']
+
+    names.push('message_body', 'recipient_email', 'extra_recipients', 'include_signature')
+
+    return Promise.resolve(
+      Response.json({
+        input_parameters: {
+          type: 'object',
+          required: ['thread_id'],
+          properties: Object.fromEntries(names.map((n) => [n, {}])),
+        },
+      }),
     )
   }
   if (method === 'GET') return Promise.resolve(Response.json({ status: accountStatus }))
@@ -533,7 +546,9 @@ describe('agents running tools through Composio', () => {
     expect(
       (await execute(bearer, { tool: 'GMAIL_FETCH_EMAILS', connectionId: managedId })).status,
     ).toBe(200)
-    expect(requests[0]?.body).toMatchObject({ connected_account_id: 'ca_owner' })
+    expect(requests.find((r) => r.method === 'POST')?.body).toMatchObject({
+      connected_account_id: 'ca_owner',
+    })
   })
 
   test("a bot's saved connection choice is checked before Composio runs", async () => {
@@ -574,7 +589,7 @@ describe('agents running tools through Composio', () => {
 
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ successful: true, data: { ok: 1 }, error: null })
-    expect(requests).toEqual([
+    expect(requests.filter((r) => r.path.startsWith('/tools/execute/'))).toEqual([
       {
         method: 'POST',
         path: '/tools/execute/GMAIL_FETCH_EMAILS',
@@ -587,6 +602,43 @@ describe('agents running tools through Composio', () => {
         },
       },
     ])
+  })
+
+  test('an argument the tool does not declare is refused instead of silently dropped', async () => {
+    const res = await execute(await turn('owner', true), {
+      tool: 'GMAIL_REPLY_TO_THREAD',
+      arguments: { thread_id: 't1', recipient_email: 'a@b.test', body: 'hello' },
+    })
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ code: 'unknown_tool_arguments' })
+    expect(requests.some((r) => r.path.startsWith('/tools/execute/'))).toBe(false)
+  })
+
+  test('a reply or send without body text is refused, with the right field named', async () => {
+    const token = await turn('owner', true)
+    const reply = await execute(token, {
+      tool: 'GMAIL_REPLY_TO_THREAD',
+      arguments: { thread_id: 't1', recipient_email: 'a@b.test' },
+    })
+    const send = await execute(token, {
+      tool: 'GMAIL_SEND_EMAIL',
+      arguments: { recipient_email: 'a@b.test', body: '  ' },
+    })
+
+    expect(reply.status).toBe(400)
+    expect(await reply.json()).toEqual({ code: 'empty_mail_body' })
+    expect(send.status).toBe(400)
+    expect(requests.some((r) => r.path.startsWith('/tools/execute/'))).toBe(false)
+  })
+
+  test('a reply with message_body runs', async () => {
+    const res = await execute(await turn('owner', true), {
+      tool: 'GMAIL_REPLY_TO_THREAD',
+      arguments: { thread_id: 't1', recipient_email: 'a@b.test', message_body: 'hello' },
+    })
+
+    expect(res.status).toBe(200)
   })
 
   test('Composio execute requires a choice when direct and managed identities coexist', async () => {
@@ -605,7 +657,9 @@ describe('agents running tools through Composio', () => {
     expect(requests).toHaveLength(0)
 
     expect((await execute(bearer, { tool, connectionId: managedId })).status).toBe(200)
-    expect(requests[0]?.body).toMatchObject({ connected_account_id: 'ca_owner' })
+    expect(requests.find((r) => r.method === 'POST')?.body).toMatchObject({
+      connected_account_id: 'ca_owner',
+    })
   })
 
   test('a persisted Gmail pin selects exactly one managed account and never falls back', async () => {
@@ -633,7 +687,7 @@ describe('agents running tools through Composio', () => {
     const res = await execute(await turn('owner', true), { tool: 'GOOGLECALENDAR_EVENTS_LIST' })
 
     expect(res.status).toBe(200)
-    expect(requests[0]).toMatchObject({
+    expect(requests.find((r) => r.method === 'POST')).toMatchObject({
       path: '/tools/execute/GOOGLECALENDAR_EVENTS_LIST',
       body: { connected_account_id: 'ca_cal' },
     })
