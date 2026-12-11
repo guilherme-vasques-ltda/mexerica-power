@@ -45,7 +45,7 @@ enum BotSectionsEdit: Equatable, Sendable {
         switch self {
         case .create(let id, let name, let sessionIds):
             guard !sections.contains(where: { $0.id == id }) else { return sections }
-            let sessionIds = sessionIds.filter(BotSections.isSessionId)
+            let sessionIds = sessionIds.filter { BotSections.isSessionId($0) }
             let moved = Set(sessionIds)
             for i in sections.indices { sections[i].sessionIds.removeAll { moved.contains($0) } }
             let unique = sessionIds.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
