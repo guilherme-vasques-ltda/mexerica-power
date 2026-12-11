@@ -60,7 +60,12 @@ export async function stopConversationTurn(
       logError('meeting.leave_failed', error, { session_id: sessionId })
     })
   // Stop also cuts the computer access the turn holds (MEP-393); never waited on.
-  void revokeStandingAccessForActor(conversation.userId, userId, conversation.teamId, conversation.sessionId)
+  void revokeStandingAccessForActor(
+    conversation.userId,
+    userId,
+    conversation.teamId,
+    conversation.sessionId,
+  )
   const runStopped = await cancelSessionRun(userId, sessionId)
 
   try {
