@@ -2,12 +2,12 @@
 
 Como tirar os arquivos do produto do RustFS da máquina e guardá-los no Cloudflare R2, como copiar os arquivos que já existem e como voltar atrás. Vale para um servidor montado com o [guia desta pasta](README.md).
 
-| O quê                                                        | Hoje                    | Depois da troca                                                |
-| ------------------------------------------------------------ | ----------------------- | -------------------------------------------------------------- |
-| Arquivos de transferência (enviados e baixados pelo Desktop) | RustFS da máquina       | R2, bucket `mexerica-file-transfers` (padrão novo; ver abaixo) |
-| Skills editáveis                                             | RustFS da máquina       | R2, bucket `mexerica-skills` (padrão novo; ver abaixo)         |
-| Diário de auditoria                                          | RustFS da máquina       | RustFS da máquina (não muda)                                   |
-| Backup                                                       | Banco, RustFS e config. | O mesmo, mais uma cópia dos buckets do R2                      |
+| O quê                                                        | Hoje                    | Depois da troca                                         |
+| ------------------------------------------------------------ | ----------------------- | ------------------------------------------------------- |
+| Arquivos de transferência (enviados e baixados pelo Desktop) | RustFS da máquina       | R2, bucket `nuphos-file-transfers` (padrão; ver abaixo) |
+| Skills editáveis                                             | RustFS da máquina       | R2, bucket `nuphos-skills` (padrão; ver abaixo)         |
+| Diário de auditoria                                          | RustFS da máquina       | RustFS da máquina (não muda)                            |
+| Backup                                                       | Banco, RustFS e config. | O mesmo, mais uma cópia dos buckets do R2               |
 
 Nada muda no código. O [override](docker-compose.override.yml) lê do `.env` três variáveis, `ARQUIVOS_S3_ENDPOINT`, `ARQUIVOS_S3_CHAVE_ID` e `ARQUIVOS_S3_CHAVE_SECRETA`. Com `ARQUIVOS_S3_ENDPOINT` vazio, tudo fica no RustFS, como hoje. Preenchido, o backend passa a guardar transferências e skills no endereço indicado.
 
@@ -19,9 +19,9 @@ O diário grava cada lote com bloqueio de objeto (_Object Lock_), para que nem o
 
 A receita do Compose habilita e verifica o Object Lock no bucket do diário antes de sinalizar que o RustFS está pronto. Ao atualizar, use também o `docker-compose.yml` novo e recrie o contêiner do RustFS mantendo o volume atual. O bucket existente é atualizado no lugar, sem ser recriado; a configuração de retenção por objeto continua no backend.
 
-## Nomes dos buckets: o padrão mudou, a troca é cópia (MEP-395 Lote 3)
+## Nomes dos buckets: o padrão continua `nuphos-*`; `mexerica-*` é escolha após a cópia (MEP-395 Lote 3)
 
-A receita de produção agora usa `mexerica-file-transfers` e `mexerica-skills` como padrão, e o nome é escolhível no `.env` (`ARQUIVOS_TRANSFERENCIAS_BUCKET` e `ARQUIVOS_SKILLS_BUCKET` no override). **Isso não renomeia nada sozinho**: cada transferência guarda no banco o nome do bucket e a região do arquivo, e o backend lê esse nome gravado para baixar. Um servidor que hoje usa os buckets `nuphos-*` no R2 só troca de nome depois de copiar os objetos para os buckets novos (seção "Trocar o nome dos buckets" abaixo) — até lá, manter o `.env` com os nomes antigos (`ARQUIVOS_TRANSFERENCIAS_BUCKET=nuphos-file-transfers`, `ARQUIVOS_SKILLS_BUCKET=nuphos-skills`) mantém tudo como está. A região fica `us-east-1`, que o R2 aceita como apelido da região `auto`.
+A receita continua usando `nuphos-file-transfers` e `nuphos-skills` **por padrão** — os mesmos nomes que o `rustfs-init` cria num servidor existente. Atualizar a receita, sem mexer no `.env`, não troca balde nenhum: o backend segue lendo e gravando onde já lia e gravava, e o backup segue copiando os buckets certos. Os nomes `mexerica-*` entram **só por escolha explícita no `.env`** (`ARQUIVOS_TRANSFERENCIAS_BUCKET` e `ARQUIVOS_SKILLS_BUCKET` no override), e só depois de copiar os objetos (seção "Trocar o nome dos buckets" abaixo): cada transferência guarda no banco o nome do bucket e a região do arquivo, e o backend lê esse nome gravado para baixar, então declarar o nome novo sem ter copiado faz os arquivos sumirem. A região fica `us-east-1`, que o R2 aceita como apelido da região `auto`.
 
 O balde do diário (`nuphos-journal`) **não muda**: ele mora só no RustFS da pilha, com Object Lock, e renomear exigiria dump/restore do journal — fora desta troca.
 
@@ -40,7 +40,7 @@ Quem aplica esta troca no servidor é a MEPO-154 (janela de manutenção agendad
 
 No painel da Cloudflare, em R2:
 
-1. Crie os buckets com os nomes que a receita vai declarar (padrão novo: `mexerica-file-transfers` e `mexerica-skills`; se o `.env` declarar os nomes antigos, crie esses), com localização automática. Não ligue acesso público nem domínio próprio: o Desktop envia e baixa por endereço assinado, válido por 15 minutos, direto na API S3. Não precisa de regra de CORS: o envio sai do processo do Desktop, não de uma página web.
+1. Crie os buckets com os nomes que a receita vai declarar (padrão: `nuphos-file-transfers` e `nuphos-skills`; só crie `mexerica-*` se o `.env` declarar esses nomes, depois da cópia), com localização automática. Não ligue acesso público nem domínio próprio: o Desktop envia e baixa por endereço assinado, válido por 15 minutos, direto na API S3. Não precisa de regra de CORS: o envio sai do processo do Desktop, não de uma página web.
 2. Crie um token de API do R2 com permissão _Object Read & Write_, restrito a esses dois buckets. Anote a _Access Key ID_ e a _Secret Access Key_ no cofre de senhas. Não use o token do bucket de backup: são chaves separadas.
 3. Anote o endereço da API S3 da conta, `https://<ID_DA_CONTA>.r2.cloudflarestorage.com`.
 4. No bucket de transferências (o nome que o `.env` declarar), crie uma regra de ciclo de vida que apaga os objetos com mais de 2 dias. O backend apaga do banco o registro de cada transferência depois de 24 horas, mas não apaga o arquivo no bucket: quem apaga é essa regra. Sem ela, os arquivos se acumulam no R2 e em cada backup.

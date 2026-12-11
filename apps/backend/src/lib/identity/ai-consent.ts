@@ -20,7 +20,7 @@ const SHOWN_VERSIONS = [AI_CONSENT_VERSION, '2026-11-23']
 export function consentVersionHeader(
   get: (name: string) => string | undefined,
 ): string | undefined {
-  return get('x-mexerica-ai-consent-version') ?? get('x-nuphos-ai-consent-version')
+  return get('x-mexerica-ai-consent-version') || get('x-nuphos-ai-consent-version')
 }
 
 export function shownConsentVersion(sent: unknown): string | undefined {

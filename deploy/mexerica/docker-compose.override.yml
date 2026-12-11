@@ -13,11 +13,13 @@
 # guarda-arquivos recusa qualquer mistura ou origem fora da lista antes de o
 # backend subir. Troca e volta em
 # deploy/mexerica/arquivos-r2.md.
-# Nomes de bucket (MEP-395 Lote 3): defina ARQUIVOS_TRANSFERENCIAS_BUCKET e
-# ARQUIVOS_SKILLS_BUCKET no .env para escolher os nomes; sem eles valem os
-# nomes atuais mexerica-*. Trocar de nome exige copiar os objetos antes
-# (arquivos-r2.md, "Trocar o nome dos buckets") — transferência gravada guarda
-# o nome do bucket no banco, então nome novo sem cópia perde o arquivo.
+# Nomes de bucket (MEP-395 Lote 3): o padrao CONTINUA nuphos-file-transfers /
+# nuphos-skills — os mesmos que o rustfs-init cria e que um servidor existente
+# ja usa. mexerica-* so vale como escolha explicita: defina
+# ARQUIVOS_TRANSFERENCIAS_BUCKET / ARQUIVOS_SKILLS_BUCKET no .env DEPOIS de
+# copiar os objetos (arquivos-r2.md, "Trocar o nome dos buckets").
+# Transferencia gravada guarda o nome do bucket no banco, entao nome novo
+# sem copia perde o arquivo.
 x-arquivos: &arquivos
   MEXERICA_FILE_TRANSFER_S3_ENDPOINT: ${ARQUIVOS_S3_ENDPOINT:-http://rustfs:9000}
   MEXERICA_FILE_TRANSFER_S3_PUBLIC_ENDPOINT: ${ARQUIVOS_S3_ENDPOINT:-${RUSTFS_PUBLIC_URL:-}}
@@ -26,10 +28,10 @@ x-arquivos: &arquivos
   MEXERICA_SKILLS_S3_ENDPOINT: ${ARQUIVOS_S3_ENDPOINT:-http://rustfs:9000}
   MEXERICA_SKILLS_S3_ACCESS_KEY_ID: ${ARQUIVOS_S3_CHAVE_ID:-${S3_ACCESS_KEY}}
   MEXERICA_SKILLS_S3_SECRET_ACCESS_KEY: ${ARQUIVOS_S3_CHAVE_SECRETA:-${S3_SECRET_KEY}}
-  MEXERICA_FILE_TRANSFER_S3_BUCKET: ${ARQUIVOS_TRANSFERENCIAS_BUCKET:-mexerica-file-transfers}
-  NUPHOS_FILE_TRANSFER_S3_BUCKET: ${ARQUIVOS_TRANSFERENCIAS_BUCKET:-mexerica-file-transfers}
-  MEXERICA_SKILLS_BUCKET: ${ARQUIVOS_SKILLS_BUCKET:-mexerica-skills}
-  ATLAS_SKILLS_BUCKET: ${ARQUIVOS_SKILLS_BUCKET:-mexerica-skills}
+  MEXERICA_FILE_TRANSFER_S3_BUCKET: ${ARQUIVOS_TRANSFERENCIAS_BUCKET:-nuphos-file-transfers}
+  NUPHOS_FILE_TRANSFER_S3_BUCKET: ${ARQUIVOS_TRANSFERENCIAS_BUCKET:-nuphos-file-transfers}
+  MEXERICA_SKILLS_BUCKET: ${ARQUIVOS_SKILLS_BUCKET:-nuphos-skills}
+  ATLAS_SKILLS_BUCKET: ${ARQUIVOS_SKILLS_BUCKET:-nuphos-skills}
   NUPHOS_FILE_TRANSFER_S3_ENDPOINT: ${ARQUIVOS_S3_ENDPOINT:-http://rustfs:9000}
   NUPHOS_FILE_TRANSFER_S3_PUBLIC_ENDPOINT: ${ARQUIVOS_S3_ENDPOINT:-${RUSTFS_PUBLIC_URL:-}}
   NUPHOS_FILE_TRANSFER_S3_ACCESS_KEY_ID: ${ARQUIVOS_S3_CHAVE_ID:-${S3_ACCESS_KEY}}
