@@ -1,5 +1,9 @@
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
+import { AppError } from '@/lib/errors'
+import { fileTransferGroups } from '@/models'
+
 import type { getStorageProvider } from '@/lib/storage'
 import type {
   FileTransferDirection,
@@ -7,10 +11,6 @@ import type {
   FileTransferGroupStatus,
   FileTransferItem,
 } from '@/models'
-
-import { config } from '@/config'
-import { AppError } from '@/lib/errors'
-import { fileTransferGroups } from '@/models'
 
 export type TransferScope = {
   teamId: ObjectId
@@ -140,6 +140,7 @@ export async function loadGroup(scope: TransferScope, groupId: string): Promise<
   if (!ObjectId.isValid(groupId)) {
     throw new AppError(400, 'invalid_id', `Invalid transfer group id: ${groupId}`)
   }
+
   // Any member, bot or conversation of the team can reach a group by id, so a
   // file one conversation produced can be handed to another by passing the id.
   const group = await fileTransferGroups().findOne({

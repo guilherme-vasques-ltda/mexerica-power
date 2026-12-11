@@ -1,15 +1,7 @@
-// Core file-transfer service, shared by the team-scoped (Desktop) and
-// agent-session-scoped (sandbox) routes.
-//
-// Mechanics are symmetric across directions: a *producer* writes objects via
-// presigned PUT, finalize confirms them, and a *consumer* reads via presigned
-// GET. `direction` only records the UI semantics (who produces vs consumes):
-//   upload   → user produces (PUT),  agent consumes (GET)
-//   download → agent produces (PUT), user consumes (GET)
-//
-// The store is fully decoupled from the agent sandbox: nothing here touches a
-// sandbox or its lease. TTL lives on the records (Mongo) + the bucket
-// lifecycle rule.
+// Core file-transfer service, shared by the team-scoped (Desktop) and agent-session-scoped
+// (sandbox) routes. Mechanics are symmetric: a producer writes via presigned PUT, finalize
+// confirms, a consumer reads via presigned GET. `direction` only records who produces:
+// upload = user produces, download = agent produces. TTL lives on the records + bucket rule.
 
 import { randomBytes } from 'node:crypto'
 

@@ -62,8 +62,10 @@ function assertRecipient(
       scope.runtimeId !== recipient.runtimeId
     )
       throw forbidden()
+
     return
   }
+
   // Team-scoped group: only its creator, through the team mount, may confirm.
   if (scope.sessionId || group.userId !== scope.userId) throw forbidden()
 }
