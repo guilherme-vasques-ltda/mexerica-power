@@ -1,7 +1,9 @@
 // The chat approval card for standing computer access (MEP-393): the owner answers in the
 // conversation, never on the Mac. No answer means no call. There is deliberately no
 // Full Access path here: a switch or a real "yes" in the chat is the only way through.
-import { registerPreviewWait } from '@/lib/claude-code-preview/decision-waiter'
+import { randomUUID } from 'node:crypto'
+
+import { expirePreviewWait, registerPreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { awaitDecisionOnce } from '@/lib/claude-code-preview/preview-tools/decision-wait'
 import { publishPreviewFrame } from '@/lib/claude-code-preview/run-frame-bridge'
@@ -32,6 +34,7 @@ export type AccessCardDeps = {
     | { status: 'unanswered'; payload: Record<string, unknown>; cardText: string }
   >
   timeoutMs: number
+  expire: (args: { userId: string; sessionId: string; waitId: string }) => Promise<void>
 }
 
 const defaultDeps: AccessCardDeps = {
@@ -39,6 +42,7 @@ const defaultDeps: AccessCardDeps = {
   register: (args) => registerPreviewWait(args),
   awaitDecision: (args) => awaitDecisionOnce(args),
   timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
+  expire: (args) => expirePreviewWait(args),
 }
 
 /** What the owner is asked, in the chat: the access, on this computer. */
@@ -77,7 +81,6 @@ export type AccessCardFn = (args: AccessCardArgs) => Promise<boolean>
 export async function askChatCard(
   ctx: CardCtx,
   input: {
-    toolCallId: string
     toolName: string
     line: string
     deviceId: string
@@ -85,25 +88,28 @@ export async function askChatCard(
   },
   deps: AccessCardDeps = defaultDeps,
 ): Promise<boolean> {
+  // One wait per question: a reused id would resurrect the last answer for up to
+  // six hours after the owner switched access off or stopped the turn.
+  const waitId = `nuphos-${randomUUID()}`
   const publish = (frame: Record<string, unknown>) => deps.publish(ctx, frame).catch(() => {})
 
   await publish({
     type: 'tool-input-available',
-    toolCallId: input.toolCallId,
+    toolCallId: waitId,
     toolName: input.toolName,
     input: { title: input.line, deviceId: input.deviceId, access: input.access },
   })
   await deps.register({
     userId: ctx.userId,
     sessionId: ctx.sessionId,
-    waitId: input.toolCallId,
+    waitId,
     kind: 'authorization-rule',
   })
-  await publish({ type: 'tool-approval-request', approvalId: input.toolCallId })
+  await publish({ type: 'tool-approval-request', approvalId: waitId })
   const outcome = await deps.awaitDecision({
     userId: ctx.userId,
     sessionId: ctx.sessionId,
-    waitId: input.toolCallId,
+    waitId,
     kind: 'authorization-rule',
     timeoutMs: deps.timeoutMs,
   })
@@ -111,9 +117,11 @@ export async function askChatCard(
 
   await publish(
     approved
-      ? { type: 'tool-output-available', toolCallId: input.toolCallId, output: { approved } }
-      : { type: 'tool-output-error', toolCallId: input.toolCallId, errorText: 'Not approved' },
+      ? { type: 'tool-output-available', toolCallId: waitId, output: { approved } }
+      : { type: 'tool-output-error', toolCallId: waitId, errorText: 'Not approved' },
   )
+  // The answer belongs to this question only: drop the wait so nothing can replay it.
+  await deps.expire({ userId: ctx.userId, sessionId: ctx.sessionId, waitId }).catch(() => {})
 
   return approved
 }
@@ -126,7 +134,6 @@ export function askAccessCard(
   return askChatCard(
     args.ctx,
     {
-      toolCallId: `computer-access-${args.deviceId}-${args.kind}`,
       toolName: args.kind === 'terminal' ? 'local_terminal' : 'local_cua',
       line: accessCardTitle(args.kind, args.label, args.toolLabel),
       deviceId: args.deviceId,

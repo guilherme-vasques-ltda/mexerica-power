@@ -87,7 +87,6 @@ function askTerminalCard(turn: LocalExecTurn, deviceId: string, label: string): 
         : {}),
     },
     {
-      toolCallId: `computer-access-${deviceId}-terminal`,
       toolName: 'local_terminal',
       line: `Can I use the terminal on ${label}?`,
       deviceId,

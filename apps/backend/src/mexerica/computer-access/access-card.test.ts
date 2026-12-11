@@ -21,6 +21,7 @@ function harness(outcome: Awaited<ReturnType<AccessCardDeps['awaitDecision']>>) 
     },
     awaitDecision: async () => outcome,
     timeoutMs: 1_000,
+    expire: async () => {},
   }
 
   return { deps, registered }
@@ -44,7 +45,7 @@ describe('computer access card', () => {
       expect.objectContaining({
         userId: 'actor-b',
         sessionId: 's1',
-        waitId: 'computer-access-mac-b-apps',
+        waitId: expect.stringContaining('nuphos-'),
         kind: 'authorization-rule',
       }),
     ])
@@ -72,5 +73,45 @@ describe('computer access card', () => {
         deps,
       ),
     ).toBe(true)
+  })
+})
+
+describe('computer access card replay (MEP-393 round 3)', () => {
+  test('approve, expire, ask again: a new question waits for a new answer', async () => {
+    // Mirrors the runtime store: registering an existing id returns it with its decision.
+    const store = new Map<string, { decision?: string }>()
+    const expired: string[] = []
+    const outcomes = [
+      { status: 'decided' as const, decision: { payload: { decision: 'approved' } } },
+      { status: 'unanswered' as const, payload: {}, cardText: 'timed out' },
+    ]
+    const deps: AccessCardDeps = {
+      publish: async () => {},
+      register: async ({ waitId }) => {
+        if (!store.has(waitId)) store.set(waitId, {})
+
+        return store.get(waitId) ?? {}
+      },
+      awaitDecision: async () => outcomes.shift() ?? outcomes[0]!,
+      timeoutMs: 1_000,
+      expire: async ({ waitId }) => {
+        expired.push(waitId)
+        store.delete(waitId)
+      },
+    }
+    const ask = () =>
+      askAccessCard(
+        { ctx, deviceId: 'mac-b', kind: 'apps', toolLabel: 'Computer Use', label: 'MacBook' },
+        deps,
+      )
+
+    expect(await ask()).toBe(true)
+    // Switching off / stopping between the questions must not resurrect the old yes.
+    expect(await ask()).toBe(false)
+    // Every read expires its wait, and each question got its own id.
+    expect(expired).toHaveLength(2)
+    expect(expired[0]).toContain('nuphos-')
+    expect(expired[1]).not.toBe(expired[0])
+    expect(store.size).toBe(0)
   })
 })
