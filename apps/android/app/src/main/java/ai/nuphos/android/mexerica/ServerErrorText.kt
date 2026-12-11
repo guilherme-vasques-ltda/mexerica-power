@@ -24,6 +24,11 @@ object ServerErrorText {
         val byCode = errorCode?.let { codeStringRes(it) }
 
         if (byCode != null) return Words(byCode)
+        // A 429 without a code still carries the wait instructions in the
+        // server's own words ("Try again in 15 minutes…"); keep that detail.
+        if (status == 429 && !serverMessage.isNullOrBlank()) {
+            return PluginsCopy.errorMessage(serverMessage)
+        }
         val byStatus = when (status) {
             400 -> R.string.mx_server_error_bad_request
             401 -> R.string.mx_server_error_unauthorized_status
