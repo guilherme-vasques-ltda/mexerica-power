@@ -14,7 +14,7 @@ export async function defaultStandingAccess(
   ctx: PreviewToolContext,
   deviceId: string,
   kind?: 'screen' | 'apps',
-): Promise<boolean | null> {
+): Promise<boolean | 'chat' | null> {
   const need: ComputerAccessKind = kind ?? 'apps'
   const device = await requireComputerAccessManager(ctx.userId, ctx.teamId, deviceId).catch(
     () => null,
@@ -23,12 +23,14 @@ export async function defaultStandingAccess(
   if (!device) return null
   if (canUseComputerAccess(device, ctx.userId, ctx.teamId, need)) return true
 
-  return hasComputerAccessGrant({
+  const granted = await hasComputerAccessGrant({
     sessionId: ctx.sessionId,
     ownerUserId: ctx.userId,
     deviceId,
     kind: need,
   }).catch(() => false)
+
+  return granted ? 'chat' : false
 }
 
 export async function defaultGrantConversation(

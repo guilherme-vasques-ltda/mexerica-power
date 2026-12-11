@@ -198,11 +198,12 @@ export class LocalCuaStream implements SocketLike {
     // Re-checked at every step of a run: the human hold landing mid-call (or
     // the emergency stop) aborts what is in flight, not only the next call.
     const kind = callAccessKind(call)
+    const chat = call.approvedInChat === true
 
-    if (!this.deps.gate?.(kind))
+    if (!this.deps.gate?.(kind, chat))
       return failed('Computer access is off on this computer, so nothing ran.')
     const veto = setInterval(() => {
-      if (!this.deps.gate?.(kind)) this.abort.abort()
+      if (!this.deps.gate?.(kind, chat)) this.abort.abort()
     }, 250)
 
     veto.unref?.()
@@ -254,7 +255,7 @@ export class LocalCuaStream implements SocketLike {
  * on on this computer and no person holds the screen from their phone.
  * `gate` is installed by the host (Desktop or CLI); without one, nothing runs.
  */
-export type CuaGate = (kind: 'screen' | 'apps') => boolean
+export type CuaGate = (kind: 'screen' | 'apps', approvedInChat?: boolean) => boolean
 
 export function callAccessKind(call: { computerAccess?: unknown }): 'screen' | 'apps' {
   return call.computerAccess === 'screen' ? 'screen' : 'apps'
@@ -270,7 +271,7 @@ export const localToolStreams = (
   ask?: () => void,
   platform = process.platform,
   gate?: CuaGate,
-  terminalGate?: () => boolean,
+  terminalGate?: (approvedInChat: boolean) => boolean,
 ) => ({
   connectExec: (): SocketLike => new LocalExecStream({ terminalGate }),
   ...(platform === 'darwin' || platform === 'win32'

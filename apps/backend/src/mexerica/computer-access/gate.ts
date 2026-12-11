@@ -13,7 +13,7 @@ export type GateDeps = {
     ctx: PreviewToolContext,
     deviceId: string,
     kind?: 'screen' | 'apps',
-  ) => Promise<boolean | null>
+  ) => Promise<boolean | 'chat' | null>
   grantConversation?: (
     ctx: PreviewToolContext,
     deviceId: string,
@@ -37,17 +37,35 @@ export async function sendGatedCall(args: {
   socket: GateSocket
   call: Record<string, unknown>
   deviceId: string
-  kind: 'screen' | 'apps'
+  kind: 'screen' | 'apps' | undefined
   toolLabel: string
   deviceLabel: string
   isSettled: () => boolean
 }): Promise<{ approved: boolean; refusal?: ToolResult }> {
   const { ctx, deps, socket, call, deviceId, kind, toolLabel, deviceLabel, isSettled } = args
+  const send = (extra: Record<string, unknown>) =>
+    socket.send(
+      JSON.stringify({
+        t: 'call',
+        session: ctx.sessionId,
+        turn: ctx.turnKey ?? ctx.sessionId,
+        ...call,
+        ...extra,
+      }),
+    )
+
+  // A tool that drives no screen or app (a dock browser tab) is not gated.
+  if (!kind) {
+    send({})
+
+    return { approved: true }
+  }
   const standing = deps.standing ?? defaultStandingAccess
   const granted = await standing(ctx, deviceId, kind).catch(() => null)
 
-  if (isSettled()) return { approved: false }
-  if (granted !== true) {
+  // Null: the actor does not manage this computer, so nobody here may grant it.
+  if (isSettled() || granted === null) return { approved: false }
+  if (granted !== true && granted !== 'chat') {
     const approved = await askAccessCard(ctx, deviceId, kind, toolLabel, deps, deviceLabel).catch(
       () => false,
     )
@@ -57,15 +75,11 @@ export async function sendGatedCall(args: {
     await (deps.grantConversation ?? defaultGrantConversation)(ctx, deviceId, kind).catch(() => {})
     if (isSettled()) return { approved: false }
   }
-  socket.send(
-    JSON.stringify({
-      t: 'call',
-      session: ctx.sessionId,
-      turn: ctx.turnKey ?? ctx.sessionId,
-      ...call,
-      computerAccess: kind,
-    }),
-  )
+  send({
+    computerAccess: kind,
+    // Not the computer's own switch: the Mac lets it through only for this call.
+    ...(granted === true ? {} : { approvedInChat: true }),
+  })
 
   return { approved: true }
 }
@@ -101,7 +115,7 @@ export function installGate(
 
 export type GateArgs = {
   deviceId: string
-  kind: 'screen' | 'apps'
+  kind: 'screen' | 'apps' | undefined
   toolLabel: string
   deviceLabel: string
 }
@@ -110,9 +124,15 @@ export type StandingCheck = (
   ctx: PreviewToolContext,
   deviceId: string,
   kind?: 'screen' | 'apps',
-) => Promise<boolean | null>
+) => Promise<boolean | 'chat' | null>
 export type GrantRemember = (
   ctx: PreviewToolContext,
   deviceId: string,
   kind: 'screen' | 'apps',
 ) => Promise<void>
+
+/** The device tool's defaults for the standing check and the remembered yes. */
+export const gateDefaults = {
+  standing: defaultStandingAccess,
+  grantConversation: defaultGrantConversation,
+}

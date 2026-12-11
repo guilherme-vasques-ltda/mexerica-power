@@ -311,6 +311,43 @@ describe('local_cua', () => {
     expect(device.sockets[0]?.sent).toEqual([])
   })
 
+  test('an actor who does not manage the computer gets no card and nothing runs (MEP-393)', async () => {
+    const device = fakeDevice(() => {})
+    const asked: string[] = []
+    const result = await createLocalCuaHandler(
+      ctx,
+      deps({
+        connect: device.connect,
+        standing: async () => null,
+        approve: async (_ctx, request) => {
+          asked.push(request.message)
+
+          return true
+        },
+      }),
+    )({ tool: 'click', arguments: { pid: 1, x: 1, y: 1 } })
+
+    expect(result.isError).toBe(true)
+    expect(asked).toEqual([])
+    expect(device.sockets[0]?.sent).toEqual([])
+  })
+
+  test('a chat approval is marked so the Mac lets that call through (MEP-393)', async () => {
+    const device = fakeDevice((message, socket) => {
+      if (message.t === 'call') socket.emit('message', { t: 'result', result: { content: [] } })
+    })
+
+    await createLocalCuaHandler(
+      ctx,
+      deps({ connect: device.connect, standing: async () => 'chat' }),
+    )({ tool: 'click', arguments: { pid: 1, x: 1, y: 1 } })
+
+    expect(device.sockets[0]?.sent[0]).toMatchObject({
+      computerAccess: 'apps',
+      approvedInChat: true,
+    })
+  })
+
   test('the stream routes to the transport owner and carries the actor separately', async () => {
     const seen: string[] = []
     const device = fakeDevice((message, socket) => {

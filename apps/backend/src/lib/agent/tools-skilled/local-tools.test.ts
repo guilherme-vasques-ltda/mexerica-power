@@ -51,6 +51,8 @@ useIdentity({ getTeamMembership: () => Promise.resolve({ role: 'EDITOR' } as Tea
 
 const { createLocalExecTool } = await import('./local-tools')
 const { createLocalTerminalTool } = await import('./local-terminal')
+/** The computer's terminal switch is on (MEP-393); the gate has its own tests. */
+const switchOn = () => Promise.resolve('switch' as const)
 
 const turn = {
   userId: 'u1',
@@ -318,12 +320,36 @@ describe('createLocalExecTool audit', () => {
 })
 
 describe('shared dock terminal authorization', () => {
+  test('a terminal the owner did not approve runs nothing (MEP-393)', async () => {
+    const before = dispatchCalls.length
+    const tool = createLocalTerminalTool(twoDevices, turn, () =>
+      Promise.resolve('refused'),
+    ) as ExecTool
+    const result = await tool.execute({ label: 'open', action: 'open', device: 'd1' }, {})
+
+    expect(result).toMatchObject({ error: expect.stringContaining('not approved') })
+    expect(dispatchCalls.length).toBe(before)
+  })
+
+  test('a terminal approved on the chat card is marked for the Mac (MEP-393)', async () => {
+    dispatchOutcome = {
+      status: 'ok',
+      result: { stdout: '{"terminalId":"tab-1"}', stderr: '', exitCode: 0 },
+    }
+    const tool = createLocalTerminalTool(twoDevices, turn, () =>
+      Promise.resolve('chat'),
+    ) as ExecTool
+
+    await tool.execute({ label: 'open', action: 'open', device: 'd1' }, {})
+    expect(JSON.parse(dispatchCalls.at(-1)!.command)).toMatchObject({ approvedInChat: true })
+  })
+
   test('binds requests to the server conversation and records an audit', async () => {
     dispatchOutcome = {
       status: 'ok',
       result: { stdout: '{"terminalId":"tab-1"}', stderr: '', exitCode: 0 },
     }
-    const tool = createLocalTerminalTool(twoDevices, turn) as ExecTool
+    const tool = createLocalTerminalTool(twoDevices, turn, switchOn) as ExecTool
     const result = await tool.execute(
       { label: 'open', action: 'open', device: 'd1', sessionId: 'forged' },
       {},
@@ -340,10 +366,11 @@ describe('shared dock terminal authorization', () => {
   })
 
   test('a teammate can open the terminal but cannot select an unavailable device', async () => {
-    const other = createLocalTerminalTool(twoDevices, {
-      ...turn,
-      conversationOwnerUserId: 'u2',
-    }) as ExecTool
+    const other = createLocalTerminalTool(
+      twoDevices,
+      { ...turn, conversationOwnerUserId: 'u2' },
+      switchOn,
+    ) as ExecTool
 
     dispatchOutcome = {
       status: 'ok',
@@ -355,7 +382,7 @@ describe('shared dock terminal authorization', () => {
     })
 
     expect(dispatchCalls[0]?.userId).toBe('u2')
-    const single = createLocalTerminalTool([twoDevices[0]!], turn) as ExecTool
+    const single = createLocalTerminalTool([twoDevices[0]!], turn, switchOn) as ExecTool
 
     expect(
       await single.execute({ label: 'open', action: 'open', device: 'missing' }, {}),
@@ -366,7 +393,7 @@ describe('shared dock terminal authorization', () => {
 
   test('write submits exactly once whatever line ending the model sends', async () => {
     dispatchOutcome = { status: 'ok', result: { stdout: '{}', stderr: '', exitCode: 0 } }
-    const tool = createLocalTerminalTool(twoDevices, turn) as ExecTool
+    const tool = createLocalTerminalTool(twoDevices, turn, switchOn) as ExecTool
 
     for (const data of ['ls', 'ls\\r', 'ls\r', 'ls\n', 'ls\r\n', 'ls\\r\\n']) {
       expect(

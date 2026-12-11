@@ -52,6 +52,9 @@ test('the human hold refuses even a switched-on kind', () => {
   assert.equal(computerAccessAllows(on, 'apps', false), true)
   assert.equal(computerAccessAllows(on, 'apps', true), false)
   assert.equal(computerAccessAllows({ ...on, apps: false }, 'apps', false), false)
+  // A yes on the chat card lets that call through, never while a person holds the screen.
+  assert.equal(computerAccessAllows({ ...on, apps: false }, 'apps', false, true), true)
+  assert.equal(computerAccessAllows({ ...on, apps: false }, 'apps', true, true), false)
 })
 
 test("the card's method changes the switches and forwards anything else", async () => {

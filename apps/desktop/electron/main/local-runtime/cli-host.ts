@@ -32,7 +32,7 @@ import { cliSession, hostOwner } from './cli-host-session.ts'
 import { signInClaude } from './cli-sign-in.ts'
 import { readBundle } from './config.ts'
 import { LocalRuntimeController } from './controller.ts'
-import { cliAccessDeps } from '../../mexerica/computer-access/tunnel.ts'
+import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
 import {
   enableDesktopPool,
   desktopStatus,
@@ -162,7 +162,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   probeModels: bundledModelProbe(bundle),
   createTunnel: withE2eStagedUpdate(stop, (runtime, runtimeStatus, onChange, runtimeInstances) => {
     const wrapped = autoUpdate.wrap(runtimeStatus, runtimeInstances)
-    const { status, instances, ...access } = cliAccessDeps(wrapped, dataDir, bundleRoot, tunnel)
+    const { status, instances, ...access } = cliAccess(wrapped, dataDir, bundleRoot, () => tunnel)
 
     tunnel = new RuntimeTunnelClient({
       instances,

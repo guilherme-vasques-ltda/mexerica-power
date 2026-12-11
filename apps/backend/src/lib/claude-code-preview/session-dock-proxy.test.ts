@@ -52,8 +52,6 @@ function device(result: unknown) {
     devices: async () => [{ deviceId: 'mac', label: 'MacBook' }],
     isMember: async () => true,
     owner: async () => 'owner',
-    standing: async () => true,
-    grantConversation: async () => {},
     connect,
     approve: async () => false,
     publish: async (_ctx, frame) => {

@@ -43,7 +43,13 @@ export async function grantComputerAccessInConversation(input: {
   await grants().updateOne(
     { sessionId: input.sessionId, deviceId: input.deviceId, kind: input.kind },
     {
-      $setOnInsert: { ...input, _id: randomUUID(), createdAt: now },
+      $setOnInsert: {
+        sessionId: input.sessionId,
+        deviceId: input.deviceId,
+        kind: input.kind,
+        _id: randomUUID(),
+        createdAt: now,
+      },
       $set: { ownerUserId: input.ownerUserId, updatedAt: now },
     },
     { upsert: true },

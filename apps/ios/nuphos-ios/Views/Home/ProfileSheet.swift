@@ -91,7 +91,9 @@ struct ProfileSheet: View {
                     Text("Off by default. Choose which computers you want to hear about.")
                 }
 
-                if (store?.selectedTeam) != nil {
+                .listRowBackground(Theme.surface)
+
+                if store?.selectedTeam != nil {
                     Section {
                         NavigationLink("Computer access") {
                             ComputerAccessView()
@@ -103,7 +105,6 @@ struct ProfileSheet: View {
                     }
                     .listRowBackground(Theme.surface)
                 }
-                .listRowBackground(Theme.surface)
 
                 Section {
                     Toggle("Bot avatars", isOn: $botAvatars)

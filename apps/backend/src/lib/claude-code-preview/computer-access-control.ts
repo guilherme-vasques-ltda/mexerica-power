@@ -9,6 +9,7 @@ import {
   requireComputerAccessManager,
   setComputerAccessField,
 } from '@/lib/agent/devices/computer-access'
+import { revokeComputerAccessGrants } from '@/lib/agent/devices/computer-access-grants'
 import { setLocalComputerAccess } from '@/mexerica/computer-access/instances-access'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { agentDevices } from '@/lib/agent/devices/store'
@@ -27,6 +28,7 @@ export type ComputerAccessControlDeps = {
   remember: (userId: string, deviceId: string, access: Partial<ComputerAccess>) => Promise<unknown>
   /** Closes what an actor has open on the device when an access just turned off. */
   revokeStreams: (devices: AgentDevice[], actorIds: string[], teamId?: string) => Promise<void>
+  revokeGrants: (deviceId: string) => Promise<void>
 }
 
 const defaultDeps: ComputerAccessControlDeps = {
@@ -36,6 +38,7 @@ const defaultDeps: ComputerAccessControlDeps = {
   set: setLocalComputerAccess,
   remember: (userId, deviceId, access) => setComputerAccessField(userId, deviceId, access),
   revokeStreams: revokeBoxStreams,
+  revokeGrants: revokeComputerAccessGrants,
 }
 
 /**
@@ -69,9 +72,31 @@ export async function setComputerAccess(
 
   if (turnedOff.length > 0) {
     await deps.revokeStreams([device], [actorId], teamId).catch(() => undefined)
+    // A yes given on a chat card no longer stands once its kind is switched off.
+    await deps.revokeGrants(deviceId).catch(() => undefined)
   }
 
   return now
 }
 
 export type { DeviceAccessDeps }
+
+/**
+ * The emergency stop's cut (MEP-393): closes what this actor has open on the conversation
+ * owner's computers and drops every one-off chat approval on them. Best effort: the turn
+ * stop is what the person asked for, so a failure here is swallowed.
+ */
+export async function revokeStandingAccessForActor(
+  ownerUserId: string,
+  actorId: string,
+  teamId: string | undefined,
+): Promise<void> {
+  try {
+    const devices = await agentDevices().find({ userId: ownerUserId }).toArray()
+
+    if (devices.length > 0) await revokeBoxStreams(devices, [actorId], teamId)
+    for (const device of devices) await revokeComputerAccessGrants(device.deviceId)
+  } catch {
+    // See above.
+  }
+}

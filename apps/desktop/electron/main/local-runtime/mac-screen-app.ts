@@ -41,8 +41,8 @@ export const humanHoldsScreen = { current: false }
 
 /** The Mac-side standing-access check (MEP-393), shared by the tool streams. */
 export function computerGate(dataDir: string) {
-  return (kind: 'screen' | 'apps' | 'terminal'): boolean =>
-    computerAccessAllows(readComputerAccess(dataDir), kind, humanHoldsScreen.current)
+  return (kind: 'screen' | 'apps' | 'terminal', chat = false): boolean =>
+    computerAccessAllows(readComputerAccess(dataDir), kind, humanHoldsScreen.current, chat)
 }
 
 /** No deps where there is no screen to hand over. `changed` runs when the screen changes hands. */
@@ -65,10 +65,15 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
   ) => ({
     instances: withComputerAccessRequest(tunnel.instances, dataDir, changedAccess),
     status: () => ({ ...tunnel.status(), computerAccess: readComputerAccess(dataDir) }),
-    ...localToolStreams(bundleRoot(), ask, process.platform, computerGate(dataDir), () =>
-      computerGate(dataDir)('terminal'),
+    ...localToolStreams(
+      bundleRoot(),
+      ask,
+      process.platform,
+      computerGate(dataDir),
+      (chat: boolean) => computerGate(dataDir)('terminal', chat),
     ),
-    connectTerminal: () => createDockTerminalStream(() => computerGate(dataDir)('terminal')),
+    connectTerminal: () =>
+      createDockTerminalStream((chat: boolean) => computerGate(dataDir)('terminal', chat)),
   })
 
   return {

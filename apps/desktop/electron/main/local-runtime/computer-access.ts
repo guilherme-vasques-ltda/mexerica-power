@@ -72,8 +72,10 @@ export function computerAccessAllows(
   access: ComputerAccess,
   kind: ComputerAccessKind,
   humanHoldsScreen: boolean,
+  /** The owner said yes on the chat card for this call's conversation. */
+  approvedInChat = false,
 ): boolean {
-  return access[kind] && !humanHoldsScreen
+  return (access[kind] || approvedInChat) && !humanHoldsScreen
 }
 
 /**

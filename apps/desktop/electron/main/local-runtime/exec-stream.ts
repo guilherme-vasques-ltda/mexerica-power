@@ -25,6 +25,15 @@ export function isTerminalDispatch(command: string): boolean {
   }
 }
 
+/** Whether the server marked this terminal dispatch as approved on the chat card. */
+export function approvedInChatOf(command: string): boolean {
+  try {
+    return (JSON.parse(command) as { approvedInChat?: unknown }).approvedInChat === true
+  } catch {
+    return false
+  }
+}
+
 /** A single command behaves like the other streams multiplexed on the device
  * tunnel. Closing it (disconnect, logout, timeout) cancels the local process. */
 export class LocalExecStream implements SocketLike {
@@ -37,7 +46,7 @@ export class LocalExecStream implements SocketLike {
     runLocalCommand: typeof runLocalCommand
     abortClientTools: typeof abortClientTools
     /** The Mac-side terminal re-check (MEP-393); absent refuses terminal dispatches. */
-    terminalGate?: () => boolean
+    terminalGate?: (approvedInChat: boolean) => boolean
   }
 
   constructor(deps: Partial<LocalExecStream['deps']> = {}) {
@@ -60,7 +69,11 @@ export class LocalExecStream implements SocketLike {
     if (this.readyState !== 1 || this.started) return
     // Terminal dispatches carry the dock-terminal JSON; the Mac re-checks the
     // terminal switch and the human hold before running any of them (MEP-393).
-    if (this.deps.terminalGate && isTerminalDispatch(command) && !this.deps.terminalGate()) {
+    if (
+      this.deps.terminalGate &&
+      isTerminalDispatch(command) &&
+      !this.deps.terminalGate(approvedInChatOf(command))
+    ) {
       this.emit('message', {
         data: JSON.stringify({
           stdout: '',

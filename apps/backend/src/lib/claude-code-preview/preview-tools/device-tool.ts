@@ -17,16 +17,13 @@ import { assertConversationSendable } from '@/routes/agent/team-scope'
 
 import { publishPreviewFrame } from '../run-frame-bridge'
 
-import { installGate, labelOf, notGrantedText } from '@/mexerica/computer-access/gate'
-import {
-  defaultGrantConversation,
-  defaultStandingAccess,
-} from '@/mexerica/computer-access/standing'
+import { gateDefaults, installGate, labelOf, notGrantedText } from '@/mexerica/computer-access/gate'
 
 import { approveAppForComputerUse } from './local-cua-approval'
 import { resolveAvailableLocalExecDevices } from './local-exec'
 
 import type { PreviewToolContext } from '../preview-tool-context'
+import type { GateArgs } from '@/mexerica/computer-access/gate'
 import type { DeviceExecOutcome as DeviceOutcome } from '@/lib/agent/devices/audit'
 import type { ToolResult } from '@/lib/mcp/protocol'
 
@@ -44,8 +41,8 @@ export type DeviceToolDeps = {
   isMember: (userId: string, teamId: string) => Promise<boolean>
   /** The device's transport owner when the actor may run commands on it now, else null. */
   owner: (ctx: PreviewToolContext, deviceId: string) => Promise<string | null>
-  standing?: typeof defaultStandingAccess
-  grantConversation?: typeof defaultGrantConversation
+  standing?: (typeof gateDefaults)['standing']
+  grantConversation?: (typeof gateDefaults)['grantConversation']
   connect: (
     ctx: PreviewToolContext,
     deviceId: string,
@@ -102,8 +99,7 @@ export const defaultDeviceToolDeps: DeviceToolDeps = {
       { userId: ownerUserId, actorId: ctx.userId, deviceId, teamId: ctx.teamId, purpose },
       { bus: tunnelBus(), presence: runtimePresenceStore() },
     ),
-  standing: defaultStandingAccess,
-  grantConversation: defaultGrantConversation,
+  ...gateDefaults,
   approve: approveAppForComputerUse,
   publish: publishPreviewFrame,
   audit: recordDeviceExecAudit,
@@ -122,7 +118,7 @@ function dispatch(
   socket: ReturnType<DeviceToolDeps['connect']>,
   call: Record<string, unknown>,
   deps: DeviceToolDeps,
-  gate: { deviceId: string; kind: 'screen' | 'apps'; toolLabel: string; deviceLabel: string },
+  gate: GateArgs,
 ): Promise<{ status: DeviceOutcome; result?: ToolResult }> {
   const { deviceId, kind, toolLabel, deviceLabel } = gate
 
@@ -146,7 +142,7 @@ function dispatch(
       ...gate,
       isSettled: () => settled,
       onRefused: () =>
-        finish('rejected' as DeviceOutcome, toolError(notGrantedText(kind, toolLabel))),
+        finish('rejected' as DeviceOutcome, toolError(notGrantedText(kind ?? 'apps', toolLabel))),
     })
     socket.addEventListener('close', () => {
       finish('device_offline')
@@ -260,7 +256,7 @@ export function createDeviceToolHandler(
 
     await deps.audit({ ...intent, outcome: 'unknown', finishedAt: null })
     const socket = deps.connect(ctx, deviceId, ownerUserId, tool.purpose)
-    const kind = tool.accessKind?.(args) ?? 'apps'
+    const kind = tool.accessKind?.(args)
     const deviceLabel = await labelOf(deps.devices, ctx, deviceId)
     const gate = { deviceId, kind, toolLabel: tool.label, deviceLabel }
     const { status, result } = await dispatch(ctx, socket, await tool.frame(args, ctx), deps, gate)

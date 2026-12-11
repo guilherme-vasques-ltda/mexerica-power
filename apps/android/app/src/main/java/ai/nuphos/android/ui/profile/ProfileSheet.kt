@@ -58,6 +58,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     var computerNotifications by remember(auth.generation, teamId) { mutableStateOf(false) }
     var computerAccess by remember(auth.generation, teamId) { mutableStateOf(false) }
     val subscriptionToken = auth.token
+    val canManageAccess = !teamId.isNullOrBlank() && subscriptionToken != null
     val canSubscribe = teamId != null && subscriptionToken != null && auth.aiAllowed &&
         ai.nuphos.android.data.BackendOrigin.supportsCloudPush()
     var showingConnectors by remember(auth.generation) { mutableStateOf(false) }
@@ -86,7 +87,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 ai.nuphos.android.mexerica.voice.MexericaVoiceSettings()
             },
             onComputerNotifications = if (canSubscribe) ({ computerNotifications = true }) else null,
-            onComputerAccess = if (teamId.isNotBlank()) ({ computerAccess = true }) else null,
+            onComputerAccess = if (canManageAccess) ({ computerAccess = true }) else null,
             integrations = if (showIntegrations && auth.aiAllowed) ({
                 ProfileAction(stringResource(R.string.account_connectors), disclosure = true, icon = R.drawable.account_connectors,
                     onClick = { showingConnectors = true })
@@ -134,7 +135,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     if (computerNotifications && canSubscribe) {
         ComputerNotificationsSheet(subscriptionToken, teamId) { computerNotifications = false }
     }
-    if (computerAccess && teamId.isNotBlank()) {
+    if (computerAccess && teamId != null && subscriptionToken != null) {
         ComputerAccessSheet(subscriptionToken, teamId) { computerAccess = false }
     }
     if (edit) EditProfileSheet(user = auth.user ?: user, onDismiss = { edit = false })

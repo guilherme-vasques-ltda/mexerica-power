@@ -59,8 +59,6 @@ function device(result: unknown) {
     devices: async () => [{ deviceId: 'mac', label: 'MacBook' }],
     isMember: async () => true,
     owner: async () => 'owner',
-    standing: async () => true,
-    grantConversation: async () => {},
     connect,
     approve: async () => false,
     publish: async (_ctx, frame) => {
@@ -97,7 +95,7 @@ describe('session browser tabs', () => {
     })
     expect(browserTabsOf(dock)).toEqual(tabs)
     expect(fake.sent).toEqual([
-      { t: 'call', session: 's1', turn: 's1', action: 'dock', team: 't1', computerAccess: 'apps' },
+      { t: 'call', session: 's1', turn: 's1', action: 'dock', team: 't1' },
     ])
     expect(fake.audits).toEqual(['[browser] phone dock', '[browser] phone dock'])
   })

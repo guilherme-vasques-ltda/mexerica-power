@@ -41,15 +41,17 @@ export function gatedToolStreams(
   dataDir: string,
   humanHolds: () => boolean,
 ): Partial<Pick<TunnelClientDeps, 'connectExec' | 'connectCua' | 'connectTerminal'>> {
-  const gate = (kind: 'screen' | 'apps' | 'terminal') =>
-    computerAccessAllows(readComputerAccess(dataDir), kind, humanHolds())
+  const gate = (kind: 'screen' | 'apps' | 'terminal', chat = false) =>
+    computerAccessAllows(readComputerAccess(dataDir), kind, humanHolds(), chat)
 
-  const streams = localToolStreams(bundleRoot, ask, platform, gate, () => gate('terminal'))
+  const streams = localToolStreams(bundleRoot, ask, platform, gate, (chat) =>
+    gate('terminal', chat),
+  )
 
   return {
     connectExec: streams.connectExec as () => SocketLike,
     ...(streams.connectCua ? { connectCua: streams.connectCua } : {}),
-    connectTerminal: () => createDockTerminalStream(() => gate('terminal')),
+    connectTerminal: () => createDockTerminalStream((chat) => gate('terminal', chat)),
   }
 }
 
@@ -98,21 +100,21 @@ export function desktopAccessDeps(
 export { desktopAccessDeps as accessDeps }
 
 /** The CLI host's form: its wrapped status/instances plus the gated streams. */
-export function cliAccessDeps(
+export function cliAccess(
   wrapped: readonly [
     () => LocalRuntimeTunnelStatus,
     ((request: unknown) => Promise<unknown>) | undefined,
   ],
   dataDir: string,
   bundleRoot: string,
-  tunnel: { sendStatus?: () => void } | undefined,
+  tunnel: () => { sendStatus: () => void } | undefined,
 ) {
-  const [statusOf, instancesOf] = wrapped
+  const [status, instances] = wrapped
 
   return desktopAccessDeps(
-    { status: statusOf, instances: instancesOf },
+    { status, instances },
     dataDir,
-    () => tunnel?.sendStatus(),
+    () => tunnel()?.sendStatus(),
     bundleRoot,
     undefined,
     () => false,

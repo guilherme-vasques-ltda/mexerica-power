@@ -35,7 +35,15 @@ export function canUseComputerAccess(
   teamId: string | undefined,
   kind: ComputerAccessKind,
 ): boolean {
-  if (!computerAccessOf(device)[kind]) return false
+  return computerAccessOf(device)[kind] && managesComputer(device, actorId, teamId)
+}
+
+/** The owner, or a manager named for this team: the only people who may grant access. */
+export function managesComputer(
+  device: AgentDevice,
+  actorId: string,
+  teamId: string | undefined,
+): boolean {
   if (actorId === deviceOwnerId(device)) return true
   if (!teamId) return false
   const grant = (device.access ?? []).find((entry) => entry.teamId === teamId)
