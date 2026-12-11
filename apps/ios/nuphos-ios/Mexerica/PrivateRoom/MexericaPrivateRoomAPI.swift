@@ -11,8 +11,10 @@ enum MexericaPrivateRoomAPI {
         let name: String
         let publicKey: String
         let state: String
-        /// Present when the device view carries it: the computer this device is linked to.
+        /// Present when the device view carries it: the computer this device is
+        /// linked to, as `{userId, deviceId}` — the true link to a bot's host.
         let computerDeviceId: String?
+        let computerUserId: String?
         let desktop: Bool?
 
         enum CodingKeys: String, CodingKey { case id, name, publicKey, state, computer, desktop }
@@ -23,7 +25,9 @@ enum MexericaPrivateRoomAPI {
             publicKey = try c.decode(String.self, forKey: .publicKey)
             state = try c.decodeIfPresent(String.self, forKey: .state) ?? "pending"
             desktop = try? c.decodeIfPresent(Bool.self, forKey: .desktop)
-            computerDeviceId = ((try? c.decodeIfPresent(ComputerLink.self, forKey: .computer)) ?? nil)?.deviceId
+            let link = (try? c.decodeIfPresent(ComputerLink.self, forKey: .computer)) ?? nil
+            computerDeviceId = link?.deviceId
+            computerUserId = link?.userId
         }
         private struct ComputerLink: Decodable { let userId: String?; let deviceId: String? }
     }

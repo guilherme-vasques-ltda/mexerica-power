@@ -80,7 +80,7 @@ struct AgentPage: View {
                 }
             }
             .sheet(isPresented: $showPrivateRoom) {
-                MexericaPrivateRoomView(token: store.token, bots: store.botsList)
+                MexericaPrivateRoomView(token: store.token, ownerId: store.userId, bots: store.botsList)
             }
             .alert(
                 LocalizedStringKey(store.rowActionFailure?.title ?? ""),

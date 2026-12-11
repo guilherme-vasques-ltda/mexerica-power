@@ -19,6 +19,12 @@ import Testing
     private let roomId = "00000000-0000-4000-8000-000000000001"
     private let otherRoomId = "00000000-0000-4000-8000-000000000002"
 
+    // Common v2 vector (generated from the Desktop vault): same device
+    // private key, room key 0x22 x 32, nome = roomId uuid, raw UTF-8 text.
+    private let v2Wrapped = "lyuaM2NYzhq4KQ9Re1YhHtEOVO2kLmGusqrj4rtXU0Adu5jhJA6l8mzIyFESqplMahfDGIf5OvBKT/figHWPGDJk0/J/X1LRjCtYLhWCm+E="
+    private let v2Sealed = "rop5KmfUch7MNkp/bur7nfTPKv9xgOG87zieNHJF3MNJinxoHGqoMnKua4ku47p2izIOhJ5G90Cryav0nqnN"
+    private let v2Text = "conversa privada \u{2014} vetor comum v2"
+
     @Test func opensWhatTheCliWrappedAndSealed() throws {
         let publicKey = try MexericaPrivateRoomCrypto.publicKey(fromPrivate: cliPrivate)
         #expect(publicKey.base64EncodedString() == cliPublic)
@@ -27,6 +33,17 @@ import Testing
         #expect(itemKey == cliItemKey)
         let plain = try MexericaPrivateRoomCrypto.open(itemKey: itemKey, name: "github-token", ciphertext: cliSealed)
         #expect(String(data: plain, encoding: .utf8) == "ghp_example")
+    }
+
+    @Test func opensTheCommonV2Vector() throws {
+        // Library HPKE (CryptoKit / swift-crypto), nome exactly the roomId.
+        let itemKey = try MexericaPrivateRoomCrypto.unwrap(v2Wrapped, name: roomId, privateKey: cliPrivate)
+        #expect(itemKey == cliItemKey)
+        let plain = try MexericaPrivateRoomCrypto.open(itemKey: itemKey, name: roomId, ciphertext: v2Sealed)
+        #expect(String(data: plain, encoding: .utf8) == v2Text)
+        // The same bytes under the vault's other name must not open.
+        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.unwrap(v2Wrapped, name: "github-token", privateKey: cliPrivate) }
+        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.open(itemKey: itemKey, name: otherRoomId, ciphertext: v2Sealed) }
     }
 
     @Test func aRoomKeyRoundTripsAndBindsToTheRoomId() throws {

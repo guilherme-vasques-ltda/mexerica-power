@@ -8,6 +8,9 @@ import SwiftUI
 /// vive só em memória e na tela — nada em log, telemetria ou UserDefaults.
 struct MexericaPrivateRoomView: View {
     let token: String
+    /// The signed-in owner, for the true vault link: a host vault device whose
+    /// `computer` is `{userId: ownerId, deviceId: bot runtime device}`.
+    let ownerId: String?
     let bots: [AgentConversation]
     @Environment(\.dismiss) private var dismiss
 
@@ -23,6 +26,16 @@ struct MexericaPrivateRoomView: View {
     @State private var busy = false
     @State private var failure: String?
     @State private var acknowledged = false
+    @State private var hostConfirmation: HostConfirmation?
+
+    /// A host vault device awaiting the person's visible first confirmation.
+    struct HostConfirmation: Identifiable {
+        let myDevice: MexericaPrivateRoomAPI.VaultDevice
+        let host: MexericaPrivateRoomAPI.VaultDevice
+        let fingerprint: String
+        let botId: String
+        var id: String { host.id }
+    }
 
     struct Line: Identifiable {
         let seq: Int
@@ -58,6 +71,18 @@ struct MexericaPrivateRoomView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
+            }
+            .alert("Confirm the bot's computer", isPresented: Binding(
+                get: { hostConfirmation != nil },
+                set: { if !$0 { hostConfirmation = nil } }
+            ), presenting: hostConfirmation) { confirmation in
+                Button("Cancel", role: .cancel) {}
+                Button("Trust this computer") {
+                    hostConfirmation = nil
+                    Task { await proceed(myDevice: confirmation.myDevice, host: confirmation.host, fingerprint: confirmation.fingerprint, botId: confirmation.botId) }
+                }
+            } message: { confirmation in
+                Text("\(confirmation.host.name)\n\(confirmation.host.id)\n\(confirmation.fingerprint)")
             }
         }
     }
@@ -157,10 +182,9 @@ struct MexericaPrivateRoomView: View {
         guard let botId = pickedBotId else { return }
         busy = true
         failure = nil
-        defer { busy = false }
         do {
-            // 1) This device's vault key (Keychain) and its registration.
-            let privateKey = try MexericaPrivateRoomDeviceKey.privateKey(token: token)
+            // 1) This device's vault key (Keychain seed) and its registration.
+            _ = try MexericaPrivateRoomDeviceKey.privateKey(token: token)
             let publicKey = try MexericaPrivateRoomDeviceKey.publicKey(token: token)
             var devices = try await MexericaPrivateRoomAPI.vaultDevices(token: token)
             var mine = devices.first { $0.publicKey == publicKey.base64EncodedString() }
@@ -176,33 +200,98 @@ struct MexericaPrivateRoomView: View {
             }
             guard let myDevice = mine, myDevice.state == "enrolled" else {
                 failure = String(localized: "Approve this iPhone in Desktop's vault screen, then try again.")
+                busy = false
                 return
             }
+            myDeviceId = myDevice.id
 
-            // 2) The bot computer's vault device: prefer an enrolled device
-            // linked to a computer; otherwise the first enrolled device that
-            // is not this iPhone. With none, the bot cannot open the room —
-            // reported, never invented silently.
-            let others = devices.filter { $0.state == "enrolled" && $0.id != myDevice.id }
-            let hostDevice = others.first { $0.computerDeviceId != nil || $0.desktop == true } ?? others.first
-            guard let hostDevice else {
-                failure = String(localized: "The bot's computer is not in your vault yet. Link it in Desktop first, then try again.")
+            // 2) The bot computer's vault device, by its true link when the
+            // vault list carries it: enrolled, linked to this bot's runtime
+            // device, owned by the signed-in person. Otherwise the CLI rule:
+            // exactly one other enrolled device. Never a silent pick among
+            // several, and never "the first that is not this iPhone".
+            let host: MexericaPrivateRoomAPI.VaultDevice
+            if let linked = linkedHost(devices: devices, botId: botId, myDeviceId: myDevice.id) {
+                host = linked
+            } else {
+                let others = devices.filter { $0.state == "enrolled" && $0.id != myDevice.id }
+                guard others.count == 1 else {
+                    failure = String(localized: others.isEmpty
+                        ? "The bot's computer is not in your vault yet. Link it in Desktop first, then try again."
+                        : "Several vault devices could be the bot's computer. Link it in Desktop first, then try again.")
+                    busy = false
+                    return
+                }
+                host = others[0]
+            }
+            let hostFingerprint = MexericaPrivateRoomCrypto.fingerprint(
+                publicKey: Data(base64Encoded: host.publicKey) ?? Data())
+
+            // 3) Pin check: same host device with a changed key blocks before
+            // anything is wrapped or sent. A matching pin proceeds quietly;
+            // no pin (or a different host device) asks for visible confirmation.
+            if let pin = MexericaPrivateRoomDeviceKey.pinnedHost(token: token), pin.deviceId == host.id {
+                guard pin.fingerprint == hostFingerprint else {
+                    failure = String(localized: "The bot computer's key changed since you trusted it. Nothing was sent.")
+                    busy = false
+                    return
+                }
+                busy = false
+                await proceed(myDevice: myDevice, host: host, fingerprint: hostFingerprint, botId: botId)
                 return
             }
+            busy = false
+            hostConfirmation = HostConfirmation(myDevice: myDevice, host: host, fingerprint: hostFingerprint, botId: botId)
+        } catch {
+            busy = false
+            failure = String(localized: "Could not create the private conversation.")
+        }
+    }
 
-            // 3) Client-minted roomId (uuid). It is exactly the vault name:
-            // the room key is wrapped for this iPhone and the host under it,
-            // and every packet seals/opens under it, so a packet from another
-            // room is rejected by its AAD.
+    /// The true link: exactly one enrolled vault device (not this iPhone)
+    /// whose `computer` is this bot's runtime device, owned by the signed-in
+    /// person. Nil when the vault list does not carry the link.
+    private func linkedHost(devices: [MexericaPrivateRoomAPI.VaultDevice], botId: String, myDeviceId: String) -> MexericaPrivateRoomAPI.VaultDevice? {
+        guard let ownerId, !ownerId.isEmpty,
+              let bot = bots.first(where: { $0.sessionId == botId }),
+              let ref = localRuntimeRef(bot.runtimeId) else { return nil }
+        let linked = devices.filter {
+            $0.state == "enrolled" && $0.id != myDeviceId
+                && $0.computerDeviceId == ref.deviceId && $0.computerUserId == ownerId
+        }
+        return linked.count == 1 ? linked[0] : nil
+    }
+
+    /// `local_<userId>_<deviceId>[_provider[_instance]]` — the local runtime
+    /// id format (`local-runtime/address.ts`): user and device name no `_`.
+    private func localRuntimeRef(_ runtimeId: String?) -> (userId: String, deviceId: String)? {
+        guard let runtimeId, runtimeId.hasPrefix("local_") else { return nil }
+        let parts = runtimeId.dropFirst(6).split(separator: "_", omittingEmptySubsequences: false)
+        guard parts.count >= 2 else { return nil }
+        func segment(_ s: Substring) -> Bool {
+            !s.isEmpty && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
+        }
+        guard segment(parts[0]), segment(parts[1]) else { return nil }
+        return (String(parts[0]), String(parts[1]))
+    }
+
+    /// Pins the host pair, then mints the room: the client-generated roomId
+    /// is exactly the vault name (AAD) for the wraps and every packet.
+    private func proceed(myDevice: MexericaPrivateRoomAPI.VaultDevice, host: MexericaPrivateRoomAPI.VaultDevice, fingerprint: String, botId: String) async {
+        busy = true
+        failure = nil
+        defer { busy = false }
+        do {
+            try MexericaPrivateRoomDeviceKey.pinHost(token: token, deviceId: host.id, fingerprint: fingerprint)
             let newRoomId = UUID().uuidString.lowercased()
             let key = MexericaPrivateRoomCrypto.newRoomKey()
-            let wraps = try [myDevice, hostDevice].map { device -> MexericaPrivateRoomAPI.KeyWrap in
+            let wraps = try [myDevice, host].map { device -> MexericaPrivateRoomAPI.KeyWrap in
                 let raw = Data(base64Encoded: device.publicKey) ?? Data()
                 return .init(deviceId: device.id, wrapped: try MexericaPrivateRoomCrypto.wrap(itemKey: key, name: newRoomId, toPublicKey: raw))
             }
             let room = try await MexericaPrivateRoomAPI.createRoom(
                 token: token, roomId: newRoomId, botSessionId: botId,
-                hostVaultDeviceId: hostDevice.id, keys: wraps)
+                hostVaultDeviceId: host.id, keys: wraps)
             roomId = room.roomId
             roomKey = key
             myDeviceId = myDevice.id
@@ -237,9 +326,10 @@ struct MexericaPrivateRoomView: View {
                 after = packet.seq
                 if let plain = try? MexericaPrivateRoomCrypto.open(itemKey: roomKey, name: roomId, ciphertext: packet.packet),
                    let text = String(data: plain, encoding: .utf8) {
-                    // Canonical v2: our packets are kind "user" sent as this
-                    // device; the bot host's replies are kind "host".
-                    let mine = packet.kind == "user" || (myDeviceId != nil && packet.senderDeviceId == myDeviceId)
+                    // "Mine" is senderDeviceId == my vault device id only;
+                    // `kind` is server-controlled metadata, never proof.
+                    // (Plaintext is raw UTF-8, canonical v2 single format.)
+                    let mine = myDeviceId != nil && packet.senderDeviceId == myDeviceId
                     messages.append(Line(seq: packet.seq, text: text, mine: mine))
                 }
             }
