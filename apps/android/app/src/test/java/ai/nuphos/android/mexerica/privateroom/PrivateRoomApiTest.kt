@@ -69,18 +69,48 @@ class PrivateRoomApiTest {
         assertEquals(listOf("after" to "0"), fake.query)
     }
 
-    @Test fun hostSelectionPrefersLinkedComputerOtherwiseFirstOtherEnrolled() {
-        fun device(id: String, state: String = "enrolled", computer: String? = null) =
-            VaultDeviceRow(id, id, "pub-$id", state, computer)
+    @Test fun hostSelectionUsesTrueLinkOnlyWhenVisible() {
+        fun device(id: String, state: String = "enrolled", computer: String? = null, user: String? = null) =
+            VaultDeviceRow(id, id, "pub-$id", state, computer, user)
         val devices = listOf(
             device("me"),
             device("other"),
-            device("linked", computer = "computer-9"),
-            device("pending-linked", state = "pending", computer = "computer-9"),
+            device("linked", computer = "computer-9", user = "me"),
+            device("pending-linked", state = "pending", computer = "computer-9", user = "me"),
         )
-        assertEquals("linked", selectHostVaultDevice(devices, "me", "computer-9")?.id)
-        assertEquals("linked", selectHostVaultDevice(devices, "me", "local_me_computer-9")?.id)
-        assertEquals("other", selectHostVaultDevice(devices, "me", null)?.id)
-        assertEquals("other", selectHostVaultDevice(devices, "me", "runtime-unknown")?.id)
+        val linked = chooseHostVaultDevice(devices, "me", "local_me_computer-9", "me")
+        assertEquals(HostChoice.Linked(devices[2]), linked)
+        // Runtime of another owner: no true link for this owner, and the link is visible, so None.
+        assertEquals(HostChoice.None, chooseHostVaultDevice(devices, "me", "local_other_computer-9", "me"))
+        // Substring lookalike must not match: parsed deviceId is computer-99, not computer-9.
+        assertEquals(HostChoice.None, chooseHostVaultDevice(devices, "me", "local_me_computer-99", "me"))
+        // Computer of another user linked in this vault: not this owner's Bot computer.
+        val foreign = listOf(device("me"), device("foreign", computer = "computer-9", user = "other"))
+        assertEquals(HostChoice.None, chooseHostVaultDevice(foreign, "me", "local_me_computer-9", "me"))
+    }
+
+    @Test fun hostSelectionFallsBackOnlyToExactlyOneOtherEnrolled() {
+        fun device(id: String, state: String = "enrolled") = VaultDeviceRow(id, id, "pub-$id", state)
+        val one = listOf(device("me"), device("only", state = "enrolled"), device("waiting", state = "pending"))
+        assertEquals(HostChoice.SingleOther(one[1]), chooseHostVaultDevice(one, "me", "local_me_computer-9", "me"))
+        val two = one + device("second")
+        assertEquals(HostChoice.None, chooseHostVaultDevice(two, "me", "local_me_computer-9", "me"))
+        assertEquals(HostChoice.None, chooseHostVaultDevice(listOf(device("me")), "me", null, "me"))
+    }
+
+    @Test fun parseLocalRuntimeIdMirrorsTheBackend() {
+        assertEquals(LocalRuntimeRef("me", "pc-1"), parseLocalRuntimeId("local_me_pc-1"))
+        assertEquals(LocalRuntimeRef("me", "pc-1"), parseLocalRuntimeId("local_me_pc-1_codex_550e8400-e29b-41d4-a716-446655440000"))
+        assertEquals(null, parseLocalRuntimeId(null))
+        assertEquals(null, parseLocalRuntimeId("runtime-1"))
+        assertEquals(null, parseLocalRuntimeId("local_me"))
+        assertEquals(null, parseLocalRuntimeId("local_me_bad/id"))
+    }
+
+    @Test fun hostPinAllowsOnlyAnExactMatch() {
+        assertEquals(HostPinState.Unpinned, hostPinState(null, "host", "FP-1"))
+        assertEquals(HostPinState.Matches, hostPinState("host" to "FP-1", "host", "FP-1"))
+        assertEquals(HostPinState.Mismatch, hostPinState("host" to "FP-1", "host", "FP-2"))
+        assertEquals(HostPinState.Mismatch, hostPinState("host" to "FP-1", "other", "FP-1"))
     }
 }

@@ -629,6 +629,7 @@ fun HomeScreen(
     if (showNewBot) CreateBotDialog(nav, requireCurrentRuntime = true) { showNewBot = false }
     if (showPrivateRoom && auth.aiAllowed) ai.nuphos.android.mexerica.privateroom.PrivateRoomSheet(
         token = auth.token.orEmpty(),
+        ownerId = user.id,
         bots = store.botsList,
         onDismiss = { showPrivateRoom = false },
     )

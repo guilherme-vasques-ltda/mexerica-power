@@ -11,4 +11,9 @@
     <string name="mexerica_private_failed">Could not do that. Try again.</string>
     <string name="mexerica_private_message_hint">Message</string>
     <string name="mexerica_private_notification">New message</string>
+    <string name="mexerica_private_host_confirm_title">Confirm your Bot computer</string>
+    <string name="mexerica_private_host_confirm_body">Name: %1$s\nID: %2$s\nFingerprint: %3$s\n\nCheck that this fingerprint matches the one shown on your Bot computer. The room key will be wrapped only for this device.</string>
+    <string name="mexerica_private_host_confirm_use">Use this computer</string>
+    <string name="mexerica_private_host_pin_changed">This Bot computer\'s key changed since you confirmed it, so nothing was sent. Check the vault devices on Desktop before trying again.</string>
+    <string name="mexerica_private_host_ambiguous">Your Bot computer could not be identified safely. Nothing was sent. Check the vault devices on Desktop.</string>
 </resources>

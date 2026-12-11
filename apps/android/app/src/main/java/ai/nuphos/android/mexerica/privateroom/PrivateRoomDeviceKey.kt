@@ -45,13 +45,27 @@ class PrivateRoomDeviceKey(context: Context) {
         prefs.edit().putString(KEY_DEVICE_ID, deviceId).apply()
     }
 
+    /** The pinned Bot-computer vault device (deviceId to fingerprint), once the person confirmed it. */
+    fun pinnedHost(): Pair<String, String>? {
+        val id = prefs.getString(KEY_HOST_DEVICE_ID, null) ?: return null
+        val fingerprint = prefs.getString(KEY_HOST_FINGERPRINT, null) ?: return null
+        return id to fingerprint
+    }
+
+    fun pinHost(deviceId: String, fingerprint: String) {
+        prefs.edit().putString(KEY_HOST_DEVICE_ID, deviceId).putString(KEY_HOST_FINGERPRINT, fingerprint).apply()
+    }
+
     fun forget() {
-        prefs.edit().remove(KEY_DEVICE_ID).remove(KEY_PRIVATE).apply()
+        prefs.edit().remove(KEY_DEVICE_ID).remove(KEY_PRIVATE)
+            .remove(KEY_HOST_DEVICE_ID).remove(KEY_HOST_FINGERPRINT).apply()
     }
 
     companion object {
         private const val FILE = "mexerica.private-room.vault"
         private const val KEY_DEVICE_ID = "vault-device-id"
         private const val KEY_PRIVATE = "vault-private-key"
+        private const val KEY_HOST_DEVICE_ID = "host-vault-device-id"
+        private const val KEY_HOST_FINGERPRINT = "host-vault-fingerprint"
     }
 }

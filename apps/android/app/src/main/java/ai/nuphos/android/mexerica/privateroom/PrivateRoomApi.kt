@@ -11,6 +11,7 @@ data class VaultDeviceRow(
     val publicKey: String,
     val state: String,
     val computerDeviceId: String? = null,
+    val computerUserId: String? = null,
 )
 
 data class PrivateRoomPacket(
@@ -31,21 +32,58 @@ data class CreatedPrivateRoom(
     val createdAt: String?,
 )
 
+data class LocalRuntimeRef(val userId: String, val deviceId: String)
+
+/** Mirrors the backend parseLocalRuntimeId: local_<userId>_<deviceId>[_provider[_instanceId]]. */
+fun parseLocalRuntimeId(runtimeId: String?): LocalRuntimeRef? {
+    if (runtimeId == null || !runtimeId.startsWith("local_")) return null
+    val segments = runtimeId.removePrefix("local_").split("_")
+    if (segments.size < 2) return null
+    val segment = Regex("^[A-Za-z0-9-]{1,128}$")
+    val (userId, deviceId) = segments[0] to segments[1]
+    if (!segment.matches(userId) || !segment.matches(deviceId)) return null
+    return LocalRuntimeRef(userId, deviceId)
+}
+
+sealed interface HostChoice {
+    /** Enrolled vault device truly linked to the Bot computer (computer.deviceId + computer.userId). */
+    data class Linked(val device: VaultDeviceRow) : HostChoice
+    /** Link not determinable from the listing: exactly one other enrolled device (the CLI rule). */
+    data class SingleOther(val device: VaultDeviceRow) : HostChoice
+    /** No safe candidate: the caller must stop with a visible error. Never a silent fallback. */
+    data object None : HostChoice
+}
+
 /**
- * The Bot computer's vault device: an enrolled device linked to that computer
- * when the row says so, otherwise the first enrolled device that is not this
- * one. The vault listing does not always expose the computer link, so this
- * stays best-effort against the canonical v2 contract.
+ * Picks the Bot computer's vault device without ever falling back silently:
+ * a true computer link wins; when the listing exposes no link at all, exactly
+ * one other enrolled device may be offered for the person to confirm.
  */
-fun selectHostVaultDevice(devices: List<VaultDeviceRow>, myDeviceId: String, botRuntimeId: String?): VaultDeviceRow? {
-    val enrolled = devices.filter { it.state == "enrolled" && it.id != myDeviceId }
-    if (botRuntimeId != null) {
-        enrolled.firstOrNull { device ->
-            val computer = device.computerDeviceId
-            computer != null && (computer == botRuntimeId || botRuntimeId.endsWith("_$computer") || computer in botRuntimeId)
-        }?.let { return it }
+fun chooseHostVaultDevice(
+    devices: List<VaultDeviceRow>,
+    myDeviceId: String,
+    botRuntimeId: String?,
+    ownerId: String,
+): HostChoice {
+    val enrolledOthers = devices.filter { it.state == "enrolled" && it.id != myDeviceId }
+    val linkVisible = enrolledOthers.any { it.computerDeviceId != null || it.computerUserId != null }
+    val runtime = parseLocalRuntimeId(botRuntimeId)
+    if (linkVisible) {
+        val linked = if (runtime != null && runtime.userId == ownerId) {
+            enrolledOthers.filter { it.computerDeviceId == runtime.deviceId && it.computerUserId == ownerId }
+        } else emptyList()
+        return if (linked.size == 1) HostChoice.Linked(linked[0]) else HostChoice.None
     }
-    return enrolled.firstOrNull()
+    return if (enrolledOthers.size == 1) HostChoice.SingleOther(enrolledOthers[0]) else HostChoice.None
+}
+
+enum class HostPinState { Unpinned, Matches, Mismatch }
+
+/** A pinned host (deviceId + fingerprint): only an exact match may be wrapped to again. */
+fun hostPinState(pinned: Pair<String, String>?, deviceId: String, fingerprint: String): HostPinState = when {
+    pinned == null -> HostPinState.Unpinned
+    pinned.first == deviceId && pinned.second == fingerprint -> HostPinState.Matches
+    else -> HostPinState.Mismatch
 }
 
 /**
@@ -89,6 +127,8 @@ class PrivateRoomApi(
                 computerDeviceId = row["computer"]?.get("deviceId")?.stringValue
                     ?: row["computer"]?.stringValue
                     ?: row["computerDeviceId"]?.stringValue,
+                computerUserId = row["computer"]?.get("userId")?.stringValue
+                    ?: row["computerUserId"]?.stringValue,
             )
         }
     }

@@ -11,4 +11,9 @@
     <string name="mexerica_private_failed">Gagal. Coba lagi.</string>
     <string name="mexerica_private_message_hint">Pesan</string>
     <string name="mexerica_private_notification">Pesan baru</string>
+    <string name="mexerica_private_host_confirm_title">Konfirmasi komputer Bot Anda</string>
+    <string name="mexerica_private_host_confirm_body">Nama: %1$s\nID: %2$s\nSidik jari: %3$s\n\nPastikan sidik jari ini sama dengan yang ditampilkan di komputer Bot Anda. Kunci ruangan hanya akan dibungkus untuk perangkat ini.</string>
+    <string name="mexerica_private_host_confirm_use">Gunakan komputer ini</string>
+    <string name="mexerica_private_host_pin_changed">Kunci komputer Bot ini berubah sejak Anda mengonfirmasinya, jadi tidak ada yang dikirim. Periksa perangkat vault di Desktop sebelum mencoba lagi.</string>
+    <string name="mexerica_private_host_ambiguous">Komputer Bot Anda tidak dapat dikenali dengan aman. Tidak ada yang dikirim. Periksa perangkat vault di Desktop.</string>
 </resources>

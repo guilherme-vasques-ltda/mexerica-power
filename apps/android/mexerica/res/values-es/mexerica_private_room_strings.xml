@@ -11,4 +11,9 @@
     <string name="mexerica_private_failed">No se pudo. Inténtalo de nuevo.</string>
     <string name="mexerica_private_message_hint">Mensaje</string>
     <string name="mexerica_private_notification">Mensaje nuevo</string>
+    <string name="mexerica_private_host_confirm_title">Confirma la computadora de tu Bot</string>
+    <string name="mexerica_private_host_confirm_body">Nombre: %1$s\nID: %2$s\nHuella digital: %3$s\n\nComprueba que esta huella coincide con la que muestra la computadora de tu Bot. La llave de la sala se envolverá solo para este dispositivo.</string>
+    <string name="mexerica_private_host_confirm_use">Usar esta computadora</string>
+    <string name="mexerica_private_host_pin_changed">La llave de esta computadora del Bot cambió desde tu confirmación, así que no se envió nada. Revisa los dispositivos de la bóveda en el escritorio antes de reintentar.</string>
+    <string name="mexerica_private_host_ambiguous">No se pudo identificar la computadora de tu Bot de forma segura. No se envió nada. Revisa los dispositivos de la bóveda en el escritorio.</string>
 </resources>

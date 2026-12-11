@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,6 +58,7 @@ data class PrivateRoomMessage(val seq: Long, val text: String, val mine: Boolean
 @Composable
 fun PrivateRoomSheet(
     token: String,
+    ownerId: String,
     bots: List<AgentConversation>,
     onDismiss: () -> Unit,
     onOpenedRoom: (String) -> Unit = {},
@@ -74,6 +76,10 @@ fun PrivateRoomSheet(
     var lastSeq by remember { mutableStateOf(0L) }
     var draft by remember { mutableStateOf("") }
     var warned by remember { mutableStateOf(false) }
+    var pendingBot by remember { mutableStateOf<AgentConversation?>(null) }
+    var pendingHost by remember { mutableStateOf<VaultDeviceRow?>(null) }
+    var pendingHostFingerprint by remember { mutableStateOf("") }
+    var pendingPrivateKey by remember { mutableStateOf<ByteArray?>(null) }
 
     fun fail(message: String) { error = message; phase = "choose" }
 
@@ -92,6 +98,34 @@ fun PrivateRoomSheet(
         return registered.id to privateKey
     }
 
+    fun createRoomWithHost(bot: AgentConversation, botDevice: VaultDeviceRow, privateKey: ByteArray) {
+        val myId = deviceId ?: return
+        scope.launch {
+            phase = "working"
+            error = null
+            try {
+                // Canonical v2: the client-generated roomId uuid is the vault
+                // name binding both the wrapped key and every packet (AAD).
+                val newRoomId = UUID.randomUUID().toString()
+                val key = ByteArray(32).also { SecureRandom().nextBytes(it) }
+                val wraps = withContext(Dispatchers.IO) {
+                    listOf(
+                        myId to VaultCrypto.wrap(key, newRoomId, VaultCrypto.publicKeyFromPrivate(privateKey)),
+                        botDevice.id to VaultCrypto.wrap(key, newRoomId, Base64.getDecoder().decode(botDevice.publicKey)),
+                    )
+                }
+                val created = api.createRoom(newRoomId, bot.sessionId, botDevice.id, wraps)
+                check(created.roomId == newRoomId) { "server returned a different roomId" }
+                roomId = created.roomId
+                roomKey = key
+                onOpenedRoom(created.roomId)
+                phase = "warn"
+            } catch (e: Exception) {
+                fail(e.message ?: context.getString(R.string.mexerica_private_failed))
+            }
+        }
+    }
+
     fun startRoom(bot: AgentConversation) {
         scope.launch {
             phase = "working"
@@ -99,26 +133,34 @@ fun PrivateRoomSheet(
             try {
                 val (myId, privateKey) = withContext(Dispatchers.IO) { ensureMyDevice() }
                 val devices = api.vaultDevices()
-                val botDevice = selectHostVaultDevice(devices, myId, bot.runtimeId)
-                    ?: run { fail(context.getString(R.string.mexerica_private_no_bot_device)); return@launch }
                 if (devices.firstOrNull { it.id == myId }?.state != "enrolled") {
                     fail(context.getString(R.string.mexerica_private_approve_first))
                     return@launch
                 }
-                // Canonical v2: the client-generated roomId uuid is the vault
-                // name binding both the wrapped key and every packet (AAD).
-                val newRoomId = UUID.randomUUID().toString()
-                val key = ByteArray(32).also { SecureRandom().nextBytes(it) }
-                val wraps = listOf(
-                    myId to VaultCrypto.wrap(key, newRoomId, VaultCrypto.publicKeyFromPrivate(privateKey)),
-                    botDevice.id to VaultCrypto.wrap(key, newRoomId, Base64.getDecoder().decode(botDevice.publicKey)),
-                )
-                val created = api.createRoom(newRoomId, bot.sessionId, botDevice.id, wraps)
-                check(created.roomId == newRoomId) { "server returned a different roomId" }
-                roomId = created.roomId
-                roomKey = key
-                onOpenedRoom(created.roomId)
-                phase = "warn"
+                val host = when (val choice = chooseHostVaultDevice(devices, myId, bot.runtimeId, ownerId)) {
+                    is HostChoice.Linked -> choice.device
+                    is HostChoice.SingleOther -> choice.device
+                    HostChoice.None -> {
+                        fail(context.getString(R.string.mexerica_private_host_ambiguous))
+                        return@launch
+                    }
+                }
+                val fingerprint = VaultCrypto.fingerprint(Base64.getDecoder().decode(host.publicKey))
+                when (hostPinState(withContext(Dispatchers.IO) { deviceKey.pinnedHost() }, host.id, fingerprint)) {
+                    HostPinState.Mismatch -> {
+                        // The Bot computer key changed since the person pinned it: block.
+                        fail(context.getString(R.string.mexerica_private_host_pin_changed))
+                        return@launch
+                    }
+                    HostPinState.Matches -> createRoomWithHost(bot, host, privateKey)
+                    HostPinState.Unpinned -> {
+                        pendingBot = bot
+                        pendingHost = host
+                        pendingHostFingerprint = fingerprint
+                        pendingPrivateKey = privateKey
+                        phase = "host-confirm"
+                    }
+                }
             } catch (e: Exception) {
                 fail(e.message ?: context.getString(R.string.mexerica_private_failed))
             }
@@ -135,7 +177,7 @@ fun PrivateRoomSheet(
             fresh.mapNotNull { packet ->
                 runCatching {
                     val text = VaultCrypto.openPacket(key, name, packet.packet).toString(StandardCharsets.UTF_8)
-                    PrivateRoomMessage(packet.seq, text, mine = packet.senderDeviceId == deviceId || packet.kind == "user")
+                    PrivateRoomMessage(packet.seq, text, mine = packet.senderDeviceId == deviceId)
                 }.getOrNull()
             }
         }
@@ -174,10 +216,41 @@ fun PrivateRoomSheet(
 
     DisposableEffect(Unit) {
         onDispose {
+            pendingPrivateKey?.fill(0)
             roomKey?.fill(0)
             roomKey = null
             messages = emptyList()
         }
+    }
+
+    if (phase == "host-confirm") {
+        val host = pendingHost
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.mexerica_private_host_confirm_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.mexerica_private_host_confirm_body,
+                        host?.name.orEmpty(), host?.id.orEmpty(), pendingHostFingerprint,
+                    ),
+                )
+            },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = {
+                TextButton(onClick = {
+                    val bot = pendingBot
+                    val confirmed = pendingHost
+                    if (bot != null && confirmed != null) {
+                        scope.launch {
+                            withContext(Dispatchers.IO) { deviceKey.pinHost(confirmed.id, pendingHostFingerprint) }
+                            pendingPrivateKey?.let { createRoomWithHost(bot, confirmed, it) }
+                        }
+                    }
+                }) { Text(stringResource(R.string.mexerica_private_host_confirm_use)) }
+            },
+            modifier = Modifier.testTag("private-room-host-confirm"),
+        )
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag("private-room-sheet")) {

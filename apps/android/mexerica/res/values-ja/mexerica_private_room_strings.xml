@@ -11,4 +11,9 @@
     <string name="mexerica_private_failed">できませんでした。もう一度お試しください。</string>
     <string name="mexerica_private_message_hint">メッセージ</string>
     <string name="mexerica_private_notification">新しいメッセージ</string>
+    <string name="mexerica_private_host_confirm_title">ボットのコンピューターを確認してください</string>
+    <string name="mexerica_private_host_confirm_body">名前： %1$s\nID： %2$s\n指紋： %3$s\n\nこの指紋がボットのコンピューターに表示されているものと一致しているかご確認ください。ルームのキーはこのデバイスのためだけにラップされます。</string>
+    <string name="mexerica_private_host_confirm_use">このコンピューターを使用</string>
+    <string name="mexerica_private_host_pin_changed">確認以降、このボットのコンピューターのキーが変わっているため、何も送信されませんでした。Desktop でボルトのデバイスをご確認のうえ、もう一度お試しください。</string>
+    <string name="mexerica_private_host_ambiguous">ボットのコンピューターを安全に特定できませんでした。何も送信されませんでした。Desktop でボルトのデバイスをご確認ください。</string>
 </resources>

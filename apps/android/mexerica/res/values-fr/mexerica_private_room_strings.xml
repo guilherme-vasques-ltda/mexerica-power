@@ -11,4 +11,9 @@
     <string name="mexerica_private_failed">Échec. Réessayez.</string>
     <string name="mexerica_private_message_hint">Message</string>
     <string name="mexerica_private_notification">Nouveau message</string>
+    <string name="mexerica_private_host_confirm_title">Confirmez l\'ordinateur de votre Bot</string>
+    <string name="mexerica_private_host_confirm_body">Nom : %1$s\nID : %2$s\nEmpreinte : %3$s\n\nVérifiez que cette empreinte correspond à celle affichée sur l\'ordinateur de votre Bot. La clé de la salle ne sera chiffrée que pour cet appareil.</string>
+    <string name="mexerica_private_host_confirm_use">Utiliser cet ordinateur</string>
+    <string name="mexerica_private_host_pin_changed">La clé de cet ordinateur du Bot a changé depuis votre confirmation, rien n\'a donc été envoyé. Vérifiez les appareils du coffre sur l\'ordinateur avant de réessayer.</string>
+    <string name="mexerica_private_host_ambiguous">Impossible d\'identifier l\'ordinateur de votre Bot en toute sécurité. Rien n\'a été envoyé. Vérifiez les appareils du coffre sur l\'ordinateur.</string>
 </resources>
