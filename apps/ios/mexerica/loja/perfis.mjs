@@ -74,8 +74,13 @@ for (const [bundleIdentifier, name] of Object.entries(PROFILES)) {
       item.attributes.profileState === "ACTIVE" &&
       item.relationships?.certificates?.data?.some((cert) => cert.id === certId),
   );
-  if (!profile && data.some((item) => item.attributes.name === name))
-    throw new Error(`Perfil "${name}" existe, mas não está ativo ou não usa este certificado: apague-o na conta da Apple antes de recriar`);
+  const stale = data.find((item) => item.attributes.name === name && !profile);
+  if (stale) {
+    if (flag !== "--criar")
+      throw new Error(`Perfil "${name}" existe, mas não está ativo ou não usa este certificado: apague-o na conta da Apple antes de recriar`);
+    await api(`/v1/profiles/${stale.id}`, { method: "DELETE" });
+    console.log(`Perfil inválido apagado: ${name}`);
+  }
   if (!profile && flag === "--criar") profile = await create(bundleIdentifier, name, certId);
   if (!profile) throw new Error(`Perfil "${name}" não existe ou não usa este certificado (rode com --criar, com o ok do dono)`);
   writeFileSync(join(outDir, `${bundleIdentifier}.mobileprovision`), Buffer.from(profile.attributes.profileContent, "base64"));

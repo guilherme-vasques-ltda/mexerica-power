@@ -9,4 +9,17 @@
     <string name="computer_notifications_offline">ออฟไลน์</string>
     <string name="account_notifications">การแจ้งเตือน</string>
     <string name="computer_notifications_load_failed">โหลดคอมพิวเตอร์ไม่ได้</string>
+    <string name="computer_access_title">Computer access</string>
+    <string name="computer_access_intro_title">What the bot may do without asking</string>
+    <string name="computer_access_intro">Off by default. What you turn on here, the bot does by itself while you are away; anything off asks you in the chat first, and nothing runs without your answer.</string>
+    <string name="computer_access_empty">No computers you manage in this team.</string>
+    <string name="computer_access_help">While you hold a computer\'s screen from your phone, the bot pauses. Stopping a turn cuts its access on this computer at once.</string>
+    <string name="computer_access_screen">See the screen</string>
+    <string name="computer_access_screen_body">The bot can look at what is on this screen and read windows. Screenshots can carry what is on screen back to the chat.</string>
+    <string name="computer_access_apps">Open and use apps</string>
+    <string name="computer_access_apps_body">The bot can click and type in apps on this computer. It can act in your name in whatever is open.</string>
+    <string name="computer_access_terminal">Use the terminal</string>
+    <string name="computer_access_terminal_body">The bot can run commands in a terminal on this computer. A command can read, change or delete files.</string>
+    <string name="computer_access_load_failed">Couldn\'t load computers.</string>
+    <string name="account_computer_access">Computer access</string>
 </resources>

@@ -234,6 +234,7 @@ export type AgentDevice = {
   /** Whether it updates itself when idle or reclaims memory under pressure; absent on older hosts. */
   autoInstall?: boolean
   memoryProtection?: { enabled: boolean; stopDocker: boolean }
+  computerAccess?: { screen?: boolean; apps?: boolean; terminal?: boolean } // MEP-393; absent = off
 }
 
 export type AgentDeviceList = {

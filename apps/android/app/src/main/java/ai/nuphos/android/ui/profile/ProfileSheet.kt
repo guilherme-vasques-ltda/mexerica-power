@@ -56,7 +56,9 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     val voiceServices = remember(context, injectedVoice) { injectedVoice ?: ai.nuphos.android.voice.deviceVoiceServices(context) }
     val auth = LocalAuthSession.current
     var computerNotifications by remember(auth.generation, teamId) { mutableStateOf(false) }
+    var computerAccess by remember(auth.generation, teamId) { mutableStateOf(false) }
     val subscriptionToken = auth.token
+    val canManageAccess = !teamId.isNullOrBlank() && subscriptionToken != null
     val canSubscribe = teamId != null && subscriptionToken != null && auth.aiAllowed &&
         ai.nuphos.android.data.BackendOrigin.supportsCloudPush()
     var showingConnectors by remember(auth.generation) { mutableStateOf(false) }
@@ -85,6 +87,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 ai.nuphos.android.mexerica.voice.MexericaVoiceSettings()
             },
             onComputerNotifications = if (canSubscribe) ({ computerNotifications = true }) else null,
+            onComputerAccess = if (canManageAccess) ({ computerAccess = true }) else null,
             integrations = if (showIntegrations && auth.aiAllowed) ({
                 ProfileAction(stringResource(R.string.account_connectors), disclosure = true, icon = R.drawable.account_connectors,
                     onClick = { showingConnectors = true })
@@ -132,6 +135,9 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     if (computerNotifications && canSubscribe) {
         ComputerNotificationsSheet(subscriptionToken, teamId) { computerNotifications = false }
     }
+    if (computerAccess && teamId != null && subscriptionToken != null) {
+        ComputerAccessSheet(subscriptionToken, teamId) { computerAccess = false }
+    }
     if (edit) EditProfileSheet(user = auth.user ?: user, onDismiss = { edit = false })
     if (devices) SignedInDevicesSheet(onDismiss = { devices = false })
     if (twoFactor) ai.nuphos.android.mexerica.AuthenticationPage((auth.user ?: user).email, onDismiss = { twoFactor = false })
@@ -167,6 +173,7 @@ internal fun ProfileContent(
     voiceSettings: @Composable () -> Unit,
     workspaceSettings: (@Composable () -> Unit)? = null,
     onComputerNotifications: (() -> Unit)? = null,
+    onComputerAccess: (() -> Unit)? = null,
     accounts: (@Composable () -> Unit)? = null,
     appearanceSettings: (@Composable () -> Unit)? = null,
     integrations: (@Composable () -> Unit)? = null,
@@ -200,10 +207,17 @@ internal fun ProfileContent(
             ) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { voiceSettings() }
             }
-            if (onComputerNotifications != null) {
+            if (onComputerNotifications != null || onComputerAccess != null) {
                 ProfileGroup(stringResource(R.string.account_notifications), footer = stringResource(R.string.computer_notifications_help)) {
-                    ProfileAction(stringResource(R.string.account_computer_alerts), disclosure = true,
-                        onClick = onComputerNotifications)
+                    if (onComputerNotifications != null) {
+                        ProfileAction(stringResource(R.string.account_computer_alerts), disclosure = true,
+                            onClick = onComputerNotifications)
+                    }
+                    if (onComputerAccess != null) {
+                        if (onComputerNotifications != null) ProfileDivider()
+                        ProfileAction(stringResource(R.string.account_computer_access), disclosure = true,
+                            onClick = onComputerAccess)
+                    }
                 }
             }
             ProfileGroup(stringResource(R.string.account_appearance), footer = if (appearanceSettings != null) stringResource(R.string.account_bot_avatars_help) else null) {

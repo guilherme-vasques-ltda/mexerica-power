@@ -58,7 +58,7 @@ struct MexericaSignInMethodsAPI {
             switch code {
             case "reauth_required": throw details?["method"] as? String == "mfa" ? NuphosAPI.Failure.reauthRequired : NuphosAPI.Failure.signInRequired
             case "session_required": throw NuphosAPI.Failure.sessionRequired
-            default: throw NuphosAPI.Failure.http(http.statusCode, message: nil)
+            default: throw NuphosAPI.Failure.http(http.statusCode, message: nil, serverCode: code)
             }
         }
     }

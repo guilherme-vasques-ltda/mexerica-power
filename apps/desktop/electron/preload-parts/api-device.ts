@@ -95,6 +95,11 @@ export const deviceApi = {
     ipcRenderer.invoke('box:clearCaches', deviceId, teamId),
   deviceSetAutoInstall: (deviceId: string, teamId: string, enabled: boolean) =>
     ipcRenderer.invoke('box:autoInstall', deviceId, teamId, enabled),
+  deviceSetComputerAccess: (
+    deviceId: string,
+    teamId: string,
+    access: Partial<{ screen: boolean; apps: boolean; terminal: boolean }>,
+  ) => ipcRenderer.invoke('box:computerAccess', deviceId, teamId, access),
   boxJoinToken: () => ipcRenderer.invoke('box:join-token'),
   sshHosts: () => ipcRenderer.invoke('ssh:hosts'),
   sshJoin: (id: string, target: string) => ipcRenderer.invoke('ssh:join', id, target),

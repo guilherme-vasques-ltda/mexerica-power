@@ -5,6 +5,8 @@ import { USER_SETUP_MESSAGE, userSetupFailure } from '@/lib/claude-code-preview/
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
+import { accountLanguage, fillTemplate, pushTemplate } from '@/mexerica/push-copy'
+
 import { pauseTrigger } from './trigger-executor-authorization'
 import { recordDroppedFire, runDeps, triggerIdOf } from './trigger-missed-runs'
 
@@ -65,11 +67,17 @@ async function recordFailedFire(
     team_id: trigger.teamId,
   })
   if (trigger.targetSessionId && trigger.teamId) {
+    const language = await (deps.language ?? accountLanguage)(trigger.userId)
+
     deps.notify([trigger.userId], {
       sessionId: trigger.targetSessionId,
       teamId: trigger.teamId,
-      title: 'Trigger paused',
-      body: `${trigger.name}: ${notice}`,
+      title: pushTemplate(language, 'triggerPausedTitle'),
+      body: fillTemplate(pushTemplate(language, 'triggerPausedBody'), {
+        name: trigger.name,
+        count: PAUSE_AFTER_FAILED_RUNS,
+        reason,
+      }),
     })
   }
 }

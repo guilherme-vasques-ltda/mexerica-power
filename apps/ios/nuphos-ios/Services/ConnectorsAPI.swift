@@ -93,7 +93,7 @@ enum ConnectorsAPI {
     private struct Empty: Encodable {}
 
     private struct ErrorEnvelope: Decodable {
-        struct Inner: Decodable { let message: String? }
+        struct Inner: Decodable { let message: String?; let code: String? }
         let error: Inner?
     }
 
@@ -128,6 +128,7 @@ enum ConnectorsAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(AgentChatAPI.clientVersion, forHTTPHeaderField: "x-atlas-client")
+        request.setValue(NuphosAPI.requestLanguageTag, forHTTPHeaderField: "Accept-Language")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
         request.timeoutInterval = timeout
@@ -147,8 +148,8 @@ enum ConnectorsAPI {
         case 403 where NuphosAPI.needsStepUp(data):
             throw NuphosAPI.Failure.reauthRequired
         default:
-            let message = (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error?.message
-            throw NuphosAPI.Failure.http(http.statusCode, message: message)
+            let error = (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error
+            throw NuphosAPI.Failure.http(http.statusCode, message: error?.message, serverCode: error?.code)
         }
     }
 }

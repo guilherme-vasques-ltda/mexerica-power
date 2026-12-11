@@ -97,7 +97,6 @@
     <string name="composer_taken_back">Retirada. Restaure este texto antes de sair da tarefa.</string>
     <string name="composer_queued_attachment">Anexo na fila</string>
     <string name="composer_restore_draft">Restaurar rascunho</string>
-    <string name="composer_edit">Editar</string>
     <string name="composer_send_into_turn">Enviar para o turno</string>
 
     <!-- SecretCard -->

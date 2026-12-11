@@ -2,10 +2,15 @@
 
 // Push templates in the person's language (MEP-402). The copy lives in
 // push-copy.json so the wording stays reviewable without growing code files;
-// `{n}`/`{tool}` are filled here. A null approvalTool means "the plain ask"
-// — a raw tool name never rides along in a language it was not written for.
+// `{name}` placeholders are filled here. A null approvalTool means "the plain
+// ask" — a raw tool name never rides along in a language it was not written
+// for. `turn` holds the end-of-turn templates; `templates` holds the other
+// server-built pushes (presence, triggers, replies, skill packs).
+
+import { ObjectId } from 'mongodb'
 
 import { normalizeLanguage } from '@/mexerica/error-copy'
+import { users } from '@/lib/identity/shared'
 import pushCopyJson from '@/mexerica/push-copy.json'
 
 import type { SupportedLanguage } from '@/mexerica/error-copy'
@@ -20,7 +25,10 @@ type Templates = {
   failedDefault: string
 }
 
-const TEMPLATES = pushCopyJson as Record<SupportedLanguage, Templates>
+const catalog = pushCopyJson as {
+  turn: Record<SupportedLanguage, Templates>
+  templates: Record<SupportedLanguage, Record<string, string>>
+}
 
 export type PushCopy = {
   plan: (number: number) => string
@@ -33,7 +41,7 @@ export type PushCopy = {
 }
 
 export function pushCopy(language: string | null): PushCopy {
-  const templates = TEMPLATES[normalizeLanguage(language) ?? 'en']
+  const templates = catalog.turn[normalizeLanguage(language) ?? 'en']
 
   return {
     plan: (number) => templates.plan.replace('{n}', String(number)),
@@ -46,5 +54,38 @@ export function pushCopy(language: string | null): PushCopy {
     outputBudget: templates.outputBudget,
     contentFilter: templates.contentFilter,
     failedDefault: templates.failedDefault,
+  }
+}
+
+/** One named template in [language], `{placeholder}`s not yet filled. */
+export function pushTemplate(language: string | null, name: string): string {
+  const templates = catalog.templates[normalizeLanguage(language) ?? 'en']
+
+  return templates[name] ?? catalog.templates.en[name] ?? name
+}
+
+export function fillTemplate(template: string, vars: Record<string, string | number>): string {
+  return Object.entries(vars).reduce(
+    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
+    template,
+  )
+}
+
+/**
+ * The account's saved language for push wording, English when the account
+ * has none or cannot be read: a push that cannot resolve its language still
+ * goes out, in English, rather than not going out.
+ */
+export async function accountLanguage(userId: string): Promise<SupportedLanguage> {
+  try {
+    if (!ObjectId.isValid(userId)) return 'en'
+    const user = await users().findOne(
+      { _id: new ObjectId(userId) },
+      { projection: { language: 1 } },
+    )
+
+    return normalizeLanguage(user?.language) ?? 'en'
+  } catch {
+    return 'en'
   }
 }

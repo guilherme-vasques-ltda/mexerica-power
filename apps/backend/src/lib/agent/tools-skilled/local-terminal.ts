@@ -1,7 +1,9 @@
 import { z } from 'zod'
 
+import { terminalAccess, withApprovedInChat } from '@/mexerica/computer-access/terminal'
+
 import { withLabel } from './labeling'
-import { createLocalExecTool } from './local-tools'
+import { createLocalExecTool, pickDevice } from './local-tools'
 
 import type { LocalExecDevice, LocalExecTurn, LocalExecToolResult } from './local-tools'
 
@@ -17,7 +19,11 @@ function submitted(data: string): string {
 }
 
 /** Shares local_exec's device selection, ownership, membership and audit boundary. */
-export function createLocalTerminalTool(devices: LocalExecDevice[], turn: LocalExecTurn): unknown {
+export function createLocalTerminalTool(
+  devices: LocalExecDevice[],
+  turn: LocalExecTurn,
+  standing: typeof terminalAccess = terminalAccess,
+): unknown {
   const exec = createLocalExecTool(devices, turn, 'terminal') as {
     execute: (input: {
       label: string
@@ -47,11 +53,19 @@ export function createLocalTerminalTool(devices: LocalExecDevice[], turn: LocalE
         const { device, ...request } = input
 
         if (request.data !== undefined) request.data = submitted(request.data)
-        const result = await exec.execute({
-          label: 'Desktop terminal',
-          device,
-          command: JSON.stringify({ ...request, teamId: turn.teamId, sessionId: turn.sessionId }),
-        })
+        const body = JSON.stringify({ ...request, teamId: turn.teamId, sessionId: turn.sessionId })
+        // Standing access (MEP-393): outside the computer's switch, the owner answers on the
+        // chat card; an unknown device is left to local_exec's own refusal.
+        const picked = pickDevice(devices, device)
+        const target = devices.find((candidate) => candidate.deviceId === picked)
+        const access = target ? await standing(turn, target) : 'switch'
+
+        if (access === 'refused')
+          return {
+            error: `Terminal access was not approved for ${target?.label ?? ''}, so nothing ran.`,
+          }
+        const command = access === 'chat' ? withApprovedInChat(body) : body
+        const result = await exec.execute({ label: 'Desktop terminal', device, command })
 
         if ('error' in result) return result
         if (result.exitCode !== 0) return { error: result.stderr }

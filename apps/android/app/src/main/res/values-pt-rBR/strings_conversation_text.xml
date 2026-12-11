@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ChatSession -->
-    <string name="convtext_downloads_refresh_failed">Não foi possível atualizar os arquivos do agente.</string>
     <string name="convtext_attachment_access_unavailable">Acesso ao anexo indisponível</string>
     <string name="convtext_move_wait">Espere a mensagem sendo enviada ou o envio do arquivo terminar e troque de runtime.</string>
     <string name="convtext_move_choose_runtime">Escolha um runtime disponível.</string>

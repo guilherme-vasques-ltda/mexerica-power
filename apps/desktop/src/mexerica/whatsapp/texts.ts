@@ -98,6 +98,14 @@ export const waText = {
   onlyYou: () => t('Only you see these messages. They give no orders to the bot.'),
   notConnected: () =>
     t('This number is not connected. New messages arrive again once it is linked.'),
+  hostPaused: () =>
+    t(
+      "WhatsApp is paused — the bot's computer is off. Messages keep arriving in WhatsApp on your phone; Mexerica reads and answers them again when that computer is back on.",
+    ),
+  hostBridgeNote: () =>
+    t(
+      "WhatsApp runs on the bot's computer, not on the Mexerica server. Turn that computer on to link, read and answer.",
+    ),
   loadOlder: () => t('Load older messages'),
   byBot: () => t('Bot'),
   byPhone: () => t('You (phone)'),
