@@ -2,9 +2,15 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { db } from '@/lib/db'
+import { emailOtpDeliveryAvailable } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
 import { mapUser, users } from '@/lib/identity/shared'
-import { SOCIAL_ID_FIELDS, providerSettings } from '@/lib/identity/social'
+import {
+  SOCIAL_ID_FIELDS,
+  SOCIAL_PROVIDERS,
+  oidcConfigured,
+  providerSettings,
+} from '@/lib/identity/social'
 import { findPendingNativeSession, redeemNativeSession } from '@/lib/native-auth'
 import { hashToken } from '@/lib/oauth/tokens'
 import {
@@ -64,16 +70,27 @@ async function record(
   action: 'linked' | 'unlinked',
   sessionId: string,
   sub: string,
+  provider: SocialProvider,
 ) {
   await links().insertOne({
     _id: new ObjectId().toHexString(),
     kind: 'event',
     userId,
+    provider,
     action,
     sessionId,
     subHash: hashToken(sub),
     at: new Date(),
   })
+}
+
+/** Whether the provider can sign someone in on this server, without asking it over the network. */
+function socialConfigured(provider: SocialProvider): boolean {
+  if (provider === 'google') return googleConfigured()
+  if (provider === 'oidc') return oidcConfigured()
+  const { clientId, teamId, keyId, privateKey } = config.auth.apple
+
+  return Boolean(clientId && teamId && keyId && privateKey)
 }
 
 export async function googleLinkStatus(userId: string) {
@@ -236,26 +253,50 @@ export async function completeAccountSocialLink(
   if (!request?.sub || !request.email)
     throw new AppError(400, 'invalid_handle', 'Start again from the app')
   await attachSocialIdentity(provider, request.sub, userId, request.email)
-  if (provider === 'google') {
-    await ready()
-    await record(userId, 'linked', sessionId, request.sub)
-  }
+  await ready()
+  await record(userId, 'linked', sessionId, request.sub, provider)
 
   return { linked: true }
 }
 
-export async function unlinkGoogle(userId: string, sessionId: string) {
+export const unlinkGoogle = (userId: string, sessionId: string) =>
+  unlinkAccountSocialLink('google', userId, sessionId)
+
+/** Removes a sign-in method, never the last way the person can still sign in. */
+export async function unlinkAccountSocialLink(
+  provider: SocialProvider,
+  userId: string,
+  sessionId: string,
+) {
   const user = await linkableUser(userId)
+  const field = SOCIAL_ID_FIELDS[provider]
+  const sub = user[field]
 
-  const sub = user.googleID
-
-  if (!sub) throw new AppError(404, 'google_not_linked', 'Google is not connected')
-  await users().updateOne(
-    { _id: user._id, googleID: sub },
-    { $unset: { googleID: '' }, $set: { updatedAt: new Date() } },
+  if (!sub)
+    throw new AppError(
+      404,
+      provider === 'google' ? 'google_not_linked' : 'social_not_linked',
+      'This sign-in method is not connected',
+    )
+  const otherSocial = SOCIAL_PROVIDERS.some(
+    (other) => other !== provider && user[SOCIAL_ID_FIELDS[other]] && socialConfigured(other),
   )
+
+  if (!emailOtpDeliveryAvailable() && !user.passwordHash && !otherSocial)
+    throw new AppError(
+      409,
+      'last_sign_in_method',
+      'This is the only way to sign in to this account',
+    )
+  const removed = await users().updateOne(
+    { _id: new ObjectId(userId), [field]: sub },
+    { $unset: { [field]: '' }, $set: { updatedAt: new Date() } },
+  )
+
+  if (!removed.matchedCount)
+    throw new AppError(409, 'sign_in_methods_changed', 'Sign-in methods changed, try again')
   await ready()
-  await record(userId, 'unlinked', sessionId, sub)
+  await record(userId, 'unlinked', sessionId, sub, provider)
 
   return { linked: false }
 }
