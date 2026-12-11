@@ -17,6 +17,8 @@ import type { SessionSealKeys } from './session-crypto'
 export type ReplyTarget = {
   contactId: string
   chat: string
+  /** Host mode (MEP-397): the chat's notice key; the address never leaves the bot computer. */
+  chatKey?: string
   group: boolean
   marked: boolean
   /** When the contact last wrote, for the reply delay. */

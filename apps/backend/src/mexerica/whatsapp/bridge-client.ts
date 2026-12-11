@@ -43,6 +43,8 @@ export type BridgeEvents = {
     pushName?: string
     kind: 'text' | 'other'
     text?: string
+    /** Host notice (MEP-397): HMAC of the chat; the address never leaves the bot computer. */
+    chatKey?: string
     /** An audio or video, metadata only, from a bridge that announces `media.upload`. */
     media?: BridgeMedia
     timestamp: number
@@ -83,7 +85,8 @@ export class BridgeClient {
     private readonly options: {
       dial: BridgeDial
       token: string
-      vault: SessionVault
+      /** Absent on the host bridge (MEP-397): the session lives on the bot's computer. */
+      vault?: SessionVault
       /**
        * Whether reads and writes of this attempt's session are still allowed; a retired attempt
        * (a number turned off or paired again) is refused, whichever server copy turned it off.
@@ -102,6 +105,19 @@ export class BridgeClient {
         this.shutdown()
       },
     })
+    if (!this.options.vault) {
+      // Host bridge: the tunnel already proved this computer, so there is no token to prove.
+      this.authenticated = true
+      this.features = new Set([
+        'media.revision',
+        'media.staged',
+        'media.files',
+        'message.history',
+        'contact.picture',
+      ])
+
+      return { bridge: 'host' }
+    }
     const client = randomBytes(32).toString('hex')
     const hello = (await this.request('hello', {
       client,
@@ -272,6 +288,11 @@ export class BridgeClient {
 
   /** Session requests from the bridge run one at a time per account, in arrival order. */
   private handle(method: string, params: unknown): Promise<unknown> {
+    if (!this.options.vault) {
+      return Promise.reject(
+        new BridgeError('session_is_local', 'the session lives on the bot computer'),
+      )
+    }
     const request = sessionRequest(this.options.vault, method, params)
 
     if (request instanceof BridgeError) return Promise.reject(request)
