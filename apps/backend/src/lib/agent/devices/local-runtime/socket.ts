@@ -63,6 +63,8 @@ const CAPABILITY: Partial<Record<TunnelPurpose, keyof LocalRuntimeStatus>> = {
   browserView: 'localBrowserView',
   instances: 'agentInstances',
   storage: 'botStorageDevice',
+  private: 'privateRoomHost',
+  whatsapp: 'whatsappBridge',
 }
 
 /** Why a connected computer cannot take this stream; the person still reads "offline". */

@@ -51,7 +51,8 @@ pub struct PrivateArgs {
     /// The vault device of the Bot's computer, when your vault has more than one other device.
     #[arg(long, conflicts_with = "room")]
     pub device: Option<String>,
-    /// Confirm and pin the Bot computer's fingerprint on first use, without asking.
+    /// Kept for compatibility; it never replaces the fingerprint confirmation, which the person
+    /// always answers at the terminal on a first sealing.
     #[arg(long)]
     pub yes: bool,
     /// Seconds to wait for the Bot's reply after each message.
@@ -153,27 +154,42 @@ fn save_host_pin(pins: &mut Pins, device_id: &str, fingerprint: &str) -> Result<
     save_pins(pins)
 }
 
-/// Whether this sealing may go ahead for a Bot's computer: a pinned fingerprint must still match,
-/// and a first one needs the person's confirmation (`answer` from the prompt, or `--yes`, which
-/// the caller passes as a confirmed answer). Returns the fingerprint to pin.
-fn host_decision(device_id: &str, pinned: Option<&str>, fingerprint: &str, answer: Option<&str>) -> Result<String> {
+/// Whether this sealing may go ahead for a Bot's computer, against the pinned hosts: a pinned
+/// fingerprint must still match; a host with a different device id than the pinned one blocks
+/// (no new confirmation, no pin written over); a first host needs the person's explicit answer
+/// at the terminal (`answer`), which `--yes` never replaces. Returns the fingerprint to pin.
+fn host_decision(
+    pinned_hosts: &BTreeMap<String, String>,
+    device_id: &str,
+    fingerprint: &str,
+    answer: Option<&str>,
+) -> Result<String> {
     if fingerprint.is_empty() {
         bail!(lang::tr("Could not read {id}'s fingerprint from the server's answer.", &[("id", &clean(device_id))]));
     }
-    match pinned {
-        Some(pinned) if pinned == fingerprint => Ok(fingerprint.to_string()),
-        Some(_) => bail!(lang::tr(
-            "The Bot computer {id}'s fingerprint changed since you confirmed it; nothing was sealed. Check that device in your vault before trying again.",
-            &[("id", &clean(device_id))]
+    if let Some(pinned) = pinned_hosts.get(device_id) {
+        return if pinned == fingerprint {
+            Ok(fingerprint.to_string())
+        } else {
+            bail!(lang::tr(
+                "The Bot computer {id}'s fingerprint changed since you confirmed it; nothing was sealed. Check that device in your vault before trying again.",
+                &[("id", &clean(device_id))]
+            ));
+        };
+    }
+    if let Some(other) = pinned_hosts.keys().next() {
+        bail!(lang::tr(
+            "A Bot computer is already pinned as {other}, and {id} is another device; nothing was sealed and the pin was not changed. Check your vault devices before trying again.",
+            &[("other", &clean(other)), ("id", &clean(device_id))]
+        ));
+    }
+    match answer.map(str::trim) {
+        Some("y" | "Y" | "yes" | "s" | "S" | "sim") => Ok(fingerprint.to_string()),
+        Some(_) => bail!(lang::tr("Not confirmed; nothing was sealed.", &[])),
+        None => bail!(lang::tr(
+            "Confirm this Bot computer's fingerprint in a terminal first; --yes does not replace that confirmation, and nothing was pinned or sealed.",
+            &[]
         )),
-        None => match answer.map(str::trim) {
-            Some("y" | "Y" | "yes" | "s" | "S" | "sim") => Ok(fingerprint.to_string()),
-            Some(_) => bail!(lang::tr("Not confirmed; nothing was sealed.", &[])),
-            None => bail!(lang::tr(
-                "Confirm this Bot computer's fingerprint from a terminal, or pass --yes to confirm and pin it.",
-                &[]
-            )),
-        },
     }
 }
 
@@ -451,18 +467,19 @@ pub async fn command(ctx: &Ctx, args: PrivateArgs) -> Result<i32> {
                 )
             );
             let host_id = device["id"].as_str().unwrap_or_default().to_string();
-            let pinned_host = pins.hosts.get(&host_id).map(String::as_str);
+            // --yes never confirms a fingerprint pin: a first host is always confirmed at the
+            // terminal, where the name, id and fingerprint above were just shown.
+            let _ = args.yes;
             let mut answer = None;
-            if pinned_host.is_none() && !args.yes && std::io::stdin().is_terminal() {
+            if pins.hosts.is_empty() && std::io::stdin().is_terminal() {
                 answer = Some(ask_host_confirmation(
                     device["name"].as_str().unwrap_or_default(),
                     &host_id,
                     &device_print(device),
                 )?);
             }
-            let accepted = if args.yes && pinned_host.is_none() { Some("yes") } else { answer.as_deref() };
-            let print = host_decision(&host_id, pinned_host, &device_print(device), accepted)?;
-            if pinned_host.is_none() {
+            let print = host_decision(&pins.hosts, &host_id, &device_print(device), answer.as_deref())?;
+            if !pins.hosts.contains_key(&host_id) {
                 save_host_pin(&mut pins, &host_id, &print)?;
             }
             let room = create_room(&api, session, &me, device).await?;
@@ -687,20 +704,36 @@ mod tests {
 
     #[test]
     fn a_first_host_fingerprint_needs_confirmation_before_it_is_pinned() {
-        assert!(host_decision("box", None, "AA-BB", None).is_err());
-        assert!(host_decision("box", None, "AA-BB", Some("n")).is_err());
-        assert!(host_decision("box", None, "AA-BB", Some("")).is_err());
-        assert_eq!(host_decision("box", None, "AA-BB", Some("s")).unwrap(), "AA-BB");
-        assert_eq!(host_decision("box", None, "AA-BB", Some("sim")).unwrap(), "AA-BB");
-        assert_eq!(host_decision("box", None, "AA-BB", Some("yes")).unwrap(), "AA-BB");
-        assert!(host_decision("box", None, "", Some("s")).is_err());
+        let none: BTreeMap<String, String> = BTreeMap::new();
+        // No terminal answer (None) refuses and pins nothing: --yes feeds no answer here.
+        let refused = host_decision(&none, "box", "AA-BB", None).unwrap_err();
+        assert!(refused.to_string().contains("terminal"), "{refused}");
+        assert!(host_decision(&none, "box", "AA-BB", Some("n")).is_err());
+        assert!(host_decision(&none, "box", "AA-BB", Some("")).is_err());
+        assert_eq!(host_decision(&none, "box", "AA-BB", Some("s")).unwrap(), "AA-BB");
+        assert_eq!(host_decision(&none, "box", "AA-BB", Some("sim")).unwrap(), "AA-BB");
+        assert_eq!(host_decision(&none, "box", "AA-BB", Some("y")).unwrap(), "AA-BB");
+        assert!(host_decision(&none, "box", "", Some("s")).is_err());
+        assert!(none.is_empty());
     }
 
     #[test]
     fn a_pinned_host_fingerprint_must_not_change() {
-        assert_eq!(host_decision("box", Some("AA-BB"), "AA-BB", None).unwrap(), "AA-BB");
-        assert!(host_decision("box", Some("AA-BB"), "CC-DD", None).is_err());
-        assert!(host_decision("box", Some("AA-BB"), "CC-DD", Some("yes")).is_err());
+        let pinned: BTreeMap<String, String> = [("box".into(), "AA-BB".into())].into();
+        assert_eq!(host_decision(&pinned, "box", "AA-BB", None).unwrap(), "AA-BB");
+        assert!(host_decision(&pinned, "box", "CC-DD", None).is_err());
+        assert!(host_decision(&pinned, "box", "CC-DD", Some("yes")).is_err());
+    }
+
+    #[test]
+    fn a_host_with_another_device_id_blocks_instead_of_a_new_confirmation() {
+        let pinned: BTreeMap<String, String> = [("box".into(), "AA-BB".into())].into();
+        for answer in [None, Some("yes"), Some("s")] {
+            let blocked = host_decision(&pinned, "desk", "AA-BB", answer).unwrap_err();
+            assert!(blocked.to_string().contains("box"), "{blocked}");
+        }
+        assert_eq!(pinned.get("box").map(String::as_str), Some("AA-BB"));
+        assert!(!pinned.contains_key("desk"));
     }
 
     #[test]

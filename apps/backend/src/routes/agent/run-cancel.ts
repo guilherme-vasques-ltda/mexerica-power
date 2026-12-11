@@ -1,6 +1,7 @@
 import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession, requestAgentRunCancellation } from '@/lib/agent/run-store'
 import { sessionReleased } from '@/lib/agent/session-released'
+import { revokeStandingAccessForActor } from '@/lib/claude-code-preview/computer-access-control'
 import { abandonPendingPreviewWaits } from '@/lib/claude-code-preview/decision-waiter'
 import { OpenAbConnectError } from '@/lib/claude-code-preview/openab-acp-connect'
 import { cancelConversationRuntime } from '@/lib/claude-code-preview/session-execution-state'
@@ -58,6 +59,13 @@ export async function stopConversationTurn(
     void leaveMeeting(conversation.meeting.botId).catch((error: unknown) => {
       logError('meeting.leave_failed', error, { session_id: sessionId })
     })
+  // Stop also cuts the computer access the turn holds (MEP-393); never waited on.
+  void revokeStandingAccessForActor(
+    conversation.userId,
+    userId,
+    conversation.teamId,
+    conversation.sessionId,
+  )
   const runStopped = await cancelSessionRun(userId, sessionId)
 
   try {
@@ -67,7 +75,7 @@ export async function stopConversationTurn(
   } catch (error) {
     if (error instanceof OpenAbConnectError) {
       await abandonPendingPreviewWaits({ userId, sessionId, reason: 'turn_cancelled' }).catch(
-        () => undefined,
+        () => {},
       )
 
       return 'runtime_unreachable'

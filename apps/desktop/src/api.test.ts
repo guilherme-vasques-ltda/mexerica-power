@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { isAccountGone, isConversationUnavailable } from './api/errors.ts'
+import { localizedServerError } from './mexerica/serverErrors.ts'
 import { decideErrorToast, isNetworkError, isSessionRejected } from './api.ts'
 
 // Run with: pnpm test  (node --experimental-strip-types --test; Node >= 22.6)
@@ -110,6 +111,17 @@ test('decideErrorToast shows backend-authored business errors', () => {
   )
 
   assert.deepEqual(shown, { action: 'show', description: 'Team not found' })
+})
+
+test('localizedServerError translates catalogued codes instead of trusting the server text', () => {
+  // The backend already localizes when it can (MEP-402); a stale or foreign
+  // message under a known code still shows in the app's language (English
+  // here, the test locale) rather than the raw server sentence.
+  assert.equal(
+    localizedServerError('invalid_credentials', 'E-mail ou senha incorretos.'),
+    'Incorrect email or password',
+  )
+  assert.equal(localizedServerError('no_such_code', 'Team not found'), 'Team not found')
 })
 
 test('decideErrorToast surfaces subscription_required (the agent 402 must be visible)', () => {

@@ -1,10 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
-
 import { boxMetricsSchema } from '../metrics-schema'
-
 import { localUsageSchema } from './usage-schema'
-
 import type { TunnelPurpose } from './tunnel-purpose'
 
 export type { TunnelPurpose }
@@ -140,7 +137,10 @@ export const localRuntimeStatusSchema = z.object({
   localAttachments: z.boolean().optional(),
   fileImport: z.boolean().optional(),
   botStorageDevice: z.boolean().optional(),
+  /** This computer opens sealed private-room packets for its owner's bot (MEP-396). */
+  privateRoomHost: z.boolean().optional(),
   secureFileRead: z.boolean().optional(),
+  whatsappBridge: z.boolean().optional(),
   localExec: z.boolean().optional(),
   localUpload: z.boolean().optional(),
   localDownload: z.boolean().optional(),
@@ -167,6 +167,15 @@ export const localRuntimeStatusSchema = z.object({
     .catch(undefined),
   /** Whether this computer installs updates by itself when idle; `method: 'autoInstall'` sets it. */
   autoInstall: z.boolean().optional().catch(undefined),
+  /** Standing access an agent may use without asking (MEP-393); the computer keeps these switches. */
+  computerAccess: z
+    .object({
+      screen: z.boolean().optional(),
+      apps: z.boolean().optional(),
+      terminal: z.boolean().optional(),
+    })
+    .optional()
+    .catch(undefined),
   /** Desktops this computer runs for conversations (a Box: its one X display; a Mac: its screen, :0), once per session using it. */
   desktops: z
     .array(
@@ -278,7 +287,6 @@ export function streamChannel(streamId: string): string {
 export function revokeAckChannel(ackId: string): string {
   return `agent:device:runtime:revoke-ack:${ackId}`
 }
-
 export type RevokeAck = { ackId: string; closed: number; remaining: number }
 
 export function parseJson<T>(raw: string): T | undefined {
@@ -288,6 +296,5 @@ export function parseJson<T>(raw: string): T | undefined {
     return undefined
   }
 }
-
 /** An added agent by its instance id, or a Box's default agent by its provider. */
 export type RemovableAgent = { instanceId: string } | { provider: LocalAgentProvider }

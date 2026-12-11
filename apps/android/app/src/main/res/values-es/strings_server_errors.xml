@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">Correo electrónico o contraseña incorrectos.</string>
+    <string name="mx_server_error_otp_invalid">Código incorrecto o caducado.</string>
+    <string name="mx_server_error_otp_cooldown">Pediste demasiados códigos seguidos. Inténtalo de nuevo más tarde.</string>
+    <string name="mx_server_error_unauthorized">Sesión inválida o caducada. Vuelve a iniciar sesión.</string>
+    <string name="mx_server_error_forbidden">No formas parte de este equipo.</string>
+    <string name="mx_server_error_validation_error">Datos no válidos. Revisa lo que escribiste e inténtalo de nuevo.</string>
+    <string name="mx_server_error_internal_error">Error del servidor. Inténtalo de nuevo más tarde.</string>
+    <string name="mx_server_error_runtime_offline">La computadora está apagada. Ábrela e inténtalo de nuevo.</string>
+    <string name="mx_server_error_sign_in_failed">No se pudo iniciar sesión. Usa el método que ya usas o inténtalo de nuevo.</string>
+    <string name="mx_server_error_account_exists">Usa el método de inicio de sesión que ya usas.</string>
+    <string name="mx_server_error_invalid_state">La sesión expiró. Inténtalo de nuevo.</string>
+    <string name="mx_server_error_invalid_handle">Vuelve a iniciar sesión desde la aplicación.</string>
+    <string name="mx_server_error_invalid_mfa_code">Ese código no es válido.</string>
+    <string name="mx_server_error_mfa_challenge_expired">Este inicio de sesión caducó. Inicia sesión de nuevo.</string>
+    <string name="mx_server_error_rate_limited">Demasiados intentos. Espera unos minutos.</string>
+    <string name="mx_server_error_user_not_found">Tu cuenta ya no existe.</string>
+    <string name="mx_server_error_username_taken">Este nombre de usuario ya está en uso.</string>
+    <string name="mx_server_error_invalid_user_code">Este código es incorrecto o ha caducado.</string>
+    <string name="mx_server_error_email_not_configured">El inicio de sesión por correo no está disponible en este servidor.</string>
+    <string name="mx_server_error_session_required">Inicia sesión de nuevo para continuar.</string>
+    <string name="mx_server_error_ai_consent_required">Revisa y acepta el aviso actual de uso compartido de datos de IA en la aplicación antes de usar las funciones de IA.</string>
+    <string name="mx_server_error_forbidden_roles">Requiere uno de estos roles: %1$s.</string>
+    <string name="mx_server_error_bad_request">Revisa los datos e inténtalo de nuevo.</string>
+    <string name="mx_server_error_unauthorized_status">Inicia sesión de nuevo.</string>
+    <string name="mx_server_error_forbidden_status">No tienes permiso para esto.</string>
+    <string name="mx_server_error_not_found_status">Esto ya no existe.</string>
+    <string name="mx_server_error_conflict">Algo cambió mientras editabas. Actualiza e inténtalo de nuevo.</string>
+    <string name="mx_server_error_too_large">Demasiado grande.</string>
+    <string name="mx_server_error_too_many_attempts">Demasiados intentos. Espera un poco.</string>
+    <string name="mx_server_error_server_problem">El servidor tuvo un problema. Inténtalo de nuevo.</string>
+    <string name="mx_server_error_offline">Sin conexión a internet. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="mx_server_error_timeout">El servidor tardó demasiado en responder. Inténtalo de nuevo.</string>
+    <string name="mx_server_error_unreachable">No se pudo contactar con el servidor. Inténtalo de nuevo.</string>
+</resources>

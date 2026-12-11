@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">電子郵件或密碼不正確。</string>
+    <string name="mx_server_error_otp_invalid">代碼不正確或已過期。</string>
+    <string name="mx_server_error_otp_cooldown">請求的代碼過多。請稍後再試。</string>
+    <string name="mx_server_error_unauthorized">工作階段無效或已過期。請重新登入。</string>
+    <string name="mx_server_error_forbidden">你不是此團隊的成員。</string>
+    <string name="mx_server_error_validation_error">輸入無效。請檢查後重試。</string>
+    <string name="mx_server_error_internal_error">伺服器發生錯誤。請稍後再試。</string>
+    <string name="mx_server_error_runtime_offline">電腦已離線。請開啟後重試。</string>
+    <string name="mx_server_error_sign_in_failed">登入失敗。請使用原有登入方式或重試。</string>
+    <string name="mx_server_error_account_exists">請使用你已有的登入方式。</string>
+    <string name="mx_server_error_invalid_state">登入已過期。請重試。</string>
+    <string name="mx_server_error_invalid_handle">請從應用程式重新開始登入。</string>
+    <string name="mx_server_error_invalid_mfa_code">該代碼無效。</string>
+    <string name="mx_server_error_mfa_challenge_expired">此登入已過期。請重新登入。</string>
+    <string name="mx_server_error_rate_limited">嘗試次數過多。請等待幾分鐘。</string>
+    <string name="mx_server_error_user_not_found">你的帳戶已不存在。</string>
+    <string name="mx_server_error_username_taken">該使用者名稱已被使用。</string>
+    <string name="mx_server_error_invalid_user_code">此代碼不正確或已過期。</string>
+    <string name="mx_server_error_email_not_configured">此伺服器不支援電子郵件登入。</string>
+    <string name="mx_server_error_session_required">請重新登入以繼續。</string>
+    <string name="mx_server_error_ai_consent_required">在使用 AI 功能前，請在應用程式內查看並接受目前的 AI 資料共享聲明。</string>
+    <string name="mx_server_error_forbidden_roles">需要以下角色之一：%1$s</string>
+    <string name="mx_server_error_bad_request">請檢查內容後重試。</string>
+    <string name="mx_server_error_unauthorized_status">請重新登入。</string>
+    <string name="mx_server_error_forbidden_status">你沒有此操作的權限。</string>
+    <string name="mx_server_error_not_found_status">此内容已不存在。</string>
+    <string name="mx_server_error_conflict">編輯期間內容已變更。請重新整理後重試。</string>
+    <string name="mx_server_error_too_large">太大了。</string>
+    <string name="mx_server_error_too_many_attempts">嘗試次數過多。請稍等。</string>
+    <string name="mx_server_error_server_problem">伺服器發生問題。請重試。</string>
+    <string name="mx_server_error_offline">你已離線。請檢查連線後重試。</string>
+    <string name="mx_server_error_timeout">伺服器響應逾時。請重試。</string>
+    <string name="mx_server_error_unreachable">無法連線到伺服器。請重試。</string>
+</resources>

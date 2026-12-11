@@ -59,6 +59,7 @@ export type WindowAppApi = MexericaWindowApi &
       name: string
       username: string
       avatarURL: string
+      language?: string
     }): Promise<UserInfo>
     /** The AI data sharing notice this build shows, and whether the account agreed to it. */
     authAIConsent(): Promise<{ version: string; accepted: boolean }>

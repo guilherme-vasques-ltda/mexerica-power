@@ -5,6 +5,7 @@ import { setupAgentIndexes } from '@/lib/agent/db'
 import { setupDeviceAccessAuditIndexes } from '@/lib/agent/devices/access-audit'
 import { setupDeviceExecAuditIndexes } from '@/lib/agent/devices/audit'
 import { setupBoxUsageHistoryIndexes } from '@/lib/agent/devices/box-usage-history'
+import { setupComputerAccessGrantIndexes } from '@/lib/agent/devices/computer-access-grants'
 import { setupDeviceGrantIndexes } from '@/lib/agent/devices/device-grants'
 import { setupForgottenDeviceIndexes } from '@/lib/agent/devices/forgotten-devices'
 import { setupDeviceJoinTokenIndexes } from '@/lib/agent/devices/join-tokens'
@@ -46,6 +47,7 @@ import { setupNativeAuthIndexes } from '@/lib/native-auth'
 import { logEvent } from '@/lib/observability'
 import { setupPushDeviceIndexes } from '@/lib/push/devices'
 import { setupLiveActivityIndexes } from '@/lib/push/live-activity-store'
+import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
 import { setupSlackAgentIndexes } from '@/lib/slack/agent-bot'
 import { unwatchExternalChats } from '@/lib/slack/external-chats'
 import { setupVaultIndexes } from '@/lib/vault'
@@ -91,6 +93,7 @@ export async function setupIndexes(): Promise<void> {
     ['identity', setupIdentityIndexes],
     ['email-otp', setupEmailOtpIndexes],
     ['vault', setupVaultIndexes],
+    ['private-rooms', setupPrivateRoomIndexes],
     ['token-revocation', setupTokenRevocationIndexes],
     ['password-login', setupPasswordIndexes],
     ['download-link-email', setupDownloadLinkEmailIndexes],
@@ -142,6 +145,7 @@ export async function setupIndexes(): Promise<void> {
     ['agent-device-share-orphans', dropOrphanedShareState],
     ['agent-device-join-tokens', setupDeviceJoinTokenIndexes],
     ['agent-device-exec-audit', setupDeviceExecAuditIndexes],
+    ['mexerica-computer-access-grants', setupComputerAccessGrantIndexes],
     ['agent-device-access-audit', setupDeviceAccessAuditIndexes],
     ['agent-device-runtime-sessions', setupLocalRuntimeActivityIndexes],
     ['runtime-auth-refusals', setupRuntimeAuthRefusalIndexes],

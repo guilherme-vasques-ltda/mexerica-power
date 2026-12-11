@@ -7,7 +7,7 @@ import { join } from 'node:path'
 
 import { app } from 'electron'
 
-import { parseLocale, systemLocale, setMessages } from './i18n.ts'
+import { parseLocale, setActiveLocale, systemLocale, setMessages } from './i18n.ts'
 
 import type { Messages } from './i18n.ts'
 import type { Locale } from '../../src/i18n/languages.ts'
@@ -62,6 +62,7 @@ function load(locale: Locale): Promise<void> {
     // A newer choice arrived while this one loaded.
     if (wanted !== locale) return
     setMessages(messages)
+    setActiveLocale(locale)
     for (const listener of listeners) listener()
   })()
 

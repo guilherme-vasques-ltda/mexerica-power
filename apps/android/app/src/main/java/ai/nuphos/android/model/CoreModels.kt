@@ -9,6 +9,8 @@ data class NuphosUser(
     val name: String = "",
     val username: String = "",
     val avatarURL: String = "",
+    /** The account's saved language (MEP-402); older backends omit it. */
+    val language: String = "",
 ) {
     val displayName: String
         get() = name.ifEmpty { username.ifEmpty { email } }

@@ -778,7 +778,7 @@ final class ChatSession {
 
     /// Moves this conversation to another agent, carrying its history.
     func move(to target: RuntimeInstance) async throws {
-        guard canManage else { throw NuphosAPI.Failure.http(403, message: String(localized: "Only the task owner can move it.")) }
+        guard canManage else { throw NuphosAPI.Failure.http(403, message: String(localized: "Only the task owner can move it."), serverCode: nil) }
         let moved = try await AgentChatAPI.moveRuntime(token: token, teamId: teamId, sessionId: sessionId, runtimeId: target.id)
         runtimeId = moved.runtimeId
         runtimeLabel = moved.runtimeLabel
@@ -816,13 +816,13 @@ final class ChatSession {
     // MARK: - Archive
 
     func rename(_ name: String) async throws {
-        guard ownsChat else { throw NuphosAPI.Failure.http(403, message: String(localized: "Only the task owner can rename it.")) }
+        guard ownsChat else { throw NuphosAPI.Failure.http(403, message: String(localized: "Only the task owner can rename it."), serverCode: nil) }
         try await AgentChatAPI.rename(token: token, teamId: teamId, sessionId: sessionId, title: name)
         title = name
     }
 
     func setArchived(_ archived: Bool) async throws {
-        guard canArchive else { throw NuphosAPI.Failure.http(403, message: "Only someone in the task can archive it.") }
+        guard canArchive else { throw NuphosAPI.Failure.http(403, message: "Only someone in the task can archive it.", serverCode: nil) }
         try await AgentChatAPI.setArchived(token: token, teamId: teamId, sessionId: sessionId, archived: archived)
         isArchived = archived
     }

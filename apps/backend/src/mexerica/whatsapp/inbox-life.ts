@@ -160,7 +160,7 @@ export async function rekeyInbox(keys: SessionSealKeys, botId: string): Promise<
   const current = keys.current.id
   const inbox = await inboxes().findOne({ botId, retired: false, 'key.keyId': { $ne: current } })
 
-  if (inbox) {
+  if (inbox?.key) {
     const context = inboxKeyContext(inbox._id)
     const plain = openSessionValue(keys, context, inbox.key).plaintext
 

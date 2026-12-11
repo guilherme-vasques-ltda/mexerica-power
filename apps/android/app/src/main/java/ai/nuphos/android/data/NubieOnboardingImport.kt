@@ -43,7 +43,12 @@ object OnboardingLanguage {
         }
         if (language == "pt") return "pt-BR"
         // Java's legacy code for Indonesian.
-        val normalized = if (language == "in") "id" else language
+        val normalized = when (language) {
+            "in" -> "id"
+            // Portuguese has one shipped variant, as iOS effectiveCode matches it.
+            "pt" -> "pt-BR"
+            else -> language
+        }
         return codes.firstOrNull { it == normalized } ?: "en"
     }
 

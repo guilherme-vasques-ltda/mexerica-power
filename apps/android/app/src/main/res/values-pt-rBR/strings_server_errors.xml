@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">E-mail ou senha incorretos.</string>
+    <string name="mx_server_error_otp_invalid">Código incorreto ou expirado.</string>
+    <string name="mx_server_error_otp_cooldown">Muitos códigos pedidos seguidos. Tente de novo mais tarde.</string>
+    <string name="mx_server_error_unauthorized">Sessão inválida ou expirada. Entre de novo.</string>
+    <string name="mx_server_error_forbidden">Você não faz parte desta equipe.</string>
+    <string name="mx_server_error_validation_error">Dados inválidos. Confira o que você preencheu e tente de novo.</string>
+    <string name="mx_server_error_internal_error">Erro no servidor. Tente de novo mais tarde.</string>
+    <string name="mx_server_error_runtime_offline">O computador está offline. Abra-o e tente de novo.</string>
+    <string name="mx_server_error_sign_in_failed">Não foi possível entrar. Use a forma de entrar que você já usa ou tente de novo.</string>
+    <string name="mx_server_error_account_exists">Use a forma de entrar que você já usa.</string>
+    <string name="mx_server_error_invalid_state">O login expirou. Tente de novo.</string>
+    <string name="mx_server_error_invalid_handle">Comece o login de novo pelo app.</string>
+    <string name="mx_server_error_invalid_mfa_code">Esse código não é válido.</string>
+    <string name="mx_server_error_mfa_challenge_expired">Este login expirou. Entre de novo.</string>
+    <string name="mx_server_error_rate_limited">Muitas tentativas. Aguarde alguns minutos.</string>
+    <string name="mx_server_error_user_not_found">Sua conta não existe mais.</string>
+    <string name="mx_server_error_username_taken">Este nome de usuário já está em uso.</string>
+    <string name="mx_server_error_invalid_user_code">Este código está incorreto ou expirou.</string>
+    <string name="mx_server_error_email_not_configured">Entrar por e-mail não está disponível neste servidor.</string>
+    <string name="mx_server_error_session_required">Entre de novo para continuar.</string>
+    <string name="mx_server_error_ai_consent_required">Revise e aceite o aviso atual de compartilhamento de dados com IA no app antes de usar os recursos de IA.</string>
+    <string name="mx_server_error_forbidden_roles">Requer uma destas funções: %1$s.</string>
+    <string name="mx_server_error_bad_request">Confira os dados e tente de novo.</string>
+    <string name="mx_server_error_unauthorized_status">Entre de novo.</string>
+    <string name="mx_server_error_forbidden_status">Você não tem permissão para isso.</string>
+    <string name="mx_server_error_not_found_status">Isso não existe mais.</string>
+    <string name="mx_server_error_conflict">Algo mudou enquanto você editava. Atualize e tente de novo.</string>
+    <string name="mx_server_error_too_large">Grande demais.</string>
+    <string name="mx_server_error_too_many_attempts">Muitas tentativas. Espere um pouco.</string>
+    <string name="mx_server_error_server_problem">O servidor teve um problema. Tente de novo.</string>
+    <string name="mx_server_error_offline">Sem conexão com a internet. Confira e tente de novo.</string>
+    <string name="mx_server_error_timeout">O servidor demorou para responder. Tente de novo.</string>
+    <string name="mx_server_error_unreachable">Não deu para falar com o servidor. Tente de novo.</string>
+</resources>

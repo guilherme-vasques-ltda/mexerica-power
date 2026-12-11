@@ -5,7 +5,12 @@ import { isValidUserInfo } from '../auth-status.ts'
 import { commitConfigIf, readConfig } from './config.ts'
 import { apiErrorMessage } from './web.ts'
 
-export type ProfileUpdate = { name: string; username: string; avatarURL: string }
+export type ProfileUpdate = {
+  name: string
+  username: string
+  avatarURL: string
+  language?: string
+}
 
 export function updateProfile(input: ProfileUpdate) {
   return sendProfileRequest('/auth/me', {
