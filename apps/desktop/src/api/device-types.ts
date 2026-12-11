@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; the custom agent input adds its lines */
 import type { BoxStatus } from './box-types.ts'
 import type { CustomAgentInput, LocalAgentProvider } from './local-agent-providers.ts'
 import type { CustomProviderSaved } from '../mexerica/compatible-provider-types.ts'

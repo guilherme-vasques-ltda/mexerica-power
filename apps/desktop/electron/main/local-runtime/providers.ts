@@ -2,8 +2,8 @@ import { mkdirSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 
-import { brandText } from '../../../src/mexerica/brand.ts'
 import { minimaxSignedIn } from '../../../../runtime/image/minimax-auth.mjs'
+import { brandText } from '../../../src/mexerica/brand.ts'
 import type { LocalAgentProvider } from '../../../src/api/local-agent-providers.ts'
 
 export {
