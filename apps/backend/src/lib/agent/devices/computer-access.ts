@@ -70,7 +70,7 @@ export async function setComputerAccessField(
         {
           $set: {
             ...Object.fromEntries(
-              Object.entries(next).map(([kind, on]) => [`computerAccess.${kind}`, on === true]),
+              Object.entries(next).map(([kind, on]) => [`computerAccess.${kind}`, on]),
             ),
             updatedAt: new Date(),
           },

@@ -73,7 +73,7 @@ export function computerAccessAllows(
   kind: ComputerAccessKind,
   humanHoldsScreen: boolean,
 ): boolean {
-  return access[kind] === true && !humanHoldsScreen
+  return access[kind] && !humanHoldsScreen
 }
 
 /**

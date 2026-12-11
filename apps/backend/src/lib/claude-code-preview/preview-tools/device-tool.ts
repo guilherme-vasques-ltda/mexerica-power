@@ -5,15 +5,6 @@
 import { randomUUID } from 'node:crypto'
 
 import { recordDeviceExecAudit } from '@/lib/agent/devices/audit'
-import {
-  canUseComputerAccess,
-  computerAccessOf,
-  requireComputerAccessManager,
-} from '@/lib/agent/devices/computer-access'
-import {
-  grantComputerAccessInConversation,
-  hasComputerAccessGrant,
-} from '@/lib/agent/devices/computer-access-grants'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
@@ -25,6 +16,12 @@ import { logError } from '@/lib/observability'
 import { assertConversationSendable } from '@/routes/agent/team-scope'
 
 import { publishPreviewFrame } from '../run-frame-bridge'
+
+import { installGate, labelOf, notGrantedText } from '@/mexerica/computer-access/gate'
+import {
+  defaultGrantConversation,
+  defaultStandingAccess,
+} from '@/mexerica/computer-access/standing'
 
 import { approveAppForComputerUse } from './local-cua-approval'
 import { resolveAvailableLocalExecDevices } from './local-exec'
@@ -47,23 +44,8 @@ export type DeviceToolDeps = {
   isMember: (userId: string, teamId: string) => Promise<boolean>
   /** The device's transport owner when the actor may run commands on it now, else null. */
   owner: (ctx: PreviewToolContext, deviceId: string) => Promise<string | null>
-  /**
-   * Standing access (MEP-393): whether the actor's own standing grant, or a
-   * one-off grant the owner approved in this conversation, lets this call run
-   * without a card. `kind` is the access the call needs; undefined is the
-   * device's current standing switches. Null means the device is gone.
-   */
-  standing?: (
-    ctx: PreviewToolContext,
-    deviceId: string,
-    kind?: 'screen' | 'apps',
-  ) => Promise<boolean | null>
-  /** Remembers a one-off approval for the rest of this conversation. */
-  grantConversation?: (
-    ctx: PreviewToolContext,
-    deviceId: string,
-    kind: 'screen' | 'apps',
-  ) => Promise<void>
+  standing?: typeof defaultStandingAccess
+  grantConversation?: typeof defaultGrantConversation
   connect: (
     ctx: PreviewToolContext,
     deviceId: string,
@@ -120,91 +102,12 @@ export const defaultDeviceToolDeps: DeviceToolDeps = {
       { userId: ownerUserId, actorId: ctx.userId, deviceId, teamId: ctx.teamId, purpose },
       { bus: tunnelBus(), presence: runtimePresenceStore() },
     ),
-  standing: async (ctx, deviceId, kind) => {
-    const need = kind ?? 'apps'
-    const device = await requireComputerAccessManager(ctx.userId, ctx.teamId, deviceId).catch(
-      () => null,
-    )
-
-    if (!device) return null
-    if (canUseComputerAccess(device, ctx.userId, ctx.teamId, need)) return true
-
-    // A one-off approval this conversation's owner gave on the chat card runs
-    // without another card, for this conversation only.
-    return hasComputerAccessGrant({
-      sessionId: ctx.sessionId,
-      ownerUserId: ctx.userId,
-      deviceId,
-      kind: need,
-    }).catch(() => false)
-  },
-  grantConversation: async (ctx, deviceId, kind) => {
-    await grantComputerAccessInConversation({
-      sessionId: ctx.sessionId,
-      ownerUserId: ctx.userId,
-      deviceId,
-      kind,
-    })
-  },
+  standing: defaultStandingAccess,
+  grantConversation: defaultGrantConversation,
   approve: approveAppForComputerUse,
   publish: publishPreviewFrame,
   audit: recordDeviceExecAudit,
   timeoutMs: DEVICE_TOOL_TIMEOUT_MS,
-}
-
-/** What the owner is asked, in the chat (MEP-393): the access, on this computer. */
-export function accessCardTitle(
-  kind: 'screen' | 'apps' | 'terminal',
-  label: string,
-  toolLabel: string,
-): string {
-  const what =
-    kind === 'terminal'
-      ? 'use the terminal on'
-      : kind === 'screen'
-        ? 'see the screen of'
-        : 'operate apps on'
-
-  return `Can I ${what} ${label}? (${toolLabel})`
-}
-
-export function notGrantedText(kind: string, toolLabel: string): string {
-  return kind === 'terminal'
-    ? `${toolLabel} was not approved for this computer, so nothing ran.`
-    : `Computer access was not approved for ${toolLabel} on this computer, so nothing ran.`
-}
-
-/**
- * The chat approval card (MEP-393): the owner answers in the conversation,
- * never on the Mac. No answer (or a refusal) means the call does not run.
- * The card is the existing authorization-rule wait the clients already draw.
- */
-export async function askAccessCard(
-  ctx: PreviewToolContext,
-  deviceId: string,
-  kind: 'screen' | 'apps' | 'terminal',
-  toolLabel: string,
-  deps: Pick<DeviceToolDeps, 'approve' | 'publish' | 'standing'>,
-  label = deviceId,
-): Promise<boolean> {
-  const line = accessCardTitle(kind, label, toolLabel)
-
-  // The Mac-side elicitation still parks here when the driver asks about an
-  // app; this card is the standing-access question, asked before any call.
-  const asked = await deps
-    .publish(ctx, {
-      type: 'tool-input-available',
-      toolCallId: `computer-access-${deviceId}-${kind}`,
-      toolName: kind === 'terminal' ? 'local_terminal' : 'local_cua',
-      input: { title: line, deviceId, access: kind },
-    })
-    .catch(() => {})
-  void asked
-
-  return deps.approve(ctx, {
-    message: line,
-    meta: { deviceId, access: kind, tool_params: { device: label, access: kind } },
-  })
 }
 
 /** Screenshots go to the model, not into the conversation's stored frames. */
@@ -219,11 +122,10 @@ function dispatch(
   socket: ReturnType<DeviceToolDeps['connect']>,
   call: Record<string, unknown>,
   deps: DeviceToolDeps,
-  deviceId: string,
-  kind: 'screen' | 'apps',
-  toolLabel: string,
-  deviceLabel: string,
+  gate: { deviceId: string; kind: 'screen' | 'apps'; toolLabel: string; deviceLabel: string },
 ): Promise<{ status: DeviceOutcome; result?: ToolResult }> {
+  const { deviceId, kind, toolLabel, deviceLabel } = gate
+
   return new Promise((resolve) => {
     let settled = false
     const finish = (status: DeviceOutcome, result?: ToolResult) => {
@@ -237,62 +139,14 @@ function dispatch(
       finish('timeout')
     }, deps.timeoutMs)
 
-    socket.addEventListener('open', () => {
-      void (async () => {
-        // Standing access (MEP-393): inside what the owner turned on, the call
-        // runs without a card. Outside it, park for the chat approval card;
-        // no answer, no call.
-        const granted = await (deps.standing ?? defaultDeviceToolDeps.standing!)(
-          ctx,
-          deviceId,
-          kind,
-        ).catch(() => null)
-
-        if (settled) return
-        if (granted === true) {
-          socket.send(
-            JSON.stringify({
-              t: 'call',
-              session: ctx.sessionId,
-              turn: ctx.turnKey ?? ctx.sessionId,
-              ...call,
-              computerAccess: kind,
-            }),
-          )
-
-          return
-        }
-        const approved = await askAccessCard(
-          ctx,
-          deviceId,
-          kind,
-          toolLabel,
-          deps,
-          deviceLabel,
-        ).catch(() => false)
-
-        if (settled || !approved) {
-          if (!settled)
-            finish('rejected' as DeviceOutcome, toolError(notGrantedText(kind, toolLabel)))
-
-          return
-        }
-        await (deps.grantConversation ?? defaultDeviceToolDeps.grantConversation!)(
-          ctx,
-          deviceId,
-          kind,
-        ).catch(() => {})
-        if (settled) return
-        socket.send(
-          JSON.stringify({
-            t: 'call',
-            session: ctx.sessionId,
-            turn: ctx.turnKey ?? ctx.sessionId,
-            ...call,
-            computerAccess: kind,
-          }),
-        )
-      })()
+    installGate(socket, {
+      ctx,
+      deps,
+      call,
+      ...gate,
+      isSettled: () => settled,
+      onRefused: () =>
+        finish('rejected' as DeviceOutcome, toolError(notGrantedText(kind, toolLabel))),
     })
     socket.addEventListener('close', () => {
       finish('device_offline')
@@ -407,20 +261,9 @@ export function createDeviceToolHandler(
     await deps.audit({ ...intent, outcome: 'unknown', finishedAt: null })
     const socket = deps.connect(ctx, deviceId, ownerUserId, tool.purpose)
     const kind = tool.accessKind?.(args) ?? 'apps'
-    const deviceLabel =
-      (await deps.devices(ctx).catch(() => [] as { deviceId: string; label: string }[])).find(
-        (d) => d.deviceId === deviceId,
-      )?.label ?? deviceId
-    const { status, result } = await dispatch(
-      ctx,
-      socket,
-      await tool.frame(args, ctx),
-      deps,
-      deviceId,
-      kind,
-      tool.label,
-      deviceLabel,
-    )
+    const deviceLabel = await labelOf(deps.devices, ctx, deviceId)
+    const gate = { deviceId, kind, toolLabel: tool.label, deviceLabel }
+    const { status, result } = await dispatch(ctx, socket, await tool.frame(args, ctx), deps, gate)
 
     await deps.audit({
       ...intent,

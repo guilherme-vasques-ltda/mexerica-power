@@ -90,11 +90,7 @@ export function ComputerSettingsDialog({
     try {
       const saved = await api.deviceSetComputerAccess(device.deviceId, teamId, { [kind]: next })
 
-      setAccessState({
-        screen: saved.screen === true,
-        apps: saved.apps === true,
-        terminal: saved.terminal === true,
-      })
+      setAccessState(saved)
       onChanged()
     } catch (err) {
       toast.apiError(t('Could not change computer access'), err)

@@ -57,26 +57,18 @@ const responseSchema = z.discriminatedUnion('ok', [
     vault: vaultTokensSchema.optional(),
     shared: vaultSharedSchema.optional(),
     path: z.string().max(4096).optional(),
-    computerAccess: z
-      .object({
-        screen: z.boolean().optional(),
-        apps: z.boolean().optional(),
-        terminal: z.boolean().optional(),
-      })
-      .optional(),
   }),
   z.object({ ok: z.literal(false), error: z.string().max(500) }),
 ])
-
-type Target = { userId: string; actorId: string; deviceId: string; teamId: string }
+export type Target = { userId: string; actorId: string; deviceId: string; teamId: string }
 type Options = { deps?: DeviceRuntimeSocketDeps; timeoutMs?: number }
 type Answer = Omit<Extract<z.infer<typeof responseSchema>, { ok: true }>, 'ok'>
 
-const invalid = () =>
+export const invalid = () =>
   new AppError(502, 'agent_instance_invalid_response', 'The computer returned an invalid answer.')
 
 /** One request over the device's own tunnel; the host answers once and closes. */
-function requestInstances(
+export function requestInstances(
   target: Target,
   body: {
     method:
@@ -231,22 +223,6 @@ export async function setLocalAutoInstall(
   if (typeof answer.enabled !== 'boolean') throw invalid()
 
   return { enabled: answer.enabled }
-}
-
-export type ComputerAccessSwitches = { screen?: boolean; apps?: boolean; terminal?: boolean }
-
-/** Turns the computer's standing agent access on or off; it answers as it now is. */
-export async function setLocalComputerAccess(
-  target: Target,
-  access: ComputerAccessSwitches,
-  options: Options = {},
-): Promise<{ screen: boolean; apps: boolean; terminal: boolean }> {
-  const answer = await requestInstances(target, { method: 'computerAccess', ...access }, options)
-  const got = answer.computerAccess
-
-  if (!got) throw invalid()
-
-  return { screen: got.screen === true, apps: got.apps === true, terminal: got.terminal === true }
 }
 
 /** Has the computer's Nuphos Desktop restart into the update it staged; it refuses while busy. */

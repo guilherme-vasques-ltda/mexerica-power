@@ -32,12 +32,7 @@ import { cliSession, hostOwner } from './cli-host-session.ts'
 import { signInClaude } from './cli-sign-in.ts'
 import { readBundle } from './config.ts'
 import { LocalRuntimeController } from './controller.ts'
-import { localToolStreams } from './cua-stream.ts'
-import {
-  computerAccessAllows,
-  readComputerAccess,
-  withComputerAccessRequest,
-} from './computer-access.ts'
+import { cliAccessDeps } from '../../mexerica/computer-access/tunnel.ts'
 import {
   enableDesktopPool,
   desktopStatus,
@@ -167,8 +162,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   probeModels: bundledModelProbe(bundle),
   createTunnel: withE2eStagedUpdate(stop, (runtime, runtimeStatus, onChange, runtimeInstances) => {
     const wrapped = autoUpdate.wrap(runtimeStatus, runtimeInstances)
-    const status = () => ({ ...wrapped[0](), computerAccess: readComputerAccess(dataDir) })
-    const instances = withComputerAccessRequest(wrapped[1], dataDir, () => tunnel?.sendStatus())
+    const { status, instances, ...access } = cliAccessDeps(wrapped, dataDir, bundleRoot, tunnel)
 
     tunnel = new RuntimeTunnelClient({
       instances,
@@ -190,13 +184,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
         void controller.shutdown().then(() => exitRevoked())
       },
       ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
-      ...localToolStreams(
-        bundleRoot,
-        undefined,
-        process.platform,
-        (kind) => computerAccessAllows(readComputerAccess(dataDir), kind, false),
-        () => computerAccessAllows(readComputerAccess(dataDir), 'terminal', false),
-      ),
+      ...access,
       ...cliBrowser(dataDir, findBrowser(), desktopPool),
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)

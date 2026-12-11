@@ -5,7 +5,13 @@ import { Notification, systemPreferences } from 'electron'
 
 import { t } from '../i18n.ts'
 
-import { computerAccessAllows, readComputerAccess } from './computer-access.ts'
+import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
+import {
+  computerAccessAllows,
+  readComputerAccess,
+  withComputerAccessRequest,
+} from './computer-access.ts'
+import { localToolStreams } from './cua-stream.ts'
 import { enableMacScreen, macScreenDeps, screenHost } from './mac-screen.ts'
 
 import type { LocalRuntimeTunnelStatus } from './tunnel-protocol.ts'
@@ -50,7 +56,23 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
   // Only macOS asks for Accessibility; X11 needs nothing granted.
   const ask = process.platform === 'darwin' ? askAccessibility : undefined
 
+  const accessDeps = (
+    tunnel: {
+      status: () => LocalRuntimeTunnelStatus
+      instances?: (request: unknown) => Promise<unknown>
+    },
+    changedAccess: () => void,
+  ) => ({
+    instances: withComputerAccessRequest(tunnel.instances, dataDir, changedAccess),
+    status: () => ({ ...tunnel.status(), computerAccess: readComputerAccess(dataDir) }),
+    ...localToolStreams(bundleRoot(), ask, process.platform, computerGate(dataDir), () =>
+      computerGate(dataDir)('terminal'),
+    ),
+    connectTerminal: () => createDockTerminalStream(() => computerGate(dataDir)('terminal')),
+  })
+
   return {
+    accessDeps,
     deps: (
       status: () => LocalRuntimeTunnelStatus,
       /** The account signed in here: the only one whose phone may open the screen. */

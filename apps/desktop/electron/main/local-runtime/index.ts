@@ -4,7 +4,6 @@ import path from 'node:path'
 
 import { app, BrowserWindow, powerMonitor, shell } from 'electron'
 
-import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
 import { authSession } from '../../auth-session.ts'
@@ -32,15 +31,13 @@ import { readBundle } from './config.ts'
 import { localProviders, withProviderKey, withProviderStatus } from './custom-provider-local.ts'
 import { PROVIDER_KEYCHAIN_SERVICE } from './custom-provider.ts'
 import { LocalRuntimeController } from './controller.ts'
-import { localToolStreams } from './cua-stream.ts'
 import { desktopVault } from './desktop-vault-tokens.ts'
 import { watchDevBundle } from './dev-bundle.ts'
 import { tunnelUrlFor } from './device-credential.ts'
 import { startDiskMaintenance } from './disk-usage.ts'
 import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localLogins } from './local-logins.ts'
-import { readComputerAccess, withComputerAccessRequest } from './computer-access.ts'
-import { askAccessibility, computerGate, macScreenApp } from './mac-screen-app.ts'
+import { macScreenApp } from './mac-screen-app.ts'
 import { bundledModelProbe } from './model-probe.ts'
 import { OpenabProcess } from './openab-process.ts'
 import * as sleep from './sleep-prevention-electron.ts'
@@ -129,12 +126,9 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       autoInstall: { read: readAutoInstall, write: writeAutoInstall },
       changed: () => tunnel?.sendStatus(),
     })
-    const { status, instances } = {
-      status: () => ({ ...appTunnel.status(), computerAccess: readComputerAccess(dataDir()) }),
-      instances: withComputerAccessRequest(appTunnel.instances, dataDir(), () =>
-        tunnel?.sendStatus(),
-      ),
-    }
+    const { status, instances, ...access } = macScreen.accessDeps(appTunnel, () =>
+      tunnel?.sendStatus(),
+    )
 
     tunnel = new RuntimeTunnelClient({
       instances,
@@ -153,17 +147,10 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
         })
       },
       ...localFileConnectors(() => controller.state(), bundleRoot(), runtime),
-      ...localToolStreams(
-        bundleRoot(),
-        askAccessibility,
-        process.platform,
-        computerGate(dataDir()),
-        () => computerGate(dataDir())('terminal'),
-      ),
+      ...access,
       ...browserStreams,
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
-      connectTerminal: () => createDockTerminalStream(() => computerGate(dataDir())('terminal')),
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)
 

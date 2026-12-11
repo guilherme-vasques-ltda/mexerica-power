@@ -9,7 +9,7 @@ import {
   requireComputerAccessManager,
   setComputerAccessField,
 } from '@/lib/agent/devices/computer-access'
-import { setLocalComputerAccess } from '@/lib/agent/devices/local-runtime/instances'
+import { setLocalComputerAccess } from '@/mexerica/computer-access/instances-access'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
@@ -67,8 +67,9 @@ export async function setComputerAccess(
   const now = await deps.set({ userId: ownerId, actorId, deviceId, teamId }, access)
   await deps.remember(ownerId, deviceId, now).catch(() => {})
 
-  if (turnedOff.length > 0)
+  if (turnedOff.length > 0) {
     await deps.revokeStreams([device], [actorId], teamId).catch(() => undefined)
+  }
 
   return now
 }
