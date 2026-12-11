@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+/* eslint-disable max-lines -- confirmed revocation adds its lines */
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 
