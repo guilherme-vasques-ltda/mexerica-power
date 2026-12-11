@@ -4,7 +4,6 @@ import { randomUUID } from 'node:crypto'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { logError } from '@/lib/observability'
 
-
 import { newestPost } from './channel-newest-post'
 import { postedSince } from './channel-unanswered'
 import { guestChat } from './db/bot-guests'
