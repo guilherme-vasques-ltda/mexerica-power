@@ -16,3 +16,4 @@ export type TunnelPurpose =
   | 'instances'
   | 'deviceApps'
   | 'storage'
+  | 'whatsapp'
