@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Suspense, lazy } from 'react'
 
+import type { ScopeRenderContext } from './context'
 import type { NuphosDashboardsView } from '../../dashboards/NuphosDashboardsView'
+import type { DrivePage } from '../../lib/teamOverviewNav'
 import type { AutomationCalendarView } from '../../mexerica/calendar/AutomationCalendarView'
 import type { ArchitectureView } from '../../views/ArchitectureView'
 import type { ArtifactView } from '../../views/ArtifactView'
@@ -19,6 +21,25 @@ const NuphosDashboardsInner = lazy(() =>
     default: m.NuphosDashboardsView,
   })),
 )
+const DriveInner = lazy(() =>
+  import('../../mexerica/drive/DriveView').then((m) => ({ default: m.DriveView })),
+)
+
+export function LazyDriveView({ ctx, page }: { ctx: ScopeRenderContext; page: DrivePage }) {
+  return (
+    <Suspense fallback={fallback}>
+      <DriveInner
+        page={page}
+        teamId={ctx.scope.teamId}
+        userId={ctx.currentUserId}
+        documentId={ctx.filter}
+        onNavigate={ctx.onSelectActive}
+        onOpenConversation={ctx.onOpenConversation}
+      />
+    </Suspense>
+  )
+}
+
 const TeamHomeInner = lazy(() =>
   import('../../views/TeamHomeView').then((m) => ({ default: m.TeamHomeView })),
 )

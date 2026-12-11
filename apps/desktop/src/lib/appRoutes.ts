@@ -1,10 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The single source of truth for the app's URL vocabulary — the producer
-// (`pageLocationForNavigation`) and parser (`navigationFromAppPath`) live here
-// and nowhere else. A provider section page is one PROVIDER_SECTIONS row that
-// serves both directions; appRoutes.test.ts locks produce∘parse∘produce as a
-// fixed point over the route table.
-//
+// The app's URL vocabulary. appRoutes.test.ts locks produce∘parse∘produce.
+// Each PROVIDER_SECTIONS row serves both directions.
 // Runtime imports must stay free of React for plain `node --test`.
 import { parseDashboardViewRange } from '../dashboards/view/range.ts'
 
@@ -126,6 +122,10 @@ export function navigationFromAppPath(path: string): NavigationSnapshot | null {
       return emptyNavigation(teamScope, 'team.agent', rest[1] ? { agentSessionId: rest[1] } : {})
     case 'audit':
       return emptyNavigation(teamScope, 'team.audit')
+    case 'drive':
+    case 'documents':
+    case 'wiki':
+      return emptyNavigation(teamScope, `team.${rest[0]}`, { filter: rest[1] })
     case 'files':
       return emptyNavigation(teamScope, 'team.files', { filter: query.get('path') || undefined })
     case 'artifacts':

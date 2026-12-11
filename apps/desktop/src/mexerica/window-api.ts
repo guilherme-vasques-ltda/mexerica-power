@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AdminOp } from './admin/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
@@ -23,8 +24,6 @@ import type {
   NamedConnection,
 } from './connection-names'
 import type { ConnectionPolicies, ConnectionPolicyChange } from './connection-policy-contract'
-import type { GmailAccounts, GmailChange } from './gmail-contract'
-import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type {
   DeviceAppAccess,
   DeviceAppDecision,
@@ -35,9 +34,9 @@ import type {
   DeviceDestinations,
   ThisMac,
 } from './device-apps/contract'
-import type { BotStorageResult } from './files/client'
-import type { BotStorageOp, StorageCapabilities, StorageQuota } from './files/contract'
-import type { StoragePlaceOp, StoragePlaceResult } from './files/places'
+import type { StorageWindowApi } from './files/window-api'
+import type { GmailAccounts, GmailChange } from './gmail-contract'
+import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { PrivateRoomWindowApi } from './private-room/contract'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
@@ -64,7 +63,9 @@ import type { PairingEvent, WhatsappCapabilities } from './whatsapp/contract'
 export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
-export type MexericaWindowApi = PrivateRoomWindowApi & {
+export type MexericaWindowApi = PrivateRoomWindowApi & StorageWindowApi & MexericaBridge
+
+type MexericaBridge = {
   atlasGmailAccounts(teamId: string, botId?: string): Promise<GmailAccounts | null>
   atlasWriteGmailAccount(teamId: string, change: GmailChange): Promise<void>
   atlasConnectionPolicies(teamId: string, botId: string): Promise<ConnectionPolicies | null>
@@ -182,29 +183,6 @@ export type MexericaWindowApi = PrivateRoomWindowApi & {
   mexericaGeminiTerms(): Promise<{ version: number; accepted: boolean }>
   mexericaAcceptGeminiTerms(version: number): Promise<{ version: number; accepted: boolean }>
   onMexericaStopReading(cb: () => void): () => void
-  mexericaStorageCapabilities(): Promise<StorageCapabilities>
-  mexericaStorageQuota(): Promise<StorageQuota | null>
-  mexericaBotStorage<Op extends BotStorageOp>(
-    teamId: string | undefined,
-    sessionId: string,
-    op: Op,
-  ): Promise<BotStorageResult<Op['kind']>>
-  mexericaStoragePlace<Op extends StoragePlaceOp>(
-    teamId: string,
-    op: Op,
-  ): Promise<StoragePlaceResult<Op['kind']>>
-  mexericaBotStorageDownload(
-    teamId: string | undefined,
-    sessionId: string,
-    fileId: string,
-    name: string,
-  ): Promise<boolean>
-  /** A media's bytes to show it in the app; null when it is too large and only downloads. */
-  mexericaBotStorageBytes(
-    teamId: string | undefined,
-    sessionId: string,
-    fileId: string,
-  ): Promise<Uint8Array | null>
   mexericaQueueCapabilities(): Promise<QueueCapabilities>
   mexericaReorderQueue(
     sessionId: string,

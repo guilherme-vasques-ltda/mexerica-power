@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db } from '@/lib/db'
 
 import type { StorageDeletion } from './deletions'
@@ -78,6 +79,10 @@ export function ensureBotStorageIndexes(): Promise<unknown> {
       { partialFilterExpression: { 'location.connectionId': { $exists: true } } },
     ),
     storageFiles().createIndex({ state: 1, updatedAt: 1 }),
+    storageFiles().createIndex(
+      { 'origin.staged': 1, updatedAt: 1 },
+      { partialFilterExpression: { 'origin.staged': true } },
+    ),
     // A move never removes a copy a file still points to; it asks by key.
     storageFiles().createIndex({ objectKey: 1 }),
     storageTransferSweeps().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),

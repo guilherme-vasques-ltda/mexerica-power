@@ -1,0 +1,127 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { DriveDoc, DriveGrant, DriveInput } from './contract'
+
+export type Draft = Pick<DriveDoc, 'title' | 'folder' | 'content' | 'template'>
+export type Work = { head: DriveDoc; draft: Draft; conflict: boolean }
+
+export function fields({ title, folder, content, template }: Draft): Draft {
+  return { title, folder, content, template }
+}
+
+export function sameDraft(a: Draft, b: Draft) {
+  return (
+    a.title === b.title &&
+    a.folder === b.folder &&
+    a.content === b.content &&
+    a.template === b.template
+  )
+}
+
+export function validDraft(draft: Draft) {
+  return (
+    Boolean(draft.title.trim()) &&
+    draft.title.length <= 160 &&
+    draft.content.length <= 250000 &&
+    draft.folder.length <= 256 &&
+    (!draft.folder ||
+      draft.folder.split('/').every((part) => part.trim() && part !== '.' && part !== '..'))
+  )
+}
+
+export function openWork(head: DriveDoc, key?: string): Work {
+  const clean = { head, draft: fields(head), conflict: false }
+
+  if (!key || !head.canEdit || head.archived) return clean
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(key) ?? 'null') as {
+      draft: Draft
+      version: number
+      conflict: boolean
+    } | null
+
+    if (!saved) return clean
+    const draft = saved.draft
+
+    if (
+      typeof draft?.title === 'string' &&
+      typeof draft.content === 'string' &&
+      typeof draft.folder === 'string' &&
+      typeof draft.template === 'boolean' &&
+      !sameDraft(draft, head)
+    ) {
+      return {
+        head,
+        draft: fields(draft),
+        conflict: saved.conflict || saved.version !== head.version,
+      }
+    }
+  } catch {
+    // A corrupt or inaccessible backup must never block opening a document.
+  }
+
+  return clean
+}
+
+export function backUp(key: string, work: Work) {
+  try {
+    if (sameDraft(work.draft, work.head)) window.sessionStorage.removeItem(key)
+    else
+      window.sessionStorage.setItem(
+        key,
+        JSON.stringify({
+          draft: work.draft,
+          version: work.head.version,
+          conflict: work.conflict,
+        }),
+      )
+  } catch {
+    // Explicit close and beforeunload still guard unsaved work without storage.
+  }
+}
+
+// Only replace the buffer when it still matches what was sent. Typing (even
+// reverting to the old head) while a request is running belongs to the next save.
+export function receive(work: Work, head: DriveDoc, sent?: Draft): Work {
+  if (head.id !== work.head.id || head.version < work.head.version) return work
+  if (sameDraft(work.draft, sent ?? work.head) || sameDraft(work.draft, head)) return openWork(head)
+
+  return {
+    head,
+    draft: work.draft,
+    conflict:
+      !sent && (work.conflict || head.version !== work.head.version || !sameDraft(head, work.head)),
+  }
+}
+
+export function personalCopy(draft: Draft, title: string): DriveInput {
+  return {
+    scope: 'personal',
+    folder: '',
+    template: false,
+    title: title.slice(0, 160),
+    content: draft.content,
+  }
+}
+
+export function exportName(title: string) {
+  const name = title
+    .replace(/[\\/:*?"<>|\p{Cc}]/gu, '-')
+    .replace(/\.md$/i, '')
+    .trim()
+    .replace(/^[. ]+/u, '')
+
+  return `${name || 'document'}.md`
+}
+
+export function changeGrant(
+  grants: DriveGrant[],
+  target: Pick<DriveGrant, 'kind' | 'id'>,
+  role: string,
+) {
+  const remaining = grants.filter((g) => g.kind !== target.kind || g.id !== target.id)
+
+  if (role === 'reader' || role === 'editor')
+    remaining.push({ kind: target.kind, id: target.id, role })
+
+  return remaining
+}

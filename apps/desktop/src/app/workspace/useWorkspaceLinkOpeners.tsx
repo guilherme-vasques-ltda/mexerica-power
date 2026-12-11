@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect } from 'react'
 
 import { hydrateNavigationCredentialState } from '../../app/accountScopes'
@@ -17,7 +18,9 @@ import {
 import { isConnectorsPage } from '../../lib/connectorScopeCrumb'
 import { requestArtifactOpen } from '../../lib/sessionArtifacts'
 import { isTeamId } from '../../lib/teamId'
+import { isDrivePage } from '../../lib/teamOverviewNav'
 import { ATLAS_WEB_BASE_URL, toAbsoluteAtlasUrl } from '../../lib/webBaseUrl'
+import { openDrivePage } from '../../mexerica/drive/open'
 import { settingsLinkTarget, settingsSectionForPage } from '../../views/settings/settingsNav'
 
 import { navigationForLink } from './linkNavigation'
@@ -165,6 +168,11 @@ export function useWorkspaceLinkOpeners(a: Args) {
       }
 
       workspaceActions.enterTeam(navigation.scope.teamId)
+      if (isDrivePage(navigation.active)) {
+        openDrivePage(workspaceActions, navigation)
+
+        return true
+      }
       const hydratedNavigation = hydrateNavigationCredentialState(navigation, accountsByTeam)
       const targetHref = pageLocationForNavigation(hydratedNavigation).href
       const state = workspaceStore.getState()
@@ -258,6 +266,7 @@ export function useWorkspaceLinkOpeners(a: Args) {
 
       if (
         navigation &&
+        !isDrivePage(navigation.active) &&
         !settingsSectionForPage(navigation.active) &&
         !isConnectorsPage(navigation.scope, navigation.active)
       ) {

@@ -1,10 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The per-bot storage contract (MEP-180). Every record lives in collections of our own; team,
 // conversation, account and message documents gain no field, so an old app or server sees
 // nothing new. Names and folders live in the database; an object key is built from ids alone.
 import type { EncryptedEnvelope } from '@/models/common'
 
 /** A bot's private space, a group's (a channel) or the team's. */
-export type StorageSpaceKind = 'bot' | 'group' | 'team'
+export type StorageSpaceKind = 'bot' | 'group' | 'team' | 'personal' | 'document'
 
 /** The fixed folders of a bot's private space. 'midias' and 'artifacts' are the
  * user-visible names for what the person sends and what the bot generates (MEP-392);
@@ -52,6 +53,7 @@ export type StorageSpace = {
 }
 
 export type StorageFileOrigin =
+  | { kind: 'document'; staged?: true }
   | { kind: 'upload' }
   | { kind: 'agent' }
   | { kind: 'transfer'; transferGroupId: string; transferItemId: string }

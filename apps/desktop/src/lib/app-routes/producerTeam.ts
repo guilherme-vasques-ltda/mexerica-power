@@ -171,6 +171,11 @@ export function teamPageLocation(
   if (active === 'team.audit') {
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/audit`)
   }
+  if (active === 'team.drive' || active === 'team.documents' || active === 'team.wiki') {
+    const base = `/teams/${pathSegment(scope.teamId)}/${active.slice(5)}`
+
+    return pageLocation(navigation.filter ? `${base}/${pathSegment(navigation.filter)}` : base)
+  }
   if (active === 'team.files') {
     const query = navigation.filter ? `?${new URLSearchParams({ path: navigation.filter })}` : ''
 
