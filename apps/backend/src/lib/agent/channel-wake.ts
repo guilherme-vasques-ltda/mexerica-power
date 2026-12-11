@@ -257,13 +257,19 @@ function channelPage(page: Awaited<ReturnType<typeof readChannelMessages>>): str
     {
       ...page,
       messages: page.messages.map(({ uploads, ...message }) =>
-        uploads ? { ...message, files: uploads.length } : message,
+        uploads
+          ? {
+              ...message,
+              files: uploads.length,
+              getFiles: { tool: 'channel_read', before: message.index + 1, limit: 1 },
+            }
+          : message,
       ),
       note:
         [
           page.note,
           files &&
-            'To get the files of a message on this runtime, call channel_read with before set to its index + 1 and limit 1.',
+            'The files of these posts are not on this runtime yet: before answering, call channel_read with the getFiles arguments of each post that has files. A call without them returns only newer posts, never these files.',
           page.more && 'More was posted: call channel_read for the rest.',
         ]
           .filter(Boolean)
