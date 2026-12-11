@@ -1,9 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { systemSender } from './message-metadata'
 import { TRIGGER_SENDER_PREFIX } from './trigger-missed-runs'
-import { liveTriggerMessages } from './trigger-pending'
+import { liveTriggerMessages, scheduledTriggerOf } from './trigger-pending'
 
 import type { PendingUserMessage } from './pending-messages'
 
@@ -22,6 +23,16 @@ const other = {
   renderedText: 'fixture',
   metadata: systemSender('github', 'GitHub', '/test'),
 } as PendingUserMessage
+
+test('only an individual scheduled fire can transfer its provenance through the queue', () => {
+  const run = { ...event(live), scheduledTriggerId: live }
+
+  expect(scheduledTriggerOf([run])).toBe(live)
+  expect(scheduledTriggerOf([event(live)])).toBeUndefined()
+  expect(scheduledTriggerOf([{ ...run, scheduledTriggerId: stale }])).toBeUndefined()
+  expect(scheduledTriggerOf([run, other])).toBeUndefined()
+  expect(scheduledTriggerOf([{ ...other, scheduledTriggerId: live }])).toBeUndefined()
+})
 
 describe('liveTriggerMessages', () => {
   test('drops a deleted Trigger after restore and keeps another Trigger and a resource event', async () => {

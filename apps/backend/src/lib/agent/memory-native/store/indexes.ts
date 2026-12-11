@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MongoServerError } from 'mongodb'
 
 import { agentMemories, teamMemories, teamMemoryProposals } from './shared'
@@ -38,22 +39,7 @@ export async function setupTeamMemoryIndexes(): Promise<void> {
   await agentMemories().createIndex({ ownerUserId: 1, scope: 1, updatedAt: -1 })
   await agentMemories().createIndex({ teamId: 1, scope: 1, updatedAt: -1 })
   await agentMemories().createIndex({ textHash: 1 }, { sparse: true })
-  // Full-text recall (ADR-0008 rung 1★): lets memory_get reach the long tail
-  // beyond the top-50 index. Community Mongo has no $vectorSearch; $text
-  // keyword recall is the no-vector rung. textSearch/searchText hold the
-  // CJK shadow tokens (track A3) — Mongo cannot tokenize Chinese itself.
-  // One text index per collection — on definition conflict, drop the old
-  // text index (whatever its name) and recreate, same as the TTL index.
-  // Weights: authored signals (title/keywords, ADR-0008 track B) outrank the
-  // body — LongMemEval's fact-augmented-keys result, applied to $text.
-  await ensureTextIndex(
-    agentMemories() as unknown as Collection<Record<string, unknown>>,
-    { title: 'text', keywords: 'text', text: 'text', textSearch: 'text' },
-    {
-      weights: { title: 12, keywords: 10, text: 5, textSearch: 3 },
-      name: 'memory_text_search',
-    },
-  )
+  await setupPersonalRecallIndex()
   // Playbooks join keyword recall (track A2): title/signals/case evidence,
   // plus their CJK shadow tokens.
   await ensureTextIndex(
@@ -122,4 +108,23 @@ async function ensureTextIndex(
     }
     throw err
   }
+}
+
+export async function setupPersonalRecallIndex() {
+  // Full-text recall (ADR-0008 rung 1★): lets memory_get reach the long tail
+  // beyond the top-50 index. Community Mongo has no $vectorSearch; $text
+  // keyword recall is the no-vector rung. textSearch/searchText hold the
+  // CJK shadow tokens (track A3) — Mongo cannot tokenize Chinese itself.
+  // One text index per collection — on definition conflict, drop the old
+  // text index (whatever its name) and recreate, same as the TTL index.
+  // Weights: authored signals (title/keywords, ADR-0008 track B) outrank the
+  // body — LongMemEval's fact-augmented-keys result, applied to $text.
+  await ensureTextIndex(
+    agentMemories() as unknown as Collection<Record<string, unknown>>,
+    { title: 'text', keywords: 'text', text: 'text', textSearch: 'text' },
+    {
+      weights: { title: 12, keywords: 10, text: 5, textSearch: 3 },
+      name: 'memory_text_search',
+    },
+  )
 }

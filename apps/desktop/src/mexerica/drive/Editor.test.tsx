@@ -47,7 +47,7 @@ const doc: DriveDoc = {
   comments: [],
 }
 const actions: { version: number; action: DriveAction }[] = []
-let write: (action: DriveAction) => Promise<DriveDoc>
+let write: (action: DriveAction) => Promise<DriveDoc | Omit<DriveDoc, 'content'>>
 let latest = doc
 let reads = 0
 let readFails = false
@@ -228,12 +228,15 @@ test('conflicts retain the draft on reload and require explicit confirmation to 
 })
 
 test('publishing confirms the team audience and only publishes the current saved revision', async () => {
-  write = async () => ({ ...doc, publishedVersion: 1 })
+  const { content, ...metadata } = doc
+
+  write = async () => ({ ...metadata, publishedVersion: 1 })
   await open()
   await click('Publish to Wiki')
   assert.match(container.textContent, /Everyone on the team/)
   assert.equal(actions.length, 0)
   await click('Confirm')
+  assert.equal(body().value, content)
   assert.deepEqual(actions, [{ version: 1, action: { action: 'publish', expectedSequence: 7 } }])
 })
 

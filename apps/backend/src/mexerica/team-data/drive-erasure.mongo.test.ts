@@ -43,9 +43,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive erasure on MongoDB', () =>
   beforeAll(async () => {
     if (
       config.mongoUri !== process.env.TEST_MONGODB_URI ||
-      !config.mongoDb.startsWith('nuphos_test_drive_erasure')
+      !/^nuphos_test(?:_|$)/u.test(config.mongoDb)
     )
-      throw new Error('Use an isolated nuphos_test_drive_erasure database')
+      throw new Error('Use an isolated nuphos_test database')
     await connectDb()
     root = await mkdtemp(join(tmpdir(), 'drive-erasure-'))
     const at = new Date()
@@ -145,6 +145,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive erasure on MongoDB', () =>
 
     await change(doc.id, userId, {
       action: 'share',
+      expectedSequence: 1,
       grants: [{ kind: 'user', id: editorId, role: 'editor' }],
     })
     await change(doc.id, editorId, {
@@ -166,6 +167,53 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive erasure on MongoDB', () =>
       grants: [],
     })
     expect(await storageFiles().countDocuments({ teamId })).toBe(2)
+  })
+
+  test('team and channel transfers move retained bytes on erasure without a new edit', async () => {
+    const doc = await create('team')
+    const ref = 'handoff-group'
+
+    await agentConversations().insertOne({
+      sessionId: ref,
+      kind: 'channel',
+      teamId,
+      userId,
+      title: 'Group',
+      firstMessage: '',
+      generalAccess: 'view',
+      messageCount: 0,
+      createdAt: new Date(),
+      lastActiveAt: new Date(),
+    })
+    const group = await createFor(ctx, await actorFor(teamId, userId), {
+      ...input,
+      scope: 'group',
+      ref,
+    })
+
+    try {
+      await teams().updateOne({ _id: team }, { $set: { ownerID: editor } })
+      await agentConversations().updateOne(
+        { teamId, sessionId: ref },
+        { $set: { userId: editorId } },
+      )
+      await eraseAccountStorage(userId)
+      await eraseAccountStorage(userId)
+      expect(await storageUsage().findOne({ _id: editorId })).toMatchObject({
+        bytes: 10,
+        reserved: 0,
+      })
+      const actor = await actorFor(teamId, editorId)
+
+      for (const id of [doc.id, group.id]) {
+        expect((await readFor(ctx, actor, id)).content).toBe('bytes')
+        expect(await storageSpaces().findOne({ teamId, ref: id })).toMatchObject({
+          payerUserId: editorId,
+        })
+      }
+    } finally {
+      await teams().updateOne({ _id: team }, { $set: { ownerID: owner } })
+    }
   })
 
   test('retained team documents defer their payer erasure and keep all bytes', async () => {

@@ -3,9 +3,9 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
-import { ObjectId } from 'mongodb'
+import { Collection, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
@@ -111,7 +111,7 @@ const patch = async (user: string, key: string, version: number, action: TestCha
   return call(user, `${docs}/${key}`, 'PATCH', { version, change })
 }
 const change = (user: string, key: string, version: number, action: TestChange) =>
-  json<DriveDoc>(patch(user, key, version, action))
+  json<Omit<DriveDoc, 'content'> & { content?: string }>(patch(user, key, version, action))
 const share = (key: string, grants: DriveGrant[]) =>
   change(editor, key, 1, { action: 'share', grants })
 const reader: DriveGrant = { kind: 'user', id: viewer, role: 'reader' }
@@ -282,10 +282,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       canPublish: false,
     })
     await rejects(patch(editor, first.id, 2, edit('blocked')), 403, 'drive_forbidden')
-    expect(await change(editor, first.id, 2, { action: 'restore' })).toEqual({
-      ...next,
-      sequence: 5,
-    })
+    const { content: _content, ...state } = next
+    const restored = await change(editor, first.id, 2, { action: 'restore' })
+
+    expect(restored).not.toHaveProperty('content')
+    expect(restored).toEqual({ ...state, sequence: 5 })
     const [entry] = await list(editor)
 
     expect(entry).toMatchObject({
@@ -821,6 +822,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     expect(await storageFiles().countDocuments({ teamId: team })).toBe(2)
   })
 
+  test('a failed revocation rolls back the departure and can be retried', async () => {
+    const { id } = await create(editor)
+
+    await share(id, [reader])
+    await change(editor, id, 1, { action: 'publish' })
+    const failure = spyOn(Collection.prototype, 'updateMany').mockRejectedValueOnce(
+      new Error('Drive offline'),
+    )
+
+    try {
+      await expect(removeUserFromTeam(team, editor, owner)).rejects.toThrow('Drive offline')
+      expect((await read(editor, id)).grants).toEqual([reader])
+      expect(await removeUserFromTeam(team, editor, owner)).toBe('removed')
+      expect(await list(viewer, true)).toEqual([])
+    } finally {
+      failure.mockRestore()
+      await teams().updateOne(
+        { _id: new ObjectId(team), 'members.userId': new ObjectId(editor) },
+        { $unset: { 'members.$.deletedAt': '' } },
+      )
+    }
+    await rejects(call(viewer, `${docs}/${id}`), 404, 'not_found')
+  })
+
   test('membership removal withdraws personal publications even if the person later rejoins', async () => {
     const { id: key } = await create(editor)
 
@@ -908,6 +933,73 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       'drive_version_conflict',
     )
     await rejects(call(viewer, `${docs}/${key}`), 404, 'not_found')
+  })
+
+  test('a missing draft cannot block withdrawal, revocation or archival', async () => {
+    const { id } = await create(editor)
+
+    await share(id, [reader])
+    await change(editor, id, 1, { action: 'publish' })
+    await change(editor, id, 1, edit('draft'))
+    const row = await documents().findOne({ _id: id })
+    const file = await storageFiles().findOne({ _id: row!.head.fileId })
+
+    await ctx.provider.remove(file!.objectKey)
+    const page = `${docs}/${id}`
+
+    await rejects(call(editor, page), 503, 'drive_missing_revision')
+    await rejects(patch(editor, id, 2, { action: 'publish' }), 503, 'drive_missing_revision')
+    await rejects(
+      patch(editor, id, 2, { action: 'comment', text: 'a', quote: 'draft' }),
+      503,
+      'drive_missing_revision',
+    )
+    expect((await read(viewer, `${id}?version=1`)).content).toBe(fields.content)
+    expect(await change(editor, id, 2, { action: 'share', grants: [] })).toMatchObject({
+      grants: [],
+    })
+    await rejects(call(viewer, `${page}?version=1`), 404, 'not_found')
+    expect(await change(editor, id, 2, { action: 'unpublish' })).not.toHaveProperty('content')
+    await rejects(call(viewer, `${page}?version=wiki`), 404, 'not_found')
+    expect((await change(editor, id, 2, { action: 'archive' })).archived).toBe(true)
+    expect((await change(editor, id, 2, { action: 'restore' })).archived).toBe(false)
+  })
+
+  test('a reader follows a single concurrent autosave even after the old draft was retired', async () => {
+    const { id } = await create(editor)
+
+    await share(id, [reader])
+    await change(editor, id, 1, { action: 'edit', ...fields, automatic: true })
+    const open = ctx.provider.read.bind(ctx.provider)
+
+    ctx.provider.read = async (name) => {
+      ctx.provider.read = open
+      await change(editor, id, 2, {
+        action: 'edit',
+        ...fields,
+        content: 'new draft',
+        automatic: true,
+      })
+
+      return open(name)
+    }
+    expect(await read(viewer, id)).toMatchObject({ version: 3, content: 'new draft', ...readOnly })
+  })
+
+  test('an archived group can only be recovered by its owner in read-only mode', async () => {
+    const ref = crypto.randomUUID()
+
+    await conversation(ref, { kind: 'channel', group: true, participantIds: [owner] })
+    const { id } = await create(owner, { scope: 'group', ref })
+
+    await agentConversations().updateOne({ sessionId: ref }, { $set: { archivedAt: new Date() } })
+    expect(await read(editor, id)).toMatchObject({
+      ...readOnly,
+      archived: true,
+      content: fields.content,
+    })
+    await rejects(call(owner, `${docs}/${id}`), 404, 'not_found')
+    await rejects(patch(editor, id, 1, edit('x')), 403, 'drive_forbidden')
   })
 
   test('a private autosave does not interrupt a read of the published version', async () => {

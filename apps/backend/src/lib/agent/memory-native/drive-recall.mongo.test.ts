@@ -6,7 +6,8 @@ import { config } from '@/config'
 import { db, closeDb, connectDb } from '@/lib/db'
 
 import { listAutoLearnedIngestItems, getFlatMemoryIngestItemById } from './records-api'
-import { getMemoryRecord, searchMemoryRecords, setupTeamMemoryIndexes } from './store'
+import { getMemoryRecord, searchMemoryRecords } from './store'
+import { setupPersonalRecallIndex } from './store/indexes'
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)(
   'Native recall in Portuguese and old chat details',
@@ -21,7 +22,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/i.test(config.mongoDb))
         throw new Error('Use an isolated Mongo test database')
       await connectDb()
-      await setupTeamMemoryIndexes()
+      await setupPersonalRecallIndex()
       const base = {
         ownerUserId: account,
         teamId: team,

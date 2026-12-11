@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId as MongoObjectId } from 'mongodb'
 
+import { withTransaction } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { revokeComposioOnTeamDeletion } from '@/mexerica/composio-departures'
 import { revokeDriveMembership } from '@/mexerica/drive/departure'
@@ -51,30 +52,35 @@ export async function removeUserFromTeam(
   }
 
   // Fence on the owner too: ownership can move to the target between the read and this write.
-  const result = await teams().updateOne(
-    {
-      _id: teamObjectId,
-      deletedAt: { $exists: false },
-      ownerID: { $ne: userObjectId },
-      members: {
-        $elemMatch: {
-          userId: userObjectId,
-          deletedAt: { $exists: false },
+  let removed = false
+
+  await withTransaction(async (session) => {
+    const result = await teams().updateOne(
+      {
+        _id: teamObjectId,
+        deletedAt: { $exists: false },
+        ownerID: { $ne: userObjectId },
+        members: {
+          $elemMatch: {
+            userId: userObjectId,
+            deletedAt: { $exists: false },
+          },
         },
       },
-    },
-    {
-      $set: {
-        'members.$.deletedAt': new Date(),
-        updatedAt: new Date(),
+      {
+        $set: {
+          'members.$.deletedAt': new Date(),
+          updatedAt: new Date(),
+        },
       },
-    },
-  )
+      { session },
+    )
 
-  if (!result.modifiedCount) return 'member_not_found'
-  await revokeDriveMembership(teamId, userId)
+    removed = result.modifiedCount > 0
+    if (removed) await revokeDriveMembership(teamId, userId, session)
+  })
 
-  return 'removed'
+  return removed ? 'removed' : 'member_not_found'
 }
 
 export type DeleteTeamResult = 'deleted' | 'team_not_found' | 'forbidden'
@@ -171,32 +177,36 @@ export async function leaveTeam(teamId: string, actorUserId: string): Promise<Le
         }
       : {}
 
-  const result = await teams().updateOne(
-    {
-      _id: teamObjectId,
-      deletedAt: { $exists: false },
-      ownerID: { $ne: actorObjectId },
-      members: {
-        $elemMatch: {
-          userId: actorObjectId,
-          deletedAt: { $exists: false },
+  let removed = false
+
+  await withTransaction(async (session) => {
+    const result = await teams().updateOne(
+      {
+        _id: teamObjectId,
+        deletedAt: { $exists: false },
+        ownerID: { $ne: actorObjectId },
+        members: {
+          $elemMatch: {
+            userId: actorObjectId,
+            deletedAt: { $exists: false },
+          },
+        },
+        ...lastAdminGuard,
+      },
+      {
+        $set: {
+          'members.$.deletedAt': new Date(),
+          updatedAt: new Date(),
         },
       },
-      ...lastAdminGuard,
-    },
-    {
-      $set: {
-        'members.$.deletedAt': new Date(),
-        updatedAt: new Date(),
-      },
-    },
-  )
+      { session },
+    )
 
-  if (result.modifiedCount > 0) {
-    await revokeDriveMembership(teamId, actorUserId)
+    removed = result.modifiedCount > 0
+    if (removed) await revokeDriveMembership(teamId, actorUserId, session)
+  })
 
-    return 'left'
-  }
+  if (removed) return 'left'
 
   // The member was active moments ago, so a zero-match write means a
   // concurrent change won the race: for an admin that's the atomic last-admin

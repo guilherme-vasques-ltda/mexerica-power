@@ -47,7 +47,12 @@ export function withdrawDocument(teamId: string, id: string, withdrawKey: string
   return request<{ ok: true }>(teamId, { kind: 'withdraw', id, withdrawKey })
 }
 export function changeDocument(teamId: string, id: string, version: number, change: DriveAction) {
-  return request<DriveDoc>(teamId, { kind: 'change', id, version, change })
+  return request<DriveDoc | Omit<DriveDoc, 'content'>>(teamId, {
+    kind: 'change',
+    id,
+    version,
+    change,
+  })
 }
 export async function listDriveFiles(teamId: string, target: DriveTarget, folder: string) {
   return parseFileListing(await request(teamId, { kind: 'files', target, folder }))

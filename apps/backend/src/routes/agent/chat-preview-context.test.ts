@@ -24,8 +24,7 @@ useAgentDb({
     if (clearFails) throw new Error('still unavailable')
     cleared.push(sessionId)
   },
-  getConversationBySessionId: async () =>
-    ({ userId: 'u1', inputRequests: [{ id: 'nuphos-q1' }] }) as never,
+  getConversationBySessionId: async () => ({ userId: 'u1', inputRequests: [{ id: 'nuphos-q1' }] }),
   resolveInputRequest: async (sessionId, userId, toolCallId) => {
     resolved.push([sessionId, userId, toolCallId])
 
@@ -47,6 +46,17 @@ const turn = (localToolsEnabled: boolean, humanTurn = false, decisionReplyTo?: s
     messages: [],
     run: {},
   }) as unknown as PreviewChatTurnArgs
+
+test('a scheduler stamp belongs to its trigger turn only', async () => {
+  const args = { ...turn(false), scheduledTriggerId: 'schedule' }
+
+  await persistPreviewTurnContext({ ...args, origin: 'trigger' }, 'a')
+  await persistPreviewTurnContext(args, 'b')
+  expect(written).toEqual([
+    { activeTurnKey: 'a', activeTurnOrigin: 'trigger', activeScheduledTriggerId: 'schedule' },
+    { activeTurnKey: 'b', activeTurnOrigin: 'user' },
+  ])
+})
 
 beforeEach(() => {
   written = []

@@ -1,9 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { ObjectId } from 'mongodb'
+
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { generalAccessOf, isBot } from '@/lib/agent/db/access'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { liveChannels } from '@/lib/agent/live-channels'
 import { activeRunForSession } from '@/lib/agent/run-admission'
+import { agentTriggers } from '@/lib/agent/trigger-db'
+import { getTeamMembership } from '@/lib/identity'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { internalChannel } from '@/mexerica/drive/turn-audience'
 
@@ -45,6 +49,30 @@ export async function memoryAudience(ctx: PreviewToolContext): Promise<MemoryAud
     )
       return null
     if (ctx.userId !== conversation.userId) return null
+    if (origin === 'trigger' && !channels.length) {
+      // Trigger origin alone includes webhooks and external events. Only a
+      // single server-stamped cron fire may read team memory, never save it.
+      const id = conversation.claudeCodePreviewContext?.activeScheduledTriggerId
+
+      if (!id || !ObjectId.isValid(id)) return null
+      const [schedule, member] = await Promise.all([
+        agentTriggers().findOne(
+          {
+            _id: new ObjectId(id),
+            teamId: ctx.teamId,
+            userId: ctx.userId,
+            targetSessionId: ctx.sessionId,
+            triggerType: 'cron',
+            enabled: true,
+            databaseAlert: { $exists: false },
+          },
+          { projection: { _id: 1 } },
+        ),
+        getTeamMembership(ctx.userId, ctx.teamId),
+      ])
+
+      return schedule && member ? 'team' : null
+    }
     if (channels.length && isBot(conversation)) {
       if ((await ownerBotChat(ctx.sessionId, ctx.userId)) === channels[0]) return 'private'
 

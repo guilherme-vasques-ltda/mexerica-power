@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { AppError } from '@/lib/errors'
@@ -11,21 +12,19 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
-import { config } from '@/config'
 import { withIndexes, withPublicBotsOn } from '@/mexerica/public-bots-test-support'
 
-import { agentConversations, agentMessages } from './db'
-import { QUEUED_NOTICE_STEER, withChannelPosts } from './channel-wake'
-import { listChannelMentions, readChannelMessages } from './db/channels'
 import { postAsAgent, postChannelMessage, wakeAfterTurn } from './channel-chat'
-import { replyQuote } from './channel-reply'
-import { unansweredNotice } from './db/channel-notes'
 import { wakeMissedPosts } from './channel-missed-posts'
-import { resourceInstructions } from './resource-instructions'
-import { MAX_REMINDERS, remindUnanswered } from './channel-unanswered'
-import { runTurn, startConversationTurn } from './conversation-turn'
-import { inviteToConversation, resolveMentions } from './mentions'
 import { firstLine } from './channel-newest-post'
+import { replyQuote } from './channel-reply'
+import { MAX_REMINDERS, remindUnanswered } from './channel-unanswered'
+import { QUEUED_NOTICE_STEER, withChannelPosts } from './channel-wake'
+import { runTurn, startConversationTurn } from './conversation-turn'
+import { agentConversations, agentMessages } from './db'
+import { unansweredNotice } from './db/channel-notes'
+import { listChannelMentions, readChannelMessages } from './db/channels'
+import { inviteToConversation, resolveMentions } from './mentions'
 import {
   attributionHeader,
   parseMessageMetadata,
@@ -39,9 +38,10 @@ import {
 } from './pending-messages'
 import { listPendingUserMessages } from './pending-queue'
 import { startQueuedTurn } from './queued-turn'
+import { noteReplyFailed } from './reply-failed'
+import { resourceInstructions } from './resource-instructions'
 import { installQueuedTurnStarter } from './session-released'
 import { installTurnRunner, resetTurnRunner } from './turn-runner'
-import { noteReplyFailed } from './reply-failed'
 
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
@@ -89,7 +89,7 @@ let wakes: Parameters<TurnRunner['claimAgentRunOrEnqueue']>[0][] = []
 let replyLookupFails = false
 
 useDb({
-  db: (() => ({
+  db: () => ({
     ...memory,
     collection: (name: string) => {
       const collection = memory.collection(name)
@@ -106,7 +106,7 @@ useDb({
         },
       }
     },
-  })) as unknown as typeof dbActual.db,
+  }),
 })
 // The in-memory store has no bulkWrite, so the append writes each row itself.
 const installAgentDb = useAgentDb({
@@ -136,8 +136,7 @@ const installAgentDb = useAgentDb({
 let departed = new Set<string>()
 
 useIdentity({
-  getTeamMembership: async (userId) =>
-    departed.has(userId) ? null : ({ role: 'MEMBER' } as never),
+  getTeamMembership: async (userId) => (departed.has(userId) ? null : { role: 'MEMBER' }),
   signNuphosToken: () => 'test-token',
   getTeamMembers: async () =>
     [
@@ -152,6 +151,7 @@ useIdentity({
 
 // Agents whose turn is running, by session, with who runs it.
 let running = new Map<string, string>()
+let turnAudience: string[] = []
 let steerable = true
 // The runtime injects the steer but answers after OpenAB stopped waiting for it.
 let acknowledgedLate = false
@@ -163,10 +163,12 @@ useAgentRunStore({
   addRunChannels: async (userId, streamId, channelIds) => {
     runChannels.push(`${userId} ${streamId} ${channelIds.join(',')}`)
   },
+  knownRunChannels: async () => turnAudience,
   getActiveAgentRunForSession: async (_userId, sessionId) =>
     running.has(sessionId)
       ? {
           streamId: 's',
+          channelIds: turnAudience,
           startedAt: null,
           actorUserId: running.get(sessionId)!,
           runtimeOwned: false,
@@ -257,6 +259,7 @@ beforeEach(async () => {
   wakes = []
   posts = 0
   running = new Map()
+  turnAudience = ['channel']
   steerable = true
   acknowledgedLate = false
   steers.length = 0
@@ -573,7 +576,9 @@ describe('waking a channel’s agents', () => {
 
     expect(messages[0]!.renderedText).toContain('the picture')
     expect(messages[0]!.renderedText).toContain('after the picture')
-    expect(messages[0]!.renderedText).toContain('call channel_read with before')
+    expect(messages[0]!.renderedText).toContain('call channel_read with the getFiles arguments')
+    expect(messages[0]!.renderedText).toContain('"getFiles":')
+    expect(messages[0]!.renderedText).toContain('"before": 2')
     await markRead()
     // Nothing is held back: the cursor is past the picture, and what is left to read is empty.
     expect(
@@ -868,13 +873,17 @@ describe('a person posting while an agent’s turn runs', () => {
     expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toEqual([])
   })
 
-  test('a turn about something else answers this channel only once steered with its posts', async () => {
-    // agent-a is busy with its own chat: nothing records it as answering the channel.
+  test('a private turn cannot take a channel steer, so the post waits unread', async () => {
+    turnAudience = []
     running.set('agent-a', 'agent-a-owner')
     expect(runChannels).toEqual([])
     await say('go ahead', { ...person, sender: { ...person.sender, id: 'agent-a-owner' } })
-    // Steered mid-turn, the same turn now answers the channel too.
-    expect(runChannels).toEqual(['agent-a-owner s channel'])
+    expect(steers).toEqual([])
+    expect(runChannels).toEqual([])
+    expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toHaveLength(1)
+    expect(
+      (await readChannelMessages(await channel(), 'agent-a', 'agent-a-owner', true)).messages,
+    ).toHaveLength(1)
   })
 
   test('a steer the runtime refuses records nothing; the notice queues', async () => {
@@ -911,7 +920,7 @@ describe('a person posting while an agent’s turn runs', () => {
     expect(wokenSessions()).toEqual(['agent-b'])
   })
 
-  test('a post while another conversation’s wake-up is still starting reaches that turn', async () => {
+  test('a post while the same channel’s wake-up is still starting reaches that turn', async () => {
     QUEUED_NOTICE_STEER.attempts = 50
     QUEUED_NOTICE_STEER.delayMs = 2
     await agentConversations().updateOne(
@@ -939,7 +948,7 @@ describe('a person posting while an agent’s turn runs', () => {
           }
         }),
     })
-    // Another conversation's message wakes agent-a. Its runtime takes no steer
+    // The active claim already includes this channel. Its runtime takes no steer
     // until the turn is under way.
     steerable = false
     const { status, run } = await startConversationTurn(
@@ -1451,9 +1460,7 @@ describe('an agent speaks in a channel only with channel_post', () => {
   const agentPosts = async () =>
     (
       await agentMessages().find({ sessionId: 'channel', userId: 'agent-a-owner' }).toArray()
-    ).filter(
-      (message) => (message.metadata as MessageMetadata | undefined)?.sender.type === 'agent',
-    )
+    ).filter((message) => message.metadata?.sender.type === 'agent')
 
   // Each woken agent runs its turn at once; `turn` is what the agent does in it.
   function runTurns(turn: (sessionId: string) => Promise<void>) {
@@ -1509,7 +1516,7 @@ describe('an agent speaks in a channel only with channel_post', () => {
     await say('second')
     await new Promise((resolve) => setTimeout(resolve, 20))
     const indexOf = async (messageId: string) =>
-      (await agentMessages().findOne({ sessionId: 'channel', messageId }))!.index as number
+      (await agentMessages().findOne({ sessionId: 'channel', messageId }))!.index
     const agent = (await agentConversations().findOne({ sessionId: 'agent-a' }))!
 
     // Right under the post it answers, a quote of it only repeats it.
@@ -2040,9 +2047,7 @@ describe('an agent message a turn ended without answering (#5833)', () => {
         metadata: m.metadata,
         createdAt: new Date(),
       } as never)
-    await remindUnanswered(agent, batch as never, 'stop', async (...args) =>
-      startConversationTurn(...args),
-    )
+    await remindUnanswered(agent, batch, 'stop', async (...args) => startConversationTurn(...args))
     await settle()
     expect(turns).toHaveLength(1)
   })

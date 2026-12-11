@@ -17,7 +17,7 @@ Todas as rotas abaixo são relativas a `/agent/teams/:teamId/drive`. A resposta 
 - `GET /documents` lista os documentos visíveis. `?wiki=true&q=reuniao` pesquisa apenas as palavras da publicação. O [catálogo](../../apps/backend/src/mexerica/drive/catalog.ts) usa um índice multichave de termos normalizados. Os termos derivados ajudam a busca, sem oferecer sigilo criptográfico. A versão atual não pagina o catálogo.
 - `POST /documents` recebe `scope`, `title`, `content`, `folder`, `template` e, para bot ou grupo, `ref`. O servidor determina ID, autoria e pagador. A criação bem-sucedida devolve HTTP 201.
 - `GET /documents/:id` abre o documento. `?version=3` consulta o histórico autorizado. `?version=wiki` entrega somente o retrato publicado, sem comentários, pessoas, pasta original ou sequência do rascunho.
-- `PATCH /documents/:id` exige a versão de conteúdo e uma alteração. Compartilhar, arquivar, restaurar, publicar e retirar a publicação também exigem a sequência de metadados lida na abertura da confirmação. Confira os [esquemas validados](../../apps/backend/src/mexerica/drive/schema.ts).
+- `PATCH /documents/:id` exige a versão de conteúdo e uma alteração. Compartilhar, arquivar, restaurar, publicar e retirar a publicação também exigem a sequência de metadados lida na abertura da confirmação. A edição retorna o corpo completo. Outras alterações devolvem os metadados atualizados sem `content`. O editor mantém o texto local apenas para o mesmo ID e a mesma versão. Publicar e comentar com citação exigem verificar o texto original. Retirar a publicação, revogar acesso e arquivar funcionam mesmo se o objeto estiver indisponível. Confira os [esquemas validados](../../apps/backend/src/mexerica/drive/schema.ts).
 - `POST /documents/:id/withdraw` recebe `withdrawKey`. Só um administrador humano pode retirar uma página por essa via. O identificador muda a cada publicação. O servidor não consulta os bytes do rascunho e retorna apenas a confirmação.
 
 Para publicar um documento que abriu na versão 4 e sequência 9, envie o seguinte corpo no PATCH.
@@ -32,7 +32,7 @@ Para publicar um documento que abriu na versão 4 e sequência 9, envie o seguin
 }
 ```
 
-Uma edição concorrente devolve HTTP 409. Releia o estado e compare antes de repetir. Reenviar uma lista antiga de colaboradores poderia restaurar uma permissão removida em outra janela. Uma falha de integridade devolve 503. O leitor da Wiki nunca recebe o rascunho como alternativa.
+Uma edição concorrente devolve HTTP 409. Releia o estado e compare antes de repetir. Reenviar uma lista antiga de colaboradores poderia restaurar uma permissão removida em outra janela. Se o documento mudar durante a leitura, o servidor tenta uma vez obter a versão atual e revalida o acesso. Leituras com versão explícita e Wiki continuam vinculadas à revisão pedida. Uma falha de integridade devolve 503. O leitor da Wiki nunca recebe o rascunho como alternativa.
 
 ## Estrutura e decisões
 
@@ -40,8 +40,8 @@ Uma edição concorrente devolve HTTP 409. Releia o estado e compare antes de re
 - **Três identificadores de concorrência.** `head.version` muda ao gravar conteúdo. `sequence` também muda com permissões, comentários e metadados. `publicationId` identifica uma aprovação específica. O leitor valida a publicação após o download. Uma alteração privada não interrompe a leitura da página, mas retirar ou substituir a publicação invalida o resultado em trânsito.
 - **Gravação e recuperação.** A aplicação reserva cota, grava um objeto temporário e verifica a autorização de novo. Uma transação MongoDB liga a revisão ao documento apenas se a sequência continuar válida. Um conflito descarta só o objeto temporário. Uma falha no processo deixa objetos temporários para a limpeza após uma hora. Arquivos lidos passam por verificação de tamanho e SHA-256.
 - **Histórico limitado.** A [política de retenção](../../apps/backend/src/mexerica/drive/retention.ts) protege versões publicadas, comentadas e manuais. Ao reunir gravações automáticas, a mesma transação marca as cópias substituídas para remoção. A rotina de lixeira repete uma remoção que falhar. A gravação pode exigir espaço para o objeto novo antes do reembolso do anterior.
-- **Pagador.** É o dono do documento pessoal, do bot, do grupo ou da equipe conforme o espaço. O colaborador não assume a cobrança. Após transferência, a próxima gravação ajusta o pagador das revisões desse documento sem mover os arquivos pessoais do titular anterior.
-- **Exclusão.** [Remoção de membro](../../apps/backend/src/mexerica/drive/departure.ts) e [exclusão de conta ou equipe](../../apps/backend/src/mexerica/team-data/drive-erasure.ts) têm efeitos diferentes. Excluir a conta remove os documentos pessoais e de bot, anonimiza referências de autoria e retira comentários do usuário no material mantido. Espaços compartilhados ainda cobrados da pessoa precisam ser transferidos. A exclusão da equipe remove as revisões e aguarda a confirmação do armazenamento. Uma falha admite nova tentativa. Arquivar é reversível e mantém o consumo.
+- **Pagador.** É o dono do documento pessoal, do bot, do grupo ou da equipe conforme o espaço. O colaborador não assume a cobrança. Após a transferência de uma equipe ou grupo, a próxima gravação ou o processo de exclusão da conta anterior ajusta a cobrança de todas as revisões do documento. Um espaço legado com vários documentos exige transferência explícita.
+- **Exclusão.** [Remoção de membro](../../apps/backend/src/mexerica/drive/departure.ts) e [exclusão de conta ou equipe](../../apps/backend/src/mexerica/team-data/drive-erasure.ts) têm efeitos diferentes. A saída voluntária ou remoção e a retirada das publicações e concessões pessoais ocorrem na mesma transação. Se uma etapa falhar, o membro continua na equipe e a operação pode ser repetida. Excluir a conta remove os documentos pessoais e de bot, anonimiza referências de autoria e retira comentários do usuário no material mantido. Espaços compartilhados ainda cobrados da pessoa precisam ser transferidos. A exclusão da equipe remove as revisões e aguarda a confirmação do armazenamento. Uma falha admite nova tentativa. Arquivar é reversível e mantém o consumo.
 
 ## O que um bot aprende e o que pode consultar
 
@@ -51,14 +51,20 @@ Em conversas privadas autorizadas, `bot_documents_list`, `bot_documents_read`, `
 
 O [controle de audiência](../../apps/backend/src/lib/claude-code-preview/preview-tools/memory-audience.ts) e a [validação das ferramentas de memória](../../apps/backend/src/lib/claude-code-preview/preview-tools/memory-guard.ts) conferem o turno ativo antes de usar memória e antes de expor resultados e eventos. Uma conversa privada do dono pode usar memória pessoal. Uma consulta compartilhada autorizada usa o escopo da equipe do provedor nativo. Uma mensagem de outro canal aguarda um novo turno. O servidor não consegue recolher contexto entregue anteriormente.
 
-A busca de memória começa no idioma da pessoa. Preserva termos técnicos e permite equivalentes conhecidos na mesma consulta. [Flexões em português](../../apps/backend/src/mexerica/portuguese-terms.ts) cobrem termos de trabalho comuns. A consulta é textual. Não há modelo extra por busca. A MEP-412 não cria memória global de clientes, não transforma uma pasta em permissão de projeto e não promove páginas ou conversas a Skills automaticamente.
+Um [disparo agendado](../../apps/backend/src/lib/agent/trigger-pending.ts) preserva na fila o identificador atribuído pelo servidor. Só uma mensagem isolada, com remetente e identificador correspondentes, recebe essa marca no turno. A leitura é restrita à equipe quando o agendamento continua ativo, pertence ao dono da sessão, aponta para ela e o dono ainda pertence à equipe. O agendamento não pode gravar memórias. Disparos sem canal vindos de webhook, execução manual, lotes mistos ou mensagens antigas sem marca não têm acesso. O histórico de execuções da conversa nunca concede acesso.
+
+A busca de memória começa no idioma da pessoa. Preserva termos técnicos e permite equivalentes conhecidos na mesma consulta. [Flexões em português](../../apps/backend/src/mexerica/portuguese-terms.ts) usam um vocabulário limitado e uma regra para o plural em `-ções`. Não há análise morfológica geral. A consulta é textual. Não há modelo extra por busca. A MEP-412 não cria memória global de clientes, não transforma uma pasta em permissão de projeto e não promove páginas ou conversas a Skills automaticamente.
 
 ## Verificação
 
-Use dados sintéticos e MongoDB descartável com réplica. Em `apps/backend`, configure `MONGODB_DB` com um nome exclusivo de teste e `MONGODB_URI` e `TEST_MONGODB_URI` com a mesma réplica. Para testar a migração de disco para S3, configure `TEST_BOT_STORAGE_S3_ENDPOINT`, `TEST_BOT_STORAGE_S3_ACCESS_KEY_ID` e `TEST_BOT_STORAGE_S3_SECRET_ACCESS_KEY` para um MinIO de teste. Rode cada conjunto isolado para impedir que simulações de módulos afetem outras suítes.
+Use dados sintéticos e MongoDB descartável com réplica. Em `apps/backend`, configure `MONGODB_DB` com um nome exclusivo iniciado por `nuphos_test_` e `MONGODB_URI` e `TEST_MONGODB_URI` com a mesma réplica. Para testar a migração de disco para S3, configure `TEST_BOT_STORAGE_S3_ENDPOINT`, `TEST_BOT_STORAGE_S3_ACCESS_KEY_ID` e `TEST_BOT_STORAGE_S3_SECRET_ACCESS_KEY` para um MinIO de teste. Rode cada conjunto isolado para impedir que simulações de módulos afetem outras suítes.
 
 ```sh
 bun test src/mexerica/drive/drive.mongo.test.ts
+bun test src/mexerica/drive/retention.test.ts
+bun test src/lib/agent/trigger-pending.test.ts
+bun test src/routes/agent/chat-preview-context.test.ts
+bun test src/lib/identity/team-removal.test.ts
 bun test src/mexerica/team-data/drive-erasure.mongo.test.ts
 bun test src/mexerica/drive/tools.test.ts
 bun test src/lib/agent/channel-wake-audience.test.ts

@@ -125,7 +125,15 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
     return run(replace ? 'replace' : action.action, async () => {
       const change =
         action.action === 'edit' ? { ...action, folder: action.folder.normalize('NFC') } : action
-      const result = await changeDocument(teamId, head.id, head.version, change)
+      const response = await changeDocument(teamId, head.id, head.version, change)
+
+      // Metadata-only patches preserve the exact revision the editor already has.
+      if (
+        !('content' in response) &&
+        (change.action === 'edit' || response.id !== head.id || response.version !== head.version)
+      )
+        throw new Error('Invalid document revision')
+      const result = { content: head.content, ...response }
 
       if (!active.current) return
       setFailed(false)

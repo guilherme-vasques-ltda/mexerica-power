@@ -37,6 +37,7 @@ export type PreviewChatTurnArgs = {
   userId: string
   actorUserId?: string
   origin: AgentSessionOrigin
+  scheduledTriggerId?: string
   /** The actor sent this turn's message themselves, so their Personal Credentials apply. */
   humanTurn?: boolean
   /** The open question this turn's message answers. */
@@ -126,7 +127,7 @@ export async function requeueUnsent(
   const { teamId, userId, endpoint } = turn
   const usage = outOfUsageUntilReset(error) && {
     until: await usageResetsAtOf({ teamId, userId, runtimeId: endpoint.runtimeId }).catch(
-      () => undefined,
+      (): undefined => undefined,
     ),
   }
 
@@ -141,7 +142,7 @@ export async function requeueUnsent(
     ownerUserId: turn.userId,
     teamId,
     messageIds: [...(queued ? [queued.id] : []), ...carried.map((entry) => entry.id)],
-  }).catch(() => undefined)
+  }).catch(() => {})
 
   return Boolean(queued)
 }
@@ -189,7 +190,14 @@ export function createPreviewRunState(args: {
 
     // A Stop that came while the turn was being saved has already fired its event.
     if (signal.aborted) turnAbort.abort(signal.reason)
-    else signal.addEventListener('abort', () => turnAbort.abort(signal.reason), { once: true })
+    else
+      signal.addEventListener(
+        'abort',
+        () => {
+          turnAbort.abort(signal.reason)
+        },
+        { once: true },
+      )
   }
 
   follow(current)

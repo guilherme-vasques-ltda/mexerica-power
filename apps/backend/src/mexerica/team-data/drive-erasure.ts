@@ -1,5 +1,11 @@
+import { ObjectId } from 'mongodb'
+
+import { agentConversations } from '@/lib/agent/db/shared'
+import { teams } from '@/lib/identity/shared'
+
 import { storageContext } from '../bot-storage/context'
-import { storageFiles } from '../bot-storage/store'
+import { movePayer } from '../bot-storage/quota'
+import { storageFiles, storageSpaces } from '../bot-storage/store'
 import { deleteForever } from '../bot-storage/trash'
 import { documents } from '../drive/storage'
 
@@ -43,6 +49,39 @@ export async function eraseAccountDrive(userId: string) {
 
     if (!removed.deletedCount && (await documents().findOne({ _id: doc._id })))
       throw new Error('A Drive document changed during erasure; retry')
+  }
+  // Shared spaces can change owners without a subsequent content write.
+  // Never move mixed legacy spaces or infer a new payer from the document author.
+  for await (const space of storageSpaces().find({ kind: 'document', payerUserId: userId })) {
+    const doc = await documents().findOne({ _id: space.ref, teamId: space.teamId })
+
+    if (!doc || (doc.scope !== 'team' && doc.scope !== 'group') || !ObjectId.isValid(doc.teamId))
+      continue
+    const team = await teams().findOne({
+      _id: new ObjectId(doc.teamId),
+      deletedAt: { $exists: false },
+    })
+
+    if (!team) continue
+    const payer =
+      doc.scope === 'team'
+        ? team.ownerID?.toHexString()
+        : doc.ref &&
+          (
+            await agentConversations().findOne({
+              teamId: doc.teamId,
+              sessionId: doc.ref,
+              kind: 'channel',
+              external: { $exists: false },
+            })
+          )?.userId
+
+    if (
+      payer &&
+      payer !== userId &&
+      team.members.some((m) => !m.deletedAt && m.userId.toHexString() === payer)
+    )
+      await movePayer(space, payer, new Date())
   }
   // Fence saves before anonymizing the storage author as well.
   await documents().updateMany(

@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
-import { agentConversations, getConversationBySessionId } from '@/lib/agent/db'
+import { getConversationBySessionId } from '@/lib/agent/db'
 import { keepFirstSessionPick } from '@/lib/agent/db/conversations-runtime'
 import { startTraceSpan } from '@/lib/agent/tracing'
 import { recordRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
@@ -39,6 +40,7 @@ import type { UIMessage } from 'ai'
 export type { AgentRunFrameSink } from './run-registry'
 
 export type TriggerRunParams = {
+  scheduledTriggerId?: string
   // Actor for this turn. Tools and credentials always resolve as this user.
   userId: string
   // Durable conversation owner when a shared external thread is continued by
@@ -55,8 +57,7 @@ export type TriggerRunParams = {
   source?: string
   /** Trigger-created conversations list under their Trigger; channel bridges remain chats. */
   trigger?: ConversationTriggerRun
-  // 'trigger' (Trigger-fired: no trigger tools, Full Access); interactive
-  // channels omit it and default to 'user'.
+  // Trigger fires use Full Access without trigger tools. Interactive channels default to user.
   origin?: AgentSessionOrigin
   client?: AgentClientMeta
   /** The agent a new conversation runs on, already checked against the caller. */
@@ -81,11 +82,8 @@ export type TriggerRunParams = {
 }
 
 /**
- * Execute an agent session on behalf of a trigger (cron or webhook).
- * Runs to completion without returning an HTTP stream to the trigger caller,
- * while still creating the same resumable AgentRun used by the interactive UI.
- * Slack sessions can therefore be opened mid-run from Nuphos and observe the
- * accepted user turn plus live model/tool output.
+ * Runs a trigger without an HTTP stream. The resumable AgentRun lets the UI
+ * follow an active session, including turns accepted through Slack.
  */
 export async function executeAgentForTrigger(params: TriggerRunParams): Promise<AgentRunOutcome> {
   const { userId, teamId, sessionId, messages, firstMessage } = params
@@ -240,6 +238,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       userId: conversationOwnerUserId,
       actorUserId: userId,
       origin: params.origin ?? 'user',
+      scheduledTriggerId: params.scheduledTriggerId,
       // Only bridges whose actor is the verified human sender act as that sender;
       // triggers, agent threads and resource events act as the session owner.
       humanTurn: HUMAN_SENDER_SOURCES.has(source),

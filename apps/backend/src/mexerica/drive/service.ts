@@ -46,6 +46,13 @@ async function describe(
 
   if (!rev || !initial) return missing()
   const content = verified ?? (await readContent(ctx, actor.teamId, rev))
+
+  return { ...(await metadata(actor, row, rev, view)), content }
+}
+
+async function metadata(actor: Actor, row: DocumentRow, rev: Revision, view?: View) {
+  const wiki = view === 'wiki'
+
   // Storage may be remote. Drop a result that lost its grant, audience or publication
   // during the read, even when the version number itself did not change.
   const live = await actorFor(actor.teamId, actor.userId, actor.botId)
@@ -70,7 +77,6 @@ async function describe(
 
   return {
     ...summary(row, rev, view === undefined ? rights : readonly, wiki),
-    content,
     ...(!limited && view === undefined ? { sequence: row.sequence } : {}),
     ...(wiki && live.teamAdmin && !actor.botId ? { withdrawKey: row.publicationId } : {}),
     grants: !limited && rights.canManage ? row.grants : [],
@@ -87,7 +93,20 @@ async function describe(
 }
 
 export async function readFor(ctx: BotStorageContext, actor: Actor, id: string, view?: View) {
-  return describe(ctx, actor, await current(actor, id), view)
+  const row = await current(actor, id)
+
+  try {
+    return await describe(ctx, actor, row, view)
+  } catch (error) {
+    // An autosave can retire the object mid-read. Never substitute another
+    // revision for a pinned version, or a draft for a Wiki publication.
+    if (view !== undefined) throw error
+    const next = await current(actor, id)
+
+    if (next.sequence === row.sequence) throw error
+
+    return describe(ctx, actor, next)
+  }
 }
 
 function revision(
@@ -160,7 +179,11 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
   if (change.action === 'comment' ? !rights.canEdit : !rights.canManage) return denied()
   if (change.action === 'publish' && !rights.canPublish) return denied()
   if (change.action === 'share' && row.scope !== 'personal') return denied()
-  const content = await readContent(ctx, actor.teamId, row.head)
+  // Revoking access must also work during a storage outage.
+  const content =
+    change.action === 'publish' || (change.action === 'comment' && change.quote)
+      ? await readContent(ctx, actor.teamId, row.head)
+      : undefined
   const live = await actorFor(actor.teamId, actor.userId)
   const currentRights = await permissions(live)(row)
 
@@ -170,7 +193,7 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
     case 'comment': {
       if (row.comments.length >= 500)
         throw new AppError(422, 'drive_comment_limit', 'Too many comments')
-      if (change.quote && !content.includes(change.quote)) return conflict()
+      if (change.quote && !content?.includes(change.quote)) return conflict()
       delete row.head.automaticSince
       row.comments.push({
         id: randomUUID(),
@@ -210,7 +233,7 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
 
   if (!result.matchedCount) return conflict()
 
-  return describe(ctx, actor, row, undefined, content)
+  return metadata(actor, row, row.head)
 }
 
 // Moderation of the public copy must never fetch the underlying private draft.
@@ -263,8 +286,10 @@ export async function editBotDocument(
   const actor = await botActor(bot)
   const { title, folder, template } = (await current(actor, id)).head
 
-  return changeFor(storageContext(), actor, id, {
+  const saved = await changeFor(storageContext(), actor, id, {
     version: expectedVersion,
     change: { action: 'edit', title, folder, template, content },
   })
+
+  return { ...saved, content }
 }

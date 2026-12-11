@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
 import * as ownerChat from '@/lib/agent/decision-channel-reply'
 import * as nativeStore from '@/lib/agent/memory-native/store'
@@ -8,6 +9,7 @@ import * as activity from '@/lib/agent/memory-slots/preview-activity-store'
 import * as runtime from '@/lib/agent/memory-slots/runtime'
 import * as admission from '@/lib/agent/run-admission'
 import * as runStore from '@/lib/agent/run-store'
+import * as triggerDb from '@/lib/agent/trigger-db'
 import * as identity from '@/lib/identity'
 import * as slack from '@/lib/slack/agent-bot'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -21,6 +23,7 @@ import { previewAiSdkToolSets } from './index'
 import type { PreviewToolContext } from '../preview-tool-context'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { MemoryProvider, MemoryToolContext } from '@/lib/agent/memory-slots/types'
+import type { Mock } from 'bun:test'
 
 const ctx: PreviewToolContext = {
   userId: 'owner',
@@ -37,9 +40,9 @@ let duringCall: () => void | Promise<void>
 let output: unknown
 let eventScope: 'personal' | 'team'
 let redis: boolean
-let executed: ReturnType<typeof mock>
-let published: ReturnType<typeof mock>
-let recorded: ReturnType<typeof mock>
+let executed: Mock<(...args: any[]) => any>
+let published: Mock<(...args: any[]) => any>
+let recorded: Mock<(...args: any[]) => any>
 const spies: { mockRestore(): void }[] = []
 
 useAgentDb({
@@ -232,6 +235,46 @@ test('shared conversations, external triggers, Slack, missing audience and stale
     )({ query: 'private', scope: 'personal' }, options),
   ).toMatchObject({ ok: false })
   expect(executed).not.toHaveBeenCalled()
+})
+
+test('a verified scheduled turn may search team memory only while its schedule is live', async () => {
+  const id = new ObjectId()
+  const lookup = mock(async (_filter: unknown): Promise<{ _id: ObjectId } | null> => ({ _id: id }))
+
+  spies.push(
+    spyOn(identity, 'getTeamMembership').mockResolvedValue({ role: 'EDITOR' } as never),
+    spyOn(triggerDb, 'agentTriggers').mockReturnValue({ findOne: lookup } as never),
+  )
+  conversation.claudeCodePreviewContext = {
+    activeTurnKey: 'turn',
+    activeTurnOrigin: 'trigger',
+    activeScheduledTriggerId: id.toHexString(),
+  }
+  eventScope = 'team'
+  output = { ok: true, kind: 'search', results: [{ scope: 'team', text: 'plan' }] }
+  const execute = await tool()
+
+  expect(await execute({ query: 'plan' }, options)).toEqual(output)
+  expect(lookup.mock.calls[0]![0]).toMatchObject({
+    _id: id,
+    userId: 'owner',
+    teamId: 'team',
+    enabled: true,
+    triggerType: 'cron',
+    targetSessionId: 'bot',
+  })
+  expect(executed.mock.calls[0]![1]).toMatchObject({ scope: 'team' })
+  expect(await execute({ query: 'self', scope: 'personal' }, options)).toMatchObject({ ok: false })
+  expect(await (await tool('save_memory'))({ text: 'plan', scope: 'team' }, options)).toMatchObject(
+    { ok: false },
+  )
+  expect(executed).toHaveBeenCalledTimes(1)
+  duringCall = () => {
+    lookup.mockResolvedValue(null)
+  }
+  expect(await execute({ query: 'plan' }, options)).toMatchObject({ ok: false })
+  expect(await execute({ query: 'plan' }, options)).toMatchObject({ ok: false })
+  expect(executed).toHaveBeenCalledTimes(2)
 })
 
 test('shared native searches are team scoped; group wakes cannot save team memory', async () => {

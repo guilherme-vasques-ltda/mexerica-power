@@ -86,7 +86,7 @@ export function guardedMemoryTools(
               )
             }
 
-            if (!(await allowed())) return denied()
+            if (teamOnly && !(await allowed())) return denied()
             const scoped = create({
               ...ctx,
               observer: {
@@ -113,8 +113,9 @@ export function guardedMemoryTools(
             if (!execute) return denied()
             const output: unknown = await execute(input, options)
 
-            if (!(await allowed()) || unsafeEvent || (teamOnly && !teamOutput(name, output)))
-              return denied()
+            // Revalidate at each disclosure, including the first event and the
+            // final result. There is no await between validation and publish.
+            if (unsafeEvent || (teamOnly && !teamOutput(name, output))) return denied()
             for (const publish of events) {
               if (!(await allowed())) return denied()
               publish()

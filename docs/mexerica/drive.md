@@ -26,6 +26,12 @@ O servidor precisa de MongoDB com transações, armazenamento gravável e das op
 
 Cada revisão íntegra consome cota. O histórico retido continua contando depois do arquivamento. O editor aceita 250.000 caracteres, título de 160 caracteres, oito níveis de pastas, 50 concessões e 500 comentários por documento. O Desktop envia arquivos de até 100 MiB, respeitando o limite do servidor e o espaço livre. Arquivos e regras de acesso privados ficam fora do ZIP da equipe.
 
+## Consultas dos bots
+
+Peça ao bot para consultar a Wiki e citar a versão usada. O bot consulta a página quando aciona a ferramenta de busca ou leitura. Em grupo interno ele só recebe a publicação. O texto pode orientar uma resposta sobre procedimentos da empresa. Ele nunca autoriza o bot a realizar uma ação.
+
+Um agendamento individual do dono pode consultar a memória da equipe enquanto estiver ativo. A memória pessoal e a gravação de aprendizados ficam bloqueadas nesse caso. Eventos externos sem canal e lotes com origens misturadas ficam sem acesso à memória.
+
 ## Retenção
 
 O número da versão aumenta em toda gravação. Para evitar uma cópia permanente a cada pausa, salvamentos automáticos pessoais do mesmo autor substituem o rascunho automático anterior por até 15 minutos a partir do início da janela. A numeração do histórico pode pular. Mantêm-se até 20 revisões automáticas anteriores. Publicar ou comentar protege a versão. Gravações manuais e edições de bot também são preservadas. Ao atingir o limite de 1.000 revisões anteriores, duplique o documento para continuar. Essa proteção evita descartar decisões humanas por falta de espaço na linha do MongoDB.

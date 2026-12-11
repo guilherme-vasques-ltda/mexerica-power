@@ -20,6 +20,7 @@ import * as admission from './run-admission'
 import * as store from './run-store'
 
 import type { AgentConversation } from './db'
+import type { Mock } from 'bun:test'
 
 const agent = { sessionId: 'bot', userId: 'owner', teamId: 'team' } as AgentConversation
 const channel = {
@@ -32,10 +33,10 @@ const channel = {
 const metadata = channelNoticeSender('team', channel, 'group')
 let known: string[] | null
 let redis = true
-let steer: ReturnType<typeof mock>
-let add: ReturnType<typeof mock>
-let read: ReturnType<typeof mock>
-let mark: ReturnType<typeof mock>
+let steer: Mock<(...args: any[]) => any>
+let add: Mock<(...args: any[]) => any>
+let read: Mock<(...args: any[]) => any>
+let mark: Mock<(...args: any[]) => any>
 const spies: { mockRestore(): void }[] = []
 
 useRedis({ redisEnabled: () => redis })

@@ -2,10 +2,15 @@
 import { db } from '@/lib/db'
 
 import type { DocumentRow } from './storage'
+import type { ClientSession } from 'mongodb'
 
 // Keep account removal separate from a membership change. A later invitation
 // must not silently restore a former publication or an old collaborator grant.
-export async function revokeDriveMembership(teamId: string, userId: string) {
+export async function revokeDriveMembership(
+  teamId: string,
+  userId: string,
+  session: ClientSession,
+) {
   const personal = { teamId: teamId.toLowerCase(), scope: 'personal' as const }
   const ownerId = userId.toLowerCase()
   const rows = db().collection<DocumentRow>('mexerica_drive_documents')
@@ -17,6 +22,7 @@ export async function revokeDriveMembership(teamId: string, userId: string) {
       $set: { grants: [] },
       $inc: { sequence: 1 },
     },
+    { session },
   )
   const grant = { kind: 'user' as const, id: ownerId }
 
@@ -26,5 +32,6 @@ export async function revokeDriveMembership(teamId: string, userId: string) {
       $pull: { grants: grant },
       $inc: { sequence: 1 },
     },
+    { session },
   )
 }
