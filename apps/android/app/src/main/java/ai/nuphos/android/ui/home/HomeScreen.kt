@@ -413,6 +413,15 @@ fun HomeScreen(
     var showWorkspacePicker by remember(user.id, auth.generation, store.workspaceRevision, AiAccess.revision) { mutableStateOf(false) }
     var showRuntimes by rememberSaveable(user.id, auth.generation, store.workspaceRevision, AiAccess.revision) { mutableStateOf(false) }
     var showNewBot by remember(auth.generation, store.workspaceRevision, AiAccess.revision) { mutableStateOf(false) }
+    // Mexerica pilot (MEP-396): "New private conversation" only when the server announces it.
+    var showPrivateRoom by remember(auth.generation, store.workspaceRevision, AiAccess.revision) { mutableStateOf(false) }
+    var privateRoomAvailable by remember(auth.generation, store.workspaceRevision, AiAccess.revision) { mutableStateOf(false) }
+    LaunchedEffect(auth.generation, auth.token, AiAccess.revision) {
+        if (!auth.aiAllowed) { privateRoomAvailable = false; return@LaunchedEffect }
+        privateRoomAvailable = runCatching {
+            ai.nuphos.android.mexerica.privateroom.PrivateRoomApi(auth.token.orEmpty()).capabilities()
+        }.getOrDefault(false)
+    }
     var showNewTask by rememberSaveable(auth.generation, store.workspaceRevision, AiAccess.revision) { mutableStateOf(false) }
     var showCreateMenu by remember(auth.generation, store.workspaceRevision, AiAccess.revision) { mutableStateOf(false) }
     var showNewGroupChat by remember(auth.generation, store.workspaceRevision, AiAccess.revision) { mutableStateOf(false) }
@@ -572,6 +581,12 @@ fun HomeScreen(
                                 onClick = { if (canCreate) { showCreateMenu = false; showNewGroupChat = true } },
                                 enabled = canCreate,
                             )
+                            if (privateRoomAvailable) DropdownMenuItem(
+                                text = { Text(stringResource(R.string.mexerica_private_new)) },
+                                onClick = { if (canCreate) { showCreateMenu = false; showPrivateRoom = true } },
+                                enabled = canCreate,
+                                modifier = Modifier.testTag("home-new-private-conversation"),
+                            )
                             if (current == HomePage.Inbox) DropdownMenuItem(
                                 text = { Text(stringResource(R.string.home_toolbar_new_task)) },
                                 leadingIcon = { Icon(painterResource(R.drawable.home_tab_tasks), null) },
@@ -659,6 +674,12 @@ fun HomeScreen(
         )
     }
     if (showNewBot) CreateBotDialog(nav, requireCurrentRuntime = true) { showNewBot = false }
+    if (showPrivateRoom && auth.aiAllowed) ai.nuphos.android.mexerica.privateroom.PrivateRoomSheet(
+        token = auth.token.orEmpty(),
+        ownerId = user.id,
+        bots = store.botsList,
+        onDismiss = { showPrivateRoom = false },
+    )
     // The new chat opens on Bots, where it is listed.
     if (showNewGroupChat && auth.aiAllowed) ai.nuphos.android.ui.chats.NewGroupChatSheet(onCreated = { chat ->
         showNewGroupChat = false

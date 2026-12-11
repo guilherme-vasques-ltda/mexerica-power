@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">私人對話</string>
+    <string name="mexerica_private_warning">開始之前：此對話僅保存在您的裝置和機器人電腦上。</string>
+    <string name="mexerica_private_warning_body">若您遺失所有裝置和機器人電腦，歷史記錄將無法還原。僅限文字 — 無照片、檔案或表情回應。</string>
+    <string name="mexerica_private_understand">我知道了</string>
+    <string name="mexerica_private_new">新增私人對話</string>
+    <string name="mexerica_private_no_bot">尚無可用的機器人。</string>
+    <string name="mexerica_private_no_bot_device">機器人電腦尚未加入保險箱。請在該電腦上開啟 Mexerica 並先核准。</string>
+    <string name="mexerica_private_approve_first">請先在桌面版 Mexerica 中核准此裝置（保險箱裝置）。此處未核准任何內容。</string>
+    <string name="mexerica_private_failed">無法完成。請再試一次。</string>
+    <string name="mexerica_private_message_hint">訊息</string>
+    <string name="mexerica_private_notification">新訊息</string>
+    <string name="mexerica_private_host_confirm_title">確認您的機器人電腦</string>
+    <string name="mexerica_private_host_confirm_body">名稱：%1$s\nID：%2$s\n指紋：%3$s\n\n請確認此指紋與機器人電腦上顯示的一致。房間金鑰將僅為此裝置封裝。</string>
+    <string name="mexerica_private_host_confirm_use">使用此電腦</string>
+    <string name="mexerica_private_host_pin_changed">自您確認以來，此機器人電腦的金鑰已變更，未傳送任何內容。請先在桌面版檢查保險箱裝置，再重試。</string>
+    <string name="mexerica_private_host_ambiguous">無法安全識別您的機器人電腦。未傳送任何內容。請在桌面版檢查保險箱裝置。</string>
+</resources>
