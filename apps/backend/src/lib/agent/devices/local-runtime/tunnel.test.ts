@@ -360,6 +360,36 @@ describe('local runtime tunnel', () => {
     expect(gone.events.map((event) => event.type)).toEqual(['close'])
   })
 
+  test('a team revocation nobody confirms fails; the retry re-sends it and succeeds only once closed', async () => {
+    const bus = createLocalTunnelBus()
+    const presence = createMemoryPresenceStore()
+    const { revokeTeamStreams } = await import('../box-access')
+    const device = {
+      userId: owner.userId,
+      deviceId: owner.deviceId,
+      label: 'Mac',
+      platform: 'darwin',
+      allowLocalExec: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      access: [],
+    }
+
+    // No holder subscribed: publishing reaches nobody, which is not a success.
+    await expect(revokeTeamStreams([device as never], 't1', bus)).rejects.toMatchObject({
+      status: 503,
+    })
+    await connectDesktop(bus, presence, new Set(['t1']), { echo: true })
+    const alice = openStream(bus, presence, 't1', 'alice')
+
+    await eventually(() => alice.events.some((event) => event.type === 'open'))
+    // The retry re-sends the close and resolves only after the holder confirms none remain.
+    await revokeTeamStreams([device as never], 't1', bus)
+    await eventually(() => alice.events.some((event) => event.type === 'close'))
+
+    expect(alice.events.find((event) => event.type === 'close')?.reason).toContain('removed')
+  })
+
   test('an offline computer fails the connection instead of hanging, and says why', async () => {
     let events: { type: string; reason?: string }[] = []
     const lines = await logged('warn', async () => {
