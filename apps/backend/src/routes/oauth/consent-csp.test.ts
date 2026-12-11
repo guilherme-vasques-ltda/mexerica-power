@@ -52,7 +52,7 @@ const authorizeQuery = (redirectUri: string) =>
   })}`
 
 const formActionOf = (res: Response) =>
-  /form-action ([^;]+);/.exec(res.headers.get('content-security-policy') ?? '')?.[1].trim()
+  /form-action ([^;]+);/.exec(res.headers.get('content-security-policy') ?? '')?.[1]?.trim()
 
 describe('consent page CSP form-action', () => {
   test('allows the validated cross-origin return (registered redirect_uri)', async () => {
