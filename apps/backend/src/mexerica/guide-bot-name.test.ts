@@ -18,8 +18,13 @@ describe('guide Bot rename', () => {
     expect(calls).toEqual([
       [
         {
-          'botTemplate.templateId': 'nuphos-guide',
-          title: { $in: ['Nubie', 'Nubie the First'] },
+          $or: [
+            {
+              'botTemplate.templateId': 'nuphos-guide',
+              title: { $in: ['Nubie', 'Nubie the First'] },
+            },
+            { 'botTemplate.templateId': 'mexerica-guia', title: { $in: ['Pomita'] } },
+          ],
         },
         { $set: { title: 'Mexeriquinha' } },
       ],

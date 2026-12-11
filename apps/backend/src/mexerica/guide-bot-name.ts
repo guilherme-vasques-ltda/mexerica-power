@@ -9,8 +9,11 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 /** The name people read for the guide Bot (MEP-400). */
 export const GUIDE_BOT_NAME = 'Mexeriquinha'
 
-/** Titles the guide Bot was created with before the rename. */
-const OLD_GUIDE_TITLES = ['Nubie', 'Nubie the First'] as const
+/** Titles the guide Bot was created with before the rename, per template. */
+const OLD_GUIDE_TITLES: ReadonlyArray<{ templateId: string; titles: readonly string[] }> = [
+  { templateId: 'nuphos-guide', titles: ['Nubie', 'Nubie the First'] },
+  { templateId: 'mexerica-guia', titles: ['Pomita'] },
+]
 
 type ConversationStore = Pick<Collection<AgentConversation>, 'updateMany'>
 
@@ -26,8 +29,10 @@ export async function renameGuideBots(
   try {
     const result = await conversations.updateMany(
       {
-        'botTemplate.templateId': 'nuphos-guide',
-        title: { $in: [...OLD_GUIDE_TITLES] },
+        $or: OLD_GUIDE_TITLES.map(({ templateId, titles }) => ({
+          'botTemplate.templateId': templateId,
+          title: { $in: [...titles] },
+        })),
       },
       { $set: { title: GUIDE_BOT_NAME } },
     )
