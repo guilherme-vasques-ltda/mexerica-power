@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; host mode adds its wiring */
 import { config } from '@/config'
 import { getConversation } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
@@ -15,6 +16,8 @@ import { dialBridge } from './bridge-client'
 import { whatsappReady } from './capabilities'
 import { whatsappToolModule } from './bot-tools'
 import { mongoInbox } from './inbox'
+import { hostInboxNoticeStore } from './host-inbox'
+import { HostWhatsappService } from './host-service'
 import { liveInbox } from './inbox-life'
 import { contactPictures } from './contact-pictures'
 import { replyTarget } from './inbox-reply'
@@ -42,6 +45,8 @@ import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 let service: WhatsappService | undefined
+let hostService: HostWhatsappService | undefined
+let hostNotices: ReturnType<typeof hostInboxNoticeStore> | undefined
 let inbox: Inbox | undefined
 let stopWakes: (() => void) | undefined
 
@@ -56,7 +61,7 @@ const offline: WhatsappLink = {
 
 /** The inbox, sealed with the session key; absent while the area is off. */
 function whatsappInbox(settings: MexericaWhatsappSettings): Inbox | undefined {
-  if (!whatsappReady(settings)) return undefined
+  if (!whatsappReady(settings) || settings.host) return undefined
   const keys = sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
 
   inbox ??= mongoInbox(() => keys)
@@ -66,7 +71,7 @@ function whatsappInbox(settings: MexericaWhatsappSettings): Inbox | undefined {
 
 /** The one service of this server copy, created when the area is ready. */
 function whatsappService(settings: MexericaWhatsappSettings): WhatsappService | undefined {
-  if (!whatsappReady(settings)) return undefined
+  if (!whatsappReady(settings) || settings.host) return undefined
   if (service) return service
   const keys = sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
   const numbers = mongoNumberStore()
@@ -93,6 +98,78 @@ function whatsappService(settings: MexericaWhatsappSettings): WhatsappService | 
   })
 
   return service
+}
+
+/**
+ * The notice store, reading content back from the bot computer only when a screen or the
+ * bot's tools ask for those messages. One per process; the reader reaches the bridge
+ * through the host service, which is created after the store.
+ */
+function noticesFor(settings: MexericaWhatsappSettings) {
+  return hostInboxNoticeStore(async (botId, chatKey, waIds) => {
+    const empty = new Map()
+    const number = await mongoNumberStore().get(botId)
+    const client = number ? await whatsappHostService(settings)?.bridgeFor(botId) : null
+
+    if (!number || !client) return empty
+    const answer = (await client.request(
+      'inbox.read',
+      { account: botId, generation: number.generation, chatKey, ids: waIds },
+      10_000,
+    )) as { items?: unknown }
+    const items = Array.isArray(answer.items) ? answer.items : []
+    const content = new Map<string, { text?: string; senderName?: string; media?: never }>()
+
+    waIds.forEach((waId, index) => {
+      const item = items[index] as Record<string, unknown> | null | undefined
+
+      if (!item) return
+      content.set(waId, {
+        ...(typeof item.text === 'string' ? { text: item.text } : {}),
+        ...(typeof item.pushName === 'string' ? { senderName: item.pushName } : {}),
+        ...(item.media && typeof item.media === 'object' ? { media: item.media as never } : {}),
+      })
+    })
+
+    return content
+  })
+}
+
+/** The host-way service (MEP-397), created when the area is on and host mode is set. */
+function whatsappHostService(settings: MexericaWhatsappSettings): HostWhatsappService | undefined {
+  if (!whatsappReady(settings) || !settings.host) return undefined
+  if (hostService) return hostService
+  hostNotices ??= noticesFor(settings)
+  hostService = new HostWhatsappService({
+    numbers: mongoNumberStore(),
+    notices: hostNotices,
+    botAlive,
+    log: (event, fields) => {
+      const detail = fields ? JSON.stringify(fields) : ''
+
+      console.info(`[mexerica-whatsapp] ${event} ${detail}`.trimEnd())
+    },
+  })
+
+  return hostService
+}
+
+/** The host service as the routes' link: shared pairing seam, host notices as its inbox. */
+function hostLink(settings: MexericaWhatsappSettings) {
+  const svc = whatsappHostService(settings)
+
+  if (!svc) return undefined
+
+  return {
+    connected: () => Boolean(svc),
+    startPairing: (number: WhatsappNumber) => svc.startPairing(number),
+    pairingCode: (botId: string, generation: number, phone: string) =>
+      svc.pairingCode(botId, generation, phone),
+    disconnect: (number: WhatsappNumber, wipe: boolean) => svc.disconnect(number, wipe),
+    forget: (number: WhatsappNumber) => svc.forget(number),
+    subscribe: (botId: string, generation: number, listener: (event: never) => void) =>
+      svc.subscribe(botId, generation, listener as never),
+  }
 }
 
 /** What transcription needs of this area: its keys, its numbers and the bridge while linked. */
@@ -122,32 +199,40 @@ function transcriptionWiring(settings: MexericaWhatsappSettings) {
  * otherwise a wake is only recorded and the message stays in the inbox.
  */
 function wakeWorker(settings: MexericaWhatsappSettings) {
-  const keys = sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
-
+  const sealKeys = () => sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
   const numbers = mongoNumberStore()
+  let notices: ReturnType<typeof hostInboxNoticeStore> | undefined
+
+  if (settings.host) {
+    hostNotices ??= noticesFor(settings)
+    notices = hostNotices
+  }
 
   stopWakes ??= startWakeWorker({
     numbers,
-    liveInboxId: async (botId) => (await liveInbox(keys, botId, false))?.id ?? null,
-    holdFor: transcriptionWakeHold,
+    liveInboxId: notices
+      ? (botId) => notices.liveId(botId)
+      : async (botId) => (await liveInbox(sealKeys(), botId, false))?.id ?? null,
+    holdFor: settings.host ? undefined : transcriptionWakeHold,
     log: (event) => {
       console.info(`[mexerica-whatsapp] ${event}`)
     },
-    runTurn: turnsOn(settings)
-      ? async (batch, leaseId) =>
-          turnsOnFor(settings, batch.teamId) &&
-          runWakeTurn(
-            {
-              runtime: botTurnRuntime,
-              note: noteTurnRefusal(numbers),
-              mcpUrl: settings.turnMcpUrl ?? '',
-              keys: () => keys,
-              log: (event) => console.info(`[mexerica-whatsapp] ${event}`),
-            },
-            batch,
-            leaseId,
-          )
-      : undefined,
+    runTurn:
+      turnsOn(settings) && Boolean(settings.sessionKey)
+        ? async (batch, leaseId) =>
+            turnsOnFor(settings, batch.teamId) &&
+            runWakeTurn(
+              {
+                runtime: botTurnRuntime,
+                note: noteTurnRefusal(numbers),
+                mcpUrl: settings.turnMcpUrl ?? '',
+                keys: sealKeys,
+                log: (event) => console.info(`[mexerica-whatsapp] ${event}`),
+              },
+              batch,
+              leaseId,
+            )
+        : undefined,
   })
 }
 
@@ -157,30 +242,78 @@ function wakeWorker(settings: MexericaWhatsappSettings) {
  */
 export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
   whatsappService(settings)?.start()
+  whatsappHostService(settings)?.start()
   if (whatsappReady(settings)) {
     wakeWorker(settings)
-    startWhatsappTranscription(transcriptionWiring(settings))
+    if (!settings.host) startWhatsappTranscription(transcriptionWiring(settings))
   }
   const app = createMexericaWhatsappRoutes(settings, {
     numbers: mongoNumberStore(),
-    link: () => whatsappService(settings) ?? offline,
-    inbox: whatsappInbox(settings),
+    link: () => hostLink(settings) ?? whatsappService(settings) ?? offline,
+    inbox: settings.host ? hostNoticesInbox(settings) : whatsappInbox(settings),
     replyList: mongoReplyList(),
     pictures: pictureReader(settings),
     ownBot: ownBotOf,
   })
 
-  addWhatsappTranscriptionRoutes(app, {
-    ...transcriptionWiring(settings),
-    owned: ownedBy(ownBotOf),
-  })
+  if (!settings.host) {
+    addWhatsappTranscriptionRoutes(app, {
+      ...transcriptionWiring(settings),
+      owned: ownedBy(ownBotOf),
+    })
+  }
 
   return app
 }
 
+/** The notice inbox as the routes' store; only while host mode is on. */
+function hostNoticesInbox(settings: MexericaWhatsappSettings) {
+  if (!whatsappReady(settings) || !settings.host) return undefined
+  hostNotices ??= noticesFor(settings)
+
+  return {
+    contacts: (botId: string, cursor?: never) => hostNotices!.contacts(botId, cursor),
+    contact: (botId: string, contactId: string) => hostNotices!.contact(botId, contactId),
+    messages: (botId: string, contactId: string, cursor?: never) =>
+      hostNotices!.messages(botId, contactId, cursor),
+    update: (botId: string, contactId: string, patch: { marked?: boolean; read?: true }) =>
+      hostNotices!.update(botId, contactId, patch),
+    forget: (botId: string, contactId: string) => hostNotices!.forget(botId, contactId),
+    wipe: (botId: string, generation: number) => hostNotices!.wipe(botId, generation),
+    keepSent: async (
+      botId: string,
+      contactId: string,
+      sent: Parameters<NonNullable<typeof hostNotices>['keepSent']>[2],
+    ) => {
+      const kept = await hostNotices!.keepSent(botId, contactId, sent)
+
+      if (kept && sent.id) {
+        const number = await mongoNumberStore().get(botId)
+        const chatKey = await hostNotices!.chatKeyOf(botId, contactId)
+        const client = number ? await whatsappHostService(settings)?.bridgeFor(botId) : null
+
+        if (number && chatKey && client) {
+          await client
+            .request('inbox.keepSent', {
+              account: botId,
+              generation: number.generation,
+              chatKey,
+              id: sent.id,
+              text: sent.text,
+              at: Math.floor(sent.at.getTime() / 1000),
+            })
+            .catch(() => undefined)
+        }
+      }
+
+      return kept
+    },
+  }
+}
+
 /** Profile pictures through the bridge, for the owner's screens; none while the area is off. */
 function pictureReader(settings: MexericaWhatsappSettings) {
-  if (!whatsappReady(settings)) return undefined
+  if (!whatsappReady(settings) || settings.host) return undefined
   const keys = sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
 
   return contactPictures({
@@ -211,6 +344,38 @@ async function botAlive(number: WhatsappNumber): Promise<boolean> {
 function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
   const keys = () => sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
 
+  if (settings.host) {
+    hostNotices ??= noticesFor(settings)
+
+    return {
+      ready: () => whatsappReady(settings),
+      numbers: mongoNumberStore(),
+      inbox: () => hostNoticesInbox(settings) as never,
+      target: (botId, contactId, inReplyTo) =>
+        hostNotices!.replyTargetHost(botId, contactId, inReplyTo) as never,
+      reserve: reserveReply,
+      forget: forgetPace,
+      send: async (params) => {
+        const client = await whatsappHostService(settings)?.bridgeFor(params.account)
+
+        if (!client) {
+          throw Object.assign(new Error('the bot computer is off'), { code: 'host_offline' })
+        }
+        if (!params.chatKey) {
+          throw Object.assign(new Error('no chat on this computer'), { code: 'unknown_chat' })
+        }
+
+        return client.request('message.replyTo', {
+          account: params.account,
+          generation: params.generation,
+          chatKey: params.chatKey,
+          text: params.text,
+          ...(params.quote ? { quote: params.quote } : {}),
+        })
+      },
+    }
+  }
+
   return {
     ready: () => whatsappReady(settings),
     numbers: mongoNumberStore(),
@@ -237,10 +402,11 @@ export function whatsappBotTools(ctx: PreviewToolContext, settings = config.mexe
 /** The turn's MCP, which the bot's runtime reaches; it answers only while turns are on. */
 export function createWhatsappTurnRoutes(settings = config.mexericaWhatsapp) {
   return createTurnMcpRoutes(() =>
-    turnsOn(settings)
+    turnsOn(settings) && Boolean(settings.sessionKey)
       ? {
           ...botToolDeps(settings),
-          inbox: () => whatsappInbox(settings),
+          inbox: () =>
+            (settings.host ? hostNoticesInbox(settings) : whatsappInbox(settings)) as never,
           keys: () => sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious),
           botAlive,
           runtimeLive: async (claims) => {

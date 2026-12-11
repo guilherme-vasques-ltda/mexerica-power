@@ -157,7 +157,7 @@ export function connection(timeoutMs: number) {
   const box = config.box.instabox
 
   if (!box)
-    throw new AppError(503, 'box_unavailable', 'Computers from Nuphos are off on this deployment')
+    throw new AppError(503, 'box_unavailable', 'Computers from Mexerica are off on this deployment')
 
   // One stalled poll must not hold a whole operation: each request gets its own short budget.
   return {
@@ -194,7 +194,7 @@ export function requireBackendUrl(): string {
     throw new AppError(
       503,
       'box_unavailable',
-      'This deployment has no public URL for a computer from Nuphos to reach',
+      'This deployment has no public URL for a computer from Mexerica to reach',
     )
 
   return url

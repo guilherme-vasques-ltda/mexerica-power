@@ -2,7 +2,6 @@
 import { z } from 'zod'
 import { boxMetricsSchema } from '../metrics-schema'
 import { localUsageSchema } from './usage-schema'
-
 import type { TunnelPurpose } from './tunnel-purpose'
 
 export type { TunnelPurpose }
@@ -139,6 +138,7 @@ export const localRuntimeStatusSchema = z.object({
   fileImport: z.boolean().optional(),
   botStorageDevice: z.boolean().optional(),
   secureFileRead: z.boolean().optional(),
+  whatsappBridge: z.boolean().optional(),
   localExec: z.boolean().optional(),
   localUpload: z.boolean().optional(),
   localDownload: z.boolean().optional(),

@@ -42,6 +42,7 @@ export type BotToolDeps = {
     account: string
     generation: number
     to: string
+    chatKey?: string
     text: string
     quote?: NonNullable<ReplyTarget['quote']>
   }) => Promise<unknown>
@@ -206,6 +207,7 @@ async function send(deps: BotToolDeps, number: WhatsappNumber, target: ReplyTarg
       account: number.botId,
       generation: number.generation,
       to: target.chat,
+      ...(target.chatKey ? { chatKey: target.chatKey } : {}),
       text,
       ...(target.quote ? { quote: target.quote } : {}),
     })) as { id?: unknown } | null

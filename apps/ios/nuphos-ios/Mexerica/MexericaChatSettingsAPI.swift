@@ -41,7 +41,8 @@ struct MexericaChatSettingsAPI: MexericaChatSettings.Server {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
             request.setValue("application/json", forHTTPHeaderField: "accept")
             request.setValue(AgentChatAPI.clientVersion, forHTTPHeaderField: "x-atlas-client")
-            request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
+            request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
+        request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
             request.setValue(Self.locale, forHTTPHeaderField: "x-atlas-locale")
             request.timeoutInterval = 30
             if let body {

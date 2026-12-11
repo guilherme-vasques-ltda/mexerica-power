@@ -202,3 +202,47 @@ describe('bridge client', () => {
     expect(() => bridgeAddress('http://x:1')).toThrow()
   })
 })
+
+describe('host bridge client (MEP-397)', () => {
+  test('without a vault the client connects with no hello and refuses session requests', async () => {
+    const fake = fakeBridge((frame) =>
+      frame.m === 'stats' ? ok(frame, { rss: 1, accounts: [] }) : ok(frame, { done: true }),
+    )
+    const client = new BridgeClient({ dial: fake.dial, token: '', timeoutMs: 200 })
+
+    await expect(client.connect()).resolves.toEqual({ bridge: 'host' })
+    expect(fake.sent.some((frame) => frame.m === 'hello')).toBe(false)
+    expect(fake.sent.some((frame) => frame.m === 'auth')).toBe(false)
+    await expect(client.request('stats')).resolves.toEqual({ rss: 1, accounts: [] })
+    await expect(
+      client.request('account.start', { account: 'bot1', generation: 1 }),
+    ).resolves.toEqual({
+      done: true,
+    })
+
+    // A session request from the host bridge is refused: the session is local there.
+    fake.send({
+      t: 'req',
+      id: 99,
+      m: 'auth.read',
+      p: { account: 'bot1', generation: 1, keys: ['creds'] },
+    })
+    await tick()
+    await tick()
+    const refusal = fake.sent.find((frame) => frame.id === 99 && frame.t === 'res')
+
+    expect(refusal).toBeDefined()
+    expect(refusal?.ok).toBe(false)
+    expect(refusal?.e?.code).toBe('session_is_local')
+    client.close()
+  })
+
+  test('features come from the host bridge without a hello', async () => {
+    const fake = fakeBridge((frame) => ok(frame, {}))
+    const client = new BridgeClient({ dial: fake.dial, token: '', timeoutMs: 200 })
+
+    await client.connect()
+    expect(client.features.has('contact.picture')).toBe(true)
+    client.close()
+  })
+})
