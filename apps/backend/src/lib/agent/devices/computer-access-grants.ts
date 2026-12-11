@@ -63,11 +63,30 @@ export async function hasComputerAccessGrant(input: {
   kind: ComputerAccessKind
 }): Promise<boolean> {
   const doc = await grants().findOne(
-    { sessionId: input.sessionId, deviceId: input.deviceId, kind: input.kind },
+    {
+      sessionId: input.sessionId,
+      ownerUserId: input.ownerUserId,
+      deviceId: input.deviceId,
+      kind: input.kind,
+    },
     { projection: { _id: 1 } },
   )
 
-  return doc !== null && doc.ownerUserId === input.ownerUserId
+  return doc !== null
+}
+
+/** The computers this conversation holds one-off approvals on. */
+export async function computerAccessGrantDevices(sessionId: string): Promise<string[]> {
+  const docs = await grants()
+    .find({ sessionId }, { projection: { deviceId: 1 } })
+    .toArray()
+
+  return [...new Set(docs.map((doc) => doc.deviceId))]
+}
+
+/** Drops every one-off approval of a conversation, on every computer it used. */
+export async function revokeComputerAccessGrantsForSession(sessionId: string): Promise<void> {
+  await grants().deleteMany({ sessionId })
 }
 
 /** Drops every one-off grant for a device; turning a switch off calls this. */

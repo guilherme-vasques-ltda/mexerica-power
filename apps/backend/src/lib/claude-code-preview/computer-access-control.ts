@@ -9,7 +9,11 @@ import {
   requireComputerAccessManager,
   setComputerAccessField,
 } from '@/lib/agent/devices/computer-access'
-import { revokeComputerAccessGrants } from '@/lib/agent/devices/computer-access-grants'
+import {
+  computerAccessGrantDevices,
+  revokeComputerAccessGrants,
+  revokeComputerAccessGrantsForSession,
+} from '@/lib/agent/devices/computer-access-grants'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
@@ -71,6 +75,11 @@ export async function setComputerAccess(
 
   await deps.remember(ownerId, deviceId, now).catch(() => {})
 
+  const explicitlyOff = COMPUTER_ACCESS_KINDS.filter((kind) => access[kind] === false)
+
+  if (explicitlyOff.length > 0)
+    // A yes given on a chat card never stands once its kind is off, already-off included.
+    await deps.revokeGrants(deviceId).catch(() => {})
   if (turnedOff.length > 0) {
     // Every manager's open streams go, not only the one who switched it off.
     const managers = [
@@ -81,8 +90,6 @@ export async function setComputerAccess(
     ]
 
     await deps.revokeStreams([device], managers, teamId).catch(() => {})
-    // A yes given on a chat card no longer stands once its kind is switched off.
-    await deps.revokeGrants(deviceId).catch(() => {})
   }
 
   return now
@@ -99,11 +106,29 @@ export async function revokeStandingAccessForActor(
   ownerUserId: string,
   actorId: string,
   teamId: string | undefined,
+  sessionId: string,
 ): Promise<void> {
+  // This conversation's approvals go first, on every computer it used — a manager acting
+  // on a teammate's computer keeps nothing here. Each step stands alone: a stream
+  // failure must not skip the grant revocation.
+  try {
+    const used = await computerAccessGrantDevices(sessionId)
+    const devices =
+      used.length > 0
+        ? await agentDevices()
+            .find({ deviceId: { $in: used } })
+            .toArray()
+        : []
+
+    if (devices.length > 0) await revokeBoxStreams(devices, [actorId], teamId).catch(() => {})
+    await revokeComputerAccessGrantsForSession(sessionId)
+  } catch {
+    // Best effort, see above.
+  }
   try {
     const devices = await agentDevices().find({ userId: ownerUserId }).toArray()
 
-    if (devices.length > 0) await revokeBoxStreams(devices, [actorId], teamId)
+    if (devices.length > 0) await revokeBoxStreams(devices, [actorId], teamId).catch(() => {})
     for (const device of devices) await revokeComputerAccessGrants(device.deviceId)
   } catch {
     // See above.

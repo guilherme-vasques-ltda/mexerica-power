@@ -70,3 +70,25 @@ test('a stream closed before open never runs a buffered command', async () => {
   stream.send('echo should-not-run')
   assert.equal(commands, 0)
 })
+
+test('a terminal dispatch without a gate installed is refused (MEP-393)', async () => {
+  const commands: string[] = []
+  const results: unknown[] = []
+  const stream = new LocalExecStream({
+    runLocalCommand: async (command) => {
+      commands.push(command)
+
+      return { stdout: 'ok', stderr: '', exitCode: 0 }
+    },
+    abortClientTools: () => {},
+  })
+
+  stream.addEventListener('message', (event) => results.push(JSON.parse(String(event.data))))
+  await tick()
+  stream.send(JSON.stringify({ action: 'open', teamId: 't1', sessionId: 's1' }))
+  await tick()
+  assert.deepEqual(commands, [])
+  assert.deepEqual(results, [
+    { stdout: '', stderr: 'Terminal access is off on this computer, so nothing ran.', exitCode: 1 },
+  ])
+})

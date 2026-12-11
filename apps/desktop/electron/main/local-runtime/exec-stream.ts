@@ -69,11 +69,7 @@ export class LocalExecStream implements SocketLike {
     if (this.readyState !== 1 || this.started) return
     // Terminal dispatches carry the dock-terminal JSON; the Mac re-checks the
     // terminal switch and the human hold before running any of them (MEP-393).
-    if (
-      this.deps.terminalGate &&
-      isTerminalDispatch(command) &&
-      !this.deps.terminalGate(approvedInChatOf(command))
-    ) {
+    if (isTerminalDispatch(command) && !this.deps.terminalGate?.(approvedInChatOf(command))) {
       this.emit('message', {
         data: JSON.stringify({
           stdout: '',

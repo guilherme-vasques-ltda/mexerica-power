@@ -37,6 +37,7 @@ import { tunnelUrlFor } from './device-credential.ts'
 import { startDiskMaintenance } from './disk-usage.ts'
 import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localLogins } from './local-logins.ts'
+import { stopAllComputerAccess } from './computer-access.ts'
 import { macScreenApp } from './mac-screen-app.ts'
 import { bundledModelProbe } from './model-probe.ts'
 import { OpenabProcess } from './openab-process.ts'
@@ -131,6 +132,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
     )
 
     tunnel = new RuntimeTunnelClient({
+      onRevoked: () => stopAllComputerAccess(dataDir()),
       instances,
       sampleMetrics: readDeviceMetrics,
       activity: sleep.taskActivity,
