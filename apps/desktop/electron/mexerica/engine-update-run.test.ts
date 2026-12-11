@@ -7,7 +7,12 @@ import test from 'node:test'
 import { engineBusy, engineVersion, updateEngine } from './engine-update-run.ts'
 
 /** An opencode that logs each call and answers a plain `upgrade` with `plain` and a stepped one with `stepped`. */
-function fakeOpenCode(t: test.TestContext, plain: string, stepped = 'Upgrade complete') {
+function fakeOpenCode(
+  t: test.TestContext,
+  plain: string,
+  stepped = 'Upgrade complete',
+  version = '1.14.25',
+) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'mexerica-engine-run-'))
   const file = path.join(dir, 'opencode')
   const log = path.join(dir, 'calls')
@@ -15,13 +20,17 @@ function fakeOpenCode(t: test.TestContext, plain: string, stepped = 'Upgrade com
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   writeFileSync(
     file,
-    `#!/bin/sh\necho "$@" >> ${JSON.stringify(log)}\ncase "$*" in upgrade) printf '%s\\n' '${plain}';; --version) echo 1.14.25;; *) printf '%s\\n' '${stepped}';; esac\n`,
+    `#!/bin/sh\necho "$@" >> ${JSON.stringify(log)}\ncase "$*" in upgrade) printf '%s\\n' '${plain}';; --version) echo ${version};; *) printf '%s\\n' '${stepped}';; esac\n`,
   )
   chmodSync(file, 0o700)
 
   return {
     env: { PATH: dir, HOME: dir },
-    calls: () => readFileSync(log, 'utf8').trim().split('\n'),
+    calls: () =>
+      readFileSync(log, 'utf8')
+        .trim()
+        .split('\n')
+        .filter((call) => call !== '--version'),
   }
 }
 
@@ -64,6 +73,19 @@ test('a 2.x release is never the step target', skip, async (t) => {
     /could not be upgraded/u,
   )
   assert.deepEqual(calls(), ['upgrade'])
+})
+
+test('OpenCode 2 steps within 2.x and never to another major', skip, async (t) => {
+  const { env, calls } = fakeOpenCode(t, 'Upgrade failed', 'Upgrade complete', '2.1.0')
+
+  await updateEngine('opencode', 'self', env, () => Promise.resolve('2.5.1'))
+  assert.deepEqual(calls(), ['upgrade', 'upgrade 2.5.1'])
+  for (const version of ['1.19.6', '3.0.0'])
+    await assert.rejects(
+      updateEngine('opencode', 'self', env, () => Promise.resolve(version)),
+      /could not be upgraded/u,
+    )
+  assert.ok(!calls().includes('upgrade 1.19.6') && !calls().includes('upgrade 3.0.0'))
 })
 
 test('an upgrade that fails and has no 1.x to step to is a failure', skip, async (t) => {

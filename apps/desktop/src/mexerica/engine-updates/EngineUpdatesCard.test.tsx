@@ -24,7 +24,7 @@ const state = {
       provider: 'opencode',
       name: 'OpenCode',
       version: '2.5.1',
-      status: 'unsupported',
+      status: 'current',
     },
     { provider: 'codex', name: 'Codex', version: '0.160.0', status: 'failed' },
   ],
@@ -69,12 +69,9 @@ test('each engine shows its version and last update, and a failed one offers Try
     const text = container.textContent
     const rows = [...container.querySelectorAll('li')].map((row) => row.textContent)
 
-    assert.match(
-      rows[0] ?? '',
-      /OpenCode.*v2\.5\.1.*OpenCode 2 does not work with Mexerica yet\. Go back to version 1\./,
-    )
+    assert.match(rows[0] ?? '', /OpenCode.*v2\.5\.1/)
     assert.match(rows[1] ?? '', /Codex.*v0\.160\.0.*Could not update Codex.*Try again/)
-    assert.doesNotMatch(text, /Nuphos/)
+    assert.doesNotMatch(text, /Nuphos|does not work/)
     const buttons = [...container.querySelectorAll('button')]
 
     await click(buttons.find((b) => b.textContent === 'Try again') as unknown as Element)
