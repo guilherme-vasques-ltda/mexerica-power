@@ -100,20 +100,24 @@ export async function choices(actor: Actor): Promise<DriveChoices> {
   }
 }
 
-export async function verifyGrants(actor: Actor, grants: DriveGrant[]) {
-  if (!grants.length) return
-  const allowed = await choices(actor)
+export async function verifyGrants(actor: Actor, grants: DriveGrant[], current: DriveGrant[]) {
+  const prior = new Map<string, DriveGrant['role']>(
+    current.map((g) => [`${g.kind}:${g.id}`, g.role]),
+  )
   const seen = new Set<string>()
+  let allowed: DriveChoices | undefined
 
   for (const g of grants) {
     const key = `${g.kind}:${g.id}`
 
-    if (
-      seen.has(key) ||
-      !(g.kind === 'user' ? allowed.users : allowed.bots).some((c) => c.id === g.id)
-    )
-      denied()
+    if (seen.has(key)) return denied()
     seen.add(key)
+    // An unchanged grant may refer to an archived bot. It must not block
+    // revocations. The document sequence fences this exact previous grant set.
+    if (prior.get(key) === g.role) continue
+    allowed ??= await choices(actor)
+    if (!(g.kind === 'user' ? allowed.users : allowed.bots).some((c) => c.id === g.id))
+      return denied()
   }
 }
 

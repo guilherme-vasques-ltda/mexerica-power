@@ -33,7 +33,7 @@ Para publicar um documento que abriu na versão 4 e sequência 9, envie o seguin
 }
 ```
 
-Uma edição concorrente devolve HTTP 409. Releia o estado e compare antes de repetir. Reenviar uma lista antiga de colaboradores poderia restaurar uma permissão removida em outra janela. Se o documento mudar durante a leitura, o servidor tenta uma vez obter a versão atual e revalida o acesso. Leituras com versão explícita e Wiki continuam vinculadas à revisão pedida. Uma falha de integridade devolve 503. O leitor da Wiki nunca recebe o rascunho como alternativa.
+Uma edição concorrente devolve HTTP 409. Releia o estado e compare antes de repetir. Reenviar uma lista antiga de colaboradores poderia restaurar uma permissão removida em outra janela. O servidor rejeita entradas repetidas e valida novos destinatários e mudanças de papel. Concessões inalteradas a bots arquivados não impedem revogar outra pessoa. Se o documento mudar durante a leitura, o servidor tenta uma vez obter a versão atual e revalida o acesso. Leituras com versão explícita e Wiki continuam vinculadas à revisão pedida. Uma falha de integridade devolve 503. O leitor da Wiki nunca recebe o rascunho como alternativa.
 
 ## Estrutura e decisões
 

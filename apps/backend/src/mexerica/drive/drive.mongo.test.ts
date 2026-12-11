@@ -935,6 +935,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await rejects(call(viewer, `${docs}/${key}`), 404, 'not_found')
   })
 
+  test('two archived bots cannot prevent revoking a person or each other', async () => {
+    const { id } = await create(editor)
+    const bots: DriveGrant[] = [crypto.randomUUID(), crypto.randomUUID()].map((ref) => ({
+      kind: 'bot',
+      id: ref,
+      role: 'reader',
+    }))
+
+    for (const grant of bots) await conversation(grant.id, { avatar: 'a' })
+    await share(id, [...bots, reader])
+    await agentConversations().updateMany(
+      { teamId: team, sessionId: { $in: bots.map((g) => g.id) } },
+      { $set: { archivedAt: new Date() } },
+    )
+    expect((await share(id, bots)).grants).toEqual(bots)
+    await rejects(call(viewer, docs + '/' + id), 404, 'not_found')
+    const one = bots[0]!
+
+    for (const grants of [[one, one], [{ ...one, role: 'editor' as const }]])
+      await rejects(patch(editor, id, 1, { action: 'share', grants }), 403, 'drive_forbidden')
+    expect((await share(id, [one])).grants).toEqual([one])
+    await rejects(patch(editor, id, 1, { action: 'share', grants: bots }), 403, 'drive_forbidden')
+    expect((await share(id, [])).grants).toEqual([])
+  })
+
   test('recovery without bytes returns only revocable grants or the public withdrawal key', async () => {
     const { id } = await create(editor)
 

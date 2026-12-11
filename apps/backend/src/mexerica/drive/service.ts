@@ -206,7 +206,7 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
       break
     }
     case 'share':
-      await verifyGrants(live, change.grants)
+      await verifyGrants(live, change.grants, row.grants)
       await actorFor(actor.teamId, actor.userId)
       row.grants = change.grants
       break
