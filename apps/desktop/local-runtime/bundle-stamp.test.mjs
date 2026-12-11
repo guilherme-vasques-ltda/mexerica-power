@@ -97,7 +97,7 @@ function siblingImports(files) {
     const from = queue.shift()
     const source = readFileSync(join(RUNTIME_DIR, from), 'utf8')
 
-    for (const [, name] of source.matchAll(/from '(\.{1,2}\/[\w\-./]+\.mjs)'/gu)) {
+    for (const [, name] of source.matchAll(/['"](\.{1,2}\/[\w\-./]+\.mjs)['"]/gu)) {
       // The list names a module by its path under the image, as its importer's specifier reads.
       const file = join(dirname(from), name).replaceAll('\\', '/')
 
