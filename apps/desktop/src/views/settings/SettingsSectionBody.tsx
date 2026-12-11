@@ -58,7 +58,9 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'account.mfa': ({ onSignOut }) => <TwoFactorSection onSignOut={onSignOut} />,
   'account.vault': ({ user }) => <VaultSection userId={user.id} />,
   'account.voice': ({ user }) => <VoiceSettingsSection userId={user.id} />,
-  'device.appearance': () => <AppearanceSection />,
+  'device.appearance': ({ user, onUserUpdated }) => (
+    <AppearanceSection user={user} onUserUpdated={onUserUpdated} />
+  ),
   'device.connectAi': ({ team }) => <ConnectAiSection teamId={team?.id} />,
   'device.deviceApps': ({ team }) => (team ? <DeviceAppsSection teamId={team.id} /> : null),
   'device.updates': () => <UpdatesSection />,

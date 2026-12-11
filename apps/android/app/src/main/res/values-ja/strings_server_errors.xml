@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">メールアドレスまたはパスワードが正しくありません。</string>
+    <string name="mx_server_error_otp_invalid">コードが正しくないか、期限切れです。</string>
+    <string name="mx_server_error_otp_cooldown">コードのリクエストが多すぎます。後で再試行してください。</string>
+    <string name="mx_server_error_unauthorized">セッションが無効か期限切れです。再度サインインしてください。</string>
+    <string name="mx_server_error_forbidden">このチームのメンバーではありません。</string>
+    <string name="mx_server_error_validation_error">入力が無効です。入力内容を確認して再試行してください。</string>
+    <string name="mx_server_error_internal_error">サーバーエラーが発生しました。後で再試行してください。</string>
+    <string name="mx_server_error_runtime_offline">コンピューターがオフラインです。起動して再試行してください。</string>
+    <string name="mx_server_error_sign_in_failed">サインインできませんでした。通常の方法を使うか、再試行してください。</string>
+    <string name="mx_server_error_account_exists">既存のサインイン方法を使用してください。</string>
+    <string name="mx_server_error_invalid_state">サインインの期限が切れました。再試行してください。</string>
+    <string name="mx_server_error_invalid_handle">アプリから再度サインインしてください。</string>
+    <string name="mx_server_error_invalid_mfa_code">そのコードは無効です。</string>
+    <string name="mx_server_error_mfa_challenge_expired">このサインインは期限切れです。再度サインインしてください。</string>
+    <string name="mx_server_error_rate_limited">試行回数が多すぎます。数分待ってください。</string>
+    <string name="mx_server_error_user_not_found">アカウントは存在しません。</string>
+    <string name="mx_server_error_username_taken">このユーザー名は既に使用されています。</string>
+    <string name="mx_server_error_invalid_user_code">このコードは正しくないか、期限切れです。</string>
+    <string name="mx_server_error_email_not_configured">このサーバーではメールサインインは利用できません。</string>
+    <string name="mx_server_error_session_required">続けるには再度サインインしてください。</string>
+    <string name="mx_server_error_ai_consent_required">AI機能を使用する前に、アプリ内の現在のAIデータ共有に関する通知を確認して同意してください。</string>
+    <string name="mx_server_error_forbidden">このチームのメンバーではありません。</string>
+    <string name="mx_server_error_forbidden_roles">次のいずれかの権限が必要です: %1$s</string>
+    <string name="mx_server_error_bad_request">内容を確認して再試行してください。</string>
+    <string name="mx_server_error_unauthorized_status">再度サインインしてください。</string>
+    <string name="mx_server_error_forbidden_status">これを行う権限がありません。</string>
+    <string name="mx_server_error_not_found_status">これはもう存在しません。</string>
+    <string name="mx_server_error_conflict">編集中に変更がありました。再読み込みして再試行してください。</string>
+    <string name="mx_server_error_too_large">大きすぎます。</string>
+    <string name="mx_server_error_too_many_attempts">試行回数が多すぎます。少し待ってください。</string>
+    <string name="mx_server_error_server_problem">サーバーに問題が発生しました。再試行してください。</string>
+    <string name="mx_server_error_offline">オフラインです。接続を確認して再試行してください。</string>
+    <string name="mx_server_error_timeout">サーバーの応答に時間がかかりすぎました。再試行してください。</string>
+    <string name="mx_server_error_unreachable">サーバーに接続できませんでした。再試行してください。</string>
+</resources>

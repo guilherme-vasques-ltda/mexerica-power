@@ -27,6 +27,59 @@ export function localizedServerError(code: string | undefined, message: string):
     return t('That Google account is already connected to another account.')
   if (code === 'google_already_linked') return t('Google is already connected to this account.')
 
+  // The backend's stable codes in the app's language (MEP-402), login and
+  // session failures first. The specific cases above win where they apply;
+  // a code with no entry here keeps the server's message, which the backend
+  // already sends in the request's language.
+  switch (code) {
+    case 'invalid_credentials':
+      return t('Incorrect email or password')
+    case 'otp_invalid':
+      return t('Incorrect or expired code')
+    case 'otp_cooldown':
+      return t('Too many codes requested — try again later')
+    case 'unauthorized':
+      return t('Invalid or expired session. Sign in again.')
+    case 'runtime_offline':
+      return t('The computer is offline. Open it and try again.')
+    case 'validation_error':
+      return t('Invalid input')
+    case 'internal_error':
+      return t('Internal server error')
+    case 'forbidden':
+      return message.startsWith('Requires one of: ')
+        ? t('You do not have access to this.')
+        : t('You are not a member of this team')
+    case 'sign_in_failed':
+      return t('Sign-in failed. Use your existing sign-in method or try again.')
+    case 'invalid_state':
+      return t('Sign-in expired. Please try again.')
+    case 'invalid_handle':
+      return t('Start sign-in again from the app')
+    case 'invalid_mfa_code':
+      return t('That code is not valid')
+    case 'mfa_challenge_expired':
+      return t('This sign-in has expired. Sign in again.')
+    case 'rate_limited':
+      return t('Too many attempts; wait a few minutes')
+    case 'user_not_found':
+      return t('Your account no longer exists')
+    case 'username_taken':
+      return t('This username is already in use')
+    case 'invalid_user_code':
+      return t('This code is wrong or has expired')
+    case 'email_not_configured':
+      return t('Email sign-in is not available on this server')
+    case 'session_required':
+      return t('Sign in again to continue')
+    case 'ai_consent_required':
+      return t(
+        'Review and accept the current AI data sharing notice in the app before using AI features',
+      )
+    default:
+      break
+  }
+
   return transcriptionErrorText(code) ?? voiceErrorText(code, message) ?? message
 }
 

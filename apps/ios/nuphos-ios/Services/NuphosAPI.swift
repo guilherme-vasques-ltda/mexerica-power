@@ -151,7 +151,7 @@ extension NuphosAPI {
     // MARK: - Transport
 
     private struct ErrorEnvelope: Decodable {
-        struct Inner: Decodable { let message: String? }
+        struct Inner: Decodable { let message: String?; let code: String? }
         let error: Inner?
     }
 
@@ -187,6 +187,7 @@ extension NuphosAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("nuphos-ios/\(appVersion)", forHTTPHeaderField: "x-atlas-client")
+        request.setValue(NuphosAPI.requestLanguageTag, forHTTPHeaderField: "Accept-Language")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
         request.timeoutInterval = timeout
 
@@ -201,8 +202,8 @@ extension NuphosAPI {
         case 401, 403:
             throw Failure.unauthorized
         default:
-            let message = (try? decoder.decode(ErrorEnvelope.self, from: data))?.error?.message
-            throw Failure.http(http.statusCode, message: message)
+            let error = (try? decoder.decode(ErrorEnvelope.self, from: data))?.error
+            throw Failure.http(http.statusCode, message: error?.message, serverCode: error?.code)
         }
     }
 

@@ -233,7 +233,8 @@ class ChatSession(
     /** The runtime refusal [error] shows: the conversation offers Switch runtime, and an ask when it is signed out. */
     val runtimeBlock: AgentChatApi.Conflict.RuntimeBlocked? get() = blockedError?.takeIf { it.first == error }?.second
     private fun showError(e: Exception, fallback: String? = null) {
-        val message = e.message ?: fallback
+        // A connectivity failure's own text carries the server address (MEP-402).
+        val message = ai.nuphos.android.mexerica.ServerErrorText.textFor(e) ?: e.message ?: fallback
         error = message
         blockedError = (e as? AgentChatApi.Conflict.RuntimeBlocked)?.let { conflict -> message?.let { it to conflict } }
     }

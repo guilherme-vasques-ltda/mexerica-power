@@ -73,7 +73,7 @@ enum WorkspaceAPI {
                 type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
             }
             guard size > 0, size <= 100 * 1024 * 1024 else {
-                throw NuphosAPI.Failure.http(400, message: "Choose files between 1 byte and 100 MiB.")
+                throw NuphosAPI.Failure.http(400, message: "Choose files between 1 byte and 100 MiB.", serverCode: nil)
             }
             return ("\(index + 1)-" + attachment.uploadName.replacingOccurrences(of: "/", with: "_"), attachment.uploadName, size, type)
         }
@@ -93,13 +93,13 @@ enum WorkspaceAPI {
             // Presigned storage requests never receive the Nuphos bearer token.
             let response = try await put(request, attachments[index].kind, progress: progress, offset: sent)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-                throw NuphosAPI.Failure.http(502, message: "Couldn't upload \(files[index].name). Your message has not been sent; try again.")
+                throw NuphosAPI.Failure.http(502, message: "Couldn't upload \(files[index].name). Your message has not been sent; try again.", serverCode: nil)
             }
             sent += Int64(files[index].size)
             progress.completedUnitCount = sent
         }
         let ready: Ready = try await request(path + "/\(intent.groupId)/finalize", token: token, method: "POST")
-        guard ready.status == "ready" else { throw NuphosAPI.Failure.http(409, message: "Files are not ready yet. Please retry.") }
+        guard ready.status == "ready" else { throw NuphosAPI.Failure.http(409, message: "Files are not ready yet. Please retry.", serverCode: nil) }
         return TransferUpload(groupId: intent.groupId, files: files.map { .init(fileName: $0.name, size: $0.size) })
     }
 

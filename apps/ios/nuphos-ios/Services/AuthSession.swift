@@ -243,10 +243,26 @@ final class AuthSession {
             guard generation == expected, self.token == token else { return }
             sharingLoginID = try? SharedShareSession.publishLogin(token: token, accountID: user.id, backend: NuphosAPI.baseURL(for: token))
             state = .signedIn(user)
+            await syncPickedLanguage(token: token, user: user)
             Analytics.shared.track("login")
         } catch {
             if generation == expected { state = .signedOut(error: error.localizedDescription) }
         }
+    }
+
+    /// Saves the language picked before sign-in on the account (MEP-402), so
+    /// server errors and push follow it on every device. Best effort: the
+    /// sign-in already succeeded, and a later launch retries from the pick.
+    private func syncPickedLanguage(token: String, user: NuphosUser) async {
+        let picked = UserDefaults.standard.string(forKey: OnboardingLanguage.preferenceKey) ?? ""
+        guard !picked.isEmpty,
+              OnboardingLanguage.effectiveCode(picked) != OnboardingLanguage.effectiveCode(user.language)
+        else { return }
+
+        let _: AccountAPI.Empty? = try? await AccountAPI.request(
+            "me", method: "PATCH", token: token,
+            body: ["name": user.name, "username": user.username, "avatarURL": user.avatarURL, "language": picked],
+        )
     }
 
     func addAccount() {

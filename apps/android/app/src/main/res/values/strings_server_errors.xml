@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">Incorrect email or password</string>
+    <string name="mx_server_error_otp_invalid">Incorrect or expired code</string>
+    <string name="mx_server_error_otp_cooldown">Too many codes requested — try again later</string>
+    <string name="mx_server_error_unauthorized">Invalid or expired session. Sign in again.</string>
+    <string name="mx_server_error_forbidden">You are not a member of this team</string>
+    <string name="mx_server_error_validation_error">Invalid input</string>
+    <string name="mx_server_error_internal_error">Internal server error</string>
+    <string name="mx_server_error_runtime_offline">The computer is offline. Open it and try again.</string>
+    <string name="mx_server_error_sign_in_failed">Sign-in failed. Use your existing sign-in method or try again.</string>
+    <string name="mx_server_error_account_exists">Use your existing sign-in method</string>
+    <string name="mx_server_error_invalid_state">Sign-in expired. Please try again.</string>
+    <string name="mx_server_error_invalid_handle">Start sign-in again from the app</string>
+    <string name="mx_server_error_invalid_mfa_code">That code is not valid</string>
+    <string name="mx_server_error_mfa_challenge_expired">This sign-in has expired. Sign in again.</string>
+    <string name="mx_server_error_rate_limited">Too many attempts; wait a few minutes</string>
+    <string name="mx_server_error_user_not_found">Your account no longer exists</string>
+    <string name="mx_server_error_username_taken">This username is already in use</string>
+    <string name="mx_server_error_invalid_user_code">This code is wrong or has expired</string>
+    <string name="mx_server_error_email_not_configured">Email sign-in is not available on this server</string>
+    <string name="mx_server_error_session_required">Sign in again to continue</string>
+    <string name="mx_server_error_ai_consent_required">Review and accept the current AI data sharing notice in the app before using AI features</string>
+    <string name="mx_server_error_forbidden">You are not a member of this team</string>
+    <string name="mx_server_error_forbidden_roles">Requires one of: %1$s.</string>
+    <string name="mx_server_error_bad_request">Check the details and try again.</string>
+    <string name="mx_server_error_unauthorized_status">Sign in again.</string>
+    <string name="mx_server_error_forbidden_status">You don&#x27;t have permission for this.</string>
+    <string name="mx_server_error_not_found_status">This no longer exists.</string>
+    <string name="mx_server_error_conflict">Something changed while you were editing. Refresh and try again.</string>
+    <string name="mx_server_error_too_large">Too large.</string>
+    <string name="mx_server_error_too_many_attempts">Too many attempts. Wait a bit.</string>
+    <string name="mx_server_error_server_problem">The server had a problem. Try again.</string>
+    <string name="mx_server_error_offline">You&#x27;re offline. Check your connection and try again.</string>
+    <string name="mx_server_error_timeout">The server took too long to respond. Try again.</string>
+    <string name="mx_server_error_unreachable">Couldn&#x27;t reach the server. Try again.</string>
+</resources>

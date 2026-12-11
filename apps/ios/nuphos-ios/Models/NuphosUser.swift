@@ -9,13 +9,16 @@ struct NuphosUser: Codable, Identifiable, Equatable, Hashable, Sendable {
     let name: String
     let username: String
     let avatarURL: String
+    /// The account's saved language (MEP-402); older backends omit it.
+    let language: String
 
-    init(id: String, email: String, name: String, username: String, avatarURL: String) {
+    init(id: String, email: String, name: String, username: String, avatarURL: String, language: String = "") {
         self.id = id
         self.email = email
         self.name = name
         self.username = username
         self.avatarURL = avatarURL
+        self.language = language
     }
 
     init(from decoder: Decoder) throws {
@@ -25,6 +28,7 @@ struct NuphosUser: Codable, Identifiable, Equatable, Hashable, Sendable {
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
         username = try c.decodeIfPresent(String.self, forKey: .username) ?? ""
         avatarURL = try c.decodeIfPresent(String.self, forKey: .avatarURL) ?? ""
+        language = try c.decodeIfPresent(String.self, forKey: .language) ?? ""
     }
 
     /// What to call the user when a name is missing — same fallback order

@@ -20,7 +20,10 @@ enum NuphosAPI {
         case unauthorized
         /// `403 session_required`: this sign-in predates sessions.
         case sessionRequired
-        case http(Int, message: String?)
+        /// `serverCode` is the backend's stable error code (MEP-402): when the
+        /// catalog knows it, the app shows its own translation instead of the
+        /// server message.
+        case http(Int, message: String?, serverCode: String?)
         case invalidResponse
         /// The account has two-factor authentication on: the sign-in continues
         /// with this challenge and a code (`POST /auth/mfa/verify`).
@@ -35,7 +38,10 @@ enum NuphosAPI {
             switch self {
             case .unauthorized: String(localized: "Your session has expired. Please sign in again.")
             case .sessionRequired: String(localized: "Sign in again to manage your devices.")
-            case .http(let code, let message): message.map(PluginsCopy.errorMessage) ?? String(localized: "Mexerica returned an unexpected response (\(code)).")
+            case .http(let code, let message, let serverCode):
+                if let text = ServerErrorCopy.text(for: serverCode) { return text }
+
+                return message.map(PluginsCopy.errorMessage) ?? String(localized: "Mexerica returned an unexpected response (\(code)).")
             case .invalidResponse: String(localized: "Mexerica returned something we could not read.")
             case .mfaRequired: String(localized: "Enter the code from your authenticator app.")
             case .reauthRequired: String(localized: "Enter a code from your authenticator app to continue.")
@@ -54,6 +60,13 @@ enum NuphosAPI {
     static func needsStepUp(_ data: Data) -> Bool {
         let (code, details) = errorCode(data)
         return code == "reauth_required" && details?["method"] as? String == "mfa"
+    }
+
+    /// The language this app shows, as a BCP-47 tag: the onboarding pick when
+    /// there is one, else the system language (MEP-402). Sent on every
+    /// request so the server answers errors in it.
+    static var requestLanguageTag: String {
+        OnboardingLanguage.effectiveCode(UserDefaults.standard.string(forKey: OnboardingLanguage.preferenceKey) ?? "")
     }
 
     private static let originsLock = NSLock()
@@ -83,5 +96,56 @@ enum NuphosAPI {
     static var baseURL: URL {
         if let sharedSessionBaseURL { return sharedSessionBaseURL }
         return UserDefaults.standard.string(forKey: baseURLKey).flatMap(URL.init(string:)) ?? defaultBaseURL
+    }
+}
+
+/// The backend error code in the app's language (MEP-402). Keys are the
+/// English copy the server catalogues per code; translations live in
+/// `Localizable.xcstrings`. Looked up in the bundle for the language the
+/// person picked, so the choice applies even before the app restarts into
+/// it. A code with no entry keeps the server's message.
+enum ServerErrorCopy {
+    static func text(for code: String?) -> String? {
+        guard let code else { return nil }
+
+        let key: String.LocalizationValue
+        switch code {
+        case "invalid_credentials": key = "Incorrect email or password"
+        case "otp_invalid": key = "Incorrect or expired code"
+        case "otp_cooldown": key = "Too many codes requested — try again later"
+        case "unauthorized": key = "Invalid or expired session. Sign in again."
+        case "runtime_offline": key = "The computer is offline. Open it and try again."
+        case "validation_error": key = "Invalid input"
+        case "internal_error": key = "Internal server error"
+        case "sign_in_failed": key = "Sign-in failed. Use your existing sign-in method or try again."
+        case "account_exists": key = "Use your existing sign-in method"
+        case "invalid_state": key = "Sign-in expired. Please try again."
+        case "invalid_handle": key = "Start sign-in again from the app"
+        case "invalid_mfa_code": key = "That code is not valid"
+        case "mfa_challenge_expired": key = "This sign-in has expired. Sign in again."
+        case "rate_limited": key = "Too many attempts; wait a few minutes"
+        case "user_not_found": key = "Your account no longer exists"
+        case "username_taken": key = "This username is already in use"
+        case "invalid_user_code": key = "This code is wrong or has expired"
+        case "email_not_configured": key = "Email sign-in is not available on this server"
+        case "session_required": key = "Sign in again to continue"
+        case "ai_consent_required": key = "Review and accept the current AI data sharing notice in the app before using AI features"
+        // No "forbidden": its messages vary (not a member, required roles) and
+        // the server already localizes both shapes; the server message wins.
+        default: return nil
+        }
+
+        return localized(key)
+    }
+
+    private static func localized(_ key: String.LocalizationValue) -> String {
+        let tag = NuphosAPI.requestLanguageTag
+
+        if let path = Bundle.main.path(forResource: tag, ofType: "lproj"),
+           let bundle = Bundle(path: path) {
+            return String(localized: key, bundle: bundle)
+        }
+
+        return String(localized: key)
     }
 }

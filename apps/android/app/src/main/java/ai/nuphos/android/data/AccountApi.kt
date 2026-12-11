@@ -54,10 +54,11 @@ class AccountApi internal constructor(private val token: String, private val cli
         put("accepted", accepted)
     })
 
-    suspend fun updateProfile(name: String, username: String, avatarURL: String): NuphosUser {
+    suspend fun updateProfile(name: String, username: String, avatarURL: String, language: String? = null): NuphosUser {
         require(profileValidationError(name, username) == null) { "Invalid profile." }
         return execute("me", "PATCH", buildJsonObject {
             put("name", name.trim()); put("username", username.trim()); put("avatarURL", avatarURL)
+            if (language != null) put("language", language)
         })
     }
 
@@ -163,6 +164,7 @@ class AccountApi internal constructor(private val token: String, private val cli
             val request = Request.Builder().url("${origin}/auth/sessions/current")
                 .header("Authorization", "Bearer $token")
                 .header("x-atlas-client", Http.clientHeader())
+            .header("Accept-Language", OnboardingLanguage.code(java.util.Locale.getDefault()))
                 .delete().build()
             client.newCall(request).execute().close()
         }
@@ -183,7 +185,18 @@ class AccountApi internal constructor(private val token: String, private val cli
             .method(method, upload?.toRequestBody("application/octet-stream".toMediaType())
                 ?: (body?.toString() ?: "{}".takeIf { method == "POST" })?.toRequestBody(Http.jsonMedia)).build()
         val transport = if (allowRedirects) client else client.newBuilder().followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false).build()
-        transport.newCall(request).execute().use { response ->
+        val executed = try {
+            transport.newCall(request).execute()
+        } catch (e: java.net.SocketTimeoutException) {
+            throw NuphosApi.Failure.TimedOut
+        } catch (e: java.net.UnknownHostException) {
+            throw NuphosApi.Failure.Offline
+        } catch (e: java.net.ConnectException) {
+            throw NuphosApi.Failure.Unreachable
+        } catch (e: java.io.IOException) {
+            throw NuphosApi.Failure.Unreachable
+        }
+        executed.use { response ->
             val text = response.body.string()
             val error = if (response.isSuccessful) null
                 else runCatching { Http.json.parseToJsonElement(text).jsonObject["error"]?.jsonObject }.getOrNull()

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">Email atau kata sandi salah.</string>
+    <string name="mx_server_error_otp_invalid">Kode salah atau kedaluwarsa.</string>
+    <string name="mx_server_error_otp_cooldown">Terlalu banyak permintaan kode. Coba lagi nanti.</string>
+    <string name="mx_server_error_unauthorized">Sesi tidak valid atau kedaluwarsa. Masuk lagi.</string>
+    <string name="mx_server_error_forbidden">Kamu bukan anggota tim ini.</string>
+    <string name="mx_server_error_validation_error">Input tidak valid. Periksa isianmu dan coba lagi.</string>
+    <string name="mx_server_error_internal_error">Kesalahan server. Coba lagi nanti.</string>
+    <string name="mx_server_error_runtime_offline">Komputer offline. Buka dan coba lagi.</string>
+    <string name="mx_server_error_sign_in_failed">Gagal masuk. Gunakan cara masuk yang biasa atau coba lagi.</string>
+    <string name="mx_server_error_account_exists">Gunakan cara masuk yang sudah kamu pakai.</string>
+    <string name="mx_server_error_invalid_state">Sesi masuk kedaluwarsa. Coba lagi.</string>
+    <string name="mx_server_error_invalid_handle">Mulai masuk lagi dari aplikasi.</string>
+    <string name="mx_server_error_invalid_mfa_code">Kode itu tidak valid.</string>
+    <string name="mx_server_error_mfa_challenge_expired">Sesi masuk ini kedaluwarsa. Masuk lagi.</string>
+    <string name="mx_server_error_rate_limited">Terlalu banyak percobaan. Tunggu beberapa menit.</string>
+    <string name="mx_server_error_user_not_found">Akunmu sudah tidak ada.</string>
+    <string name="mx_server_error_username_taken">Nama pengguna ini sudah dipakai.</string>
+    <string name="mx_server_error_invalid_user_code">Kode ini salah atau kedaluwarsa.</string>
+    <string name="mx_server_error_email_not_configured">Masuk dengan email tidak tersedia di server ini.</string>
+    <string name="mx_server_error_session_required">Masuk lagi untuk melanjutkan.</string>
+    <string name="mx_server_error_ai_consent_required">Tinjau dan setujui pemberitahuan berbagi data AI saat ini di aplikasi sebelum menggunakan fitur AI.</string>
+    <string name="mx_server_error_forbidden">Kamu bukan anggota tim ini.</string>
+    <string name="mx_server_error_forbidden_roles">Memerlukan salah satu peran: %1$s.</string>
+    <string name="mx_server_error_bad_request">Periksa datanya dan coba lagi.</string>
+    <string name="mx_server_error_unauthorized_status">Masuk lagi.</string>
+    <string name="mx_server_error_forbidden_status">Kamu tidak punya izin untuk ini.</string>
+    <string name="mx_server_error_not_found_status">Ini sudah tidak ada.</string>
+    <string name="mx_server_error_conflict">Sesuatu berubah saat kamu mengedit. Muat ulang dan coba lagi.</string>
+    <string name="mx_server_error_too_large">Terlalu besar.</string>
+    <string name="mx_server_error_too_many_attempts">Terlalu banyak percobaan. Tunggu sebentar.</string>
+    <string name="mx_server_error_server_problem">Server bermasalah. Coba lagi.</string>
+    <string name="mx_server_error_offline">Kamu offline. Periksa koneksimu dan coba lagi.</string>
+    <string name="mx_server_error_timeout">Server terlalu lama merespons. Coba lagi.</string>
+    <string name="mx_server_error_unreachable">Tidak dapat menjangkau server. Coba lagi.</string>
+</resources>

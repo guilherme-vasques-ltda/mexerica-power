@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">E-mail ou mot de passe incorrect.</string>
+    <string name="mx_server_error_otp_invalid">Code incorrect ou expiré.</string>
+    <string name="mx_server_error_otp_cooldown">Trop de codes demandés à la suite. Réessaie plus tard.</string>
+    <string name="mx_server_error_unauthorized">Session invalide ou expirée. Reconnecte-toi.</string>
+    <string name="mx_server_error_forbidden">Tu ne fais pas partie de cette équipe.</string>
+    <string name="mx_server_error_validation_error">Données invalides. Vérifie ta saisie et réessaie.</string>
+    <string name="mx_server_error_internal_error">Erreur du serveur. Réessaie plus tard.</string>
+    <string name="mx_server_error_runtime_offline">L’ordinateur est hors ligne. Ouvre-le et réessaie.</string>
+    <string name="mx_server_error_sign_in_failed">Connexion impossible. Utilise ta méthode habituelle ou réessaie.</string>
+    <string name="mx_server_error_account_exists">Utilise la méthode de connexion que tu utilises déjà.</string>
+    <string name="mx_server_error_invalid_state">La connexion a expiré. Réessaie.</string>
+    <string name="mx_server_error_invalid_handle">Recommence la connexion depuis l’application.</string>
+    <string name="mx_server_error_invalid_mfa_code">Ce code n’est pas valide.</string>
+    <string name="mx_server_error_mfa_challenge_expired">Cette connexion a expiré. Reconnecte-toi.</string>
+    <string name="mx_server_error_rate_limited">Trop de tentatives. Attends quelques minutes.</string>
+    <string name="mx_server_error_user_not_found">Ton compte n’existe plus.</string>
+    <string name="mx_server_error_username_taken">Ce nom d’utilisateur est déjà utilisé.</string>
+    <string name="mx_server_error_invalid_user_code">Ce code est incorrect ou expiré.</string>
+    <string name="mx_server_error_email_not_configured">La connexion par e-mail n’est pas disponible sur ce serveur.</string>
+    <string name="mx_server_error_session_required">Reconnecte-toi pour continuer.</string>
+    <string name="mx_server_error_ai_consent_required">Consulte et accepte l’avis actuel de partage de données d’IA dans l’application avant d’utiliser les fonctions d’IA.</string>
+    <string name="mx_server_error_forbidden">Tu ne fais pas partie de cette équipe.</string>
+    <string name="mx_server_error_forbidden_roles">Nécessite l’un de ces rôles : %1$s.</string>
+    <string name="mx_server_error_bad_request">Vérifie les données et réessaie.</string>
+    <string name="mx_server_error_unauthorized_status">Reconnecte-toi.</string>
+    <string name="mx_server_error_forbidden_status">Tu n’as pas l’autorisation pour cela.</string>
+    <string name="mx_server_error_not_found_status">Ceci n’existe plus.</string>
+    <string name="mx_server_error_conflict">Quelque chose a changé pendant ton édition. Actualise et réessaie.</string>
+    <string name="mx_server_error_too_large">Trop volumineux.</string>
+    <string name="mx_server_error_too_many_attempts">Trop de tentatives. Attends un peu.</string>
+    <string name="mx_server_error_server_problem">Le serveur a eu un problème. Réessaie.</string>
+    <string name="mx_server_error_offline">Tu es hors ligne. Vérifie ta connexion et réessaie.</string>
+    <string name="mx_server_error_timeout">Le serveur a mis trop de temps à répondre. Réessaie.</string>
+    <string name="mx_server_error_unreachable">Impossible de joindre le serveur. Réessaie.</string>
+</resources>

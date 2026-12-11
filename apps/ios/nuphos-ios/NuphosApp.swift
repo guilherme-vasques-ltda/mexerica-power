@@ -7,6 +7,7 @@ struct NuphosApp: App {
     @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
     #endif
     @State private var session = AuthSession()
+    @AppStorage(OnboardingLanguage.preferenceKey) private var onboardingLanguage = ""
 
     #if DEBUG
     init() {
@@ -50,10 +51,14 @@ struct NuphosApp: App {
             } else {
                 RootView()
                     .environment(session)
+                    .environment(\.locale, OnboardingLanguage.picked(onboardingLanguage) ?? Locale.current)
+                    .task { OnboardingLanguage.persist(picked: onboardingLanguage) }
             }
             #else
             RootView()
                 .environment(session)
+                .environment(\.locale, OnboardingLanguage.picked(onboardingLanguage) ?? Locale.current)
+                .task { OnboardingLanguage.persist(picked: onboardingLanguage) }
             #endif
         }
         .commands { NewChatCommand() }
