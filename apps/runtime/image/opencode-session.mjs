@@ -8,6 +8,7 @@ import { createServer } from 'node:net'
 import { promisify } from 'node:util'
 
 import { cmdShell } from './cmd-shell.mjs'
+import { effectiveConfigFromSources } from './mexerica/opencode-config-sources.mjs'
 
 const runFile = promisify(execFile)
 
@@ -257,10 +258,10 @@ function openCompatibleLease(origin, control) {
   })
 }
 
-export async function readOpenCodeConfig(executable, env, cwd) {
-  const cmd = cmdShell(executable, ['debug', 'config', '--pure'])
-  try {
-    const { stdout } = await runFile(cmd.file, cmd.args, {
+export async function readOpenCodeConfig(executable, env, cwd, run = runFile) {
+  const read = async (...flags) => {
+    const cmd = cmdShell(executable, ['debug', 'config', ...flags])
+    const { stdout } = await run(cmd.file, cmd.args, {
       env,
       cwd,
       shell: cmd.shell,
@@ -270,6 +271,13 @@ export async function readOpenCodeConfig(executable, env, cwd) {
     })
 
     return JSON.parse(stdout)
+  }
+  try {
+    // OpenCode 1.x merges the configuration; 2.x rejects --pure and lists its sources.
+    const merged = await read('--pure').catch(() => read())
+    return Array.isArray(merged)
+      ? await effectiveConfigFromSources(merged, env.OPENCODE_CONFIG_CONTENT)
+      : merged
   } catch {
     throw new Error('Could not validate the effective OpenCode configuration.')
   }
