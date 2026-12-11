@@ -10,8 +10,9 @@ import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
 import { authSession } from '../../auth-session.ts'
 import { keychainFor, secureStorageEnabled } from '../../auth/token-store.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
-import { BotStorageDeviceStream, withBotStorage } from '../../mexerica/bot-storage-device.ts'
+import { BotStorageDeviceStream } from '../../mexerica/bot-storage-device.ts'
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
+import { privateRoomStreams, withDeviceHosts } from '../../mexerica/private-room-host.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
 import { readAutoInstall, writeAutoInstall } from '../auto-update-electron.ts'
 import { dialDeviceTunnel, syncDeviceRegistration } from '../device-controller.ts'
@@ -120,7 +121,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   providerKeys,
   createTunnel: (runtime, runtimeStatus, onChange, agentInstances) => {
     // Its owner updates this Nuphos from another computer (app-update-request.ts).
-    const { status, instances } = appUpdateTunnel(withBotStorage(runtimeStatus), agentInstances, {
+    const { status, instances } = appUpdateTunnel(withDeviceHosts(runtimeStatus), agentInstances, {
       version: () => app.getVersion(),
       state: getUpdaterState,
       ready: readyUpdate,
@@ -150,6 +151,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...browserStreams,
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
+      ...privateRoomStreams(runtime),
       connectTerminal: createDockTerminalStream,
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)

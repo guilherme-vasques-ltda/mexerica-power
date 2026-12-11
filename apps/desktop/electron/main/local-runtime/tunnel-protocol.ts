@@ -20,6 +20,7 @@ export type StreamPurpose =
   | 'instances'
   | 'deviceApps'
   | 'storage'
+  | 'private'
 
 export type BackendFrame =
   | {
@@ -99,4 +100,6 @@ export type LocalRuntimeTunnelStatus = {
   ownScreen?: boolean
   /** This computer keeps bots' files under ~/.mexerica/storage (`mexerica/bot-storage-device.ts`). */
   botStorageDevice?: boolean
+  /** This computer reads private-room packets for its local agent (`mexerica/private-room-device.ts`). */
+  privateRoomHost?: boolean
 }

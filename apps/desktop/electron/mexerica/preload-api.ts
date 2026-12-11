@@ -1,4 +1,5 @@
 import { ipcRenderer } from 'electron'
+import { privateRoomPreloadApi } from './private-room-preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'
 import type { BotTools } from '../../src/mexerica/bot-tools/client'
@@ -269,6 +270,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaDeviceAppsOpenSettings', app),
     ...destinationsApi,
     ...whatsappPreloadApi(),
+    ...privateRoomPreloadApi,
   }
 }
 
