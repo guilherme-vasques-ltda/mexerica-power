@@ -23,11 +23,9 @@ type ConversationStore = Pick<Collection<AgentConversation>, 'updateMany'>
  * people read changes. Scoped to the guide template so a Bot someone
  * happened to name alike on their own is not touched.
  */
-export async function renameGuideBots(
-  conversations: ConversationStore = agentConversations(),
-): Promise<number> {
+export async function renameGuideBots(conversations?: ConversationStore): Promise<number> {
   try {
-    const result = await conversations.updateMany(
+    const result = await (conversations ?? agentConversations()).updateMany(
       {
         $or: OLD_GUIDE_TITLES.map(({ templateId, titles }) => ({
           'botTemplate.templateId': templateId,

@@ -6,7 +6,7 @@
 import '@/otel/bootstrap'
 
 import { config } from '@/config'
-import { app, websocket } from '@/index-app'
+import { app, startMexericaJobs, websocket } from '@/index-app'
 import { startBotImportCleanup } from '@/lib/agent/bot-import/cleanup'
 import { wakeOnRuntime } from '@/lib/agent/channel-missed-posts'
 import { startFreeBoxSweep } from '@/lib/agent/devices/box-free-sweep'
@@ -119,6 +119,7 @@ if (cancelledPlans > 0) {
 
 await restoreStrandedBotChats()
 await backfillPersonalTokenExpiry()
+await startMexericaJobs()
 
 // A queued message starts when the turn ahead lets go; a runtime back wakes its agents.
 installQueuedTurnStarter(startQueuedTurn)

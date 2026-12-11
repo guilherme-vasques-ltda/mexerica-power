@@ -144,9 +144,6 @@ app.route('/mexerica-whatsapp-turn', createWhatsappTurnRoutes())
 app.route('/mexerica-guest-turn', createPublicBotsGuestTurnRoutes())
 app.route('/mexerica-transcription-ledger', createTranscriptionLedgerRoutes())
 app.route('/mexerica-skill-packs', createSkillPackNoticeRoutes())
-startMexericaDataErasure()
-void renameGuideBots()
-startPublicBotsSweep()
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)
 app.route('/teams', teamsRoutes)
@@ -194,3 +191,9 @@ app.route('/admin', adminRoutes)
 
 app.notFound(notFoundHandler)
 app.onError(errorHandler)
+
+export async function startMexericaJobs(): Promise<void> {
+  await renameGuideBots()
+  startMexericaDataErasure()
+  startPublicBotsSweep()
+}

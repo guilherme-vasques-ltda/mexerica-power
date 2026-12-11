@@ -40,4 +40,8 @@ describe('guide Bot rename', () => {
 
     expect(await renameGuideBots(fake as never)).toBe(0)
   })
+
+  test('before the database is connected it resolves 0 instead of rejecting', async () => {
+    expect(await renameGuideBots()).toBe(0)
+  })
 })
