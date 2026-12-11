@@ -165,9 +165,20 @@ githubAppRoutes.get('/setup', async (c) => {
   const teamName = await administeredTeamName(state.u, state.t)
 
   if (!teamName) return returnToClient(c, state)
+  // form-action also governs the redirect after POST /confirm, and that one
+  // goes to the configured setup redirect — allow only if it is HTTP(S) on
+  // another origin (the operator-configured destination, never request data).
+  const setupTarget = config.byos.github.setupRedirect
+    ? URL.parse(config.byos.github.setupRedirect)
+    : null
+  const setupOrigin =
+    setupTarget && (setupTarget.protocol === 'http:' || setupTarget.protocol === 'https:')
+      ? ` ${setupTarget.origin}`
+      : ''
+
   c.header(
     'Content-Security-Policy',
-    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    `default-src 'none'; style-src 'unsafe-inline'; form-action 'self'${setupOrigin}; base-uri 'none'; frame-ancestors 'none'`,
   )
 
   return c.html(
