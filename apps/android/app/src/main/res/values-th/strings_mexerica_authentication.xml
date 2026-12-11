@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Authentication (MEP-398), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_auth_title">การยืนยันตัวตน</string>
+    <string name="mexerica_auth_intro">วิธีลงชื่อเข้าใช้บัญชีนี้</string>
+    <string name="mexerica_auth_email_code">รหัสทางอีเมล</string>
+    <string name="mexerica_auth_email_detail">ใช้ได้เสมอ ระบบจะส่งรหัสไปที่ %1$s</string>
+    <string name="mexerica_auth_connected">เชื่อมต่อแล้ว</string>
+    <string name="mexerica_auth_not_connected">ยังไม่ได้เชื่อมต่อ</string>
+    <string name="mexerica_auth_connect">เชื่อมต่อ</string>
+    <string name="mexerica_auth_remove">นำออก</string>
+    <string name="mexerica_auth_remove_title">นำ %1$s ออกใช่ไหม</string>
+    <string name="mexerica_auth_remove_body">คุณยังลงชื่อเข้าใช้ด้วยรหัสทางอีเมลได้ และเชื่อมต่อ %1$s อีกครั้งได้ทุกเมื่อ</string>
+    <string name="mexerica_auth_connect_done">เชื่อมต่อวิธีลงชื่อเข้าใช้แล้ว</string>
+    <string name="mexerica_auth_remove_done">นำวิธีลงชื่อเข้าใช้ออกแล้ว</string>
+    <string name="mexerica_auth_connect_failed">ไม่สามารถเชื่อมต่อวิธีลงชื่อเข้าใช้ได้</string>
+    <string name="mexerica_auth_remove_failed">ไม่สามารถนำวิธีลงชื่อเข้าใช้ออกได้</string>
+    <string name="mexerica_auth_sign_in_again">ออกจากระบบแล้วลงชื่อเข้าใช้อีกครั้งเพื่อเปลี่ยนวิธีลงชื่อเข้าใช้</string>
+    <string name="mexerica_auth_waiting">ทำต่อให้เสร็จในเบราว์เซอร์เพื่อเชื่อมต่อ %1$s</string>
+    <string name="mexerica_auth_last_method">เก็บวิธีลงชื่อเข้าใช้อื่นไว้ก่อนนำวิธีนี้ออก</string>
+</resources>

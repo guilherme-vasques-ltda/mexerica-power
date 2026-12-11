@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Authentication (MEP-398), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_auth_title">인증</string>
+    <string name="mexerica_auth_intro">이 계정에 로그인하는 방법입니다.</string>
+    <string name="mexerica_auth_email_code">이메일 코드</string>
+    <string name="mexerica_auth_email_detail">항상 사용할 수 있습니다. %1$s(으)로 코드가 전송됩니다.</string>
+    <string name="mexerica_auth_connected">연결됨</string>
+    <string name="mexerica_auth_not_connected">연결 안 됨</string>
+    <string name="mexerica_auth_connect">연결</string>
+    <string name="mexerica_auth_remove">제거</string>
+    <string name="mexerica_auth_remove_title">%1$s 런타임을 제거할까요?</string>
+    <string name="mexerica_auth_remove_body">이메일 코드로 계속 로그인할 수 있으며, 언제든 %1$s을(를) 다시 연결할 수 있습니다.</string>
+    <string name="mexerica_auth_connect_done">로그인 방법을 연결했습니다</string>
+    <string name="mexerica_auth_remove_done">로그인 방법을 제거했습니다</string>
+    <string name="mexerica_auth_connect_failed">로그인 방법을 연결할 수 없습니다</string>
+    <string name="mexerica_auth_remove_failed">로그인 방법을 제거할 수 없습니다</string>
+    <string name="mexerica_auth_sign_in_again">로그인 방법을 변경하려면 로그아웃한 후 다시 로그인하세요.</string>
+    <string name="mexerica_auth_waiting">브라우저에서 마치면 %1$s이(가) 연결됩니다.</string>
+    <string name="mexerica_auth_last_method">이 방법을 제거하기 전에 다른 로그인 방법을 남겨 두세요.</string>
+</resources>

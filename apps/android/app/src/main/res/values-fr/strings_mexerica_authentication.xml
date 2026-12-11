@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Authentication (MEP-398), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_auth_title">Authentification</string>
+    <string name="mexerica_auth_intro">Les façons de vous connecter à ce compte.</string>
+    <string name="mexerica_auth_email_code">Code par e-mail</string>
+    <string name="mexerica_auth_email_detail">Toujours disponible. Un code est envoyé à %1$s.</string>
+    <string name="mexerica_auth_connected">Connecté</string>
+    <string name="mexerica_auth_not_connected">Non connecté</string>
+    <string name="mexerica_auth_connect">Connecter</string>
+    <string name="mexerica_auth_remove">Retirer</string>
+    <string name="mexerica_auth_remove_title">Retirer %1$s ?</string>
+    <string name="mexerica_auth_remove_body">Vous pourrez toujours vous connecter avec le code par e-mail et reconnecter %1$s quand vous voudrez.</string>
+    <string name="mexerica_auth_connect_done">Méthode de connexion associée</string>
+    <string name="mexerica_auth_remove_done">Méthode de connexion supprimée</string>
+    <string name="mexerica_auth_connect_failed">Impossible d’associer la méthode de connexion</string>
+    <string name="mexerica_auth_remove_failed">Impossible de supprimer la méthode de connexion</string>
+    <string name="mexerica_auth_sign_in_again">Déconnectez-vous puis reconnectez-vous pour modifier vos méthodes de connexion.</string>
+    <string name="mexerica_auth_waiting">Terminez dans le navigateur pour associer %1$s.</string>
+    <string name="mexerica_auth_last_method">Gardez une autre méthode de connexion avant de supprimer celle-ci.</string>
+</resources>

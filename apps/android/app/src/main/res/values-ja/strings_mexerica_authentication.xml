@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Authentication (MEP-398), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_auth_title">認証</string>
+    <string name="mexerica_auth_intro">このアカウントへのサインイン方法です。</string>
+    <string name="mexerica_auth_email_code">メールのコード</string>
+    <string name="mexerica_auth_email_detail">常に利用できます。%1$s にコードが送られます。</string>
+    <string name="mexerica_auth_connected">接続済み</string>
+    <string name="mexerica_auth_not_connected">未接続</string>
+    <string name="mexerica_auth_connect">接続</string>
+    <string name="mexerica_auth_remove">削除</string>
+    <string name="mexerica_auth_remove_title">%1$s を削除しますか？</string>
+    <string name="mexerica_auth_remove_body">メールのコードで引き続きサインインでき、%1$s はいつでも再接続できます。</string>
+    <string name="mexerica_auth_connect_done">サインイン方法を連携しました</string>
+    <string name="mexerica_auth_remove_done">サインイン方法を削除しました</string>
+    <string name="mexerica_auth_connect_failed">サインイン方法を連携できませんでした</string>
+    <string name="mexerica_auth_remove_failed">サインイン方法を削除できませんでした</string>
+    <string name="mexerica_auth_sign_in_again">サインイン方法を変更するには、サインアウトしてから再度サインインしてください。</string>
+    <string name="mexerica_auth_waiting">ブラウザで操作を完了すると %1$s を連携できます。</string>
+    <string name="mexerica_auth_last_method">削除する前に、別のサインイン方法を残してください。</string>
+</resources>
