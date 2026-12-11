@@ -145,26 +145,13 @@
     <string name="agent_no_available_runtimes">Nenhum runtime disponível.</string>
     <string name="agent_manage_computers_runtimes">Gerenciar computadores e runtimes</string>
     <string name="agent_refresh_runtimes">Atualizar runtimes</string>
-    <string name="agent_runtime_sign_in">Login do runtime</string>
     <string name="agent_change_runtime">Trocar runtime</string>
-    <string name="agent_start_provider_sign_in">Iniciar login no provedor</string>
-    <string name="agent_other_unconfirmed_sign_in">Outro runtime tem um login não confirmado. Selecione esse runtime e atualize o login dele antes de iniciar outro.</string>
-    <string name="agent_sign_in_state">Login: %1$s</string>
-    <string name="agent_unconfirmed">não confirmado</string>
-    <string name="agent_refresh_sign_in">Atualizar login</string>
     <string name="agent_continuing_sign_in">Continuando o login…</string>
-    <string name="agent_provider_code">Código do provedor: %1$s</string>
-    <string name="agent_open_provider_sign_in">Abrir login no provedor</string>
     <string name="agent_browser_error">Não foi possível abrir o navegador do provedor.</string>
     <string name="agent_redirect_address">Endereço de redirecionamento</string>
     <string name="agent_authorization_code">Código de autorização</string>
-    <string name="agent_submit_sign_in_code">Enviar código de login</string>
     <string name="agent_continue">Continuar</string>
-    <string name="agent_cancel_sign_in">Cancelar login</string>
-    <string name="agent_review_new_sign_in">Revisar e permitir um novo login</string>
-    <string name="agent_self_hosted_unavailable">A configuração de provedor para runtimes autohospedados não está disponível aqui.</string>
     <string name="agent_sign_in_unavailable">O login está indisponível. Atualize a lista de runtimes e confira o acesso ao seu computador.</string>
     <string name="agent_admins_only_create">Só um administrador atual da equipe pode criar runtimes.</string>
-    <string name="agent_closing_stops_polling">Fechar esta janela interrompe a consulta local. Isso não cancela o login no servidor.</string>
     <string name="agent_close">Fechar</string>
 </resources>
