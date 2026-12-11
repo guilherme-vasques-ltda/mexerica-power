@@ -43,6 +43,7 @@ export const RUNTIME_SOURCES = [
   'antigravity-login.mjs',
   'opencode-login.mjs',
   'mexerica/connect-ai-login.mjs',
+  'mexerica/opencode-v2-config.mjs',
   'dsh-login.mjs',
   'dsh-sign-in.mjs',
   'hermes-login.mjs',
