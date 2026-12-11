@@ -13,7 +13,7 @@ object ReplyFiles {
     }
 
     // Lowercase hex only, as Desktop's `MessageResponse` matches it.
-    private val citation = Regex("""!\[[^\]\n]*]\(https://nuphos\.ai/_reply-images/([0-9a-f]{24})\)""")
+    private val citation = Regex("""!\[[^\]\n]*]\(https://(?:nuphos\.ai|mexerica\.app)/_reply-images/([0-9a-f]{24})\)""")
     private val fenceRun = Regex("""^(`{3,}|~{3,})""")
     /** Block quote markers, then list markers, that a fence can follow on its line, as in `> - ~~~`. */
     private val quote = Regex("""^(?:[ \t]*>[ \t]?)*""")
@@ -30,7 +30,7 @@ object ReplyFiles {
     /** A citation's address is a reference to the server's files, never a page to open or fetch. */
     fun isMarker(url: String): Boolean {
         val uri = runCatching { java.net.URI(url.trim()) }.getOrNull() ?: return false
-        return uri.host?.lowercase()?.trimEnd('.') == "nuphos.ai" && (uri.rawPath ?: "").startsWith("/_reply-images/")
+        return uri.host?.lowercase()?.trimEnd('.') in setOf("nuphos.ai", "mexerica.app") && (uri.rawPath ?: "").startsWith("/_reply-images/")
     }
 
     fun segments(text: String): List<Segment> {

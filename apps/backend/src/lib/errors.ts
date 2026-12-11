@@ -4,7 +4,7 @@ import { ZodError } from 'zod'
 
 import { errorTelemetryProperties, logError } from '@/lib/observability'
 import { captureException } from '@/lib/posthog'
-import { pluginsBrandText } from '@/mexerica/brand'
+import { brandText, pluginsBrandText } from '@/mexerica/brand'
 
 import type { Context, ErrorHandler, NotFoundHandler } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
@@ -48,7 +48,7 @@ export const errorHandler: ErrorHandler = (err, c) => {
       {
         error: {
           code: err.code,
-          message: pluginsBrandText(err.message),
+          message: brandText(pluginsBrandText(err.message)),
           details: err.details,
           requestId: c.get('requestId'),
         },
@@ -60,7 +60,13 @@ export const errorHandler: ErrorHandler = (err, c) => {
     captureHttpError(err, c, err.status, 'http_exception')
 
     return c.json(
-      { error: { code: 'http_exception', message: err.message, requestId: c.get('requestId') } },
+      {
+        error: {
+          code: 'http_exception',
+          message: brandText(pluginsBrandText(err.message)),
+          requestId: c.get('requestId'),
+        },
+      },
       edgeSafeStatus(err.status),
     )
   }
@@ -101,7 +107,7 @@ export const errorHandler: ErrorHandler = (err, c) => {
       {
         error: {
           code: 'cloud_api_error',
-          message: err instanceof Error ? err.message : String(err),
+          message: brandText(pluginsBrandText(err instanceof Error ? err.message : String(err))),
           upstreamStatus: cloudStatus,
           requestId: c.get('requestId'),
         },

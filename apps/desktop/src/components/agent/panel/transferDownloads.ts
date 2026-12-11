@@ -42,7 +42,8 @@ export function anchorDownloadGroups(
         message.parts.some(
           (part) =>
             part.type === 'text' &&
-            part.text.includes(`https://nuphos.ai/_reply-images/${group.groupId}`),
+            (part.text.includes(`https://nuphos.ai/_reply-images/${group.groupId}`) ||
+              part.text.includes(`https://mexerica.app/_reply-images/${group.groupId}`)),
         ),
       )
     )

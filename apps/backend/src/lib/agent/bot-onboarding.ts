@@ -1,4 +1,5 @@
 import { AppError } from '@/lib/errors'
+import { BRAND_NAME } from '@/mexerica/brand'
 import { logError } from '@/lib/observability'
 
 import { noteReplyFailed } from './reply-failed'
@@ -80,7 +81,7 @@ export async function startBotOnboarding(
       'agent.resource',
       {
         version: 1,
-        sender: { type: 'system', id: 'nuphos:bot-onboarding', displayName: 'Nuphos' },
+        sender: { type: 'system', id: 'nuphos:bot-onboarding', displayName: BRAND_NAME },
         source: 'agent.resource',
         resourceUrl: `/teams/${teamId}/agent/${channelId}`,
         sentAt: new Date().toISOString(),
@@ -144,7 +145,7 @@ export async function greetFromTask(
       'agent.resource',
       {
         version: 1,
-        sender: { type: 'system', id: 'nuphos:bot-greeting', displayName: 'Nuphos' },
+        sender: { type: 'system', id: 'nuphos:bot-greeting', displayName: BRAND_NAME },
         source: 'agent.resource',
         resourceUrl: `/teams/${teamId}/agent/${channelId}`,
         sentAt: new Date().toISOString(),

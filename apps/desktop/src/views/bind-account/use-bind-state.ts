@@ -30,6 +30,7 @@ export function useBindDialogEffects(st: BindState, open: boolean, teamId: strin
     setVolcengineOidc,
     setHuaweiOidc,
     setAzureOidc,
+    setAwsOidc,
     setGcpWif,
     setAliyunOidc,
     setTencentOidc,
@@ -91,6 +92,7 @@ export function useBindDialogEffects(st: BindState, open: boolean, teamId: strin
   // federated credential.
   useResetOnKey(`${String(open)}|${provider}|${teamId}`, () => {
     if (open && provider === 'azure') setAzureOidc(null)
+    if (open && (provider === 'aws' || provider === 'tailscale')) setAwsOidc(null)
   })
   useEffect(() => {
     if (!open || provider !== 'azure') return
@@ -111,6 +113,29 @@ export function useBindDialogEffects(st: BindState, open: boolean, teamId: strin
       cancelled = true
     }
   }, [open, provider, teamId, setAzureOidc])
+
+  // Same, for AWS: the wizard's steps name this server's issuer/audience/subject
+  // (fetched, never hard-coded) so the customer pins the trust policy on the IdP
+  // the server actually signs with. Best-effort.
+  useEffect(() => {
+    if (!open || (provider !== 'aws' && provider !== 'tailscale')) return
+    let cancelled = false
+
+    void api
+      .atlasGetAwsOidcInfo(teamId)
+      .then((info) => {
+        if (!cancelled) setAwsOidc(info)
+      })
+      .catch((e: unknown) => {
+        if (cancelled) return
+        setAwsOidc(null)
+        toast.apiError(t('Could not load {name} setup details', { name: 'AWS' }), e)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [open, provider, teamId, setAwsOidc])
 
   // Same, for GCP: the principal the customer grants Token Creator to is scoped
   // to this team, so it is fetched rather than hard-coded — and cleared on a team
