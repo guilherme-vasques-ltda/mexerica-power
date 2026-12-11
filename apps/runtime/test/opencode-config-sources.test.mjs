@@ -67,6 +67,9 @@ test('--pure is passed only to OpenCode 1.x; an unknown version keeps it', async
     out instanceof Error ? Promise.reject(out) : { stdout: out }
   assert.equal(await openCodeAcceptsPure('opencode', {}, version('1.14.25\n')), true)
   assert.equal(await openCodeAcceptsPure('opencode', {}, version('2.5.1\n')), false)
+  assert.equal(await openCodeAcceptsPure('opencode', {}, version('opencode v2.5.1\n')), false)
+  assert.equal(await openCodeAcceptsPure('opencode', {}, version('opencode v2.4.3\n')), false)
+  assert.equal(await openCodeAcceptsPure('opencode', {}, version('opencode v1.14.25\n')), true)
   assert.equal(await openCodeAcceptsPure('opencode', {}, version(new Error('x'))), true)
   assert.equal(await openCodeAcceptsPure('opencode', {}, version('dev\n')), true)
 })

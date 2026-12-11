@@ -293,7 +293,7 @@ export async function openCodeAcceptsPure(executable, env, run = runFile) {
       windowsHide: true,
     })
 
-    return !(Number(/(\d+)\./u.exec(stdout)?.[1]) >= 2)
+    return !(Number(/(\d+)\.\d+\.\d+/u.exec(stdout)?.[1]) >= 2)
   } catch {
     return true
   }
