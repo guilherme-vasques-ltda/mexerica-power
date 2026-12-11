@@ -70,6 +70,14 @@
     <string name="mexerica_home_automation_of">Automatisation de %1$s</string>
     <string name="mexerica_home_drop_here">Faites glisser des bots ici</string>
     <string name="mexerica_home_all_in_sections">Tous les bots sont dans des sessions</string>
+    <string name="mexerica_home_rule_daily">Tous les jours à %1$s</string>
+    <string name="mexerica_home_rule_weekdays">En semaine à %1$s</string>
+    <string name="mexerica_home_rule_on_days">%1$s à %2$s</string>
+    <string name="mexerica_home_rule_monthly">Le %1$d de chaque mois à %2$s</string>
+    <string name="mexerica_home_rule_every_hour">Toutes les heures</string>
+    <string name="mexerica_home_rule_every_hours">Toutes les %1$d heures</string>
+    <string name="mexerica_home_rule_join">%1$s, %2$s</string>
+    <string name="mexerica_home_rule_join_last">%1$s et %2$s</string>
     <plurals name="mexerica_home_runs">
         <item quantity="one">%1$d exécution</item>
         <item quantity="other">%1$d exécutions</item>

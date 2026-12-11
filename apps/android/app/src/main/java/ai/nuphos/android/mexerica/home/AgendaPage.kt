@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -60,6 +61,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,6 +70,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -312,15 +316,54 @@ private fun AutomationRow(automation: CalendarAutomation?, bot: AgentConversatio
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(enabled = automation != null, onClick = onClick)
         .padding(horizontal = 16.dp, vertical = 8.dp).testTag("agenda-run:${automation?.id}"),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (leading != null) Text(leading, Modifier.width(56.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        if (leading != null) Text(leading, Modifier.width(timeColumnWidth()), style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant, maxLines = 1, softWrap = false)
         if (bot != null) AgentAvatar(bot.sessionId, bot.agentRuntime, 36.dp) else Glyph(R.drawable.mexerica_home_repeat, 36)
         Column(Modifier.weight(1f)) {
             Text(automation?.name.orEmpty(), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val sub = listOfNotNull(bot?.let(MexericaHome::rowTitle), automation?.scheduleDescription).joinToString(" · ")
+            val sub = listOfNotNull(bot?.let(MexericaHome::rowTitle), automation?.let { ruleText(it) }).joinToString(" · ")
             if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         trailing()
     }
+}
+
+/** Wide enough for the longest time in the app's language, so "10:59 p. m." stays on one line. */
+@Composable
+private fun timeColumnWidth(): Dp {
+    val style = MaterialTheme.typography.bodyMedium
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(locale, style, density) {
+        val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+        val widest = listOf(LocalTime.of(10, 59), LocalTime.of(22, 59))
+            .maxOf { measurer.measure(it.format(clock), style, softWrap = false, maxLines = 1).size.width }
+        maxOf(56.dp, with(density) { widest.toDp() } + 2.dp)
+    }
+}
+
+/** The repeat rule in the app's language with the time in the device's zone; the server's words for an unusual cron. */
+@Composable
+private fun ruleText(automation: CalendarAutomation): String? {
+    val words = AutomationRule.Words(
+        daily = stringResource(R.string.mexerica_home_rule_daily),
+        weekdays = stringResource(R.string.mexerica_home_rule_weekdays),
+        onDays = stringResource(R.string.mexerica_home_rule_on_days),
+        monthly = stringResource(R.string.mexerica_home_rule_monthly),
+        everyHour = stringResource(R.string.mexerica_home_rule_every_hour),
+        everyHours = stringResource(R.string.mexerica_home_rule_every_hours),
+        join = stringResource(R.string.mexerica_home_rule_join),
+        joinLast = stringResource(R.string.mexerica_home_rule_join_last),
+    )
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val zone = remember { ZoneId.systemDefault() }
+    val rule = remember(automation.cronExpression, automation.timeZone, zone) {
+        AutomationRule.parse(automation.cronExpression, automation.timeZone, zone, LocalDate.now(zone))
+    }
+    if (rule != null) return AutomationRule.describe(rule, words, locale)
+    val server = automation.scheduleDescription ?: automation.cronExpression ?: return null
+    return listOfNotNull(server, automation.timeZone?.takeUnless { it in server }).joinToString(" · ")
 }
 
 @Composable
@@ -360,9 +403,7 @@ private fun AutomationSheet(
             Text(automation.name, style = MaterialTheme.typography.titleLarge)
             bot?.let { Text(stringResource(R.string.mexerica_home_automation_of, MexericaHome.rowTitle(it)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
             Spacer(Modifier.height(16.dp))
-            val rule = automation.scheduleDescription ?: automation.cronExpression
-            if (rule != null) InfoRow(R.drawable.mexerica_home_repeat, stringResource(R.string.mexerica_home_repeats),
-                listOfNotNull(rule, automation.timeZone?.takeUnless { it in rule }).joinToString(" · "))
+            ruleText(automation)?.let { InfoRow(R.drawable.mexerica_home_repeat, stringResource(R.string.mexerica_home_repeats), it) }
             val next = if (enabled) AgendaCalendar.next(runs, automation.id, Instant.now()) else emptyList()
             InfoRow(R.drawable.mexerica_home_clock, stringResource(R.string.mexerica_home_upcoming),
                 if (next.isEmpty()) stringResource(R.string.mexerica_home_paused).takeIf { !enabled } ?: "—"

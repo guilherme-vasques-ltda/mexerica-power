@@ -70,6 +70,14 @@
     <string name="mexerica_home_automation_of">%1$s의 자동화</string>
     <string name="mexerica_home_drop_here">여기로 봇을 끌어 오세요</string>
     <string name="mexerica_home_all_in_sections">모든 봇이 세션에 있어요</string>
+    <string name="mexerica_home_rule_daily">매일 %1$s</string>
+    <string name="mexerica_home_rule_weekdays">평일 %1$s</string>
+    <string name="mexerica_home_rule_on_days">%1$s %2$s</string>
+    <string name="mexerica_home_rule_monthly">매월 %1$d일 %2$s</string>
+    <string name="mexerica_home_rule_every_hour">매시간</string>
+    <string name="mexerica_home_rule_every_hours">%1$d시간마다</string>
+    <string name="mexerica_home_rule_join">%1$s, %2$s</string>
+    <string name="mexerica_home_rule_join_last">%1$s, %2$s</string>
     <plurals name="mexerica_home_runs">
         <item quantity="other">실행 %1$d회</item>
     </plurals>

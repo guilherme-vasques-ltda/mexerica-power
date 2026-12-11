@@ -70,6 +70,14 @@
     <string name="mexerica_home_automation_of">Otomatisasi %1$s</string>
     <string name="mexerica_home_drop_here">Seret bot ke sini</string>
     <string name="mexerica_home_all_in_sections">Semua bot ada dalam sesi</string>
+    <string name="mexerica_home_rule_daily">Setiap hari pukul %1$s</string>
+    <string name="mexerica_home_rule_weekdays">Hari kerja pukul %1$s</string>
+    <string name="mexerica_home_rule_on_days">%1$s pukul %2$s</string>
+    <string name="mexerica_home_rule_monthly">Tanggal %1$d setiap bulan pukul %2$s</string>
+    <string name="mexerica_home_rule_every_hour">Setiap jam</string>
+    <string name="mexerica_home_rule_every_hours">Setiap %1$d jam</string>
+    <string name="mexerica_home_rule_join">%1$s, %2$s</string>
+    <string name="mexerica_home_rule_join_last">%1$s dan %2$s</string>
     <plurals name="mexerica_home_runs">
         <item quantity="other">%1$d eksekusi</item>
     </plurals>

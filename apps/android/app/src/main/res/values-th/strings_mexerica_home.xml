@@ -70,6 +70,14 @@
     <string name="mexerica_home_automation_of">การทำงานอัตโนมัติของ %1$s</string>
     <string name="mexerica_home_drop_here">ลากบอตมาที่นี่</string>
     <string name="mexerica_home_all_in_sections">บอตทั้งหมดอยู่ในเซสชันแล้ว</string>
+    <string name="mexerica_home_rule_daily">ทุกวัน เวลา %1$s</string>
+    <string name="mexerica_home_rule_weekdays">วันธรรมดา เวลา %1$s</string>
+    <string name="mexerica_home_rule_on_days">%1$s เวลา %2$s</string>
+    <string name="mexerica_home_rule_monthly">วันที่ %1$d ของทุกเดือน เวลา %2$s</string>
+    <string name="mexerica_home_rule_every_hour">ทุกชั่วโมง</string>
+    <string name="mexerica_home_rule_every_hours">ทุก %1$d ชั่วโมง</string>
+    <string name="mexerica_home_rule_join">%1$s, %2$s</string>
+    <string name="mexerica_home_rule_join_last">%1$s และ %2$s</string>
     <plurals name="mexerica_home_runs">
         <item quantity="other">ทำงาน %1$d ครั้ง</item>
     </plurals>

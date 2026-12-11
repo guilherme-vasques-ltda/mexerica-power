@@ -70,6 +70,14 @@
     <string name="mexerica_home_automation_of">%1$s 的自动化</string>
     <string name="mexerica_home_drop_here">把机器人拖到这里</string>
     <string name="mexerica_home_all_in_sections">所有机器人都已在会话中</string>
+    <string name="mexerica_home_rule_daily">每天 %1$s</string>
+    <string name="mexerica_home_rule_weekdays">工作日 %1$s</string>
+    <string name="mexerica_home_rule_on_days">%1$s %2$s</string>
+    <string name="mexerica_home_rule_monthly">每月%1$d日 %2$s</string>
+    <string name="mexerica_home_rule_every_hour">每小时</string>
+    <string name="mexerica_home_rule_every_hours">每%1$d小时</string>
+    <string name="mexerica_home_rule_join">%1$s、%2$s</string>
+    <string name="mexerica_home_rule_join_last">%1$s和%2$s</string>
     <plurals name="mexerica_home_runs">
         <item quantity="other">%1$d 次运行</item>
     </plurals>

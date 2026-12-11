@@ -105,6 +105,23 @@ class MexericaHomeTest {
         assertEquals(SectionsFeedback.Failed, store.feedback)
     }
 
+    @Test fun tooLargeSaveRollsBackWithTheSaveNotice() = runTest {
+        val api = api { method, _ ->
+            if (method == "PUT") throw AgentChatApi.Conflict.Other(null, "too large", 413)
+            """{"sections":[{"id":"loja","name":"Loja","collapsed":false,"sessionIds":["b1"]},{"id":"office","name":"Office","collapsed":false,"sessionIds":[]}],"revision":2}"""
+        }
+        val store = BotSectionsStore(api, this)
+        store.load()
+        store.change(SectionOp.Move("b1", "office"))
+        assertEquals(listOf("b1"), store.sections.first { it.id == "office" }.sessionIds)
+        advanceUntilIdle()
+        assertEquals(listOf("b1"), store.sections.first { it.id == "loja" }.sessionIds)
+        assertEquals(SectionsFeedback.Failed, store.feedback)
+        listOf("values" to "Couldn't save", "values-es" to "No se pudo guardar", "values-pt-rBR" to "Não deu para salvar").forEach { (folder, start) ->
+            assertTrue(AppStrings.read(folder).getValue("mexerica_home_save_failed").startsWith(start))
+        }
+    }
+
     // Names
 
     @Test fun nameValidation() {
