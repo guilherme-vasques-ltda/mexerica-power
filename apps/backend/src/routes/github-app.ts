@@ -165,7 +165,10 @@ githubAppRoutes.get('/setup', async (c) => {
   const teamName = await administeredTeamName(state.u, state.t)
 
   if (!teamName) return returnToClient(c, state)
-  c.header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+  c.header(
+    'Content-Security-Policy',
+    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  )
 
   return c.html(
     githubInstallConfirmPage({
