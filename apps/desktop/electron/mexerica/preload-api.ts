@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-
+import { privateRoomPreloadApi } from './private-room-preload'
 import type { AdminOp } from '../../src/mexerica/admin/contract'
 import type { BotTools } from '../../src/mexerica/bot-tools/client'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
@@ -15,9 +15,7 @@ import type { BotStorageOp } from '../../src/mexerica/files/contract'
 import type { StoragePlaceOp } from '../../src/mexerica/files/places'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
-
 type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
-
 /** The calendars and lists on this Mac Bots may write to, for the Device apps screen. */
 const destinationsApi = {
   mexericaDeviceAppsDestinations: (app: string) =>
@@ -271,6 +269,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaDeviceAppsOpenSettings', app),
     ...destinationsApi,
     ...whatsappPreloadApi(),
+    ...privateRoomPreloadApi,
   }
 }
 

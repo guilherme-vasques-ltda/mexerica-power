@@ -37,6 +37,8 @@ export type TunnelClientDeps = {
   connectDeviceApps?: () => SocketLike
   /** A bot's files kept on this computer (\`mexerica/bot-storage-device.ts\`). */
   connectStorage?: () => SocketLike
+  /** A private room read by this computer's local agent (`mexerica/private-room-device.ts`). */
+  connectPrivate?: () => SocketLike
   /** The WhatsApp bridge program on this computer (`mexerica/whatsapp-bridge-stream.ts`). */
   connectWhatsapp?: () => SocketLike
   activity?: RuntimeTaskActivity
@@ -71,9 +73,7 @@ export function connectLocalStream(
     vnc: deps.connectVnc,
     deviceApps: deps.connectDeviceApps,
     storage: deps.connectStorage,
-    // No host yet: an older Desktop has no connector and the stream stays
-    // refused, which the backend reads as offline (MEP-396 phase 1).
-    private: undefined,
+    private: deps.connectPrivate,
     whatsapp: deps.connectWhatsapp,
   }
 

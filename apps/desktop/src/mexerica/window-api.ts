@@ -38,6 +38,7 @@ import type {
 import type { BotStorageResult } from './files/client'
 import type { BotStorageOp, StorageCapabilities, StorageQuota } from './files/contract'
 import type { StoragePlaceOp, StoragePlaceResult } from './files/places'
+import type { PrivateRoomWindowApi } from './private-room/contract'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type {
@@ -63,7 +64,7 @@ import type { PairingEvent, WhatsappCapabilities } from './whatsapp/contract'
 export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
-export type MexericaWindowApi = {
+export type MexericaWindowApi = PrivateRoomWindowApi & {
   atlasGmailAccounts(teamId: string, botId?: string): Promise<GmailAccounts | null>
   atlasWriteGmailAccount(teamId: string, change: GmailChange): Promise<void>
   atlasConnectionPolicies(teamId: string, botId: string): Promise<ConnectionPolicies | null>

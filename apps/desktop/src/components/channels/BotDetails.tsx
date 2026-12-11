@@ -13,6 +13,7 @@ import {
 import { useChatSummaryDocked } from '../../lib/chatSummaryPanel'
 import { BotToolsSection } from '../../mexerica/bot-tools/BotToolsSection'
 import { BotFilesSection } from '../../mexerica/files/BotFiles'
+import { PrivateConversationSection } from '../../mexerica/private-room/PrivateConversation'
 import { BotWhatsappSection } from '../../mexerica/whatsapp/WhatsappSection'
 import { selectInboxQuestion } from '../../views/inbox/inboxSelection'
 import { EditableConversationTitle } from '../agent/panel/ConversationTitleEditor'
@@ -281,6 +282,7 @@ export function BotDetailsPanel({
             <BotFilesSection teamId={teamId} bot={bot} owned={owned} />
             <BotWhatsappSection teamId={teamId} bot={bot} owned={owned} />
             <BotToolsSection teamId={teamId} bot={bot} owned={owned} />
+            <PrivateConversationSection botSessionId={bot} />
           </>
         }
       />

@@ -15,6 +15,7 @@ import {
   googleLinkStatus,
   removeAccountSocialLink,
 } from './google-link'
+import { privateRoomChannels } from './private-room-channels'
 import { voiceChannels } from './voice-realtime'
 
 import type {
@@ -28,6 +29,7 @@ import type { GmailChange } from '../../src/mexerica/gmail-contract'
 export const mexericaAppChannels = {
   ...voiceChannels,
   ...botStorageChannels,
+  ...privateRoomChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
     readGmailAccounts(teamId, botId),
   'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>
