@@ -2,8 +2,9 @@
 // person confirmed per host device, with the rooms each host hosted, kept
 // in main's secure storage with the vault device itself (keychain, or the
 // user-only file in dev builds) — never in the renderer, and holding no key
-// material. A later fingerprint change for the same host blocks private
-// conversations; a different host in another room has its own record. The
+// material. A later fingerprint change for the pinned host blocks private
+// conversations, and so does any other host deviceId (the decision lives
+// in hostPinDecision; the per-host records stay in storage). The
 // pre-room single pin ({deviceId, fingerprint}) migrates on read to that
 // host's record (migrateHostPins), never silently deleted.
 import path from 'node:path'

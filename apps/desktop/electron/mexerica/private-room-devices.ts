@@ -5,7 +5,8 @@
 // when that link is not determinable — exactly one other enrolled device
 // (the CLI rule). The caller shows its fingerprint, asks for confirmation
 // the first time and pins per host, recording each room it hosted
-// (private-room-host-pin.ts).
+// (private-room-host-pin.ts). One pinned host for every room: a different
+// host deviceId blocks instead of asking (captain's rule, all clients).
 import { fingerprint } from '../vault/crypto.ts'
 
 const record = (raw: unknown): Record<string, unknown> =>
@@ -132,18 +133,24 @@ export function migrateHostPins(raw: unknown): HostPins {
 }
 
 /**
- * What the pins say about this host: proceed, ask first, or block (the
- * fingerprint for this host device changed since it was pinned). A
- * different host in another room has its own record and never blocks this one.
+ * What the pins say about this host. One host device for all rooms: with
+ * any pin already recorded, a different deviceId blocks (no confirmation,
+ * no re-pin — a second Bot computer is a later, explicit action), and the
+ * pinned host with a changed fingerprint blocks too. With no pin at all,
+ * the first use asks for confirmation.
  */
 export function hostPinDecision(
   pins: HostPins,
   host: HostDevice,
   confirmed: boolean,
 ): 'ok' | 'needs-confirmation' | 'blocked' {
+  const pinnedIds = Object.keys(pins)
+
+  if (!pinnedIds.length) return confirmed ? 'ok' : 'needs-confirmation'
+
   const pin = pins[host.deviceId]
 
-  if (!pin) return confirmed ? 'ok' : 'needs-confirmation'
+  if (!pin) return 'blocked'
 
   return pin.fingerprint === host.fingerprint ? 'ok' : 'blocked'
 }

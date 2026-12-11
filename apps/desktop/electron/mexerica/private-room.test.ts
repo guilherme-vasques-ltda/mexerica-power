@@ -227,7 +227,7 @@ test('the Bot computer comes from its runtime id, and the link is used when pres
   assert.equal(resolveHostDevice(linked, 'me'), null)
 })
 
-test('pins are per host and record their rooms; a changed fingerprint on the same host blocks', () => {
+test('pins record their rooms, but a different host deviceId blocks in any room', () => {
   const hostA = {
     deviceId: 'bot-a',
     name: 'Bot A',
@@ -240,18 +240,18 @@ test('pins are per host and record their rooms; a changed fingerprint on the sam
   assert.equal(hostPinDecision({}, hostA, false), 'needs-confirmation')
   assert.equal(hostPinDecision({}, hostA, true), 'ok')
 
-  // Host A pinned for room-1, then host B (another room) — neither blocks the other.
-  const pins = pinRoom(pinRoom({}, hostA, 'room-1'), hostB, 'room-2')
+  // Host A pinned for room-1: records accumulate per room for that host...
+  const pins = pinRoom(pinRoom({}, hostA, 'room-1'), hostA, 'room-3')
 
-  assert.deepEqual(pins, {
-    'bot-a': { fingerprint: 'AAAA-BBBB', roomIds: ['room-1'] },
-    'bot-b': { fingerprint: 'CCCC-DDDD', roomIds: ['room-2'] },
-  })
+  assert.deepEqual(pins, { 'bot-a': { fingerprint: 'AAAA-BBBB', roomIds: ['room-1', 'room-3'] } })
   assert.equal(hostPinDecision(pins, hostA, false), 'ok')
-  assert.equal(hostPinDecision(pins, hostB, false), 'ok')
-  assert.deepEqual(pinRoom(pins, hostA, 'room-3')['bot-a']?.roomIds, ['room-1', 'room-3'])
 
-  // Same host, fingerprint changed: blocked even with confirmation.
+  // ...but a second host (different deviceId) blocks, in any room, with no
+  // confirmation path: adding another Bot computer is a later explicit action.
+  assert.equal(hostPinDecision(pins, hostB, false), 'blocked')
+  assert.equal(hostPinDecision(pins, hostB, true), 'blocked')
+
+  // Same host, fingerprint changed: blocked too, confirmation or not.
   assert.equal(hostPinDecision(pins, { ...hostA, fingerprint: 'XXXX-YYYY' }, true), 'blocked')
 })
 

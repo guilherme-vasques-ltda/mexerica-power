@@ -70,7 +70,7 @@ export const privateRoomChannels = {
 
     if (decision === 'blocked')
       throw new Error(
-        'The Bot computer vault device changed since you confirmed it. Private conversations are blocked.',
+        'The Bot computer vault device is not the one you confirmed. Private conversations are blocked.',
       )
 
     return {
@@ -96,7 +96,7 @@ export const privateRoomChannels = {
 
     if (decision === 'blocked')
       throw new Error(
-        'The Bot computer vault device changed since you confirmed it. Private conversations are blocked.',
+        'The Bot computer vault device is not the one you confirmed. Private conversations are blocked.',
       )
     if (decision === 'needs-confirmation')
       throw new Error('Confirm the Bot computer fingerprint before starting.')
