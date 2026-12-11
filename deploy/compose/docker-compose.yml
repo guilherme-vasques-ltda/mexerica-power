@@ -136,8 +136,8 @@ services:
       PORT: '3000'
       MONGODB_URI: mongodb://mongo:27017/?replicaSet=rs0
       MONGODB_DB: nuphos
-      MEXERICA_JWT_SECRET: ${MEXERICA_JWT_SECRET:-${NUPHOS_JWT_SECRET:?run ./init-env.sh first}}
-      NUPHOS_JWT_SECRET: ${NUPHOS_JWT_SECRET:-${MEXERICA_JWT_SECRET:?run ./init-env.sh first}}
+      MEXERICA_JWT_SECRET: ${MEXERICA_JWT_SECRET:-${NUPHOS_JWT_SECRET}}
+      NUPHOS_JWT_SECRET: ${NUPHOS_JWT_SECRET:?run ./init-env.sh first}
       MEXERICA_AUTH_BASE_URL: ${MEXERICA_AUTH_BASE_URL:-http://localhost:${BACKEND_PORT:-3000}}
       NUPHOS_AUTH_BASE_URL: ${NUPHOS_AUTH_BASE_URL:-http://localhost:${BACKEND_PORT:-3000}}
       NUPHOS_DEV_EMAIL_OTP_LOG: 'true'
