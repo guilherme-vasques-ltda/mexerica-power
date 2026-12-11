@@ -4,8 +4,8 @@ Como tirar os arquivos do produto do RustFS da máquina e guardá-los no Cloudfl
 
 | O quê                                                        | Hoje                    | Depois da troca                           |
 | ------------------------------------------------------------ | ----------------------- | ----------------------------------------- |
-| Arquivos de transferência (enviados e baixados pelo Desktop) | RustFS da máquina       | R2, bucket `mexerica-file-transfers`        |
-| Skills editáveis                                             | RustFS da máquina       | R2, bucket `mexerica-skills`                |
+| Arquivos de transferência (enviados e baixados pelo Desktop) | RustFS da máquina       | R2, bucket `mexerica-file-transfers`      |
+| Skills editáveis                                             | RustFS da máquina       | R2, bucket `mexerica-skills`              |
 | Diário de auditoria                                          | RustFS da máquina       | RustFS da máquina (não muda)              |
 | Backup                                                       | Banco, RustFS e config. | O mesmo, mais uma cópia dos buckets do R2 |
 
