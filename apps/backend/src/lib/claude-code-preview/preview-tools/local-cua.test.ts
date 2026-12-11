@@ -83,6 +83,8 @@ function deps(overrides: Partial<LocalCuaDeps>): LocalCuaDeps {
     devices: async () => [{ deviceId: 'mac', label: 'MacBook' }],
     isMember: async () => true,
     owner: async () => 'host-owner',
+    standing: async () => true,
+    grantConversation: async () => {},
     connect: fakeDevice(() => {}).connect,
     approve: async () => true,
     publish: async () => {},
@@ -119,6 +121,7 @@ describe('local_cua', () => {
       session: 's1',
       turn: 'turn-1',
       code: 'await cua.getState()',
+      computerAccess: 'apps',
     })
     expect(result.content).toEqual([{ type: 'text', text: 'ok' }, image])
     expect(frames.at(-1)).toMatchObject({
@@ -147,6 +150,7 @@ describe('local_cua', () => {
       turn: 'turn-1',
       tool: 'click',
       arguments: { pid: 42, x: 10, y: 20 },
+      computerAccess: 'apps',
     })
     expect(result.content).toEqual([image])
   })
@@ -260,6 +264,51 @@ describe('local_cua', () => {
 
     expect(result.isError).toBe(true)
     expect(device.sockets).toHaveLength(0)
+  })
+
+  test('outside standing access, the chat card gates the call (MEP-393)', async () => {
+    const device = fakeDevice((message, socket) => {
+      if (message.t === 'call')
+        socket.emit('message', { t: 'result', result: { content: [{ type: 'text', text: 'ok' }] } })
+    })
+    const granted: string[] = []
+    const result = await createLocalCuaHandler(
+      ctx,
+      deps({
+        connect: device.connect,
+        standing: async () => false,
+        approve: async (_ctx, request) => {
+          granted.push(request.message)
+
+          return true
+        },
+        grantConversation: async () => {
+          granted.push('conversation-grant')
+        },
+      }),
+    )({ tool: 'get_window_state', arguments: { pid: 1, window_id: 2 } })
+
+    expect(result.content).toEqual([{ type: 'text', text: 'ok' }])
+    expect(granted[0]).toContain('MacBook')
+    expect(device.sockets[0]?.sent[0]).toMatchObject({ computerAccess: 'screen' })
+  })
+
+  test('no answer on the card means nothing reaches the device (MEP-393)', async () => {
+    const device = fakeDevice((message, socket) => {
+      if (message.t === 'call')
+        socket.emit('message', { t: 'result', result: { content: [{ type: 'text', text: 'ok' }] } })
+    })
+    const result = await createLocalCuaHandler(
+      ctx,
+      deps({
+        connect: device.connect,
+        standing: async () => false,
+        approve: async () => false,
+      }),
+    )({ tool: 'click', arguments: { pid: 42, x: 1, y: 2 } })
+
+    expect(result.isError).toBe(true)
+    expect(device.sockets[0]?.sent).toEqual([])
   })
 
   test('the stream routes to the transport owner and carries the actor separately', async () => {

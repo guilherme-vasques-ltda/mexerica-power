@@ -3,6 +3,9 @@ import { getActiveAgentRunForSession, requestAgentRunCancellation } from '@/lib/
 import { sessionReleased } from '@/lib/agent/session-released'
 import { abandonPendingPreviewWaits } from '@/lib/claude-code-preview/decision-waiter'
 import { OpenAbConnectError } from '@/lib/claude-code-preview/openab-acp-connect'
+import { revokeBoxStreams } from '@/lib/agent/devices/box-access'
+import { revokeComputerAccessGrants } from '@/lib/agent/devices/computer-access-grants'
+import { agentDevices } from '@/lib/agent/devices/store'
 import { cancelConversationRuntime } from '@/lib/claude-code-preview/session-execution-state'
 import { leaveMeeting } from '@/lib/meetings/recall'
 import { logError } from '@/lib/observability'
@@ -58,6 +61,19 @@ export async function stopConversationTurn(
     void leaveMeeting(conversation.meeting.botId).catch((error: unknown) => {
       logError('meeting.leave_failed', error, { session_id: sessionId })
     })
+  // Emergency stop (MEP-393): stopping the turn also cuts this actor's
+  // standing-access streams and drops the conversation's one-off grants, so
+  // nothing gated runs again until the owner turns access back on.
+  void (async () => {
+    try {
+      const devices = await agentDevices().find({ userId: conversation.userId }).toArray()
+
+      if (devices.length > 0) await revokeBoxStreams(devices, [userId], conversation.teamId)
+      for (const device of devices) await revokeComputerAccessGrants(device.deviceId)
+    } catch {
+      // Best effort: the turn stop above is what the person asked for.
+    }
+  })()
   const runStopped = await cancelSessionRun(userId, sessionId)
 
   try {

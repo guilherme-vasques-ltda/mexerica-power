@@ -12,6 +12,7 @@ import { setupLocalRuntimeActivityIndexes } from '@/lib/agent/devices/local-runt
 import { dropOrphanedShareState } from '@/lib/agent/devices/local-share-orphans'
 import { setupShareApprovalIndexes } from '@/lib/agent/devices/local-share-store'
 import { setupShareTrustIndexes } from '@/lib/agent/devices/local-share-trust'
+import { setupComputerAccessGrantIndexes } from '@/lib/agent/devices/computer-access-grants'
 import { setupAgentDeviceIndexes } from '@/lib/agent/devices/store'
 import { runMemoryProviderSetup } from '@/lib/agent/memory-slots'
 import { setupMemoryAttributionIndexes } from '@/lib/agent/memory-slots/attribution-store'
@@ -142,6 +143,7 @@ export async function setupIndexes(): Promise<void> {
     ['agent-device-share-orphans', dropOrphanedShareState],
     ['agent-device-join-tokens', setupDeviceJoinTokenIndexes],
     ['agent-device-exec-audit', setupDeviceExecAuditIndexes],
+    ['mexerica-computer-access-grants', setupComputerAccessGrantIndexes],
     ['agent-device-access-audit', setupDeviceAccessAuditIndexes],
     ['agent-device-runtime-sessions', setupLocalRuntimeActivityIndexes],
     ['runtime-auth-refusals', setupRuntimeAuthRefusalIndexes],

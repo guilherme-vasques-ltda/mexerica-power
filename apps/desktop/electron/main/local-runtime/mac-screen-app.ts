@@ -5,6 +5,7 @@ import { Notification, systemPreferences } from 'electron'
 
 import { t } from '../i18n.ts'
 
+import { computerAccessAllows, readComputerAccess } from './computer-access.ts'
 import { enableMacScreen, macScreenDeps, screenHost } from './mac-screen.ts'
 
 import type { LocalRuntimeTunnelStatus } from './tunnel-protocol.ts'
@@ -25,10 +26,26 @@ export function askAccessibility(): void {
   systemPreferences.isTrustedAccessibilityClient(true)
 }
 
+/**
+ * The human hold on this computer (MEP-393): true while a person has taken
+ * the screen from their phone. While held, the bot pauses — every gated call
+ * is refused on the Mac until the person hands the screen back.
+ */
+export const humanHoldsScreen = { current: false }
+
+/** The Mac-side standing-access check (MEP-393), shared by the tool streams. */
+export function computerGate(dataDir: string) {
+  return (kind: 'screen' | 'apps' | 'terminal'): boolean =>
+    computerAccessAllows(readComputerAccess(dataDir), kind, humanHoldsScreen.current)
+}
+
 /** No deps where there is no screen to hand over. `changed` runs when the screen changes hands. */
 export function macScreenApp(dataDir: string, bundleRoot: () => string, changed: () => void) {
   const pool = enableMacScreen(dataDir, changed)
-  const handOver = announceControl
+  const handOver = (human: boolean) => {
+    humanHoldsScreen.current = human
+    announceControl(human)
+  }
   const binary = () => screenHost(bundleRoot())
   // Only macOS asks for Accessibility; X11 needs nothing granted.
   const ask = process.platform === 'darwin' ? askAccessibility : undefined

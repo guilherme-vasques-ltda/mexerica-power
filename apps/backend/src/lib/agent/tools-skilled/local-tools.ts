@@ -5,7 +5,13 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { assertConversationSendable } from '@/routes/agent/team-scope'
 
+import { canUseComputerAccess } from '../devices/computer-access'
+import {
+  grantComputerAccessInConversation,
+  hasComputerAccessGrant,
+} from '../devices/computer-access-grants'
 import { dispatchLocalExec } from '../devices/dispatch'
+import { getAgentDevice } from '../devices/store'
 import { isActiveTeamMember } from '../devices/store'
 
 import { clientToolWithLabel, withLabel } from './labeling'
@@ -33,6 +39,66 @@ export type LocalExecTurn = {
 
 export type LocalExecToolResult =
   { stdout: string; stderr: string; exitCode: number } | { error: string }
+
+/**
+ * The chat approval card for terminal access (MEP-393): the owner answers in
+ * the conversation, never on the Mac. Reuses the authorization-rule wait the
+ * clients already draw for Computer Use app approvals.
+ */
+async function askTerminalCard(
+  turn: LocalExecTurn,
+  deviceId: string,
+  label: string,
+): Promise<boolean> {
+  const { registerPreviewWait } = await import('@/lib/claude-code-preview/decision-waiter')
+  const { publishPreviewFrame } = await import('@/lib/claude-code-preview/run-frame-bridge')
+  const { awaitDecisionOnce } =
+    await import('@/lib/claude-code-preview/preview-tools/decision-wait')
+  const { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } =
+    await import('@/lib/claude-code-preview/openab-permission-bridge')
+  const toolCallId = `computer-access-${deviceId}-terminal`
+  const line = `Can I use the terminal on ${label}?`
+  const ctx = {
+    userId: turn.userId,
+    sessionId: turn.sessionId,
+    ...(turn.conversationOwnerUserId
+      ? { conversationOwnerUserId: turn.conversationOwnerUserId }
+      : {}),
+  }
+
+  await publishPreviewFrame(ctx, {
+    type: 'tool-input-available',
+    toolCallId,
+    toolName: 'local_terminal',
+    input: { title: line, deviceId, access: 'terminal' },
+  }).catch(() => {})
+  await registerPreviewWait({
+    userId: turn.userId,
+    sessionId: turn.sessionId,
+    waitId: toolCallId,
+    kind: 'authorization-rule',
+  })
+  await publishPreviewFrame(ctx, { type: 'tool-approval-request', approvalId: toolCallId }).catch(
+    () => {},
+  )
+  const outcome = await awaitDecisionOnce({
+    userId: turn.userId,
+    sessionId: turn.sessionId,
+    waitId: toolCallId,
+    kind: 'authorization-rule',
+    timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
+  })
+  const approved = outcome.status === 'decided' && outcome.decision.payload.decision === 'approved'
+
+  await publishPreviewFrame(
+    ctx,
+    approved
+      ? { type: 'tool-output-available', toolCallId, output: { approved } }
+      : { type: 'tool-output-error', toolCallId, errorText: 'Not approved' },
+  ).catch(() => {})
+
+  return approved
+}
 
 /**
  * Client tools that still run in the Electron renderer via the classic
@@ -227,6 +293,47 @@ export function createLocalExecTool(
 
           return { error: refusal.error }
         }
+        // Standing access (MEP-393): a terminal call runs without a card only
+        // inside what the owner turned on for this computer; anything else
+        // parks for the chat approval card, and no answer means no command.
+        if (purpose === 'terminal') {
+          const device = await getAgentDevice(
+            devices.find((candidate) => candidate.deviceId === deviceId)?.ownerUserId ?? '',
+            deviceId,
+          ).catch(() => null)
+          const granted =
+            (device && canUseComputerAccess(device, turn.userId, turn.teamId, 'terminal')) ||
+            (await hasComputerAccessGrant({
+              sessionId: turn.sessionId,
+              ownerUserId: turn.userId,
+              deviceId,
+              kind: 'terminal',
+            }).catch(() => false))
+
+          if (!granted) {
+            const label =
+              devices.find((candidate) => candidate.deviceId === deviceId)?.label ?? deviceId
+            const approved = await askTerminalCard(turn, deviceId, label).catch(() => false)
+
+            if (!approved) {
+              await audit(deviceId, command, requestedAt, {
+                outcome: 'rejected',
+                reason: 'computer_access_not_granted',
+              })
+
+              return {
+                error: `Terminal access was not approved for ${label}, so nothing ran.`,
+              }
+            }
+            await grantComputerAccessInConversation({
+              sessionId: turn.sessionId,
+              ownerUserId: turn.userId,
+              deviceId,
+              kind: 'terminal',
+            }).catch(() => {})
+          }
+        }
+
         const operationId = randomUUID()
 
         await audit(deviceId, command, requestedAt, { operationId, outcome: 'unknown' })

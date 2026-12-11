@@ -69,6 +69,8 @@ function deps(overrides: Partial<DeviceToolDeps>): DeviceToolDeps {
     devices: async () => [{ deviceId: 'mac', label: 'MacBook' }],
     isMember: async () => true,
     owner: async () => 'host-owner',
+    standing: async () => true,
+    grantConversation: async () => {},
     connect: device(null).connect,
     approve: async () => false,
     publish: async () => {},
@@ -105,6 +107,7 @@ describe('local_browser', () => {
       team: 't1',
       tab: 7,
       script: 'document.title',
+      computerAccess: 'apps',
     })
 
     expect(audits).toEqual([

@@ -75,6 +75,14 @@ export const identityGone = async (userId: string) =>
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   {
+    collection: 'mexerica_computer_access_grants',
+    holds: 'One-off approvals the owner gave in a conversation for a computer',
+    exported: false,
+    why: 'A grant belongs to one conversation; migrated data must not carry it',
+    eraseAccount: (userId) =>
+      collection('mexerica_computer_access_grants').deleteMany({ ownerUserId: userId }),
+  },
+  {
     collection: 'mexerica_connection_names',
     holds: 'The names people give their connections',
     exported: false,

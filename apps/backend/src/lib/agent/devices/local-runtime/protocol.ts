@@ -164,6 +164,15 @@ export const localRuntimeStatusSchema = z.object({
     .catch(undefined),
   /** Whether this computer installs updates by itself when idle; `method: 'autoInstall'` sets it. */
   autoInstall: z.boolean().optional().catch(undefined),
+  /** Standing access an agent may use without asking (MEP-393); the computer keeps these switches. */
+  computerAccess: z
+    .object({
+      screen: z.boolean().optional(),
+      apps: z.boolean().optional(),
+      terminal: z.boolean().optional(),
+    })
+    .optional()
+    .catch(undefined),
   /** Desktops this computer runs for conversations (a Box: its one X display; a Mac: its screen, :0), once per session using it. */
   desktops: z
     .array(

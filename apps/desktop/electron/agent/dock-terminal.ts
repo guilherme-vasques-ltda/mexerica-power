@@ -123,8 +123,9 @@ export async function runDockTerminal(raw: string, options: { sessionId?: string
   }
 }
 
-export const createDockTerminalStream = () =>
+export const createDockTerminalStream = (terminalGate?: () => boolean) =>
   new LocalExecStream({
     runLocalCommand: runDockTerminal,
     abortClientTools: abortDockTerminal,
+    terminalGate,
   })

@@ -6,6 +6,25 @@ import type { SocketEvent, SocketLike } from './tunnel-client.ts'
 
 type Listener = (event: SocketEvent) => void
 
+/** A dock-terminal dispatch, as `runDockTerminal` reads it. */
+export function isTerminalDispatch(command: string): boolean {
+  try {
+    const parsed = JSON.parse(command) as {
+      action?: unknown
+      teamId?: unknown
+      sessionId?: unknown
+    }
+
+    return (
+      typeof parsed.action === 'string' &&
+      ['open', 'list', 'read', 'write', 'interrupt'].includes(parsed.action) &&
+      typeof parsed.sessionId === 'string'
+    )
+  } catch {
+    return false
+  }
+}
+
 /** A single command behaves like the other streams multiplexed on the device
  * tunnel. Closing it (disconnect, logout, timeout) cancels the local process. */
 export class LocalExecStream implements SocketLike {
@@ -17,10 +36,12 @@ export class LocalExecStream implements SocketLike {
   private readonly deps: {
     runLocalCommand: typeof runLocalCommand
     abortClientTools: typeof abortClientTools
+    /** The Mac-side terminal re-check (MEP-393); absent refuses terminal dispatches. */
+    terminalGate?: () => boolean
   }
 
-  constructor(deps = { runLocalCommand, abortClientTools }) {
-    this.deps = deps
+  constructor(deps: Partial<LocalExecStream['deps']> = {}) {
+    this.deps = { runLocalCommand, abortClientTools, ...deps }
     queueMicrotask(() => {
       if (this.readyState !== 0) return
       this.readyState = 1
@@ -37,6 +58,20 @@ export class LocalExecStream implements SocketLike {
 
   send(command: string): void {
     if (this.readyState !== 1 || this.started) return
+    // Terminal dispatches carry the dock-terminal JSON; the Mac re-checks the
+    // terminal switch and the human hold before running any of them (MEP-393).
+    if (this.deps.terminalGate && isTerminalDispatch(command) && !this.deps.terminalGate()) {
+      this.emit('message', {
+        data: JSON.stringify({
+          stdout: '',
+          stderr: 'Terminal access is off on this computer, so nothing ran.',
+          exitCode: 1,
+        }),
+      })
+      this.close()
+
+      return
+    }
     this.started = true
     void this.deps
       .runLocalCommand(command, { sessionId: this.id })

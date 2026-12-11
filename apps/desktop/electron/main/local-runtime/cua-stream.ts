@@ -122,6 +122,8 @@ export class LocalCuaStream implements SocketLike {
   private started = false
 
   private readonly deps: {
+    /** The Mac-side standing-access re-check (MEP-393); absent refuses every call. */
+    gate?: CuaGate
     /** The Codex App's `cua_repl`, which runs `code`. */
     config: () => ServerConfig | null
     /** The bundled Cua Driver, which runs `tool`. */
@@ -191,6 +193,20 @@ export class LocalCuaStream implements SocketLike {
   }
 
   private async run(call: CuaCall): Promise<CuaToolResult> {
+    // The final word is this computer's (MEP-393): the kind must be switched
+    // on here and nobody may hold the screen, whatever the server decided.
+    // Re-checked at every step of a run: the human hold landing mid-call (or
+    // the emergency stop) aborts what is in flight, not only the next call.
+    const kind = callAccessKind(call)
+
+    if (!this.deps.gate?.(kind))
+      return failed('Computer access is off on this computer, so nothing ran.')
+    const veto = setInterval(() => {
+      if (!this.deps.gate?.(kind)) this.abort.abort()
+    }, 250)
+
+    veto.unref?.()
+
     const config = call.tool ? this.deps.driver() : this.deps.config()
 
     if (!config)
@@ -223,12 +239,25 @@ export class LocalCuaStream implements SocketLike {
       return await host.run(call, this.abort.signal, elicit)
     } catch (error) {
       return failed(error instanceof Error ? error.message : String(error))
+    } finally {
+      clearInterval(veto)
     }
   }
 
   private emit(type: string, event: SocketEvent): void {
     for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
+}
+
+/**
+ * The Mac-side re-check (MEP-393): a call runs only when its kind is switched
+ * on on this computer and no person holds the screen from their phone.
+ * `gate` is installed by the host (Desktop or CLI); without one, nothing runs.
+ */
+export type CuaGate = (kind: 'screen' | 'apps') => boolean
+
+export function callAccessKind(call: { computerAccess?: unknown }): 'screen' | 'apps' {
+  return call.computerAccess === 'screen' ? 'screen' : 'apps'
 }
 
 /**
@@ -240,12 +269,15 @@ export const localToolStreams = (
   bundleRoot: string,
   ask?: () => void,
   platform = process.platform,
+  gate?: CuaGate,
+  terminalGate?: () => boolean,
 ) => ({
-  connectExec: (): SocketLike => new LocalExecStream(),
+  connectExec: (): SocketLike => new LocalExecStream({ terminalGate }),
   ...(platform === 'darwin' || platform === 'win32'
     ? {
         connectCua: (): SocketLike =>
           new LocalCuaStream({
+            gate,
             driver: () => {
               // Only macOS has grants to ask for, and only there does Desktop embed the driver.
               const embedded = platform === 'darwin' && Boolean(ask)

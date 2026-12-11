@@ -39,7 +39,8 @@ import { tunnelUrlFor } from './device-credential.ts'
 import { startDiskMaintenance } from './disk-usage.ts'
 import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localLogins } from './local-logins.ts'
-import { askAccessibility, macScreenApp } from './mac-screen-app.ts'
+import { readComputerAccess, withComputerAccessRequest } from './computer-access.ts'
+import { askAccessibility, computerGate, macScreenApp } from './mac-screen-app.ts'
 import { bundledModelProbe } from './model-probe.ts'
 import { OpenabProcess } from './openab-process.ts'
 import * as sleep from './sleep-prevention-electron.ts'
@@ -120,7 +121,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   providerKeys,
   createTunnel: (runtime, runtimeStatus, onChange, agentInstances) => {
     // Its owner updates this Nuphos from another computer (app-update-request.ts).
-    const { status, instances } = appUpdateTunnel(withBotStorage(runtimeStatus), agentInstances, {
+    const appTunnel = appUpdateTunnel(withBotStorage(runtimeStatus), agentInstances, {
       version: () => app.getVersion(),
       state: getUpdaterState,
       ready: readyUpdate,
@@ -128,6 +129,12 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       autoInstall: { read: readAutoInstall, write: writeAutoInstall },
       changed: () => tunnel?.sendStatus(),
     })
+    const { status, instances } = {
+      status: () => ({ ...appTunnel.status(), computerAccess: readComputerAccess(dataDir()) }),
+      instances: withComputerAccessRequest(appTunnel.instances, dataDir(), () =>
+        tunnel?.sendStatus(),
+      ),
+    }
 
     tunnel = new RuntimeTunnelClient({
       instances,
@@ -146,11 +153,17 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
         })
       },
       ...localFileConnectors(() => controller.state(), bundleRoot(), runtime),
-      ...localToolStreams(bundleRoot(), askAccessibility),
+      ...localToolStreams(
+        bundleRoot(),
+        askAccessibility,
+        process.platform,
+        computerGate(dataDir()),
+        () => computerGate(dataDir())('terminal'),
+      ),
       ...browserStreams,
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
-      connectTerminal: createDockTerminalStream,
+      connectTerminal: () => createDockTerminalStream(() => computerGate(dataDir())('terminal')),
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)
 

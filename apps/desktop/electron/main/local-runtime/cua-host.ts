@@ -18,6 +18,8 @@ export type CuaCall = {
   arguments?: Record<string, unknown>
   title?: string
   timeoutMs?: number
+  /** The standing-access kind the server classified this call as (MEP-393). */
+  computerAccess?: 'screen' | 'apps'
 }
 
 export type CuaElicitation = { message: string; meta: Record<string, unknown> }
