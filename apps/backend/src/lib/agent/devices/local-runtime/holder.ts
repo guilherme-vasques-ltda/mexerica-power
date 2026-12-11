@@ -215,10 +215,41 @@ export async function attachRuntimeTunnel(
 
         return
       }
-      case 'revoke-status':
-        ackRevoke(message.ackId, message.actorId, message.teamId, 0)
+      case 'revoke-team': {
+        let closed = 0
+
+        for (const [s, who] of openingStreams)
+          if (who.teamId === message.teamId) {
+            openingStreams.delete(s)
+            closed++
+            void toStream(s, {
+              t: 'close',
+              code: 4003,
+              reason: 'Your access to this computer was removed',
+            })
+          }
+        for (const [s, who] of streams)
+          if (who.teamId === message.teamId) {
+            streams.delete(s)
+            closed++
+            connection.send({ t: 'close', s })
+            void toStream(s, {
+              t: 'close',
+              code: 4003,
+              reason: 'Your access to this computer was removed',
+            })
+          }
+        const remaining = [...streams.values(), ...openingStreams.values()].filter(
+          (who) => who.teamId === message.teamId,
+        ).length
+
+        void deps.bus.publish(
+          revokeAckChannel(message.ackId),
+          JSON.stringify({ ackId: message.ackId, closed, remaining } satisfies RevokeAck),
+        )
 
         return
+      }
       case 'ping':
         if (message.conn === conn) lastEchoAt = Date.now()
 

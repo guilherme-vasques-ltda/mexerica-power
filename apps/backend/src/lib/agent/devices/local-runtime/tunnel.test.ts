@@ -331,6 +331,35 @@ describe('local runtime tunnel', () => {
     expect(desktop.frames.filter((frame) => frame.t === 'open')).toEqual([])
   })
 
+  test('revoking a whole team closes a departed member stream too, and confirms none remain', async () => {
+    const bus = createLocalTunnelBus()
+    const presence = createMemoryPresenceStore()
+    const members = new Map<string, Set<string>>([['t1', new Set(['bob'])]])
+
+    await connectDesktop(bus, presence, new Set(['t1']), { echo: true, members })
+    // Alice opened while she was a member; her stream is still registered at the holder.
+    const { revokeTeamStreams } = await import('../box-access')
+    const gone = openStream(bus, presence, 't1', 'alice')
+
+    await tick()
+    await tick()
+    const device = {
+      userId: owner.userId,
+      deviceId: owner.deviceId,
+      label: 'Mac',
+      platform: 'darwin',
+      allowLocalExec: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      access: [],
+    }
+
+    await revokeTeamStreams([device as never], 't1', bus)
+    await eventually(() => gone.events.some((event) => event.type === 'close'))
+
+    expect(gone.events.map((event) => event.type)).toEqual(['close'])
+  })
+
   test('an offline computer fails the connection instead of hanging, and says why', async () => {
     let events: { type: string; reason?: string }[] = []
     const lines = await logged('warn', async () => {

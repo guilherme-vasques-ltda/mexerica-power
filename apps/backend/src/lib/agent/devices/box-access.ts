@@ -336,6 +336,66 @@ export async function revokeBoxStreams(
   )
 }
 
+/** Closes every stream this team has open on these computers, whoever opened it. */
+export async function revokeTeamStreams(
+  devices: AgentDevice[],
+  teamId: string,
+  bus: ReturnType<typeof tunnelBus> = tunnelBus(),
+): Promise<void> {
+  const unconfirmed = () =>
+    new AppError(
+      503,
+      'revocation_unconfirmed',
+      'Could not confirm the revocation was delivered; try again',
+    )
+
+  await Promise.all(
+    devices.map(async (device) => {
+      const ackId = randomUUID()
+      const channel = holderChannel(device.userId, device.deviceId)
+      let notify: () => void = () => {}
+      const heard = new Promise<void>((resolve) => {
+        notify = resolve
+      })
+      let ack: RevokeAck | undefined
+      const off = await bus.subscribe(revokeAckChannel(ackId), (raw) => {
+        const parsed = parseJson<RevokeAck>(raw)
+
+        if (parsed?.ackId === ackId) {
+          ack = parsed
+          notify()
+        }
+      })
+
+      try {
+        const delivered = await bus
+          .publish(
+            channel,
+            JSON.stringify({ t: 'revoke-team', teamId, ackId } satisfies HolderMessage),
+          )
+          .catch(() => 0)
+
+        if (delivered === 0) throw unconfirmed()
+        let timer: ReturnType<typeof setTimeout> | undefined
+
+        try {
+          await Promise.race([
+            heard,
+            new Promise<never>((_, reject) => {
+              timer = setTimeout(() => reject(unconfirmed()), REVOKE_ACK_MS)
+            }),
+          ]).finally(() => clearTimeout(timer))
+        } catch {
+          throw unconfirmed()
+        }
+        if (!ack || ack.remaining > 0) throw unconfirmed()
+      } finally {
+        off()
+      }
+    }),
+  )
+}
+
 /** For a person who left the team, was removed, or lost a role: every Box of that team. */
 export async function revokeTeamBoxStreams(teamId: string, actorId: string): Promise<void> {
   await revokeBoxStreams(await listTeamBoxes(teamId).catch(() => []), [actorId], teamId)

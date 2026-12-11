@@ -257,8 +257,8 @@ export type HolderMessage =
   | { t: 'revoke' }
   /** Close what one person opened, of every team or only `teamId`'s; the tunnel and everyone else's streams stay. */
   | { t: 'revoke-actor'; actorId: string; teamId?: string; ackId?: string }
-  /** Ask the holder to answer on `ackChannel` whether any stream (or opening) for actor/team remains. */
-  | { t: 'revoke-status'; actorId: string; teamId?: string; ackId: string; ackChannel: string }
+  /** Close every stream this team has open on the computer; the holder confirms what remains. */
+  | { t: 'revoke-team'; teamId: string; ackId: string }
   /** The holder's own echo, proving its subscription still delivers. */
   | { t: 'ping'; conn: string }
   | { t: 'metrics'; conn: string; leaseMs: number }

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { revokeBoxStreams } from '@/lib/agent/devices/box-access'
+import { revokeTeamStreams } from '@/lib/agent/devices/box-access'
 import { dropDeviceShareApprovals } from '@/lib/agent/devices/local-share-store'
 import { dropDeviceShareTrusts } from '@/lib/agent/devices/local-share-trust'
 import { removeTeamGrant } from '@/lib/agent/devices/owner-grants'
@@ -61,11 +61,9 @@ export function registerTeamComputerRoutes(teamScoped: Hono<{ Variables: TeamAut
 
         if (!existing || existing.box)
           throw new AppError(404, 'device_not_found', 'Device is not available')
-        const memberIds = (await getTeamMembers(teamId)).map((member) => member.id)
-
-        await revokeBoxStreams([existing], memberIds, teamId)
         await dropDeviceShareApprovals(ownerUserId, deviceId, teamId)
         await dropDeviceShareTrusts(ownerUserId, deviceId, teamId)
+        await revokeTeamStreams([existing], teamId)
 
         return c.json({ ok: true, alreadyRemoved: true })
       }
@@ -73,9 +71,9 @@ export function registerTeamComputerRoutes(teamScoped: Hono<{ Variables: TeamAut
       const by = { actorUserId: c.get('userId'), via: 'admin_remove' as const }
 
       await removeTeamGrant(teamId, ownerUserId, deviceId, by)
-      await revokeBoxStreams([device], memberIds, teamId)
       await dropDeviceShareApprovals(ownerUserId, deviceId, teamId)
       await dropDeviceShareTrusts(ownerUserId, deviceId, teamId)
+      await revokeTeamStreams([device], teamId)
       // A person who left has no one to tell; one still here hears their computer was removed.
       if (memberIds.includes(ownerUserId) && ownerUserId !== c.get('userId'))
         notifyComputerChanged([ownerUserId], {
