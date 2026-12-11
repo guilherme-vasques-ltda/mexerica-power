@@ -106,6 +106,7 @@ struct LoginView: View {
     private var welcome: some View {
         GeometryReader { geometry in
             ScrollView {
+
                 VStack(spacing: 24) {
                     VStack(spacing: 8) {
                         Image("NuphosLockup").resizable().scaledToFit().frame(height: 40)
@@ -221,7 +222,7 @@ struct LoginView: View {
             }
             if loadingProviders { ProgressView().frame(minHeight: 44) }
             if providerError {
-                Button("Retry sign-in options") { Task { await loadProviders() } }
+                Button("Couldn't load sign-in options. Tap to try again.") { Task { await loadProviders() } }
                     .font(.footnote).frame(minHeight: 44)
             }
         }
@@ -407,7 +408,11 @@ struct LoginView: View {
         defer { busy = false }
         do {
             try await session.emailSignIn(email: cleanEmail, credential: credential, password: password)
-        } catch { self.error = error.localizedDescription }
+        } catch {
+            self.error = error.localizedDescription
+            // Keep the code and the focus: editing a digit and completing six again resubmits on its own.
+            if !password { codeFocused = true }
+        }
     }
 
     private func sendCode() async {
@@ -419,7 +424,9 @@ struct LoginView: View {
             credential = ""
             resendAt = .now.addingTimeInterval(60)
             if path.last != .code { path.append(.code) }
-        } catch { self.error = error.localizedDescription }
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 }
 
@@ -550,7 +557,7 @@ struct LoginServerSettings: View {
                 }
             }
             .onAppear { draft = savedURL }
-        }.presentationDetents([.medium, .large])
+        }.presentationDetents([.medium, .large]).presentationBackground(Theme.surface)
     }
 
     private func save() {

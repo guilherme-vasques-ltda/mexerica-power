@@ -15,7 +15,7 @@ object ConversationActions {
     }
     fun validTitle(value: String): String? = value.trim().takeIf { it.length in 1..120 }
     suspend fun rename(token: String, team: String, session: String, title: String): String {
-        val valid = requireNotNull(validTitle(title)) { "Title must contain 1–120 characters." }
+        val valid = requireNotNull(validTitle(title)) { ai.nuphos.android.model.Words(ai.nuphos.android.R.string.fixed_title_length) }
         val json = JsonValue.parse(AgentChatApi.send("PATCH", "agent/conversations/${segment(session)}/title", token,
             listOf("teamId" to team), JsonValue.obj("teamId" to JsonValue.Str(team), "title" to JsonValue.Str(valid))))
         return json?.get("title")?.stringValue ?: throw NuphosApi.Failure.InvalidResponse

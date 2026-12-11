@@ -460,7 +460,7 @@ fun HomeScreen(
                         onClick = { selectPage(destination) },
                         modifier = Modifier.testTag("home-tab-${destination.route}"),
                         // The onboarding tour's tab name, which can be shorter than the page title (French).
-                        label = { Text(stringResource(if (destination == HomePage.Inbox) R.string.onboarding_app_tab_inbox else destination.label)) },
+                        label = { Text(stringResource(if (destination == HomePage.Inbox) R.string.onboarding_app_tab_inbox else destination.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                         icon = {
                             BadgedBox(badge = {
                                 if (destination == HomePage.Inbox && (inbox?.waiting?.size ?: 0) > 0)

@@ -87,7 +87,12 @@ struct RuntimeObservation: Equatable, Sendable {
         guard snapshot["state"]?.stringValue != "disconnected" else { return "Connection lost — runtime status unavailable" }
         guard snapshot["schemaVersion"]?.numberValue == 2 else { return "Runtime status unavailable — runtime update required" }
         guard !["idle", "dormant", "cancelled"].contains(phase ?? "") else { return nil }
-        return snapshot["label"]?.stringValue ?? "Runtime: \(phase ?? snapshot["state"]?.stringValue ?? "unknown")"
+        let words: [String: String] = [
+            "running": String(localized: "running"), "starting": String(localized: "starting"),
+            "stopped": String(localized: "stopped"), "unknown": String(localized: "unknown"),
+        ]
+        let stateWord = [phase, snapshot["state"]?.stringValue].compactMap { $0 }.first { words[$0] != nil }.map { words[$0]! }
+        return snapshot["label"]?.stringValue ?? stateWord.map { String(localized: "Runtime: \($0)") } ?? String(localized: "Runtime status unavailable")
     }
 }
 

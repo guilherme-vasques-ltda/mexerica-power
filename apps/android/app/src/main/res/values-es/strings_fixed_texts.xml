@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<resources>
+    <string name="fixed_use_passkey">Usar llave de acceso</string>
+    <string name="fixed_bot_make_failed">No se pudo convertir en Bot. Inténtalo de nuevo.</string>
+    <string name="fixed_bot_turn_task_failed">No se pudo convertir en Tarea. Inténtalo de nuevo.</string>
+    <string name="fixed_bot_open_failed">No se pudo abrir este Bot. Inténtalo de nuevo.</string>
+    <string name="fixed_agent_rename_owner_only">Solo quien lo creó puede cambiarle el nombre.</string>
+    <string name="fixed_agent_archive_participant_only">Solo quien participa en esta tarea puede archivarla.</string>
+    <string name="fixed_title_length">El título debe tener de 1 a 120 caracteres.</string>
+    <string name="fixed_attachment_batch_limit">Los adjuntos superan el límite de tamaño.</string>
+    <string name="fixed_attachment_file_limit">Un adjunto supera el tamaño máximo.</string>
+    <string name="fixed_attachment_remaining_limit">Este archivo supera el espacio que queda para adjuntos.</string>
+    <string name="fixed_prepared_attachment_remaining">Este adjunto supera el espacio que queda.</string>
+    <string name="fixed_attachment_empty">El archivo elegido está vacío.</string>
+    <string name="fixed_attachment_empty_or_large">El archivo elegido está vacío o supera el tamaño máximo.</string>
+    <string name="fixed_attachment_select_max">Elige como máximo 20 archivos.</string>
+    <string name="fixed_image_too_large">La imagen supera los 100 MB.</string>
+    <string name="fixed_image_unreadable">No se pudo abrir esta imagen.</string>
+    <string name="fixed_image_prepare_failed">No se pudo preparar la imagen.</string>
+    <string name="fixed_choose_from_files">Elige este archivo desde la app Archivos.</string>
+    <string name="fixed_model_unavailable">Modelo no disponible</string>
+    <string name="fixed_model_label">Modelo</string>
+</resources>

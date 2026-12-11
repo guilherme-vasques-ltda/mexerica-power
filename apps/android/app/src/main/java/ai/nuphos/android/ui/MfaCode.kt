@@ -97,7 +97,7 @@ fun MfaCodeForm(
                     catch (e: Exception) { error = e.message }
                     finally { busy = false }
                 }
-            }) { Text("Use a passkey") }
+            }) { Text(stringResource(R.string.fixed_use_passkey)) }
         }
         TextButton(onClick = { recovery = !recovery; code = ""; error = null }) {
             Text(stringResource(if (recovery) R.string.mexerica_mfa_use_authenticator else R.string.mexerica_mfa_use_recovery))

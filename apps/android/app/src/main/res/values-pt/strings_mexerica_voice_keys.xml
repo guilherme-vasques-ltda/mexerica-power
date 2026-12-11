@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">Suas chaves de voz</string>
+    <string name="mexerica_voice_keys_help">As chamadas ao vivo e as vozes de provedor usam a sua própria chave, cobrada pelo provedor a você. A chave é testada e guardada cifrada no servidor; ela nunca mais aparece e nunca chega aos seus Bots nem ao chat.</string>
+    <string name="mexerica_voice_key_none">Sem chave</string>
+    <string name="mexerica_voice_key_ending">Chave terminada em %1$s</string>
+    <string name="mexerica_voice_key_broken">A chave terminada em %1$s parou de funcionar</string>
+    <string name="mexerica_voice_key_paste">Cole uma chave</string>
+    <string name="mexerica_voice_key_replace">Trocar a chave</string>
+    <string name="mexerica_voice_key_save">Salvar</string>
+    <string name="mexerica_voice_key_test">Testar</string>
+    <string name="mexerica_voice_key_remove">Remover</string>
+    <string name="mexerica_voice_key_invalid">O provedor não aceitou esta chave.</string>
+    <string name="mexerica_voice_key_malformed">Isto não parece uma chave de API.</string>
+    <string name="mexerica_voice_key_limited">Testes de chave demais. Tente de novo mais tarde.</string>
+    <string name="mexerica_voice_key_unreachable">Não foi possível falar com o provedor de voz. Tente de novo.</string>
+    <string name="mexerica_voice_key_testing">Testando…</string>
+    <string name="mexerica_voice_key_works">Esta chave está funcionando.</string>
+    <string name="mexerica_voice_key_test_failed">Não foi possível testar a chave. Tente de novo.</string>
+    <string name="mexerica_voice_key_get_openai">Obter uma chave da OpenAI</string>
+    <string name="mexerica_voice_key_get_google">Obter uma chave do Google</string>
+    <string name="mexerica_voice_key_get_xai">Obter uma chave do Grok (xAI)</string>
+</resources>

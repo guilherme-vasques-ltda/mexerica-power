@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_toolbar_runtimes">Computadores e runtimes</string>
+    <string name="home_toolbar_switch_team">Trocar de equipe</string>
+    <string name="home_toolbar_choose_team">Escolher equipe</string>
+    <string name="home_toolbar_create">Criar</string>
+    <string name="home_toolbar_new_bot">Novo Bot</string>
+    <string name="home_toolbar_new_task">Nova tarefa</string>
+    <string name="home_toolbar_account">Conta</string>
+    <string name="home_toolbar_close_workspace">Fechar</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_delete">Excluir computador</string>
+    <string name="box_delete_named">Excluir %1$s?</string>
+    <string name="box_delete_failed">Não foi possível excluir o computador</string>
+    <string name="box_delete_body">Isso exclui para sempre o computador, os arquivos dele e os logins dos runtimes, e interrompe as tarefas em execução nele. Seu histórico de tarefas continua no Nuphos.</string>
+</resources>

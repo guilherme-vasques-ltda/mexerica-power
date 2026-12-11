@@ -16,7 +16,7 @@ struct AgentAvatar: View {
             if enabled, let face = BotFaces.shared.face(for: agentId) {
                 let photoURL = BotAvatars.uploadedURL(face, apiBase: NuphosAPI.baseURL)
                 let artworkSize = size / 1.18
-                let badgeSize: CGFloat = size <= 24 ? 11 : size < 44 ? 14 : 18
+                let badgeSize: CGFloat = (size <= 24 ? 9 : max(12, (size / 3).rounded())) + 2
                 // A face this build doesn't ship falls back to the one the id derives, as on Desktop.
                 Group {
                     if let url = photoURL {
@@ -34,8 +34,13 @@ struct AgentAvatar: View {
                     }
                 }
                     .frame(width: size, height: size)
-                    // White unless the Bot picked a tint; never see-through.
-                    .background(Circle().fill(Theme.avatarBackground(avatarBackground ?? BotFaces.shared.background(for: agentId))))
+                    // Only a picked tint draws a disc, as on Desktop; no disc when none was chosen.
+                    .background {
+                        let chosen = avatarBackground ?? BotFaces.shared.background(for: agentId)
+                        if let chosen, BotAvatars.backgrounds[chosen] != nil {
+                            Circle().fill(Theme.avatarBackground(chosen))
+                        }
+                    }
                     .overlay(alignment: .bottomTrailing) {
                         if showBadge, runtime != nil {
                             AgentRuntimeBadge(runtime: runtime, size: badgeSize)
@@ -45,7 +50,7 @@ struct AgentAvatar: View {
                     }
                     .compositingGroup()
             } else {
-                RuntimeMark(runtime: runtime, size: min(size, 20))
+                RuntimeMark(runtime: runtime, size: min(size, 16))
             }
         }
         .frame(width: size, height: size)

@@ -531,7 +531,7 @@ final class ChatSession {
         guard canSubmit else { return }
         promptSuggestion = nil
         if steersOnSend {
-            guard attachments.isEmpty else { error = "Send attachments after this turn; steering currently accepts text."; return }
+            guard attachments.isEmpty else { error = String(localized: "Send attachments after this turn; steering currently accepts text."); return }
             steeringPending = true
             Task { await steer(submission, text: trimmed) }
             return
@@ -662,7 +662,7 @@ final class ChatSession {
             if !serverQueued.contains(where: { $0.id == item.id }) {
                 serverQueued.insert(item, at: min(index, serverQueued.count))
             }
-            self.error = "Couldn't take the message back. \(error.localizedDescription)"
+            self.error = String(localized: "Couldn't take the message back. \(error.localizedDescription)")
             return false
         }
     }
@@ -783,7 +783,7 @@ final class ChatSession {
 
     /// Moves this conversation to another agent, carrying its history.
     func move(to target: RuntimeInstance) async throws {
-        guard canManage else { throw NuphosAPI.Failure.http(403, message: "Only the task owner can move it.") }
+        guard canManage else { throw NuphosAPI.Failure.http(403, message: String(localized: "Only the task owner can move it.")) }
         let moved = try await AgentChatAPI.moveRuntime(token: token, teamId: teamId, sessionId: sessionId, runtimeId: target.id)
         runtimeId = moved.runtimeId
         runtimeLabel = moved.runtimeLabel
@@ -821,7 +821,7 @@ final class ChatSession {
     // MARK: - Archive
 
     func rename(_ name: String) async throws {
-        guard ownsChat else { throw NuphosAPI.Failure.http(403, message: "Only the task owner can rename it.") }
+        guard ownsChat else { throw NuphosAPI.Failure.http(403, message: String(localized: "Only the task owner can rename it.")) }
         try await AgentChatAPI.rename(token: token, teamId: teamId, sessionId: sessionId, title: name)
         title = name
     }
@@ -961,7 +961,7 @@ final class ChatSession {
         guard transportStreaming, !isStopping else { return }
         stoppedByUser = true
         isStopping = true
-        phaseLabel = "Stopping…"
+        phaseLabel = String(localized: "Stopping…")
         queued = []
         guard let streamId = currentStreamId else { forceLocalStop(); return }
         endedStreamId = streamId
@@ -986,7 +986,7 @@ final class ChatSession {
         streamTask = nil
         cancelBacklogFlush()
         if let i = messages.lastIndex(where: { $0.role == .assistant }) {
-            messages[i].finalizeIncompleteTools(errorText: "Stopped by user.")
+            messages[i].finalizeIncompleteTools(errorText: String(localized: "Stopped by user."))
             messages[i].stoppedByUser = true
             closeStreamingParts(at: i)
         }
@@ -1122,7 +1122,7 @@ final class ChatSession {
             error = message
             scheduleTranscriptSync(after: .milliseconds(250))
         } else if !isNativeRuntime, !wasStopped, let last = messages.last, last.role == .assistant, !last.hasRenderableContent {
-            error = "The agent returned an empty reply."
+            error = String(localized: "The agent returned an empty reply.")
             scheduleTranscriptSync(after: .milliseconds(250))
         }
 
@@ -1337,12 +1337,12 @@ final class ChatSession {
                         // The stream is gone, not failed: the server holds what the run did, so the turn ends
                         // quietly and the transcript is read, as for a run that completed.
                         if code == "stream_unresumable", sawTurnComplete || isNativeRuntime { continue }
-                        lastErrorText = frame["errorText"]?.stringValue ?? "The agent hit an error."
+                        lastErrorText = frame["errorText"]?.stringValue ?? String(localized: "The agent hit an error.")
                         // A signed-out or out-of-usage agent runtime is not transient:
                         // every fresh retry re-hits the same refusal, so fail with the
                         // guidance the backend already wrote.
                         if code == "runtime_auth_required" || code == "runtime_usage_exhausted" {
-                            return .failed(lastErrorText ?? "The agent hit an error.")
+                            return .failed(lastErrorText ?? String(localized: "The agent hit an error."))
                         }
                         // Another turn took the runtime after admission; the server
                         // put the message back at the head of the session queue.
@@ -1414,7 +1414,7 @@ final class ChatSession {
                 // continuation) can still meet a runtime that is starting up.
                 case .runtimeNotReady where !accepted && notReadyRetries < 30:
                     notReadyRetries += 1
-                    phaseLabel = "Waiting for the runtime to be ready…"
+                    phaseLabel = String(localized: "Waiting for the runtime to be ready…")
                     try? await Task.sleep(for: backoff(notReadyRetries, base: 0.5, max: 3))
                     continue
                 case .other(_, _, let code) where reconnects == 0 && [502, 503, 504, 520, 521, 522, 523, 524].contains(code) && gatewayRetries < 3:
@@ -1430,7 +1430,7 @@ final class ChatSession {
                     // Messages here the server never stored: take the server's transcript.
                     rejectUnadmittedSubmission(options.submission)
                     await adoptServerTranscript()
-                    return .failed("This task changed elsewhere and was reloaded. Retry to send your message.")
+                    return .failed(String(localized: "This task changed elsewhere and was reloaded. Retry to send your message."))
                 // As with an expired stream frame: the run is gone, not failed, so the turn ends quietly.
                 case .streamNotResumable where isNativeRuntime:
                     endedStreamId = options.streamId
@@ -1446,14 +1446,14 @@ final class ChatSession {
             } catch SSEClient.Failure.idleTimeout {
                 debugLog("idle timeout")
                 idleTimeouts += 1
-                if idleTimeouts > 3 { return .failed("The connection kept going quiet; please try again.") }
+                if idleTimeouts > 3 { return .failed(String(localized: "The connection kept going quiet; please try again.")) }
                 reconnects += 1
                 continue
             } catch {
                 if Task.isCancelled { return .aborted }
                 debugLog("stream error: \(error)")
                 reconnects += 1
-                phaseLabel = "Reconnecting…"
+                phaseLabel = String(localized: "Reconnecting…")
                 if reconnects > 20 { return .failed(error.localizedDescription) }
                 try? await Task.sleep(for: backoff(reconnects, base: 0.5, max: 5))
                 continue
@@ -1463,10 +1463,10 @@ final class ChatSession {
 
             if needsFreshRetry {
                 if isNativeRuntime || options.explicitResume || toolExecutionMayHaveStarted {
-                    return .failed(lastErrorText ?? "The agent hit an error.")
+                    return .failed(lastErrorText ?? String(localized: "The agent hit an error."))
                 }
                 freshRetries += 1
-                if freshRetries > 3 { return .failed(lastErrorText ?? "The agent hit an error.") }
+                if freshRetries > 3 { return .failed(lastErrorText ?? String(localized: "The agent hit an error.")) }
                 // Drop the partial reply and start the turn over.
                 if let i = streamAssistantIndex, messages.indices.contains(i) { messages.remove(at: i) }
                 streamAssistantIndex = nil
@@ -1484,8 +1484,8 @@ final class ChatSession {
             // Closed without a terminal frame: reconnect and resume.
             debugLog("stream closed without terminal frame (frames so far: \(resumeFrom))")
             reconnects += 1
-            phaseLabel = "Reconnecting…"
-            if reconnects > 20 { return .failed("Lost the connection to Mexerica.") }
+            phaseLabel = String(localized: "Reconnecting…")
+            if reconnects > 20 { return .failed(String(localized: "Lost the connection to Mexerica.")) }
             try? await Task.sleep(for: backoff(reconnects, base: 0.5, max: 5))
         }
         return .aborted
@@ -1597,7 +1597,7 @@ final class ChatSession {
         if streamReducer == nil { streamReducer = UIStreamReducer(message: messages[i]) }
 
         if !isStopping {
-            if type == "start" { phaseLabel = phaseLabel ?? "Thinking…" }
+            if type == "start" { phaseLabel = phaseLabel ?? String(localized: "Thinking…") }
             if type == "text-delta" || type == "reasoning-delta" || type == "tool-input-start" { phaseLabel = nil }
             if type == "tool-output-available" || type == "tool-output-denied" {
                 // After an approval the backend runs the command first.
@@ -1754,31 +1754,31 @@ final class ChatSession {
 
     private func describeStall(_ paused: Paused) -> String {
         switch paused.reason {
-        case "model-silence": "The model stopped responding. Send a message to continue."
-        case "tool-execution-timeout": "A tool ran for too long and was stopped."
-        case "output-budget": "The reply hit its length limit."
-        case "turn-deadline": "The reply hit its time limit."
-        case "content-filter": "The reply was blocked by a content filter."
-        case "shutdown": "The server restarted mid-reply. Send a message to continue."
-        case "producer-stalled": "The runtime went quiet and the reply was closed. Send a message to continue."
-        case "stream-ended-without-result": "The reply ended before the agent finished. Send a message to continue."
-        default: "The reply was interrupted."
+        case "model-silence": String(localized: "The model stopped responding. Send a message to continue.")
+        case "tool-execution-timeout": String(localized: "A tool ran for too long and was stopped.")
+        case "output-budget": String(localized: "The reply hit its length limit.")
+        case "turn-deadline": String(localized: "The reply hit its time limit.")
+        case "content-filter": String(localized: "The reply was blocked by a content filter.")
+        case "shutdown": String(localized: "The server restarted mid-reply. Send a message to continue.")
+        case "producer-stalled": String(localized: "The runtime went quiet and the reply was closed. Send a message to continue.")
+        case "stream-ended-without-result": String(localized: "The reply ended before the agent finished. Send a message to continue.")
+        default: String(localized: "The reply was interrupted.")
         }
     }
 
     static func phaseLabel(_ phase: String?) -> String? {
         switch phase {
-        case "request-accepted": "Starting…"
-        case "saving-turn": "Saving…"
-        case "building-context": "Building context…"
-        case "loading-credentials": "Loading credentials…"
-        case "preparing-tools": "Preparing tools…"
-        case "building-prompt": "Building prompt…"
-        case "recalling-memory": "Recalling memory…"
-        case "preparing-model": "Preparing model…"
-        case "connecting-model": "Connecting…"
-        case "thinking": "Thinking…"
-        case "stopping": "Stopping…"
+        case "request-accepted": String(localized: "Starting…")
+        case "saving-turn": String(localized: "Saving…")
+        case "building-context": String(localized: "Building context…")
+        case "loading-credentials": String(localized: "Loading credentials…")
+        case "preparing-tools": String(localized: "Preparing tools…")
+        case "building-prompt": String(localized: "Building prompt…")
+        case "recalling-memory": String(localized: "Recalling memory…")
+        case "preparing-model": String(localized: "Preparing model…")
+        case "connecting-model": String(localized: "Connecting…")
+        case "thinking": String(localized: "Thinking…")
+        case "stopping": String(localized: "Stopping…")
         default: nil
         }
     }

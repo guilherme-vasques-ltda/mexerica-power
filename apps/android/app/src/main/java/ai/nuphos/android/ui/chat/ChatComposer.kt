@@ -2,6 +2,7 @@
 package ai.nuphos.android.ui.chat
 
 import ai.nuphos.android.R
+import ai.nuphos.android.model.Words
 import ai.nuphos.android.ui.theme.IosText
 import androidx.compose.foundation.border
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -895,7 +896,7 @@ fun ChatComposer(
                                 val item = clip.getItemAt(index)
                                 val uri = item.uri
                                 if (uri != null) {
-                                    require(uri.scheme == "content") { "Choose this file from Files instead." }
+                                    require(uri.scheme == "content") { Words(R.string.fixed_choose_from_files) }
                                     uris += uri
                                 } else item.text?.let { pasted.append(it) }
                             }
@@ -1184,7 +1185,7 @@ private fun imageInput(input: AttachmentRetention.Input): InputStream = object :
     private fun count(size: Int): Int {
         if (size > 0) {
             readBytes += size
-            require(readBytes <= AttachmentTransfers.MAX_FILE_BYTES) { "Image exceeds 100 MiB." }
+            require(readBytes <= AttachmentTransfers.MAX_FILE_BYTES) { Words(R.string.fixed_image_too_large) }
         }
         return size
     }
@@ -1193,7 +1194,7 @@ private fun imageInput(input: AttachmentRetention.Input): InputStream = object :
     override fun skip(count: Long): Long {
         val skipped = `in`.skip(minOf(count, AttachmentTransfers.MAX_FILE_BYTES - readBytes + 1))
         readBytes += skipped
-        require(readBytes <= AttachmentTransfers.MAX_FILE_BYTES) { "Image exceeds 100 MiB." }
+        require(readBytes <= AttachmentTransfers.MAX_FILE_BYTES) { Words(R.string.fixed_image_too_large) }
         return skipped
     }
 }
@@ -1201,25 +1202,25 @@ private fun imageInput(input: AttachmentRetention.Input): InputStream = object :
 internal fun loadImage(input: AttachmentRetention.Input, remaining: Long): ComposerAttachment {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     imageInput(input).use { BitmapFactory.decodeStream(it, null, bounds) }
-    require(bounds.outWidth > 0 && bounds.outHeight > 0) { "This image cannot be read." }
+    require(bounds.outWidth > 0 && bounds.outHeight > 0) { Words(R.string.fixed_image_unreadable) }
     var sample = 1
     while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 3136) sample *= 2
-    val bitmap = requireNotNull(imageInput(input).use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }) { "This image cannot be read." }
+    val bitmap = requireNotNull(imageInput(input).use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }) { Words(R.string.fixed_image_unreadable) }
     val scale = minOf(1f, 1568f / maxOf(bitmap.width, bitmap.height))
     var resized = bitmap
     val out = object : ByteArrayOutputStream() {
         override fun write(value: Int) {
-            require(size().toLong() + 1 <= remaining) { "Image exceeds the remaining attachment size limit." }
+            require(size().toLong() + 1 <= remaining) { Words(R.string.fixed_attachment_remaining_limit) }
             super.write(value)
         }
         override fun write(bytes: ByteArray, offset: Int, length: Int) {
-            require(size().toLong() + length <= remaining) { "Image exceeds the remaining attachment size limit." }
+            require(size().toLong() + length <= remaining) { Words(R.string.fixed_attachment_remaining_limit) }
             super.write(bytes, offset, length)
         }
     }
     try {
         if (scale < 1f) resized = Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt().coerceAtLeast(1), (bitmap.height * scale).toInt().coerceAtLeast(1), true)
-        check(resized.compress(Bitmap.CompressFormat.JPEG, 80, out)) { "Could not prepare the image." }
+        check(resized.compress(Bitmap.CompressFormat.JPEG, 80, out)) { Words(R.string.fixed_image_prepare_failed) }
     } finally { if (resized !== bitmap) resized.recycle(); bitmap.recycle() }
     val name = input.name.substringBeforeLast('.', input.name) + ".jpg"
     return ComposerAttachment(name = name, kind = ComposerAttachment.Kind.Image(out.toByteArray()))

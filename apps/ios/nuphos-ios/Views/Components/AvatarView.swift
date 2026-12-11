@@ -21,10 +21,28 @@ struct AvatarView: View {
         .accessibilityLabel(user.displayName)
     }
 
+
+    /// Desktop's ten gradients (`avatarPalette.ts`), picked by FNV-1a over the name.
+    static func gradient(for name: String) -> [Color] {
+        let pairs: [(UInt32, UInt32)] = [
+            (0x8E2DE2, 0x4A00E0), (0x614385, 0x516395), (0x0575E6, 0x021B79),
+            (0x136A8A, 0x267871), (0x093028, 0x237A57), (0x414D0B, 0x727A17),
+            (0xED213A, 0x93291E), (0xCB356B, 0xBD3F32), (0xAA076B, 0x61045F),
+            (0xAD5389, 0x3C1053),
+        ]
+        var hash: UInt32 = 0x811c9dc5
+        for scalar in name.trimmingCharacters(in: .whitespaces).unicodeScalars {
+            hash ^= scalar.value
+            hash = hash &* 0x01000193
+        }
+        let pair = pairs[Int(hash % UInt32(pairs.count))]
+        return [Color(hex: pair.0), Color(hex: pair.1)]
+    }
+
     private var fallback: some View {
         ZStack {
             LinearGradient(
-                colors: [Theme.violet500, Theme.violet700],
+                colors: Self.gradient(for: user.displayName),
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )

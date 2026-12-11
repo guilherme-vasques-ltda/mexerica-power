@@ -12,16 +12,24 @@ object HistoryStatus {
     fun unread(row: AgentConversation) = row.isOwner == true && row.unread?.boolValue == true
     data class Observation(val runtime: RuntimeObservation, val activeRun: Boolean) {
         fun accepts(next: Observation) = runtime.accepts(next.runtime)
-        fun label(now: Double): String? {
+        /** What the row shows, before any language: comparisons use this, never the translated label. */
+        enum class Kind { RUNNING, PAUSED, BACKGROUND_TOOLS }
+        fun kind(now: Double): Kind? {
             if (!runtime.fresh(now) || runtime.snapshot["schemaVersion"]?.numberValue != 2.0) return null
             val state = runtime.snapshot["state"]?.stringValue
             if (state !in setOf("active", "idle", "dormant", "interrupted")) return null
             return when {
-                runtime.phase == "resume_disconnected" -> Words(R.string.convtext_status_paused)
-                state == "active" || activeRun -> Words(R.string.convtext_status_running)
-                runtime.phase == "background_tools" -> Words(R.string.convtext_status_background_tools)
+                runtime.phase == "resume_disconnected" -> Kind.PAUSED
+                state == "active" || activeRun -> Kind.RUNNING
+                runtime.phase == "background_tools" -> Kind.BACKGROUND_TOOLS
                 else -> null
             }
+        }
+        fun label(now: Double): String? = when (kind(now)) {
+            Kind.RUNNING -> Words(R.string.convtext_status_running)
+            Kind.PAUSED -> Words(R.string.convtext_status_paused)
+            Kind.BACKGROUND_TOOLS -> Words(R.string.convtext_status_background_tools)
+            null -> null
         }
     }
     fun observe(row: AgentConversation, at: Double) = Observation(

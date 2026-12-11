@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<resources>
+    <string name="fixed_use_passkey">Use a passkey</string>
+    <string name="fixed_bot_make_failed">Couldn’t make this a Bot. Try again.</string>
+    <string name="fixed_bot_turn_task_failed">Couldn’t turn this into a Task. Try again.</string>
+    <string name="fixed_bot_open_failed">Couldn’t open this Bot. Try again.</string>
+    <string name="fixed_agent_rename_owner_only">Only the owner can rename this agent.</string>
+    <string name="fixed_agent_archive_participant_only">Only someone in this task can archive it.</string>
+    <string name="fixed_title_length">Title must contain 1–120 characters.</string>
+    <string name="fixed_attachment_batch_limit">Attachment batch exceeds its size limit.</string>
+    <string name="fixed_attachment_file_limit">An attachment exceeds the file size limit.</string>
+    <string name="fixed_attachment_remaining_limit">The selected file exceeds the remaining attachment size limit.</string>
+    <string name="fixed_prepared_attachment_remaining">The prepared attachment exceeds the remaining size limit.</string>
+    <string name="fixed_attachment_empty">The selected file is empty.</string>
+    <string name="fixed_attachment_empty_or_large">The selected file is empty or exceeds the file size limit.</string>
+    <string name="fixed_attachment_select_max">Select at most 20 files.</string>
+    <string name="fixed_image_too_large">Image exceeds 100 MiB.</string>
+    <string name="fixed_image_unreadable">This image cannot be read.</string>
+    <string name="fixed_image_prepare_failed">Could not prepare the image.</string>
+    <string name="fixed_choose_from_files">Choose this file from Files instead.</string>
+    <string name="fixed_model_unavailable">Model unavailable</string>
+    <string name="fixed_model_label">Model</string>
+</resources>

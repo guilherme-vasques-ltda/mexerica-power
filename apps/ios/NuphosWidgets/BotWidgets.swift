@@ -178,7 +178,7 @@ private struct WidgetFace: View {
     var body: some View {
         let shielded = WidgetText.shielded(redaction)
         Circle()
-            .fill(shielded ? Theme.widgetBubble : Theme.avatarBackground(bot.avatarBackground))
+            .fill(shielded ? Theme.widgetBubble : (bot.avatarBackground.flatMap { BotAvatars.backgrounds[$0] } != nil ? Theme.avatarBackground(bot.avatarBackground) : Color.clear))
             .overlay {
                 if shielded {
                     EmptyView()
