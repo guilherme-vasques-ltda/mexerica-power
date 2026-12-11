@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 
+import { getConversationBySessionId } from '@/lib/agent/db'
 import { agentSubjectId, verifyAgentForActor } from '@/lib/agents/identity'
 import { agentSessionClusterContexts, renderAgentKubeconfig } from '@/lib/byos/agent-kubeconfig'
 import { listSelectedCredentials } from '@/lib/claude-code-preview/credential-listing'
@@ -256,7 +257,14 @@ teamScoped.route('/zeabur-providers/:zeaburId', zeaburScoped)
 const fileTransferScoped = new Hono<{ Variables: AgentVars & FileTransferVariables }>()
 
 fileTransferScoped.use('*', async (c, next) => {
-  c.set('transferSessionId', c.get('agent').sessionId)
+  const agent = c.get('agent')
+
+  c.set('transferSessionId', agent.sessionId)
+  // The credential's own conversation pins its host computer (MEP-392 r2), so a delivery
+  // confirmation is bound to the bot's computer rather than to whoever knows the group id.
+  const conversation = await getConversationBySessionId(agent.sessionId)
+
+  if (conversation?.runtimeId) c.set('transferRuntimeId', conversation.runtimeId)
   await next()
 })
 fileTransferScoped.route('/', fileTransfersRoutes)

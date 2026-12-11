@@ -17,6 +17,9 @@ export type TransferScope = {
   userId: string
   // Present in agent context; scopes the group to a conversation.
   sessionId?: string
+  // The host runtime this agent credential belongs to, when the session mount can pin it
+  // (MEP-392): a delivery confirmation is accepted only from that computer.
+  runtimeId?: string
 }
 
 export type FileIntentInput = {

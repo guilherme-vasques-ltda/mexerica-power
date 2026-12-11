@@ -16,6 +16,7 @@ import {
   listTransferGroups,
   resolveDownloads,
 } from '@/lib/file-transfer/service'
+import { copiedItemIdsOf } from '@/mexerica/bot-storage/copied'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireTeamMember } from '@/middleware/auth'
@@ -26,6 +27,9 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 export type FileTransferVariables = TeamAuthVariables & {
   // Set by the agent-session mount; undefined for team-level (Desktop) calls.
   transferSessionId?: string
+  // Set with the session: the host runtime the credential belongs to (MEP-392 r2), so a
+  // delivery confirmation can be bound to the bot's own computer.
+  transferRuntimeId?: string
 }
 
 const fileIntentSchema = z.object({
@@ -52,8 +56,14 @@ function scopeOf(c: {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const userId = c.get('userId')
   const sessionId = c.get('transferSessionId')
+  const runtimeId = c.get('transferRuntimeId')
 
-  return { teamId, userId, ...(sessionId ? { sessionId } : {}) }
+  return {
+    teamId,
+    userId,
+    ...(sessionId ? { sessionId } : {}),
+    ...(runtimeId ? { runtimeId } : {}),
+  }
 }
 
 // Create a transfer group + presigned PUT URLs (producer side).
@@ -87,9 +97,17 @@ fileTransfersRoutes.get('/:groupId', async (c) => {
   return c.json(result)
 })
 
-// Confirm the consumer received the files; deletes the temporary objects (MEP-392).
-fileTransfersRoutes.post('/:groupId/delivered', async (c) => {
-  const result = await confirmDelivery(scopeOf(c), c.req.param('groupId'))
+const deliveredBody = z
+  .object({ itemIds: z.array(z.string().min(1).max(64)).max(200).optional() })
+  .strict()
+
+// Confirm the consumer received the named files; deletes their temporary objects (MEP-392).
+// Without itemIds every ready item is confirmed; the pull script names the ones it pulled.
+fileTransfersRoutes.post('/:groupId/delivered', zv('json', deliveredBody), async (c) => {
+  const { itemIds } = c.req.valid('json')
+  const result = await confirmDelivery(scopeOf(c), c.req.param('groupId'), itemIds ?? [], {
+    copiedItemIds: copiedItemIdsOf,
+  })
 
   return c.json(result)
 })

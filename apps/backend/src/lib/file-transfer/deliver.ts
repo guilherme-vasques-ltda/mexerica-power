@@ -1,74 +1,159 @@
-// Delivery confirmation for a transfer group (MEP-392). The consumer (the bot's computer after
-// it pulled the files, or the app after it downloaded what the bot generated) confirms, and the
-// temporary objects are deleted right away; the bucket lifecycle rule is only the backstop.
-// A group is delivered at most once: the claim is the atomic stamp of deliveredAt, so a second
-// confirmation — or one racing the sweep's copy — deletes nothing twice and reports the same state.
-import { loadGroup } from './service-shared'
-
-import type { TransferGroupView, TransferScope } from './service-shared'
-import type { FileTransferItem } from '@/models'
-
+// Delivery confirmation for a transfer group (MEP-392, hardened in round 2 after the Safe review).
+//
+// Three rules, one per finding:
+// 1. The confirmation is bound to the group's recipient. A session-scoped caller must be the
+//    bot's own computer for an upload (the runtime that owns the conversation), and the sender
+//    themself for a download. A team-scoped caller with no session may confirm only a group they
+//    created and that belongs to no conversation. Knowing the group id is never enough.
+// 2. Confirmation is per item. Only the items the caller names — and that are ready — are
+//    confirmed and deleted; the rest stays. No whole-group stamp from a partial download.
+// 3. Deletion waits for the organized copy. When a group has an eligible destination (the
+//    person's own bucket or the operator's managed one), an item's temporary object is deleted
+//    only after its copy is durably stored. Delivery alone never deletes the last source.
+import { AppError } from '@/lib/errors'
 import { getStorageProvider } from '@/lib/storage'
 import { fileTransferGroups, fileTransferItems } from '@/models'
-import { view } from './service-shared'
+
+import { groupRecipient } from './recipient'
+import { loadGroup, view } from './service-shared'
+
+import type { RecipientDeps } from './recipient'
+import type { TransferGroupView, TransferScope } from './service-shared'
+import type { FileTransferGroup, FileTransferItem } from '@/models'
 
 type Deleter = {
   deleteObject: (ref: { bucket: string; region: string; key: string }) => Promise<void>
 }
 
-async function deleteTemporary(
-  provider: Deleter,
-  items: FileTransferItem[],
-): Promise<{ deleted: number; failed: number }> {
-  let deleted = 0
-  let failed = 0
+export type DeliveryDeps = {
+  provider?: Deleter
+  recipient?: RecipientDeps
+  /**
+   * Eligibility and progress of the organized copy. Returns the copied item ids, or null when
+   * no copy is owed at all. An empty list means a copy is owed but none has landed yet.
+   */
+  copiedItemIds?: (groupId: string) => Promise<string[] | null>
+}
 
-  for (const item of items) {
-    try {
-      await provider.deleteObject({ bucket: item.bucket, region: item.region, key: item.objectKey })
-      deleted++
-    } catch {
-      failed++
-    }
+export type DeliveryResult = TransferGroupView & {
+  confirmedItemIds: string[]
+  deleted: number
+  deleteFailed: number
+  /** Confirmed items whose deletion waits for the organized copy (MEP-392 r2). */
+  heldForCopy: string[]
+}
+
+function assertRecipient(
+  scope: TransferScope,
+  group: FileTransferGroup,
+  recipient: { sessionId: string | null; ownerUserId: string | null; runtimeId: string | null },
+): void {
+  const forbidden = () =>
+    new AppError(403, 'forbidden', 'This transfer belongs to another conversation')
+
+  if (recipient.sessionId) {
+    // Session-scoped group: the caller must come through that very session (mounted agent
+    // credential), and for an upload the credential's computer must be the conversation's
+    // computer — only the bot's computer confirms what it pulled.
+    if (scope.sessionId !== recipient.sessionId) throw forbidden()
+    if (
+      group.direction === 'upload' &&
+      recipient.runtimeId &&
+      scope.runtimeId !== recipient.runtimeId
+    )
+      throw forbidden()
+    return
   }
+  // Team-scoped group: only its creator, through the team mount, may confirm.
+  if (scope.sessionId || group.userId !== scope.userId) throw forbidden()
+}
 
-  return { deleted, failed }
+async function deleteOne(provider: Deleter, item: FileTransferItem): Promise<boolean> {
+  try {
+    await provider.deleteObject({ bucket: item.bucket, region: item.region, key: item.objectKey })
+
+    return true
+  } catch {
+    return false
+  }
 }
 
 /**
- * Confirms delivery of a ready (or partial, with at least one ready item) group and deletes its
- * temporary objects. Returns the group view; a group already delivered comes back unchanged and
- * nothing is deleted again. A delete that fails is counted and reported in the result, never
- * hidden: the lifecycle rule removes the object within a day either way.
+ * Confirms delivery of the named ready items and deletes their temporary objects, subject to the
+ * organized-copy rule. Idempotent per item: a repeated confirmation deletes nothing twice.
+ * An empty `itemIds` confirms every ready item (the whole-group convenience the pull script
+ * uses only when it pulled them all).
  */
 export async function confirmDelivery(
   scope: TransferScope,
   groupId: string,
-  deps: { provider?: Deleter } = {},
-): Promise<TransferGroupView & { deleted: number; deleteFailed: number }> {
+  itemIds: string[] = [],
+  deps: DeliveryDeps = {},
+): Promise<DeliveryResult> {
   const group = await loadGroup(scope, groupId)
+  const recipient = await groupRecipient(group, deps.recipient)
+
+  assertRecipient(scope, group, recipient)
+
   const items = await fileTransferItems().find({ groupId: group._id }).toArray()
+  const byId = new Map(items.map((item) => [item._id.toHexString(), item]))
+  const wanted = itemIds.length
+    ? itemIds
+    : items.filter((i) => i.status === 'ready').map((i) => i._id.toHexString())
+  const targets = wanted
+    .map((id) => byId.get(id))
+    .filter((item): item is FileTransferItem => Boolean(item) && item!.status === 'ready')
+  const provider = deps.provider ?? getStorageProvider(scope.teamId.toHexString())
+  const copied = deps.copiedItemIds ? await deps.copiedItemIds(groupId) : null
+  const confirmed = new Set(group.deliveredItemIds ?? [])
+  const heldForCopy: string[] = []
+  let deleted = 0
+  let deleteFailed = 0
+  const now = new Date()
 
-  if (group.deliveredAt) return { ...(await view(group, items)), deleted: 0, deleteFailed: 0 }
+  for (const item of targets) {
+    const id = item._id.toHexString()
 
-  const ready = items.filter((item) => item.status === 'ready')
+    if (item.deliveredAt) {
+      confirmed.add(id)
+      continue
+    }
+    // An organized copy is owed but has not landed for this item: keep the object. The item is
+    // confirmed only once the copy is in, so a repeat confirmation after the sweep deletes it.
+    if (copied && !copied.includes(id)) {
+      heldForCopy.push(id)
+      continue
+    }
+    if (await deleteOne(provider, item)) {
+      deleted++
+      confirmed.add(id)
+      await fileTransferItems().updateOne({ _id: item._id }, { $set: { deliveredAt: now } })
+    } else {
+      deleteFailed++
+    }
+  }
 
-  if (ready.length === 0) return { ...(await view(group, items)), deleted: 0, deleteFailed: 0 }
-
-  const claimed = await fileTransferGroups().updateOne(
-    { _id: group._id, deliveredAt: { $exists: false } },
-    { $set: { deliveredAt: new Date() } },
+  const allDelivered = items.every(
+    (item) => item.status !== 'ready' || confirmed.has(item._id.toHexString()),
+  )
+  await fileTransferGroups().updateOne(
+    { _id: group._id },
+    {
+      $set: {
+        deliveredItemIds: [...confirmed],
+        ...(allDelivered && !group.deliveredAt ? { deliveredAt: now } : {}),
+      },
+    },
   )
 
-  if (claimed.matchedCount !== 1)
-    return { ...(await view(group, items)), deleted: 0, deleteFailed: 0 }
-
-  const provider = deps.provider ?? getStorageProvider(scope.teamId.toHexString())
-  const { deleted, failed } = await deleteTemporary(provider, items)
-
   return {
-    ...(await view({ ...group, deliveredAt: new Date() }, items)),
+    ...(await view(
+      { ...group, deliveredItemIds: [...confirmed], ...(allDelivered ? { deliveredAt: now } : {}) },
+      items,
+    )),
+    confirmedItemIds: [...confirmed],
     deleted,
-    deleteFailed: failed,
+    deleteFailed,
+    heldForCopy,
   }
 }

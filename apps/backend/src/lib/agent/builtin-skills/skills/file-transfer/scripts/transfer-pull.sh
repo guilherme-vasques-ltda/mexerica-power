@@ -93,15 +93,25 @@ for f in ready:
         failed += 1
         print(f"  FAILED {rel}", file=sys.stderr)
 print(f"Pulled {ok}/{len(files)} file(s) into {dest}")
+_pulled = set(pulled_paths)
 
-# Confirm delivery so the server deletes the temporary objects (MEP-392). Best effort:
-# the files are already here; a server that does not know the route (older version)
+# Confirm delivery of exactly what was pulled, item by item (MEP-392 r2): the server
+# deletes only the temporary objects named here, and only once the organized copy (when
+# one is owed) is stored. Best effort: the files are already here; an older server
 # answers 404 and the bucket lifecycle rule removes the objects within a day instead.
-if ok > 0 and lost == [] and pending == []:
+import json as _json
+pulled_ids = []
+for _f in files:
+    _rel = safe_rel(_f.get("relPath") or _f.get("fileName"))
+    if _rel is not None and os.path.join(dest, _rel) in _pulled:
+        pulled_ids.append(_f.get("id"))
+if pulled_ids:
     import urllib.request
     confirm_url = download_url.rsplit("/download", 1)[0] + "/delivered"
     try:
-        req = urllib.request.Request(confirm_url, method="POST", headers={"Authorization": f"Bearer {token}"})
+        body = _json.dumps({"itemIds": pulled_ids}).encode()
+        req = urllib.request.Request(confirm_url, data=body, method="POST",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
         urllib.request.urlopen(req, timeout=30).read()
     except Exception:
         pass

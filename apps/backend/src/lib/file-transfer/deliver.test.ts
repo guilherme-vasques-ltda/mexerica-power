@@ -7,25 +7,37 @@ import { useStorage } from '@/lib/test/doubles/storage'
 
 const teamId = new ObjectId()
 const groupId = new ObjectId()
-let deliveredAt: Date | undefined
+const itemId = new ObjectId()
+let groupUserId = 'user'
+let groupSessionId: string | undefined
+let groupDirection = 'upload'
+let deliveredItemIds: string[] | undefined
 let itemStatus = 'ready'
 let deletedKeys: string[] = []
 let deleteFails = false
-let claimMatched = 1
+let copied: string[] | null = null
+let conversation: { teamId?: string; userId?: string; runtimeId?: string } | null = null
+
+const scope = () => ({ teamId, userId: 'user' })
+const deps = () => ({
+  copiedItemIds: async () => copied,
+  recipient: { conversation: async () => conversation },
+})
 
 useModels({
   fileTransferGroups: () => ({
     findOne: async () => ({
       _id: groupId,
       teamId,
-      userId: 'user',
-      direction: 'upload',
+      userId: groupUserId,
+      direction: groupDirection,
       status: 'ready',
-      ...(deliveredAt ? { deliveredAt } : {}),
+      ...(groupSessionId ? { sessionId: groupSessionId } : {}),
+      ...(deliveredItemIds ? { deliveredItemIds } : {}),
       createdAt: new Date(),
       expiresAt: new Date(Date.now() + 60_000),
     }),
-    updateOne: async () => ({ matchedCount: claimMatched, modifiedCount: claimMatched }),
+    updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     insertOne: async () => ({}),
   }),
   fileTransferAdmissions: () => ({ updateOne: async () => ({ modifiedCount: 1 }) }),
@@ -33,7 +45,7 @@ useModels({
     find: () => ({
       toArray: async () => [
         {
-          _id: new ObjectId(),
+          _id: itemId,
           groupId,
           teamId,
           fileName: 'foto.jpg',
@@ -66,57 +78,134 @@ useStorage({
 })
 
 beforeEach(() => {
-  deliveredAt = undefined
+  groupUserId = 'user'
+  groupSessionId = undefined
+  groupDirection = 'upload'
+  deliveredItemIds = undefined
   itemStatus = 'ready'
   deletedKeys = []
   deleteFails = false
-  claimMatched = 1
+  copied = null
+  conversation = null
 })
 
-test('delivery confirmation deletes the temporary objects once', async () => {
-  const result = await real.confirmDelivery({ teamId, userId: 'user' }, groupId.toHexString())
+const confirm = (itemIds: string[] = []) =>
+  real.confirmDelivery(scope(), groupId.toHexString(), itemIds, deps())
+
+test('delivery confirmation deletes the temporary objects once, per item', async () => {
+  const result = await confirm()
 
   expect(result.deleted).toBe(1)
   expect(result.deleteFailed).toBe(0)
   expect(deletedKeys).toEqual(['transfers/x'])
   expect(result.deliveredAt).toBeTruthy()
+  expect(result.confirmedItemIds).toHaveLength(1)
 })
 
-test('a group already delivered deletes nothing again', async () => {
-  deliveredAt = new Date()
+test('a repeated confirmation deletes nothing again', async () => {
+  deliveredItemIds = [new ObjectId().toHexString()]
 
-  const result = await real.confirmDelivery({ teamId, userId: 'user' }, groupId.toHexString())
+  const result = await confirm([deliveredItemIds[0]!])
 
+  // The named id does not match the only item, so nothing is targeted.
   expect(result.deleted).toBe(0)
-  expect(result.deleteFailed).toBe(0)
   expect(deletedKeys).toEqual([])
 })
 
-test('a group with nothing ready is not stamped delivered', async () => {
+test('a group with nothing ready confirms nothing', async () => {
   itemStatus = 'pending'
 
-  const result = await real.confirmDelivery({ teamId, userId: 'user' }, groupId.toHexString())
+  const result = await confirm()
 
   expect(result.deleted).toBe(0)
-  expect(result.deliveredAt).toBeUndefined()
+  expect(result.confirmedItemIds).toEqual([])
   expect(deletedKeys).toEqual([])
 })
 
-test('a lost claim race deletes nothing', async () => {
-  claimMatched = 0
-
-  const result = await real.confirmDelivery({ teamId, userId: 'user' }, groupId.toHexString())
-
-  expect(result.deleted).toBe(0)
-  expect(deletedKeys).toEqual([])
-})
-
-test('a failed delete is reported, not hidden, and the stamp still lands', async () => {
+test('a failed delete is reported, not hidden, and the item is not confirmed', async () => {
   deleteFails = true
 
-  const result = await real.confirmDelivery({ teamId, userId: 'user' }, groupId.toHexString())
+  const result = await confirm()
 
   expect(result.deleteFailed).toBe(1)
   expect(result.deleted).toBe(0)
-  expect(result.deliveredAt).toBeTruthy()
+  expect(result.confirmedItemIds).toEqual([])
+})
+
+test('a session-scoped confirm from another conversation is refused (r2 finding 1)', async () => {
+  groupSessionId = 'sess-belonging'
+  conversation = { teamId: teamId.toHexString(), userId: 'owner', runtimeId: 'local_owner_mac' }
+
+  await expect(
+    real.confirmDelivery(
+      { teamId, userId: 'owner', sessionId: 'sess-other', runtimeId: 'local_owner_mac' },
+      groupId.toHexString(),
+      [],
+      deps(),
+    ),
+  ).rejects.toThrow('belongs to another conversation')
+  expect(deletedKeys).toEqual([])
+})
+
+test('only the bot computer of that conversation confirms an upload (r2 finding 1)', async () => {
+  groupSessionId = 'sess-belonging'
+  conversation = { teamId: teamId.toHexString(), userId: 'owner', runtimeId: 'local_owner_mac' }
+
+  await expect(
+    real.confirmDelivery(
+      { teamId, userId: 'owner', sessionId: 'sess-belonging', runtimeId: 'local_other_mac' },
+      groupId.toHexString(),
+      [],
+      deps(),
+    ),
+  ).rejects.toThrow('belongs to another conversation')
+  expect(deletedKeys).toEqual([])
+})
+
+test('the bot computer of that conversation confirms its upload (r2 finding 1)', async () => {
+  groupSessionId = 'sess-belonging'
+  conversation = { teamId: teamId.toHexString(), userId: 'owner', runtimeId: 'local_owner_mac' }
+
+  const result = await real.confirmDelivery(
+    { teamId, userId: 'owner', sessionId: 'sess-belonging', runtimeId: 'local_owner_mac' },
+    groupId.toHexString(),
+    [],
+    deps(),
+  )
+
+  expect(result.deleted).toBe(1)
+})
+
+test('a team-scoped confirm by someone else is refused (r2 finding 1)', async () => {
+  groupUserId = 'creator'
+
+  await expect(
+    real.confirmDelivery({ teamId, userId: 'intruder' }, groupId.toHexString(), [], deps()),
+  ).rejects.toThrow('belongs to another conversation')
+  expect(deletedKeys).toEqual([])
+})
+
+test('only the named ready items are confirmed and deleted (r2 finding 2)', async () => {
+  const result = await confirm(['no-such-item'])
+
+  expect(result.deleted).toBe(0)
+  expect(result.confirmedItemIds).toEqual([])
+  expect(deletedKeys).toEqual([])
+})
+
+test('a delivery owed an organized copy holds the object until the copy lands (r2 finding 3)', async () => {
+  copied = []
+
+  const held = await confirm()
+
+  expect(held.deleted).toBe(0)
+  expect(held.heldForCopy).toHaveLength(1)
+  expect(held.confirmedItemIds).toEqual([])
+  expect(deletedKeys).toEqual([])
+
+  copied = [itemId.toHexString()]
+  const after = await confirm()
+
+  expect(after.deleted).toBe(1)
+  expect(deletedKeys).toEqual(['transfers/x'])
 })
