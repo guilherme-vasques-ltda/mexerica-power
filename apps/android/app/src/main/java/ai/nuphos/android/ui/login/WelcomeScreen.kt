@@ -222,7 +222,7 @@ private fun Actions(onSignIn: () -> Unit, onUseOwnServer: () -> Unit) {
     }
 }
 
-/** The nine languages the app ships, as iOS `OnboardingLanguage.options`, with the tag Android applies. */
+/** The ten languages the app ships, as iOS `OnboardingLanguage.options`, with the tag Android applies. */
 private val languages = listOf(
     Triple("en", "English", "en"), Triple("zh-Hant", "繁體中文", "zh-TW"), Triple("zh-Hans", "简体中文", "zh-CN"),
     Triple("ja", "日本語", "ja"), Triple("ko", "한국어", "ko"), Triple("th", "ไทย", "th"),

@@ -1,5 +1,8 @@
 package ai.nuphos.android.data
 
+import ai.nuphos.android.R
+import ai.nuphos.android.model.Words
+
 import kotlinx.serialization.Serializable
 
 /** Only controls advertised by this runtime are offered. IDs are opaque for live sessions. */
@@ -12,12 +15,12 @@ data class SessionConfigState(val status: String, val options: List<Option>) {
         val label: String get() {
             val current = options.firstOrNull { it.value == currentValue }
             if (kind == "model" && (currentValue.lowercase() == "default" || current?.name?.lowercase() in defaultNames))
-                return visibleChoices.firstOrNull { current?.description?.contains(it.name, ignoreCase = true) == true }?.name ?: "Model"
+                return visibleChoices.firstOrNull { current?.description?.contains(it.name, ignoreCase = true) == true }?.name ?: Words(R.string.fixed_model_label)
             return current?.name ?: currentValue
         }
     }
     val editable get() = status in setOf("ready", "busy", "dormant") && options.isNotEmpty()
-    val modelTitle get() = options.firstOrNull { it.kind == "model" }?.label?.takeIf { it.isNotBlank() } ?: if (status == "offline") "Model unavailable" else "Model"
+    val modelTitle get() = options.firstOrNull { it.kind == "model" }?.label?.takeIf { it.isNotBlank() } ?: if (status == "offline") Words(R.string.fixed_model_unavailable) else Words(R.string.fixed_model_label)
     fun allows(id: String, value: String) = options.any { it.id == id && it.visibleChoices.any { choice -> choice.value == value } }
     fun retaining(previous: SessionConfigState?) = if (options.isEmpty() && status in setOf("busy", "dormant", "offline")) copy(options = previous?.options.orEmpty()) else this
     companion object { private val defaultNames = setOf("default", "default model", "agent default", "runtime default") }

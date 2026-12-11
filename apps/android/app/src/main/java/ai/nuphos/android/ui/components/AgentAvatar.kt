@@ -57,8 +57,10 @@ fun AgentAvatar(sessionId: String, runtime: String?, size: Dp = 36.dp, showBadge
     Box(Modifier.size(size).testTag("agent-identity-avatar"), contentAlignment = Alignment.Center) {
         // A face this build doesn't ship falls back to the one the ID derives, as on iOS and Desktop.
         if (face != null) {
-            // Keep the disc at the requested size and inset only the built-in artwork.
-            Box(Modifier.size(size).background(avatarBackground(ai.nuphos.android.model.BotFaces.background(sessionId)), CircleShape))
+            // Only a picked tint draws a disc, as on Desktop; none chosen means no disc.
+            ai.nuphos.android.model.BotFaces.background(sessionId)?.let { tint ->
+                Box(Modifier.size(size).background(avatarBackground(tint), CircleShape))
+            }
             // A photo the owner uploaded shows as-is, in a circle; until it loads, or if it fails, the derived face.
             val photo = SenderAvatar.trusted(face)
             var photoShown by remember(photo) { mutableStateOf(false) }
@@ -68,7 +70,7 @@ fun AgentAvatar(sessionId: String, runtime: String?, size: Dp = 36.dp, showBadge
                 contentScale = ContentScale.Crop, onSuccess = { photoShown = true },
                 modifier = Modifier.size(size).clip(CircleShape).alpha(if (photoShown) 1f else 0f).testTag("agent-photo-avatar"))
             if (showBadge && runtime != null) {
-                val badgeSize = if (size <= 24.dp) 11.dp else if (size < 44.dp) 14.dp else 18.dp
+                val badgeSize = (if (size <= 24.dp) 9.dp else maxOf(12.dp, (size.value / 3).toInt().dp)) + 2.dp
                 // At 45 degrees, the badge center meets the edge of the circle.
                 val offset = badgeSize / 2 - size / 2 + size * 0.3535534f
                 Box(Modifier.align(Alignment.BottomEnd).offset(offset, offset)) {

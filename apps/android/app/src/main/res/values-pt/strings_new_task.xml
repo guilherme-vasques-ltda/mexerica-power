@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_task_title">Nova tarefa</string>
+    <string name="new_task_cancel">Cancelar</string>
+    <string name="new_task_welcome">O que vem agora?</string>
+    <string name="new_task_welcome_name">O que vem agora, %1$s?</string>
+</resources>

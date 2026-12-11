@@ -32,7 +32,7 @@ enum VoiceToText {
     }
 
     static var discardedTake: String { String(localized: "Voice input was discarded because the account or team changed.") }
-    static var personalNoKey: String { String(localized: "To dictate in a personal chat, use your own voice key in Settings > Voice.") }
+    static var personalNoKey: String { String(localized: "To dictate in a personal chat, use your own voice key in Account > Voice.") }
 
     /// A chat without a team: only the person's own key or this iPhone transcribes, never the server's own
     /// dictation, which is billed per team.

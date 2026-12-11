@@ -92,16 +92,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 ProfileAction(stringResource(R.string.account_connectors), disclosure = true, icon = R.drawable.account_connectors,
                     onClick = { showingConnectors = true })
             }) else null,
-            privacySettings = {
-                val app = context.applicationContext as NuphosApplication
-                val usageLabel = stringResource(R.string.profile_usage_data)
-                Row(Modifier.fillMaxWidth().heightIn(min = RowMinHeight).padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(usageLabel, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Switch(checked = app.sendUsageData, onCheckedChange = app::updateSendUsageData,
-                        modifier = Modifier.testTag("account-usage-data").semantics { contentDescription = usageLabel })
-                }
-            },
+            privacySettings = null,
             appearanceSettings = {
                 val app = context.applicationContext as NuphosApplication
                 val avatarsLabel = stringResource(R.string.account_bot_avatars)

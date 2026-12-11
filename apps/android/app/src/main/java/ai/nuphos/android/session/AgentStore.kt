@@ -89,7 +89,7 @@ class AgentStore(
     fun taskState(row: AgentConversation, now: Double = RuntimeObservation.now()): TaskState {
         if (row.isWaiting) return TaskState.Waiting
         val observed = historyObservation(row)?.takeIf { it.runtime.fresh(now) }
-        val running = if (observed != null) observed.label(now) == Words(R.string.convtext_status_running)
+        val running = if (observed != null) observed.kind(now) == HistoryStatus.Observation.Kind.RUNNING
             else row.activeRun != null && row.activeRun != JsonValue.Null
         return if (running) TaskState.Running else TaskState.Idle
     }
@@ -195,7 +195,11 @@ class AgentStore(
     }
 
     fun refreshOnResume() {
-        if (disposed || !hasAiAccess() || selectedTeam == null) return
+        if (disposed || !hasAiAccess()) return
+        if (selectedTeam == null) {
+            storeScope.launch { loadTeams() }
+            return
+        }
         // A read started before leaving may predate changes made on another client.
         refreshRequests.invalidate()
         refresh()
@@ -415,7 +419,7 @@ class AgentStore(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
-            if (current()) { botChatError = "Couldn't open this Bot. Try again."; botChatFailedId = botId }
+            if (current()) { botChatError = Words(R.string.fixed_bot_open_failed); botChatFailedId = botId }
             return null
         } finally {
             if (workspaceRevision == workspace) openingBotId = null
@@ -698,13 +702,13 @@ class AgentStore(
         prefs.edit().putStringSet("agent.folded.$accountId.$teamId", ids.toSet()).apply()
     }
     suspend fun rename(session: ChatSession, title: String) {
-        require(session.canManage) { "Only the owner can rename this agent." }
+        require(session.canManage) { Words(R.string.fixed_agent_rename_owner_only) }
         ConversationActions.rename(token, session.teamId, session.sessionId, title)
         session.reloadFromServer()
         reload()
     }
     suspend fun archive(session: ChatSession, archived: Boolean) {
-        require(session.canArchive) { "Only someone in this task can archive it." }
+        require(session.canArchive) { Words(R.string.fixed_agent_archive_participant_only) }
         ConversationActions.archive(token, session.teamId, session.sessionId, archived)
         session.reloadFromServer()
         reload()
@@ -736,10 +740,10 @@ class AgentStore(
         rowActionSessionId = current.sessionId
         rowActionError = null
         try {
-            val validTitle = requireNotNull(ConversationActions.validTitle(title)) { "Title must contain 1–120 characters." }
+            val validTitle = requireNotNull(ConversationActions.validTitle(title)) { Words(R.string.fixed_title_length) }
             val detail = NuphosApi.conversationDetail(token, team, current.sessionId, tail = 1, runtimeState = false)
             if (!valid()) return false
-            require(detail.readOnly != true && (detail.canManage ?: (detail.isOwner == true))) { "Only the owner can rename this agent." }
+            require(detail.readOnly != true && (detail.canManage ?: (detail.isOwner == true))) { Words(R.string.fixed_agent_rename_owner_only) }
             ConversationActions.rename(token, team, current.sessionId, validTitle)
             if (!valid()) return false
             val confirmed = NuphosApi.conversationDetail(token, team, current.sessionId, tail = 1, runtimeState = false)
@@ -822,7 +826,7 @@ class AgentStore(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
-            if (valid()) rowActionError = if (bot) "Couldn't make this a Bot. Try again." else "Couldn't turn this into a Task. Try again."
+            if (valid()) rowActionError = if (bot) Words(R.string.fixed_bot_make_failed) else Words(R.string.fixed_bot_turn_task_failed)
             return null
         } finally {
             if (workspaceRevision == workspace) rowActionSessionId = null

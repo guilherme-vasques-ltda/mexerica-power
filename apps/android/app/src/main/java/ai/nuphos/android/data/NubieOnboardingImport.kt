@@ -41,6 +41,7 @@ object OnboardingLanguage {
             val traditional = locale.script == "Hant" || (locale.script.isEmpty() && locale.country in setOf("TW", "HK", "MO"))
             return if (traditional) "zh-Hant" else "zh-Hans"
         }
+        if (language == "pt") return "pt-BR"
         // Java's legacy code for Indonesian.
         val normalized = when (language) {
             "in" -> "id"

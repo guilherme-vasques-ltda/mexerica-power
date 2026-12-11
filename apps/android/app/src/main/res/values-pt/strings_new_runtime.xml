@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_runtime_title">Novo runtime</string>
+    <string name="new_runtime_sign_in">Entrar em %1$s</string>
+    <string name="new_runtime_preview">%1$s · Prévia</string>
+    <string name="new_runtime_on_computer">Em %1$s. Você faz o login em seguida.</string>
+    <string name="new_runtime_name">Nome do runtime</string>
+    <string name="new_runtime_name_taken">Outro runtime neste computador já tem este nome.</string>
+    <string name="new_runtime_name_help">Como este runtime aparece no computador e ao escolher um runtime para um agente.</string>
+    <string name="new_runtime_ask_owner">Ainda não há runtime. Peça ao responsável para adicionar um.</string>
+    <string name="new_runtime_install">Ainda não há runtime. Instale o Claude Code ou o Codex em %1$s e entre.</string>
+    <string name="new_runtime_request_failed">Não foi possível confirmar a solicitação do runtime. Tente de novo.</string>
+</resources>
