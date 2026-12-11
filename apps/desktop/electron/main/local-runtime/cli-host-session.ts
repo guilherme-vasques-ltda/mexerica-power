@@ -6,6 +6,10 @@ import yaml from 'js-yaml'
 import { checkedConfigPath, CLI_CONFIG_PATH } from '../../cli-config-path.ts'
 import { signIns } from '../../mexerica/unnamed-sign-in.ts'
 
+import { LOCAL_AGENT_PROVIDERS } from './agent-cli.ts'
+import { LOCAL_AGENT_NAMES as NAMES } from './providers.ts'
+
+import type { LocalRuntimeState } from './controller-types.ts'
 import type { SignInFile } from '../../mexerica/unnamed-sign-in.ts'
 
 /**
@@ -71,4 +75,22 @@ export function hostOwner(
   return typeof me?.id === 'string' && me.id
     ? { userId: me.id }
     : { error: 'Not signed in; run `nuphos login`, or join with `nuphos agent --join <token>`.' }
+}
+
+/** One status line per bundled agent for CLI console output. */
+export function formatRuntimeSummary(agents: LocalRuntimeState['agents']): string {
+  return LOCAL_AGENT_PROVIDERS.filter((p) => p !== 'custom')
+    .map((provider) => {
+      const agent = agents[provider]
+      let detail = 'starting…'
+
+      if (agent.online && agent.cli?.installed && agent.cli.loggedIn === false)
+        detail = 'not signed in; run `nuphos agent` in a terminal to sign in'
+      else if (agent.online) detail = 'online'
+      else if (agent.error) detail = agent.error
+      else if (!agent.available) detail = 'not bundled for this computer'
+
+      return `  ${NAMES[provider]}: ${detail}`
+    })
+    .join('\n')
 }

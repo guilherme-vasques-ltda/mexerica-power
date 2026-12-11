@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the custom-agent wiring adds its lines */
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, powerMonitor, shell } from 'electron'
@@ -27,6 +28,7 @@ import { localFileConnectors } from './attachment-stream.ts'
 import { browserStreams } from './browser-streams.ts'
 import { readCliCache, writeCliCache } from './cli-cache.ts'
 import { readBundle } from './config.ts'
+import { withCustomAgentLaunch, withCustomAgentStatus } from './custom-agent.ts'
 import { localProviders, withProviderKey, withProviderStatus } from './custom-provider-local.ts'
 import { PROVIDER_KEYCHAIN_SERVICE } from './custom-provider.ts'
 import { LocalRuntimeController } from './controller.ts'
@@ -104,7 +106,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   },
   userEnv,
   vault: desktopVault(() => readDeviceIdentity().deviceId),
-  probeCli: withProviderStatus(probeAgentCli, providerKeys),
+  probeCli: withCustomAgentStatus(withProviderStatus(probeAgentCli, providerKeys)),
   readUsage: readAgentUsage,
   readCliCache: (userId) => readCliCache(dataDir(), userId),
   writeCliCache: (userId, cli) => writeCliCache(dataDir(), userId, cli),
@@ -112,7 +114,9 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   prepareAgentHome,
   registerDevice: () => syncDeviceRegistration(),
   createProcess: () =>
-    withProviderKey(withMexericaAi(new OpenabProcess(), mexericaAi), providerKeys),
+    withCustomAgentLaunch(
+      withProviderKey(withMexericaAi(new OpenabProcess(), mexericaAi), providerKeys),
+    ),
   probeModels: bundledModelProbe(findBundle, providerKeys, mexericaAi.probe),
   providerKeys,
   createTunnel: (runtime, runtimeStatus, onChange, agentInstances) => {
@@ -268,6 +272,13 @@ export function getLocalRuntimeState(): LocalRuntimeViewState {
     machineDeviceIds: thisMachineDeviceIds(),
     ...(state.userId ? providers.of(state.userId) : {}),
   }
+}
+
+/** Saves this computer's custom agent, or with null removes it, then restarts it. */
+export async function setLocalCustomAgent(value: unknown): Promise<LocalRuntimeState> {
+  await providers.setAgent(value)
+
+  return getLocalRuntimeState()
 }
 
 /** Saves a provider for one agent, or with null removes it, then restarts that agent. */

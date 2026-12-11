@@ -13,7 +13,6 @@ import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
 import { isThisComputer } from '../../lib/agentName'
-import { CUSTOM_AI_PROVIDERS_ENABLED } from '../../mexerica/customAiProviders'
 import { AdvancedAddress } from '../../mexerica/runtime-login/AdvancedAddress'
 import { agentProvider } from '../../types/runtime'
 
@@ -68,7 +67,6 @@ export function BoxAgentSetup({
   const here = useThisComputer()
   // On this computer, a provider of the runtime's own can stand in for its sign-in.
   const ownProvider =
-    CUSTOM_AI_PROVIDERS_ENABLED &&
     isCustomProviderAgent(provider) &&
     isThisComputer(here, { userId: device.ownerUserId, deviceId: device.deviceId })
       ? provider

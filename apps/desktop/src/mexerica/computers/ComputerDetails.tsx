@@ -124,6 +124,7 @@ export function ComputerRuntimes({
   away,
   dim,
   busy,
+  here,
   onSelect,
   onAdd,
   canAdd,
@@ -135,6 +136,8 @@ export function ComputerRuntimes({
   away: boolean
   dim: boolean
   busy: boolean
+  /** This is the computer the app runs on. */
+  here: boolean
   onSelect: (runtimeId: string) => void
   onAdd: (provider: LocalAgentProvider) => void
   canAdd: boolean
@@ -163,7 +166,7 @@ export function ComputerRuntimes({
         ))}
         {!dim && canAdd && (
           <li className="min-w-0 max-w-full">
-            <NewAgentMenu device={device} agents={agents} busy={busy} onAdd={onAdd} />
+            <NewAgentMenu device={device} agents={agents} busy={busy} here={here} onAdd={onAdd} />
           </li>
         )}
         {!dim && ask && <li className="break-words text-xs text-tertiary">{ask}</li>}

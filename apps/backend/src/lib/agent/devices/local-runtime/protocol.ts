@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the minimax/custom providers add their lines */
 import { z } from 'zod'
 import { boxMetricsSchema } from '../metrics-schema'
 import { localUsageSchema } from './usage-schema'
@@ -15,6 +16,8 @@ export const LOCAL_AGENT_PROVIDERS = [
   'pi',
   'cursor',
   'codebuddy',
+  'minimax',
+  'custom',
 ] as const
 export type LocalAgentProvider = (typeof LOCAL_AGENT_PROVIDERS)[number]
 
@@ -164,6 +167,11 @@ export const localRuntimeStatusSchema = z.object({
     .catch(undefined),
   /** Whether this computer installs updates by itself when idle; `method: 'autoInstall'` sets it. */
   autoInstall: z.boolean().optional().catch(undefined),
+  /** Whether this computer reclaims memory under pressure; `method: 'memoryProtection'` sets it. */
+  memoryProtection: z
+    .object({ enabled: z.boolean(), stopDocker: z.boolean() })
+    .optional()
+    .catch(undefined),
   /** Standing access an agent may use without asking (MEP-393); the computer keeps these switches. */
   computerAccess: z
     .object({
@@ -194,6 +202,8 @@ export const localRuntimeStatusSchema = z.object({
     pi: localAgentStatusSchema.optional(),
     cursor: localAgentStatusSchema.optional(),
     codebuddy: localAgentStatusSchema.optional(),
+    minimax: localAgentStatusSchema.optional(),
+    custom: localAgentStatusSchema.optional(),
   }),
   backendUrl: z.string().url().max(500).optional(),
 })
