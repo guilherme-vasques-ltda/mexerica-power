@@ -1,5 +1,5 @@
 # Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-name: nuphos-local
+name: mexerica-local
 
 x-s3: &s3
   S3_ENDPOINT: http://rustfs:9000
@@ -117,7 +117,7 @@ services:
     build:
       context: ../..
       dockerfile: apps/backend/Dockerfile
-    image: nuphos-backend:local
+    image: mexerica-backend:local
     networks: [data, default]
     depends_on:
       mongo:
@@ -129,32 +129,41 @@ services:
       PORT: '3000'
       MONGODB_URI: mongodb://mongo:27017/?replicaSet=rs0
       MONGODB_DB: nuphos
-      NUPHOS_JWT_SECRET: ${NUPHOS_JWT_SECRET:?run ./init-env.sh first}
-      NUPHOS_AUTH_BASE_URL: http://localhost:${BACKEND_PORT:-3000}
+      MEXERICA_JWT_SECRET: ${MEXERICA_JWT_SECRET:-${NUPHOS_JWT_SECRET:?run ./init-env.sh first}}
+      NUPHOS_JWT_SECRET: ${NUPHOS_JWT_SECRET:-${MEXERICA_JWT_SECRET:?run ./init-env.sh first}}
+      MEXERICA_AUTH_BASE_URL: ${MEXERICA_AUTH_BASE_URL:-http://localhost:${BACKEND_PORT:-3000}}
+      NUPHOS_AUTH_BASE_URL: ${NUPHOS_AUTH_BASE_URL:-http://localhost:${BACKEND_PORT:-3000}}
       NUPHOS_DEV_EMAIL_OTP_LOG: 'true'
       NUPHOS_LOCAL_STACK: 'true'
-      # Printed by `nuphos-admin bootstrap`; set it in .env to turn on /admin.
+      # Printed by `mexerica-admin bootstrap` (legacy `nuphos-admin` also works); set it in .env to turn on /admin.
       ATLAS_ADMIN_TEAM_ID: ${ATLAS_ADMIN_TEAM_ID:-}
-      # Opt-in health reports to Nuphos; unset sends nothing (see README).
-      NUPHOS_TELEMETRY_KEY: ${NUPHOS_TELEMETRY_KEY:-}
+      # Opt-in health reports; unset sends nothing (see README).
+      MEXERICA_TELEMETRY_KEY: ${MEXERICA_TELEMETRY_KEY:-${NUPHOS_TELEMETRY_KEY:-}}
+      NUPHOS_TELEMETRY_KEY: ${NUPHOS_TELEMETRY_KEY:-${MEXERICA_TELEMETRY_KEY:-}}
       # Which hop of X-Forwarded-For is the client, counting from the right, so
       # it is what the per-IP rate limits key on. `socket` reads the TCP peer and
       # ignores forwarding headers, which is right until you put a proxy in front
       # (see README, "Client IP").
       CLIENT_IP_SOURCE: ${CLIENT_IP_SOURCE:-socket}
       ATLAS_REDIS_ENABLED: 'false'
+      MEXERICA_BACKEND_URL: http://backend:3000
       NUPHOS_BACKEND_URL: http://backend:3000
-      NUPHOS_FILE_TRANSFER_S3_BUCKET: nuphos-file-transfers
-      NUPHOS_FILE_TRANSFER_S3_ENDPOINT: http://rustfs:9000
+      MEXERICA_FILE_TRANSFER_S3_BUCKET: ${MEXERICA_FILE_TRANSFER_S3_BUCKET:-nuphos-file-transfers}
+      NUPHOS_FILE_TRANSFER_S3_BUCKET: ${NUPHOS_FILE_TRANSFER_S3_BUCKET:-nuphos-file-transfers}
+      MEXERICA_FILE_TRANSFER_S3_ENDPOINT: ${MEXERICA_FILE_TRANSFER_S3_ENDPOINT:-http://rustfs:9000}
+      NUPHOS_FILE_TRANSFER_S3_ENDPOINT: ${NUPHOS_FILE_TRANSFER_S3_ENDPOINT:-http://rustfs:9000}
       # Origin of presigned transfer URLs; unset means http://rustfs:9000 (see README).
-      NUPHOS_FILE_TRANSFER_S3_PUBLIC_ENDPOINT: ${RUSTFS_PUBLIC_URL:-}
-      NUPHOS_FILE_TRANSFER_S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
-      NUPHOS_FILE_TRANSFER_S3_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
-      ATLAS_SKILLS_BUCKET: nuphos-skills
+      MEXERICA_FILE_TRANSFER_S3_PUBLIC_ENDPOINT: ${MEXERICA_FILE_TRANSFER_S3_PUBLIC_ENDPOINT:-${RUSTFS_PUBLIC_URL:-}}
+      NUPHOS_FILE_TRANSFER_S3_PUBLIC_ENDPOINT: ${NUPHOS_FILE_TRANSFER_S3_PUBLIC_ENDPOINT:-${RUSTFS_PUBLIC_URL:-}}
+      MEXERICA_FILE_TRANSFER_S3_ACCESS_KEY_ID: ${MEXERICA_FILE_TRANSFER_S3_ACCESS_KEY_ID:-${S3_ACCESS_KEY}}
+      NUPHOS_FILE_TRANSFER_S3_ACCESS_KEY_ID: ${NUPHOS_FILE_TRANSFER_S3_ACCESS_KEY_ID:-${S3_ACCESS_KEY}}
+      MEXERICA_FILE_TRANSFER_S3_SECRET_ACCESS_KEY: ${MEXERICA_FILE_TRANSFER_S3_SECRET_ACCESS_KEY:-${S3_SECRET_KEY}}
+      NUPHOS_FILE_TRANSFER_S3_SECRET_ACCESS_KEY: ${NUPHOS_FILE_TRANSFER_S3_SECRET_ACCESS_KEY:-${S3_SECRET_KEY}}
+      ATLAS_SKILLS_BUCKET: ${MEXERICA_SKILLS_BUCKET:-nuphos-skills}
       ATLAS_SKILLS_S3_ENDPOINT: http://rustfs:9000
       ATLAS_SKILLS_S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
       ATLAS_SKILLS_S3_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
-      JOURNAL_S3_BUCKET: nuphos-journal
+      JOURNAL_S3_BUCKET: ${MEXERICA_JOURNAL_BUCKET:-nuphos-journal}
       JOURNAL_S3_ENDPOINT: http://rustfs:9000
       JOURNAL_AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
       JOURNAL_AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
@@ -174,8 +183,10 @@ services:
       OPENAB_STREAM_EDIT_INTERVAL_MS: '300'
       # The runtime joins the backend as a computer (see README). Until a token is
       # set it starts unjoined; once joined it keeps its own credential on runtime-home.
-      NUPHOS_API_URL: ${NUPHOS_API_URL:-http://backend:3000}
-      NUPHOS_JOIN_TOKEN: ${NUPHOS_JOIN_TOKEN:-}
+      MEXERICA_API_URL: ${MEXERICA_API_URL:-${NUPHOS_API_URL:-http://backend:3000}}
+      NUPHOS_API_URL: ${NUPHOS_API_URL:-${MEXERICA_API_URL:-http://backend:3000}}
+      MEXERICA_JOIN_TOKEN: ${MEXERICA_JOIN_TOKEN:-${NUPHOS_JOIN_TOKEN:-}}
+      NUPHOS_JOIN_TOKEN: ${NUPHOS_JOIN_TOKEN:-${MEXERICA_JOIN_TOKEN:-}}
     volumes:
       - runtime-home:/home/node
       - runtime-workspace:/workspace
@@ -185,9 +196,19 @@ networks:
   data:
     internal: true
 
+# Explicit physical names (MEP-395 Lote 2): the project above was renamed
+# nuphos-local -> mexerica-local, which would otherwise orphan the volumes an
+# existing install created under the old project prefix. Pinning `name:` keeps
+# every existing volume mounted as-is; fresh installs get the same names.
+# Rollback: restore `name: nuphos-local` — volumes are untouched either way.
 volumes:
   mongo-data:
+    name: nuphos-local_mongo-data
   mongo-config:
+    name: nuphos-local_mongo-config
   rustfs-data:
+    name: nuphos-local_rustfs-data
   runtime-home:
+    name: nuphos-local_runtime-home
   runtime-workspace:
+    name: nuphos-local_runtime-workspace
