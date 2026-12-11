@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
+import { DeviceAppsSection } from '../../mexerica/device-apps/DeviceAppsSection'
 import { GoogleAccountSection } from '../../mexerica/GoogleAccountSection'
 import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSection'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
@@ -59,6 +60,7 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'account.voice': ({ user }) => <VoiceSettingsSection userId={user.id} />,
   'device.appearance': () => <AppearanceSection />,
   'device.connectAi': ({ team }) => <ConnectAiSection teamId={team?.id} />,
+  'device.deviceApps': ({ team }) => (team ? <DeviceAppsSection teamId={team.id} /> : null),
   'device.updates': () => <UpdatesSection />,
   'device.privacy': () => <PrivacySection />,
   'device.localExec': ({ team, onOpenConversation }) => (

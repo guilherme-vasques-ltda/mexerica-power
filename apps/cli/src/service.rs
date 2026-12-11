@@ -20,7 +20,18 @@ const LABEL: &str = "computer.mexerica.agent";
 /// What the service needs from the shell that installed it. HOME keeps the agent's data
 /// where that shell keeps it: launchd and systemd would start the service in the
 /// account's own home. PATH finds node, claude and codex.
-const FORWARD: [&str; 7] = ["HOME", "PATH", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "NUPHOS_API_URL", "NUPHOS_DOWNLOAD_URL", "NUPHOS_AGENT_HOME"];
+const FORWARD: [&str; 10] = [
+    "HOME",
+    "PATH",
+    "XDG_CONFIG_HOME",
+    "XDG_DATA_HOME",
+    "MEXERICA_API_URL",
+    "NUPHOS_API_URL",
+    "MEXERICA_DOWNLOAD_URL",
+    "NUPHOS_DOWNLOAD_URL",
+    "MEXERICA_AGENT_HOME",
+    "NUPHOS_AGENT_HOME",
+];
 
 /// The agents' own model provider, set where `nuphos agent` is run: the variables Claude Code
 /// and Codex read, which the host passes on to them. The same list as host-provider.ts in the
@@ -190,7 +201,13 @@ fn launchctl(args: &[&str]) -> Command {
 fn plist(exe: &Path, vars: &[(&str, String)], join: Option<&str>, log: &Path) -> String {
     let escape = |text: &str| text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     let string = |text: &str| format!("<string>{}</string>", escape(text));
-    let join = join.map(|token| ("NUPHOS_JOIN_TOKEN", token.to_owned()));
+    let join: Vec<(&'static str, String)> = match join {
+        Some(token) => vec![
+            ("MEXERICA_JOIN_TOKEN", token.to_owned()),
+            ("NUPHOS_JOIN_TOKEN", token.to_owned()),
+        ],
+        None => Vec::new(),
+    };
     let env: String = vars
         .iter()
         .cloned()
@@ -307,7 +324,13 @@ fn unit(exe: &Path, env: &Path) -> String {
 }
 
 fn env_file(vars: &[(&str, String)], join: Option<&str>) -> String {
-    let join = join.map(|token| ("NUPHOS_JOIN_TOKEN", token.to_owned()));
+    let join: Vec<(&'static str, String)> = match join {
+        Some(token) => vec![
+            ("MEXERICA_JOIN_TOKEN", token.to_owned()),
+            ("NUPHOS_JOIN_TOKEN", token.to_owned()),
+        ],
+        None => Vec::new(),
+    };
     vars.iter().cloned().chain(join).map(|(key, value)| format!("{key}={value}\n")).collect()
 }
 
