@@ -9,9 +9,9 @@ export const size = (bytes: number) => formatSize(bytes, locale)
 export function folderLabel(folder: string): string {
   switch (folder as BotFolder) {
     case 'midias':
-      return 'Mídias'
+      return t('Media')
     case 'artifacts':
-      return 'Artifacts'
+      return t('Artifacts')
     case 'recebidos':
       return t('Received')
     case 'gerados':

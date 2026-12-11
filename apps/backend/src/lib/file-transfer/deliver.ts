@@ -89,7 +89,7 @@ async function deleteOne(provider: Deleter, item: FileTransferItem): Promise<boo
 export async function confirmDelivery(
   scope: TransferScope,
   groupId: string,
-  itemIds: string[] = [],
+  itemIds: string[] | undefined,
   deps: DeliveryDeps = {},
 ): Promise<DeliveryResult> {
   const group = await loadGroup(scope, groupId)
@@ -99,9 +99,10 @@ export async function confirmDelivery(
 
   const items = await fileTransferItems().find({ groupId: group._id }).toArray()
   const byId = new Map(items.map((item) => [item._id.toHexString(), item]))
-  const wanted = itemIds.length
-    ? itemIds
-    : items.filter((i) => i.status === 'ready').map((i) => i._id.toHexString())
+  // undefined = every ready item (legacy whole-group convenience); an explicit list — even
+  // empty — confirms only what it names (MEP-392 r2 finding 2, Kodus high).
+  const wanted =
+    itemIds ?? items.filter((i) => i.status === 'ready').map((i) => i._id.toHexString())
   const targets = wanted
     .map((id) => byId.get(id))
     .filter((item): item is FileTransferItem => Boolean(item) && item!.status === 'ready')
@@ -126,12 +127,24 @@ export async function confirmDelivery(
       heldForCopy.push(id)
       continue
     }
+    // Claim atomically first: a concurrent confirmation that loses the claim skips the item
+    // instead of deleting the same object twice (Kodus high, round 2).
+    const claimed = await fileTransferItems().updateOne(
+      { _id: item._id, deliveredAt: { $exists: false } },
+      { $set: { deliveredAt: now } },
+    )
+
+    if (claimed.matchedCount !== 1) {
+      confirmed.add(id)
+      continue
+    }
     if (await deleteOne(provider, item)) {
       deleted++
       confirmed.add(id)
-      await fileTransferItems().updateOne({ _id: item._id }, { $set: { deliveredAt: now } })
     } else {
       deleteFailed++
+      // Give the claim back so a retry can confirm this item again.
+      await fileTransferItems().updateOne({ _id: item._id }, { $unset: { deliveredAt: '' } })
     }
   }
 
@@ -141,10 +154,8 @@ export async function confirmDelivery(
   await fileTransferGroups().updateOne(
     { _id: group._id },
     {
-      $set: {
-        deliveredItemIds: [...confirmed],
-        ...(allDelivered && !group.deliveredAt ? { deliveredAt: now } : {}),
-      },
+      $addToSet: { deliveredItemIds: { $each: [...confirmed] } },
+      ...(allDelivered && !group.deliveredAt ? { $set: { deliveredAt: now } } : {}),
     },
   )
 

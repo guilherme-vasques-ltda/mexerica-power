@@ -57,7 +57,7 @@ useModels({
         },
       ],
     }),
-    updateOne: async () => ({ modifiedCount: 1 }),
+    updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     insertMany: async () => ({}),
   }),
 })
@@ -89,7 +89,7 @@ beforeEach(() => {
   conversation = null
 })
 
-const confirm = (itemIds: string[] = []) =>
+const confirm = (itemIds?: string[]) =>
   real.confirmDelivery(scope(), groupId.toHexString(), itemIds, deps())
 
 test('delivery confirmation deletes the temporary objects once, per item', async () => {
@@ -109,6 +109,14 @@ test('a repeated confirmation deletes nothing again', async () => {
 
   // The named id does not match the only item, so nothing is targeted.
   expect(result.deleted).toBe(0)
+  expect(deletedKeys).toEqual([])
+})
+
+test('an explicit empty list confirms nothing (Kodus high)', async () => {
+  const result = await confirm([])
+
+  expect(result.deleted).toBe(0)
+  expect(result.confirmedItemIds).toEqual([])
   expect(deletedKeys).toEqual([])
 })
 
@@ -169,7 +177,7 @@ test('the bot computer of that conversation confirms its upload (r2 finding 1)',
   const result = await real.confirmDelivery(
     { teamId, userId: 'owner', sessionId: 'sess-belonging', runtimeId: 'local_owner_mac' },
     groupId.toHexString(),
-    [],
+    undefined,
     deps(),
   )
 
@@ -180,7 +188,7 @@ test('a team-scoped confirm by someone else is refused (r2 finding 1)', async ()
   groupUserId = 'creator'
 
   await expect(
-    real.confirmDelivery({ teamId, userId: 'intruder' }, groupId.toHexString(), [], deps()),
+    real.confirmDelivery({ teamId, userId: 'intruder' }, groupId.toHexString(), undefined, deps()),
   ).rejects.toThrow('belongs to another conversation')
   expect(deletedKeys).toEqual([])
 })
