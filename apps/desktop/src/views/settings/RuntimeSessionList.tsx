@@ -35,6 +35,7 @@ export function RuntimeSessionList({
                 avatar={row.avatar}
                 avatarBackground={row.avatarBackground}
                 provider={instance.provider}
+                runtimeId={instance.id}
                 size={20}
                 face={bot}
                 showBadge={false}

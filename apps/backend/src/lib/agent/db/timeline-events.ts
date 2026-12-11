@@ -22,8 +22,10 @@ export type ConversationTimelineEvent = { at: Date; actorId: string } & (
   | { kind: 'participant_invited' | 'participant_removed'; targetId: string }
   | {
       kind: 'runtime_moved'
+      fromId?: string
       fromLabel?: string
       fromProvider?: OpenAbProvider
+      toId?: string
       toLabel: string
       toProvider?: OpenAbProvider
       /** Set when a fallback moved it rather than a person. */

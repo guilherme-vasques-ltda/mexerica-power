@@ -12,7 +12,10 @@ import type { InboxQuestion } from './inboxItems'
 import type { AgentConversation } from '../../api/agent-types'
 import type { ReactNode } from 'react'
 
-type Source = Pick<AgentConversation, 'sessionId' | 'title' | 'avatar' | 'agentRuntime'>
+type Source = Pick<
+  AgentConversation,
+  'sessionId' | 'title' | 'avatar' | 'agentRuntime' | 'runtimeId'
+>
 
 /**
  * The Inbox's list in the sidebar: the open questions grouped by the Bot or
@@ -177,6 +180,7 @@ function QuestionSourceIcon({ conversation, size = 16 }: { conversation: Source;
       agentId={conversation.sessionId}
       avatar={conversation.avatar}
       provider={conversation.agentRuntime}
+      runtimeId={conversation.runtimeId}
       size={size}
       showBadge={false}
     />
