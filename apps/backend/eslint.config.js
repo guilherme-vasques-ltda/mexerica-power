@@ -302,6 +302,7 @@ export default defineConfig([
       'src/lib/claude-code-preview/credential-listing.ts',
       'src/lib/mcp/session-servers.ts',
       'src/mexerica/ai-gateway-budget.ts',
+      'src/routes/github-app.ts',
       'src/routes/agent/chat-preview-prepare.ts',
       'src/routes/agent/chat-preview-turn.ts',
       'src/routes/agent/routes-devices.ts',

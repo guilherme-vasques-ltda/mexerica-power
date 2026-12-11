@@ -9,7 +9,7 @@ import {
   findAwsOidcTeamForRoleArn,
 } from '@/lib/byos/account'
 import { assumeRoleWithWebIdentityForTeam, getAwsAccountAlias } from '@/lib/byos/aws'
-import { isAwsOidcConfigured } from '@/lib/byos/aws-oidc'
+import { awsOidcInfo, isAwsOidcConfigured } from '@/lib/byos/aws-oidc'
 import { awsConnectorSchema } from '@/lib/byos/connector-schemas'
 import { appendCheckedBinding } from '@/lib/byos/environment-bindings'
 import { AppError } from '@/lib/errors'
@@ -101,6 +101,11 @@ export async function awsAccountsView(
 }
 
 export function registerAwsBindRoutes(routes: Hono<{ Variables: TeamAuthVariables }>): void {
+  // OIDC federation details the wizard shows (issuer URL, audience, this team's
+  // subject) so the customer registers THIS server as the IAM OIDC provider.
+  // Team-scoped; safe to expose. Registered ahead of `/:accountId` scoping.
+  routes.get('/oidc-info', (c) => c.json(awsOidcInfo(c.get('teamId'))))
+
   routes.get('/', async (c) => {
     const teamId = parseObjectId(c.get('teamId'), 'teamId')
     const doc = await teamByosBindings().findOne({ _id: teamId }, { projection: { awsRoles: 1 } })

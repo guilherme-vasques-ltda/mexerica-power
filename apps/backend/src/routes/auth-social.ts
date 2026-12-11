@@ -19,6 +19,7 @@ import { abandonNativeSession, findPendingNativeSession } from '@/lib/native-aut
 import { generateOpaqueToken, hashToken, safeEqualStr } from '@/lib/oauth/tokens'
 import { appLink } from '@/mexerica/app-link'
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
+import { browserPage, providerButton } from '@/mexerica/browser-page'
 import { DISPOSABLE_EMAIL_CODE } from '@/mexerica/disposable-email'
 import {
   captureAccountSocialLink,
@@ -65,9 +66,8 @@ socialAuth.get('/login', async (c) => {
   const suffix = handle ? `?handle=${encodeURIComponent(handle)}` : ''
   // Only configured providers are offered; with none, clients show no provider button.
   const providers = await configuredProviders()
-  const links = providers.map(
-    (p) =>
-      `<a href="${p}/start${suffix}">${browserCopy.continueWith(escapeHtml(providerName(p)))}</a>`,
+  const links = providers.map((p) =>
+    providerButton(p, `${p}/start${suffix}`, browserCopy.continueWith(escapeHtml(providerName(p)))),
   )
 
   if (!links.length)
@@ -87,7 +87,12 @@ socialAuth.get('/login', async (c) => {
   if (emailOtpDeliveryAvailable()) c.header(SOCIAL_LINK_CAPABILITY, '1')
 
   return c.html(
-    `<!doctype html><html lang="${browserLanguage}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${browserCopy.social.heading}</title><style>body{font:18px system-ui;max-width:360px;margin:15vh auto;padding:24px}a{display:block;padding:16px;margin:16px 0;border:1px solid;border-radius:8px;color:inherit;text-decoration:none}</style><h1>${browserCopy.social.heading}</h1>${links.join('')}<p>${browserCopy.social.instructions}</p></html>`,
+    browserPage({
+      lang: browserLanguage,
+      title: browserCopy.social.heading,
+      heading: browserCopy.social.heading,
+      body: `<div class="links">${links.join('')}</div><p>${browserCopy.social.instructions}</p>`,
+    }),
   )
 })
 
@@ -163,7 +168,12 @@ socialAuth.use('/:provider/callback', async (c, next) => {
   const { status } = c.error
 
   c.res = c.html(
-    `<!doctype html><html lang="${browserLanguage}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${browserCopy.social.failure}</title><style>body{font:18px system-ui;max-width:360px;margin:15vh auto;padding:24px}a{display:block;padding:16px;margin:16px 0;border:1px solid;border-radius:8px;color:inherit;text-decoration:none}</style><h1>${browserCopy.social.failure}</h1><p>${browserCopy.social.failureReason(c.error.code)}</p><a href="/auth/social/login">${browserCopy.social.tryAgain}</a><a href="${appLink('google-callback')}">${browserCopy.social.backToApp}</a><p>${browserCopy.social.failureInstructions}</p></html>`,
+    browserPage({
+      lang: browserLanguage,
+      title: browserCopy.social.failure,
+      heading: browserCopy.social.failure,
+      body: `<p>${browserCopy.social.failureReason(c.error.code)}</p><a class="btn" href="/auth/social/login">${browserCopy.social.tryAgain}</a><a class="btn btn-secondary" href="${appLink('google-callback')}">${browserCopy.social.backToApp}</a><p class="muted">${browserCopy.social.failureInstructions}</p>`,
+    }),
     status,
   )
 })
