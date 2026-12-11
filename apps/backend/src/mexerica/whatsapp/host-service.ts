@@ -82,10 +82,12 @@ export class HostWhatsappService {
     }
     const client = hostBridgeClient(ref)
 
-    client.on('account.qr', (event) => void this.onQr(event))
-    client.on('account.state', (event) => void this.onState(event).catch(() => {}))
-    client.on('message.received', (event) => void this.onNotice(event, false))
-    client.on('message.history', (event) => void this.onNotice(event, true))
+    // Frames from this computer are not trusted to name their bot: an event whose
+    // account is not this tunnel's bot is dropped before it touches any record.
+    client.on('account.qr', (event) => void this.onQr(number.botId, event))
+    client.on('account.state', (event) => void this.onState(number.botId, event).catch(() => {}))
+    client.on('message.received', (event) => void this.onNotice(number.botId, event, false))
+    client.on('message.history', (event) => void this.onNotice(number.botId, event, true))
     client.onClose = () => {
       if (this.clients.get(number.botId) === client) this.clients.delete(number.botId)
     }
@@ -239,7 +241,11 @@ export class HostWhatsappService {
     return !number.pairingUntil || number.pairingUntil.getTime() <= this.now().getTime()
   }
 
-  private async onQr({ account, generation = 0, qr }: BridgeEvents['account.qr']): Promise<void> {
+  private async onQr(
+    botId: string,
+    { account, generation = 0, qr }: BridgeEvents['account.qr'],
+  ): Promise<void> {
+    if (account !== botId) return
     const number = await this.deps.numbers.get(account)
 
     if (number?.state !== 'pairing' || number.generation !== generation) return
@@ -251,7 +257,8 @@ export class HostWhatsappService {
     this.feed.publish(account, { type: 'qr', generation, qr })
   }
 
-  private async onState(event: BridgeEvents['account.state']): Promise<void> {
+  private async onState(botId: string, event: BridgeEvents['account.state']): Promise<void> {
+    if (event.account !== botId) return
     const number = await this.deps.numbers.get(event.account)
     const generation = event.generation ?? 0
 
@@ -305,7 +312,12 @@ export class HostWhatsappService {
     }
   }
 
-  private async onNotice(event: BridgeEvents['message.received'], history: boolean): Promise<void> {
+  private async onNotice(
+    botId: string,
+    event: BridgeEvents['message.received'],
+    history: boolean,
+  ): Promise<void> {
+    if (event.account !== botId) return
     const number = await this.deps.numbers.get(event.account)
 
     if (!number || number.generation !== (event.generation ?? 0)) return

@@ -81,11 +81,13 @@ describe('host whatsapp service (MEP-397)', () => {
       } as never,
       botAlive: async () => true,
     })
-    const onNotice = (svc as unknown as { onNotice: (e: unknown, h: boolean) => Promise<void> })
-      .onNotice
+    const onNotice = (
+      svc as unknown as { onNotice: (botId: string, e: unknown, h: boolean) => Promise<void> }
+    ).onNotice
 
     await onNotice.call(
       svc,
+      'bot1',
       {
         account: 'bot1',
         generation: 2,
@@ -119,6 +121,7 @@ describe('host whatsapp service (MEP-397)', () => {
 
     await onNotice.call(
       svc,
+      'bot1',
       {
         account: 'bot1',
         generation: 2,
@@ -156,11 +159,13 @@ describe('host whatsapp service (MEP-397)', () => {
       } as never,
       botAlive: async () => true,
     })
-    const onNotice = (svc as unknown as { onNotice: (e: unknown, h: boolean) => Promise<void> })
-      .onNotice
+    const onNotice = (
+      svc as unknown as { onNotice: (botId: string, e: unknown, h: boolean) => Promise<void> }
+    ).onNotice
 
     await onNotice.call(
       svc,
+      'bot1',
       {
         account: 'bot1',
         generation: 2,

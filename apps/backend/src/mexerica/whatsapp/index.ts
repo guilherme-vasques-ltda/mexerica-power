@@ -200,7 +200,7 @@ function transcriptionWiring(settings: MexericaWhatsappSettings) {
 function wakeWorker(settings: MexericaWhatsappSettings) {
   const sealKeys = () => sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
   const numbers = mongoNumberStore()
-  const notices = settings.host ? noticesFor(settings) : undefined
+  const notices = settings.host ? (hostNotices ??= noticesFor(settings)) : undefined
 
   stopWakes ??= startWakeWorker({
     numbers,

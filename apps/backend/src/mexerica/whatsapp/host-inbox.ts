@@ -164,16 +164,32 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
         .toArray()
       const last = docs.length === PAGE_LIMIT ? docs.at(-1) : undefined
 
+      const chatKey = contact.key.startsWith('notice:') ? contact.key.slice(7) : null
+      const content =
+        readContent && chatKey && docs.length
+          ? await readContent(
+              botId,
+              chatKey,
+              docs.map((doc) => doc.waId),
+            ).catch(() => new Map<string, HostMessageContent>())
+          : new Map<string, HostMessageContent>()
+
       return {
-        messages: docs.map((doc): MessageView => ({
-          id: doc._id.toHexString(),
-          fromMe: doc.fromMe,
-          by: doc.fromMe ? ((doc as { by?: 'bot' }).by ?? 'phone') : 'contact',
-          kind: doc.kind,
-          text: null,
-          senderName: null,
-          at: doc.at.toISOString(),
-        })),
+        messages: docs.map((doc): MessageView => {
+          const kept = content.get(doc.waId)
+
+          return {
+            id: doc._id.toHexString(),
+            fromMe: doc.fromMe,
+            by: doc.fromMe ? ((doc as { by?: 'bot' }).by ?? 'phone') : 'contact',
+            ...(doc.delivery ? { delivery: doc.delivery } : {}),
+            kind: doc.kind,
+            text: kept?.text ?? null,
+            senderName: kept?.senderName ?? null,
+            at: doc.at.toISOString(),
+            ...(kept?.media ? { media: kept.media } : {}),
+          }
+        }),
         next: last ? cursorOf(last.at, last._id) : null,
       }
     },
@@ -204,10 +220,11 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
     async forget(botId: string, contactId: string) {
       const _id = parseObjectId(contactId)
       const inboxId = await liveNoticeInboxId(botId, 0, false)
+      const contact = _id && inboxId ? await inboxContacts().findOne({ _id, inboxId, botId }) : null
 
-      if (!_id || !inboxId) return false
-      await inboxMessages().deleteMany({ contactId: _id })
-      await inboxContacts().deleteOne({ _id, inboxId, botId })
+      if (!contact) return false
+      await inboxContacts().deleteOne({ _id: contact._id })
+      await inboxMessages().deleteMany({ contactId: contact._id })
 
       return true
     },
