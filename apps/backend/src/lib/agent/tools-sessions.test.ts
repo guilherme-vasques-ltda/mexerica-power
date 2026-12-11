@@ -167,14 +167,7 @@ useAgentDb({
       userId === 'u' &&
       teamId === 'team'
 
-    if (!saved) return null
-
-    return {
-      name: { from: 'Old', to: 'New' },
-      ...(update.instructions === undefined
-        ? {}
-        : { instructions: { from: 'Earlier private brief.', to: update.instructions } }),
-    }
+    return saved
   },
   upsertConversationShell: async (data) => {
     shells.push(data)
@@ -383,24 +376,18 @@ test('update_self changes only the fields it is given, on the current conversati
     { toolCallId: 'self', messages: [] },
   )
 
-  expect(result).toEqual({
-    updated: ['title', 'avatar'],
-    changes: { name: { from: 'Old', to: 'New' } },
-  })
+  expect(result).toEqual({ updated: ['title', 'avatar'] })
   expect(selfUpdates.at(-1)).toEqual({ title: 'Release Helper', avatar: 'codaba' })
 })
 
-test('update_self says the instructions changed without their text before or after', async () => {
+test('update_self writes instructions without echoing their text', async () => {
   const tool = createSessionTools('u', 'c', 'team').update_self!
   const result = await tool.execute!(
     { label: 'Rewrite', instructions: 'New private brief.' },
     { toolCallId: 'self', messages: [] },
   )
 
-  expect(result).toEqual({
-    updated: ['instructions'],
-    changes: { name: { from: 'Old', to: 'New' } },
-  })
+  expect(result).toEqual({ updated: ['instructions'] })
   expect(JSON.stringify(result)).not.toContain('private brief')
 })
 

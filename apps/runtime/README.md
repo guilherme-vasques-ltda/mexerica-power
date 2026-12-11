@@ -95,7 +95,7 @@ until someone re-reviews the patch.
 | Path in the image                           | What it does                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `/opt/nuphos-claude-agent-acp`              | Claude adapter (0.74.0, Agent SDK 0.3.337), patched to publish session state and to bridge HTTP MCP servers                                                                                                                                                                                                                                                        |
-| `/opt/nuphos-codex-acp`                     | Codex adapter (1.1.4, Codex CLI 0.174.0), patched for per-session instructions and environment, MCP bridging, and steering an active turn                                                                                                                                                                                                                          |
+| `/opt/nuphos-codex-acp`                     | Codex adapter (1.1.4, Codex CLI 0.175.0), patched for per-session instructions and environment, MCP bridging, and steering an active turn                                                                                                                                                                                                                          |
 | `/usr/local/bin/nuphos-runtime-start`       | The entrypoint: checks a password set in the environment and derives the operator key from it, points openab's console at a password file from an earlier version, lays out `/workspace` the way a provisioned pod does, then becomes openab                                                                                                                       |
 | `/etc/openab/config.toml`                   | The gateway config openab reads, so the container starts with nothing mounted; a mount at this path replaces it                                                                                                                                                                                                                                                    |
 | `/opt/runtime-defaults.mjs`                 | Applies a model, reasoning effort and fast-mode default to a new session                                                                                                                                                                                                                                                                                           |
@@ -243,54 +243,6 @@ whoever opens the page first chooses it.
 From then on the same page is the runtime's console. Sign in with the password to:
 
 - connect the runtime to a Mexerica team (see [Connecting it to Mexerica](#connecting-it-to-mexerica));
-- see every connected team, who connected it, when it was connected and last
-  used, and revoke any of them;
-- sign the agent's provider account in;
-- see which command-line tools are built in, installed, or install on first use;
-- change the console password. This signs other browsers out and does not affect
-  connected teams.
-
-The console keeps its state in `/home/node/.nuphos-runtime`: `console.json` holds
-the password hash and when the runtime was set up, `bindings.json` holds a SHA-256
-digest of each team's keys (never the keys), and `instance-id` identifies the
-runtime. **`/home/node` must be persistent**, so mount a volume there as above.
-
-#### Forgotten console password
-
-Stop the container, delete `.nuphos-runtime/console.json` (and
-`.nuphos-runtime/auth-key`, if it exists) from the `/home/node` volume, then start
-it again. Setup reopens for 30 minutes. Connected teams keep working; delete
-`bindings.json` as well to disconnect all of them.
-
-#### A password in the environment
-
-Setting `OPENAB_ACP_AUTH_KEY` still works. The runtime starts already set up, `/acp`
-accepts that value as a deployment key (the console lists it but cannot revoke
-it; remove the variable to do that), and it is the console password until you change
-it in the console. It must be at least 32 characters, using only letters, digits
-and ``! # $ % & ' * + - . ^ _ ` | ~``. It travels in a WebSocket header, so spaces,
-quotes, `/`, `=` and `:` cannot be used. `openssl rand -hex 32` always qualifies. A
-shorter one stops the container at startup with an error.
-
-#### Without the console
-
-`OPENAB_RUNTIME_CONSOLE=false` restores the behaviour of 0.0.x. On first boot the
-runtime generates a password, stores it in `/home/node/.nuphos-runtime/auth-key`
-(mode `0600`) and prints it once. Every Mexerica team connects with that one password.
-`OPENAB_ACP_AUTH_KEY_FILE` moves the file. With the console on,
-`NUPHOS_RUNTIME_AUTOGEN_PASSWORD=true` still generates that file on first boot (the
-local compose stack uses it), and the console takes it as its password and as a
-connection.
-
-The volume also keeps the account the runtime signs in with
-(`/home/node/.claude` for Claude Code, `/home/node/.codex` for Codex) and the
-command-line tools it installs on first use across container replacement.
-
-ACP is then served at `ws://<host>:8080/acp`, and Mexerica connects to it over
-**`wss://`** — put TLS in front of the port. Most hosts terminate TLS for you
-(Zeabur, for one, gives every service an HTTPS domain), so this is usually
-nothing more than using the address they hand you; on a bare VPS, a reverse
-proxy such as Caddy does it in one line.
 
 The page at the base URL answers in every state and always shows the runtime's
 provider and version, never a password or key, so it doubles as a status page.
@@ -427,7 +379,8 @@ switch. If you also enable Discord, Slack or LINE on the same container, **add**
 their sender ids to it rather than replacing the baked value, or those platforms
 are denied instead.
 
-To rotate a team's key, revoke it in the console and connect again. A runtime
+To rotate a team's key, remove the runtime in Settings → Computers and join it again
+with a new token. A runtime
 without the console rotates its password by changing `OPENAB_ACP_AUTH_KEY` (or
 replacing the stored file and restarting) and then updating it in Mexerica.
 

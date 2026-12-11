@@ -139,7 +139,7 @@ if (mongoEnabled) {
   routes = {
     personalCredentialRoutes: (await import('@/routes/personal-credentials'))
       .personalCredentialRoutes as unknown as Hono,
-    composioRoutes: (await import('@/routes/personal-credentials'))
+    composioRoutes: (await import('@/routes/personal-credential-handouts'))
       .composioRoutes as unknown as Hono,
     createConnectionPolicyRoutes: policyRoutes.createConnectionPolicyRoutes,
     defaultConnectionPolicyDeps: policyRoutes.defaultConnectionPolicyDeps,

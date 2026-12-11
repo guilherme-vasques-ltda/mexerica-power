@@ -226,7 +226,7 @@ export function createSessionTools(
           }
         }
 
-        return { updated: Object.keys(update), changes }
+        return { updated: Object.keys(update) }
       },
     }),
     updateSelfShape,
@@ -266,14 +266,7 @@ export function createSessionTools(
           public: visible,
         })
         const saved =
-          !instructions ||
-          (await updateBotSelf(
-            bot.sessionId,
-            userId,
-            teamId,
-            { instructions },
-            { via: 'create_bot', sessionId: conversationId },
-          )) !== null
+          !instructions || (await updateBotSelf(bot.sessionId, userId, teamId, { instructions }))
 
         return {
           session_id: bot.sessionId,

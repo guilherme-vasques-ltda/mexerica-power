@@ -68,6 +68,11 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
   nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift nuphos-ios/Mexerica/MexericaTeam.swift \
   tests/support/LinuxLocalized.swift tests/MexericaTeamTests.swift -o "$test_dir/mexerica-team-tests"
 "$test_dir/mexerica-team-tests"
+# Account → Authentication: the sign-in methods list against servers with and without account links and removal (MEP-398).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+  nuphos-ios/Mexerica/Authentication/MexericaSignInMethods.swift tests/support/LinuxLocalized.swift \
+  tests/MexericaSignInMethodsTests.swift -o "$test_dir/mexerica-sign-in-methods-tests"
+"$test_dir/mexerica-sign-in-methods-tests"
 # Calls that carry a secret refuse redirects, against a local server (MEP-159).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift tests/MexericaNoRedirectTests.swift \
   -o "$test_dir/mexerica-no-redirect-tests"

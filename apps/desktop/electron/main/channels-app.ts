@@ -32,6 +32,7 @@ import { readLoginItem, writeLoginItem } from './login-item'
 import { openNotificationSettings, requestNotifications } from './notification-permission'
 import { openExternal } from './open-external'
 import { writePersistedThemeSource } from './theme'
+import { askMacPermission, readMacPermissions } from './mac-permissions'
 import { mostRecentlyFocusedVisibleAppWindow } from './windows'
 
 import type { PastedAttachmentPayload } from './dialogs'
@@ -56,6 +57,11 @@ export const appChannels = {
   'auth:setAIConsent': (_e: unknown, accepted: unknown) => saveAIConsent(accepted === true),
   'app:requestNotifications': () => requestNotifications(),
   'app:openNotificationSettings': () => openNotificationSettings(),
+  'app:macPermissions': () => readMacPermissions(),
+  'app:askMacPermission': (_e: unknown, permission: unknown) =>
+    permission === 'screen' || permission === 'accessibility'
+      ? askMacPermission(permission)
+      : undefined,
   'atlas:listPersonalCredentials': () => atlas.listPersonalCredentials(),
   'atlas:startPersonalCredential': (
     _e: unknown,

@@ -1,16 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn } from 'node:child_process'
 
-import { probeExtras } from '../mexerica/ai-gateway-config.ts'
-
-import { agentEnv } from './config.ts'
-import { customProviderLaunch } from './custom-provider.ts'
 import { adapterRpc, endTree } from './model-probe-rpc.ts'
-
-import type { LocalRuntimeBundle } from './config.ts'
-import type { ProbeModelsRun } from './controller-types.ts'
-import type { KeyStore } from './custom-provider.ts'
-import type { ProbeExtra } from '../mexerica/ai-gateway-config.ts'
 
 export type ModelControls = {
   effort: { value: string; name: string; description?: string }[]
@@ -259,42 +250,4 @@ export function probeLocalModels(options: {
       finish(error instanceof Error ? error : new Error(String(error)))
     })
   })
-}
-
-/** `probeModels` for a host that stages `bundle`: the adapter runs as it would under openab. */
-/** `keys` holds the custom providers' keys, whose models the probe then offers. */
-/** `extra` adds another provider of ours, such as IA do Mexerica: its variables and model ids. */
-export function bundledModelProbe(
-  bundle: () => LocalRuntimeBundle | null,
-  keys?: KeyStore,
-  extra?: (provider: string, agentHome: string) => Promise<ProbeExtra>,
-) {
-  return async ({ provider, workspace, env, cliPath, agentHome }: ProbeModelsRun) => {
-    const staged = bundle()
-    const adapter = staged?.adapters[provider]
-
-    if (!staged || !adapter) throw new Error('The local runtime is not bundled')
-    const ours = await extra?.(provider, agentHome).catch(() => null)
-    const custom = keys && (await customProviderLaunch(keys, provider, agentHome, { cliPath, env }))
-
-    return probeLocalModels({
-      nodeExecPath: process.execPath,
-      adapter: adapter.entry,
-      cwd: workspace,
-      env: agentEnv({
-        provider,
-        bundle: staged,
-        adapter,
-        nodeExecPath: process.execPath,
-        cliPath,
-        agentHome,
-        workspace,
-        openabHome: workspace,
-        port: 0,
-        authKey: '',
-        env,
-      }),
-      ...probeExtras(custom, ours ?? undefined),
-    }).finally(() => custom?.close?.())
-  }
 }
