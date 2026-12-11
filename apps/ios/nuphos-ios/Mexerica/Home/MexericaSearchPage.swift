@@ -179,7 +179,7 @@ struct MexericaSearchPage: View {
         } title: {
             highlighted(name)
         } detail: {
-            Text("\(Text(section.map { "\($0) · " } ?? ""))\(highlighted(preview.text))")
+            Text("\(Text(section.map { preview.text.isEmpty ? $0 : "\($0) · " } ?? ""))\(highlighted(preview.text))")
         } trailing: {
             EmptyView()
         }
