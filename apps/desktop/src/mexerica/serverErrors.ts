@@ -32,6 +32,8 @@ export function localizedServerError(code: string | undefined, message: string):
   // a code with no entry here keeps the server's message, which the backend
   // already sends in the request's language.
   switch (code) {
+    case undefined:
+      break
     case 'invalid_credentials':
       return t('Incorrect email or password')
     case 'otp_invalid':
