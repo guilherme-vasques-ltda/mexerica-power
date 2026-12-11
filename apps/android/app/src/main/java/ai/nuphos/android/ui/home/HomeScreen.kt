@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.home
 
 import androidx.compose.animation.AnimatedContent
@@ -466,6 +467,8 @@ fun HomeScreen(
 
     // The workspace's open questions, polled while in the foreground as Desktop's badge is.
     val inbox = remember(store, store.selectedTeam?.id, store.workspaceRevision, AiAccess.revision) { store.openQuestions() }
+    // Mexerica (MEP-413): the new bar, Sessions, Search and the automations' Agenda.
+    val mexericaHome = ai.nuphos.android.mexerica.home.rememberMexericaHome(auth.token.orEmpty(), store.selectedTeam?.id, auth.aiAllowed)
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(inbox, lifecycle) {
         if (inbox == null) return@LaunchedEffect
@@ -503,35 +506,14 @@ fun HomeScreen(
     Scaffold(
         containerColor = canvas,
         contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { ai.nuphos.android.mexerica.home.BotSectionsSnackbar(mexericaHome) },
         bottomBar = {
-            NavigationBar {
-                listOf(HomePage.Chats, HomePage.Agent, HomePage.Inbox).forEach { destination ->
-                    NavigationBarItem(
-                        selected = current == destination,
-                        onClick = { selectPage(destination) },
-                        modifier = Modifier.testTag("home-tab-${destination.route}"),
-                        // The onboarding tour's tab name, which can be shorter than the page title (French).
-                        label = { Text(stringResource(if (destination == HomePage.Inbox) R.string.onboarding_app_tab_inbox else destination.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-                        icon = {
-                            BadgedBox(badge = {
-                                if (destination == HomePage.Inbox && (inbox?.waiting?.size ?: 0) > 0)
-                                    Badge(Modifier.testTag("inbox-badge").semantics {
-                                        contentDescription = inboxBadgeLabel
-                                    }) { Text("${inbox?.waiting?.size}") }
-                            }) { Icon(painterResource(when (destination) {
-                                    HomePage.Chats -> R.drawable.home_tab_bots
-                                    HomePage.Agent -> R.drawable.home_tab_tasks
-                                    else -> R.drawable.home_tab_inbox
-                                }), contentDescription = null,
-                                tint = if (destination == HomePage.Chats) androidx.compose.ui.graphics.Color.Unspecified else androidx.compose.material3.LocalContentColor.current) }
-                        },
-                    )
-                }
-            }
+            ai.nuphos.android.mexerica.home.MexericaHomeBar(mexericaHome, current, user, inbox?.waiting?.size ?: 0,
+                onSelect = { mexericaHome.searchOpen = false; selectPage(it) }, onAccount = { toolbarFocus.clearFocus(); mexericaHome.accountOpen = true })
         },
         topBar = {
             // The Inbox's question is a page of its own, with its own bar, as iOS pushes it over this one.
-            if (!(current == HomePage.Inbox && inboxDetail)) TopAppBar(
+            if (!(current == HomePage.Inbox && inboxDetail) && !mexericaHome.searchOpen) TopAppBar(
                 title = {
                     if (store.teams.isNotEmpty()) {
                         TextButton(
@@ -576,6 +558,8 @@ fun HomeScreen(
                                 onClick = { if (canCreate && !store.creatingBot) { showCreateMenu = false; showNewBot = true } },
                                 enabled = canCreate && !store.creatingBot,
                             )
+                            if (current == HomePage.Chats) ai.nuphos.android.mexerica.home.MexericaCreateItems(mexericaHome, canCreate,
+                                close = { showCreateMenu = false }, newTask = { showNewTask = true })
                             if (store.botsList.isNotEmpty()) DropdownMenuItem(
                                 text = { Text(stringResource(R.string.chats_new_group_chat)) },
                                 leadingIcon = { Icon(painterResource(R.drawable.home_lucide_users), null) },
@@ -595,19 +579,6 @@ fun HomeScreen(
                                 enabled = canCreate,
                             )
                         }
-                    }
-                    IconButton(onClick = { toolbarFocus.clearFocus(); showRuntimes = true }, modifier = Modifier.testTag("home-runtimes")) {
-                        Icon(painterResource(R.drawable.home_toolbar_monitor),
-                            contentDescription = stringResource(R.string.home_toolbar_runtimes), modifier = Modifier.size(20.dp))
-                    }
-                    FilledIconButton(
-                        onClick = { showProfile = true },
-                        modifier = Modifier.semantics { contentDescription = profileLabel },
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ),
-                    ) {
-                        NuphosAvatar(user, size = 28.dp)
                     }
                     Spacer(Modifier.width(8.dp))
                 },
@@ -637,11 +608,15 @@ fun HomeScreen(
                     Button(onClick = { page = HomePage.Agent.route }, modifier = Modifier.padding(top = 16.dp)) { Text(stringResource(R.string.shell_back_to_tasks)) }
                 }
             } else {
-            AnimatedContent(current, modifier = Modifier.weight(1f), label = "page") { dest ->
+            if (mexericaHome.searchOpen) ai.nuphos.android.mexerica.home.MexericaSearchPage(mexericaHome, store.botsList, inbox,
+                ai.nuphos.android.mexerica.home.rememberSearchActions(nav, store, mexericaHome) { selectPage(it) }, Modifier.weight(1f))
+            else AnimatedContent(current, modifier = Modifier.weight(1f), label = "page") { dest ->
                 when (dest) {
-                    HomePage.Chats -> ai.nuphos.android.ui.chats.ChatsPage(nav, selectedSessionId, active = listVisible)
+                    HomePage.Chats -> CompositionLocalProvider(ai.nuphos.android.mexerica.home.LocalMexericaHome provides mexericaHome) { ai.nuphos.android.ui.chats.ChatsPage(nav, selectedSessionId, active = listVisible) }
                     HomePage.Agent -> CompositionLocalProvider(LocalNewTaskRequest provides { showNewTask = true }) {
+                        ai.nuphos.android.mexerica.home.MexericaTasks(mexericaHome, store.botsList, openConversation = { nav.navigate("conversation/${android.net.Uri.encode(it)}") { launchSingleTop = true } }) {
                         AgentPage(nav = nav, showComposer = showComposer, selectedSessionId = selectedSessionId, newChatComposer = newChatComposer)
+                        }
                     }
                     HomePage.Inbox -> {
                         val consent = AiAccess.revision
@@ -718,6 +693,15 @@ fun HomeScreen(
             workspacePicker = workspacePicker,
         )
     }
+    ai.nuphos.android.mexerica.home.MexericaHomeOverlays(mexericaHome, user, store.selectedTeam?.name, auth.aiAllowed,
+        ai.nuphos.android.mexerica.home.AccountActions(
+            onAgenda = { selectPage(HomePage.Agent); mexericaHome.searchOpen = false; mexericaHome.openAgenda() }.takeIf { mexericaHome.calendarAvailable },
+            onRuntimes = { showRuntimes = true },
+            onPlugins = { mexericaHome.pluginsOpen = true }.takeIf { auth.aiAllowed },
+            onSwitchSpace = { showWorkspacePicker = true }.takeIf { store.teams.isNotEmpty() },
+            onSettings = { showProfile = true },
+            onSignOut = { auth.signOut() },
+        ))
 }
 
 /** The page name shown on screen; [HomePage.title] stays the English identifier. */
