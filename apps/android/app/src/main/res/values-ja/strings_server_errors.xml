@@ -21,7 +21,6 @@
     <string name="mx_server_error_email_not_configured">このサーバーではメールサインインは利用できません。</string>
     <string name="mx_server_error_session_required">続けるには再度サインインしてください。</string>
     <string name="mx_server_error_ai_consent_required">AI機能を使用する前に、アプリ内の現在のAIデータ共有に関する通知を確認して同意してください。</string>
-    <string name="mx_server_error_forbidden">このチームのメンバーではありません。</string>
     <string name="mx_server_error_forbidden_roles">次のいずれかの権限が必要です: %1$s</string>
     <string name="mx_server_error_bad_request">内容を確認して再試行してください。</string>
     <string name="mx_server_error_unauthorized_status">再度サインインしてください。</string>

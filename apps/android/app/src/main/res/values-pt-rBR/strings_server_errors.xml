@@ -21,7 +21,6 @@
     <string name="mx_server_error_email_not_configured">Entrar por e-mail não está disponível neste servidor.</string>
     <string name="mx_server_error_session_required">Entre de novo para continuar.</string>
     <string name="mx_server_error_ai_consent_required">Revise e aceite o aviso atual de compartilhamento de dados com IA no app antes de usar os recursos de IA.</string>
-    <string name="mx_server_error_forbidden">Você não faz parte desta equipe.</string>
     <string name="mx_server_error_forbidden_roles">Requer uma destas funções: %1$s.</string>
     <string name="mx_server_error_bad_request">Confira os dados e tente de novo.</string>
     <string name="mx_server_error_unauthorized_status">Entre de novo.</string>

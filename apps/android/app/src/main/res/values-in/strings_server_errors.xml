@@ -21,7 +21,6 @@
     <string name="mx_server_error_email_not_configured">Masuk dengan email tidak tersedia di server ini.</string>
     <string name="mx_server_error_session_required">Masuk lagi untuk melanjutkan.</string>
     <string name="mx_server_error_ai_consent_required">Tinjau dan setujui pemberitahuan berbagi data AI saat ini di aplikasi sebelum menggunakan fitur AI.</string>
-    <string name="mx_server_error_forbidden">Kamu bukan anggota tim ini.</string>
     <string name="mx_server_error_forbidden_roles">Memerlukan salah satu peran: %1$s.</string>
     <string name="mx_server_error_bad_request">Periksa datanya dan coba lagi.</string>
     <string name="mx_server_error_unauthorized_status">Masuk lagi.</string>

@@ -21,7 +21,6 @@
     <string name="mx_server_error_email_not_configured">El inicio de sesión por correo no está disponible en este servidor.</string>
     <string name="mx_server_error_session_required">Inicia sesión de nuevo para continuar.</string>
     <string name="mx_server_error_ai_consent_required">Revisa y acepta el aviso actual de uso compartido de datos de IA en la aplicación antes de usar las funciones de IA.</string>
-    <string name="mx_server_error_forbidden">No formas parte de este equipo.</string>
     <string name="mx_server_error_forbidden_roles">Requiere uno de estos roles: %1$s.</string>
     <string name="mx_server_error_bad_request">Revisa los datos e inténtalo de nuevo.</string>
     <string name="mx_server_error_unauthorized_status">Inicia sesión de nuevo.</string>

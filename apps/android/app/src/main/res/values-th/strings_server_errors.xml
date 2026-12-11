@@ -21,7 +21,6 @@
     <string name="mx_server_error_email_not_configured">การเข้าสู่ระบบด้วยอีเมลไม่พร้อมใช้งานบนเซิร์ฟเวอร์นี้</string>
     <string name="mx_server_error_session_required">โปรดเข้าสู่ระบบอีกครั้งเพื่อดำเนินการต่อ</string>
     <string name="mx_server_error_ai_consent_required">โปรดตรวจสอบและยอมรับประกาศการแชร์ข้อมูล AI ปัจจุบันในแอปก่อนใช้ฟีเจอร์ AI</string>
-    <string name="mx_server_error_forbidden">คุณไม่ได้เป็นสมาชิกของทีมนี้</string>
     <string name="mx_server_error_forbidden_roles">ต้องการบทบาทใดบทบาทหนึ่งต่อไปนี้: %1$s</string>
     <string name="mx_server_error_bad_request">ตรวจสอบข้อมูลและลองอีกครั้ง</string>
     <string name="mx_server_error_unauthorized_status">เข้าสู่ระบบอีกครั้ง</string>

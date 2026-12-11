@@ -21,7 +21,6 @@
     <string name="mx_server_error_email_not_configured">La connexion par e-mail n’est pas disponible sur ce serveur.</string>
     <string name="mx_server_error_session_required">Reconnecte-toi pour continuer.</string>
     <string name="mx_server_error_ai_consent_required">Consulte et accepte l’avis actuel de partage de données d’IA dans l’application avant d’utiliser les fonctions d’IA.</string>
-    <string name="mx_server_error_forbidden">Tu ne fais pas partie de cette équipe.</string>
     <string name="mx_server_error_forbidden_roles">Nécessite l’un de ces rôles : %1$s.</string>
     <string name="mx_server_error_bad_request">Vérifie les données et réessaie.</string>
     <string name="mx_server_error_unauthorized_status">Reconnecte-toi.</string>

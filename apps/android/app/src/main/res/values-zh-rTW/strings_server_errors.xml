@@ -21,7 +21,6 @@
     <string name="mx_server_error_email_not_configured">此伺服器不支援電子郵件登入。</string>
     <string name="mx_server_error_session_required">請重新登入以繼續。</string>
     <string name="mx_server_error_ai_consent_required">在使用 AI 功能前，請在應用程式內查看並接受目前的 AI 資料共享聲明。</string>
-    <string name="mx_server_error_forbidden">你不是此團隊的成員。</string>
     <string name="mx_server_error_forbidden_roles">需要以下角色之一：%1$s</string>
     <string name="mx_server_error_bad_request">請檢查內容後重試。</string>
     <string name="mx_server_error_unauthorized_status">請重新登入。</string>

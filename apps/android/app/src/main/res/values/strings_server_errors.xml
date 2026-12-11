@@ -21,7 +21,6 @@
     <string name="mx_server_error_email_not_configured">Email sign-in is not available on this server</string>
     <string name="mx_server_error_session_required">Sign in again to continue</string>
     <string name="mx_server_error_ai_consent_required">Review and accept the current AI data sharing notice in the app before using AI features</string>
-    <string name="mx_server_error_forbidden">You are not a member of this team</string>
     <string name="mx_server_error_forbidden_roles">Requires one of: %1$s.</string>
     <string name="mx_server_error_bad_request">Check the details and try again.</string>
     <string name="mx_server_error_unauthorized_status">Sign in again.</string>
