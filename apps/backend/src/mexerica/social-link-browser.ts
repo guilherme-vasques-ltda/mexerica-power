@@ -4,7 +4,9 @@ import { getNuphosUserById } from '@/lib/identity/auth'
 import { startSession } from '@/lib/identity/start-session'
 import { completeNativeSession, findPendingNativeSession } from '@/lib/native-auth'
 import { signInSource } from '@/lib/request-origin'
+import { appLink } from '@/mexerica/app-link'
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
+import { browserPage } from '@/mexerica/browser-page'
 import {
   beginSocialLinkConfirmation,
   findSocialLinkConfirmation,
@@ -129,6 +131,11 @@ export async function finishSignIn(
   if (linked) return c.html(socialLinkResultPage(c.req.header('Accept-Language')))
 
   return c.html(
-    `<!doctype html><html lang="${browserLanguage}"><meta charset="utf-8"><title>${browserCopy.social.success}</title><h1>${browserCopy.social.success}</h1><p>${browserCopy.social.return}</p></html>`,
+    browserPage({
+      lang: browserLanguage,
+      title: browserCopy.social.success,
+      heading: browserCopy.social.success,
+      body: `<p>${browserCopy.social.return}</p><a class="btn" href="${appLink('open')}">${browserCopy.social.openApp}</a>`,
+    }),
   )
 }

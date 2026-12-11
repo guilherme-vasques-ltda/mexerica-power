@@ -6,6 +6,12 @@ export type AgentRef = {
   /** Principal whose permissions and credentials this execution may use. */
   userId: string
   sessionId: string
+  /**
+   * The host runtime this credential was verified against: the conversation's registered
+   * runtime at authentication time (MEP-392). Stamped here, in the auth layer, so a caller
+   * never has to trust a runtime named by the request or read back by a route.
+   */
+  runtimeId?: string
   /** Durable conversation/run owner when execution is delegated from a shared channel. */
   conversationOwnerUserId?: string
   /**
@@ -26,11 +32,14 @@ export function agentSubjectId(ref: AgentRef): string {
  */
 export async function verifyAgent(userId: string, sessionId: string): Promise<AgentRef | null> {
   if (!sessionId || sessionId.length === 0) return null
-  const conv = await agentConversations().findOne({ sessionId, userId }, { projection: { _id: 1 } })
+  const conv = await agentConversations().findOne(
+    { sessionId, userId },
+    { projection: { _id: 1, runtimeId: 1 } },
+  )
 
   if (!conv) return null
 
-  return { userId, sessionId }
+  return { userId, sessionId, ...(conv.runtimeId ? { runtimeId: conv.runtimeId } : {}) }
 }
 
 /**
@@ -60,5 +69,10 @@ export async function verifyAgentForActor(
 
   if (!conv || !(await canReplyIn(conv, actorUserId))) return null
 
-  return { userId: actorUserId, sessionId, conversationOwnerUserId }
+  return {
+    userId: actorUserId,
+    sessionId,
+    conversationOwnerUserId,
+    ...(conv.runtimeId ? { runtimeId: conv.runtimeId } : {}),
+  }
 }

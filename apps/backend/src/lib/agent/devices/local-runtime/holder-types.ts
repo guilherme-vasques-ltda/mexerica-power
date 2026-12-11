@@ -15,6 +15,13 @@ export type TunnelHolderDeps = {
   bus: TunnelBus
   presence: LocalRuntimePresenceStore
   isMember: (userId: string, teamId: string) => Promise<boolean>
+  /** Current permission of this actor on this computer in this team. Checked again at registration, fail closed on error. */
+  canOpen?: (
+    ownerUserId: string,
+    deviceId: string,
+    actorId: string,
+    teamId: string,
+  ) => Promise<boolean>
   heartbeatMs?: number
   idleTimeoutMs?: number
   /** How long the holder's own bus pings may go unanswered before its subscription counts as dead. */

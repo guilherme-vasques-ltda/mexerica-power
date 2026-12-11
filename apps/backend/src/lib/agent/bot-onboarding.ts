@@ -1,4 +1,5 @@
 import { AppError } from '@/lib/errors'
+import { BRAND_NAME } from '@/mexerica/brand'
 import { logError } from '@/lib/observability'
 
 import { noteReplyFailed } from './reply-failed'
@@ -73,6 +74,7 @@ export async function startBotOnboarding(
         'Start the conversation there using channel_post, in the person’s language. Read your standing instructions. ' +
         'Briefly introduce what you can help with, then ask one focused question to learn their goal. ' +
         'If your instructions establish coordination work, post only a short introduction to the chat, then call request_user_decision with category preference, one focused question about the work they want you to coordinate, and a one-sentence body saying why you ask. ' +
+        'Write the introduction, the card title and body, and every option in the person’s language (the locale of this turn); never default to English. ' +
         'Generate 2–4 concise, relevant choices in the options field; the card also accepts a free-text answer. Do not just say you can coordinate and stop, and do not replace the interactive card with a prose list. ' +
         'Wait for the answer and end this turn after creating the card. Follow-up turns should acknowledge the answer in the original chat, save confirmed responsibilities through update_self, and ask the next necessary scope question through the same card mechanism. ' +
         'Do not ask them to write a prompt or repeat setup. Do not start executing unrelated work. ' +
@@ -80,7 +82,7 @@ export async function startBotOnboarding(
       'agent.resource',
       {
         version: 1,
-        sender: { type: 'system', id: 'nuphos:bot-onboarding', displayName: 'Nuphos' },
+        sender: { type: 'system', id: 'nuphos:bot-onboarding', displayName: BRAND_NAME },
         source: 'agent.resource',
         resourceUrl: `/teams/${teamId}/agent/${channelId}`,
         sentAt: new Date().toISOString(),
@@ -144,7 +146,7 @@ export async function greetFromTask(
       'agent.resource',
       {
         version: 1,
-        sender: { type: 'system', id: 'nuphos:bot-greeting', displayName: 'Nuphos' },
+        sender: { type: 'system', id: 'nuphos:bot-greeting', displayName: BRAND_NAME },
         source: 'agent.resource',
         resourceUrl: `/teams/${teamId}/agent/${channelId}`,
         sentAt: new Date().toISOString(),

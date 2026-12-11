@@ -43,6 +43,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaAccountSocialLinks: () => ipcRenderer.invoke('mexerica:accountSocialLinks'),
     mexericaConnectAccountSocialLink: (provider: string) =>
       ipcRenderer.invoke('mexerica:connectAccountSocialLink', provider),
+    mexericaRemoveAccountSocialLink: (provider: string) =>
+      ipcRenderer.invoke('mexerica:removeAccountSocialLink', provider),
     atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
     atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
       ipcRenderer.invoke('atlas:catalogServices', query),

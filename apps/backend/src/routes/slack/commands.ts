@@ -11,9 +11,13 @@ import type { AuthVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
 
 const USAGE_MESSAGE = [
-  '*Nuphos commands*',
-  '• `/nuphos pickup` — continue one of your recent Nuphos conversations from Slack',
+  '*Mexerica commands*',
+  '• `/mexerica pickup` — continue one of your recent Mexerica conversations from Slack',
 ].join('\n')
+
+// Both spellings are registered commands; the legacy one stays as an alias
+// until every workspace has reconnected on the new name.
+const SLACK_COMMANDS = new Set(['/mexerica', '/nuphos'])
 
 async function respondToSlashCommand(args: {
   slackWorkspaceId: string
@@ -32,7 +36,7 @@ async function respondToSlashCommand(args: {
       if (!botContext?.nuphosTeamId) {
         response = {
           response_type: 'ephemeral',
-          text: 'Nuphos is not fully installed for this Slack workspace yet.',
+          text: 'Mexerica is not fully installed for this Slack workspace yet.',
         }
       } else {
         response = await buildPickupCommandResponse({
@@ -54,7 +58,7 @@ async function respondToSlashCommand(args: {
       text:
         err instanceof AppError
           ? err.message
-          : 'Nuphos hit an error while handling this command. Try again in a moment.',
+          : 'Mexerica hit an error while handling this command. Try again in a moment.',
     }
   }
   await postSlackResponseUrl(args.responseUrl, response)
@@ -82,7 +86,13 @@ export function registerSlackCommandRoutes(slackRoutes: Hono<{ Variables: AuthVa
     const responseUrl = params.get('response_url')
     const subcommand = (params.get('text') ?? '').trim().split(/\s+/)[0]?.toLowerCase() ?? ''
 
-    if (command !== '/nuphos' || !slackWorkspaceId || !slackUserId || !responseUrl) {
+    if (
+      !command ||
+      !SLACK_COMMANDS.has(command) ||
+      !slackWorkspaceId ||
+      !slackUserId ||
+      !responseUrl
+    ) {
       logEvent('info', 'slack.command.unhandled', {
         command: command ?? 'unknown',
         slack_workspace_id: slackWorkspaceId ?? undefined,

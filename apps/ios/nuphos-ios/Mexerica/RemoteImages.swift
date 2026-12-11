@@ -18,6 +18,16 @@ enum OriginHostGuard {
 
     static func blocks(_ url: URL?) -> Bool { blocks(url?.host) }
 
+    /// A reply-image marker on EITHER host is a server reference, never a fetch
+    /// target. The brand host itself stays reachable: transfer downloads are
+    /// signed URLs on our own backend (api.mexerica.app), unlike the marker.
+    static func blocksMarker(_ url: URL?) -> Bool {
+        guard let url, url.scheme == "https", let host = url.host?.lowercased() else { return false }
+        let bare = host.hasSuffix(".") ? String(host.dropLast()) : host
+        return (bare == "nuphos.ai" || bare.hasSuffix(".nuphos.ai") || bare == "mexerica.app" || bare.hasSuffix(".mexerica.app"))
+            && url.pathComponents.count >= 2 && url.pathComponents[1] == "_reply-images"
+    }
+
     /// Follows a redirect only when its destination is allowed.
     final class RedirectCheck: NSObject, URLSessionTaskDelegate {
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
