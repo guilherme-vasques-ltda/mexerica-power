@@ -11,22 +11,36 @@ import type { MexericaPrivateRoomsSettings } from '@/config/mexerica-private-roo
 const OWNER = '64b5f1c2e4b0a1d2c3e4f5a6'
 const OTHER = '64b5f1c2e4b0a1d2c3e4f5a7'
 const TEAM = 'team-1'
+/** The bot's runtime device id, from its runtimeId: the dispatch target. */
 const HOST = 'host-dev'
+/** The owner's enrolled vault device on that computer: a different id space. */
+const VAULT_HOST = 'vault-host-1'
+const CLIENT_ROOM = '123e4567-e89b-42d3-a456-426614174000'
 let memory = portabilityDb()
 let enabled = true
+let maxPackets = 100000
 
 useDb({ db: () => memory as never })
 useIdentity({
-  authenticateToken: async (token) => ({
-    user: { id: token === 'other-token' ? OTHER : OWNER },
-    sessionId: 'sign-in',
-  }),
+  authenticateToken: async (token) => {
+    if (token === 'cli-token')
+      return {
+        user: { id: OWNER },
+        cliToken: { id: 'cli-1', kind: 'personal' as const, name: 'terminal' },
+      }
+    if (token === 'agent-token') return { user: { id: OWNER }, agentRun: true as const }
+
+    return {
+      user: { id: token === 'other-token' ? OTHER : OWNER },
+      sessionId: 'sign-in',
+    }
+  },
 })
 
 const settings = (): MexericaPrivateRoomsSettings => ({
   enabled,
   maxPacketKb: 256,
-  maxPackets: 100000,
+  maxPackets,
 })
 
 const routes = new Hono()
@@ -36,6 +50,8 @@ const routes = new Hono()
       settings,
       bot: async (sessionId, userId) =>
         sessionId === 'bot-1' && userId === OWNER ? { teamId: TEAM, runtimeDeviceId: HOST } : null,
+      vaultDevices: async (userId) =>
+        userId === OWNER ? [{ id: VAULT_HOST, state: 'enrolled' }] : [],
     }),
   )
   .onError(errorHandler)
@@ -43,6 +59,7 @@ const routes = new Hono()
 beforeEach(() => {
   memory = portabilityDb()
   enabled = true
+  maxPackets = 100000
 })
 
 const call = (path: string, init: RequestInit & { token?: string } = {}) => {
@@ -54,17 +71,23 @@ const call = (path: string, init: RequestInit & { token?: string } = {}) => {
   })
 }
 
-const createRoom = async (token = 'owner-token') => {
+const createRoom = async (
+  token = 'owner-token',
+  extra: Record<string, unknown> = {},
+  keys: { deviceId: string; wrapped: string }[] = [
+    { deviceId: VAULT_HOST, wrapped: 'd3JhcHBlZA==' },
+    { deviceId: 'phone-1', wrapped: 'd3JhcHBlZA==' },
+  ],
+) => {
   const response = await call('/mexerica-private/rooms', {
     method: 'POST',
     token,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       botSessionId: 'bot-1',
-      keys: [
-        { deviceId: HOST, wrapped: 'd3JhcHBlZA==' },
-        { deviceId: 'phone-1', wrapped: 'd3JhcHBlZA==' },
-      ],
+      hostVaultDeviceId: VAULT_HOST,
+      keys,
+      ...extra,
     }),
   })
 
@@ -96,6 +119,7 @@ test('a room is created for its owner, with metadata and wrapped keys only', asy
     teamId: TEAM,
     botSessionId: 'bot-1',
     hostDeviceId: HOST,
+    hostVaultDeviceId: VAULT_HOST,
   })
   expect(Object.keys(rows[0]!).sort()).toEqual(
     [
@@ -103,12 +127,53 @@ test('a room is created for its owner, with metadata and wrapped keys only', asy
       'botSessionId',
       'createdAt',
       'hostDeviceId',
+      'hostVaultDeviceId',
       'keys',
       'ownerId',
       'roomId',
       'teamId',
     ].sort(),
   )
+})
+
+test('the client room id is honoured, and both host ids come back', async () => {
+  const { response, body } = await createRoom('owner-token', { roomId: CLIENT_ROOM })
+
+  expect(response.status).toBe(201)
+  expect(body.roomId).toBe(CLIENT_ROOM)
+  expect(body).toMatchObject({ hostDeviceId: HOST, hostVaultDeviceId: VAULT_HOST })
+  expect(memory.rows('mexerica_private_rooms')[0]).toMatchObject({ roomId: CLIENT_ROOM })
+})
+
+test('a host vault device the vault does not know enrols no room', async () => {
+  const { response } = await createRoom('owner-token', { hostVaultDeviceId: 'vault-unknown' }, [
+    { deviceId: 'vault-unknown', wrapped: 'd3JhcHBlZA==' },
+    { deviceId: 'phone-1', wrapped: 'd3JhcHBlZA==' },
+  ])
+
+  expect(response.status).toBe(404)
+  expect(memory.rows('mexerica_private_rooms')).toHaveLength(0)
+})
+
+test('a host vault device with no wrapped key in the room enrols no room', async () => {
+  const { response } = await createRoom('owner-token', {}, [
+    { deviceId: 'phone-1', wrapped: 'd3JhcHBlZA==' },
+  ])
+
+  expect(response.status).toBe(404)
+  expect(memory.rows('mexerica_private_rooms')).toHaveLength(0)
+})
+
+test('the owner CLI token creates a room; a run token does not', async () => {
+  const { response } = await createRoom('cli-token')
+
+  expect(response.status).toBe(201)
+  expect(memory.rows('mexerica_private_rooms')).toHaveLength(1)
+
+  const refused = await createRoom('agent-token')
+
+  expect(refused.response.status).toBe(403)
+  expect(memory.rows('mexerica_private_rooms')).toHaveLength(1)
 })
 
 test('someone else cannot create a room for a bot that is not theirs', async () => {
@@ -164,4 +229,20 @@ test('packets get a growing seq, read back after a number, and hold no text', as
       ['_id', 'createdAt', 'kind', 'packet', 'roomId', 'senderDeviceId', 'seq'].sort(),
     )
   expect(memory.rows('mexerica_private_packets')).toHaveLength(2)
+})
+
+test('past the room cap the packet is dropped again and the room answers 409', async () => {
+  maxPackets = 1
+  const { body } = await createRoom()
+  const sealed = Buffer.from('selado-opaco').toString('base64')
+  const post = () =>
+    call(`/mexerica-private/rooms/${body.roomId}/packets`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ senderDeviceId: 'phone-1', packet: sealed }),
+    })
+
+  expect((await post()).status).toBe(201)
+  expect((await post()).status).toBe(409)
+  expect(memory.rows('mexerica_private_packets').map((row) => row.seq)).toEqual([1])
 })

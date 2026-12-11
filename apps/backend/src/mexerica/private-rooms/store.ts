@@ -15,11 +15,15 @@ export type PrivatePacketKind = 'user' | 'host'
 
 export type PrivateRoomDoc = {
   _id: string
+  /** The name binding the room key and the packets (the vault's AAD); client-generated. */
   roomId: string
   ownerId: string
   teamId: string
   botSessionId: string
+  /** The runtime device that runs the bot's computer; the dispatch target. */
   hostDeviceId: string
+  /** The owner's enrolled vault device whose key opens packets on that computer. */
+  hostVaultDeviceId: string
   keys: PrivateRoomKey[]
   createdAt: Date
 }
@@ -54,27 +58,32 @@ export function roomView(room: PrivateRoomDoc) {
     teamId: room.teamId,
     botSessionId: room.botSessionId,
     hostDeviceId: room.hostDeviceId,
+    hostVaultDeviceId: room.hostVaultDeviceId,
     keys: room.keys,
     createdAt: room.createdAt.toISOString(),
   }
 }
 
 export type NewPrivateRoom = {
+  /** The client's room id, which binds the wrapped key and the packets; generated when absent. */
+  roomId?: string
   ownerId: string
   teamId: string
   botSessionId: string
   hostDeviceId: string
+  hostVaultDeviceId: string
   keys: PrivateRoomKey[]
 }
 
 export async function createPrivateRoom(input: NewPrivateRoom): Promise<PrivateRoomDoc> {
   const doc: PrivateRoomDoc = {
     _id: randomUUID(),
-    roomId: randomUUID(),
+    roomId: input.roomId ?? randomUUID(),
     ownerId: input.ownerId,
     teamId: input.teamId,
     botSessionId: input.botSessionId,
     hostDeviceId: input.hostDeviceId,
+    hostVaultDeviceId: input.hostVaultDeviceId,
     keys: input.keys,
     createdAt: new Date(),
   }
@@ -120,9 +129,6 @@ export async function appendPacket(
       .toArray()
       .then((rows) => rows[0] ?? null)
 
-    if (last && last.seq >= maxPackets)
-      throw new AppError(409, 'private_room_full', 'This room already holds the most packets')
-
     const doc: PrivatePacketDoc = {
       _id: randomUUID(),
       roomId: room.roomId,
@@ -135,10 +141,18 @@ export async function appendPacket(
 
     try {
       await privatePackets().insertOne(doc)
-      return doc
     } catch (error) {
       if ((error as { code?: number }).code !== 11000 || attempt === 7) throw error
+      continue
     }
+    // Checked after the write, not before it: two writers can both read the
+    // same last seq, so the cap is enforced on the row that actually landed.
+    if (doc.seq > maxPackets) {
+      await privatePackets().deleteOne({ _id: doc._id })
+      throw new AppError(409, 'private_room_full', 'This room already holds the most packets')
+    }
+
+    return doc
   }
   throw new Error('unreachable')
 }

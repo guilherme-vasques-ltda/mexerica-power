@@ -10,6 +10,7 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/access'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError } from '@/lib/errors'
+import { listVaultDevices } from '@/lib/vault'
 import { requireAuth } from '@/middleware/auth/core'
 
 import {
@@ -32,6 +33,8 @@ export type PrivateRoomDeps = {
     sessionId: string,
     userId: string,
   ) => Promise<{ teamId: string; runtimeDeviceId: string } | null>
+  /** The owner's vault devices; the host's must be among the enrolled ones. */
+  vaultDevices: (userId: string) => Promise<{ id: string; state: string }[]>
 }
 
 /** What this server supports, present only when on: an old app reads none of it. */
@@ -63,9 +66,17 @@ function parsed<T>(schema: z.ZodType<T>, value: unknown): T {
   return result.data
 }
 
-/** Only a person signed in to an app; a CLI token, a bot or a run token cannot. */
+/**
+ * A signed-in person: an app session, or the owner's own personal CLI token —
+ * the CLI creates rooms too. An agent/run token, and a bot's CLI token, are
+ * never a person here, whatever else they may do.
+ */
 function personOnly(c: Context<{ Variables: AuthVariables }>) {
-  if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun'))
+  const cliToken = c.get('cliToken')
+
+  if (c.get('agentRun') || cliToken?.kind === 'agent' || cliToken?.botSessionId)
+    throw new AppError(403, 'private_room_person_only', 'Only the person can do this')
+  if (!c.get('sessionId') && cliToken?.kind !== 'personal')
     throw new AppError(403, 'private_room_person_only', 'Only the person can do this')
 }
 
@@ -75,8 +86,12 @@ const wrappedKey = z
 
 const createRoomBody = z
   .object({
+    // The room id binds the wrapped key and every packet (the vault's AAD).
+    roomId: z.string().uuid().optional(),
     botSessionId: z.string().min(1).max(128),
-    hostDeviceId: z.string().min(1).max(128).optional(),
+    // The vault device on the bot's computer that opens packets; the runtime
+    // device id is never sent by the client, it comes from the bot.
+    hostVaultDeviceId: z.string().min(1).max(128),
     keys: z.array(wrappedKey).min(1).max(50),
   })
   .strict()
@@ -108,11 +123,12 @@ const liveBot: PrivateRoomDeps['bot'] = async (sessionId, userId) => {
 const liveDeps: PrivateRoomDeps = {
   settings: () => config.mexericaPrivateRooms,
   bot: liveBot,
+  vaultDevices: (userId) => listVaultDevices(userId),
 }
 
 /** The signed-in routes, mounted under /mexerica-private. */
 export function createPrivateRoomRoutes(deps: Partial<PrivateRoomDeps> = {}) {
-  const { settings, bot } = { ...liveDeps, ...deps }
+  const { settings, bot, vaultDevices } = { ...liveDeps, ...deps }
   const app = new Hono<{ Variables: AuthVariables }>()
 
   app.use('*', requireAuth)
@@ -137,19 +153,25 @@ export function createPrivateRoomRoutes(deps: Partial<PrivateRoomDeps> = {}) {
     if (!found) return negative()
     const owned = found
 
-    const hostDeviceId = body.hostDeviceId ?? owned.runtimeDeviceId
-
-    if (hostDeviceId !== owned.runtimeDeviceId) return negative()
-
     const devices = new Set(body.keys.map((key) => key.deviceId))
 
-    if (devices.size !== body.keys.length || !devices.has(hostDeviceId)) return negative()
+    if (devices.size !== body.keys.length || !devices.has(body.hostVaultDeviceId)) return negative()
+
+    // The host key must belong to an enrolled vault device of the owner: a
+    // wrapped key for a device the vault does not know opens nothing there.
+    const enrolled = (await vaultDevices(userId)).some(
+      (device) => device.id === body.hostVaultDeviceId && device.state === 'enrolled',
+    )
+
+    if (!enrolled) return negative()
 
     const room = await createPrivateRoom({
+      roomId: body.roomId,
       ownerId: userId,
       teamId: owned.teamId,
       botSessionId: body.botSessionId,
-      hostDeviceId,
+      hostDeviceId: owned.runtimeDeviceId,
+      hostVaultDeviceId: body.hostVaultDeviceId,
       keys: body.keys,
     })
 
