@@ -13,6 +13,23 @@ const on: MexericaWhatsappSettings = {
   sessionKeyPrevious: undefined,
 }
 
+describe('host mode (MEP-397)', () => {
+  test('ready with no bridge token or session key, and announces host only then', () => {
+    const host: MexericaWhatsappSettings = {
+      enabled: true,
+      bridgeUrl: '',
+      bridgeToken: undefined,
+      sessionKey: undefined,
+      sessionKeyPrevious: undefined,
+      host: true,
+    }
+
+    expect(whatsappCapabilities(host)?.host).toBe(true)
+    expect(whatsappCapabilities(on)).not.toHaveProperty('host')
+    expect(whatsappCapabilities({ ...host, enabled: false })).toBeUndefined()
+  })
+})
+
 describe('saved WhatsApp media in the offer', () => {
   test('announced only with the bot storage on; the rest of the inbox stays as it was', () => {
     const before = whatsappCapabilities(on)!.inbox

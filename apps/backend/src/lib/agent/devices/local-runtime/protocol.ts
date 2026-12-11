@@ -141,6 +141,7 @@ export const localRuntimeStatusSchema = z.object({
   fileImport: z.boolean().optional(),
   botStorageDevice: z.boolean().optional(),
   secureFileRead: z.boolean().optional(),
+  whatsappBridge: z.boolean().optional(),
   localExec: z.boolean().optional(),
   localUpload: z.boolean().optional(),
   localDownload: z.boolean().optional(),
