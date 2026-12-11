@@ -35,8 +35,7 @@ export const appApi = {
     username: string
     avatarURL: string
     language?: string
-  }) =>
-    window.api.authUpdateProfile(input),
+  }) => window.api.authUpdateProfile(input),
   authAIConsent: () => window.api.authAIConsent(),
   authSetAIConsent: (accepted: boolean) => window.api.authSetAIConsent(accepted),
   appRequestNotifications: () => window.api.appRequestNotifications(),

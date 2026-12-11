@@ -232,8 +232,7 @@ export const k8sAppApi = {
     username: string
     avatarURL: string
     language?: string
-  }) =>
-    ipcRenderer.invoke('auth:updateProfile', input),
+  }) => ipcRenderer.invoke('auth:updateProfile', input),
   atlasListPersonalCredentials: () => ipcRenderer.invoke('atlas:listPersonalCredentials'),
   atlasStartPersonalCredential: (provider: PersonalCredentialProvider, teamId?: string) =>
     ipcRenderer.invoke('atlas:startPersonalCredential', provider, teamId),
