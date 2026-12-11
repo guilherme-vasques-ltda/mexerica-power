@@ -170,6 +170,46 @@ test('OpenCode gets a new model capability on session spawn and never gets the m
   )
 })
 
+test('OpenCode is given --pure under a compatible provider only when it accepts the flag', async (t) => {
+  const control = 'synthetic-bridge-control'
+  const server = createServer((_request, response) => {
+    response.writeHead(201, { 'content-type': 'application/json' })
+    response.write(`${JSON.stringify({ token: 'c'.repeat(43) })}\n`)
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => {
+    server.close()
+    server.closeAllConnections()
+  })
+  const runtimeEnv = {
+    MEXERICA_COMPATIBLE_BRIDGE: JSON.stringify({
+      origin: `http://127.0.0.1:${server.address().port}`,
+      control,
+      protocol: 'anthropic-messages',
+      name: 'Fixture',
+      models: ['model-a'],
+    }),
+  }
+  for (const accepts of [true, false]) {
+    await withShim(
+      'opencode',
+      async ({ call, children }) => {
+        await call('initialize', { protocolVersion: 1 })
+        await call('session/new', session(''))
+
+        assert.equal(children.at(-1).command.includes('--pure'), accepts)
+      },
+      FAKE_AGENT,
+      undefined,
+      {
+        runtimeEnv,
+        acceptsPure: async () => accepts,
+        resolveOpenCodeConfig: async (_cli, env) => JSON.parse(env.OPENCODE_CONFIG_CONTENT),
+      },
+    )
+  }
+})
+
 test('grok opens the session under its own env and takes the instructions as rules', async () => {
   await withShim('grok', async ({ call, children, home }) => {
     const init = await call('initialize', {
