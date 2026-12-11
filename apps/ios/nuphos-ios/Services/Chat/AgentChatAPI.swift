@@ -381,10 +381,15 @@ enum AgentChatAPI {
         return Queue(messages: wire.messages, held: held)
     }
 
+    private static let instantFractional: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+    private static let instantPlain = ISO8601DateFormatter()
+
     private static func instant(_ raw: String) -> Date? {
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return iso.date(from: raw) ?? ISO8601DateFormatter().date(from: raw)
+        instantFractional.date(from: raw) ?? instantPlain.date(from: raw)
     }
 
     /// `DELETE /agent/conversations/:id/queue/:messageId` takes one of the

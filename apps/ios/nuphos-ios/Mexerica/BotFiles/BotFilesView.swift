@@ -79,10 +79,15 @@ enum BotFilesFormat {
         return ([self.folder(parts.first ?? "")] + parts.dropFirst()).joined(separator: " / ")
     }
 
+    private static let isoFractional: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+    private static let isoPlain = ISO8601DateFormatter()
+
     static func date(_ iso: String) -> String {
-        let parser = ISO8601DateFormatter()
-        parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        guard let date = parser.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return "" }
+        guard let date = isoFractional.date(from: iso) ?? isoPlain.date(from: iso) else { return "" }
         return date.formatted(date: .abbreviated, time: .omitted)
     }
 }

@@ -1,5 +1,7 @@
 package ai.nuphos.android.data
 
+import ai.nuphos.android.model.Words
+import ai.nuphos.android.R
 import ai.nuphos.android.model.Team
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -26,7 +28,7 @@ class WorkspaceApi internal constructor(private val token: String, private val c
     }
     override suspend fun create(name: String): Team {
         val trimmed = name.trim()
-        require(trimmed.length in 1..80) { "Use a team name with 1–80 characters." }
+        require(trimmed.length in 1..80) { Words(R.string.fixed_team_name_length) }
         return team(execute("teams", "POST", buildJsonObject { put("name", trimmed) }.toString(), 201))
     }
     override suspend fun join(teamId: String): Team {

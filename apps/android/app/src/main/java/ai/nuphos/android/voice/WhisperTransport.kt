@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.voice
+import ai.nuphos.android.model.Words
+import ai.nuphos.android.R
 
 import ai.nuphos.android.data.Http
 import java.io.File
@@ -26,15 +28,15 @@ data class Transcript(val text: String, val language: String?)
 
 /** Messages are fixed client copy: never display a response body or echo credentials. */
 class VoiceFailure(val status: Int, val code: String? = null) : IOException(when (status) {
-    401 -> "Your sign-in has expired. Sign in again to use voice input."
-    402 -> "Voice input is included with a Mexerica subscription. Choose a subscribed team to continue."
-    403 -> if (code == "ai_consent_required") "Confirm your AI sharing choice before using voice input."
-        else "Your account does not have access to voice input in this team."
-    413 -> "The recording is too long to transcribe. Record a shorter message."
-    429 -> "Voice input is busy. Wait a moment and try again."
-    503 -> if (code == "voice_unavailable") "Voice input is not available on this server."
-        else "The recording couldn't be transcribed. Please try again."
-    else -> "Voice input failed. Check your connection and try again."
+    401 -> Words(R.string.fixed_voice_expired)
+    402 -> Words(R.string.fixed_voice_subscription)
+    403 -> if (code == "ai_consent_required") Words(R.string.fixed_voice_consent)
+        else Words(R.string.fixed_voice_no_access)
+    413 -> Words(R.string.fixed_voice_too_long)
+    429 -> Words(R.string.fixed_voice_busy)
+    503 -> if (code == "voice_unavailable") Words(R.string.fixed_voice_unavailable_server)
+        else Words(R.string.fixed_voice_transcribe_failed)
+    else -> Words(R.string.fixed_voice_failed_connection)
 })
 
 /** Nuphos owns the provider key; consent and account authentication stay on the normal client. */
@@ -45,8 +47,8 @@ class NuphosWhisperTransport(
     private val baseUrl: String? = null,
 ) : WhisperTransport {
     override suspend fun transcribe(file: File, token: String, teamId: String, prompt: String): Transcript {
-        require(token.isNotBlank() && teamId.isNotBlank()) { "Choose a team and sign in to use voice input." }
-        require(file.length() in 1..MAX_AUDIO_BYTES) { "The recording is empty or too large. Record a shorter message." }
+        require(token.isNotBlank() && teamId.isNotBlank()) { Words(R.string.fixed_voice_choose_team) }
+        require(file.length() in 1..MAX_AUDIO_BYTES) { Words(R.string.fixed_recording_empty_large) }
         val multipart = MultipartBody.Builder().setType(MultipartBody.FORM)
         if (prompt.isNotBlank()) multipart.addFormDataPart("prompt", prompt.trim())
         multipart.addFormDataPart("file", "dictation.m4a", file.asRequestBody("audio/m4a".toMediaType()))

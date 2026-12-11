@@ -18,7 +18,7 @@ data class ThreadReference(val id: String, val title: String?, val verb: String)
             }
             val id = valid(part.input?.get("threadId")) ?: valid(receipt(part.output)?.get("threadId")) ?: return null
             return ThreadReference(id, part.input?.get("title")?.stringValue?.trim()?.takeIf { it.isNotBlank() },
-                if (part.toolName == "create_thread") "Started" else "Messaged")
+                if (part.toolName == "create_thread") Words(ai.nuphos.android.R.string.fixed_started) else Words(ai.nuphos.android.R.string.fixed_messaged))
         }
     }
 }
