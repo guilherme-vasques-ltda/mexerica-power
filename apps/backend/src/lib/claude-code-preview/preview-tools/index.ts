@@ -17,6 +17,7 @@ import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
+import { driveToolModule } from '@/mexerica/drive/tools'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { brandModules } from '@/mexerica/model-brand'
 import { withReactionTools } from '@/mexerica/reactions/tools'
@@ -28,19 +29,19 @@ import { publishPreviewFrame } from '../run-frame-bridge'
 import { toolModuleFromAiSdkTools } from './ai-sdk-adapter'
 import { dispatcherModule } from './antigravity-dispatcher'
 import { boxToolModule } from './boxes'
-import { connectorToolModule } from './connectors'
-import { decisionToolModule } from './decisions'
 import { channelInviteToolModule } from './channel-invites'
 import { channelToolModule } from './channels'
-import { reactionToolModule } from './reactions'
-import { stickerToolModule } from './sticker'
-import { meetingToolModule } from './meetings'
+import { connectorToolModule } from './connectors'
+import { decisionToolModule } from './decisions'
 import { kubeconfigToolModule } from './kubeconfig'
 import { localBrowserToolModule } from './local-browser'
 import { localCuaToolModule } from './local-cua'
 import { localExecToolModule } from './local-exec'
-import { slackPreviewToolModule } from './slack'
+import { meetingToolModule } from './meetings'
+import { reactionToolModule } from './reactions'
 import { sessionResourceToolModule } from './session-resources'
+import { slackPreviewToolModule } from './slack'
+import { stickerToolModule } from './sticker'
 import { threadToolModule } from './threads'
 
 import type { PreviewToolContext, PreviewToolModule } from '../preview-tool-context'
@@ -202,6 +203,7 @@ const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(localCuaToolModule),
   () => Promise.resolve(localBrowserToolModule),
   (ctx) => botStorageToolModule(ctx),
+  (ctx) => driveToolModule(ctx),
   (ctx) => transcriptionToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
 ]

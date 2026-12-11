@@ -1,12 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { withChatSections } from '../../components/sidebar/chat-sections'
 import { teamSections } from '../../components/sidebar/sections-services'
-import { useSidebarArchive } from './useSidebarArchive'
-import { useSidebarCounts } from './useSidebarCounts'
 import { useSidebarModeNavigation } from '../../components/sidebar/useSidebarModeNavigation'
+import { isDrivePage, isFullWidthTeamPage } from '../../lib/teamOverviewNav'
+import { useDriveEnabled } from '../drive/useDriveEnabled'
 
 import { AppRail } from './AppRail'
 import { archiveOpener, railTabPicker } from './railActions'
+import { useSidebarArchive } from './useSidebarArchive'
+import { useSidebarCounts } from './useSidebarCounts'
 
 import type { SidebarSectionList } from '../../components/sidebar/sections-list'
 import type { SidebarPage } from '../../components/sidebar/swipe-gesture'
@@ -67,12 +69,10 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
         context.openBot,
         context.projectRows,
       )
+  const enabled = useDriveEnabled()
   const counts = useSidebarCounts(pageSections, teamId)
   const changePage = useSidebarModeNavigation(context.onPage, pageSections, listProps)
-  const archive = useSidebarArchive(
-    teamId,
-    teamView && active !== 'team.home' && active !== 'team.schedule',
-  )
+  const archive = useSidebarArchive(teamId, teamView && !isFullWidthTeamPage(active))
   // From an open scope, at any depth, a tab goes back to the team's list on that page.
   const pickTab = railTabPicker({ teamView, sections: pageSections, teamId, onSelect, changePage })
   const showArchive = archiveOpener({
@@ -86,6 +86,14 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
     <AppRail
       tabs={{ page: context.page, onPage: pickTab, counts, panels: teamView }}
       stats={{ teamId, active, agentSessionId: props.agentSessionId ?? null, onSelect }}
+      drive={
+        enabled
+          ? {
+              active: isDrivePage(active),
+              onOpen: () => onSelect('team.drive'),
+            }
+          : undefined
+      }
       calendar={{ active: active === 'team.schedule', onOpen: () => onSelect('team.schedule') }}
       connectors={{
         open: props.connectorsOpen ?? false,

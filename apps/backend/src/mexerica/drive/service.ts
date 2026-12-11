@@ -1,0 +1,235 @@
+import { randomUUID } from 'node:crypto'
+
+import { config } from '@/config'
+import { AppError } from '@/lib/errors'
+
+import { storageContext } from '../bot-storage/context'
+import { parsed, unavailable } from '../bot-storage/http'
+
+import { actorFor, denied, missing, permissions, verifyGrants } from './access'
+import { listFor, readonly, summary, wikiTerms } from './catalog'
+import { changeSchema, createSchema } from './schema'
+import { conflict, documents, ensureIndexes, readContent, writeContent } from './storage'
+
+import type { Actor } from './access'
+import type { DriveDoc, DriveInput } from './contract'
+import type { DocumentRow, Revision } from './storage'
+import type { StorageBot } from '../bot-storage/bots'
+import type { BotStorageContext } from '../bot-storage/files'
+
+type View = number | 'wiki' | undefined
+
+function selected(row: DocumentRow, view: View) {
+  if (view === 'wiki') return row.archived ? undefined : row.published
+  if (view === undefined || view === row.head.version) return row.head
+
+  return row.history.find((v) => v.version === view)
+}
+
+async function current(actor: Actor, id: string) {
+  const row = await documents().findOne({ _id: id, teamId: actor.teamId })
+
+  return row ?? missing()
+}
+
+async function describe(
+  ctx: BotStorageContext,
+  actor: Actor,
+  row: DocumentRow,
+  view?: View,
+): Promise<DriveDoc> {
+  const wiki = view === 'wiki'
+  const rev = selected(row, view)
+  const initial = wiki ? readonly : await permissions(actor)(row)
+
+  if (!rev || !initial) return missing()
+  const content = await readContent(ctx, actor.teamId, rev)
+  // Storage may be remote. Drop a result that lost its grant, audience or publication
+  // during the read, even when the version number itself did not change.
+  const live = await actorFor(actor.teamId, actor.userId, actor.botId)
+  const rights = wiki ? readonly : await permissions(live)(row)
+
+  if (
+    !rights ||
+    !(await documents().findOne(
+      { _id: row._id, teamId: actor.teamId, sequence: row.sequence },
+      { projection: { _id: 1 } },
+    ))
+  )
+    return missing()
+  // Published views cannot disclose private drafts, comments, collaborators, or history.
+  const limited = wiki || Boolean(actor.botId)
+
+  return {
+    ...summary(row, rev, view === undefined ? rights : readonly, wiki),
+    content,
+    grants: !limited && rights.canManage ? row.grants : [],
+    comments: limited ? [] : row.comments,
+    versions: limited
+      ? []
+      : [...row.history, row.head].map(({ title, version, createdAt, author }) => ({
+          title,
+          version,
+          createdAt,
+          author,
+        })),
+  }
+}
+
+export async function readFor(ctx: BotStorageContext, actor: Actor, id: string, view?: View) {
+  return describe(ctx, actor, await current(actor, id), view)
+}
+
+function revision(
+  actor: Actor,
+  input: Pick<DriveInput, 'title' | 'folder' | 'template'>,
+  version: number,
+): Revision {
+  return {
+    version,
+    title: input.title,
+    folder: input.folder,
+    template: input.template,
+    fileId: '',
+    author: actor.botId ?? actor.userId,
+    createdAt: new Date().toISOString(),
+  }
+}
+
+export async function createFor(ctx: BotStorageContext, actor: Actor, body: unknown) {
+  const input = parsed(createSchema, body)
+  const row: DocumentRow = {
+    _id: randomUUID(),
+    teamId: actor.teamId,
+    scope: input.scope,
+    ref: input.ref,
+    ownerId: actor.userId,
+    archived: false,
+    sequence: 1,
+    head: revision(actor, input, 1),
+    history: [],
+    comments: [],
+    grants: [],
+  }
+  const rights = await permissions(actor)(row)
+
+  if (!rights?.canEdit) return denied()
+  await ensureIndexes()
+  await writeContent(ctx, actor, rights.payer, row, input.content)
+
+  return describe(ctx, actor, row)
+}
+
+export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string, body: unknown) {
+  const { version, change } = parsed(changeSchema, body)
+  const row = await current(actor, id)
+  const rights = await permissions(actor)(row)
+
+  if (!rights) return missing()
+  if (row.head.version !== version) return conflict()
+  if (row.archived && change.action !== 'restore') return denied()
+  row.sequence++
+  if (change.action === 'edit') {
+    if (
+      !rights.canEdit ||
+      (actor.botId &&
+        (change.title !== row.head.title ||
+          change.folder !== row.head.folder ||
+          change.template !== row.head.template))
+    )
+      return denied()
+    row.history.push(row.head)
+    row.head = revision(actor, change, version + 1)
+    await writeContent(ctx, actor, rights.payer, row, change.content)
+
+    return describe(ctx, actor, row)
+  }
+  if (actor.botId) return denied()
+  switch (change.action) {
+    case 'comment': {
+      if (!rights.canEdit) return denied()
+      if (row.comments.length >= 500)
+        throw new AppError(409, 'drive_comment_limit', 'Too many comments')
+      if (change.quote && !(await readContent(ctx, actor.teamId, row.head)).includes(change.quote))
+        return conflict()
+      row.comments.push({
+        id: randomUUID(),
+        author: actor.userId,
+        version,
+        createdAt: new Date().toISOString(),
+        text: change.text,
+        quote: change.quote,
+      })
+      break
+    }
+    case 'share':
+      if (!rights.canManage || row.scope !== 'personal') return denied()
+      await verifyGrants(actor, change.grants)
+      row.grants = change.grants
+      break
+    case 'publish':
+      if (!rights.canPublish) return denied()
+      row.published = row.head
+      row.publishedTerms = wikiTerms(
+        `${row.head.title} ${await readContent(ctx, actor.teamId, row.head)}`,
+      )
+      break
+    case 'unpublish':
+      if (!rights.canManage) return denied()
+      delete row.published
+      delete row.publishedTerms
+      break
+    case 'archive':
+    case 'restore':
+      if (!rights.canManage) return denied()
+      row.archived = change.action === 'archive'
+      delete row.published
+      delete row.publishedTerms
+      break
+  }
+  const result = await documents().replaceOne(
+    { _id: id, teamId: actor.teamId, sequence: row.sequence - 1 },
+    row,
+  )
+
+  if (!result.matchedCount) return conflict()
+
+  return describe(ctx, actor, row)
+}
+
+function botActor(bot: StorageBot) {
+  if (!config.mexericaBotStorage.enabled || !config.mexericaBotStorage.shared) unavailable()
+
+  return actorFor(bot.teamId, bot.userId, bot.sessionId)
+}
+export async function listBotDocuments(bot: StorageBot, wiki: boolean, query?: string) {
+  return listFor(await botActor(bot), wiki, query)
+}
+export async function readBotDocument(bot: StorageBot, id: string, wiki: boolean) {
+  return readFor(storageContext(), await botActor(bot), id, wiki ? 'wiki' : undefined)
+}
+export async function createBotDocument(
+  bot: StorageBot,
+  input: { title: string; content: string; folder: string },
+) {
+  return createFor(storageContext(), await botActor(bot), {
+    ...input,
+    scope: 'bot',
+    ref: bot.sessionId,
+    template: false,
+  })
+}
+export async function editBotDocument(
+  bot: StorageBot,
+  id: string,
+  expectedVersion: number,
+  content: string,
+) {
+  const actor = await botActor(bot)
+  const { title, folder, template } = (await current(actor, id)).head
+
+  return changeFor(storageContext(), actor, id, {
+    version: expectedVersion,
+    change: { action: 'edit', title, folder, template, content },
+  })
+}

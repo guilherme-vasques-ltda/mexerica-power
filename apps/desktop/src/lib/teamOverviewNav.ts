@@ -1,5 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
+  BookOpen,
+  FileText,
+  HardDrive,
   CalendarDays,
   ChartNoAxesColumn,
   FolderOpen,
@@ -74,7 +77,24 @@ export const HOME_NAV_ITEM: TeamOverviewNavItem = {
   icon: ChartNoAxesColumn,
 }
 
+export const DRIVE_NAV_ITEMS = [
+  { key: 'team.drive', label: t('Drive'), icon: HardDrive },
+  { key: 'team.documents', label: t('Documents'), icon: FileText },
+  { key: 'team.wiki', label: t('Wiki'), icon: BookOpen },
+] as const
+
+export type DrivePage = (typeof DRIVE_NAV_ITEMS)[number]['key']
+
+export function isDrivePage(active: string): active is DrivePage {
+  return DRIVE_NAV_ITEMS.some((item) => item.key === active)
+}
+
+export function isFullWidthTeamPage(active: string): boolean {
+  return active === 'team.home' || active === 'team.schedule' || isDrivePage(active)
+}
+
 const MAIN_PANE_NAV_ITEMS = [
+  ...DRIVE_NAV_ITEMS,
   HOME_NAV_ITEM,
   { key: 'team.schedule', label: t('Automation calendar'), icon: CalendarDays },
   ARCHIVED_CHATS_NAV_ITEM,

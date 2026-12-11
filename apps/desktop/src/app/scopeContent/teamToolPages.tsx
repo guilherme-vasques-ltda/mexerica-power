@@ -15,6 +15,7 @@ import {
 import { dashboardsPageTitle } from '../../dashboards/view/pageTitle'
 import { t } from '../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
+import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 import { toAbsoluteAtlasUrl } from '../../lib/webBaseUrl'
 import { ArchivedChatsView } from '../../views/ArchivedChatsView'
 import { BrowserView } from '../../views/BrowserView'
@@ -32,6 +33,7 @@ import {
   LazyAutomationCalendarView,
   LazyDesignsView,
   LazyDesktopView,
+  LazyDriveView,
   LazyNuphosDashboardsView,
   LazyTerminalView,
 } from './TeamToolLazyViews'
@@ -71,6 +73,10 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
 
   if (scope.kind !== 'team') return undefined
   if (active === 'team.home') return renderTeamHomePage(ctx)
+
+  const drive = DRIVE_NAV_ITEMS.find((item) => item.key === active)
+
+  if (drive) return <LazyDriveView ctx={ctx} page={drive.key} />
 
   if (active === 'team.schedule') {
     return renderPage(

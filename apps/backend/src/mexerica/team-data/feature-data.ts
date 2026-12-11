@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What bot storage, transcription, chat settings and skill packs keep, for the registry (MEP-183).
 import { db } from '@/lib/db'
 
@@ -5,6 +6,7 @@ import { sweepSkillNotices } from '../live-teams'
 import { dropGoneBotTools } from '../transcription/bot-tools'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
+import { DRIVE_TEAM_DATA } from './drive-data'
 import { METERING_TEAM_DATA } from './metering-data'
 import { ORIGIN_TEAM_DATA } from './origin/registry-data'
 import { PRIVATE_ROOMS_TEAM_DATA } from './private-rooms-data'
@@ -109,6 +111,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
       collection('mexerica_transcription_bot_tools').deleteMany({ ownerId: userId }),
     sweep: dropGoneBotTools,
   },
+  DRIVE_TEAM_DATA,
   {
     collection: 'mexerica_storage_files',
     holds: 'The names, folders and object keys of files kept by bots',

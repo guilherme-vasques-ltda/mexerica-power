@@ -1,0 +1,204 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useState } from 'react'
+
+import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { Modal } from '../../components/Modal'
+import { Button } from '../../components/ui/button'
+import { AppSelect } from '../../components/ui/select'
+import { toast } from '../../components/ui/toast'
+import { locale, t } from '../../i18n'
+
+import { readDocument } from './client'
+import { fields, sameDraft } from './EditorDraft'
+
+import type { DriveDoc } from './contract'
+import type { Draft } from './EditorDraft'
+import type { Session } from './EditorSession'
+
+function Snapshot({ draft, label }: { draft: Draft; label: string }) {
+  return (
+    <section className="selectable min-w-0 flex-1 space-y-2 break-words">
+      <h3 className="text-xs font-medium text-secondary">{label}</h3>
+      <p className="font-semibold">{draft.title}</p>
+      <p className="text-xs text-tertiary">
+        /{draft.folder}
+        {draft.template && ` · ${t('Template')}`}
+      </p>
+      <pre className="border-t border-line-control pt-3 font-mono text-[13px] leading-relaxed whitespace-pre-wrap">
+        {draft.content}
+      </pre>
+    </section>
+  )
+}
+
+export function History({
+  session,
+  teamId,
+  close,
+}: {
+  session: Session
+  teamId: string
+  close: () => void
+}) {
+  const { head, draft, pending, editable, ready, update } = session
+  const [snapshot, setSnapshot] = useState<DriveDoc | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const versions = head.versions
+    .filter((entry) => entry.version < head.version)
+    .sort((a, b) => b.version - a.version)
+  const canRestore = ready && snapshot && !sameDraft(snapshot, draft)
+
+  async function load(version: number) {
+    setLoading(true)
+    try {
+      setSnapshot(await readDocument(teamId, head.id, version))
+    } catch {
+      toast.error(t('Could not load this version'))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Modal open onClose={pending ? undefined : close} title={t('Version history')} width={850}>
+      <div className="space-y-4 p-4 text-sm text-main">
+        {versions.length ? (
+          <div className="flex items-center gap-2">
+            <AppSelect
+              className="min-w-0 flex-1"
+              ariaLabel={t('Compare with')}
+              placeholder={t('Choose a version to compare')}
+              disabled={loading || Boolean(pending)}
+              value={String(snapshot?.version ?? '')}
+              options={versions.map((entry) => ({
+                value: String(entry.version),
+                label: `v${String(entry.version)} · ${new Date(entry.createdAt).toLocaleString(locale)} · ${entry.author} · ${entry.title}`,
+              }))}
+              onValueChange={(version) => void load(Number(version))}
+            />
+            {editable && (
+              <Button
+                size="sm"
+                disabled={!canRestore || loading}
+                onClick={() => setConfirming(true)}
+              >
+                {t('Restore version')}
+              </Button>
+            )}
+          </div>
+        ) : (
+          <p className="text-secondary">{t('No earlier versions')}</p>
+        )}
+        {loading && <p role="status">{t('Loading…')}</p>}
+        <div className="flex gap-6">
+          {snapshot && <Snapshot draft={snapshot} label={`v${String(snapshot.version)}`} />}
+          <Snapshot
+            draft={draft}
+            label={
+              session.dirty ? t('Your draft') : t('Current version · v{n}', { n: head.version })
+            }
+          />
+        </div>
+      </div>
+      <ConfirmDialog
+        open={confirming}
+        title={t('Restore version {n}?', { n: snapshot?.version ?? '' })}
+        description={t('This creates a new version. The current version stays in the history.')}
+        confirmLabel={t('Restore')}
+        onClose={() => setConfirming(false)}
+        onConfirm={async () => {
+          if (
+            snapshot &&
+            canRestore &&
+            (await update({ action: 'edit', ...fields(snapshot) }, true))
+          )
+            close()
+        }}
+      />
+    </Modal>
+  )
+}
+
+export function Conflict({ session }: { session: Session }) {
+  const { draft, head, pending, editable, reload, discard, duplicate, valid, update } = session
+  const [review, setReview] = useState(false)
+  const [decision, setDecision] = useState<'discard' | 'replace' | null>(null)
+  const replace = decision === 'replace'
+
+  async function checkLatest() {
+    if (await reload()) setReview(true)
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b border-line-control bg-surface-sunken px-4 py-2 text-xs">
+      <span className="flex-1 text-warning">
+        {t('The document has changed. Check the latest version.')}
+      </span>
+      <Button
+        size="xs"
+        variant="secondary"
+        disabled={Boolean(pending)}
+        onClick={() => void checkLatest()}
+      >
+        {t('Check latest version')}
+      </Button>
+      <Modal
+        open={review}
+        width={850}
+        title={t('Compare changes')}
+        onClose={pending ? undefined : () => setReview(false)}
+        footer={
+          <div className="flex flex-wrap justify-end gap-2 p-4">
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={Boolean(pending)}
+              onClick={() => setDecision('discard')}
+            >
+              {t('Discard draft')}
+            </Button>
+            <Button size="sm" variant="secondary" disabled={Boolean(pending)} onClick={duplicate}>
+              {t('Duplicate to my Drive')}
+            </Button>
+            {editable && (
+              <Button
+                size="sm"
+                disabled={Boolean(pending) || !valid}
+                onClick={() => setDecision('replace')}
+              >
+                {t('Save my version')}
+              </Button>
+            )}
+          </div>
+        }
+      >
+        <div className="flex gap-6 p-4 text-sm text-main">
+          <Snapshot draft={head} label={t('Current version · v{n}', { n: head.version })} />
+          <Snapshot draft={draft} label={t('Your draft')} />
+        </div>
+      </Modal>
+      <ConfirmDialog
+        open={Boolean(decision)}
+        destructive
+        title={
+          replace
+            ? t('Save your draft over version {n}?', { n: head.version })
+            : t('Discard draft?')
+        }
+        description={
+          replace
+            ? t('This creates a new version. The current version stays in the history.')
+            : t('Your unsaved changes will be lost.')
+        }
+        confirmLabel={replace ? t('Save my version') : t('Discard draft')}
+        onClose={() => setDecision(null)}
+        onConfirm={async () => {
+          if (replace) await update({ action: 'edit', ...fields(draft) }, true)
+          else discard()
+          setReview(false)
+        }}
+      />
+    </div>
+  )
+}

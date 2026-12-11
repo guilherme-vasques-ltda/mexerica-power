@@ -1,0 +1,20 @@
+import { ipcRenderer } from 'electron'
+
+import type { DriveOperation } from '../../src/mexerica/drive/contract'
+import type { BotStorageOp } from '../../src/mexerica/files/contract'
+import type { StoragePlaceOp } from '../../src/mexerica/files/places'
+
+export const storagePreloadApi = {
+  mexericaDrive: (teamId: string, op: DriveOperation) =>
+    ipcRenderer.invoke('mexerica:drive', teamId, op),
+  mexericaStorageCapabilities: () => ipcRenderer.invoke('mexerica:storageCapabilities'),
+  mexericaStorageQuota: () => ipcRenderer.invoke('mexerica:storageQuota'),
+  mexericaBotStorage: (teamId: string | undefined, sessionId: string, op: BotStorageOp) =>
+    ipcRenderer.invoke('mexerica:botStorage', teamId, sessionId, op),
+  mexericaStoragePlace: (teamId: string, op: StoragePlaceOp) =>
+    ipcRenderer.invoke('mexerica:storagePlace', teamId, op),
+  mexericaBotStorageDownload: (...args: [string | undefined, string, string, string]) =>
+    ipcRenderer.invoke('mexerica:botStorageDownload', ...args),
+  mexericaBotStorageBytes: (...args: [string | undefined, string, string]) =>
+    ipcRenderer.invoke('mexerica:botStorageBytes', ...args),
+}

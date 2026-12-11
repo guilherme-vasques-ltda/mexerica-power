@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { memo, useState } from 'react'
 
 import { useSuspendTitlebarDrag } from '../../hooks/useSuspendTitlebarDrag'
+import { isFullWidthTeamPage } from '../../lib/teamOverviewNav'
 import { RAIL_WIDTH } from '../../mexerica/shell/AppRail'
 import { ListResizeHandle } from '../../mexerica/shell/ListResizeHandle'
 import { useAppRail } from '../../mexerica/shell/useAppRail'
@@ -65,7 +66,6 @@ export const Sidebar = memo(function Sidebar({
   onToggleCollapse,
   dynamicNavigation = false,
   chatNavKeysLive = false,
-  // The rest is the icon rail's: the account, invitations, Connectors and help.
   ...rail
 }: SidebarProps) {
   const [renameTarget, setRenameTarget] = useState<{
@@ -74,7 +74,7 @@ export const Sidebar = memo(function Sidebar({
   } | null>(null)
   const [sidebarPage, changeSidebarPage] = useSidebarMode(scope.teamId, agentSessionId)
   const teamId = scope.teamId
-  const fullWidthMainPage = active === 'team.home' || active === 'team.schedule'
+  const fullWidthMainPage = isFullWidthTeamPage(active)
   const canPeek = collapsed && !fullWidthMainPage
   const chrome = useSidebarChrome({ teamId, collapsed: canPeek, leading: RAIL_WIDTH })
   const { width, dragging, setDragging, peek, setPeek } = chrome

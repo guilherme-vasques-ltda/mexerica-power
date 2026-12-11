@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Keeps what a bot's chats exchange (MEP-180): the transfer store forgets a file after 24 h, so a
 // sweep copies each finished batch of a bot's conversations into the bot's private space before
 // then, under the dated "midias" folder (what the person sent) or "artifacts" (what the agent
@@ -10,6 +11,8 @@ import { config } from '@/config'
 import { logEvent } from '@/lib/observability'
 import { getStorageProvider } from '@/lib/storage'
 import { fileTransferGroups, fileTransferItems } from '@/models'
+
+import { sweepStagedDocuments } from '../drive/storage'
 
 import { dropRetiredConnections } from './connection-cleanup'
 import { storageContext } from './context'
@@ -261,6 +264,7 @@ export function startBotStorageSweep(
       // Each chore runs on its own, so one that fails never holds back the others.
       for (const chore of [
         () => sweepTransfers(sweep),
+        () => sweepStagedDocuments(sweep.context),
         () => purgeExpiredTrash(sweep.context),
         () => dropStaleUploads(sweep.context),
         () => dropAbandonedPartials(sweep.context),
@@ -268,7 +272,9 @@ export function startBotStorageSweep(
         () => dropRetiredConnections(),
         () => warnPastAlert(config.mexericaBotStorage.alertBytes),
       ])
-        await chore().catch(() => logEvent('warn', 'mexerica.bot_storage.sweep_failed', {}))
+        await chore().catch(() => {
+          logEvent('warn', 'mexerica.bot_storage.sweep_failed', {})
+        })
     } catch {
       logEvent('warn', 'mexerica.bot_storage.sweep_failed', {})
     } finally {

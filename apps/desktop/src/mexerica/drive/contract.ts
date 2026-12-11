@@ -1,0 +1,77 @@
+export type DriveScope = 'personal' | 'team' | 'group' | 'bot'
+export type DriveTarget = { scope: DriveScope; ref?: string }
+export type DriveGrant = { kind: 'user' | 'bot'; id: string; role: 'reader' | 'editor' }
+export type DriveEntry = DriveTarget & {
+  id: string
+  title: string
+  folder: string
+  version: number
+  updatedAt: string
+  ownerId: string
+  template: boolean
+  publishedVersion?: number
+  archived: boolean
+  canEdit: boolean
+  canManage: boolean
+  canPublish: boolean
+}
+export type DriveVersion = { version: number; title: string; author: string; createdAt: string }
+export type DriveComment = {
+  id: string
+  version: number
+  author: string
+  text: string
+  quote?: string
+  createdAt: string
+}
+export type DriveDoc = DriveEntry & {
+  content: string
+  versions: DriveVersion[]
+  comments: DriveComment[]
+  grants: DriveGrant[]
+}
+export type DriveInput = DriveTarget & {
+  title: string
+  content: string
+  folder: string
+  template: boolean
+}
+export type DriveAction =
+  | { action: 'edit'; title: string; content: string; folder: string; template: boolean }
+  | { action: 'comment'; text: string; quote?: string }
+  | { action: 'share'; grants: DriveGrant[] }
+  | { action: 'publish' | 'unpublish' | 'archive' | 'restore' }
+export type DriveChoice = { id: string; name: string }
+export type DriveChoices = { bots: DriveChoice[]; users: DriveChoice[]; groups: DriveChoice[] }
+export type EditorProps = {
+  doc: DriveDoc
+  teamId: string
+  choices: DriveChoices
+  wiki: boolean
+  onChange: (doc: DriveDoc) => void
+  onClose: () => void
+  onAsk: (botId: string, prompt: string) => void
+}
+
+export const MAX_DRIVE_UPLOAD = 100 * 1024 * 1024
+
+export type DriveOperation =
+  | { kind: 'capabilities' }
+  | { kind: 'choices' }
+  | { kind: 'list'; wiki: boolean; query?: string }
+  | { kind: 'read'; id: string; version?: number | 'wiki' }
+  | { kind: 'create'; input: DriveInput }
+  | { kind: 'change'; id: string; version: number; change: DriveAction }
+  | { kind: 'files'; target: DriveTarget; folder: string }
+  | { kind: 'download'; target: DriveTarget; id: string; name: string }
+  | {
+      kind: 'upload'
+      target: DriveTarget
+      folder: string
+      name: string
+      contentType: string
+      bytes: ArrayBuffer
+    }
+
+export type DriveResponse =
+  { ok: true; value: unknown } | { ok: false; status: number; message: string }

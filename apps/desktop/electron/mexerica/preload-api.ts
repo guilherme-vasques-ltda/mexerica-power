@@ -1,5 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
+
 import { privateRoomPreloadApi } from './private-room-preload'
+import { storagePreloadApi } from './storage-preload'
+
 import type { AdminOp } from '../../src/mexerica/admin/contract'
 import type { BotTools } from '../../src/mexerica/bot-tools/client'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
@@ -11,10 +15,9 @@ import type {
 } from '../../src/mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
-import type { BotStorageOp } from '../../src/mexerica/files/contract'
-import type { StoragePlaceOp } from '../../src/mexerica/files/places'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
+
 type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 /** The calendars and lists on this Mac Bots may write to, for the Device apps screen. */
 const destinationsApi = {
@@ -197,16 +200,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
         ipcRenderer.removeListener('mexerica:stopReading', handler)
       }
     },
-    mexericaStorageCapabilities: () => ipcRenderer.invoke('mexerica:storageCapabilities'),
-    mexericaStorageQuota: () => ipcRenderer.invoke('mexerica:storageQuota'),
-    mexericaBotStorage: (teamId: string | undefined, sessionId: string, op: BotStorageOp) =>
-      ipcRenderer.invoke('mexerica:botStorage', teamId, sessionId, op),
-    mexericaStoragePlace: (teamId: string, op: StoragePlaceOp) =>
-      ipcRenderer.invoke('mexerica:storagePlace', teamId, op),
-    mexericaBotStorageDownload: (...args: [string | undefined, string, string, string]) =>
-      ipcRenderer.invoke('mexerica:botStorageDownload', ...args),
-    mexericaBotStorageBytes: (...args: [string | undefined, string, string]) =>
-      ipcRenderer.invoke('mexerica:botStorageBytes', ...args),
+    ...storagePreloadApi,
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),

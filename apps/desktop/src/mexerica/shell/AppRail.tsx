@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { CalendarDays, Plug } from 'lucide-react'
+import { CalendarDays, HardDrive, Plug } from 'lucide-react'
 
 import { SidebarUserEntry } from '../../components/sidebar/header'
 import { SidebarInvitations } from '../../components/sidebar/parts'
@@ -40,6 +40,7 @@ export type AppRailProps = SettingsMenuProps &
       panels?: boolean
     }
     stats?: SidebarStatsButtonProps
+    drive?: { active: boolean; onOpen: () => void }
     calendar?: { active: boolean; onOpen: () => void }
     /** The Connectors dialog: whether it is open, and opening it. Left out with no team. */
     connectors?: { open: boolean; onOpen: () => void }
@@ -55,6 +56,7 @@ export function AppRail({
   tabs,
   stats,
   calendar,
+  drive,
   connectors,
   user,
   onOpenUserSettings,
@@ -77,7 +79,9 @@ export function AppRail({
         <SidebarPageTabs
           orientation="vertical"
           {...tabs}
-          panels={stats?.active === 'team.home' || calendar?.active ? false : tabs.panels}
+          panels={
+            stats?.active === 'team.home' || calendar?.active || drive?.active ? false : tabs.panels
+          }
         />
       )}
       {stats && <SidebarStatsButton rail {...stats} />}
@@ -87,6 +91,14 @@ export function AppRail({
           icon={<CalendarDays strokeWidth={1.8} aria-hidden />}
           aria-pressed={calendar.active}
           onClick={calendar.onOpen}
+        />
+      )}
+      {drive && (
+        <RailButton
+          label={t('Drive')}
+          icon={<HardDrive strokeWidth={1.8} aria-hidden />}
+          aria-pressed={drive.active}
+          onClick={drive.onOpen}
         />
       )}
       <div className="flex-1" />

@@ -1,0 +1,31 @@
+import type { BotStorageResult } from './client'
+import type { BotStorageOp, StorageCapabilities, StorageQuota } from './contract'
+import type { StoragePlaceOp, StoragePlaceResult } from './places'
+import type { DriveOperation, DriveResponse } from '../drive/contract'
+
+export type StorageWindowApi = {
+  mexericaDrive(teamId: string, op: DriveOperation): Promise<DriveResponse>
+  mexericaStorageCapabilities(): Promise<StorageCapabilities>
+  mexericaStorageQuota(): Promise<StorageQuota | null>
+  mexericaBotStorage<Op extends BotStorageOp>(
+    teamId: string | undefined,
+    sessionId: string,
+    op: Op,
+  ): Promise<BotStorageResult<Op['kind']>>
+  mexericaStoragePlace<Op extends StoragePlaceOp>(
+    teamId: string,
+    op: Op,
+  ): Promise<StoragePlaceResult<Op['kind']>>
+  mexericaBotStorageDownload(
+    teamId: string | undefined,
+    sessionId: string,
+    fileId: string,
+    name: string,
+  ): Promise<boolean>
+  /** A media's bytes to show it in the app; null when it is too large and only downloads. */
+  mexericaBotStorageBytes(
+    teamId: string | undefined,
+    sessionId: string,
+    fileId: string,
+  ): Promise<Uint8Array | null>
+}
