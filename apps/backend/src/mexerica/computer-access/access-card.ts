@@ -1,8 +1,45 @@
-// The chat approval card for standing computer access (MEP-393): the owner
-// answers in the conversation, never on the Mac. No answer means no call.
+// The chat approval card for standing computer access (MEP-393): the owner answers in the
+// conversation, never on the Mac. No answer means no call. There is deliberately no
+// Full Access path here: a switch or a real "yes" in the chat is the only way through.
+import { registerPreviewWait } from '@/lib/claude-code-preview/decision-waiter'
+import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '@/lib/claude-code-preview/openab-permission-bridge'
+import { awaitDecisionOnce } from '@/lib/claude-code-preview/preview-tools/decision-wait'
+import { publishPreviewFrame } from '@/lib/claude-code-preview/run-frame-bridge'
+
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+import type { PreviewWaitKind } from '@/lib/claude-code-preview/decision-waiter'
 
 export type AccessKind = 'screen' | 'apps' | 'terminal'
+
+type CardCtx = Pick<PreviewToolContext, 'userId' | 'sessionId' | 'conversationOwnerUserId'>
+
+export type AccessCardDeps = {
+  publish: (ctx: CardCtx, frame: Record<string, unknown>) => Promise<void>
+  register: (args: {
+    userId: string
+    sessionId: string
+    waitId: string
+    kind: PreviewWaitKind
+  }) => Promise<unknown>
+  awaitDecision: (args: {
+    userId: string
+    sessionId: string
+    waitId: string
+    kind: PreviewWaitKind
+    timeoutMs?: number
+  }) => Promise<
+    | { status: 'decided'; decision: { payload: Record<string, unknown> } }
+    | { status: 'unanswered'; payload: Record<string, unknown>; cardText: string }
+  >
+  timeoutMs: number
+}
+
+const defaultDeps: AccessCardDeps = {
+  publish: (ctx, frame) => publishPreviewFrame(ctx, frame),
+  register: (args) => registerPreviewWait(args),
+  awaitDecision: (args) => awaitDecisionOnce(args),
+  timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
+}
 
 /** What the owner is asked, in the chat: the access, on this computer. */
 export function accessCardTitle(kind: AccessKind, label: string, toolLabel: string): string {
@@ -22,39 +59,79 @@ export function notGrantedText(kind: string, toolLabel: string): string {
     : `Computer access was not approved for ${toolLabel} on this computer, so nothing ran.`
 }
 
-export type AccessCardDeps = {
-  approve: (
-    ctx: PreviewToolContext,
-    request: { message: string; meta: Record<string, unknown> },
-  ) => Promise<boolean>
-  publish: (ctx: PreviewToolContext, frame: Record<string, unknown>) => Promise<void>
+export type AccessCardArgs = {
+  ctx: PreviewToolContext
+  deviceId: string
+  kind: AccessKind
+  toolLabel: string
+  label: string
 }
 
+export type AccessCardFn = (args: AccessCardArgs) => Promise<boolean>
+
 /**
- * The standing-access question, asked before any call. The card is the
- * existing authorization-rule wait the clients already draw.
+ * Asks in the chat and parks until the actor answers. The wait belongs to the actor
+ * (`ctx.userId`), never to the conversation's owner, so a shared conversation neither
+ * inherits the owner's answer nor their Full Access.
  */
-export async function askAccessCard(
-  ctx: PreviewToolContext,
-  deviceId: string,
-  kind: AccessKind,
-  toolLabel: string,
-  deps: AccessCardDeps,
-  label = deviceId,
+export async function askChatCard(
+  ctx: CardCtx,
+  input: {
+    toolCallId: string
+    toolName: string
+    line: string
+    deviceId: string
+    access: AccessKind
+  },
+  deps: AccessCardDeps = defaultDeps,
 ): Promise<boolean> {
-  const line = accessCardTitle(kind, label, toolLabel)
+  const publish = (frame: Record<string, unknown>) => deps.publish(ctx, frame).catch(() => {})
 
-  await deps
-    .publish(ctx, {
-      type: 'tool-input-available',
-      toolCallId: `computer-access-${deviceId}-${kind}`,
-      toolName: kind === 'terminal' ? 'local_terminal' : 'local_cua',
-      input: { title: line, deviceId, access: kind },
-    })
-    .catch(() => {})
-
-  return deps.approve(ctx, {
-    message: line,
-    meta: { deviceId, access: kind, tool_params: { device: label, access: kind } },
+  await publish({
+    type: 'tool-input-available',
+    toolCallId: input.toolCallId,
+    toolName: input.toolName,
+    input: { title: input.line, deviceId: input.deviceId, access: input.access },
   })
+  await deps.register({
+    userId: ctx.userId,
+    sessionId: ctx.sessionId,
+    waitId: input.toolCallId,
+    kind: 'authorization-rule',
+  })
+  await publish({ type: 'tool-approval-request', approvalId: input.toolCallId })
+  const outcome = await deps.awaitDecision({
+    userId: ctx.userId,
+    sessionId: ctx.sessionId,
+    waitId: input.toolCallId,
+    kind: 'authorization-rule',
+    timeoutMs: deps.timeoutMs,
+  })
+  const approved = outcome.status === 'decided' && outcome.decision.payload.decision === 'approved'
+
+  await publish(
+    approved
+      ? { type: 'tool-output-available', toolCallId: input.toolCallId, output: { approved } }
+      : { type: 'tool-output-error', toolCallId: input.toolCallId, errorText: 'Not approved' },
+  )
+
+  return approved
+}
+
+/** The standing-access question: one card per access kind and computer. */
+export function askAccessCard(
+  args: AccessCardArgs,
+  deps: AccessCardDeps = defaultDeps,
+): Promise<boolean> {
+  return askChatCard(
+    args.ctx,
+    {
+      toolCallId: `computer-access-${args.deviceId}-${args.kind}`,
+      toolName: args.kind === 'terminal' ? 'local_terminal' : 'local_cua',
+      line: accessCardTitle(args.kind, args.label, args.toolLabel),
+      deviceId: args.deviceId,
+      access: args.kind,
+    },
+    deps,
+  )
 }

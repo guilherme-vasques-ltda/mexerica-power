@@ -3,6 +3,7 @@
 // for the chat approval card, and no answer means no call. Lives here so the
 // device tool file stays within its size limit.
 import { askAccessCard, notGrantedText } from './access-card'
+import type { AccessCardFn } from './access-card'
 import { defaultGrantConversation, defaultStandingAccess } from './standing'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -19,11 +20,8 @@ export type GateDeps = {
     deviceId: string,
     kind: 'screen' | 'apps',
   ) => Promise<void>
-  approve: (
-    ctx: PreviewToolContext,
-    request: { message: string; meta: Record<string, unknown> },
-  ) => Promise<boolean>
-  publish: (ctx: PreviewToolContext, frame: Record<string, unknown>) => Promise<void>
+  /** The chat card for access that is not switched on; absent uses the real wait. */
+  card?: AccessCardFn
 }
 
 export type GateSocket = {
@@ -43,7 +41,7 @@ export async function sendGatedCall(args: {
   isSettled: () => boolean
 }): Promise<{ approved: boolean; refusal?: ToolResult }> {
   const { ctx, deps, socket, call, deviceId, kind, toolLabel, deviceLabel, isSettled } = args
-  const send = (extra: Record<string, unknown>) =>
+  const send = (extra: Record<string, unknown>) => {
     socket.send(
       JSON.stringify({
         t: 'call',
@@ -53,6 +51,7 @@ export async function sendGatedCall(args: {
         ...extra,
       }),
     )
+  }
 
   // A tool that drives no screen or app (a dock browser tab) is not gated.
   if (!kind) {
@@ -66,7 +65,8 @@ export async function sendGatedCall(args: {
   // Null: the actor does not manage this computer, so nobody here may grant it.
   if (isSettled() || granted === null) return { approved: false }
   if (granted !== true && granted !== 'chat') {
-    const approved = await askAccessCard(ctx, deviceId, kind, toolLabel, deps, deviceLabel).catch(
+    const card = deps.card ?? ((a: Parameters<AccessCardFn>[0]) => askAccessCard(a))
+    const approved = await card({ ctx, deviceId, kind, toolLabel, label: deviceLabel }).catch(
       () => false,
     )
 

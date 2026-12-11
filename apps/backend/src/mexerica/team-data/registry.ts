@@ -2,7 +2,6 @@
 // exported to a ZIP, imported from one, deleted, or when its person deletes the account (MEP-183).
 // Every collection Mexerica creates is listed here; registry.test.ts fails on one that is not.
 import { ObjectId } from 'mongodb'
-
 import { db } from '@/lib/db'
 import { users } from '@/lib/identity/shared'
 
@@ -13,6 +12,7 @@ import {
 } from '../composio-connection-flow'
 import { composioConnections } from '../composio-connections'
 
+import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
@@ -60,7 +60,6 @@ export type TeamDataEntry = {
    */
   sweep?: (deletedBefore: Date) => Promise<unknown>
 }
-
 const collection = (name: string) =>
   db().collection<{ _id: string } & Record<string, unknown>>(name)
 
@@ -74,14 +73,6 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
-  {
-    collection: 'mexerica_computer_access_grants',
-    holds: 'One-off approvals the owner gave in a conversation for a computer',
-    exported: false,
-    why: 'A grant belongs to one conversation; migrated data must not carry it',
-    eraseAccount: (userId) =>
-      collection('mexerica_computer_access_grants').deleteMany({ ownerUserId: userId }),
-  },
   {
     collection: 'mexerica_connection_names',
     holds: 'The names people give their connections',
@@ -276,6 +267,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   },
   ...VOICE_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,
+  ...COMPUTER_ACCESS_TEAM_DATA,
   ...FEATURE_TEAM_DATA,
   ...DEVICE_APPS_TEAM_DATA,
   ...GOOGLE_LINK_TEAM_DATA,

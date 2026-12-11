@@ -277,8 +277,8 @@ describe('local_cua', () => {
       deps({
         connect: device.connect,
         standing: async () => false,
-        approve: async (_ctx, request) => {
-          granted.push(request.message)
+        card: async (args) => {
+          granted.push(args.label)
 
           return true
         },
@@ -289,7 +289,7 @@ describe('local_cua', () => {
     )({ tool: 'get_window_state', arguments: { pid: 1, window_id: 2 } })
 
     expect(result.content).toEqual([{ type: 'text', text: 'ok' }])
-    expect(granted[0]).toContain('MacBook')
+    expect(granted[0]).toBe('MacBook')
     expect(device.sockets[0]?.sent[0]).toMatchObject({ computerAccess: 'screen' })
   })
 
@@ -303,7 +303,7 @@ describe('local_cua', () => {
       deps({
         connect: device.connect,
         standing: async () => false,
-        approve: async () => false,
+        card: async () => false,
       }),
     )({ tool: 'click', arguments: { pid: 42, x: 1, y: 2 } })
 
@@ -319,8 +319,8 @@ describe('local_cua', () => {
       deps({
         connect: device.connect,
         standing: async () => null,
-        approve: async (_ctx, request) => {
-          asked.push(request.message)
+        card: async (args) => {
+          asked.push(args.label)
 
           return true
         },

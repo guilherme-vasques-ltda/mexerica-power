@@ -8,10 +8,7 @@ import {
   hasComputerAccessGrant,
 } from '@/lib/agent/devices/computer-access-grants'
 import { getAgentDevice } from '@/lib/agent/devices/store'
-import { registerPreviewWait } from '@/lib/claude-code-preview/decision-waiter'
-import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '@/lib/claude-code-preview/openab-permission-bridge'
-import { awaitDecisionOnce } from '@/lib/claude-code-preview/preview-tools/decision-wait'
-import { publishPreviewFrame } from '@/lib/claude-code-preview/run-frame-bridge'
+import { askChatCard } from './access-card'
 
 import type { LocalExecDevice, LocalExecTurn } from '@/lib/agent/tools-skilled/local-tools'
 
@@ -80,51 +77,21 @@ export function withApprovedInChat(command: string): string {
 }
 
 /** The chat card: answered in the conversation, never on the Mac. */
-async function askTerminalCard(
-  turn: LocalExecTurn,
-  deviceId: string,
-  label: string,
-): Promise<boolean> {
-  const toolCallId = `computer-access-${deviceId}-terminal`
-  const line = `Can I use the terminal on ${label}?`
-  const ctx = {
-    userId: turn.userId,
-    sessionId: turn.sessionId,
-    ...(turn.conversationOwnerUserId
-      ? { conversationOwnerUserId: turn.conversationOwnerUserId }
-      : {}),
-  }
-
-  await publishPreviewFrame(ctx, {
-    type: 'tool-input-available',
-    toolCallId,
-    toolName: 'local_terminal',
-    input: { title: line, deviceId, access: 'terminal' },
-  }).catch(() => {})
-  await registerPreviewWait({
-    userId: turn.userId,
-    sessionId: turn.sessionId,
-    waitId: toolCallId,
-    kind: 'authorization-rule',
-  })
-  await publishPreviewFrame(ctx, { type: 'tool-approval-request', approvalId: toolCallId }).catch(
-    () => {},
+function askTerminalCard(turn: LocalExecTurn, deviceId: string, label: string): Promise<boolean> {
+  return askChatCard(
+    {
+      userId: turn.userId,
+      sessionId: turn.sessionId,
+      ...(turn.conversationOwnerUserId
+        ? { conversationOwnerUserId: turn.conversationOwnerUserId }
+        : {}),
+    },
+    {
+      toolCallId: `computer-access-${deviceId}-terminal`,
+      toolName: 'local_terminal',
+      line: `Can I use the terminal on ${label}?`,
+      deviceId,
+      access: 'terminal',
+    },
   )
-  const outcome = await awaitDecisionOnce({
-    userId: turn.userId,
-    sessionId: turn.sessionId,
-    waitId: toolCallId,
-    kind: 'authorization-rule',
-    timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
-  })
-  const approved = outcome.status === 'decided' && outcome.decision.payload.decision === 'approved'
-
-  await publishPreviewFrame(
-    ctx,
-    approved
-      ? { type: 'tool-output-available', toolCallId, output: { approved } }
-      : { type: 'tool-output-error', toolCallId, errorText: 'Not approved' },
-  ).catch(() => {})
-
-  return approved
 }

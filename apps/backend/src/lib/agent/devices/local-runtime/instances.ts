@@ -1,5 +1,4 @@
 import { z } from 'zod'
-
 import { AppError } from '@/lib/errors'
 
 import { tunnelBus } from './bus'
@@ -60,6 +59,7 @@ const responseSchema = z.discriminatedUnion('ok', [
   }),
   z.object({ ok: z.literal(false), error: z.string().max(500) }),
 ])
+
 export type Target = { userId: string; actorId: string; deviceId: string; teamId: string }
 type Options = { deps?: DeviceRuntimeSocketDeps; timeoutMs?: number }
 type Answer = Omit<Extract<z.infer<typeof responseSchema>, { ok: true }>, 'ok'>

@@ -1,7 +1,6 @@
 import type { BoxStatus } from './box-types.ts'
 import type { LocalAgentProvider } from './local-agent-providers.ts'
 import type { CustomProviderSaved } from '../mexerica/compatible-provider-types.ts'
-
 export type { LocalAgentProvider, CustomProviderSaved }
 
 export type DeviceIdentity = {
@@ -232,8 +231,7 @@ export type AgentDevice = {
   app?: { version: string; update?: { version: string; ready: boolean } } // The viewer's other computer's Nuphos Desktop.
   outdated?: 'desktop' | 'cli' // Which Nuphos on it is older than the backend supports.
   autoInstall?: boolean // Whether it updates itself when idle; absent while it is offline or older.
-  /** Standing agent access (MEP-393): only who manages the computer sees it; absent means off. */
-  computerAccess?: { screen?: boolean; apps?: boolean; terminal?: boolean }
+  computerAccess?: { screen?: boolean; apps?: boolean; terminal?: boolean } // MEP-393; absent = off
 }
 
 export type AgentDeviceList = {

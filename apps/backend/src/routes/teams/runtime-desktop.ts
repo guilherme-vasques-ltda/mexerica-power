@@ -3,11 +3,11 @@ import { z } from 'zod'
 
 import { openLocalDesktop } from '@/lib/agent/devices/local-runtime/instances'
 import { requestBoxCacheClear } from '@/lib/claude-code-preview/box-clear-caches'
+import { setComputerAccess } from '@/lib/claude-code-preview/computer-access-control'
 import {
   requestComputerAppUpdate,
   setComputerAutoInstall,
 } from '@/lib/claude-code-preview/computer-app-update'
-import { setComputerAccess } from '@/lib/claude-code-preview/computer-access-control'
 import { openRuntimeDesktop, runtimeDesktopTarget } from '@/lib/claude-code-preview/runtime-desktop'
 import { runtimeDesktopEvents } from '@/lib/claude-code-preview/runtime-desktop-stream'
 import { AppError } from '@/lib/errors'

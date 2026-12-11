@@ -13,19 +13,19 @@ import { isActiveTeamMember } from '@/lib/agent/devices/store'
 import { describeDevices, pickDevice } from '@/lib/agent/tools-skilled/local-tools'
 import { toolError } from '@/lib/mcp/protocol'
 import { logError } from '@/lib/observability'
+import { gateDefaults, installGate, labelOf, notGrantedText } from '@/mexerica/computer-access/gate'
 import { assertConversationSendable } from '@/routes/agent/team-scope'
 
 import { publishPreviewFrame } from '../run-frame-bridge'
-
-import { gateDefaults, installGate, labelOf, notGrantedText } from '@/mexerica/computer-access/gate'
 
 import { approveAppForComputerUse } from './local-cua-approval'
 import { resolveAvailableLocalExecDevices } from './local-exec'
 
 import type { PreviewToolContext } from '../preview-tool-context'
-import type { GateArgs } from '@/mexerica/computer-access/gate'
 import type { DeviceExecOutcome as DeviceOutcome } from '@/lib/agent/devices/audit'
 import type { ToolResult } from '@/lib/mcp/protocol'
+import type { GateArgs } from '@/mexerica/computer-access/gate'
+import type { AccessCardFn } from '@/mexerica/computer-access/access-card'
 
 /** Covers a human approval (two minutes) plus the call itself. */
 export const DEVICE_TOOL_TIMEOUT_MS = 4 * 60_000
@@ -43,6 +43,7 @@ export type DeviceToolDeps = {
   owner: (ctx: PreviewToolContext, deviceId: string) => Promise<string | null>
   standing?: (typeof gateDefaults)['standing']
   grantConversation?: (typeof gateDefaults)['grantConversation']
+  card?: AccessCardFn
   connect: (
     ctx: PreviewToolContext,
     deviceId: string,
@@ -120,7 +121,7 @@ function dispatch(
   deps: DeviceToolDeps,
   gate: GateArgs,
 ): Promise<{ status: DeviceOutcome; result?: ToolResult }> {
-  const { deviceId, kind, toolLabel, deviceLabel } = gate
+  const { kind, toolLabel } = gate
 
   return new Promise((resolve) => {
     let settled = false
@@ -141,8 +142,9 @@ function dispatch(
       call,
       ...gate,
       isSettled: () => settled,
-      onRefused: () =>
-        finish('rejected' as DeviceOutcome, toolError(notGrantedText(kind ?? 'apps', toolLabel))),
+      onRefused: () => {
+        finish('rejected', toolError(notGrantedText(kind ?? 'apps', toolLabel)))
+      },
     })
     socket.addEventListener('close', () => {
       finish('device_offline')

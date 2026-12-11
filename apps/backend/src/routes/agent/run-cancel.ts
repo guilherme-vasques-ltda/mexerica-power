@@ -1,9 +1,9 @@
 import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession, requestAgentRunCancellation } from '@/lib/agent/run-store'
 import { sessionReleased } from '@/lib/agent/session-released'
+import { revokeStandingAccessForActor } from '@/lib/claude-code-preview/computer-access-control'
 import { abandonPendingPreviewWaits } from '@/lib/claude-code-preview/decision-waiter'
 import { OpenAbConnectError } from '@/lib/claude-code-preview/openab-acp-connect'
-import { revokeStandingAccessForActor } from '@/lib/claude-code-preview/computer-access-control'
 import { cancelConversationRuntime } from '@/lib/claude-code-preview/session-execution-state'
 import { leaveMeeting } from '@/lib/meetings/recall'
 import { logError } from '@/lib/observability'
@@ -70,7 +70,7 @@ export async function stopConversationTurn(
   } catch (error) {
     if (error instanceof OpenAbConnectError) {
       await abandonPendingPreviewWaits({ userId, sessionId, reason: 'turn_cancelled' }).catch(
-        () => undefined,
+        () => {},
       )
 
       return 'runtime_unreachable'

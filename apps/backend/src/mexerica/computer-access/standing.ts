@@ -4,8 +4,10 @@ import {
   canUseComputerAccess,
   requireComputerAccessManager,
 } from '@/lib/agent/devices/computer-access'
-import { hasComputerAccessGrant } from '@/lib/agent/devices/computer-access-grants'
-import { grantComputerAccessInConversation } from '@/lib/agent/devices/computer-access-grants'
+import {
+  hasComputerAccessGrant,
+  grantComputerAccessInConversation,
+} from '@/lib/agent/devices/computer-access-grants'
 
 import type { ComputerAccessKind } from '@/lib/agent/devices/computer-access'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'

@@ -10,13 +10,13 @@ import {
   setComputerAccessField,
 } from '@/lib/agent/devices/computer-access'
 import { revokeComputerAccessGrants } from '@/lib/agent/devices/computer-access-grants'
-import { setLocalComputerAccess } from '@/mexerica/computer-access/instances-access'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
+import { setLocalComputerAccess } from '@/mexerica/computer-access/instances-access'
 
-import type { ComputerAccess } from '@/lib/agent/devices/computer-access'
 import type { DeviceAccessDeps } from '@/lib/agent/devices/box-access'
+import type { ComputerAccess } from '@/lib/agent/devices/computer-access'
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
 export type ComputerAccessControlDeps = {
@@ -68,12 +68,21 @@ export async function setComputerAccess(
     )
 
   const now = await deps.set({ userId: ownerId, actorId, deviceId, teamId }, access)
+
   await deps.remember(ownerId, deviceId, now).catch(() => {})
 
   if (turnedOff.length > 0) {
-    await deps.revokeStreams([device], [actorId], teamId).catch(() => undefined)
+    // Every manager's open streams go, not only the one who switched it off.
+    const managers = [
+      ...new Set([
+        device.box?.createdBy ?? device.userId,
+        ...((device.access ?? []).find((entry) => entry.teamId === teamId)?.managerIds ?? []),
+      ]),
+    ]
+
+    await deps.revokeStreams([device], managers, teamId).catch(() => {})
     // A yes given on a chat card no longer stands once its kind is switched off.
-    await deps.revokeGrants(deviceId).catch(() => undefined)
+    await deps.revokeGrants(deviceId).catch(() => {})
   }
 
   return now
