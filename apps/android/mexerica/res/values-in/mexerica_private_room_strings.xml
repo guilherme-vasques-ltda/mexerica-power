@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">Percakapan pribadi</string>
+    <string name="mexerica_private_warning">Sebelum mulai: percakapan ini hanya ada di perangkat Anda dan komputer Bot Anda.</string>
+    <string name="mexerica_private_warning_body">Jika Anda kehilangan semua perangkat dan komputer Bot, riwayatnya tidak akan kembali. Hanya teks — tanpa foto, file, atau reaksi.</string>
+    <string name="mexerica_private_understand">Mengerti</string>
+    <string name="mexerica_private_new">Percakapan pribadi baru</string>
+    <string name="mexerica_private_no_bot">Belum ada Bot yang tersedia.</string>
+    <string name="mexerica_private_no_bot_device">Komputer Bot Anda belum ada di vault. Buka Mexerica di komputer itu dan setujui dulu.</string>
+    <string name="mexerica_private_approve_first">Setujui perangkat ini di Mexerica Desktop dulu (perangkat vault). Tidak ada yang disetujui di sini.</string>
+    <string name="mexerica_private_failed">Gagal. Coba lagi.</string>
+    <string name="mexerica_private_message_hint">Pesan</string>
+    <string name="mexerica_private_notification">Pesan baru</string>
+</resources>

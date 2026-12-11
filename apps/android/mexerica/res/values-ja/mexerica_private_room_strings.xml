@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">プライベートな会話</string>
+    <string name="mexerica_private_warning">始める前に：この会話は、あなたのデバイスとボットのコンピューター上だけにあります。</string>
+    <string name="mexerica_private_warning_body">すべてのデバイスとボットのコンピューターを失うと、履歴は戻りません。テキストのみ — 写真、ファイル、リアクションはありません。</string>
+    <string name="mexerica_private_understand">わかりました</string>
+    <string name="mexerica_private_new">新しいプライベートな会話</string>
+    <string name="mexerica_private_no_bot">まだ利用できるボットはありません。</string>
+    <string name="mexerica_private_no_bot_device">ボットのコンピューターはまだボルトに入っていません。そのコンピューターで Mexerica を開いて承認してください。</string>
+    <string name="mexerica_private_approve_first">まずデスクトップ版 Mexerica でこのデバイスを承認してください（ボルトのデバイス）。ここでは何も承認されていません。</string>
+    <string name="mexerica_private_failed">できませんでした。もう一度お試しください。</string>
+    <string name="mexerica_private_message_hint">メッセージ</string>
+    <string name="mexerica_private_notification">新しいメッセージ</string>
+</resources>

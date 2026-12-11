@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">Conversa privada</string>
+    <string name="mexerica_private_warning">Antes de começar: esta conversa fica só nos seus aparelhos e no computador do seu Bot.</string>
+    <string name="mexerica_private_warning_body">Se você perder todos os aparelhos e o computador do Bot, o histórico não volta. Só texto — sem foto, sem arquivo e sem reação.</string>
+    <string name="mexerica_private_understand">Entendi</string>
+    <string name="mexerica_private_new">Nova conversa privada</string>
+    <string name="mexerica_private_no_bot">Nenhum Bot disponível ainda.</string>
+    <string name="mexerica_private_no_bot_device">O computador do seu Bot ainda não está no cofre. Abra o Mexerica nesse computador e aprove primeiro.</string>
+    <string name="mexerica_private_approve_first">Aprove este aparelho no Mexerica do Desktop (dispositivos do cofre) antes. Nada foi aprovado aqui.</string>
+    <string name="mexerica_private_failed">Não foi possível. Tente de novo.</string>
+    <string name="mexerica_private_message_hint">Mensagem</string>
+    <string name="mexerica_private_notification">Nova mensagem</string>
+</resources>

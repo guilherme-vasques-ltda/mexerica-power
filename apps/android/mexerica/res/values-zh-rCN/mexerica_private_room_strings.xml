@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">私密对话</string>
+    <string name="mexerica_private_warning">开始之前：此对话仅保存在您的设备和机器人电脑上。</string>
+    <string name="mexerica_private_warning_body">如果您丢失所有设备和机器人电脑，历史记录将无法恢复。仅限文字 — 无照片、文件或表情反应。</string>
+    <string name="mexerica_private_understand">我知道了</string>
+    <string name="mexerica_private_new">新建私密对话</string>
+    <string name="mexerica_private_no_bot">尚无可用的机器人。</string>
+    <string name="mexerica_private_no_bot_device">机器人电脑尚未加入保险箱。请在该电脑上打开 Mexerica 并先批准。</string>
+    <string name="mexerica_private_approve_first">请先在桌面版 Mexerica 中批准此设备（保险箱设备）。此处未批准任何内容。</string>
+    <string name="mexerica_private_failed">无法完成。请重试。</string>
+    <string name="mexerica_private_message_hint">消息</string>
+    <string name="mexerica_private_notification">新消息</string>
+</resources>

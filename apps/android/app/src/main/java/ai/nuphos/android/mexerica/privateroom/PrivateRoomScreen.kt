@@ -1,0 +1,247 @@
+package ai.nuphos.android.mexerica.privateroom
+
+import android.os.Build
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import ai.nuphos.android.R
+import ai.nuphos.android.model.AgentConversation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.nio.charset.StandardCharsets
+import java.security.SecureRandom
+import java.util.Base64
+
+data class PrivateRoomMessage(val seq: Long, val text: String, val mine: Boolean)
+
+/**
+ * Minimal private-room flow (MEP-396, Android pilot): pick a Bot, generate the
+ * room key, wrap it for this device and for the Bot computer's vault device,
+ * create the room, then seal/open text only. Plaintext lives only in memory
+ * and on screen — never logged, persisted or sent as a notification preview.
+ * The warning is shown before the first message.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PrivateRoomSheet(
+    token: String,
+    bots: List<AgentConversation>,
+    onDismiss: () -> Unit,
+    onOpenedRoom: (String) -> Unit = {},
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val api = remember(token) { PrivateRoomApi(token) }
+    val deviceKey = remember(context) { PrivateRoomDeviceKey(context) }
+    var phase by remember { mutableStateOf("choose") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var roomId by remember { mutableStateOf<String?>(null) }
+    var roomName by remember { mutableStateOf("") }
+    var roomKey by remember { mutableStateOf<ByteArray?>(null) }
+    var deviceId by remember { mutableStateOf<String?>(null) }
+    var messages by remember { mutableStateOf<List<PrivateRoomMessage>>(emptyList()) }
+    var lastSeq by remember { mutableStateOf(0L) }
+    val sentPackets = remember { mutableSetOf<String>() }
+    var draft by remember { mutableStateOf("") }
+    var warned by remember { mutableStateOf(false) }
+
+    fun fail(message: String) { error = message; phase = "choose" }
+
+    suspend fun ensureMyDevice(): Pair<String, ByteArray> {
+        val (storedId, privateKey) = deviceKey.loadOrCreate()
+        val publicRaw = deviceKey.publicKeyRaw(privateKey)
+        val remote = api.vaultDevices()
+        val mine = storedId?.let { id -> remote.firstOrNull { it.id == id } }
+        if (mine != null) {
+            deviceId = mine.id
+            return mine.id to privateKey
+        }
+        val registered = api.registerVaultDevice(privateRoomDeviceName(), publicRaw)
+        deviceKey.saveDeviceId(registered.id)
+        deviceId = registered.id
+        return registered.id to privateKey
+    }
+
+    fun startRoom(bot: AgentConversation) {
+        scope.launch {
+            phase = "working"
+            error = null
+            try {
+                val (myId, privateKey) = withContext(Dispatchers.IO) { ensureMyDevice() }
+                val devices = api.vaultDevices()
+                val botDevice = devices.firstOrNull { it.state == "enrolled" && it.id != myId }
+                    ?: run { fail(context.getString(R.string.mexerica_private_no_bot_device)); return@launch }
+                if (devices.firstOrNull { it.id == myId }?.state != "enrolled") {
+                    fail(context.getString(R.string.mexerica_private_approve_first))
+                    return@launch
+                }
+                val name = "private-room-" + Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString(ByteArray(12).also { SecureRandom().nextBytes(it) })
+                val key = ByteArray(32).also { SecureRandom().nextBytes(it) }
+                val wraps = listOf(
+                    myId to VaultCrypto.wrap(key, name, VaultCrypto.publicKeyFromPrivate(privateKey)),
+                    botDevice.id to VaultCrypto.wrap(key, name, Base64.getDecoder().decode(botDevice.publicKey)),
+                )
+                val created = api.createRoom(bot.sessionId, wraps)
+                roomId = created
+                roomName = name
+                roomKey = key
+                onOpenedRoom(created)
+                phase = "warn"
+            } catch (e: Exception) {
+                fail(e.message ?: context.getString(R.string.mexerica_private_failed))
+            }
+        }
+    }
+
+    suspend fun pullPackets() {
+        val id = roomId ?: return
+        val key = roomKey ?: return
+        val name = roomName
+        val fresh = api.packetsAfter(id, lastSeq)
+        if (fresh.isEmpty()) return
+        val opened = withContext(Dispatchers.IO) {
+            fresh.mapNotNull { packet ->
+                runCatching {
+                    val text = VaultCrypto.openPacket(key, name, packet.packet).toString(StandardCharsets.UTF_8)
+                    PrivateRoomMessage(packet.seq, text, mine = packet.packet in sentPackets)
+                }.getOrNull()
+            }
+        }
+        messages = (messages + opened).distinctBy { it.seq }.sortedBy { it.seq }
+        lastSeq = fresh.maxOf { it.seq }
+    }
+
+    fun send(text: String) {
+        val id = roomId ?: return
+        val key = roomKey ?: return
+        val name = roomName
+        val plain = text.trim()
+        if (plain.isEmpty()) return
+        scope.launch {
+            try {
+                val packet = withContext(Dispatchers.IO) {
+                    VaultCrypto.seal(key, name, plain.toByteArray(StandardCharsets.UTF_8))
+                }
+                sentPackets += packet
+                api.sendPacket(id, packet, kind = "text")
+                draft = ""
+                pullPackets()
+            } catch (e: Exception) {
+                error = e.message ?: context.getString(R.string.mexerica_private_failed)
+            }
+        }
+    }
+
+    LaunchedEffect(roomId) {
+        if (roomId == null) return@LaunchedEffect
+        while (true) {
+            runCatching { pullPackets() }
+            delay(3_000)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            roomKey?.fill(0)
+            roomKey = null
+            messages = emptyList()
+        }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag("private-room-sheet")) {
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.mexerica_private_title), style = MaterialTheme.typography.titleLarge)
+            when (phase) {
+                "choose" -> {
+                    if (bots.isEmpty()) Text(stringResource(R.string.mexerica_private_no_bot))
+                    bots.filter { it.isBot }.forEach { bot ->
+                        OutlinedButton(onClick = { startRoom(bot) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(bot.displayTitle)
+                        }
+                    }
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+                }
+                "working" -> {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        CircularProgressIndicator()
+                    }
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+                "warn" -> {
+                    Text(stringResource(R.string.mexerica_private_warning))
+                    Text(stringResource(R.string.mexerica_private_warning_body))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+                        Button(onClick = { warned = true; phase = "chat" }) {
+                            Text(stringResource(R.string.mexerica_private_understand))
+                        }
+                    }
+                }
+                else -> {
+                    if (!warned) Text(stringResource(R.string.mexerica_private_warning))
+                    val listState = rememberLazyListState()
+                    LaunchedEffect(messages.size) {
+                        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+                    }
+                    LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().testTag("private-room-messages")) {
+                        items(messages, key = { it.seq }) { message ->
+                            Box(Modifier.fillMaxWidth(), contentAlignment = if (message.mine) Alignment.CenterEnd else Alignment.CenterStart) {
+                                Text(message.text, modifier = Modifier.padding(8.dp))
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = draft,
+                            onValueChange = { draft = it },
+                            modifier = Modifier.weight(1f).testTag("private-room-input"),
+                            placeholder = { Text(stringResource(R.string.mexerica_private_message_hint)) },
+                            singleLine = false,
+                        )
+                        Button(onClick = { send(draft) }, enabled = draft.isNotBlank()) {
+                            Text(stringResource(R.string.send))
+                        }
+                    }
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) }
+                }
+            }
+        }
+    }
+}
+
+internal fun privateRoomDeviceName(): String =
+    "Android ${Build.MANUFACTURER} ${Build.MODEL}".take(64)

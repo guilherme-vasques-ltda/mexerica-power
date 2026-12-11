@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">Private conversation</string>
+    <string name="mexerica_private_warning">Before you start: this conversation is only on your devices and your Bot computer.</string>
+    <string name="mexerica_private_warning_body">If you lose all your devices and your Bot computer, the history does not come back. Only text — no photos, files or reactions.</string>
+    <string name="mexerica_private_understand">I understand</string>
+    <string name="mexerica_private_new">New private conversation</string>
+    <string name="mexerica_private_no_bot">No Bot is available yet.</string>
+    <string name="mexerica_private_no_bot_device">Your Bot computer is not in the vault yet. Open Mexerica on that computer and approve it first.</string>
+    <string name="mexerica_private_approve_first">Approve this device in Mexerica on Desktop first (vault devices), then try again. Nothing was approved here.</string>
+    <string name="mexerica_private_failed">Could not do that. Try again.</string>
+    <string name="mexerica_private_message_hint">Message</string>
+    <string name="mexerica_private_notification">New message</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">บทสนทนาส่วนตัว</string>
+    <string name="mexerica_private_warning">ก่อนเริ่มต้น: บทสนทนานี้อยู่เฉพาะบนอุปกรณ์ของคุณและคอมพิวเตอร์ของ Bot เท่านั้น</string>
+    <string name="mexerica_private_warning_body">หากคุณทำอุปกรณ์ทั้งหมดและคอมพิวเตอร์ของ Bot หาย ประวัติจะไม่กลับมา ข้อความเท่านั้น — ไม่มีรูปภาพ ไฟล์ หรือปฏิกิริยา</string>
+    <string name="mexerica_private_understand">เข้าใจแล้ว</string>
+    <string name="mexerica_private_new">บทสนทนาส่วนตัวใหม่</string>
+    <string name="mexerica_private_no_bot">ยังไม่มี Bot ที่ใช้งานได้</string>
+    <string name="mexerica_private_no_bot_device">คอมพิวเตอร์ของ Bot ยังไม่อยู่ในห้องนิรภัย เปิด Mexerica บนคอมพิวเตอร์เครื่องนั้นและอนุมัติก่อน</string>
+    <string name="mexerica_private_approve_first">อนุมัติอุปกรณ์นี้ใน Mexerica บนเดสก์ท็อปก่อน (อุปกรณ์ห้องนิรภัย) ที่นี่ไม่ได้อนุมัติอะไร</string>
+    <string name="mexerica_private_failed">ทำไม่ได้ ลองอีกครั้ง</string>
+    <string name="mexerica_private_message_hint">ข้อความ</string>
+    <string name="mexerica_private_notification">ข้อความใหม่</string>
+</resources>
