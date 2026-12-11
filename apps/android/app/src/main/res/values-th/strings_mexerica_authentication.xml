@@ -9,7 +9,7 @@
     <string name="mexerica_auth_not_connected">ยังไม่ได้เชื่อมต่อ</string>
     <string name="mexerica_auth_connect">เชื่อมต่อ</string>
     <string name="mexerica_auth_remove">นำออก</string>
-    <string name="mexerica_auth_remove_title">นำ %1$s ออกใช่ไหม</string>
+    <string name="mexerica_auth_remove_title">นำการลงชื่อเข้าใช้ด้วย %1$s ออกใช่ไหม</string>
     <string name="mexerica_auth_remove_body">คุณยังลงชื่อเข้าใช้ด้วยรหัสทางอีเมลได้ และเชื่อมต่อ %1$s อีกครั้งได้ทุกเมื่อ</string>
     <string name="mexerica_auth_connect_done">เชื่อมต่อวิธีลงชื่อเข้าใช้แล้ว</string>
     <string name="mexerica_auth_remove_done">นำวิธีลงชื่อเข้าใช้ออกแล้ว</string>

@@ -9,7 +9,7 @@
     <string name="mexerica_auth_not_connected">未連接</string>
     <string name="mexerica_auth_connect">連接</string>
     <string name="mexerica_auth_remove">移除</string>
-    <string name="mexerica_auth_remove_title">要移除 %1$s 嗎？</string>
+    <string name="mexerica_auth_remove_title">要移除 %1$s 登入嗎？</string>
     <string name="mexerica_auth_remove_body">你仍可使用電子郵件驗證碼登入，並可隨時重新連結 %1$s。</string>
     <string name="mexerica_auth_connect_done">已連結登入方式</string>
     <string name="mexerica_auth_remove_done">已移除登入方式</string>

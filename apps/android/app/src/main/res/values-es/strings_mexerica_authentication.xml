@@ -9,7 +9,7 @@
     <string name="mexerica_auth_not_connected">No conectado</string>
     <string name="mexerica_auth_connect">Conectar</string>
     <string name="mexerica_auth_remove">Quitar</string>
-    <string name="mexerica_auth_remove_title">¿Quitar %1$s?</string>
+    <string name="mexerica_auth_remove_title">¿Quitar el inicio de sesión con %1$s?</string>
     <string name="mexerica_auth_remove_body">Podrás seguir iniciando sesión con el código por correo y volver a conectar %1$s cuando quieras.</string>
     <string name="mexerica_auth_connect_done">Método de inicio de sesión conectado</string>
     <string name="mexerica_auth_remove_done">Método de inicio de sesión eliminado</string>

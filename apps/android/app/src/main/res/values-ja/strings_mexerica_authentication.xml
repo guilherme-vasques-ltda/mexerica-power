@@ -9,7 +9,7 @@
     <string name="mexerica_auth_not_connected">未接続</string>
     <string name="mexerica_auth_connect">接続</string>
     <string name="mexerica_auth_remove">削除</string>
-    <string name="mexerica_auth_remove_title">%1$s を削除しますか？</string>
+    <string name="mexerica_auth_remove_title">%1$s でのサインインを削除しますか？</string>
     <string name="mexerica_auth_remove_body">メールのコードで引き続きサインインでき、%1$s はいつでも再接続できます。</string>
     <string name="mexerica_auth_connect_done">サインイン方法を連携しました</string>
     <string name="mexerica_auth_remove_done">サインイン方法を削除しました</string>

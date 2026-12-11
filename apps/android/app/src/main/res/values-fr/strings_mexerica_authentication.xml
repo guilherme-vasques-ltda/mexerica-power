@@ -9,7 +9,7 @@
     <string name="mexerica_auth_not_connected">Non connecté</string>
     <string name="mexerica_auth_connect">Connecter</string>
     <string name="mexerica_auth_remove">Retirer</string>
-    <string name="mexerica_auth_remove_title">Retirer %1$s ?</string>
+    <string name="mexerica_auth_remove_title">Supprimer la connexion avec %1$s ?</string>
     <string name="mexerica_auth_remove_body">Vous pourrez toujours vous connecter avec le code par e-mail et reconnecter %1$s quand vous voudrez.</string>
     <string name="mexerica_auth_connect_done">Méthode de connexion associée</string>
     <string name="mexerica_auth_remove_done">Méthode de connexion supprimée</string>

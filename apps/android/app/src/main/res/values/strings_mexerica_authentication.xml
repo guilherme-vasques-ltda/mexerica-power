@@ -9,7 +9,7 @@
     <string name="mexerica_auth_not_connected">Not connected</string>
     <string name="mexerica_auth_connect">Connect</string>
     <string name="mexerica_auth_remove">Remove</string>
-    <string name="mexerica_auth_remove_title">Remove %1$s?</string>
+    <string name="mexerica_auth_remove_title">Remove %1$s sign-in?</string>
     <string name="mexerica_auth_remove_body">You can still sign in with the email code, and connect %1$s again whenever you want.</string>
     <string name="mexerica_auth_connect_done">Sign-in method connected</string>
     <string name="mexerica_auth_remove_done">Sign-in method removed</string>

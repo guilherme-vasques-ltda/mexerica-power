@@ -9,7 +9,7 @@
     <string name="mexerica_auth_not_connected">Tidak terhubung</string>
     <string name="mexerica_auth_connect">Hubungkan</string>
     <string name="mexerica_auth_remove">Hapus</string>
-    <string name="mexerica_auth_remove_title">Hapus %1$s?</string>
+    <string name="mexerica_auth_remove_title">Hapus masuk dengan %1$s?</string>
     <string name="mexerica_auth_remove_body">Anda tetap bisa masuk dengan kode email, dan menghubungkan %1$s lagi kapan saja.</string>
     <string name="mexerica_auth_connect_done">Metode masuk terhubung</string>
     <string name="mexerica_auth_remove_done">Metode masuk dihapus</string>
