@@ -12,9 +12,22 @@ import type * as identityActual from '@/lib/identity'
 
 // Run with: cd apps/backend && bun test src/mexerica/social-unlink.test.ts
 
-const collections = new Map<string, FakeCollection>()
+class Collection extends FakeCollection {
+  async createIndex() {
+    return 'index'
+  }
+  async deleteOne(filter: Record<string, unknown>) {
+    const before = this.docs.length
+
+    this.docs = this.docs.filter((doc) => !Object.entries(filter).every(([k, v]) => doc[k] === v))
+
+    return { deletedCount: before - this.docs.length }
+  }
+}
+
+const collections = new Map<string, Collection>()
 const collection = (name: string) => {
-  if (!collections.has(name)) collections.set(name, new FakeCollection())
+  if (!collections.has(name)) collections.set(name, new Collection())
 
   return collections.get(name)!
 }
@@ -187,6 +200,36 @@ describe('removing Apple or OIDC from the account', () => {
 
     user(ANA).passwordHash = 'hash'
     expect((await remove('oidc')).status).toBe(200)
+  })
+
+  test('an Apple private relay address does not count as the email code', async () => {
+    user(BIA).email = 'abc123@privaterelay.appleid.com'
+    signedIn('bia-token', 2)
+    const res = await remove('apple', 'bia-token')
+
+    expect(res.status).toBe(409)
+    expect(await errorOf(res)).toMatchObject({ code: 'last_sign_in_method' })
+    expect(user(BIA).appleID).toBe('bia-apple')
+    expect(collection('mexerica_google_links').docs).toHaveLength(0)
+  })
+
+  test('the removal is recorded before the account changes, and undone when it cannot', async () => {
+    signedIn('ana-token', 2)
+    const users = collection('users')
+    const update = users.updateOne.bind(users)
+
+    users.updateOne = async () => {
+      expect(collection('mexerica_google_links').docs).toHaveLength(1)
+      users.updateOne = update
+
+      return { matchedCount: 0, modifiedCount: 0 }
+    }
+    const res = await remove('apple')
+
+    expect(res.status).toBe(409)
+    expect(await errorOf(res)).toMatchObject({ code: 'sign_in_methods_changed' })
+    expect(collection('mexerica_google_links').docs).toHaveLength(0)
+    expect(user(ANA).appleID).toBe('ana-apple')
   })
 
   test('an OIDC id kept after OIDC was turned off does not count as a way in', async () => {

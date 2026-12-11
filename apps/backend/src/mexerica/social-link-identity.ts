@@ -1,6 +1,7 @@
 import { MongoServerError, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { emailOtpDeliveryAvailable } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
 import { getDeletionRequest } from '@/lib/identity/account-deletion'
 import { mapUser, users } from '@/lib/identity/shared'
@@ -72,4 +73,12 @@ export function socialConfigured(provider: SocialProvider): boolean {
   const { clientId, teamId, keyId, privateKey } = config.auth.apple
 
   return Boolean(clientId && teamId && keyId && privateKey)
+}
+
+/**
+ * The email code is a way in only when this server can send it and the address reaches the
+ * person: Apple's private relay stops forwarding once Apple is no longer connected.
+ */
+export function emailCodeSignsIn(email: string): boolean {
+  return emailOtpDeliveryAvailable() && !email.toLowerCase().endsWith('@privaterelay.appleid.com')
 }

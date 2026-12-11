@@ -2,7 +2,6 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { db } from '@/lib/db'
-import { emailOtpDeliveryAvailable } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
 import { mapUser, users } from '@/lib/identity/shared'
 import { SOCIAL_ID_FIELDS, SOCIAL_PROVIDERS, providerSettings } from '@/lib/identity/social'
@@ -12,6 +11,7 @@ import {
   alreadyLinked,
   assertSocialIdentityAvailable,
   attachSocialIdentity,
+  emailCodeSignsIn,
   linkableUser,
   socialConfigured,
 } from '@/mexerica/social-link-identity'
@@ -68,8 +68,10 @@ async function record(
   sub: string,
   provider: SocialProvider,
 ) {
+  const _id = new ObjectId().toHexString()
+
   await links().insertOne({
-    _id: new ObjectId().toHexString(),
+    _id,
     kind: 'event',
     userId,
     provider,
@@ -78,6 +80,8 @@ async function record(
     subHash: hashToken(sub),
     at: new Date(),
   })
+
+  return _id
 }
 
 export async function googleLinkStatus(userId: string) {
@@ -269,21 +273,23 @@ export async function unlinkAccountSocialLink(
     (other) => other !== provider && user[SOCIAL_ID_FIELDS[other]] && socialConfigured(other),
   )
 
-  if (!emailOtpDeliveryAvailable() && !user.passwordHash && !otherSocial)
+  if (!emailCodeSignsIn(user.email) && !user.passwordHash && !otherSocial)
     throw new AppError(
       409,
       'last_sign_in_method',
       'This is the only way to sign in to this account',
     )
+  await ready()
+  const event = await record(userId, 'unlinked', sessionId, sub, provider)
   const removed = await users().updateOne(
     { _id: new ObjectId(userId), [field]: sub },
     { $unset: { [field]: '' }, $set: { updatedAt: new Date() } },
   )
 
-  if (!removed.matchedCount)
+  if (!removed.matchedCount) {
+    await links().deleteOne({ _id: event, kind: 'event' })
     throw new AppError(409, 'sign_in_methods_changed', 'Sign-in methods changed, try again')
-  await ready()
-  await record(userId, 'unlinked', sessionId, sub, provider)
+  }
 
   return { linked: false }
 }
