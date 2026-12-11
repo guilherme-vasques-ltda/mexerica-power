@@ -26,6 +26,7 @@ import {
   startLocalCodexLogin,
   submitLocalClaudeLoginCode,
   applyLocalApiKey,
+  setLocalCustomAgent,
   setLocalCustomProvider,
   checkLocalCustomProvider,
   userEnv,
@@ -61,6 +62,7 @@ export const deviceChannels = {
     value: unknown,
     instanceId?: unknown,
   ) => setLocalCustomProvider(provider, value, instanceId),
+  'localRuntime:setCustomAgent': (_e: unknown, value: unknown) => setLocalCustomAgent(value),
   'localRuntime:checkCustomProvider': (
     _e: unknown,
     provider: unknown,
