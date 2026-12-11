@@ -7,7 +7,6 @@ import {
   CreditCard,
   Download,
   FileText,
-  Link2,
   LockKeyhole,
   Monitor,
   MonitorSmartphone,
@@ -109,8 +108,12 @@ const USER_GROUPS: SettingsNavGroup[] = [
     items: [
       { key: 'account.profile', label: t('Profile'), icon: CircleUserRound },
       { key: 'account.devices', label: t('Signed-in devices'), icon: MonitorSmartphone },
-      { key: 'account.google', label: t('Google'), icon: Link2 },
-      { key: 'account.mfa', label: t('Two-factor authentication'), icon: LockKeyhole },
+      {
+        key: 'account.authentication',
+        label: t('Authentication'),
+        icon: LockKeyhole,
+        keywords: [t('Sign-in methods'), t('Two-factor authentication'), 'Google', 'Apple'],
+      },
       { key: 'account.vault', label: t('Vault'), icon: Vault },
     ],
   },

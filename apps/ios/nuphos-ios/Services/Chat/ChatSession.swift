@@ -251,9 +251,9 @@ final class ChatSession {
 
     var isNew: Bool { messages.isEmpty && loaded }
 
-    /// Re-reads the files the agent sent. The list is owner-only, as on the desktop.
+    /// Re-reads the files the agent sent. Anyone who can read the conversation can list them.
     func refreshDownloads() async {
-        guard isOwner, messages.contains(where: { $0.role == .assistant }) else { return }
+        guard messages.contains(where: { $0.role == .assistant }) else { return }
         struct List: Decodable { let groups: [TransferDownloadGroup] }
         guard let list: List = try? await WorkspaceAPI.request(transferPath + "/downloads", token: token) else { return }
         downloads = list.groups.filter { $0.expiresAt > .now && !$0.readyFiles.isEmpty }
@@ -545,14 +545,9 @@ final class ChatSession {
         }
         var parts: [ChatPart] = []
         if !trimmed.isEmpty { parts.append(.text(.init(text: trimmed, state: .done))) }
-        let uploads = isNativeRuntime ? attachments : attachments.filter { !$0.isImage }
-        if !isNativeRuntime {
-            for a in attachments {
-                if let url = a.dataURL {
-                    parts.append(.file(.init(mediaType: "image/jpeg", filename: a.name, url: url)))
-                }
-            }
-        }
+        // Photos go through the transfer store like every other attachment (MEP-392): the
+        // conversation keeps only the reference, never the bytes embedded in the history.
+        let uploads = attachments
         failedSubmission = nil
         error = nil
         sending = Sending(submission: submission)

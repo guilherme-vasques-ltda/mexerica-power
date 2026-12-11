@@ -66,6 +66,16 @@ import androidx.compose.ui.res.stringResource
 import ai.nuphos.android.R
 
 @Composable
+private fun desktopErrorText(error: String?): String {
+    val raw = error ?: return stringResource(R.string.shell_desktop_failed)
+    return when {
+        raw.contains("mac_screen_recording_required") -> stringResource(R.string.shell_desktop_permission_screen, "Mexerica")
+        raw.contains("mac_accessibility_required") -> stringResource(R.string.shell_desktop_permission_accessibility, "Mexerica")
+        else -> raw
+    }
+}
+
+@Composable
 private fun DesktopScreen(chat: ChatSession, store: AgentStore, embedded: Boolean, onClose: () -> Unit) {
     DesktopScreen(chat.teamId, chat.sessionId, store, runtimeTarget = false, eligible = { chat.canOpenDesktop }, onClose = onClose, embedded = embedded)
 }
@@ -237,7 +247,7 @@ private fun DesktopScreen(
                 when (phase) {
                     DesktopSession.Phase.Connecting -> CircularProgressIndicator(Modifier.size(24.dp))
                     DesktopSession.Phase.Failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(desktop.error ?: stringResource(R.string.shell_desktop_failed), color = Color.White)
+                        Text(desktopErrorText(desktop.error), color = Color.White)
                         TextButton(onClick = { recovery.reset(); video = false; desktop.retry() }) {
                             Text(stringResource(R.string.shell_retry))
                         }

@@ -58,6 +58,8 @@ conferir() {
 if [ -z "${RUSTFS_ACCESS_KEY:-}" ] || [ -z "${RUSTFS_SECRET_KEY:-}" ]; then
   recusar "falta a chave do RustFS da pilha (S3_ACCESS_KEY e S3_SECRET_KEY no .env)"
 fi
-conferir "arquivos de transferencia" "${NUPHOS_FILE_TRANSFER_S3_ENDPOINT:-}" "${NUPHOS_FILE_TRANSFER_S3_ACCESS_KEY_ID:-}" "${NUPHOS_FILE_TRANSFER_S3_SECRET_ACCESS_KEY:-}"
-conferir "skills" "${ATLAS_SKILLS_S3_ENDPOINT:-}" "${ATLAS_SKILLS_S3_ACCESS_KEY_ID:-}" "${ATLAS_SKILLS_S3_SECRET_ACCESS_KEY:-}"
+# MEP-395 Lote 3: prefere o nome MEXERICA_*; o gemeo NUPHOS_* segue aceito
+# (a receita escreve os dois, mas um .env manual pode ter so um deles).
+conferir "arquivos de transferencia" "${MEXERICA_FILE_TRANSFER_S3_ENDPOINT:-${NUPHOS_FILE_TRANSFER_S3_ENDPOINT:-}}" "${MEXERICA_FILE_TRANSFER_S3_ACCESS_KEY_ID:-${NUPHOS_FILE_TRANSFER_S3_ACCESS_KEY_ID:-}}" "${MEXERICA_FILE_TRANSFER_S3_SECRET_ACCESS_KEY:-${NUPHOS_FILE_TRANSFER_S3_SECRET_ACCESS_KEY:-}}"
+conferir "skills" "${MEXERICA_SKILLS_S3_ENDPOINT:-${ATLAS_SKILLS_S3_ENDPOINT:-}}" "${MEXERICA_SKILLS_S3_ACCESS_KEY_ID:-${ATLAS_SKILLS_S3_ACCESS_KEY_ID:-}}" "${MEXERICA_SKILLS_S3_SECRET_ACCESS_KEY:-${ATLAS_SKILLS_S3_SECRET_ACCESS_KEY:-}}"
 [ "$erro" = 0 ] || exit 2

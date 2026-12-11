@@ -57,11 +57,13 @@ done
 
 # Parse the file list, download each ready file (preserving relPath), and
 # optionally unpack any pulled .zip archives.
-python3 - "$dest_dir" "$resp" "$extract" <<'PY'
+python3 - "$dest_dir" "$resp" "$extract" "$token" "$url" <<'PY'
 import json, os, sys, subprocess, zipfile
 dest = sys.argv[1]
 data = json.loads(sys.argv[2])
 extract = sys.argv[3] == "1"
+token = sys.argv[4] if len(sys.argv) > 4 else ""
+download_url = sys.argv[5] if len(sys.argv) > 5 else ""
 dest_abs = os.path.abspath(dest)
 files = data.get("files", [])
 ready = [f for f in files if f.get("status") == "ready" and f.get("downloadUrl")]
@@ -91,6 +93,35 @@ for f in ready:
         failed += 1
         print(f"  FAILED {rel}", file=sys.stderr)
 print(f"Pulled {ok}/{len(files)} file(s) into {dest}")
+_pulled = set(pulled_paths)
+
+# Confirm delivery of exactly what was pulled, item by item (MEP-392 r2): the server
+# deletes only the temporary objects named here, and only once the organized copy (when
+# one is owed) is stored. Best effort: the files are already here; an older server
+# answers 404 and the bucket lifecycle rule removes the objects within a day instead.
+import json as _json
+pulled_ids = []
+_seen_paths = set()
+for _f in reversed(files):
+    _rel = safe_rel(_f.get("relPath") or _f.get("fileName"))
+    if _rel is None:
+        continue
+    _out = os.path.join(dest, _rel)
+    # A repeated relPath overwrites the earlier download: only the last writer's bytes are
+    # on disk, so only that item may be confirmed; the overwritten one stays unconfirmed.
+    if _out in _pulled and _out not in _seen_paths:
+        pulled_ids.append(_f.get("id"))
+        _seen_paths.add(_out)
+if pulled_ids:
+    import urllib.request
+    confirm_url = download_url.rsplit("/download", 1)[0] + "/delivered"
+    try:
+        body = _json.dumps({"itemIds": pulled_ids}).encode()
+        req = urllib.request.Request(confirm_url, data=body, method="POST",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=30).read()
+    except Exception:
+        pass
 
 if extract:
     for out in pulled_paths:

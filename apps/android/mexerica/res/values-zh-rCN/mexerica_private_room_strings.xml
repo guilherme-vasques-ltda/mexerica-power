@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">私密对话</string>
+    <string name="mexerica_private_warning">开始之前：此对话仅保存在您的设备和机器人电脑上。</string>
+    <string name="mexerica_private_warning_body">如果您丢失所有设备和机器人电脑，历史记录将无法恢复。仅限文字 — 无照片、文件或表情反应。</string>
+    <string name="mexerica_private_understand">我知道了</string>
+    <string name="mexerica_private_new">新建私密对话</string>
+    <string name="mexerica_private_no_bot">尚无可用的机器人。</string>
+    <string name="mexerica_private_no_bot_device">机器人电脑尚未加入保险箱。请在该电脑上打开 Mexerica 并先批准。</string>
+    <string name="mexerica_private_approve_first">请先在桌面版 Mexerica 中批准此设备（保险箱设备）。此处未批准任何内容。</string>
+    <string name="mexerica_private_failed">无法完成。请重试。</string>
+    <string name="mexerica_private_message_hint">消息</string>
+    <string name="mexerica_private_notification">新消息</string>
+    <string name="mexerica_private_host_confirm_title">确认您的机器人电脑</string>
+    <string name="mexerica_private_host_confirm_body">名称：%1$s\nID：%2$s\n指纹：%3$s\n\n请确认此指纹与机器人电脑上显示的一致。房间密钥将仅为此设备包装。</string>
+    <string name="mexerica_private_host_confirm_use">使用此电脑</string>
+    <string name="mexerica_private_host_pin_changed">自您确认以来，此机器人电脑的密钥已更改，未发送任何内容。请先在桌面版检查保险箱设备，再重试。</string>
+    <string name="mexerica_private_host_ambiguous">无法安全识别您的机器人电脑。未发送任何内容。请在桌面版检查保险箱设备。</string>
+</resources>

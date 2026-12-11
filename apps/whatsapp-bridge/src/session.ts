@@ -2,6 +2,7 @@
 // Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
 
 import { MAX_AUTH_KEYS_PER_CALL, MAX_AUTH_VALUE_BYTES, ProtocolError } from './protocol'
+import type { SessionStore } from './session-store'
 
 export type Rpc = (method: string, params: unknown) => Promise<unknown>
 
@@ -33,9 +34,10 @@ function chunks<T>(items: T[], size: number): T[][] {
 }
 
 /**
- * The session of one WhatsApp number, kept only on the server. Every read and write is a request
- * over the authenticated socket; the server seals the values before they reach the database, so
- * nothing of the session is written to the bridge's disk.
+ * The session of one WhatsApp number. Two backings, one interface: over the authenticated
+ * socket the server seals the values (the server-side bridge), or in a local store on the
+ * bot's own computer (the host bridge), where the host seals them before they touch disk.
+ * With a store, no read or write ever leaves this process.
  */
 export class SessionKeys {
   private current: any
@@ -44,8 +46,9 @@ export class SessionKeys {
     readonly account: string,
     private readonly rpc: Rpc,
     private readonly codec: Codec,
-    /** The server keeps each attempt's session apart, so clearing one never touches another. */
+    /** Each attempt keeps its own session apart, so clearing one never touches another. */
     readonly generation = 0,
+    private readonly store?: SessionStore,
   ) {}
 
   async loadCreds(): Promise<any> {
@@ -103,6 +106,7 @@ export class SessionKeys {
 
   async clear(): Promise<void> {
     this.current = undefined
+    if (this.store) return this.store.clear(this.account, this.generation)
     await this.rpc('auth.clear', {
       account: this.account,
       generation: this.generation,
@@ -111,6 +115,7 @@ export class SessionKeys {
   }
 
   private async read(keys: string[]): Promise<Record<string, string | null>> {
+    if (this.store) return this.store.read(this.account, this.generation, keys)
     const merged: Record<string, string | null> = {}
 
     for (const part of chunks(keys, MAX_AUTH_KEYS_PER_CALL)) {
@@ -133,6 +138,7 @@ export class SessionKeys {
   }
 
   private async write(values: Record<string, string | null>): Promise<void> {
+    if (this.store) return this.store.write(this.account, this.generation, values)
     const entries = Object.entries(values)
     const seq = nextSeq()
 

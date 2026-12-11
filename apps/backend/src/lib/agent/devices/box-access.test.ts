@@ -1,11 +1,17 @@
 import { expect, test } from 'bun:test'
 
+import { createLocalTunnelBus } from './local-runtime/bus'
+import { holderChannel, revokeAckChannel } from './local-runtime/protocol'
+
 import {
   allows,
+  canOpenDevice,
   deviceAccess,
   listAccessibleDevices,
   losingUse,
+  requireBoxDeletion,
   requireDeviceAccess,
+  revokeBoxStreams,
 } from './box-access'
 
 import type { DeviceAccessDeps } from './box-access'
@@ -147,4 +153,103 @@ test('losing use spares the owner, managers and whoever stays on the list', () =
   expect(losingUse(members, box, 't1', { everyone: false, userIds: ['mate'] })).toEqual(['other'])
   expect(losingUse(members, box, 't1', { everyone: false, userIds: [] })).toEqual(['mate', 'other'])
   expect(losingUse(members, box, 't1', { everyone: true, userIds: [] })).toEqual([])
+})
+
+test('a team Box is deleted by its owner or any team administrator, not by a manager or member', async () => {
+  const d = deps({ boxes: [box] }, ['creator', 'lead', 'mate', 'admin'])
+  const asAdmin: DeviceAccessDeps = {
+    ...d,
+    role: (actor, team) =>
+      Promise.resolve(team === 't1' ? (actor === 'admin' ? 'ADMINISTRATOR' : 'EDITOR') : null),
+  }
+
+  expect(await requireBoxDeletion('creator', 't1', 'b1', asAdmin)).toBe(box)
+  expect(await requireBoxDeletion('admin', 't1', 'b1', asAdmin)).toBe(box)
+  for (const actor of ['lead', 'mate'])
+    await expect(requireBoxDeletion(actor, 't1', 'b1', asAdmin)).rejects.toMatchObject({
+      status: 404,
+    })
+  // An administrator of another team reaches nothing here.
+  await expect(requireBoxDeletion('admin', 't2', 'b1', asAdmin)).rejects.toMatchObject({
+    status: 404,
+  })
+})
+
+test('opening a stream re-checks the current grant on this computer, fail closed', async () => {
+  const load = (device: AgentDevice | null) => async () => device
+
+  expect(await canOpenDevice('owner', 'mac', 'mate', 't1', load(laptop))).toBe(true)
+  expect(await canOpenDevice('owner', 'mac', 'lead', 't1', load(laptop))).toBe(true)
+  expect(await canOpenDevice('owner', 'mac', 'admin', 't1', load(laptop))).toBe(false)
+  // The owner's own opens do not need a grant; grants exclude the owner by design.
+  expect(await canOpenDevice('owner', 'mac', 'owner', 't1', load(laptop))).toBe(true)
+  expect(await canOpenDevice('owner', 'mac', 'owner', 't1', load({ ...laptop, access: [] }))).toBe(
+    true,
+  )
+  // The grant was removed (admin_remove) while an open was in flight.
+  expect(await canOpenDevice('owner', 'mac', 'mate', 't1', load({ ...laptop, access: [] }))).toBe(
+    false,
+  )
+  // Another team's grant does not carry over, and a missing device fails closed.
+  expect(await canOpenDevice('owner', 'mac', 'mate', 't2', load(laptop))).toBe(false)
+  expect(await canOpenDevice('owner', 'mac', 'mate', 't1', load(null))).toBe(false)
+  // A team member absent from the Box's use list gets no open (pins the re-check).
+  expect(await canOpenDevice('host', 'b1', 'admin', 't1', load(box))).toBe(false)
+  expect(await canOpenDevice('host', 'b1', 'mate', 't1', load({ ...box, access: [] }))).toBe(false)
+  // A Box counts only in its own team.
+  expect(await canOpenDevice('host', 'b1', 'mate', 't1', load(box))).toBe(true)
+  // A Box follows the device's use list, not bare membership: dropped from it, no open.
+  expect(await canOpenDevice('host', 'b1', 'creator', 't1', load(box))).toBe(true)
+  expect(await canOpenDevice('host', 'b1', 'mate', 't2', load(box))).toBe(false)
+})
+
+test('revocation with no holder subscribed is unconfirmed, not success', async () => {
+  const bus = createLocalTunnelBus()
+  const device = { ...laptop }
+
+  await expect(revokeBoxStreams([device], ['mate'], 't1', bus)).rejects.toMatchObject({
+    status: 503,
+  })
+})
+
+test('revocation succeeds only when the holder confirms the stream closed', async () => {
+  const bus = createLocalTunnelBus()
+  const device = { ...laptop }
+  const off = await bus.subscribe(holderChannel(device.userId, device.deviceId), (raw) => {
+    const message = JSON.parse(raw) as { t: string; ackId?: string }
+
+    if (message.t === 'revoke-actor' && message.ackId)
+      void bus.publish(
+        revokeAckChannel(message.ackId),
+        JSON.stringify({ ackId: message.ackId, closed: 1, remaining: 0 }),
+      )
+  })
+
+  try {
+    await revokeBoxStreams([device], ['mate'], 't1', bus)
+  } finally {
+    off()
+  }
+})
+
+test('revocation that leaves a stream open is unconfirmed', async () => {
+  const bus = createLocalTunnelBus()
+  const device = { ...laptop }
+  const off = await bus.subscribe(holderChannel(device.userId, device.deviceId), (raw) => {
+    const message = JSON.parse(raw) as { t: string; ackId?: string }
+
+    if (message.t === 'revoke-actor' && message.ackId)
+      void bus.publish(
+        revokeAckChannel(message.ackId),
+        JSON.stringify({ ackId: message.ackId, closed: 0, remaining: 1 }),
+      )
+  })
+
+  try {
+    await expect(revokeBoxStreams([device], ['mate'], 't1', bus)).rejects.toMatchObject({
+      status: 503,
+    })
+  } finally {
+    off()
+  }
 })

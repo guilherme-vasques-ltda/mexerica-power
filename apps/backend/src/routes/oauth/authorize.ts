@@ -31,7 +31,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
       resource: q.resource ?? '',
     })
 
-    consentPageHeaders(c)
+    consentPageHeaders(c, validation.ok ? validation.params.redirectUri : undefined)
     if (!validation.ok) {
       if (validation.safe && q.redirect_uri) {
         return c.redirect(
@@ -105,7 +105,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
       resource: get('resource'),
     })
 
-    consentPageHeaders(c)
+    consentPageHeaders(c, validation.ok ? validation.params.redirectUri : undefined)
     if (!validation.ok) {
       if (validation.safe && get('redirect_uri')) {
         return c.redirect(

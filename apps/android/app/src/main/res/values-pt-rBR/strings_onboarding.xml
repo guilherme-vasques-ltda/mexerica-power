@@ -107,7 +107,7 @@
     <string name="onboarding_claim_instabox_body">A InstaBox mantém computadores na nuvem. O seu computador Mexerica é um deles, então seus Bots guardam arquivos e ferramentas num só lugar e continuam trabalhando com o celular bloqueado.</string>
     <string name="onboarding_claim_instabox_visit">Visitar instabox.sh</string>
     <string name="onboarding_claim_failed">Seu computador grátis não ligou. Você pode usar o seu próprio computador.</string>
-    <string name="onboarding_claim_nubie_failed">Não foi possível preparar o Nubie. Tente de novo.</string>
+    <string name="onboarding_claim_nubie_failed">Não foi possível preparar o Mexeriquinha. Tente de novo.</string>
     <string name="onboarding_connector_connect">Conectar %1$s</string>
     <string name="onboarding_connector_try">Experimentar %1$s</string>
     <string name="onboarding_connector_choose">Escolher credenciais</string>
@@ -115,4 +115,5 @@
     <string name="onboarding_connector_failed">Não foi possível conectar</string>
     <string name="onboarding_connector_ok">OK</string>
     <string name="onboarding_connector_no_credentials">Não foi possível carregar suas credenciais. Tente de novo.</string>
+    <string name="my_workspace">Meu espaço de trabalho</string>
 </resources>

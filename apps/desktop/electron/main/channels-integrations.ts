@@ -179,6 +179,7 @@ export const integrationsChannels = {
     atlas.listTencentClusters(teamId, accountId),
   'atlas:listAzureAccounts': (_e: unknown, teamId: string) => atlas.listAzureAccounts(teamId),
   'atlas:getAzureOidcInfo': (_e: unknown, teamId: string) => atlas.getAzureOidcInfo(teamId),
+  'atlas:getAwsOidcInfo': (_e: unknown, teamId: string) => atlas.getAwsOidcInfo(teamId),
   'atlas:getGcpWifInfo': (_e: unknown, teamId: string) => atlas.getGcpWifInfo(teamId),
   'atlas:bindAzureAccount': (
     _e: unknown,

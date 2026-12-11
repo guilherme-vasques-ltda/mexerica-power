@@ -4,6 +4,7 @@
 //
 //   node scripts/mexerica/publicar-downloads.mjs desktop release
 //   node scripts/mexerica/publicar-downloads.mjs cli <folder with nuphos-*.tar.gz> <X.Y.Z>
+//   node scripts/mexerica/publicar-downloads.mjs whatsapp-bridge
 //
 // Needs R2_ACCOUNT_ID, R2_DOWNLOADS_ACCESS_KEY_ID and R2_DOWNLOADS_SECRET_ACCESS_KEY
 // (an R2 token limited to the bucket), and runs on the Mac whose Keychain holds the
@@ -28,6 +29,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { execFileSync as runFile } from 'node:child_process'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -35,6 +37,7 @@ import yaml from 'js-yaml'
 
 import { keychainKey, signatures } from './release-signature.mjs'
 
+export const WHATSAPP_BRIDGE_PREFIX = 'whatsapp-bridge'
 export const BUCKET = 'mexerica-power-downloads'
 export const PUBLIC_URL = 'https://download.mexerica.app'
 export const DESKTOP_PREFIX = 'desktop/stable'
@@ -171,6 +174,61 @@ export function cliPlan(dir, version, installScript) {
       { key: `${CLI_PREFIX}/install.sh`, bytes: script, signed: true },
     ],
   }
+}
+
+/** The pinned WhatsApp bridge component (MEP-397): one host.mjs and its GPL license text. */
+export function whatsappBridgePlan(hostBytes, licenseBytes, pin) {
+  if (digest('sha256', hostBytes, 'hex') !== pin.hostSha256)
+    fail('built WhatsApp bridge host.mjs does not match the pinned sha256 in the app')
+  if (digest('sha256', licenseBytes, 'hex') !== pin.licenseSha256)
+    fail('WhatsApp bridge LICENSE does not match the pinned sha256 in the app')
+  const base = `${DESKTOP_PREFIX}/${WHATSAPP_BRIDGE_PREFIX}/${pin.version}`
+
+  return {
+    version: pin.version,
+    files: [
+      { key: `${base}/host.mjs`, bytes: hostBytes },
+      { key: `${base}/LICENSE`, bytes: licenseBytes },
+    ],
+    feeds: [],
+  }
+}
+
+/** Version and checksums pinned in the app; the publish must build exactly these bytes. */
+export function whatsappBridgePin(componentSource) {
+  const grab = (name) => {
+    const match = new RegExp(`${name} = '([^']+)'`, 'u').exec(componentSource)
+
+    if (!match) fail(`cannot read ${name} from whatsapp-bridge-component.ts`)
+
+    return match[1]
+  }
+
+  return {
+    version: grab('WHATSAPP_BRIDGE_VERSION'),
+    hostSha256: grab('WHATSAPP_BRIDGE_HOST_SHA256'),
+    licenseSha256: grab('WHATSAPP_BRIDGE_LICENSE_SHA256'),
+  }
+}
+
+/** Builds the bridge component from this repo's GPL folder and checks it against the pin. */
+export function buildWhatsappBridge(here) {
+  const bridgeDir = join(here, '../../../whatsapp-bridge')
+  const pin = whatsappBridgePin(
+    readFileSync(join(here, '../../electron/mexerica/whatsapp-bridge-component.ts'), 'utf8'),
+  )
+  const out = join(mkdtempSync(join(tmpdir(), 'whatsapp-bridge-')), 'host.mjs')
+
+  runFile('bun', [
+    'build',
+    join(bridgeDir, 'src', 'host-index.ts'),
+    '--target=node',
+    '--format=esm',
+    '--outfile',
+    out,
+  ])
+
+  return whatsappBridgePlan(readFileSync(out), readFileSync(join(bridgeDir, 'LICENSE')), pin)
 }
 
 /**
@@ -471,8 +529,12 @@ async function main([kind, dir, version]) {
       checkMacSignature(plan)
   } else if (kind === 'cli' && dir) {
     plan = cliPlan(dir, version, join(here, '../../../cli/install.sh'))
+  } else if (kind === 'whatsapp-bridge' && !dir) {
+    plan = buildWhatsappBridge(here)
   } else {
-    fail('usage: publicar-downloads.mjs desktop <release folder> | cli <folder> <X.Y.Z>')
+    fail(
+      'usage: publicar-downloads.mjs desktop <release folder> | cli <folder> <X.Y.Z> | whatsapp-bridge',
+    )
   }
   plan = withSignatures(plan, keychainKey())
   const etags = await announcementState(plan)

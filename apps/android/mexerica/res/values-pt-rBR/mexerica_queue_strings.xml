@@ -4,4 +4,5 @@
     <string name="mexerica_queue_send_now_hint">Enviar agora entra no turno em andamento e pode interromper a ferramenta que está rodando.</string>
     <string name="mexerica_queue_reorder_failed">Não foi possível mudar a ordem. A fila voltou à ordem do servidor.</string>
     <string name="mexerica_queue_drag">Toque, segure e arraste para mudar a ordem</string>
+    <string name="mexerica_queue_edit">Editar</string>
 </resources>

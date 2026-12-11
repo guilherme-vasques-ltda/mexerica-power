@@ -2,7 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 import { authenticateToken, getTeamMembership } from '@/lib/identity'
-import { readAIConsent, shownConsentVersion } from '@/lib/identity/ai-consent'
+import { consentVersionHeader, readAIConsent, shownConsentVersion } from '@/lib/identity/ai-consent'
 import { cliTokenDenied } from '@/lib/identity/cli-token-access'
 import { authenticateCliToken, isCliToken } from '@/lib/identity/cli-tokens'
 import { isStepUpRoute, requireRecentVerification } from '@/lib/identity/step-up'
@@ -41,10 +41,10 @@ export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = asyn
   }
 
   if (!ObjectId.isValid(user.id)) {
-    throw new AppError(500, 'invalid_user_id', 'Nuphos returned a non-ObjectId user id')
+    throw new AppError(500, 'invalid_user_id', 'Backend returned a non-ObjectId user id')
   }
 
-  const consentVersion = c.req.header('x-nuphos-ai-consent-version')
+  const consentVersion = consentVersionHeader((n) => c.req.header(n))
 
   if (
     consentVersion &&

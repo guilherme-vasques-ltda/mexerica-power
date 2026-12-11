@@ -55,7 +55,7 @@ pub struct Session {
     /// backend when this is missing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub api: Option<String>,
-    /// The token is `NUPHOS_CLI_TOKEN`, not the saved sign-in, which must then
+    /// The token is `MEXERICA_CLI_TOKEN`, not the saved sign-in, which must then
     /// be left alone when the token fails.
     #[serde(skip)]
     pub from_env: bool,
@@ -73,14 +73,25 @@ pub fn running_as_account() -> bool {
     ACCOUNT.get().is_some()
 }
 
-/// Whether commands authenticate with `NUPHOS_CLI_TOKEN` instead of the saved sign-in.
+/// First non-empty (after trimming) value among `keys`, in order. Callers list
+/// the `MEXERICA_*` name first and its legacy `NUPHOS_*` twin second, so an
+/// empty `MEXERICA_*` falls back like the backend helpers do (MEP-395).
+pub(crate) fn env_first(keys: &[&str]) -> Option<String> {
+    keys.iter()
+        .filter_map(|key| std::env::var(key).ok())
+        .map(|v| v.trim().to_string())
+        .find(|v| !v.is_empty())
+}
+
+/// Whether commands authenticate with `MEXERICA_CLI_TOKEN` instead of the saved sign-in.
 pub fn env_token_set() -> bool {
     env_token().is_some()
 }
 
-/// `NUPHOS_CLI_TOKEN`, when set to something: an empty one is ignored everywhere.
+/// `MEXERICA_CLI_TOKEN` (legacy `NUPHOS_CLI_TOKEN`), when set to something: an
+/// empty one is ignored everywhere, falling back to the twin name.
 fn env_token() -> Option<String> {
-    std::env::var("NUPHOS_CLI_TOKEN").ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
+    env_first(&["MEXERICA_CLI_TOKEN", "NUPHOS_CLI_TOKEN"])
 }
 
 /// Runs this process as `session`, a desktop account's sign-in.
@@ -233,8 +244,9 @@ fn prefs_path() -> PathBuf {
     session_path().with_extension("tui.json")
 }
 
-/// `NUPHOS_API_URL`, `ATLAS_API_URL`, the endpoint saved on the desktop's
-/// sign-in screen, then Nuphos Cloud.
+/// `MEXERICA_API_URL` (legacy `NUPHOS_API_URL`, `ATLAS_API_URL` still
+/// accepted), the endpoint saved on the desktop's sign-in screen, then the
+/// Mexerica cloud.
 pub fn api_url() -> String {
     backend_for(&read_session_file())
 }
@@ -259,10 +271,8 @@ fn backend_for(saved: &Session) -> String {
 
 /// Override the provider chooser URL, otherwise use the selected backend.
 pub fn login_url(api_url: &str) -> String {
-    if let Ok(v) = std::env::var("NUPHOS_LOGIN_URL") {
-        if !v.trim().is_empty() {
-            return v;
-        }
+    if let Some(v) = env_first(&["MEXERICA_LOGIN_URL", "NUPHOS_LOGIN_URL"]) {
+        return v;
     }
     format!("{}/auth/social/login", api_url.trim_end_matches('/'))
 }
@@ -295,10 +305,10 @@ fn issued_by(session: Session, backend: &str) -> Session {
 
 /// An endpoint set in the environment, which outranks a sign-in's own backend.
 pub fn env_api_override() -> Option<String> {
-    ["NUPHOS_API_URL", "ATLAS_API_URL"]
-        .into_iter()
-        .filter_map(|key| std::env::var(key).ok())
-        .map(|v| v.trim().trim_end_matches('/').to_string())
+    ["MEXERICA_API_URL", "NUPHOS_API_URL", "ATLAS_API_URL"]
+        .iter()
+        .filter_map(|key| env_first(&[key]))
+        .map(|v| v.trim_end_matches('/').to_string())
         .find(|v| !v.is_empty())
 }
 
@@ -343,7 +353,7 @@ fn names(kept: &[serde_yaml::Value], item: &str) -> bool {
 /// Where this run sends its requests and the credential it sends there,
 /// decided together. A saved sign-in comes with the backend saved with it, or
 /// not at all: whether it may be used is settled before its keychain item is
-/// read. `NUPHOS_CLI_TOKEN` is a credential of its own, for the backend the
+/// read. `MEXERICA_CLI_TOKEN` is a credential of its own, for the backend the
 /// environment or the endpoint file names. The variable is not `NUPHOS_TOKEN`,
 /// which agent sandboxes use for a conversation. Reading changes neither the
 /// file nor the keychain: a token in the file stays there until the next sign-in.
@@ -529,7 +539,7 @@ fn keychain_account(session: &Session, backend: &str) -> String {
 /// Removes the rejected sign-in only if it is still the saved sign-in.
 pub fn forget_rejected(session: &Session) -> anyhow::Result<bool> {
     if session.from_env {
-        anyhow::bail!("NUPHOS_CLI_TOKEN was rejected (revoked or expired); unset it or set a valid token");
+        anyhow::bail!("MEXERICA_CLI_TOKEN was rejected (revoked or expired); unset it or set a valid token");
     }
     if session.from_account {
         anyhow::bail!("that desktop account's sign-in was rejected; sign in to it again in Mexerica Desktop");
@@ -556,7 +566,7 @@ pub fn forget_rejected(session: &Session) -> anyhow::Result<bool> {
 /// Where `target` found the token, for `nuphos auth status`.
 pub fn token_storage(session: &Session) -> String {
     if session.from_env {
-        return "the NUPHOS_CLI_TOKEN environment variable".to_string();
+        return "the MEXERICA_CLI_TOKEN environment variable".to_string();
     }
     if session.from_account {
         return "Mexerica Desktop's sign-in, for this run (--account)".to_string();
@@ -607,13 +617,14 @@ fn create_private_dir(path: &Path) -> std::io::Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::path::{Path, PathBuf};
     use std::sync::Mutex;
 
     use super::{
-        desktop_session_for, forget_rejected, issued_by, read_session_file, same_backend, saved_session, sibling,
-        sign_ins, target, valid_backend, with_set_aside, write_private, write_session, Prefs, Session, DEFAULT_API_URL,
+        desktop_session_for, env_first, forget_rejected, issued_by, read_session_file, same_backend, saved_session,
+        sibling, sign_ins, target, valid_backend, with_set_aside, write_private, write_session, Prefs, Session,
+        DEFAULT_API_URL,
     };
     use crate::secret;
 
@@ -1022,6 +1033,36 @@ mod tests {
 
         std::env::remove_var("NUPHOS_CLI_CONFIG");
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    /// Tests that point `NUPHOS_CLI_CONFIG` at their own file.
+    pub(crate) static CONFIG_ENV: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    #[test]
+    fn env_first_prefers_the_new_name_and_falls_back_when_empty() {
+        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let fresh = "MEXERICA_TEST_FIRST_X";
+        let legacy = "NUPHOS_TEST_FIRST_X";
+        let keys = [fresh, legacy];
+
+        std::env::remove_var(fresh);
+        std::env::remove_var(legacy);
+        assert_eq!(env_first(&keys), None);
+
+        std::env::set_var(legacy, "legacy");
+        assert_eq!(env_first(&keys).as_deref(), Some("legacy"));
+
+        // Empty (or blank) new name falls back to the twin, like the backend.
+        std::env::set_var(fresh, "");
+        assert_eq!(env_first(&keys).as_deref(), Some("legacy"));
+        std::env::set_var(fresh, "   ");
+        assert_eq!(env_first(&keys).as_deref(), Some("legacy"));
+
+        std::env::set_var(fresh, "new");
+        assert_eq!(env_first(&keys).as_deref(), Some("new"));
+
+        std::env::remove_var(fresh);
+        std::env::remove_var(legacy);
     }
 
     #[test]
