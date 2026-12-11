@@ -35,6 +35,7 @@ const doc: DriveDoc = {
   folder: '',
   template: false,
   version: 1,
+  sequence: 7,
   updatedAt: '2026-01-01',
   ownerId: 'owner',
   canEdit: true,
@@ -48,6 +49,8 @@ const doc: DriveDoc = {
 const actions: { version: number; action: DriveAction }[] = []
 let write: (action: DriveAction) => Promise<DriveDoc>
 let latest = doc
+let reads = 0
+let readFails = false
 
 mock.module('./client', () => ({
   changeDocument: async (_team: string, _id: string, version: number, action: DriveAction) => {
@@ -55,7 +58,12 @@ mock.module('./client', () => ({
 
     return write(action)
   },
-  readDocument: async () => latest,
+  readDocument: async () => {
+    reads++
+    if (readFails) throw new Error('Offline')
+
+    return latest
+  },
   createDocument: async () => doc,
 }))
 mock.module('../../api', () => ({ api: {} }))
@@ -89,6 +97,24 @@ mock.module('../../components/ConfirmDialog', () => ({
       </div>
     ) : null,
 }))
+mock.module('../../components/ui/menu', () => ({
+  Menu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  MenuContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  MenuTrigger: ({ children }: { children: ReactNode }) => <button>{children}</button>,
+  MenuItem: ({
+    children,
+    onClick,
+    disabled,
+  }: {
+    children: ReactNode
+    onClick: () => void
+    disabled: boolean
+  }) => (
+    <button onClick={onClick} disabled={disabled}>
+      {children}
+    </button>
+  ),
+}))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
 
 const { createRoot } = await import('react-dom/client')
@@ -100,6 +126,10 @@ dom.document.body.append(container)
 
 async function open(input = doc, wiki = false) {
   root = createRoot(container as unknown as HTMLElement)
+  await render(input, wiki)
+}
+
+async function render(input = doc, wiki = false) {
   await act(async () =>
     root.render(
       <Editor
@@ -120,6 +150,8 @@ afterEach(async () => {
   dom.sessionStorage.clear()
   actions.length = 0
   latest = doc
+  reads = 0
+  readFails = false
 })
 
 const body = () => container.querySelector('textarea')!
@@ -152,13 +184,20 @@ test('debounces personal writes, then saves newer typing against the acknowledge
   assert.deepEqual(actions, [
     {
       version: 1,
-      action: { action: 'edit', title: 'Title', folder: '', template: false, content: 'two' },
+      action: {
+        action: 'edit',
+        title: 'Title',
+        folder: '',
+        template: false,
+        content: 'two',
+        automatic: true,
+      },
     },
   ])
   await type('three')
-  await act(async () => first.resolve({ ...doc, version: 2, content: 'two' }))
+  await act(async () => first.resolve({ ...doc, version: 2, sequence: 8, content: 'two' }))
   assert.equal(body().value, 'three')
-  write = async () => ({ ...doc, version: 3, content: 'three' })
+  write = async () => ({ ...doc, version: 3, sequence: 9, content: 'three' })
   await debounce()
   assert.equal(actions[1].version, 2)
   assert.equal(dom.sessionStorage.length, 0)
@@ -184,6 +223,7 @@ test('conflicts retain the draft on reload and require explicit confirmation to 
   write = async () => ({ ...latest, content: 'mine', version: 4 })
   await click('Confirm')
   assert.equal(actions[1].version, 3)
+  assert.ok(actions.every(({ action }) => !('automatic' in action)))
   assert.equal(dom.sessionStorage.length, 0)
 })
 
@@ -194,7 +234,7 @@ test('publishing confirms the team audience and only publishes the current saved
   assert.match(container.textContent, /Everyone on the team/)
   assert.equal(actions.length, 0)
   await click('Confirm')
-  assert.deepEqual(actions, [{ version: 1, action: { action: 'publish' } }])
+  assert.deepEqual(actions, [{ version: 1, action: { action: 'publish', expectedSequence: 7 } }])
 })
 
 test('Wiki snapshots remain read-only even with owner flags and cached private metadata', async () => {
@@ -202,6 +242,7 @@ test('Wiki snapshots remain read-only even with owner flags and cached private m
     {
       ...doc,
       folder: 'private folder',
+      sequence: undefined,
       comments: [
         {
           id: 'secret',
@@ -216,8 +257,172 @@ test('Wiki snapshots remain read-only even with owner flags and cached private m
   )
   assert.equal(container.querySelector('article')?.textContent, 'alpha beta')
   assert.doesNotMatch(container.textContent, /private|Comments|Publish|Save/)
-  assert.equal(container.querySelector('[aria-label="Share document"]'), null)
+  assert.equal(Boolean(container.querySelector('[aria-label="Share document"]')), false)
   assert.equal(container.querySelector('[aria-label="Version history"]'), null)
   await click('Markdown')
   assert.equal(body().readOnly, true)
+})
+
+for (const action of ['archive', 'restore', 'publish', 'unpublish', 'share'] as const) {
+  const label = {
+    archive: 'Archive',
+    restore: 'Restore',
+    publish: 'Publish to Wiki',
+    unpublish: 'Unpublish',
+    share: 'Save access',
+  }[action]
+
+  async function begin() {
+    await open({
+      ...doc,
+      archived: action === 'restore',
+      publishedVersion: action === 'unpublish' ? 1 : undefined,
+    })
+    if (action === 'share')
+      await act(async () =>
+        container.querySelector<HTMLButtonElement>('[aria-label="Share document"]')!.click(),
+      )
+    else await click(label)
+  }
+  test(`${action} sends the management sequence captured on open`, async () => {
+    write = async () => ({ ...doc, sequence: 8 })
+    await begin()
+    await click(action === 'share' ? 'Save access' : 'Confirm')
+    assert.deepEqual(actions, [
+      {
+        version: 1,
+        action: { action, expectedSequence: 7, ...(action === 'share' ? { grants: [] } : {}) },
+      },
+    ])
+  })
+  test(`${action} closes when only the sequence changes`, async () => {
+    await begin()
+    await render({ ...doc, sequence: 8 })
+    assert.equal(Boolean(button(action === 'share' ? 'Save access' : 'Confirm')), false)
+    assert.equal(actions.length, 0)
+  })
+  test(`${action} reloads after 409 and closes its stale dialog`, async () => {
+    write = async () => {
+      throw Object.assign(new Error('Conflict'), { status: 409 })
+    }
+    latest = { ...doc, sequence: 8, grants: [] }
+    await begin()
+    await click(action === 'share' ? 'Save access' : 'Confirm')
+    assert.equal(reads, 1)
+    assert.equal(Boolean(button(action === 'share' ? 'Save access' : 'Confirm')), false)
+    assert.equal(actions.length, 1)
+  })
+}
+
+test('management is unavailable without a current human sequence', async () => {
+  await open({ ...doc, sequence: undefined })
+  assert.equal(Boolean(container.querySelector('[aria-label="Share document"]')), false)
+  assert.equal(Boolean(button('Publish to Wiki')), false)
+  assert.equal(Boolean(button('Archive')), false)
+})
+
+test('manual saves never set automatic', async () => {
+  write = async () => ({ ...doc, version: 2, sequence: 8, content: 'manual' })
+  await open()
+  await type('manual')
+  await click('Save')
+  assert.equal(actions.length, 1)
+  assert.ok(!('automatic' in actions[0].action))
+})
+
+test('edit rejects backend-invalid folders and accepts normalized valid ones', async () => {
+  await open({ ...doc, scope: 'team' })
+  const input = container.querySelector<HTMLInputElement>('[aria-label="Folder"]')!
+
+  for (const folder of [
+    'bad?',
+    'bad.',
+    ' padded',
+    `${'a/'.repeat(8)}b`,
+    'é'.repeat(128),
+    'Cafe\u0301',
+  ]) {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(
+        input,
+        folder,
+      )
+      input.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    assert.equal(button('Save').disabled, folder !== 'Cafe\u0301', folder)
+  }
+  write = async () => ({ ...doc, scope: 'team', version: 2, folder: 'Café' })
+  await click('Save')
+  assert.equal((actions[0].action as { folder: string }).folder, 'Café')
+})
+
+test('a rejected Share cannot reinstate grants removed by someone else', async () => {
+  const grant = { kind: 'user', id: 'removed', role: 'reader' } as const
+
+  write = async () => {
+    throw Object.assign(new Error('Conflict'), { status: 409 })
+  }
+  latest = { ...doc, sequence: 8, grants: [] }
+  await open({ ...doc, grants: [grant] })
+  const share = () =>
+    act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="Share document"]')!.click(),
+    )
+
+  await share()
+  await click('Save access')
+  assert.equal(Boolean(button('Save access')), false)
+  assert.equal(reads, 1)
+  write = async () => ({ ...latest, sequence: 9 })
+  await share()
+  await click('Save access')
+  assert.deepEqual(
+    actions.map(({ action }) => action),
+    [
+      { action: 'share', expectedSequence: 7, grants: [grant] },
+      { action: 'share', expectedSequence: 8, grants: [] },
+    ],
+  )
+})
+
+test('a management conflict closes stale Share even when reload fails', async () => {
+  write = async () => {
+    throw Object.assign(new Error('Conflict'), { status: 409 })
+  }
+  readFails = true
+  await open()
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>('[aria-label="Share document"]')!.click(),
+  )
+  await click('Save access')
+  assert.equal(reads, 1)
+  assert.equal(Boolean(button('Save access')), false)
+  assert.equal(
+    container.querySelector<HTMLButtonElement>('[aria-label="Share document"]')?.disabled,
+    true,
+  )
+})
+
+test('comment limit 422 preserves the comment without treating it as a conflict', async () => {
+  write = async () => {
+    throw Object.assign(new Error('Limit'), { status: 422 })
+  }
+  await open()
+  await click('Comments · 0')
+  const input = container.querySelector<HTMLTextAreaElement>('[aria-label="Add a comment"]')!
+
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')!.set!.call(
+      input,
+      'keep my comment',
+    )
+    input.dispatchEvent(new dom.Event('input', { bubbles: true }))
+  })
+  await click('Post comment')
+  assert.deepEqual(actions, [
+    { version: 1, action: { action: 'comment', text: 'keep my comment' } },
+  ])
+  assert.equal(input.value, 'keep my comment')
+  assert.equal(button('Post comment').disabled, false)
+  assert.equal(reads, 0)
 })

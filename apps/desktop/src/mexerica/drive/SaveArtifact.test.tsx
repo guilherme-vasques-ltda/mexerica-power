@@ -19,6 +19,7 @@ for (const [key, value] of Object.entries({
 })) {
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 }
+mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
 mock.module('./useDriveEnabled', () => ({ useDriveEnabled: () => available }))
 mock.module('./client', () => ({
   createDocument: async (team: string, input: DriveInput) => {
@@ -42,7 +43,14 @@ test('saving Markdown from a chat creates a personal document once and reopens i
   const root = createRoot(container as unknown as HTMLElement)
   const render = () =>
     act(async () =>
-      root.render(<SaveArtifact teamId="team" title={'Title\nDraft'} content="# Body" />),
+      root.render(
+        <SaveArtifact
+          source="session/artifact/v1"
+          teamId="team"
+          title={'Title\nDraft'}
+          content="# Body"
+        />,
+      ),
     )
 
   await render()
@@ -55,9 +63,14 @@ test('saving Markdown from a chat creates a personal document once and reopens i
   await act(async () => button.click())
   assert.equal(button.textContent, 'Open in Drive')
   await act(async () => button.click())
+  // The virtualized chat removes and later remounts the card.
+  await act(async () => root.render(null))
+  await render()
+  assert.equal(container.querySelector('button')?.textContent, 'Open in Drive')
+  await act(async () => container.querySelector('button')!.click())
   assert.deepEqual(created, [
     { title: 'Title Draft', content: '# Body', scope: 'personal', folder: '', template: false },
   ])
-  assert.deepEqual(opened, ['team/doc', 'team/doc'])
+  assert.deepEqual(opened, ['team/doc', 'team/doc', 'team/doc'])
   await act(async () => root.unmount())
 })

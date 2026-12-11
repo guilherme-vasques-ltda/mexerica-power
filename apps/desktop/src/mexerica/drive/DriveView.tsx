@@ -17,6 +17,7 @@ import { DriveLibrary } from './DriveLibrary'
 import { Editor } from './Editor'
 import { start } from './library'
 import { useDriveAvailability } from './useDriveEnabled'
+import { WikiWithdrawal } from './WikiWithdrawal'
 
 import type { DriveDoc } from './contract'
 import type { DrivePage } from '../../lib/teamOverviewNav'
@@ -101,7 +102,7 @@ function DrivePageView({
       if (pendingAsk.current !== request) return
       const chatId = channel.replace(/^agent-session:/u, '')
 
-      seedChannelComposer(chatId, prompt)
+      seedChannelComposer(chatId, prompt, { append: true })
       setSidebarMode(teamId, 0)
       onOpenConversation(chatId)
     })
@@ -157,16 +158,30 @@ function DrivePageView({
     if (!doc.data) return <p className="p-6 text-sm text-secondary">{t('Loading…')}</p>
 
     return (
-      <Editor
-        key={documentId}
-        teamId={teamId}
-        doc={doc.data}
-        wiki={wiki}
-        choices={options}
-        onChange={changed}
-        onClose={close}
-        onAsk={ask}
-      />
+      <>
+        {wiki && doc.data.withdrawKey && (
+          <WikiWithdrawal
+            key={JSON.stringify([documentId, doc.data.withdrawKey])}
+            teamId={teamId}
+            id={documentId}
+            withdrawKey={doc.data.withdrawKey}
+            onWithdrawn={() => {
+              void queryClient.invalidateQueries({ queryKey: [...key, 'list', true] })
+              close()
+            }}
+          />
+        )}
+        <Editor
+          key={documentId}
+          teamId={teamId}
+          doc={doc.data}
+          wiki={wiki}
+          choices={options}
+          onChange={changed}
+          onClose={close}
+          onAsk={ask}
+        />
+      </>
     )
   }
 

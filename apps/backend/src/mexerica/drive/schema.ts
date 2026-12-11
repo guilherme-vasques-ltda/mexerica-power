@@ -35,11 +35,16 @@ const grant = z
   })
   .strict()
 
+export const withdrawalSchema = z.object({ withdrawKey: z.string().uuid() }).strict()
+const expectedSequence = z.number().int().positive().safe()
+
 export const changeSchema = z
   .object({
     version: z.number().int().positive(),
     change: z.discriminatedUnion('action', [
-      z.object({ action: z.literal('edit'), ...fields }).strict(),
+      z
+        .object({ action: z.literal('edit'), automatic: z.boolean().optional(), ...fields })
+        .strict(),
       z
         .object({
           action: z.literal('comment'),
@@ -47,8 +52,15 @@ export const changeSchema = z
           quote: z.string().min(1).max(4000).optional(),
         })
         .strict(),
-      z.object({ action: z.literal('share'), grants: z.array(grant).max(50) }).strict(),
-      z.object({ action: z.enum(['archive', 'restore', 'publish', 'unpublish']) }).strict(),
+      z
+        .object({ action: z.literal('share'), expectedSequence, grants: z.array(grant).max(50) })
+        .strict(),
+      z
+        .object({
+          expectedSequence,
+          action: z.enum(['archive', 'restore', 'publish', 'unpublish']),
+        })
+        .strict(),
     ]),
   })
   .strict()

@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
@@ -116,13 +116,27 @@ export function Sharing({ session, choices, close }: Props) {
   const [grants, setGrants] = useState(head.grants)
   const [filter, setFilter] = useState('')
   const [version] = useState(head.version)
+  const [sequence] = useState(head.sequence)
+  const [conflict] = useState(session.manageConflict)
+  const stale =
+    version !== head.version || sequence !== head.sequence || conflict !== session.manageConflict
+
+  useEffect(() => {
+    if (stale) close()
+  }, [stale, close])
   const matching = filter.trim().toLocaleLowerCase(locale)
   const byKind = {
     user: choices.users.filter((user) => user.id !== head.ownerId),
     bot: choices.bots,
   }
   const save = async () => {
-    if (ready && version === head.version && (await update({ action: 'share', grants }))) close()
+    if (
+      ready &&
+      !stale &&
+      sequence !== undefined &&
+      (await update({ action: 'share', grants, expectedSequence: sequence }))
+    )
+      close()
   }
 
   return (
@@ -136,7 +150,7 @@ export function Sharing({ session, choices, close }: Props) {
           <span className="text-xs text-secondary">{grants.length} / 50</span>
           <Button
             size="sm"
-            disabled={!ready || version !== head.version || grants.length > 50}
+            disabled={!ready || stale || sequence === undefined || grants.length > 50}
             onClick={() => void save()}
           >
             {t('Save access')}

@@ -10,6 +10,7 @@ import type { ComposerState } from './useComposerState'
 // re-render is what the real scheduler adds on top.
 mock.module('react', {
   namedExports: {
+    useSyncExternalStore: () => {},
     useLayoutEffect: (effect: () => void) => {
       effect()
     },
@@ -101,4 +102,42 @@ test('an auto-send the composer accepted leaves nothing in the editor', () => {
   assert.deepEqual(box.inserted(), [])
   assert.deepEqual(box.files(), [])
   assert.equal(box.cleared(), 1)
+})
+
+test('Drive append seed preserves the existing composer text and does not send', async () => {
+  const { seedChannelComposer, channelSeed, consumeChannelSeed } =
+    await import('../../channels/channelSeed.ts')
+  let text = 'My pending draft'
+  let sent = false
+  const state = {
+    seedAlreadySeen: () => false,
+    clearEditor: () => {
+      text = ''
+    },
+  } as unknown as ComposerState
+
+  seedChannelComposer('drive', 'Explain this excerpt', { append: true })
+  useComposerSeed(state, {
+    readOnly: false,
+    sendBlocked: false,
+    streaming: false,
+    pendingSeed: channelSeed('drive'),
+    clearDraft: () => {
+      text = ''
+    },
+    insertText: (inserted, options) => {
+      assert.equal(options?.appendToEnd, true)
+      text += `\n${inserted}`
+    },
+    insertMention: () => assert.fail('Unexpected mention'),
+    onSend: () => {
+      sent = true
+
+      return true
+    },
+    onSeedConsumed: () => consumeChannelSeed('drive'),
+  })
+  assert.equal(text, 'My pending draft\nExplain this excerpt')
+  assert.equal(sent, false)
+  assert.equal(channelSeed('drive'), null)
 })

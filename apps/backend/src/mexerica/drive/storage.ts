@@ -13,7 +13,12 @@ import type { Actor } from './access'
 import type { DriveComment, DriveGrant, DriveTarget, DriveVersion } from './contract'
 import type { BotStorageContext } from '../bot-storage/files'
 
-export type Revision = DriveVersion & { fileId: string; folder: string; template: boolean }
+export type Revision = DriveVersion & {
+  fileId: string
+  folder: string
+  template: boolean
+  automaticSince?: number
+}
 export type DocumentRow = DriveTarget & {
   _id: string
   teamId: string
@@ -21,6 +26,7 @@ export type DocumentRow = DriveTarget & {
   head: Revision
   history: Revision[]
   published?: Revision
+  publicationId?: string
   publishedTerms?: string[]
   comments: DriveComment[]
   grants: DriveGrant[]
@@ -37,6 +43,10 @@ export async function ensureIndexes() {
     documents().createIndex({ teamId: 1, ownerId: 1 }),
     documents().createIndex({ teamId: 1, 'grants.id': 1 }),
     documents().createIndex({ teamId: 1, 'published.version': 1 }),
+    documents().createIndex(
+      { teamId: 1, publishedTerms: 1 },
+      { partialFilterExpression: { publishedTerms: { $exists: true } } },
+    ),
   ]).catch((error: unknown) => {
     indexes = undefined
     throw error
@@ -86,11 +96,12 @@ export async function writeContent(
   payerUserId: string,
   row: DocumentRow,
   content: string,
+  retired: string[] = [],
 ) {
   const space = await ensureSpace({
     teamId: actor.teamId,
     kind: 'document',
-    ref: payerUserId,
+    ref: row._id,
     payerUserId,
   })
   const bytes = new TextEncoder().encode(content)
@@ -129,6 +140,24 @@ export async function writeContent(
         )
 
         if (!updated.matchedCount) conflict()
+        // Detach and enqueue the obsolete bytes in the SAME transaction. A lost
+        // CAS never removes a good revision. The normal trash sweep retries failures.
+        if (retired.length) {
+          const at = new Date()
+
+          await storageFiles().updateMany(
+            {
+              _id: { $in: retired },
+              teamId: row.teamId,
+              spaceId: space._id,
+              folder: row._id,
+              'origin.kind': 'document',
+              state: 'ready',
+            },
+            { $set: { trashedAt: at, purgeAfter: at, updatedAt: at } },
+            { session },
+          )
+        }
       }
     })
   } catch (error) {
@@ -136,6 +165,19 @@ export async function writeContent(
     await discardStaged(ctx, file._id).catch(() => {})
     throw error
   }
+  for (const id of retired) {
+    await purgeRetired(ctx, id).catch(() => {})
+  }
+}
+
+async function purgeRetired(ctx: BotStorageContext, id: string) {
+  const file = await storageFiles().findOne({
+    _id: id,
+    trashedAt: { $exists: true },
+    'origin.kind': 'document',
+  })
+
+  if (file) await deleteForever(ctx, file)
 }
 
 async function discardStaged(ctx: BotStorageContext, id: string) {

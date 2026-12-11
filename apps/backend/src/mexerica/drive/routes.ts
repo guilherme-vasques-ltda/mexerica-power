@@ -7,7 +7,7 @@ import { registerSpaceRoutes } from '../bot-storage/space-routes'
 
 import { actorFor, choices } from './access'
 import { listFor } from './catalog'
-import { changeFor, createFor, readFor } from './service'
+import { changeFor, createFor, readFor, withdrawPublication } from './service'
 
 import type { BotStorageContext } from '../bot-storage/files'
 import type { AuthVariables } from '@/middleware/auth'
@@ -73,6 +73,13 @@ export function registerDrive(app: Hono<Env>, ready: () => BotStorageContext) {
     const view = v === undefined || v === 'wiki' ? v : Number(v)
 
     return c.json(await readFor(ctx, actor, c.req.param('id') ?? '', view).catch(failed))
+  })
+  app.post(`${base}/documents/:id/withdraw`, async (c) => {
+    const { actor } = await enter(c)
+
+    await withdrawPublication(actor, c.req.param('id') ?? '', await json(c))
+
+    return c.json({ ok: true })
   })
   app.patch(`${base}/documents/:id`, async (c) => {
     const { ctx, actor } = await enter(c)

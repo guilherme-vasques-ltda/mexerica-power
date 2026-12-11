@@ -8,7 +8,8 @@ import { parsed, unavailable } from '../bot-storage/http'
 
 import { actorFor, denied, missing, permissions, verifyGrants } from './access'
 import { listFor, readonly, summary, wikiTerms } from './catalog'
-import { changeSchema, createSchema } from './schema'
+import { retainRevision } from './retention'
+import { changeSchema, createSchema, withdrawalSchema } from './schema'
 import { conflict, documents, ensureIndexes, readContent, writeContent } from './storage'
 
 import type { Actor } from './access'
@@ -37,13 +38,14 @@ async function describe(
   actor: Actor,
   row: DocumentRow,
   view?: View,
+  verified?: string,
 ): Promise<DriveDoc> {
   const wiki = view === 'wiki'
   const rev = selected(row, view)
   const initial = wiki ? readonly : await permissions(actor)(row)
 
   if (!rev || !initial) return missing()
-  const content = await readContent(ctx, actor.teamId, rev)
+  const content = verified ?? (await readContent(ctx, actor.teamId, rev))
   // Storage may be remote. Drop a result that lost its grant, audience or publication
   // during the read, even when the version number itself did not change.
   const live = await actorFor(actor.teamId, actor.userId, actor.botId)
@@ -52,7 +54,13 @@ async function describe(
   if (
     !rights ||
     !(await documents().findOne(
-      { _id: row._id, teamId: actor.teamId, sequence: row.sequence },
+      {
+        _id: row._id,
+        teamId: actor.teamId,
+        ...(wiki
+          ? { 'published.fileId': rev.fileId, publicationId: row.publicationId, archived: false }
+          : { sequence: row.sequence }),
+      },
       { projection: { _id: 1 } },
     ))
   )
@@ -63,6 +71,8 @@ async function describe(
   return {
     ...summary(row, rev, view === undefined ? rights : readonly, wiki),
     content,
+    ...(!limited && view === undefined ? { sequence: row.sequence } : {}),
+    ...(wiki && live.teamAdmin && !actor.botId ? { withdrawKey: row.publicationId } : {}),
     grants: !limited && rights.canManage ? row.grants : [],
     comments: limited ? [] : row.comments,
     versions: limited
@@ -117,7 +127,7 @@ export async function createFor(ctx: BotStorageContext, actor: Actor, body: unkn
   await ensureIndexes()
   await writeContent(ctx, actor, rights.payer, row, input.content)
 
-  return describe(ctx, actor, row)
+  return describe(ctx, actor, row, undefined, input.content)
 }
 
 export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string, body: unknown) {
@@ -128,6 +138,7 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
   if (!rights) return missing()
   if (row.head.version !== version) return conflict()
   if (row.archived && change.action !== 'restore') return denied()
+  if ('expectedSequence' in change && change.expectedSequence !== row.sequence) return conflict()
   row.sequence++
   if (change.action === 'edit') {
     if (
@@ -138,20 +149,29 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
           change.template !== row.head.template))
     )
       return denied()
-    row.history.push(row.head)
-    row.head = revision(actor, change, version + 1)
-    await writeContent(ctx, actor, rights.payer, row, change.content)
+    const automatic = Boolean(change.automatic && row.scope === 'personal' && !actor.botId)
+    const retired = retainRevision(row, revision(actor, change, version + 1), automatic)
 
-    return describe(ctx, actor, row)
+    await writeContent(ctx, actor, rights.payer, row, change.content, retired)
+
+    return describe(ctx, actor, row, undefined, change.content)
   }
   if (actor.botId) return denied()
+  if (change.action === 'comment' ? !rights.canEdit : !rights.canManage) return denied()
+  if (change.action === 'publish' && !rights.canPublish) return denied()
+  if (change.action === 'share' && row.scope !== 'personal') return denied()
+  const content = await readContent(ctx, actor.teamId, row.head)
+  const live = await actorFor(actor.teamId, actor.userId)
+  const currentRights = await permissions(live)(row)
+
+  if (change.action === 'comment' ? !currentRights?.canEdit : !currentRights?.canManage)
+    return denied()
   switch (change.action) {
     case 'comment': {
-      if (!rights.canEdit) return denied()
       if (row.comments.length >= 500)
-        throw new AppError(409, 'drive_comment_limit', 'Too many comments')
-      if (change.quote && !(await readContent(ctx, actor.teamId, row.head)).includes(change.quote))
-        return conflict()
+        throw new AppError(422, 'drive_comment_limit', 'Too many comments')
+      if (change.quote && !content.includes(change.quote)) return conflict()
+      delete row.head.automaticSince
       row.comments.push({
         id: randomUUID(),
         author: actor.userId,
@@ -163,26 +183,22 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
       break
     }
     case 'share':
-      if (!rights.canManage || row.scope !== 'personal') return denied()
-      await verifyGrants(actor, change.grants)
+      await verifyGrants(live, change.grants)
+      await actorFor(actor.teamId, actor.userId)
       row.grants = change.grants
       break
     case 'publish':
-      if (!rights.canPublish) return denied()
+      if (!currentRights?.canPublish) return denied()
+      delete row.head.automaticSince
       row.published = row.head
-      row.publishedTerms = wikiTerms(
-        `${row.head.title} ${await readContent(ctx, actor.teamId, row.head)}`,
-      )
+      row.publicationId = randomUUID()
+      row.publishedTerms = wikiTerms(`${row.head.title} ${content}`)
       break
     case 'unpublish':
-      if (!rights.canManage) return denied()
-      delete row.published
-      delete row.publishedTerms
-      break
     case 'archive':
     case 'restore':
-      if (!rights.canManage) return denied()
-      row.archived = change.action === 'archive'
+      if (change.action !== 'unpublish') row.archived = change.action === 'archive'
+      delete row.publicationId
       delete row.published
       delete row.publishedTerms
       break
@@ -194,7 +210,26 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
 
   if (!result.matchedCount) return conflict()
 
-  return describe(ctx, actor, row)
+  return describe(ctx, actor, row, undefined, content)
+}
+
+// Moderation of the public copy must never fetch the underlying private draft.
+export async function withdrawPublication(actor: Actor, id: string, body: unknown) {
+  const { withdrawKey } = parsed(withdrawalSchema, body)
+
+  if (actor.botId || !(await actorFor(actor.teamId, actor.userId)).teamAdmin) return denied()
+  const result = await documents().updateOne(
+    {
+      _id: id,
+      teamId: actor.teamId,
+      archived: false,
+      publicationId: withdrawKey,
+      published: { $exists: true },
+    },
+    { $inc: { sequence: 1 }, $unset: { published: '', publishedTerms: '', publicationId: '' } },
+  )
+
+  if (!result.matchedCount) conflict()
 }
 
 function botActor(bot: StorageBot) {

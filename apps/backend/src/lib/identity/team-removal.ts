@@ -3,6 +3,7 @@ import { ObjectId as MongoObjectId } from 'mongodb'
 
 import { teams } from '@/lib/identity/shared'
 import { revokeComposioOnTeamDeletion } from '@/mexerica/composio-departures'
+import { revokeDriveMembership } from '@/mexerica/drive/departure'
 
 export type RemoveUserFromTeamResult =
   'removed' | 'team_not_found' | 'member_not_found' | 'owner' | 'self' | 'forbidden' | 'last_admin'
@@ -70,7 +71,10 @@ export async function removeUserFromTeam(
     },
   )
 
-  return result.modifiedCount > 0 ? 'removed' : 'member_not_found'
+  if (!result.modifiedCount) return 'member_not_found'
+  await revokeDriveMembership(teamId, userId)
+
+  return 'removed'
 }
 
 export type DeleteTeamResult = 'deleted' | 'team_not_found' | 'forbidden'
@@ -188,7 +192,11 @@ export async function leaveTeam(teamId: string, actorUserId: string): Promise<Le
     },
   )
 
-  if (result.modifiedCount > 0) return 'left'
+  if (result.modifiedCount > 0) {
+    await revokeDriveMembership(teamId, actorUserId)
+
+    return 'left'
+  }
 
   // The member was active moments ago, so a zero-match write means a
   // concurrent change won the race: for an admin that's the atomic last-admin

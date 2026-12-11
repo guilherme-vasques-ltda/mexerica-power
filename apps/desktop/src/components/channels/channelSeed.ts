@@ -17,10 +17,19 @@ function changed() {
   for (const listener of listeners) listener()
 }
 
-/** Fills the chat's composer with `text` when it shows, replacing its draft. Nothing is sent. */
-export function seedChannelComposer(channelId: string, text: string) {
+/** Fills the composer when it shows. Append preserves its draft; nothing is sent. */
+export function seedChannelComposer(
+  channelId: string,
+  text: string,
+  options?: { append?: boolean },
+) {
   count += 1
-  seeds.set(channelId, { text, mode: 'text', replace: true, nonce: Date.now() * 1000 + count })
+  seeds.set(channelId, {
+    text,
+    mode: 'text',
+    replace: !options?.append,
+    nonce: Date.now() * 1000 + count,
+  })
   changed()
 }
 

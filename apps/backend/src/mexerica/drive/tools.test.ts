@@ -64,7 +64,13 @@ const wiki: DriveDoc = {
 const change = { id: 'doc', expectedVersion: 3, anchor: '  Before  ', replacement: '$& $1' }
 
 function fixture() {
-  const state = { enabled: true, member: true, channels: [] as string[] | null, doc: { ...doc } }
+  const state = {
+    internal: false,
+    enabled: true,
+    member: true,
+    channels: [] as string[] | null,
+    doc: { ...doc },
+  }
   const service = {
     listBotDocuments: mock((_bot: StorageBot, published: boolean) =>
       Promise.resolve([published ? wiki : state.doc]),
@@ -81,6 +87,7 @@ function fixture() {
       member: (userId, teamId) =>
         Promise.resolve(state.member && userId === 'owner' && teamId === 'team'),
       channels: () => Promise.resolve(state.channels),
+      room: () => Promise.resolve(state.internal),
       ownerChat: () => Promise.resolve('chat'),
       service,
     })
@@ -125,6 +132,29 @@ test('channel wakes must be exclusively the owner’s private chat with this bot
   expect((await open({ ...wake, sessionId: 'other' })).definitions).toEqual([])
   expect((await open(wake)).definitions).toHaveLength(6)
   expect((await open({ ...ctx, sessionId: 'chat' })).definitions).toHaveLength(6)
+})
+
+test('an internal room gets only the published Wiki and loses it immediately if the audience changes', async () => {
+  const { open, state, service } = fixture()
+  const wake = { ...ctx, turnOrigin: 'trigger' as const }
+
+  state.internal = true
+  state.channels = ['group']
+  const module = await open(wake)
+  const tools = module.handlers(wake)
+
+  expect(Object.keys(tools)).toEqual(['wiki_search', 'wiki_read'])
+  expect(module.definitions.map((d) => d.name)).toEqual(['wiki_search', 'wiki_read'])
+  expect((await tools.wiki_read!({ id: 'doc' })).structuredContent).toMatchObject({
+    document: { content: 'Published' },
+  })
+  service.readBotDocument.mockImplementationOnce(async () => {
+    state.internal = false
+
+    return wiki
+  })
+  expect((await tools.wiki_read!({ id: 'doc' })).isError).toBe(true)
+  expect((await open(wake)).definitions).toEqual([])
 })
 
 test('rechecks the context, storage flag and membership when a listed tool runs', async () => {

@@ -4,10 +4,11 @@ import { randomUUID } from 'node:crypto'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { logError } from '@/lib/observability'
 
+
+import { newestPost } from './channel-newest-post'
 import { postedSince } from './channel-unanswered'
 import { guestChat } from './db/bot-guests'
 import { markChannelRead, unmarkChannelRead } from './db/channel-cursor'
-import { newestPost } from './channel-newest-post'
 import {
   CHANNEL_SENDER_PREFIX,
   channelNotice,
@@ -16,18 +17,18 @@ import {
 } from './db/channel-notes'
 import { readChannelMessages } from './db/channels'
 import { agentConversations } from './db/shared'
+import { liveChannels } from './live-channels'
+import { systemSender } from './message-metadata'
 import {
   listPendingUserMessages,
   requeuePendingAtHead,
   takePendingUserMessages,
 } from './pending-queue'
 
-export { remindUnanswered } from './channel-unanswered'
-
 import type { AgentConversation } from './db'
-import { systemSender } from './message-metadata'
-
 import type { MessageMetadata } from './message-metadata'
+
+export { remindUnanswered } from './channel-unanswered'
 
 /** Who a channel's wake notice is from: the channel, never a person. */
 export const channelNoticeSender = (
@@ -58,19 +59,28 @@ export async function steerRunningTurn(
   metadata: MessageMetadata,
 ) {
   // Lazy so importing this does not pull in the runtime graph.
-  const [{ addRunChannels, getActiveAgentRunForSession }, { steerConversationRuntime }] =
+  const [{ addRunChannels }, { activeRunForSession }, { steerConversationRuntime }] =
     await Promise.all([
       import('@/lib/agent/run-store'),
+      import('@/lib/agent/run-admission'),
       import('@/lib/claude-code-preview/session-execution-state'),
     ])
-  const active = await getActiveAgentRunForSession(agent.userId, agent.sessionId)
+  const active = await activeRunForSession(agent.userId, agent.sessionId).catch(() => null)
 
-  if (!active || (active.actorUserId && active.actorUserId !== agent.userId)) return false
+  if (!active || active.actorUserId !== agent.userId) return false
+  // Never steer a different audience into an already running private turn.
+  const channels = await liveChannels(agent.userId, active).catch(() => null)
+
+  if (channels?.length !== 1 || channels[0] !== channel.sessionId) return false
   const notice = { source: 'agent.resource', metadata, renderedText: channelNotice(channel) }
   const { messages, markRead } = await withChannelPosts(agent.sessionId, agent.userId, [notice])
 
   // Already read, during the very turn it would steer.
   if (!messages[0]) return true
+  // Reading posts can outlive a turn. Never deliver them into its replacement.
+  const current = await activeRunForSession(agent.userId, agent.sessionId).catch(() => null)
+
+  if (current?.streamId !== active.streamId || current.actorUserId !== agent.userId) return false
   try {
     await steerConversationRuntime(
       agent,
@@ -82,7 +92,7 @@ export async function steerRunningTurn(
     // are most likely in the turn, so they are taken as an acknowledged steer, not sent again.
     if (!(error instanceof OpenAbRpcError && error.code === STEER_UNACKNOWLEDGED)) return false
   }
-  // The turn now answers this channel too, so the channel shows it typing.
+  // Refresh the existing channel attribution after acknowledged delivery.
   await addRunChannels(agent.userId, active.streamId, [channel.sessionId])
   await markRead()
 
@@ -133,8 +143,14 @@ async function retrySteer(
     const [notice] = waiting ? await takePendingUserMessages(userId, sessionId, [waiting]) : []
 
     if (!notice) return
-    if (await steerRunningTurn(agent, channel, metadata)) return
-    await requeuePendingAtHead(userId, sessionId, [notice])
+    let delivered = false
+
+    try {
+      delivered = await steerRunningTurn(agent, channel, metadata)
+      if (delivered) return
+    } finally {
+      if (!delivered) await requeuePendingAtHead(userId, sessionId, [notice])
+    }
   }
 }
 

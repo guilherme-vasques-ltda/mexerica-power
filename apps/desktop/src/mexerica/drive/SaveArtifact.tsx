@@ -1,29 +1,37 @@
 import { useState } from 'react'
 
 import { toast } from '../../components/ui/toast'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 
 import { createDocument } from './client'
 import { openDriveDocument } from './open'
 import { useDriveEnabled } from './useDriveEnabled'
 
-export function SaveArtifact({
-  teamId,
-  title,
-  content,
-}: {
-  teamId: string
-  title: string
-  content: string
-}) {
-  const enabled = useDriveEnabled()
-  const [busy, setBusy] = useState(false)
-  const [saved, setSaved] = useState('')
+type Source = { teamId: string; title: string; content: string; source: string }
 
-  if (!enabled) return null
+// Cards are virtualized. Keep only the mapping to a saved id in this window,
+// scoped to the signed-in user and the exact artifact revision, never its text.
+const recent = new Map<string, string>()
+
+export function SaveArtifact(props: Source) {
+  const enabled = useDriveEnabled()
+  const user = useCurrentUser()
+
+  if (!enabled || !user) return null
+  const identity = JSON.stringify([user.id, props.teamId, props.source])
+
+  return <SaveButton {...props} key={identity} identity={identity} />
+}
+
+function SaveButton({ teamId, title, content, identity }: Source & { identity: string }) {
+  const [busy, setBusy] = useState(false)
+  const [saved, setSaved] = useState(() => recent.get(identity) ?? '')
 
   async function save() {
-    if (saved) return openDriveDocument(teamId, saved)
+    const known = recent.get(identity) ?? saved
+
+    if (known) return openDriveDocument(teamId, known)
     setBusy(true)
     try {
       const doc = await createDocument(teamId, {
@@ -37,6 +45,8 @@ export function SaveArtifact({
         template: false,
       })
 
+      recent.set(identity, doc.id)
+      if (recent.size > 128) recent.delete(recent.keys().next().value!)
       setSaved(doc.id)
       openDriveDocument(teamId, doc.id)
     } catch (error) {

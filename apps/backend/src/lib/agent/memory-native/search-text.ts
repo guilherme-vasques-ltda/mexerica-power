@@ -11,6 +11,8 @@
 // runtime lacks it, we fall back to character bigrams — the same degenerate
 // scheme Lucene's CJKAnalyzer uses.
 
+import { portugueseAlternatives } from '@/mexerica/portuguese-terms'
+
 export const CJK_RUN = /[぀-ヿ㐀-䶿一-鿿豈-﫿]+/g
 
 const segmenter: Intl.Segmenter | null =
@@ -149,7 +151,7 @@ export function neutralizeTextOperators(query: string): string {
 // Queries with no CJK and no recognized terms pass through unchanged.
 export function expandSearchQuery(rawQuery: string): string {
   const query = neutralizeTextOperators(rawQuery)
-  const extra = new Set<string>()
+  const extra = portugueseAlternatives(query)
 
   for (const [simp, trad] of ZH_VARIANT_PAIRS) {
     if (query.includes(simp)) extra.add(trad)

@@ -65,6 +65,12 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
     }
     case 'create':
       return { method: 'POST', path: docs, body: op.input }
+    case 'withdraw':
+      return {
+        method: 'POST',
+        path: `${docs}/${safeId(op.id)}/withdraw`,
+        body: { withdrawKey: op.withdrawKey },
+      }
     case 'change':
       return {
         method: 'PATCH',

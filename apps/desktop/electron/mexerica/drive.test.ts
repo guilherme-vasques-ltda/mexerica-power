@@ -88,14 +88,23 @@ test('main pins the account, preserves edit conflicts and only transfers signed 
       AtlasHttpError: HttpError,
       callJson: async (
         method: string,
-        _path: string,
-        _body: unknown,
+        path: string,
+        body: unknown,
         _timeout: number,
         context: unknown,
       ) => {
         assert.equal(context, account)
         calls++
-        if (method === 'PATCH') throw new HttpError('Conflict')
+        if (method === 'PATCH') {
+          assert.deepEqual(body, { version: 1, change: { action: 'archive', expectedSequence: 7 } })
+          throw new HttpError('Conflict')
+        }
+        if (path.endsWith('/withdraw')) {
+          assert.equal(method, 'POST')
+          assert.deepEqual(body, { withdrawKey: 'opaque-key' })
+
+          return { ok: true }
+        }
 
         return method === 'POST' ? { upload: { url } } : { url }
       },
@@ -132,12 +141,43 @@ test('main pins the account, preserves edit conflicts and only transfers signed 
     [ticket, { method: 'PUT', body: upload.bytes, redirect: 'error', signal: controller.signal }],
   ])
   assert.deepEqual(
-    await invoke({ kind: 'change', version: 1, id: 'doc', change: { action: 'archive' } }),
+    await invoke({
+      kind: 'change',
+      version: 1,
+      id: 'doc',
+      change: { action: 'archive', expectedSequence: 7 },
+    }),
     { ok: false, status: 409, message: 'Conflict' },
   )
+  assert.deepEqual(await invoke({ kind: 'withdraw', id: 'doc', withdrawKey: 'opaque-key' }), {
+    ok: true,
+    value: { ok: true },
+  })
   controller.abort()
   const before = calls
 
   assert.equal((await invoke(download)).ok, false)
   assert.equal(calls, before)
+})
+
+test('management sequences stay inside the action and Wiki withdrawal has its own POST', () => {
+  for (const action of ['share', 'archive', 'restore', 'publish', 'unpublish'] as const) {
+    const change =
+      action === 'share'
+        ? { action, expectedSequence: 7, grants: [] }
+        : { action, expectedSequence: 7 }
+
+    assert.deepEqual(driveRequest('team', { kind: 'change', id: 'doc', version: 1, change }).body, {
+      version: 1,
+      change,
+    })
+  }
+  assert.deepEqual(
+    driveRequest('team', { kind: 'withdraw', id: 'doc', withdrawKey: 'opaque-key' }),
+    {
+      method: 'POST',
+      path: '/agent/teams/team/drive/documents/doc/withdraw',
+      body: { withdrawKey: 'opaque-key' },
+    },
+  )
 })

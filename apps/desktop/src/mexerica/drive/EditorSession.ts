@@ -29,6 +29,7 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
   const [pending, setPending] = useState<Pending | null>(null)
   const [closing, setClosing] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [manageConflict, setManageConflict] = useState(0)
   const active = useRef(false)
   const running = useRef(false)
   const { head, draft, conflict } = work
@@ -84,6 +85,23 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
       if (typeof error === 'object' && error && 'status' in error && error.status === 409) {
         setWork((current) => ({ ...current, conflict: true }))
         toast.error(t('The document has changed. Check the latest version.'))
+        if (['share', 'archive', 'restore', 'publish', 'unpublish'].includes(kind)) {
+          // Invalidate open management dialogs even if the reload fails or returns the same head.
+          setManageConflict((value) => value + 1)
+          try {
+            const result = await readDocument(teamId, head.id)
+
+            if (active.current) {
+              setWork((current) => receive(current, result))
+              onChange(result)
+            }
+          } catch (reloadError) {
+            if (active.current)
+              toast.apiError(t('Could not open this document.'), reloadError, {
+                fallback: t('Try again.'),
+              })
+          }
+        }
       } else {
         if (kind === 'edit') setFailed(true)
         toast.apiError(t('Could not update the document'), error, { fallback: t('Try again.') })
@@ -96,11 +114,18 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
   }
 
   function update(action: DriveAction, replace = false) {
-    if (wiki || (conflict && !replace) || (dirty && action.action !== 'edit'))
+    if (
+      wiki ||
+      (conflict && !replace) ||
+      (dirty && action.action !== 'edit') ||
+      ('expectedSequence' in action && action.expectedSequence !== head.sequence)
+    )
       return Promise.resolve(false)
 
     return run(replace ? 'replace' : action.action, async () => {
-      const result = await changeDocument(teamId, head.id, head.version, action)
+      const change =
+        action.action === 'edit' ? { ...action, folder: action.folder.normalize('NFC') } : action
+      const result = await changeDocument(teamId, head.id, head.version, change)
 
       if (!active.current) return
       setFailed(false)
@@ -109,11 +134,16 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
     })
   }
 
-  function save() {
-    if (canSave) void update({ action: 'edit', ...fields(draft) })
+  function save(automatic = false) {
+    if (canSave)
+      void update({
+        action: 'edit',
+        ...fields(draft),
+        ...(automatic ? { automatic: true } : {}),
+      })
   }
 
-  const autoSave = useEffectEvent(save)
+  const autoSave = useEffectEvent(() => save(true))
 
   useEffect(() => {
     if (head.scope !== 'personal' || !canSave || failed || closing) return
@@ -171,12 +201,13 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
     editable,
     dirty,
     conflict,
+    manageConflict,
     failed,
     locked,
     pending,
     valid,
     canSave,
-    save,
+    save: () => save(),
     update,
     reload,
     duplicate,

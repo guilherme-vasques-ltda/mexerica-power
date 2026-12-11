@@ -25,6 +25,8 @@ export type DriveComment = {
   createdAt: string
 }
 export type DriveDoc = DriveEntry & {
+  sequence?: number
+  withdrawKey?: string
   content: string
   versions: DriveVersion[]
   comments: DriveComment[]
@@ -37,9 +39,16 @@ export type DriveInput = DriveTarget & {
   template: boolean
 }
 export type DriveAction =
-  | { action: 'edit'; title: string; content: string; folder: string; template: boolean }
+  | {
+      action: 'edit'
+      automatic?: boolean
+      title: string
+      content: string
+      folder: string
+      template: boolean
+    }
   | { action: 'comment'; text: string; quote?: string }
-  | { action: 'share'; grants: DriveGrant[] }
-  | { action: 'publish' | 'unpublish' | 'archive' | 'restore' }
+  | { action: 'share'; expectedSequence: number; grants: DriveGrant[] }
+  | { expectedSequence: number; action: 'publish' | 'unpublish' | 'archive' | 'restore' }
 export type DriveChoice = { id: string; name: string }
 export type DriveChoices = { bots: DriveChoice[]; users: DriveChoice[]; groups: DriveChoice[] }

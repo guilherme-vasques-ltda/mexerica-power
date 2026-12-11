@@ -68,29 +68,48 @@ function status(session: Session, wiki: boolean) {
 
 export function EditorActions({ session, selection, wiki, choices, teamId, onClose }: Props) {
   const { head, editable, dirty, pending, ready, save, update, canSave } = session
-  const [dialog, setDialog] = useState<{ action: Action; version: number } | null>(null)
+  const [dialog, setDialog] = useState<{
+    action: Action
+    version: number
+    sequence?: number
+    conflict: number
+  } | null>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
 
   function ask(action: Action) {
     if (action === 'close') session.setClosing(true)
-    setDialog({ action, version: head.version })
+    setDialog({
+      action,
+      version: head.version,
+      sequence: head.sequence,
+      conflict: session.manageConflict,
+    })
   }
   const close = () => setPanel(null)
   const shared = { session, choices, close }
   const published = head.publishedVersion != null
-  const publishable = !wiki && !head.archived && head.canPublish
-  const manageable = !wiki && head.canManage
+  const hasSequence = typeof head.sequence === 'number'
+  const publishable = !wiki && hasSequence && !head.archived && head.canPublish
+  const manageable = !wiki && hasSequence && head.canManage
   const canShare = manageable && head.scope === 'personal' && !head.archived
   const busy = Boolean(pending)
   const copy = dialog && confirmation(dialog.version)[dialog.action]
+
+  const stale =
+    dialog &&
+    dialog.action !== 'close' &&
+    (dialog.version !== head.version ||
+      dialog.sequence !== head.sequence ||
+      dialog.conflict !== session.manageConflict)
 
   async function perform() {
     if (!dialog || pending) return
     if (dialog.action === 'close') {
       session.discard()
       onClose()
-    } else if (ready && head.version === dialog.version) {
-      await update({ action: dialog.action })
+    } else if (ready && !stale && dialog.sequence !== undefined) {
+      if (await update({ action: dialog.action, expectedSequence: dialog.sequence }))
+        setDialog(null)
     }
   }
 
@@ -146,7 +165,7 @@ export function EditorActions({ session, selection, wiki, choices, teamId, onClo
       {panel === 'comments' && !wiki && <Comments {...shared} selection={selection} />}
       {panel === 'history' && !wiki && <History session={session} teamId={teamId} close={close} />}
       {panel === 'share' && canShare && <Sharing {...shared} />}
-      {dialog && copy && (
+      {dialog && !stale && copy && (
         <ConfirmDialog
           open
           title={copy[0]}

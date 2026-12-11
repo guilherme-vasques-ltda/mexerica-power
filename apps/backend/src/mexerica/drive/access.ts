@@ -13,6 +13,7 @@ export type Actor = {
   teamId: string
   userId: string
   teamOwner: string
+  teamAdmin: boolean
   teamWriter: boolean
   botId?: string
 }
@@ -34,6 +35,7 @@ export async function actorFor(teamId: string, userId: string, botId?: string): 
     teamId: m.team.id.toLowerCase(),
     userId,
     teamOwner: m.team.ownerID,
+    teamAdmin: m.role === 'ADMINISTRATOR',
     teamWriter: m.role === 'ADMINISTRATOR' || m.role === 'EDITOR',
     botId,
   }
@@ -53,6 +55,7 @@ const projection = {
   group: 1,
   participantIds: 1,
   agentSessionIds: 1,
+  archivedAt: 1,
   generalAccess: 1,
   external: 1,
 }
@@ -115,21 +118,31 @@ export async function verifyGrants(actor: Actor, grants: DriveGrant[]) {
 }
 
 export function permissions(actor: Actor) {
-  const cache = new Map<string, Promise<{ write: boolean; payer: string } | null>>()
+  const cache = new Map<
+    string,
+    Promise<{ write: boolean; payer: string; recovery?: boolean } | null>
+  >()
 
   async function resolve(target: DriveTarget) {
     if (target.scope === 'team') return { write: actor.teamWriter, payer: actor.teamOwner }
     if (target.scope === 'personal') return { write: true, payer: actor.userId }
     if (!target.ref) return null
-    if (target.scope === 'bot')
-      return (await ownedBot(actor, target.ref)) ? { write: true, payer: actor.userId } : null
     const group = await agentConversations().findOne({
       teamId: actor.teamId,
       sessionId: target.ref,
-      archivedAt: { $exists: false },
     })
 
-    if (!group || !visibleGroup(actor, group)) return null
+    if (!group || group.external) return null
+    if (target.scope === 'bot') {
+      if (!isBot(group) || group.userId !== actor.userId) return null
+    } else if (!visibleGroup(actor, group)) return null
+    // An archived space is recoverable only by its current human owner. It
+    // cannot be a create target, a source of bot context or a route to sharing.
+    if (group.archivedAt)
+      return !actor.botId && group.userId === actor.userId
+        ? { write: false, payer: actor.userId, recovery: true }
+        : null
+    if (target.scope === 'bot') return { write: true, payer: actor.userId }
 
     return { write: await canReplyIn(group, actor.userId), payer: group.userId }
   }
@@ -152,6 +165,14 @@ export function permissions(actor: Actor) {
     const space = await cache.get(key)
 
     if (!space) return null
+    if (space.recovery)
+      return {
+        canEdit: false,
+        canManage: false,
+        canPublish: false,
+        recovery: true,
+        payer: space.payer,
+      }
     const canManage =
       space.write &&
       !actor.botId &&

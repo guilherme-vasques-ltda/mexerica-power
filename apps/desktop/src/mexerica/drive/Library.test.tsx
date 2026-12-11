@@ -33,6 +33,7 @@ const doc: DriveDoc = {
   folder: '',
   ownerId: 'owner',
   version: 2,
+  sequence: 7,
   updatedAt: '2026-01-02',
   template: true,
   archived: false,
@@ -46,6 +47,7 @@ const doc: DriveDoc = {
 }
 const snapshot = {
   ...doc,
+  sequence: undefined,
   scope: 'team',
   title: 'Published text',
   version: 1,
@@ -62,6 +64,8 @@ const file = {
   createdAt: '2026-01-01',
   updatedAt: '2026-01-01',
 }
+let withdrawKey: string | undefined
+let withdrawn = false
 let enabled = true
 let saved = false
 let uploaded = false
@@ -74,9 +78,13 @@ function respond(op: DriveOperation) {
     case 'choices':
       return { bots: [{ id: 'owned', name: 'Bot' }], users: [], groups: [] }
     case 'list':
-      return [op.wiki ? snapshot : doc]
+      return op.wiki && withdrawn ? [] : [op.wiki ? snapshot : doc]
     case 'read':
-      return op.version === 'wiki' ? snapshot : doc
+      return op.version === 'wiki' ? { ...snapshot, withdrawKey } : doc
+    case 'withdraw':
+      withdrawn = true
+
+      return { ok: true }
     case 'create':
       return { ...doc, ...op.input, id: 'new' }
     case 'files':
@@ -126,6 +134,23 @@ mock.module('../../components/Modal', () => ({
   Modal: ({ open, children }: { open: boolean; children: ReactNode }) =>
     open ? <div>{children}</div> : null,
 }))
+mock.module('../../components/ConfirmDialog', () => ({
+  ConfirmDialog: ({
+    open,
+    onConfirm,
+    description,
+  }: {
+    open: boolean
+    onConfirm: () => void
+    description: string
+  }) =>
+    open ? (
+      <div>
+        {description}
+        <button onClick={onConfirm}>Confirm</button>
+      </div>
+    ) : null,
+}))
 mock.module('../files/BotFiles', () => ({ BotFilesView: () => null }))
 mock.module('../files/use-bot-files', () => ({ useStorageCapabilities: () => ({ quota: false }) }))
 mock.module('./Editor', () => ({
@@ -141,6 +166,7 @@ mock.module('./Editor', () => ({
 const { createRoot } = await import('react-dom/client')
 const { channelSeed, consumeChannelSeed } = await import('../../components/channels/channelSeed')
 const { queryClient } = await import('../../lib/query/client')
+const { queryKeys } = await import('../../lib/query/keys')
 const { DriveView } = await import('./DriveView')
 const container = dom.document.createElement('div')
 
@@ -172,6 +198,8 @@ afterEach(async () => {
   queryClient.clear()
   consumeChannelSeed('chat')
   enabled = true
+  withdrawKey = undefined
+  withdrawn = false
   saved = false
   uploaded = false
   calls.length = 0
@@ -257,6 +285,7 @@ test('Documents and Wiki fetch separate revisions, and Ask seeds only the chosen
   assert.deepEqual(chats, ['chat'])
   assert.equal(channelSeed('chat')?.text, 'Explain\n\n> One')
   assert.equal(channelSeed('chat')?.autoSend, undefined)
+  assert.equal(channelSeed('chat')?.replace, false)
   assert.equal(channelSeed('owned'), null)
 })
 
@@ -302,4 +331,72 @@ test('using a template copies the current content into a new document', async ()
   assert.equal(create.input.content, doc.content)
   assert.equal(create.input.template, false)
   assert.equal(create.input.scope, 'personal')
+})
+
+for (const admin of [false, true]) {
+  test(`Wiki withdrawal ${admin ? 'available' : 'hidden'} by capability, without private reads`, async () => {
+    withdrawKey = admin ? 'opaque-key' : undefined
+    await render('team.wiki')
+    await click('Published text')
+    assert.equal(Boolean(button('Unpublish')), admin)
+    if (admin) {
+      const cachedWiki = [
+        ...queryKeys.team('team'),
+        'drive',
+        'owner',
+        'list',
+        true,
+        'cached search',
+      ]
+
+      queryClient.setQueryData(cachedWiki, [snapshot])
+      await click('Unpublish')
+      assert.match(container.textContent, /The team will lose access/)
+      assert.equal(
+        calls.some((op) => op.kind === 'withdraw'),
+        false,
+      )
+      await click('Confirm')
+      assert.deepEqual(
+        calls.find((op) => op.kind === 'withdraw'),
+        { kind: 'withdraw', id: 'doc', withdrawKey: 'opaque-key' },
+      )
+      assert.ok(calls.filter((op) => op.kind === 'list' && op.wiki).length >= 2)
+      assert.equal(queryClient.getQueryState(cachedWiki)?.isInvalidated, true)
+      assert.equal(container.querySelector('article'), null)
+    }
+    assert.ok(calls.filter((op) => op.kind === 'read').every((op) => op.version === 'wiki'))
+    assert.equal(
+      calls.some((op) => op.kind === 'change'),
+      false,
+    )
+  })
+}
+
+test('create validates folder segments before submitting and normalizes NFC', async () => {
+  await render('team.documents')
+  await click('Use template')
+  const input = container.querySelector<HTMLInputElement>(
+    'input[placeholder="Optional, e.g. Projects/Launch"]',
+  )!
+
+  for (const folder of [
+    'bad?',
+    'bad.',
+    ' padded',
+    `${'a/'.repeat(8)}b`,
+    'é'.repeat(128),
+    'Cafe\u0301',
+  ]) {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(
+        input,
+        folder,
+      )
+      input.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    assert.equal(button('Create')?.disabled, folder !== 'Cafe\u0301', folder)
+  }
+  await click('Create')
+  assert.equal(calls.find((op) => op.kind === 'create')?.input.folder, 'Café')
 })

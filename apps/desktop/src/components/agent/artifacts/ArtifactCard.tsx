@@ -122,7 +122,9 @@ function ArtifactCard({
         </div>
         {done && teamId && payload.kind === 'markdown' && (
           <SaveArtifact
-            key={`${teamId}:${part.toolCallId}`}
+            source={
+              call ? JSON.stringify([call.sessionId, call.artifactId, version]) : part.toolCallId
+            }
             teamId={teamId}
             title={payload.title}
             content={payload.content}

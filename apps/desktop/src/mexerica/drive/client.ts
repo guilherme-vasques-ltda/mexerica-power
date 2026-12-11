@@ -43,6 +43,9 @@ export function readDocument(teamId: string, id: string, version?: number | 'wik
 export function createDocument(teamId: string, input: DriveInput) {
   return request<DriveDoc>(teamId, { kind: 'create', input })
 }
+export function withdrawDocument(teamId: string, id: string, withdrawKey: string) {
+  return request<{ ok: true }>(teamId, { kind: 'withdraw', id, withdrawKey })
+}
 export function changeDocument(teamId: string, id: string, version: number, change: DriveAction) {
   return request<DriveDoc>(teamId, { kind: 'change', id, version, change })
 }

@@ -25,6 +25,10 @@ export type DriveComment = {
   createdAt: string
 }
 export type DriveDoc = DriveEntry & {
+  /** Present only on the current human document view. */
+  sequence?: number
+  /** Wiki-only capability for a team admin to withdraw this snapshot. */
+  withdrawKey?: string
   content: string
   versions: DriveVersion[]
   comments: DriveComment[]
@@ -37,10 +41,17 @@ export type DriveInput = DriveTarget & {
   template: boolean
 }
 export type DriveAction =
-  | { action: 'edit'; title: string; content: string; folder: string; template: boolean }
+  | {
+      action: 'edit'
+      title: string
+      content: string
+      folder: string
+      template: boolean
+      automatic?: boolean
+    }
   | { action: 'comment'; text: string; quote?: string }
-  | { action: 'share'; grants: DriveGrant[] }
-  | { action: 'publish' | 'unpublish' | 'archive' | 'restore' }
+  | { action: 'share'; grants: DriveGrant[]; expectedSequence: number }
+  | { action: 'publish' | 'unpublish' | 'archive' | 'restore'; expectedSequence: number }
 export type DriveChoice = { id: string; name: string }
 export type DriveChoices = { bots: DriveChoice[]; users: DriveChoice[]; groups: DriveChoice[] }
 export type EditorProps = {
@@ -61,6 +72,7 @@ export type DriveOperation =
   | { kind: 'list'; wiki: boolean; query?: string }
   | { kind: 'read'; id: string; version?: number | 'wiki' }
   | { kind: 'create'; input: DriveInput }
+  | { kind: 'withdraw'; id: string; withdrawKey: string }
   | { kind: 'change'; id: string; version: number; change: DriveAction }
   | { kind: 'files'; target: DriveTarget; folder: string }
   | { kind: 'download'; target: DriveTarget; id: string; name: string }

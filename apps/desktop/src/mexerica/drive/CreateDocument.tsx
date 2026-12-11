@@ -55,7 +55,7 @@ export function CreateDocument({
   const inputId = useId()
   const draft = {
     title: title.trim(),
-    folder: folder.trim().normalize('NFC'),
+    folder: folder.normalize('NFC'),
     content: '',
     template: false,
   }

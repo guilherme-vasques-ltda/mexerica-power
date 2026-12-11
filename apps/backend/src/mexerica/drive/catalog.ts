@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
 
+import { singularPortuguese } from '../portuguese-terms'
+
 import { permissions } from './access'
 import { documents, ensureIndexes } from './storage'
 
@@ -9,7 +11,7 @@ import type { DocumentRow, Revision } from './storage'
 
 export const readonly = { canManage: false, canEdit: false, canPublish: false }
 
-type Rights = typeof readonly
+type Rights = typeof readonly & { recovery?: boolean }
 export function summary(
   row: DocumentRow,
   rev: Revision,
@@ -26,7 +28,7 @@ export function summary(
     scope: wiki ? 'team' : row.scope,
     ...(!wiki && row.ref ? { ref: row.ref } : {}),
     template: !wiki && rev.template,
-    archived: row.archived,
+    archived: row.archived || Boolean(rights.recovery),
     publishedVersion: row.published?.version,
     canEdit: rights.canEdit,
     canPublish: rights.canPublish,
@@ -45,7 +47,10 @@ export function wikiTerms(text: string) {
       .match(/[\p{L}\p{N}]+/gu) ?? []
 
   return [...new Set(tokens)].map((word) =>
-    createHash('sha256').update(word).digest('base64url').slice(0, 16),
+    createHash('sha256')
+      .update(singularPortuguese(word) ?? word)
+      .digest('base64url')
+      .slice(0, 16),
   )
 }
 

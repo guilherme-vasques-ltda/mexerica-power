@@ -17,14 +17,44 @@ export function sameDraft(a: Draft, b: Draft) {
   )
 }
 
+function hasControl(text: string) {
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index)
+
+    if (code < 0x20 || code === 0x7f) return true
+  }
+
+  return false
+}
+
+// Match bot-storage/names.ts sharedFolder, plus Drive's 256-character path limit.
+function validFolder(folder: string) {
+  if (!folder) return true
+  const segments = folder.split('/')
+
+  return (
+    folder.length <= 256 &&
+    segments.length <= 8 &&
+    segments.every(
+      (part) =>
+        part.length > 0 &&
+        part !== '.' &&
+        part !== '..' &&
+        part.trim() === part &&
+        !part.endsWith('.') &&
+        !/[\\:*?"<>|]/u.test(part) &&
+        !hasControl(part) &&
+        new TextEncoder().encode(part).byteLength <= 255,
+    )
+  )
+}
+
 export function validDraft(draft: Draft) {
   return (
     Boolean(draft.title.trim()) &&
     draft.title.length <= 160 &&
     draft.content.length <= 250000 &&
-    draft.folder.length <= 256 &&
-    (!draft.folder ||
-      draft.folder.split('/').every((part) => part.trim() && part !== '.' && part !== '..'))
+    validFolder(draft.folder.normalize('NFC'))
   )
 }
 
@@ -82,7 +112,14 @@ export function backUp(key: string, work: Work) {
 // Only replace the buffer when it still matches what was sent. Typing (even
 // reverting to the old head) while a request is running belongs to the next save.
 export function receive(work: Work, head: DriveDoc, sent?: Draft): Work {
-  if (head.id !== work.head.id || head.version < work.head.version) return work
+  if (
+    head.id !== work.head.id ||
+    head.version < work.head.version ||
+    (head.sequence !== undefined &&
+      work.head.sequence !== undefined &&
+      head.sequence < work.head.sequence)
+  )
+    return work
   if (sameDraft(work.draft, sent ?? work.head) || sameDraft(work.draft, head)) return openWork(head)
 
   return {
