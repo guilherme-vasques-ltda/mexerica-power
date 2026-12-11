@@ -3,9 +3,7 @@ import { z } from 'zod'
 import { boxMetricsSchema } from '../metrics-schema'
 import { localUsageSchema } from './usage-schema'
 import type { TunnelPurpose } from './tunnel-purpose'
-
 export type { TunnelPurpose }
-
 export const LOCAL_AGENT_PROVIDERS = [
   'claude-code',
   'codex',
@@ -18,7 +16,6 @@ export const LOCAL_AGENT_PROVIDERS = [
   'cursor',
   'codebuddy',
 ] as const
-
 export type LocalAgentProvider = (typeof LOCAL_AGENT_PROVIDERS)[number]
 
 const controlChoicesSchema = z
