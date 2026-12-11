@@ -14,9 +14,12 @@ import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
+import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
+import { renameGuideBots } from '@/mexerica/guide-bot-name'
+import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
 import { createTranscriptionLedgerRoutes } from '@/mexerica/transcription/ledger-routes'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
 import { createWhatsappRoutes, createWhatsappTurnRoutes } from '@/mexerica/whatsapp'
@@ -188,3 +191,9 @@ app.route('/admin', adminRoutes)
 
 app.notFound(notFoundHandler)
 app.onError(errorHandler)
+
+export async function startMexericaJobs(): Promise<void> {
+  await renameGuideBots()
+  startMexericaDataErasure()
+  startPublicBotsSweep()
+}
