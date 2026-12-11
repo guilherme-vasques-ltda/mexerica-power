@@ -7,14 +7,14 @@ object RuntimeIdentity {
     fun logo(provider: String?): String? = when (provider) {
         "codex" -> "openai"; "claude-code" -> "claude"; "grok" -> "grok"
         "opencode" -> "opencode"; "antigravity" -> "antigravity"; "dsh" -> "deepseek"
-        "hermes" -> "hermes"; "pi" -> "pi"; "cursor" -> "cursor"; "codebuddy" -> "codebuddy"; else -> null
+        "hermes" -> "hermes"; "pi" -> "pi"; "cursor" -> "cursor"; "codebuddy" -> "codebuddy"; "maritaca" -> "maritaca"; "openrouter" -> "openrouter"; else -> null
     }
     fun name(provider: String?): String = when (provider) {
         "codex" -> "Codex"; "claude-code" -> "Claude Code"; "grok" -> "Grok Build"
-        "opencode" -> "Mexerica Engine"; "antigravity" -> "Antigravity"; "hermes" -> "Hermes Agent"; "dsh" -> "DeepSeek Harness"; "pi" -> "Pi"; "cursor" -> "Cursor"; "codebuddy" -> "CodeBuddy"; "nuphos" -> "Mexerica"
+        "opencode" -> "Mexerica Engine"; "antigravity" -> "Antigravity"; "hermes" -> "Hermes Agent"; "dsh" -> "DeepSeek Harness"; "pi" -> "Pi"; "cursor" -> "Cursor"; "codebuddy" -> "CodeBuddy"; "maritaca" -> "Maritaca"; "openrouter" -> "OpenRouter"; "nuphos" -> "Mexerica"
         null, "" -> Words(R.string.agent_runtime); else -> Words(R.string.storetext_runtime_unknown)
     }
     fun detail(provider: String?, instance: String?): String =
         listOf(name(provider), instance?.takeIf { it.isNotBlank() && it != name(provider) }).filterNotNull().joinToString(" · ")
-    fun originalColor(provider: String?) = provider == "claude-code"
+    fun originalColor(provider: String?) = provider == "claude-code" || provider == "maritaca" || provider == "openrouter"
 }

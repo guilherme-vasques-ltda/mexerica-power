@@ -125,6 +125,8 @@ enum BotAvatars {
         case "pi": "logo-pi"
         case "cursor": "logo-cursor"
         case "codebuddy": "logo-codebuddy"
+        case "maritaca": "logo-maritaca"
+        case "openrouter": "logo-openrouter"
         default: nil
         }
     }

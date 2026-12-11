@@ -127,4 +127,5 @@
     <string name="onboarding_try_prompt_plaud">Plaud is connected. Please sum up my most recent recording.</string>
     <string name="onboarding_try_prompt_github">GitHub is connected. Please list up to three recent pull requests or issues that need my attention.</string>
     <string name="onboarding_try_prompt_sentry">Sentry is connected. Please list up to three recent unresolved errors.</string>
+    <string name="my_workspace">My workspace</string>
 </resources>
