@@ -39,10 +39,11 @@ test('a partial write keeps the other switches, and stopping turns all off', () 
     terminal: false,
   })
   assert.deepEqual(stopAllComputerAccess(dir), { screen: false, apps: false, terminal: false })
-  assert.deepEqual(
-    JSON.parse(readFileSync(path.join(dir, 'computer-access.json'), 'utf8')),
-    { screen: false, apps: false, terminal: false },
-  )
+  assert.deepEqual(JSON.parse(readFileSync(path.join(dir, 'computer-access.json'), 'utf8')), {
+    screen: false,
+    apps: false,
+    terminal: false,
+  })
 })
 
 test('the human hold refuses even a switched-on kind', () => {

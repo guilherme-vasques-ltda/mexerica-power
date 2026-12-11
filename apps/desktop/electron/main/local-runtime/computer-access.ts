@@ -45,10 +45,7 @@ export function readComputerAccess(dataDir: string): ComputerAccess {
   }
 }
 
-export function writeComputerAccess(
-  dataDir: string,
-  value: unknown,
-): ComputerAccess {
+export function writeComputerAccess(dataDir: string, value: unknown): ComputerAccess {
   const raw = (value ?? {}) as Partial<Record<ComputerAccessKind, unknown>>
   const current = readComputerAccess(dataDir)
   const next: ComputerAccess = {

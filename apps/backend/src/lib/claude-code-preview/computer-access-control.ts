@@ -20,11 +20,7 @@ import type { AgentDevice } from '@/lib/agent/devices/store'
 
 export type ComputerAccessControlDeps = {
   /** The device when the actor may manage its standing access; throws otherwise. */
-  manage: (
-    actorId: string,
-    teamId: string | undefined,
-    deviceId: string,
-  ) => Promise<AgentDevice>
+  manage: (actorId: string, teamId: string | undefined, deviceId: string) => Promise<AgentDevice>
   online: (userId: string, deviceId: string) => Promise<boolean>
   set: typeof setLocalComputerAccess
   /** Notes the switches as the computer now has them, for its card while it is offline. */
@@ -72,9 +68,7 @@ export async function setComputerAccess(
   await deps.remember(ownerId, deviceId, now).catch(() => {})
 
   if (turnedOff.length > 0)
-    await deps
-      .revokeStreams([device], [actorId], teamId)
-      .catch(() => undefined)
+    await deps.revokeStreams([device], [actorId], teamId).catch(() => undefined)
 
   return now
 }
