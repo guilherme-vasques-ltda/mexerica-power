@@ -52,6 +52,7 @@ export function sharedFolder(input: unknown): string | null {
 /**
  * A folder inside a bot's space: a fixed folder, and free subfolders only under "gerados". The
  * folder lives in the database alone and never becomes part of a path or object key.
+ * Free subfolders are allowed under the generated side (artifacts and its old name gerados).
  */
 export function botFolder(input: unknown): string | null {
   if (typeof input !== 'string') return null
@@ -59,7 +60,7 @@ export function botFolder(input: unknown): string | null {
   const [root, ...rest] = segments
 
   if (!BOT_FOLDERS.includes(root as BotFolder)) return null
-  if (rest.length > 0 && root !== 'gerados') return null
+  if (rest.length > 0 && root !== 'gerados' && root !== 'artifacts') return null
   if (segments.length > MAX_DEPTH || !rest.every(validSegment)) return null
 
   return segments.join('/')

@@ -243,20 +243,18 @@ teamScoped.route('/', sessionScopedConnectors)
 teamScoped.route('/tailscale-clients/:clientId', tailscaleScoped)
 teamScoped.route('/zeabur-providers/:zeaburId', zeaburScoped)
 
-// Vanta and Secureframe are read-only compliance providers: the agent reads
-// failing tests through the team-scoped, member-gated `/tests` proxy
-// (vanta-integrations.ts / secureframe-integrations.ts). We deliberately do NOT
-// expose a raw-credential endpoint to the sandbox for these — the provider
-// token/secret stays server-side, matching the prompt contract. Any extra read
-// surface (Vanta vulnerabilities, Secureframe controls) should get its own
-// scoped proxy rather than handing the raw credential to the agent run.
+// Vanta/Secureframe are read-only: the agent reads failing tests through the team-scoped,
+// member-gated `/tests` proxy, never a raw-credential endpoint (see the prompt contract).
 
-// File transfer — same handlers as the Desktop team-scoped mount, but tagged
-// with the calling session so groups are conversation-scoped.
+// File transfer — Desktop handlers tagged with the calling session and host runtime (MEP-392 r2).
 const fileTransferScoped = new Hono<{ Variables: AgentVars & FileTransferVariables }>()
 
 fileTransferScoped.use('*', async (c, next) => {
   c.set('transferSessionId', c.get('agent').sessionId)
+  // Forward only what authentication stamped on the credential (AgentRef.runtimeId).
+  const { runtimeId } = c.get('agent')
+
+  if (runtimeId) c.set('transferRuntimeId', runtimeId)
   await next()
 })
 fileTransferScoped.route('/', fileTransfersRoutes)

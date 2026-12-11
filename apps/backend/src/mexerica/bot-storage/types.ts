@@ -6,8 +6,12 @@ import type { EncryptedEnvelope } from '@/models/common'
 /** A bot's private space, a group's (a channel) or the team's. */
 export type StorageSpaceKind = 'bot' | 'group' | 'team'
 
-/** The fixed folders of a bot's private space. */
+/** The fixed folders of a bot's private space. 'midias' and 'artifacts' are the
+ * user-visible names for what the person sends and what the bot generates (MEP-392);
+ * the older names stay valid for files already stored under them. */
 export const BOT_FOLDERS = [
+  'midias',
+  'artifacts',
   'recebidos',
   'gerados',
   'whatsapp',

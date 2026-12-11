@@ -9,12 +9,14 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import {
+  confirmDelivery,
   createTransfer,
   finalizeTransfer,
   getTransferGroup,
   listTransferGroups,
   resolveDownloads,
 } from '@/lib/file-transfer/service'
+import { copiedItemIdsOf } from '@/mexerica/bot-storage/copied'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireTeamMember } from '@/middleware/auth'
@@ -25,6 +27,9 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 export type FileTransferVariables = TeamAuthVariables & {
   // Set by the agent-session mount; undefined for team-level (Desktop) calls.
   transferSessionId?: string
+  // The runtime the session credential was authenticated against (AgentRef.runtimeId),
+  // forwarded by the mount without any lookup of its own (MEP-392).
+  transferRuntimeId?: string
 }
 
 const fileIntentSchema = z.object({
@@ -51,8 +56,14 @@ function scopeOf(c: {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const userId = c.get('userId')
   const sessionId = c.get('transferSessionId')
+  const runtimeId = c.get('transferRuntimeId')
 
-  return { teamId, userId, ...(sessionId ? { sessionId } : {}) }
+  return {
+    teamId,
+    userId,
+    ...(sessionId ? { sessionId } : {}),
+    ...(runtimeId ? { runtimeId } : {}),
+  }
 }
 
 // Create a transfer group + presigned PUT URLs (producer side).
@@ -82,6 +93,21 @@ fileTransfersRoutes.post('/:groupId/finalize', async (c) => {
 // Group metadata + per-file status (no download URLs).
 fileTransfersRoutes.get('/:groupId', async (c) => {
   const result = await getTransferGroup(scopeOf(c), c.req.param('groupId'))
+
+  return c.json(result)
+})
+
+const deliveredBody = z
+  .object({ itemIds: z.array(z.string().min(1).max(64)).max(200).optional() })
+  .strict()
+
+// Confirm the consumer received the named files; deletes their temporary objects (MEP-392).
+// Only the named items are confirmed; without itemIds nothing is confirmed.
+fileTransfersRoutes.post('/:groupId/delivered', zv('json', deliveredBody), async (c) => {
+  const { itemIds } = c.req.valid('json')
+  const result = await confirmDelivery(scopeOf(c), c.req.param('groupId'), itemIds ?? [], {
+    copiedItemIds: copiedItemIdsOf,
+  })
 
   return c.json(result)
 })
