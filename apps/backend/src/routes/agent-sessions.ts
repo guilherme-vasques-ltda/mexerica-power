@@ -251,6 +251,10 @@ const fileTransferScoped = new Hono<{ Variables: AgentVars & FileTransferVariabl
 
 fileTransferScoped.use('*', async (c, next) => {
   c.set('transferSessionId', c.get('agent').sessionId)
+  // Forward only what authentication stamped on the credential (AgentRef.runtimeId).
+  const { runtimeId } = c.get('agent')
+
+  if (runtimeId) c.set('transferRuntimeId', runtimeId)
   await next()
 })
 fileTransferScoped.route('/', fileTransfersRoutes)

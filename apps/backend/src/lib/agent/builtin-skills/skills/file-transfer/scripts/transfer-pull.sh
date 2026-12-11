@@ -101,10 +101,17 @@ _pulled = set(pulled_paths)
 # answers 404 and the bucket lifecycle rule removes the objects within a day instead.
 import json as _json
 pulled_ids = []
-for _f in files:
+_seen_paths = set()
+for _f in reversed(files):
     _rel = safe_rel(_f.get("relPath") or _f.get("fileName"))
-    if _rel is not None and os.path.join(dest, _rel) in _pulled:
+    if _rel is None:
+        continue
+    _out = os.path.join(dest, _rel)
+    # A repeated relPath overwrites the earlier download: only the last writer's bytes are
+    # on disk, so only that item may be confirmed; the overwritten one stays unconfirmed.
+    if _out in _pulled and _out not in _seen_paths:
         pulled_ids.append(_f.get("id"))
+        _seen_paths.add(_out)
 if pulled_ids:
     import urllib.request
     confirm_url = download_url.rsplit("/download", 1)[0] + "/delivered"

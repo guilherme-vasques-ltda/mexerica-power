@@ -83,13 +83,12 @@ async function deleteOne(provider: Deleter, item: FileTransferItem): Promise<boo
 /**
  * Confirms delivery of the named ready items and deletes their temporary objects, subject to the
  * organized-copy rule. Idempotent per item: a repeated confirmation deletes nothing twice.
- * An empty `itemIds` confirms every ready item (the whole-group convenience the pull script
- * uses only when it pulled them all).
+ * Only the named items are ever confirmed — an absent or empty list confirms nothing.
  */
 export async function confirmDelivery(
   scope: TransferScope,
   groupId: string,
-  itemIds: string[] | undefined,
+  itemIds: string[] = [],
   deps: DeliveryDeps = {},
 ): Promise<DeliveryResult> {
   const group = await loadGroup(scope, groupId)
@@ -99,10 +98,7 @@ export async function confirmDelivery(
 
   const items = await fileTransferItems().find({ groupId: group._id }).toArray()
   const byId = new Map(items.map((item) => [item._id.toHexString(), item]))
-  // undefined = every ready item (legacy whole-group convenience); an explicit list — even
-  // empty — confirms only what it names (MEP-392 r2 finding 2, Kodus high).
-  const wanted =
-    itemIds ?? items.filter((i) => i.status === 'ready').map((i) => i._id.toHexString())
+  const wanted = itemIds
   const targets = wanted
     .map((id) => byId.get(id))
     .filter((item): item is FileTransferItem => Boolean(item) && item!.status === 'ready')

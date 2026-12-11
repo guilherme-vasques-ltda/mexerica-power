@@ -27,6 +27,9 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 export type FileTransferVariables = TeamAuthVariables & {
   // Set by the agent-session mount; undefined for team-level (Desktop) calls.
   transferSessionId?: string
+  // The runtime the session credential was authenticated against (AgentRef.runtimeId),
+  // forwarded by the mount without any lookup of its own (MEP-392).
+  transferRuntimeId?: string
 }
 
 const fileIntentSchema = z.object({
@@ -53,8 +56,14 @@ function scopeOf(c: {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const userId = c.get('userId')
   const sessionId = c.get('transferSessionId')
+  const runtimeId = c.get('transferRuntimeId')
 
-  return { teamId, userId, ...(sessionId ? { sessionId } : {}) }
+  return {
+    teamId,
+    userId,
+    ...(sessionId ? { sessionId } : {}),
+    ...(runtimeId ? { runtimeId } : {}),
+  }
 }
 
 // Create a transfer group + presigned PUT URLs (producer side).
@@ -93,10 +102,10 @@ const deliveredBody = z
   .strict()
 
 // Confirm the consumer received the named files; deletes their temporary objects (MEP-392).
-// Without itemIds every ready item is confirmed; the pull script names the ones it pulled.
+// Only the named items are confirmed; without itemIds nothing is confirmed.
 fileTransfersRoutes.post('/:groupId/delivered', zv('json', deliveredBody), async (c) => {
   const { itemIds } = c.req.valid('json')
-  const result = await confirmDelivery(scopeOf(c), c.req.param('groupId'), itemIds, {
+  const result = await confirmDelivery(scopeOf(c), c.req.param('groupId'), itemIds ?? [], {
     copiedItemIds: copiedItemIdsOf,
   })
 

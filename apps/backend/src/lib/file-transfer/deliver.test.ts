@@ -89,7 +89,7 @@ beforeEach(() => {
   conversation = null
 })
 
-const confirm = (itemIds?: string[]) =>
+const confirm = (itemIds: string[] = [itemId.toHexString()]) =>
   real.confirmDelivery(scope(), groupId.toHexString(), itemIds, deps())
 
 test('delivery confirmation deletes the temporary objects once, per item', async () => {
@@ -177,7 +177,7 @@ test('the bot computer of that conversation confirms its upload (r2 finding 1)',
   const result = await real.confirmDelivery(
     { teamId, userId: 'owner', sessionId: 'sess-belonging', runtimeId: 'local_owner_mac' },
     groupId.toHexString(),
-    undefined,
+    [itemId.toHexString()],
     deps(),
   )
 
@@ -188,7 +188,12 @@ test('a team-scoped confirm by someone else is refused (r2 finding 1)', async ()
   groupUserId = 'creator'
 
   await expect(
-    real.confirmDelivery({ teamId, userId: 'intruder' }, groupId.toHexString(), undefined, deps()),
+    real.confirmDelivery(
+      { teamId, userId: 'intruder' },
+      groupId.toHexString(),
+      [itemId.toHexString()],
+      deps(),
+    ),
   ).rejects.toThrow('belongs to another conversation')
   expect(deletedKeys).toEqual([])
 })
