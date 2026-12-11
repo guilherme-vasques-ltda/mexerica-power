@@ -338,4 +338,16 @@ struct MexericaPrivateRoomView: View {
         }
     }
 }
+#else
+import SwiftUI
+
+/// The share extension compiles `AgentPage` too (synchronized folder), but
+/// has no private-room screen: same stub shape as MexericaDeviceAppsSection.
+struct MexericaPrivateRoomView: View {
+    let token: String
+    let ownerId: String?
+    let bots: [AgentConversation]
+
+    var body: some View { EmptyView() }
+}
 #endif

@@ -121,7 +121,7 @@ struct AgentPage: View {
             // swipe would show this composer gliding down from it.
             .ignoresSafeArea(ownsKeyboard ? [] : .keyboard, edges: .bottom)
             .onPreferenceChange(ComposerOwnsKeyboard.self) { ownsKeyboard = $0 }
-            .task(id: store.selectedTeam?.id) { await store.loadCredentialOptions(); privateRoomEnabled = await MexericaPrivateRoomAPI.capabilities(token: store.token) }
+            .task(id: store.selectedTeam?.id) { await store.loadCredentialOptions(); await refreshPrivateRoomCapability() }
             // A runtime that joined while the app was away shows when it comes back.
             .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await store.loadRuntimes() } } }
             .onChange(of: store.teamsPhase) { _, phase in if phase == .loaded { openPushTarget() } }
@@ -596,6 +596,15 @@ struct AgentPage: View {
         .overlay { if botsEmpty { botsEmptyState } }
         .background(botsEmpty ? Theme.canvas : Theme.surface)
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// Whether the server offers private rooms (MEP-396); an older server
+    /// (capabilities route absent or `{}`) reads as off. Kept out of the
+    /// body chain so the type-checker stays within its budget.
+    private func refreshPrivateRoomCapability() async {
+        let token: String = store.token
+        let enabled: Bool = await MexericaPrivateRoomAPI.capabilities(token: token)
+        privateRoomEnabled = enabled
     }
 
     private var botsEmpty: Bool {
