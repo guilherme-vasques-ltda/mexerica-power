@@ -13,7 +13,7 @@ enum OriginHostGuard {
     static func blocks(_ host: String?) -> Bool {
         guard var h = host?.lowercased() else { return false }
         while h.hasSuffix(".") { h.removeLast() }
-        return h == "nuphos.ai" || h.hasSuffix(".nuphos.ai")
+        return h == "nuphos.ai" || h.hasSuffix(".nuphos.ai") || h == "mexerica.app" || h.hasSuffix(".mexerica.app")
     }
 
     static func blocks(_ url: URL?) -> Bool { blocks(url?.host) }

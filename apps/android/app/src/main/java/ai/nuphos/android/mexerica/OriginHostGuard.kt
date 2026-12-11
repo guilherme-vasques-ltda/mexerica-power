@@ -21,7 +21,7 @@ object OriginHostGuard : Interceptor {
 
     fun blocks(host: String): Boolean {
         val h = host.lowercase().trimEnd('.')
-        return h == "nuphos.ai" || h.endsWith(".nuphos.ai")
+        return h == "nuphos.ai" || h.endsWith(".nuphos.ai") || h == "mexerica.app" || h.endsWith(".mexerica.app")
     }
 
     fun dns(delegate: Dns = Dns.SYSTEM): Dns = object : Dns {

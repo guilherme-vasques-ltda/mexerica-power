@@ -18,6 +18,7 @@ import type {
 import type { BindingAccess } from '../types/k8s-core.ts'
 import type {
   AliyunAccount,
+  AwsOidcInfo,
   AliyunOidcInfo,
   AliyunSite,
   AtlasCluster,
@@ -194,6 +195,7 @@ export type WindowIntegrationsApi = {
   atlasListTencentCvmInstances(teamId: string, accountId: string): Promise<TencentCvmInstance[]>
   atlasListAzureAccounts(teamId: string): Promise<AzureAccount[]>
   atlasGetAzureOidcInfo(teamId: string): Promise<AzureOidcInfo>
+  atlasGetAwsOidcInfo(teamId: string): Promise<AwsOidcInfo>
   atlasGetGcpWifInfo(teamId: string): Promise<GcpWifInfo>
   atlasBindAzureAccount(
     teamId: string,
