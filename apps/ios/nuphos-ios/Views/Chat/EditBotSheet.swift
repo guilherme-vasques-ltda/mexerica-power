@@ -16,7 +16,7 @@ struct EditBotSheet: View {
     @State private var saving = false
     @State private var failure: String?
 
-    private let faces = BotAvatars.files.map { $0.replacingOccurrences(of: ".svg", with: "") }
+    private let faces = BotAvatars.choices.map { $0.replacingOccurrences(of: ".svg", with: "") }
     private let tints = ["none"] + BotAvatars.backgrounds.keys.sorted { BotAvatars.backgroundHex($0) < BotAvatars.backgroundHex($1) }
 
     init(title: String, avatar: String, background: String?, instructions: String?,
