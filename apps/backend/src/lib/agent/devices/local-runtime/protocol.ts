@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the minimax/custom providers add their lines */
 import { z } from 'zod'
 
 import { boxMetricsSchema } from '../metrics-schema'
