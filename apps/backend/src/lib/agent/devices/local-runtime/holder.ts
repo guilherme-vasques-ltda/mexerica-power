@@ -154,7 +154,7 @@ export async function attachRuntimeTunnel(
 
         return
       case 'revoke':
-        shut(TUNNEL_CLOSE_REVOKED, 'This computer was disconnected from Nuphos')
+        shut(TUNNEL_CLOSE_REVOKED, 'This computer was disconnected from Mexerica')
 
         return
       case 'revoke-actor':

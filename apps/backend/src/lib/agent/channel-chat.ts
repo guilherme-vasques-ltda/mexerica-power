@@ -183,7 +183,7 @@ export async function postAsAgent(
         sender: {
           type: 'agent',
           id: agent.sessionId,
-          displayName: agent.title || 'Nuphos agent',
+          displayName: agent.title || 'Mexerica agent',
           ...(agent.agentRuntime ? { agentRuntime: agent.agentRuntime } : {}),
         },
         source: 'agent.thread',
