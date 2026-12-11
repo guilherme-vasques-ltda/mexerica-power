@@ -96,7 +96,7 @@ const deliveredBody = z
 // Without itemIds every ready item is confirmed; the pull script names the ones it pulled.
 fileTransfersRoutes.post('/:groupId/delivered', zv('json', deliveredBody), async (c) => {
   const { itemIds } = c.req.valid('json')
-  const result = await confirmDelivery(scopeOf(c), c.req.param('groupId'), itemIds ?? [], {
+  const result = await confirmDelivery(scopeOf(c), c.req.param('groupId'), itemIds, {
     copiedItemIds: copiedItemIdsOf,
   })
 
