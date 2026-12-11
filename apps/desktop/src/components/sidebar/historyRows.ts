@@ -23,7 +23,7 @@ export type HistoryRow = {
 } & ({ icon: LucideIcon } | { /** A chat, shown with its agent's avatar. */ chat: ChatRef })
 
 /** A listed chat, or just its ID when the list does not hold it. */
-type ChatRef = Pick<AgentConversation, 'sessionId' | 'avatar' | 'agentRuntime'>
+type ChatRef = Pick<AgentConversation, 'sessionId' | 'avatar' | 'agentRuntime' | 'runtimeId'>
 
 /** The chat the sidebar lists under this ID, if any. */
 export type ChatLookup = (sessionId: string) => AgentConversation | undefined

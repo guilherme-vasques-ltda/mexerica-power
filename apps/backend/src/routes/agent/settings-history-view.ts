@@ -38,7 +38,7 @@ export async function settingsAgents(changes: readonly SettingsChange[] = []) {
     ? await agentConversations()
         .find(
           { sessionId: { $in: ids } },
-          { projection: { sessionId: 1, title: 1, agentRuntime: 1 } },
+          { projection: { sessionId: 1, title: 1, agentRuntime: 1, runtimeId: 1 } },
         )
         .toArray()
     : []
@@ -50,6 +50,7 @@ export async function settingsAgents(changes: readonly SettingsChange[] = []) {
         sessionId: doc.sessionId,
         title: doc.title,
         ...(doc.agentRuntime ? { provider: doc.agentRuntime } : {}),
+        ...(doc.runtimeId ? { runtimeId: doc.runtimeId } : {}),
       },
     ]),
   )
@@ -94,9 +95,19 @@ export function serializeSettingsHistory(
             ...(event.reason ? { reason: event.reason } : {}),
             runtime: {
               ...(event.fromLabel
-                ? { from: { label: event.fromLabel, provider: event.fromProvider } }
+                ? {
+                    from: {
+                      label: event.fromLabel,
+                      provider: event.fromProvider,
+                      ...(event.fromId ? { runtimeId: event.fromId } : {}),
+                    },
+                  }
                 : {}),
-              to: { label: event.toLabel, provider: event.toProvider },
+              to: {
+                label: event.toLabel,
+                provider: event.toProvider,
+                ...(event.toId ? { runtimeId: event.toId } : {}),
+              },
             },
           },
         ]

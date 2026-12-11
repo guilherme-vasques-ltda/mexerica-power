@@ -97,7 +97,7 @@ runtime:
   enabled: true
   image:
     repository: ghcr.io/guilherme-vasques-ltda/mexerica-runtime
-    tag: 0.1.89-claude-code
+    tag: 0.1.98-claude-code
     pullPolicy: IfNotPresent
   # The runtime image is private: name a docker-registry Secret for ghcr.io here.
   imagePullSecrets: []

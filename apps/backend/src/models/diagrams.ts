@@ -100,6 +100,10 @@ export type FileTransferGroup = {
   // The hourly admission this group took (file-transfer/admission.ts), and when
   // it was given back because the file never arrived. Absent on older groups.
   admission?: { key: string; bytes: number; releasedAt?: Date }
+  // When the consumer confirmed delivery (MEP-392): the temporary objects are deleted then.
+  deliveredAt?: Date
+  // Items the consumer confirmed, one by one (MEP-392): only these temporary objects are deleted.
+  deliveredItemIds?: string[]
   createdAt: Date
   expiresAt: Date
 }
@@ -123,6 +127,8 @@ export type FileTransferItem = {
   status: FileTransferItemStatus
   createdAt: Date
   finalizedAt?: Date
+  // When this item's delivery was confirmed and its temporary object deleted (MEP-392).
+  deliveredAt?: Date
   expiresAt: Date
 }
 

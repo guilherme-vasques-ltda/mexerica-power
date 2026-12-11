@@ -1,5 +1,5 @@
 import { logError, logEvent } from '@/lib/observability'
-import { notifyNudge } from '@/lib/push/notify'
+import { notifyNudge } from '@/lib/push/notify-entry'
 
 import { noticeFailedReminders } from './reminder-notice'
 import { dispatchTask, markUnconfirmedTasks } from './reminder-task'
@@ -57,7 +57,7 @@ async function failReminder(reminder: Reminder, reason: string, now: Date): Prom
 
 async function attemptReminder(reminder: Reminder, now: Date, notify: Notify): Promise<void> {
   try {
-    if (reminder.kind === 'task') {
+    if (reminder.kind === 'task' || reminder.kind === 'alarm') {
       await dispatchTask(reminder, now)
 
       return

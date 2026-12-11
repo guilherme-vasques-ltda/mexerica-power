@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// The team's runtimes, like Desktop's Runtimes page: each Box, computer or
@@ -212,7 +211,7 @@ private struct RuntimeDestination: View {
     }
 }
 
-private struct AgentSignInInstructions: View {
+struct AgentSignInInstructions: View {
     let runtime: RuntimeInstance
     /// A teammate's computer: only its owner can sign it in.
     var teammate = false
@@ -220,9 +219,9 @@ private struct AgentSignInInstructions: View {
     var body: some View {
         List {
             VStack(spacing: 12) {
-                RuntimeOrCardLogo(runtime: runtime, size: 56)
+                BrandLogo(name: RuntimeInstance.Provider.logo(runtime.provider.rawValue), size: 56)
                 Text(title).font(.title3.weight(.semibold))
-                Text(ConnectAiCards.of(runtime) == nil ? RuntimeInstance.Provider.detail(runtime.provider.rawValue, instance: runtime.label) : runtime.label).font(.subheadline).foregroundStyle(Theme.muted)
+                Text(RuntimeInstance.Provider.detail(runtime.provider.rawValue, instance: runtime.label)).font(.subheadline).foregroundStyle(Theme.muted)
                 Text(steps)
                     .font(.subheadline).foregroundStyle(Theme.body).multilineTextAlignment(.center)
             }.frame(maxWidth: .infinity).padding(.vertical, 16).listRowBackground(Color.clear)
@@ -235,13 +234,13 @@ private struct AgentSignInInstructions: View {
         return teammate ? String(localized: "Ask its owner to sign in") : String(localized: "Sign in on \(local.deviceLabel)")
     }
 
-    /// The Runtimes page is in Nuphos on a computer, not in this app.
-    private var steps: String {
+    /// The Runtimes page signs a runtime in from this app as well as from Mexerica on a computer.
+    var steps: String {
         guard let local = runtime.local else {
             return String(localized: "A team administrator can sign it in from the Runtimes page in Mexerica on their computer.")
         }
         return teammate
-            ? String(localized: "\(local.deviceLabel) belongs to a teammate, so only they can sign it in. Ask them to open Mexerica on it and choose Sign in on the Runtimes page.")
+            ? String(localized: "\(local.deviceLabel) belongs to a teammate, so only they can sign it in. Ask them to choose Sign in for this runtime on the Runtimes page in Mexerica.")
             : String(localized: "On \(local.deviceLabel), open Mexerica, go to the Runtimes page and choose Sign in for this runtime.")
     }
 }

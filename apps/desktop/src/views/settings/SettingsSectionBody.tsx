@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
+import { AuthenticationSection } from '../../mexerica/AuthenticationSection'
 import { DeviceAppsSection } from '../../mexerica/device-apps/DeviceAppsSection'
-import { GoogleAccountSection } from '../../mexerica/GoogleAccountSection'
 import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSection'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
 
@@ -15,7 +15,6 @@ import { AppearanceSection } from './personalSections'
 import { PrivacySection } from './PrivacySection'
 import { ProfileSection } from './ProfileSection'
 import { SignedInDevicesSection } from './SignedInDevicesSection'
-import { TwoFactorSection } from './TwoFactorSection'
 import { UpdatesSection } from './UpdatesSection'
 import { VaultSection } from './VaultSection'
 import { WebhooksSection } from './WebhooksSection'
@@ -52,10 +51,9 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
     <ProfileSection user={user} onSignOut={onSignOut} onUserUpdated={onUserUpdated} />
   ),
   'account.devices': ({ onSignOut }) => <SignedInDevicesSection onSignOut={onSignOut} />,
-  'account.google': ({ user, onSignOut }) => (
-    <GoogleAccountSection email={user.email} onSignOut={onSignOut} />
+  'account.authentication': ({ user, onSignOut }) => (
+    <AuthenticationSection email={user.email} onSignOut={onSignOut} />
   ),
-  'account.mfa': ({ onSignOut }) => <TwoFactorSection onSignOut={onSignOut} />,
   'account.vault': ({ user }) => <VaultSection userId={user.id} />,
   'account.voice': ({ user }) => <VoiceSettingsSection userId={user.id} />,
   'device.appearance': ({ user, onUserUpdated }) => (
