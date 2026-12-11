@@ -89,7 +89,6 @@ function broadcastState(): void {
 
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send('localRuntime:state', state)
 }
-
 // On a Mac, its owner can watch the Mac's own screen (mac-screen.ts).
 const macScreen = macScreenApp(dataDir(), bundleRoot, () => tunnel?.sendStatus())
 let tunnel: RuntimeTunnelClient | undefined
@@ -129,6 +128,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
     const { status, instances, ...access } = macScreen.accessDeps(appTunnel, () =>
       tunnel?.sendStatus(),
     )
+
     tunnel = new RuntimeTunnelClient({
       onRevoked: () => stopAllComputerAccess(dataDir()),
       instances,
@@ -154,6 +154,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)
+
         if (!running) return null
         const key = purpose === 'control' ? running.controlKey : running.authKey
 
@@ -174,6 +175,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
 
 // The tunnel status names the app's update: announce a change, not every progress tick.
 let announcedApp = ''
+
 watchUpdater(() => {
   const next = JSON.stringify(appUpdateStatus(app.getVersion(), getUpdaterState()))
 
@@ -181,7 +183,6 @@ watchUpdater(() => {
   announcedApp = next
   tunnel?.sendStatus()
 })
-
 const logins = localLogins({
   changed: broadcastState,
   refresh: (provider) => controller.refresh(true, [provider]),
@@ -191,6 +192,7 @@ const logins = localLogins({
   ownerHome: () => app.getPath('home'),
   bundleRoot,
 })
+
 export const submitLocalClaudeLoginCode = (code: unknown) => logins.submitClaudeCode(code)
 export const applyLocalApiKey = (provider: unknown, key: unknown) =>
   logins.applyApiKey(provider, key)
@@ -230,6 +232,7 @@ export function initLocalRuntime(): void {
     mexericaAi.follow(account.token ? account.userId : null)
     void controller.setUser(userId)
   }
+
   authSession.subscribe(follow)
   follow(authSession.context())
   if (devBuild()) watchDevBundle(bundleRoot(), () => void controller.refresh(true))
@@ -264,7 +267,6 @@ export function getLocalRuntimeState(): LocalRuntimeViewState {
     ...(state.userId ? providers.of(state.userId) : {}),
   }
 }
-
 /** Saves this computer's custom agent, or with null removes it, then restarts it. */
 export async function setLocalCustomAgent(value: unknown): Promise<LocalRuntimeState> {
   await providers.setAgent(value)
@@ -281,7 +283,6 @@ export async function setLocalCustomProvider(
 
   return getLocalRuntimeState()
 }
-
 /** Tests a provider for one agent with one request, before or without saving it. */
 export const checkLocalCustomProvider = providers.check
 export async function refreshLocalRuntime(): Promise<LocalRuntimeState> {

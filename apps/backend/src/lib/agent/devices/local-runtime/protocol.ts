@@ -75,7 +75,6 @@ export const localModelCatalogSchema = z.object({
    *  not a list still on its way and nobody should be told to wait for one. */
   failed: z.literal(true).optional(),
 })
-
 /** One agent the computer is running right now; absent from `agents` when it is not. */
 const localAgentStatusSchema = z.object({
   cli: z.object({
@@ -105,6 +104,7 @@ const localAgentStatusSchema = z.object({
   /** The account whose quota it spends, as a hash only that computer can make. */
   accountKey: z.optional(z.string().regex(/^[0-9a-f]{20}$/u)).catch(undefined),
 })
+
 export type LocalAgentStatus = z.infer<typeof localAgentStatusSchema>
 
 export const agentInstanceSchema = z.object({
@@ -210,6 +210,7 @@ const streamIdSchema = z.string().min(1).max(64)
 // One ACP frame; openab caps a session/update well below this.
 const payload = z.string().max(8 * 1024 * 1024)
 /** Desktop → backend over the tunnel WebSocket. */
+
 export const desktopFrameSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('status'), status: localRuntimeStatusSchema }),
   z.object({ t: z.literal('metrics'), metrics: boxMetricsSchema }),
@@ -282,7 +283,6 @@ export function holderChannel(userId: string, deviceId: string): string {
 export function streamChannel(streamId: string): string {
   return `agent:device:runtime:stream:${streamId}`
 }
-
 export function revokeAckChannel(ackId: string): string {
   return `agent:device:runtime:revoke-ack:${ackId}`
 }
