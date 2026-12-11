@@ -21,7 +21,18 @@ object OriginHostGuard : Interceptor {
 
     fun blocks(host: String): Boolean {
         val h = host.lowercase().trimEnd('.')
-        return h == "nuphos.ai" || h.endsWith(".nuphos.ai") || h == "mexerica.app" || h.endsWith(".mexerica.app")
+        return h == "nuphos.ai" || h.endsWith(".nuphos.ai")
+    }
+
+    /**
+     * A reply-image marker on EITHER host is a server reference, never a fetch
+     * target. The brand host itself stays reachable: transfer downloads are
+     * signed URLs on our own backend, unlike the marker.
+     */
+    fun blocksMarker(url: okhttp3.HttpUrl): Boolean {
+        val h = url.host.lowercase().trimEnd('.')
+        return (h == "nuphos.ai" || h.endsWith(".nuphos.ai") || h == "mexerica.app" || h.endsWith(".mexerica.app")) &&
+            url.encodedPath.startsWith("/_reply-images/")
     }
 
     fun dns(delegate: Dns = Dns.SYSTEM): Dns = object : Dns {
@@ -43,7 +54,7 @@ object OriginHostGuard : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         var request = chain.request()
         repeat(MAX_REDIRECTS + 1) {
-            if (blocks(request.url.host)) throw BlockedHostException(request.url.host)
+            if (blocks(request.url.host) || blocksMarker(request.url)) throw BlockedHostException(request.url.host)
             val response = chain.proceed(request)
             val location = response.header("Location")?.let { response.request.url.resolve(it) }
             if (!response.isRedirect || location == null) return response

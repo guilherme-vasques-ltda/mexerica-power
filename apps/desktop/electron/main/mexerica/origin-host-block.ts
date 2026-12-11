@@ -1,11 +1,14 @@
 import type { Session } from 'electron'
 
-/** The origin project's servers, in Electron's URL pattern form. */
+/** The origin project's servers, in Electron's URL pattern form. The brand
+ * host is blocked only on the reply-image marker path: mexerica.app is also
+ * where this app's own backend lives (api.mexerica.app), and the default
+ * session carries those calls, so the whole domain must stay reachable. */
 export const ORIGIN_HOST_PATTERNS = [
   '*://nuphos.ai/*',
   '*://*.nuphos.ai/*',
-  '*://mexerica.app/*',
-  '*://*.mexerica.app/*',
+  '*://mexerica.app/_reply-images/*',
+  '*://*.mexerica.app/_reply-images/*',
 ]
 
 /**
