@@ -18,10 +18,15 @@ test('requests to the origin servers are cancelled, redirects included', () => {
   } as never)
 
   assert.deepEqual(filter?.urls, ORIGIN_HOST_PATTERNS)
-  assert.deepEqual(ORIGIN_HOST_PATTERNS, ['*://nuphos.ai/*', '*://*.nuphos.ai/*'])
+  assert.deepEqual(ORIGIN_HOST_PATTERNS, [
+    '*://nuphos.ai/*',
+    '*://*.nuphos.ai/*',
+    '*://mexerica.app/_reply-images/*',
+    '*://*.mexerica.app/_reply-images/*',
+  ])
   let answer: { cancel?: boolean } | undefined
 
-  listener?.({ url: 'https://nuphos.ai/_reply-images/x', redirectURL: undefined }, (r) => {
+  listener?.({ url: 'https://mexerica.app/_reply-images/x', redirectURL: undefined }, (r) => {
     answer = r
   })
   assert.deepEqual(answer, { cancel: true })
